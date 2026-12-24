@@ -15,7 +15,6 @@
 #include <string.h>
 
 #include <algorithm>
-#include <cinttypes>
 #include <memory>
 #include <optional>
 #include <string>
@@ -32,7 +31,6 @@
 #include "base/files/drive_info.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
-#include "base/format_macros.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/logging.h"
@@ -45,10 +43,8 @@
 #include "base/notreached.h"
 #include "base/sequence_checker.h"
 #include "base/strings/cstring_view.h"
-#include "base/strings/escape.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -57,7 +53,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
-#include "base/tracing/protos/chrome_track_event.pbzero.h"  // IWYU pragma: keep
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "sql/database_memory_dump_provider.h"
@@ -70,9 +65,7 @@
 #include "sql/statement_id.h"
 #include "sql/streaming_blob_handle.h"
 #include "sql/transaction.h"
-#include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/sqlite/sqlite3.h"
-
 
 namespace sql {
 
@@ -478,27 +471,6 @@ static_assert(DatabaseOptions::kDefaultPageSize == SQLITE_DEFAULT_PAGE_SIZE,
               "DatabaseOptions::kDefaultPageSize must match the value "
               "configured into SQLite");
 
-DatabaseDiagnostics::DatabaseDiagnostics() = default;
-DatabaseDiagnostics::~DatabaseDiagnostics() = default;
-
-void DatabaseDiagnostics::WriteIntoTrace(
-    perfetto::TracedProto<TraceProto> context) const {
-  context->set_reported_sqlite_error_code(reported_sqlite_error_code);
-  context->set_error_code(error_code);
-  context->set_last_errno(last_errno);
-  context->set_sql_statement(sql_statement);
-  context->set_version(version);
-  for (const auto& sql : schema_sql_rows) {
-    context->add_schema_sql_rows(sql);
-  }
-  for (const auto& name : schema_other_row_names) {
-    context->add_schema_other_row_names(name);
-  }
-  context->set_has_valid_header(has_valid_header);
-  context->set_has_valid_schema(has_valid_schema);
-  context->set_error_message(error_message);
-}
-
 Database::Database(Database::Tag tag) : Database(DatabaseOptions{}, tag) {}
 
 Database::Database(DatabaseOptions options, Database::Tag tag)
@@ -766,195 +738,6 @@ base::FilePath Database::DbPath() const {
 #endif
 }
 
-std::string Database::CollectErrorInfo(int sqlite_error_code,
-                                       Statement* stmt,
-                                       DatabaseDiagnostics* diagnostics) const {
-  TRACE_EVENT0("sql", "Database::CollectErrorInfo");
-
-  DCHECK_NE(sqlite_error_code, SQLITE_OK)
-      << __func__ << " received non-error result code";
-  DCHECK_NE(sqlite_error_code, SQLITE_DONE)
-      << __func__ << " received non-error result code";
-  DCHECK_NE(sqlite_error_code, SQLITE_ROW)
-      << __func__ << " received non-error result code";
-
-  // Buffer for accumulating debugging info about the error.  Place
-  // more-relevant information earlier, in case things overflow the
-  // fixed-size reporting buffer.
-  std::string debug_info;
-
-  // The error message from the failed operation.
-  int error_code = GetErrorCode();
-  base::StringAppendF(&debug_info, "db error: %d/%s\n", error_code,
-                      GetErrorMessage());
-  if (diagnostics) {
-    diagnostics->error_code = error_code;
-    diagnostics->error_message = GetErrorMessage();
-  }
-
-  // TODO(shess): |error| and |GetErrorCode()| should always be the same, but
-  // reading code does not entirely convince me.  Remove if they turn out to be
-  // the same.
-  if (sqlite_error_code != GetErrorCode()) {
-    base::StringAppendF(&debug_info, "reported error: %d\n", sqlite_error_code);
-  }
-
-// System error information.  Interpretation of Windows errors is different
-// from posix.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-  int last_errno = GetLastErrno();
-  base::StringAppendF(&debug_info, "errno: %d\n", last_errno);
-  if (diagnostics) {
-    diagnostics->last_errno = last_errno;
-  }
-#else
-  NOTREACHED();  // Add appropriate log info.
-#endif
-
-  if (stmt) {
-    std::string sql_string = stmt->GetSQLStatement();
-    base::StringAppendF(&debug_info, "statement: %s\n", sql_string.c_str());
-    if (diagnostics) {
-      diagnostics->sql_statement = sql_string;
-    }
-  } else {
-    base::StringAppendF(&debug_info, "statement: NULL\n");
-  }
-
-  // SQLITE_ERROR often indicates some sort of mismatch between the statement
-  // and the schema, possibly due to a failed schema migration.
-  if (sqlite_error_code == SQLITE_ERROR) {
-    static constexpr char kVersionSql[] =
-        "SELECT value FROM meta WHERE key='version'";
-    sqlite3_stmt* sqlite_statement;
-    // When the number of bytes passed to sqlite3_prepare_v3() includes the null
-    // terminator, SQLite avoids a buffer copy.
-    int rc = sqlite3_prepare_v3(db_, kVersionSql, sizeof(kVersionSql),
-                                SQLITE_PREPARE_NO_VTAB, &sqlite_statement,
-                                /* pzTail= */ nullptr);
-    if (rc == SQLITE_OK) {
-      rc = sqlite3_step(sqlite_statement);
-      if (rc == SQLITE_ROW) {
-        int version = sqlite3_column_int(sqlite_statement, 0);
-        base::StringAppendF(&debug_info, "version: %d\n", version);
-        if (diagnostics) {
-          diagnostics->version = version;
-        }
-      } else if (rc == SQLITE_DONE) {
-        debug_info += "version: none\n";
-      } else {
-        base::StringAppendF(&debug_info, "version: error %d\n", rc);
-      }
-      sqlite3_finalize(sqlite_statement);
-    } else {
-      base::StringAppendF(&debug_info, "version: prepare error %d\n", rc);
-    }
-
-    // Get all the SQL from sqlite_schema.
-    debug_info += "schema:\n";
-    static constexpr char kSchemaSql[] =
-        "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY ROWID";
-    rc = sqlite3_prepare_v3(db_, kSchemaSql, sizeof(kSchemaSql),
-                            SQLITE_PREPARE_NO_VTAB, &sqlite_statement,
-                            /* pzTail= */ nullptr);
-    if (rc == SQLITE_OK) {
-      while ((rc = sqlite3_step(sqlite_statement)) == SQLITE_ROW) {
-        std::string text;
-        base::StringAppendF(&text, "%s",
-                            reinterpret_cast<const char*>(
-                                sqlite3_column_text(sqlite_statement, 0)));
-        debug_info += text + "\n";
-        if (diagnostics) {
-          diagnostics->schema_sql_rows.push_back(text);
-        }
-      }
-
-      if (rc != SQLITE_DONE) {
-        base::StringAppendF(&debug_info, "error %d\n", rc);
-      }
-      sqlite3_finalize(sqlite_statement);
-    } else {
-      base::StringAppendF(&debug_info, "prepare error %d\n", rc);
-    }
-
-    // Automatically generated indices have a NULL 'sql' column. For those rows,
-    // we log the name column instead.
-    debug_info += "schema rows with only name:\n";
-    static constexpr char kSchemaOtherRowNamesSql[] =
-        "SELECT name FROM sqlite_schema WHERE sql IS NULL ORDER BY ROWID";
-    rc = sqlite3_prepare_v3(db_, kSchemaOtherRowNamesSql,
-                            sizeof(kSchemaOtherRowNamesSql),
-                            SQLITE_PREPARE_NO_VTAB, &sqlite_statement,
-                            /* pzTail= */ nullptr);
-    if (rc == SQLITE_OK) {
-      while ((rc = sqlite3_step(sqlite_statement)) == SQLITE_ROW) {
-        std::string text;
-        base::StringAppendF(&text, "%s",
-                            reinterpret_cast<const char*>(
-                                sqlite3_column_text(sqlite_statement, 0)));
-        debug_info += text + "\n";
-        if (diagnostics) {
-          diagnostics->schema_other_row_names.push_back(text);
-        }
-      }
-
-      if (rc != SQLITE_DONE) {
-        base::StringAppendF(&debug_info, "error %d\n", rc);
-      }
-      sqlite3_finalize(sqlite_statement);
-    } else {
-      base::StringAppendF(&debug_info, "prepare error %d\n", rc);
-    }
-  }
-
-  return debug_info;
-}
-
-// TODO(shess): Since this is only called in an error situation, it might be
-// prudent to rewrite in terms of SQLite API calls, and mark the function const.
-std::string Database::CollectCorruptionInfo() {
-  TRACE_EVENT0("sql", "Database::CollectCorruptionInfo");
-  // If the file cannot be accessed it is unlikely that an integrity check will
-  // turn up actionable information.
-  const base::FilePath db_path = DbPath();
-  std::optional<int64_t> db_size = GetFileSize(db_path);
-  if (db_size && *db_size < 0) {
-    return std::string();
-  }
-
-  // Buffer for accumulating debugging info about the error.  Place
-  // more-relevant information earlier, in case things overflow the
-  // fixed-size reporting buffer.
-  std::string debug_info;
-  base::StringAppendF(&debug_info, "SQLITE_CORRUPT, db size %" PRId64 "\n",
-                      *db_size);
-
-  // Only check files up to 8M to keep things from blocking too long.
-  const int64_t kMaxIntegrityCheckSize = 8192 * 1024;
-  if (*db_size > kMaxIntegrityCheckSize) {
-    debug_info += "integrity_check skipped due to size\n";
-  } else {
-    std::vector<std::string> messages;
-
-    // TODO(shess): FullIntegrityCheck() splits into a vector while this joins
-    // into a string.  Probably should be refactored.
-    const base::TimeTicks before = base::TimeTicks::Now();
-    FullIntegrityCheck(&messages);
-    base::StringAppendF(
-        &debug_info, "integrity_check %" PRId64 " ms, %" PRIuS " records:\n",
-        (base::TimeTicks::Now() - before).InMilliseconds(), messages.size());
-
-    // SQLite returns up to 100 messages by default, trim deeper to
-    // keep close to the 2000-character size limit for dumping.
-    const size_t kMaxMessages = 20;
-    for (size_t i = 0; i < kMaxMessages && i < messages.size(); ++i) {
-      base::StringAppendF(&debug_info, "%s\n", messages[i].c_str());
-    }
-  }
-
-  return debug_info;
-}
-
 sqlite3_file* Database::GetSqliteVfsFile() {
   CHECK(db_) << "Database not opened";
 
@@ -1062,7 +845,6 @@ bool Database::RazeInternal() {
     return false;
   }
 
-
   // The page size doesn't take effect until a database has pages, and
   // at this point the null database has none.  Changing the schema
   // version will create the first page.  This will not affect the
@@ -1086,7 +868,6 @@ bool Database::RazeInternal() {
   // TODO(shess): With this, "PRAGMA auto_vacuum" and "PRAGMA
   // page_size" can be used to query such a database.
   ScopedWritableSchema writable_schema(weak_factory_.GetWeakPtr());
-
 
   SqliteResultCode sqlite_result_code = BackupDatabaseForRaze(null_db.db_, db_);
 
@@ -2449,127 +2230,6 @@ void Database::OnSqliteError(SqliteErrorCode sqlite_error_code,
   }
 
   --handling_error_nesting_;
-}
-
-std::string Database::GetDiagnosticInfo(int sqlite_error_code,
-                                        Statement* statement,
-                                        DatabaseDiagnostics* diagnostics) {
-  DCHECK_NE(sqlite_error_code, SQLITE_OK)
-      << __func__ << " received non-error result code";
-  DCHECK_NE(sqlite_error_code, SQLITE_DONE)
-      << __func__ << " received non-error result code";
-  DCHECK_NE(sqlite_error_code, SQLITE_ROW)
-      << __func__ << " received non-error result code";
-
-  // Prevent reentrant calls to the error callback.
-  ErrorCallback original_callback = std::move(error_callback_);
-  error_callback_.Reset();
-
-  if (diagnostics) {
-    diagnostics->reported_sqlite_error_code = sqlite_error_code;
-  }
-
-  // Trim extended error codes.
-  const int primary_error_code = sqlite_error_code & 0xff;
-
-  // CollectCorruptionInfo() is implemented in terms of sql::Database,
-  // TODO(shess): Rewrite IntegrityCheckHelper() in terms of raw SQLite.
-  std::string result =
-      (primary_error_code == SQLITE_CORRUPT)
-          ? CollectCorruptionInfo()
-          : CollectErrorInfo(sqlite_error_code, statement, diagnostics);
-
-  // The following queries must be executed after CollectErrorInfo() above, so
-  // if they result in their own errors, they don't interfere with
-  // CollectErrorInfo().
-  const bool has_valid_header = Execute("PRAGMA auto_vacuum");
-  const bool has_valid_schema = Execute("SELECT COUNT(*) FROM sqlite_schema");
-
-  // Restore the original error callback.
-  error_callback_ = std::move(original_callback);
-
-  base::StringAppendF(&result, "Has valid header: %s\n",
-                      (has_valid_header ? "Yes" : "No"));
-  base::StringAppendF(&result, "Has valid schema: %s\n",
-                      (has_valid_schema ? "Yes" : "No"));
-  if (diagnostics) {
-    diagnostics->has_valid_header = has_valid_header;
-    diagnostics->has_valid_schema = has_valid_schema;
-  }
-
-  return result;
-}
-
-bool Database::FullIntegrityCheck(std::vector<std::string>* messages) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  messages->clear();
-
-  // The PRAGMA below has the side effect of setting SQLITE_RecoveryMode, which
-  // allows SQLite to process through certain cases of corruption.
-  if (!Execute("PRAGMA writable_schema=ON")) {
-    // The "PRAGMA integrity_check" statement executed below may return less
-    // useful information. However, incomplete information is still better than
-    // nothing, so we press on.
-    messages->push_back("PRAGMA writable_schema=ON failed");
-  }
-
-  // We need to bypass sql::Statement and use raw SQLite C API calls here.
-  //
-  // "PRAGMA integrity_check" reports SQLITE_CORRUPT when the database is
-  // corrupt. Reporting SQLITE_CORRUPT is undesirable in this case, because it
-  // causes our sql::Statement infrastructure to call the database error
-  // handler, which triggers feature-level error handling. However,
-  // FullIntegrityCheck() callers presumably already know that the database is
-  // corrupted, and are trying to collect diagnostic information for reporting.
-  sqlite3_stmt* statement = nullptr;
-
-  // https://www.sqlite.org/c3ref/prepare.html states that SQLite will perform
-  // slightly better if sqlite_prepare_v3() receives a zero-terminated statement
-  // string, and a statement size that includes the zero byte. Fortunately,
-  // C++'s string literal and sizeof() operator do exactly that.
-  constexpr char kIntegrityCheckSql[] = "PRAGMA integrity_check";
-  const auto prepare_result_code = ToSqliteResultCode(
-      sqlite3_prepare_v3(db_, kIntegrityCheckSql, sizeof(kIntegrityCheckSql),
-                         kPrepareFlags, &statement, /*pzTail=*/nullptr));
-  if (prepare_result_code != SqliteResultCode::kOk) {
-    return false;
-  }
-
-  // "PRAGMA integrity_check" currently returns multiple lines as a single row.
-  //
-  // However, since https://www.sqlite.org/pragma.html#pragma_integrity_check
-  // states that multiple records may be returned, the code below can handle
-  // multiple records, each of which has multiple lines.
-  std::vector<std::string> result_lines;
-
-  while (ToSqliteResultCode(sqlite3_step(statement)) ==
-         SqliteResultCode::kRow) {
-    const uint8_t* row = chrome_sqlite3_column_text(statement, /*iCol=*/0);
-    DCHECK(row) << "PRAGMA integrity_check should never return NULL rows";
-
-    const int row_size = sqlite3_column_bytes(statement, /*iCol=*/0);
-    std::string_view row_string(reinterpret_cast<const char*>(row), row_size);
-
-    const std::vector<std::string_view> row_lines = base::SplitStringPiece(
-        row_string, "\n", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-    for (std::string_view row_line : row_lines) {
-      result_lines.emplace_back(row_line);
-    }
-  }
-
-  const auto finalize_result_code =
-      ToSqliteResultCode(sqlite3_finalize(statement));
-  // sqlite3_finalize() may return SQLITE_CORRUPT when the integrity check
-  // discovers any problems. We still consider this case a success, as long as
-  // the statement produced at least one diagnostic message.
-  const bool success = (result_lines.size() > 0) ||
-                       (finalize_result_code == SqliteResultCode::kOk);
-  *messages = std::move(result_lines);
-
-  // Best-effort attempt to undo the "PRAGMA writable_schema=ON" executed above.
-  std::ignore = Execute("PRAGMA writable_schema=OFF");
-
-  return success;
 }
 
 bool Database::ReportMemoryUsage(base::trace_event::ProcessMemoryDump* pmd,

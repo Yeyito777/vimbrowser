@@ -32,7 +32,6 @@ class MessageBoxDialog : public views::DialogDelegate,
       chrome::MessageBoxType type,
       std::u16string_view yes_text,
       std::u16string_view no_text,
-      std::u16string_view checkbox_text,
       MessageBoxResultCallback callback = MessageBoxResultCallback());
 
   void set_close_on_deactivate(bool value) { close_on_deactivate_ = value; }
@@ -51,14 +50,11 @@ class MessageBoxDialog : public views::DialogDelegate,
                    std::u16string_view message,
                    chrome::MessageBoxType type,
                    std::u16string_view yes_text,
-                   std::u16string_view no_text,
-                   std::u16string_view checkbox_text);
+                   std::u16string_view no_text);
   ~MessageBoxDialog() override;
 
   void Run(MessageBoxResultCallback result_callback);
   void Done(chrome::MessageBoxResult result);
-
-  void OnDialogAccepted();
 
   // Widget:
   views::Widget* GetWidget() override;

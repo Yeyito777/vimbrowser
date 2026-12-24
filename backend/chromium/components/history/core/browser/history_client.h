@@ -44,8 +44,7 @@ class HistoryClient {
   virtual CanAddURLCallback GetThreadSafeCanAddURLCallback() const = 0;
 
   // Notifies the embedder that there was a problem reading the database.
-  virtual void NotifyProfileError(sql::InitStatus init_status,
-                                  const std::string& diagnostics) = 0;
+  virtual void NotifyProfileError(sql::InitStatus init_status) = 0;
 
   // Returns a new HistoryBackendClient instance.
   virtual std::unique_ptr<HistoryBackendClient> CreateBackendClient() = 0;

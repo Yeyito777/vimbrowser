@@ -5,13 +5,7 @@
 #ifndef SQL_ERROR_DELEGATE_UTIL_H_
 #define SQL_ERROR_DELEGATE_UTIL_H_
 
-#include <string>
-
 #include "base/component_export.h"
-
-namespace base {
-class FilePath;
-}  // namespace base
 
 namespace sql {
 
@@ -28,16 +22,6 @@ namespace sql {
 // SQLite, the filesystem, the OS disk driver or disk firmware), or by some
 // other software that modifies the user's Chrome profile.
 COMPONENT_EXPORT(SQL) bool IsErrorCatastrophic(int sqlite_error_code);
-
-// Gets diagnostic info of the given |corrupted_file_path| that can be appended
-// to a corrupt database diagnostics info. The file info are not localized as
-// it's meant to be added to feedback reports and used by developers.
-// Also the full file path is not appended as it might contain some PII. Instead
-// only the last two components of the path are appended to distinguish between
-// default and user profiles.
-COMPONENT_EXPORT(SQL)
-std::string GetCorruptFileDiagnosticsInfo(
-    const base::FilePath& corrupted_file_path);
 
 }  // namespace sql
 

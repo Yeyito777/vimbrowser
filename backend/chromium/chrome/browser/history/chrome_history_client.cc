@@ -51,10 +51,9 @@ history::CanAddURLCallback ChromeHistoryClient::GetThreadSafeCanAddURLCallback()
   return base::BindRepeating(&CanAddURLToHistory);
 }
 
-void ChromeHistoryClient::NotifyProfileError(sql::InitStatus init_status,
-                                             const std::string& diagnostics) {
+void ChromeHistoryClient::NotifyProfileError(sql::InitStatus init_status) {
   ShowProfileErrorDialog(ProfileErrorType::HISTORY,
-                         SqlInitStatusToMessageId(init_status), diagnostics);
+                         SqlInitStatusToMessageId(init_status));
 }
 
 std::unique_ptr<history::HistoryBackendClient>

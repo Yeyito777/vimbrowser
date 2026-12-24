@@ -5,8 +5,6 @@
 #ifndef CHROME_BROWSER_UI_PROFILES_PROFILE_ERROR_DIALOG_H_
 #define CHROME_BROWSER_UI_PROFILES_PROFILE_ERROR_DIALOG_H_
 
-#include <string>
-
 // Be very careful while modifying this enum. Do NOT remove any elements from
 // this enum. If you need to add one, add them to the end, right before END.
 // END should ALWAYS be the last element in this enum. This is important because
@@ -33,10 +31,7 @@ enum class ProfileErrorType {
 // above, please add your type to the enum and modify the enum definition in
 // tools/metrics/histograms/histograms.xml accordingly.
 // |message_id| is a string id corresponding to the message to show.
-// |diagnostics| contains diagnostic information about the database file that
-// might have caused a profile error.
 void ShowProfileErrorDialog(ProfileErrorType type,
-                            int message_id,
-                            const std::string& diagnostics);
+                            int message_id);
 
 #endif  // CHROME_BROWSER_UI_PROFILES_PROFILE_ERROR_DIALOG_H_

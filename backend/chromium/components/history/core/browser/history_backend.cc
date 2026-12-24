@@ -36,7 +36,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
-#include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
 #include "build/ios_buildflags.h"
 #include "components/favicon/core/favicon_backend.h"
@@ -738,7 +737,6 @@ void HistoryBackend::InitImpl(
   db_->set_error_callback(base::BindRepeating(
       &HistoryBackend::DatabaseErrorCallback, base::Unretained(this)));
 
-  diagnostics_string_.clear();
   sql::InitStatus status = db_->Init(history_name);
   switch (status) {
     case sql::INIT_OK:
@@ -758,8 +756,7 @@ void HistoryBackend::InitImpl(
       [[fallthrough]];
     }
     case sql::INIT_TOO_NEW: {
-      diagnostics_string_ += sql::GetCorruptFileDiagnosticsInfo(history_name);
-      delegate_->NotifyProfileError(status, diagnostics_string_);
+      delegate_->NotifyProfileError(status);
       db_.reset();
       return;
     }
@@ -1584,14 +1581,6 @@ void HistoryBackend::URLsNoLongerBookmarked(const std::set<GURL>& urls) {
 }
 
 void HistoryBackend::DatabaseErrorCallback(int error, sql::Statement* stmt) {
-  // Collect Perfetto traces of any database errors, catastrophic or not, so
-  // we can detect wrong SQL statements in the wild.
-  diagnostics_string_ = db_->GetDiagnosticInfo(error, stmt, &diagnostics_);
-  TRACE_EVENT_INSTANT(
-      "history", "HistoryBackend::DatabaseErrorCallback",
-      perfetto::protos::pbzero::ChromeTrackEvent::kSqlDiagnostics,
-      diagnostics_);
-
   // Raze the database for catastrophic errors.
   if (!scheduled_kill_db_ && sql::IsErrorCatastrophic(error)) {
     scheduled_kill_db_ = true;

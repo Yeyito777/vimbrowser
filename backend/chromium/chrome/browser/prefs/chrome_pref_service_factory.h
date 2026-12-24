@@ -103,7 +103,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
 // Shows notifications which correspond to PersistentPrefStore's reading errors.
 void HandlePersistentPrefStoreReadError(
-    const base::FilePath& pref_filename,
     PersistentPrefStore::PrefReadError error);
 
 }  // namespace chrome_prefs
