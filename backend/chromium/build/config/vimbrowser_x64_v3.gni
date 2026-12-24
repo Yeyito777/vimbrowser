@@ -1,0 +1,17 @@
+# Copyright 2026 The Vimbrowser Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+declare_args() {
+  # Compile Linux x64 for x86-64-v3 (AVX2, BMI1/2, FMA, F16C, LZCNT, MOVBE)
+  # instead of SSE3. The result does not run on older CPUs, so libraries may
+  # leave out the variants they would otherwise pick at run time below AVX2.
+  vimbrowser_x64_v3 = false
+}
+
+assert(!vimbrowser_x64_v3 || (target_os == "linux" && target_cpu == "x64"),
+       "vimbrowser_x64_v3 needs a Linux x64 target")
+
+# Toolchains for another CPU, such as a 32-bit snapshot tool, keep their own
+# baseline. Test this, not the argument.
+use_x64_v3 = vimbrowser_x64_v3 && current_os == "linux" && current_cpu == "x64"
