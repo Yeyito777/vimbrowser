@@ -3246,6 +3246,22 @@ unsigned TexelBytesForFormat(WebGLImageConversion::DataFormat format) {
 
 /* END CODE SHARED WITH MOZILLA FIREFOX */
 
+// Converts one row. Each unpacking and packing routine exists once behind this
+// type, whatever it is combined with.
+using RowFunction = void (*)(const void*, void*, unsigned);
+
+template <int format, typename SourceType, typename DstType>
+void UnpackRow(const void* source, void* destination, unsigned pixels_per_row) {
+  Unpack<format>(static_cast<const SourceType*>(source),
+                 static_cast<DstType*>(destination), pixels_per_row);
+}
+
+template <int format, int alphaOp, typename SourceType, typename DstType>
+void PackRow(const void* source, void* destination, unsigned pixels_per_row) {
+  Pack<format, alphaOp>(static_cast<const SourceType*>(source),
+                        static_cast<DstType*>(destination), pixels_per_row);
+}
+
 class FormatConverter {
   STACK_ALLOCATED();
 
@@ -3294,6 +3310,9 @@ class FormatConverter {
             WebGLImageConversion::AlphaOp alphaOp>
   void Convert();
 
+  // Converts every row with the routines chosen by the functions above.
+  void ConvertRows();
+
   const gfx::Rect& src_sub_rectangle_;
   const int depth_;
   const int unpack_image_height_;
@@ -3302,6 +3321,11 @@ class FormatConverter {
   const int src_stride_, src_row_offset_, dst_stride_;
   bool success_;
   std::unique_ptr<uint8_t[]> unpacked_intermediate_src_data_;
+  // One of them is null when the row already has the format it would produce.
+  RowFunction unpack_ = nullptr;
+  RowFunction pack_ = nullptr;
+  int src_element_size_ = 1;
+  int dst_element_size_ = 1;
 };
 
 void FormatConverter::Convert(WebGLImageConversion::DataFormat src_format,
@@ -3309,7 +3333,8 @@ void FormatConverter::Convert(WebGLImageConversion::DataFormat src_format,
                               WebGLImageConversion::AlphaOp alpha_op) {
 #define FORMATCONVERTER_CASE_SRCFORMAT(SrcFormat) \
   case SrcFormat:                                 \
-    return Convert<SrcFormat>(dst_format, alpha_op);
+    Convert<SrcFormat>(dst_format, alpha_op);     \
+    break;
 
   switch (src_format) {
     FORMATCONVERTER_CASE_SRCFORMAT(WebGLImageConversion::kDataFormatRA8)
@@ -3331,6 +3356,7 @@ void FormatConverter::Convert(WebGLImageConversion::DataFormat src_format,
       NOTREACHED();
   }
 #undef FORMATCONVERTER_CASE_SRCFORMAT
+  ConvertRows();
 }
 
 template <WebGLImageConversion::DataFormat SrcFormat>
@@ -3471,20 +3497,33 @@ void FormatConverter::Convert() {
   typedef typename DataTypeForFormat<DstFormat>::Type DstType;
   const int kIntermFormat = IntermediateFormat<DstFormat>::value;
   typedef typename DataTypeForFormat<kIntermFormat>::Type IntermType;
-  // stride here could be negative.
-  const ptrdiff_t src_stride_in_elements =
-      src_stride_ / static_cast<int>(sizeof(SrcType));
-  const ptrdiff_t dst_stride_in_elements =
-      dst_stride_ / static_cast<int>(sizeof(DstType));
   const bool kTrivialUnpack = SrcFormat == kIntermFormat;
   const bool kTrivialPack = DstFormat == kIntermFormat &&
                             alphaOp == WebGLImageConversion::kAlphaDoNothing;
   DCHECK(!kTrivialUnpack || !kTrivialPack);
 
-  const SrcType* src_row_start =
-      static_cast<const SrcType*>(static_cast<const void*>(
-          static_cast<const uint8_t*>(src_start_) +
-          ((src_stride_ * src_sub_rectangle_.y()) + src_row_offset_)));
+  if (!kTrivialUnpack) {
+    unpack_ = &UnpackRow<SrcFormat, SrcType, IntermType>;
+  }
+  if (!kTrivialPack) {
+    pack_ = &PackRow<DstFormat, alphaOp, IntermType, DstType>;
+  }
+  src_element_size_ = sizeof(SrcType);
+  dst_element_size_ = sizeof(DstType);
+}
+
+void FormatConverter::ConvertRows() {
+  // Whole elements only. The strides could be negative.
+  const ptrdiff_t src_stride =
+      static_cast<ptrdiff_t>(src_stride_ / src_element_size_) *
+      src_element_size_;
+  const ptrdiff_t dst_stride =
+      static_cast<ptrdiff_t>(dst_stride_ / dst_element_size_) *
+      dst_element_size_;
+
+  const uint8_t* src_row_start =
+      static_cast<const uint8_t*>(src_start_) +
+      ((src_stride_ * src_sub_rectangle_.y()) + src_row_offset_);
 
   // If packing multiple images into a 3D texture, and flipY is true,
   // then the sub-rectangle is pointing at the start of the
@@ -3492,52 +3531,30 @@ void FormatConverter::Convert() {
   // the positive direction, we need to back it up to point at the
   // last, or "topmost", of these images.
   if (dst_stride_ < 0 && depth_ > 1) {
-    src_row_start -=
-        (depth_ - 1) * src_stride_in_elements * unpack_image_height_;
+    src_row_start -= (depth_ - 1) * src_stride * unpack_image_height_;
   }
 
-  DstType* dst_row_start = static_cast<DstType*>(dst_start_);
-  if (kTrivialUnpack) {
-    for (int d = 0; d < depth_; ++d) {
-      for (int i = 0; i < src_sub_rectangle_.height(); ++i) {
-        Pack<DstFormat, alphaOp>(src_row_start, dst_row_start,
-                                 src_sub_rectangle_.width());
-        src_row_start += src_stride_in_elements;
-        dst_row_start += dst_stride_in_elements;
+  uint8_t* dst_row_start = static_cast<uint8_t*>(dst_start_);
+  const unsigned width = src_sub_rectangle_.width();
+  for (int d = 0; d < depth_; ++d) {
+    for (int i = 0; i < src_sub_rectangle_.height(); ++i) {
+      const void* unpacked = src_row_start;
+      if (unpack_) {
+        void* unpacked_row =
+            pack_ ? unpacked_intermediate_src_data_.get() : dst_row_start;
+        unpack_(src_row_start, unpacked_row, width);
+        unpacked = unpacked_row;
       }
-      src_row_start += src_stride_in_elements *
-                       (unpack_image_height_ - src_sub_rectangle_.height());
-    }
-  } else if (kTrivialPack) {
-    for (int d = 0; d < depth_; ++d) {
-      for (int i = 0; i < src_sub_rectangle_.height(); ++i) {
-        Unpack<SrcFormat>(src_row_start, dst_row_start,
-                          src_sub_rectangle_.width());
-        src_row_start += src_stride_in_elements;
-        dst_row_start += dst_stride_in_elements;
+      if (pack_) {
+        pack_(unpacked, dst_row_start, width);
       }
-      src_row_start += src_stride_in_elements *
-                       (unpack_image_height_ - src_sub_rectangle_.height());
+      src_row_start += src_stride;
+      dst_row_start += dst_stride;
     }
-  } else {
-    for (int d = 0; d < depth_; ++d) {
-      for (int i = 0; i < src_sub_rectangle_.height(); ++i) {
-        Unpack<SrcFormat>(src_row_start,
-                          reinterpret_cast<IntermType*>(
-                              unpacked_intermediate_src_data_.get()),
-                          src_sub_rectangle_.width());
-        Pack<DstFormat, alphaOp>(reinterpret_cast<IntermType*>(
-                                     unpacked_intermediate_src_data_.get()),
-                                 dst_row_start, src_sub_rectangle_.width());
-        src_row_start += src_stride_in_elements;
-        dst_row_start += dst_stride_in_elements;
-      }
-      src_row_start += src_stride_in_elements *
-                       (unpack_image_height_ - src_sub_rectangle_.height());
-    }
+    src_row_start +=
+        src_stride * (unpack_image_height_ - src_sub_rectangle_.height());
   }
   success_ = true;
-  return;
 }
 
 }  // anonymous namespace
