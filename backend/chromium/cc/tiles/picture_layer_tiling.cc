@@ -747,18 +747,6 @@ void PictureLayerTiling::CreateAllTilesForTesting(
   SetLiveTilesRect(rect_to_raster);
 }
 
-std::map<const Tile*, PrioritizedTile>
-PictureLayerTiling::UpdateAndGetAllPrioritizedTilesForTesting() const {
-  std::map<const Tile*, PrioritizedTile> result;
-  for (const auto& index_tile_pair : tiles_) {
-    Tile* tile = index_tile_pair.second.get();
-    PrioritizedTile prioritized_tile = MakePrioritizedTile(
-        tile, ComputePriorityRectTypeForTile(tile), IsTileOccluded(tile));
-    result.insert(std::make_pair(prioritized_tile.tile(), prioritized_tile));
-  }
-  return result;
-}
-
 TilePriority PictureLayerTiling::ComputePriorityForTile(
     const Tile* tile,
     PriorityRectType priority_rect_type,
@@ -911,7 +899,6 @@ void PictureLayerTiling::SetTilingRect(const gfx::Rect& tiling_rect) {
       tiling_rect.Intersects(current_soon_border_rect_);
   has_eventually_rect_tiles_ = tiling_rect.Intersects(current_eventually_rect_);
   tiling_data_.SetTilingRect(tiling_rect);
-  tiling_rect_in_layer_space_ = EnclosingLayerRectFromContentsRect(tiling_rect);
 }
 
 PictureLayerTiling::TileIterator::TileIterator(PictureLayerTiling* tiling)

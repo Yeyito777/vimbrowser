@@ -82,10 +82,6 @@ void PaintFlags::setImageFilter(sk_sp<PaintFilter> filter) {
   image_filter_ = std::move(filter);
 }
 
-bool PaintFlags::ShaderIsOpaque() const {
-  return shader_->IsOpaque();
-}
-
 void PaintFlags::setShader(sk_sp<PaintShader> shader) {
   shader_ = std::move(shader);
 }

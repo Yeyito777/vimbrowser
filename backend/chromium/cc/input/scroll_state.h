@@ -35,35 +35,19 @@ class CC_EXPORT ScrollState {
   int position_y() const { return data_.position_y; }
 
   bool is_beginning() const { return data_.is_beginning; }
-  void set_is_beginning(bool is_beginning) {
-    data_.is_beginning = is_beginning;
-  }
   bool is_in_inertial_phase() const { return data_.is_in_inertial_phase; }
-  void set_is_in_inertial_phase(bool is_in_inertial_phase) {
-    data_.is_in_inertial_phase = is_in_inertial_phase;
-  }
   bool is_ending() const { return data_.is_ending; }
-  void set_is_ending(bool is_ending) { data_.is_ending = is_ending; }
 
   // True if the user interacts directly with the screen, e.g., via touch.
   bool is_direct_manipulation() const { return data_.is_direct_manipulation; }
-  void set_is_direct_manipulation(bool is_direct_manipulation) {
-    data_.is_direct_manipulation = is_direct_manipulation;
-  }
 
   // True if the user interacts with the scrollbar.
   bool is_scrollbar_interaction() const {
     return data_.is_scrollbar_interaction;
   }
-  void set_is_scrollbar_interaction(bool is_scrollbar_interaction) {
-    data_.is_scrollbar_interaction = is_scrollbar_interaction;
-  }
 
   bool delta_consumed_for_scroll_sequence() const {
     return data_.delta_consumed_for_scroll_sequence;
-  }
-  void set_delta_consumed_for_scroll_sequence(bool delta_consumed) {
-    data_.delta_consumed_for_scroll_sequence = delta_consumed;
   }
 
   void set_caused_scroll(bool x, bool y) {

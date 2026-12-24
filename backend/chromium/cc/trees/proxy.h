@@ -108,9 +108,6 @@ class CC_EXPORT Proxy {
 
   virtual void RequestBeginMainFrameNotExpected(bool new_state) = 0;
 
-  // Testing hooks
-  virtual bool MainFrameWillHappenForTesting() = 0;
-
   virtual void SetSourceURL(const GURL& url) = 0;
 
   virtual void SetRenderFrameObserver(

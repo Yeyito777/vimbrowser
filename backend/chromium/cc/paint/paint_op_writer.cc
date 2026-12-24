@@ -254,12 +254,6 @@ size_t PaintOpWriter::FinishOp(uint8_t type) {
   return aligned_written;
 }
 
-void PaintOpWriter::WriteHeaderForTesting(void* memory,
-                                          uint8_t type,
-                                          size_t serialized_size) {
-  WriteHeader(memory, type, serialized_size);
-}
-
 void PaintOpWriter::WriteSize(size_t size) {
   EnsureBytes(SerializedSize<size_t>());
   if (!valid_) {

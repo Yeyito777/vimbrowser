@@ -83,11 +83,6 @@ TextureLayer::~TextureLayer() {
   OnResourceEvicted();
 }
 
-void TextureLayer::NotifyUpdatedResource() {
-  // Guarantees that AppendQuads is called for the next frame.
-  NotifyPropertyChanged();
-}
-
 void TextureLayer::SetLayerTree(LayerTree* layer_tree) {
   if (this->layer_tree() == layer_tree) {
     return;

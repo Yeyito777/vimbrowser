@@ -97,11 +97,6 @@ class CC_EXPORT SnapFlingController {
                       std::unique_ptr<SnapFlingCurve> curve);
   void ClearSnapFling();
 
-  // Sets the |curve_| to |curve| and the |state| to |kActive|.
-  void SetCurveForTest(std::unique_ptr<SnapFlingCurve> curve);
-
-  void SetActiveStateForTest() { state_ = State::kActive; }
-
   raw_ptr<SnapFlingClient> client_;
   State state_ = State::kIdle;
   std::unique_ptr<SnapFlingCurve> curve_;

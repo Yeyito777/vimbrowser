@@ -17,12 +17,6 @@ namespace cc {
 
 using SkottieColorMap = base::flat_map<SkottieResourceIdHash, SkColor>;
 
-CC_PAINT_EXPORT inline SkottieColorMap::value_type SkottieMapColor(
-    std::string_view name,
-    SkColor color) {
-  return std::make_pair(HashSkottieResourceId(name), color);
-}
-
 }  // namespace cc
 
 #endif  // CC_PAINT_SKOTTIE_COLOR_MAP_H_

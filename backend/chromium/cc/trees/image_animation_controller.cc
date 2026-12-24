@@ -204,22 +204,6 @@ void ImageAnimationController::WillBeginImplFrame(
   scheduler_.WillBeginImplFrame(args);
 }
 
-const base::flat_set<
-    raw_ptr<ImageAnimationController::AnimationDriver, CtnExperimental>>&
-ImageAnimationController::GetDriversForTesting(
-    PaintImage::Id paint_image_id) const {
-  const auto& it = animation_state_map_.find(paint_image_id);
-  CHECK(it != animation_state_map_.end());
-  return it->second.drivers_for_testing();
-}
-
-size_t ImageAnimationController::GetLastNumOfFramesSkippedForTesting(
-    PaintImage::Id paint_image_id) const {
-  const auto& it = animation_state_map_.find(paint_image_id);
-  CHECK(it != animation_state_map_.end());
-  return it->second.last_num_frames_skipped_for_testing();
-}
-
 std::optional<ImageAnimationController::ConsistentFrameDuration>
 ImageAnimationController::GetConsistentContentFrameDuration() {
   if (animation_state_map_.empty()) {
@@ -367,7 +351,6 @@ bool ImageAnimationController::AnimationState::AdvanceFrame(
                                          current_state_.next_desired_tick_time,
                                          enable_image_animation_resync);
   DCHECK_GE(current_state_.num_of_frames_advanced, 1u);
-  last_num_frames_skipped_ = current_state_.num_of_frames_advanced - 1u;
 
   return needs_invalidation();
 }

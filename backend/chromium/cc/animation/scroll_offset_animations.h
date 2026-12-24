@@ -42,8 +42,6 @@ class CC_ANIMATION_EXPORT ScrollOffsetAnimations {
   void AddAdjustmentUpdate(ElementId, gfx::Vector2dF adjustment);
   void AddTakeoverUpdate(ElementId);
 
-  bool HasUpdatesForTesting() const;
-
   // Goes through the updates in the order in which they're added and calls the
   // appropriate handler for each update.
   void PushPropertiesTo(ScrollOffsetAnimationsImpl*);

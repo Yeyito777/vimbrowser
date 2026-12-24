@@ -49,6 +49,10 @@ namespace {
 // scale during pinch.
 const float kMaxScaleRatioDuringPinch = 2.0f;
 
+// How far ahead (in seconds of scrolling) tiles are prepared.
+const float kSkewportTargetTimeInSeconds = 1.0f;
+const float kGpuRasterizationSkewportTargetTimeInSeconds = 0.2f;
+
 // When creating a new tiling during pinch, snap to an existing
 // tiling's scale if the desired scale is within this ratio.
 const float kSnapToExistingTilingRatio = 1.2f;
@@ -421,10 +425,9 @@ void PictureLayerImpl::UpdateViewportRectForTilePriorityInContentSpace() {
       // maximum tiling scale, since this should allow sufficient room for
       // skewport calculations.
       gfx::Rect padded_bounds(bounds());
-      int padding_amount = layer_tree_impl()
-                               ->settings()
-                               .skewport_extrapolation_limit_in_screen_pixels *
-                           MaximumTilingContentsScale();
+      int padding_amount =
+          PictureLayerTilingSet::kSkewportExtrapolationLimitInScreenPixels *
+          MaximumTilingContentsScale();
       padded_bounds.Inset(-padding_amount);
       visible_rect_in_content_space =
           SafeIntersectRects(visible_rect_in_content_space, padded_bounds);
@@ -564,14 +567,6 @@ void PictureLayerImpl::UpdateRasterSourceInternal(
   }
 }
 
-void PictureLayerImpl::SetRasterSourceForTesting(
-    scoped_refptr<RasterSource> raster_source,
-    const Region& invalidation) {
-  LayerTreeImpl::DiscardableImageMapUpdater updater(layer_tree_impl());
-  Region invalidation_temp = invalidation;
-  UpdateRasterSource(std::move(raster_source), &invalidation_temp);
-}
-
 void PictureLayerImpl::RegenerateDiscardableImageMap() {
   CHECK(layer_tree_impl()->IsSyncTree());
   UnregisterAnimatedImages();
@@ -660,13 +655,6 @@ LCDTextDisallowedReason PictureLayerImpl::ComputeLCDTextDisallowedReason(
     return LCDTextDisallowedReason::kContentsNotOpaque;
   }
   return LCDTextDisallowedReason::kNone;
-}
-
-LCDTextDisallowedReason
-PictureLayerImpl::ComputeLCDTextDisallowedReasonForTesting() const {
-  gfx::Vector2dF raster_translation;
-  return ComputeLCDTextDisallowedReason(
-      CalculateRasterTranslation(raster_translation));
 }
 
 void PictureLayerImpl::NotifyTileStateChanged(const Tile* tile,
@@ -1477,15 +1465,6 @@ float PictureLayerImpl::MinimumRasterContentsScaleForWillChangeTransform()
   return native_scale;
 }
 
-void PictureLayerImpl::CleanUpTilings(
-    const std::vector<float>& tiling_scales_to_clean_up) {
-  for (float scale : tiling_scales_to_clean_up) {
-    if (auto* tiling = tilings_->FindTilingWithScaleKey(scale)) {
-      tilings_->Remove(tiling);
-    }
-  }
-}
-
 bool PictureLayerImpl::CalculateRasterTranslation(
     gfx::Vector2dF& raster_translation) const {
   // If this setting is set, the client (e.g. the Chromium UI) is sure that it
@@ -1604,15 +1583,11 @@ float PictureLayerImpl::MaximumTilingContentsScale() const {
 
 std::unique_ptr<PictureLayerTilingSet>
 PictureLayerImpl::CreatePictureLayerTilingSet() {
-  const LayerTreeSettings& settings = layer_tree_impl()->settings();
   return PictureLayerTilingSet::Create(
       IsActive() ? ACTIVE_TREE : PENDING_TREE, this,
-      settings.tiling_interest_area_padding,
       layer_tree_impl()->raster_caps().use_gpu_rasterization
-          ? settings.gpu_rasterization_skewport_target_time_in_seconds
-          : settings.skewport_target_time_in_seconds,
-      settings.skewport_extrapolation_limit_in_screen_pixels,
-      settings.max_preraster_distance_in_screen_pixels);
+          ? kGpuRasterizationSkewportTargetTimeInSeconds
+          : kSkewportTargetTimeInSeconds);
 }
 
 void PictureLayerImpl::UpdateIdealScales() {

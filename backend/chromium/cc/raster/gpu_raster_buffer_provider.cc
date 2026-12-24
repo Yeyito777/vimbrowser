@@ -96,14 +96,12 @@ GpuRasterBufferProvider::GpuRasterBufferProvider(
     viz::RasterContextProvider* compositor_context_provider,
     viz::RasterContextProvider* worker_context_provider,
     bool is_overlay_candidate,
-    const gfx::Size& max_tile_size,
     RasterQueryQueue* const pending_raster_queries,
     float raster_metric_probability)
     : sii_(sii),
       compositor_context_provider_(compositor_context_provider),
       worker_context_provider_(worker_context_provider),
       tile_overlay_candidate_(is_overlay_candidate),
-      max_tile_size_(max_tile_size),
       pending_raster_queries_(pending_raster_queries),
       raster_metric_probability_(raster_metric_probability),
       is_using_dmsaa_(BUILDFLAG(IS_LINUX)) {

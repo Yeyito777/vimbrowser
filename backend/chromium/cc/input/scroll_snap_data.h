@@ -381,8 +381,6 @@ class CC_EXPORT SnapContainerData {
   }
   size_t size() const { return snap_area_list_.size(); }
   const SnapAreaData& at(size_t index) const { return snap_area_list_[index]; }
-
-  void set_scroll_snap_type(ScrollSnapType type) { scroll_snap_type_ = type; }
   ScrollSnapType scroll_snap_type() const { return scroll_snap_type_; }
 
   void set_rect(const gfx::RectF& rect) { rect_ = rect; }
@@ -454,21 +452,11 @@ class CC_EXPORT SnapContainerData {
   SnapSearchResult GetSnapSearchResult(SearchAxis axis,
                                        const SnapAreaData& data) const;
 
-  bool IsSnapportCoveredOnAxis(SearchAxis axis,
-                               float current_offset,
-                               const gfx::RectF& area_rect) const;
-
-  void UpdateSnapAreaForTesting(ElementId element_id,
-                                SnapAreaData snap_area_data);
-
   std::optional<SnapSearchResult> FindCoveringCandidate(
       const SnapAreaData& area,
       SearchAxis axis,
       const SnapSearchResult& aligned_candidate,
       float intended_position) const;
-
-  bool IsSnappedToArea(const SnapAreaData& area,
-                       const gfx::PointF& scroll_offset) const;
 
   gfx::RectF snapport() const;
 

@@ -334,34 +334,20 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
   const bool using_low_memory_policy = base::SysInfo::IsLowEndDevice();
 
   settings.enable_fluent_scrollbar = ui::IsFluentScrollbarEnabled();
-  settings.enable_fluent_overlay_scrollbar =
-      ui::IsFluentOverlayScrollbarEnabled();
 
   if (ShouldUseDesktopOverlayScrollbars()) {
     settings.scrollbar_animator = cc::LayerTreeSettings::AURA_OVERLAY;
-    settings.scrollbar_thinning_duration =
-        settings.enable_fluent_overlay_scrollbar
-            ? base::Milliseconds(100)
-            // TODO(crbug.com/40487528): This value is still undetermined.
-            : base::Milliseconds(200);
-    if (!settings.enable_fluent_overlay_scrollbar) {
-      // Set scrollbar flash behavior based on feature flags
-      const bool flash_once_enabled = base::FeatureList::IsEnabled(
-          ::features::kOverlayScrollbarFlashOnlyOnceVisibleOnViewport);
-      settings.scrollbar_flash_once_after_scroll_update = flash_once_enabled;
-      settings.scrollbar_flash_after_any_scroll_update = !flash_once_enabled;
-      settings.scrollbar_flash_once_visible_on_viewport =
-          settings.scrollbar_flash_once_after_scroll_update;
-      settings.scrollbar_flash_when_mouse_enter = base::FeatureList::IsEnabled(
-          ::features::kOverlayScrollbarFlashWhenMouseEnter);
-    }
+    // TODO(crbug.com/40487528): This value is still undetermined.
+    settings.scrollbar_thinning_duration = base::Milliseconds(200);
+    settings.scrollbar_flash_once_after_scroll_update = true;
+    settings.scrollbar_flash_once_visible_on_viewport = true;
+    settings.scrollbar_flash_when_mouse_enter = true;
   } else {
     settings.scrollbar_animator = cc::LayerTreeSettings::ANDROID_OVERLAY;
   }
 
   // Avoid animating in web tests to improve reliability.
-  if (WebTestSupport::IsRunningWebTest() ||
-      !base::FeatureList::IsEnabled(::features::kScrollbarAnimations)) {
+  if (WebTestSupport::IsRunningWebTest()) {
     settings.scrollbar_thinning_duration = base::TimeDelta();
     settings.scrollbar_fade_delay = base::TimeDelta::Max();
     settings.scrollbar_fade_duration = base::TimeDelta();
@@ -425,9 +411,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
       cmd.HasSwitch(::switches::kDisableFrameRateLimit);
 
   settings.enable_hit_test_opaqueness = true;
-
-  settings.enable_variable_refresh_rate =
-      ::features::IsVariableRefreshRateAlwaysOn();
 
   return settings;
 }

@@ -93,13 +93,6 @@ class CC_PAINT_EXPORT PaintOpWriter {
 
   ~PaintOpWriter();
 
-  template <typename T = char>
-  static std::unique_ptr<T, base::AlignedFreeDeleter> AllocateAlignedBuffer(
-      size_t size) {
-    return std::unique_ptr<T, base::AlignedFreeDeleter>(
-        static_cast<T*>(base::AlignedAlloc(size, kMaxAlignment)));
-  }
-
   const PaintOp::SerializeOptions& options() const { return options_; }
 
   // Type and serialized_size fit in kHeaderBytes, using 1 byte and 3 bytes,
@@ -228,10 +221,6 @@ class CC_PAINT_EXPORT PaintOpWriter {
   // Returns the serialized size (aligned to BufferAlignment()) of the PaintOp,
   // or 0 on any errors.
   size_t FinishOp(uint8_t type);
-
-  static void WriteHeaderForTesting(void* memory,
-                                    uint8_t type,
-                                    size_t serialized_size);
 
   // Write a sequence of arbitrary bytes.
   void WriteData(base::span<const uint8_t> data);

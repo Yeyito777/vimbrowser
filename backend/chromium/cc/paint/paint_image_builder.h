@@ -141,7 +141,6 @@ class CC_PAINT_EXPORT PaintImageBuilder {
   friend class PaintOpReader;
   friend class PaintShader;
   friend class ImagePaintFilter;
-  friend PaintImage CreateNonDiscardablePaintImage(const gfx::Size& size);
 
   PaintImageBuilder();
   PaintImageBuilder(PaintImage starting_image, bool clear_contents);

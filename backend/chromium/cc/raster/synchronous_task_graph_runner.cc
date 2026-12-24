@@ -66,10 +66,6 @@ void SynchronousTaskGraphRunner::RunUntilIdle() {
   }
 }
 
-void SynchronousTaskGraphRunner::RunTasksUntilIdleForTest() {
-  RunUntilIdle();
-}
-
 bool SynchronousTaskGraphRunner::RunTask() {
   // Since we do not have posted from location for tasks, record the context for
   // tasks as "cc" in heap profiler.

@@ -126,15 +126,6 @@ class CC_EXPORT ImageAnimationController {
   bool did_navigate() const { return did_navigate_; }
   void set_did_navigate() { did_navigate_ = true; }
 
-  const base::flat_set<raw_ptr<AnimationDriver, CtnExperimental>>&
-  GetDriversForTesting(PaintImage::Id paint_image_id) const;
-  size_t GetLastNumOfFramesSkippedForTesting(
-      PaintImage::Id paint_image_id) const;
-
-  size_t animation_state_map_size_for_testing() {
-    return animation_state_map_.size();
-  }
-
   using NowCallback = base::RepeatingCallback<base::TimeTicks()>;
   void set_now_callback_for_testing(NowCallback cb) {
     scheduler_.set_now_callback_for_testing(cb);
@@ -177,13 +168,6 @@ class CC_EXPORT ImageAnimationController {
     size_t active_index() const { return active_index_; }
     base::TimeTicks next_desired_tick_time() const {
       return current_state_.next_desired_tick_time;
-    }
-    const base::flat_set<raw_ptr<AnimationDriver, CtnExperimental>>&
-    drivers_for_testing() const {
-      return drivers_;
-    }
-    size_t last_num_frames_skipped_for_testing() const {
-      return last_num_frames_skipped_;
     }
     std::string ToString() const;
 
@@ -266,10 +250,6 @@ class CC_EXPORT ImageAnimationController {
     // recording received.
     PaintImage::CompletionState completion_state_ =
         PaintImage::CompletionState::kPartiallyDone;
-
-    // The number of frames skipped during catch-up the last time this animation
-    // was advanced.
-    size_t last_num_frames_skipped_ = 0u;
   };
 
   class InvalidationScheduler {

@@ -11,8 +11,7 @@
 namespace cc {
 
 BeginFrameTracker::BeginFrameTracker(const base::Location& location)
-    : location_(location),
-      location_string_(location.ToString()),
+    : location_string_(location.ToString()),
       current_finished_at_(base::TimeTicks() + base::Microseconds(-1)) {}
 
 BeginFrameTracker::~BeginFrameTracker() = default;

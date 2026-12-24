@@ -227,19 +227,6 @@ void LayerTreeHost::InitializeForTesting(
   InitializeProxy(std::move(proxy_for_testing));
 }
 
-void LayerTreeHost::SetTaskRunnerProviderForTesting(
-    std::unique_ptr<TaskRunnerProvider> task_runner_provider) {
-  DCHECK(!task_runner_provider_);
-  task_runner_provider_ = std::move(task_runner_provider);
-  // This is done in InitializeProxy(), but not all tests call it.
-  mutator_host_->SetMutatorHostClient(this);
-}
-
-void LayerTreeHost::SetUIResourceManagerForTesting(
-    std::unique_ptr<UIResourceManager> ui_resource_manager) {
-  ui_resource_manager_ = std::move(ui_resource_manager);
-}
-
 void LayerTreeHost::InitializeProxy(std::unique_ptr<Proxy> proxy) {
   TRACE_EVENT0("cc", "LayerTreeHost::InitializeForReal");
   DCHECK(task_runner_provider_);
@@ -389,10 +376,6 @@ void LayerTreeHost::RequestMainFrameUpdate(bool report_metrics) {
         client_->GetBeginMainFrameMetrics();
   else
     pending_commit_state()->begin_main_frame_metrics.reset();
-}
-
-void LayerTreeHost::SetNextCommitWaitsForActivation() {
-  pending_commit_state()->commit_waits_for_activation = true;
 }
 
 std::unique_ptr<CommitState> LayerTreeHost::WillCommit(
@@ -593,8 +576,7 @@ std::unique_ptr<LayerTreeHostImpl> LayerTreeHost::CreateLayerTreeHostImpl(
   return CreateLayerTreeHostImplInternal(
       client, thread_unsafe_commit_state_.mutator_host, settings_,
       task_runner_provider_.get(), dark_mode_filter_, id_, task_graph_runner_,
-      image_worker_task_runner_, scheduling_client_,
-      rendering_stats_instrumentation_.get(),
+      image_worker_task_runner_, rendering_stats_instrumentation_.get(),
       compositor_delegate_weak_ptr_);
 }
 
@@ -608,7 +590,6 @@ LayerTreeHost::CreateLayerTreeHostImplInternal(
     int id,
     raw_ptr<TaskGraphRunner>& task_graph_runner,
     scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-    LayerTreeHostSchedulingClient* scheduling_client,
     RenderingStatsInstrumentation* rendering_stats_instrumentation,
     base::WeakPtr<CompositorDelegateForInput>& compositor_delegate_weak_ptr) {
   std::unique_ptr<MutatorHost> mutator_host_impl =
@@ -622,7 +603,7 @@ LayerTreeHost::CreateLayerTreeHostImplInternal(
   std::unique_ptr<LayerTreeHostImpl> host_impl = LayerTreeHostImpl::Create(
       settings, client, task_runner_provider, rendering_stats_instrumentation,
       task_graph_runner, std::move(mutator_host_impl), dark_mode_filter, id,
-      std::move(image_worker_task_runner), scheduling_client);
+      std::move(image_worker_task_runner));
   task_graph_runner = nullptr;
   dark_mode_filter = nullptr;
   compositor_delegate_weak_ptr = host_impl->AsWeakPtr();
@@ -1430,13 +1411,6 @@ bool LayerTreeHost::HasPendingPageScaleAnimation() const {
   return !!pending_commit_state()->pending_page_scale_animation.get();
 }
 
-void LayerTreeHost::SetRecordingScaleFactor(float recording_scale_factor) {
-  DCHECK(IsMainThread());
-  if (recording_scale_factor_ == recording_scale_factor)
-    return;
-  recording_scale_factor_ = recording_scale_factor;
-}
-
 void LayerTreeHost::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   if (pending_commit_state()->display_color_spaces == display_color_spaces)
@@ -1702,10 +1676,6 @@ void LayerTreeHost::SetNeedsFullTreeSync() {
   SetNeedsCommit();
 }
 
-void LayerTreeHost::ResetNeedsFullTreeSyncForTesting() {
-  pending_commit_state()->needs_full_tree_sync = false;
-}
-
 void LayerTreeHost::SetPropertyTreesNeedRebuild() {
   property_trees()->set_needs_rebuild(true);
   SetNeedsUpdateLayers();
@@ -1750,15 +1720,6 @@ void LayerTreeHost::UnregisterElement(ElementId element_id,
   }
   property_tree_delegate_->OnUnregisterElement(element_id);
   element_layers_map_.erase(element_id);
-}
-
-void LayerTreeHost::SetElementIdsForTesting() {
-  for (auto* layer : *this)
-    layer->SetElementId(LayerIdToElementIdForTesting(layer->id()));
-}
-
-void LayerTreeHost::BuildPropertyTreesForTesting() {
-  PropertyTreeBuilder::BuildPropertyTrees(this);
 }
 
 bool LayerTreeHost::IsElementInPropertyTrees(ElementId element_id,
@@ -1850,10 +1811,6 @@ void LayerTreeHost::MaximumScaleChanged(ElementId element_id,
   property_trees()->MaximumAnimationScaleChanged(element_id, maximum_scale);
 }
 
-bool LayerTreeHost::RunsOnCurrentThread() const {
-  return !task_runner_provider_ || task_runner_provider_->IsMainThread();
-}
-
 void LayerTreeHost::QueueImageDecode(const DrawImage& image,
                                      base::OnceCallback<void(bool)> callback,
                                      bool speculative) {
@@ -1902,11 +1859,6 @@ LayerListReverseConstIterator LayerTreeHost::rend() const {
   return LayerListReverseConstIterator(nullptr);
 }
 
-void LayerTreeHost::SetPropertyTreesForTesting(
-    const PropertyTrees* property_trees) {
-  thread_unsafe_commit_state().property_trees = *property_trees;
-}
-
 void LayerTreeHost::SetNeedsDisplayOnAllLayers() {
   for (auto* layer : *this)
     layer->SetNeedsDisplay();
@@ -1943,16 +1895,6 @@ void LayerTreeHost::SetDelegatedInkMetadata(
     std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {
   pending_commit_state()->delegated_ink_metadata = std::move(metadata);
   SetNeedsCommit();
-}
-
-std::vector<ViewTransitionRequest::ViewTransitionCaptureCallback>
-LayerTreeHost::TakeViewTransitionCallbacksForTesting() {
-  DCHECK(IsMainThread());
-  std::vector<ViewTransitionRequest::ViewTransitionCaptureCallback> result;
-  for (auto& item : view_transition_callbacks_)
-    result.push_back(std::move(item.second));
-  view_transition_callbacks_.clear();
-  return result;
 }
 
 double LayerTreeHost::GetAverageThroughput() const {

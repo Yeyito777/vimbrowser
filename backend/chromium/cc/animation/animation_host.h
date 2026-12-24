@@ -94,9 +94,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   void UpdateClientAnimationStateForElementAnimations(ElementId element_id);
   gfx::PointF GetScrollOffsetForAnimation(ElementId element_id) const;
 
-  scoped_refptr<const ElementAnimations>
-  GetElementAnimationsForElementIdForTesting(ElementId element_id) const;
-
   // Parent LayerTreeHost or LayerTreeHostImpl.
   MutatorHostClient* mutator_host_client() {
     DCHECK(IsOwnerThread() || InProtectedSequence());
@@ -114,7 +111,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
 
   void SetNeedsCommit();
   void SetNeedsPushProperties();
-  void ResetNeedsPushProperties();
   bool needs_push_properties() const {
     return needs_push_properties_.Read(*this);
   }
@@ -174,7 +170,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
                      ElementListType list_type) const override;
 
   bool IsElementAnimating(ElementId element_id) const override;
-  bool HasTickingKeyframeModelForTesting(ElementId element_id) const override;
 
   void ImplOnlyAutoScrollAnimationCreate(
       ElementId element_id,
@@ -216,9 +211,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   // longer be ticked.
   void RemoveFromTicking(scoped_refptr<Animation> animation);
 
-  const AnimationsList& ticking_animations_for_testing() const;
-  const ElementToAnimationsMap& element_animations_for_testing() const;
-
   size_t MainThreadAnimationsCount() const override;
   // Returns true if there is any animation that affects pending tree, such as
   // custom property animations via paint worklet.
@@ -239,10 +231,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   void SetHasSmilAnimation(bool has_svg_smil_animation);
   void SetCurrentFrameHadRaf(bool current_frame_had_raf);
   void SetNextFrameHasPendingRaf(bool next_frame_has_pending_raf);
-
-  const IdToTriggerMap& GetTriggersForTesting() const {
-    return id_to_trigger_map_.Read(*this);
-  }
 
  private:
   explicit AnimationHost(ThreadInstance thread_instance);

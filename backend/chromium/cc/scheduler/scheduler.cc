@@ -271,10 +271,6 @@ void Scheduler::NotifyBeginMainFrameStarted(
       main_thread_start_time);
 }
 
-base::TimeTicks Scheduler::LastBeginImplFrameTime() {
-  return begin_impl_frame_tracker_.Current().frame_time;
-}
-
 void Scheduler::BeginMainFrameNotExpectedUntil(base::TimeTicks time) {
   TRACE_EVENT1("cc", "Scheduler::BeginMainFrameNotExpectedUntil",
                "remaining_time", (time - Now()).InMillisecondsF());

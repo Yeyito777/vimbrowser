@@ -22,7 +22,6 @@ class CC_EXPORT TouchActionRegion {
   void Union(TouchAction, const gfx::Rect&);
   // Return all regions with any touch action.
   Region GetAllRegions() const;
-  const Region& GetRegionForTouchAction(TouchAction touch_action) const;
 
   // Allow iteration over the regions.
   base::flat_map<TouchAction, Region>::const_iterator begin() const {

@@ -68,10 +68,6 @@ class CC_EXPORT TileBasedLayerImpl : public LayerImpl {
 
   void SetSolidColor(std::optional<SkColor4f> color) { solid_color_ = color; }
 
-  std::vector<float>& GetLastAppendQuadsScalesForTesting() {
-    return last_append_quads_scales_;
-  }
-
  protected:
   TileBasedLayerImpl(LayerTreeImpl* tree_impl, int id)
       : LayerImpl(tree_impl, id) {}

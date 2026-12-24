@@ -234,11 +234,6 @@ static inline bool IsNearlyTheSame(float f, float g) {
          epsilon_scale * std::max({std::abs(f), std::abs(g), epsilon_scale});
 }
 
-static inline bool IsNearlyTheSame(const gfx::PointF& lhs,
-                                   const gfx::PointF& rhs) {
-  return IsNearlyTheSame(lhs.x(), rhs.x()) && IsNearlyTheSame(lhs.y(), rhs.y());
-}
-
 static inline bool IsNearlyTheSame(const gfx::Point3F& lhs,
                                    const gfx::Point3F& rhs) {
   return IsNearlyTheSame(lhs.x(), rhs.x()) &&
@@ -334,21 +329,6 @@ gfx::RectF MathUtil::ProjectClippedRect(const gfx::Transform& transform,
   HomogeneousCoordinate h4 = ProjectHomogeneousPoint(transform, q.p4());
 
   return ComputeEnclosingClippedRect(h1, h2, h3, h4);
-}
-
-gfx::QuadF MathUtil::InverseMapQuadToLocalSpace(
-    const gfx::Transform& device_transform,
-    const gfx::QuadF& device_quad) {
-  DCHECK(device_transform.IsFlat());
-  gfx::Transform inverse_device_transform =
-      device_transform.GetCheckedInverse();
-  bool clipped = false;
-  gfx::QuadF local_quad =
-      MathUtil::MapQuad(inverse_device_transform, device_quad, &clipped);
-  // We should not DCHECK(!clipped) here, because anti-aliasing inflation may
-  // cause device_quad to become clipped. To our knowledge this scenario does
-  // not need to be handled differently than the unclipped case.
-  return local_quad;
 }
 
 gfx::Rect MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
@@ -596,25 +576,6 @@ bool MathUtil::MapClippedQuad3d(const gfx::Transform& transform,
 
   DCHECK_LE(*num_vertices_in_clipped_quad, 6);
   return *num_vertices_in_clipped_quad >= 4;
-}
-
-gfx::RectF MathUtil::ComputeEnclosingRectOfVertices(
-    base::span<const gfx::PointF> vertices) {
-  if (vertices.size() < 2) {
-    return gfx::RectF();
-  }
-
-  float xmin = std::numeric_limits<float>::max();
-  float xmax = -std::numeric_limits<float>::max();
-  float ymin = std::numeric_limits<float>::max();
-  float ymax = -std::numeric_limits<float>::max();
-
-  for (auto& vertex : vertices) {
-    ExpandBoundsToIncludePoint(&xmin, &xmax, &ymin, &ymax, vertex);
-  }
-
-  return gfx::RectF(gfx::PointF(xmin, ymin),
-                    gfx::SizeF(xmax - xmin, ymax - ymin));
 }
 
 gfx::RectF MathUtil::ComputeEnclosingClippedRect(
@@ -1020,27 +981,6 @@ double MathUtil::AsDoubleSafely(double value) {
   return std::min(value, std::numeric_limits<double>::max());
 }
 
-float MathUtil::AsFloatSafely(float value) {
-  return std::min(value, std::numeric_limits<float>::max());
-}
-
-gfx::Vector3dF MathUtil::GetXAxis(const gfx::Transform& transform) {
-  if (transform.IsScaleOrTranslation()) {
-    return gfx::Vector3dF(transform.To2dScale().x(), 0, 0);
-  }
-
-  return gfx::Vector3dF(transform.rc(0, 0), transform.rc(1, 0),
-                        transform.rc(2, 0));
-}
-
-gfx::Vector3dF MathUtil::GetYAxis(const gfx::Transform& transform) {
-  if (transform.IsScaleOrTranslation()) {
-    return gfx::Vector3dF(0, transform.To2dScale().y(), 0);
-  }
-  return gfx::Vector3dF(transform.rc(0, 1), transform.rc(1, 1),
-                        transform.rc(2, 1));
-}
-
 ScopedSubnormalFloatDisabler::ScopedSubnormalFloatDisabler() {
 #if defined(ARCH_CPU_X86_FAMILY)
   // Turn on "subnormals are zero" and "flush to zero" CSR flags.
@@ -1056,16 +996,6 @@ ScopedSubnormalFloatDisabler::~ScopedSubnormalFloatDisabler() {
 }
 
 bool MathUtil::IsFloatNearlyTheSame(float left, float right) {
-  return IsNearlyTheSame(left, right);
-}
-
-bool MathUtil::IsNearlyTheSameForTesting(const gfx::PointF& left,
-                                         const gfx::PointF& right) {
-  return IsNearlyTheSame(left, right);
-}
-
-bool MathUtil::IsNearlyTheSameForTesting(const gfx::Point3F& left,
-                                         const gfx::Point3F& right) {
   return IsNearlyTheSame(left, right);
 }
 

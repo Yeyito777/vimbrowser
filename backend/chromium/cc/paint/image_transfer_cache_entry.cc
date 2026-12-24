@@ -837,10 +837,6 @@ void ServiceImageTransferCacheEntry::EnsureMips() {
   }
 }
 
-bool ServiceImageTransferCacheEntry::has_mips() const {
-  return (image_ && image_->isTextureBacked()) ? image_->hasMipmaps() : true;
-}
-
 bool ServiceImageTransferCacheEntry::fits_on_gpu() const {
   return image_ && image_->isTextureBacked();
 }

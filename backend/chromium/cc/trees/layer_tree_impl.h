@@ -147,7 +147,6 @@ class CC_EXPORT LayerTreeImpl {
   // determine whether or not the renderer re-used a tree.
   viz::BeginFrameArgs last_frame_begin_frame_args;
   const viz::BeginFrameArgs& CurrentBeginFrameArgs() const;
-  const viz::BeginFrameArgs& CreatedBeginFrameArgs() const;
   void SetCreatedBeginFrameArgs(viz::BeginFrameArgs other);
   base::TimeDelta CurrentBeginFrameInterval() const;
   std::unique_ptr<ScrollbarAnimationController>
@@ -189,7 +188,6 @@ class CC_EXPORT LayerTreeImpl {
   bool IsRootLayer(const LayerImpl* layer) const;
 
   OwnedLayerImplList DetachLayers();
-  OwnedLayerImplList DetachLayersKeepingRootLayerForTesting();
 
   void SetPropertyTrees(const PropertyTrees& property_trees,
                         PropertyTreesChangeState& change_state,
@@ -347,10 +345,6 @@ class CC_EXPORT LayerTreeImpl {
     return const_cast<ScrollNode*>(
         const_cast<const LayerTreeImpl*>(this)->OuterViewportScrollNode());
   }
-
-  ViewportPropertyIds ViewportPropertyIdsForTesting() const {
-    return viewport_property_ids_;
-  }
   LayerImpl* InnerViewportScrollLayerForTesting() const;
   LayerImpl* OuterViewportScrollLayerForTesting() const;
 
@@ -409,9 +403,6 @@ class CC_EXPORT LayerTreeImpl {
 
   void RequestNewLocalSurfaceId();
   bool TakeNewLocalSurfaceIdRequest();
-  bool new_local_surface_id_request_for_testing() const {
-    return new_local_surface_id_request_;
-  }
 
   void SetScreenshotDestinationToken(base::UnguessableToken destination_token);
   base::UnguessableToken TakeScreenshotDestinationToken();
@@ -472,8 +463,6 @@ class CC_EXPORT LayerTreeImpl {
     return bottom_controls_shown_ratio_.get();
   }
 
-  void SetElementIdsForTesting();
-
   // Updates draw properties and render surface layer list, as well as tile
   // priorities. Returns false if it was unable to update.  Updating lcd
   // text may cause invalidations, so should only be done after a commit.
@@ -488,9 +477,6 @@ class CC_EXPORT LayerTreeImpl {
 
   void set_needs_update_draw_properties() {
     needs_update_draw_properties_ = true;
-  }
-  void clear_needs_update_draw_properties_for_testing() {
-    needs_update_draw_properties_ = false;
   }
   bool needs_update_draw_properties() const {
     return needs_update_draw_properties_;
@@ -515,8 +501,6 @@ class CC_EXPORT LayerTreeImpl {
   // the user-visible scrolling viewport, in CSS layout coordinates.
   gfx::SizeF ScrollableSize() const;
   gfx::SizeF ScrollableViewportSize() const;
-
-  gfx::Rect RootScrollLayerDeviceViewportBounds() const;
 
   LayerImpl* LayerById(int id) const;
   LayerImpl* LayerByElementId(ElementId element_id) const;

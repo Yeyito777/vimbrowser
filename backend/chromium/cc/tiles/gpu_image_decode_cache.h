@@ -163,53 +163,6 @@ class CC_EXPORT GpuImageDecodeCache
 
   bool SupportsColorSpaceConversion() const;
 
-  // For testing only.
-  void SetWorkingSetLimitsForTesting(size_t bytes_limit, size_t items_limit) {
-    base::AutoLock locker(lock_);
-    max_working_set_bytes_ = bytes_limit;
-    max_working_set_items_ = items_limit;
-  }
-  size_t GetWorkingSetBytesForTesting() const {
-    base::AutoLock locker(lock_);
-    return working_set_bytes_;
-  }
-  size_t GetNumCacheEntriesForTesting() const {
-    base::AutoLock locker(lock_);
-    return persistent_cache_.size();
-  }
-  size_t GetInUseCacheEntriesForTesting() const {
-    base::AutoLock locker(lock_);
-    return in_use_cache_.size();
-  }
-  size_t GetDrawImageSizeForTesting(const DrawImage& image);
-  void SetImageDecodingFailedForTesting(const DrawImage& image);
-  bool DiscardableIsLockedForTesting(const DrawImage& image);
-  bool IsInInUseCacheForTesting(const DrawImage& image) const;
-  bool IsInPersistentCacheForTesting(const DrawImage& image) const;
-  sk_sp<SkImage> GetSWImageDecodeForTesting(const DrawImage& image);
-  size_t GetDarkModeImageCacheSizeForTesting(const DrawImage& draw_image);
-  size_t paint_image_entries_count_for_testing() const {
-    base::AutoLock locker(lock_);
-    return paint_image_entries_.size();
-  }
-  bool NeedsDarkModeFilterForTesting(const DrawImage& draw_image);
-
-  bool HasPendingPurgeTaskForTesting() const {
-    base::AutoLock locker(lock_);
-    return has_pending_purge_task();
-  }
-
-  size_t ids_pending_deletion_count_for_testing() const {
-    return ids_pending_deletion_.size();
-  }
-
-  // Updating the |last_use| field of the associated |ImageData|.
-  void TouchCacheEntryForTesting(const DrawImage& draw_image)
-      LOCKS_EXCLUDED(lock_);
-
-  bool AcquireContextLockForTesting();
-  void ReleaseContextLockForTesting();
-
  private:
   using ImageTaskMap = base::flat_map<ClientId, scoped_refptr<TileTask>>;
 
@@ -323,11 +276,6 @@ class CC_EXPORT GpuImageDecodeCache
     base::span<const SkPixmap> pixmaps(AuxImage aux_image) const {
       DCHECK(is_locked() || is_bitmap_backed_);
       return aux_image_data_[AuxImageIndex(aux_image)].pixmaps;
-    }
-
-    // Test-only functions.
-    sk_sp<SkImage> ImageForTesting() const {
-      return aux_image_data_[kAuxImageIndexDefault].images[0];
     }
 
     bool decode_failure = false;
@@ -632,10 +580,6 @@ class CC_EXPORT GpuImageDecodeCache
   template <typename Iterator>
   Iterator RemoveFromPersistentCache(Iterator it)
       EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Purges any old entries from the PersistentCache if the feature to enable
-  // this behavior is turned on.
-  void MaybePurgeOldCacheEntries() EXCLUSIVE_LOCKS_REQUIRED(lock_);
   void PostPurgeOldCacheEntriesTask() EXCLUSIVE_LOCKS_REQUIRED(lock_);
   // Returns true iff we were able to flush the pending work on the GPU side.
   bool DoPurgeOldCacheEntries(base::TimeDelta max_age)
@@ -709,8 +653,6 @@ class CC_EXPORT GpuImageDecodeCache
   // This field is not a raw_ptr<> because of incompatibilities with tracing
   // (TRACE_EVENT*), perfetto::TracedDictionary::Add and gmock/EXPECT_THAT.
   RAW_PTR_EXCLUSION RasterDarkModeFilter* const dark_mode_filter_;
-
-  const sk_sp<SkColorSpace> target_color_space_;
 
   std::vector<uint32_t> ids_pending_unlock_;
   std::vector<uint32_t> ids_pending_deletion_;

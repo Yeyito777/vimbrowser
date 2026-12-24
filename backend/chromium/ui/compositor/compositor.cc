@@ -117,10 +117,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   // Disable edge anti-aliasing in order to increase support for HW overlays.
   settings.enable_edge_anti_aliasing = false;
 
-  // GPU rasterization in the UI compositor is controlled by a feature.
-  settings.gpu_rasterization_disabled =
-      !features::IsUiGpuRasterizationEnabled();
-
   if (command_line->HasSwitch(switches::kUIShowCompositedLayerBorders)) {
     std::string layer_borders_string = command_line->GetSwitchValueASCII(
         switches::kUIShowCompositedLayerBorders);
@@ -436,8 +432,6 @@ void Compositor::SetScaleAndSize(float scale,
     }
   }
   if (device_scale_factor_changed) {
-    if (is_pixel_canvas())
-      host_->SetRecordingScaleFactor(scale);
     if (root_layer_)
       root_layer_->OnDeviceScaleFactorChanged(scale);
   }

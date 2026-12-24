@@ -27,7 +27,6 @@ class CC_EXPORT SolidColorLayer : public Layer {
 
   void SetBackgroundColor(SkColor4f color) override;
   sk_sp<const SkPicture> GetPicture() const override;
-  bool IsSolidColorLayerForTesting() const override;
 
  protected:
   SolidColorLayer();

@@ -81,8 +81,6 @@ class CC_EXPORT TaskGraphRunner {
   // Collect all completed tasks in |completed_tasks|.
   virtual void CollectCompletedTasks(NamespaceToken token,
                                      Task::Vector* completed_tasks) = 0;
-
-  virtual void RunTasksUntilIdleForTest() = 0;
 };
 
 }  // namespace cc

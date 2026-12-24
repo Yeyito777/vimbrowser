@@ -225,8 +225,4 @@ float NinePatchThumbScrollbarLayerImpl::TrackLength() const {
                               : 0);
 }
 
-bool NinePatchThumbScrollbarLayerImpl::IsThumbResizable() const {
-  return false;
-}
-
 }  // namespace cc

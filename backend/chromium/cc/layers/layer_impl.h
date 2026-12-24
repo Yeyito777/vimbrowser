@@ -220,11 +220,6 @@ class CC_EXPORT LayerImpl {
   gfx::Transform DrawTransform() const;
   gfx::Transform ScreenSpaceTransform() const;
 
-  // Setter for draw_properties_.
-  void SetVisibleLayerRectForTesting(const gfx::Rect& visible_rect) {
-    draw_properties_.visible_layer_rect = visible_rect;
-  }
-
   // The following are shortcut accessors to get various information from
   // draw_properties_
   float draw_opacity() const { return draw_properties_.opacity; }
@@ -249,8 +244,6 @@ class CC_EXPORT LayerImpl {
   void set_is_inner_viewport_scroll_layer() {
     is_inner_viewport_scroll_layer_ = true;
   }
-
-  void SetCurrentScrollOffset(const gfx::PointF& scroll_offset);
 
   // Returns the delta of the scroll that was outside of the bounds of the
   // initial scroll

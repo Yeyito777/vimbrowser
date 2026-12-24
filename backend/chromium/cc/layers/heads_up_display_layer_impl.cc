@@ -633,15 +633,6 @@ void HeadsUpDisplayLayerImpl::DrawGraphLines(PaintCanvas* canvas,
                    bounds.bottom(), *flags);
 }
 
-void HeadsUpDisplayLayerImpl::DrawSeparatorLine(PaintCanvas* canvas,
-                                                PaintFlags* flags,
-                                                const SkRect& bounds) const {
-  // Draw separator line as transparent white.
-  flags->setColor({1.0f, 1.0f, 1.0f, 0.25f});
-  canvas->drawLine(bounds.left(), bounds.top(), bounds.right(), bounds.top(),
-                   *flags);
-}
-
 SkRect HeadsUpDisplayLayerImpl::DrawFrameThroughputDisplay(
     PaintCanvas* canvas,
     int right,

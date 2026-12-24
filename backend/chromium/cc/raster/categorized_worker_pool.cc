@@ -475,14 +475,6 @@ void CategorizedWorkerPool::CollectCompletedTasks(
   }
 }
 
-void CategorizedWorkerPool::RunTasksUntilIdleForTest() {
-  base::AutoLock lock(lock_);
-  while (work_queue_.HasReadyToRunTasks() ||
-         work_queue_.NumRunningTasks() > 0) {
-    workers_are_idle_cv_.Wait();
-  }
-}
-
 void CategorizedWorkerPool::CollectCompletedTasksWithLockAcquired(
     NamespaceToken token,
     Task::Vector* completed_tasks) {

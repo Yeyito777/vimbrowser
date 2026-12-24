@@ -145,10 +145,6 @@ class CC_EXPORT ScrollbarController {
       const gfx::PointF position_in_widget);
   InputHandlerPointerResult HandlePointerUp(
       const gfx::PointF position_in_widget);
-
-  bool AutoscrollTaskIsScheduled() const {
-    return cancelable_autoscroll_task_ != nullptr;
-  }
   bool ScrollbarScrollIsActive() const { return scrollbar_scroll_is_active_; }
   void DidRegisterScrollbar(ElementId element_id,
                             ScrollbarOrientation orientation);

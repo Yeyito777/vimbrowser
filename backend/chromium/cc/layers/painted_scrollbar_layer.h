@@ -40,10 +40,6 @@ class CC_EXPORT PaintedScrollbarLayer : public ScrollbarLayerBase {
   bool Update() override;
   void SetLayerTreeHost(LayerTreeHost* host) override;
 
-  const gfx::Size& internal_content_bounds() const {
-    return internal_content_bounds_.Read(*this);
-  }
-
   ScrollbarLayerType GetScrollbarLayerType() const override;
 
  protected:
@@ -91,7 +87,6 @@ class CC_EXPORT PaintedScrollbarLayer : public ScrollbarLayerBase {
       base::FunctionRef<void(PaintCanvas&)> paint_function);
 
   ProtectedSequenceForbidden<scoped_refptr<Scrollbar>> scrollbar_;
-  ProtectedSequenceReadable<ElementId> scroll_element_id_;
 
   ProtectedSequenceReadable<float> internal_contents_scale_;
   ProtectedSequenceReadable<gfx::Size> internal_content_bounds_;

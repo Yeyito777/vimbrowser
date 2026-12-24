@@ -67,8 +67,7 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
       base::optional_ref<const BrowserControlsOffsetTagModifications>
           offset_tag_modifications);
   void InitializeLayerTreeFrameSinkOnImpl(
-      LayerTreeFrameSink* layer_tree_frame_sink,
-      base::WeakPtr<ProxyMain> proxy_main_frame_sink_bound_weak_ptr);
+      LayerTreeFrameSink* layer_tree_frame_sink);
   void InitializePaintWorkletLayerPainterOnImpl(
       std::unique_ptr<PaintWorkletLayerPainter> painter);
   void SetDeferBeginMainFrameFromMain(bool defer_begin_main_frame);
@@ -100,15 +99,8 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
   void DetachInputDelegateAndRenderFrameObserver(
       CompletionEvent* completion_event);
 
-  void MainFrameWillHappenOnImplForTesting(CompletionEvent* completion,
-                                           bool* main_frame_will_happen);
-
   void ClearHistory() override;
   size_t CommitDurationSampleCountForTesting() const override;
-  const DelayedUniqueNotifier& SmoothnessPriorityExpirationNotifierForTesting()
-      const {
-    return smoothness_priority_expiration_notifier_;
-  }
   void SetShouldThrottleFrameRate(bool flag);
 
   void NotifyNewLocalSurfaceIdExpectedWhilePaused();
@@ -230,10 +222,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
 
   // Used to post tasks to ProxyMain on the main thread.
   base::WeakPtr<ProxyMain> proxy_main_weak_ptr_;
-
-  // A weak pointer to ProxyMain that is invalidated when LayerTreeFrameSink is
-  // released.
-  base::WeakPtr<ProxyMain> proxy_main_frame_sink_bound_weak_ptr_;
 
   // Either thread can request deferring BeginMainFrame; keep track of both.
   bool main_wants_defer_begin_main_frame_ = false;

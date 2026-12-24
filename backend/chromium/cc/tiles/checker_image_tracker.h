@@ -97,29 +97,9 @@ class CC_EXPORT CheckerImageTracker {
   // raster.
   void DisallowCheckeringForImage(const PaintImage& image);
 
-  void set_force_disabled(bool force_disabled) {
-    force_disabled_ = force_disabled;
-  }
-
   void UpdateImageDecodingHints(
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
           decoding_mode_map);
-
-  bool has_locked_decodes_for_testing() const {
-    return !image_id_to_decode_.empty();
-  }
-
-  int decode_priority_allowed_for_testing() const {
-    return decode_priority_allowed_;
-  }
-  bool no_decodes_allowed_for_testing() const {
-    return decode_priority_allowed_ == kNoDecodeAllowedPriority;
-  }
-  PaintImage::DecodingMode get_decoding_mode_hint_for_testing(
-      PaintImage::Id id) {
-    DCHECK(decoding_mode_map_.contains(id));
-    return decoding_mode_map_[id];
-  }
 
  private:
   static const int kNoDecodeAllowedPriority;
@@ -181,7 +161,6 @@ class CC_EXPORT CheckerImageTracker {
 
   // Disables checkering of all images if set. As opposed to
   // |enable_checker_imaging_|, this setting can be toggled.
-  bool force_disabled_ = false;
 
   // A set of images which have been decoded and are pending invalidation for
   // raster on the checkered tiles.

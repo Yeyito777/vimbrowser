@@ -86,10 +86,6 @@ class CC_PAINT_EXPORT DrawLooper : public SkRefCnt {
 
   explicit DrawLooper(std::vector<Layer> l);
 
-  void UpdateForLayer(const Layer& layer,
-                      SkCanvas* canvas,
-                      SkPaint* paint) const;
-
   friend class DrawLooperBuilder;
   friend class PaintOpReader;
   friend class PaintOpWriter;

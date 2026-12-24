@@ -51,12 +51,7 @@ class CC_DEBUG_EXPORT DebugColors {
   static SkColor4f OOMTileBorderColor();
   static int OOMTileBorderWidth(float device_scale_factor);
 
-  static SkColor4f CompressedTileBorderColor();
-  static int CompressedTileBorderWidth(float device_scale_factor);
-
   static SkColor4f DefaultCheckerboardColor();
-  static SkColor4f EvictedTileCheckerboardColor();
-  static SkColor4f InvalidatedTileCheckerboardColor();
 
   static constexpr int kFadeSteps = 50;
   static SkColor4f PaintRectBorderColor(int step);
@@ -115,22 +110,16 @@ class CC_DEBUG_EXPORT DebugColors {
   static int LayerAnimationBoundsBorderWidth();
   static SkColor4f LayerAnimationBoundsFillColor();
 
-  static SkColor4f PictureBorderColor();
-
   static base::span<const float> TintCompositedContentColorTransformMatrix();
 
   static SkColor4f HUDBackgroundColor();
   static SkColor4f HUDSeparatorLineColor();
-  static SkColor4f HUDIndicatorLineColor();
   static SkColor4f HUDTitleColor();
-
-  static SkColor4f PlatformLayerTreeTextColor();
   static SkColor4f FPSDisplayTextAndGraphColor();
   static SkColor4f FPSDisplayDroppedFrame();
   static SkColor4f FPSDisplayMissedFrame();
   static SkColor4f FPSDisplaySuccessfulFrame();
   static SkColor4f MemoryDisplayTextColor();
-  static SkColor4f PaintTimeDisplayTextAndGraphColor();
 };
 
 }  // namespace cc

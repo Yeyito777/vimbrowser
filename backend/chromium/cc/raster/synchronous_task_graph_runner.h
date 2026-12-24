@@ -23,7 +23,6 @@ class CC_EXPORT SynchronousTaskGraphRunner : public TaskGraphRunner {
   void WaitForTasksToFinishRunning(NamespaceToken token) override;
   void CollectCompletedTasks(NamespaceToken token,
                              Task::Vector* completed_tasks) override;
-  void RunTasksUntilIdleForTest() override;
 
   // Runs all pending tasks from all namespaces.
   void RunUntilIdle();

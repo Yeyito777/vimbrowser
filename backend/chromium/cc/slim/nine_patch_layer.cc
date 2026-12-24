@@ -37,22 +37,6 @@ void NinePatchLayer::SetAperture(const gfx::Rect& aperture) {
   NotifyPropertyChanged();
 }
 
-void NinePatchLayer::SetFillCenter(bool fill_center) {
-  if (fill_center_ == fill_center) {
-    return;
-  }
-  fill_center_ = fill_center;
-  NotifyPropertyChanged();
-}
-
-void NinePatchLayer::SetNearestNeighbor(bool nearest_neighbor) {
-  if (nearest_neighbor_ == nearest_neighbor) {
-    return;
-  }
-  nearest_neighbor_ = nearest_neighbor;
-  NotifyPropertyChanged();
-}
-
 void NinePatchLayer::AppendQuads(viz::CompositorRenderPass& render_pass,
                                  FrameData& data,
                                  const gfx::Transform& transform_to_root,

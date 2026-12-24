@@ -80,9 +80,6 @@ class CC_EXPORT HeadsUpDisplayLayerImpl : public LayerImpl {
   const std::vector<WebVitalsDebugRect>& WebVitalsDebugRects() const;
   void ClearWebVitalsDebugRects();
 
-  // This evicts hud quad appended during render pass preparation.
-  void EvictHudQuad(const viz::CompositorRenderPassList& list);
-
   void GetContentsResourceId(viz::ResourceId* resource_id,
                              gfx::Size* resource_size,
                              gfx::SizeF* resource_uv_size) const override;
@@ -119,10 +116,6 @@ class CC_EXPORT HeadsUpDisplayLayerImpl : public LayerImpl {
   void DrawGraphLines(PaintCanvas* canvas,
                       PaintFlags* flags,
                       const SkRect& bounds) const;
-  // Draw a separator line at top of bounds.
-  void DrawSeparatorLine(PaintCanvas* canvas,
-                         PaintFlags* flags,
-                         const SkRect& bounds) const;
 
   SkRect DrawFrameThroughputDisplay(PaintCanvas* canvas,
                                     int right,

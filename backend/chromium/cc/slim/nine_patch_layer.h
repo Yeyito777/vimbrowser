@@ -32,13 +32,6 @@ class COMPONENT_EXPORT(CC_SLIM) NinePatchLayer : public UIResourceLayer {
   // are y-stretched to fit.
   void SetAperture(const gfx::Rect& aperture);
 
-  // Set whether to draw the center patch or not.
-  void SetFillCenter(bool fill_center);
-
-  // Use nearest neighbor sampling instead of linear (weighted average of 4
-  // closest pixels) when sampling from the bitmap.
-  void SetNearestNeighbor(bool nearest_neighbor);
-
   void AppendQuads(viz::CompositorRenderPass& render_pass,
                    FrameData& data,
                    const gfx::Transform& transform_to_root,

@@ -103,7 +103,6 @@ class CC_EXPORT DebugRectHistory {
       const LayerTreeDebugState& debug_state);
 
   std::vector<DebugRect>& debug_rects() { return debug_rects_; }
-  void clear_rects() { debug_rects_.clear(); }
 
  private:
   DebugRectHistory();

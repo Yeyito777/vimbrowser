@@ -480,10 +480,6 @@ bool ListContainerHelper::empty() const {
   return data_->IsEmpty();
 }
 
-size_t ListContainerHelper::MaxSizeForDerivedClass() const {
-  return data_->element_size();
-}
-
 size_t ListContainerHelper::GetCapacityInBytes() const {
   return data_->Capacity() * data_->element_size();
 }

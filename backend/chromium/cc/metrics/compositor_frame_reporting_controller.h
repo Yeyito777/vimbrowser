@@ -85,17 +85,9 @@ class CC_EXPORT CompositorFrameReportingController {
     tick_clock_ = tick_clock;
   }
 
-  std::array<std::unique_ptr<CompositorFrameReporter>,
-             PipelineStage::kNumPipelineStages>&
-  ReportersForTesting() {
-    return reporters_;
-  }
-
   void BeginMainFrameStarted(base::TimeTicks begin_main_frame_start_time) {
     begin_main_frame_start_time_ = begin_main_frame_start_time;
   }
-
-  bool HasReporterAt(PipelineStage stage) const;
 
  protected:
   struct SubmittedCompositorFrame {
@@ -108,10 +100,6 @@ class CC_EXPORT CompositorFrameReportingController {
     ~SubmittedCompositorFrame();
   };
   base::TimeTicks Now() const;
-
-  bool next_activate_has_invalidation() const {
-    return next_activate_has_invalidation_;
-  }
 
  private:
   using SmoothThread = CompositorFrameReporter::SmoothThread;
@@ -184,7 +172,6 @@ class CC_EXPORT CompositorFrameReportingController {
 
   raw_ptr<const base::TickClock> tick_clock_ =
       base::DefaultTickClock::GetInstance();
-
 };
 
 }  // namespace cc

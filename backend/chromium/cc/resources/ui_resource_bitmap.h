@@ -33,10 +33,6 @@ class CC_EXPORT UIResourceBitmap {
   UIResourceFormat GetFormat() const { return format_; }
   bool GetOpaque() const { return info_.isOpaque(); }
 
-  // Draw the UIResourceBitmap onto the provided |canvas| using the style
-  // information specified by |paint|.
-  void DrawToCanvas(SkCanvas* canvas, SkPaint* paint);
-
   // User must ensure that |skbitmap| is immutable.  The SkBitmap Format should
   // be 32-bit RGBA or 8-bit ALPHA.
   explicit UIResourceBitmap(const SkBitmap& skbitmap);
@@ -50,8 +46,6 @@ class CC_EXPORT UIResourceBitmap {
   size_t row_bytes() const { return pixel_ref_ ? pixel_ref_->rowBytes() : 0; }
 
   bool IsUniquelyOwned() const { return pixel_ref_->unique(); }
-
-  SkBitmap GetBitmapForTesting() const;
 
  private:
   friend class AutoLockUIResourceBitmap;

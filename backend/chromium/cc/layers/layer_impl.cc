@@ -723,14 +723,6 @@ DamageReasonSet LayerImpl::GetDamageReasons() const {
   return reasons;
 }
 
-void LayerImpl::SetCurrentScrollOffset(const gfx::PointF& scroll_offset) {
-  DCHECK(IsActive());
-  if (GetScrollTree().SetScrollOffset(element_id(), scroll_offset)) {
-    layer_tree_impl()->DidUpdateScrollOffset(
-        element_id(), /*pushed_from_main_or_pending_tree=*/false);
-  }
-}
-
 SimpleEnclosedRegion LayerImpl::VisibleOpaqueRegion() const {
   if (contents_opaque())
     return SimpleEnclosedRegion(visible_layer_rect());

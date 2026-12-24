@@ -46,10 +46,6 @@ void ScrollOffsetAnimations::AddTakeoverUpdate(ElementId element_id) {
   animation_host_->SetNeedsPushProperties();
 }
 
-bool ScrollOffsetAnimations::HasUpdatesForTesting() const {
-  return !element_to_update_map_.empty();
-}
-
 void ScrollOffsetAnimations::PushPropertiesTo(
     ScrollOffsetAnimationsImpl* animations) {
   DCHECK(animations);

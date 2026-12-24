@@ -398,12 +398,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void SetDebugState(const LayerTreeDebugState& debug_state);
   const LayerTreeDebugState& GetDebugState() const;
 
-  // When the main thread informs the compositor thread that it is ready to
-  // commit, generally it would remain blocked until the main thread state is
-  // copied to the pending tree. Calling this would ensure that the main thread
-  // remains blocked until the pending tree is activated.
-  void SetNextCommitWaitsForActivation();
-
   // Registers a callback that is run when the presentation feedback for the
   // next submitted frame is received (it's entirely possible some frames may be
   // dropped between the time this is called and the callback is run).
@@ -445,10 +439,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Inline this back into RegisterViewportPropertyIds() once the code has
   // been fully migrated to layer lists.
   void SetViewportPropertyIds(const ViewportPropertyIds& ids);
-
-  ViewportPropertyIds ViewportPropertyIdsForTesting() const {
-    return pending_commit_state()->viewport_property_ids;
-  }
   Layer* InnerViewportScrollLayerForTesting();
   Layer* OuterViewportScrollLayerForTesting();
 
@@ -564,8 +554,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     return pending_commit_state()->painted_device_scale_factor;
   }
 
-  void SetRecordingScaleFactor(float recording_scale_factor);
-
   // If this LayerTreeHost needs a valid viz::LocalSurfaceId then commits will
   // be deferred until a valid viz::LocalSurfaceId is provided.
   void SetLocalSurfaceIdFromParent(
@@ -589,25 +577,10 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void SetPrimaryMainFrameItemSequenceNumber(
       int64_t primary_main_frame_item_sequence_number);
 
-  int64_t primary_main_frame_item_sequence_number_for_testing() const {
-    return pending_commit_state()->primary_main_frame_item_sequence_number;
-  }
-
-  // Returns the current state of the new LocalSurfaceId request and resets
-  // the state.
-  bool new_local_surface_id_request_for_testing() const {
-    return pending_commit_state()->new_local_surface_id_request;
-  }
-
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
   const gfx::DisplayColorSpaces& display_color_spaces() const {
     return pending_commit_state()->display_color_spaces;
-  }
-
-  bool HasCompositorDrivenScrollAnimationForTesting() const {
-    DCHECK(IsMainThread());
-    return scroll_animation_.in_progress;
   }
 
   // This layer tree may be embedded in a hierarchy that has page scale
@@ -617,9 +590,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // calculations.
   void SetExternalPageScaleFactor(float page_scale_factor,
                                   bool is_external_pinch_gesture_active);
-  bool is_external_pinch_gesture_active_for_testing() {
-    return pending_commit_state()->is_external_pinch_gesture_active;
-  }
 
   // Requests that we force send RenderFrameMetadata with the next frame.
   void RequestForceSendMetadata() {
@@ -644,8 +614,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   const MutatorHost* mutator_host() const {
     return thread_unsafe_commit_state().mutator_host;
   }
-
-  void SetPropertyTreesForTesting(const PropertyTrees* property_trees);
 
   void SetNeedsDisplayOnAllLayers();
 
@@ -697,7 +665,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   bool is_hud_layer(const Layer*) const;
 
   virtual void SetNeedsFullTreeSync();
-  void ResetNeedsFullTreeSyncForTesting();
   bool needs_full_tree_sync() const {
     return pending_commit_state()->needs_full_tree_sync;
   }
@@ -710,9 +677,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   void RegisterElement(ElementId element_id, Layer* layer);
   void UnregisterElement(ElementId element_id, const Layer* layer);
-
-  void SetElementIdsForTesting();
-  void BuildPropertyTreesForTesting();
 
   // Layer iterators.
   LayerListIterator begin();
@@ -783,8 +747,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     return scheduling_client_;
   }
 
-  void CollectRenderingStats(RenderingStats* stats) const;
-
   RenderingStatsInstrumentation* rendering_stats_instrumentation() const {
     DCHECK(IsMainThread());
     return rendering_stats_instrumentation_.get();
@@ -809,10 +771,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // If commit is currently running on the impl thread, this will block until
   // commit is finished.
   void WaitForProtectedSequenceCompletion() const override;
-
-  bool MustWaitForCommitForTesting() const {
-    return !!commit_completion_event_;
-  }
 
   // MutatorHostClient implementation.
   bool IsElementInPropertyTrees(ElementId element_id,
@@ -848,8 +806,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
       PaintWorkletInput::PropertyKey property_key,
       PaintWorkletInput::PropertyValue property_value) override {}
 
-  bool RunsOnCurrentThread() const override;
-
   void ScrollOffsetAnimationFinished(ElementId element_id) override {}
 
   void QueueImageDecode(const DrawImage& image,
@@ -876,18 +832,12 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   void SetDelegatedInkMetadata(
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata);
-  gfx::DelegatedInkMetadata* DelegatedInkMetadataForTesting() {
-    return pending_commit_state()->delegated_ink_metadata.get();
-  }
 
   void DidObserveFirstScrollDelay(int source_frame_number,
                                   base::TimeDelta first_scroll_delay,
                                   base::TimeTicks first_scroll_timestamp);
 
   void AddViewTransitionRequest(std::unique_ptr<ViewTransitionRequest> request);
-
-  std::vector<ViewTransitionRequest::ViewTransitionCaptureCallback>
-  TakeViewTransitionCallbacksForTesting();
 
   // Returns a percentage of dropped frames as measured by the FrameSorter.
   double GetAverageThroughput() const;
@@ -897,14 +847,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   bool in_composite_for_test() const { return in_composite_for_test_; }
   [[nodiscard]] base::AutoReset<bool> ForceSyncCompositeForTest() {
     return base::AutoReset<bool>(&in_composite_for_test_, true);
-  }
-
-  // Blink compositor unit tests sometimes want to simulate pushing deltas
-  // without going through the whole lifecycle to test the effects of the
-  // deltas. This flag turns off DCHECKs that deltas being set to main are
-  // during a commit phase so these tests can do this.
-  [[nodiscard]] base::AutoReset<bool> SimulateSyncingDeltasForTesting() {
-    return base::AutoReset<bool>(&syncing_deltas_for_test_, true);
   }
 
   // See CommitState::scrollers_clobbering_active_value_.
@@ -922,10 +864,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void InitializeForTesting(
       std::unique_ptr<TaskRunnerProvider> task_runner_provider,
       std::unique_ptr<Proxy> proxy_for_testing);
-  void SetTaskRunnerProviderForTesting(
-      std::unique_ptr<TaskRunnerProvider> task_runner_provider);
-  void SetUIResourceManagerForTesting(
-      std::unique_ptr<UIResourceManager> ui_resource_manager);
 
   // task_graph_runner() returns a valid value only until the LayerTreeHostImpl
   // is created in CreateLayerTreeHostImpl().
@@ -942,8 +880,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     WaitForProtectedSequenceCompletion();
     return thread_unsafe_commit_state_;
   }
-
-  void OnCommitForSwapPromises();
 
 
   // The pointer that input uses to communicate with the layer tree host impl.
@@ -974,7 +910,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
       int id,
       raw_ptr<TaskGraphRunner>& task_graph_runner,
       scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-      LayerTreeHostSchedulingClient* scheduling_client,
       RenderingStatsInstrumentation* rendering_stats_instrumentation,
       base::WeakPtr<CompositorDelegateForInput>& compositor_delegate_weak_ptr);
 
@@ -987,7 +922,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void WaitForCommitCompletion(bool for_protected_sequence) const;
 
   void UpdateDeferMainFrameUpdateInternal();
-  void UpdatePauseRenderingInternal();
 
   // Preemptively applies the scroll offset and delta before sending it to the
   // client. This lets the client skip a commit if the value does not change.

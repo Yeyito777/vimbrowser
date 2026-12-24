@@ -50,7 +50,6 @@ class CC_BASE_EXPORT Region {
   void Clear();
   bool IsEmpty() const;
   int GetRegionComplexity() const;
-  void GetBoundaryPath(SkPath* path) const;
 
   bool Contains(const gfx::Point& point) const;
   bool Contains(const gfx::Rect& rect) const;
@@ -129,18 +128,6 @@ inline Region operator+(const Region& a, const gfx::Vector2d& b) {
   return result;
 }
 
-inline Region SubtractRegions(const Region& a, const Region& b) {
-  Region result = a;
-  result.Subtract(b);
-  return result;
-}
-
-inline Region SubtractRegions(const Region& a, const gfx::Rect& b) {
-  Region result = a;
-  result.Subtract(b);
-  return result;
-}
-
 inline Region IntersectRegions(const Region& a, const Region& b) {
   Region result = a;
   result.Intersect(b);
@@ -150,18 +137,6 @@ inline Region IntersectRegions(const Region& a, const Region& b) {
 inline Region IntersectRegions(const Region& a, const gfx::Rect& b) {
   Region result = a;
   result.Intersect(b);
-  return result;
-}
-
-inline Region UnionRegions(const Region& a, const Region& b) {
-  Region result = a;
-  result.Union(b);
-  return result;
-}
-
-inline Region UnionRegions(const Region& a, const gfx::Rect& b) {
-  Region result = a;
-  result.Union(b);
   return result;
 }
 

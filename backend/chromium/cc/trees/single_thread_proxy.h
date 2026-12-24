@@ -79,7 +79,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
                         bool speculative) override;
   void SetPaintWorkletLayerPainter(
       std::unique_ptr<PaintWorkletLayerPainter> painter) override;
-  bool MainFrameWillHappenForTesting() override;
   void RequestBeginMainFrameNotExpected(bool new_state) override;
   void SetSourceURL(const GURL& url) override;
   void SetRenderFrameObserver(
@@ -168,10 +167,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
 
-  LayerTreeHostImpl* LayerTreeHostImplForTesting() const {
-    return host_impl_.get();
-  }
-
   viz::BeginFrameArgs BeginImplFrameForTest(base::TimeTicks frame_begin_time);
 
  protected:
@@ -187,7 +182,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   void DoCommit(const viz::BeginFrameArgs& commit_args);
   void DoPostCommit();
   DrawResult DoComposite(FrameData* frame);
-  void DoSwap();
   void DidCommitAndDrawFrame(int source_frame_number);
   void CommitComplete();
 

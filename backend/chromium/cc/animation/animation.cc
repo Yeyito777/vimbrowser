@@ -91,11 +91,6 @@ void Animation::AttachElementInternal(ElementId element_id) {
     RegisterAnimation();
 }
 
-void Animation::SetKeyframeEffectForTesting(
-    std::unique_ptr<KeyframeEffect> effect) {
-  keyframe_effect_.Write(*this) = std::move(effect);
-}
-
 bool Animation::IsOwnerThread() const {
   return !animation_host_ || animation_host_->IsOwnerThread();
 }
@@ -317,17 +312,6 @@ void Animation::AbortKeyframeModelsWithProperty(
     bool needs_completion) {
   keyframe_effect()->AbortKeyframeModelsWithProperty(target_property,
                                                      needs_completion);
-}
-
-void Animation::NotifyKeyframeModelFinishedForTesting(
-    int timeline_id,
-    int keyframe_model_id,
-    TargetProperty::Type target_property,
-    int group_id) {
-  AnimationPlaybackEvent event(AnimationPlaybackEvent::Type::kFinished,
-                               {timeline_id, id(), keyframe_model_id}, group_id,
-                               target_property, base::TimeTicks());
-  DispatchAndDelegateAnimationEvent(event);
 }
 
 }  // namespace cc

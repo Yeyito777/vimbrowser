@@ -53,7 +53,6 @@ class CC_EXPORT SolidColorScrollbarLayerImpl : public ScrollbarLayerImplBase {
   int MinimumThumbLength() const override;
   float TrackLength() const override;
   int TrackStart() const override;
-  bool IsThumbResizable() const override;
 
  private:
   int thumb_thickness_;

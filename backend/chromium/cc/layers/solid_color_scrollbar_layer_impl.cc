@@ -84,10 +84,6 @@ float SolidColorScrollbarLayerImpl::TrackLength() const {
 
 int SolidColorScrollbarLayerImpl::TrackStart() const { return track_start_; }
 
-bool SolidColorScrollbarLayerImpl::IsThumbResizable() const {
-  return true;
-}
-
 void SolidColorScrollbarLayerImpl::AppendQuads(
     const AppendQuadsContext& context,
     viz::CompositorRenderPass* render_pass,

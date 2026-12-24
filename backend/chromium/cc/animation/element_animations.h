@@ -147,10 +147,6 @@ class CC_ANIMATION_EXPORT ElementAnimations
   // this is required to let BGPT ship (see http://crbug.com/912574).
   PropertyToElementIdMap GetPropertyToElementIdMap() const;
 
-  unsigned int CountKeyframesForTesting() const;
-  KeyframeEffect* FirstKeyframeEffectForTesting() const;
-  bool HasKeyframeEffectForTesting(const KeyframeEffect* keyframe) const;
-
  private:
   friend class base::RefCounted<ElementAnimations>;
 
@@ -191,8 +187,6 @@ class CC_ANIMATION_EXPORT ElementAnimations
   void UpdateMaximumScale(ElementId element_id,
                           ElementListType list_type,
                           float* cached_scale);
-
-  void UpdateKeyframeEffectsTickingState() const;
   void RemoveKeyframeEffectsFromTicking() const;
 
   bool KeyframeModelAffectsActiveElements(

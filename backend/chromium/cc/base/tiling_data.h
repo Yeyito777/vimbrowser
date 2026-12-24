@@ -65,15 +65,8 @@ class CC_BASE_EXPORT TilingData {
 
   gfx::Rect TileBounds(int i, int j) const;
   gfx::Rect TileBoundsWithBorder(int i, int j) const;
-  int TilePositionX(int x_index) const;
-  int TilePositionY(int y_index) const;
-  int TileSizeX(int x_index) const;
-  int TileSizeY(int y_index) const;
 
   gfx::RectF TexelExtent(int i, int j) const;
-
-  // Difference between TileBound's and TileBoundWithBorder's origin().
-  gfx::Vector2d TextureOffset(int x_index, int y_index) const;
 
   class CC_BASE_EXPORT BaseIterator {
    public:

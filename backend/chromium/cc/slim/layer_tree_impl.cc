@@ -188,19 +188,6 @@ void LayerTreeImpl::RequestCopyOfOutput(
   SetNeedsDraw();
 }
 
-base::OnceClosure LayerTreeImpl::DeferBeginFrame() {
-  num_defer_begin_frame_++;
-  UpdateNeedsBeginFrame();
-  return base::BindOnce(&LayerTreeImpl::ReleaseDeferBeginFrame,
-                        weak_factory_.GetWeakPtr());
-}
-
-void LayerTreeImpl::ReleaseDeferBeginFrame() {
-  DCHECK_GT(num_defer_begin_frame_, 0u);
-  num_defer_begin_frame_--;
-  UpdateNeedsBeginFrame();
-}
-
 void LayerTreeImpl::SetNeedsAnimate() {
   SetClientNeedsOneBeginFrame();
 }
@@ -230,30 +217,6 @@ void LayerTreeImpl::SetRoot(scoped_refptr<Layer> root) {
   damage_from_previous_frame_.clear();
 }
 
-void LayerTreeImpl::SetFrameSink(std::unique_ptr<FrameSink> sink) {
-  DCHECK(sink);
-  frame_sink_.reset(static_cast<FrameSinkImpl*>(sink.release()));
-  if (!frame_sink_->BindToClient(this)) {
-    frame_sink_.reset();
-    // This is equivalent to requesting another frame sink, so do not reset
-    // `frame_sink_request_pending_` to avoid extra unexpected calls to
-    // `RequestNewFrameSink`.
-    client_->DidFailToInitializeLayerTreeFrameSink();
-    return;
-  }
-  frame_sink_request_pending_ = false;
-  if (local_surface_id_allocator_.GetCurrentLocalSurfaceId().is_valid()) {
-    local_surface_id_allocator_.GenerateId();
-    frame_sink_->SetLocalSurfaceId(
-        local_surface_id_allocator_.GetCurrentLocalSurfaceId());
-  }
-  client_->DidInitializeLayerTreeFrameSink();
-  ui_resource_manager_.RecreateUIResources();
-  damage_from_previous_frame_.clear();
-
-  UpdateNeedsBeginFrame();
-}
-
 void LayerTreeImpl::ReleaseLayerTreeFrameSink() {
   DCHECK(!IsVisible());
   MaybeReleaseResources();
@@ -265,18 +228,6 @@ std::unique_ptr<LayerTree::ScopedKeepSurfaceAlive>
 LayerTreeImpl::CreateScopedKeepSurfaceAlive(const viz::SurfaceId& surface_id) {
   return std::make_unique<LayerTreeImplScopedKeepSurfaceAlive>(
       weak_factory_.GetWeakPtr(), surface_id);
-}
-
-const LayerTree::SurfaceRangesAndCounts&
-LayerTreeImpl::GetSurfaceRangesForTesting() const {
-  return referenced_surfaces_;
-}
-
-void LayerTreeImpl::SetNeedsRedrawForTesting() {
-  // Clearing the previous damages, so that when the next BeginFrame arrives,
-  // the root layer will be treated as a new layer.
-  damage_from_previous_frame_.clear();
-  SetNeedsDraw();
 }
 
 bool LayerTreeImpl::BeginFrame(

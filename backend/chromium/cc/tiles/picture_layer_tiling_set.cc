@@ -16,6 +16,7 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/trace_event/trace_event.h"
+#include "cc/base/features.h"
 #include "cc/raster/raster_source.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 
@@ -39,6 +40,13 @@ inline float LargerRatio(float float1, float float2) {
 
 const float kSoonBorderDistanceViewportPercentage = 0.15f;
 const float kMaxSoonBorderDistanceInScreenPixels = 312.f;
+const float kMaxPrerasterDistanceInScreenPixels = 1000.f;
+
+static_assert(
+    PictureLayerTilingSet::kSkewportExtrapolationLimitInScreenPixels <=
+        features::kDefaultInterestAreaSizeInPixels,
+    "Skewport size must be smaller than the interest area to "
+    "prevent prepainted tiles from being discarded.");
 
 }  // namespace
 
@@ -46,30 +54,18 @@ const float kMaxSoonBorderDistanceInScreenPixels = 312.f;
 std::unique_ptr<PictureLayerTilingSet> PictureLayerTilingSet::Create(
     WhichTree tree,
     PictureLayerTilingClient* client,
-    int tiling_interest_area_padding,
-    float skewport_target_time_in_seconds,
-    int skewport_extrapolation_limit_in_screen_pixels,
-    float max_preraster_distance) {
-  return base::WrapUnique(new PictureLayerTilingSet(
-      tree, client, tiling_interest_area_padding,
-      skewport_target_time_in_seconds,
-      skewport_extrapolation_limit_in_screen_pixels, max_preraster_distance));
+    float skewport_target_time_in_seconds) {
+  return base::WrapUnique(
+      new PictureLayerTilingSet(tree, client, skewport_target_time_in_seconds));
 }
 
 PictureLayerTilingSet::PictureLayerTilingSet(
     WhichTree tree,
     PictureLayerTilingClient* client,
-    int tiling_interest_area_padding,
-    float skewport_target_time_in_seconds,
-    int skewport_extrapolation_limit_in_screen_pixels,
-    float max_preraster_distance)
-    : tiling_interest_area_padding_(tiling_interest_area_padding),
-      skewport_target_time_in_seconds_(skewport_target_time_in_seconds),
-      skewport_extrapolation_limit_in_screen_pixels_(
-          skewport_extrapolation_limit_in_screen_pixels),
+    float skewport_target_time_in_seconds)
+    : skewport_target_time_in_seconds_(skewport_target_time_in_seconds),
       tree_(tree),
-      client_(client),
-      max_preraster_distance_(max_preraster_distance) {}
+      client_(client) {}
 
 PictureLayerTilingSet::~PictureLayerTilingSet() = default;
 
@@ -98,10 +94,10 @@ void PictureLayerTilingSet::CopyTilingsAndPropertiesFromPendingTwin(
       this_tiling = nullptr;
     }
     if (!this_tiling) {
-      std::unique_ptr<PictureLayerTiling> new_tiling(
-          new PictureLayerTiling(tree_, raster_transform, raster_source_,
-                                 client_, kMaxSoonBorderDistanceInScreenPixels,
-                                 max_preraster_distance_, can_use_lcd_text));
+      std::unique_ptr<PictureLayerTiling> new_tiling(new PictureLayerTiling(
+          tree_, raster_transform, raster_source_, client_,
+          kMaxSoonBorderDistanceInScreenPixels,
+          kMaxPrerasterDistanceInScreenPixels, can_use_lcd_text));
       tilings_.push_back(std::move(new_tiling));
       this_tiling = tilings_.back().get();
       tiling_sort_required = true;
@@ -266,7 +262,7 @@ PictureLayerTiling* PictureLayerTilingSet::AddTiling(
 
   tilings_.push_back(std::make_unique<PictureLayerTiling>(
       tree_, raster_transform, raster_source, client_,
-      kMaxSoonBorderDistanceInScreenPixels, max_preraster_distance_,
+      kMaxSoonBorderDistanceInScreenPixels, kMaxPrerasterDistanceInScreenPixels,
       can_use_lcd_text));
   PictureLayerTiling* appended = tilings_.back().get();
   state_since_last_tile_priority_update_.added_tilings = true;
@@ -350,12 +346,6 @@ void PictureLayerTilingSet::Remove(PictureLayerTiling* tiling) {
   tilings_.erase(iter);
 }
 
-void PictureLayerTilingSet::RemoveAllTiles() {
-  for (const auto& tiling : tilings_)
-    tiling->Reset();
-  all_tiles_done_ = true;
-}
-
 float PictureLayerTilingSet::GetMaximumContentsScale() const {
   if (tilings_.empty())
     return 0.f;
@@ -429,7 +419,7 @@ gfx::Rect PictureLayerTilingSet::ComputeSkewport(
   int inset_bottom = (old_bottom - new_bottom) * extrapolation_multiplier;
 
   int skewport_extrapolation_limit_in_layer_pixels =
-      skewport_extrapolation_limit_in_screen_pixels_ / ideal_contents_scale;
+      kSkewportExtrapolationLimitInScreenPixels / ideal_contents_scale;
   gfx::Rect max_skewport = skewport;
   max_skewport.Inset(-skewport_extrapolation_limit_in_layer_pixels);
 
@@ -469,7 +459,7 @@ void PictureLayerTilingSet::UpdatePriorityRects(
   bool has_visible_rects = false;
   if (!visible_rect_in_layer_space.IsEmpty()) {
     gfx::RectF eventually_rectf(visible_rect_in_layer_space);
-    eventually_rectf.Inset(-tiling_interest_area_padding_ /
+    eventually_rectf.Inset(-features::kDefaultInterestAreaSizeInPixels /
                            ideal_contents_scale);
     if (eventually_rectf.Intersects(
             gfx::RectF(raster_source_->recorded_bounds()))) {

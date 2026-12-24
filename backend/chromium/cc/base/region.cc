@@ -63,10 +63,6 @@ int Region::GetRegionComplexity() const {
   return skregion_.computeRegionComplexity();
 }
 
-void Region::GetBoundaryPath(SkPath* path) const {
-  *path = skregion_.getBoundaryPath();
-}
-
 bool Region::Contains(const gfx::Point& point) const {
   return skregion_.contains(point.x(), point.y());
 }

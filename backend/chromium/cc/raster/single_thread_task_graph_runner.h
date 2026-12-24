@@ -34,7 +34,6 @@ class CC_EXPORT SingleThreadTaskGraphRunner
   void WaitForTasksToFinishRunning(NamespaceToken token) override;
   void CollectCompletedTasks(NamespaceToken token,
                              Task::Vector* completed_tasks) override;
-  void RunTasksUntilIdleForTest() override;
 
   // Overridden from base::DelegateSimpleThread::Delegate:
   void Run() override;

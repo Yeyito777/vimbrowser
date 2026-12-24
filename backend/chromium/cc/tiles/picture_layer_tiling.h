@@ -189,32 +189,6 @@ class CC_EXPORT PictureLayerTiling {
   }
   void CreateAllTilesForTesting(const gfx::Rect& rect_to_raster);
   const TilingData& TilingDataForTesting() const { return tiling_data_; }
-  std::vector<Tile*> AllTilesForTesting() const {
-    std::vector<Tile*> all_tiles;
-    for (TileMap::const_iterator it = tiles_.begin(); it != tiles_.end(); ++it)
-      all_tiles.push_back(it->second.get());
-    return all_tiles;
-  }
-
-  void UpdateAllRequiredStateForTesting() {
-    for (const auto& [index, tile] : tiles_) {
-      UpdateRequiredStatesOnTile(tile.get());
-    }
-  }
-  std::map<const Tile*, PrioritizedTile>
-  UpdateAndGetAllPrioritizedTilesForTesting() const;
-
-  void SetAllTilesOccludedForTesting() {
-    gfx::Rect viewport_in_layer_space =
-        EnclosingLayerRectFromContentsRect(current_visible_rect_);
-    current_occlusion_in_layer_space_ =
-        Occlusion(gfx::Transform(),
-                  SimpleEnclosedRegion(viewport_in_layer_space),
-                  SimpleEnclosedRegion(viewport_in_layer_space));
-  }
-  const gfx::Rect& GetCurrentVisibleRectForTesting() const {
-    return current_visible_rect_;
-  }
   void SetTilePriorityRectsForTesting(const gfx::Rect& visible_rect,
                                       const gfx::Rect& skewport_rect,
                                       const gfx::Rect& soon_border_rect,
@@ -456,8 +430,6 @@ class CC_EXPORT PictureLayerTiling {
   gfx::Rect live_tiles_rect_;
 
   bool can_require_tiles_for_activation_ = false;
-
-  gfx::Rect tiling_rect_in_layer_space_;
 
   // Iteration rects in content space.
   gfx::Rect current_visible_rect_;

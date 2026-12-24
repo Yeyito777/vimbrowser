@@ -202,13 +202,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void DidLoseLayerTreeFrameSink();
   void DidCreateAndInitializeLayerTreeFrameSink();
 
-  // Tests do not want to shut down until all possible BeginMainFrames have
-  // occured to prevent flakiness.
-  bool MainFrameForTestingWillHappen() const {
-    return state_machine_->CommitPending() ||
-           state_machine_->CouldSendBeginMainFrame();
-  }
-
   bool CommitPending() const { return state_machine_->CommitPending(); }
   bool RedrawPending() const { return state_machine_->RedrawPending(); }
   bool PrepareTilesPending() const {
@@ -223,8 +216,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   // to signal that the start time isn't known and should not be used for
   // scheduling or statistics purposes.
   void NotifyBeginMainFrameStarted(base::TimeTicks main_thread_start_time);
-
-  base::TimeTicks LastBeginImplFrameTime();
 
   // Deferring begin main frame prevents all document lkifecycle updates and
   // updates of new layer tree state.
@@ -259,9 +250,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
 
   const viz::BeginFrameArgs& last_dispatched_begin_main_frame_args() const {
     return last_dispatched_begin_main_frame_args_;
-  }
-  const viz::BeginFrameArgs& last_commit_origin_frame_args() const {
-    return last_commit_origin_frame_args_;
   }
   const viz::BeginFrameArgs& last_activate_origin_frame_args() const {
     return last_activate_origin_frame_args_;
@@ -373,7 +361,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void DrawForced();
   void ProcessScheduledActions();
   void UpdateCompositorTimingHistoryRecordingEnabled();
-  void AdvanceCommitStateIfPossible();
 
   void BeginImplFrameWithDeadline(const viz::BeginFrameArgs& args);
   void BeginImplFrame(const viz::BeginFrameArgs& args, base::TimeTicks now);
@@ -381,8 +368,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void SendDidNotProduceFrame(const viz::BeginFrameArgs& args,
                               FrameSkippedReason reason);
   void OnBeginImplFrameDeadline();
-  void PollToAdvanceCommitState();
-  void BeginMainFrameAnimateAndLayoutOnly(const viz::BeginFrameArgs& args);
 
   bool IsInsideAction(SchedulerStateMachine::Action action) {
     return inside_action_ == action;

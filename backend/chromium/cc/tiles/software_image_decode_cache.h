@@ -74,9 +74,6 @@ class CC_EXPORT SoftwareImageDecodeCache
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
 
-  size_t GetNumCacheEntriesForTesting();
-  size_t GetMaxNumCacheEntriesForTesting();
-
  private:
   using CacheEntry = Utils::CacheEntry;
 

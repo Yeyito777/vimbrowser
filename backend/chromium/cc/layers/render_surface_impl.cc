@@ -194,11 +194,6 @@ const EffectNode* RenderSurfaceImpl::OwningEffectNode() const {
       EffectTreeIndex());
 }
 
-EffectNode* RenderSurfaceImpl::OwningEffectNodeMutableForTest() const {
-  return layer_tree_impl_->property_trees()->effect_tree_mutable().Node(
-      EffectTreeIndex());
-}
-
 void RenderSurfaceImpl::SetClipRect(const gfx::Rect& clip_rect) {
   if (clip_rect == draw_properties_.clip_rect)
     return;
@@ -213,10 +208,6 @@ void RenderSurfaceImpl::SetContentRect(const gfx::Rect& content_rect) {
 
   surface_property_changed_ = true;
   draw_properties_.content_rect = content_rect;
-}
-
-void RenderSurfaceImpl::SetContentRectForTesting(const gfx::Rect& rect) {
-  SetContentRect(rect);
 }
 
 gfx::Rect RenderSurfaceImpl::CalculateExpandedClipForFilters(

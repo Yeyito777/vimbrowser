@@ -83,10 +83,4 @@ void SnapFlingController::Animate(base::TimeTicks time) {
   client_->RequestAnimationForSnapFling();
 }
 
-void SnapFlingController::SetCurveForTest(
-    std::unique_ptr<SnapFlingCurve> curve) {
-  curve_ = std::move(curve);
-  state_ = State::kActive;
-}
-
 }  // namespace cc

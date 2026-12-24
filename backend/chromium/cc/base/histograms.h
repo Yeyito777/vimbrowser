@@ -96,9 +96,6 @@ class CC_BASE_EXPORT ScopedUMAHistogramAreaTimerBase {
   ScopedUMAHistogramAreaTimerBase& operator=(
       const ScopedUMAHistogramAreaTimerBase&) = delete;
 
-  void AddArea(const base::CheckedNumeric<int>& area) { area_ += area; }
-  void SetArea(const base::CheckedNumeric<int>& area) { area_ = area; }
-
  protected:
   using Sample32 = base::HistogramBase::Sample32;
 

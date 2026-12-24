@@ -98,14 +98,6 @@ float BrowserControlsOffsetManager::TopControlsMinHeight() const {
   return client_->TopControlsMinHeight();
 }
 
-int BrowserControlsOffsetManager::TopControlsAdditionalHeight() const {
-  return offset_tag_modifications_.top_controls_additional_height;
-}
-
-int BrowserControlsOffsetManager::BottomControlsAdditionalHeight() const {
-  return offset_tag_modifications_.bottom_controls_additional_height;
-}
-
 viz::OffsetTag BrowserControlsOffsetManager::BottomControlsOffsetTag() const {
   return offset_tag_modifications_.tags.bottom_controls_offset_tag;
 }

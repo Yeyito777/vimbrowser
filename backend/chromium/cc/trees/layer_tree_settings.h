@@ -8,7 +8,6 @@
 #include <stddef.h>
 
 #include "base/time/time.h"
-#include "cc/base/features.h"
 #include "cc/cc_export.h"
 #include "cc/debug/layer_tree_debug_state.h"
 #include "cc/scheduler/scheduler_settings.h"
@@ -33,9 +32,7 @@ class CC_EXPORT LayerTreeSettings {
   bool single_thread_proxy_scheduler = true;
   bool main_frame_before_activation_enabled = false;
   bool can_use_lcd_text = true;
-  bool gpu_rasterization_disabled = false;
   int gpu_rasterization_msaa_sample_count = -1;
-  float gpu_rasterization_skewport_target_time_in_seconds = 0.2f;
   bool use_gpu_memory_buffer_resources = false;
 
   enum ScrollbarAnimator {
@@ -48,7 +45,6 @@ class CC_EXPORT LayerTreeSettings {
   base::TimeDelta scrollbar_fade_duration;
   base::TimeDelta scrollbar_thinning_duration;
   float idle_thickness_scale = 0.4f;
-  bool scrollbar_flash_after_any_scroll_update = false;
   bool scrollbar_flash_once_after_scroll_update = false;
   bool scrollbar_flash_once_visible_on_viewport = false;
   bool scrollbar_flash_when_mouse_enter = false;
@@ -66,21 +62,6 @@ class CC_EXPORT LayerTreeSettings {
   // sane minimum for now, but we might want to tune this for low-end.
   int min_height_for_gpu_raster_tile = 256;
   gfx::Size minimum_occlusion_tracking_size;
-  // Note this value is specified with an ideal contents scale in mind. That
-  // is, the ideal tiling would use this value as the padding.
-  // TODO(vmpstr): Figure out a better number that doesn't depend on scale.
-  constexpr static int kDefaultSkewportExtrapolationLimitInScrenPixels = 2000;
-  int tiling_interest_area_padding = features::kDefaultInterestAreaSizeInPixels;
-  // Note: only used for software raster, otherwise
-  // |gpu_rasterization_skewport_target_time_in_seconds| is used.
-  float skewport_target_time_in_seconds = 1.0f;
-  int skewport_extrapolation_limit_in_screen_pixels =
-      kDefaultSkewportExtrapolationLimitInScrenPixels;
-  static_assert(kDefaultSkewportExtrapolationLimitInScrenPixels <=
-                    features::kDefaultInterestAreaSizeInPixels,
-                "Skewport size must be smaller than the interest area to "
-                "prevent prepainted tiles from being discarded.");
-  size_t max_memory_for_prepaint_percentage = 100;
   bool use_zero_copy = false;
   bool use_partial_raster = false;
 
@@ -98,7 +79,6 @@ class CC_EXPORT LayerTreeSettings {
   size_t decoded_image_working_set_budget_bytes =
       ImageDecodeCacheUtils::GetWorkingSetBytesForImageDecode(
           /*for_renderer=*/false);
-  int max_preraster_distance_in_screen_pixels = 1000;
   bool use_rgba_4444 = false;
 
   // If set to true, the compositor may selectively defer image decodes to the
@@ -109,9 +89,6 @@ class CC_EXPORT LayerTreeSettings {
   // The minimum size of an image we should considering decoding using the
   // deferred path.
   size_t min_image_bytes_to_checker = 1 * 1024 * 1024;  // 1MB.
-
-  // Disables checkering of images when not using gpu rasterization.
-  bool only_checker_images_with_gpu_raster = false;
 
   LayerTreeDebugState initial_debug_state;
 

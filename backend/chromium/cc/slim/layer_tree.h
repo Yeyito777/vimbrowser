@@ -62,12 +62,6 @@ class COMPONENT_EXPORT(CC_SLIM) LayerTree {
   virtual void SetRoot(scoped_refptr<Layer> root) = 0;
   virtual const scoped_refptr<Layer>& root() const = 0;
 
-  // Called in response to a `LayerTreeClient::RequestNewFrameSink` request
-  // made to the client. The client will be informed of the LayerTreeFrameSink
-  // initialization status using DidInitializeLayerTreeFrameSink or
-  // DidFailToInitializeLayerTreeFrameSink.
-  virtual void SetFrameSink(std::unique_ptr<FrameSink> sink) = 0;
-
   // Forces the host to immediately release all references to the
   // LayerTreeFrameSink, if any. Can be safely called any time, but the
   // compositor should not be visible.
@@ -128,10 +122,6 @@ class COMPONENT_EXPORT(CC_SLIM) LayerTree {
   virtual void RequestCopyOfOutput(
       std::unique_ptr<viz::CopyOutputRequest> request) = 0;
 
-  // Prevents the compositor from calling `LayerTreeClient::BeginFrame`
-  // until the returned callback is called.
-  virtual base::OnceClosure DeferBeginFrame() = 0;
-
   // Requests to produce a new frame even if no content has changed.
   // See `cc::LayerTreeHost` for distinction between this and
   // `SetNeedsRedrawForTesting()`.
@@ -148,12 +138,6 @@ class COMPONENT_EXPORT(CC_SLIM) LayerTree {
 
   virtual std::unique_ptr<ScopedKeepSurfaceAlive> CreateScopedKeepSurfaceAlive(
       const viz::SurfaceId& surface_id) = 0;
-
-  // Exposes the ranges of referenced surfaces for testing.
-  virtual const SurfaceRangesAndCounts& GetSurfaceRangesForTesting() const = 0;
-
-  // Force to produce a compositor frame even if nothing has changed.
-  virtual void SetNeedsRedrawForTesting() = 0;
 };
 
 }  // namespace cc::slim

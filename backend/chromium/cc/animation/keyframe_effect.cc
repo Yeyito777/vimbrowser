@@ -82,10 +82,6 @@ void KeyframeEffect::SetNeedsPushProperties() {
   animation_->SetNeedsPushProperties();
 }
 
-void KeyframeEffect::ResetNeedsPushProperties() {
-  needs_push_properties_ = false;
-}
-
 void KeyframeEffect::BindElementAnimations(
     ElementAnimations* element_animations) {
   DCHECK(element_animations);

@@ -845,14 +845,6 @@ void SingleThreadProxy::DidCommitAndDrawFrame(int source_frame_number) {
   }
 }
 
-bool SingleThreadProxy::MainFrameWillHappenForTesting() {
-  DCHECK(task_runner_provider_->IsMainThread());
-  if (!scheduler_on_impl_thread_)
-    return false;
-  DebugScopedSetImplThread impl(task_runner_provider_);
-  return scheduler_on_impl_thread_->MainFrameForTestingWillHappen();
-}
-
 void SingleThreadProxy::SetSourceURL(const GURL& url) {
   DCHECK(task_runner_provider_->IsMainThread());
 }

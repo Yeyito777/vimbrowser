@@ -307,8 +307,6 @@ class CC_PAINT_EXPORT PaintOpBuffer : public SkRefCnt {
 
   const uint8_t* DataBufferForTesting() const { return data_.data(); }
 
-  const PaintOp& GetOpAtForTesting(size_t index) const;
-
   class Iterator;
   class OffsetIterator;
   class CompositeIterator;

@@ -113,10 +113,6 @@ class CC_ANIMATION_EXPORT KeyframeModel : public gfx::KeyframeModel {
   void set_received_finished_event(bool received_finished_event) {
     received_finished_event_ = received_finished_event;
   }
-
-  void set_is_controlling_instance_for_test(bool is_controlling_instance) {
-    is_controlling_instance_ = is_controlling_instance;
-  }
   bool is_controlling_instance() const { return is_controlling_instance_; }
 
   void PushPropertiesTo(KeyframeModel* other) const;

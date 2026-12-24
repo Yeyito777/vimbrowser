@@ -133,8 +133,6 @@ class CC_EXPORT DamageTracker {
           id_to_render_surface_map);
   void AccumulateDamageFromRenderSurface(RenderSurfaceImpl* render_surface);
   void ComputeSurfaceDamage(RenderSurfaceImpl* render_surface);
-  void ExpandDamageInsideRectWithFilters(const gfx::Rect& pre_filter_rect,
-                                         const FilterOperations& filters);
 
   gfx::Rect GetViewTransitionContentSurfaceDamageInSharedElementLayerSpace(
       LayerImpl* layer,

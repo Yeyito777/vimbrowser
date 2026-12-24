@@ -18,7 +18,6 @@
 
 #include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
-#include "base/containers/lru_cache.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
@@ -158,8 +157,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       std::unique_ptr<MutatorHost> mutator_host,
       RasterDarkModeFilter* dark_mode_filter,
       int id,
-      scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-      LayerTreeHostSchedulingClient* scheduling_client);
+      scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner);
   LayerTreeHostImpl(const LayerTreeHostImpl&) = delete;
   ~LayerTreeHostImpl() override;
 
@@ -199,18 +197,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void RequestInvalidationForAnimatedImages() override;
 
   base::WeakPtr<LayerTreeHostImpl> AsWeakPtr();
-
-  const gfx::Rect& viewport_damage_rect_for_testing() const {
-    return viewport_damage_rect_;
-  }
-
-  void ResetViewportDamageRectForTesting() {
-    viewport_damage_rect_ = gfx::Rect();
-  }
-
-  bool HasPendingRasterInvalidationScrollForTesting(ElementId id) const {
-    return pending_invalidation_raster_inducing_scrolls_.contains(id);
-  }
 
   virtual void WillSendBeginMainFrame() {}
   virtual void BeginMainFrameAborted(
@@ -270,10 +256,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   CreateLatencyInfoSwapPromiseMonitor(ui::LatencyInfo* latency) override;
   void NotifyInputEvent(bool is_fling) override;
   bool HasAnimatedScrollbars() const override;
-  // Already overridden for BrowserControlsOffsetManagerClient which declares a
-  // method of the same name.
-  // void SetNeedsCommit();
-  void SetNeedsFullViewportRedraw() override;
   void DidUpdateScrollAnimationCurve() override;
   void DidStartPinchZoom() override;
   void DidUpdatePinchZoom() override;
@@ -374,8 +356,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       PaintWorkletInput::PropertyKey property_key,
       PaintWorkletInput::PropertyValue property_value) override;
 
-  bool RunsOnCurrentThread() const override;
-
   void ScrollOffsetAnimationFinished(ElementId element_id) override;
 
   virtual bool PrepareTiles();
@@ -394,26 +374,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void DidDrawAllLayers(const FrameData& frame);
 
   const LayerTreeSettings& settings() const { return settings_; }
-
-  // Evict all textures by enforcing a memory policy with an allocation of 0.
-  void EvictTexturesForTesting();
-
-  // When blocking, this prevents client_->NotifyReadyToActivate() from being
-  // called. When disabled, it calls client_->NotifyReadyToActivate()
-  // immediately if any notifications had been blocked while blocking and
-  // notify_if_blocked is true.
-  virtual void BlockNotifyReadyToActivateForTesting(
-      bool block,
-      bool notify_if_blocked = true);
-
-  // Prevents notifying the |client_| when an impl side invalidation request is
-  // made. When unblocked, the disabled request will immediately be called.
-  virtual void BlockImplSideInvalidationRequestsForTesting(bool block);
-
-  // Resets all of the trees to an empty state.
-  void ResetTreesForTesting();
-
-  size_t SourceAnimationFrameNumberForTesting() const;
 
   void RegisterScrollbarAnimationController(ElementId scroll_element_id,
                                             float initial_opacity);
@@ -476,7 +436,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       uint32_t frame_token,
       const viz::FrameTimingDetails& details) override;
   void ReclaimResources(std::vector<viz::ReturnedResource> resources) override;
-  void SetTreeActivationCallback(base::RepeatingClosure callback) override;
   void OnCompositorFrameTransitionDirectiveProcessed(
       uint32_t sequence_id) override;
   void OnSurfaceEvicted(const viz::LocalSurfaceId& local_surface_id) override;
@@ -512,14 +471,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   uint32_t next_frame_token() const;
 
-  // Buffers `callback` until a relevant presentation feedback arrives, at which
-  // point the callback will be posted to run on the main thread. A presentation
-  // feedback is considered relevant if the frame's token is greater than or
-  // equal to `frame_token`.
-  void RegisterMainThreadPresentationTimeCallbackForTesting(
-      uint32_t frame_token,
-      PresentationTimeCallbackBuffer::Callback callback);
-
   // Buffers `callback` until a relevant successful presentation occurs, at
   // which point the callback will be posted to run on the main thread. A
   // successful presentation is considered relevant if the presented frame's
@@ -546,9 +497,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // has been activated.
   void SetTargetLocalSurfaceId(
       const viz::LocalSurfaceId& target_local_surface_id);
-  const viz::LocalSurfaceId& last_draw_local_surface_id() const {
-    return last_draw_local_surface_id_;
-  }
   // Returns the current local surface id.
   const viz::LocalSurfaceId& GetCurrentLocalSurfaceId() const {
     return child_local_surface_id_allocator_.GetCurrentLocalSurfaceId();
@@ -576,9 +524,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   ScrollNode* CurrentlyScrollingNode();
   const ScrollNode* CurrentlyScrollingNode() const;
 
-  void QueueSwapPromiseForMainThreadScrollUpdate(
-      std::unique_ptr<SwapPromise> swap_promise);
-
   // TODO(bokan): These input-related methods shouldn't be part of
   // LayerTreeHostImpl's interface.
   bool IsPinchGestureActive() const;
@@ -587,9 +532,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool IsHandlingInteraction() const;
   bool IsCurrentScrollMainRepainted() const;
   void SetExternalPinchGestureActive(bool active);
-  void set_force_smooth_wheel_scrolling_for_testing(bool enabled) {
-    GetInputHandler().set_force_smooth_wheel_scrolling_for_testing(enabled);
-  }
 
   virtual void SetVisible(bool visible);
   bool visible() const { return visible_; }
@@ -710,9 +652,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   void SetPaintWorkletLayerPainter(
       std::unique_ptr<PaintWorkletLayerPainter> painter);
-  PaintWorkletLayerPainter* GetPaintWorkletLayerPainterForTesting() const {
-    return paint_worklet_painter_.get();
-  }
 
   void QueueImageDecode(int request_id,
                         const DrawImage& image,
@@ -727,8 +666,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void UpdateImageDecodingHints(
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
           decoding_mode_map);
-
-  void RenewTreePriorityForTesting() { RenewTreePriority(); }
 
   void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer);
@@ -763,19 +700,11 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Returns true if the client is currently compositing synchronously.
   bool IsInSynchronousComposite() const;
 
-  RasterQueryQueue* GetRasterQueryQueueForTesting() const {
-    return pending_raster_queries_.get();
-  }
-
   bool IsReadyToActivate() const;
 
   void RequestImplSideInvalidationForRerasterTiling();
   void RequestImplSideInvalidationForRasterInducingScroll(
       ElementId scroll_element_id);
-
-  void SetDownsampleMetricsForTesting(bool value) {
-    downsample_metrics_ = value;
-  }
   const LayerTreeHostImplClient* client_for_testing() const { return client_; }
 
   void SetViewTransitionContentRect(
@@ -801,8 +730,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       std::unique_ptr<MutatorHost> mutator_host,
       RasterDarkModeFilter* dark_mode_filter,
       int id,
-      scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-      LayerTreeHostSchedulingClient* scheduling_client);
+      scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner);
 
   // Virtual for testing.
   virtual bool AnimateLayers(base::TimeTicks monotonic_time,
@@ -820,7 +748,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   static void RemoveRenderPasses(FrameData* frame);
 
   const raw_ptr<LayerTreeHostImplClient> client_;
-  const raw_ptr<LayerTreeHostSchedulingClient> scheduling_client_;
   const raw_ptr<TaskRunnerProvider> task_runner_provider_;
 
   BeginFrameTracker current_begin_frame_tracker_;
@@ -895,8 +822,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                             bool lost);
 
   void NotifyLatencyInfoSwapPromiseMonitors();
-
-  void SetMemoryPolicyImpl(const ManagedMemoryPolicy& policy);
   void SetContextVisibility(bool is_visible);
 
   void ShowScrollbarsForImplScroll(ElementId element_id);
@@ -912,9 +837,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void ActivateStateForImages();
 
   void AllocateLocalSurfaceId();
-
-  // Wrapper for checking and updating |contains_srgb_cache_|.
-  bool CheckColorSpaceContainsSrgb(const gfx::ColorSpace& color_space) const;
 
   // Registers callbacks, as needed, to track First Scroll Latency.
   void ApplyFirstScrollTracking(const ui::LatencyInfo& latency,
@@ -935,14 +857,8 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Requests scrollbars' flashes. Returns true if a scrollbar with
   // |tracking_element_id| has been flashed as part of the bulk flash. If
   // `settings.scrollbar_flash_once_after_scroll_update` is true, invokes
-  // `MaybeFlashAllScrollbarsOnce`. If
-  // `settings.scrollbar_flash_after_any_scroll_update` is true, invokes
-  // FlashAllScrollbars.
+  // `MaybeFlashAllScrollbarsOnce`.
   bool MaybeFlashAllScrollbars(ElementId tracking_element_id, bool did_scroll);
-
-  // Flashes all scrollbars. Can be used when
-  // `settings.scrollbar_flash_after_any_scroll_update` is true.
-  void FlashAllScrollbars(bool did_scroll);
 
   // Erases track of flashed scrollbars. Can be used when
   // `settings.scrollbar_flash_once_after_scroll_update` is true.
@@ -1053,10 +969,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   std::unique_ptr<MemoryHistory> memory_history_;
   std::unique_ptr<DebugRectHistory> debug_rect_history_;
 
-  // The maximum memory that would be used by the prioritized resource
-  // manager, if there were no limit on memory usage.
-  size_t max_memory_needed_bytes_ = 0;
-
   gfx::Rect viewport_damage_rect_;
 
   std::unique_ptr<MutatorHost> mutator_host_;
@@ -1165,15 +1077,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   DelayedUniqueNotifier has_input_resetter_;
   bool has_non_fling_input_since_last_frame_ = false;
   bool has_observed_first_scroll_delay_ = false;
-
-  // Cache for the results of calls to gfx::ColorSpace::Contains() on sRGB. This
-  // computation is deterministic for a given color space, can be called
-  // multiple times per frame, and incurs a non-trivial cost.
-  // mutable because |contains_srgb_cache_| is accessed in a const method.
-  mutable base::LRUCache<gfx::ColorSpace, bool> contains_srgb_cache_;
-
-  bool downsample_metrics_ = true;
-  base::MetricsSubSampler metrics_subsampler_;
 
   // See `CommitState::screenshot_destination_token`.
   base::UnguessableToken screenshot_destination_;

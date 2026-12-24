@@ -77,12 +77,6 @@ class CC_EXPORT BeginFrameTracker {
       perfetto::EventContext& ctx,
       base::TimeTicks now,
       perfetto::protos::pbzero::BeginImplFrameArgsV2* dict) const;
-
-  // The following methods violate principles of how viz::BeginFrameArgs should
-  // be used. These methods should only be used when there is no other choice.
-  bool DangerousMethodHasStarted() const {
-    return !current_updated_at_.is_null();
-  }
   bool DangerousMethodHasFinished() const { return HasFinished(); }
   const viz::BeginFrameArgs& DangerousMethodCurrentOrLast() const;
 
@@ -92,7 +86,6 @@ class CC_EXPORT BeginFrameTracker {
   // the BFA object. Can be called at any time.
   bool HasFinished() const { return !current_finished_at_.is_null(); }
 
-  const base::Location location_;
   const std::string location_string_;
 
   base::TimeTicks current_updated_at_;

@@ -56,10 +56,6 @@ class CC_PAINT_EXPORT DisplayItemList
   void Raster(SkCanvas* canvas, const PlaybackParams& params) const;
   std::vector<size_t> OffsetsOfOpsToRaster(SkCanvas* canvas) const;
 
-  // Returns the approximate total area covered by |DrawTextBlobOp|s
-  // intersecting |rect|, used for statistics purpose.
-  double AreaOfDrawText(const gfx::Rect& rect) const;
-
   void StartPaint() {
 #if DCHECK_IS_ON()
     DCHECK(!IsPainting());
@@ -122,9 +118,6 @@ class CC_PAINT_EXPORT DisplayItemList
   // Called after all items are appended, to process the items.
   void Finalize();
 
-  // For testing only, to examine the painted result.
-  PaintRecord FinalizeAndReleaseAsRecordForTesting();
-
   const PaintOpBuffer& paint_op_buffer() const { return paint_op_buffer_; }
 
   // Returns the offsets in paint_op_buffer of paint ops whose visual rects
@@ -161,10 +154,6 @@ class CC_PAINT_EXPORT DisplayItemList
       DiscardableImageMap::PaintWorkletInputs* = nullptr) const;
 
   void EmitTraceSnapshot() const;
-
-  gfx::Rect VisualRectForTesting(int index) const {
-    return visual_rects_[static_cast<size_t>(index)];
-  }
 
   // If a rectangle is solid color, returns that color. |max_ops_to_analyze|
   // indicates the maximum number of draw ops we consider when determining if a
