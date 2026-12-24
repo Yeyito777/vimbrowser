@@ -211,7 +211,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       CrossVariantMojoRemote<mojom::blink::CodeCacheHostInterfaceBase>
           code_cache_host_for_background) override;
   bool HasLoadedNonInitialEmptyDocument() const override;
-  bool IsForDiscard() const override;
 
   MHTMLArchive* Archive() const { return archive_.Get(); }
 
@@ -595,10 +594,9 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // exchanges for matching requests.
   void InitializePrefetchedSignedExchangeManager();
 
-  bool IsJavaScriptURLOrXSLTCommitOrDiscard() const {
+  bool IsJavaScriptURLOrXSLTCommit() const {
     return commit_reason_ == CommitReason::kJavascriptUrl ||
-           commit_reason_ == CommitReason::kXSLT ||
-           commit_reason_ == CommitReason::kDiscard;
+           commit_reason_ == CommitReason::kXSLT;
   }
 
   // Computes and creates CSP for this document.

@@ -1756,12 +1756,6 @@ void LocalFrameMojoHandler::UpdateBrowserControlsState(
       constraints, current, animate, offset_tag_modifications);
 }
 
-void LocalFrameMojoHandler::Discard(
-    mojom::blink::LocalMainFrame::DiscardCallback completion_callback) {
-  frame_->Discard();
-  std::move(completion_callback).Run();
-}
-
 void LocalFrameMojoHandler::FinalizeNavigationConfidence(
     double randomized_trigger_rate,
     mojom::blink::ConfidenceLevel confidence) {

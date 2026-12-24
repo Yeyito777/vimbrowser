@@ -1523,10 +1523,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Sends a renderer-debug URL to the renderer process for handling.
   void HandleRendererDebugURL(const GURL& url);
 
-  // Requests that the renderer discard the frame associated with this host,
-  // freeing up as many resources as possible.
-  void DiscardFrame(base::OnceClosure on_discarded_cb);
-
   // BEGIN IPC REVIEW BOUNDARY: to enforce security review for IPC, these
   // methods are defined in render_frame_host_impl_interface_bindings.cc.
 
@@ -2870,8 +2866,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   bool IsFullCookieAccessAllowed() override;
 
-  void SimulateDiscardShutdownKeepAliveTimeoutForTesting();
-
   // Returns true if no frame ancestors of a sandboxed context are cross-site
   // with `frame_origin` (or its precursor if opaque).
   bool AncestorsAllowSameSiteNoneCookiesOverride(
@@ -3937,18 +3931,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // increasing the priority of the renderer process anymore.
   void MaybeResetBoostRenderProcessForLoading();
 
-  // A discard optimization that attempts a shutdown of the associated render
-  // process. Shutdown may be reattempted if unsuccessful to give outstanding
-  // keep-alive requests a chance to resolve before timing out.
-  void CleanupRenderProcessForDiscardIfPossible();
-
   blink::mojom::PermissionStatus GetCombinedPermissionStatus(
       blink::PermissionType permission_type);
-
-  // Notifies discard clients the operation completed successfully. This may be
-  // called either when the renderer acknowledges the operation completed
-  // successfully or the renderer was proactively terminated.
-  void MaybeNotifyDiscardedFrame();
 
   // Removes FrameNavigationEntries that will no longer be used from the last
   // committed NavigationEntry. Must be called when this frame transitions to
@@ -4278,13 +4262,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Returns whether the tab was previously discarded.
   // This is passed to CommitNavigationParams in NavigationRequest.
   bool was_discarded_ = false;
-
-  // Callback invoked once the discard operation has finished. The operation may
-  // finish with an acknowledgement from the renderer or a process-kill (in
-  // which case the renderer will have terminated before acknowledging
-  // completion).
-  // Defined only if there is a discard operation being processed by this frame.
-  base::OnceClosure on_discarded_cb_;
 
   // Indicates whether this RenderFrameHost is in the process of loading a
   // document or not, and if so, whether it should show loading UI.

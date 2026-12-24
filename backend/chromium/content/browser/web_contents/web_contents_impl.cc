@@ -1989,22 +1989,6 @@ const std::string& WebContentsImpl::GetEncoding() {
   return GetPrimaryPage().GetEncoding();
 }
 
-void WebContentsImpl::Discard(base::OnceClosure on_discarded_cb) {
-  if (!base::FeatureList::IsEnabled(features::kWebContentsDiscard)) {
-    NOTREACHED();
-  }
-  if (WasDiscarded()) {
-    // TODO(crbug.com/441841249): Consider updating `on_discarded_cb` to return
-    // a bool to indicate whether the operation completed successfully.
-    return;
-  }
-
-  AboutToBeDiscarded(this);
-  notify_disconnection_ = false;
-  primary_frame_tree_.Discard(std::move(on_discarded_cb));
-  NotifyWasDiscarded();
-}
-
 bool WebContentsImpl::WasDiscarded() {
   return GetPrimaryFrameTree().root()->was_discarded();
 }
@@ -5598,8 +5582,8 @@ void WebContentsImpl::DidStartNavigation(NavigationHandle* navigation_handle) {
            navigation_handle->IsInMainFrame() ? "MainFrame" : "Subframe"}),
       elapsed);
   if (navigation_handle->IsInPrimaryMainFrame()) {
-    // `notify_disconnection_` may be reset during discard operations, ensure
-    // this is restored when the when contents is re-navigated.
+    // From here on closing the contents may have to run beforeunload and unload
+    // handlers, see NeedToFireBeforeUnloadOrUnloadEvents().
     notify_disconnection_ = true;
 
     // When the browser is started with about:blank as the startup URL, focus
@@ -9549,11 +9533,6 @@ void WebContentsImpl::OnInputIgnored(const blink::WebInputEvent& event) {
 void WebContentsImpl::SetOwnerLocationForDebug(
     std::optional<base::Location> owner_location) {
   ownership_location_ = owner_location;
-}
-
-void WebContentsImpl::AboutToBeDiscarded(WebContents* new_contents) {
-  observers_.NotifyObservers(&WebContentsObserver::AboutToBeDiscarded,
-                             new_contents);
 }
 
 void WebContentsImpl::NotifyWasDiscarded() {

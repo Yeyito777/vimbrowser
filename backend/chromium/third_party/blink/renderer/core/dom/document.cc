@@ -947,7 +947,6 @@ Document::Document(const DocumentInit& initializer,
       TreeScope(*this),
       token_(initializer.GetToken()),
       is_initial_empty_document_(initializer.IsInitialEmptyDocument()),
-      is_for_discard_(initializer.IsForDiscard()),
       dom_window_(initializer.GetWindow()),
       execution_context_(initializer.GetExecutionContext()),
       agent_(initializer.GetAgent()),
@@ -9175,9 +9174,8 @@ PropertyRegistry& Document::EnsurePropertyRegistry() {
 
 DocumentResourceCoordinator* Document::GetResourceCoordinator() {
   // `resource_coordinator_` is cleared in Shutdown() and must not be recreated
-  // afterwards, when the Document is no longer active. If `is_for_discard_` do
-  // not instantiate a resource coordinator.
-  if (!resource_coordinator_ && IsActive() && !is_for_discard_) {
+  // afterwards, when the Document is no longer active.
+  if (!resource_coordinator_ && IsActive()) {
     CHECK(GetFrame());
     if (auto* frame = GetFrame()) {
       resource_coordinator_ = DocumentResourceCoordinator::MaybeCreate(

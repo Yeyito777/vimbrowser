@@ -728,17 +728,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Returns the character encoding of the page.
   virtual const std::string& GetEncoding() = 0;
 
-  // Discards the RenderFrame. Use is guarded by kWebContentsDiscard.
-  // `on_discarded_cb` will be called immediately after the discard operation
-  // has completed. A discard operation may complete after being successfully
-  // processed in the renderer and acknowledged by the Browser, or if the
-  // discarded WebContents' renderer was proactively terminated.
-  // Discard can fail if attempted on a WebContents with a speculative RFH that
-  // has a navigation waiting to commit or it is already discarded.
-  // TODO(crbug.com/441841249): Consider updating `on_discarded_cb` to return a
-  // bool to indicate whether the operation completed successfully.
-  virtual void Discard(base::OnceClosure on_discarded_cb) = 0;
-
   // Indicates that the tab was previously discarded.
   // wasDiscarded is exposed on Document after discard, see:
   // https://github.com/WICG/web-lifecycle
@@ -750,14 +739,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // request and reset to false in FrameTreeNode.
   virtual bool WasDiscarded() = 0;
   virtual void SetWasDiscarded(bool was_discarded) = 0;
-
-  // Notifies observers that this WebContents is about to be discarded, and
-  // replaced with `new_contents`. See the comment on
-  // WebContentsObserver::AboutToBeDiscarded.
-  // TODO(crbug.com/347770670): Remove this once new WebContents are no
-  // longer created during discard operations. Move remaining clients to
-  // `WasDiscarded`.
-  virtual void AboutToBeDiscarded(WebContents* new_contents) = 0;
 
   // Notifies observers that this WebContents has completed its discard
   // operation.

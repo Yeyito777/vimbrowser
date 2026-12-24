@@ -43,8 +43,7 @@ class CONTENT_EXPORT BackForwardCacheDisable {
     // when the page is served from bfcache.
     kExtendedProperties = 13,
 
-    // Documents that are cleared for discard should not be BFCached.
-    kDiscarded = 14,
+    // kDiscarded = 14, Removed with tab discard.
 
     // New reasons should be accompanied by a comment as to why BackForwardCache
     // cannot be used in this case and a link to a bug to fix that if it is

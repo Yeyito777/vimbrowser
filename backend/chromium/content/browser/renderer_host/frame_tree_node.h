@@ -688,7 +688,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
       int http_response_code,
       base::TimeTicks actual_navigation_start) override;
   void CancelNavigation(NavigationDiscardReason reason) override;
-  void ResetNavigationsForDiscard() override;
   bool Credentialless() const override;
   FrameType GetCurrentFrameType() const override;
 

@@ -208,17 +208,6 @@ BASE_FEATURE(kWebRtcHWEncoding,
              "webrtc-hw-encoding",
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables a discard operation on WebContents to free associated resources.
-// Eliminates the need to destroy the WebContents object to free its resources.
-BASE_FEATURE(kWebContentsDiscard,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-// Enables fast-shutdown to ignore workers during urgent discards on certain
-// platforms.
-const base::FeatureParam<bool> kUrgentDiscardIgnoreWorkers{
-    &kWebContentsDiscard, "urgent_discard_ignore_workers", false};
-
 // When this feature is enabled, partial storage cleanup will be
 // disabled for the GPU disk cache. (Performance improvement)
 BASE_FEATURE(kDisablePartialStorageCleanupForGPUDiskCache,

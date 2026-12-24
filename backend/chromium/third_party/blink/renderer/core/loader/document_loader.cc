@@ -2538,12 +2538,9 @@ WindowAgent* GetWindowAgentForAgentClusterKey(
 //
 // javascript: URLs use the calling page as their Url() value, so we need to
 // include them explicitly.
-//
-// Discarded pages retain their Url() value so must be included explicitly.
 bool ShouldInheritAgentClusterKey(const KURL& url, CommitReason reason) {
   return Document::ShouldInheritSecurityOriginFromOwner(url) ||
-         reason == CommitReason::kJavascriptUrl ||
-         reason == CommitReason::kDiscard;
+         reason == CommitReason::kJavascriptUrl;
 }
 
 bool DocumentLoader::IsSameOriginInitiator() const {
@@ -2559,7 +2556,7 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
   // Javascript URLs, XSLT committed document and discarded documents must not
   // pass a new policy_container_, since they must keep the previous document
   // one.
-  DCHECK((!IsJavaScriptURLOrXSLTCommitOrDiscard()) || !policy_container_);
+  DCHECK((!IsJavaScriptURLOrXSLTCommit()) || !policy_container_);
 
   bool did_have_policy_container = (policy_container_ != nullptr);
 
@@ -2604,7 +2601,7 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
     // TODO(dcheng): Actually enforce strict sandbox flags for provisional
     // frame. For some reason, doing so breaks some random devtools tests.
     security_origin = SecurityOrigin::CreateUniqueOpaque();
-  } else if (IsJavaScriptURLOrXSLTCommitOrDiscard()) {
+  } else if (IsJavaScriptURLOrXSLTCommit()) {
     // For javascript: URL, XSLT commits and discarded documents which don't go
     // through the browser process and reuses the same DocumentLoader, reuse the
     // previous origin.
@@ -2860,7 +2857,7 @@ void DocumentLoader::CommitNavigation() {
   // Note: In XSLT commit, JavaScript commit and discard commit, |response_| no
   // longer holds header fields. Going through regular initialization will cause
   // empty policy even if there is header on xml document.
-  if (IsJavaScriptURLOrXSLTCommitOrDiscard()) {
+  if (IsJavaScriptURLOrXSLTCommit()) {
     DCHECK(response_.HttpHeaderField(http_names::kFeaturePolicy).empty());
     DCHECK(response_.HttpHeaderField(http_names::kPermissionsPolicy).empty());
     DCHECK(response_.HttpHeaderField(http_names::kDocumentPolicy).empty());
@@ -2902,7 +2899,6 @@ void DocumentLoader::CommitNavigation() {
           .WithTypeFrom(MimeType())
           .WithSrcdocDocument(loading_srcdoc_)
           .WithJavascriptURL(commit_reason_ == CommitReason::kJavascriptUrl)
-          .ForDiscard(commit_reason_ == CommitReason::kDiscard)
           .WithFallbackBaseURL(fallback_base_url_)
           .WithUkmSourceId(ukm_source_id_)
           .WithBaseAuctionNonce(base_auction_nonce_));
@@ -3101,7 +3097,7 @@ void DocumentLoader::CommitNavigation() {
     FrameNavigationDisabler navigation_disabler(*frame_);
     if (commit_reason_ == CommitReason::kInitialization) {
       // There's no observers yet so nothing to notify.
-    } else if (IsJavaScriptURLOrXSLTCommitOrDiscard()) {
+    } else if (IsJavaScriptURLOrXSLTCommit()) {
       GetLocalFrameClient().DidCommitDocumentReplacementNavigation(this);
     } else {
       GetLocalFrameClient().DispatchDidCommitLoad(
@@ -3168,7 +3164,7 @@ void DocumentLoader::CreateParserPostCommit() {
   }
 
   ParserSynchronizationPolicy parsing_policy = kAllowDeferredParsing;
-  if (IsJavaScriptURLOrXSLTCommitOrDiscard() ||
+  if (IsJavaScriptURLOrXSLTCommit() ||
       Document::ForceSynchronousParsingForTesting()) {
     parsing_policy = kForceSynchronousParsing;
   }
@@ -3615,10 +3611,6 @@ void DocumentLoader::StartViewTransitionIfNeeded(Document& document) {
 
 bool DocumentLoader::HasLoadedNonInitialEmptyDocument() const {
   return GetFrameLoader().HasLoadedNonInitialEmptyDocument();
-}
-
-bool DocumentLoader::IsForDiscard() const {
-  return commit_reason_ == CommitReason::kDiscard;
 }
 
 // static

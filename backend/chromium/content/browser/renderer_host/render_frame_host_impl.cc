@@ -394,9 +394,6 @@ static_assert(kSubframeProcessShutdownDelay + kUnloadTimeout <
               "https://crbug.com/1177674.");
 
 
-const void* const kDiscardedRFHProcessHelperKey =
-    &kDiscardedRFHProcessHelperKey;
-
 // The next value to use for the accessibility reset token.
 uint32_t g_accessibility_reset_token = 0;
 
@@ -1205,122 +1202,6 @@ WindowProxyUserActivationState GetWindowProxyUserActivationState(
     return WindowProxyUserActivationState::kNeverActive;
   }
 }
-
-// Responsible for cleaning up render processes for discard operations.
-class DiscardedRFHProcessHelper : public base::SupportsUserData::Data,
-                                  public ServiceWorkerContextObserver {
- public:
-  explicit DiscardedRFHProcessHelper(RenderProcessHost* host) : host_(host) {}
-  DiscardedRFHProcessHelper(const DiscardedRFHProcessHelper&) = delete;
-  DiscardedRFHProcessHelper& operator=(const DiscardedRFHProcessHelper&) =
-      delete;
-  ~DiscardedRFHProcessHelper() override = default;
-
-  static DiscardedRFHProcessHelper* GetForRenderProcessHost(
-      RenderProcessHost* host) {
-    if (!host->GetUserData(kDiscardedRFHProcessHelperKey)) {
-      host->SetUserData(kDiscardedRFHProcessHelperKey,
-                        std::make_unique<DiscardedRFHProcessHelper>(host));
-    }
-    return static_cast<DiscardedRFHProcessHelper*>(
-        host->GetUserData(kDiscardedRFHProcessHelperKey));
-  }
-
-  // Resets `retries_` and begins attempts to shutdown sequenced with delay
-  // until kKeepAliveHandleFactoryTimeout is reached. Posts the shutdown task to
-  // the task queue as a synchronous process shutdown may update RFH state in a
-  // way callers may not expect.
-  void ShutdownForDiscardIfPossible() {
-    shutdown_attempt_timer_.Stop();
-    retries_ = 0;
-    shutdown_attempt_timer_.Start(
-        FROM_HERE, /*delay=*/kUnloadTimeout,
-        base::BindRepeating(&DiscardedRFHProcessHelper::ShutdownIfPossible,
-                            base::Unretained(this)));
-  }
-
-  void SimulateKeepAliveTimeoutForTesting() {
-    keep_alive_timeout_for_testing_ = true;
-  }
-
- private:
-  // A task that attempts to shutdown the render process for the case where only
-  // discarded frames remain.
-  void ShutdownIfPossible() {
-    if (!host_->IsInitializedAndNotDead() || host_->IsDeletingSoon()) {
-      return;
-    }
-
-    // The delay between render process shutdown attempts. Attempts will
-    // continue until a maximum delay of kKeepAliveHandleFactoryTimeout is
-    // reached.
-    constexpr base::TimeDelta kProcessShutdownRetryDelay =
-        base::Milliseconds(500);
-
-    // Attempt a fast shutdown if only discarded frames remain in the process. A
-    // render process may host both speculative and non-speculative frames,
-    // however speculative frames cannot be discarded and
-    // FastShutdownIfPossible() will no-op if speculative frames are hosted in
-    // the process. This is because a pending view is registered on the process
-    // when a speculative frame is created.
-    bool only_discarded_frames = true;
-    std::set<RenderWidgetHost*> discarded_widgets;
-    host_->ForEachRenderFrameHost(
-        [&only_discarded_frames, &discarded_widgets](RenderFrameHost* rfh) {
-          if (static_cast<RenderFrameHostImpl*>(rfh)
-                  ->document_associated_data()
-                  .is_discarded()) {
-            discarded_widgets.insert(rfh->GetRenderWidgetHost());
-          } else {
-            only_discarded_frames = false;
-          }
-        });
-
-    // Attempt a shutdown if the the renderer is hosting only discarded frames.
-    if (discarded_widgets.empty() || !only_discarded_frames) {
-      return;
-    }
-
-    // If shutdown re-attempts have exceeded the kKeepAliveHandleFactoryTimeout
-    // then attempt a final shutdown ignoring any active keep-alive refs.
-    if (keep_alive_timeout_for_testing_ ||
-        retries_ * kProcessShutdownRetryDelay >=
-            RenderProcessHostImpl::kKeepAliveHandleFactoryTimeout) {
-      host_->FastShutdownIfPossible(
-          /*page_count=*/discarded_widgets.size(),
-          /*skip_unload_handlers=*/true,
-          /*ignore_workers=*/true,
-          /*ignore_keep_alive=*/true);
-      return;
-    }
-
-    // If re-attempts have not yet reached kKeepAliveHandleFactoryTimeout
-    // attempt a shutdown honoring any existing keep-alive refs. Schedule a
-    // retry if fast shutdown is blocked.
-    if (!host_->FastShutdownIfPossible(
-            /*page_count=*/discarded_widgets.size(),
-            /*skip_unload_handlers=*/true,
-            /*ignore_workers=*/true,
-            /*ignore_keep_alive=*/false)) {
-      retries_++;
-      shutdown_attempt_timer_.Start(
-          FROM_HERE, kProcessShutdownRetryDelay,
-          base::BindRepeating(&DiscardedRFHProcessHelper::ShutdownIfPossible,
-                              base::Unretained(this)));
-    }
-  }
-
-  // `retries_` tracks the number of shutdown attempts.
-  int retries_ = 0;
-
-  // Timer for the task that attempts to shutdown the render process.
-  base::RetainingOneShotTimer shutdown_attempt_timer_;
-
-  // Owns this.
-  const raw_ptr<RenderProcessHost> host_;
-
-  bool keep_alive_timeout_for_testing_ = false;
-};
 
 // Helper to record trace events and metrics for a navigation to `url`, using
 // the timestamps stored in `timeline`.
@@ -2649,26 +2530,6 @@ RenderFrameHostImpl::~RenderFrameHostImpl() {
 
   MaybeResetBoostRenderProcessForLoading();
 
-  if (is_main_frame() &&
-      base::FeatureList::IsEnabled(features::kWebContentsDiscard)) {
-    // The main frame RenderWidgetHost sets is_discarding of RenderWidgetHost to
-    // true at DiscardFrame(). However, the is_discarding state is not reset if
-    // the renderer process terminates before sending a response to
-    // LocalFrame::Discard() mojo request. Since the main frame RenderWidgetHost
-    // can be reused for future navigations, we need to ensure that the
-    // is_discarding state is reset here.
-    //
-    // Discarded main frame RenderFrameHost remains in FrameTree after
-    // discarding and will be removed when a navigation happens (e.g. user
-    // relands on the page again). However leaving is_discarding state as true
-    // in RenderWidgetHost is fine because the renderer process is terminated
-    // anyway in that case.
-    //
-    // If this RenderFrameHost is not discarded, setting is_discarding from
-    // false to false is a no-op in RenderWidgetHostImpl::SetIsDiscarding().
-    GetRenderWidgetHost()->SetIsDiscarding(false);
-  }
-
   // See https://crbug.com/1276535
   if (check_deletion_for_bug_1276535_) {
     base::debug::DumpWithoutCrashing();
@@ -2870,9 +2731,6 @@ RenderFrameHostImpl::~RenderFrameHostImpl() {
   }
 
   render_view_host_.reset();
-
-  // Attempt to cleanup the render process if only discarded frames remain.
-  CleanupRenderProcessForDiscardIfPossible();
 
   // If another frame is waiting for a beforeunload completion callback from
   // this frame, simulate it now.
@@ -4598,7 +4456,6 @@ void RenderFrameHostImpl::RenderFrameDeleted() {
     web_ui_->TearDownMojoConnection();
   }
   render_frame_state_ = RenderFrameState::kDeleted;
-  MaybeNotifyDiscardedFrame();
 }
 
 void RenderFrameHostImpl::SwapIn() {
@@ -6601,11 +6458,6 @@ void RenderFrameHostImpl::DisableUnloadTimerForTesting() {
   unload_event_monitor_timeout_.reset();
 }
 
-void RenderFrameHostImpl::SimulateDiscardShutdownKeepAliveTimeoutForTesting() {
-  DiscardedRFHProcessHelper::GetForRenderProcessHost(GetProcess())
-      ->SimulateKeepAliveTimeoutForTesting();
-}
-
 bool RenderFrameHostImpl::IsBackForwardCacheEvictionTimeRunningForTesting()
     const {
   return back_forward_cache_eviction_timer_.IsRunning();
@@ -6864,12 +6716,8 @@ void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
 // TODO(crbug.com/40183812): Move this method to content::PageImpl.
 void RenderFrameHostImpl::UpdateFaviconURL(
     std::vector<blink::mojom::FaviconURLPtr> favicon_urls) {
-  // This message should only be sent for top-level frames. Suppress favicon
-  // updates if the message was sent for a discarded document.
+  // This message should only be sent for top-level frames.
   DCHECK(!GetParent());
-  if (document_associated_data_->is_discarded()) {
-    return;
-  }
 
   GetPage().set_favicon_urls(std::move(favicon_urls));
   delegate_->UpdateFaviconURL(this, GetPage().favicon_urls());
@@ -7698,9 +7546,8 @@ FrameTreeNode* RenderFrameHostImpl::FindAndVerifyChildInternal(
 
 void RenderFrameHostImpl::UpdateTitle(
     const std::optional<std::u16string>& title) {
-  // This message should only be sent for top-level frames. Suppress title
-  // updates if the message was sent for a discarded document.
-  if (!is_main_frame() || document_associated_data_->is_discarded()) {
+  // This message should only be sent for top-level frames.
+  if (!is_main_frame()) {
     return;
   }
 
@@ -8161,13 +8008,6 @@ void RenderFrameHostImpl::DocumentOnLoadCompleted() {
   }
 
   GetPage().set_is_on_load_completed_in_main_document(true);
-
-  // This may be called when the main frame document is replaced with the empty
-  // document during discard. Suppress document load notifications in this case.
-  if (document_associated_data_->is_discarded()) {
-    CleanupRenderProcessForDiscardIfPossible();
-    return;
-  }
 
   // This message is only sent for main-level frames and will be filtered
   // out in the delegate.
@@ -11657,38 +11497,6 @@ void RenderFrameHostImpl::HandleRendererDebugURL(const GURL& url) {
   // renderer debug URLs don't go through that path.  This matters for initial
   // navigations to renderer debug URLs.  See https://crbug.com/1074108.
   GetProcess()->SetIsUsed();
-}
-
-void RenderFrameHostImpl::DiscardFrame(base::OnceClosure on_discarded_cb) {
-  CHECK(is_main_frame());
-  on_discarded_cb_ = std::move(on_discarded_cb);
-  document_associated_data_->MarkDiscarded();
-  owner_->ResetNavigationsForDiscard();
-  BackForwardCache::DisableForRenderFrameHost(
-      this, BackForwardCacheDisable::DisabledReason(
-                BackForwardCacheDisable::DisabledReasonId::kDiscarded));
-  if (render_frame_state_ == RenderFrameState::kDeleting ||
-      render_frame_state_ == RenderFrameState::kDeleted) {
-    MaybeNotifyDiscardedFrame();
-  } else {
-    // Boosts the cpu priority of the main frame renderer process to execute the
-    // discard logic. This is especially important on ChromeOS which give 1% of
-    // cpu.shares to background renderer processes.
-    GetRenderWidgetHost()->SetIsDiscarding(true);
-    // The callback is never executed if the renderer process dies before
-    // responding. The RenderWidgetHostImpl::SetIsDiscarding() is cleared by the
-    // destructor of RenderFrameHostImpl because RenderWidgetHostImpl will be
-    // reused on reloading.
-    GetAssociatedLocalMainFrame()->Discard(base::BindOnce(
-        [](base::WeakPtr<RenderFrameHostImpl> self) {
-          if (!self) {
-            return;
-          }
-          self->MaybeNotifyDiscardedFrame();
-          self->GetRenderWidgetHost()->SetIsDiscarding(false);
-        },
-        weak_ptr_factory_.GetWeakPtr()));
-  }
 }
 
 void RenderFrameHostImpl::CreateBroadcastChannelProvider(
@@ -16335,11 +16143,6 @@ void RenderFrameHostImpl::MaybeResetBoostRenderProcessForLoading() {
   }
 }
 
-void RenderFrameHostImpl::CleanupRenderProcessForDiscardIfPossible() {
-  DiscardedRFHProcessHelper::GetForRenderProcessHost(GetProcess())
-      ->ShutdownForDiscardIfPossible();
-}
-
 const blink::DocumentToken& RenderFrameHostImpl::GetDocumentToken() const {
   DCHECK_NE(LifecycleStateImpl::kPendingCommit, lifecycle_state());
   DCHECK_NE(LifecycleStateImpl::kSpeculative, lifecycle_state());
@@ -16992,11 +16795,6 @@ void RenderFrameHostImpl::BindFileBackedBlobFactory(
 
 bool RenderFrameHostImpl::ShouldChangeRenderFrameHostOnSameSiteNavigation()
     const {
-  // Reloading from a discarded state will result in a same-site navigation. In
-  // these cases we should always create a new RFH for the navigation.
-  if (document_associated_data_->is_discarded()) {
-    return true;
-  }
   if (must_be_replaced_for_crash() || must_be_replaced_for_webtest()) {
     return true;
   }
@@ -17115,12 +16913,6 @@ blink::mojom::PermissionStatus RenderFrameHostImpl::GetCombinedPermissionStatus(
       ->GetPermissionController()
       ->GetPermissionResultForCurrentDocument(descriptor, this)
       .status;
-}
-
-void RenderFrameHostImpl::MaybeNotifyDiscardedFrame() {
-  if (on_discarded_cb_) {
-    std::move(on_discarded_cb_).Run();
-  }
 }
 
 void RenderFrameHostImpl::CleanupLastCommittedNavigationEntry() {

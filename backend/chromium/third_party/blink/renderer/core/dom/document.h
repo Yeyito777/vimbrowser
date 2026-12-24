@@ -2535,12 +2535,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   bool is_initial_empty_document_;
 
-  // Tracks whether the current document was installed as the result of a
-  // discard operation.
-  // TODO(crbug.com/391949533): Explore combining this with
-  // `is_initial_empty_document_`.
-  const bool is_for_discard_;
-
   bool evaluate_media_queries_on_style_recalc_ = false;
 
   // If we do ignore the pending stylesheet count, then we need to add a boolean

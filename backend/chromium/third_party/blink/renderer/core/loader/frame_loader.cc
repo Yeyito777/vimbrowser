@@ -1137,12 +1137,11 @@ void FrameLoader::CommitNavigation(
   FillStaticResponseIfNeeded(navigation_params.get(), frame_);
   AssertCanNavigate(navigation_params.get(), frame_);
 
-  // If this is a javascript: URL, XSLT commit or discard we must copy the
+  // If this is a javascript: URL or XSLT commit we must copy the
   // ExtraData from the previous DocumentLoader to ensure the new DocumentLoader
   // behaves the same way as the previous one.
   if (commit_reason == CommitReason::kXSLT ||
-      commit_reason == CommitReason::kJavascriptUrl ||
-      commit_reason == CommitReason::kDiscard) {
+      commit_reason == CommitReason::kJavascriptUrl) {
     // It is important to clone the previous loader's ExtraData instead of
     // extracting it since it may be needed to handle operations in the
     // document's unload handler (such as same-site navigation, see
