@@ -424,9 +424,9 @@ bool VideoCaptureImpl::ProcessBuffer(
                   main_task_runner_,
                   base::BindOnce(&VideoCaptureImpl::OnGpuContextLost,
                                  weak_factory_.GetWeakPtr())),
-              base::BindPostTaskToCurrentDefault(base::BindOnce(
-                  &VideoCaptureImpl::OnMappableBuffersNotSupported,
-                  weak_factory_.GetWeakPtr()))));
+              base::BindPostTaskToCurrentDefault(
+                  base::BindOnce(&VideoCaptureImpl::RequirePremappedFrames,
+                                 weak_factory_.GetWeakPtr()))));
       return true;
     }
   }
@@ -1130,12 +1130,6 @@ void VideoCaptureImpl::ProcessFeedback(
     const media::VideoCaptureFeedback& feedback) {
   DCHECK_CALLED_ON_VALID_THREAD(io_thread_checker_);
   feedback_ = feedback;
-}
-
-void VideoCaptureImpl::OnMappableBuffersNotSupported() {
-  DCHECK_CALLED_ON_VALID_THREAD(io_thread_checker_);
-  RequirePremappedFrames();
-  mappable_buffers_not_supported_ = true;
 }
 
 void VideoCaptureImpl::RequirePremappedFrames() {

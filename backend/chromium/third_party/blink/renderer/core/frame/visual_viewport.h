@@ -256,10 +256,6 @@ class CORE_EXPORT VisualViewport : public GarbageCollected<VisualViewport>,
   double VisibleWidthCSSPx() const;
   double VisibleHeightCSSPx() const;
 
-  // Heuristic-based function for determining if we should disable workarounds
-  // for viewing websites that are not optimized for mobile devices.
-  bool ShouldDisableDesktopWorkarounds() const;
-
   const TransformPaintPropertyNode* GetDeviceEmulationTransformNode() const;
   const TransformPaintPropertyNode* GetOverscrollElasticityTransformNode()
       const;

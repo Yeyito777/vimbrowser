@@ -367,9 +367,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   bool was_initialized_ : 1;
   bool is_trusted_ : 1;
 
-  // Whether preventDefault was called on uncancelable event.
-  bool prevent_default_called_on_uncancelable_event_ : 1;
-
   // Whether any of listeners have thrown an exception or not.
   // Corresponds to |legacyOutputDidListenersThrowFlag| in DOM standard.
   // https://dom.spec.whatwg.org/#dispatching-events

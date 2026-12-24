@@ -139,7 +139,6 @@ void ContextMenuController::Trace(Visitor* visitor) const {
   visitor->Trace(menu_provider_);
   visitor->Trace(hit_test_result_);
   visitor->Trace(context_menu_client_receiver_);
-  visitor->Trace(image_selection_cached_result_);
 }
 
 void ContextMenuController::ClearContextMenu() {
@@ -148,7 +147,6 @@ void ContextMenuController::ClearContextMenu() {
   menu_provider_ = nullptr;
   context_menu_client_receiver_.reset();
   hit_test_result_ = HitTestResult();
-  image_selection_cached_result_ = nullptr;
 }
 
 void ContextMenuController::DocumentDetached(Document* document) {
@@ -265,7 +263,6 @@ Node* ContextMenuController::GetContextMenuNodeWithImageContents() {
   if (outcome & blocking_image_selection_mask) {
     return nullptr;
   }
-  image_selection_cached_result_ = found_image_node;
   return found_image_node;
 }
 
@@ -383,10 +380,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
     result = frame->GetEventHandler().HitTestResultAtLocation(location, type);
   if (!result.InnerNodeOrImageMapImage())
     return false;
-
-  // Clear any previously set cached results if we are resetting the hit test
-  // result.
-  image_selection_cached_result_ = nullptr;
 
   hit_test_result_ = result;
   result.SetToShadowHostIfInUAShadowRoot();
