@@ -445,8 +445,6 @@ void RenderWidgetHostViewAura::HandleBoundsInRootChanged() {
     else
       host_->SendScreenRects();
   }
-
-  UpdateInsetsWithVirtualKeyboardEnabled();
 }
 
 void RenderWidgetHostViewAura::ParentHierarchyChanged() {
@@ -1442,12 +1440,6 @@ bool RenderWidgetHostViewAura::GetTextFromRange(const gfx::Range& range,
   return true;
 }
 
-void RenderWidgetHostViewAura::OnInputMethodChanged() {
-  // TODO(suzhe): implement the newly added "locale" property of HTML DOM
-  // TextEvent.
-
-}
-
 bool RenderWidgetHostViewAura::ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) {
   if (!GetTextInputManager() && !GetTextInputManager()->GetActiveWidget())
@@ -1464,30 +1456,6 @@ void RenderWidgetHostViewAura::ExtendSelectionAndDelete(
   if (!input_handler)
     return;
   input_handler->ExtendSelectionAndDelete(before, after);
-}
-
-
-void RenderWidgetHostViewAura::EnsureCaretNotInRect(
-    const gfx::Rect& rect_in_screen) {
-  keyboard_occluded_bounds_ = rect_in_screen;
-
-  // If keyboard is disabled, reset the insets_.
-  if (keyboard_occluded_bounds_.IsEmpty()) {
-    SetInsets(gfx::Insets());
-  } else {
-    UpdateInsetsWithVirtualKeyboardEnabled();
-  }
-
-  aura::Window* top_level_window = window_->GetToplevelWindow();
-
-  // Perform overscroll if the caret is still hidden by the keyboard.
-  const gfx::Rect hidden_window_bounds_in_screen = gfx::IntersectRects(
-      keyboard_occluded_bounds_, top_level_window->GetBoundsInScreen());
-
-  if (hidden_window_bounds_in_screen.IsEmpty())
-    return;
-
-  ScrollFocusedEditableNodeIntoView();
 }
 
 bool RenderWidgetHostViewAura::IsTextEditCommandEnabled(
@@ -1624,7 +1592,6 @@ void RenderWidgetHostViewAura::OnBoundsChanged(const gfx::Rect& old_bounds,
 
   if (GetInputMethod()) {
     GetInputMethod()->OnCaretBoundsChanged(this);
-    UpdateInsetsWithVirtualKeyboardEnabled();
   }
 }
 
@@ -2207,18 +2174,6 @@ void RenderWidgetHostViewAura::InternalSetBounds(const gfx::Rect& rect) {
 
 }
 
-void RenderWidgetHostViewAura::UpdateInsetsWithVirtualKeyboardEnabled() {
-  // Update insets if the keyboard is shown.
-  if (!keyboard_occluded_bounds_.IsEmpty()) {
-    SetInsets(gfx::Insets::TLBR(
-        0, 0,
-        gfx::IntersectRects(GetViewBounds(), keyboard_occluded_bounds_)
-            .height(),
-        0));
-  }
-}
-
-
 void RenderWidgetHostViewAura::AddedToRootWindow() {
   CHECK(delegated_frame_host_) << "Cannot be invoked during destruction.";
 
@@ -2369,18 +2324,6 @@ void RenderWidgetHostViewAura::OnUpdateTextInputStateCalled(
 
   const ui::mojom::TextInputState* state =
       text_input_manager_->GetTextInputState();
-
-
-  // Show the virtual keyboard if needed.
-  if (state && state->type != ui::TEXT_INPUT_TYPE_NONE &&
-      state->mode != ui::TEXT_INPUT_MODE_NONE) {
-    if (state->show_ime_if_needed &&
-        GetInputMethod()->GetTextInputClient() == this) {
-      GetInputMethod()->SetVirtualKeyboardVisibilityIfEnabled(true);
-    }
-// TODO(crbug.com/40110609): Remove this once TSF fix for input pane policy
-// is serviced
-  }
 
   // Ensure that selection bounds changes are sent to the IME.
   if (state && state->type != ui::TEXT_INPUT_TYPE_NONE) {

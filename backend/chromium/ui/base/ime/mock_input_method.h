@@ -8,11 +8,8 @@
 #include "base/compiler_specific.h"
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "build/build_config.h"
 #include "ui/base/ime/input_method.h"
-#include "ui/base/ime/input_method_observer.h"
-#include "ui/base/ime/virtual_keyboard_controller_stub.h"
 
 namespace ui {
 
@@ -45,17 +42,10 @@ class COMPONENT_EXPORT(UI_BASE_IME) MockInputMethod : public InputMethod {
   void OnCaretBoundsChanged(const TextInputClient* client) override;
   void CancelComposition(const TextInputClient* client) override;
   TextInputType GetTextInputType() const override;
-  void SetVirtualKeyboardVisibilityIfEnabled(bool should_show) override;
-  void AddObserver(InputMethodObserver* observer) override;
-  void RemoveObserver(InputMethodObserver* observer) override;
-  VirtualKeyboardController* GetVirtualKeyboardController() override;
 
  private:
   raw_ptr<TextInputClient, DanglingUntriaged> text_input_client_ = nullptr;
-  base::ObserverList<InputMethodObserver>::Unchecked observer_list_;
   raw_ptr<ImeKeyEventDispatcher> ime_key_event_dispatcher_;
-
-  VirtualKeyboardControllerStub keyboard_controller_;
 };
 
 }  // namespace ui

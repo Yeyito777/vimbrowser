@@ -377,14 +377,12 @@ void InputMethodAuraLinux::UpdateContextFocusState() {
 
 void InputMethodAuraLinux::OnTextInputTypeChanged(TextInputClient* client) {
   UpdateContextFocusState();
-  InputMethodBase::OnTextInputTypeChanged(client);
   // TODO(yoichio): Support inputmode HTML attribute.
 }
 
 void InputMethodAuraLinux::OnCaretBoundsChanged(const TextInputClient* client) {
   if (!IsTextInputClientFocused(client))
     return;
-  NotifyTextInputCaretBoundsChanged(client);
   context_->SetCursorLocation(GetTextInputClient()->GetCaretBounds());
 
   gfx::Range text_range, composition_range, selection_range;
@@ -439,14 +437,6 @@ void InputMethodAuraLinux::ResetContext() {
 bool InputMethodAuraLinux::IgnoringNonKeyInput() const {
   return !is_sync_mode_ &&
          base::TimeTicks::Now() < suppress_non_key_input_until_;
-}
-
-VirtualKeyboardController*
-InputMethodAuraLinux::GetVirtualKeyboardController() {
-  // This should only be not null when set via testing.
-  if (auto* controller = InputMethodBase::GetVirtualKeyboardController())
-    return controller;
-  return context_->GetVirtualKeyboardController();
 }
 
 // Overriden from ui::LinuxInputMethodContextDelegate
@@ -508,7 +498,6 @@ void InputMethodAuraLinux::OnWillChangeFocusedClient(
     TextInputClient* focused_before,
     TextInputClient* focused) {
   ResetContext();
-  context_->WillUpdateFocus(focused_before, focused);
 }
 
 void InputMethodAuraLinux::OnDidChangeFocusedClient(

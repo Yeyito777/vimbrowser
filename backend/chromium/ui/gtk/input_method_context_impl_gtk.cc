@@ -371,11 +371,6 @@ void InputMethodContextImplGtk::OnPreeditStart(GtkIMContext* context) {
   delegate_->OnPreeditStart();
 }
 
-ui::VirtualKeyboardController*
-InputMethodContextImplGtk::GetVirtualKeyboardController() {
-  return nullptr;
-}
-
 GtkIMContext* InputMethodContextImplGtk::GetIMContext() {
   switch (type_) {
     case ui::TEXT_INPUT_TYPE_NONE:

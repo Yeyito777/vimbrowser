@@ -35,9 +35,4 @@ void FakeInputMethodContext::SetSurroundingText(
     const gfx::Range& composition_range,
     const gfx::Range& selection_range) {}
 
-VirtualKeyboardController*
-FakeInputMethodContext::GetVirtualKeyboardController() {
-  return nullptr;
-}
-
 }  // namespace ui

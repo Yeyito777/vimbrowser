@@ -10,8 +10,6 @@
 
 namespace ui {
 
-class InputMethodObserver;
-
 class DummyInputMethod : public InputMethod {
  public:
   DummyInputMethod();
@@ -33,11 +31,6 @@ class DummyInputMethod : public InputMethod {
   void OnCaretBoundsChanged(const TextInputClient* client) override;
   void CancelComposition(const TextInputClient* client) override;
   TextInputType GetTextInputType() const override;
-  void SetVirtualKeyboardVisibilityIfEnabled(bool should_show) override;
-
-  void AddObserver(InputMethodObserver* observer) override;
-  void RemoveObserver(InputMethodObserver* observer) override;
-  VirtualKeyboardController* GetVirtualKeyboardController() override;
 };
 
 }  // namespace ui

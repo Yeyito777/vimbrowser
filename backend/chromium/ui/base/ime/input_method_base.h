@@ -10,7 +10,6 @@
 
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "build/build_config.h"
 #include "ui/base/ime/composition_text.h"
 #include "ui/base/ime/input_method.h"
@@ -22,7 +21,6 @@ class Rect;
 
 namespace ui {
 
-class InputMethodObserver;
 class KeyEvent;
 class TextInputClient;
 
@@ -46,17 +44,9 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodBase : public InputMethod {
   // implementation.
   void OnTextInputTypeChanged(TextInputClient* client) override;
   TextInputType GetTextInputType() const override;
-  void SetVirtualKeyboardVisibilityIfEnabled(bool should_show) override;
-
-  void AddObserver(InputMethodObserver* observer) override;
-  void RemoveObserver(InputMethodObserver* observer) override;
-
-  VirtualKeyboardController* GetVirtualKeyboardController() override;
 
  protected:
   explicit InputMethodBase(ImeKeyEventDispatcher* ime_key_event_dispatcher);
-  InputMethodBase(ImeKeyEventDispatcher* ime_key_event_dispatcher,
-                  std::unique_ptr<VirtualKeyboardController> controller);
 
   virtual void OnWillChangeFocusedClient(TextInputClient* focused_before,
                                          TextInputClient* focused) {}
@@ -71,20 +61,8 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodBase : public InputMethod {
   // input client.
   bool IsTextInputTypeNone() const;
 
-  // Convenience method to call the focused text input client's
-  // OnInputMethodChanged() method. It'll only take effect if the current text
-  // input type is not TEXT_INPUT_TYPE_NONE.
-  void OnInputMethodChanged() const;
-
   [[nodiscard]] virtual ui::EventDispatchDetails DispatchKeyEventPostIME(
       ui::KeyEvent* event) const;
-
-  // Convenience method to notify all observers of TextInputClient changes.
-  void NotifyTextInputStateChanged(const TextInputClient* client);
-
-  // Convenience method to notify all observers of CaretBounds changes on
-  // |client| which is the text input client with focus.
-  void NotifyTextInputCaretBoundsChanged(const TextInputClient* client);
 
   ImeKeyEventDispatcher* ime_key_event_dispatcher() {
     return ime_key_event_dispatcher_;
@@ -96,19 +74,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodBase : public InputMethod {
   void SetFocusedTextInputClientInternal(TextInputClient* client);
 
   raw_ptr<TextInputClient, DanglingUntriaged> text_input_client_ = nullptr;
-
-  // TODO(crbug.com/484371187): Investigate if reentrancy can be removed.
-  base::ObserverList<
-      InputMethodObserver,
-      /*check_empty=*/false,
-      /*reentrancy=*/
-      base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked
-      observer_list_;
-
-  // Screen bounds of a on-screen keyboard.
-  gfx::Rect keyboard_bounds_;
-
-  std::unique_ptr<VirtualKeyboardController> keyboard_controller_;
 };
 
 }  // namespace ui
