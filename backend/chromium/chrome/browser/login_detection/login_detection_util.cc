@@ -21,10 +21,6 @@ BASE_FEATURE(kLoginDetection,
 #endif
 );
 
-bool IsLoginDetectionFeatureEnabled() {
-  return true;
-}
-
 std::string GetSiteNameForURL(const GURL& url) {
   DCHECK(url.SchemeIsHTTPOrHTTPS());
   std::string domain = net::registry_controlled_domains::GetDomainAndRegistry(
