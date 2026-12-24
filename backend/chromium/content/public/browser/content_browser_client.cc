@@ -1287,11 +1287,6 @@ bool ContentBrowserClient::IsDragAllowedByPolicy(
   return true;
 }
 
-#if BUILDFLAG(ENABLE_VR)
-XrIntegrationClient* ContentBrowserClient::GetXrIntegrationClient() {
-  return nullptr;
-}
-#endif
 
 void ContentBrowserClient::BindBrowserControlInterface(
     mojo::ScopedMessagePipeHandle pipe) {}

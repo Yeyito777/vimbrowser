@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "chrome/common/buildflags.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "pdf/buildflags.h"
 #include "ui/base/buildflags.h"
 

@@ -54,8 +54,6 @@ include_rules = [
   "+device/bluetooth",
   "+device/gamepad", # For gamepad API
   "+device/nfc",
-  "+device/vr/public", # For WebXR API
-  "+device/vr/buildflags/buildflags.h",  # For WebXR API
   # This can only be used on POSIX, in particular it mustn't be used on Windows
   # in the browser DLL.
   "+gin/v8_initializer.h",
@@ -72,7 +70,6 @@ include_rules = [
   # have explicit rules to allow services/*/public rather than adding a blanket
   # dependency.
   "+services",
-  "+services/device/public/cpp/compute_pressure",
   "-services/network",
   "+services/network/public/cpp",
   "+services/network/public/mojom",

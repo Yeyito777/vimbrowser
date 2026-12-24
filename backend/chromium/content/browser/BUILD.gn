@@ -16,13 +16,11 @@ import("//content/common/features.gni")
 import("//content/public/common/features.gni")
 import("//content/public/common/zygote/features.gni")
 import("//device/bluetooth/emulation/buildflags.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//net/features.gni")
 import("//printing/buildflags/buildflags.gni")
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//services/network/public/cpp/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/public/public_features.gni")
@@ -192,7 +190,6 @@ source_set("browser") {
     "//services/data_decoder/public/mojom",
     "//services/device:lib",
     "//services/device/public/cpp:device_features",
-    "//services/device/public/cpp/compute_pressure:buildflags",
     "//services/device/public/cpp/generic_sensor",
     "//services/device/public/cpp/geolocation",
     "//services/device/public/mojom",
@@ -1852,25 +1849,6 @@ source_set("browser") {
     "permissions/permission_util.h",
   ]
 
-  if (enable_compute_pressure) {
-    sources += [
-      "compute_pressure/pressure_client_impl.cc",
-      "compute_pressure/pressure_client_impl.h",
-      "compute_pressure/pressure_service_base.cc",
-      "compute_pressure/pressure_service_base.h",
-      "compute_pressure/pressure_service_for_dedicated_worker.cc",
-      "compute_pressure/pressure_service_for_dedicated_worker.h",
-      "compute_pressure/pressure_service_for_frame.cc",
-      "compute_pressure/pressure_service_for_frame.h",
-      "compute_pressure/pressure_service_for_shared_worker.cc",
-      "compute_pressure/pressure_service_for_shared_worker.h",
-      "compute_pressure/web_contents_pressure_manager_proxy.cc",
-      "compute_pressure/web_contents_pressure_manager_proxy.h",
-    ]
-
-    deps += [ "//services/device/public/cpp/compute_pressure" ]
-  }
-
   if (use_viz_debugger) {
     sources += [
       "$target_gen_dir/devtools/protocol/visual_debugger.cc",
@@ -1931,33 +1909,6 @@ source_set("browser") {
     deps += [ "//services/network/public/cpp:cpp_p2p" ]
   }
 
-  if (enable_smart_card) {
-    # TODO(crbug.com/470349523): Migrate more smart card files to use this flag.
-    defines += [ "ENABLE_SMART_CARD" ]
-    sources += [
-      "$target_gen_dir/devtools/protocol/smart_card_emulation.cc",
-      "$target_gen_dir/devtools/protocol/smart_card_emulation.h",
-      "devtools/protocol/smart_card_emulation_handler.cc",
-      "devtools/protocol/smart_card_emulation_handler.h",
-      "lock_screen/lock_screen_service_impl.cc",
-      "lock_screen/lock_screen_service_impl.h",
-      "lock_screen/lock_screen_storage_impl.cc",
-      "lock_screen/lock_screen_storage_impl.h",
-      "smart_card/smart_card_histograms.cc",
-      "smart_card/smart_card_histograms.h",
-      "smart_card/smart_card_service.cc",
-      "smart_card/smart_card_service.h",
-    ]
-    deps += [
-      "//chromeos/components/firewall_hole",
-      "//chromeos/crosapi/mojom",
-      "//chromeos/services/machine_learning/public/cpp",
-      "//chromeos/services/machine_learning/public/mojom",
-      "//components/value_store",
-      "//content/browser/smart_card/emulation",
-    ]
-  }
-
   if (is_linux) {
     deps += [ "//ui/linux:linux_ui" ]
   }
@@ -1997,15 +1948,6 @@ source_set("browser") {
         "child_process_task_port_provider_mac.h",
       ]
     }
-  }
-
-  if (is_ios && target_platform == "iphoneos") {
-    sources += [
-      "ios/nfc_host.h",
-      "ios/nfc_host.mm",
-    ]
-    frameworks += [ "CoreNFC.framework" ]
-    deps += [ "//services/device/public/cpp/nfc" ]
   }
 
   if (is_mac) {
@@ -2345,54 +2287,6 @@ source_set("browser") {
     sources += [
       "hyphenation/hyphenation_impl.cc",
       "hyphenation/hyphenation_impl.h",
-    ]
-  }
-
-  if (enable_vr) {
-    sources += [
-      "xr/service/isolated_device_provider.cc",
-      "xr/service/isolated_device_provider.h",
-    ]
-
-    sources += [
-      "xr/metrics/session_metrics_helper.cc",
-      "xr/metrics/session_metrics_helper.h",
-      "xr/metrics/session_timer.cc",
-      "xr/metrics/session_timer.h",
-      "xr/metrics/session_tracker.h",
-      "xr/metrics/webxr_session_tracker.cc",
-      "xr/metrics/webxr_session_tracker.h",
-      "xr/service/browser_xr_runtime_impl.cc",
-      "xr/service/browser_xr_runtime_impl.h",
-      "xr/service/vr_service_impl.cc",
-      "xr/service/vr_service_impl.h",
-      "xr/service/xr_device_service.cc",
-      "xr/service/xr_device_service.h",
-      "xr/service/xr_frame_sink_client_impl.cc",
-      "xr/service/xr_frame_sink_client_impl.h",
-      "xr/service/xr_permission_results.cc",
-      "xr/service/xr_permission_results.h",
-      "xr/service/xr_runtime_manager_impl.cc",
-      "xr/service/xr_runtime_manager_impl.h",
-      "xr/webxr_internals/webxr_internals_handler_impl.cc",
-      "xr/webxr_internals/webxr_internals_handler_impl.h",
-      "xr/webxr_internals/webxr_internals_ui.cc",
-      "xr/webxr_internals/webxr_internals_ui.h",
-      "xr/webxr_internals/webxr_logger_manager.cc",
-      "xr/webxr_internals/webxr_logger_manager.h",
-      "xr/xr_utils.cc",
-      "xr/xr_utils.h",
-    ]
-
-    deps += [
-      "//content/browser/xr/webxr_internals/mojom:mojo_bindings",
-      # Only the XR service implementation uses the isolated XR mojoms (which
-      # also pull in device/vr's test-hook mojom); keep them out of
-      # enable_vr=false builds entirely.
-      "//device/vr/public/mojom:isolated_xr_service",
-      "//device/vr/buildflags",
-      "//device/vr/orientation",
-      "//services/metrics/public/cpp:ukm_builders",
     ]
   }
 

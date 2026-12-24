@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/features.gni")
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//services/device/public/cpp/geolocation/buildflags.gni")
 import("//testing/test.gni")
 
@@ -26,14 +25,12 @@ source_set("lib") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   deps = [
-    ":binder_overrides",
     "//services/device/fingerprint",
     "//services/device/generic_sensor",
     "//services/device/geolocation",
     "//services/device/hid",
     "//services/device/power_monitor",
     "//services/device/public/cpp:device_features",
-    "//services/device/public/cpp/compute_pressure:buildflags",
     "//services/device/public/mojom:geolocation_internals",
     "//services/device/screen_orientation",
     "//services/device/time_zone_monitor",
@@ -51,14 +48,6 @@ source_set("lib") {
 
   # vimbrowser: no Battery Status API, so no battery backend.
 
-  if (enable_compute_pressure) {
-    deps += [ "//services/device/compute_pressure" ]
-  }
-
-  if (is_chromeos && use_dbus) {
-    deps += [ "//services/device/media_transfer_protocol" ]
-  }
-
   # vimbrowser: the USB and serial back ends are not built (WebUSB, Web Serial
   # and their extension APIs are gone). HID stays: device/gamepad reads Nintendo
   # controllers through it, although WebHID is gone.
@@ -69,22 +58,6 @@ source_set("lib") {
 # simultaneously loaded binary targets in a component build. The ":lib" target
 # cannot be a component target itself because it depends on generated JNI
 # headers that do not currently support component exports.
-component("binder_overrides") {
-  visibility = [ ":lib" ]
-  output_name = "device_service_binder_overrides"
-  sources = [
-    "binder_overrides.cc",
-    "binder_overrides.h",
-  ]
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  public_deps = [
-    "//base",
-    "//mojo/public/cpp/bindings",
-    "//services/device/public/mojom",
-  ]
-  defines = [ "IS_DEVICE_SERVICE_BINDER_OVERRIDES_IMPL" ]
-}
-
 source_set("utility") {
   sources = []
 

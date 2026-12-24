@@ -18,7 +18,6 @@
 #include "base/types/expected_macros.h"
 #include "build/build_config.h"
 #include "components/download/public/common/download_url_parameters.h"
-#include "content/browser/compute_pressure/web_contents_pressure_manager_proxy.h"
 #include "content/browser/device_posture/device_posture_provider_impl.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/protocol/emulation.h"
@@ -35,8 +34,6 @@
 #include "services/device/public/cpp/geolocation/geoposition.h"
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
-#include "services/device/public/mojom/pressure_manager.mojom.h"
-#include "services/device/public/mojom/pressure_update.mojom.h"
 #include "services/device/public/mojom/sensor.mojom-shared.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "third_party/blink/public/mojom/device_posture/device_posture_provider.mojom.h"
@@ -51,12 +48,6 @@ namespace {
 
 constexpr char kCommandIsOnlyAvailableAtTopTarget[] =
     "Command can only be executed on top-level targets";
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-constexpr char kPressureSourceIsAlreadyOverridden[] =
-    "The specified pressure source is already overridden";
-constexpr char kPressureSourceIsNotOverridden[] =
-    "The specified pressure source is not being overridden";
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 constexpr char kSensorIsAlreadyOverridden[] =
     "The specified sensor type is already overridden";
 constexpr char kSensorIsNotOverridden[] =
@@ -145,9 +136,6 @@ void EmulationHandler::SetRenderer(int process_host_id,
     return;
   if (!frame_host) {
     sensor_overrides_.clear();
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-    pressure_overrides_.clear();
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   }
   host_ = frame_host;
   if (touch_emulation_enabled_)
@@ -182,9 +170,6 @@ Response EmulationHandler::Disable() {
   prefers_reduced_motion_ = "";
   prefers_reduced_transparency_ = "";
   sensor_overrides_.clear();
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  pressure_overrides_.clear();
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   ClearDevicePostureOverride();
   return Response::Success();
 }
@@ -422,79 +407,12 @@ void EmulationHandler::SetSensorOverrideReadings(
           std::move(callback)));
 }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-namespace {
-
-device::mojom::VirtualPressureSourceMetadataPtr ConvertPressureMetadata(
-    std::unique_ptr<Emulation::PressureMetadata>& metadata) {
-  auto pressure_metadata = device::mojom::VirtualPressureSourceMetadata::New();
-  if (metadata) {
-    pressure_metadata->available = metadata->GetAvailable(true);
-  }
-  return pressure_metadata;
-}
-
-Response ConvertPressureSource(const Emulation::PressureSource& source,
-                               device::mojom::PressureSource* out_type) {
-  if (source == Emulation::PressureSourceEnum::Cpu) {
-    *out_type = device::mojom::PressureSource::kCpu;
-  } else {
-    return Response::InvalidParams("Invalid pressure source: " + source);
-  }
-  return Response::Success();
-}
-
-Response ConvertPressureState(const Emulation::PressureState& state,
-                              device::mojom::PressureState* out_type) {
-  if (state == Emulation::PressureStateEnum::Nominal) {
-    *out_type = device::mojom::PressureState::kNominal;
-  } else if (state == Emulation::PressureStateEnum::Fair) {
-    *out_type = device::mojom::PressureState::kFair;
-  } else if (state == Emulation::PressureStateEnum::Serious) {
-    *out_type = device::mojom::PressureState::kSerious;
-  } else if (state == Emulation::PressureStateEnum::Critical) {
-    *out_type = device::mojom::PressureState::kCritical;
-  } else {
-    return Response::InvalidParams("Invalid pressure state: " + state);
-  }
-  return Response::Success();
-}
-
-}  // namespace
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 Response EmulationHandler::SetPressureSourceOverrideEnabled(
     bool enabled,
     const Emulation::PressureSource& source,
     std::unique_ptr<Emulation::PressureMetadata> metadata) {
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (!host_) {
-    return Response::InternalError();
-  }
-  device::mojom::PressureSource mojo_source;
-  if (auto response = ConvertPressureSource(source, &mojo_source);
-      !response.IsSuccess()) {
-    return response;
-  }
-  if (enabled) {
-    if (pressure_overrides_.contains(mojo_source)) {
-      return Response::InvalidParams(kPressureSourceIsAlreadyOverridden);
-    }
-    auto virtual_pressure_source =
-        WebContentsPressureManagerProxy::GetOrCreate(GetWebContents())
-            ->CreateVirtualPressureSourceForDevTools(
-                mojo_source, ConvertPressureMetadata(metadata));
-    if (!virtual_pressure_source) {
-      return Response::InvalidParams(kPressureSourceIsAlreadyOverridden);
-    }
-    pressure_overrides_[mojo_source] = std::move(virtual_pressure_source);
-  } else {
-    pressure_overrides_.erase(mojo_source);
-  }
-  return Response::Success();
-#else
   return Response::InternalError();
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 }
 
 // TODO: Remove obsolete method.
@@ -519,32 +437,7 @@ void EmulationHandler::SetPressureDataOverride(
     return;
   }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  device::mojom::PressureSource mojo_source;
-  if (auto response = ConvertPressureSource(source, &mojo_source);
-      !response.IsSuccess()) {
-    callback->sendFailure(response);
-    return;
-  }
-  device::mojom::PressureState mojo_state;
-  if (auto response = ConvertPressureState(state, &mojo_state);
-      !response.IsSuccess()) {
-    callback->sendFailure(response);
-    return;
-  }
-  auto it = pressure_overrides_.find(mojo_source);
-  if (it == pressure_overrides_.end()) {
-    callback->sendFailure(
-        Response::InvalidParams(kPressureSourceIsNotOverridden));
-    return;
-  }
-  it->second->UpdateVirtualPressureSourceData(
-      mojo_state, own_contribution_estimate.value_or(0.0),
-      base::BindOnce(&SetPressureDataOverrideCallback::sendSuccess,
-                     std::move(callback)));
-#else
   callback->sendFailure(Response::InternalError());
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 }
 
 Response EmulationHandler::SetIdleOverride(bool is_user_active,

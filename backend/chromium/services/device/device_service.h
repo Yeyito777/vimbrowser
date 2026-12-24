@@ -17,7 +17,6 @@
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "services/device/geolocation/geolocation_provider.h"
 #include "services/device/geolocation/geolocation_provider_impl.h"
-#include "services/device/public/cpp/compute_pressure/buildflags.h"
 #include "services/device/public/mojom/device_service.mojom.h"
 #include "services/device/public/mojom/fingerprint.mojom.h"
 #include "services/device/public/mojom/geolocation.mojom.h"
@@ -35,9 +34,6 @@
 
 #include "services/device/public/mojom/hid.mojom.h"
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-#include "services/device/public/mojom/pressure_manager.mojom.h"
-#endif
 
 
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
@@ -56,9 +52,6 @@ namespace device {
 
 class HidManagerImpl;
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-class PressureManagerImpl;
-#endif
 
 class DeviceService;
 class GeolocationSystemPermissionManager;
@@ -104,26 +97,6 @@ class DeviceService : public mojom::DeviceService {
   void SetSensorProviderImplForTesting(
       std::unique_ptr<SensorProviderImpl> sensor_provider);
 
-  // Supports global override of GeolocationContext binding within the service.
-  using GeolocationContextBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<mojom::GeolocationContext>)>;
-  static void OverrideGeolocationContextBinderForTesting(
-      GeolocationContextBinder binder);
-
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  // Supports global override of PressureManager binding within the service.
-  using PressureManagerBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<mojom::PressureManager>)>;
-  static void OverridePressureManagerBinderForTesting(
-      PressureManagerBinder binder);
-#endif
-
-  // Supports global override of TimeZoneMonitor binding within the service.
-  using TimeZoneMonitorBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<mojom::TimeZoneMonitor>)>;
-  static void OverrideTimeZoneMonitorBinderForTesting(
-      TimeZoneMonitorBinder binder);
-
  private:
   // mojom::DeviceService implementation:
   void BindFingerprint(
@@ -139,10 +112,6 @@ class DeviceService : public mojom::DeviceService {
 #endif
 
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  void BindPressureManager(
-      mojo::PendingReceiver<mojom::PressureManager> receiver) override;
-#endif
 
 
 
@@ -180,9 +149,6 @@ class DeviceService : public mojom::DeviceService {
 
   std::unique_ptr<HidManagerImpl> hid_manager_;
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  std::unique_ptr<PressureManagerImpl> pressure_manager_;
-#endif
 
 
 };

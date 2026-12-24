@@ -89,7 +89,6 @@
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
-#include "services/device/public/cpp/compute_pressure/buildflags.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
@@ -153,10 +152,6 @@
 #include "services/network/public/mojom/p2p.mojom.h"
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-#include "content/browser/compute_pressure/pressure_service_for_frame.h"
-#include "third_party/blink/public/mojom/compute_pressure/web_pressure_manager.mojom.h"
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 #include "content/browser/date_time_chooser/date_time_chooser.h"
@@ -474,41 +469,6 @@ void EmptyBinderForFrame(RenderFrameHost* host,
            << " for the frame/document scope";
 }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-void BindPressureManager(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<blink::mojom::WebPressureManager> receiver) {
-  if (!network::IsOriginPotentiallyTrustworthy(
-          host->GetLastCommittedOrigin())) {
-    bad_message::ReceivedBadMessage(
-        host->GetProcess(), bad_message::BadMessageReason::
-                                BIBI_BIND_PRESSURE_MANAGER_FOR_INSECURE_ORIGIN);
-    return;
-  }
-
-  if (host->IsNestedWithinFencedFrame()) {
-    // The renderer is supposed to disallow the use of compute pressure API
-    // when inside a fenced frame. Anything getting past the renderer checks
-    // must be marked as a bad request.
-    bad_message::ReceivedBadMessage(
-        host->GetProcess(), bad_message::BadMessageReason::
-                                BIBI_BIND_PRESSURE_MANAGER_FOR_FENCED_FRAME);
-    return;
-  }
-
-  if (!host->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kComputePressure)) {
-    bad_message::ReceivedBadMessage(
-        host->GetProcess(),
-        bad_message::BadMessageReason::
-            BIBI_BIND_PRESSURE_MANAGER_BLOCKED_BY_PERMISSIONS_POLICY);
-    return;
-  }
-
-  PressureServiceForFrame::GetOrCreateForCurrentDocument(host)->BindReceiver(
-      std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 void BindMediaPlayerObserverClientHandler(
     RenderFrameHost* frame_host,
@@ -629,11 +589,6 @@ void PopulateFrameBinders(bool allow_p2p,
   map->Add<blink::mojom::BlobURLStore>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindBlobUrlStoreReceiver>);
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (base::FeatureList::IsEnabled(blink::features::kComputePressure)) {
-    map->Add<blink::mojom::WebPressureManager>(&BindPressureManager);
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 
   map->Add<blink::mojom::ContentSecurityNotifier>(base::BindRepeating(
@@ -973,12 +928,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   map->Add<blink::mojom::FileSystemAccessManager>(
       base::BindRepeating(&DedicatedWorkerHost::GetFileSystemAccessManager,
                           base::Unretained(host)));
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (base::FeatureList::IsEnabled(blink::features::kComputePressure)) {
-    map->Add<blink::mojom::WebPressureManager>(base::BindRepeating(
-        &DedicatedWorkerHost::BindPressureService, base::Unretained(host)));
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(
@@ -1067,12 +1016,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
   map->Add<blink::mojom::LockManager>(base::BindRepeating(
       &SharedWorkerHost::CreateLockManager, base::Unretained(host)));
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (base::FeatureList::IsEnabled(blink::features::kComputePressure)) {
-    map->Add<blink::mojom::WebPressureManager>(base::BindRepeating(
-        &SharedWorkerHost::BindPressureService, base::Unretained(host)));
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(

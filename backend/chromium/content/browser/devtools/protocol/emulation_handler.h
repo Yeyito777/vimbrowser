@@ -14,8 +14,6 @@
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/emulation.h"
 #include "content/browser/devtools/protocol/protocol.h"
-#include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/device/public/mojom/pressure_update.mojom-shared.h"
 #include "services/device/public/mojom/screen_orientation_lock_types.mojom-shared.h"
 #include "services/device/public/mojom/sensor.mojom-shared.h"
 #include "services/device/public/mojom/sensor_provider.mojom-shared.h"
@@ -208,11 +206,6 @@ class EmulationHandler : public DevToolsDomainHandler,
                  std::unique_ptr<ScopedVirtualSensorForDevTools>>
       sensor_overrides_;
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  base::flat_map<device::mojom::PressureSource,
-                 std::unique_ptr<ScopedVirtualPressureSourceForDevTools>>
-      pressure_overrides_;
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // Called by ScreenOrientationProvider when orientation lock state changes
   // during DevTools emulation.

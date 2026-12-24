@@ -131,7 +131,6 @@ class FindRequestManager;
 class JavaScriptDialogDismissNotifier;
 class MediaSession;
 class MediaWebContentsObserver;
-class NFCHost;
 class RenderFrameHost;
 class RenderFrameHostImpl;
 class RenderViewHost;
@@ -2088,10 +2087,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<blink::web_pref::WebPreferences> web_preferences_;
 
   bool updating_web_preferences_ = false;
-
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  std::unique_ptr<NFCHost> nfc_host_;
-#endif
 
   mojo::ReceiverSet<blink::mojom::ColorChooserFactory>
       color_chooser_factory_receivers_;

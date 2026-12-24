@@ -897,41 +897,6 @@ void DedicatedWorkerHost::GetFileSystemAccessManager(
       std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-void DedicatedWorkerHost::BindPressureService(
-    mojo::PendingReceiver<blink::mojom::WebPressureManager> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!network::IsOriginPotentiallyTrustworthy(creator_origin_)) {
-    return;
-  }
-
-  // https://www.w3.org/TR/compute-pressure/#policy-control
-  auto* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  if (!ancestor_render_frame_host) {
-    return;
-  }
-
-  if (!ancestor_render_frame_host->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kComputePressure)) {
-    ancestor_render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kWarning,
-        "This frame is connected to a Dedicated Worker that has requested "
-        "access to the Compute Pressure API. This worker can't access the API "
-        "because this frame is not allowed to access this feature due to "
-        "Permissions Policy.");
-    return;
-  }
-
-  if (!pressure_service_) {
-    pressure_service_ =
-        std::make_unique<PressureServiceForDedicatedWorker>(this);
-  }
-
-  pressure_service_->BindReceiver(std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 void DedicatedWorkerHost::ObserveNetworkServiceCrash(
     StoragePartitionImpl* storage_partition_impl) {

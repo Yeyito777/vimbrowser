@@ -34,7 +34,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "net/base/network_isolation_key.h"
-#include "services/device/public/cpp/compute_pressure/buildflags.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
@@ -54,10 +53,6 @@
 #include "third_party/blink/public/mojom/worker/shared_worker_host.mojom.h"
 #include "third_party/blink/public/mojom/worker/worker_main_script_load_params.mojom.h"
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-#include "content/browser/compute_pressure/pressure_service_for_shared_worker.h"
-#include "third_party/blink/public/mojom/compute_pressure/web_pressure_manager.mojom.h"
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 class GURL;
 
@@ -144,10 +139,6 @@ class CONTENT_EXPORT SharedWorkerHost
   void CreateLockManager(
       mojo::PendingReceiver<blink::mojom::LockManager> receiver);
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  void BindPressureService(
-      mojo::PendingReceiver<blink::mojom::WebPressureManager> receiver);
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // Causes this instance to be deleted, which will terminate the worker. May
   // be done based on a UI action.
@@ -208,11 +199,6 @@ class CONTENT_EXPORT SharedWorkerHost
     return content_security_policies_;
   }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  PressureServiceForSharedWorker* pressure_service() {
-    return pressure_service_.get();
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // Exposed so that tests can swap the implementation and intercept calls.
   mojo::Receiver<blink::mojom::BrowserInterfaceBroker>&
@@ -368,9 +354,6 @@ class CONTENT_EXPORT SharedWorkerHost
 
   std::unique_ptr<SharedWorkerContentSettingsProxyImpl> content_settings_;
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  std::unique_ptr<PressureServiceForSharedWorker> pressure_service_;
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   // This is kept alive during the lifetime of the shared worker, since it's
   // associated with Mojo interfaces (ServiceWorkerContainer and

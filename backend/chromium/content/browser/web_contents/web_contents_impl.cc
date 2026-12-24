@@ -214,17 +214,10 @@
 #include "ui/accessibility/accessibility_features.h"
 
 
-#if BUILDFLAG(ENABLE_VR)
-#include "content/browser/xr/service/xr_runtime_manager_impl.h"
-#endif
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
 #include "ui/wm/core/window_util.h"
-#endif
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-#include "content/browser/ios/nfc_host.h"
 #endif
 
 namespace content {
@@ -3431,10 +3424,6 @@ PageVisibilityState WebContentsImpl::CalculatePageVisibilityState(
   // or video (e.g. mirroring or WebXR). If there are, apply the correct state
   // of kHidden or kHiddenButPainting.
   bool web_contents_visible_in_vr = false;
-#if BUILDFLAG(ENABLE_VR)
-  web_contents_visible_in_vr =
-      XRRuntimeManagerImpl::GetImmersiveSessionWebContents() == this;
-#endif
 
   // If there are entities in Picture-in-Picture mode, don't activate the
   // "disable rendering" optimization, since it still needs to drive the video,
@@ -4389,17 +4378,6 @@ device::mojom::WakeLockContext* WebContentsImpl::GetWakeLockContext() {
   }
   return wake_lock_context_host_->GetWakeLockContext();
 }
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-void WebContentsImpl::GetNFC(
-    RenderFrameHostImpl* render_frame_host,
-    mojo::PendingReceiver<device::mojom::NFC> receiver) {
-  if (!nfc_host_) {
-    nfc_host_ = std::make_unique<NFCHost>(this);
-  }
-  nfc_host_->GetNFC(render_frame_host, std::move(receiver));
-}
-#endif
 
 void WebContentsImpl::SendScreenRects() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SendScreenRects");

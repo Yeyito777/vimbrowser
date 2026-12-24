@@ -6,7 +6,6 @@
 #define CONTENT_PUBLIC_COMMON_URL_CONSTANTS_H_
 
 #include "build/build_config.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "url/url_constants.h"
 
 // Contains constants for known URLs and portions thereof.
@@ -51,9 +50,6 @@ inline constexpr char kChromeUITracingHost[] = "tracing";
 inline constexpr char kChromeUIUntrustedResourcesURL[] =
     "chrome-untrusted://resources/";
 inline constexpr char kChromeUIWebRTCInternalsHost[] = "webrtc-internals";
-#if BUILDFLAG(ENABLE_VR)
-inline constexpr char kChromeUIWebXrInternalsHost[] = "webxr-internals";
-#endif
 
 // Special URL used to start a navigation to an error page.
 // This error URL is loaded in normal web renderer processes, so it should not

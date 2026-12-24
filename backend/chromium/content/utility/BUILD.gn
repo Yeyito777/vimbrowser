@@ -3,12 +3,10 @@
 # found in the LICENSE file.
 
 import("//build/config/chromeos/ui_mode.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//printing/buildflags/buildflags.gni")
-import("//services/accessibility/buildflags.gni")
 
 source_set("utility") {
   # Only the public target should depend on this. All other targets (even
@@ -45,13 +43,11 @@ source_set("utility") {
     "//content/public/child:child_sources",
     "//content/public/common:common_sources",
     "//content/public/common:content_descriptor_keys",
-    "//device/vr/buildflags",
     "//media:media_buildflags",
     "//mojo/public/cpp/bindings",
     "//net",
     "//printing/buildflags",
     "//sandbox",
-    "//services/accessibility:buildflags",
     "//services/audio",
     "//services/data_decoder:lib",
     "//services/data_decoder/public/cpp",
@@ -93,16 +89,6 @@ source_set("utility") {
   # PAC execution is done in process on Android.
   deps += [ "//services/proxy_resolver:lib" ]
 
-  if (enable_accessibility_service) {
-    deps += [ "//services/accessibility:lib" ]
-  }
-
-  if (enable_vr) {
-    deps += [
-      "//content/services/isolated_xr_device:lib",
-      "//device/vr/public/mojom:isolated_xr_service",
-    ]
-  }
 }
 
 # See comment at the top of //content/BUILD.gn for how this works.

@@ -10,7 +10,6 @@
 #include "base/containers/fixed_flat_set.h"
 #include "build/build_config.h"
 #include "components/safe_browsing/core/common/web_ui_constants.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 
 
@@ -86,9 +85,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       content::kChromeUIServiceWorkerInternalsHost,
       content::kChromeUITracingHost,
       content::kChromeUIWebRTCInternalsHost,
-#if BUILDFLAG(ENABLE_VR)
-      content::kChromeUIWebXrInternalsHost,
-#endif
       kChromeUIAppLauncherPageHost,
       kChromeUIBookmarksHost,
       kChromeUIDownloadsHost,

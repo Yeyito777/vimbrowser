@@ -4,7 +4,6 @@
 
 import("//build/config/features.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 
 mojom("mojom") {
   sources = [
@@ -80,10 +79,6 @@ mojom("device_service") {
   enabled_features = []
   if ((is_linux || is_chromeos) && use_udev) {
     enabled_features += [ "enable_input_device_manager" ]
-  }
-
-  if (enable_compute_pressure) {
-    enabled_features += [ "enable_compute_pressure" ]
   }
 
   public_deps = [

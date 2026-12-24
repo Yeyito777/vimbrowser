@@ -18,12 +18,10 @@
 #include "content/public/common/content_switches.h"
 #include "content/public/utility/content_utility_client.h"
 #include "content/public/utility/utility_thread.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
-#include "services/accessibility/buildflags.h"
 #include "services/audio/service_factory.h"
 #include "services/data_decoder/data_decoder_service.h"
 #include "services/network/network_service.h"
@@ -51,10 +49,6 @@
 #endif  // BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-#if BUILDFLAG(ENABLE_VR) && !BUILDFLAG(IS_ANDROID)
-#include "content/services/isolated_xr_device/xr_device_service.h"  // nogncheck
-#include "device/vr/public/mojom/isolated_xr_service.mojom.h"       // nogncheck
-#endif
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -66,11 +60,6 @@
 
 
 
-#if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
-#include "services/accessibility/browser_accessibility_service.h"  // nogncheck
-#include "services/accessibility/public/mojom/accessibility_service.mojom.h"  // nogncheck
-#include "ui/accessibility/accessibility_features.h"
-#endif  // BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
 
 #if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 #include "media/capture/capture_switches.h"
@@ -200,12 +189,6 @@ auto RunDataDecoder(
       std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
-auto RunAccessibilityService(
-    mojo::PendingReceiver<ax::mojom::AccessibilityService> receiver) {
-  return std::make_unique<ax::BrowserAccessibilityService>(std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
 
 
 
@@ -237,13 +220,6 @@ auto RunVideoCapture(
 }
 
 
-#if BUILDFLAG(ENABLE_VR) && !BUILDFLAG(IS_ANDROID)
-auto RunXrDeviceService(
-    mojo::PendingReceiver<device::mojom::XRDeviceService> receiver) {
-  return std::make_unique<device::XrDeviceService>(
-      std::move(receiver), ChildProcess::current()->io_task_runner());
-}
-#endif
 
 }  // namespace
 
@@ -275,14 +251,7 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 
 
 
-#if BUILDFLAG(ENABLE_VR) && !BUILDFLAG(IS_ANDROID)
-  services.Add(RunXrDeviceService);
-#endif
 
-#if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
-  if (::features::IsAccessibilityServiceEnabled())
-    services.Add(RunAccessibilityService);
-#endif  // BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
 
   // Add new main-thread services above this line.
   GetContentClient()->utility()->RegisterMainThreadServices(services);

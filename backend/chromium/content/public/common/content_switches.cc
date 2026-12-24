@@ -807,22 +807,6 @@ const char kWebRtcLocalEventLogging[] = "webrtc-event-logging";
 // This switch disables the ScrollToTextFragment feature.
 const char kDisableScrollToTextFragment[] = "disable-scroll-to-text-fragment";
 
-// Forcibly enable and select the specified runtime for webxr.
-// Note that this provides an alternative means of enabling a runtime, and will
-// also functionally disable all other runtimes.
-const char kWebXrForceRuntime[] = "force-webxr-runtime";
-
-// Tell WebXr to assume that it does not support any runtimes.
-const char kWebXrRuntimeNone[] = "no-xr-runtime";
-
-const char kWebXrRuntimeOrientationSensors[] = "orientation-sensors";
-
-// The following are the runtimes that WebXr supports.
-const char kWebXrRuntimeArCore[] = "arcore";
-const char kWebXrRuntimeCardboard[] = "cardboard";
-const char kWebXrRuntimeOpenXr[] = "openxr";
-
-
 // Enable the aggressive flushing of DOM Storage to minimize data loss.
 const char kEnableAggressiveDOMStorageFlushing[] =
     "enable-aggressive-domstorage-flushing";

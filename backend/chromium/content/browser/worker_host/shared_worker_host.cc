@@ -741,56 +741,6 @@ void SharedWorkerHost::CreateBucketManagerHost(
   GetProcessHost()->BindBucketManagerHost(AsWeakPtr(), std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-void SharedWorkerHost::BindPressureService(
-    mojo::PendingReceiver<blink::mojom::WebPressureManager> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!network::IsOriginPotentiallyTrustworthy(GetStorageKey().origin())) {
-    return;
-  }
-
-  // https://www.w3.org/TR/compute-pressure/#policy-control
-  if (std::ranges::any_of(GetRenderFrameIDsForWorker(), [](const auto& id) {
-        auto* render_frame_host = RenderFrameHostImpl::FromID(id);
-        return render_frame_host &&
-               !render_frame_host->IsFeatureEnabled(
-                   network::mojom::PermissionsPolicyFeature::kComputePressure);
-      })) {
-    for (const auto& id : GetRenderFrameIDsForWorker()) {
-      auto* rfh = RenderFrameHostImpl::FromID(id);
-      if (!rfh) {
-        continue;
-      }
-
-      if (rfh->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::kComputePressure)) {
-        rfh->AddMessageToConsole(
-            blink::mojom::ConsoleMessageLevel::kWarning,
-            "This frame is connected to a Shared Worker that has requested "
-            "access to the Compute Pressure API. This worker can't access the "
-            "API because another frame connected that is not allowed to access "
-            "this feature due to Permissions Policy.");
-      } else {
-        rfh->AddMessageToConsole(
-            blink::mojom::ConsoleMessageLevel::kWarning,
-            "This frame is connected to a Shared Worker that has requested "
-            "access to the Compute Pressure API. This worker can't access the "
-            "API because this frame is not allowed to access this feature due "
-            "to Permissions Policy.");
-      }
-    }
-
-    return;
-  }
-
-  if (!pressure_service_) {
-    pressure_service_ = std::make_unique<PressureServiceForSharedWorker>(this);
-  }
-
-  pressure_service_->BindReceiver(std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
 void SharedWorkerHost::CreateCodeCacheHost(
     mojo::PendingReceiver<blink::mojom::CodeCacheHost> receiver) {
@@ -957,39 +907,6 @@ void SharedWorkerHost::AddClient(
   // there is a mismatch between security levels.
   remote_client->OnCreated(instance_.creation_context_type());
 
-#if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  // Stop delivering Compute Pressure data if the added client is not allowed
-  // to use the policy-controlled feature.
-  // see https://www.w3.org/TR/compute-pressure/#policy-control
-  auto* render_frame_host =
-      RenderFrameHostImpl::FromID(client_render_frame_host_id);
-  if (pressure_service_ && render_frame_host &&
-      !render_frame_host->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kComputePressure)) {
-    render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kWarning,
-        "This frame is now connected to a Shared Worker using the Compute "
-        "Pressure API. This worker will no longer receive Compute Pressure "
-        "events because this frame is not allowed to access this feature due "
-        "to Permissions Policy.");
-
-    for (const auto& id : GetRenderFrameIDsForWorker()) {
-      auto* rfh = RenderFrameHostImpl::FromID(id);
-      if (!rfh) {
-        continue;
-      }
-
-      rfh->AddMessageToConsole(
-          blink::mojom::ConsoleMessageLevel::kWarning,
-          "This frame is connected to a Shared Worker using the Compute "
-          "Pressure API. This worker will no longer receive Compute Pressure "
-          "events because another frame connected that is not allowed to "
-          "access this feature due to Permissions Policy.");
-    }
-
-    pressure_service_.reset();
-  }
-#endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 
   clients_.emplace_back(std::move(remote_client), next_connection_request_id_++,
                         client_render_frame_host_id);
