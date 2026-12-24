@@ -1213,12 +1213,6 @@ class TurboshaftGraphBuildingInterface
   void LoadMem(FullDecoder* decoder, LoadType type,
                const MemoryAccessImmediate& imm, const Value& index,
                Value* result) {
-    bool needs_f16_to_f32_conv = false;
-    if (type.value() == LoadType::kF32LoadF16 &&
-        !SupportedOperations::float16()) {
-      needs_f16_to_f32_conv = true;
-      type = LoadType::kI32Load16U;
-    }
     MemoryRepresentation repr =
         MemoryRepresentation::FromMachineType(type.mem_type());
 
@@ -1245,12 +1239,6 @@ class TurboshaftGraphBuildingInterface
     if (type.value_type() == kWasmI64 && repr.SizeInBytes() < 8) {
       load = repr.IsSigned() ? __ ChangeInt32ToInt64(load)
                              : __ ChangeUint32ToUint64(load);
-    }
-
-    if (needs_f16_to_f32_conv) {
-      load = CallCStackSlotToStackSlot(
-          load, ExternalReference::wasm_float16_to_float32(),
-          MemoryRepresentation::Uint16(), MemoryRepresentation::Float32());
     }
 
     if (v8_flags.trace_wasm_memory) {
@@ -1384,12 +1372,6 @@ class TurboshaftGraphBuildingInterface
   void StoreMem(FullDecoder* decoder, StoreType type,
                 const MemoryAccessImmediate& imm, const Value& index,
                 const Value& value) {
-    bool needs_f32_to_f16_conv = false;
-    if (type.value() == StoreType::kF32StoreF16 &&
-        !SupportedOperations::float16()) {
-      needs_f32_to_f16_conv = true;
-      type = StoreType::kI32Store16;
-    }
     MemoryRepresentation repr =
         MemoryRepresentation::FromMachineRepresentation(type.mem_rep());
 
@@ -1409,11 +1391,6 @@ class TurboshaftGraphBuildingInterface
     OpIndex store_value = value.op;
     if (value.type == kWasmI64 && repr.SizeInBytes() <= 4) {
       store_value = __ TruncateWord64ToWord32(store_value);
-    }
-    if (needs_f32_to_f16_conv) {
-      store_value = CallCStackSlotToStackSlot(
-          store_value, ExternalReference::wasm_float32_to_float16(),
-          MemoryRepresentation::Float32(), MemoryRepresentation::Int16());
     }
 
 #if defined(V8_TARGET_BIG_ENDIAN)
@@ -3118,52 +3095,6 @@ class TurboshaftGraphBuildingInterface
     break;
       FOREACH_SIMD_128_BINARY_MANDATORY_OPCODE(HANDLE_BINARY_OPCODE)
 #undef HANDLE_BINARY_OPCODE
-#define HANDLE_F16X8_BIN_OPTIONAL_OPCODE(kind, extern_ref)                     \
-  case kExprF16x8##kind:                                                       \
-    if (SupportedOperations::float16()) {                                      \
-      result->op = __ Simd128Binop(                                            \
-          V<compiler::turboshaft::Simd128>::Cast(args[0].op),                  \
-          V<compiler::turboshaft::Simd128>::Cast(args[1].op),                  \
-          compiler::turboshaft::Simd128BinopOp::Kind::kF16x8##kind);           \
-    } else {                                                                   \
-      result->op = CallCStackSlotToStackSlot(args[0].op, args[1].op,           \
-                                             ExternalReference::extern_ref(),  \
-                                             MemoryRepresentation::Simd128()); \
-    }                                                                          \
-    break;
-
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Add, wasm_f16x8_add)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Sub, wasm_f16x8_sub)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Mul, wasm_f16x8_mul)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Div, wasm_f16x8_div)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Min, wasm_f16x8_min)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Max, wasm_f16x8_max)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Pmin, wasm_f16x8_pmin)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Pmax, wasm_f16x8_pmax)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Eq, wasm_f16x8_eq)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Ne, wasm_f16x8_ne)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Lt, wasm_f16x8_lt)
-      HANDLE_F16X8_BIN_OPTIONAL_OPCODE(Le, wasm_f16x8_le)
-#undef HANDLE_F16X8_BIN_OPCODE
-
-#define HANDLE_F16X8_INVERSE_COMPARISON(kind, ts_kind, extern_ref)             \
-  case kExprF16x8##kind:                                                       \
-    if (SupportedOperations::float16()) {                                      \
-      result->op = __ Simd128Binop(                                            \
-          V<compiler::turboshaft::Simd128>::Cast(args[1].op),                  \
-          V<compiler::turboshaft::Simd128>::Cast(args[0].op),                  \
-          compiler::turboshaft::Simd128BinopOp::Kind::kF16x8##ts_kind);        \
-    } else {                                                                   \
-      result->op = CallCStackSlotToStackSlot(args[1].op, args[0].op,           \
-                                             ExternalReference::extern_ref(),  \
-                                             MemoryRepresentation::Simd128()); \
-    }                                                                          \
-    break;
-
-      HANDLE_F16X8_INVERSE_COMPARISON(Gt, Lt, wasm_f16x8_lt)
-      HANDLE_F16X8_INVERSE_COMPARISON(Ge, Le, wasm_f16x8_le)
-#undef HANDLE_F16X8_INVERSE_COMPARISON
-
 #define HANDLE_INVERSE_COMPARISON(wasm_kind, ts_kind)            \
   case kExpr##wasm_kind:                                         \
     result->op = __ Simd128Binop(                                \
@@ -3219,29 +3150,6 @@ class TurboshaftGraphBuildingInterface
           MemoryRepresentation::Simd128());                       \
     }                                                             \
     break;
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Abs, float16, wasm_f16x8_abs)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Neg, float16, wasm_f16x8_neg)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Sqrt, float16, wasm_f16x8_sqrt)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Ceil, float16, wasm_f16x8_ceil)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Floor, float16, wasm_f16x8_floor)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8Trunc, float16, wasm_f16x8_trunc)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8NearestInt, float16,
-                                   wasm_f16x8_nearest_int)
-      HANDLE_UNARY_OPTIONAL_OPCODE(I16x8SConvertF16x8, float16,
-                                   wasm_i16x8_sconvert_f16x8)
-      HANDLE_UNARY_OPTIONAL_OPCODE(I16x8UConvertF16x8, float16,
-                                   wasm_i16x8_uconvert_f16x8)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8SConvertI16x8, float16,
-                                   wasm_f16x8_sconvert_i16x8)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8UConvertI16x8, float16,
-                                   wasm_f16x8_uconvert_i16x8)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8DemoteF32x4Zero, float16,
-                                   wasm_f16x8_demote_f32x4_zero)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F16x8DemoteF64x2Zero,
-                                   float64_to_float16_raw_bits,
-                                   wasm_f16x8_demote_f64x2_zero)
-      HANDLE_UNARY_OPTIONAL_OPCODE(F32x4PromoteLowF16x8, float16,
-                                   wasm_f32x4_promote_low_f16x8)
       HANDLE_UNARY_OPTIONAL_OPCODE(F32x4Ceil, float32_round_up, wasm_f32x4_ceil)
       HANDLE_UNARY_OPTIONAL_OPCODE(F32x4Floor, float32_round_down,
                                    wasm_f32x4_floor)
@@ -3285,20 +3193,6 @@ class TurboshaftGraphBuildingInterface
     break;
       FOREACH_SIMD_128_SPLAT_MANDATORY_OPCODE(HANDLE_SPLAT_OPCODE)
 #undef HANDLE_SPLAT_OPCODE
-      case kExprF16x8Splat:
-        if (SupportedOperations::float16()) {
-          result->op = __ Simd128Splat(
-              V<Any>::Cast(args[0].op),
-              compiler::turboshaft::Simd128SplatOp::Kind::kF16x8);
-        } else {
-          auto f16 = CallCStackSlotToStackSlot(
-              args[0].op, ExternalReference::wasm_float32_to_float16(),
-              MemoryRepresentation::Float32(), MemoryRepresentation::Int16());
-          result->op = __ Simd128Splat(
-              V<Any>::Cast(f16),
-              compiler::turboshaft::Simd128SplatOp::Kind::kI16x8);
-        }
-        break;
 
 // Ternary mask operators put the mask as first input.
 #define HANDLE_TERNARY_MASK_OPCODE(kind)                        \
@@ -3322,26 +3216,6 @@ class TurboshaftGraphBuildingInterface
     break;
       FOREACH_SIMD_128_TERNARY_OTHER_OPCODE(HANDLE_TERNARY_OTHER_OPCODE)
 #undef HANDLE_TERNARY_OTHER_OPCODE
-
-#define HANDLE_F16X8_TERN_OPCODE(kind, extern_ref)                          \
-  case kExpr##kind:                                                         \
-    if (SupportedOperations::float16()) {                                   \
-      result->op = __ Simd128Ternary(                                       \
-          V<compiler::turboshaft::Simd128>::Cast(args[0].op),               \
-          V<compiler::turboshaft::Simd128>::Cast(args[1].op),               \
-          V<compiler::turboshaft::Simd128>::Cast(args[2].op),               \
-          compiler::turboshaft::Simd128TernaryOp::Kind::k##kind);           \
-    } else {                                                                \
-      result->op = CallCStackSlotToStackSlot(                               \
-          ExternalReference::extern_ref(), MemoryRepresentation::Simd128(), \
-          {{args[0].op, MemoryRepresentation::Simd128()},                   \
-           {args[1].op, MemoryRepresentation::Simd128()},                   \
-           {args[2].op, MemoryRepresentation::Simd128()}});                 \
-    }                                                                       \
-    break;
-        HANDLE_F16X8_TERN_OPCODE(F16x8Qfma, wasm_f16x8_qfma)
-        HANDLE_F16X8_TERN_OPCODE(F16x8Qfms, wasm_f16x8_qfms)
-#undef HANDLE_F16X8_TERN_OPCODE
       default:
         UNREACHABLE();
     }
@@ -3379,18 +3253,6 @@ class TurboshaftGraphBuildingInterface
         result->op = __ Simd128ExtractLane(
             input_val, Simd128ExtractLaneOp::Kind::kI64x2, imm.lane);
         break;
-      case kExprF16x8ExtractLane:
-        if (SupportedOperations::float16()) {
-          result->op = __ Simd128ExtractLane(
-              input_val, Simd128ExtractLaneOp::Kind::kF16x8, imm.lane);
-        } else {
-          auto f16 = __ Simd128ExtractLane(
-              input_val, Simd128ExtractLaneOp::Kind::kI16x8S, imm.lane);
-          result->op = CallCStackSlotToStackSlot(
-              f16, ExternalReference::wasm_float16_to_float32(),
-              MemoryRepresentation::Int16(), MemoryRepresentation::Float32());
-        }
-        break;
       case kExprF32x4ExtractLane:
         result->op = __ Simd128ExtractLane(
             input_val, Simd128ExtractLaneOp::Kind::kF32x4, imm.lane);
@@ -3418,20 +3280,6 @@ class TurboshaftGraphBuildingInterface
         result->op =
             __ Simd128ReplaceLane(input_val, V<Any>::Cast(inputs[1].op),
                                   Simd128ReplaceLaneOp::Kind::kI64x2, imm.lane);
-        break;
-      case kExprF16x8ReplaceLane:
-        if (SupportedOperations::float16()) {
-          result->op = __ Simd128ReplaceLane(
-              input_val, V<Any>::Cast(inputs[1].op),
-              Simd128ReplaceLaneOp::Kind::kF16x8, imm.lane);
-        } else {
-          auto f16 = CallCStackSlotToStackSlot(
-              inputs[1].op, ExternalReference::wasm_float32_to_float16(),
-              MemoryRepresentation::Float32(), MemoryRepresentation::Int16());
-          result->op = __ Simd128ReplaceLane(input_val, V<Any>::Cast(f16),
-                                             Simd128ReplaceLaneOp::Kind::kI16x8,
-                                             imm.lane);
-        }
         break;
       case kExprF32x4ReplaceLane:
         result->op =
@@ -3535,7 +3383,6 @@ class TurboshaftGraphBuildingInterface
         }
         case kI8:
         case kI16:
-        case kF16:
         case kWaitQueue:
         case kVoid:
         case kTop:
@@ -5269,7 +5116,7 @@ class TurboshaftGraphBuildingInterface
         case wasm::kWaitQueue:
           array_copy_max_loop_length = 20;
           break;
-        case wasm::kF16:  // TODO(irezvov): verify the threshold for F16.
+        // TODO(irezvov): verify the threshold for F16.
         case wasm::kF32:
         case wasm::kF64:
           array_copy_max_loop_length = 35;
@@ -6627,7 +6474,6 @@ class TurboshaftGraphBuildingInterface
         return __ Word32Constant(int32_t{0});
       case kI64:
         return __ Word64Constant(int64_t{0});
-      case kF16:
       case kF32:
         return __ Float32Constant(0.0f);
       case kF64:
@@ -8701,7 +8547,6 @@ class TurboshaftGraphBuildingInterface
           break;
         case kI8:
         case kI16:
-        case kF16:
         case kWaitQueue:
         case kVoid:
         case kTop:
@@ -9018,8 +8863,6 @@ class TurboshaftGraphBuildingInterface
         value = __ Word64Constant(uint64_t{0});
         input_type = kWasmI64;
         break;
-      case wasm::kF16:
-        UNIMPLEMENTED();
       case wasm::kVoid:
       case wasm::kTop:
       case wasm::kBottom:

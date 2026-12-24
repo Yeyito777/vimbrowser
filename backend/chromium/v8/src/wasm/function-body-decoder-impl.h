@@ -456,7 +456,6 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
     case kVoidCode:
     case kI8Code:
     case kI16Code:
-    case kF16Code:
     case kWaitQueueCode:
     case kExactCode:
       // Fall through to the error reporting below.
@@ -2148,8 +2147,6 @@ class WasmDecoder : public Decoder {
       case kExprS128Store32Lane:
         num_lanes = 4;
         break;
-      case kExprF16x8ExtractLane:
-      case kExprF16x8ReplaceLane:
       case kExprI16x8ExtractLaneS:
       case kExprI16x8ExtractLaneU:
       case kExprI16x8ReplaceLane:
@@ -2713,14 +2710,6 @@ class WasmDecoder : public Decoder {
           case kExprTableFill: {
             TableIndexImmediate imm(decoder, pc + length, validate);
             (ios.TableIndex(imm), ...);
-            return length + imm.length;
-          }
-          case kExprF32LoadMemF16:
-          case kExprF32StoreMemF16: {
-            MemoryAccessImmediate imm(decoder, pc + length, UINT32_MAX,
-                                      kAcquireReleaseAtomicEnabled,
-                                      kIsRMWAtomicOp, validate);
-            (ios.MemoryAccess(imm), ...);
             return length + imm.length;
           }
           default:
@@ -5020,9 +5009,7 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         this->template read_prefixed_opcode<ValidationTag>(this->pc_);
     if (!VALIDATE(this->ok())) return 0;
     trace_msg->AppendOpcode(full_opcode);
-    if (WasmOpcodes::IsFP16SimdOpcode(full_opcode)) {
-      this->detected_->add_fp16();
-    } else if (WasmOpcodes::IsRelaxedSimdOpcode(full_opcode)) {
+    if (WasmOpcodes::IsRelaxedSimdOpcode(full_opcode)) {
       this->detected_->add_relaxed_simd();
     }
     return DecodeSimdOpcode(full_opcode, opcode_length);
@@ -5547,16 +5534,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     switch (opcode) {
       case kExprF64x2ExtractLane:
         return SimdExtractLane(opcode, kWasmF64, opcode_length);
-      case kExprF16x8ExtractLane: {
-        if (!this->enabled_.has_fp16()) {
-          this->DecodeError(
-              "invalid simd opcode: 0x%x, "
-              "enable with --experimental-wasm-fp16",
-              opcode);
-          return 0;
-        }
-        [[fallthrough]];
-      }
       case kExprF32x4ExtractLane:
         return SimdExtractLane(opcode, kWasmF32, opcode_length);
       case kExprI64x2ExtractLane:
@@ -5569,16 +5546,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         return SimdExtractLane(opcode, kWasmI32, opcode_length);
       case kExprF64x2ReplaceLane:
         return SimdReplaceLane(opcode, kWasmF64, opcode_length);
-      case kExprF16x8ReplaceLane: {
-        if (!this->enabled_.has_fp16()) {
-          this->DecodeError(
-              "invalid simd opcode: 0x%x, "
-              "enable with --experimental-wasm-fp16",
-              opcode);
-          return 0;
-        }
-        [[fallthrough]];
-      }
       case kExprF32x4ReplaceLane:
         return SimdReplaceLane(opcode, kWasmF32, opcode_length);
       case kExprI64x2ReplaceLane:
@@ -5665,46 +5632,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       }
       case kExprS128Const:
         return SimdConstOp(opcode_length);
-      case kExprF16x8Splat:
-      case kExprF16x8Abs:
-      case kExprF16x8Neg:
-      case kExprF16x8Sqrt:
-      case kExprF16x8Ceil:
-      case kExprF16x8Floor:
-      case kExprF16x8Trunc:
-      case kExprF16x8NearestInt:
-      case kExprF16x8Eq:
-      case kExprF16x8Ne:
-      case kExprF16x8Lt:
-      case kExprF16x8Gt:
-      case kExprF16x8Le:
-      case kExprF16x8Ge:
-      case kExprF16x8Add:
-      case kExprF16x8Sub:
-      case kExprF16x8Mul:
-      case kExprF16x8Div:
-      case kExprF16x8Min:
-      case kExprF16x8Max:
-      case kExprF16x8Pmin:
-      case kExprF16x8Pmax:
-      case kExprI16x8SConvertF16x8:
-      case kExprI16x8UConvertF16x8:
-      case kExprF16x8SConvertI16x8:
-      case kExprF16x8UConvertI16x8:
-      case kExprF16x8DemoteF32x4Zero:
-      case kExprF16x8DemoteF64x2Zero:
-      case kExprF32x4PromoteLowF16x8:
-      case kExprF16x8Qfma:
-      case kExprF16x8Qfms: {
-        if (!this->enabled_.has_fp16()) {
-          this->DecodeError(
-              "invalid simd opcode: 0x%x, "
-              "enable with --experimental-wasm-fp16",
-              opcode);
-          return 0;
-        }
-        [[fallthrough]];
-      }
       default: {
         const FunctionSig* sig = WasmOpcodes::Signature(opcode);
         if (!VALIDATE(sig != nullptr)) {
@@ -7750,26 +7677,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         CALL_INTERFACE_IF_OK_AND_REACHABLE(TableFill, imm, start, value, count);
         this->detected_->add_reftypes();
         return opcode_length + imm.length;
-      }
-      case kExprF32LoadMemF16: {
-        if (!this->enabled_.has_fp16()) {
-          this->DecodeError(
-              "invalid numeric opcode: 0x%x, "
-              "enable with --experimental-wasm-fp16",
-              opcode);
-          return 0;
-        }
-        return DecodeLoadMem(LoadType::kF32LoadF16, 2);
-      }
-      case kExprF32StoreMemF16: {
-        if (!this->enabled_.has_fp16()) {
-          this->DecodeError(
-              "invalid numeric opcode: 0x%x, "
-              "enable with --experimental-wasm-fp16",
-              opcode);
-          return 0;
-        }
-        return DecodeStoreMem(StoreType::kF32StoreF16, 2);
       }
       default:
         this->DecodeError("invalid numeric opcode: 0x%x", opcode);

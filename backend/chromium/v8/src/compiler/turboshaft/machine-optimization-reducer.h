@@ -2234,11 +2234,6 @@ class MachineOptimizationReducer : public Next {
   V<Simd128> REDUCE(Simd128ReplaceLane)(V<Simd128> into, V<Any> new_lane,
                                         Simd128ReplaceLaneOp::Kind kind,
                                         uint8_t lane) {
-    if (kind == Simd128ReplaceLaneOp::Kind::kF16x8) {
-      // Not supported yet.
-      return Next::ReduceSimd128ReplaceLane(into, new_lane, kind, lane);
-    }
-
     if (const Simd128ExtractLaneOp* extract =
             matcher_.TryCast<Simd128ExtractLaneOp>(new_lane)) {
       Simd128ExtractLaneOp::Kind extract_kind = extract->kind;
@@ -2267,8 +2262,6 @@ class MachineOptimizationReducer : public Next {
           case Simd128ReplaceLaneOp::Kind::kF64x2:
             DCHECK_EQ(extract_kind, Simd128ExtractLaneOp::Kind::kF64x2);
             break;
-          case Simd128ReplaceLaneOp::Kind::kF16x8:
-            UNIMPLEMENTED();
         }
 #endif  // DEBUG
         // Skip the extract and just move a lane.

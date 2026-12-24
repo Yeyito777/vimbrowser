@@ -305,7 +305,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         case NumericKind::kS128:
         case NumericKind::kI8:
         case NumericKind::kI16:
-        case NumericKind::kF16:
         case NumericKind::kWaitQueue:
           UNREACHABLE();
       }

@@ -2952,22 +2952,7 @@ SIMD_RELAXED_UNOP_LIST(SIMD_VISIT_RELAXED_UNOP)
 #undef SIMD_VISIT_RELAXED_UNOP
 #undef SIMD_RELAXED_UNOP_LIST
 
-#define F16_UNOP_LIST(V)     \
-  V(f16x8_splat)             \
-  V(f16x8_abs)               \
-  V(f16x8_neg)               \
-  V(f16x8_sqrt)              \
-  V(f16x8_ceil)              \
-  V(f16x8_floor)             \
-  V(f16x8_trunc)             \
-  V(f16x8_nearest_int)       \
-  V(i16x8_sconvert_f16x8)    \
-  V(i16x8_uconvert_f16x8)    \
-  V(f16x8_sconvert_i16x8)    \
-  V(f16x8_uconvert_i16x8)    \
-  V(f16x8_demote_f32x4_zero) \
-  V(f32x4_promote_low_f16x8) \
-  V(f16x8_demote_f64x2_zero)
+#define F16_UNOP_LIST(V) /* EMPTY */
 
 #define VISIT_F16_UNOP(name)                                \
   bool LiftoffAssembler::emit_##name(LiftoffRegister dst,   \
@@ -2978,19 +2963,7 @@ F16_UNOP_LIST(VISIT_F16_UNOP)
 #undef VISIT_F16_UNOP
 #undef F16_UNOP_LIST
 
-#define F16_BINOP_LIST(V) \
-  V(f16x8_eq)             \
-  V(f16x8_ne)             \
-  V(f16x8_lt)             \
-  V(f16x8_le)             \
-  V(f16x8_add)            \
-  V(f16x8_sub)            \
-  V(f16x8_mul)            \
-  V(f16x8_div)            \
-  V(f16x8_min)            \
-  V(f16x8_max)            \
-  V(f16x8_pmin)           \
-  V(f16x8_pmax)
+#define F16_BINOP_LIST(V) /* EMPTY */
 
 #define VISIT_F16_BINOP(name)                                                  \
   bool LiftoffAssembler::emit_##name(LiftoffRegister dst, LiftoffRegister lhs, \
@@ -3004,35 +2977,6 @@ F16_BINOP_LIST(VISIT_F16_BINOP)
 void LiftoffAssembler::emit_inc_i32_at(Address address) {
   // Wasm code coverage not supported on s390 yet.
   UNREACHABLE();
-}
-
-bool LiftoffAssembler::supports_f16_mem_access() { return false; }
-
-bool LiftoffAssembler::emit_f16x8_extract_lane(LiftoffRegister dst,
-                                               LiftoffRegister lhs,
-                                               uint8_t imm_lane_idx) {
-  return false;
-}
-
-bool LiftoffAssembler::emit_f16x8_replace_lane(LiftoffRegister dst,
-                                               LiftoffRegister src1,
-                                               LiftoffRegister src2,
-                                               uint8_t imm_lane_idx) {
-  return false;
-}
-
-bool LiftoffAssembler::emit_f16x8_qfma(LiftoffRegister dst,
-                                       LiftoffRegister src1,
-                                       LiftoffRegister src2,
-                                       LiftoffRegister src3) {
-  return false;
-}
-
-bool LiftoffAssembler::emit_f16x8_qfms(LiftoffRegister dst,
-                                       LiftoffRegister src1,
-                                       LiftoffRegister src2,
-                                       LiftoffRegister src3) {
-  return false;
 }
 
 void LiftoffAssembler::LoadTransform(LiftoffRegister dst, Register src_addr,

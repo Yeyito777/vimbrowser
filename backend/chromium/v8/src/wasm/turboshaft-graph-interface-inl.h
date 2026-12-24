@@ -127,7 +127,6 @@ WasmGraphBuilderBase<Assembler>::RepresentationFor(ValueTypeBase type) {
       return RegisterRepresentation::Word32();
     case kI64:
       return RegisterRepresentation::Word64();
-    case kF16:
     case kF32:
       return RegisterRepresentation::Float32();
     case kF64:

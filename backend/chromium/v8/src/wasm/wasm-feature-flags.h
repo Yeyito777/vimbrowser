@@ -45,11 +45,6 @@
   /* V8 side owner: rezvan */                                                  \
   V(acquire_release, "acquire_release memory ordering", false)                 \
                                                                                \
-  /* FP16 proposal. */                                                         \
-  /* https://github.com/WebAssembly/half-precision */                          \
-  /* V8 side owner: irezvov */                                                 \
-  V(fp16, "fp16", false)                                                       \
-                                                                               \
   /* Memory Control proposal */                                                \
   /* https://github.com/WebAssembly/memory-control */                          \
   /* V8 side owner: ahaas */                                                   \

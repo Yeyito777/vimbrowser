@@ -400,9 +400,6 @@ void LiftoffAssembler::Load(LiftoffRegister dst, Register src_addr,
       vl(dst.fp().toV(), src_reg, 0, E8);
       break;
     }
-    case LoadType::kF32LoadF16:
-      UNIMPLEMENTED();
-      break;
     default:
       UNREACHABLE();
   }
@@ -1129,7 +1126,6 @@ void LiftoffAssembler::MoveStackValue(uint32_t dst_offset, uint32_t src_offset,
     case kI16:
     case kTop:
     case kBottom:
-    case kF16:
     case kWaitQueue:
       UNREACHABLE();
   }
@@ -2187,8 +2183,6 @@ void LiftoffStackSlots::Construct(int param_slots) {
     }
   }
 }
-
-bool LiftoffAssembler::supports_f16_mem_access() { return false; }
 
 void LiftoffAssembler::set_trap_on_oob_mem64(Register index, uint64_t max_index,
                                              Label* trap_label) {

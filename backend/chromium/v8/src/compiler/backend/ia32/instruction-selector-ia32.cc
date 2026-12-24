@@ -3022,8 +3022,6 @@ SIMD_INT_TYPES(VISIT_SIMD_SPLAT)
 #undef SIMD_INT_TYPES
 #undef VISIT_SIMD_SPLAT
 
-void InstructionSelector::VisitF16x8Splat(OpIndex node) { UNIMPLEMENTED(); }
-
 void InstructionSelector::VisitI8x16ExtractLaneU(OpIndex node) {
   VisitRRISimd(this, node, kIA32Pextrb);
 }
@@ -3042,14 +3040,6 @@ void InstructionSelector::VisitI16x8ExtractLaneS(OpIndex node) {
 
 void InstructionSelector::VisitI32x4ExtractLane(OpIndex node) {
   VisitRRISimd(this, node, kIA32I32x4ExtractLane);
-}
-
-void InstructionSelector::VisitF16x8ExtractLane(OpIndex node) {
-  UNIMPLEMENTED();
-}
-
-void InstructionSelector::VisitF16x8ReplaceLane(OpIndex node) {
-  UNIMPLEMENTED();
 }
 
 #define SIMD_REPLACE_LANE_TYPE_OP(V) \
@@ -3104,14 +3094,7 @@ SIMD_UNOP_LIST(VISIT_SIMD_UNOP)
 #undef VISIT_SIMD_UNOP
 #undef SIMD_UNOP_LIST
 
-#define UNIMPLEMENTED_SIMD_UNOP_LIST(V) \
-  V(F16x8Abs)                           \
-  V(F16x8Neg)                           \
-  V(F16x8Sqrt)                          \
-  V(F16x8Floor)                         \
-  V(F16x8Ceil)                          \
-  V(F16x8Trunc)                         \
-  V(F16x8NearestInt)
+#define UNIMPLEMENTED_SIMD_UNOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_UNOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3120,14 +3103,7 @@ UNIMPLEMENTED_SIMD_UNOP_LIST(SIMD_VISIT_UNIMPL_UNOP)
 #undef SIMD_VISIT_UNIMPL_UNOP
 #undef UNIMPLEMENTED_SIMD_UNOP_LIST
 
-#define UNIMPLEMENTED_SIMD_CVTOP_LIST(V) \
-  V(F16x8SConvertI16x8)                  \
-  V(F16x8UConvertI16x8)                  \
-  V(I16x8SConvertF16x8)                  \
-  V(I16x8UConvertF16x8)                  \
-  V(F32x4PromoteLowF16x8)                \
-  V(F16x8DemoteF32x4Zero)                \
-  V(F16x8DemoteF64x2Zero)
+#define UNIMPLEMENTED_SIMD_CVTOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_CVTOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3164,19 +3140,7 @@ SIMD_BINOP_LIST(VISIT_SIMD_BINOP)
 #undef VISIT_SIMD_BINOP
 #undef SIMD_BINOP_LIST
 
-#define UNIMPLEMENTED_SIMD_BINOP_LIST(V) \
-  V(F16x8Add)                            \
-  V(F16x8Sub)                            \
-  V(F16x8Mul)                            \
-  V(F16x8Div)                            \
-  V(F16x8Min)                            \
-  V(F16x8Max)                            \
-  V(F16x8Pmin)                           \
-  V(F16x8Pmax)                           \
-  V(F16x8Eq)                             \
-  V(F16x8Ne)                             \
-  V(F16x8Lt)                             \
-  V(F16x8Le)
+#define UNIMPLEMENTED_SIMD_BINOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_BINOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3829,10 +3793,6 @@ void InstructionSelector::VisitF32x4Qfma(OpIndex node) {
 void InstructionSelector::VisitF32x4Qfms(OpIndex node) {
   VisitRRRR(this, node, kIA32F32x4Qfms);
 }
-
-void InstructionSelector::VisitF16x8Qfma(OpIndex node) { UNIMPLEMENTED(); }
-
-void InstructionSelector::VisitF16x8Qfms(OpIndex node) { UNIMPLEMENTED(); }
 
 void InstructionSelector::VisitI16x8DotI8x16I7x16S(OpIndex node) {
   IA32OperandGenerator g(this);

@@ -2301,9 +2301,6 @@ wasm::WasmValue WasmStruct::GetFieldValue(uint32_t index) {
     CASE_TYPE(kWaitQueue, int32_t)
     FOREACH_WASMVALUE_CTYPES(CASE_TYPE)
 #undef CASE_TYPE
-    case wasm::kF16:
-      return wasm::WasmValue(fp16_ieee_to_fp32_value(
-          base::ReadUnalignedValue<uint16_t>(field_address)));
     case wasm::kRef:
     case wasm::kRefNull: {
       DirectHandle<Object> ref(TaggedField<Object>::load(*this, field_offset),
@@ -2332,9 +2329,6 @@ wasm::WasmValue WasmArray::GetElement(uint32_t index) {
     CASE_TYPE(kWaitQueue, int32_t)
     FOREACH_WASMVALUE_CTYPES(CASE_TYPE)
 #undef CASE_TYPE
-    case wasm::kF16:
-      return wasm::WasmValue(fp16_ieee_to_fp32_value(
-          base::ReadUnalignedValue<uint16_t>(element_address)));
     case wasm::kRef:
     case wasm::kRefNull: {
       DirectHandle<Object> ref(TaggedField<Object>::load(*this, element_offset),
@@ -2967,7 +2961,6 @@ uint32_t WasmExceptionPackage::GetEncodedSize(const wasm::CanonicalSig* sig) {
       case wasm::kBottom:
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kF16:
       case wasm::kWaitQueue:
         UNREACHABLE();
     }

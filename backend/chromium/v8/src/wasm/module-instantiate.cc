@@ -2136,7 +2136,6 @@ bool InstanceBuilder::ProcessImportedWasmGlobalObject(
     case kBottom:
     case kI8:
     case kI16:
-    case kF16:
     case kWaitQueue:
       UNREACHABLE();
   }

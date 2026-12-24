@@ -97,8 +97,6 @@ enum class IsolateFieldId : uint8_t;
   V(address_of_builtin_subclassing_flag, "v8_flags.builtin_subclassing")       \
   V(address_of_double_abs_constant, "double_absolute_constant")                \
   V(address_of_double_neg_constant, "double_negate_constant")                  \
-  V(address_of_fp16_abs_constant, "fp16_absolute_constant")                    \
-  V(address_of_fp16_neg_constant, "fp16_negate_constant")                      \
   V(address_of_float_abs_constant, "float_absolute_constant")                  \
   V(address_of_float_neg_constant, "float_negate_constant")                    \
   V(address_of_log10_offset_table, "log10_offset_table")                       \
@@ -299,8 +297,6 @@ enum class IsolateFieldId : uint8_t;
   IF_WASM(V, wasm_float64_to_int64_sat, "wasm::float64_to_int64_sat_wrapper")  \
   IF_WASM(V, wasm_float64_to_uint64_sat,                                       \
           "wasm::float64_to_uint64_sat_wrapper")                               \
-  IF_WASM(V, wasm_float16_to_float32, "wasm::float16_to_float32_wrapper")      \
-  IF_WASM(V, wasm_float32_to_float16, "wasm::float32_to_float16_wrapper")      \
   IF_WASM(V, wasm_int64_div, "wasm::int64_div")                                \
   IF_WASM(V, wasm_int64_mod, "wasm::int64_mod")                                \
   IF_WASM(V, wasm_int64_to_float32, "wasm::int64_to_float32_wrapper")          \
@@ -325,37 +321,6 @@ enum class IsolateFieldId : uint8_t;
   IF_WASM(V, wasm_f32x4_floor, "wasm::f32x4_floor_wrapper")                    \
   IF_WASM(V, wasm_f32x4_trunc, "wasm::f32x4_trunc_wrapper")                    \
   IF_WASM(V, wasm_f32x4_nearest_int, "wasm::f32x4_nearest_int_wrapper")        \
-  IF_WASM(V, wasm_f16x8_abs, "wasm::f16x8_abs_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_neg, "wasm::f16x8_neg_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_sqrt, "wasm::f16x8_sqrt_wrapper")                      \
-  IF_WASM(V, wasm_f16x8_ceil, "wasm::f16x8_ceil_wrapper")                      \
-  IF_WASM(V, wasm_f16x8_floor, "wasm::f16x8_floor_wrapper")                    \
-  IF_WASM(V, wasm_f16x8_trunc, "wasm::f16x8_trunc_wrapper")                    \
-  IF_WASM(V, wasm_f16x8_nearest_int, "wasm::f16x8_nearest_int_wrapper")        \
-  IF_WASM(V, wasm_f16x8_eq, "wasm::f16x8_eq_wrapper")                          \
-  IF_WASM(V, wasm_f16x8_ne, "wasm::f16x8_ne_wrapper")                          \
-  IF_WASM(V, wasm_f16x8_lt, "wasm::f16x8_lt_wrapper")                          \
-  IF_WASM(V, wasm_f16x8_le, "wasm::f16x8_le_wrapper")                          \
-  IF_WASM(V, wasm_f16x8_add, "wasm::f16x8_add_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_sub, "wasm::f16x8_sub_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_mul, "wasm::f16x8_mul_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_div, "wasm::f16x8_div_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_min, "wasm::f16x8_min_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_max, "wasm::f16x8_max_wrapper")                        \
-  IF_WASM(V, wasm_f16x8_pmin, "wasm::f16x8_pmin_wrapper")                      \
-  IF_WASM(V, wasm_f16x8_pmax, "wasm::f16x8_pmax_wrapper")                      \
-  IF_WASM(V, wasm_i16x8_sconvert_f16x8, "wasm::i16x8_sconvert_f16x8_wrapper")  \
-  IF_WASM(V, wasm_i16x8_uconvert_f16x8, "wasm::i16x8_uconvert_f16x8_wrapper")  \
-  IF_WASM(V, wasm_f16x8_sconvert_i16x8, "wasm::f16x8_sconvert_i16x8_wrapper")  \
-  IF_WASM(V, wasm_f16x8_uconvert_i16x8, "wasm::f16x8_uconvert_i16x8_wrapper")  \
-  IF_WASM(V, wasm_f32x4_promote_low_f16x8,                                     \
-          "wasm::f32x4_promote_low_f16x8_wrapper")                             \
-  IF_WASM(V, wasm_f16x8_demote_f32x4_zero,                                     \
-          "wasm::f16x8_demote_f32x4_zero_wrapper")                             \
-  IF_WASM(V, wasm_f16x8_demote_f64x2_zero,                                     \
-          "wasm::f16x8_demote_f64x2_zero_wrapper")                             \
-  IF_WASM(V, wasm_f16x8_qfma, "wasm::f16x8_qfma_wrapper")                      \
-  IF_WASM(V, wasm_f16x8_qfms, "wasm::f16x8_qfms_wrapper")                      \
   IF_WASM(V, wasm_data_drop, "wasm::data_drop")                                \
   IF_WASM(V, wasm_memory_init, "wasm::memory_init")                            \
   IF_WASM(V, wasm_memory_copy, "wasm::memory_copy")                            \

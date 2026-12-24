@@ -2708,10 +2708,6 @@ void VisitFloatUnop(InstructionSelector* selector, OpIndex node, OpIndex input,
 
 #ifdef V8_ENABLE_WEBASSEMBLY
 #define RR_OP_T_LIST_WEBASSEMBLY(V)                                       \
-  V(F16x8Ceil, kX64F16x8Round | MiscField::encode(kRoundUp))              \
-  V(F16x8Floor, kX64F16x8Round | MiscField::encode(kRoundDown))           \
-  V(F16x8Trunc, kX64F16x8Round | MiscField::encode(kRoundToZero))         \
-  V(F16x8NearestInt, kX64F16x8Round | MiscField::encode(kRoundToNearest)) \
   V(F32x4Ceil, kX64F32x4Round | MiscField::encode(kRoundUp))              \
   V(F32x4Floor, kX64F32x4Round | MiscField::encode(kRoundDown))           \
   V(F32x4Trunc, kX64F32x4Round | MiscField::encode(kRoundToZero))         \
@@ -4286,18 +4282,6 @@ VISIT_ATOMIC_BINOP(Xor)
   V(S128Xor, SXor, kL8, kV128)                              \
   V(S256Xor, SXor, kL8, kV256)
 
-#define SIMD_F16x8_BINOP_LIST(V) \
-  V(F16x8Add, FAdd)              \
-  V(F16x8Sub, FSub)              \
-  V(F16x8Mul, FMul)              \
-  V(F16x8Div, FDiv)              \
-  V(F16x8Min, FMin)              \
-  V(F16x8Max, FMax)              \
-  V(F16x8Eq, FEq)                \
-  V(F16x8Ne, FNe)                \
-  V(F16x8Lt, FLt)                \
-  V(F16x8Le, FLe)
-
 #define SIMD_BINOP_LANE_SIZE_VECTOR_LENGTH_LIST(V) \
   V(F64x2Min, FMin, kL64, kV128)                   \
   V(F32x4Min, FMin, kL32, kV128)                   \
@@ -4341,12 +4325,6 @@ VISIT_ATOMIC_BINOP(Xor)
   V(F32x8SConvertI32x8)     \
   V(F32x4DemoteF64x2Zero)   \
   V(F32x4DemoteF64x4)       \
-  V(I16x8SConvertF16x8)     \
-  V(I16x8UConvertF16x8)     \
-  V(F16x8SConvertI16x8)     \
-  V(F16x8UConvertI16x8)     \
-  V(F16x8DemoteF32x4Zero)   \
-  V(F32x4PromoteLowF16x8)   \
   V(I64x2SConvertI32x4Low)  \
   V(I64x2SConvertI32x4High) \
   V(I64x4SConvertI32x4)     \
@@ -4369,17 +4347,14 @@ VISIT_ATOMIC_BINOP(Xor)
 #define SIMD_UNOP_LANE_SIZE_VECTOR_LENGTH_LIST(V) \
   V(F32x4Abs, FAbs, kL32, kV128)                  \
   V(I32x4Abs, IAbs, kL32, kV128)                  \
-  V(F16x8Abs, FAbs, kL16, kV128)                  \
   V(I16x8Abs, IAbs, kL16, kV128)                  \
   V(I8x16Abs, IAbs, kL8, kV128)                   \
   V(F32x4Neg, FNeg, kL32, kV128)                  \
   V(I32x4Neg, INeg, kL32, kV128)                  \
-  V(F16x8Neg, FNeg, kL16, kV128)                  \
   V(I16x8Neg, INeg, kL16, kV128)                  \
   V(I8x16Neg, INeg, kL8, kV128)                   \
   V(F64x2Sqrt, FSqrt, kL64, kV128)                \
   V(F32x4Sqrt, FSqrt, kL32, kV128)                \
-  V(F16x8Sqrt, FSqrt, kL16, kV128)                \
   V(I64x2BitMask, IBitMask, kL64, kV128)          \
   V(I32x4BitMask, IBitMask, kL32, kV128)          \
   V(I16x8BitMask, IBitMask, kL16, kV128)          \
@@ -4500,15 +4475,6 @@ void InstructionSelector::VisitF32x4Splat(OpIndex node) {
        g.DefineAsRegister(node), g.UseRegister(op.input()));
 }
 
-void InstructionSelector::VisitF16x8Splat(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd128SplatOp& op = Cast<Simd128SplatOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64FSplat | LaneSizeField::encode(kL16) |
-           VectorLengthField::encode(kV128),
-       g.DefineAsRegister(node), g.UseRegister(op.input()));
-}
-
 void InstructionSelector::VisitF64x4Splat(OpIndex node) {
   UNREACHABLE();
 }
@@ -4530,7 +4496,6 @@ void InstructionSelector::VisitF32x8Splat(OpIndex node) {
 
 SIMD_VISIT_EXTRACT_LANE(F, F64x2, , kL64, kV128)
 SIMD_VISIT_EXTRACT_LANE(F, F32x4, , kL32, kV128)
-SIMD_VISIT_EXTRACT_LANE(F, F16x8, , kL16, kV128)
 SIMD_VISIT_EXTRACT_LANE(I, I64x2, , kL64, kV128)
 SIMD_VISIT_EXTRACT_LANE(I, I32x4, , kL32, kV128)
 SIMD_VISIT_EXTRACT_LANE(I, I16x8, S, kL16, kV128)
@@ -4549,15 +4514,6 @@ void InstructionSelector::VisitI8x16ExtractLaneU(OpIndex node) {
   const Simd128ExtractLaneOp& op = Cast<Simd128ExtractLaneOp>(node);
   Emit(kX64Pextrb, g.DefineAsRegister(node), g.UseRegister(op.input()),
        g.UseImmediate(op.lane));
-}
-
-void InstructionSelector::VisitF16x8ReplaceLane(OpIndex node) {
-  X64OperandGenerator g(this);
-  auto& op = Cast<Simd128ReplaceLaneOp>(node);
-  Emit(kX64FReplaceLane | LaneSizeField::encode(kL16) |
-           VectorLengthField::encode(kV128),
-       g.DefineSameAsFirst(node), g.UseRegister(op.into()),
-       g.UseImmediate(op.lane), g.Use(op.new_lane()));
 }
 
 void InstructionSelector::VisitF32x4ReplaceLane(OpIndex node) {
@@ -4735,24 +4691,6 @@ SIMD_BINOP_SSE_AVX_LANE_SIZE_VECTOR_LENGTH_LIST(
 #undef VISIT_SIMD_BINOP_LANE_SIZE_VECTOR_LENGTH
 #undef SIMD_BINOP_SSE_AVX_LANE_SIZE_VECTOR_LENGTH_LIST
 
-#define VISIT_SIMD_F16x8_BINOP(Name, Opcode)                         \
-  void InstructionSelector::Visit##Name(OpIndex node) {              \
-    X64OperandGenerator g(this);                                     \
-    const Operation& op = Get(node);                                 \
-    DCHECK_EQ(op.input_count, 2);                                    \
-    InstructionOperand temps[] = {g.TempSimd256Register(),           \
-                                  g.TempSimd256Register()};          \
-    size_t temp_count = arraysize(temps);                            \
-    Emit(kX64##Opcode | LaneSizeField::encode(kL16) |                \
-             VectorLengthField::encode(kV128),                       \
-         g.DefineAsRegister(node), g.UseUniqueRegister(op.input(0)), \
-         g.UseUniqueRegister(op.input(1)), temp_count, temps);       \
-  }
-
-SIMD_F16x8_BINOP_LIST(VISIT_SIMD_F16x8_BINOP)
-#undef VISIT_SIMD_F16x8_BINOP
-#undef SIMD_F16x8_BINOP_LIST
-
     void InstructionSelector::VisitV128AnyTrue(OpIndex node) {
   X64OperandGenerator g(this);
   const Simd128TestOp& op = Cast<Simd128TestOp>(node);
@@ -4882,21 +4820,6 @@ VISIT_SIMD_QFMOP(F32x4Qfma)
 VISIT_SIMD_QFMOP(F32x4Qfms)
 
 #undef VISIT_SIMD_QFMOP
-
-#define VISIT_SIMD_F16x8_QFMOP(Opcode)                                        \
-  void InstructionSelector::Visit##Opcode(OpIndex node) {                     \
-    X64OperandGenerator g(this);                                              \
-    const Operation& op = Get(node);                                          \
-    DCHECK_EQ(op.input_count, 3);                                             \
-    InstructionOperand temps[] = {g.TempSimd256Register(),                    \
-                                  g.TempSimd256Register()};                   \
-    Emit(kX64##Opcode, g.UseRegister(node), g.UseUniqueRegister(op.input(0)), \
-         g.UseUniqueRegister(op.input(1)), g.UseUniqueRegister(op.input(2)),  \
-         arraysize(temps), temps);                                            \
-  }
-
-VISIT_SIMD_F16x8_QFMOP(F16x8Qfma) VISIT_SIMD_F16x8_QFMOP(F16x8Qfms)
-#undef VISIT_SIMD_F16x8_QFMOP
 
     void InstructionSelector::VisitI64x2Neg(OpIndex node) {
   X64OperandGenerator g(this);
@@ -5290,46 +5213,6 @@ void InstructionSelector::VisitI64x2RelaxedLaneSelect(OpIndex node) {
 }
 
 
-void InstructionSelector::VisitF16x8Pmin(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd128BinopOp& op = Cast<Simd128BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionCode instr_code = kX64Minph | VectorLengthField::encode(kV128);
-  InstructionOperand temps[] = {g.TempSimd256Register(),
-                                g.TempSimd256Register()};
-  size_t temp_count = arraysize(temps);
-
-  Emit(instr_code, dst, g.UseUniqueRegister(op.right()),
-       g.UseUniqueRegister(op.left()), temp_count, temps);
-}
-
-void InstructionSelector::VisitF16x8Pmax(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd128BinopOp& op = Cast<Simd128BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionCode instr_code = kX64Maxph | VectorLengthField::encode(kV128);
-  InstructionOperand temps[] = {g.TempSimd256Register(),
-                                g.TempSimd256Register()};
-  size_t temp_count = arraysize(temps);
-
-  Emit(instr_code, dst, g.UseUniqueRegister(op.right()),
-       g.UseUniqueRegister(op.left()), temp_count, temps);
-}
-
-void InstructionSelector::VisitF16x8DemoteF64x2Zero(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd128UnaryOp& op = Cast<Simd128UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  InstructionOperand temps[] = {g.TempRegister(), g.TempSimd128Register(),
-                                g.TempSimd128Register()};
-  size_t temp_count = arraysize(temps);
-
-  Emit(kX64F16x8DemoteF64x2Zero, g.DefineAsRegister(node),
-       g.UseUniqueRegister(op.input()), temp_count, temps);
-}
-
 void InstructionSelector::VisitF32x4Pmin(OpIndex node) {
   VisitMinOrMax<kV128>(this, node, kX64Minps, true);
 }
@@ -5681,11 +5564,8 @@ InstructionSelector::SupportedMachineOperatorFlags() {
              MachineOperatorBuilder::kFloat32RoundTiesEven |
              MachineOperatorBuilder::kFloat64RoundTiesEven;
   }
-  if (CpuFeatures::IsSupported(F16C)) {
-    flags |= MachineOperatorBuilder::kFloat16;
-    if (CpuFeatures::IsSupported(AVX)) {
-      flags |= MachineOperatorBuilder::kFloat16RawBitsConversion;
-    }
+  if (CpuFeatures::IsSupported(F16C) && CpuFeatures::IsSupported(AVX)) {
+    flags |= MachineOperatorBuilder::kFloat16RawBitsConversion;
   }
   return flags;
 }

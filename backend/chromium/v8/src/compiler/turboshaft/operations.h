@@ -1265,8 +1265,7 @@ struct FixedArityOperationT : OperationT<Derived> {
   V(word32_select, Word32Select)                           \
   V(word64_select, Word64Select)                           \
   V(float64_to_float16_raw_bits, Float16RawBitsConversion) \
-  V(float16_raw_bits_to_float64, Float16RawBitsConversion) \
-  V(float16, Float16)
+  V(float16_raw_bits_to_float64, Float16RawBitsConversion)
 
 class V8_EXPORT_PRIVATE SupportedOperations {
 #define DECLARE_FIELD(name, machine_name) bool name##_;
@@ -7968,18 +7967,6 @@ struct Simd128ConstantOp : FixedArityOperationT<0, Simd128ConstantOp> {
   FOREACH_SIMD_128_BINARY_SPECIAL_OPCODE(V)
 
 #define FOREACH_SIMD_128_BINARY_OPTIONAL_OPCODE(V) \
-  V(F16x8Add)                                      \
-  V(F16x8Sub)                                      \
-  V(F16x8Mul)                                      \
-  V(F16x8Div)                                      \
-  V(F16x8Min)                                      \
-  V(F16x8Max)                                      \
-  V(F16x8Pmin)                                     \
-  V(F16x8Pmax)                                     \
-  V(F16x8Eq)                                       \
-  V(F16x8Ne)                                       \
-  V(F16x8Lt)                                       \
-  V(F16x8Le)                                       \
   V(I32x4AddPairwise)
 
 #define FOREACH_SIMD_128_BINARY_OPCODE(V)     \
@@ -8100,20 +8087,6 @@ V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
   FOREACH_SIMD_128_UNARY_SIGN_EXTENSION_OPCODE(V)
 
 #define FOREACH_SIMD_128_UNARY_OPTIONAL_OPCODE(V)                             \
-  V(F16x8Abs)                                                                 \
-  V(F16x8Neg)                                                                 \
-  V(F16x8Sqrt)                                                                \
-  V(F16x8Ceil)                                                                \
-  V(F16x8Floor)                                                               \
-  V(F16x8Trunc)                                                               \
-  V(F16x8NearestInt)                                                          \
-  V(I16x8SConvertF16x8)                                                       \
-  V(I16x8UConvertF16x8)                                                       \
-  V(F16x8SConvertI16x8)                                                       \
-  V(F16x8UConvertI16x8)                                                       \
-  V(F16x8DemoteF32x4Zero)                                                     \
-  V(F16x8DemoteF64x2Zero)                                                     \
-  V(F32x4PromoteLowF16x8)                                                     \
   V(F32x4Ceil)                                                                \
   V(F32x4Floor)                                                               \
   V(F32x4Trunc)                                                               \
@@ -8299,8 +8272,7 @@ V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
   V(F64x2)
 
 #define FOREACH_SIMD_128_SPLAT_OPCODE(V)     \
-  FOREACH_SIMD_128_SPLAT_MANDATORY_OPCODE(V) \
-  V(F16x8)
+  FOREACH_SIMD_128_SPLAT_MANDATORY_OPCODE(V)
 struct Simd128SplatOp : FixedArityOperationT<1, Simd128SplatOp> {
   enum class Kind : uint8_t {
 #define DEFINE_KIND(kind) k##kind,
@@ -8325,7 +8297,6 @@ struct Simd128SplatOp : FixedArityOperationT<1, Simd128SplatOp> {
         return MaybeRepVector<RegisterRepresentation::Word32()>();
       case Kind::kI64x2:
         return MaybeRepVector<RegisterRepresentation::Word64()>();
-      case Kind::kF16x8:
       case Kind::kF32x4:
         return MaybeRepVector<RegisterRepresentation::Float32()>();
       case Kind::kF64x2:
@@ -8357,14 +8328,9 @@ V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
   V(F64x2Qfms)                                   \
   V(I32x4DotI8x16I7x16AddS)
 
-#define FOREACH_SIMD_128_TERNARY_OPTIONAL_OPCODE(V) \
-  V(F16x8Qfma)                                      \
-  V(F16x8Qfms)
-
 #define FOREACH_SIMD_128_TERNARY_OPCODE(V) \
   FOREACH_SIMD_128_TERNARY_MASK_OPCODE(V)  \
-  FOREACH_SIMD_128_TERNARY_OTHER_OPCODE(V) \
-  FOREACH_SIMD_128_TERNARY_OPTIONAL_OPCODE(V)
+  FOREACH_SIMD_128_TERNARY_OTHER_OPCODE(V)
 
 struct Simd128TernaryOp : FixedArityOperationT<3, Simd128TernaryOp> {
   enum class Kind : uint8_t {
@@ -8410,7 +8376,6 @@ struct Simd128ExtractLaneOp : FixedArityOperationT<1, Simd128ExtractLaneOp> {
     kI16x8U,
     kI32x4,
     kI64x2,
-    kF16x8,
     kF32x4,
     kF64x2,
   };
@@ -8432,7 +8397,6 @@ struct Simd128ExtractLaneOp : FixedArityOperationT<1, Simd128ExtractLaneOp> {
         return MachineRepresentation::kWord32;
       case Kind::kI64x2:
         return MachineRepresentation::kWord64;
-      case Kind::kF16x8:
       case Kind::kF32x4:
         return MachineRepresentation::kFloat32;
       case Kind::kF64x2:
@@ -8450,7 +8414,6 @@ struct Simd128ExtractLaneOp : FixedArityOperationT<1, Simd128ExtractLaneOp> {
         return RepVector<RegisterRepresentation::Word32()>();
       case Kind::kI64x2:
         return RepVector<RegisterRepresentation::Word64()>();
-      case Kind::kF16x8:
       case Kind::kF32x4:
         return RepVector<RegisterRepresentation::Float32()>();
       case Kind::kF64x2:
@@ -8478,7 +8441,6 @@ struct Simd128ExtractLaneOp : FixedArityOperationT<1, Simd128ExtractLaneOp> {
         break;
       case Kind::kI16x8S:
       case Kind::kI16x8U:
-      case Kind::kF16x8:
         lane_count = 8;
         break;
       case Kind::kI32x4:
@@ -8504,7 +8466,6 @@ struct Simd128ReplaceLaneOp : FixedArityOperationT<2, Simd128ReplaceLaneOp> {
     kI16x8,
     kI32x4,
     kI64x2,
-    kF16x8,
     kF32x4,
     kF64x2,
   };
@@ -8524,7 +8485,6 @@ struct Simd128ReplaceLaneOp : FixedArityOperationT<2, Simd128ReplaceLaneOp> {
         return MachineRepresentation::kWord32;
       case Kind::kI64x2:
         return MachineRepresentation::kWord64;
-      case Kind::kF16x8:
       case Kind::kF32x4:
         return MachineRepresentation::kFloat32;
       case Kind::kF64x2:
@@ -8537,7 +8497,6 @@ struct Simd128ReplaceLaneOp : FixedArityOperationT<2, Simd128ReplaceLaneOp> {
       case Kind::kI8x16:
         return 16;
       case Kind::kI16x8:
-      case Kind::kF16x8:
         return 8;
       case Kind::kI32x4:
       case Kind::kF32x4:
@@ -8582,7 +8541,6 @@ struct Simd128ReplaceLaneOp : FixedArityOperationT<2, Simd128ReplaceLaneOp> {
         return RegisterRepresentation::Word32();
       case Kind::kI64x2:
         return RegisterRepresentation::Word64();
-      case Kind::kF16x8:
       case Kind::kF32x4:
         return RegisterRepresentation::Float32();
       case Kind::kF64x2:
@@ -8620,7 +8578,6 @@ struct Simd128MoveLaneOp : FixedArityOperationT<2, Simd128MoveLaneOp> {
   V<Simd128> from() const { return input<Simd128>(1); }
 
   void Validate(const Graph& graph) const {
-    DCHECK_NE(kind, Kind::kF16x8);
     DCHECK_LT(into_lane, Simd128ReplaceLaneOp::lane_count(kind));
     DCHECK_LT(from_lane, Simd128ReplaceLaneOp::lane_count(kind));
   }

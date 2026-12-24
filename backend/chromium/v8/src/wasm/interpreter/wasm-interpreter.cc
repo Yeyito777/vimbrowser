@@ -9375,39 +9375,7 @@ bool WasmBytecodeGenerator::HasSideEffects(WasmOpcode opcode) {
     case kExprI32x4DotI8x16I7x16AddS:
 
     // FP16 SIMD
-    case kExprF16x8Splat:
-    case kExprF16x8ExtractLane:
-    case kExprF16x8ReplaceLane:
-    case kExprF16x8Abs:
-    case kExprF16x8Neg:
-    case kExprF16x8Sqrt:
-    case kExprF16x8Ceil:
-    case kExprF16x8Floor:
-    case kExprF16x8Trunc:
-    case kExprF16x8NearestInt:
-    case kExprF16x8Eq:
-    case kExprF16x8Ne:
-    case kExprF16x8Lt:
-    case kExprF16x8Gt:
-    case kExprF16x8Le:
-    case kExprF16x8Ge:
-    case kExprF16x8Add:
-    case kExprF16x8Sub:
-    case kExprF16x8Mul:
-    case kExprF16x8Div:
-    case kExprF16x8Min:
-    case kExprF16x8Max:
-    case kExprF16x8Pmin:
-    case kExprF16x8Pmax:
-    case kExprI16x8SConvertF16x8:
-    case kExprI16x8UConvertF16x8:
-    case kExprF16x8SConvertI16x8:
-    case kExprF16x8UConvertI16x8:
-    case kExprF16x8DemoteF32x4Zero:
-    case kExprF16x8DemoteF64x2Zero:
-    case kExprF32x4PromoteLowF16x8:
-    case kExprF16x8Qfma:
-    case kExprF16x8Qfms:  // 0xfd100 - 0xfd14f
+    // 0xfd100 - 0xfd14f
 
       // Not handled by DrumBrake
 
@@ -9481,8 +9449,6 @@ bool WasmBytecodeGenerator::HasSideEffects(WasmOpcode opcode) {
     case kExprStringNewUtf8ArrayTry:
 
     // FP16
-    case kExprF32LoadMemF16:
-    case kExprF32StoreMemF16:
     default:
       return false;
   }
