@@ -240,6 +240,12 @@ void CefBrowserPlatformDelegate::CloseHostWindow() {
   }
 }
 
+void CefBrowserPlatformDelegate::SetBounds(const gfx::Rect& bounds) {
+  if (native_window_) {
+    native_window_->SetBounds(bounds);
+  }
+}
+
 views::Widget* CefBrowserPlatformDelegate::GetWindowWidget() const {
   if (native_window_) {
     return native_window_->GetWidget();

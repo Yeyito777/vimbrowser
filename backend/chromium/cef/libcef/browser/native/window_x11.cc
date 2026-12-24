@@ -302,6 +302,7 @@ void CefWindowX11::SetBounds(const gfx::Rect& bounds) {
 
   if (origin_changed || size_changed) {
     connection_->ConfigureWindow(req);
+    connection_->Flush();
   }
 }
 

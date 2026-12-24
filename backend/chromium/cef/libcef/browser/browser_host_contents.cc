@@ -62,7 +62,10 @@
 #include "third_party/blink/public/mojom/input/pointer_lock_result.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
+#include "ui/display/display.h"
+#include "ui/display/screen.h"
 #include "ui/events/keycodes/keyboard_codes.h"
+#include "ui/gfx/geometry/rect.h"
 
 using content::KeyboardEventProcessingResult;
 
@@ -234,6 +237,17 @@ bool CefBrowserHostBase::PreparePopup(
             !parent->platform_delegate()) {
           return;
         }
+        const auto pip_options = popup->GetPictureInPictureOptions();
+        if (pip_options) {
+          // As in Chrome, in the corner, and never so large that a page could
+          // pass it off as the screen.
+          platform->SetBounds(
+              PictureInPictureWindowManager::GetInstance()
+                  ->CalculateInitialPictureInPictureWindowBounds(
+                      *pip_options,
+                      display::Screen::Get()->GetDisplayNearestView(
+                          source->GetNativeView())));
+        }
         // Content owns the popup until AddNewContents. Attach observers in
         // time for the first navigation, using the opener's request context.
         auto info =
@@ -242,7 +256,7 @@ bool CefBrowserHostBase::PreparePopup(
             settings, client, popup, /*owned_contents=*/nullptr, info, parent,
             /*is_devtools_popup=*/false, parent->request_context(),
             std::move(platform));
-        if (browser && popup->GetPictureInPictureOptions()) {
+        if (browser && pip_options) {
           parent->picture_in_picture_ids_.push_back(browser->GetIdentifier());
         }
       },
@@ -624,6 +638,22 @@ void CefBrowserHostBase::FindReply(content::WebContents* web_contents,
   find_in_page::FindTabHelper::FromWebContents(web_contents)
       ->HandleFindReply(request_id, number_of_matches, selection_rect,
                         active_match_ordinal, final_update);
+}
+
+void CefBrowserHostBase::SetContentsBounds(content::WebContents* source,
+                                           const gfx::Rect& bounds) {
+  // Tabs keep their size.
+  if (!platform_delegate_ || !source->GetPictureInPictureOptions()) {
+    return;
+  }
+  const display::Display display =
+      display::Screen::Get()->GetDisplayMatching(bounds);
+  gfx::Size size =
+      PictureInPictureWindowManager::AdjustRequestedSizeIfNecessary(
+          bounds.size(), display);
+  size.SetToMin(PictureInPictureWindowManager::GetMaximumWindowSize(display));
+  size.SetToMax(PictureInPictureWindowManager::GetMinimumInnerWindowSize());
+  platform_delegate_->SetBounds(gfx::Rect(bounds.origin(), size));
 }
 
 void CefBrowserHostBase::UpdatePreferredSize(content::WebContents* source,

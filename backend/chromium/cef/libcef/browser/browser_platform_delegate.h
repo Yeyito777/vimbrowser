@@ -141,6 +141,10 @@ class CefBrowserPlatformDelegate final {
   void SizeTo(int width, int height);
 #endif
 
+  // Move and resize a native host window, in screen DIP. Before the window
+  // exists this decides where it opens.
+  void SetBounds(const gfx::Rect& bounds);
+
   // Convert from view DIP coordinates to screen coordinates. If
   // |want_dip_coords| is true return DIP instead of device (pixel) coordinates
   // on Linux.

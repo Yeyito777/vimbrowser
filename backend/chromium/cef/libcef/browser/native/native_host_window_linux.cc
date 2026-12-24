@@ -20,9 +20,23 @@
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
+#include "ui/display/display.h"
+#include "ui/display/screen.h"
 #include "ui/gfx/font_render_params.h"
+#include "ui/gfx/geometry/rect.h"
 #include "ui/views/widget/desktop_aura/desktop_window_tree_host_linux.h"
 #include "ui/views/widget/widget.h"
+
+namespace {
+
+// X11 windows are placed in pixels.
+gfx::Rect ToPixels(const gfx::Rect& bounds) {
+  return gfx::ScaleToEnclosingRect(bounds, display::Screen::Get()
+                                               ->GetDisplayMatching(bounds)
+                                               .device_scale_factor());
+}
+
+}  // namespace
 
 // static
 std::unique_ptr<CefNativeHostWindow> CefNativeHostWindow::Create(
@@ -60,7 +74,8 @@ bool CefNativeHostWindow::CreateHostWindow(
                        info_.parent_window == kNullWindowHandle
                            ? x11::Window::None
                            : static_cast<x11::Window>(info_.parent_window),
-                       rect, CefString(&info_.window_name).ToString());
+                       ToPixels(rect),
+                       CefString(&info_.window_name).ToString());
   DCHECK_NE(x11_window_->xwindow(), x11::Window::None);
   info_.window = static_cast<cef_window_handle_t>(x11_window_->xwindow());
 
@@ -135,6 +150,14 @@ void CefNativeHostWindow::SetFocus(bool focus) {
     // correctly.
     x11_window_->Focus();
   }
+}
+
+void CefNativeHostWindow::SetBounds(const gfx::Rect& bounds) {
+  if (!x11_window_) {
+    info_.bounds = {bounds.x(), bounds.y(), bounds.width(), bounds.height()};
+    return;
+  }
+  x11_window_->SetBounds(ToPixels(bounds));
 }
 
 gfx::Point CefNativeHostWindow::GetScreenPoint(const gfx::Point& view,

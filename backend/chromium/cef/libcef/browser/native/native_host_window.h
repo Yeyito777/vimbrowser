@@ -15,6 +15,7 @@
 #include "cef/include/cef_base.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/rect.h"
 
 namespace content {
 class WebContents;
@@ -58,6 +59,8 @@ class CefNativeHostWindow final {
 
   views::Widget* GetWidget() const;
   void SetFocus(bool focus);
+  // Move and resize the window, or say where it opens, in screen DIP.
+  void SetBounds(const gfx::Rect& bounds);
   gfx::Point GetScreenPoint(const gfx::Point& view, bool want_dip_coords) const;
   bool HandleKeyboardEvent(const input::NativeWebKeyboardEvent& event);
   std::unique_ptr<CefJavaScriptDialogRunner> CreateJavaScriptDialogRunner();

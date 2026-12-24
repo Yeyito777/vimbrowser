@@ -333,6 +333,18 @@ void CefNativeHostWindow::SetFocus(bool focus) {
   }
 }
 
+void CefNativeHostWindow::SetBounds(const gfx::Rect& bounds) {
+  NSView* view = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(info_.view);
+  if (!view) {
+    info_.bounds = {bounds.x(), bounds.y(), bounds.width(), bounds.height()};
+  } else if (NSWindow* window = [view window]) {
+    NSRect frame_rect, content_rect;
+    GetNSBoundsInDisplay(bounds, /*input_content_bounds=*/false,
+                         [window styleMask], frame_rect, content_rect);
+    [window setFrame:frame_rect display:YES];
+  }
+}
+
 gfx::Point CefNativeHostWindow::GetScreenPoint(const gfx::Point& view,
                                                bool want_dip_coords) const {
   // Mac always operates in DIP coordinates so |want_dip_coords| is ignored.

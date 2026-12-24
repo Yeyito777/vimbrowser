@@ -9,6 +9,7 @@ import urllib.request
 from Xlib import X, display
 from Xlib.error import BadWindow
 
+from engine_dialog import Input
 from engine_frames_test import click_button, site, wait_page
 from engine_harness import launch, until
 
@@ -147,16 +148,48 @@ def run(binary):
             assert b.js(source, """document.getElementById('popup').onclick = async e => {
                   if (!e.isTrusted) return;
                   try {
-                    window.pip = await documentPictureInPicture.requestWindow(
-                        {width:360, height:240});
+                    window.pip = await documentPictureInPicture.requestWindow(pipOptions);
                     pip.document.body.textContent='PiP';
                     window.pipResult = 'opened';
                   } catch (err) { window.pipResult = err.name; }
                 }; !!window.documentPictureInPicture""")
-            click_button(b, source, tree)
-            assert until(lambda: b.js(source, "window.pipResult || ''"), "PiP") == "opened"
-            until(lambda: len(windows() - initial) == 1, "one additional native surface")
-            assert len(b.json("tabs")["tabs"]) == 2
+            screen = b.js(source, "[screen.width, screen.height]")
+            area = screen[0] * screen[1]
+
+            def pip_size():
+                return b.js(source, "[pip.innerWidth, pip.innerHeight]")
+
+            # The page picks a size, but never one that could pass for the screen.
+            for options, fits in (
+                    ({}, lambda w, h: w <= screen[0] / 2 and h <= screen[1] / 2),
+                    ({"width": 5000, "height": 5000}, lambda w, h: w * h <= area / 4),
+                    ({"width": 360, "height": 240}, lambda w, h: [w, h] == [360, 240])):
+                b.js(source, f"window.pipResult = ''; window.pipOptions = {json.dumps(options)}; 1")
+                click_button(b, source, tree)
+                assert until(lambda: b.js(source, "pipResult"), "PiP") == "opened"
+                pip, = until(lambda: windows() - initial, "one additional native surface")
+                assert len(b.json("tabs")["tabs"]) == 2
+                until(lambda: fits(*pip_size()), f"size for {options}")
+                if options.get("width") != 360:
+                    assert b.js(source, "pip.close(); true")
+                    until(lambda: windows() == initial, "PiP shutdown")
+
+            # Resizing takes a click in the window, and has the same limit.
+            assert b.js(source, """window.resizes = 0; pip.onresize = () => { ++resizes; };
+                try { pip.resizeTo(400, 300); 'resized' } catch (err) { err.name }"""
+                        ) == "NotAllowedError"
+            with Input(b) as mouse:
+                for size, fits in (((420, 310), lambda w, h: [w, h] == [420, 310]),
+                                   ((5000, 5000), lambda w, h: 420 * 310 < w * h <= area / 4)):
+                    assert b.js(source, f"""resizes = 0; pip.onclick = e => {{
+                          if (e.isTrusted) pip.resizeTo({size[0]}, {size[1]});
+                        }}; true""")
+                    left, top, _, _ = mouse.bounds(pip)
+                    mouse.click(pip, left + 60, top + 40)
+                    until(lambda: fits(*pip_size()) and b.js(source, "resizes > 0"),
+                          f"resize to {size}")
+                    left, top, right, bottom = mouse.bounds(pip)
+                    assert [right - left, bottom - top] == pip_size()
             assert b.js(source, "pip.close(); true")
             until(lambda: windows() == initial, "PiP shutdown")
 
