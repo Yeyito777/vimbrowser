@@ -3,9 +3,7 @@
 // found in the LICENSE file.
 
 import {MainView} from './main.js';
-import {loadTestModule} from './test_loader_util.js';
 
 document.addEventListener('DOMContentLoaded', function() {
   MainView.getInstance();  // from main.js
-  loadTestModule();
 });
