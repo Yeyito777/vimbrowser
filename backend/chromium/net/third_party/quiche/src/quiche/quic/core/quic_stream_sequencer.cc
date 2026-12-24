@@ -57,7 +57,7 @@ void QuicStreamSequencer::OnStreamFrame(const QuicStreamFrame& frame) {
       (!CloseStreamAtOffset(frame.offset + data_len) || data_len == 0)) {
     return;
   }
-  if (stream_->version().IsIetfQuic() && data_len == 0) {
+  if (data_len == 0) {
     QUICHE_DCHECK(!frame.fin);
     // Ignore empty frame with no fin.
     return;
@@ -260,8 +260,6 @@ void QuicStreamSequencer::MarkConsumed(size_t num_bytes_consumed) {
   }
   stream_->AddBytesConsumed(num_bytes_consumed);
 }
-
-void QuicStreamSequencer::SetBlockedUntilFlush() { blocked_ = true; }
 
 void QuicStreamSequencer::SetUnblocked() {
   blocked_ = false;

@@ -87,12 +87,6 @@ class QUICHE_EXPORT UberQuicStreamIdManager {
   QuicStreamCount max_outgoing_bidirectional_streams() const;
   QuicStreamCount max_outgoing_unidirectional_streams() const;
 
-  QuicStreamCount max_incoming_bidirectional_streams() const;
-  QuicStreamCount max_incoming_unidirectional_streams() const;
-
-  QuicStreamCount advertised_max_incoming_bidirectional_streams() const;
-  QuicStreamCount advertised_max_incoming_unidirectional_streams() const;
-
   QuicStreamCount outgoing_bidirectional_stream_count() const;
   QuicStreamCount outgoing_unidirectional_stream_count() const;
 

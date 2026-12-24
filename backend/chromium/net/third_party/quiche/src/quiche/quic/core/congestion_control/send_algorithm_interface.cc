@@ -5,9 +5,6 @@
 #include "quiche/quic/core/congestion_control/send_algorithm_interface.h"
 
 #include "absl/base/attributes.h"
-#include "quiche/quic/core/congestion_control/bbr2_sender.h"
-#include "quiche/quic/core/congestion_control/bbr_sender.h"
-#include "quiche/quic/core/congestion_control/prague_sender.h"
 #include "quiche/quic/core/congestion_control/tcp_cubic_sender_bytes.h"
 #include "quiche/quic/core/crypto/quic_random.h"
 #include "quiche/quic/core/quic_clock.h"
@@ -30,22 +27,11 @@ SendAlgorithmInterface* SendAlgorithmInterface::Create(
   QuicPacketCount max_congestion_window =
       GetQuicFlag(quic_max_congestion_window);
   switch (congestion_control_type) {
-    case kGoogCC:  // GoogCC is not supported by quic/core, fall back to BBR.
+    case kGoogCC:
     case kBBR:
-      return new BbrSender(clock->ApproximateNow(), rtt_stats, unacked_packets,
-                           initial_congestion_window, max_congestion_window,
-                           random, stats);
     case kBBRv2:
-      return new Bbr2Sender(
-          clock->ApproximateNow(), rtt_stats, unacked_packets,
-          initial_congestion_window, max_congestion_window, random, stats,
-          old_send_algorithm &&
-                  old_send_algorithm->GetCongestionControlType() == kBBR
-              ? static_cast<BbrSender*>(old_send_algorithm)
-              : nullptr);
     case kPCC:
-      // PCC is currently not supported, fall back to CUBIC instead.
-      ABSL_FALLTHROUGH_INTENDED;
+    case kPragueCubic:
     case kCubicBytes:
       return new TcpCubicSenderBytes(
           clock, rtt_stats, false /* don't use Reno */,
@@ -54,9 +40,6 @@ SendAlgorithmInterface* SendAlgorithmInterface::Create(
       return new TcpCubicSenderBytes(clock, rtt_stats, true /* use Reno */,
                                      initial_congestion_window,
                                      max_congestion_window, stats);
-    case kPragueCubic:
-      return new PragueSender(clock, rtt_stats, initial_congestion_window,
-                              max_congestion_window, stats);
   }
   return nullptr;
 }

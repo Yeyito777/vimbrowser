@@ -32,8 +32,6 @@ class QUICHE_EXPORT RttStats {
     // Called when a new RTT sample is available.
     void OnNewRttSample(QuicTime::Delta rtt_sample,
                         QuicTime::Delta smoothed_rtt);
-    // Calculates the standard deviation.
-    QuicTime::Delta CalculateStandardDeviation() const;
 
     bool has_valid_standard_deviation = false;
 
@@ -50,11 +48,6 @@ class QUICHE_EXPORT RttStats {
   // Returns true if RTT was updated, and false if the sample was ignored.
   bool UpdateRtt(QuicTime::Delta send_delta, QuicTime::Delta ack_delay,
                  QuicTime now);
-
-  // Causes the smoothed_rtt to be increased to the latest_rtt if the latest_rtt
-  // is larger. The mean deviation is increased to the most recent deviation if
-  // it's larger.
-  void ExpireSmoothedMetrics();
 
   // Called when connection migrates and rtt measurement needs to be reset.
   void OnConnectionMigration();
@@ -94,10 +87,6 @@ class QUICHE_EXPORT RttStats {
   QuicTime::Delta min_rtt() const { return min_rtt_; }
 
   QuicTime::Delta mean_deviation() const { return mean_deviation_; }
-
-  // Returns standard deviation if there is a valid one. Otherwise, returns
-  // mean_deviation_.
-  QuicTime::Delta GetStandardOrMeanDeviation() const;
 
   QuicTime last_update_time() const { return last_update_time_; }
 

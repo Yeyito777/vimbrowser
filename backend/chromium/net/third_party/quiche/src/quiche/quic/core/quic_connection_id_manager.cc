@@ -381,26 +381,6 @@ QuicErrorCode QuicSelfIssuedConnectionIdManager::OnRetireConnectionIdFrame(
   return QUIC_NO_ERROR;
 }
 
-std::vector<QuicConnectionId>
-QuicSelfIssuedConnectionIdManager::GetUnretiredConnectionIds() const {
-  std::vector<QuicConnectionId> unretired_ids;
-  unretired_ids.reserve(to_be_retired_connection_ids_.size() +
-                        active_connection_ids_.size());
-  for (const auto& cid_pair : to_be_retired_connection_ids_) {
-    unretired_ids.push_back(cid_pair.first);
-  }
-  for (const auto& cid_pair : active_connection_ids_) {
-    unretired_ids.push_back(cid_pair.first);
-  }
-  return unretired_ids;
-}
-
-QuicConnectionId QuicSelfIssuedConnectionIdManager::GetOneActiveConnectionId()
-    const {
-  QUICHE_DCHECK(!active_connection_ids_.empty());
-  return active_connection_ids_.front().first;
-}
-
 void QuicSelfIssuedConnectionIdManager::RetireConnectionId() {
   if (to_be_retired_connection_ids_.empty()) {
     QUIC_BUG(quic_bug_12420_1)

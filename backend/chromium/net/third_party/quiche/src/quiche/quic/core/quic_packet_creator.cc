@@ -100,8 +100,7 @@ class ScopedPacketContextSwitcher {
 
 }  // namespace
 
-#define ENDPOINT \
-  (framer_->perspective() == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
                                      QuicFramer* framer,
@@ -133,12 +132,6 @@ QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
       latched_hard_max_packet_length_(0),
       max_datagram_frame_size_(0) {
   SetMaxPacketLength(kDefaultMaxPacketSize);
-  if (!framer_->version().IsIetfQuic()) {
-    // QUIC+TLS negotiates the maximum datagram frame size via the
-    // IETF QUIC max_datagram_frame_size transport parameter.
-    // QUIC_CRYPTO however does not negotiate this so we set its value here.
-    SetMaxDatagramFrameSize(kMaxAcceptedDatagramFrameSize);
-  }
 }
 
 QuicPacketCreator::~QuicPacketCreator() {
@@ -323,8 +316,7 @@ bool QuicPacketCreator::ConsumeDataToFillCurrentPacket(
   }
   CreateStreamFrame(id, data_size, offset, fin, frame);
   // Explicitly disallow multi-packet CHLOs.
-  if (GetQuicFlag(quic_enforce_single_packet_chlo) &&
-      StreamFrameIsClientHello(frame->stream_frame) &&
+  if (StreamFrameIsClientHello(frame->stream_frame) &&
       frame->stream_frame.data_length < data_size) {
     const std::string error_details =
         "Client hello won't fit in a single packet.";
@@ -741,10 +733,7 @@ size_t QuicPacketCreator::ExpansionOnNewFrameWithLastFrame(
   if (last_frame.type != STREAM_FRAME) {
     return 0;
   }
-  if (VersionIsIetfQuic(version)) {
-    return QuicDataWriter::GetVarInt62Len(last_frame.stream_frame.data_length);
-  }
-  return kQuicStreamPayloadLengthSize;
+  return QuicDataWriter::GetVarInt62Len(last_frame.stream_frame.data_length);
 }
 
 size_t QuicPacketCreator::BytesFree() const {
@@ -773,10 +762,8 @@ bool QuicPacketCreator::AddPaddedSavedFrame(
 std::optional<size_t>
 QuicPacketCreator::MaybeBuildDataPacketWithChaosProtection(
     const QuicPacketHeader& header, char* buffer) {
-  if (!GetQuicFlag(quic_enable_chaos_protection) ||
-      framer_->perspective() != Perspective::IS_CLIENT ||
-      packet_.encryption_level != ENCRYPTION_INITIAL ||
-      !framer_->version().IsIetfQuic() ||
+  if (packet_.encryption_level != ENCRYPTION_INITIAL ||
+
       // Chaos protection relies on the framer using a crypto data producer,
       // which is always the case in practice.
       framer_->data_producer() == nullptr) {
@@ -902,54 +889,8 @@ bool QuicPacketCreator::SerializePacket(QuicOwnedPacketBuffer encrypted_buffer,
 }
 
 std::unique_ptr<SerializedPacket>
-QuicPacketCreator::SerializeGQuicConnectivityProbingPacket() {
-  QUIC_BUG_IF(quic_bug_12398_11,
-              VersionIsIetfQuic(framer_->transport_version()))
-      << ENDPOINT
-      << "Must not be version 99 to serialize padded ping connectivity probe";
-  RemoveSoftMaxPacketLength();
-  QuicPacketHeader header;
-  // FillPacketHeader increments packet_number_.
-  FillPacketHeader(&header);
-
-  QUIC_DVLOG(2) << ENDPOINT << "Serializing connectivity probing packet "
-                << header;
-
-  std::unique_ptr<char[]> buffer(new char[kMaxOutgoingPacketSize]);
-  size_t length = BuildConnectivityProbingPacket(
-      header, buffer.get(), max_plaintext_size_, packet_.encryption_level);
-  QUICHE_DCHECK(length) << ENDPOINT;
-
-  QUICHE_DCHECK_EQ(packet_.encryption_level, ENCRYPTION_FORWARD_SECURE)
-      << ENDPOINT;
-  const size_t encrypted_length = framer_->EncryptInPlace(
-      packet_.encryption_level, packet_.packet_number,
-      GetStartOfEncryptedData(framer_->transport_version(), header), length,
-      kMaxOutgoingPacketSize, buffer.get());
-  QUICHE_DCHECK(encrypted_length) << ENDPOINT;
-
-  std::unique_ptr<SerializedPacket> serialize_packet(new SerializedPacket(
-      header.packet_number, header.packet_number_length, buffer.release(),
-      encrypted_length, /*has_ack=*/false, /*has_stop_waiting=*/false));
-
-  serialize_packet->release_encrypted_buffer = [](const char* p) {
-    delete[] p;
-  };
-  serialize_packet->encryption_level = packet_.encryption_level;
-  serialize_packet->transmission_type = NOT_RETRANSMISSION;
-
-  return serialize_packet;
-}
-
-std::unique_ptr<SerializedPacket>
 QuicPacketCreator::SerializePathChallengeConnectivityProbingPacket(
     const QuicPathFrameBuffer& payload) {
-  QUIC_BUG_IF(quic_bug_12398_12,
-              !VersionIsIetfQuic(framer_->transport_version()))
-      << ENDPOINT
-      << "Must be version 99 to serialize path challenge connectivity probe, "
-         "is version "
-      << framer_->transport_version();
   RemoveSoftMaxPacketLength();
   QuicPacketHeader header;
   // FillPacketHeader increments packet_number_.
@@ -989,12 +930,6 @@ std::unique_ptr<SerializedPacket>
 QuicPacketCreator::SerializePathResponseConnectivityProbingPacket(
     const quiche::QuicheCircularDeque<QuicPathFrameBuffer>& payloads,
     const bool is_padded) {
-  QUIC_BUG_IF(quic_bug_12398_13,
-              !VersionIsIetfQuic(framer_->transport_version()))
-      << ENDPOINT
-      << "Must be version 99 to serialize path response connectivity probe, is "
-         "version "
-      << framer_->transport_version();
   RemoveSoftMaxPacketLength();
   QuicPacketHeader header;
   // FillPacketHeader increments packet_number_.
@@ -1091,7 +1026,6 @@ QuicPacketCreator::SerializeLargePacketNumberConnectionClosePacket(
 size_t QuicPacketCreator::BuildPaddedPathChallengePacket(
     const QuicPacketHeader& header, char* buffer, size_t packet_length,
     const QuicPathFrameBuffer& payload, EncryptionLevel level) {
-  QUICHE_DCHECK(VersionIsIetfQuic(framer_->transport_version())) << ENDPOINT;
   QuicFrames frames;
 
   // Write a PATH_CHALLENGE frame, which has a random 8-byte payload
@@ -1119,7 +1053,6 @@ size_t QuicPacketCreator::BuildPathResponsePacket(
         << "Attempt to generate connectivity response with no request payloads";
     return 0;
   }
-  QUICHE_DCHECK(VersionIsIetfQuic(framer_->transport_version())) << ENDPOINT;
 
   QuicFrames frames;
   for (const QuicPathFrameBuffer& payload : payloads) {
@@ -1140,22 +1073,6 @@ size_t QuicPacketCreator::BuildPathResponsePacket(
   return framer_->BuildDataPacket(header, frames, buffer, packet_length, level);
 }
 
-size_t QuicPacketCreator::BuildConnectivityProbingPacket(
-    const QuicPacketHeader& header, char* buffer, size_t packet_length,
-    EncryptionLevel level) {
-  QuicFrames frames;
-
-  // Write a PING frame, which has no data payload.
-  QuicPingFrame ping_frame;
-  frames.push_back(QuicFrame(ping_frame));
-
-  // Add padding to the rest of the packet.
-  QuicPaddingFrame padding_frame;
-  frames.push_back(QuicFrame(padding_frame));
-
-  return framer_->BuildDataPacket(header, frames, buffer, packet_length, level);
-}
-
 size_t QuicPacketCreator::SerializeCoalescedPacket(
     const QuicCoalescedPacket& coalesced, char* buffer, size_t buffer_len) {
   if (HasPendingFrames()) {
@@ -1172,13 +1089,6 @@ size_t QuicPacketCreator::SerializeCoalescedPacket(
   if (coalesced.initial_packet() != nullptr) {
     // Padding coalesced packet containing initial packet to full.
     padding_size = coalesced.max_packet_length() - coalesced.length();
-    if (framer_->perspective() == Perspective::IS_SERVER &&
-        QuicUtils::ContainsFrameType(
-            coalesced.initial_packet()->retransmittable_frames,
-            CONNECTION_CLOSE_FRAME)) {
-      // Do not pad server initial connection close packet.
-      padding_size = 0;
-    }
     initial_length = ReserializeInitialPacketInCoalescedPacket(
         *coalesced.initial_packet(), padding_size, buffer, buffer_len);
     if (initial_length == 0) {
@@ -1228,34 +1138,19 @@ size_t QuicPacketCreator::SerializeCoalescedPacket(
   return packet_length;
 }
 
-// TODO(b/74062209): Make this a public method of framer?
-SerializedPacket QuicPacketCreator::NoPacket() {
-  return SerializedPacket(QuicPacketNumber(), PACKET_1BYTE_PACKET_NUMBER,
-                          nullptr, 0, false, false);
-}
-
 QuicConnectionId QuicPacketCreator::GetDestinationConnectionId() const {
-  if (framer_->perspective() == Perspective::IS_SERVER) {
-    return client_connection_id_;
-  }
   return server_connection_id_;
 }
 
 QuicConnectionId QuicPacketCreator::GetSourceConnectionId() const {
-  if (framer_->perspective() == Perspective::IS_CLIENT) {
-    return client_connection_id_;
-  }
-  return server_connection_id_;
+  return client_connection_id_;
 }
 
 QuicConnectionIdIncluded QuicPacketCreator::GetDestinationConnectionIdIncluded()
     const {
   // In versions that do not support client connection IDs, the destination
   // connection ID is only sent from client to server.
-  return (framer_->perspective() == Perspective::IS_CLIENT ||
-          framer_->version().IsIetfQuic())
-             ? CONNECTION_ID_PRESENT
-             : CONNECTION_ID_ABSENT;
+  return CONNECTION_ID_PRESENT;
 }
 
 QuicConnectionIdIncluded QuicPacketCreator::GetSourceConnectionIdIncluded()
@@ -1263,13 +1158,8 @@ QuicConnectionIdIncluded QuicPacketCreator::GetSourceConnectionIdIncluded()
   // Long header packets sent by server include source connection ID.
   // Ones sent by the client only include source connection ID if the version
   // supports client connection IDs.
-  if (HasIetfLongHeader() &&
-      (framer_->perspective() == Perspective::IS_SERVER ||
-       framer_->version().IsIetfQuic())) {
+  if (HasIetfLongHeader()) {
     return CONNECTION_ID_PRESENT;
-  }
-  if (framer_->perspective() == Perspective::IS_SERVER) {
-    return server_connection_id_included_;
   }
   return CONNECTION_ID_ABSENT;
 }
@@ -1293,9 +1183,6 @@ uint8_t QuicPacketCreator::GetSourceConnectionIdLength() const {
 }
 
 QuicPacketNumberLength QuicPacketCreator::GetPacketNumberLength() const {
-  if (HasIetfLongHeader() && !framer_->version().IsIetfQuic()) {
-    return PACKET_4BYTE_PACKET_NUMBER;
-  }
   return packet_.packet_number_length;
 }
 
@@ -1309,7 +1196,7 @@ size_t QuicPacketCreator::PacketHeaderSize() const {
 
 quiche::QuicheVariableLengthIntegerLength
 QuicPacketCreator::GetRetryTokenLengthLength() const {
-  if (VersionIsIetfQuic(framer_->transport_version()) && HasIetfLongHeader() &&
+  if (HasIetfLongHeader() &&
       EncryptionlevelToLongHeaderType(packet_.encryption_level) == INITIAL) {
     return QuicDataWriter::GetVarInt62Len(GetRetryToken().length());
   }
@@ -1317,7 +1204,7 @@ QuicPacketCreator::GetRetryTokenLengthLength() const {
 }
 
 absl::string_view QuicPacketCreator::GetRetryToken() const {
-  if (VersionIsIetfQuic(framer_->transport_version()) && HasIetfLongHeader() &&
+  if (HasIetfLongHeader() &&
       EncryptionlevelToLongHeaderType(packet_.encryption_level) == INITIAL) {
     return retry_token_;
   }
@@ -1557,10 +1444,7 @@ size_t QuicPacketCreator::GenerateRemainingCryptoFrames(
 size_t QuicPacketCreator::MultiPacketChaosProtect(EncryptionLevel level,
                                                   size_t write_length,
                                                   QuicStreamOffset offset) {
-  if (!GetQuicFlag(quic_enable_chaos_protection) ||
-      framer_->perspective() != Perspective::IS_CLIENT ||
-      level != ENCRYPTION_INITIAL || !framer_->version().IsIetfQuic() ||
-      framer_->data_producer() == nullptr ||
+  if (level != ENCRYPTION_INITIAL || framer_->data_producer() == nullptr ||
       !fully_pad_crypto_handshake_packets_ || offset != 0 ||
       !delegate_->ShouldGeneratePacket(HAS_RETRANSMITTABLE_DATA,
                                        IS_HANDSHAKE)) {
@@ -1786,17 +1670,6 @@ void QuicPacketCreator::Flush() {
   FlushCurrentPacket();
   SendRemainingPendingPadding();
   flusher_attached_ = false;
-  if (GetQuicFlag(quic_export_write_path_stats_at_server)) {
-    if (!write_start_packet_number_.IsInitialized()) {
-      QUIC_BUG(quic_bug_10752_32)
-          << ENDPOINT << "write_start_packet_number is not initialized";
-      return;
-    }
-    QUIC_SERVER_HISTOGRAM_COUNTS(
-        "quic_server_num_written_packets_per_write",
-        NextSendingPacketNumber() - write_start_packet_number_, 1, 200, 50,
-        "Number of QUIC packets written per write operation");
-  }
   write_start_packet_number_.Clear();
 }
 
@@ -1833,19 +1706,6 @@ DatagramStatus QuicPacketCreator::AddDatagramFrame(
   }
   if (!HasRoomForDatagramFrame(datagram_length)) {
     FlushCurrentPacket();
-    if (GetQuicReloadableFlag(quic_update_max_datagram)) {
-      QUIC_RELOADABLE_FLAG_COUNT(quic_update_max_datagram);
-      // The above FlushCurrentPacket() can occasionally enlarge needed space
-      // for packet number encoding. Repeat previous validation once more.
-      const QuicPacketLength max_payload = GetCurrentLargestDatagramPayload();
-      if (datagram_length > max_payload) {
-        QUIC_LOG(INFO)
-            << ENDPOINT
-            << "LargestDatagramPayload changed when inserting datagram. Packet "
-            << "number length probably changed.";
-        return DATAGRAM_STATUS_TOO_LARGE;
-      }
-    }
   }
   QuicDatagramFrame* frame = new QuicDatagramFrame(datagram_id, datagram);
   const bool success = AddFrame(QuicFrame(frame), next_transmission_type_);
@@ -1862,7 +1722,7 @@ DatagramStatus QuicPacketCreator::AddDatagramFrame(
 
 quiche::QuicheVariableLengthIntegerLength QuicPacketCreator::GetLengthLength()
     const {
-  if (VersionIsIetfQuic(framer_->transport_version()) && HasIetfLongHeader()) {
+  if (HasIetfLongHeader()) {
     QuicLongHeaderType long_header_type =
         EncryptionlevelToLongHeaderType(packet_.encryption_level);
     if (long_header_type == INITIAL || long_header_type == ZERO_RTT_PROTECTED ||
@@ -1906,7 +1766,7 @@ size_t QuicPacketCreator::GetSerializedFrameLength(const QuicFrame& frame) {
   size_t serialized_frame_length = framer_->GetSerializedFrameLength(
       frame, BytesFree(), queued_frames_.empty(),
       /* last_frame_in_packet= */ true, GetPacketNumberLength());
-  if (!framer_->version().IsIetfQuic() || serialized_frame_length == 0) {
+  if (serialized_frame_length == 0) {
     return serialized_frame_length;
   }
   // Calculate frame bytes and bytes free with this frame added.
@@ -2049,7 +1909,7 @@ bool QuicPacketCreator::AddFrame(const QuicFrame& frame,
 }
 
 void QuicPacketCreator::MaybeAddExtraPaddingForHeaderProtection() {
-  if (!framer_->version().IsIetfQuic() || needs_full_padding_) {
+  if (needs_full_padding_) {
     return;
   }
   const size_t frame_bytes = PacketSize() - PacketHeaderSize();
@@ -2189,8 +2049,7 @@ void QuicPacketCreator::AddPendingPadding(QuicByteCount size) {
 
 bool QuicPacketCreator::StreamFrameIsClientHello(
     const QuicStreamFrame& frame) const {
-  if (framer_->perspective() == Perspective::IS_SERVER ||
-      !QuicUtils::IsCryptoStreamId(framer_->transport_version(),
+  if (!QuicUtils::IsCryptoStreamId(framer_->transport_version(),
                                    frame.stream_id)) {
     return false;
   }
@@ -2203,8 +2062,7 @@ void QuicPacketCreator::SetServerConnectionIdIncluded(
   QUICHE_DCHECK(server_connection_id_included == CONNECTION_ID_PRESENT ||
                 server_connection_id_included == CONNECTION_ID_ABSENT)
       << ENDPOINT;
-  QUICHE_DCHECK(framer_->perspective() == Perspective::IS_SERVER ||
-                server_connection_id_included != CONNECTION_ID_ABSENT)
+  QUICHE_DCHECK(server_connection_id_included != CONNECTION_ID_ABSENT)
       << ENDPOINT;
   server_connection_id_included_ = server_connection_id_included;
 }
@@ -2216,9 +2074,6 @@ void QuicPacketCreator::SetServerConnectionId(
 
 void QuicPacketCreator::SetClientConnectionId(
     QuicConnectionId client_connection_id) {
-  QUICHE_DCHECK(client_connection_id.IsEmpty() ||
-                framer_->version().IsIetfQuic())
-      << ENDPOINT;
   client_connection_id_ = client_connection_id;
 }
 
@@ -2246,18 +2101,11 @@ QuicPacketLength QuicPacketCreator::GetCurrentLargestDatagramPayload() const {
 QuicPacketLength QuicPacketCreator::GetGuaranteedLargestDatagramPayload()
     const {
   // QUIC Crypto server packets may include a diversification nonce.
-  const bool may_include_nonce =
-      !framer_->version().IsIetfQuic() &&
-      framer_->perspective() == Perspective::IS_SERVER;
+  const bool may_include_nonce = false;
   // IETF QUIC long headers include a length on client 0RTT packets.
   quiche::QuicheVariableLengthIntegerLength length_length =
       quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
-  if (framer_->perspective() == Perspective::IS_CLIENT) {
-    length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_2;
-  }
-  if (!VersionIsIetfQuic(framer_->transport_version())) {
-    length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
-  }
+  length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_2;
   const size_t packet_header_size = GetPacketHeaderSize(
       framer_->transport_version(), GetDestinationConnectionIdLength(),
       // Assume CID lengths don't change, but version may be present.
@@ -2306,9 +2154,6 @@ bool QuicPacketCreator::HasIetfLongHeader() const {
 size_t QuicPacketCreator::MinPlaintextPacketSize(
     const ParsedQuicVersion& version,
     QuicPacketNumberLength packet_number_length) {
-  if (!version.IsIetfQuic()) {
-    return 0;
-  }
   // Header protection samples 16 bytes of ciphertext starting 4 bytes after the
   // packet number. In IETF QUIC, all AEAD algorithms have a 16-byte auth tag
   // (i.e. the ciphertext is 16 bytes larger than the plaintext). Since packet
@@ -2327,7 +2172,7 @@ size_t QuicPacketCreator::MinPlaintextPacketSize(
   // 1.3 is used, unittests still use NullEncrypter/NullDecrypter (and other
   // test crypters) which also only use 12 byte tags.
   //
-  return (version.IsIetfQuic() ? 4 : 8) - packet_number_length;
+  return (4) - packet_number_length;
 }
 
 QuicPacketNumber QuicPacketCreator::NextSendingPacketNumber() const {
@@ -2356,9 +2201,7 @@ void QuicPacketCreator::SetDefaultPeerAddress(QuicSocketAddress address) {
   }
 }
 
-#define ENDPOINT2                                                          \
-  (creator_->framer_->perspective() == Perspective::IS_SERVER ? "Server: " \
-                                                              : "Client: ")
+#define ENDPOINT2 ("Client: ")
 
 QuicPacketCreator::ScopedPeerAddressContext::ScopedPeerAddressContext(
     QuicPacketCreator* creator, QuicSocketAddress address,
@@ -2373,26 +2216,20 @@ QuicPacketCreator::ScopedPeerAddressContext::ScopedPeerAddressContext(
       << "Context is used before serialized packet's peer address is "
          "initialized.";
   creator_->SetDefaultPeerAddress(address);
-  if (creator_->version().IsIetfQuic()) {
-    // Flush current packet if connection ID length changes.
-    if (address == old_peer_address_ &&
-        ((client_connection_id.length() !=
-          old_client_connection_id_.length()) ||
-         (server_connection_id.length() !=
-          old_server_connection_id_.length()))) {
-      creator_->FlushCurrentPacket();
-    }
-    creator_->SetClientConnectionId(client_connection_id);
-    creator_->SetServerConnectionId(server_connection_id);
+  // Flush current packet if connection ID length changes.
+  if (address == old_peer_address_ &&
+      ((client_connection_id.length() != old_client_connection_id_.length()) ||
+       (server_connection_id.length() != old_server_connection_id_.length()))) {
+    creator_->FlushCurrentPacket();
   }
+  creator_->SetClientConnectionId(client_connection_id);
+  creator_->SetServerConnectionId(server_connection_id);
 }
 
 QuicPacketCreator::ScopedPeerAddressContext::~ScopedPeerAddressContext() {
   creator_->SetDefaultPeerAddress(old_peer_address_);
-  if (creator_->version().IsIetfQuic()) {
-    creator_->SetClientConnectionId(old_client_connection_id_);
-    creator_->SetServerConnectionId(old_server_connection_id_);
-  }
+  creator_->SetClientConnectionId(old_client_connection_id_);
+  creator_->SetServerConnectionId(old_server_connection_id_);
 }
 
 QuicPacketCreator::ScopedSerializationFailureHandler::

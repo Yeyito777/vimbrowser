@@ -14,7 +14,6 @@
 #include "quiche/quic/core/crypto/crypto_utils.h"
 #include "quiche/quic/core/crypto/null_encrypter.h"
 #include "quiche/quic/core/crypto/quic_crypto_client_config.h"
-#include "quiche/quic/core/quic_crypto_client_handshaker.h"
 #include "quiche/quic/core/quic_packets.h"
 #include "quiche/quic/core/quic_session.h"
 #include "quiche/quic/core/quic_utils.h"
@@ -23,8 +22,6 @@
 #include "quiche/quic/platform/api/quic_logging.h"
 
 namespace quic {
-
-const int QuicCryptoClientStream::kMaxClientHellos;
 
 QuicCryptoClientStreamBase::QuicCryptoClientStreamBase(QuicSession* session)
     : QuicCryptoStream(session) {}
@@ -37,36 +34,17 @@ QuicCryptoClientStream::QuicCryptoClientStream(
     : QuicCryptoClientStreamBase(session) {
   QUICHE_DCHECK_EQ(Perspective::IS_CLIENT,
                    session->connection()->perspective());
-  switch (session->connection()->version().transport_version) {
-    case QUIC_VERSION_UNSUPPORTED:
-      QUIC_BUG(quic_bug_10296_1)
-          << "Attempting to create QuicCryptoClientStream for unknown "
-             "handshake protocol";
-      break;
-    case QUIC_VERSION_46:
-      handshaker_ = std::make_unique<QuicCryptoClientHandshaker>(
-          server_id, this, session, std::move(verify_context), crypto_config,
-          proof_handler);
-      break;
-    default: {
-      auto handshaker = std::make_unique<TlsClientHandshaker>(
-          server_id, this, session, std::move(verify_context), crypto_config,
-          proof_handler, has_application_state);
-      tls_handshaker_ = handshaker.get();
-      handshaker_ = std::move(handshaker);
-      break;
-    }
-  }
+  auto handshaker = std::make_unique<TlsClientHandshaker>(
+      server_id, this, session, std::move(verify_context), crypto_config,
+      proof_handler, has_application_state);
+  tls_handshaker_ = handshaker.get();
+  handshaker_ = std::move(handshaker);
 }
 
 QuicCryptoClientStream::~QuicCryptoClientStream() {}
 
 bool QuicCryptoClientStream::CryptoConnect() {
   return handshaker_->CryptoConnect();
-}
-
-int QuicCryptoClientStream::num_sent_client_hellos() const {
-  return handshaker_->num_sent_client_hellos();
 }
 
 bool QuicCryptoClientStream::ResumptionAttempted() const {
@@ -83,14 +61,6 @@ bool QuicCryptoClientStream::EarlyDataAccepted() const {
 
 ssl_early_data_reason_t QuicCryptoClientStream::EarlyDataReason() const {
   return handshaker_->EarlyDataReason();
-}
-
-bool QuicCryptoClientStream::ReceivedInchoateReject() const {
-  return handshaker_->ReceivedInchoateReject();
-}
-
-int QuicCryptoClientStream::num_scup_messages_received() const {
-  return handshaker_->num_scup_messages_received();
 }
 
 bool QuicCryptoClientStream::encryption_established() const {
@@ -134,19 +104,6 @@ bool QuicCryptoClientStream::ExportKeyingMaterial(absl::string_view label,
                                                   size_t result_len,
                                                   std::string* result) {
   return handshaker_->ExportKeyingMaterial(label, context, result_len, result);
-}
-
-std::string QuicCryptoClientStream::chlo_hash() const {
-  return handshaker_->chlo_hash();
-}
-
-bool QuicCryptoClientStream::MatchedTrustAnchorIdForTesting() const {
-  return handshaker_->MatchedTrustAnchorIdForTesting();
-}
-
-std::optional<ssl_compliance_policy_t>
-QuicCryptoClientStream::SslCompliancePolicyForTesting() const {
-  return handshaker_->SslCompliancePolicyForTesting();
 }
 
 void QuicCryptoClientStream::OnOneRttPacketAcknowledged() {

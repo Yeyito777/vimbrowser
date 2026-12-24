@@ -87,11 +87,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
 
     virtual void OnApplicationLimited() {}
 
-    virtual void OnAdjustNetworkParameters(QuicBandwidth /*bandwidth*/,
-                                           QuicTime::Delta /*rtt*/,
-                                           QuicByteCount /*old_cwnd*/,
-                                           QuicByteCount /*new_cwnd*/) {}
-
     virtual void OnOvershootingDetected() {}
 
     virtual void OnConfigProcessed(const SendParameters& /*parameters*/) {}
@@ -147,13 +142,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
     unacked_packets_.ReserveInitialCapacity(initial_capacity);
   }
 
-  void ApplyConnectionOptions(const QuicTagVector& connection_options);
-
-  // Pass the CachedNetworkParameters to the send algorithm.
-  void ResumeConnectionState(
-      const CachedNetworkParameters& cached_network_params,
-      bool max_bandwidth_resumption);
-
   void SetMaxPacingRate(QuicBandwidth max_pacing_rate) {
     pacing_sender_.set_max_pacing_rate(max_pacing_rate);
   }
@@ -202,18 +190,10 @@ class QUICHE_EXPORT QuicSentPacketManager {
   // Request retransmission of all unacked INITIAL packets.
   void MarkInitialPacketsForRetransmission();
 
-  // Notify the sent packet manager of an external network measurement or
-  // prediction for either |bandwidth| or |rtt|; either can be empty.
-  void AdjustNetworkParameters(
-      const SendAlgorithmInterface::NetworkParams& params);
-
   void SetLossDetectionTuner(
       std::unique_ptr<LossDetectionTunerInterface> tuner);
   void OnConfigNegotiated();
   void OnConnectionClosed();
-
-  // Retransmits the oldest pending packet.
-  bool MaybeRetransmitOldestPacket(TransmissionType type);
 
   // Removes the retransmittable frames from all unencrypted packets to ensure
   // they don't get retransmitted.
@@ -318,11 +298,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
     return send_algorithm_->GetCongestionWindow();
   }
 
-  // Returns the difference between current congestion window and bytes in
-  // flight. Returns 0 if bytes in flight is bigger than the current congestion
-  // window.
-  QuicByteCount GetAvailableCongestionWindowInBytes() const;
-
   QuicBandwidth GetPacingRate() const {
     return send_algorithm_->PacingRate(GetBytesInFlight());
   }
@@ -333,14 +308,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
   QuicPacketCount GetSlowStartThresholdInTcpMss() const {
     return send_algorithm_->GetSlowStartThreshold() / kDefaultTCPMSS;
   }
-
-  // Return the total time spent in slow start so far. If the sender is
-  // currently in slow start, the return value will include the duration between
-  // the most recent entry to slow start and now.
-  //
-  // Only implemented for BBR. Return QuicTime::Delta::Infinite() for other
-  // congestion controllers.
-  QuicTime::Delta GetSlowStartDuration() const;
 
   // Returns debugging information about the state of the congestion controller.
   std::string GetDebugState() const;
@@ -770,8 +737,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
   // code has explicitly enabled it.
   bool ecn_queried_ = false;
 
-  const bool neuter_packets_on_migration_ =
-      GetQuicReloadableFlag(quic_neuter_packets_on_migration);
 };
 
 }  // namespace quic

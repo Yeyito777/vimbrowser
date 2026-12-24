@@ -297,8 +297,6 @@ class QUICHE_EXPORT HttpDecoder {
   std::array<char, sizeof(uint64_t)> length_buffer_;
   // Remaining unparsed type field data.
   std::array<char, sizeof(uint64_t)> type_buffer_;
-  // Latched value of reloadable flag enable_h3_origin_frame.
-  bool enable_origin_frame_;
 
   // Stores the frame types of the first 10 decoded frames.
   // TODO(b/355662721): Remove this when debugging is complete.

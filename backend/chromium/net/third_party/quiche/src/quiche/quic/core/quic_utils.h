@@ -41,11 +41,6 @@ class QUICHE_EXPORT QuicUtils {
   // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
   static absl::uint128 FNV1a_128_Hash(absl::string_view data);
 
-  // Returns the 128 bit FNV1a hash of the two sequences of data.  See
-  // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
-  static absl::uint128 FNV1a_128_Hash_Two(absl::string_view data1,
-                                          absl::string_view data2);
-
   // Returns the 128 bit FNV1a hash of the three sequences of data.  See
   // http://www.isthe.com/chongo/tech/comp/fnv/index.html#FNV-param
   static absl::uint128 FNV1a_128_Hash_Three(absl::string_view data1,
@@ -100,14 +95,6 @@ class QUICHE_EXPORT QuicUtils {
   static SentPacketState RetransmissionTypeToPacketState(
       TransmissionType retransmission_type);
 
-  // Returns true if header with |first_byte| is considered as an IETF QUIC
-  // packet header. This only works on the server.
-  static bool IsIetfPacketHeader(uint8_t first_byte);
-
-  // Returns true if header with |first_byte| is considered as an IETF QUIC
-  // short packet header.
-  static bool IsIetfPacketShortHeader(uint8_t first_byte);
-
   // Returns ID to denote an invalid stream of |version|.
   static QuicStreamId GetInvalidStreamId(QuicTransportVersion version);
 
@@ -118,9 +105,6 @@ class QUICHE_EXPORT QuicUtils {
   // is a version where crypto data doesn't go over stream frames, this function
   // will always return false.
   static bool IsCryptoStreamId(QuicTransportVersion version, QuicStreamId id);
-
-  // Returns headers stream ID of |version|.
-  static QuicStreamId GetHeadersStreamId(QuicTransportVersion version);
 
   // Returns true if |id| is considered as client initiated stream ID.
   static bool IsClientInitiatedStreamId(QuicTransportVersion version,
@@ -186,11 +170,6 @@ class QUICHE_EXPORT QuicUtils {
       const QuicConnectionId& connection_id,
       QuicTransportVersion transport_version);
 
-  // Returns a connection ID suitable for QUIC use-cases that do not need the
-  // connection ID for multiplexing. If the version allows variable lengths,
-  // a connection of length zero is returned, otherwise 64bits set to zero.
-  static QuicConnectionId CreateZeroConnectionId(QuicTransportVersion version);
-
   // Generates a 128bit stateless reset token based on a connection ID.
   static StatelessResetToken GenerateStatelessResetToken(
       const QuicConnectionId& connection_id);
@@ -216,8 +195,6 @@ class QUICHE_EXPORT QuicUtils {
   static bool AreStatelessResetTokensEqual(const StatelessResetToken& token1,
                                            const StatelessResetToken& token2);
 
-  // Return ture if this frame is an ack-eliciting frame.
-  static bool IsAckElicitingFrame(QuicFrameType type);
 };
 
 // Returns true if the specific ID is a valid WebTransport session ID that our

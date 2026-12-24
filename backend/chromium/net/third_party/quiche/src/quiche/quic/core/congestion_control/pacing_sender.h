@@ -57,8 +57,6 @@ class QUICHE_EXPORT PacingSender {
     return application_driven_pacing_rate_;
   }
 
-  void set_remove_non_initial_burst() { remove_non_initial_burst_ = true; }
-
   QuicBandwidth max_pacing_rate() const { return max_pacing_rate_; }
 
   void OnCongestionEvent(bool rtt_updated, QuicByteCount bytes_in_flight,
@@ -74,9 +72,6 @@ class QUICHE_EXPORT PacingSender {
   // Called when application throttles the sending, so that pacing sender stops
   // making up for lost time.
   void OnApplicationLimited();
-
-  // Set burst_tokens_ and initial_burst_size_.
-  void SetBurstTokens(uint32_t burst_tokens);
 
   QuicTime::Delta TimeUntilSend(QuicTime now,
                                 QuicByteCount bytes_in_flight) const;
@@ -120,8 +115,6 @@ class QUICHE_EXPORT PacingSender {
   // time.
   bool pacing_limited_;
 
-  bool remove_non_initial_burst_ =
-      GetQuicReloadableFlag(quic_pacing_remove_non_initial_burst);
 };
 
 }  // namespace quic

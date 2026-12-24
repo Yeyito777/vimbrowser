@@ -106,9 +106,6 @@ class QUICHE_EXPORT QuicStreamIdManager {
     return next_outgoing_stream_id_;
   }
 
-  // Number of streams that the peer believes that it can still create.
-  QuicStreamCount available_incoming_streams() const;
-
   QuicStreamId largest_peer_created_stream_id() const {
     return largest_peer_created_stream_id_;
   }

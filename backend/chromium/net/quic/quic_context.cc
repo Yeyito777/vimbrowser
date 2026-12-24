@@ -89,13 +89,10 @@ quic::QuicConfig InitializeQuicConfig(const QuicParams& params) {
   config.set_max_idle_time_before_crypto_handshake(
       quic::QuicTime::Delta::FromMicroseconds(
           GetMaxIdleTimeBeforeCryptoHandshake().InMicroseconds()));
-  config.SetConnectionOptionsToSend(params.connection_options);
-  config.SetClientConnectionOptions(params.client_connection_options);
   config.set_max_undecryptable_packets(kMaxUndecryptablePackets);
   config.SetInitialSessionFlowControlWindowToSend(
       kQuicSessionMaxRecvWindowSize);
   config.SetInitialStreamFlowControlWindowToSend(kQuicStreamMaxRecvWindowSize);
-  config.SetBytesForConnectionIdToSend(0);
   return config;
 }
 

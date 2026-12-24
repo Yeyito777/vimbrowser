@@ -32,13 +32,6 @@ void QuicSpdyClientSessionBase::OnConfigNegotiated() {
 
 void QuicSpdyClientSessionBase::OnStreamClosed(QuicStreamId stream_id) {
   QuicSpdySession::OnStreamClosed(stream_id);
-  if (!VersionIsIetfQuic(transport_version())) {
-    headers_stream()->MaybeReleaseSequencerBuffer();
-  }
-}
-
-bool QuicSpdyClientSessionBase::ShouldReleaseHeadersStreamSequencerBuffer() {
-  return !HasActiveRequestStreams();
 }
 
 bool QuicSpdyClientSessionBase::ShouldKeepConnectionAlive() const {

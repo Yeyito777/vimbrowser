@@ -74,15 +74,6 @@ void PacketNumberQueue::Add(QuicPacketNumber packet_number) {
                                                  packet_number + 1);
 }
 
-void PacketNumberQueue::AddRange(QuicPacketNumber lower,
-                                 QuicPacketNumber higher) {
-  if (!lower.IsInitialized() || !higher.IsInitialized() || lower >= higher) {
-    return;
-  }
-
-  packet_number_intervals_.AddOptimizedForAppend(lower, higher);
-}
-
 bool PacketNumberQueue::RemoveUpTo(QuicPacketNumber higher) {
   if (!higher.IsInitialized() || Empty()) {
     return false;
@@ -119,14 +110,6 @@ QuicPacketNumber PacketNumberQueue::Min() const {
 QuicPacketNumber PacketNumberQueue::Max() const {
   QUICHE_DCHECK(!Empty());
   return packet_number_intervals_.rbegin()->max() - 1;
-}
-
-QuicPacketCount PacketNumberQueue::NumPacketsSlow() const {
-  QuicPacketCount n_packets = 0;
-  for (const auto& interval : packet_number_intervals_) {
-    n_packets += interval.Length();
-  }
-  return n_packets;
 }
 
 size_t PacketNumberQueue::NumIntervals() const {

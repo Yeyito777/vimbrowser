@@ -22,7 +22,6 @@
 #include "quiche/quic/core/frames/quic_ack_frame.h"
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
 #include "quiche/quic/core/frames/quic_frame.h"
-#include "quiche/quic/core/proto/cached_network_parameters_proto.h"
 #include "quiche/quic/core/quic_bandwidth.h"
 #include "quiche/quic/core/quic_connection_stats.h"
 #include "quiche/quic/core/quic_constants.h"
@@ -83,9 +82,7 @@ constexpr QuicByteCount kMinBytesForOverheadMeasurement =
 
 }  // namespace
 
-#define ENDPOINT                                                         \
-  (unacked_packets_.perspective() == Perspective::IS_SERVER ? "Server: " \
-                                                            : "Client: ")
+#define ENDPOINT ("Client: ")
 
 QuicSentPacketManager::QuicSentPacketManager(
     Perspective perspective, const QuicClock* clock, QuicRandom* random,
@@ -123,14 +120,11 @@ QuicSentPacketManager::QuicSentPacketManager(
 QuicSentPacketManager::~QuicSentPacketManager() {}
 
 void QuicSentPacketManager::SetFromConfig(const QuicConfig& config) {
-  const Perspective perspective = unacked_packets_.perspective();
   if (config.HasReceivedInitialRoundTripTimeUs() &&
       config.ReceivedInitialRoundTripTimeUs() > 0) {
-    if (!config.HasClientSentConnectionOption(kNRTT, perspective)) {
-      SetInitialRtt(QuicTime::Delta::FromMicroseconds(
-                        config.ReceivedInitialRoundTripTimeUs()),
-                    /*trusted=*/false);
-    }
+    SetInitialRtt(QuicTime::Delta::FromMicroseconds(
+                      config.ReceivedInitialRoundTripTimeUs()),
+                  /*trusted=*/false);
   } else if (config.HasInitialRoundTripTimeUsToSend() &&
              config.GetInitialRoundTripTimeUsToSend() > 0) {
     SetInitialRtt(QuicTime::Delta::FromMicroseconds(
@@ -141,113 +135,8 @@ void QuicSentPacketManager::SetFromConfig(const QuicConfig& config) {
     peer_max_ack_delay_ =
         QuicTime::Delta::FromMilliseconds(config.ReceivedMaxAckDelayMs());
   }
-  // TODO(b/389762349): set peer_min_ack_delay_ if
-  // config.HasReceivedMinAckDelayDraft10Ms(). Set
-  // use_smoothed_rtt_in_ack_delay_ based on
-  // config.HasClientSentConnectionOption(kAFF1, perspective).
-  if (config.HasClientSentConnectionOption(kMAD0, perspective)) {
-    ignore_ack_delay_ = true;
-  }
 
-  // Configure congestion control.
-  if (config.HasClientRequestedIndependentOption(kTBBR, perspective)) {
-    SetSendAlgorithm(kBBR);
-  }
-  if (config.HasClientRequestedIndependentOption(kB2ON, perspective)) {
-    SetSendAlgorithm(kBBRv2);
-  }
-
-  if (config.HasClientRequestedIndependentOption(kRENO, perspective)) {
-    SetSendAlgorithm(kRenoBytes);
-  } else if (config.HasClientRequestedIndependentOption(kBYTE, perspective) ||
-             (GetQuicReloadableFlag(quic_default_to_bbr) &&
-              config.HasClientRequestedIndependentOption(kQBIC, perspective))) {
-    SetSendAlgorithm(kCubicBytes);
-  }
-  if (perspective == Perspective::IS_CLIENT) {
-    if (config.HasClientRequestedIndependentOption(kPRGC, perspective)) {
-      SetSendAlgorithm(kPragueCubic);
-    } else if (config.HasClientRequestedIndependentOption(kCQBC, perspective)) {
-      SetSendAlgorithm(kCubicBytes);
-    }
-  }
-
-  // Initial window.
-  if (config.HasClientRequestedIndependentOption(kIW03, perspective)) {
-    initial_congestion_window_ = 3;
-    send_algorithm_->SetInitialCongestionWindowInPackets(3);
-  }
-  if (config.HasClientRequestedIndependentOption(kIW10, perspective)) {
-    initial_congestion_window_ = 10;
-    send_algorithm_->SetInitialCongestionWindowInPackets(10);
-  }
-  if (config.HasClientRequestedIndependentOption(kIW20, perspective)) {
-    initial_congestion_window_ = 20;
-    send_algorithm_->SetInitialCongestionWindowInPackets(20);
-  }
-  if (config.HasClientRequestedIndependentOption(kIW50, perspective)) {
-    initial_congestion_window_ = 50;
-    send_algorithm_->SetInitialCongestionWindowInPackets(50);
-  }
-  if (config.HasClientRequestedIndependentOption(kIW2X, perspective)) {
-    initial_congestion_window_ *= 2;
-    send_algorithm_->SetInitialCongestionWindowInPackets(
-        initial_congestion_window_);
-  }
-  if (config.HasClientRequestedIndependentOption(kBWS5, perspective)) {
-    initial_congestion_window_ = 10;
-    send_algorithm_->SetInitialCongestionWindowInPackets(10);
-  }
-
-  if (config.HasClientRequestedIndependentOption(kIGNP, perspective)) {
-    ignore_pings_ = true;
-  }
-
-  using_pacing_ = !GetQuicFlag(quic_disable_pacing_for_perf_tests);
-  // Configure loss detection.
-  if (config.HasClientRequestedIndependentOption(kILD0, perspective)) {
-    uber_loss_algorithm_.SetReorderingShift(kDefaultIetfLossDelayShift);
-    uber_loss_algorithm_.DisableAdaptiveReorderingThreshold();
-  }
-  if (config.HasClientRequestedIndependentOption(kILD1, perspective)) {
-    uber_loss_algorithm_.SetReorderingShift(kDefaultLossDelayShift);
-    uber_loss_algorithm_.DisableAdaptiveReorderingThreshold();
-  }
-  if (config.HasClientRequestedIndependentOption(kILD2, perspective)) {
-    uber_loss_algorithm_.EnableAdaptiveReorderingThreshold();
-    uber_loss_algorithm_.SetReorderingShift(kDefaultIetfLossDelayShift);
-  }
-  if (config.HasClientRequestedIndependentOption(kILD3, perspective)) {
-    uber_loss_algorithm_.SetReorderingShift(kDefaultLossDelayShift);
-    uber_loss_algorithm_.EnableAdaptiveReorderingThreshold();
-  }
-  if (config.HasClientRequestedIndependentOption(kILD4, perspective)) {
-    uber_loss_algorithm_.SetReorderingShift(kDefaultLossDelayShift);
-    uber_loss_algorithm_.EnableAdaptiveReorderingThreshold();
-    uber_loss_algorithm_.EnableAdaptiveTimeThreshold();
-  }
-  if (config.HasClientRequestedIndependentOption(kRUNT, perspective)) {
-    uber_loss_algorithm_.DisablePacketThresholdForRuntPackets();
-  }
-  if (config.HasClientSentConnectionOption(kCONH, perspective)) {
-    conservative_handshake_retransmits_ = true;
-  }
-  if (config.HasClientSentConnectionOption(kRNIB, perspective)) {
-    pacing_sender_.set_remove_non_initial_burst();
-  }
-  // Path degradation experiments
-  if (config.HasClientRequestedIndependentOption(kPDE2, perspective)) {
-    num_ptos_for_path_degrading_ = 2;
-  }
-  if (config.HasClientRequestedIndependentOption(kPDE3, perspective)) {
-    num_ptos_for_path_degrading_ = 3;
-  }
-  // kPDE4 is the default. We have the experiments with kPDE4.
-  if (config.HasClientRequestedIndependentOption(kPDE5, perspective)) {
-    num_ptos_for_path_degrading_ = 5;
-  }
-  send_algorithm_->SetFromConfig(config, perspective);
-  loss_algorithm_->SetFromConfig(config, perspective);
+  using_pacing_ = true;
 
   if (network_change_visitor_ != nullptr) {
     network_change_visitor_->OnCongestionChange();
@@ -260,99 +149,6 @@ void QuicSentPacketManager::SetFromConfig(const QuicConfig& config) {
     parameters.use_pacing = using_pacing_;
     parameters.initial_congestion_window = initial_congestion_window_;
     debug_delegate_->OnConfigProcessed(parameters);
-  }
-}
-
-void QuicSentPacketManager::ApplyConnectionOptions(
-    const QuicTagVector& connection_options) {
-  std::optional<CongestionControlType> cc_type;
-  if (ContainsQuicTag(connection_options, kB2ON)) {
-    cc_type = kBBRv2;
-  } else if (ContainsQuicTag(connection_options, kTBBR)) {
-    cc_type = kBBR;
-  } else if (ContainsQuicTag(connection_options, kRENO)) {
-    cc_type = kRenoBytes;
-  } else if (ContainsQuicTag(connection_options, kQBIC)) {
-    cc_type = kCubicBytes;
-  }
-  // This function is only used in server experiments, so do not apply the
-  // client-only PRGC tag.
-  QUICHE_DCHECK(unacked_packets_.perspective() == Perspective::IS_SERVER);
-  if (cc_type.has_value()) {
-    SetSendAlgorithm(*cc_type);
-  }
-
-  send_algorithm_->ApplyConnectionOptions(connection_options);
-}
-
-void QuicSentPacketManager::ResumeConnectionState(
-    const CachedNetworkParameters& cached_network_params,
-    bool max_bandwidth_resumption) {
-  QuicBandwidth bandwidth = QuicBandwidth::FromBytesPerSecond(
-      max_bandwidth_resumption
-          ? cached_network_params.max_bandwidth_estimate_bytes_per_second()
-          : cached_network_params.bandwidth_estimate_bytes_per_second());
-  QuicTime::Delta rtt =
-      QuicTime::Delta::FromMilliseconds(cached_network_params.min_rtt_ms());
-  // This calls the old AdjustNetworkParameters interface, and fills certain
-  // fields in SendAlgorithmInterface::NetworkParams
-  // (e.g., quic_bbr_fix_pacing_rate) using GFE flags.
-  SendAlgorithmInterface::NetworkParams params(
-      bandwidth, rtt, /*allow_cwnd_to_decrease = */ false);
-  // The rtt is trusted because it's a min_rtt measured from a previous
-  // connection with the same network path between client and server.
-  params.is_rtt_trusted = true;
-  AdjustNetworkParameters(params);
-}
-
-void QuicSentPacketManager::AdjustNetworkParameters(
-    const SendAlgorithmInterface::NetworkParams& params) {
-  const QuicBandwidth& bandwidth = params.bandwidth;
-  const QuicTime::Delta& rtt = params.rtt;
-
-  if (!rtt.IsZero()) {
-    if (params.is_rtt_trusted) {
-      // Always set initial rtt if it's trusted.
-      SetInitialRtt(rtt, /*trusted=*/true);
-    } else if (rtt_stats_.initial_rtt() ==
-               QuicTime::Delta::FromMilliseconds(kInitialRttMs)) {
-      // Only set initial rtt if we are using the default. This avoids
-      // overwriting a trusted initial rtt by an untrusted one.
-      SetInitialRtt(rtt, /*trusted=*/false);
-    }
-  }
-
-  const QuicByteCount old_cwnd = send_algorithm_->GetCongestionWindow();
-  if (GetQuicReloadableFlag(quic_conservative_bursts) && using_pacing_ &&
-      !bandwidth.IsZero()) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_conservative_bursts);
-    pacing_sender_.SetBurstTokens(kConservativeUnpacedBurst);
-  }
-
-  SendAlgorithmInterface::NetworkParams new_params = params;
-
-  if (params.clamp_cwnd_and_rtt_before_send_algorithm) {
-    static constexpr QuicBandwidth kAbsurdlyLargeMaxBandwidth =
-        QuicBandwidth::FromKBytesPerSecond(2 * 1024 * 1024);  // 16 Gbps
-    static constexpr QuicTime::Delta kAbsurdlyLargeMinRtt =
-        QuicTime::Delta::FromMilliseconds(512 * 1024);  // ~8.7 minutes
-    // These constants are safe to multiply with `QuicByteCount
-    // operator*(QuicBandwidth, QuicTime::Delta)`. Therefore, the clamped
-    // bandwidth and rtt are also safe to multiply.
-    static_assert(
-        kAbsurdlyLargeMaxBandwidth.ToBytesPerPeriodSafe(kAbsurdlyLargeMinRtt)
-            .has_value());
-    new_params.bandwidth =
-        std::min(params.bandwidth, kAbsurdlyLargeMaxBandwidth);
-    new_params.rtt = std::min(params.rtt, kAbsurdlyLargeMinRtt);
-  }
-
-  send_algorithm_->AdjustNetworkParameters(new_params);
-  if (debug_delegate_ != nullptr) {
-    debug_delegate_->OnAdjustNetworkParameters(
-        new_params.bandwidth,
-        new_params.rtt.IsZero() ? rtt_stats_.MinOrInitialRtt() : new_params.rtt,
-        old_cwnd, send_algorithm_->GetCongestionWindow());
   }
 }
 
@@ -881,30 +677,6 @@ void QuicSentPacketManager::RetransmitCryptoPackets() {
   }
 }
 
-bool QuicSentPacketManager::MaybeRetransmitOldestPacket(TransmissionType type) {
-  if (!unacked_packets_.empty()) {
-    QuicPacketNumber packet_number = unacked_packets_.GetLeastUnacked();
-    QuicPacketNumber largest_sent_packet =
-        unacked_packets_.largest_sent_packet();
-    for (; packet_number <= largest_sent_packet; ++packet_number) {
-      QuicTransmissionInfo* transmission_info =
-          unacked_packets_.GetMutableTransmissionInfo(packet_number);
-      // Only retransmit frames which are in flight, and therefore have been
-      // sent.
-      if (!transmission_info->in_flight ||
-          transmission_info->state != OUTSTANDING ||
-          !unacked_packets_.HasRetransmittableFrames(*transmission_info)) {
-        continue;
-      }
-      MarkForRetransmission(packet_number, type);
-      return true;
-    }
-  }
-  QUIC_DVLOG(1)
-      << "No retransmittable packets, so RetransmitOldestPacket failed.";
-  return false;
-}
-
 void QuicSentPacketManager::MaybeSendProbePacket() {
   if (pending_timer_transmission_count_ == 0) {
     return;
@@ -914,10 +686,6 @@ void QuicSentPacketManager::MaybeSendProbePacket() {
     // Find out the packet number space to send probe packets.
     if (!GetEarliestPacketSentTimeForPto(&packet_number_space)
              .IsInitialized()) {
-      QUIC_BUG_IF(quic_earliest_sent_time_not_initialized,
-                  unacked_packets_.perspective() == Perspective::IS_SERVER)
-          << "earliest_sent_time not initialized when trying to send PTO "
-             "retransmissions";
       return;
     }
   }
@@ -1217,22 +985,6 @@ const QuicTime::Delta QuicSentPacketManager::GetProbeTimeoutDelay(
   return pto_delay * (1 << consecutive_pto_count_);
 }
 
-QuicTime::Delta QuicSentPacketManager::GetSlowStartDuration() const {
-  if (send_algorithm_->GetCongestionControlType() == kBBR ||
-      send_algorithm_->GetCongestionControlType() == kBBRv2) {
-    return stats_->slowstart_duration.GetTotalElapsedTime(
-        clock_->ApproximateNow());
-  }
-  return QuicTime::Delta::Infinite();
-}
-
-QuicByteCount QuicSentPacketManager::GetAvailableCongestionWindowInBytes()
-    const {
-  QuicByteCount congestion_window = GetCongestionWindowInBytes();
-  QuicByteCount bytes_in_flight = GetBytesInFlight();
-  return congestion_window - std::min(congestion_window, bytes_in_flight);
-}
-
 std::string QuicSentPacketManager::GetDebugState() const {
   return send_algorithm_->GetDebugState();
 }
@@ -1285,10 +1037,6 @@ QuicSentPacketManager::OnConnectionMigration(bool reset_send_algorithm) {
       if (unacked_packets_.HasRetransmittableFrames(packet_number)) {
         MarkForRetransmission(packet_number, PATH_RETRANSMISSION);
         QUICHE_DCHECK_EQ(it->state, NOT_CONTRIBUTING_RTT);
-      }
-      if (neuter_packets_on_migration_) {
-        QUIC_RELOADABLE_FLAG_COUNT(quic_neuter_packets_on_migration);
-        old_send_algorithm->OnPacketNeutered(packet_number);
       }
     }
     it->state = NOT_CONTRIBUTING_RTT;
@@ -1648,8 +1396,7 @@ QuicSentPacketManager::GetNConsecutiveRetransmissionTimeoutDelay(
 }
 
 bool QuicSentPacketManager::PeerCompletedAddressValidation() const {
-  if (unacked_packets_.perspective() == Perspective::IS_SERVER ||
-      !handshake_mode_disabled_) {
+  if (!handshake_mode_disabled_) {
     return true;
   }
 

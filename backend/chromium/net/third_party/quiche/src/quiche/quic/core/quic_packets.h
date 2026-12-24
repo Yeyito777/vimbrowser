@@ -258,9 +258,6 @@ class QUICHE_EXPORT QuicPacket : public QuicData {
   QuicPacket(const QuicPacket&) = delete;
   QuicPacket& operator=(const QuicPacket&) = delete;
 
-  absl::string_view AssociatedData(QuicTransportVersion version) const;
-  absl::string_view Plaintext(QuicTransportVersion version) const;
-
   char* mutable_data() { return buffer_; }
 
  private:

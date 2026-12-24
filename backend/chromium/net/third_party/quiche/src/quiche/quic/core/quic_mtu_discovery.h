@@ -59,12 +59,6 @@ class QUICHE_EXPORT QuicConnectionMtuDiscoverer {
   QuicConnectionMtuDiscoverer(QuicPacketCount packets_between_probes_base,
                               QuicPacketNumber next_probe_at);
 
-  // Enable the discoverer by setting the probe target.
-  // max_packet_length: The max packet length currently used.
-  // target_max_packet_length: The target max packet length to probe.
-  void Enable(QuicByteCount max_packet_length,
-              QuicByteCount target_max_packet_length);
-
   // Disable the discoverer by unsetting the probe target.
   void Disable();
 

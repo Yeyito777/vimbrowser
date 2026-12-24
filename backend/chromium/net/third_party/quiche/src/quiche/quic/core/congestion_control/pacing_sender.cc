@@ -67,19 +67,14 @@ void PacingSender::OnPacketSent(
     return;
   }
 
-  if (remove_non_initial_burst_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_pacing_remove_non_initial_burst, 1, 2);
-  } else {
-    // If in recovery, the connection is not coming out of quiescence.
-    if (bytes_in_flight == 0 && !sender_->InRecovery()) {
-      // Add more burst tokens anytime the connection is leaving quiescence, but
-      // limit it to the equivalent of a single bulk write, not exceeding the
-      // current CWND in packets.
-      burst_tokens_ =
-          std::min(initial_burst_size_,
-                   static_cast<uint32_t>(sender_->GetCongestionWindow() /
-                                         kDefaultTCPMSS));
-    }
+  // If in recovery, the connection is not coming out of quiescence.
+  if (bytes_in_flight == 0 && !sender_->InRecovery()) {
+    // Add more burst tokens anytime the connection is leaving quiescence, but
+    // limit it to the equivalent of a single bulk write, not exceeding the
+    // current CWND in packets.
+    burst_tokens_ = std::min(
+        initial_burst_size_,
+        static_cast<uint32_t>(sender_->GetCongestionWindow() / kDefaultTCPMSS));
   }
 
   if (burst_tokens_ > 0) {
@@ -131,13 +126,6 @@ void PacingSender::OnApplicationLimited() {
   pacing_limited_ = false;
 }
 
-void PacingSender::SetBurstTokens(uint32_t burst_tokens) {
-  initial_burst_size_ = burst_tokens;
-  burst_tokens_ = std::min(
-      initial_burst_size_,
-      static_cast<uint32_t>(sender_->GetCongestionWindow() / kDefaultTCPMSS));
-}
-
 QuicTime::Delta PacingSender::TimeUntilSend(
     QuicTime now, QuicByteCount bytes_in_flight) const {
   QUICHE_DCHECK(sender_ != nullptr);
@@ -147,22 +135,12 @@ QuicTime::Delta PacingSender::TimeUntilSend(
     return QuicTime::Delta::Infinite();
   }
 
-  if (remove_non_initial_burst_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_pacing_remove_non_initial_burst, 2, 2);
-    if (burst_tokens_ > 0 || lumpy_tokens_ > 0) {
-      // Don't pace if we have burst or lumpy tokens available.
-      QUIC_DVLOG(1) << "Can send packet now. burst_tokens:" << burst_tokens_
-                    << ", lumpy_tokens:" << lumpy_tokens_;
-      return QuicTime::Delta::Zero();
-    }
-  } else {
-    if (burst_tokens_ > 0 || bytes_in_flight == 0 || lumpy_tokens_ > 0) {
-      // Don't pace if we have burst tokens available or leaving quiescence.
-      QUIC_DVLOG(1) << "Sending packet now. burst_tokens:" << burst_tokens_
-                    << ", bytes_in_flight:" << bytes_in_flight
-                    << ", lumpy_tokens:" << lumpy_tokens_;
-      return QuicTime::Delta::Zero();
-    }
+  if (burst_tokens_ > 0 || bytes_in_flight == 0 || lumpy_tokens_ > 0) {
+    // Don't pace if we have burst tokens available or leaving quiescence.
+    QUIC_DVLOG(1) << "Sending packet now. burst_tokens:" << burst_tokens_
+                  << ", bytes_in_flight:" << bytes_in_flight
+                  << ", lumpy_tokens:" << lumpy_tokens_;
+    return QuicTime::Delta::Zero();
   }
 
   // If the next send time is within the alarm granularity, send immediately.

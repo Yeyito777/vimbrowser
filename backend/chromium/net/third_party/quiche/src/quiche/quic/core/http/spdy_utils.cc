@@ -133,38 +133,11 @@ bool SpdyUtils::CopyAndValidateTrailers(const QuicHeaderList& header_list,
 }
 
 // static
-// TODO(danzh): Move it to quic/tools/ and switch to use GURL.
-bool SpdyUtils::PopulateHeaderBlockFromUrl(const std::string url,
-                                           HttpHeaderBlock* headers) {
-  (*headers)[":method"] = "GET";
-  size_t pos = url.find("://");
-  if (pos == std::string::npos) {
-    return false;
-  }
-  (*headers)[":scheme"] = url.substr(0, pos);
-  size_t start = pos + 3;
-  pos = url.find('/', start);
-  if (pos == std::string::npos) {
-    (*headers)[":authority"] = url.substr(start);
-    (*headers)[":path"] = "/";
-    return true;
-  }
-  (*headers)[":authority"] = url.substr(start, pos - start);
-  (*headers)[":path"] = url.substr(pos);
-  return true;
-}
-
-// static
 ParsedQuicVersion SpdyUtils::ExtractQuicVersionFromAltSvcEntry(
     const spdy::SpdyAltSvcWireFormat::AlternativeService&
         alternative_service_entry,
     const ParsedQuicVersionVector& supported_versions) {
   for (const ParsedQuicVersion& version : supported_versions) {
-    if (version.AlpnDeferToRFCv1()) {
-      // Versions with share an ALPN with v1 are currently unable to be
-      // advertised with Alt-Svc.
-      continue;
-    }
     if (AlpnForVersion(version) == alternative_service_entry.protocol_id) {
       return version;
     }

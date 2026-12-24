@@ -26,50 +26,10 @@ namespace quic {
 
 using QuicRoundTripCount = uint64_t;
 
-class CachedNetworkParameters;
 class RttStats;
 
 class QUICHE_EXPORT SendAlgorithmInterface {
  public:
-  // Network Params for AdjustNetworkParameters.
-  struct QUICHE_EXPORT NetworkParams {
-    NetworkParams() = default;
-    NetworkParams(const QuicBandwidth& bandwidth, const QuicTime::Delta& rtt,
-                  bool allow_cwnd_to_decrease)
-        : bandwidth(bandwidth),
-          rtt(rtt),
-          allow_cwnd_to_decrease(allow_cwnd_to_decrease) {}
-
-    template <typename Sink>
-    friend void AbslStringify(Sink& sink, const NetworkParams& params) {
-      absl::Format(&sink,
-                   "NetworkParams { "
-                   "bandwidth: %v, "
-                   "rtt: %v, "
-                   "max_initial_congestion_window: %v, "
-                   "allow_cwnd_to_decrease: %v, "
-                   "is_rtt_trusted: %v, "
-                   "clamp_cwnd_and_rtt_before_send_algorithm: %v}",
-                   params.bandwidth, params.rtt,
-                   params.max_initial_congestion_window,
-                   params.allow_cwnd_to_decrease, params.is_rtt_trusted,
-                   params.clamp_cwnd_and_rtt_before_send_algorithm);
-    }
-
-    bool operator==(const NetworkParams& other) const = default;
-
-    QuicBandwidth bandwidth = QuicBandwidth::Zero();
-    QuicTime::Delta rtt = QuicTime::Delta::Zero();
-    int max_initial_congestion_window = 0;
-    bool allow_cwnd_to_decrease = false;
-    bool is_rtt_trusted = false;
-    // TODO: b/409269141 - Remove this field when deprecating the experiment.
-    // When true, `QuicSentPacketManager::AdjustNetworkParameters()` will clamp
-    // the bandwidth and rtt to large values before passing them to the send
-    // algorithm.
-    bool clamp_cwnd_and_rtt_before_send_algorithm = false;
-  };
-
   static SendAlgorithmInterface* Create(
       const QuicClock* clock, const RttStats* rtt_stats,
       const QuicUnackedPacketMap* unacked_packets, CongestionControlType type,
@@ -78,12 +38,6 @@ class QUICHE_EXPORT SendAlgorithmInterface {
       SendAlgorithmInterface* old_send_algorithm);
 
   virtual ~SendAlgorithmInterface() {}
-
-  virtual void SetFromConfig(const QuicConfig& config,
-                             Perspective perspective) = 0;
-
-  virtual void ApplyConnectionOptions(
-      const QuicTagVector& connection_options) = 0;
 
   // Sets the initial congestion window in number of packets.  May be ignored
   // if called after the initial congestion window is no longer relevant.
@@ -161,11 +115,6 @@ class QUICHE_EXPORT SendAlgorithmInterface {
   virtual QuicByteCount GetSlowStartThreshold() const = 0;
 
   virtual CongestionControlType GetCongestionControlType() const = 0;
-
-  // Notifies the congestion control algorithm of an external network
-  // measurement or prediction.  Either |bandwidth| or |rtt| may be zero if no
-  // sample is available.
-  virtual void AdjustNetworkParameters(const NetworkParams& params) = 0;
 
   // Retrieves debugging information about the current state of the
   // send algorithm.

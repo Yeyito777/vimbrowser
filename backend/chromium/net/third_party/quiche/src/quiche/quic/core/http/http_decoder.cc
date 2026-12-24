@@ -46,8 +46,7 @@ HttpDecoder::HttpDecoder(Visitor* visitor)
       current_type_field_length_(0),
       remaining_type_field_length_(0),
       error_(QUIC_NO_ERROR),
-      error_detail_(""),
-      enable_origin_frame_(GetQuicReloadableFlag(enable_h3_origin_frame)) {
+      error_detail_("") {
   QUICHE_DCHECK(visitor_);
 }
 
@@ -293,8 +292,7 @@ bool HttpDecoder::ReadFrameLength(QuicDataReader& reader) {
           visitor_->OnMetadataFrameStart(header_length, current_frame_length_);
       break;
     default:
-      if (enable_origin_frame_ &&
-          current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
+      if (current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
         QUIC_CODE_COUNT_N(enable_h3_origin_frame, 1, 2);
         continue_processing = visitor_->OnOriginFrameStart(header_length);
         break;
@@ -327,11 +325,8 @@ bool HttpDecoder::IsFrameBuffered() {
     case static_cast<uint64_t>(HttpFrameType::PRIORITY_UPDATE_REQUEST_STREAM):
       return true;
     case static_cast<uint64_t>(HttpFrameType::ORIGIN):
-      if (enable_origin_frame_) {
-        QUIC_CODE_COUNT_N(enable_h3_origin_frame, 2, 2);
-        return true;
-      }
-      return false;
+      QUIC_CODE_COUNT_N(enable_h3_origin_frame, 2, 2);
+      return true;
     case static_cast<uint64_t>(HttpFrameType::ACCEPT_CH):
       return true;
   }
@@ -410,8 +405,7 @@ bool HttpDecoder::ReadFramePayload(QuicDataReader& reader) {
       break;
     }
     default: {
-      if (enable_origin_frame_ &&
-          current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
+      if (current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
         QUICHE_NOTREACHED();
         break;
       }
@@ -475,8 +469,7 @@ bool HttpDecoder::FinishParsing() {
       break;
     }
     default:
-      if (enable_origin_frame_ &&
-          current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
+      if (current_frame_type_ == static_cast<uint64_t>(HttpFrameType::ORIGIN)) {
         QUICHE_NOTREACHED();
         break;
       }
@@ -683,7 +676,6 @@ bool HttpDecoder::ParsePriorityUpdateFrame(QuicDataReader& reader,
 }
 
 bool HttpDecoder::ParseOriginFrame(QuicDataReader& reader, OriginFrame& frame) {
-  QUICHE_DCHECK(enable_origin_frame_);
   while (!reader.IsDoneReading()) {
     absl::string_view origin;
     if (!reader.ReadStringPiece16(&origin)) {

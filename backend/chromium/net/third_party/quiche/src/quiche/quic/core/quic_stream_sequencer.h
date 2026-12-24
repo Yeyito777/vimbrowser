@@ -123,9 +123,6 @@ class QUICHE_EXPORT QuicStreamSequencer final {
   // arrives.
   void SetUnblocked();
 
-  // Blocks processing of frames until |SetUnblocked| is called.
-  void SetBlockedUntilFlush();
-
   // Sets the sequencer to discard all incoming data itself and not call
   // |stream_->OnDataAvailable()|.  |stream_->OnFinRead()| will be called
   // automatically when the FIN is consumed (which may be immediately).

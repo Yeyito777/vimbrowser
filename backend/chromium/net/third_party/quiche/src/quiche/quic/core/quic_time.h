@@ -197,8 +197,6 @@ class QUICHE_EXPORT QuicWallTime {
 
   // Returns the number of seconds since the UNIX epoch.
   uint64_t ToUNIXSeconds() const;
-  // Returns the number of microseconds since the UNIX epoch.
-  uint64_t ToUNIXMicroseconds() const;
 
   bool IsAfter(QuicWallTime other) const;
   bool IsBefore(QuicWallTime other) const;
@@ -206,17 +204,9 @@ class QUICHE_EXPORT QuicWallTime {
   // IsZero returns true if this object is the result of calling |Zero|.
   bool IsZero() const;
 
-  // AbsoluteDifference returns the absolute value of the time difference
-  // between |this| and |other|.
-  QuicTimeDelta AbsoluteDifference(QuicWallTime other) const;
-
   // Add returns a new QuicWallTime that represents the time of |this| plus
   // |delta|.
   [[nodiscard]] QuicWallTime Add(QuicTimeDelta delta) const;
-
-  // Subtract returns a new QuicWallTime that represents the time of |this|
-  // minus |delta|.
-  [[nodiscard]] QuicWallTime Subtract(QuicTimeDelta delta) const;
 
   bool operator==(const QuicWallTime& other) const = default;
 
@@ -239,7 +229,6 @@ inline QuicTimeDelta operator<<(QuicTimeDelta lhs, size_t rhs) {
 inline QuicTimeDelta operator>>(QuicTimeDelta lhs, size_t rhs) {
   return QuicTimeDelta(lhs.time_offset_ >> rhs);
 }
-
 
 // Override stream output operator for gtest or QUICHE_CHECK macros.
 inline std::ostream& operator<<(std::ostream& output, const QuicTime t) {

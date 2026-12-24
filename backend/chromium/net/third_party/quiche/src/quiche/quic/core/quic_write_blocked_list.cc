@@ -11,11 +11,7 @@
 
 namespace quic {
 
-QuicWriteBlockedList::QuicWriteBlockedList()
-    : last_priority_popped_(0),
-      respect_incremental_(
-          GetQuicReloadableFlag(quic_priority_respect_incremental)),
-      disable_batch_write_(GetQuicReloadableFlag(quic_disable_batch_write)) {
+QuicWriteBlockedList::QuicWriteBlockedList() : last_priority_popped_(0) {
   memset(batch_write_stream_id_, 0, sizeof(batch_write_stream_id_));
   memset(bytes_left_for_batch_write_, 0, sizeof(bytes_left_for_batch_write_));
 }
@@ -47,21 +43,6 @@ QuicStreamId QuicWriteBlockedList::PopFront() {
   const bool incremental = priority.incremental;
 
   last_priority_popped_ = urgency;
-
-  if (disable_batch_write_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_disable_batch_write, 1, 3);
-
-    // Writes on incremental streams are not batched.  Not setting
-    // `batch_write_stream_id_` if the current write is incremental allows the
-    // write on the last non-incremental stream to continue if only incremental
-    // writes happened within this urgency bucket while that stream had no data
-    // to write.
-    if (!respect_incremental_ || !incremental) {
-      batch_write_stream_id_[urgency] = id;
-    }
-
-    return id;
-  }
 
   if (!priority_write_scheduler_.HasReadyStreams()) {
     // If no streams are blocked, don't bother latching.  This stream will be
@@ -105,11 +86,6 @@ void QuicWriteBlockedList::UpdateStreamPriority(
 
 void QuicWriteBlockedList::UpdateBytesForStream(QuicStreamId stream_id,
                                                 size_t bytes) {
-  if (disable_batch_write_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_disable_batch_write, 2, 3);
-    return;
-  }
-
   if (batch_write_stream_id_[last_priority_popped_] == stream_id) {
     // If this was the last data stream popped by PopFront, update the
     // bytes remaining in its batch write.
@@ -120,23 +96,6 @@ void QuicWriteBlockedList::UpdateBytesForStream(QuicStreamId stream_id,
 
 void QuicWriteBlockedList::AddStream(QuicStreamId stream_id) {
   if (static_stream_collection_.SetBlocked(stream_id)) {
-    return;
-  }
-
-  if (respect_incremental_) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_priority_respect_incremental);
-    if (!priority_write_scheduler_.GetStreamPriority(stream_id).incremental) {
-      const bool push_front =
-          stream_id == batch_write_stream_id_[last_priority_popped_];
-      priority_write_scheduler_.MarkStreamReady(stream_id, push_front);
-      return;
-    }
-  }
-
-  if (disable_batch_write_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_disable_batch_write, 3, 3);
-    priority_write_scheduler_.MarkStreamReady(stream_id,
-                                              /* push_front = */ false);
     return;
   }
 

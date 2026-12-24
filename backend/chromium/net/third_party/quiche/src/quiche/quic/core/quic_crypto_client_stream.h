@@ -13,9 +13,7 @@
 #include "openssl/ssl.h"
 #include "quiche/quic/core/crypto/proof_verifier.h"
 #include "quiche/quic/core/crypto/quic_crypto_client_config.h"
-#include "quiche/quic/core/proto/cached_network_parameters_proto.h"
 #include "quiche/quic/core/quic_config.h"
-#include "quiche/quic/core/quic_crypto_handshaker.h"
 #include "quiche/quic/core/quic_crypto_stream.h"
 #include "quiche/quic/core/quic_server_id.h"
 #include "quiche/quic/core/quic_session.h"
@@ -41,14 +39,6 @@ class QUICHE_EXPORT QuicCryptoClientStreamBase : public QuicCryptoStream {
   // is still connected.
   virtual bool CryptoConnect() = 0;
 
-  // DEPRECATED: Use IsResumption, EarlyDataAccepted, and/or
-  // ReceivedInchoateReject instead.
-  //
-  // num_sent_client_hellos returns the number of client hello messages that
-  // have been sent. If the handshake has completed then this is one greater
-  // than the number of round-trips needed for the handshake.
-  virtual int num_sent_client_hellos() const = 0;
-
   // Whether TLS resumption was attempted by this client. IETF QUIC only.
   virtual bool ResumptionAttempted() const = 0;
 
@@ -62,17 +52,6 @@ class QUICHE_EXPORT QuicCryptoClientStreamBase : public QuicCryptoStream {
   // Returns true if early data (0-RTT) was accepted in the connection.
   virtual bool EarlyDataAccepted() const = 0;
 
-  // Returns true if the client received an inchoate REJ during the handshake,
-  // extending the handshake by one round trip. This only applies for QUIC
-  // crypto handshakes. The equivalent feature in IETF QUIC is a Retry packet,
-  // but that is handled at the connection layer instead of the crypto layer.
-  virtual bool ReceivedInchoateReject() const = 0;
-
-  // The number of server config update messages received by the
-  // client.  Does not count update messages that were received prior
-  // to handshake confirmation.
-  virtual int num_scup_messages_received() const = 0;
-
   bool ExportKeyingMaterial(absl::string_view /*label*/,
                             absl::string_view /*context*/,
                             size_t /*result_len*/,
@@ -81,41 +60,10 @@ class QUICHE_EXPORT QuicCryptoClientStreamBase : public QuicCryptoStream {
     return false;
   }
 
-  std::string GetAddressToken(
-      const CachedNetworkParameters* /*cached_network_params*/) const override {
-    QUICHE_DCHECK(false);
-    return "";
-  }
-
-  bool ValidateAddressToken(absl::string_view /*token*/) const override {
-    QUICHE_DCHECK(false);
-    return false;
-  }
-
-  const CachedNetworkParameters* PreviousCachedNetworkParams() const override {
-    QUICHE_DCHECK(false);
-    return nullptr;
-  }
-
-  void SetPreviousCachedNetworkParams(
-      CachedNetworkParameters /*cached_network_params*/) override {
-    QUICHE_DCHECK(false);
-  }
 };
 
 class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
  public:
-  // kMaxClientHellos is the maximum number of times that we'll send a client
-  // hello. The value 4 accounts for:
-  //   * One failure due to an incorrect or missing source-address token.
-  //   * One failure due the server's certificate chain being unavailible and
-  //     the server being unwilling to send it without a valid source-address
-  //     token.
-  //   * One failure due to the ServerConfig private key being located on a
-  //     remote oracle which has become unavailable, forcing the server to send
-  //     the client a fallback ServerConfig.
-  static const int kMaxClientHellos = 4;
-
   // QuicCryptoClientStream creates a HandshakerInterface at construction time
   // based on the QuicTransportVersion of the connection. Different
   // HandshakerInterfaces provide implementations of different crypto handshake
@@ -135,14 +83,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
     // connection is still connected.
     virtual bool CryptoConnect() = 0;
 
-    // DEPRECATED: Use IsResumption, EarlyDataAccepted, and/or
-    // ReceivedInchoateReject instead.
-    //
-    // num_sent_client_hellos returns the number of client hello messages that
-    // have been sent. If the handshake has completed then this is one greater
-    // than the number of round-trips needed for the handshake.
-    virtual int num_sent_client_hellos() const = 0;
-
     // Whether TLS resumption was attempted by this client. IETF QUIC only.
     virtual bool ResumptionAttempted() const = 0;
 
@@ -159,19 +99,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
     // Returns the ssl_early_data_reason_t describing why 0-RTT was accepted or
     // rejected.
     virtual ssl_early_data_reason_t EarlyDataReason() const = 0;
-
-    // Returns true if the client received an inchoate REJ during the handshake,
-    // extending the handshake by one round trip. This only applies for QUIC
-    // crypto handshakes. The equivalent feature in IETF QUIC is a Retry packet,
-    // but that is handled at the connection layer instead of the crypto layer.
-    virtual bool ReceivedInchoateReject() const = 0;
-
-    // The number of server config update messages received by the
-    // client.  Does not count update messages that were received prior
-    // to handshake confirmation.
-    virtual int num_scup_messages_received() const = 0;
-
-    virtual std::string chlo_hash() const = 0;
 
     // Returns true once any encrypter (initial/0RTT or final/1RTT) has been set
     // for the connection.
@@ -238,15 +165,7 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
                                       size_t result_len,
                                       std::string* result) = 0;
 
-    // Returns true if the server indicated during the handshake that it
-    // provided a certificate which matched one of the client-advertised trust
-    // anchor IDs
-    // (https://tlswg.org/tls-trust-anchor-ids/draft-ietf-tls-trust-anchor-ids.html#name-overview).
-    virtual bool MatchedTrustAnchorIdForTesting() const = 0;
 
-    // Returns the SSL compliance policy configured for the connection, if any.
-    virtual std::optional<ssl_compliance_policy_t>
-    SslCompliancePolicyForTesting() const = 0;
   };
 
   // ProofHandler is an interface that handles callbacks from the crypto
@@ -254,12 +173,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
   class QUICHE_EXPORT ProofHandler {
    public:
     virtual ~ProofHandler() {}
-
-    // Called when the proof in |cached| is marked valid.  If this is a secure
-    // QUIC session, then this will happen only after the proof verifier
-    // completes.
-    virtual void OnProofValid(
-        const QuicCryptoClientConfig::CachedState& cached) = 0;
 
     // Called when proof verification details become available, either because
     // proof verification is complete, or when cached details are used. This
@@ -280,15 +193,10 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
 
   // From QuicCryptoClientStreamBase
   bool CryptoConnect() override;
-  int num_sent_client_hellos() const override;
   bool ResumptionAttempted() const override;
   bool IsResumption() const override;
   bool EarlyDataAccepted() const override;
   ssl_early_data_reason_t EarlyDataReason() const override;
-  bool ReceivedInchoateReject() const override;
-
-  int num_scup_messages_received() const override;
-
   // From QuicCryptoStream
   bool encryption_established() const override;
   bool one_rtt_keys_available() const override;
@@ -317,11 +225,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
 
   bool ExportKeyingMaterial(absl::string_view label, absl::string_view context,
                             size_t result_len, std::string* result) override;
-  std::string chlo_hash() const;
-
-  bool MatchedTrustAnchorIdForTesting() const;
-  std::optional<ssl_compliance_policy_t> SslCompliancePolicyForTesting() const;
-
  protected:
   void set_handshaker(std::unique_ptr<HandshakerInterface> handshaker) {
     handshaker_ = std::move(handshaker);

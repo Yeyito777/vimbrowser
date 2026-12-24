@@ -270,15 +270,6 @@ class QUICHE_EXPORT QuicConnectionVisitorInterface {
   // encryption has already been established.
   virtual void BeforeConnectionCloseSent() = 0;
 
-  // Called by the server to validate |token| in received INITIAL packets.
-  // Consider the client address gets validated (and therefore remove
-  // amplification factor) once the |token| gets successfully validated.
-  virtual bool ValidateToken(absl::string_view token) = 0;
-
-  // Called by the server to send another token.
-  // Return false if the crypto stream fail to generate one.
-  virtual bool MaybeSendAddressToken() = 0;
-
   // Runs OnMultiPortPathContextAvailable() from |context_observer| with context
   // needed for the connection to probe on the alternative path. The callback
   // must be called exactly once. May run OnMultiPortPathContextAvailable()
@@ -429,14 +420,6 @@ class QUICHE_EXPORT QuicConnectionDebugVisitor
   virtual void OnSuccessfulVersionNegotiation(
       const ParsedQuicVersion& /*version*/) {}
 
-  // Called when a CachedNetworkParameters is sent to the client.
-  virtual void OnSendConnectionState(
-      const CachedNetworkParameters& /*cached_network_params*/) {}
-
-  // Called when a CachedNetworkParameters are received from the client.
-  virtual void OnReceiveConnectionState(
-      const CachedNetworkParameters& /*cached_network_params*/) {}
-
   // Called when the connection parameters are set from the supplied
   // |config|.
   virtual void OnSetFromConfig(const QuicConfig& /*config*/) {}
@@ -580,31 +563,6 @@ class QUICHE_EXPORT QuicConnection
   // Sets connection parameters from the supplied |config|.
   void SetFromConfig(const QuicConfig& config);
 
-  // Indicates that packets in |dispatcher_sent_packets| have been sent by the
-  // QuicDispatcher on behalf of this connection. Must be called at most once
-  // before any packet is sent by this QuicConnection.
-  void AddDispatcherSentPackets(
-      absl::Span<const DispatcherSentPacket> dispatcher_sent_packets);
-
-  // Apply |connection_options| for this connection. Unlike SetFromConfig, this
-  // can happen at anytime in the life of a connection.
-  // Note there is no guarantee that all options can be applied. Components will
-  // only apply cherrypicked options that make sense at the time of the call.
-  void ApplyConnectionOptions(const QuicTagVector& connection_options);
-
-  // Called by the session when sending connection state to the client.
-  virtual void OnSendConnectionState(
-      const CachedNetworkParameters& cached_network_params);
-
-  // Called by the session when receiving connection state from the client.
-  virtual void OnReceiveConnectionState(
-      const CachedNetworkParameters& cached_network_params);
-
-  // Called by the Session when the client has provided CachedNetworkParameters.
-  virtual void ResumeConnectionState(
-      const CachedNetworkParameters& cached_network_params,
-      bool max_bandwidth_resumption);
-
   // Called by the Session when a max pacing rate for the connection is needed.
   virtual void SetMaxPacingRate(QuicBandwidth max_pacing_rate);
 
@@ -616,11 +574,6 @@ class QUICHE_EXPORT QuicConnection
   // considered sufficient for the application's need.
   virtual void SetApplicationDrivenPacingRate(
       QuicBandwidth application_driven_pacing_rate);
-
-  // Allows the client to adjust network parameters based on external
-  // information.
-  void AdjustNetworkParameters(
-      const SendAlgorithmInterface::NetworkParams& params);
 
   // Install a loss detection tuner. Must be called before OnConfigNegotiated.
   void SetLossDetectionTuner(
@@ -853,10 +806,6 @@ class QUICHE_EXPORT QuicConnection
   // ack_frame().
   const QuicFrame GetUpdatedAckFrame();
 
-  // Called to send a new connection ID to client if the # of connection ID has
-  // not exceeded the active connection ID limits.
-  void MaybeSendConnectionIdToClient();
-
   // Called when the handshake completes. On the client side, handshake
   // completes on receipt of SHLO. On the server side, handshake completes when
   // SHLO gets ACKed (or a forward secure packet gets decrypted successfully).
@@ -910,7 +859,6 @@ class QUICHE_EXPORT QuicConnection
   const QuicConnectionId& client_connection_id() const {
     return default_path_.client_connection_id;
   }
-  void set_client_connection_id(QuicConnectionId client_connection_id);
   const QuicClock* clock() const override { return clock_; }
   QuicRandom* random_generator() const { return random_generator_; }
   QuicByteCount max_packet_length() const;
@@ -1097,9 +1045,6 @@ class QUICHE_EXPORT QuicConnection
   virtual bool SendConnectivityProbingPacket(
       QuicPacketWriter* probing_writer, const QuicSocketAddress& peer_address);
 
-  // Disable MTU discovery on this connection.
-  void DisableMtuDiscovery();
-
   // Sends an MTU discovery packet and updates the MTU discovery alarm.
   void OnMtuDiscoveryAlarm() override;
 
@@ -1174,8 +1119,6 @@ class QUICHE_EXPORT QuicConnection
   const QuicConnectionHelperInterface* helper() const { return helper_; }
   QuicAlarmFactory* alarm_factory() { return alarm_factory_; }
 
-  absl::string_view GetCurrentPacket();
-
   const QuicFramer& framer() const { return framer_; }
 
   const QuicPacketCreator& packet_creator() const { return packet_creator_; }
@@ -1247,11 +1190,6 @@ class QUICHE_EXPORT QuicConnection
   // |debug_visitor_| is set. For debugging purpose only.
   void SetMultiPacketClientHello();
 
-  // Sets the original destination connection ID on the connection.
-  // This is called by QuicDispatcher when it has replaced the connection ID.
-  void SetOriginalDestinationConnectionId(
-      const QuicConnectionId& original_destination_connection_id);
-
   // Returns the original destination connection ID used for this connection.
   QuicConnectionId GetOriginalDestinationConnectionId() const;
 
@@ -1302,11 +1240,6 @@ class QUICHE_EXPORT QuicConnection
 
   // Called after the QuicSession is created.
   virtual void OnParsedClientHelloInfo(const ParsedClientHello& client_hello);
-
-  // Returns true if ack_alarm_ is set.
-  bool HasPendingAcks() const;
-
-  virtual void OnUserAgentIdKnown(const std::string& user_agent_id);
 
   // If now is close to idle timeout, returns true and sends a connectivity
   // probing packet to test the connection for liveness. Otherwise, returns
@@ -1379,10 +1312,6 @@ class QUICHE_EXPORT QuicConnection
   // session map.
   virtual QuicConnectionId GetOneActiveServerConnectionId() const;
 
-  // Returns all server connection IDs that have not been removed from the
-  // session map.
-  virtual std::vector<QuicConnectionId> GetActiveServerConnectionIds() const;
-
   // Instantiates connection ID manager.
   void CreateConnectionIdManager();
 
@@ -1422,18 +1351,9 @@ class QUICHE_EXPORT QuicConnection
   std::optional<QuicNewConnectionIdFrame>
   MaybeIssueNewConnectionIdForPreferredAddress();
 
-  // Kicks off validation of received server preferred address.
-  void ValidateServerPreferredAddress();
-
   // Returns true if the client is validating the server preferred address which
   // hasn't been used before.
   bool IsValidatingServerPreferredAddress() const;
-
-  // Called by client to start sending packets to the preferred address.
-  // If |owns_writer| is true, the ownership of the writer in the |context| is
-  // also passed in.
-  void OnServerPreferredAddressValidated(QuicPathValidationContext& context,
-                                         bool owns_writer);
 
   void set_expected_server_preferred_address(
       const QuicSocketAddress& expected_server_preferred_address) {
@@ -1465,9 +1385,7 @@ class QUICHE_EXPORT QuicConnection
     return packet_writer_params_.ecn_codepoint;
   }
 
-  bool quic_close_on_idle_timeout() const {
-    return quic_close_on_idle_timeout_;
-  }
+  bool quic_close_on_idle_timeout() const { return false; }
 
   void set_outgoing_flow_label(uint32_t flow_label);
 
@@ -1479,12 +1397,6 @@ class QUICHE_EXPORT QuicConnection
   // flow label was received.
   uint32_t last_received_flow_label() const {
     return last_received_packet_info_.flow_label;
-  }
-
-  virtual void EnableBlackholeAvoidanceViaFlowLabel() {
-    GenerateNewOutgoingFlowLabel();
-    enable_black_hole_avoidance_via_flow_label_ = true;
-    QUIC_CODE_COUNT(quic_black_hole_avoidance_via_flow_label_enabled);
   }
 
   bool enable_black_hole_avoidance_via_flow_label() const {
@@ -1525,11 +1437,6 @@ class QUICHE_EXPORT QuicConnection
   // Send a packet to the peer, and takes ownership of the packet if the packet
   // cannot be written immediately.
   virtual void SendOrQueuePacket(SerializedPacket packet);
-
-  // Called after a packet is received from a new effective peer address and is
-  // decrypted. Starts validation of effective peer's address change. Calls
-  // OnConnectionMigration as soon as the address changed.
-  void StartEffectivePeerMigration(AddressChangeType type);
 
   // Called when a effective peer address migration is validated.
   virtual void OnEffectivePeerMigrationValidated(bool is_migration_linkable);
@@ -1845,15 +1752,6 @@ class QUICHE_EXPORT QuicConnection
   void ReplaceInitialServerConnectionId(
       const QuicConnectionId& new_server_connection_id);
 
-  // Given the server_connection_id find if there is already a corresponding
-  // client connection ID used on default/alternative path. If not, find if
-  // there is an unused connection ID.
-  void FindMatchingOrNewClientConnectionIdOrToken(
-      const PathState& default_path, const PathState& alternative_path,
-      const QuicConnectionId& server_connection_id,
-      QuicConnectionId* client_connection_id,
-      std::optional<StatelessResetToken>* stateless_reset_token);
-
   // Returns true and sets connection IDs if (self_address, peer_address)
   // corresponds to either the default path or alternative path. Returns false
   // otherwise.
@@ -1933,9 +1831,6 @@ class QUICHE_EXPORT QuicConnection
   HasRetransmittableData IsRetransmittable(const SerializedPacket& packet);
   bool IsTerminationPacket(const SerializedPacket& packet,
                            QuicErrorCode* error_code);
-
-  // Set the size of the packet we are targeting while doing path MTU discovery.
-  void SetMtuDiscoveryTarget(QuicByteCount target);
 
   // Returns |suggested_max_packet_size| clamped to any limits set by the
   // underlying writer, connection, or protocol.
@@ -2066,10 +1961,6 @@ class QUICHE_EXPORT QuicConnection
   // Returns string which contains undecryptable packets information.
   std::string UndecryptablePacketsInfo() const;
 
-  // Called in IETF QUIC. Start peer migration if a non-probing frame is
-  // received and the current packet number is largest received so far.
-  void MaybeStartIetfPeerMigration();
-
   // Send PATH_RESPONSE to the given peer address.
   bool SendPathResponse(const QuicPathFrameBuffer& data_buffer,
                         const QuicSocketAddress& peer_address_to_send,
@@ -2093,8 +1984,6 @@ class QUICHE_EXPORT QuicConnection
   // is sent/received on that path.
   void MaybeUpdateBytesSentToAlternativeAddress(
       const QuicSocketAddress& peer_address, QuicByteCount sent_packet_size);
-  void MaybeUpdateBytesReceivedFromAlternativeAddress(
-      QuicByteCount received_packet_size);
 
   // TODO(danzh) pass in PathState of the incoming packet or the packet sent
   // once PathState is used in packet creator. Return true if the given self
@@ -2114,16 +2003,9 @@ class QUICHE_EXPORT QuicConnection
   void RestoreToLastValidatedPath(
       QuicSocketAddress original_direct_peer_address);
 
-  // Return true if the current incoming packet is from a peer address that is
-  // validated.
-  bool IsReceivedPeerAddressValidated() const;
-
   // Check the state of the multi-port alternative path and initiate path
   // migration.
   void MaybeMigrateToMultiPortPath();
-
-  std::unique_ptr<QuicSelfIssuedConnectionIdManager>
-  MakeSelfIssuedConnectionIdManager();
 
   // Called on peer IP change or restoring to previous address to reset
   // congestion window, RTT stats, retransmission timer, etc. Only used in IETF
@@ -2134,10 +2016,6 @@ class QUICHE_EXPORT QuicConnection
   // preferred_address transport parameter.
   NewConnectionIdResult OnNewConnectionIdFrameInner(
       const QuicNewConnectionIdFrame& frame);
-
-  // Called to patch missing client connection ID on default/alternative paths
-  // when a new client connection ID is received.
-  void OnClientConnectionIdAvailable();
 
   // Determines encryption level to send ping in `packet_number_space`.
   EncryptionLevel GetEncryptionLevelToSendPingForSpace(
@@ -2193,10 +2071,6 @@ class QUICHE_EXPORT QuicConnection
   // Extract destination connection ID from ReceivedPacketInfo.
   inline QuicConnectionId GetDestinationConnectionId(
       const ReceivedPacketInfo& packet_info) const {
-    if (store_one_dcid_) {
-      QUIC_RELOADABLE_FLAG_COUNT_N(quic_one_dcid, 1, 3);
-      return packet_info.header.destination_connection_id;
-    }
     return packet_info.destination_connection_id;
   }
 
@@ -2496,8 +2370,6 @@ class QUICHE_EXPORT QuicConnection
   // True if the writer supports release timestamp.
   bool supports_release_time_ : 1 = false;
   bool blackhole_detection_disabled_ : 1 = false;
-  const bool default_enable_5rto_blackhole_detection_ : 1 =
-      GetQuicReloadableFlag(quic_default_enable_5rto_blackhole_detection2);
   // True if next packet is intended to consume remaining space in the
   // coalescer.
   bool fill_coalesced_packet_ : 1 = false;
@@ -2544,8 +2416,7 @@ class QUICHE_EXPORT QuicConnection
   bool accelerated_server_preferred_address_ : 1 = false;
   // If true, throttle sending if next created packet will exceed amplification
   // limit.
-  const bool enforce_strict_amplification_factor_ : 1 =
-      GetQuicFlag(quic_enforce_strict_amplification_factor);
+  const bool enforce_strict_amplification_factor_ : 1 = false;
   // Endpoints should never mark packets with Congestion Experienced (CE), as
   // this is only done by routers. Endpoints cannot send ECT(0) or ECT(1) if
   // their congestion control cannot respond to these signals in accordance with
@@ -2559,15 +2430,8 @@ class QUICHE_EXPORT QuicConnection
   // If true then flow labels will be changed when a PTO fires, or when
   // a PTO'd packet from a peer is detected.
   bool enable_black_hole_avoidance_via_flow_label_ : 1 = false;
-  // If true, stores only one copy of the destination connection ID in
-  // ReceivedPacketInfo.
-  const bool store_one_dcid_ : 1;
 
-  const bool quic_test_peer_addr_change_after_normalize_ : 1 =
-      GetQuicReloadableFlag(quic_test_peer_addr_change_after_normalize);
-  const bool quic_fix_timeouts_ : 1 = GetQuicReloadableFlag(quic_fix_timeouts);
-  bool quic_close_on_idle_timeout_ : 1 =
-      GetQuicReloadableFlag(quic_close_on_idle_timeout);
+  const bool quic_test_peer_addr_change_after_normalize_ : 1 = false;
 };
 
 }  // namespace quic

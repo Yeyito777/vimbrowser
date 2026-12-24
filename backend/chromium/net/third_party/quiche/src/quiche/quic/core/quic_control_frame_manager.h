@@ -90,10 +90,6 @@ class QUICHE_EXPORT QuicControlFrameManager {
   void WriteOrBufferStopSending(QuicResetStreamError error,
                                 QuicStreamId stream_id);
 
-  // Tries to send an HANDSHAKE_DONE frame. The frame is buffered if it can not
-  // be sent immediately.
-  void WriteOrBufferHandshakeDone();
-
   // Tries to send an AckFrequencyFrame. The frame is buffered if it cannot be
   // sent immediately.
   void WriteOrBufferAckFrequency(

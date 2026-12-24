@@ -117,16 +117,6 @@ void ParseCommandLine(const base::CommandLine& command_line,
     params->enable_http2 = false;
 
   if (params->enable_quic) {
-    if (command_line.HasSwitch(switches::kQuicConnectionOptions)) {
-      quic_params->connection_options = quic::ParseQuicTagVector(
-          command_line.GetSwitchValueASCII(switches::kQuicConnectionOptions));
-    }
-    if (command_line.HasSwitch(switches::kQuicClientConnectionOptions)) {
-      quic_params->client_connection_options =
-          quic::ParseQuicTagVector(command_line.GetSwitchValueASCII(
-              switches::kQuicClientConnectionOptions));
-    }
-
     if (command_line.HasSwitch(switches::kQuicMaxPacketLength)) {
       unsigned value;
       if (base::StringToUint(
@@ -134,14 +124,6 @@ void ParseCommandLine(const base::CommandLine& command_line,
               &value)) {
         quic_params->max_packet_length = value;
       }
-    }
-
-    if (command_line.HasSwitch(switches::kQuicVersion)) {
-      quic::ParsedQuicVersionVector supported_versions =
-          quic::ParseQuicVersionVectorString(
-              command_line.GetSwitchValueASCII(switches::kQuicVersion));
-      if (!supported_versions.empty())
-        quic_params->supported_versions = supported_versions;
     }
 
     if (command_line.HasSwitch(switches::kOriginToForceQuicOn)) {

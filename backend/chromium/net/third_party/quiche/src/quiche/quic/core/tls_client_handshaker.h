@@ -43,19 +43,12 @@ class QUICHE_EXPORT TlsClientHandshaker
 
   // From QuicCryptoClientStream::HandshakerInterface
   bool CryptoConnect() override;
-  int num_sent_client_hellos() const override;
   bool ResumptionAttempted() const override;
   bool IsResumption() const override;
   bool EarlyDataAccepted() const override;
   ssl_early_data_reason_t EarlyDataReason() const override;
-  bool ReceivedInchoateReject() const override;
-  int num_scup_messages_received() const override;
-  std::string chlo_hash() const override;
   bool ExportKeyingMaterial(absl::string_view label, absl::string_view context,
                             size_t result_len, std::string* result) override;
-  bool MatchedTrustAnchorIdForTesting() const override;
-  std::optional<ssl_compliance_policy_t> SslCompliancePolicyForTesting()
-      const override;
 
   // From QuicCryptoClientStream::HandshakerInterface and TlsHandshaker
   bool encryption_established() const override;
@@ -86,8 +79,6 @@ class QUICHE_EXPORT TlsClientHandshaker
 
   void SetServerApplicationStateForResumption(
       std::unique_ptr<ApplicationState> application_state) override;
-
-  void AllowEmptyAlpnForTests() { allow_empty_alpn_for_tests_ = true; }
 
   // Make the SSL object from BoringSSL publicly accessible.
   using TlsHandshaker::ssl;
@@ -145,11 +136,6 @@ class QUICHE_EXPORT TlsClientHandshaker
   // QuicCryptoClientConfig passed into TlsClientHandshaker's constructor.
   SessionCache* session_cache_;
 
-  std::string user_agent_id_;
-
-  // Pre-shared key used during the handshake.
-  std::string pre_shared_key_;
-
   HandshakeState state_ = HANDSHAKE_START;
   bool encryption_established_ = false;
   bool initial_keys_dropped_ = false;
@@ -157,7 +143,6 @@ class QUICHE_EXPORT TlsClientHandshaker
       crypto_negotiated_params_;
 
   bool session_cache_lookup_done_ = false;
-  bool allow_empty_alpn_for_tests_ = false;
 
   const bool has_application_state_;
   // Contains the state for performing a resumption, if one is attempted. This
@@ -172,11 +157,6 @@ class QUICHE_EXPORT TlsClientHandshaker
 
   std::unique_ptr<TransportParameters> received_transport_params_ = nullptr;
   std::unique_ptr<ApplicationState> received_application_state_ = nullptr;
-
-  // True if the server indicated during the handshake that it served a
-  // certificate which matched a Trust Anchor ID sent by the client. This value
-  // is needed only for testing.
-  bool matched_trust_anchor_id_ = false;
 
   // If not nullopt, the SSL compliance policy to use. See documentation for
   // ssl_compliance_policy_t values in BoringSSL:

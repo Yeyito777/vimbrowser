@@ -56,18 +56,6 @@ QuicPacketBuffer QuicPacketWriterWrapper::GetNextWriteLocation(
 
 WriteResult QuicPacketWriterWrapper::Flush() { return writer_->Flush(); }
 
-void QuicPacketWriterWrapper::set_writer(QuicPacketWriter* writer) {
-  unset_writer();
-  writer_ = writer;
-  owns_writer_ = true;
-}
-
-void QuicPacketWriterWrapper::set_non_owning_writer(QuicPacketWriter* writer) {
-  unset_writer();
-  writer_ = writer;
-  owns_writer_ = false;
-}
-
 void QuicPacketWriterWrapper::unset_writer() {
   if (owns_writer_) {
     delete writer_;

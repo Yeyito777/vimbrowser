@@ -287,9 +287,6 @@ class QUICHE_EXPORT QuicFramer {
 
   virtual ~QuicFramer();
 
-  // Returns true if |version| is a supported protocol version.
-  bool IsSupportedVersion(const ParsedQuicVersion version) const;
-
   // Set callbacks to be called from the framer.  A visitor must be set, or
   // else the framer will likely crash.  It is acceptable for the visitor
   // to do nothing.  If this is called multiple times, only the last visitor
@@ -305,8 +302,6 @@ class QUICHE_EXPORT QuicFramer {
   }
 
   ParsedQuicVersion version() const { return version_; }
-
-  void set_version(const ParsedQuicVersion version);
 
   // Does not QUICHE_DCHECK for supported version. Used by tests to set
   // unsupported version to trigger version negotiation.
@@ -404,10 +399,6 @@ class QUICHE_EXPORT QuicFramer {
   static size_t GetPathChallengeFrameSize(const QuicPathChallengeFrame& frame);
   // Size in bytes of PathResponse frame.
   static size_t GetPathResponseFrameSize(const QuicPathResponseFrame& frame);
-  // Size in bytes required to serialize the stream id.
-  static size_t GetStreamIdSize(QuicStreamId stream_id);
-  // Size in bytes required to serialize the stream offset.
-  static size_t GetStreamOffsetSize(QuicStreamOffset offset);
   // Size in bytes for a serialized new connection id frame
   static size_t GetNewConnectionIdFrameSize(
       const QuicNewConnectionIdFrame& frame);
@@ -465,70 +456,12 @@ class QUICHE_EXPORT QuicFramer {
       quiche::QuicheVariableLengthIntegerLength* retry_token_length_length,
       absl::string_view* retry_token, std::string* detailed_error);
 
-  // Parses the unencrypted fields in |packet| and stores them in the other
-  // parameters. This can only be called on the server.
-  // |expected_destination_connection_id_length| is only used
-  // for short headers. When callers need an accurate Destination Connection ID
-  // specifically for short header packets, call
-  // ParsePublicHeaderDispatcherShortHeaderLengthUnknown() instead.
-  // |detailed_error| can be nullptr.
-  static QuicErrorCode ParsePublicHeaderDispatcher(
-      const QuicEncryptedPacket& packet,
-      uint8_t expected_destination_connection_id_length,
-      PacketHeaderFormat* format, QuicLongHeaderType* long_packet_type,
-      bool* version_present, bool* has_length_prefix,
-      QuicVersionLabel* version_label, ParsedQuicVersion* parsed_version,
-      absl::string_view* destination_connection_id,
-      absl::string_view* source_connection_id,
-      std::optional<absl::string_view>* retry_token,
-      std::string* detailed_error);
-
-  // Parses the unencrypted fields in |packet| and stores them in the other
-  // parameters. The only callers that should use this method are ones where
-  // (1) the short-header connection ID length is only known by looking at the
-  // connection ID itself (and |generator| can provide the answer), and (2)
-  // the caller is interested in the parsed contents even if the packet has a
-  // short header. Some callers are only interested in parsing long header
-  // packets to peer into the handshake, and should use
-  // ParsePublicHeaderDispatcher instead.
-  static QuicErrorCode ParsePublicHeaderDispatcherShortHeaderLengthUnknown(
-      const QuicEncryptedPacket& packet, PacketHeaderFormat* format,
-      QuicLongHeaderType* long_packet_type, bool* version_present,
-      bool* has_length_prefix, QuicVersionLabel* version_label,
-      ParsedQuicVersion* parsed_version,
-      absl::string_view* destination_connection_id,
-      absl::string_view* source_connection_id,
-      std::optional<absl::string_view>* retry_token,
-      std::string* detailed_error, ConnectionIdGeneratorInterface& generator);
-
-  // Attempts to parse the packet number and decrypt the packet payload at
-  // server for IETF Initial packets. Returns an error code if parsing or
-  // decrypting fails. Returns QUIC_NO_ERROR if
-  // - Parsing did not happen due to failed preconditions. In this case,
-  //   *packet_number will be set to std::nullopt. This happens if
-  //   - |version| is neither draft29 nor RFCv1.
-  //   - |packet| is not a IETF Inital packet.
-  // - Parsing and decrypting succeeded. In this case, *packet_number will be
-  //   the parsed packet number.
-  static QuicErrorCode TryDecryptInitialPacketDispatcher(
-      const QuicEncryptedPacket& packet, const ParsedQuicVersion& version,
-      PacketHeaderFormat format, QuicLongHeaderType long_packet_type,
-      const QuicConnectionId& destination_connection_id,
-      const QuicConnectionId& source_connection_id,
-      const std::optional<absl::string_view>& retry_token,
-      QuicPacketNumber largest_decrypted_inital_packet_number,
-      QuicDecrypter& decrypter, std::optional<uint64_t>* packet_number);
-
   // Serializes a packet containing |frames| into |buffer|.
   // Returns the length of the packet, which must not be longer than
   // |packet_length|.  Returns 0 if it fails to serialize.
   size_t BuildDataPacket(const QuicPacketHeader& header,
                          const QuicFrames& frames, char* buffer,
                          size_t packet_length, EncryptionLevel level);
-
-  // Returns a new public reset packet.
-  static std::unique_ptr<QuicEncryptedPacket> BuildPublicResetPacket(
-      const QuicPublicResetPacket& packet);
 
   // Returns the minimal stateless reset packet length.
   static size_t GetMinStatelessResetPacketLength();
@@ -544,18 +477,6 @@ class QUICHE_EXPORT QuicFramer {
   static std::unique_ptr<QuicEncryptedPacket> BuildIetfStatelessResetPacket(
       QuicConnectionId connection_id, size_t received_packet_length,
       StatelessResetToken stateless_reset_token, QuicRandom* random);
-
-  // Returns a new version negotiation packet.
-  static std::unique_ptr<QuicEncryptedPacket> BuildVersionNegotiationPacket(
-      QuicConnectionId server_connection_id,
-      QuicConnectionId client_connection_id, bool ietf_quic,
-      bool use_length_prefix, const ParsedQuicVersionVector& versions);
-
-  // Returns a new IETF version negotiation packet.
-  static std::unique_ptr<QuicEncryptedPacket> BuildIetfVersionNegotiationPacket(
-      bool use_length_prefix, QuicConnectionId server_connection_id,
-      QuicConnectionId client_connection_id,
-      const ParsedQuicVersionVector& versions);
 
   // If header.version_flag is set, the version in the
   // packet will be set -- but it will be set from version_ not
@@ -626,21 +547,12 @@ class QUICHE_EXPORT QuicFramer {
   // Called to remove encrypter of encryption |level|.
   void RemoveEncrypter(EncryptionLevel level);
 
-  // Sets the encrypter and decrypter for the ENCRYPTION_INITIAL level.
-  void SetInitialObfuscators(QuicConnectionId connection_id);
-
   // Encrypts a payload in |buffer|.  |ad_len| is the length of the associated
   // data. |total_len| is the length of the associated data plus plaintext.
   // |buffer_len| is the full length of the allocated buffer.
   size_t EncryptInPlace(EncryptionLevel level, QuicPacketNumber packet_number,
                         size_t ad_len, size_t total_len, size_t buffer_len,
                         char* buffer);
-
-  // Returns the length of the data encrypted into |buffer| if |buffer_len| is
-  // long enough, and otherwise 0.
-  size_t EncryptPayload(EncryptionLevel level, QuicPacketNumber packet_number,
-                        const QuicPacket& packet, char* buffer,
-                        size_t buffer_len);
 
   // Returns the length of the ciphertext that would be generated by encrypting
   // to plaintext of size |plaintext_size| at the given level.
@@ -719,37 +631,6 @@ class QUICHE_EXPORT QuicFramer {
   }
 
   void EnableMultiplePacketNumberSpacesSupport();
-
-  // Writes an array of bytes that, if sent as a UDP datagram, will trigger
-  // IETF QUIC Version Negotiation on servers. The bytes will be written to
-  // |packet_bytes|, which must point to |packet_length| bytes of memory.
-  // |packet_length| must be in the range [1200, 65535].
-  // |destination_connection_id_bytes| will be sent as the destination
-  // connection ID, and must point to |destination_connection_id_length| bytes
-  // of memory. |destination_connection_id_length| must be in the range [8,18].
-  // When targeting Google servers, it is recommended to use a
-  // |destination_connection_id_length| of 8.
-  static bool WriteClientVersionNegotiationProbePacket(
-      char* packet_bytes, QuicByteCount packet_length,
-      const char* destination_connection_id_bytes,
-      uint8_t destination_connection_id_length);
-
-  // Parses a packet which a QUIC server sent in response to a packet sent by
-  // WriteClientVersionNegotiationProbePacket. |packet_bytes| must point to
-  // |packet_length| bytes in memory which represent the response.
-  // |packet_length| must be greater or equal to 6. This method will fill in
-  // |source_connection_id_bytes| which must point to at least
-  // |*source_connection_id_length_out| bytes in memory.
-  // |*source_connection_id_length_out| must be at least 18.
-  // |*source_connection_id_length_out| will contain the length of the received
-  // source connection ID, which on success will match the contents of the
-  // destination connection ID passed in to
-  // WriteClientVersionNegotiationProbePacket. In the case of a failure,
-  // |detailed_error| will be filled in with an explanation of what failed.
-  static bool ParseServerVersionNegotiationProbeResponse(
-      const char* packet_bytes, QuicByteCount packet_length,
-      char* source_connection_id_bytes,
-      uint8_t* source_connection_id_length_out, std::string* detailed_error);
 
   void set_local_ack_delay_exponent(uint32_t exponent) {
     local_ack_delay_exponent_ = exponent;
@@ -852,22 +733,6 @@ class QUICHE_EXPORT QuicFramer {
   static bool ProcessVersionLabel(QuicDataReader* reader,
                                   QuicVersionLabel* version_label);
 
-  // Validates and updates |destination_connection_id_length| and
-  // |source_connection_id_length|. When
-  // |should_update_expected_server_connection_id_length| is true, length
-  // validation is disabled and |expected_server_connection_id_length| is set
-  // to the appropriate length.
-  // TODO(b/133873272) refactor this method.
-  static bool ProcessAndValidateIetfConnectionIdLength(
-      QuicDataReader* reader, ParsedQuicVersion version,
-      Perspective perspective,
-      bool should_update_expected_server_connection_id_length,
-      uint8_t* expected_server_connection_id_length,
-      uint8_t* destination_connection_id_length,
-      uint8_t* source_connection_id_length, std::string* detailed_error);
-
-  bool ProcessIetfHeaderTypeByte(QuicDataReader* reader,
-                                 QuicPacketHeader* header);
   bool ProcessIetfPacketHeader(QuicDataReader* reader,
                                QuicPacketHeader* header);
 
@@ -877,7 +742,6 @@ class QUICHE_EXPORT QuicFramer {
   static bool ProcessAndCalculatePacketNumber(
       QuicDataReader* reader, QuicPacketNumberLength packet_number_length,
       QuicPacketNumber base_packet_number, uint64_t* packet_number);
-  bool ProcessFrameData(QuicDataReader* reader, const QuicPacketHeader& header);
 
   static bool IsIetfFrameTypeExpectedForEncryptionLevel(uint64_t frame_type,
                                                         EncryptionLevel level);
@@ -885,26 +749,10 @@ class QUICHE_EXPORT QuicFramer {
   bool ProcessIetfFrameData(QuicDataReader* reader,
                             const QuicPacketHeader& header,
                             EncryptionLevel decrypted_level);
-  bool ProcessStreamFrame(QuicDataReader* reader, uint8_t frame_type,
-                          QuicStreamFrame* frame);
-  bool ProcessAckFrame(QuicDataReader* reader, uint8_t frame_type);
-  bool ProcessTimestampsInAckFrame(uint8_t num_received_packets,
-                                   QuicPacketNumber largest_acked,
-                                   QuicDataReader* reader);
   bool ProcessIetfAckFrame(QuicDataReader* reader, uint64_t frame_type,
                            QuicAckFrame* ack_frame);
   bool ProcessIetfTimestampsInAckFrame(QuicPacketNumber largest_acked,
                                        QuicDataReader* reader);
-  bool ProcessStopWaitingFrame(QuicDataReader* reader,
-                               const QuicPacketHeader& header,
-                               QuicStopWaitingFrame* stop_waiting);
-  bool ProcessRstStreamFrame(QuicDataReader* reader, QuicRstStreamFrame* frame);
-  bool ProcessConnectionCloseFrame(QuicDataReader* reader,
-                                   QuicConnectionCloseFrame* frame);
-  bool ProcessGoAwayFrame(QuicDataReader* reader, QuicGoAwayFrame* frame);
-  bool ProcessWindowUpdateFrame(QuicDataReader* reader,
-                                QuicWindowUpdateFrame* frame);
-  bool ProcessBlockedFrame(QuicDataReader* reader, QuicBlockedFrame* frame);
   void ProcessPaddingFrame(QuicDataReader* reader, QuicPaddingFrame* frame);
   bool ProcessDatagramFrame(QuicDataReader* reader, bool no_datagram_length,
                             QuicDatagramFrame* frame);
@@ -921,12 +769,6 @@ class QUICHE_EXPORT QuicFramer {
       QuicPacketNumberLength packet_number_length,
       QuicPacketNumber base_packet_number, uint64_t packet_number);
 
-  // Returns the QuicTime::Delta corresponding to the time from when the framer
-  // was created.
-  const QuicTime::Delta CalculateTimestampFromWire(uint32_t time_delta_us);
-
-  // Computes the wire size in bytes of time stamps in |ack|.
-  size_t GetAckFrameTimeStampSize(const QuicAckFrame& ack);
   size_t GetIetfAckFrameTimestampSize(const QuicAckFrame& ack);
 
   // Computes the wire size in bytes of the |ack| frame.
@@ -945,20 +787,6 @@ class QUICHE_EXPORT QuicFramer {
   static bool AppendPacketNumber(QuicPacketNumberLength packet_number_length,
                                  QuicPacketNumber packet_number,
                                  QuicDataWriter* writer);
-  static bool AppendStreamId(size_t stream_id_length, QuicStreamId stream_id,
-                             QuicDataWriter* writer);
-  static bool AppendStreamOffset(size_t offset_length, QuicStreamOffset offset,
-                                 QuicDataWriter* writer);
-
-  // Appends a single ACK block to |writer| and returns true if the block was
-  // successfully appended.
-  static bool AppendAckBlock(uint8_t gap, QuicPacketNumberLength length_length,
-                             uint64_t length, QuicDataWriter* writer);
-
-  static uint8_t GetPacketNumberFlags(
-      QuicPacketNumberLength packet_number_length);
-
-  static AckFrameInfo GetAckFrameInfo(const QuicAckFrame& frame);
 
   // |detailed_error| can be nullptr.
   static QuicErrorCode ParsePublicHeaderGoogleQuic(
@@ -973,11 +801,6 @@ class QUICHE_EXPORT QuicFramer {
   // The Append* methods attempt to write the provided header or frame using the
   // |writer|, and return true if successful.
 
-  bool AppendAckFrameAndTypeByte(const QuicAckFrame& frame,
-                                 QuicDataWriter* writer);
-  bool AppendTimestampsToAckFrame(const QuicAckFrame& frame,
-                                  QuicDataWriter* writer);
-
   // Append IETF format ACK frame.
   //
   // AppendIetfAckFrameAndTypeByte adds the IETF type byte and the body
@@ -987,16 +810,8 @@ class QUICHE_EXPORT QuicFramer {
   bool AppendIetfTimestampsToAckFrame(const QuicAckFrame& frame,
                                       QuicDataWriter* writer);
 
-  bool AppendStopWaitingFrame(const QuicPacketHeader& header,
-                              const QuicStopWaitingFrame& frame,
-                              QuicDataWriter* writer);
   bool AppendRstStreamFrame(const QuicRstStreamFrame& frame,
                             QuicDataWriter* writer);
-  bool AppendConnectionCloseFrame(const QuicConnectionCloseFrame& frame,
-                                  QuicDataWriter* writer);
-  bool AppendGoAwayFrame(const QuicGoAwayFrame& frame, QuicDataWriter* writer);
-  bool AppendWindowUpdateFrame(const QuicWindowUpdateFrame& frame,
-                               QuicDataWriter* writer);
   bool AppendBlockedFrame(const QuicBlockedFrame& frame,
                           QuicDataWriter* writer);
   bool AppendPaddingFrame(const QuicPaddingFrame& frame,
@@ -1108,8 +923,7 @@ class QUICHE_EXPORT QuicFramer {
   // Determine whether the given QuicAckFrame should be serialized with a
   // IETF_ACK_RECEIVE_TIMESTAMPS frame type.
   bool UseIetfAckWithReceiveTimestamp(const QuicAckFrame& frame) const {
-    return VersionIsIetfQuic(version_.transport_version) &&
-           process_timestamps_ &&
+    return process_timestamps_ &&
            std::min<uint64_t>(max_receive_timestamps_per_ack_,
                               frame.received_packet_times.size()) > 0;
   }

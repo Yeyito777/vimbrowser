@@ -78,26 +78,14 @@ void QuicPingManager::UpdateDeadlines(QuicTime now, bool should_keep_alive,
   // Reset keep-alive deadline given it will be set later (with left edge
   // |now|).
   keep_alive_deadline_ = QuicTime::Zero();
-  if (perspective_ == Perspective::IS_SERVER &&
-      initial_retransmittable_on_wire_timeout_.IsInfinite()) {
-    // The PING alarm exists to support two features:
-    // 1) clients send PINGs every 15s to prevent NAT timeouts,
-    // 2) both clients and servers can send retransmittable on the wire PINGs
-    // (ROWP) while ShouldKeepConnectionAlive is true and there is no packets in
-    // flight.
-    QUICHE_DCHECK(!retransmittable_on_wire_deadline_.IsInitialized());
-    return;
-  }
   if (!should_keep_alive) {
     // Don't send a ping unless the application (ie: HTTP/3) says to, usually
     // because it is expecting a response from the peer.
     retransmittable_on_wire_deadline_ = QuicTime::Zero();
     return;
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    // Clients send 15s PINGs to avoid NATs from timing out.
-    keep_alive_deadline_ = now + keep_alive_timeout_;
-  }
+  // Clients send 15s PINGs to avoid NATs from timing out.
+  keep_alive_deadline_ = now + keep_alive_timeout_;
   if ((num_ptos_for_retransmittable_on_wire_timeout_ == 0 &&
        initial_retransmittable_on_wire_timeout_.IsInfinite()) ||
       has_in_flight_packets ||

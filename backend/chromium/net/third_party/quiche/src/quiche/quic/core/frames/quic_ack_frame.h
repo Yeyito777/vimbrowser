@@ -34,11 +34,6 @@ class QUICHE_EXPORT PacketNumberQueue {
   // Adds |packet_number| to the set of packets in the queue.
   void Add(QuicPacketNumber packet_number);
 
-  // Adds packets between [lower, higher) to the set of packets in the queue.
-  // No-op if |higher| < |lower|.
-  // NOTE(wub): Only used in tests as of Nov 2019.
-  void AddRange(QuicPacketNumber lower, QuicPacketNumber higher);
-
   // Removes packets with values less than |higher| from the set of packets in
   // the queue. Returns true if packets were removed.
   bool RemoveUpTo(QuicPacketNumber higher);
@@ -62,10 +57,6 @@ class QUICHE_EXPORT PacketNumberQueue {
   // Returns the maximum packet number stored in the queue. It is undefined
   // behavior to call this if the queue is empty.
   QuicPacketNumber Max() const;
-
-  // Returns the number of unique packets stored in the queue. Inefficient; only
-  // exposed for testing.
-  QuicPacketCount NumPacketsSlow() const;
 
   // Returns the number of disjoint packet number intervals contained in the
   // queue.

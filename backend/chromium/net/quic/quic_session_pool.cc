@@ -54,7 +54,6 @@
 #include "net/log/net_log_source_type.h"
 #include "net/quic/address_utils.h"
 #include "net/quic/crypto/proof_verifier_chromium.h"
-#include "net/quic/properties_based_quic_server_info.h"
 #include "net/quic/quic_chromium_alarm_factory.h"
 #include "net/quic/quic_chromium_client_session.h"
 #include "net/quic/quic_chromium_connection_helper.h"
@@ -62,7 +61,6 @@
 #include "net/quic/quic_chromium_packet_writer.h"
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_crypto_client_stream_factory.h"
-#include "net/quic/quic_server_info.h"
 #include "net/quic/quic_session_key.h"
 #include "net/quic/quic_session_pool_direct_job.h"
 #include "net/quic/quic_session_pool_job.h"
@@ -74,7 +72,6 @@
 #include "net/socket/udp_client_socket.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_protocol.h"
-#include "net/third_party/quiche/src/quiche/quic/core/crypto/null_decrypter.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/proof_verifier.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/quic_random.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_clock.h"
@@ -82,7 +79,6 @@
 #include "net/third_party/quiche/src/quiche/quic/core/quic_tag.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_versions.h"
-#include "net/third_party/quiche/src/quiche/quic/platform/api/quic_flags.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "third_party/boringssl/src/include/openssl/aead.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
@@ -232,31 +228,6 @@ void SetInitialRttEstimate(base::TimeDelta estimate,
         base::checked_cast<uint64_t>(estimate.InMicroseconds()));
   }
 }
-
-// An implementation of quic::QuicCryptoClientConfig::ServerIdFilter that wraps
-// an |origin_filter|.
-class ServerIdOriginFilter
-    : public quic::QuicCryptoClientConfig::ServerIdFilter {
- public:
-  explicit ServerIdOriginFilter(
-      const base::RepeatingCallback<bool(const GURL&)> origin_filter)
-      : origin_filter_(origin_filter) {}
-
-  bool Matches(const quic::QuicServerId& server_id) const override {
-    if (origin_filter_.is_null()) {
-      return true;
-    }
-
-    GURL url(base::StringPrintf("%s%s%s:%d", url::kHttpsScheme,
-                                url::kStandardSchemeSeparator,
-                                server_id.host().c_str(), server_id.port()));
-    DCHECK(url.is_valid());
-    return origin_filter_.Run(url);
-  }
-
- private:
-  const base::RepeatingCallback<bool(const GURL&)> origin_filter_;
-};
 
 std::set<std::string> HostsFromSchemeHostPorts(
     const std::set<url::SchemeHostPort>& scheme_host_ports) {
@@ -924,18 +895,6 @@ base::Value QuicSessionPool::QuicSessionPoolInfoToValue() const {
   return base::Value(std::move(list));
 }
 
-void QuicSessionPool::ClearCachedStatesInCryptoConfig(
-    const base::RepeatingCallback<bool(const GURL&)>& origin_filter) {
-  ServerIdOriginFilter filter(origin_filter);
-  for (const auto& crypto_config : active_crypto_config_map_) {
-    crypto_config.second->config()->ClearCachedStates(filter);
-  }
-
-  for (const auto& crypto_config : recent_crypto_config_map_) {
-    crypto_config.second->config()->ClearCachedStates(filter);
-  }
-}
-
 void QuicSessionPool::ConnectAndConfigureSocket(CompletionOnceCallback callback,
                                                 DatagramClientSocket* socket,
                                                 IPEndPoint addr,
@@ -1595,16 +1554,8 @@ QuicSessionPool::CreateSessionHelper(
 
   quic::QuicConnectionId connection_id =
       quic::QuicUtils::CreateRandomConnectionId(random_generator_);
-  std::unique_ptr<QuicServerInfo> server_info;
-  if (params_.max_server_configs_stored_in_properties > 0) {
-    server_info = std::make_unique<PropertiesBasedQuicServerInfo>(
-        server_id, key.session_key().privacy_mode(),
-        key.session_key().network_anonymization_key(), http_server_properties_);
-  }
   std::unique_ptr<CryptoClientConfigHandle> crypto_config_handle =
       CreateCryptoConfigHandle(QuicCryptoClientConfigKey(key.session_key()));
-  InitializeCachedStateInCryptoConfig(*crypto_config_handle, server_id,
-                                      server_info);
 
   QuicChromiumPacketWriter* writer =
       new QuicChromiumPacketWriter(socket.get(), task_runner_.get());
@@ -1633,11 +1584,6 @@ QuicSessionPool::CreateSessionHelper(
   ConfigureInitialRttEstimate(
       server_id, key.session_key().network_anonymization_key(), &config);
 
-  if (base::FeatureList::IsEnabled(features::kTryQuicByDefault)) {
-    config.AddConnectionOptionsToSend(
-        quic::ParseQuicTagVector(features::kQuicOptions.Get()));
-  }
-
   connection->set_keep_alive_ping_timeout(ping_timeout_);
 
   // Use the factory to create a new socket performance watcher, and pass the
@@ -1658,10 +1604,9 @@ QuicSessionPool::CreateSessionHelper(
 
   auto new_session = std::make_unique<QuicChromiumClientSession>(
       connection, std::move(socket), this, quic_crypto_client_stream_factory_,
-      clock_, transport_security_state_, ssl_config_service_,
-      std::move(server_info), std::move(key), require_confirmation,
-      yield_after_packets_, yield_after_duration_, cert_verify_flags, config,
-      std::move(crypto_config_handle),
+      clock_, transport_security_state_, ssl_config_service_, std::move(key),
+      require_confirmation, yield_after_packets_, yield_after_duration_,
+      cert_verify_flags, config, std::move(crypto_config_handle),
       network_connection_.connection_description(), dns_resolution_start_time,
       dns_resolution_end_time, tick_clock_, task_runner_.get(),
       std::move(socket_performance_watcher), metadata,
@@ -1773,29 +1718,6 @@ bool QuicSessionPool::WasQuicRecentlyBroken(
                                           session_key.server_id().port()));
   return http_server_properties_->WasAlternativeServiceRecentlyBroken(
       alternative_service, session_key.network_anonymization_key());
-}
-
-void QuicSessionPool::InitializeCachedStateInCryptoConfig(
-    const CryptoClientConfigHandle& crypto_config_handle,
-    const quic::QuicServerId& server_id,
-    const std::unique_ptr<QuicServerInfo>& server_info) {
-  quic::QuicCryptoClientConfig::CachedState* cached =
-      crypto_config_handle.GetConfig()->LookupOrCreate(server_id);
-
-  if (!cached->IsEmpty()) {
-    return;
-  }
-
-  if (!server_info || !server_info->Load()) {
-    return;
-  }
-
-  cached->Initialize(server_info->state().server_config,
-                     server_info->state().source_address_token,
-                     server_info->state().certs, server_info->state().cert_sct,
-                     server_info->state().chlo_hash,
-                     server_info->state().server_config_sig, clock_->WallNow(),
-                     quic::QuicWallTime::Zero());
 }
 
 void QuicSessionPool::ProcessGoingAwaySession(
@@ -1926,21 +1848,9 @@ QuicSessionPool::CreateCryptoConfigHandle(QuicCryptoClientConfigKey key) {
           kDefaultQuicSessionCacheSize, this);
 
   quic::QuicCryptoClientConfig* crypto_config = crypto_config_owner->config();
-  crypto_config->AddCanonicalSuffix(".c.youtube.com");
-  crypto_config->AddCanonicalSuffix(".ggpht.com");
-  crypto_config->AddCanonicalSuffix(".googlevideo.com");
-  crypto_config->AddCanonicalSuffix(".googleusercontent.com");
-  crypto_config->AddCanonicalSuffix(".gvt1.com");
   crypto_config->set_alps_use_new_codepoint(params_.use_new_alps_codepoint);
 
   ConfigureQuicCryptoClientConfig(*crypto_config);
-
-  if (!prefer_aes_gcm_recorded_) {
-    bool prefer_aes_gcm =
-        !crypto_config->aead.empty() && (crypto_config->aead[0] == quic::kAESG);
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.PreferAesGcm", prefer_aes_gcm);
-    prefer_aes_gcm_recorded_ = true;
-  }
 
   map_iterator =
       active_crypto_config_map_.emplace(key, std::move(crypto_config_owner))
@@ -1980,30 +1890,6 @@ void QuicSessionPool::CheckQuicSessionKeyMismatch(
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(&LogSessionKeyMismatch, partial_match_result,
                                 destination, session_key, active_key));
-}
-
-std::unique_ptr<QuicCryptoClientConfigHandle>
-QuicSessionPool::GetCryptoConfigForTesting(QuicCryptoClientConfigKey key) {
-  return CreateCryptoConfigHandle(std::move(key));
-}
-
-bool QuicSessionPool::CryptoConfigCacheIsEmptyForTesting(
-    const quic::QuicServerId& server_id,
-    QuicCryptoClientConfigKey key) {
-  quic::QuicCryptoClientConfig::CachedState* cached = nullptr;
-  if (!use_network_anonymization_key_for_crypto_configs_) {
-    key.network_anonymization_key = NetworkAnonymizationKey();
-  }
-  auto map_iterator = active_crypto_config_map_.find(key);
-  if (map_iterator != active_crypto_config_map_.end()) {
-    cached = map_iterator->second->config()->LookupOrCreate(server_id);
-  } else {
-    auto mru_iterator = recent_crypto_config_map_.Peek(key);
-    if (mru_iterator != recent_crypto_config_map_.end()) {
-      cached = mru_iterator->second->config()->LookupOrCreate(server_id);
-    }
-  }
-  return !cached || cached->IsEmpty();
 }
 
 }  // namespace net

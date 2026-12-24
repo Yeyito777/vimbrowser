@@ -25,17 +25,9 @@ std::unique_ptr<QuicEncrypter> QuicEncrypter::Create(
     const ParsedQuicVersion& version, QuicTag algorithm) {
   switch (algorithm) {
     case kAESG:
-      if (version.IsIetfQuic()) {
-        return std::make_unique<Aes128GcmEncrypter>();
-      } else {
-        return std::make_unique<Aes128Gcm12Encrypter>();
-      }
+      return std::make_unique<Aes128GcmEncrypter>();
     case kCC20:
-      if (version.IsIetfQuic()) {
-        return std::make_unique<ChaCha20Poly1305TlsEncrypter>();
-      } else {
-        return std::make_unique<ChaCha20Poly1305Encrypter>();
-      }
+      return std::make_unique<ChaCha20Poly1305TlsEncrypter>();
     default:
       QUIC_LOG(FATAL) << "Unsupported algorithm: " << algorithm;
       return nullptr;

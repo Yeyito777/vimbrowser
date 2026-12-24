@@ -87,7 +87,6 @@ struct NetworkTrafficAnnotationTag;
 class ProxyDelegate;
 class QuicChromiumConnectionHelper;
 class QuicCryptoClientStreamFactory;
-class QuicServerInfo;
 class QuicSessionPool;
 class QuicContext;
 class SocketPerformanceWatcherFactory;
@@ -366,11 +365,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   base::Value QuicSessionPoolInfoToValue() const;
 
-  // Delete cached state objects in |crypto_config_|. If |origin_filter| is not
-  // null, only objects on matching origins will be deleted.
-  void ClearCachedStatesInCryptoConfig(
-      const base::RepeatingCallback<bool(const GURL&)>& origin_filter);
-
   // Helper method that connects a DatagramClientSocket. This method calls
   // DatagramClientSocket::ConnectAsync and always completes asynchronously,
   // implicitly returning ERR_IO_PENDING.
@@ -616,13 +610,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // Helper methods.
   bool WasQuicRecentlyBroken(const QuicSessionKey& session_key) const;
 
-  // Initializes the cached state associated with |server_id| in
-  // |crypto_config_| with the information in |server_info|.
-  void InitializeCachedStateInCryptoConfig(
-      const CryptoClientConfigHandle& crypto_config_handle,
-      const quic::QuicServerId& server_id,
-      const std::unique_ptr<QuicServerInfo>& server_info);
-
   void ProcessGoingAwaySession(QuicChromiumClientSession* session,
                                const quic::QuicServerId& server_id,
                                bool was_session_active);
@@ -654,12 +641,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // |recent_crypto_config_map_|, an MRU cache.
   void OnAllCryptoClientRefReleased(
       QuicCryptoClientConfigMap::iterator& map_iterator);
-
-  std::unique_ptr<QuicCryptoClientConfigHandle> GetCryptoConfigForTesting(
-      QuicCryptoClientConfigKey key);
-
-  bool CryptoConfigCacheIsEmptyForTesting(const quic::QuicServerId& server_id,
-                                          QuicCryptoClientConfigKey key);
 
   const quic::ParsedQuicVersionVector& supported_versions() const {
     return params_.supported_versions;
@@ -749,8 +730,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // True if we need to check HttpServerProperties if QUIC was supported last
   // time.
   bool need_to_check_persisted_supports_quic_ = true;
-  bool prefer_aes_gcm_recorded_ = false;
-
   NetworkConnection network_connection_;
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_ = nullptr;

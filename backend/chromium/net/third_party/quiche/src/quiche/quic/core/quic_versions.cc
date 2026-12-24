@@ -4,82 +4,33 @@
 
 #include "quiche/quic/core/quic_versions.h"
 
-#include <algorithm>
 #include <ostream>
 #include <string>
 #include <vector>
 
-#include "absl/base/macros.h"
-#include "absl/strings/numbers.h"
-#include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
+#include "absl/strings/string_view.h"
+#include "quiche/common/quiche_endian.h"
 #include "quiche/quic/core/crypto/quic_random.h"
 #include "quiche/quic/core/quic_tag.h"
 #include "quiche/quic/core/quic_types.h"
 #include "quiche/quic/platform/api/quic_bug_tracker.h"
-#include "quiche/quic/platform/api/quic_flag_utils.h"
-#include "quiche/quic/platform/api/quic_flags.h"
 #include "quiche/quic/platform/api/quic_logging.h"
-#include "quiche/common/quiche_endian.h"
-#include "quiche/common/quiche_text_utils.h"
 
 namespace quic {
 namespace {
 
 QuicVersionLabel CreateRandomVersionLabelForNegotiation() {
   QuicVersionLabel result;
-  if (!GetQuicFlag(quic_disable_version_negotiation_grease_randomness)) {
-    QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
-  } else {
-    result = MakeVersionLabel(0xd1, 0x57, 0x38, 0x3f);
-  }
+  QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
   result &= 0xf0f0f0f0;
   result |= 0x0a0a0a0a;
   return result;
-}
-
-void SetVersionFlag(const ParsedQuicVersion& version, bool should_enable) {
-  static_assert(SupportedVersions().size() == 4u,
-                "Supported versions out of sync");
-  const bool enable = should_enable;
-  const bool disable = !should_enable;
-  if (version == ParsedQuicVersion::RFCv2()) {
-    SetQuicReloadableFlag(quic_enable_version_rfcv2, enable);
-  } else if (version == ParsedQuicVersion::RFCv1()) {
-    SetQuicReloadableFlag(quic_disable_version_rfcv1, disable);
-  } else if (version == ParsedQuicVersion::Draft29()) {
-    SetQuicReloadableFlag(quic_disable_version_draft_29, disable);
-  } else if (version == ParsedQuicVersion::Q046()) {
-    SetQuicReloadableFlag(quic_disable_version_q046, disable);
-  } else {
-    QUIC_BUG(quic_bug_10589_1)
-        << "Cannot " << (enable ? "en" : "dis") << "able version " << version;
-  }
 }
 
 }  // namespace
 
 bool ParsedQuicVersion::IsKnown() const {
   return transport_version != QUIC_VERSION_UNSUPPORTED;
-}
-
-bool ParsedQuicVersion::IsIetfQuic() const {
-  return transport_version > QUIC_VERSION_46;
-}
-
-bool ParsedQuicVersion::UsesLegacyTlsExtension() const {
-  QUICHE_DCHECK(IsKnown());
-  return transport_version == QUIC_VERSION_IETF_DRAFT_29;
-}
-
-bool ParsedQuicVersion::UsesV2PacketTypes() const {
-  QUICHE_DCHECK(IsKnown());
-  return transport_version == QUIC_VERSION_IETF_RFC_V2;
-}
-
-bool ParsedQuicVersion::AlpnDeferToRFCv1() const {
-  QUICHE_DCHECK(IsKnown());
-  return transport_version == QUIC_VERSION_IETF_RFC_V2;
 }
 
 std::ostream& operator<<(std::ostream& os, const ParsedQuicVersion& version) {
@@ -103,29 +54,15 @@ std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os,
-                         const QuicTransportVersionVector& transport_versions) {
-  os << QuicTransportVersionVectorToString(transport_versions);
-  return os;
-}
-
 QuicVersionLabel CreateQuicVersionLabel(ParsedQuicVersion parsed_version) {
-  static_assert(SupportedVersions().size() == 4u,
-                "Supported versions out of sync");
-  if (parsed_version == ParsedQuicVersion::RFCv2()) {
-    return MakeVersionLabel(0x6b, 0x33, 0x43, 0xcf);
-  } else if (parsed_version == ParsedQuicVersion::RFCv1()) {
+  if (parsed_version == ParsedQuicVersion::RFCv1()) {
     return MakeVersionLabel(0x00, 0x00, 0x00, 0x01);
-  } else if (parsed_version == ParsedQuicVersion::Draft29()) {
-    return MakeVersionLabel(0xff, 0x00, 0x00, 29);
-  } else if (parsed_version == ParsedQuicVersion::Q046()) {
-    return MakeVersionLabel('Q', '0', '4', '6');
   } else if (parsed_version == ParsedQuicVersion::ReservedForNegotiation()) {
     return CreateRandomVersionLabelForNegotiation();
   }
   QUIC_BUG(quic_bug_10589_2)
       << "Unsupported version "
-      << QuicVersionToString(parsed_version.transport_version);
+      << static_cast<int>(parsed_version.transport_version);
   return 0;
 }
 
@@ -139,100 +76,9 @@ QuicVersionLabelVector CreateQuicVersionLabelVector(
   return out;
 }
 
-ParsedQuicVersionVector AllSupportedVersionsWithQuicCrypto() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : AllSupportedVersions()) {
-    if (!version.IsIetfQuic()) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(quic_bug_10589_3, versions.empty())
-      << "No version with QUIC crypto found.";
-  return versions;
-}
-
-ParsedQuicVersionVector CurrentSupportedVersionsWithQuicCrypto() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : CurrentSupportedVersions()) {
-    if (!version.IsIetfQuic()) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(quic_bug_10589_4, versions.empty())
-      << "No version with QUIC crypto found.";
-  return versions;
-}
-
-ParsedQuicVersionVector AllSupportedVersionsWithTls() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : AllSupportedVersions()) {
-    if (version.IsIetfQuic()) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(quic_bug_10589_5, versions.empty())
-      << "No version with TLS handshake found.";
-  return versions;
-}
-
-ParsedQuicVersionVector CurrentSupportedVersionsWithTls() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : CurrentSupportedVersions()) {
-    if (version.IsIetfQuic()) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(quic_bug_10589_6, versions.empty())
-      << "No version with TLS handshake found.";
-  return versions;
-}
-
-ParsedQuicVersionVector ObsoleteSupportedVersions() {
-  return ParsedQuicVersionVector{quic::ParsedQuicVersion::Q046(),
-                                 quic::ParsedQuicVersion::Draft29()};
-}
-
-bool IsObsoleteSupportedVersion(ParsedQuicVersion version) {
-  static const ParsedQuicVersionVector obsolete_versions =
-      ObsoleteSupportedVersions();
-  for (const ParsedQuicVersion& obsolete_version : obsolete_versions) {
-    if (version == obsolete_version) {
-      return true;
-    }
-  }
-  return false;
-}
-
-ParsedQuicVersionVector CurrentSupportedVersionsForClients() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : CurrentSupportedVersionsWithTls()) {
-    QUICHE_DCHECK(version.IsIetfQuic());
-    if (version.transport_version >= QUIC_VERSION_IETF_RFC_V1) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(quic_bug_10589_8, versions.empty())
-      << "No supported client versions found.";
-  return versions;
-}
-
-ParsedQuicVersionVector CurrentSupportedHttp3Versions() {
-  ParsedQuicVersionVector versions;
-  for (const ParsedQuicVersion& version : CurrentSupportedVersions()) {
-    if (version.IsIetfQuic()) {
-      versions.push_back(version);
-    }
-  }
-  QUIC_BUG_IF(no_version_uses_http3, versions.empty())
-      << "No version speaking Http3 found.";
-  return versions;
-}
-
 ParsedQuicVersion ParseQuicVersionLabel(QuicVersionLabel version_label) {
-  for (const ParsedQuicVersion& version : SupportedVersions()) {
-    if (version_label == CreateQuicVersionLabel(version)) {
-      return version;
-    }
+  if (version_label == CreateQuicVersionLabel(ParsedQuicVersion::RFCv1())) {
+    return ParsedQuicVersion::RFCv1();
   }
   return UnsupportedQuicVersion();
 }
@@ -250,142 +96,12 @@ ParsedQuicVersionVector ParseQuicVersionLabelVector(
 }
 
 ParsedQuicVersion ParseQuicVersionString(absl::string_view version_string) {
-  if (version_string.empty()) {
-    return UnsupportedQuicVersion();
-  }
-  const ParsedQuicVersionVector supported_versions = AllSupportedVersions();
-  for (const ParsedQuicVersion& version : supported_versions) {
-    if (version_string == ParsedQuicVersionToString(version) ||
-        (version_string == AlpnForVersion(version) &&
-         !version.AlpnDeferToRFCv1()) ||
-        (!version.IsIetfQuic() &&
-         version_string == QuicVersionToString(version.transport_version))) {
-      return version;
-    }
-  }
-  for (const ParsedQuicVersion& version : supported_versions) {
-    if (version.IsIetfQuic() &&
-        version_string ==
-            QuicVersionLabelToString(CreateQuicVersionLabel(version))) {
-      return version;
-    }
-  }
-  int quic_version_number = 0;
-  if (absl::SimpleAtoi(version_string, &quic_version_number) &&
-      quic_version_number > 0 &&
-      quic_version_number <= QuicTransportVersion::QUIC_VERSION_MAX_VALUE) {
-    QuicTransportVersion transport_version =
-        static_cast<QuicTransportVersion>(quic_version_number);
-    ParsedQuicVersion version(transport_version);
-    if (std::find(supported_versions.begin(), supported_versions.end(),
-                  version) != supported_versions.end()) {
-      return version;
-    }
-    return UnsupportedQuicVersion();
-  }
-  // Reading from the client so this should not be considered an ERROR.
-  QUIC_DLOG(INFO) << "Unsupported QUIC version string: \"" << version_string
-                  << "\".";
-  return UnsupportedQuicVersion();
-}
-
-ParsedQuicVersionVector ParseQuicVersionVectorString(
-    absl::string_view versions_string) {
-  ParsedQuicVersionVector versions;
-  std::vector<absl::string_view> version_strings =
-      absl::StrSplit(versions_string, ',');
-  for (absl::string_view version_string : version_strings) {
-    quiche::QuicheTextUtils::RemoveLeadingAndTrailingWhitespace(
-        &version_string);
-    ParsedQuicVersion version = ParseQuicVersionString(version_string);
-    if (!version.IsKnown() || std::find(versions.begin(), versions.end(),
-                                        version) != versions.end()) {
-      continue;
-    }
-    versions.push_back(version);
-  }
-  return versions;
-}
-
-QuicTransportVersionVector AllSupportedTransportVersions() {
-  QuicTransportVersionVector transport_versions;
-  for (const ParsedQuicVersion& version : AllSupportedVersions()) {
-    if (std::find(transport_versions.begin(), transport_versions.end(),
-                  version.transport_version) == transport_versions.end()) {
-      transport_versions.push_back(version.transport_version);
-    }
-  }
-  return transport_versions;
-}
-
-ParsedQuicVersionVector AllSupportedVersions() {
-  constexpr auto supported_versions = SupportedVersions();
-  return ParsedQuicVersionVector(supported_versions.begin(),
-                                 supported_versions.end());
-}
-
-ParsedQuicVersionVector CurrentSupportedVersions() {
-  return FilterSupportedVersions(AllSupportedVersions());
-}
-
-ParsedQuicVersionVector FilterSupportedVersions(
-    ParsedQuicVersionVector versions) {
-  static_assert(SupportedVersions().size() == 4u,
-                "Supported versions out of sync");
-  ParsedQuicVersionVector filtered_versions;
-  filtered_versions.reserve(versions.size());
-  for (const ParsedQuicVersion& version : versions) {
-    if (version == ParsedQuicVersion::RFCv2()) {
-      if (GetQuicReloadableFlag(quic_enable_version_rfcv2)) {
-        filtered_versions.push_back(version);
-      }
-    } else if (version == ParsedQuicVersion::RFCv1()) {
-      if (!GetQuicReloadableFlag(quic_disable_version_rfcv1)) {
-        filtered_versions.push_back(version);
-      }
-    } else if (version == ParsedQuicVersion::Draft29()) {
-      if (!GetQuicReloadableFlag(quic_disable_version_draft_29)) {
-        filtered_versions.push_back(version);
-      }
-    } else if (version == ParsedQuicVersion::Q046()) {
-      if (!GetQuicReloadableFlag(quic_disable_version_q046)) {
-        filtered_versions.push_back(version);
-      }
-    } else {
-      QUIC_BUG(quic_bug_10589_7)
-          << "QUIC version " << version << " has no flag protection";
-      filtered_versions.push_back(version);
-    }
-  }
-  return filtered_versions;
-}
-
-ParsedQuicVersionVector ParsedVersionOfIndex(
-    const ParsedQuicVersionVector& versions, int index) {
-  ParsedQuicVersionVector version;
-  int version_count = versions.size();
-  if (index >= 0 && index < version_count) {
-    version.push_back(versions[index]);
-  } else {
-    version.push_back(UnsupportedQuicVersion());
-  }
-  return version;
+  return version_string == "h3" ? ParsedQuicVersion::RFCv1()
+                                : UnsupportedQuicVersion();
 }
 
 std::string QuicVersionLabelToString(QuicVersionLabel version_label) {
   return QuicTagToString(quiche::QuicheEndian::HostToNet32(version_label));
-}
-
-ParsedQuicVersion ParseQuicVersionLabelString(
-    absl::string_view version_label_string) {
-  const ParsedQuicVersionVector supported_versions = AllSupportedVersions();
-  for (const ParsedQuicVersion& version : supported_versions) {
-    if (version_label_string ==
-        QuicVersionLabelToString(CreateQuicVersionLabel(version))) {
-      return version;
-    }
-  }
-  return UnsupportedQuicVersion();
 }
 
 std::string QuicVersionLabelVectorToString(
@@ -406,52 +122,14 @@ std::string QuicVersionLabelVectorToString(
   return result;
 }
 
-#define RETURN_STRING_LITERAL(x) \
-  case x:                        \
-    return #x
-
-std::string QuicVersionToString(QuicTransportVersion transport_version) {
-  switch (transport_version) {
-    RETURN_STRING_LITERAL(QUIC_VERSION_46);
-    RETURN_STRING_LITERAL(QUIC_VERSION_IETF_DRAFT_29);
-    RETURN_STRING_LITERAL(QUIC_VERSION_IETF_RFC_V1);
-    RETURN_STRING_LITERAL(QUIC_VERSION_IETF_RFC_V2);
-    RETURN_STRING_LITERAL(QUIC_VERSION_UNSUPPORTED);
-    RETURN_STRING_LITERAL(QUIC_VERSION_RESERVED_FOR_NEGOTIATION);
-  }
-  return absl::StrCat("QUIC_VERSION_UNKNOWN(",
-                      static_cast<int>(transport_version), ")");
-}
-
 std::string ParsedQuicVersionToString(ParsedQuicVersion version) {
-  static_assert(SupportedVersions().size() == 4u,
-                "Supported versions out of sync");
   if (version == UnsupportedQuicVersion()) {
     return "0";
-  } else if (version == ParsedQuicVersion::RFCv2()) {
-    QUICHE_DCHECK(version.IsIetfQuic());
-    return "RFCv2";
   } else if (version == ParsedQuicVersion::RFCv1()) {
-    QUICHE_DCHECK(version.IsIetfQuic());
     return "RFCv1";
-  } else if (version == ParsedQuicVersion::Draft29()) {
-    QUICHE_DCHECK(version.IsIetfQuic());
-    return "draft29";
   }
 
   return QuicVersionLabelToString(CreateQuicVersionLabel(version));
-}
-
-std::string QuicTransportVersionVectorToString(
-    const QuicTransportVersionVector& versions) {
-  std::string result = "";
-  for (size_t i = 0; i < versions.size(); ++i) {
-    if (i != 0) {
-      result.append(",");
-    }
-    result.append(QuicVersionToString(versions[i]));
-  }
-  return result;
 }
 
 std::string ParsedQuicVersionVectorToString(
@@ -508,28 +186,10 @@ ParsedQuicVersion QuicVersionReservedForNegotiation() {
 }
 
 std::string AlpnForVersion(ParsedQuicVersion parsed_version) {
-  if (parsed_version == ParsedQuicVersion::RFCv2()) {
+  if (parsed_version == ParsedQuicVersion::RFCv1()) {
     return "h3";
-  } else if (parsed_version == ParsedQuicVersion::RFCv1()) {
-    return "h3";
-  } else if (parsed_version == ParsedQuicVersion::Draft29()) {
-    return "h3-29";
   }
   return "h3-" + ParsedQuicVersionToString(parsed_version);
 }
 
-void QuicEnableVersion(const ParsedQuicVersion& version) {
-  SetVersionFlag(version, /*should_enable=*/true);
-}
-
-void QuicDisableVersion(const ParsedQuicVersion& version) {
-  SetVersionFlag(version, /*should_enable=*/false);
-}
-
-bool QuicVersionIsEnabled(const ParsedQuicVersion& version) {
-  ParsedQuicVersionVector current = CurrentSupportedVersions();
-  return std::find(current.begin(), current.end(), version) != current.end();
-}
-
-#undef RETURN_STRING_LITERAL  // undef for jumbo builds
 }  // namespace quic

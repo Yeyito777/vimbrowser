@@ -32,13 +32,6 @@ RttStats::RttStats()
       initial_rtt_(QuicTime::Delta::FromMilliseconds(kInitialRttMs)),
       last_update_time_(QuicTime::Zero()) {}
 
-void RttStats::ExpireSmoothedMetrics() {
-  mean_deviation_ = std::max(
-      mean_deviation_, QuicTime::Delta::FromMicroseconds(std::abs(
-                           (smoothed_rtt_ - latest_rtt_).ToMicroseconds())));
-  smoothed_rtt_ = std::max(smoothed_rtt_, latest_rtt_);
-}
-
 // Updates the RTT based on a new sample.
 bool RttStats::UpdateRtt(QuicTime::Delta send_delta, QuicTime::Delta ack_delay,
                          QuicTime now) {
@@ -104,14 +97,6 @@ void RttStats::OnConnectionMigration() {
   initial_rtt_ = QuicTime::Delta::FromMilliseconds(kInitialRttMs);
 }
 
-QuicTime::Delta RttStats::GetStandardOrMeanDeviation() const {
-  QUICHE_DCHECK(calculate_standard_deviation_);
-  if (!standard_deviation_calculator_.has_valid_standard_deviation) {
-    return mean_deviation_;
-  }
-  return standard_deviation_calculator_.CalculateStandardDeviation();
-}
-
 void RttStats::StandardDeviationCalculator::OnNewRttSample(
     QuicTime::Delta rtt_sample, QuicTime::Delta smoothed_rtt) {
   double new_value = rtt_sample.ToMicroseconds();
@@ -121,12 +106,6 @@ void RttStats::StandardDeviationCalculator::OnNewRttSample(
   has_valid_standard_deviation = true;
   const double delta = new_value - smoothed_rtt.ToMicroseconds();
   m2 = kOneMinusBeta * m2 + kBeta * pow(delta, 2);
-}
-
-QuicTime::Delta
-RttStats::StandardDeviationCalculator::CalculateStandardDeviation() const {
-  QUICHE_DCHECK(has_valid_standard_deviation);
-  return QuicTime::Delta::FromMicroseconds(sqrt(m2));
 }
 
 void RttStats::CloneFrom(const RttStats& stats) {

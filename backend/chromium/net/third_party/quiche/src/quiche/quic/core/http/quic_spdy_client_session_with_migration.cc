@@ -81,16 +81,10 @@ bool QuicSpdyClientSessionWithMigration::MigrateToNewPath(
 
 void QuicSpdyClientSessionWithMigration::OnServerPreferredAddressAvailable(
     const QuicSocketAddress& server_preferred_address) {
-  QUICHE_DCHECK(version().IsIetfQuic());
   QuicSpdyClientSessionBase::OnServerPreferredAddressAvailable(
       server_preferred_address);
   migration_manager_.MaybeStartMigrateSessionToServerPreferredAddress(
       server_preferred_address);
-}
-
-void QuicSpdyClientSessionWithMigration::SetMigrationDebugVisitor(
-    QuicConnectionMigrationDebugVisitor* visitor) {
-  migration_manager_.set_debug_visitor(visitor);
 }
 
 const QuicConnectionMigrationConfig&

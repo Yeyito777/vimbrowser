@@ -18,11 +18,9 @@
 #include "net/cert/x509_certificate.h"
 #include "net/quic/address_utils.h"
 #include "net/quic/quic_address_mismatch.h"
-#include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_handshake_message.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_protocol.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_connection_id.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_packets.h"
-#include "net/third_party/quiche/src/quiche/quic/core/quic_socket_address_coder.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_time.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
 
@@ -458,40 +456,6 @@ void QuicConnectionLogger::OnVersionNegotiationPacket(
   event_logger_.OnVersionNegotiationPacket(packet);
 }
 
-void QuicConnectionLogger::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  if (message.tag() == quic::kSHLO) {
-    std::string_view address;
-    quic::QuicSocketAddressCoder decoder;
-    if (message.GetStringPiece(quic::kCADR, &address) &&
-        decoder.Decode(address.data(), address.size())) {
-      local_address_from_shlo_ =
-          IPEndPoint(ToIPAddress(decoder.ip()), decoder.port());
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.QuicSession.ConnectionTypeFromPeer",
-          GetRealAddressFamily(local_address_from_shlo_.address()),
-          ADDRESS_FAMILY_LAST);
-
-      int sample = GetAddressMismatch(local_address_from_shlo_,
-                                      local_address_from_self_);
-      // If `sample` is negative, we are seemingly talking to an older server
-      // that does not support the feature, so we can't report the results in
-      // the histogram.
-      if (sample >= 0) {
-        UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.SelfShloAddressMismatch",
-                                  static_cast<QuicAddressMismatch>(sample),
-                                  QUIC_ADDRESS_MISMATCH_MAX);
-      }
-    }
-  }
-  event_logger_.OnCryptoHandshakeMessageReceived(message);
-}
-
-void QuicConnectionLogger::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  event_logger_.OnCryptoHandshakeMessageSent(message);
-}
-
 void QuicConnectionLogger::OnConnectionClosed(
     const quic::QuicConnectionCloseFrame& frame,
     quic::ConnectionCloseSource source) {
@@ -507,11 +471,8 @@ void QuicConnectionLogger::UpdateReceivedFrameCounts(
     quic::QuicStreamId stream_id,
     int num_frames_received,
     int num_duplicate_frames_received) {
-  if (!quic::QuicUtils::IsCryptoStreamId(session_->transport_version(),
-                                         stream_id)) {
-    num_frames_received_ += num_frames_received;
-    num_duplicate_frames_received_ += num_duplicate_frames_received;
-  }
+  num_frames_received_ += num_frames_received;
+  num_duplicate_frames_received_ += num_duplicate_frames_received;
 }
 
 void QuicConnectionLogger::OnCertificateVerified(

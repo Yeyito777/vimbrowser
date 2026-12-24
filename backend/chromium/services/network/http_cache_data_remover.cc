@@ -86,13 +86,6 @@ std::unique_ptr<HttpCacheDataRemover> HttpCacheDataRemover::CreateAndStart(
     return remover;
   }
 
-  // Clear QUIC server information from memory and the disk cache.
-  // TODO(crbug.com/41374118): add a browser test to validate the QUIC
-  // information is cleared.
-  http_cache->GetSession()
-      ->quic_session_pool()
-      ->ClearCachedStatesInCryptoConfig(remover->url_matcher_);
-
   // Clear the in-memory mapping of URLs using the No-Vary-Search response
   // header, and its persisted version on disk.
   http_cache->ClearNoVarySearchCache(url_filter_type, origins, domains,

@@ -125,12 +125,6 @@ void QuicControlFrameManager::WriteOrBufferStopSending(
       QuicStopSendingFrame(++last_control_frame_id_, stream_id, error)));
 }
 
-void QuicControlFrameManager::WriteOrBufferHandshakeDone() {
-  QUIC_DVLOG(1) << "Writing HANDSHAKE_DONE";
-  WriteOrBufferQuicFrame(
-      QuicFrame(QuicHandshakeDoneFrame(++last_control_frame_id_)));
-}
-
 void QuicControlFrameManager::WriteOrBufferAckFrequency(
     const QuicAckFrequencyFrame& ack_frequency_frame) {
   QUIC_DVLOG(1) << "Writing ACK_FREQUENCY frame";

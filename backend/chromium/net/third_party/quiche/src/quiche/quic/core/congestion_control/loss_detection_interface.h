@@ -23,9 +23,6 @@ class QUICHE_EXPORT LossDetectionInterface {
  public:
   virtual ~LossDetectionInterface() {}
 
-  virtual void SetFromConfig(const QuicConfig& config,
-                             Perspective perspective) = 0;
-
   struct QUICHE_EXPORT DetectionStats {
     // Maximum sequence reordering observed in newly acked packets.
     QuicPacketCount sent_packets_max_sequence_reordering = 0;

@@ -131,12 +131,10 @@ void UberReceivedPacketManager::EnableMultiplePacketNumberSpacesSupport(
   }
   // In IETF QUIC, the peer is expected to acknowledge packets in Initial and
   // Handshake packets with minimal delay.
-  if (perspective == Perspective::IS_CLIENT) {
-    // Delay the first server ACK, because server ACKs are padded to
-    // full size and count towards the amplification limit.
-    received_packet_managers_[INITIAL_DATA].set_local_max_ack_delay(
-        kAlarmGranularity);
-  }
+  // Delay the first server ACK, because server ACKs are padded to
+  // full size and count towards the amplification limit.
+  received_packet_managers_[INITIAL_DATA].set_local_max_ack_delay(
+      kAlarmGranularity);
   received_packet_managers_[HANDSHAKE_DATA].set_local_max_ack_delay(
       kAlarmGranularity);
 

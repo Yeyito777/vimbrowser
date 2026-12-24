@@ -379,7 +379,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
     kNumCacheEntryDataIndices
   };
 
-  class QuicServerInfoFactoryAdaptor;
   class Transaction;
   class WorkItem;
   class Writers;

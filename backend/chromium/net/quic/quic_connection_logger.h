@@ -17,7 +17,6 @@
 #include "net/log/net_log_with_source.h"
 #include "net/quic/quic_event_logger.h"
 #include "net/socket/socket_performance_watcher.h"
-#include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_handshake_message.h"
 #include "net/third_party/quiche/src/quiche/quic/core/http/quic_spdy_session.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_connection.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_packets.h"
@@ -124,10 +123,6 @@ class NET_EXPORT_PRIVATE QuicConnectionLogger
   void OnZeroRttRejected(int reason) override;
   void OnEncryptedClientHelloSent(std::string_view client_hello) override;
 
-  void OnCryptoHandshakeMessageReceived(
-      const quic::CryptoHandshakeMessage& message);
-  void OnCryptoHandshakeMessageSent(
-      const quic::CryptoHandshakeMessage& message);
   void UpdateReceivedFrameCounts(quic::QuicStreamId stream_id,
                                  int num_frames_received,
                                  int num_duplicate_frames_received);
@@ -172,8 +167,6 @@ class NET_EXPORT_PRIVATE QuicConnectionLogger
   // If the network replicates packets, then this number may be slightly
   // different from the real number of distinct packets received.
   quic::QuicPacketCount num_packets_received_ = 0;
-  // The quic::kCADR value provided by the server in ServerHello.
-  IPEndPoint local_address_from_shlo_;
   // The first local address from which a packet was received.
   IPEndPoint local_address_from_self_;
   // Count of the number of frames received.

@@ -48,11 +48,6 @@ class QUICHE_EXPORT QuicDataReader : public quiche::QuicheDataReader {
   // Empty destructor.
   ~QuicDataReader() {}
 
-  // Reads a 16-bit unsigned float into the given output parameter.
-  // Forwards the internal iterator on success.
-  // Returns true on success, false otherwise.
-  bool ReadUFloat16(uint64_t* result);
-
   // Reads connection ID into the given output parameter.
   // Forwards the internal iterator on success.
   // Returns true on success, false otherwise.

@@ -107,13 +107,8 @@ bool NullDecrypter::ReadHash(QuicDataReader* reader, absl::uint128* hash) {
 absl::uint128 NullDecrypter::ComputeHash(const absl::string_view data1,
                                          const absl::string_view data2) const {
   absl::uint128 correct_hash;
-  if (perspective_ == Perspective::IS_CLIENT) {
-    // Peer is a server.
-    correct_hash = QuicUtils::FNV1a_128_Hash_Three(data1, data2, "Server");
-  } else {
-    // Peer is a client.
-    correct_hash = QuicUtils::FNV1a_128_Hash_Three(data1, data2, "Client");
-  }
+  // Peer is a server.
+  correct_hash = QuicUtils::FNV1a_128_Hash_Three(data1, data2, "Server");
   absl::uint128 mask = absl::MakeUint128(UINT64_C(0x0), UINT64_C(0xffffffff));
   mask <<= 96;
   correct_hash &= ~mask;

@@ -37,9 +37,6 @@ class QUICHE_EXPORT QuicSpdyClientSessionBase
   // Release headers stream's sequencer buffer if it's empty.
   void OnStreamClosed(QuicStreamId stream_id) override;
 
-  // Returns true if there are no active requests.
-  bool ShouldReleaseHeadersStreamSequencerBuffer() override;
-
   // Override to wait for all received responses to be consumed by application.
   bool ShouldKeepConnectionAlive() const override;
 

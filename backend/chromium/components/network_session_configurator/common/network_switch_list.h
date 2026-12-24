@@ -39,18 +39,8 @@ NETWORK_SWITCH(kOriginToForceQuicOn, "origin-to-force-quic-on")
 // Disables known-root checks for outgoing WebTransport connections.
 NETWORK_SWITCH(kWebTransportDeveloperMode, "webtransport-developer-mode")
 
-// Specifies a comma separated list of QUIC connection options to send to
-// the server.
-NETWORK_SWITCH(kQuicConnectionOptions, "quic-connection-options")
-
-// Specifies a comma separated list of QUIC client connection options.
-NETWORK_SWITCH(kQuicClientConnectionOptions, "quic-client-connection-options")
-
 // Specifies the maximum length for a QUIC packet.
 NETWORK_SWITCH(kQuicMaxPacketLength, "quic-max-packet-length")
-
-// Specifies the version of QUIC to use.
-NETWORK_SWITCH(kQuicVersion, "quic-version")
 
 // Allows for forcing socket connections to http/https to use fixed ports.
 NETWORK_SWITCH(kTestingFixedHttpPort, "testing-fixed-http-port")

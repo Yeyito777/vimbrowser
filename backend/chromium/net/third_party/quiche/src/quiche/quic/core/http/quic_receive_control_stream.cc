@@ -230,12 +230,7 @@ bool QuicReceiveControlStream::ValidateFrameType(HttpFrameType frame_type) {
   // Certain frame types are forbidden.
   if (frame_type == HttpFrameType::DATA ||
       frame_type == HttpFrameType::HEADERS ||
-      (spdy_session()->perspective() == Perspective::IS_CLIENT &&
-       frame_type == HttpFrameType::MAX_PUSH_ID) ||
-      (spdy_session()->perspective() == Perspective::IS_SERVER &&
-       ((GetQuicReloadableFlag(enable_h3_origin_frame) &&
-         frame_type == HttpFrameType::ORIGIN) ||
-        frame_type == HttpFrameType::ACCEPT_CH))) {
+      (frame_type == HttpFrameType::MAX_PUSH_ID)) {
     stream_delegate()->OnStreamError(
         QUIC_HTTP_FRAME_UNEXPECTED_ON_CONTROL_STREAM,
         absl::StrCat("Invalid frame type ", static_cast<int>(frame_type),

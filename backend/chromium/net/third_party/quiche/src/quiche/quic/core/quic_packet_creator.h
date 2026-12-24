@@ -243,9 +243,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   bool AddPaddedSavedFrame(const QuicFrame& frame,
                            TransmissionType transmission_type);
 
-  // Creates a connectivity probing packet for gQUIC.
-  std::unique_ptr<SerializedPacket> SerializeGQuicConnectivityProbingPacket();
-
   // Create connectivity probing request and response packets using PATH
   // CHALLENGE and PATH RESPONSE frames, respectively, for version 99/IETF QUIC.
   // SerializePathChallengeConnectivityProbingPacket will pad the packet to be
@@ -284,9 +281,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // This is a best effort adding. It may fail becasue of delegate state, but
   // it's okay because of path validation retry mechanism.
   void AddPathChallengeFrame(const QuicPathFrameBuffer& payload);
-
-  // Returns a dummy packet that is valid but contains no useful information.
-  static SerializedPacket NoPacket();
 
   // Returns the server connection ID to send over the wire.
   const QuicConnectionId& GetServerConnectionId() const {
@@ -482,12 +476,6 @@ class QUICHE_EXPORT QuicPacketCreator {
       const QuicPacketHeader& header, char* buffer, size_t packet_length,
       const quiche::QuicheCircularDeque<QuicPathFrameBuffer>& payloads,
       const bool is_padded, EncryptionLevel level);
-
-  // Serializes a probing packet, which is a padded PING packet. Returns the
-  // length of the packet. Returns 0 if it fails to serialize.
-  size_t BuildConnectivityProbingPacket(const QuicPacketHeader& header,
-                                        char* buffer, size_t packet_length,
-                                        EncryptionLevel level);
 
   // Serializes |coalesced| to provided |buffer|, returns coalesced packet
   // length if serialization succeeds. Otherwise, returns 0.
