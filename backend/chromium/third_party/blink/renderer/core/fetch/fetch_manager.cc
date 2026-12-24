@@ -505,9 +505,7 @@ class FetchManager::Loader final
       if (result == Result::kDone) {
         bool integrity_failed = false;
 
-        if (RuntimeEnabledFeatures::UnencodedDigestEnabled(
-                loader_->GetExecutionContext()) &&
-            !SubresourceIntegrity::CheckUnencodedDigests(unencoded_digests_,
+        if (!SubresourceIntegrity::CheckUnencodedDigests(unencoded_digests_,
                                                          &buffer_)) {
           integrity_failed = true;
           error_message =
@@ -768,8 +766,7 @@ void FetchManager::Loader::DidReceiveResponse(
                                  tainted_response);
   r->headers()->SetGuard(Headers::kImmutableGuard);
   if (GetFetchRequestData()->Integrity().empty() &&
-      (!RuntimeEnabledFeatures::UnencodedDigestEnabled(GetExecutionContext()) ||
-       response.GetUnencodedDigests().empty())) {
+      response.GetUnencodedDigests().empty()) {
     response_resolver_->Resolve(r);
     response_resolver_.Clear();
   } else {
@@ -1092,8 +1089,7 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
           fetch_request_data_->Buffer()->DrainAsFormData(exception_state);
       if (form_data) {
         request.SetHttpBody(form_data);
-      } else if (RuntimeEnabledFeatures::FetchUploadStreamingEnabled(
-                     execution_context_)) {
+      } else {
         UseCounter::Count(execution_context_,
                           WebFeature::kFetchUploadStreaming);
         DCHECK(!fetch_request_data_->Buffer()->IsStreamLocked());

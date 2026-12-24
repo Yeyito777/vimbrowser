@@ -378,8 +378,6 @@ ScriptValue MessageEvent::data(ScriptState* script_state) {
         SerializedScriptValue::DeserializeOptions options;
         options.message_ports = &message_ports;
         options.slow_mode =
-            RuntimeEnabledFeatures::
-                MaskDeserializationTimeForCrossOriginMessagesEnabled() &&
             data_is_from_untrusted_source_ &&
             data_as_serialized_script_value_->Value()->DataLengthInBytes() >=
                 kSlowDeserializationSizeThresholdBytes;

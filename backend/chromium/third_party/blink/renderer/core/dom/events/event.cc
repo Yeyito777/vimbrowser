@@ -294,7 +294,6 @@ void Event::SetRelatedTargetIfExists(EventTarget* related_target) {
 void Event::ReceivedTarget() {}
 
 Element* Event::Retarget(Element* element) const {
-  CHECK(RuntimeEnabledFeatures::ImprovedSourceRetargetingEnabled());
   if (!element) {
     return nullptr;
   }
@@ -370,9 +369,7 @@ HeapVector<Member<EventTarget>> Event::composedPath(
                                                .EnsureEventPath(*event_path_));
   }
 
-  if (RuntimeEnabledFeatures::ComposedPathReturnTargetBeingDispatchedEnabled()
-          ? IsBeingDispatched()
-          : !!window) {
+  if (IsBeingDispatched()) {
     return HeapVector<Member<EventTarget>>(1, current_target_);
   }
 

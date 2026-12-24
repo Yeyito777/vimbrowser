@@ -1161,8 +1161,7 @@ std::pair<CustomElementRegistry*, AtomicString> FlattenCreateElementOptions(
         is = AtomicString(options->is());
       }
       // 3-2. If options["customElementRegistry"] exists:
-      if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-          options->hasCustomElementRegistry()) {
+      if (options->hasCustomElementRegistry()) {
         // 3-2-1. If is is non-null, then throw a "notSupportedError"
         // DOMException.
         if (!is.IsNull()) {
@@ -1321,11 +1320,6 @@ Element* Document::CreateElement(const QualifiedName& q_name,
   CustomElementDefinition* definition = nullptr;
   // 2. If registry is "default", set registry to the result of looking
   // up a custom element registry given document.
-  // Note that we need to assign default registry when scoped registry is
-  // disabled
-  if (!RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-    registry = CustomElementRegistry::DefaultRegistry(*this);
-  }
   if (flags.IsCustomElements() &&
       q_name.NamespaceURI() == html_names::xhtmlNamespaceURI) {
     // 3. Let definition be the result of looking up a custom element definition
@@ -1406,7 +1400,6 @@ Node* Document::importNode(Node* imported_node,
                            ImportNodeOptions* options,
                            ExceptionState& exception_state) {
   DCHECK(options);
-  DCHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
 
   // The spec[1] says:
   // 1. Let subtree be false.
@@ -1432,7 +1425,6 @@ Node* Document::importNode(Node* imported_node,
   // 5-2. If options["customElementRegistry"] exists, then set registry to it.
   CustomElementRegistry* registry = nullptr;
   if (options->hasCustomElementRegistry()) {
-    CHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
     registry = options->customElementRegistry();
     // 5-3. If registry's "is scoped" is false and registry is not this's custom
     // element registry, then throw a "notSupportedError" DOMException.
@@ -1815,26 +1807,24 @@ CaretPosition* Document::caretPositionFromPoint(
 }
 
 Element* Document::scrollingElement() {
-  if (RuntimeEnabledFeatures::ScrollTopLeftInteropEnabled() && InQuirksMode())
+  if (InQuirksMode()) {
     UpdateStyleAndLayoutTree();
+  }
   return ScrollingElementNoLayout();
 }
 
 Element* Document::ScrollingElementNoLayout() {
-  if (RuntimeEnabledFeatures::ScrollTopLeftInteropEnabled()) {
-    if (InQuirksMode()) {
-      HTMLBodyElement* body = FirstBodyElement();
-      if (body && body->GetLayoutObject() &&
-          body->GetLayoutObject()->IsScrollContainer())
-        return nullptr;
-
-      return body;
+  if (InQuirksMode()) {
+    HTMLBodyElement* body = FirstBodyElement();
+    if (body && body->GetLayoutObject() &&
+        body->GetLayoutObject()->IsScrollContainer()) {
+      return nullptr;
     }
 
-    return documentElement();
+    return body;
   }
 
-  return body();
+  return documentElement();
 }
 
 bool Document::StandardizedBrowserZoomEnabled() const {
@@ -3406,36 +3396,6 @@ void Document::open(LocalDOMWindow* entered_window,
         CountUse(WebFeature::kDocumentOpenMutateSandbox);
       }
 
-      if (!RuntimeEnabledFeatures::
-              DocumentOpenSandboxInheritanceRemovalEnabled()) {
-        // We inherit the sandbox flags of the entered document, so mask on
-        // the ones contained in the CSP. The operator| is a bitwise operation
-        // on the sandbox flags bits. It makes the sandbox policy stricter (or
-        // as strict) as both policy.
-        //
-        // TODO(arthursonzogni): Why merging sandbox flags?
-        // This doesn't look great at many levels:
-        // - The browser process won't be notified of the update.
-        // - The origin won't be made opaque, despite the new flags.
-        // - The sandbox flags of the document can't be considered to be an
-        //   immutable property anymore.
-        //
-        // Ideally:
-        // - javascript-url document.
-        // - XSLT document.
-        // - document.open.
-        // should not mutate the security properties of the current document.
-        // From the browser process point of view, all of those operations are
-        // not considered to produce new documents. No IPCs are sent, it is as
-        // if it was a no-op.
-        //
-        // TODO(https://crbug.com/1360795) Remove this. Only Chrome implements
-        // it. Safari/Firefox do not.
-        dom_window_->GetSecurityContext().SetSandboxFlags(
-            dom_window_->GetSecurityContext().GetSandboxFlags() |
-            entered_window->GetSandboxFlags());
-      }
-
       // We would like to remove this block. See:
       // https://docs.google.com/document/d/1_89X4cNUab-PZE0iBDTKIftaQZsFbk7SbFmHbqY54os
       //
@@ -3517,8 +3477,7 @@ void Document::open() {
   // child frames are unloaded before other cleanup. This ensures child frames
   // properly unload and their handlers execute before removing the parent
   // document's event listeners (crbug.com/40947017).
-  if (RuntimeEnabledFeatures::DocumentOpenIframeUnloadEventsEnabled() &&
-      GetFrame()) {
+  if (GetFrame()) {
     for (Frame* child = GetFrame()->Tree().FirstChild(); child;) {
       Frame* next_child = child->Tree().NextSibling();
       if (auto* local_child = DynamicTo<LocalFrame>(child)) {
@@ -3853,10 +3812,6 @@ bool NeedsStyleAndLayoutUpdateAtClose(Document& document) {
   }
   if (!document.Loader()->HasLoadedNonInitialEmptyDocument()) {
     return false;
-  }
-  if (!RuntimeEnabledFeatures::
-          AvoidForcedLayoutOnInvisibleDocumentCloseEnabled()) {
-    return true;
   }
 
   // We don't need to update the style and layout if the subframe is not
@@ -5103,12 +5058,10 @@ Node* Document::Clone(Document& factory,
     return nullptr;
   Document* clone = CloneDocumentWithoutChildren();
   clone->CloneDataFromDocument(*this);
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-    // 2. If node's custom element registry's "is scoped" is true, then
-    // set copy's custom element registry to node's custom element registry.
-    if (fallback_registry && !fallback_registry->IsGlobalRegistry()) {
-      clone->SetCustomElementRegistry(fallback_registry);
-    }
+  // 2. If node's custom element registry's "is scoped" is true, then
+  // set copy's custom element registry to node's custom element registry.
+  if (fallback_registry && !fallback_registry->IsGlobalRegistry()) {
+    clone->SetCustomElementRegistry(fallback_registry);
   }
   if (data.Has(CloneOption::kIncludeDescendants)) {
     clone->CloneChildNodesFrom(*this, data, fallback_registry);
@@ -5295,13 +5248,11 @@ void Document::RemoveFocusedElementOfSubtree(Node& node,
   }
 
   if (!focused_element_) {
-    if (RuntimeEnabledFeatures::ClearFocusWithinOnSubtreeRemovalEnabled()) {
-      if (auto* element = DynamicTo<Element>(node);
-          element && element->HasFocusWithin()) {
-        element->SetHasFocusWithinUpToAncestor(
-            /*has_focus_within=*/false, /*ancestor=*/nullptr,
-            /*need_snap_container_search=*/false);
-      }
+    if (auto* element = DynamicTo<Element>(node);
+        element && element->HasFocusWithin()) {
+      element->SetHasFocusWithinUpToAncestor(
+          /*has_focus_within=*/false, /*ancestor=*/nullptr,
+          /*need_snap_container_search=*/false);
     }
     return;
   }
@@ -6700,8 +6651,6 @@ FragmentDirective& Document::fragmentDirective() {
 
 void Document::ariaNotify(const String& announcement,
                           const AriaNotificationOptions* options) {
-  DCHECK(RuntimeEnabledFeatures::AriaNotifyEnabled(GetExecutionContext()));
-
   if (auto* cache = ExistingAXObjectCache()) {
     cache->HandleAriaNotification(this, announcement, options);
   }
@@ -7554,8 +7503,7 @@ void Document::ResponsiveEmbeddedSizingChanged() {
 }
 
 bool Document::TextScaleMetaTagPresent() const {
-  return RuntimeEnabledFeatures::TextScaleMetaTagEnabled() &&
-         text_scale_meta_tag_present_;
+  return text_scale_meta_tag_present_;
 }
 
 void Document::SetTextScaleMetaTagPresent(bool present) {
@@ -7872,12 +7820,8 @@ void Document::RemoveFinishedTopLayerElements() {
   HeapVector<Member<Element>> to_remove;
   for (const auto& pending_removal : top_layer_elements_pending_removal_) {
     Element* element = pending_removal->element;
-    const ComputedStyle* style =
-        RuntimeEnabledFeatures::OverlayPropertyEnabled()
-            ? element->GetComputedStyle()
-            : ComputedStyle::NullifyEnsured(element->GetComputedStyle());
-    if (!style || (RuntimeEnabledFeatures::OverlayPropertyEnabled() &&
-                   style->Overlay() == EOverlay::kNone)) {
+    const ComputedStyle* style = element->GetComputedStyle();
+    if (!style || (style->Overlay() == EOverlay::kNone)) {
       to_remove.push_back(element);
     }
   }
@@ -9055,7 +8999,6 @@ void Document::ResetAgent(Agent& agent) {
 }
 
 void Document::EnqueuePageRevealEvent() {
-  CHECK(RuntimeEnabledFeatures::PageRevealEventEnabled());
   CHECK(dom_window_);
 
   dom_window_->SetHasBeenRevealed(false);
@@ -9118,16 +9061,12 @@ void Document::ProcessScheduledShadowTreeCreationsNow() {
 }
 
 void Document::ScheduleSelectionchangeEvent() {
-  if (RuntimeEnabledFeatures::CoalesceSelectionchangeEventEnabled()) {
-    if (has_scheduled_selectionchange_event_on_document_)
-      return;
-    has_scheduled_selectionchange_event_on_document_ = true;
-    EnqueueEvent(*Event::Create(event_type_names::kSelectionchange),
-                 TaskType::kMiscPlatformAPI);
-  } else {
-    EnqueueEvent(*Event::Create(event_type_names::kSelectionchange),
-                 TaskType::kMiscPlatformAPI);
+  if (has_scheduled_selectionchange_event_on_document_) {
+    return;
   }
+  has_scheduled_selectionchange_event_on_document_ = true;
+  EnqueueEvent(*Event::Create(event_type_names::kSelectionchange),
+               TaskType::kMiscPlatformAPI);
 }
 
 void Document::SetHasRenderBlockingExpectLinkElements(bool flag) {
@@ -9196,7 +9135,6 @@ Document* Document::parseHTMLUnsafe(ExecutionContext* context,
                                     SetHTMLUnsafeOptions* options,
                                     ExceptionState& exception_state) {
   UseCounter::Count(context, WebFeature::kHTMLUnsafeMethods);
-  CHECK(RuntimeEnabledFeatures::SanitizerAPIEnabled());
   String compliant_html = TrustedTypesCheckForHTML(
       html, context, trusted_types_names::kDocument,
       trusted_types_names::kParseHTMLUnsafe, exception_state);
@@ -9216,7 +9154,6 @@ Document* Document::parseHTML(ExecutionContext* context,
                               const String& html,
                               SetHTMLOptions* options,
                               ExceptionState& exception_state) {
-  CHECK(RuntimeEnabledFeatures::SanitizerAPIEnabled());
   Document* doc = parseHTMLInternal(context, html, exception_state);
   SanitizerAPI::SanitizeInternal(Sanitizer::Mode::kSafe,
                                  /*context_element*/ doc, /*root_element*/ doc,
@@ -9268,7 +9205,6 @@ bool Document::CanThrottleFrameRate() {
 }
 
 CustomElementRegistry* Document::EffectiveGlobalCustomElementRegistry() const {
-  DCHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
   auto* registry = customElementRegistry();
   if (registry && registry->IsGlobalRegistry()) {
     return registry;

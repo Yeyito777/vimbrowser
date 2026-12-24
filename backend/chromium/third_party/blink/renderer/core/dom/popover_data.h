@@ -82,23 +82,13 @@ class PopoverData final : public GarbageCollected<PopoverData>,
         : popover_(popover),
           was_set_(popover.GetPopoverData()->hiding_or_showing_this_popover_) {
       if (was_set_ && show_warning) {
-        if (RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled()) {
-          popover_.GetDocument().AddConsoleMessage(
-              MakeGarbageCollected<ConsoleMessage>(
-                  mojom::blink::ConsoleMessageSource::kOther,
-                  mojom::blink::ConsoleMessageLevel::kWarning,
-                  "The `beforetoggle` event handler for a popover triggered "
-                  "another popover to be shown or hidden. Or a `loseinterest` "
-                  "event handler was cancelled. This is not recommended."));
-        } else {
-          popover_.GetDocument().AddConsoleMessage(
-              MakeGarbageCollected<ConsoleMessage>(
-                  mojom::blink::ConsoleMessageSource::kOther,
-                  mojom::blink::ConsoleMessageLevel::kWarning,
-                  "The `beforetoggle` event handler for a popover triggered "
-                  "another popover to be shown or hidden. This is not "
-                  "recommended."));
-        }
+        popover_.GetDocument().AddConsoleMessage(
+            MakeGarbageCollected<ConsoleMessage>(
+                mojom::blink::ConsoleMessageSource::kOther,
+                mojom::blink::ConsoleMessageLevel::kWarning,
+                "The `beforetoggle` event handler for a popover triggered "
+                "another popover to be shown or hidden. Or a `loseinterest` "
+                "event handler was cancelled. This is not recommended."));
       } else {
         popover_.GetPopoverData()->hiding_or_showing_this_popover_ = true;
       }

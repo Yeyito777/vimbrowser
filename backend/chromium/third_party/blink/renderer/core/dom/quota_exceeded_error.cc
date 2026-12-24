@@ -49,18 +49,13 @@ void QuotaExceededError::Throw(ExceptionState& exception_state,
                                const String& message,
                                std::optional<double> quota,
                                std::optional<double> requested) {
-  if (RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
-    v8::Isolate* isolate = exception_state.GetIsolate();
-    if (!isolate) {
-      return;
-    }
-    v8::Local<v8::Value> exception = Create(isolate, message, quota, requested);
-    exception_state.ThrowDOMException(
-        exception, DOMExceptionCode::kQuotaExceededError, message);
-  } else {
-    exception_state.ThrowDOMException(DOMExceptionCode::kQuotaExceededError,
-                                      message);
+  v8::Isolate* isolate = exception_state.GetIsolate();
+  if (!isolate) {
+    return;
   }
+  v8::Local<v8::Value> exception = Create(isolate, message, quota, requested);
+  exception_state.ThrowDOMException(
+      exception, DOMExceptionCode::kQuotaExceededError, message);
 }
 
 // static
@@ -68,15 +63,10 @@ void QuotaExceededError::Reject(ScriptPromiseResolverBase* resolver,
                                 const String& message,
                                 std::optional<double> quota,
                                 std::optional<double> requested) {
-  if (RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
-    ScriptState* script_state = resolver->GetScriptState();
-    ScriptState::Scope scope(script_state);
-    v8::Isolate* isolate = script_state->GetIsolate();
-    resolver->Reject(Create(isolate, message, quota, requested));
-  } else {
-    resolver->RejectWithDOMException(DOMExceptionCode::kQuotaExceededError,
-                                     message);
-  }
+  ScriptState* script_state = resolver->GetScriptState();
+  ScriptState::Scope scope(script_state);
+  v8::Isolate* isolate = script_state->GetIsolate();
+  resolver->Reject(Create(isolate, message, quota, requested));
 }
 
 QuotaExceededError::QuotaExceededError(const String& message,

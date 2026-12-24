@@ -199,10 +199,6 @@ void URLSearchParams::deleteAllWithNameOrTuple(
     const String& name,
     const String& val) {
   String value = val;
-  if (!RuntimeEnabledFeatures::
-          URLSearchParamsHasAndDeleteMultipleArgsEnabled()) {
-    value = String();
-  }
   // TODO(debadree333): Remove the code to count
   // kURLSearchParamsDeleteFnBehaviourDiverged in October 2023.
   Vector<wtf_size_t, 1u> indices_to_remove_with_name_value;
@@ -258,10 +254,6 @@ bool URLSearchParams::has(ExecutionContext* execution_context,
                           const String& name,
                           const String& val) const {
   String value = val;
-  if (!RuntimeEnabledFeatures::
-          URLSearchParamsHasAndDeleteMultipleArgsEnabled()) {
-    value = String();
-  }
   // TODO(debadree333): Remove the code to count
   // kURLSearchParamsHasFnBehaviourDiverged in October 2023.
   bool found_match_using_name_and_value = false;

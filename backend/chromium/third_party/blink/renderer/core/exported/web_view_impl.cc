@@ -797,54 +797,23 @@ void WebViewImpl::ComputeScaleAndScrollForBlockRect(
   float viewport_width = size_.width() / scale;
   float viewport_height = size_.height() / scale;
 
-  if (RuntimeEnabledFeatures::AlignZoomToCenterEnabled()) {
-    const float kMarginPadding = 20 / scale;
-    hit_rect_in_root_frame.Intersect(
-        gfx::Rect(hit_rect_in_root_frame.origin(),
-                  gfx::Size(viewport_width - kMarginPadding,
-                            viewport_height - kMarginPadding)));
-    // If the block fits in the viewport, center the block.
-    // Otherwise center the target point.
-    gfx::Point center_point_in_root_frame(
-        block_rect_in_root_frame.width() <= viewport_width
-            ? block_rect_in_root_frame.CenterPoint().x()
-            : hit_rect_in_root_frame.CenterPoint().x(),
-        block_rect_in_root_frame.height() <= viewport_height
-            ? block_rect_in_root_frame.CenterPoint().y()
-            : hit_rect_in_root_frame.CenterPoint().y());
-    gfx::Vector2d viewport_center(viewport_width * 0.5, viewport_height * 0.5);
-    gfx::Point frame_offset = center_point_in_root_frame - viewport_center;
-    scroll = MainFrameImpl()->GetFrameView()->RootFrameToDocument(frame_offset);
-  } else {
-    // TODO(crbug.com/422382412): Remove this branch once the above
-    // lands in stable.
-    // Scroll to vertically align the block.
-    if (block_rect_in_root_frame.height() < viewport_height) {
-      // Vertically center short blocks.
-      block_rect_in_root_frame.Offset(
-          0, -0.5 * (viewport_height - block_rect_in_root_frame.height()));
-    } else {
-      // Ensure position we're zooming to (+ padding) isn't off the bottom of
-      // the screen.
-      block_rect_in_root_frame.set_y(std::max<float>(
-          block_rect_in_root_frame.y(),
-          hit_rect_in_root_frame.y() + padding - viewport_height));
-    }  // Otherwise top align the block.
-
-    // Do the same thing for horizontal alignment.
-    if (block_rect_in_root_frame.width() < viewport_width) {
-      block_rect_in_root_frame.Offset(
-          -0.5 * (viewport_width - block_rect_in_root_frame.width()), 0);
-    } else {
-      block_rect_in_root_frame.set_x(std::max<float>(
-          block_rect_in_root_frame.x(),
-          hit_rect_in_root_frame.x() + padding - viewport_width));
-    }
-    scroll.set_x(block_rect_in_root_frame.x());
-    scroll.set_y(block_rect_in_root_frame.y());
-    scale = ClampPageScaleFactorToLimits(scale);
-    scroll = MainFrameImpl()->GetFrameView()->RootFrameToDocument(scroll);
-  }
+  const float kMarginPadding = 20 / scale;
+  hit_rect_in_root_frame.Intersect(
+      gfx::Rect(hit_rect_in_root_frame.origin(),
+                gfx::Size(viewport_width - kMarginPadding,
+                          viewport_height - kMarginPadding)));
+  // If the block fits in the viewport, center the block.
+  // Otherwise center the target point.
+  gfx::Point center_point_in_root_frame(
+      block_rect_in_root_frame.width() <= viewport_width
+          ? block_rect_in_root_frame.CenterPoint().x()
+          : hit_rect_in_root_frame.CenterPoint().x(),
+      block_rect_in_root_frame.height() <= viewport_height
+          ? block_rect_in_root_frame.CenterPoint().y()
+          : hit_rect_in_root_frame.CenterPoint().y());
+  gfx::Vector2d viewport_center(viewport_width * 0.5, viewport_height * 0.5);
+  gfx::Point frame_offset = center_point_in_root_frame - viewport_center;
+  scroll = MainFrameImpl()->GetFrameView()->RootFrameToDocument(frame_offset);
   scroll =
       GetPage()->GetVisualViewport().ClampDocumentOffsetAtScale(scroll, scale);
 }
@@ -2516,14 +2485,12 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   UpdateViewTransitionState(restoring_from_bfcache, storing_in_bfcache,
                             page_restore_params);
 
-  if (RuntimeEnabledFeatures::PageRevealEventEnabled()) {
-    if (restoring_from_bfcache) {
-      for (Frame* frame = GetPage()->MainFrame(); frame;
-           frame = frame->Tree().TraverseNext()) {
-        if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-          CHECK(local_frame->GetDocument());
-          local_frame->GetDocument()->EnqueuePageRevealEvent();
-        }
+  if (restoring_from_bfcache) {
+    for (Frame* frame = GetPage()->MainFrame(); frame;
+         frame = frame->Tree().TraverseNext()) {
+      if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
+        CHECK(local_frame->GetDocument());
+        local_frame->GetDocument()->EnqueuePageRevealEvent();
       }
     }
   }

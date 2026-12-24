@@ -293,12 +293,8 @@ PseudoId PseudoElement::GetPseudoIdForStyling() const {
   return ResolvePseudoIdAlias(pseudo_id_);
 }
 
-bool PseudoElement::IsWebExposed(PseudoId pseudo_id, const Node* parent) {
+bool PseudoElement::IsWebExposed(PseudoId pseudo_id) {
   switch (pseudo_id) {
-    case kPseudoIdMarker:
-      if (parent && parent->IsPseudoElement())
-        return RuntimeEnabledFeatures::CSSMarkerNestedPseudoElementEnabled();
-      return true;
     case kPseudoIdOverscrollAreaParent:
       return false;
     default:
@@ -342,22 +338,9 @@ const ComputedStyle* PseudoElement::CustomStyleForLayoutObject(
   // originating element.
   DCHECK(!IsHighlightPseudoElement(pseudo_id_));
   Element* parent = ParentOrShadowHostElement();
-  // second condition is to temporary fix nested ::marker
-  // on ::before and ::after when they are declared as display: list-item,
-  // so that we don't lose e.g. list-style-type property.
-  // TODO(373478544): remove second condition, once the flag is
-  // flipped.
-  if (RuntimeEnabledFeatures::CSSNestedPseudoElementsEnabled() ||
-      (IsMarkerPseudoElement() && parentElement()->IsPseudoElement())) {
-    return StyleForPseudoElement(
-        style_recalc_context,
-        StyleRequest(kPseudoIdNone, parent->GetComputedStyle(),
-                     /* originating_element_style */ nullptr,
-                     pseudo_argument_));
-  }
-  return parent->StyleForPseudoElement(
+  return StyleForPseudoElement(
       style_recalc_context,
-      StyleRequest(GetPseudoIdForStyling(), parent->GetComputedStyle(),
+      StyleRequest(kPseudoIdNone, parent->GetComputedStyle(),
                    /* originating_element_style */ nullptr, pseudo_argument_));
 }
 

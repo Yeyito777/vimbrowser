@@ -1193,9 +1193,6 @@ bool CSPDirectiveListRequiresTrustedTypesEnforcing(
 
 std::optional<HashAlgorithm> CSPDirectiveListHashToReport(
     const network::mojom::blink::ContentSecurityPolicy& csp) {
-  if (!RuntimeEnabledFeatures::CSPReportHashEnabled()) {
-    return std::nullopt;
-  }
   // Reporting hashes is needed if the most specific directive contains a
   // relevant value.
   CSPOperativeDirective directive =

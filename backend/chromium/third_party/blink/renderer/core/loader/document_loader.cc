@@ -2098,9 +2098,7 @@ void DocumentLoader::DidInstallNewDocument(Document* document) {
   // render opportunity after activation) since the event is fired as part of
   // updating the rendering which is suppressed until the prerender is
   // activated.
-  if (RuntimeEnabledFeatures::PageRevealEventEnabled()) {
-    document->EnqueuePageRevealEvent();
-  }
+  document->EnqueuePageRevealEvent();
 }
 
 void DocumentLoader::WillCommitNavigation() {
