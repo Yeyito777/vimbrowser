@@ -9,18 +9,14 @@
 #include "build/build_config.h"
 #include "net/base/net_errors.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
-#endif
 
 namespace net {
 
 int SetTCPNoDelay(SocketDescriptor fd, bool no_delay) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   int on = no_delay ? 1 : 0;
-#endif
   int rv = setsockopt(fd, IPPROTO_TCP, TCP_NODELAY,
                       reinterpret_cast<const char*>(&on), sizeof(on));
   return rv == -1 ? MapSystemError(errno) : OK;
@@ -40,9 +36,7 @@ int SetReuseAddr(SocketDescriptor fd, bool reuse) {
 // provided on Linux prior to 3.9.
 //
 // SO_REUSEPORT is provided in MacOS X and iOS.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   int boolean_value = reuse ? 1 : 0;
-#endif
   int rv = setsockopt(fd, SOL_SOCKET, SO_REUSEADDR,
                       reinterpret_cast<const char*>(&boolean_value),
                       sizeof(boolean_value));
@@ -52,9 +46,7 @@ int SetReuseAddr(SocketDescriptor fd, bool reuse) {
 int SetSocketReceiveBufferSize(SocketDescriptor fd, int32_t size) {
   int rv = setsockopt(fd, SOL_SOCKET, SO_RCVBUF,
                       reinterpret_cast<const char*>(&size), sizeof(size));
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   int os_error = errno;
-#endif
   int net_error = (rv == -1) ? MapSystemError(os_error) : OK;
   if (net_error != OK) {
     DLOG(ERROR) << "Could not set socket receive buffer size: " << net_error;
@@ -65,9 +57,7 @@ int SetSocketReceiveBufferSize(SocketDescriptor fd, int32_t size) {
 int SetSocketSendBufferSize(SocketDescriptor fd, int32_t size) {
   int rv = setsockopt(fd, SOL_SOCKET, SO_SNDBUF,
                       reinterpret_cast<const char*>(&size), sizeof(size));
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   int os_error = errno;
-#endif
   int net_error = (rv == -1) ? MapSystemError(os_error) : OK;
   if (net_error != OK) {
     DLOG(ERROR) << "Could not set socket send buffer size: " << net_error;
@@ -76,9 +66,7 @@ int SetSocketSendBufferSize(SocketDescriptor fd, int32_t size) {
 }
 
 int SetIPv6Only(SocketDescriptor fd, bool ipv6_only) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   int on = ipv6_only ? 1 : 0;
-#endif
   int rv = setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY,
                       reinterpret_cast<const char*>(&on), sizeof(on));
   return rv == -1 ? MapSystemError(errno) : OK;

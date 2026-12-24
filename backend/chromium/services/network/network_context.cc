@@ -516,26 +516,7 @@ NetworkContext::NetworkContext(
       http_auth_merged_preferences_(network_service),
       cors_non_wildcard_request_headers_support_(base::FeatureList::IsEnabled(
           features::kCorsNonWildcardRequestHeadersSupport)) {
-#if BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
-  if (params_->file_paths) {
-    DCHECK(params_->win_permissions_set)
-        << "Permissions not set on files. Network context should be created "
-           "using CreateNetworkContextInNetworkService rather than directly on "
-           "the network service.";
-  }
-#endif  // BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
 
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-  if (params_->file_paths) {
-    if (params_->file_paths->http_cache_directory) {
-      EnsureMounted(&*params_->file_paths->http_cache_directory);
-    }
-    if (params_->file_paths->shared_dictionary_directory) {
-      EnsureMounted(&*params_->file_paths->shared_dictionary_directory);
-    }
-    EnsureMounted(&params_->file_paths->data_directory);
-  }
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
   if (params_->shared_dictionary_enabled) {
     if (params_->file_paths &&
@@ -1879,16 +1860,14 @@ void NetworkContext::OnHttpAuthDynamicParamsChanged(
       http_auth_dynamic_network_service_params->enable_negotiate_port);
   http_auth_merged_preferences_.set_basic_over_http_enabled(
       http_auth_dynamic_network_service_params->basic_over_http_enabled);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   http_auth_merged_preferences_.set_ntlm_v2_enabled(
       http_auth_dynamic_network_service_params->ntlm_v2_enabled);
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   http_auth_merged_preferences_.set_allow_gssapi_library_load(
       http_auth_dynamic_network_service_params->allow_gssapi_library_load);
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#endif
   if (http_auth_dynamic_network_service_params->allowed_schemes.has_value()) {
     http_auth_merged_preferences_.set_allowed_schemes(
         base::flat_set<std::string>(

@@ -95,7 +95,7 @@
 #include "services/network/url_loader.h"
 
 
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
 #include "components/os_crypt/sync/key_storage_config_linux.h"
 #endif
 

@@ -129,11 +129,6 @@ class NET_EXPORT URLRequestContextBuilder {
     scoped_refptr<disk_cache::BackendFileOperationsFactory>
         file_operations_factory;
 
-#if BUILDFLAG(IS_ANDROID)
-    // If this is set, will override the default ApplicationStatusListener. This
-    // is useful if the cache will not be in the main process.
-    disk_cache::ApplicationStatusListenerGetter app_status_listener_getter;
-#endif
   };
 
   URLRequestContextBuilder();
@@ -149,8 +144,6 @@ class NET_EXPORT URLRequestContextBuilder {
   // Sets whether Zstd compression is enabled. Disabled by default.
   void set_enable_zstd(bool enable_zstd) { enable_zstd_ = enable_zstd; }
 
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
   // Sets whether Compression Dictionary is enabled. Disabled by default.
   void set_enable_shared_dictionary(bool enable_shared_dictionary) {

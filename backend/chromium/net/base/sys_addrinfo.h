@@ -25,10 +25,8 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
-#endif
 
 #endif  // NET_BASE_SYS_ADDRINFO_H_

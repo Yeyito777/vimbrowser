@@ -10,7 +10,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")  # TODO(crbug.com/397934758)
 
-_is_directory_transfer_required = is_fuchsia
 buildflag_header("buildflags") {
   header = "network_service_buildflags.h"
   flags = [
@@ -612,11 +611,6 @@ component("cpp_base") {
       "network_interface_change_listener_mojom_traits.cc",
       "network_interface_change_listener_mojom_traits.h",
     ]
-  }
-
-  # TODO(crbug.com/40915226): Remove the need to ignore this warning.
-  if (is_win && is_component_build) {
-    ldflags = [ "/IGNORE:4217" ]
   }
 }
 

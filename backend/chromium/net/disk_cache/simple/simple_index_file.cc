@@ -162,11 +162,9 @@ void ProcessEntryFile(BackendFileOperations* file_operations,
   }
 
   base::Time last_used_time;
-#if BUILDFLAG(IS_POSIX)
   // For POSIX systems, a last access time is available. However, it's not
   // guaranteed to be more accurate than mtime. It is no worse though.
   last_used_time = last_accessed;
-#endif
   if (last_used_time.is_null())
     last_used_time = last_modified;
 

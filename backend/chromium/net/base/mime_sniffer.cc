@@ -655,9 +655,6 @@ static bool SniffCRX(std::string_view content,
 
 bool ShouldSniffMimeType(const GURL& url, std::string_view mime_type) {
   bool sniffable_scheme = url.is_empty() || url.SchemeIsHTTPOrHTTPS() ||
-#if BUILDFLAG(IS_ANDROID)
-                          url.SchemeIs("content") ||
-#endif
                           url.SchemeIsFile() || url.SchemeIsFileSystem();
   if (!sniffable_scheme)
     return false;

@@ -9,10 +9,8 @@
 #include "build/build_config.h"
 #include "net/base/net_export.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/socket.h>
 #include <sys/types.h>
-#endif
 
 namespace net {
 

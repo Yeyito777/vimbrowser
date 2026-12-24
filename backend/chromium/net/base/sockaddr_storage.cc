@@ -11,9 +11,7 @@
 #include "base/containers/span.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/socket.h>
-#endif
 
 namespace net {
 
