@@ -1670,15 +1670,12 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     // Please keep this in alphabetical order.
     static const char* const kSwitchNames[] = {
         switches::kAllowInsecureLocalhost,
-        switches::kDisableJavaScriptHarmonyShipping,
         variations::switches::kEnableBenchmarkingApi,
         switches::kEnableBenchmarking,
         switches::kEnableDistillabilityService,
         switches::kEnableNetBenchmarking,
         switches::kForceUIDirection,
         switches::kIgnoreGooglePortNumbers,
-        switches::kJavaScriptHarmony,
-        switches::kEnableExperimentalWebAssemblyFeatures,
         embedder_support::kOriginTrialDisabledFeatures,
         embedder_support::kOriginTrialPublicKey,
         switches::kReaderModeHeuristics,

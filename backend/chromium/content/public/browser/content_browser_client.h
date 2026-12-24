@@ -289,8 +289,7 @@ class CONTENT_EXPORT ContentBrowserClient {
     ExtensionProcess = 4,
     JitDisabled = 5,
     V8OptimizationsDisabled = 6,
-    DisallowV8FeatureFlagOverrides = 7,
-    kMaxValue = DisallowV8FeatureFlagOverrides,
+    kMaxValue = V8OptimizationsDisabled,
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/enums.xml:SpareProcessRefusedByEmbedderReason)
 
@@ -2277,9 +2276,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const std::optional<base::SafeRef<ProcessSelectionUserData>>&
           process_selection_user_data,
       const GURL& site_url);
-
-  // Whether v8 feature flag overrides are disallowed for the given `site_url`.
-  virtual bool DisallowV8FeatureFlagOverridesForSite(const GURL& site_url);
 
   // Whether Advanced Protection is enabled for Android.
   // Returns false if build is not Android.

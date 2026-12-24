@@ -1219,11 +1219,6 @@ bool ContentBrowserClient::AreV8OptimizationsEnabledForSite(
   return true;
 }
 
-bool ContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
-    const GURL& site_url) {
-  return false;
-}
-
 bool ContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
   return false;
 }
