@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//third_party/blink/renderer/modules/modules.gni")
-import("//ui/gl/features.gni")
 
 blink_modules_sources("webgl") {
   sources = [
@@ -181,17 +180,6 @@ blink_modules_sources("webgl") {
     "webgl_vertex_array_object_oes.h",
   ]
 
-  if (use_dawn) {
-    sources += [
-      "webgl2_rendering_context_webgpu.cc",
-      "webgl2_rendering_context_webgpu.h",
-      "webgl_rendering_context_webgpu.cc",
-      "webgl_rendering_context_webgpu.h",
-      "webgl_rendering_context_webgpu_base.cc",
-      "webgl_rendering_context_webgpu_base.h",
-    ]
-  }
-
   # The modules/webgl/ directly is a larger module, and
   # the implementation depends on a fair chunk of core/ --
   # include the core pch for faster Windows compilation times.
@@ -203,8 +191,5 @@ blink_modules_sources("webgl") {
     "//third_party/blink/renderer/modules/webcodecs",
     "//ui/gl",
   ]
-  if (use_static_angle) {
-    deps += [ "//third_party/angle:libGLESv2_thin_static" ]
-  }
   allow_circular_includes_from = deps
 }

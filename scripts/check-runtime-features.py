@@ -8,6 +8,7 @@ generates both revisions' features and IDL database and checks that:
     and after enabling or disabling any other feature by either kind of switch,
   * a switch naming a fixed feature changes nothing,
   * every IDL construct is exposed under exactly the same conditions.
+Features and constructs may be gone if they were off by default.
 
     python3 scripts/check-runtime-features.py [--control REV] [--list FILE]
 
@@ -335,25 +336,34 @@ def same_condition(control, new, fixed):
 
 def compare_features(platform, control, new):
     problems = []
-    fixed, names = new["fixed"], new["names"]
-    if names != control["names"]:
-        gone = set(control["names"]) ^ set(names)
-        raise SystemExit(f"{platform}: features added or removed: {gone}")
+    fixed = new["fixed"]
+    values = [dict(zip(x["names"], x["states"]["default"]))
+              for x in (control, new)]
+    problems += [f"removed feature {n} was on"
+                 for n in sorted(values[0].keys() - values[1].keys())
+                 if values[0][n] == "1"]
+    names = [n for n in new["names"] if n in values[0]]
+
+    def common(side, state):
+        keep = set(names)
+        return "".join(x for n, x in zip(side["names"], state) if n in keep)
 
     def differ(a, b):
         return [n for n, x, y in zip(names, a, b) if x != y]
 
-    default = control["states"]["default"]
+    default = common(control, control["states"]["default"])
     applied = {}
-    for label, before in control["states"].items():
-        after = new["states"][label]
+    for label, state in control["states"].items():
+        if label not in new["states"]:
+            continue
+        before, after = common(control, state), common(new, new["states"][label])
         kind, sign, name = re.fullmatch(r"(\w+?|no-trials)(?:([+-])(\w+))?",
                                         label).groups()
         if name in fixed:
             changed = differ(default, before)
             if changed:
                 applied.setdefault(name, {})[kind + sign] = changed
-            if after != new["states"]["default"]:
+            if new["states"][label] != new["states"]["default"]:
                 problems.append(f"{label} still has an effect")
         elif label == "test":
             # Only the test switch turns on features that are fixed off.
@@ -369,9 +379,12 @@ def compare_features(platform, control, new):
     return problems, applied
 
 
-def compare_exposure(control, new, fixed):
-    problems = [f"construct added or removed: {x}"
-                for x in sorted(set(control) ^ set(new))]
+def compare_exposure(control, new, fixed, defaults):
+    # Only constructs that no page could see may go.
+    problems = [f"construct added: {x}" for x in sorted(set(new) - set(control))]
+    problems += [f"removed construct was exposed: {x}"
+                 for x in sorted(set(control) - set(new))
+                 if not same_condition(control[x], "false", defaults)]
     simpler = 0
     for key in sorted(set(control) & set(new)):
         simpler += control[key] != new[key]
@@ -426,9 +439,12 @@ def main():
         fixed = new["fixed"]
         problems, applied = compare_features(
             platform, results["features", "control", platform], new)
+        before = results["features", "control", platform]
+        defaults = {name: value == "1" for name, value in
+                    zip(before["names"], before["states"]["default"])}
         more, simpler = compare_exposure(
             results["exposure", "control", platform],
-            results["exposure", "new", platform], fixed)
+            results["exposure", "new", platform], fixed, defaults)
         problems += more
         constructs = len(results["exposure", "new", platform]) // 2
         print(f"{platform}: {len(fixed)} fixed features "
