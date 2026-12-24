@@ -20,8 +20,6 @@
 #include "base/time/time.h"
 #include "components/services/storage/public/cpp/big_io_buffer.h"
 #include "content/common/features.h"
-#include "content/public/browser/content_browser_client.h"
-#include "content/public/common/content_client.h"
 #include "content/public/common/url_constants.h"
 #include "crypto/hash.h"
 #include "net/base/completion_once_callback.h"
@@ -196,33 +194,6 @@ net::CacheType CodeCacheTypeToNetCacheType(
   NOTREACHED();
 }
 
-void CollectStatisticsForEmbedderWebUIPages(
-    const GURL& resource_url,
-    const GURL& origin_lock,
-    GeneratedCodeCache::CacheEntryStatus entry_status) {
-  const content::ContentBrowserClient* browser_client =
-      GetContentClient()->browser();
-  CHECK(browser_client);
-  const std::string resource_hostname =
-      browser_client->GetWebUIHostnameForCodeCacheMetrics(resource_url);
-  const std::string origin_hostname =
-      browser_client->GetWebUIHostnameForCodeCacheMetrics(origin_lock);
-
-  if (!resource_hostname.empty()) {
-    base::UmaHistogramEnumeration(
-        base::StrCat({"SiteIsolatedCodeCache.JS.WebUI.",
-                      std::move(resource_hostname), ".Resource.Behaviour"}),
-        entry_status);
-  }
-
-  if (!origin_hostname.empty()) {
-    base::UmaHistogramEnumeration(
-        base::StrCat({"SiteIsolatedCodeCache.JS.WebUI.",
-                      std::move(origin_hostname), ".Origin.Behaviour"}),
-        entry_status);
-  }
-}
-
 }  // namespace
 
 // static
@@ -296,8 +267,6 @@ std::string GeneratedCodeCache::GetResourceURLFromKey(const std::string& key) {
 }
 
 void GeneratedCodeCache::CollectStatistics(
-    const GURL& resource_url,
-    const GURL& origin_lock,
     GeneratedCodeCache::CacheEntryStatus status) {
   switch (cache_type_) {
     case GeneratedCodeCache::CodeCacheType::kJavaScript:
@@ -307,7 +276,6 @@ void GeneratedCodeCache::CollectStatistics(
       UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.Behaviour", status);
       UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.WebUI.Behaviour",
                                 status);
-      CollectStatisticsForEmbedderWebUIPages(resource_url, origin_lock, status);
       break;
     case GeneratedCodeCache::CodeCacheType::kWebAssembly:
       UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.WASM.Behaviour", status);
@@ -485,7 +453,7 @@ void GeneratedCodeCache::WriteEntry(const GURL& url,
                                     mojo_base::BigBuffer data) {
   if (backend_state_ == kFailed) {
     // Silently fail the request.
-    CollectStatistics(url, origin_lock, CacheEntryStatus::kError);
+    CollectStatistics(CacheEntryStatus::kError);
     return;
   }
 
@@ -564,7 +532,7 @@ void GeneratedCodeCache::FetchEntry(const GURL& url,
                                     const net::NetworkIsolationKey& nik,
                                     ReadDataCallback read_data_callback) {
   if (backend_state_ == kFailed) {
-    CollectStatistics(url, origin_lock, CacheEntryStatus::kError);
+    CollectStatistics(CacheEntryStatus::kError);
     // Fail the request.
     std::move(read_data_callback).Run(base::Time(), mojo_base::BigBuffer());
     return;
@@ -581,7 +549,7 @@ void GeneratedCodeCache::DeleteEntry(const GURL& url,
                                      const net::NetworkIsolationKey& nik) {
   if (backend_state_ == kFailed) {
     // Silently fail.
-    CollectStatistics(url, origin_lock, CacheEntryStatus::kError);
+    CollectStatistics(CacheEntryStatus::kError);
     return;
   }
 
@@ -690,18 +658,15 @@ void GeneratedCodeCache::OpenCompleteForWrite(
   DCHECK(Operation::kWrite == op->operation() ||
          Operation::kWriteWithSHAKey == op->operation());
   if (entry_result.net_error() != net::OK) {
-    CollectStatistics(op->resource_url(), op->origin_lock(),
-                      CacheEntryStatus::kError);
+    CollectStatistics(CacheEntryStatus::kError);
     CloseOperationAndIssueNext(op);
     return;
   }
 
   if (entry_result.opened()) {
-    CollectStatistics(op->resource_url(), op->origin_lock(),
-                      CacheEntryStatus::kUpdate);
+    CollectStatistics(CacheEntryStatus::kUpdate);
   } else {
-    CollectStatistics(op->resource_url(), op->origin_lock(),
-                      CacheEntryStatus::kCreate);
+    CollectStatistics(CacheEntryStatus::kCreate);
   }
 
   disk_cache::ScopedEntryPtr entry(entry_result.ReleaseEntry());
@@ -770,8 +735,7 @@ void GeneratedCodeCache::WriteComplete(PendingOperation* op) {
          Operation::kWriteWithSHAKey == op->operation());
   if (!op->succeeded()) {
     // The write failed; record the failure and doom the entry here.
-    CollectStatistics(op->resource_url(), op->origin_lock(),
-                      CacheEntryStatus::kWriteFailed);
+    CollectStatistics(CacheEntryStatus::kWriteFailed);
     DoomEntry(op);
   }
   CloseOperationAndIssueNext(op);
@@ -802,8 +766,7 @@ void GeneratedCodeCache::OpenCompleteForRead(
   DCHECK(Operation::kFetch == op->operation() ||
          Operation::kFetchWithSHAKey == op->operation());
   if (entry_result.net_error() != net::OK) {
-    CollectStatistics(op->resource_url(), op->origin_lock(),
-                      CacheEntryStatus::kMiss);
+    CollectStatistics(CacheEntryStatus::kMiss);
     op->RunReadCallback(this, base::Time(), mojo_base::BigBuffer());
     CloseOperationAndIssueNext(op);
     return;
@@ -859,9 +822,7 @@ void GeneratedCodeCache::ReadSmallBufferComplete(PendingOperation* op, int rv) {
   bool no_header = op->operation() == Operation::kFetchWithSHAKey;
   bool succeeded = (rv == op->small_buffer()->size() &&
                     (no_header || IsValidHeader(op->small_buffer())));
-  CollectStatistics(
-      op->resource_url(), op->origin_lock(),
-      succeeded ? CacheEntryStatus::kHit : CacheEntryStatus::kMiss);
+  CollectStatistics(succeeded ? CacheEntryStatus::kHit : CacheEntryStatus::kMiss);
 
   if (op->AddBufferCompletion(succeeded))
     ReadComplete(op);
@@ -937,8 +898,7 @@ void GeneratedCodeCache::DoomEntry(PendingOperation* op) {
   DCHECK_NE(Operation::kGetBackend, op->operation());
   // Entries shouldn't be doomed if the backend hasn't been initialized.
   DCHECK_EQ(kInitialized, backend_state_);
-  CollectStatistics(op->resource_url(), op->origin_lock(),
-                    CacheEntryStatus::kClear);
+  CollectStatistics(CacheEntryStatus::kClear);
   backend_->DoomEntry(op->key(), net::LOWEST, net::CompletionOnceCallback());
 }
 
@@ -1054,7 +1014,7 @@ void GeneratedCodeCache::CollectStatisticsForTest(
     const GURL& resource_url,
     const GURL& origin_lock,
     GeneratedCodeCache::CacheEntryStatus status) {
-  CollectStatistics(resource_url, origin_lock, status);
+  CollectStatistics(status);
 }
 
 }  // namespace content

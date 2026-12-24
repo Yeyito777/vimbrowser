@@ -485,8 +485,6 @@ static_library("ui") {
     "webui/privacy_sandbox/related_website_sets/related_website_sets_handler.h",
     "webui/theme_source.cc",
     "webui/theme_source.h",
-    "webui/webui_util_desktop.cc",
-    "webui/webui_util_desktop.h",
   ]
 
   if (is_chrome_branded) {
