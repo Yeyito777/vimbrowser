@@ -46,10 +46,6 @@ DisplayCALayerTree::DisplayCALayerTree(CALayer* root_layer)
 #endif
   maybe_flipped_layer_.anchorPoint = CGPointZero;
   [root_layer_ addSublayer:maybe_flipped_layer_];
-
-#if BUILDFLAG(IS_IOS)
-  [root_layer_ setDrawsAsynchronously:YES];
-#endif
 }
 
 DisplayCALayerTree::~DisplayCALayerTree() {
@@ -71,14 +67,6 @@ void DisplayCALayerTree::UpdateCALayerTree(
       ca_layer_params.pixel_size, ca_layer_params.scale_factor));
 
   // iOS doesn't support autoresizing mask. Thus, adjust the bounds.
-#if BUILDFLAG(IS_IOS)
-  maybe_flipped_layer_.bounds =
-      CGRectMake(0, 0, dip_size.width(), dip_size.height());
-
-  if (maybe_flipped_layer_.contentsScale != ca_layer_params.scale_factor) {
-    maybe_flipped_layer_.contentsScale = ca_layer_params.scale_factor;
-  }
-#endif
 
   // Remote layers are the most common case.
   if (ca_layer_params.ca_context_id) {

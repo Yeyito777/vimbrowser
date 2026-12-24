@@ -41,7 +41,6 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "components/viz/service/frame_sinks/external_begin_frame_source_mojo_mac.h"
-#include "ui/display/display_features.h"
 #include "ui/display/mac/vsync_provider_mac.h"
 #endif
 

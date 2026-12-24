@@ -4,22 +4,11 @@
 
 #include "ui/base/cocoa/remote_layer_api.h"
 
-#include "base/feature_list.h"
-
 #include <objc/runtime.h>
 
 namespace ui {
 
-namespace {
-// Control use of cross-process CALayers to display content directly from the
-// GPU process on Mac.
-BASE_FEATURE(kRemoteCoreAnimationAPI, base::FEATURE_ENABLED_BY_DEFAULT);
-}  // namespace
-
 bool RemoteLayerAPISupported() {
-  if (!base::FeatureList::IsEnabled(kRemoteCoreAnimationAPI))
-    return false;
-
   // Verify the GPU process interfaces are present.
   static Class caContextClass = NSClassFromString(@"CAContext");
   if (!caContextClass)
