@@ -12,7 +12,7 @@ time. Every crash is reported with its stack. Run the same command again to
 continue an interrupted run.
 
 --quick leaves out the tests in wpt/slow.txt, which took more than five seconds
-or were unstable. That is 98 % of the tests in 40 % of the time. --saved DIR
+or were unstable. That is 97 % of the tests in 40 % of the time. --saved DIR
 keeps the first results of the old build there, so that the next run with the
 same old build only has to run the new one. Several runs can share a machine.
 
@@ -87,6 +87,33 @@ mixed-content referrer-policy trusted-types sanitizer-api
 subresource-integrity x-frame-options secure-contexts eventsource beacon
 background-sync preload loading speculation-rules reporting accname wai-aria
 html-aam forced-colors-mode
+accelerometer accessibility acid ai ambient-light animation-worklet
+attribution-reporting audio-output autoplay-policy-detection background-fetch badging
+battery-status bluetooth browsing-topics captured-mouse-events clear-site-data
+client-hints close-watcher compute-pressure connection-allowlist console contacts
+container-timing content-dpr content-index cpu-performance credential-management
+delegated-ink density-size-correction deprecation-reporting
+device-bound-session-credentials device-memory device-posture digital-credentials
+direct-sockets document-policy dpub-aam encoding-detection entries-api eyedropper fedcm
+fenced-frame fledge font-access generic-sensor geolocation-sensor gpc graphics-aria
+gyroscope hsts html-media-capture html-ruby-extensions https-upgrades idle-detection
+infrastructure input-device-capabilities installedapp intervention-reporting
+is-input-pending jpegxl js-self-profiling keyboard-lock keyboard-map
+long-animation-frame magnetometer managed measure-memory media-playback-quality
+mediacapture-extensions mediacapture-handle mediacapture-region merchant-validation
+mst-content-hint nav-tracking-mitigations netinfo network-error-logging
+orientation-event orientation-sensor parakeet payment-method-basic-card
+payment-method-id payment-request periodic-background-sync permissions-request
+permissions-revoke presentation-api print private-aggregation private-click-measurement
+push-api remote-playback savedata screen-capture screen-details screen-orientation
+screen-wake-lock secure-payment-confirmation serial server-timing shape-detection
+shared-storage shared-storage-selecturl-limit signed-exchange soft-navigation-heuristics
+speech-api storage-access-api subapps svg-aam timing-entrytypes-registry
+top-level-storage-access-api trust-tokens ua-client-hints upgrade-insecure-requests
+vibration viewport viewport-segments virtual-keyboard web-based-payment-handler
+web-bundle web-nfc web-otp web-share webauthn webdriver webhid webmidi webrtc-ice
+webrtc-identity webrtc-priority webrtc-svc webtransport webusb window-management
+worklets
 """.split()
 
 PORTS = {
