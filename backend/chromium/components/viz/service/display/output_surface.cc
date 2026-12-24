@@ -56,12 +56,6 @@ void OutputSurface::SetNeedsSwapSizeNotifications(
 }
 
 
-void OutputSurface::InitDelegatedInkPointRendererReceiver(
-    mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-        pending_receiver) {
-  NOTREACHED();
-}
-
 void OutputSurface::ReadbackForTesting(
     CopyOutputRequest::CopyOutputRequestCallback result_callback) {
   NOTIMPLEMENTED();

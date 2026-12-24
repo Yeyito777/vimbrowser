@@ -52,7 +52,7 @@ class DisplayScheduler::BeginFrameObserver : public BeginFrameObserverBase {
 
 DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
                                    base::SingleThreadTaskRunner* task_runner,
-                                   PendingSwapParams pending_swap_params,
+                                   int max_pending_swaps,
                                    bool wait_for_all_surfaces_before_draw)
     : begin_frame_observer_(std::make_unique<BeginFrameObserver>(this)),
       begin_frame_source_(begin_frame_source),
@@ -65,7 +65,7 @@ DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
       has_pending_surfaces_(false),
       next_swap_id_(1),
       pending_swaps_(0),
-      pending_swap_params_(std::move(pending_swap_params)),
+      max_pending_swaps_(max_pending_swaps),
       wait_for_all_surfaces_before_draw_(wait_for_all_surfaces_before_draw),
       observing_begin_frame_source_(false),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
@@ -159,9 +159,7 @@ void DisplayScheduler::OutputSurfaceLost() {
 
 bool DisplayScheduler::DrawAndSwap() {
   TRACE_EVENT0("viz", "DisplayScheduler::DrawAndSwap");
-  DCHECK_LT(pending_swaps_,
-            std::max(pending_swap_params_.max_pending_swaps,
-                     pending_swap_params_.max_pending_swaps_120hz.value_or(0)));
+  DCHECK_LT(pending_swaps_, max_pending_swaps_);
   DCHECK(!output_surface_lost_);
 
   DrawAndSwapParams params;
@@ -241,26 +239,6 @@ void DisplayScheduler::OnBeginFrameContinuation(const BeginFrameArgs& args) {
   ScheduleBeginFrameDeadline();
 }
 
-int DisplayScheduler::MaxPendingSwaps() const {
-  // Interval for 72, 90, and 120hz with some delta for margin of error.
-  constexpr base::TimeDelta k72HzInterval = base::Microseconds(14000);
-  constexpr base::TimeDelta k90HzInterval = base::Microseconds(11500);
-  constexpr base::TimeDelta k120HzInterval = base::Microseconds(8500);
-  if (current_begin_frame_args_.interval < k120HzInterval &&
-      pending_swap_params_.max_pending_swaps_120hz) {
-    return *pending_swap_params_.max_pending_swaps_120hz;
-  }
-  if (current_begin_frame_args_.interval < k90HzInterval &&
-      pending_swap_params_.max_pending_swaps_90hz) {
-    return *pending_swap_params_.max_pending_swaps_90hz;
-  }
-  if (current_begin_frame_args_.interval < k72HzInterval &&
-      pending_swap_params_.max_pending_swaps_72hz) {
-    return *pending_swap_params_.max_pending_swaps_72hz;
-  }
-  return pending_swap_params_.max_pending_swaps;
-}
-
 void DisplayScheduler::SetNeedsOneBeginFrame() {
   StartObservingBeginFrames();
   needs_draw_ = true;
@@ -337,11 +315,10 @@ DisplayScheduler::DesiredBeginFrameDeadlineMode() const {
     return BeginFrameDeadlineMode::kImmediate;
   }
 
-  const int max_pending_swaps = MaxPendingSwaps();
-  if (pending_swaps_ >= max_pending_swaps) {
+  if (pending_swaps_ >= max_pending_swaps_) {
     TRACE_EVENT_INSTANT2("viz", "Swap throttled", TRACE_EVENT_SCOPE_THREAD,
                          "pending_swaps", pending_swaps_, "max_pending_swaps",
-                         max_pending_swaps);
+                         max_pending_swaps_);
     return BeginFrameDeadlineMode::kLate;
   }
 
@@ -437,8 +414,9 @@ bool DisplayScheduler::AttemptDrawAndSwap() {
   begin_frame_deadline_task_time_ = base::TimeTicks();
 
   if (ShouldDraw()) {
-    if (pending_swaps_ < MaxPendingSwaps())
+    if (pending_swaps_ < max_pending_swaps_) {
       return DrawAndSwap();
+    }
   } else {
     // We are going idle, so reset expectations.
     // TODO(eseckler): Should we avoid going idle if
@@ -469,8 +447,9 @@ void DisplayScheduler::DidFinishFrame(bool did_draw) {
 
 void DisplayScheduler::DidSwapBuffers() {
   pending_swaps_++;
-  if (pending_swaps_ >= MaxPendingSwaps())
+  if (pending_swaps_ >= max_pending_swaps_) {
     begin_frame_source_->SetIsGpuBusy(true);
+  }
 
   uint32_t swap_id = next_swap_id_++;
   TRACE_EVENT_BEGIN("viz", "DisplayScheduler:pending_swaps",

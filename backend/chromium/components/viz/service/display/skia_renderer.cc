@@ -51,7 +51,6 @@
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/skia_helper.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/display/delegated_ink_handler.h"
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
@@ -912,22 +911,16 @@ void SkiaRenderer::FinishDrawingFrame() {
 
 void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
   DCHECK(visible_);
-  DCHECK(output_surface_->capabilities().supports_viewporter ||
-         viewport_size_for_swap_buffers() == surface_size_for_swap_buffers());
   TRACE_EVENT0("viz,benchmark", "SkiaRenderer::SwapBuffers");
 
   OutputSurfaceFrame output_frame;
   output_frame.latency_info = std::move(swap_frame_data.latency_info);
-  output_frame.size = viewport_size_for_swap_buffers();
+  output_frame.size = surface_size_for_swap_buffers();
   output_frame.data.seq = swap_frame_data.seq;
   output_frame.data.swap_trace_id = swap_frame_data.swap_trace_id;
   if (use_partial_swap_) {
     swap_buffer_rect_.Intersect(gfx::Rect(surface_size_for_swap_buffers()));
     output_frame.sub_buffer_rect = swap_buffer_rect_;
-  }
-  if (delegated_ink_handler_ && !UsingSkiaForDelegatedInk()) {
-    output_frame.delegated_ink_metadata =
-        delegated_ink_handler_->TakeMetadata();
   }
   output_frame.data.display_hdr_headroom = swap_frame_data.display_hdr_headroom;
 #if BUILDFLAG(IS_APPLE)
@@ -2465,10 +2458,6 @@ void SkiaRenderer::ScheduleOverlays() {
     if (overlay.is_solid_color) {
       DCHECK(overlay.color);
       DCHECK(!overlay.resource_id);
-      // All other platforms must support solid color overlays
-      DCHECK(output_surface_->capabilities()
-                 .supports_non_backed_solid_color_overlays ||
-             output_surface_->capabilities().supports_single_pixel_buffer);
       continue;
     }
 
@@ -2957,9 +2946,9 @@ void SkiaRenderer::FinishDrawingRenderPass() {
   // Drawing the delegated ink trail must happen after the final
   // FlushBatchedQuads() call so that the trail can always be on top of
   // everything else that has already been drawn on the page.
-  if (UsingSkiaForDelegatedInk()) {
-    if (const auto pass_id = delegated_ink_handler_->GetInkRenderer()
-                                 ->GetLatestMetadataRenderPassId();
+  if (delegated_ink_renderer_) {
+    if (const auto pass_id =
+            delegated_ink_renderer_->GetLatestMetadataRenderPassId();
         current_frame()->current_render_pass->id == pass_id) {
       gfx::Transform root_target_to_render_pass_draw_transform;
       if (current_frame()
@@ -3578,35 +3567,23 @@ void SkiaRenderer::SetRenderPassBackingDrawnRect(
   return;
 }
 
-void SkiaRenderer::SetDelegatedInkPointRendererSkiaForTest(
-    std::unique_ptr<DelegatedInkPointRendererSkia> renderer) {
-  DCHECK(!delegated_ink_handler_);
-  delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-      output_surface_->capabilities().supports_delegated_ink);
-  delegated_ink_handler_->SetDelegatedInkPointRendererForTest(
-      std::move(renderer));
-}
-
 void SkiaRenderer::DrawDelegatedInkTrail(
     const gfx::Transform& root_target_to_render_pass_transform) {
-  if (!delegated_ink_handler_ || !delegated_ink_handler_->GetInkRenderer())
+  if (!delegated_ink_renderer_) {
     return;
+  }
 
-  delegated_ink_handler_->GetInkRenderer()->DrawDelegatedInkTrail(
+  delegated_ink_renderer_->DrawDelegatedInkTrail(
       current_canvas_, root_target_to_render_pass_transform);
 }
 
 DelegatedInkPointRendererBase* SkiaRenderer::GetDelegatedInkPointRenderer(
     bool create_if_necessary) {
-  if (!delegated_ink_handler_ && !create_if_necessary)
-    return nullptr;
-
-  if (!delegated_ink_handler_) {
-    delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-        output_surface_->capabilities().supports_delegated_ink);
+  if (!delegated_ink_renderer_ && create_if_necessary) {
+    delegated_ink_renderer_ = std::make_unique<DelegatedInkPointRendererSkia>();
   }
 
-  return delegated_ink_handler_->GetInkRenderer();
+  return delegated_ink_renderer_.get();
 }
 
 bool SkiaRenderer::SupportsBGRA() const {
@@ -3615,15 +3592,8 @@ bool SkiaRenderer::SupportsBGRA() const {
 
 void SkiaRenderer::SetDelegatedInkMetadata(
     std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {
-  if (!delegated_ink_handler_) {
-    delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-        output_surface_->capabilities().supports_delegated_ink);
-  }
-  delegated_ink_handler_->SetDelegatedInkMetadata(std::move(metadata));
-}
-
-bool SkiaRenderer::UsingSkiaForDelegatedInk() const {
-  return delegated_ink_handler_ && delegated_ink_handler_->GetInkRenderer();
+  GetDelegatedInkPointRenderer(/*create_if_necessary=*/true)
+      ->SetDelegatedInkMetadata(std::move(metadata));
 }
 
 gfx::Rect SkiaRenderer::GetCurrentFramebufferDamage() const {

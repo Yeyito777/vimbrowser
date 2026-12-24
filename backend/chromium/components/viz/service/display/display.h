@@ -108,10 +108,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   void SetVisible(bool visible);
   void Resize(const gfx::Size& new_size);
 
-  // Sets additional clip rect for the OutputSurface. DirectRenderer will not
-  // draw outside of this rect.
-  void SetOutputSurfaceClipRect(const gfx::Rect& clip_rect);
-
   // Sets the current SurfaceId to an invalid value. Additionally, the display
   // will fail to draw until SetLocalSurfaceId() is called.
   void InvalidateCurrentSurfaceId();
@@ -166,10 +162,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   const RendererSettings& settings() const { return settings_; }
   DirectRenderer* renderer_for_testing() const { return renderer_.get(); }
 
-  bool resize_based_on_root_surface() const {
-    return output_surface_->capabilities().resize_based_on_root_surface;
-  }
-
   void ForceImmediateDrawAndSwapIfPossible();
 
 #if BUILDFLAG(IS_ANDROID)
@@ -184,13 +176,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   bool IsRootFrameMissing() const;
   bool HasPendingSurfaces(const BeginFrameArgs& args) const;
 
-  bool DoesPlatformSupportDelegatedInk() const {
-    return output_surface_->capabilities().supports_delegated_ink;
-  }
-
-  // If the platform supports delegated ink trails, then forward the pending
-  // receiver to the gpu main thread where it will be bound so that points can
-  // be sent directly there from the browser process and bypass viz.
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
           pending_receiver);

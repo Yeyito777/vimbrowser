@@ -35,7 +35,7 @@ namespace viz {
 class AggregatedRenderPassDrawQuad;
 class DebugBorderDrawQuad;
 class DelegatedInkPointRendererBase;
-class DelegatedInkHandler;
+class DelegatedInkPointRendererSkia;
 class SkiaOutputSurface;
 class SolidColorDrawQuad;
 class TextureDrawQuad;
@@ -104,11 +104,9 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   void CopyDrawnRenderPass(const copy_output::RenderPassGeometry& geometry,
                            std::unique_ptr<CopyOutputRequest> request) override;
   void DidChangeVisibility() override;
-  void SetDelegatedInkPointRendererSkiaForTest(
-      std::unique_ptr<DelegatedInkPointRendererSkia> renderer) override;
   bool SupportsBGRA() const override;
 
-  std::unique_ptr<DelegatedInkHandler> delegated_ink_handler_;
+  std::unique_ptr<DelegatedInkPointRendererSkia> delegated_ink_renderer_;
 
  private:
   enum class BypassMode;
@@ -517,7 +515,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   // blend-friendly color space.
   std::optional<SkAutoCanvasRestore> hdr_color_conversion_layer_reset_;
 
-  bool UsingSkiaForDelegatedInk() const;
   uint32_t debug_tint_modulate_count_ = 0;
 
 #if BUILDFLAG(IS_APPLE)

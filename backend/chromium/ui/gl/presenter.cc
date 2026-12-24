@@ -16,14 +16,6 @@ namespace gl {
 Presenter::Presenter() = default;
 Presenter::~Presenter() = default;
 
-bool Presenter::SupportsOverridePlatformSize() const {
-  return false;
-}
-
-bool Presenter::SupportsViewporter() const {
-  return false;
-}
-
 bool Presenter::SupportsPlaneGpuFences() const {
   return false;
 }

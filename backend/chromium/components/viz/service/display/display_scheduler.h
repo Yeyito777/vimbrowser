@@ -19,7 +19,6 @@
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "components/viz/service/display/display_scheduler_base.h"
-#include "components/viz/service/display/pending_swap_params.h"
 #include "components/viz/service/viz_service_export.h"
 
 namespace viz {
@@ -28,12 +27,9 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
     : public DisplaySchedulerBase,
       public DynamicBeginFrameDeadlineOffsetSource {
  public:
-  // `max_pending_swaps_120hz`, if positive, is used as the number of pending
-  // swaps while running at 120hz. Otherwise, this will fallback to
-  // `max_pending_swaps`.
   DisplayScheduler(BeginFrameSource* begin_frame_source,
                    base::SingleThreadTaskRunner* task_runner,
-                   PendingSwapParams pending_swap_params,
+                   int max_pending_swaps,
                    bool wait_for_all_surfaces_before_draw = false);
 
   DisplayScheduler(const DisplayScheduler&) = delete;
@@ -63,7 +59,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   bool OnBeginFrame(const BeginFrameArgs& args);
   void OnBeginFrameContinuation(const BeginFrameArgs& args);
-  int MaxPendingSwaps() const;
 
   base::TimeTicks current_frame_display_time() const {
     return current_begin_frame_args_.frame_time +
@@ -136,7 +131,7 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   int next_swap_id_;
   int pending_swaps_;
-  const PendingSwapParams pending_swap_params_;
+  const int max_pending_swaps_;
   bool wait_for_all_surfaces_before_draw_;
 
   bool observing_begin_frame_source_;

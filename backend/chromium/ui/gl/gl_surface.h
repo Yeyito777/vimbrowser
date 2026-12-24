@@ -181,10 +181,6 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
 
   virtual gfx::SurfaceOrigin GetOrigin() const;
 
-  // Returns true if we are allowed to adopt a size different from the
-  // platform's proposed surface size.
-  virtual bool SupportsOverridePlatformSize() const;
-
   // Support for eglGetFrameTimestamps.
   virtual bool SupportsSwapTimestamps() const;
   virtual void SetEnableSwapTimestamps();

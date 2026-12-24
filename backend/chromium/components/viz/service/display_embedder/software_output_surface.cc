@@ -29,10 +29,7 @@ namespace viz {
 SoftwareOutputSurface::SoftwareOutputSurface(
     std::unique_ptr<SoftwareOutputDevice> device)
     : OutputSurface(std::move(device)) {
-  capabilities_.pending_swap_params.max_pending_swaps =
-      software_device()->MaxFramesPending();
-  capabilities_.resize_based_on_root_surface =
-      software_device()->SupportsOverridePlatformSize();
+  capabilities_.max_pending_swaps = software_device()->MaxFramesPending();
 }
 
 SoftwareOutputSurface::~SoftwareOutputSurface() = default;

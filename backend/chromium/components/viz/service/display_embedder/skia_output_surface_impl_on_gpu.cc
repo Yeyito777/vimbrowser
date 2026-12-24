@@ -2336,11 +2336,6 @@ void SkiaOutputSurfaceImplOnGpu::CheckReadbackCompletion() {
   ScheduleCheckReadbackCompletion();
 }
 
-void SkiaOutputSurfaceImplOnGpu::InitDelegatedInkPointRendererReceiver(
-    mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-        pending_receiver) {
-}
-
 const scoped_refptr<AsyncReadResultLock>
 SkiaOutputSurfaceImplOnGpu::GetAsyncReadResultLock() const {
   return async_read_result_lock_;

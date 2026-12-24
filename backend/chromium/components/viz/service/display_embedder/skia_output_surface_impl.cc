@@ -1525,16 +1525,6 @@ gfx::Rect SkiaOutputSurfaceImpl::GetCurrentFramebufferDamage() const {
   return gfx::Rect();
 }
 
-void SkiaOutputSurfaceImpl::InitDelegatedInkPointRendererReceiver(
-    mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-        pending_receiver) {
-  auto task = base::BindOnce(
-      &SkiaOutputSurfaceImplOnGpu::InitDelegatedInkPointRendererReceiver,
-      base::Unretained(impl_on_gpu_.get()), std::move(pending_receiver));
-  EnqueueGpuTask(std::move(task), {}, /*make_current=*/false,
-                 /*need_framebuffer=*/false);
-}
-
 gpu::Mailbox SkiaOutputSurfaceImpl::CreateSharedImage(
     SharedImageFormat format,
     const gfx::Size& size,
