@@ -1596,7 +1596,9 @@ void LocalFrameMojoHandler::DispatchNavigateEventForCrossDocumentTraversal(
       WebHistoryItem(PageState::CreateFromEncodedData(page_state));
   auto result =
       frame_->DomWindow()->navigation()->DispatchNavigateEvent(params);
-  CHECK_EQ(result, NavigationApi::DispatchResult::kContinue);
+  // The page can't cancel or intercept this traversal, but a listener may have
+  // ended it by starting another navigation or by removing the frame.
+  CHECK_NE(result, NavigationApi::DispatchResult::kIntercept);
 }
 
 void LocalFrameMojoHandler::TraverseCancelled(

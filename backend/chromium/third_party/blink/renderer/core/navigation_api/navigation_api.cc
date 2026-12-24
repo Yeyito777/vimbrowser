@@ -733,7 +733,8 @@ NavigationApi::DispatchResult NavigationApi::DispatchNavigateEvent(
     AbortOngoingNavigation(script_state);
   }
   CHECK(!ongoing_api_method_tracker_);
-  if (!window_) {
+  if (!window_->GetFrame()) {
+    // Removed by a listener for the end of the previous navigation.
     return DispatchResult::kAbort;
   }
 

@@ -156,6 +156,7 @@ shell_tests=(
   permission
   https_first
   opaque_origin
+  navigate_abort
   google_login
   dialog_keys
   crash

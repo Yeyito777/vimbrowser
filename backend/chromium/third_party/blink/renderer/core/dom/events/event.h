@@ -362,6 +362,9 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
 
   void SetBubbles(bool bubble) { bubbles_ = bubble; }
 
+  // Cancels the event, even if it isn't cancelable or its listener is passive.
+  void SetDefaultPrevented() { default_prevented_ = true; }
+
   PassiveMode HandlingPassive() const { return handling_passive_; }
 
   // Retargets the provided `element` to prevent it from being leaked when this
