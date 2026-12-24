@@ -132,7 +132,9 @@ void BuiltinsSorter::MergeBestPredecessors() {
     Builtin bestPred = FindBestPredecessorOf(id);
     if (bestPred != Builtin::kNoBuiltinId) {
       Cluster* pred_cluster = builtin_cluster_map_[bestPred];
-      pred_cluster->Merge(succ_cluster);
+      // A builtin that calls itself is its own best predecessor. Merging a
+      // cluster into itself would read the vector it grows, then empty it.
+      if (pred_cluster != succ_cluster) pred_cluster->Merge(succ_cluster);
     }
   }
 }
