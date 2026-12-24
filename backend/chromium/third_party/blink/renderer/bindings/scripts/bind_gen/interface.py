@@ -882,10 +882,8 @@ def make_check_argument_length(cg_context):
                                           num_of_required_args),
                              attribute="[[unlikely]]",
                              body=[
-                                 F(("V8ThrowException::ThrowTypeError("
-                                    "${isolate}, "
-                                    "ExceptionMessages::NotEnoughArguments"
-                                    "({}, ${info}.Length()));"),
+                                 F(("bindings::ThrowNotEnoughArguments"
+                                    "(${info}, {});"),
                                    num_of_required_args),
                                  T("return;"),
                              ])
@@ -900,8 +898,7 @@ def make_check_constructor_call(cg_context):
         CxxUnlikelyIfNode(
             cond="!${info}.IsConstructCall()",
             attribute=None,
-            body=T("V8ThrowException::ThrowTypeError(${isolate}, "
-                   "ExceptionMessages::ConstructorCalledAsFunction());\n"
+            body=T("bindings::ThrowConstructorCalledAsFunction(${isolate});\n"
                    "return;")),
     ])
     if not cg_context.is_legacy_factory_function:
@@ -957,7 +954,7 @@ def make_check_receiver(cg_context):
                 cond="!${class_name}::HasInstance(${isolate}, ${v8_receiver})",
                 attribute=None,
                 body=[
-                    T("V8ThrowException::ThrowTypeError(${isolate}, "
+                    T("bindings::ThrowTypeError(${isolate}, "
                       "\"Illegal invocation\");"),
                     T("return;"),
                 ])
@@ -1021,11 +1018,11 @@ def _expr_from_overload_exposure(cg_context, overload):
 def _make_overload_dispatcher_per_arg_size(cg_context, items,
                                            make_conditional):
     """
-        make_conditional: A callable that takes an overload and returns an
-            expression of whether it's exposed.
     https://webidl.spec.whatwg.org/#dfn-overload-resolution-algorithm
 
     Args:
+        make_conditional: A callable that takes an overload and returns an
+            expression of whether it's exposed.
         items: Partial list of an "effective overload set" with the same
             type list size.
 
@@ -1249,6 +1246,9 @@ def make_overload_dispatcher(cg_context):
     T = TextNode
     F = FormatNode
 
+    overload_group = cg_context.property_
+    items = overload_group.effective_overload_set()
+
     # When all the overloads share a condition, test it only once.
     common_conditional = None
     conditionals = expr_uniq([
@@ -1267,9 +1267,6 @@ def make_overload_dispatcher(cg_context):
             return expr_true()
         return conditional
 
-
-    overload_group = cg_context.property_
-    items = overload_group.effective_overload_set()
     args_size = lambda item: len(item.type_list)
     items_grouped_by_arg_size = itertools.groupby(
         sorted(items, key=args_size, reverse=True), key=args_size)
@@ -1303,13 +1300,13 @@ def make_overload_dispatcher(cg_context):
                                      body=node)
 
         branches.append(node)
+
+    if did_use_break:
+        branches = CxxBreakableBlockNode(branches)
     if common_conditional is not None:
         branches = CxxUnlikelyIfNode(cond=common_conditional,
                                      attribute=None,
                                      body=branches)
-
-    if did_use_break:
-        branches = CxxBreakableBlockNode(branches)
     branches = SequenceNode([
         arg_count_def,
         branches,
@@ -1323,7 +1320,7 @@ def make_overload_dispatcher(cg_context):
         branches,
         EmptyNode(),
         make_check_argument_length(cg_context),
-        T("V8ThrowException::ThrowTypeError(${isolate}, "
+        T("bindings::ThrowTypeError(${isolate}, "
           "\"Overload resolution failed.\");\n"
           "return;"),
     ])
@@ -1511,7 +1508,7 @@ def make_steps_of_put_forwards(cg_context):
         CxxUnlikelyIfNode(cond="!target->IsObject()",
                           attribute=None,
                           body=[
-                              T("V8ThrowException::ThrowTypeError(${isolate}, "
+                              T("bindings::ThrowTypeError(${isolate}, "
                                 "\"The attribute value is not an object\");"),
                               T(error_exit_return_statement),
                           ]),
@@ -2117,7 +2114,7 @@ def make_constructor_function_def(cg_context, function_name):
                     expr_from_exposure(cg_context.constructor.exposure)),
                                   attribute=None,
                                   body=[
-                                      T("V8ThrowException::ThrowTypeError("
+                                      T("bindings::ThrowTypeError("
                                         "${isolate}, "
                                         "\"Illegal constructor\");"),
                                       T("return;"),
@@ -2769,7 +2766,7 @@ return ${class_name}::NamedPropertySetterCallback(
                 cond="${info}.ShouldThrowOnError()",
                 attribute=None,
                 body=TextNode(
-                    "V8ThrowException::ThrowTypeError(${isolate}, "
+                    "bindings::ThrowTypeError(${isolate}, "
                     "\"Indexed property setter is not supported.\");")),
             TextNode("return v8::Intercepted::kYes;"),
         ])
@@ -2839,7 +2836,7 @@ return ${class_name}::NamedPropertyDeleterCallback(
         CxxLikelyIfNode(cond="is_supported && ${info}.ShouldThrowOnError()",
                         attribute=None,
                         body=TextNode(
-                            "V8ThrowException::ThrowTypeError(${isolate}, "
+                            "bindings::ThrowTypeError(${isolate}, "
                             "\"Index property deleter is not supported.\");")),
         TextNode("return v8::Intercepted::kYes;")
     ])
@@ -2884,7 +2881,7 @@ return ${class_name}::NamedPropertyDefinerCallback(
                     cond="${info}.ShouldThrowOnError()",
                     attribute=None,
                     body=TextNode(
-                        "V8ThrowException::ThrowTypeError(${isolate}, "
+                        "bindings::ThrowTypeError(${isolate}, "
                         " \"Accessor properties are not allowed.\");")),
                 TextNode("return v8::Intercepted::kYes;")
             ])
@@ -2900,7 +2897,7 @@ return ${class_name}::NamedPropertyDefinerCallback(
                 cond="${info}.ShouldThrowOnError()",
                 attribute=None,
                 body=TextNode(
-                    "V8ThrowException::ThrowTypeError(${isolate}, "
+                    "bindings::ThrowTypeError(${isolate}, "
                     "\"Index property setter is not supported.\");")),
             TextNode("return v8::Intercepted::kYes;"),
         ])
@@ -3188,7 +3185,7 @@ def make_named_property_setter_callback(cg_context, function_name):
                 cond="${info}.ShouldThrowOnError()",
                 attribute=None,
                 body=TextNode(
-                    "V8ThrowException::ThrowTypeError(${isolate}, "
+                    "bindings::ThrowTypeError(${isolate}, "
                     "\"Named property setter is not supported.\");")),
             TextNode("return v8::Intercepted::kYes;")
         ]
@@ -3297,7 +3294,7 @@ def make_named_property_deleter_callback(cg_context, function_name):
         CxxLikelyIfNode(cond="${info}.ShouldThrowOnError()",
                         attribute=None,
                         body=TextNode(
-                            "V8ThrowException::ThrowTypeError(${isolate}, "
+                            "bindings::ThrowTypeError(${isolate}, "
                             "\"Named property deleter is not supported.\");")),
         TextNode("return v8::Intercepted::kYes;"),
     ]
@@ -3374,7 +3371,7 @@ return v8::Intercepted::kNo;\
                 CxxLikelyIfNode(cond="${info}.ShouldThrowOnError()",
                                 attribute=None,
                                 body=TextNode(
-                                    "V8ThrowException::ThrowTypeError("
+                                    "bindings::ThrowTypeError("
                                     "${isolate}, "
                                     "\"Failed to delete a property.\");")),
                 TextNode("return v8::Intercepted::kYes;"),
@@ -3403,7 +3400,7 @@ def make_named_property_definer_callback(cg_context, function_name):
         CxxLikelyIfNode(cond="${info}.ShouldThrowOnError()",
                         attribute=None,
                         body=TextNode(
-                            "V8ThrowException::ThrowTypeError(${isolate}, "
+                            "bindings::ThrowTypeError(${isolate}, "
                             "\"Named property setter is not supported.\");")),
         TextNode("return v8::Intercepted::kYes;")
     ]
@@ -3471,7 +3468,7 @@ return v8::Intercepted::kNo;
                         attribute=None,
                         body=[
                             TextNode(
-                                "V8ThrowException::ThrowTypeError(${isolate}, "
+                                "bindings::ThrowTypeError(${isolate}, "
                                 " \"Accessor properties are not allowed.\");"),
                         ]),
                     TextNode("return v8::Intercepted::kYes;"),
