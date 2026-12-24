@@ -9,33 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b84b28890cdc3ba3557a9c293f1ff1f41bcf2cc9$
+// $hash=2a97ea20a08efba2bd39ae264d7d90d7cf907740$
 //
 
 #include "libcef_dll/cpptoc/menu_model_cpptoc.h"
-#include "libcef_dll/ctocpp/menu_model_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-
-// GLOBAL FUNCTIONS - Body may be edited by hand.
-
-CEF_EXPORT cef_menu_model_t* cef_menu_model_create(struct _cef_menu_model_delegate_t* delegate) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: delegate; type: refptr_diff
-  DCHECK(delegate);
-  if (!delegate) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefMenuModel> _retval = CefMenuModel::CreateMenuModel(
-      CefMenuModelDelegateCToCpp_Wrap(delegate));
-
-  // Return type: refptr_same
-  return CefMenuModelCppToC_Wrap(_retval);
-}
 
 namespace {
 

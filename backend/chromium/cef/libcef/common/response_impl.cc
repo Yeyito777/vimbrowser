@@ -26,12 +26,6 @@
 
 // CefResponse ----------------------------------------------------------------
 
-// static
-CefRefPtr<CefResponse> CefResponse::Create() {
-  CefRefPtr<CefResponse> response(new CefResponseImpl());
-  return response;
-}
-
 // CefResponseImpl ------------------------------------------------------------
 
 CefResponseImpl::CefResponseImpl() = default;

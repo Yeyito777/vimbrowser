@@ -63,35 +63,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_BUILD_TYPE STREQUAL "Release"
   # complete for other clients and the full wrapper for debug builds.
   get_target_property(wrapper_sources libcef_dll_wrapper SOURCES)
   list(REMOVE_ITEM wrapper_sources
-    base/cef_callback_helpers.cc
-    base/cef_dump_without_crashing.cc
     base/cef_lock.cc
     base/cef_lock_impl.cc
     base/cef_ref_counted.cc
     base/cef_thread_checker_impl.cc
     cpptoc/base_ref_counted_cpptoc.cc
     cpptoc/base_scoped_cpptoc.cc
-    cpptoc/component_update_callback_cpptoc.cc
-    cpptoc/read_handler_cpptoc.cc
-    cpptoc/server_handler_cpptoc.cc
-    ctocpp/component_ctocpp.cc
-    ctocpp/component_updater_ctocpp.cc
-    ctocpp/preference_manager_ctocpp.cc
-    ctocpp/resource_bundle_ctocpp.cc
-    ctocpp/server_ctocpp.cc
-    ctocpp/stream_reader_ctocpp.cc
-    ctocpp/task_runner_ctocpp.cc
-    ctocpp/thread_ctocpp.cc
-    ctocpp/waitable_event_ctocpp.cc
-    ctocpp/xml_reader_ctocpp.cc
-    ctocpp/zip_reader_ctocpp.cc
-    wrapper/cef_byte_read_handler.cc
-    wrapper/cef_resource_manager.cc
-    wrapper/cef_scoped_temp_dir.cc
-    wrapper/cef_stream_resource_handler.cc
-    wrapper/cef_xml_object.cc
-    wrapper/cef_zip_archive.cc
-    wrapper/libcef_dll_wrapper2.cc
   )
   set_property(TARGET libcef_dll_wrapper PROPERTY SOURCES "${wrapper_sources}")
 

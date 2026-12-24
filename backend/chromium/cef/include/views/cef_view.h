@@ -43,7 +43,6 @@
 class CefBrowserView;
 class CefButton;
 class CefPanel;
-class CefScrollView;
 class CefTextfield;
 class CefWindow;
 
@@ -73,12 +72,6 @@ class CefView : public CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefPanel> AsPanel() = 0;
-
-  ///
-  /// Returns this View as a ScrollView or NULL if this is not a ScrollView.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefScrollView> AsScrollView() = 0;
 
   ///
   /// Returns this View as a Textfield or NULL if this is not a Textfield.
@@ -395,9 +388,7 @@ class CefView : public CefBaseRefCounted {
   ///
   /// Convert |point| from this View's coordinate system to DIP screen
   /// coordinates. This View must belong to a Window when calling this method.
-  /// Returns true if the conversion is successful or false otherwise. Use
-  /// CefDisplay::ConvertPointToPixels() after calling this method if further
-  /// conversion to display-specific pixel coordinates is desired.
+  /// Returns true if the conversion is successful or false otherwise.
   ///
   /*--cef()--*/
   virtual bool ConvertPointToScreen(CefPoint& point) = 0;
@@ -405,9 +396,7 @@ class CefView : public CefBaseRefCounted {
   ///
   /// Convert |point| to this View's coordinate system from DIP screen
   /// coordinates. This View must belong to a Window when calling this method.
-  /// Returns true if the conversion is successful or false otherwise. Use
-  /// CefDisplay::ConvertPointFromPixels() before calling this method if
-  /// conversion from display-specific pixel coordinates is necessary.
+  /// Returns true if the conversion is successful or false otherwise.
   ///
   /*--cef()--*/
   virtual bool ConvertPointFromScreen(CefPoint& point) = 0;

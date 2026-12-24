@@ -43,9 +43,7 @@
 #include "include/internal/cef_types_geometry.h"
 
 // Bring in platform-specific definitions.
-#if defined(OS_WIN)
-#include "include/internal/cef_types_win.h"
-#elif defined(OS_MAC)
+#if defined(OS_MAC)
 #include "include/internal/cef_types_mac.h"
 #elif defined(OS_LINUX)
 #include "include/internal/cef_types_linux.h"
@@ -242,27 +240,6 @@ typedef struct _cef_settings_t {
   /// command-line switch.
   ///
   cef_string_t main_bundle_path;
-
-  ///
-  /// Set to true (1) to have the browser process message loop run in a separate
-  /// thread. If false (0) then the CefDoMessageLoopWork() function must be
-  /// called from your application message loop. This option is only supported
-  /// on Windows and Linux.
-  ///
-  int multi_threaded_message_loop;
-
-  ///
-  /// Set to true (1) to control browser process main (UI) thread message pump
-  /// scheduling via the CefBrowserProcessHandler::OnScheduleMessagePumpWork()
-  /// callback. This option is recommended for use in combination with the
-  /// CefDoMessageLoopWork() function in cases where the CEF message loop must
-  /// be integrated into an existing application message loop (see additional
-  /// comments and warnings on CefDoMessageLoopWork). Enabling this option is
-  /// not recommended for most users; leave this option disabled and use either
-  /// the CefRunMessageLoop() function or multi_threaded_message_loop if
-  /// possible.
-  ///
-  int external_message_pump;
 
   ///
   /// Set to true (1) to disable configuration of browser process features using
@@ -477,7 +454,6 @@ typedef struct _cef_settings_t {
   ///
   int disable_signal_handlers;
 
-#if CEF_API_ADDED(14600)
   ///
   /// If true use a Views (bare-bones) window instead of a Chrome UI window when
   /// creating default popups for Chrome style native-hosted (non-Views)
@@ -485,7 +461,6 @@ typedef struct _cef_settings_t {
   /// implemented to provide parent window information for the new popup.
   ///
   int use_views_default_popup;
-#endif
 } cef_settings_t;
 
 ///
@@ -650,11 +625,7 @@ typedef struct _cef_browser_settings_t {
   /// Controls whether databases can be used. Also configurable using the
   /// "disable-databases" command-line switch.
   ///
-#if CEF_API_ADDED(13800)
   cef_state_t databases_deprecated;
-#else
-  cef_state_t databases;
-#endif
 
   ///
   /// Controls whether WebGL can be used. Note that WebGL requires hardware
@@ -684,7 +655,6 @@ typedef struct _cef_browser_settings_t {
   ///
   cef_state_t chrome_zoom_bubble;
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   ///
   /// Controls whether CDP accessibility tree serialization collapses off-screen
   /// nodes. When enabled, off-screen landmarks and headings are serialized as
@@ -698,7 +668,6 @@ typedef struct _cef_browser_settings_t {
   /// CefBrowserHost::SetAxViewportCollapse.
   ///
   cef_state_t ax_viewport_collapse;
-#endif
 } cef_browser_settings_t;
 
 ///
@@ -914,70 +883,6 @@ typedef enum {
 } cef_termination_status_t;
 
 ///
-/// Path key values.
-///
-typedef enum {
-  ///
-  /// Current directory.
-  ///
-  PK_DIR_CURRENT,
-
-  ///
-  /// Directory containing PK_FILE_EXE.
-  ///
-  PK_DIR_EXE,
-
-  ///
-  /// Directory containing PK_FILE_MODULE.
-  ///
-  PK_DIR_MODULE,
-
-  ///
-  /// Temporary directory.
-  ///
-  PK_DIR_TEMP,
-
-  ///
-  /// Path and filename of the current executable.
-  ///
-  PK_FILE_EXE,
-
-  ///
-  /// Path and filename of the module containing the CEF code (usually the
-  /// libcef module).
-  ///
-  PK_FILE_MODULE,
-
-  ///
-  /// "Local Settings\Application Data" directory under the user profile
-  /// directory on Windows.
-  ///
-  PK_LOCAL_APP_DATA,
-
-  ///
-  /// "Application Data" directory under the user profile directory on Windows
-  /// and "~/Library/Application Support" directory on MacOS.
-  ///
-  PK_USER_DATA,
-
-  ///
-  /// Directory containing application resources. Can be configured via
-  /// CefSettings.resources_dir_path.
-  ///
-  PK_DIR_RESOURCES,
-
-  PK_NUM_VALUES,
-} cef_path_key_t;
-
-///
-/// Storage types.
-///
-typedef enum {
-  ST_LOCALSTORAGE = 0,
-  ST_SESSIONSTORAGE,
-} cef_storage_type_t;
-
-///
 /// Supported error code values. For the complete list of error values see
 /// "include/base/internal/cef_net_error_list.h".
 ///
@@ -1053,10 +958,8 @@ typedef enum {
 
   CEF_RESULT_CODE_CHROME_FIRST,
 
-#if CEF_API_ADDED(13800)
   /// The process is of an unknown type.
   CEF_RESULT_CODE_BAD_PROCESS_TYPE = 6,
-#endif
 
   /// A critical chrome file is missing.
   CEF_RESULT_CODE_MISSING_DATA = 7,
@@ -1090,32 +993,18 @@ typedef enum {
   /// system state can't be recovered and will be unstable.
   CEF_RESULT_CODE_SYSTEM_RESOURCE_EXHAUSTED = 37,
 
-#if CEF_API_ADDED(13800)
   /// The browser process exited because it was re-launched without elevation.
   CEF_RESULT_CODE_NORMAL_EXIT_AUTO_DE_ELEVATED = 38,
-#endif
 
-#if CEF_API_ADDED(13900)
   /// Upon encountering a commit failure in a process, PartitionAlloc terminated
   /// another process deemed less important.
   CEF_RESULT_CODE_TERMINATED_BY_OTHER_PROCESS_ON_COMMIT_FAILURE = 39,
-#endif
 
-#if CEF_API_ADDED(14700)
   /// The isolated browser process launched but it was not possible to wait on
   /// the exit of the process, so the browser must exit.
   CEF_RESULT_CODE_INVALID_ISOLATED_BROWSER_PROCESS = 40,
-#endif
 
-#if CEF_API_ADDED(14700)
   CEF_RESULT_CODE_CHROME_LAST = 41,
-#elif CEF_API_ADDED(13900)
-  CEF_RESULT_CODE_CHROME_LAST = 40,
-#elif CEF_API_ADDED(13800)
-  CEF_RESULT_CODE_CHROME_LAST = 39,
-#else
-  CEF_RESULT_CODE_CHROME_LAST = 38,
-#endif
 
   // The following values should be kept in sync with Chromium's
   // sandbox::TerminationCodes type.
@@ -1226,41 +1115,6 @@ typedef enum {
 } cef_window_open_disposition_t;
 
 ///
-/// "Verb" of a drag-and-drop operation as negotiated between the source and
-/// destination. These constants match their equivalents in WebCore's
-/// DragActions.h and should not be renumbered.
-///
-typedef enum {
-  DRAG_OPERATION_NONE = 0,
-  DRAG_OPERATION_COPY = 1,
-  DRAG_OPERATION_LINK = 2,
-  DRAG_OPERATION_GENERIC = 4,
-  DRAG_OPERATION_PRIVATE = 8,
-  DRAG_OPERATION_MOVE = 16,
-  DRAG_OPERATION_DELETE = 32,
-  DRAG_OPERATION_EVERY = UINT_MAX
-} cef_drag_operations_mask_t;
-
-///
-/// Input mode of a virtual keyboard. These constants match their equivalents
-/// in Chromium's text_input_mode.h and should not be renumbered.
-/// See https://html.spec.whatwg.org/#input-modalities:-the-inputmode-attribute
-///
-typedef enum {
-  CEF_TEXT_INPUT_MODE_DEFAULT,
-  CEF_TEXT_INPUT_MODE_NONE,
-  CEF_TEXT_INPUT_MODE_TEXT,
-  CEF_TEXT_INPUT_MODE_TEL,
-  CEF_TEXT_INPUT_MODE_URL,
-  CEF_TEXT_INPUT_MODE_EMAIL,
-  CEF_TEXT_INPUT_MODE_NUMERIC,
-  CEF_TEXT_INPUT_MODE_DECIMAL,
-  CEF_TEXT_INPUT_MODE_SEARCH,
-
-  CEF_TEXT_INPUT_MODE_NUM_VALUES,
-} cef_text_input_mode_t;
-
-///
 /// Post data elements may represent either bytes or files.
 ///
 typedef enum {
@@ -1268,11 +1122,7 @@ typedef enum {
   PDE_TYPE_BYTES,
   PDE_TYPE_FILE,
 
-#if CEF_API_ADDED(13601)
   PDE_TYPE_NUM_VALUES,
-#else
-  PDF_TYPE_NUM_VALUES,
-#endif
 } cef_postdataelement_type_t;
 
 ///
@@ -1645,34 +1495,6 @@ typedef enum {
   UR_NUM_VALUES,
 } cef_urlrequest_status_t;
 
-/// Structure representing a draggable region.
-///
-typedef struct _cef_draggable_region_t {
-  ///
-  /// Bounds of the region.
-  ///
-  cef_rect_t bounds;
-
-  ///
-  /// True (1) this this region is draggable and false (0) otherwise.
-  ///
-  int draggable;
-} cef_draggable_region_t;
-
-///
-/// Existing process IDs.
-///
-typedef enum {
-  ///
-  /// Browser process.
-  ///
-  PID_BROWSER,
-  ///
-  /// Renderer process.
-  ///
-  PID_RENDERER,
-} cef_process_id_t;
-
 ///
 /// Existing thread IDs.
 ///
@@ -1680,10 +1502,8 @@ typedef enum {
   // BROWSER PROCESS THREADS -- Only available in the browser process.
 
   ///
-  /// The main thread in the browser. This will be the same as the main
-  /// application thread if CefInitialize() is called with a
-  /// CefSettings.multi_threaded_message_loop value of false. Do not perform
-  /// blocking tasks on this thread. All tasks posted after
+  /// The main thread in the browser, which is the main application thread. Do
+  /// not perform blocking tasks on this thread. All tasks posted after
   /// CefBrowserProcessHandler::OnContextInitialized() and before CefShutdown()
   /// are guaranteed to run. This thread will outlive all other CEF threads.
   ///
@@ -1744,77 +1564,6 @@ typedef enum {
 
   TID_NUM_VALUES,
 } cef_thread_id_t;
-
-///
-/// Thread priority values listed in increasing order of importance.
-///
-typedef enum {
-  ///
-  /// Suitable for threads that shouldn't disrupt high priority work.
-  ///
-  TP_BACKGROUND,
-
-  ///
-  /// Default priority level.
-  ///
-  TP_NORMAL,
-
-  ///
-  /// Suitable for threads which generate data for the display (at ~60Hz).
-  ///
-  TP_DISPLAY,
-
-  ///
-  /// Suitable for low-latency, glitch-resistant audio.
-  ///
-  TP_REALTIME_AUDIO,
-
-  TP_NUM_VALUES,
-} cef_thread_priority_t;
-
-///
-/// Message loop types. Indicates the set of asynchronous events that a message
-/// loop can process.
-///
-typedef enum {
-  ///
-  /// Supports tasks and timers.
-  ///
-  ML_TYPE_DEFAULT,
-
-  ///
-  /// Supports tasks, timers and native UI events (e.g. Windows messages).
-  ///
-  ML_TYPE_UI,
-
-  ///
-  /// Supports tasks, timers and asynchronous IO events.
-  ///
-  ML_TYPE_IO,
-
-  ML_NUM_VALUES,
-} cef_message_loop_type_t;
-
-///
-/// Windows COM initialization mode. Specifies how COM will be initialized for a
-/// new thread.
-///
-typedef enum {
-  ///
-  /// No COM initialization.
-  ///
-  COM_INIT_MODE_NONE,
-
-  ///
-  /// Initialize COM using single-threaded apartments.
-  ///
-  COM_INIT_MODE_STA,
-
-  ///
-  /// Initialize COM using multi-threaded apartments.
-  ///
-  COM_INIT_MODE_MTA,
-} cef_com_init_mode_t;
 
 ///
 /// Supported value types.
@@ -1878,8 +1627,7 @@ typedef struct _cef_linux_window_properties_t {
 } cef_linux_window_properties_t;
 
 ///
-/// Supported menu IDs. Non-English translations can be provided for the
-/// IDS_MENU_* strings in CefResourceBundleHandler::GetLocalizedString().
+/// Supported menu IDs.
 ///
 typedef enum {
   // Navigation.
@@ -2206,52 +1954,6 @@ typedef enum {
 } cef_focus_source_t;
 
 ///
-/// Navigation types.
-///
-typedef enum {
-  NAVIGATION_LINK_CLICKED,
-  NAVIGATION_FORM_SUBMITTED,
-  NAVIGATION_BACK_FORWARD,
-  NAVIGATION_RELOAD,
-  NAVIGATION_FORM_RESUBMITTED,
-  NAVIGATION_OTHER,
-  NAVIGATION_NUM_VALUES,
-} cef_navigation_type_t;
-
-///
-/// Supported XML encoding types. The parser supports ASCII, ISO-8859-1, and
-/// UTF16 (LE and BE) by default. All other types must be translated to UTF8
-/// before being passed to the parser. If a BOM is detected and the correct
-/// decoder is available then that decoder will be used automatically.
-///
-typedef enum {
-  XML_ENCODING_NONE,
-  XML_ENCODING_UTF8,
-  XML_ENCODING_UTF16LE,
-  XML_ENCODING_UTF16BE,
-  XML_ENCODING_ASCII,
-  XML_ENCODING_NUM_VALUES,
-} cef_xml_encoding_type_t;
-
-///
-/// XML node types.
-///
-typedef enum {
-  XML_NODE_UNSUPPORTED,
-  XML_NODE_PROCESSING_INSTRUCTION,
-  XML_NODE_DOCUMENT_TYPE,
-  XML_NODE_ELEMENT_START,
-  XML_NODE_ELEMENT_END,
-  XML_NODE_ATTRIBUTE,
-  XML_NODE_TEXT,
-  XML_NODE_CDATA,
-  XML_NODE_ENTITY_REFERENCE,
-  XML_NODE_WHITESPACE,
-  XML_NODE_COMMENT,
-  XML_NODE_NUM_VALUES,
-} cef_xml_node_type_t;
-
-///
 /// Popup window features.
 ///
 typedef struct _cef_popup_features_t {
@@ -2302,45 +2004,6 @@ typedef enum {
 
   FILE_DIALOG_NUM_VALUES,
 } cef_file_dialog_mode_t;
-
-///
-/// Print job color mode values.
-///
-typedef enum {
-  COLOR_MODEL_UNKNOWN,
-  COLOR_MODEL_GRAY,
-  COLOR_MODEL_COLOR,
-  COLOR_MODEL_CMYK,
-  COLOR_MODEL_CMY,
-  COLOR_MODEL_KCMY,
-  COLOR_MODEL_CMY_K,  // CMY_K represents CMY+K.
-  COLOR_MODEL_BLACK,
-  COLOR_MODEL_GRAYSCALE,
-  COLOR_MODEL_RGB,
-  COLOR_MODEL_RGB16,
-  COLOR_MODEL_RGBA,
-  COLOR_MODEL_COLORMODE_COLOR,              // Used in samsung printer ppds.
-  COLOR_MODEL_COLORMODE_MONOCHROME,         // Used in samsung printer ppds.
-  COLOR_MODEL_HP_COLOR_COLOR,               // Used in HP color printer ppds.
-  COLOR_MODEL_HP_COLOR_BLACK,               // Used in HP color printer ppds.
-  COLOR_MODEL_PRINTOUTMODE_NORMAL,          // Used in foomatic ppds.
-  COLOR_MODEL_PRINTOUTMODE_NORMAL_GRAY,     // Used in foomatic ppds.
-  COLOR_MODEL_PROCESSCOLORMODEL_CMYK,       // Used in canon printer ppds.
-  COLOR_MODEL_PROCESSCOLORMODEL_GREYSCALE,  // Used in canon printer ppds.
-  COLOR_MODEL_PROCESSCOLORMODEL_RGB,        // Used in canon printer ppds
-  COLOR_MODEL_NUM_VALUES,
-} cef_color_model_t;
-
-///
-/// Print job duplex mode values.
-///
-typedef enum {
-  DUPLEX_MODE_UNKNOWN = -1,
-  DUPLEX_MODE_SIMPLEX,
-  DUPLEX_MODE_LONG_EDGE,
-  DUPLEX_MODE_SHORT_EDGE,
-  DUPLEX_MODE_NUM_VALUES,
-} cef_duplex_mode_t;
 
 ///
 /// Cursor type values.
@@ -2410,57 +2073,6 @@ typedef struct _cef_cursor_info_t {
   void* buffer;
   cef_size_t size;
 } cef_cursor_info_t;
-
-///
-/// URI unescape rules passed to CefURIDecode().
-///
-typedef enum {
-  ///
-  /// Don't unescape anything at all.
-  ///
-  UU_NONE = 0,
-
-  ///
-  /// Don't unescape anything special, but all normal unescaping will happen.
-  /// This is a placeholder and can't be combined with other flags (since it's
-  /// just the absence of them). All other unescape rules imply "normal" in
-  /// addition to their special meaning. Things like escaped letters, digits,
-  /// and most symbols will get unescaped with this mode.
-  ///
-  UU_NORMAL = 1 << 0,
-
-  ///
-  /// Convert %20 to spaces. In some places where we're showing URLs, we may
-  /// want this. In places where the URL may be copied and pasted out, then
-  /// you wouldn't want this since it might not be interpreted in one piece
-  /// by other applications.
-  ///
-  UU_SPACES = 1 << 1,
-
-  ///
-  /// Unescapes '/' and '\\'. If these characters were unescaped, the resulting
-  /// URL won't be the same as the source one. Moreover, they are dangerous to
-  /// unescape in strings that will be used as file paths or names. This value
-  /// should only be used when slashes don't have special meaning, like data
-  /// URLs.
-  ///
-  UU_PATH_SEPARATORS = 1 << 2,
-
-  ///
-  /// Unescapes various characters that will change the meaning of URLs,
-  /// including '%', '+', '&', '#'. Does not unescape path separators.
-  /// If these characters were unescaped, the resulting URL won't be the same
-  /// as the source one. This flag is used when generating final output like
-  /// filenames for URLs where we won't be interpreting as a URL and want to do
-  /// as much unescaping as possible.
-  ///
-  UU_URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS = 1 << 3,
-
-  ///
-  /// URL queries use "+" for space. This flag controls that replacement.
-  ///
-  UU_REPLACE_PLUS_WITH_SPACE = 1 << 4,
-} cef_uri_unescape_rule_t;
 
 ///
 /// Options that can be passed to CefParseJSON.
@@ -2637,25 +2249,6 @@ typedef struct _cef_pdf_print_settings_t {
   ///
   int generate_document_outline;
 } cef_pdf_print_settings_t;
-
-///
-/// Supported UI scale factors for the platform. SCALE_FACTOR_NONE is used for
-/// density independent resources such as string, html/js files or an image that
-/// can be used for any scale factors (such as wallpapers).
-///
-typedef enum {
-  SCALE_FACTOR_NONE,
-  SCALE_FACTOR_100P,
-  SCALE_FACTOR_125P,
-  SCALE_FACTOR_133P,
-  SCALE_FACTOR_140P,
-  SCALE_FACTOR_150P,
-  SCALE_FACTOR_180P,
-  SCALE_FACTOR_200P,
-  SCALE_FACTOR_250P,
-  SCALE_FACTOR_300P,
-  SCALE_FACTOR_NUM_VALUES,
-} cef_scale_factor_t;
 
 ///
 /// Policy for how the Referrer HTTP header value will be sent during
@@ -2887,17 +2480,6 @@ typedef enum {
 } cef_horizontal_alignment_t;
 
 ///
-/// Specifies how a menu will be anchored for non-RTL languages. The opposite
-/// position will be used for RTL languages.
-///
-typedef enum {
-  CEF_MENU_ANCHOR_TOPLEFT,
-  CEF_MENU_ANCHOR_TOPRIGHT,
-  CEF_MENU_ANCHOR_BOTTOMCENTER,
-  CEF_MENU_ANCHOR_NUM_VALUES,
-} cef_menu_anchor_position_t;
-
-///
 /// Supported color types for menu items.
 ///
 typedef enum {
@@ -2932,91 +2514,6 @@ typedef enum {
   SSL_CONTENT_DISPLAYED_INSECURE_CONTENT = 1 << 0,
   SSL_CONTENT_RAN_INSECURE_CONTENT = 1 << 1,
 } cef_ssl_content_status_t;
-
-//
-/// Configuration options for registering a custom scheme.
-/// These values are used when calling AddCustomScheme.
-//
-typedef enum {
-  CEF_SCHEME_OPTION_NONE = 0,
-
-  ///
-  /// If CEF_SCHEME_OPTION_STANDARD is set the scheme will be treated as a
-  /// standard scheme. Standard schemes are subject to URL canonicalization and
-  /// parsing rules as defined in the Common Internet Scheme Syntax RFC 1738
-  /// Section 3.1 available at http://www.ietf.org/rfc/rfc1738.txt
-  //
-  /// In particular, the syntax for standard scheme URLs must be of the form:
-  /// <pre>
-  ///  [scheme]://[username]:[password]@[host]:[port]/[url-path]
-  /// </pre> Standard scheme URLs must have a host component that is a fully
-  /// qualified domain name as defined in Section 3.5 of RFC 1034 [13] and
-  /// Section 2.1 of RFC 1123. These URLs will be canonicalized to
-  /// "scheme://host/path" in the simplest case and
-  /// "scheme://username:password@host:port/path" in the most explicit case. For
-  /// example, "scheme:host/path" and "scheme:///host/path" will both be
-  /// canonicalized to "scheme://host/path". The origin of a standard scheme URL
-  /// is the combination of scheme, host and port (i.e., "scheme://host:port" in
-  /// the most explicit case).
-  //
-  /// For non-standard scheme URLs only the "scheme:" component is parsed and
-  /// canonicalized. The remainder of the URL will be passed to the handler as-
-  /// is. For example, "scheme:///some%20text" will remain the same.
-  /// Non-standard scheme URLs cannot be used as a target for form submission.
-  ///
-  CEF_SCHEME_OPTION_STANDARD = 1 << 0,
-
-  ///
-  /// If CEF_SCHEME_OPTION_LOCAL is set the scheme will be treated with the same
-  /// security rules as those applied to "file" URLs. Normal pages cannot link
-  /// to or access local URLs. Also, by default, local URLs can only perform
-  /// XMLHttpRequest calls to the same URL (origin + path) that originated the
-  /// request. To allow XMLHttpRequest calls from a local URL to other URLs with
-  /// the same origin set the CefSettings.file_access_from_file_urls_allowed
-  /// value to true (1). To allow XMLHttpRequest calls from a local URL to all
-  /// origins set the CefSettings.universal_access_from_file_urls_allowed value
-  /// to true (1).
-  ///
-  CEF_SCHEME_OPTION_LOCAL = 1 << 1,
-
-  ///
-  /// If CEF_SCHEME_OPTION_DISPLAY_ISOLATED is set the scheme can only be
-  /// displayed from other content hosted with the same scheme. For example,
-  /// pages in other origins cannot create iframes or hyperlinks to URLs with
-  /// the scheme. For schemes that must be accessible from other schemes don't
-  /// set this, set CEF_SCHEME_OPTION_CORS_ENABLED, and use CORS
-  /// "Access-Control-Allow-Origin" headers to further restrict access.
-  ///
-  CEF_SCHEME_OPTION_DISPLAY_ISOLATED = 1 << 2,
-
-  ///
-  /// If CEF_SCHEME_OPTION_SECURE is set the scheme will be treated with the
-  /// same security rules as those applied to "https" URLs. For example, loading
-  /// this scheme from other secure schemes will not trigger mixed content
-  /// warnings.
-  ///
-  CEF_SCHEME_OPTION_SECURE = 1 << 3,
-
-  ///
-  /// If CEF_SCHEME_OPTION_CORS_ENABLED is set the scheme can be sent CORS
-  /// requests. This value should be set in most cases where
-  /// CEF_SCHEME_OPTION_STANDARD is set.
-  ///
-  CEF_SCHEME_OPTION_CORS_ENABLED = 1 << 4,
-
-  ///
-  /// If CEF_SCHEME_OPTION_CSP_BYPASSING is set the scheme can bypass Content-
-  /// Security-Policy (CSP) checks. This value should not be set in most cases
-  /// where CEF_SCHEME_OPTION_STANDARD is set.
-  ///
-  CEF_SCHEME_OPTION_CSP_BYPASSING = 1 << 5,
-
-  ///
-  /// If CEF_SCHEME_OPTION_FETCH_ENABLED is set the scheme can perform Fetch API
-  /// requests.
-  ///
-  CEF_SCHEME_OPTION_FETCH_ENABLED = 1 << 6,
-} cef_scheme_options_t;
 
 ///
 /// Structure representing a range.
@@ -3176,58 +2673,6 @@ typedef struct _cef_audio_parameters_t {
 } cef_audio_parameters_t;
 
 ///
-/// Result codes for CefMediaRouter::CreateRoute. Should be kept in sync with
-/// Chromium's media_router::mojom::RouteRequestResultCode type.
-///
-typedef enum {
-  CEF_MRCR_UNKNOWN_ERROR,
-  CEF_MRCR_OK,
-  CEF_MRCR_TIMED_OUT,
-  CEF_MRCR_ROUTE_NOT_FOUND,
-  CEF_MRCR_SINK_NOT_FOUND,
-  CEF_MRCR_INVALID_ORIGIN,
-  CEF_MRCR_OFF_THE_RECORD_MISMATCH_DEPRECATED,
-  CEF_MRCR_NO_SUPPORTED_PROVIDER,
-  CEF_MRCR_CANCELLED,
-  CEF_MRCR_ROUTE_ALREADY_EXISTS,
-  CEF_MRCR_DESKTOP_PICKER_FAILED,
-  CEF_MRCR_ROUTE_ALREADY_TERMINATED,
-  CEF_MRCR_REDUNDANT_REQUEST,
-  CEF_MRCR_USER_NOT_ALLOWED,
-  CEF_MRCR_NOTIFICATION_DISABLED,
-  CEF_MRCR_NUM_VALUES,
-} cef_media_route_create_result_t;
-
-///
-/// Connection state for a MediaRoute object. Should be kept in sync with
-/// Chromium's blink::mojom::PresentationConnectionState type.
-///
-typedef enum {
-  CEF_MRCS_UNKNOWN = -1,
-  CEF_MRCS_CONNECTING,
-  CEF_MRCS_CONNECTED,
-  CEF_MRCS_CLOSED,
-  CEF_MRCS_TERMINATED,
-  CEF_MRCS_NUM_VALUES,
-} cef_media_route_connection_state_t;
-
-///
-/// Icon types for a MediaSink object. Should be kept in sync with Chromium's
-/// media_router::SinkIconType type.
-///
-typedef enum {
-  CEF_MSIT_CAST,
-  CEF_MSIT_CAST_AUDIO_GROUP,
-  CEF_MSIT_CAST_AUDIO,
-  CEF_MSIT_MEETING,
-  CEF_MSIT_HANGOUT,
-  CEF_MSIT_EDUCATION,
-  CEF_MSIT_WIRED_DISPLAY,
-  CEF_MSIT_GENERIC,
-  CEF_MSIT_NUM_VALUES,
-} cef_media_sink_icon_type_t;
-
-///
 /// Device information for a MediaSink object.
 ///
 typedef struct _cef_media_sink_device_info_t {
@@ -3267,104 +2712,6 @@ typedef enum {
   CEF_CTT_LOCATION,
   CEF_CTT_NUM_VALUES,
 } cef_chrome_toolbar_type_t;
-
-///
-/// Chrome page action icon types. Should be kept in sync with Chromium's
-/// PageActionIconType type.
-///
-typedef enum {
-  CEF_CPAIT_BOOKMARK_STAR,
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-  CEF_CPAIT_CLICK_TO_CALL_DEPRECATED,
-#else
-  CEF_CPAIT_CLICK_TO_CALL,
-#endif
-  CEF_CPAIT_COOKIE_CONTROLS,
-  CEF_CPAIT_FILE_SYSTEM_ACCESS,
-  CEF_CPAIT_FIND,
-  CEF_CPAIT_MEMORY_SAVER,
-  CEF_CPAIT_INTENT_PICKER,
-  CEF_CPAIT_LOCAL_CARD_MIGRATION,
-  CEF_CPAIT_MANAGE_PASSWORDS,
-  CEF_CPAIT_PAYMENTS_OFFER_NOTIFICATION,
-  CEF_CPAIT_PRICE_TRACKING,
-  CEF_CPAIT_PWA_INSTALL,
-  CEF_CPAIT_QR_CODE_GENERATOR_DEPRECATED,
-  CEF_CPAIT_READER_MODE_DEPRECATED,
-  CEF_CPAIT_SAVE_AUTOFILL_ADDRESS,
-  CEF_CPAIT_SAVE_CARD,
-  CEF_CPAIT_SEND_TAB_TO_SELF_DEPRECATED,
-  CEF_CPAIT_SHARING_HUB,
-  CEF_CPAIT_SIDE_SEARCH_DEPRECATED,
-  CEF_CPAIT_SMS_REMOTE_FETCHER,
-  CEF_CPAIT_TRANSLATE,
-  CEF_CPAIT_VIRTUAL_CARD_ENROLL,
-  CEF_CPAIT_VIRTUAL_CARD_INFORMATION,
-  CEF_CPAIT_ZOOM,
-  CEF_CPAIT_SAVE_IBAN,
-  CEF_CPAIT_MANDATORY_REAUTH,
-  CEF_CPAIT_PRICE_INSIGHTS,
-  CEF_CPAIT_READ_ANYTHING_DEPRECATED,
-  CEF_CPAIT_PRODUCT_SPECIFICATIONS,
-  CEF_CPAIT_LENS_OVERLAY,
-  CEF_CPAIT_DISCOUNTS,
-  CEF_CPAIT_OPTIMIZATION_GUIDE,
-#if CEF_API_ADDED(13304)
-  CEF_CPAIT_COLLABORATION_MESSAGING,
-#endif
-#if CEF_API_ADDED(13400)
-  CEF_CPAIT_CHANGE_PASSWORD,
-#endif
-#if CEF_API_ADDED(13800)
-  CEF_CPAIT_LENS_OVERLAY_HOMEWORK,
-#endif
-#if CEF_API_ADDED(14000)
-  CEF_CPAIT_AI_MODE,
-#endif
-#if CEF_API_ADDED(14400)
-  CEF_CPAIT_READING_MODE,
-  CEF_CPAIT_CONTEXTUAL_SIDE_PANEL,
-  CEF_CPAIT_JS_OPTIMIZATIONS,
-#endif
-#if CEF_API_ADDED(14700)
-  CEF_CPAIT_RECORD_REPLAY,
-  CEF_CPAIT_INDIGO,
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-  CEF_CPAIT_FEDERATION_DEPRECATED,
-  CEF_CPAIT_GLIC,
-#endif
-  CEF_CPAIT_NUM_VALUES,
-} cef_chrome_page_action_icon_type_t;
-
-///
-/// Chrome toolbar button types. Should be kept in sync with CEF's internal
-/// ToolbarButtonType type.
-///
-typedef enum {
-#if CEF_API_ADDED(14000)
-  CEF_CTBT_CAST_DEPRECATED,
-#else
-  CEF_CTBT_CAST,
-#endif
-#if CEF_API_ADDED(13600)
-  CEF_CTBT_DOWNLOAD_DEPRECATED,
-  CEF_CTBT_SEND_TAB_TO_SELF_DEPRECATED,
-#else
-  CEF_CTBT_DOWNLOAD,
-  CEF_CTBT_SEND_TAB_TO_SELF,
-#endif
-#if CEF_API_ADDED(14000)
-  CEF_CTBT_SIDE_PANEL_DEPRECATED,
-  CEF_CTBT_MEDIA,
-  CEF_CTBT_TAB_SEARCH,
-  CEF_CTBT_BATTERY_SAVER,
-  CEF_CTBT_AVATAR,
-#else
-  CEF_CTBT_SIDE_PANEL,
-#endif
-  CEF_CTBT_NUM_VALUES,
-} cef_chrome_toolbar_button_type_t;
 
 ///
 /// Docking modes supported by CefWindow::AddOverlay.
@@ -3463,16 +2810,10 @@ typedef enum {
   CEF_PERMISSION_TYPE_WEB_APP_INSTALLATION = 1 << 22,
   CEF_PERMISSION_TYPE_WINDOW_MANAGEMENT = 1 << 23,
   CEF_PERMISSION_TYPE_FILE_SYSTEM_ACCESS = 1 << 24,
-#if CEF_API_ADDED(13600)
   CEF_PERMISSION_TYPE_LOCAL_NETWORK_ACCESS = 1 << 25,
-#endif
-#if CEF_API_ADDED(14500)
   CEF_PERMISSION_TYPE_LOCAL_NETWORK = 1 << 26,
   CEF_PERMISSION_TYPE_LOOPBACK_NETWORK = 1 << 27,
-#endif
-#if CEF_API_ADDED(14700)
   CEF_PERMISSION_TYPE_SENSORS = 1 << 28,
-#endif
 } cef_permission_request_types_t;
 
 ///
@@ -3505,157 +2846,6 @@ typedef enum {
 } cef_permission_request_result_t;
 
 ///
-/// Certificate types supported by CefTestServer::CreateAndStart. The matching
-/// certificate file must exist in the "net/data/ssl/certificates" directory.
-/// See CefSetDataDirectoryForTests() for related configuration.
-///
-typedef enum {
-  /// Valid certificate using the IP (127.0.0.1). Loads the "ok_cert.pem" file.
-  CEF_TEST_CERT_OK_IP,
-
-  /// Valid certificate using the domain ("localhost"). Loads the
-  /// "localhost_cert.pem" file.
-  CEF_TEST_CERT_OK_DOMAIN,
-
-  /// Expired certificate. Loads the "expired_cert.pem" file.
-  CEF_TEST_CERT_EXPIRED,
-
-  CEF_TEST_CERT_NUM_VALUES,
-} cef_test_cert_type_t;
-
-///
-/// Preferences type passed to
-/// CefBrowserProcessHandler::OnRegisterCustomPreferences.
-///
-typedef enum {
-  /// Global preferences registered a single time at application startup.
-  CEF_PREFERENCES_TYPE_GLOBAL,
-
-  /// Request context preferences registered each time a new CefRequestContext
-  /// is created.
-  CEF_PREFERENCES_TYPE_REQUEST_CONTEXT,
-
-  CEF_PREFERENCES_TYPE_NUM_VALUES,
-} cef_preferences_type_t;
-
-///
-/// Download interrupt reasons. Should be kept in sync with
-/// Chromium's download::DownloadInterruptReason type.
-///
-typedef enum {
-  CEF_DOWNLOAD_INTERRUPT_REASON_NONE = 0,
-
-  /// Generic file operation failure.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED = 1,
-
-  /// The file cannot be accessed due to security restrictions.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED = 2,
-
-  /// There is not enough room on the drive.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE = 3,
-
-  /// The directory or file name is too long.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_NAME_TOO_LONG = 5,
-
-  /// The file is too large for the file system to handle.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_LARGE = 6,
-
-  /// The file contains a virus.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_VIRUS_INFECTED = 7,
-
-  /// The file was in use. Too many files are opened at once. We have run out of
-  /// memory.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR = 10,
-
-  /// The file was blocked due to local policy.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED = 11,
-
-  /// An attempt to check the safety of the download failed due to unexpected
-  /// reasons. See http://crbug.com/153212.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED = 12,
-
-  /// An attempt was made to seek past the end of a file in opening
-  /// a file (as part of resuming a previously interrupted download).
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_SHORT = 13,
-
-  /// The partial file didn't match the expected hash.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_HASH_MISMATCH = 14,
-
-  /// The source and the target of the download were the same.
-  CEF_DOWNLOAD_INTERRUPT_REASON_FILE_SAME_AS_SOURCE = 15,
-
-  // Network errors.
-
-  /// Generic network failure.
-  CEF_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED = 20,
-
-  /// The network operation timed out.
-  CEF_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT = 21,
-
-  /// The network connection has been lost.
-  CEF_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED = 22,
-
-  /// The server has gone down.
-  CEF_DOWNLOAD_INTERRUPT_REASON_NETWORK_SERVER_DOWN = 23,
-
-  /// The network request was invalid. This may be due to the original URL or a
-  /// redirected URL:
-  /// - Having an unsupported scheme.
-  /// - Being an invalid URL.
-  /// - Being disallowed by policy.
-  CEF_DOWNLOAD_INTERRUPT_REASON_NETWORK_INVALID_REQUEST = 24,
-
-  // Server responses.
-
-  /// The server indicates that the operation has failed (generic).
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_FAILED = 30,
-
-  /// The server does not support range requests.
-  /// Internal use only:  must restart from the beginning.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE = 31,
-
-  /// The server does not have the requested data.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT = 33,
-
-  /// Server didn't authorize access to resource.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_UNAUTHORIZED = 34,
-
-  /// Server certificate problem.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_CERT_PROBLEM = 35,
-
-  /// Server access forbidden.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_FORBIDDEN = 36,
-
-  /// Unexpected server response. This might indicate that the responding server
-  /// may not be the intended server.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_UNREACHABLE = 37,
-
-  /// The server sent fewer bytes than the content-length header. It may
-  /// indicate that the connection was closed prematurely, or the Content-Length
-  /// header was invalid. The download is only interrupted if strong validators
-  /// are present. Otherwise, it is treated as finished.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH = 38,
-
-  /// An unexpected cross-origin redirect happened.
-  CEF_DOWNLOAD_INTERRUPT_REASON_SERVER_CROSS_ORIGIN_REDIRECT = 39,
-
-  // User input.
-
-  /// The user canceled the download.
-  CEF_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED = 40,
-
-  /// The user shut down the browser.
-  /// Internal use only:  resume pending downloads if possible.
-  CEF_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN = 41,
-
-  // Crash.
-
-  /// The browser crashed.
-  /// Internal use only:  resume pending downloads if possible.
-  CEF_DOWNLOAD_INTERRUPT_REASON_CRASH = 50,
-} cef_download_interrupt_reason_t;
-
-///
 /// Specifies the gesture commands.
 ///
 typedef enum {
@@ -3671,21 +2861,6 @@ typedef enum {
   CEF_ZOOM_COMMAND_RESET,
   CEF_ZOOM_COMMAND_IN,
 } cef_zoom_command_t;
-
-///
-/// Specifies the color variants supported by
-/// CefRequestContext::SetChromeThemeColor.
-///
-typedef enum {
-  CEF_COLOR_VARIANT_SYSTEM,
-  CEF_COLOR_VARIANT_LIGHT,
-  CEF_COLOR_VARIANT_DARK,
-  CEF_COLOR_VARIANT_TONAL_SPOT,
-  CEF_COLOR_VARIANT_NEUTRAL,
-  CEF_COLOR_VARIANT_VIBRANT,
-  CEF_COLOR_VARIANT_EXPRESSIVE,
-  CEF_COLOR_VARIANT_NUM_VALUES,
-} cef_color_variant_t;
 
 ///
 /// Specifies the task type variants supported by CefTaskManager.
@@ -3707,12 +2882,7 @@ typedef enum {
   CEF_TASK_TYPE_EXTENSION,
   /// A browser plugin guest process.
   CEF_TASK_TYPE_GUEST,
-#if CEF_API_ADDED(14000)
   CEF_TASK_TYPE_PLUGIN_DEPRECATED,
-#else
-  /// A plugin process.
-  CEF_TASK_TYPE_PLUGIN,
-#endif
   /// A sandbox helper process
   CEF_TASK_TYPE_SANDBOX_HELPER,
   /// A dedicated worker running on the renderer process.

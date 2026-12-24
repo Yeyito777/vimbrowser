@@ -209,11 +209,6 @@ CefRefPtr<CefWindow> GetWindowFor(views::Widget* widget) {
   return window;
 }
 
-void ConvertPointFromPixels(gfx::Point* point, float device_scale_factor) {
-  *point = gfx::ToFlooredPoint(
-      gfx::ScalePoint(gfx::PointF(*point), 1.0f / device_scale_factor));
-}
-
 void ConvertPointToPixels(gfx::Point* point, float device_scale_factor) {
   *point = gfx::ToFlooredPoint(
       gfx::ScalePoint(gfx::PointF(*point), device_scale_factor));

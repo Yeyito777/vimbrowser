@@ -237,13 +237,6 @@ class CefValue : public virtual CefBaseRefCounted {
 class CefBinaryValue : public virtual CefBaseRefCounted {
  public:
   ///
-  /// Creates a new object that is not owned by any other object. The specified
-  /// |data| will be copied.
-  ///
-  /*--cef()--*/
-  static CefRefPtr<CefBinaryValue> Create(const void* data, size_t data_size);
-
-  ///
   /// Returns true if this object is valid. This object may become invalid if
   /// the underlying data is owned by another object (e.g. list or dictionary)
   /// and that other object is then modified or destroyed. Do not call any other

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=5d042d0b96b0b1610d43ff145c8cd9d8c7ef6a2a$
+// $hash=ff00bfb5f96a1ad2fcf3f265d293fcde24749ffd$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CLIENT_CAPI_H_
@@ -41,20 +41,15 @@
 #pragma once
 
 #include "include/capi/cef_base_capi.h"
-#include "include/capi/cef_command_handler_capi.h"
 #include "include/capi/cef_context_menu_handler_capi.h"
 #include "include/capi/cef_dialog_handler_capi.h"
 #include "include/capi/cef_display_handler_capi.h"
-#include "include/capi/cef_download_handler_capi.h"
-#include "include/capi/cef_drag_handler_capi.h"
-#include "include/capi/cef_find_handler_capi.h"
 #include "include/capi/cef_focus_handler_capi.h"
 #include "include/capi/cef_jsdialog_handler_capi.h"
 #include "include/capi/cef_keyboard_handler_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_permission_handler_capi.h"
-#include "include/capi/cef_print_handler_capi.h"
 #include "include/capi/cef_request_handler_capi.h"
 
 #ifdef __cplusplus
@@ -74,12 +69,6 @@ typedef struct _cef_client_t {
   cef_base_ref_counted_t base;
 
   ///
-  /// Return the handler for commands. If no handler is provided the default
-  /// implementation will be used.
-  ///
-  struct _cef_command_handler_t* (CEF_CALLBACK *get_command_handler)(struct _cef_client_t* self);
-
-  ///
   /// Return the handler for context menus. If no handler is provided the
   /// default implementation will be used.
   ///
@@ -95,22 +84,6 @@ typedef struct _cef_client_t {
   /// Return the handler for browser display state events.
   ///
   struct _cef_display_handler_t* (CEF_CALLBACK *get_display_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Return the handler for download events. If no handler is returned
-  /// downloads will not be allowed.
-  ///
-  struct _cef_download_handler_t* (CEF_CALLBACK *get_download_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Return the handler for drag events.
-  ///
-  struct _cef_drag_handler_t* (CEF_CALLBACK *get_drag_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Return the handler for find result events.
-  ///
-  struct _cef_find_handler_t* (CEF_CALLBACK *get_find_handler)(struct _cef_client_t* self);
 
   ///
   /// Return the handler for focus events.
@@ -142,12 +115,6 @@ typedef struct _cef_client_t {
   /// Return the handler for browser load status events.
   ///
   struct _cef_load_handler_t* (CEF_CALLBACK *get_load_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Return the handler for printing on Linux. If a print handler is not
-  /// provided then printing will not be supported on the Linux platform.
-  ///
-  struct _cef_print_handler_t* (CEF_CALLBACK *get_print_handler)(struct _cef_client_t* self);
 
   ///
   /// Return the handler for browser request events.

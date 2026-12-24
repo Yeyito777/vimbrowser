@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=601ddd824ba9b6f69a5ab1164b0674167e4303d0$
+// $hash=0c27559327f806c7e89d5e35387e71bdc7e23660$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK_CTOCPP_H_
@@ -26,8 +26,6 @@
 #include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-
 // Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
 class CefVimbrowserElementActivationCallbackCToCpp
@@ -42,7 +40,5 @@ class CefVimbrowserElementActivationCallbackCToCpp
 
 constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Wrap = CefVimbrowserElementActivationCallbackCToCpp::Wrap;
 constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Unwrap = CefVimbrowserElementActivationCallbackCToCpp::Unwrap;
-
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK_CTOCPP_H_

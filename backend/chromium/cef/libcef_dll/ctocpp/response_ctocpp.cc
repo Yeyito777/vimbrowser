@@ -9,24 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8e46f1e4b8ae8aa402cc4dd64c2dde5b4b90cef2$
+// $hash=7dc0c3d6811945649a73546c0bc949b18da37190$
 //
 
 #include "libcef_dll/ctocpp/response_ctocpp.h"
 #include "libcef_dll/transfer_util.h"
-
-
-// STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResponse> CefResponse::Create() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = cef_response_create();
-
-  // Return type: refptr_same
-  return CefResponseCToCpp_Wrap(_retval);
-}
 
 
 // VIRTUAL METHODS - Body may be edited by hand.

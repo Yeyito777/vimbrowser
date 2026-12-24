@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=6eafabe4437e4874677a983c3f7fa7e8aaf7d5e5$
+// $hash=7795098ebbd98b07f24a2a687f4762c80d79e9d7$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_URLREQUEST_CAPI_H_
@@ -115,8 +115,7 @@ typedef struct _cef_urlrequest_t {
 /// have this association, in which case it may be handled differently (see
 /// documentation on that function). A request created with this function may
 /// only originate from the browser process, and will behave as follows:
-///   - It may be intercepted by the client via CefResourceRequestHandler or
-///     CefSchemeHandlerFactory.
+///   - It may be intercepted by the client via CefResourceRequestHandler.
 ///   - POST data may only contain only a single element of type PDE_TYPE_FILE
 ///     or PDE_TYPE_BYTES.
 ///   - If |request_context| is empty the global request context will be used.

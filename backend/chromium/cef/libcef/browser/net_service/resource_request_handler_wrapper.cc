@@ -9,7 +9,6 @@
 #include "base/memory/raw_ptr.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/context.h"
-#include "cef/libcef/browser/iothread_state.h"
 #include "cef/libcef/browser/net_service/cookie_helper.h"
 #include "cef/libcef/browser/net_service/proxy_url_loader_factory.h"
 #include "cef/libcef/browser/net_service/resource_handler_wrapper.h"
@@ -97,13 +96,11 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     RequestState() = default;
 
     void Reset(CefRefPtr<CefResourceRequestHandler> handler,
-               CefRefPtr<CefSchemeHandlerFactory> scheme_factory,
                CefRefPtr<CefRequestImpl> pending_request,
                network::ResourceRequest* request,
                bool request_was_redirected,
                CancelRequestCallback cancel_callback) {
       handler_ = handler;
-      scheme_factory_ = scheme_factory;
       cookie_filter_ = nullptr;
       pending_request_ = pending_request;
       pending_response_ = nullptr;
@@ -114,7 +111,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
 
     CefRefPtr<CefResourceRequestHandler> handler_;
-    CefRefPtr<CefSchemeHandlerFactory> scheme_factory_;
     CefRefPtr<CefCookieAccessFilter> cookie_filter_;
     CefRefPtr<CefRequestImpl> pending_request_;
     CefRefPtr<CefResponseImpl> pending_response_;
@@ -266,8 +262,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       auto profile = Profile::FromBrowserContext(browser_context);
       auto cef_browser_context = CefBrowserContext::FromProfile(profile);
       browser_context_getter_ = cef_browser_context->getter();
-      iothread_state_ = cef_browser_context->iothread_state();
-      CHECK(iothread_state_);
       cookieable_schemes_ = cef_browser_context->GetCookieableSchemes();
 
       // We register to be notified of CEF context or browser destruction so
@@ -324,7 +318,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     bool initialized_ = false;
 
     CefRefPtr<CefBrowserHostBase> browser_;
-    scoped_refptr<CefIOThreadState> iothread_state_;
     CefBrowserContext::CookieableSchemes cookieable_schemes_;
 
     // At most one of these is set. A browser's requests hold the handler of its
@@ -617,27 +610,20 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         GetHandler(request_id, request, policy.capture, &intercept_only,
                    requestPtr);
     if (blocked) {
-      state->Reset(handler, nullptr, requestPtr, request, request_was_redirected,
+      state->Reset(handler, requestPtr, request, request_was_redirected,
                    std::move(cancel_callback));
       std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
       return;
     }
 
-    CefRefPtr<CefSchemeHandlerFactory> scheme_factory =
-        init_state_->iothread_state_->GetSchemeHandlerFactory(request->url);
-    if (scheme_factory && !requestPtr) {
-      requestPtr = MakeRequest(request, request_id, true);
-    }
-
     // True if there's a possibility that the client might handle the request.
-    const bool maybe_intercept_request = handler || scheme_factory;
+    const bool maybe_intercept_request = !!handler;
     if (!maybe_intercept_request && requestPtr) {
       requestPtr = nullptr;
     }
 
-    // May have a handler and/or scheme factory.
-    state->Reset(handler, scheme_factory, requestPtr, request,
-                 request_was_redirected, std::move(cancel_callback));
+    state->Reset(handler, requestPtr, request, request_was_redirected,
+                 std::move(cancel_callback));
 
     if (handler) {
       state->cookie_filter_ = handler->GetCookieAccessFilter(
@@ -760,8 +746,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    // Must have a handler and/or scheme factory, unless the browser is gone.
-    DCHECK(state->handler_ || state->scheme_factory_ || browser_destroyed_);
+    // Must have a handler, unless the browser is gone.
+    DCHECK(state->handler_ || browser_destroyed_);
     DCHECK(state->pending_request_);
 
     if (state->handler_) {
@@ -788,7 +774,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         }
       }
     } else {
-      // The scheme factory may choose to handle it.
+      // The browser was closed and with it went the handler.
       ContinueShouldInterceptRequest(request_id, std::move(callback), true);
     }
   }
@@ -806,8 +792,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    // Must have a handler and/or scheme factory, unless the browser is gone.
-    DCHECK(state->handler_ || state->scheme_factory_ || browser_destroyed_);
+    // Must have a handler, unless the browser is gone.
+    DCHECK(state->handler_ || browser_destroyed_);
     DCHECK(state->pending_request_);
 
     bool redirect = false;
@@ -849,13 +835,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       // Does the client want to handle the request?
       resource_handler = state->handler_->GetResourceHandler(
           init_state_->browser_, init_state_->GetFrame(),
-          state->pending_request_.get());
-    }
-    if (!resource_handler && state->scheme_factory_) {
-      // Does the scheme factory want to handle the request?
-      resource_handler = state->scheme_factory_->Create(
-          init_state_->browser_, init_state_->GetFrame(),
-          std::string(state->request_->url.scheme()),
           state->pending_request_.get());
     }
 

@@ -142,12 +142,6 @@ void CefCommandLineImpl::PrependWrapper(const CefString& wrapper) {
 // CefCommandLine implementation.
 
 // static
-CefRefPtr<CefCommandLine> CefCommandLine::CreateCommandLine() {
-  return new CefCommandLineImpl(
-      new base::CommandLine(base::CommandLine::NO_PROGRAM), true, false);
-}
-
-// static
 CefRefPtr<CefCommandLine> CefCommandLine::GetGlobalCommandLine() {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wexit-time-destructors"

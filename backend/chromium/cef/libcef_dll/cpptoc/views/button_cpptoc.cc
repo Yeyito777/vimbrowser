@@ -9,15 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e888204dd7073f513936533db5353da1f5b858b1$
+// $hash=bb43982e78fb2f0ffd2a679207d912ac875a864b$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/label_button_cpptoc.h"
-#include "libcef_dll/cpptoc/views/menu_button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
-#include "libcef_dll/cpptoc/views/scroll_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -181,23 +179,6 @@ struct _cef_panel_t* CEF_CALLBACK button_as_panel(struct _cef_view_t* self) {
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
-}
-
-struct _cef_scroll_view_t* CEF_CALLBACK button_as_scroll_view(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefScrollView> _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->AsScrollView();
-
-  // Return type: refptr_same
-  return CefScrollViewCppToC_Wrap(_retval);
 }
 
 struct _cef_textfield_t* CEF_CALLBACK button_as_textfield(struct _cef_view_t* self) {
@@ -1139,7 +1120,6 @@ CefButtonCppToC::CefButtonCppToC() {
   GetStruct()->base.as_browser_view = button_as_browser_view;
   GetStruct()->base.as_button = button_as_button;
   GetStruct()->base.as_panel = button_as_panel;
-  GetStruct()->base.as_scroll_view = button_as_scroll_view;
   GetStruct()->base.as_textfield = button_as_textfield;
   GetStruct()->base.get_type_string = button_get_type_string;
   GetStruct()->base.to_string = button_to_string;
@@ -1199,9 +1179,6 @@ CefButtonCppToC::~CefButtonCppToC() {
 template<> CefRefPtr<CefButton> CefCppToCRefCounted<CefButtonCppToC, CefButton, cef_button_t>::UnwrapDerived(CefWrapperType type, cef_button_t* s) {
   if (type == WT_LABEL_BUTTON) {
     return CefLabelButtonCppToC_Unwrap(reinterpret_cast<cef_label_button_t*>(s));
-  }
-  if (type == WT_MENU_BUTTON) {
-    return CefMenuButtonCppToC_Unwrap(reinterpret_cast<cef_menu_button_t*>(s));
   }
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }

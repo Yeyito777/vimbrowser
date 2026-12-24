@@ -5,7 +5,6 @@
 #include "cef/libcef/browser/frame_host_impl.h"
 
 #include "cef/include/cef_request.h"
-#include "cef/include/cef_stream.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/net_service/browser_urlrequest_impl.h"
 #include "cef/libcef/common/frame_util.h"

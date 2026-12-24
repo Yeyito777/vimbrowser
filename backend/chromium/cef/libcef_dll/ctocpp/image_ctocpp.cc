@@ -9,27 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f0324c823c93b384871f4255a4f3e0a403c7db38$
+// $hash=a94b561ade32a10c2f0a8d3d1e7f67ff394442c8$
 //
 
 #include "libcef_dll/ctocpp/binary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/image_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-
-
-// STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefImage> CefImage::CreateImage() {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = cef_image_create();
-
-  // Return type: refptr_same
-  return CefImageCToCpp_Wrap(_retval);
-}
 
 
 // VIRTUAL METHODS - Body may be edited by hand.

@@ -52,12 +52,6 @@ class CefResponse : public virtual CefBaseRefCounted {
   typedef std::multimap<CefString, CefString> HeaderMap;
 
   ///
-  /// Create a new CefResponse object.
-  ///
-  /*--cef()--*/
-  static CefRefPtr<CefResponse> Create();
-
-  ///
   /// Returns true if this object is read-only.
   ///
   /*--cef()--*/

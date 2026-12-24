@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=18603a5970113c092e0e4f2042c4fd369a9c743b$
+// $hash=beeab9cff5eaf43f095414a6efc905c7ccc558a5$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_LABEL_BUTTON_CTOCPP_H_
@@ -22,8 +22,6 @@
 
 #include "include/views/cef_label_button.h"
 #include "include/capi/views/cef_label_button_capi.h"
-#include "include/views/cef_menu_button.h"
-#include "include/capi/views/cef_menu_button_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
 // Wrap a C structure with a C++ class.
@@ -35,7 +33,6 @@ class CefLabelButtonCToCpp
   virtual ~CefLabelButtonCToCpp();
 
   // CefLabelButton methods.
-  CefRefPtr<CefMenuButton> AsMenuButton() override;
   void SetText(const CefString& text) override;
   CefString GetText() override;
   void SetImage(cef_button_state_t button_state, CefRefPtr<CefImage> image) override;
@@ -59,7 +56,6 @@ class CefLabelButtonCToCpp
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
-  CefRefPtr<CefScrollView> AsScrollView() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

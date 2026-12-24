@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3204bd938d3826b6d5bdd22179b05288638400b7$
+// $hash=a1329eb0fd52b6a77e63fac7e93a8d04ee7af9a0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_WINDOW_CTOCPP_H_
@@ -20,7 +20,6 @@
 #error This file can be included wrapper-side only
 #endif
 
-#include <vector>
 #include "include/views/cef_window.h"
 #include "include/capi/views/cef_window_capi.h"
 #include "include/views/cef_browser_view.h"
@@ -39,44 +38,21 @@ class CefWindowCToCpp
 
   // CefWindow methods.
   void Show() override;
-  void ShowAsBrowserModalDialog(CefRefPtr<CefBrowserView> browser_view) override;
   void Hide() override;
   void CenterWindow(const CefSize& size) override;
   void Close() override;
-  bool IsClosed() override;
   void Activate() override;
-  void Deactivate() override;
   bool IsActive() override;
-  void BringToTop() override;
-  void SetAlwaysOnTop(bool on_top) override;
-  bool IsAlwaysOnTop() override;
-  void Maximize() override;
-  void Minimize() override;
   void Restore() override;
   void SetFullscreen(bool fullscreen) override;
-  bool IsMaximized() override;
-  bool IsMinimized() override;
-  bool IsFullscreen() override;
-  CefRefPtr<CefView> GetFocusedView() override;
   void SetTitle(const CefString& title) override;
   CefString GetTitle() override;
-  void SetWindowIcon(CefRefPtr<CefImage> image) override;
-  CefRefPtr<CefImage> GetWindowIcon() override;
-  void SetWindowAppIcon(CefRefPtr<CefImage> image) override;
-  CefRefPtr<CefImage> GetWindowAppIcon() override;
   CefRefPtr<CefOverlayController> AddOverlayView(CefRefPtr<CefView> view, cef_docking_mode_t docking_mode, bool can_activate) override;
-  void ShowMenu(CefRefPtr<CefMenuModel> menu_model, const CefPoint& screen_point, cef_menu_anchor_position_t anchor_position) override;
-  void CancelMenu() override;
-  CefRefPtr<CefDisplay> GetDisplay() override;
   CefRect GetClientAreaBoundsInScreen() override;
-  void SetDraggableRegions(const std::vector<CefDraggableRegion>& regions) override;
   CefWindowHandle GetWindowHandle() override;
   void SetAccelerator(int command_id, int key_code, bool shift_pressed, bool ctrl_pressed, bool alt_pressed, bool high_priority) override;
-  void RemoveAccelerator(int command_id) override;
-  void RemoveAllAccelerators() override;
   void SetThemeColor(int color_id, cef_color_t color) override;
   void ThemeChanged() override;
-  cef_runtime_style_t GetRuntimeStyle() override;
 
   // CefPanel methods.
   CefRefPtr<CefWindow> AsWindow() override;
@@ -96,7 +72,6 @@ class CefWindowCToCpp
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
-  CefRefPtr<CefScrollView> AsScrollView() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

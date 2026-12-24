@@ -51,46 +51,6 @@ CEF_EXPORT size_t cef_string_multimap_size(cef_string_multimap_t map) {
   return impl->size();
 }
 
-CEF_EXPORT size_t cef_string_multimap_find_count(cef_string_multimap_t map,
-                                                 const cef_string_t* key) {
-  DCHECK(map);
-  DCHECK(key);
-  StringMultimap* impl = reinterpret_cast<StringMultimap*>(map);
-  return impl->count(CefString(key));
-}
-
-CEF_EXPORT int cef_string_multimap_enumerate(cef_string_multimap_t map,
-                                             const cef_string_t* key,
-                                             size_t value_index,
-                                             cef_string_t* value) {
-  DCHECK(map);
-  DCHECK(key);
-  DCHECK(value);
-
-  StringMultimap* impl = reinterpret_cast<StringMultimap*>(map);
-  CefString key_str(key);
-
-  DCHECK_LT(value_index, impl->count(key_str));
-  if (value_index >= impl->count(key_str)) {
-    return 0;
-  }
-
-  std::pair<StringMultimap::const_iterator, StringMultimap::const_iterator>
-      range_it = impl->equal_range(key_str);
-
-  size_t count = value_index;
-  while (count-- && range_it.first != range_it.second) {
-    range_it.first++;
-  }
-
-  if (range_it.first == range_it.second) {
-    return 0;
-  }
-
-  const CefString& val = range_it.first->second;
-  return cef_string_set(val.c_str(), val.length(), value, true);
-}
-
 CEF_EXPORT int cef_string_multimap_key(cef_string_multimap_t map,
                                        size_t index,
                                        cef_string_t* key) {
@@ -130,7 +90,7 @@ CEF_EXPORT int cef_string_multimap_append(cef_string_multimap_t map,
   return 1;
 }
 
-CEF_EXPORT void cef_string_multimap_clear(cef_string_multimap_t map) {
+void cef_string_multimap_clear(cef_string_multimap_t map) {
   DCHECK(map);
   StringMultimap* impl = reinterpret_cast<StringMultimap*>(map);
   impl->clear();

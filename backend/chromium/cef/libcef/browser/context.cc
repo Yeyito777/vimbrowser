@@ -8,22 +8,16 @@
 
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/notimplemented.h"
-#include "base/run_loop.h"
-#include "base/task/current_thread.h"
 #include "base/threading/thread_restrictions.h"
 #include "cef/libcef/browser/browser_info_manager.h"
-#include "cef/libcef/browser/prefs/pref_helper.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/browser/trace_subscriber.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_constants.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "ui/base/ui_base_switches.h"
-
 
 namespace {
 
@@ -42,7 +36,6 @@ class CefShutdownChecker {
 } g_shutdown_checker;
 #pragma clang diagnostic pop
 #endif  // DCHECK_IS_ON()
-
 
 // Convert |path_str| to a normalized FilePath.
 base::FilePath NormalizePath(const cef_string_t& path_str,
@@ -184,23 +177,6 @@ void CefShutdown() {
   g_context = nullptr;
 }
 
-void CefDoMessageLoopWork() {
-  // Verify that the context is in a valid state.
-  if (!CONTEXT_STATE_VALID()) {
-    DCHECK(false) << "context not valid";
-    return;
-  }
-
-  // Must always be called on the same thread as Initialize.
-  if (!g_context->OnInitThread()) {
-    DCHECK(false) << "called on invalid thread";
-    return;
-  }
-
-  base::RunLoop run_loop;
-  run_loop.RunUntilIdle();
-}
-
 void CefRunMessageLoop() {
   // Verify that the context is in a valid state.
   if (!CONTEXT_STATE_VALID()) {
@@ -233,16 +209,6 @@ void CefQuitMessageLoop() {
   g_context->QuitMessageLoop();
 }
 
-
-void CefSetNestableTasksAllowed(bool allowed) {
-  if (!CONTEXT_STATE_VALID()) {
-    DCHECK(false) << "context not valid";
-    return;
-  }
-
-  g_context->SetNestableTasksAllowed(allowed);
-}
-
 // CefContext
 
 CefContext::CefContext() = default;
@@ -261,14 +227,6 @@ bool CefContext::Initialize(const CefMainArgs& args,
   init_thread_id_ = base::PlatformThread::CurrentId();
   settings_ = settings;
   application_ = application;
-
-#if !(BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX))
-  if (settings.multi_threaded_message_loop) {
-    NOTIMPLEMENTED() << "multi_threaded_message_loop is not supported.";
-    return false;
-  }
-#endif
-
 
   const auto root =
       NormalizePathAndSet(settings_.root_cache_path, "root_cache_path");
@@ -289,8 +247,7 @@ bool CefContext::Initialize(const CefMainArgs& args,
 
   browser_info_manager_ = std::make_unique<CefBrowserInfoManager>();
 
-  main_runner_ = std::make_unique<CefMainRunner>(
-      settings_.multi_threaded_message_loop, settings_.external_message_pump);
+  main_runner_ = std::make_unique<CefMainRunner>();
 
   const bool initialized = main_runner_->Initialize(
       &settings_, application, args, windows_sandbox_info, &initialized_,
@@ -349,29 +306,6 @@ SkColor CefContext::GetBackgroundColor(
              : SK_ColorWHITE;
 }
 
-CefTraceSubscriber* CefContext::GetTraceSubscriber() {
-  CEF_REQUIRE_UIT();
-  if (shutting_down_) {
-    return nullptr;
-  }
-  if (!trace_subscriber_) {
-    trace_subscriber_ = std::make_unique<CefTraceSubscriber>();
-  }
-  return trace_subscriber_.get();
-}
-
-pref_helper::Registrar* CefContext::GetPrefRegistrar() {
-  CEF_REQUIRE_UIT();
-  if (shutting_down_) {
-    return nullptr;
-  }
-  if (!pref_registrar_) {
-    pref_registrar_ = std::make_unique<pref_helper::Registrar>();
-    pref_registrar_->Init(g_browser_process->local_state());
-  }
-  return pref_registrar_.get();
-}
-
 void CefContext::PopulateGlobalRequestContextSettings(
     CefRequestContextSettings* settings) {
   CefRefPtr<CefCommandLine> command_line =
@@ -410,17 +344,6 @@ bool CefContext::NormalizeRequestContextSettings(
   const auto name = path.BaseName().value();
   return name != chrome::kGuestProfileDir && name != chrome::kSystemProfileDir &&
          manager && manager->CanCreateProfileAtPath(path);
-}
-
-void CefContext::SetNestableTasksAllowed(bool allowed) {
-  CEF_REQUIRE_UIT();
-  CHECK(allowed != nestable_tasks_allowed_.has_value())
-      << "Invalid attempt at CefSetNestableTasksAllowed reentrancy";
-  if (allowed) {
-    nestable_tasks_allowed_.emplace();
-  } else {
-    nestable_tasks_allowed_.reset();
-  }
 }
 
 void CefContext::AddObserver(Observer* observer) {
@@ -472,12 +395,6 @@ void CefContext::ShutdownOnUIThread() {
     observer.OnContextDestroyed();
   }
 
-  if (trace_subscriber_) {
-    trace_subscriber_.reset();
-  }
-  if (pref_registrar_) {
-    pref_registrar_.reset();
-  }
 }
 
 void CefContext::FinalizeShutdown() {

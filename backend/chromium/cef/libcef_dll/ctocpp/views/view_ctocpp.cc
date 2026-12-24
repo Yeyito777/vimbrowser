@@ -9,16 +9,14 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4f200d0b8fe448372845bbd6feeecb370a2c2fc5$
+// $hash=0bcf6f99adc304bf13ddcdb92bd0f3a720cb595f$
 //
 
 #include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/label_button_ctocpp.h"
-#include "libcef_dll/ctocpp/views/menu_button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
-#include "libcef_dll/ctocpp/views/scroll_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_ctocpp.h"
@@ -76,23 +74,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPanel> CefViewCToCpp::AsPanel() {
 
   // Return type: refptr_same
   return CefPanelCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefScrollView> CefViewCToCpp::AsScrollView() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->as_scroll_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_scroll_view(_struct);
-
-  // Return type: refptr_same
-  return CefScrollViewCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefViewCToCpp::AsTextfield() {
@@ -938,14 +919,8 @@ template<> cef_view_t* CefCToCppRefCounted<CefViewCToCpp, CefView, cef_view_t>::
   if (type == WT_LABEL_BUTTON) {
     return reinterpret_cast<cef_view_t*>(CefLabelButtonCToCpp_Unwrap(reinterpret_cast<CefLabelButton*>(c)));
   }
-  if (type == WT_MENU_BUTTON) {
-    return reinterpret_cast<cef_view_t*>(CefMenuButtonCToCpp_Unwrap(reinterpret_cast<CefMenuButton*>(c)));
-  }
   if (type == WT_PANEL) {
     return reinterpret_cast<cef_view_t*>(CefPanelCToCpp_Unwrap(reinterpret_cast<CefPanel*>(c)));
-  }
-  if (type == WT_SCROLL_VIEW) {
-    return reinterpret_cast<cef_view_t*>(CefScrollViewCToCpp_Unwrap(reinterpret_cast<CefScrollView*>(c)));
   }
   if (type == WT_TEXTFIELD) {
     return reinterpret_cast<cef_view_t*>(CefTextfieldCToCpp_Unwrap(reinterpret_cast<CefTextfield*>(c)));

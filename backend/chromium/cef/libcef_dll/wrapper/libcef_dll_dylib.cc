@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a7cb28e0c16db3a3f7710d1e93181557f2107711$
+// $hash=5b7d6baefb32d45cb60f9937b4e15e2a1a6efa65$
 //
 
 
@@ -21,55 +21,26 @@
 #include "include/capi/cef_app_capi.h"
 #include "include/capi/cef_browser_capi.h"
 #include "include/capi/cef_command_line_capi.h"
-#include "include/capi/cef_component_updater_capi.h"
 #include "include/capi/cef_cookie_capi.h"
-#include "include/capi/cef_crash_util_capi.h"
-#include "include/capi/cef_drag_data_capi.h"
-#include "include/capi/cef_file_util_capi.h"
-#include "include/capi/cef_i18n_util_capi.h"
-#include "include/capi/cef_image_capi.h"
-#include "include/capi/cef_menu_model_capi.h"
 #include "include/capi/cef_parser_capi.h"
-#include "include/capi/cef_path_util_capi.h"
-#include "include/capi/cef_preference_capi.h"
-#include "include/capi/cef_print_settings_capi.h"
-#include "include/capi/cef_process_util_capi.h"
 #include "include/capi/cef_request_capi.h"
 #include "include/capi/cef_request_context_capi.h"
-#include "include/capi/cef_resource_bundle_capi.h"
-#include "include/capi/cef_response_capi.h"
-#include "include/capi/cef_scheme_capi.h"
-#include "include/capi/cef_server_capi.h"
 #include "include/capi/cef_ssl_info_capi.h"
-#include "include/capi/cef_stream_capi.h"
 #include "include/capi/cef_task_capi.h"
-#include "include/capi/cef_thread_capi.h"
-#include "include/capi/cef_trace_capi.h"
 #include "include/capi/cef_urlrequest_capi.h"
 #include "include/capi/cef_values_capi.h"
-#include "include/capi/cef_waitable_event_capi.h"
-#include "include/capi/cef_xml_reader_capi.h"
-#include "include/capi/cef_zip_reader_capi.h"
 #include "include/capi/views/cef_browser_view_capi.h"
-#include "include/capi/views/cef_display_capi.h"
 #include "include/capi/views/cef_label_button_capi.h"
-#include "include/capi/views/cef_menu_button_capi.h"
 #include "include/capi/views/cef_panel_capi.h"
-#include "include/capi/views/cef_scroll_view_capi.h"
 #include "include/capi/views/cef_textfield_capi.h"
 #include "include/capi/views/cef_window_capi.h"
 #include "include/cef_api_hash.h"
-#include "include/cef_id_mappers.h"
-#include "include/cef_version_info.h"
-#include "include/internal/cef_dump_without_crashing_internal.h"
 #include "include/internal/cef_logging_internal.h"
 #include "include/internal/cef_string_list.h"
 #include "include/internal/cef_string_map.h"
 #include "include/internal/cef_string_multimap.h"
 #include "include/internal/cef_string_types.h"
-#include "include/internal/cef_thread_internal.h"
 #include "include/internal/cef_time.h"
-#include "include/internal/cef_trace_event_internal.h"
 #include "include/internal/vimbrowser_private_api.h"
 #include "include/wrapper/cef_library_loader.h"
 
@@ -92,128 +63,39 @@ decltype(&cef_execute_process) cef_execute_process;
 decltype(&cef_initialize) cef_initialize;
 decltype(&cef_get_exit_code) cef_get_exit_code;
 decltype(&cef_shutdown) cef_shutdown;
-decltype(&cef_do_message_loop_work) cef_do_message_loop_work;
 decltype(&cef_run_message_loop) cef_run_message_loop;
 decltype(&cef_quit_message_loop) cef_quit_message_loop;
-#if CEF_API_ADDED(14100)
-decltype(&cef_set_nestable_tasks_allowed) cef_set_nestable_tasks_allowed;
-#endif
-decltype(&cef_crash_reporting_enabled) cef_crash_reporting_enabled;
-decltype(&cef_set_crash_key_value) cef_set_crash_key_value;
-decltype(&cef_create_directory) cef_create_directory;
-decltype(&cef_get_temp_directory) cef_get_temp_directory;
-decltype(&cef_create_new_temp_directory) cef_create_new_temp_directory;
-decltype(&cef_create_temp_directory_in_directory) cef_create_temp_directory_in_directory;
-decltype(&cef_directory_exists) cef_directory_exists;
-decltype(&cef_delete_file) cef_delete_file;
-decltype(&cef_zip_directory) cef_zip_directory;
-decltype(&cef_load_crlsets_file) cef_load_crlsets_file;
-decltype(&cef_is_rtl) cef_is_rtl;
-decltype(&cef_resolve_url) cef_resolve_url;
 decltype(&cef_parse_url) cef_parse_url;
-decltype(&cef_create_url) cef_create_url;
-decltype(&cef_format_url_for_security_display) cef_format_url_for_security_display;
 decltype(&cef_get_mime_type) cef_get_mime_type;
-decltype(&cef_get_extensions_for_mime_type) cef_get_extensions_for_mime_type;
 decltype(&cef_base64_encode) cef_base64_encode;
 decltype(&cef_base64_decode) cef_base64_decode;
-decltype(&cef_uriencode) cef_uriencode;
-decltype(&cef_uridecode) cef_uridecode;
-decltype(&cef_parse_json) cef_parse_json;
 decltype(&cef_parse_json_buffer) cef_parse_json_buffer;
-decltype(&cef_parse_jsonand_return_error) cef_parse_jsonand_return_error;
 decltype(&cef_write_json) cef_write_json;
-decltype(&cef_get_path) cef_get_path;
-decltype(&cef_launch_process) cef_launch_process;
-decltype(&cef_register_scheme_handler_factory) cef_register_scheme_handler_factory;
-decltype(&cef_clear_scheme_handler_factories) cef_clear_scheme_handler_factories;
 decltype(&cef_is_cert_status_error) cef_is_cert_status_error;
-decltype(&cef_currently_on) cef_currently_on;
 decltype(&cef_post_task) cef_post_task;
 decltype(&cef_post_delayed_task) cef_post_delayed_task;
-decltype(&cef_begin_tracing) cef_begin_tracing;
-decltype(&cef_end_tracing) cef_end_tracing;
-decltype(&cef_now_from_system_trace_time) cef_now_from_system_trace_time;
-decltype(&cef_browser_host_get_browser_by_identifier) cef_browser_host_get_browser_by_identifier;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_browser_is_currently_audible) cef_browser_host_vimbrowser_browser_is_currently_audible;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_send_browser_command_key_event) cef_browser_host_vimbrowser_send_browser_command_key_event;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_activate_element_by_selector) cef_browser_host_vimbrowser_activate_element_by_selector;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce) cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce;
-#endif
-decltype(&cef_command_line_create) cef_command_line_create;
 decltype(&cef_command_line_get_global) cef_command_line_get_global;
-#if CEF_API_ADDED(14600)
-decltype(&cef_component_updater_get) cef_component_updater_get;
-#endif
 decltype(&cef_cookie_manager_get_global_manager) cef_cookie_manager_get_global_manager;
-decltype(&cef_drag_data_create) cef_drag_data_create;
-decltype(&cef_image_create) cef_image_create;
-decltype(&cef_menu_model_create) cef_menu_model_create;
-#if CEF_API_ADDED(13401)
-decltype(&cef_preference_manager_get_chrome_variations_as_switches) cef_preference_manager_get_chrome_variations_as_switches;
-#endif
-#if CEF_API_ADDED(13401)
-decltype(&cef_preference_manager_get_chrome_variations_as_strings) cef_preference_manager_get_chrome_variations_as_strings;
-#endif
-decltype(&cef_preference_manager_get_global) cef_preference_manager_get_global;
-decltype(&cef_print_settings_create) cef_print_settings_create;
 decltype(&cef_request_create) cef_request_create;
 decltype(&cef_post_data_create) cef_post_data_create;
 decltype(&cef_post_data_element_create) cef_post_data_element_create;
 decltype(&cef_request_context_get_global_context) cef_request_context_get_global_context;
 decltype(&cef_request_context_create_context) cef_request_context_create_context;
-decltype(&cef_request_context_cef_create_context_shared) cef_request_context_cef_create_context_shared;
-decltype(&cef_resource_bundle_get_global) cef_resource_bundle_get_global;
-decltype(&cef_response_create) cef_response_create;
-decltype(&cef_server_create) cef_server_create;
-decltype(&cef_stream_reader_create_for_file) cef_stream_reader_create_for_file;
-decltype(&cef_stream_reader_create_for_data) cef_stream_reader_create_for_data;
-decltype(&cef_stream_reader_create_for_handler) cef_stream_reader_create_for_handler;
-decltype(&cef_stream_writer_create_for_file) cef_stream_writer_create_for_file;
-decltype(&cef_stream_writer_create_for_handler) cef_stream_writer_create_for_handler;
-decltype(&cef_task_runner_get_for_current_thread) cef_task_runner_get_for_current_thread;
-decltype(&cef_task_runner_get_for_thread) cef_task_runner_get_for_thread;
-decltype(&cef_thread_create) cef_thread_create;
 decltype(&cef_urlrequest_create) cef_urlrequest_create;
 decltype(&cef_value_create) cef_value_create;
-decltype(&cef_binary_value_create) cef_binary_value_create;
 decltype(&cef_dictionary_value_create) cef_dictionary_value_create;
 decltype(&cef_list_value_create) cef_list_value_create;
-decltype(&cef_waitable_event_create) cef_waitable_event_create;
-decltype(&cef_xml_reader_create) cef_xml_reader_create;
-decltype(&cef_zip_reader_create) cef_zip_reader_create;
 decltype(&cef_browser_view_create) cef_browser_view_create;
 decltype(&cef_browser_view_get_for_browser) cef_browser_view_get_for_browser;
-decltype(&cef_display_get_primary) cef_display_get_primary;
-decltype(&cef_display_get_nearest_point) cef_display_get_nearest_point;
-decltype(&cef_display_get_matching_bounds) cef_display_get_matching_bounds;
-decltype(&cef_display_get_count) cef_display_get_count;
-decltype(&cef_display_get_alls) cef_display_get_alls;
-decltype(&cef_display_convert_screen_point_to_pixels) cef_display_convert_screen_point_to_pixels;
-decltype(&cef_display_convert_screen_point_from_pixels) cef_display_convert_screen_point_from_pixels;
-decltype(&cef_display_convert_screen_rect_to_pixels) cef_display_convert_screen_rect_to_pixels;
-decltype(&cef_display_convert_screen_rect_from_pixels) cef_display_convert_screen_rect_from_pixels;
 decltype(&cef_label_button_create) cef_label_button_create;
-decltype(&cef_menu_button_create) cef_menu_button_create;
 decltype(&cef_panel_create) cef_panel_create;
-decltype(&cef_scroll_view_create) cef_scroll_view_create;
 decltype(&cef_textfield_create) cef_textfield_create;
 decltype(&cef_window_create_top_level) cef_window_create_top_level;
 decltype(&cef_api_hash) cef_api_hash;
-decltype(&cef_api_version) cef_api_version;
-decltype(&cef_id_for_pack_resource_name) cef_id_for_pack_resource_name;
-decltype(&cef_id_for_pack_string_name) cef_id_for_pack_string_name;
-decltype(&cef_id_for_command_id_name) cef_id_for_command_id_name;
-decltype(&cef_version_info) cef_version_info;
-decltype(&cef_version_info_all) cef_version_info_all;
-decltype(&cef_dump_without_crashing) cef_dump_without_crashing;
 decltype(&cef_get_min_log_level) cef_get_min_log_level;
 decltype(&cef_get_vlog_level) cef_get_vlog_level;
 decltype(&cef_log) cef_log;
@@ -221,71 +103,26 @@ decltype(&cef_string_list_alloc) cef_string_list_alloc;
 decltype(&cef_string_list_size) cef_string_list_size;
 decltype(&cef_string_list_value) cef_string_list_value;
 decltype(&cef_string_list_append) cef_string_list_append;
-decltype(&cef_string_list_clear) cef_string_list_clear;
 decltype(&cef_string_list_free) cef_string_list_free;
-decltype(&cef_string_list_copy) cef_string_list_copy;
 decltype(&cef_string_map_alloc) cef_string_map_alloc;
 decltype(&cef_string_map_size) cef_string_map_size;
-decltype(&cef_string_map_find) cef_string_map_find;
 decltype(&cef_string_map_key) cef_string_map_key;
 decltype(&cef_string_map_value) cef_string_map_value;
 decltype(&cef_string_map_append) cef_string_map_append;
-decltype(&cef_string_map_clear) cef_string_map_clear;
 decltype(&cef_string_map_free) cef_string_map_free;
 decltype(&cef_string_multimap_alloc) cef_string_multimap_alloc;
 decltype(&cef_string_multimap_size) cef_string_multimap_size;
-decltype(&cef_string_multimap_find_count) cef_string_multimap_find_count;
-decltype(&cef_string_multimap_enumerate) cef_string_multimap_enumerate;
 decltype(&cef_string_multimap_key) cef_string_multimap_key;
 decltype(&cef_string_multimap_value) cef_string_multimap_value;
 decltype(&cef_string_multimap_append) cef_string_multimap_append;
-decltype(&cef_string_multimap_clear) cef_string_multimap_clear;
 decltype(&cef_string_multimap_free) cef_string_multimap_free;
-decltype(&cef_string_wide_set) cef_string_wide_set;
-decltype(&cef_string_utf8_set) cef_string_utf8_set;
 decltype(&cef_string_utf16_set) cef_string_utf16_set;
-decltype(&cef_string_wide_clear) cef_string_wide_clear;
 decltype(&cef_string_utf8_clear) cef_string_utf8_clear;
 decltype(&cef_string_utf16_clear) cef_string_utf16_clear;
-decltype(&cef_string_wide_cmp) cef_string_wide_cmp;
-decltype(&cef_string_utf8_cmp) cef_string_utf8_cmp;
 decltype(&cef_string_utf16_cmp) cef_string_utf16_cmp;
-decltype(&cef_string_wide_to_utf8) cef_string_wide_to_utf8;
-decltype(&cef_string_utf8_to_wide) cef_string_utf8_to_wide;
-decltype(&cef_string_wide_to_utf16) cef_string_wide_to_utf16;
-decltype(&cef_string_utf16_to_wide) cef_string_utf16_to_wide;
 decltype(&cef_string_utf8_to_utf16) cef_string_utf8_to_utf16;
 decltype(&cef_string_utf16_to_utf8) cef_string_utf16_to_utf8;
-decltype(&cef_string_ascii_to_wide) cef_string_ascii_to_wide;
-decltype(&cef_string_ascii_to_utf16) cef_string_ascii_to_utf16;
-decltype(&cef_string_userfree_wide_alloc) cef_string_userfree_wide_alloc;
-decltype(&cef_string_userfree_utf8_alloc) cef_string_userfree_utf8_alloc;
-decltype(&cef_string_userfree_utf16_alloc) cef_string_userfree_utf16_alloc;
-decltype(&cef_string_userfree_wide_free) cef_string_userfree_wide_free;
-decltype(&cef_string_userfree_utf8_free) cef_string_userfree_utf8_free;
 decltype(&cef_string_userfree_utf16_free) cef_string_userfree_utf16_free;
-decltype(&cef_string_utf16_to_lower) cef_string_utf16_to_lower;
-decltype(&cef_string_utf16_to_upper) cef_string_utf16_to_upper;
-decltype(&cef_get_current_platform_thread_id) cef_get_current_platform_thread_id;
-decltype(&cef_get_current_platform_thread_handle) cef_get_current_platform_thread_handle;
-decltype(&cef_time_to_timet) cef_time_to_timet;
-decltype(&cef_time_from_timet) cef_time_from_timet;
-decltype(&cef_time_to_doublet) cef_time_to_doublet;
-decltype(&cef_time_from_doublet) cef_time_from_doublet;
-decltype(&cef_time_now) cef_time_now;
-decltype(&cef_basetime_now) cef_basetime_now;
-decltype(&cef_time_delta) cef_time_delta;
-decltype(&cef_time_to_basetime) cef_time_to_basetime;
-decltype(&cef_time_from_basetime) cef_time_from_basetime;
-decltype(&cef_trace_event_instant) cef_trace_event_instant;
-decltype(&cef_trace_event_begin) cef_trace_event_begin;
-decltype(&cef_trace_event_end) cef_trace_event_end;
-decltype(&cef_trace_counter) cef_trace_counter;
-decltype(&cef_trace_counter_id) cef_trace_counter_id;
-decltype(&cef_trace_event_async_begin) cef_trace_event_async_begin;
-decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
-decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
-decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
 decltype(&vimbrowser_run_document_command) vimbrowser_run_document_command;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
@@ -305,128 +142,39 @@ INIT_ENTRY(cef_execute_process);
 INIT_ENTRY(cef_initialize);
 INIT_ENTRY(cef_get_exit_code);
 INIT_ENTRY(cef_shutdown);
-INIT_ENTRY(cef_do_message_loop_work);
 INIT_ENTRY(cef_run_message_loop);
 INIT_ENTRY(cef_quit_message_loop);
-#if CEF_API_ADDED(14100)
-INIT_ENTRY(cef_set_nestable_tasks_allowed);
-#endif
-INIT_ENTRY(cef_crash_reporting_enabled);
-INIT_ENTRY(cef_set_crash_key_value);
-INIT_ENTRY(cef_create_directory);
-INIT_ENTRY(cef_get_temp_directory);
-INIT_ENTRY(cef_create_new_temp_directory);
-INIT_ENTRY(cef_create_temp_directory_in_directory);
-INIT_ENTRY(cef_directory_exists);
-INIT_ENTRY(cef_delete_file);
-INIT_ENTRY(cef_zip_directory);
-INIT_ENTRY(cef_load_crlsets_file);
-INIT_ENTRY(cef_is_rtl);
-INIT_ENTRY(cef_resolve_url);
 INIT_ENTRY(cef_parse_url);
-INIT_ENTRY(cef_create_url);
-INIT_ENTRY(cef_format_url_for_security_display);
 INIT_ENTRY(cef_get_mime_type);
-INIT_ENTRY(cef_get_extensions_for_mime_type);
 INIT_ENTRY(cef_base64_encode);
 INIT_ENTRY(cef_base64_decode);
-INIT_ENTRY(cef_uriencode);
-INIT_ENTRY(cef_uridecode);
-INIT_ENTRY(cef_parse_json);
 INIT_ENTRY(cef_parse_json_buffer);
-INIT_ENTRY(cef_parse_jsonand_return_error);
 INIT_ENTRY(cef_write_json);
-INIT_ENTRY(cef_get_path);
-INIT_ENTRY(cef_launch_process);
-INIT_ENTRY(cef_register_scheme_handler_factory);
-INIT_ENTRY(cef_clear_scheme_handler_factories);
 INIT_ENTRY(cef_is_cert_status_error);
-INIT_ENTRY(cef_currently_on);
 INIT_ENTRY(cef_post_task);
 INIT_ENTRY(cef_post_delayed_task);
-INIT_ENTRY(cef_begin_tracing);
-INIT_ENTRY(cef_end_tracing);
-INIT_ENTRY(cef_now_from_system_trace_time);
-INIT_ENTRY(cef_browser_host_get_browser_by_identifier);
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_browser_is_currently_audible);
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_send_browser_command_key_event);
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_activate_element_by_selector);
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce);
-#endif
-INIT_ENTRY(cef_command_line_create);
 INIT_ENTRY(cef_command_line_get_global);
-#if CEF_API_ADDED(14600)
-INIT_ENTRY(cef_component_updater_get);
-#endif
 INIT_ENTRY(cef_cookie_manager_get_global_manager);
-INIT_ENTRY(cef_drag_data_create);
-INIT_ENTRY(cef_image_create);
-INIT_ENTRY(cef_menu_model_create);
-#if CEF_API_ADDED(13401)
-INIT_ENTRY(cef_preference_manager_get_chrome_variations_as_switches);
-#endif
-#if CEF_API_ADDED(13401)
-INIT_ENTRY(cef_preference_manager_get_chrome_variations_as_strings);
-#endif
-INIT_ENTRY(cef_preference_manager_get_global);
-INIT_ENTRY(cef_print_settings_create);
 INIT_ENTRY(cef_request_create);
 INIT_ENTRY(cef_post_data_create);
 INIT_ENTRY(cef_post_data_element_create);
 INIT_ENTRY(cef_request_context_get_global_context);
 INIT_ENTRY(cef_request_context_create_context);
-INIT_ENTRY(cef_request_context_cef_create_context_shared);
-INIT_ENTRY(cef_resource_bundle_get_global);
-INIT_ENTRY(cef_response_create);
-INIT_ENTRY(cef_server_create);
-INIT_ENTRY(cef_stream_reader_create_for_file);
-INIT_ENTRY(cef_stream_reader_create_for_data);
-INIT_ENTRY(cef_stream_reader_create_for_handler);
-INIT_ENTRY(cef_stream_writer_create_for_file);
-INIT_ENTRY(cef_stream_writer_create_for_handler);
-INIT_ENTRY(cef_task_runner_get_for_current_thread);
-INIT_ENTRY(cef_task_runner_get_for_thread);
-INIT_ENTRY(cef_thread_create);
 INIT_ENTRY(cef_urlrequest_create);
 INIT_ENTRY(cef_value_create);
-INIT_ENTRY(cef_binary_value_create);
 INIT_ENTRY(cef_dictionary_value_create);
 INIT_ENTRY(cef_list_value_create);
-INIT_ENTRY(cef_waitable_event_create);
-INIT_ENTRY(cef_xml_reader_create);
-INIT_ENTRY(cef_zip_reader_create);
 INIT_ENTRY(cef_browser_view_create);
 INIT_ENTRY(cef_browser_view_get_for_browser);
-INIT_ENTRY(cef_display_get_primary);
-INIT_ENTRY(cef_display_get_nearest_point);
-INIT_ENTRY(cef_display_get_matching_bounds);
-INIT_ENTRY(cef_display_get_count);
-INIT_ENTRY(cef_display_get_alls);
-INIT_ENTRY(cef_display_convert_screen_point_to_pixels);
-INIT_ENTRY(cef_display_convert_screen_point_from_pixels);
-INIT_ENTRY(cef_display_convert_screen_rect_to_pixels);
-INIT_ENTRY(cef_display_convert_screen_rect_from_pixels);
 INIT_ENTRY(cef_label_button_create);
-INIT_ENTRY(cef_menu_button_create);
 INIT_ENTRY(cef_panel_create);
-INIT_ENTRY(cef_scroll_view_create);
 INIT_ENTRY(cef_textfield_create);
 INIT_ENTRY(cef_window_create_top_level);
 INIT_ENTRY(cef_api_hash);
-INIT_ENTRY(cef_api_version);
-INIT_ENTRY(cef_id_for_pack_resource_name);
-INIT_ENTRY(cef_id_for_pack_string_name);
-INIT_ENTRY(cef_id_for_command_id_name);
-INIT_ENTRY(cef_version_info);
-INIT_ENTRY(cef_version_info_all);
-INIT_ENTRY(cef_dump_without_crashing);
 INIT_ENTRY(cef_get_min_log_level);
 INIT_ENTRY(cef_get_vlog_level);
 INIT_ENTRY(cef_log);
@@ -434,71 +182,26 @@ INIT_ENTRY(cef_string_list_alloc);
 INIT_ENTRY(cef_string_list_size);
 INIT_ENTRY(cef_string_list_value);
 INIT_ENTRY(cef_string_list_append);
-INIT_ENTRY(cef_string_list_clear);
 INIT_ENTRY(cef_string_list_free);
-INIT_ENTRY(cef_string_list_copy);
 INIT_ENTRY(cef_string_map_alloc);
 INIT_ENTRY(cef_string_map_size);
-INIT_ENTRY(cef_string_map_find);
 INIT_ENTRY(cef_string_map_key);
 INIT_ENTRY(cef_string_map_value);
 INIT_ENTRY(cef_string_map_append);
-INIT_ENTRY(cef_string_map_clear);
 INIT_ENTRY(cef_string_map_free);
 INIT_ENTRY(cef_string_multimap_alloc);
 INIT_ENTRY(cef_string_multimap_size);
-INIT_ENTRY(cef_string_multimap_find_count);
-INIT_ENTRY(cef_string_multimap_enumerate);
 INIT_ENTRY(cef_string_multimap_key);
 INIT_ENTRY(cef_string_multimap_value);
 INIT_ENTRY(cef_string_multimap_append);
-INIT_ENTRY(cef_string_multimap_clear);
 INIT_ENTRY(cef_string_multimap_free);
-INIT_ENTRY(cef_string_wide_set);
-INIT_ENTRY(cef_string_utf8_set);
 INIT_ENTRY(cef_string_utf16_set);
-INIT_ENTRY(cef_string_wide_clear);
 INIT_ENTRY(cef_string_utf8_clear);
 INIT_ENTRY(cef_string_utf16_clear);
-INIT_ENTRY(cef_string_wide_cmp);
-INIT_ENTRY(cef_string_utf8_cmp);
 INIT_ENTRY(cef_string_utf16_cmp);
-INIT_ENTRY(cef_string_wide_to_utf8);
-INIT_ENTRY(cef_string_utf8_to_wide);
-INIT_ENTRY(cef_string_wide_to_utf16);
-INIT_ENTRY(cef_string_utf16_to_wide);
 INIT_ENTRY(cef_string_utf8_to_utf16);
 INIT_ENTRY(cef_string_utf16_to_utf8);
-INIT_ENTRY(cef_string_ascii_to_wide);
-INIT_ENTRY(cef_string_ascii_to_utf16);
-INIT_ENTRY(cef_string_userfree_wide_alloc);
-INIT_ENTRY(cef_string_userfree_utf8_alloc);
-INIT_ENTRY(cef_string_userfree_utf16_alloc);
-INIT_ENTRY(cef_string_userfree_wide_free);
-INIT_ENTRY(cef_string_userfree_utf8_free);
 INIT_ENTRY(cef_string_userfree_utf16_free);
-INIT_ENTRY(cef_string_utf16_to_lower);
-INIT_ENTRY(cef_string_utf16_to_upper);
-INIT_ENTRY(cef_get_current_platform_thread_id);
-INIT_ENTRY(cef_get_current_platform_thread_handle);
-INIT_ENTRY(cef_time_to_timet);
-INIT_ENTRY(cef_time_from_timet);
-INIT_ENTRY(cef_time_to_doublet);
-INIT_ENTRY(cef_time_from_doublet);
-INIT_ENTRY(cef_time_now);
-INIT_ENTRY(cef_basetime_now);
-INIT_ENTRY(cef_time_delta);
-INIT_ENTRY(cef_time_to_basetime);
-INIT_ENTRY(cef_time_from_basetime);
-INIT_ENTRY(cef_trace_event_instant);
-INIT_ENTRY(cef_trace_event_begin);
-INIT_ENTRY(cef_trace_event_end);
-INIT_ENTRY(cef_trace_counter);
-INIT_ENTRY(cef_trace_counter_id);
-INIT_ENTRY(cef_trace_event_async_begin);
-INIT_ENTRY(cef_trace_event_async_step_into);
-INIT_ENTRY(cef_trace_event_async_step_past);
-INIT_ENTRY(cef_trace_event_async_end);
 INIT_ENTRY(vimbrowser_run_document_command);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
@@ -565,10 +268,6 @@ NO_SANITIZE("cfi-icall") void cef_shutdown() {
   g_libcef_pointers.cef_shutdown();
 }
 
-NO_SANITIZE("cfi-icall") void cef_do_message_loop_work() {
-  g_libcef_pointers.cef_do_message_loop_work();
-}
-
 NO_SANITIZE("cfi-icall") void cef_run_message_loop() {
   g_libcef_pointers.cef_run_message_loop();
 }
@@ -577,78 +276,12 @@ NO_SANITIZE("cfi-icall") void cef_quit_message_loop() {
   g_libcef_pointers.cef_quit_message_loop();
 }
 
-#if CEF_API_ADDED(14100)
-NO_SANITIZE("cfi-icall") void cef_set_nestable_tasks_allowed(int allowed) {
-  g_libcef_pointers.cef_set_nestable_tasks_allowed(allowed);
-}
-#endif
-
-NO_SANITIZE("cfi-icall") int cef_crash_reporting_enabled() {
-  return g_libcef_pointers.cef_crash_reporting_enabled();
-}
-
-NO_SANITIZE("cfi-icall") void cef_set_crash_key_value(const cef_string_t* key, const cef_string_t* value) {
-  g_libcef_pointers.cef_set_crash_key_value(key, value);
-}
-
-NO_SANITIZE("cfi-icall") int cef_create_directory(const cef_string_t* full_path) {
-  return g_libcef_pointers.cef_create_directory(full_path);
-}
-
-NO_SANITIZE("cfi-icall") int cef_get_temp_directory(cef_string_t* temp_dir) {
-  return g_libcef_pointers.cef_get_temp_directory(temp_dir);
-}
-
-NO_SANITIZE("cfi-icall") int cef_create_new_temp_directory(const cef_string_t* prefix, cef_string_t* new_temp_path) {
-  return g_libcef_pointers.cef_create_new_temp_directory(prefix, new_temp_path);
-}
-
-NO_SANITIZE("cfi-icall") int cef_create_temp_directory_in_directory(const cef_string_t* base_dir, const cef_string_t* prefix, cef_string_t* new_dir) {
-  return g_libcef_pointers.cef_create_temp_directory_in_directory(base_dir, prefix, new_dir);
-}
-
-NO_SANITIZE("cfi-icall") int cef_directory_exists(const cef_string_t* path) {
-  return g_libcef_pointers.cef_directory_exists(path);
-}
-
-NO_SANITIZE("cfi-icall") int cef_delete_file(const cef_string_t* path, int recursive) {
-  return g_libcef_pointers.cef_delete_file(path, recursive);
-}
-
-NO_SANITIZE("cfi-icall") int cef_zip_directory(const cef_string_t* src_dir, const cef_string_t* dest_file, int include_hidden_files) {
-  return g_libcef_pointers.cef_zip_directory(src_dir, dest_file, include_hidden_files);
-}
-
-NO_SANITIZE("cfi-icall") void cef_load_crlsets_file(const cef_string_t* path) {
-  g_libcef_pointers.cef_load_crlsets_file(path);
-}
-
-NO_SANITIZE("cfi-icall") int cef_is_rtl() {
-  return g_libcef_pointers.cef_is_rtl();
-}
-
-NO_SANITIZE("cfi-icall") int cef_resolve_url(const cef_string_t* base_url, const cef_string_t* relative_url, cef_string_t* resolved_url) {
-  return g_libcef_pointers.cef_resolve_url(base_url, relative_url, resolved_url);
-}
-
 NO_SANITIZE("cfi-icall") int cef_parse_url(const cef_string_t* url, struct _cef_urlparts_t* parts) {
   return g_libcef_pointers.cef_parse_url(url, parts);
 }
 
-NO_SANITIZE("cfi-icall") int cef_create_url(const struct _cef_urlparts_t* parts, cef_string_t* url) {
-  return g_libcef_pointers.cef_create_url(parts, url);
-}
-
-NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_format_url_for_security_display(const cef_string_t* origin_url) {
-  return g_libcef_pointers.cef_format_url_for_security_display(origin_url);
-}
-
 NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_get_mime_type(const cef_string_t* extension) {
   return g_libcef_pointers.cef_get_mime_type(extension);
-}
-
-NO_SANITIZE("cfi-icall") void cef_get_extensions_for_mime_type(const cef_string_t* mime_type, cef_string_list_t extensions) {
-  g_libcef_pointers.cef_get_extensions_for_mime_type(mime_type, extensions);
 }
 
 NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_base64_encode(const void* data, size_t data_size) {
@@ -659,52 +292,16 @@ NO_SANITIZE("cfi-icall") struct _cef_binary_value_t* cef_base64_decode(const cef
   return g_libcef_pointers.cef_base64_decode(data);
 }
 
-NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_uriencode(const cef_string_t* text, int use_plus) {
-  return g_libcef_pointers.cef_uriencode(text, use_plus);
-}
-
-NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_uridecode(const cef_string_t* text, int convert_to_utf8, cef_uri_unescape_rule_t unescape_rule) {
-  return g_libcef_pointers.cef_uridecode(text, convert_to_utf8, unescape_rule);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_value_t* cef_parse_json(const cef_string_t* json_string, cef_json_parser_options_t options) {
-  return g_libcef_pointers.cef_parse_json(json_string, options);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_value_t* cef_parse_json_buffer(const void* json, size_t json_size, cef_json_parser_options_t options) {
   return g_libcef_pointers.cef_parse_json_buffer(json, json_size, options);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_value_t* cef_parse_jsonand_return_error(const cef_string_t* json_string, cef_json_parser_options_t options, cef_string_t* error_msg_out) {
-  return g_libcef_pointers.cef_parse_jsonand_return_error(json_string, options, error_msg_out);
 }
 
 NO_SANITIZE("cfi-icall") cef_string_userfree_t cef_write_json(struct _cef_value_t* node, cef_json_writer_options_t options) {
   return g_libcef_pointers.cef_write_json(node, options);
 }
 
-NO_SANITIZE("cfi-icall") int cef_get_path(cef_path_key_t key, cef_string_t* path) {
-  return g_libcef_pointers.cef_get_path(key, path);
-}
-
-NO_SANITIZE("cfi-icall") int cef_launch_process(struct _cef_command_line_t* command_line) {
-  return g_libcef_pointers.cef_launch_process(command_line);
-}
-
-NO_SANITIZE("cfi-icall") int cef_register_scheme_handler_factory(const cef_string_t* scheme_name, const cef_string_t* domain_name, struct _cef_scheme_handler_factory_t* factory) {
-  return g_libcef_pointers.cef_register_scheme_handler_factory(scheme_name, domain_name, factory);
-}
-
-NO_SANITIZE("cfi-icall") int cef_clear_scheme_handler_factories() {
-  return g_libcef_pointers.cef_clear_scheme_handler_factories();
-}
-
 NO_SANITIZE("cfi-icall") int cef_is_cert_status_error(cef_cert_status_t status) {
   return g_libcef_pointers.cef_is_cert_status_error(status);
-}
-
-NO_SANITIZE("cfi-icall") int cef_currently_on(cef_thread_id_t threadId) {
-  return g_libcef_pointers.cef_currently_on(threadId);
 }
 
 NO_SANITIZE("cfi-icall") int cef_post_task(cef_thread_id_t threadId, struct _cef_task_t* task) {
@@ -715,94 +312,28 @@ NO_SANITIZE("cfi-icall") int cef_post_delayed_task(cef_thread_id_t threadId, str
   return g_libcef_pointers.cef_post_delayed_task(threadId, task, delay_ms);
 }
 
-NO_SANITIZE("cfi-icall") int cef_begin_tracing(const cef_string_t* categories, struct _cef_completion_callback_t* callback) {
-  return g_libcef_pointers.cef_begin_tracing(categories, callback);
-}
-
-NO_SANITIZE("cfi-icall") int cef_end_tracing(const cef_string_t* tracing_file, struct _cef_end_tracing_callback_t* callback) {
-  return g_libcef_pointers.cef_end_tracing(tracing_file, callback);
-}
-
-NO_SANITIZE("cfi-icall") int64_t cef_now_from_system_trace_time() {
-  return g_libcef_pointers.cef_now_from_system_trace_time();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
-  return g_libcef_pointers.cef_browser_host_get_browser_by_identifier(browser_id);
-}
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") int cef_browser_host_vimbrowser_browser_is_currently_audible(int browser_id) {
   return g_libcef_pointers.cef_browser_host_vimbrowser_browser_is_currently_audible(browser_id);
 }
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") void cef_browser_host_vimbrowser_send_browser_command_key_event(int browser_id, const cef_key_event_t* event) {
   g_libcef_pointers.cef_browser_host_vimbrowser_send_browser_command_key_event(browser_id, event);
 }
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") int cef_browser_host_vimbrowser_activate_element_by_selector(int browser_id, const cef_string_t* selector, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low, struct _cef_vimbrowser_element_activation_callback_t* callback) {
   return g_libcef_pointers.cef_browser_host_vimbrowser_activate_element_by_selector(browser_id, selector, activation_nonce_high, activation_nonce_low, callback);
 }
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") int cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce(int browser_id, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low) {
   return g_libcef_pointers.cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce(browser_id, activation_nonce_high, activation_nonce_low);
-}
-#endif
-
-NO_SANITIZE("cfi-icall") struct _cef_command_line_t* cef_command_line_create() {
-  return g_libcef_pointers.cef_command_line_create();
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_command_line_t* cef_command_line_get_global() {
   return g_libcef_pointers.cef_command_line_get_global();
 }
 
-#if CEF_API_ADDED(14600)
-NO_SANITIZE("cfi-icall") struct _cef_component_updater_t* cef_component_updater_get() {
-  return g_libcef_pointers.cef_component_updater_get();
-}
-#endif
-
 NO_SANITIZE("cfi-icall") struct _cef_cookie_manager_t* cef_cookie_manager_get_global_manager(struct _cef_completion_callback_t* callback) {
   return g_libcef_pointers.cef_cookie_manager_get_global_manager(callback);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_drag_data_t* cef_drag_data_create() {
-  return g_libcef_pointers.cef_drag_data_create();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_image_t* cef_image_create() {
-  return g_libcef_pointers.cef_image_create();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_menu_model_t* cef_menu_model_create(struct _cef_menu_model_delegate_t* delegate) {
-  return g_libcef_pointers.cef_menu_model_create(delegate);
-}
-
-#if CEF_API_ADDED(13401)
-NO_SANITIZE("cfi-icall") void cef_preference_manager_get_chrome_variations_as_switches(cef_string_list_t switches) {
-  g_libcef_pointers.cef_preference_manager_get_chrome_variations_as_switches(switches);
-}
-#endif
-
-#if CEF_API_ADDED(13401)
-NO_SANITIZE("cfi-icall") void cef_preference_manager_get_chrome_variations_as_strings(cef_string_list_t strings) {
-  g_libcef_pointers.cef_preference_manager_get_chrome_variations_as_strings(strings);
-}
-#endif
-
-NO_SANITIZE("cfi-icall") struct _cef_preference_manager_t* cef_preference_manager_get_global() {
-  return g_libcef_pointers.cef_preference_manager_get_global();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_print_settings_t* cef_print_settings_create() {
-  return g_libcef_pointers.cef_print_settings_create();
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_request_t* cef_request_create() {
@@ -825,64 +356,12 @@ NO_SANITIZE("cfi-icall") struct _cef_request_context_t* cef_request_context_crea
   return g_libcef_pointers.cef_request_context_create_context(settings, handler);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_request_context_t* cef_request_context_cef_create_context_shared(struct _cef_request_context_t* other, struct _cef_request_context_handler_t* handler) {
-  return g_libcef_pointers.cef_request_context_cef_create_context_shared(other, handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_resource_bundle_t* cef_resource_bundle_get_global() {
-  return g_libcef_pointers.cef_resource_bundle_get_global();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_response_t* cef_response_create() {
-  return g_libcef_pointers.cef_response_create();
-}
-
-NO_SANITIZE("cfi-icall") void cef_server_create(const cef_string_t* address, uint16_t port, int backlog, struct _cef_server_handler_t* handler) {
-  g_libcef_pointers.cef_server_create(address, port, backlog, handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_stream_reader_t* cef_stream_reader_create_for_file(const cef_string_t* fileName) {
-  return g_libcef_pointers.cef_stream_reader_create_for_file(fileName);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_stream_reader_t* cef_stream_reader_create_for_data(void* data, size_t size) {
-  return g_libcef_pointers.cef_stream_reader_create_for_data(data, size);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_stream_reader_t* cef_stream_reader_create_for_handler(struct _cef_read_handler_t* handler) {
-  return g_libcef_pointers.cef_stream_reader_create_for_handler(handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_stream_writer_t* cef_stream_writer_create_for_file(const cef_string_t* fileName) {
-  return g_libcef_pointers.cef_stream_writer_create_for_file(fileName);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_stream_writer_t* cef_stream_writer_create_for_handler(struct _cef_write_handler_t* handler) {
-  return g_libcef_pointers.cef_stream_writer_create_for_handler(handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_task_runner_t* cef_task_runner_get_for_current_thread() {
-  return g_libcef_pointers.cef_task_runner_get_for_current_thread();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_task_runner_t* cef_task_runner_get_for_thread(cef_thread_id_t threadId) {
-  return g_libcef_pointers.cef_task_runner_get_for_thread(threadId);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_thread_t* cef_thread_create(const cef_string_t* display_name, cef_thread_priority_t priority, cef_message_loop_type_t message_loop_type, int stoppable, cef_com_init_mode_t com_init_mode) {
-  return g_libcef_pointers.cef_thread_create(display_name, priority, message_loop_type, stoppable, com_init_mode);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_urlrequest_t* cef_urlrequest_create(struct _cef_request_t* request, struct _cef_urlrequest_client_t* client, struct _cef_request_context_t* request_context) {
   return g_libcef_pointers.cef_urlrequest_create(request, client, request_context);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_value_t* cef_value_create() {
   return g_libcef_pointers.cef_value_create();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_binary_value_t* cef_binary_value_create(const void* data, size_t data_size) {
-  return g_libcef_pointers.cef_binary_value_create(data, data_size);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_dictionary_value_t* cef_dictionary_value_create() {
@@ -893,18 +372,6 @@ NO_SANITIZE("cfi-icall") struct _cef_list_value_t* cef_list_value_create() {
   return g_libcef_pointers.cef_list_value_create();
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_waitable_event_t* cef_waitable_event_create(int automatic_reset, int initially_signaled) {
-  return g_libcef_pointers.cef_waitable_event_create(automatic_reset, initially_signaled);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_xml_reader_t* cef_xml_reader_create(struct _cef_stream_reader_t* stream, cef_xml_encoding_type_t encodingType, const cef_string_t* URI) {
-  return g_libcef_pointers.cef_xml_reader_create(stream, encodingType, URI);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_zip_reader_t* cef_zip_reader_create(struct _cef_stream_reader_t* stream) {
-  return g_libcef_pointers.cef_zip_reader_create(stream);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
   return g_libcef_pointers.cef_browser_view_create(client, url, settings, request_context, delegate);
 }
@@ -913,56 +380,12 @@ NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_get_for_br
   return g_libcef_pointers.cef_browser_view_get_for_browser(browser);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_display_t* cef_display_get_primary() {
-  return g_libcef_pointers.cef_display_get_primary();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_display_t* cef_display_get_nearest_point(const cef_point_t* point, int input_pixel_coords) {
-  return g_libcef_pointers.cef_display_get_nearest_point(point, input_pixel_coords);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_display_t* cef_display_get_matching_bounds(const cef_rect_t* bounds, int input_pixel_coords) {
-  return g_libcef_pointers.cef_display_get_matching_bounds(bounds, input_pixel_coords);
-}
-
-NO_SANITIZE("cfi-icall") size_t cef_display_get_count() {
-  return g_libcef_pointers.cef_display_get_count();
-}
-
-NO_SANITIZE("cfi-icall") void cef_display_get_alls(size_t* displaysCount, struct _cef_display_t** displays) {
-  g_libcef_pointers.cef_display_get_alls(displaysCount, displays);
-}
-
-NO_SANITIZE("cfi-icall") cef_point_t cef_display_convert_screen_point_to_pixels(const cef_point_t* point) {
-  return g_libcef_pointers.cef_display_convert_screen_point_to_pixels(point);
-}
-
-NO_SANITIZE("cfi-icall") cef_point_t cef_display_convert_screen_point_from_pixels(const cef_point_t* point) {
-  return g_libcef_pointers.cef_display_convert_screen_point_from_pixels(point);
-}
-
-NO_SANITIZE("cfi-icall") cef_rect_t cef_display_convert_screen_rect_to_pixels(const cef_rect_t* rect) {
-  return g_libcef_pointers.cef_display_convert_screen_rect_to_pixels(rect);
-}
-
-NO_SANITIZE("cfi-icall") cef_rect_t cef_display_convert_screen_rect_from_pixels(const cef_rect_t* rect) {
-  return g_libcef_pointers.cef_display_convert_screen_rect_from_pixels(rect);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_label_button_t* cef_label_button_create(struct _cef_button_delegate_t* delegate, const cef_string_t* text) {
   return g_libcef_pointers.cef_label_button_create(delegate, text);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_menu_button_t* cef_menu_button_create(struct _cef_menu_button_delegate_t* delegate, const cef_string_t* text) {
-  return g_libcef_pointers.cef_menu_button_create(delegate, text);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_panel_t* cef_panel_create(struct _cef_panel_delegate_t* delegate) {
   return g_libcef_pointers.cef_panel_create(delegate);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_scroll_view_t* cef_scroll_view_create(struct _cef_view_delegate_t* delegate) {
-  return g_libcef_pointers.cef_scroll_view_create(delegate);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_textfield_t* cef_textfield_create(struct _cef_textfield_delegate_t* delegate) {
@@ -975,34 +398,6 @@ NO_SANITIZE("cfi-icall") struct _cef_window_t* cef_window_create_top_level(struc
 
 NO_SANITIZE("cfi-icall") const char* cef_api_hash(int version, int entry) {
   return g_libcef_pointers.cef_api_hash(version, entry);
-}
-
-NO_SANITIZE("cfi-icall") int cef_api_version() {
-  return g_libcef_pointers.cef_api_version();
-}
-
-NO_SANITIZE("cfi-icall") int cef_id_for_pack_resource_name(const char* name) {
-  return g_libcef_pointers.cef_id_for_pack_resource_name(name);
-}
-
-NO_SANITIZE("cfi-icall") int cef_id_for_pack_string_name(const char* name) {
-  return g_libcef_pointers.cef_id_for_pack_string_name(name);
-}
-
-NO_SANITIZE("cfi-icall") int cef_id_for_command_id_name(const char* name) {
-  return g_libcef_pointers.cef_id_for_command_id_name(name);
-}
-
-NO_SANITIZE("cfi-icall") int cef_version_info(int entry) {
-  return g_libcef_pointers.cef_version_info(entry);
-}
-
-NO_SANITIZE("cfi-icall") void cef_version_info_all(cef_version_info_t* info) {
-  g_libcef_pointers.cef_version_info_all(info);
-}
-
-NO_SANITIZE("cfi-icall") int cef_dump_without_crashing(long long mseconds_between_dumps, const char* function_name, const char* file_name, int line_number) {
-  return g_libcef_pointers.cef_dump_without_crashing(mseconds_between_dumps, function_name, file_name, line_number);
 }
 
 NO_SANITIZE("cfi-icall") int cef_get_min_log_level() {
@@ -1033,16 +428,8 @@ NO_SANITIZE("cfi-icall") void cef_string_list_append(cef_string_list_t list, con
   g_libcef_pointers.cef_string_list_append(list, value);
 }
 
-NO_SANITIZE("cfi-icall") void cef_string_list_clear(cef_string_list_t list) {
-  g_libcef_pointers.cef_string_list_clear(list);
-}
-
 NO_SANITIZE("cfi-icall") void cef_string_list_free(cef_string_list_t list) {
   g_libcef_pointers.cef_string_list_free(list);
-}
-
-NO_SANITIZE("cfi-icall") cef_string_list_t cef_string_list_copy(cef_string_list_t list) {
-  return g_libcef_pointers.cef_string_list_copy(list);
 }
 
 NO_SANITIZE("cfi-icall") cef_string_map_t cef_string_map_alloc() {
@@ -1051,10 +438,6 @@ NO_SANITIZE("cfi-icall") cef_string_map_t cef_string_map_alloc() {
 
 NO_SANITIZE("cfi-icall") size_t cef_string_map_size(cef_string_map_t map) {
   return g_libcef_pointers.cef_string_map_size(map);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_map_find(cef_string_map_t map, const cef_string_t* key, cef_string_t* value) {
-  return g_libcef_pointers.cef_string_map_find(map, key, value);
 }
 
 NO_SANITIZE("cfi-icall") int cef_string_map_key(cef_string_map_t map, size_t index, cef_string_t* key) {
@@ -1069,10 +452,6 @@ NO_SANITIZE("cfi-icall") int cef_string_map_append(cef_string_map_t map, const c
   return g_libcef_pointers.cef_string_map_append(map, key, value);
 }
 
-NO_SANITIZE("cfi-icall") void cef_string_map_clear(cef_string_map_t map) {
-  g_libcef_pointers.cef_string_map_clear(map);
-}
-
 NO_SANITIZE("cfi-icall") void cef_string_map_free(cef_string_map_t map) {
   g_libcef_pointers.cef_string_map_free(map);
 }
@@ -1083,14 +462,6 @@ NO_SANITIZE("cfi-icall") cef_string_multimap_t cef_string_multimap_alloc() {
 
 NO_SANITIZE("cfi-icall") size_t cef_string_multimap_size(cef_string_multimap_t map) {
   return g_libcef_pointers.cef_string_multimap_size(map);
-}
-
-NO_SANITIZE("cfi-icall") size_t cef_string_multimap_find_count(cef_string_multimap_t map, const cef_string_t* key) {
-  return g_libcef_pointers.cef_string_multimap_find_count(map, key);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_multimap_enumerate(cef_string_multimap_t map, const cef_string_t* key, size_t value_index, cef_string_t* value) {
-  return g_libcef_pointers.cef_string_multimap_enumerate(map, key, value_index, value);
 }
 
 NO_SANITIZE("cfi-icall") int cef_string_multimap_key(cef_string_multimap_t map, size_t index, cef_string_t* key) {
@@ -1105,28 +476,12 @@ NO_SANITIZE("cfi-icall") int cef_string_multimap_append(cef_string_multimap_t ma
   return g_libcef_pointers.cef_string_multimap_append(map, key, value);
 }
 
-NO_SANITIZE("cfi-icall") void cef_string_multimap_clear(cef_string_multimap_t map) {
-  g_libcef_pointers.cef_string_multimap_clear(map);
-}
-
 NO_SANITIZE("cfi-icall") void cef_string_multimap_free(cef_string_multimap_t map) {
   g_libcef_pointers.cef_string_multimap_free(map);
 }
 
-NO_SANITIZE("cfi-icall") int cef_string_wide_set(const wchar_t* src, size_t src_len, cef_string_wide_t* output, int copy) {
-  return g_libcef_pointers.cef_string_wide_set(src, src_len, output, copy);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf8_set(const char* src, size_t src_len, cef_string_utf8_t* output, int copy) {
-  return g_libcef_pointers.cef_string_utf8_set(src, src_len, output, copy);
-}
-
 NO_SANITIZE("cfi-icall") int cef_string_utf16_set(const char16_t* src, size_t src_len, cef_string_utf16_t* output, int copy) {
   return g_libcef_pointers.cef_string_utf16_set(src, src_len, output, copy);
-}
-
-NO_SANITIZE("cfi-icall") void cef_string_wide_clear(cef_string_wide_t* str) {
-  g_libcef_pointers.cef_string_wide_clear(str);
 }
 
 NO_SANITIZE("cfi-icall") void cef_string_utf8_clear(cef_string_utf8_t* str) {
@@ -1137,32 +492,8 @@ NO_SANITIZE("cfi-icall") void cef_string_utf16_clear(cef_string_utf16_t* str) {
   g_libcef_pointers.cef_string_utf16_clear(str);
 }
 
-NO_SANITIZE("cfi-icall") int cef_string_wide_cmp(const cef_string_wide_t* str1, const cef_string_wide_t* str2) {
-  return g_libcef_pointers.cef_string_wide_cmp(str1, str2);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf8_cmp(const cef_string_utf8_t* str1, const cef_string_utf8_t* str2) {
-  return g_libcef_pointers.cef_string_utf8_cmp(str1, str2);
-}
-
 NO_SANITIZE("cfi-icall") int cef_string_utf16_cmp(const cef_string_utf16_t* str1, const cef_string_utf16_t* str2) {
   return g_libcef_pointers.cef_string_utf16_cmp(str1, str2);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_wide_to_utf8(const wchar_t* src, size_t src_len, cef_string_utf8_t* output) {
-  return g_libcef_pointers.cef_string_wide_to_utf8(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf8_to_wide(const char* src, size_t src_len, cef_string_wide_t* output) {
-  return g_libcef_pointers.cef_string_utf8_to_wide(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_wide_to_utf16(const wchar_t* src, size_t src_len, cef_string_utf16_t* output) {
-  return g_libcef_pointers.cef_string_wide_to_utf16(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf16_to_wide(const char16_t* src, size_t src_len, cef_string_wide_t* output) {
-  return g_libcef_pointers.cef_string_utf16_to_wide(src, src_len, output);
 }
 
 NO_SANITIZE("cfi-icall") int cef_string_utf8_to_utf16(const char* src, size_t src_len, cef_string_utf16_t* output) {
@@ -1173,124 +504,8 @@ NO_SANITIZE("cfi-icall") int cef_string_utf16_to_utf8(const char16_t* src, size_
   return g_libcef_pointers.cef_string_utf16_to_utf8(src, src_len, output);
 }
 
-NO_SANITIZE("cfi-icall") int cef_string_ascii_to_wide(const char* src, size_t src_len, cef_string_wide_t* output) {
-  return g_libcef_pointers.cef_string_ascii_to_wide(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_ascii_to_utf16(const char* src, size_t src_len, cef_string_utf16_t* output) {
-  return g_libcef_pointers.cef_string_ascii_to_utf16(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") cef_string_userfree_wide_t cef_string_userfree_wide_alloc() {
-  return g_libcef_pointers.cef_string_userfree_wide_alloc();
-}
-
-NO_SANITIZE("cfi-icall") cef_string_userfree_utf8_t cef_string_userfree_utf8_alloc() {
-  return g_libcef_pointers.cef_string_userfree_utf8_alloc();
-}
-
-NO_SANITIZE("cfi-icall") cef_string_userfree_utf16_t cef_string_userfree_utf16_alloc() {
-  return g_libcef_pointers.cef_string_userfree_utf16_alloc();
-}
-
-NO_SANITIZE("cfi-icall") void cef_string_userfree_wide_free(cef_string_userfree_wide_t str) {
-  g_libcef_pointers.cef_string_userfree_wide_free(str);
-}
-
-NO_SANITIZE("cfi-icall") void cef_string_userfree_utf8_free(cef_string_userfree_utf8_t str) {
-  g_libcef_pointers.cef_string_userfree_utf8_free(str);
-}
-
 NO_SANITIZE("cfi-icall") void cef_string_userfree_utf16_free(cef_string_userfree_utf16_t str) {
   g_libcef_pointers.cef_string_userfree_utf16_free(str);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf16_to_lower(const char16_t* src, size_t src_len, cef_string_utf16_t* output) {
-  return g_libcef_pointers.cef_string_utf16_to_lower(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_utf16_to_upper(const char16_t* src, size_t src_len, cef_string_utf16_t* output) {
-  return g_libcef_pointers.cef_string_utf16_to_upper(src, src_len, output);
-}
-
-NO_SANITIZE("cfi-icall") cef_platform_thread_id_t cef_get_current_platform_thread_id() {
-  return g_libcef_pointers.cef_get_current_platform_thread_id();
-}
-
-NO_SANITIZE("cfi-icall") cef_platform_thread_handle_t cef_get_current_platform_thread_handle() {
-  return g_libcef_pointers.cef_get_current_platform_thread_handle();
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_to_timet(const cef_time_t* cef_time, time_t* time) {
-  return g_libcef_pointers.cef_time_to_timet(cef_time, time);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_from_timet(time_t time, cef_time_t* cef_time) {
-  return g_libcef_pointers.cef_time_from_timet(time, cef_time);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_to_doublet(const cef_time_t* cef_time, double* time) {
-  return g_libcef_pointers.cef_time_to_doublet(cef_time, time);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_from_doublet(double time, cef_time_t* cef_time) {
-  return g_libcef_pointers.cef_time_from_doublet(time, cef_time);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_now(cef_time_t* cef_time) {
-  return g_libcef_pointers.cef_time_now(cef_time);
-}
-
-NO_SANITIZE("cfi-icall") cef_basetime_t cef_basetime_now() {
-  return g_libcef_pointers.cef_basetime_now();
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_delta(const cef_time_t* cef_time1, const cef_time_t* cef_time2, long long* delta) {
-  return g_libcef_pointers.cef_time_delta(cef_time1, cef_time2, delta);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_to_basetime(const cef_time_t* from, cef_basetime_t* to) {
-  return g_libcef_pointers.cef_time_to_basetime(from, to);
-}
-
-NO_SANITIZE("cfi-icall") int cef_time_from_basetime(const cef_basetime_t from, cef_time_t* to) {
-  return g_libcef_pointers.cef_time_from_basetime(from, to);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_instant(const char* category, const char* name, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
-  g_libcef_pointers.cef_trace_event_instant(category, name, arg1_name, arg1_val, arg2_name, arg2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_begin(const char* category, const char* name, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
-  g_libcef_pointers.cef_trace_event_begin(category, name, arg1_name, arg1_val, arg2_name, arg2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_end(const char* category, const char* name, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
-  g_libcef_pointers.cef_trace_event_end(category, name, arg1_name, arg1_val, arg2_name, arg2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_counter(const char* category, const char* name, const char* value1_name, uint64_t value1_val, const char* value2_name, uint64_t value2_val) {
-  g_libcef_pointers.cef_trace_counter(category, name, value1_name, value1_val, value2_name, value2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_counter_id(const char* category, const char* name, uint64_t id, const char* value1_name, uint64_t value1_val, const char* value2_name, uint64_t value2_val) {
-  g_libcef_pointers.cef_trace_counter_id(category, name, id, value1_name, value1_val, value2_name, value2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_async_begin(const char* category, const char* name, uint64_t id, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
-  g_libcef_pointers.cef_trace_event_async_begin(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_async_step_into(const char* category, const char* name, uint64_t id, uint64_t step, const char* arg1_name, uint64_t arg1_val) {
-  g_libcef_pointers.cef_trace_event_async_step_into(category, name, id, step, arg1_name, arg1_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_async_step_past(const char* category, const char* name, uint64_t id, uint64_t step, const char* arg1_name, uint64_t arg1_val) {
-  g_libcef_pointers.cef_trace_event_async_step_past(category, name, id, step, arg1_name, arg1_val);
-}
-
-NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, const char* name, uint64_t id, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
-  g_libcef_pointers.cef_trace_event_async_end(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_run_document_command(int browser_id, const char* frame_identifier, size_t frame_identifier_size, vimbrowser_document_command_t command, const char* source, size_t source_size, int timeout_ms, vimbrowser_document_callback_t callback, void* user_data) {

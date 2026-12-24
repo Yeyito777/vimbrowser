@@ -93,8 +93,7 @@ class CefBrowserView : public CefView {
   /// |high_priority|=false) or internally for standard accelerators supported
   /// by Chrome style. If |prefer_accelerators| is true then the matching
   /// accelerator will be triggered immediately (calling
-  /// CefWindowDelegate::OnAccelerator or CefCommandHandler::OnChromeCommand
-  /// respectively) and the event will not be forwarded to the web content or
+  /// CefWindowDelegate::OnAccelerator) and the event will not be forwarded to the web content or
   /// CefKeyboardHandler first. If |prefer_accelerators| is false then the
   /// matching accelerator will only be triggered if the event is not handled by
   /// web content (`keydown` event handler that calls `event.preventDefault()`)

@@ -42,7 +42,6 @@
 #include "include/views/cef_button.h"
 #include "include/views/cef_button_delegate.h"
 
-class CefMenuButton;
 
 ///
 /// LabelButton is a button with optional text and/or icon. Methods must be
@@ -60,13 +59,6 @@ class CefLabelButton : public CefButton {
   static CefRefPtr<CefLabelButton> CreateLabelButton(
       CefRefPtr<CefButtonDelegate> delegate,
       const CefString& text);
-
-  ///
-  /// Returns this LabelButton as a MenuButton or NULL if this is not a
-  /// MenuButton.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefMenuButton> AsMenuButton() = 0;
 
   ///
   /// Sets the text shown on the LabelButton. By default |text| will also be

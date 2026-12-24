@@ -120,7 +120,6 @@ CefBrowserContext::CefBrowserContext(CefRequestContextImpl* request_context)
     : request_contexts_{request_context},
       settings_(request_context->settings()),
       cache_path_(CefString(&settings_.cache_path)),
-      iothread_state_(base::MakeRefCounted<CefIOThreadState>()),
       cookieable_schemes_(MakeSupportedSchemes(settings_)),
       weak_ptr_factory_(this) {
   CEF_REQUIRE_UIT();
@@ -325,22 +324,6 @@ void CefBrowserContext::ResetSoleContextHandler() {
           base::MakeRefCounted<CefSoleContextHandler>(std::move(handler));
     }
   }
-}
-
-void CefBrowserContext::RegisterSchemeHandlerFactory(
-    const CefString& scheme_name,
-    const CefString& domain_name,
-    CefRefPtr<CefSchemeHandlerFactory> factory) {
-  CEF_POST_TASK(
-      CEF_IOT,
-      base::BindOnce(&CefIOThreadState::RegisterSchemeHandlerFactory,
-                     iothread_state_, scheme_name, domain_name, factory));
-}
-
-void CefBrowserContext::ClearSchemeHandlerFactories() {
-  CEF_POST_TASK(CEF_IOT,
-                base::BindOnce(&CefIOThreadState::ClearSchemeHandlerFactories,
-                               iothread_state_));
 }
 
 network::mojom::NetworkContext* CefBrowserContext::GetNetworkContext() {

@@ -46,7 +46,7 @@ CEF_EXPORT void cef_string_list_append(cef_string_list_t list,
   }
 }
 
-CEF_EXPORT void cef_string_list_clear(cef_string_list_t list) {
+void cef_string_list_clear(cef_string_list_t list) {
   DCHECK(list);
   StringList* impl = reinterpret_cast<StringList*>(list);
   impl->clear();
@@ -58,8 +58,3 @@ CEF_EXPORT void cef_string_list_free(cef_string_list_t list) {
   delete impl;
 }
 
-CEF_EXPORT cef_string_list_t cef_string_list_copy(cef_string_list_t list) {
-  DCHECK(list);
-  StringList* impl = reinterpret_cast<StringList*>(list);
-  return reinterpret_cast<cef_string_list_t>(new StringList(*impl));
-}

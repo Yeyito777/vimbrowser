@@ -10,6 +10,7 @@
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/net_service/net_service_util.h"
 #include "cef/libcef/common/request_impl.h"
+#include "cef/libcef/common/response_impl.h"
 #include "net/http/http_status_code.h"
 
 namespace net_service {
@@ -461,7 +462,7 @@ class ResourceResponseWrapper : public ResourceResponse {
       return;
     }
 
-    CefRefPtr<CefResponse> response = CefResponse::Create();
+    CefRefPtr<CefResponse> response = new CefResponseImpl();
     int64_t response_length = -1;
     CefString redirect_url;
     handler->GetResponseHeaders(response, response_length, redirect_url);

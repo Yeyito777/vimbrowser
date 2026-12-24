@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=36ea175fc7bf2ac5bc2ee4c40f97845250d732e2$
+// $hash=f7685d689fac8725120addf5566ba2a8d7b571d5$
 //
 
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/ctocpp/views/button_delegate_ctocpp.h"
-#include "libcef_dll/ctocpp/views/menu_button_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
@@ -335,9 +334,6 @@ CefButtonDelegateCToCpp::~CefButtonDelegateCToCpp() {
 }
 
 template<> cef_button_delegate_t* CefCToCppRefCounted<CefButtonDelegateCToCpp, CefButtonDelegate, cef_button_delegate_t>::UnwrapDerived(CefWrapperType type, CefButtonDelegate* c) {
-  if (type == WT_MENU_BUTTON_DELEGATE) {
-    return reinterpret_cast<cef_button_delegate_t*>(CefMenuButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefMenuButtonDelegate*>(c)));
-  }
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 

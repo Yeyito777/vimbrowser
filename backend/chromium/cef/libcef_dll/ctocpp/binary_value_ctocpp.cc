@@ -9,34 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=58843e10b6aa05ef1261292dc6604aad1e80c336$
+// $hash=249c913364805e601a1ae6bc0f526a7b39756906$
 //
 
 #include "libcef_dll/ctocpp/binary_value_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-
-
-// STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBinaryValue> CefBinaryValue::Create(const void* data, size_t data_size) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: data; type: simple_byaddr
-  DCHECK(data);
-  if (!data) {
-    return nullptr;
-  }
-
-  // Execute
-  auto* _retval = cef_binary_value_create(
-      data,
-      data_size);
-
-  // Return type: refptr_same
-  return CefBinaryValueCToCpp_Wrap(_retval);
-}
 
 
 // VIRTUAL METHODS - Body may be edited by hand.

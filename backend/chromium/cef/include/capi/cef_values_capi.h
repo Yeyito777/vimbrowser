@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=43c99f960a4460e8ea266505731af86ea6e8ef72$
+// $hash=b69b5f4194375a7a7b28bcc6eab5a4590fc4f8b4$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_VALUES_CAPI_H_
@@ -277,13 +277,6 @@ typedef struct _cef_binary_value_t {
   ///
   size_t (CEF_CALLBACK *get_data)(struct _cef_binary_value_t* self, void* buffer, size_t buffer_size, size_t data_offset);
 } cef_binary_value_t;
-
-
-///
-/// Creates a new object that is not owned by any other object. The specified
-/// |data| will be copied.
-///
-CEF_EXPORT cef_binary_value_t* cef_binary_value_create(const void* data, size_t data_size);
 
 
 ///

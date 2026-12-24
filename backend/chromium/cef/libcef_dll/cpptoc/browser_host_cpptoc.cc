@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=aa3dac43de8f314cae668bdd015c99810129a5b9$
+// $hash=9ad68a3a7d1e506ba775be06e6c8fa0e861d0636$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -31,20 +31,6 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefRefPtr<CefBrowser> _retval = CefBrowserHost::GetBrowserByIdentifier(
-      browser_id);
-
-  // Return type: refptr_same
-  return CefBrowserCppToC_Wrap(_retval);
-}
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 CEF_EXPORT int cef_browser_host_vimbrowser_browser_is_currently_audible(int browser_id) {
   shutdown_checker::AssertNotShutdown();
 
@@ -57,9 +43,7 @@ CEF_EXPORT int cef_browser_host_vimbrowser_browser_is_currently_audible(int brow
   // Return type: bool
   return _retval;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 CEF_EXPORT void cef_browser_host_vimbrowser_send_browser_command_key_event(int browser_id, const cef_key_event_t* event) {
   shutdown_checker::AssertNotShutdown();
 
@@ -79,9 +63,7 @@ CEF_EXPORT void cef_browser_host_vimbrowser_send_browser_command_key_event(int b
       browser_id,
       eventVal);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 CEF_EXPORT int cef_browser_host_vimbrowser_activate_element_by_selector(int browser_id, const cef_string_t* selector, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low, struct _cef_vimbrowser_element_activation_callback_t* callback) {
   shutdown_checker::AssertNotShutdown();
 
@@ -133,9 +115,7 @@ CEF_EXPORT int cef_browser_host_vimbrowser_activate_element_by_selector(int brow
   // Return type: bool
   return _retval;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 CEF_EXPORT int cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce(int browser_id, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low) {
   shutdown_checker::AssertNotShutdown();
 
@@ -175,7 +155,6 @@ CEF_EXPORT int cef_browser_host_vimbrowser_get_current_file_dialog_activation_no
   // Return type: bool
   return _retval;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 namespace {
 
@@ -1133,7 +1112,6 @@ cef_runtime_style_t CEF_CALLBACK browser_host_get_runtime_style(struct _cef_brow
   return _retval;
 }
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 void CEF_CALLBACK browser_host_set_ax_viewport_collapse(struct _cef_browser_host_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1148,7 +1126,6 @@ void CEF_CALLBACK browser_host_set_ax_viewport_collapse(struct _cef_browser_host
   CefBrowserHostCppToC::Get(self)->SetAxViewportCollapse(
       enabled?true:false);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 }  // namespace
 
@@ -1204,9 +1181,7 @@ CefBrowserHostCppToC::CefBrowserHostCppToC() {
   GetStruct()->execute_chrome_command = browser_host_execute_chrome_command;
   GetStruct()->is_render_process_unresponsive = browser_host_is_render_process_unresponsive;
   GetStruct()->get_runtime_style = browser_host_get_runtime_style;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   GetStruct()->set_ax_viewport_collapse = browser_host_set_ax_viewport_collapse;
-#endif
 }
 
 // DESTRUCTOR - Do not edit by hand.

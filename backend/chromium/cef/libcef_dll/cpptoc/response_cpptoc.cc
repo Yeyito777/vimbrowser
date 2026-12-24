@@ -9,23 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=066a74caee6123265a6e5d0bc9e4026cd1483dc2$
+// $hash=5f87665b7e71d0f12fa91d4b7d75c2d4fbe5c15e$
 //
 
 #include "libcef_dll/cpptoc/response_cpptoc.h"
 #include "libcef_dll/transfer_util.h"
-
-// GLOBAL FUNCTIONS - Body may be edited by hand.
-
-CEF_EXPORT cef_response_t* cef_response_create() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefRefPtr<CefResponse> _retval = CefResponse::Create();
-
-  // Return type: refptr_same
-  return CefResponseCppToC_Wrap(_retval);
-}
 
 namespace {
 

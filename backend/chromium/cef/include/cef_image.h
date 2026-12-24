@@ -53,13 +53,6 @@
 class CefImage : public virtual CefBaseRefCounted {
  public:
   ///
-  /// Create a new CefImage. It will initially be empty. Use the Add*() methods
-  /// to add representations at different scale factors.
-  ///
-  /*--cef()--*/
-  static CefRefPtr<CefImage> CreateImage();
-
-  ///
   /// Returns true if this Image is empty.
   ///
   /*--cef()--*/

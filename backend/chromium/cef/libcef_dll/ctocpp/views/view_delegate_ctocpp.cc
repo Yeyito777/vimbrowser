@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a605a7538c62e3076a5c023cb7f446f3c2c27c79$
+// $hash=82b312b230e5a30cdf5ec95c01f6a992a4a826f9$
 //
 
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/ctocpp/views/browser_view_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_delegate_ctocpp.h"
-#include "libcef_dll/ctocpp/views/menu_button_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_delegate_ctocpp.h"
@@ -302,9 +301,6 @@ template<> cef_view_delegate_t* CefCToCppRefCounted<CefViewDelegateCToCpp, CefVi
   }
   if (type == WT_BUTTON_DELEGATE) {
     return reinterpret_cast<cef_view_delegate_t*>(CefButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefButtonDelegate*>(c)));
-  }
-  if (type == WT_MENU_BUTTON_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_t*>(CefMenuButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefMenuButtonDelegate*>(c)));
   }
   if (type == WT_PANEL_DELEGATE) {
     return reinterpret_cast<cef_view_delegate_t*>(CefPanelDelegateCToCpp_Unwrap(reinterpret_cast<CefPanelDelegate*>(c)));

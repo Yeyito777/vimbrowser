@@ -44,14 +44,9 @@ class CefCrashReporterClient : public crash_reporter::CrashReporterClient {
   std::string GetUploadUrl() override;
   void GetCrashOptionalArguments(std::vector<std::string>* arguments) override;
 
-
 #if BUILDFLAG(IS_MAC)
   bool EnableBrowserCrashForwarding() override;
 #endif
-
-  // Set or clear a crash key value.
-  bool SetCrashKeyValue(const std::string_view& key,
-                        const std::string_view& value);
 
  private:
   bool has_crash_config_file_ = false;
@@ -63,9 +58,6 @@ class CefCrashReporterClient : public crash_reporter::CrashReporterClient {
   using KeyMap = std::map<std::string, std::pair<KeySize, size_t>>;
   KeyMap crash_keys_;
 
-  // Modification of CrashKeyString values must be synchronized.
-  base::Lock crash_key_lock_;
-
   std::string server_url_;
   bool rate_limit_ = true;
   int max_uploads_ = 5;
@@ -74,7 +66,6 @@ class CefCrashReporterClient : public crash_reporter::CrashReporterClient {
 
   std::string product_name_ = "cef";
   std::string product_version_ = CEF_VERSION;
-
 
 #if BUILDFLAG(IS_MAC)
   bool enable_browser_crash_forwarding_ = false;

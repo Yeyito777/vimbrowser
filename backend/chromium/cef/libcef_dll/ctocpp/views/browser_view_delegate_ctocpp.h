@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7ba6cec8446f7084811e3a5355d9969180866e5d$
+// $hash=0922fa8fb627142481e5d5478f36c79530313c31$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_BROWSER_VIEW_DELEGATE_CTOCPP_H_
@@ -43,12 +43,8 @@ class CefBrowserViewDelegateCToCpp
   bool OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) override;
   ChromeToolbarType GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) override;
   bool UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-#if CEF_API_ADDED(13601)
   bool AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-#endif
-#if CEF_API_ADDED(14400)
   bool AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) override;
-#endif
   bool OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) override;
   cef_runtime_style_t GetBrowserRuntimeStyle() override;
 

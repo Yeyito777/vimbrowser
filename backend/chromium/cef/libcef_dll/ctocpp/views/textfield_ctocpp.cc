@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9d4fe48c814c82ac6a65d774e2a2d5fa10632eb4$
+// $hash=031e54cd71ffc6c56cdef9b88d73c6e6c6d05d64$
 //
 
 #include "libcef_dll/cpptoc/views/textfield_delegate_cpptoc.h"
@@ -17,7 +17,6 @@
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
-#include "libcef_dll/ctocpp/views/scroll_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_ctocpp.h"
@@ -556,7 +555,6 @@ NO_SANITIZE("cfi-icall") void CefTextfieldCToCpp::SetPlaceholderTextColor(cef_co
       color);
 }
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") void CefTextfieldCToCpp::SetHoverBackgroundColor(cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
@@ -571,7 +569,6 @@ NO_SANITIZE("cfi-icall") void CefTextfieldCToCpp::SetHoverBackgroundColor(cef_co
   _struct->set_hover_background_color(_struct,
       color);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 NO_SANITIZE("cfi-icall") void CefTextfieldCToCpp::SetAccessibleName(const CefString& name) {
   shutdown_checker::AssertNotShutdown();
@@ -643,23 +640,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPanel> CefTextfieldCToCpp::AsPanel() {
 
   // Return type: refptr_same
   return CefPanelCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefScrollView> CefTextfieldCToCpp::AsScrollView() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->as_scroll_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_scroll_view(_struct);
-
-  // Return type: refptr_same
-  return CefScrollViewCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefTextfieldCToCpp::AsTextfield() {

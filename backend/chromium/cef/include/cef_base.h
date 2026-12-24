@@ -42,9 +42,7 @@
 #include "include/internal/cef_ptr.h"
 #include "include/internal/cef_time_wrappers.h"
 #include "include/internal/cef_types_wrappers.h"
-#if defined(OS_WIN)
-#include "include/internal/cef_win.h"
-#elif defined(OS_MAC)
+#if defined(OS_MAC)
 #include "include/internal/cef_mac.h"
 #elif defined(OS_LINUX)
 #include "include/internal/cef_linux.h"

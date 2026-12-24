@@ -106,13 +106,6 @@ x11::Window FindToplevelParent(x11::Connection* connection,
 
 }  // namespace
 
-CEF_EXPORT XDisplay* cef_get_xdisplay() {
-  if (!CEF_CURRENTLY_ON(CEF_UIT)) {
-    return nullptr;
-  }
-  return x11::Connection::Get()->GetXlibDisplay();
-}
-
 CefWindowX11::CefWindowX11(CefRefPtr<CefBrowserHostBase> browser,
                            x11::Window parent_xwindow,
                            const gfx::Rect& bounds,

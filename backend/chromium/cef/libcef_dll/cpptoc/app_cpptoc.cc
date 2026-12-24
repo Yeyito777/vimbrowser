@@ -9,14 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0f8f39f6e3799b63e7cf3429a8f8974ead89286e$
+// $hash=896659b03ba67121387daa2b8d43512a57b2cc1c$
 //
 
 #include "libcef_dll/cpptoc/app_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_process_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/resource_bundle_handler_cpptoc.h"
 #include "libcef_dll/ctocpp/command_line_ctocpp.h"
-#include "libcef_dll/ctocpp/scheme_registrar_ctocpp.h"
 
 namespace {
 
@@ -42,42 +40,6 @@ void CEF_CALLBACK app_on_before_command_line_processing(struct _cef_app_t* self,
       CefCommandLineCToCpp_Wrap(command_line));
 }
 
-void CEF_CALLBACK app_on_register_custom_schemes(struct _cef_app_t* self, struct _cef_scheme_registrar_t* registrar) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: registrar; type: rawptr_diff
-  DCHECK(registrar);
-  if (!registrar) {
-    return;
-  }
-
-  // Translate param: registrar; type: rawptr_diff
-  CefOwnPtr<CefSchemeRegistrar> registrarPtr(CefSchemeRegistrarCToCpp_Wrap(registrar));
-
-  // Execute
-  CefAppCppToC::Get(self)->OnRegisterCustomSchemes(
-      registrarPtr.get());
-}
-
-struct _cef_resource_bundle_handler_t* CEF_CALLBACK app_get_resource_bundle_handler(struct _cef_app_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefResourceBundleHandler> _retval = CefAppCppToC::Get(self)->GetResourceBundleHandler();
-
-  // Return type: refptr_same
-  return CefResourceBundleHandlerCppToC_Wrap(_retval);
-}
-
 struct _cef_browser_process_handler_t* CEF_CALLBACK app_get_browser_process_handler(struct _cef_app_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -99,8 +61,6 @@ struct _cef_browser_process_handler_t* CEF_CALLBACK app_get_browser_process_hand
 
 CefAppCppToC::CefAppCppToC() {
   GetStruct()->on_before_command_line_processing = app_on_before_command_line_processing;
-  GetStruct()->on_register_custom_schemes = app_on_register_custom_schemes;
-  GetStruct()->get_resource_bundle_handler = app_get_resource_bundle_handler;
   GetStruct()->get_browser_process_handler = app_get_browser_process_handler;
 }
 

@@ -35,7 +35,6 @@ class ChromeContentRendererClientCef : public ChromeContentRendererClient {
 
   // ChromeContentRendererClient overrides.
   void RenderThreadStarted() override;
-  void RenderThreadConnected() override;
   void RenderFrameCreated(content::RenderFrame* render_frame) override;
   void WebViewCreated(blink::WebView* web_view,
                       bool was_created_by_renderer,

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=022a5ef844e39d887d415a7400ac1540d81978f4$
+// $hash=03c29ae829b69b143e850e38aa4029c2a20d0bd5$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_TASK_CAPI_H_
@@ -71,83 +71,12 @@ typedef struct _cef_task_t {
 
 
 ///
-/// Structure that asynchronously executes tasks on the associated thread. It is
-/// safe to call the functions of this structure on any thread.
-///
-/// CEF maintains multiple internal threads that are used for handling different
-/// types of tasks in different processes. The cef_thread_id_t definitions in
-/// cef_types.h list the common CEF threads. Task runners are also available for
-/// other CEF threads as appropriate (for example, V8 WebWorker threads).
-///
-/// NOTE: This struct is allocated DLL-side.
-///
-typedef struct _cef_task_runner_t {
-  ///
-  /// Base structure.
-  ///
-  cef_base_ref_counted_t base;
-
-  ///
-  /// Returns true (1) if this object is pointing to the same task runner as
-  /// |that| object.
-  ///
-  int (CEF_CALLBACK *is_same)(struct _cef_task_runner_t* self, struct _cef_task_runner_t* that);
-
-  ///
-  /// Returns true (1) if this task runner belongs to the current thread.
-  ///
-  int (CEF_CALLBACK *belongs_to_current_thread)(struct _cef_task_runner_t* self);
-
-  ///
-  /// Returns true (1) if this task runner is for the specified CEF thread.
-  ///
-  int (CEF_CALLBACK *belongs_to_thread)(struct _cef_task_runner_t* self, cef_thread_id_t threadId);
-
-  ///
-  /// Post a task for execution on the thread associated with this task runner.
-  /// Execution will occur asynchronously.
-  ///
-  int (CEF_CALLBACK *post_task)(struct _cef_task_runner_t* self, struct _cef_task_t* task);
-
-  ///
-  /// Post a task for delayed execution on the thread associated with this task
-  /// runner. Execution will occur asynchronously. Delayed tasks are not
-  /// supported on V8 WebWorker threads and will be executed without the
-  /// specified delay.
-  ///
-  int (CEF_CALLBACK *post_delayed_task)(struct _cef_task_runner_t* self, struct _cef_task_t* task, int64_t delay_ms);
-} cef_task_runner_t;
-
-
-///
-/// Returns the task runner for the current thread. Only CEF threads will have
-/// task runners. An NULL reference will be returned if this function is called
-/// on an invalid thread.
-///
-CEF_EXPORT cef_task_runner_t* cef_task_runner_get_for_current_thread(void);
-
-///
-/// Returns the task runner for the specified CEF thread.
-///
-CEF_EXPORT cef_task_runner_t* cef_task_runner_get_for_thread(cef_thread_id_t threadId);
-
-
-///
-/// Returns true (1) if called on the specified thread. Equivalent to using
-/// cef_task_runner_t::GetForThread(threadId)->belongs_to_current_thread().
-///
-CEF_EXPORT int cef_currently_on(cef_thread_id_t threadId);
-
-///
-/// Post a task for execution on the specified thread. Equivalent to using
-/// cef_task_runner_t::GetForThread(threadId)->PostTask(task).
+/// Post a task for execution on the specified thread.
 ///
 CEF_EXPORT int cef_post_task(cef_thread_id_t threadId, cef_task_t* task);
 
 ///
-/// Post a task for delayed execution on the specified thread. Equivalent to
-/// using cef_task_runner_t::GetForThread(threadId)->PostDelayedTask(task,
-/// delay_ms).
+/// Post a task for delayed execution on the specified thread.
 ///
 CEF_EXPORT int cef_post_delayed_task(cef_thread_id_t threadId, cef_task_t* task, int64_t delay_ms);
 

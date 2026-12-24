@@ -485,8 +485,9 @@ base::Value* CefValueImpl::GetValueUnsafe() const {
 
 // CefBinaryValueImpl implementation.
 
-CefRefPtr<CefBinaryValue> CefBinaryValue::Create(const void* data,
-                                                 size_t data_size) {
+// static
+CefRefPtr<CefBinaryValue> CefBinaryValueImpl::Create(const void* data,
+                                                     size_t data_size) {
   DCHECK(data);
   DCHECK_GT(data_size, (size_t)0);
   if (!data || data_size == 0) {

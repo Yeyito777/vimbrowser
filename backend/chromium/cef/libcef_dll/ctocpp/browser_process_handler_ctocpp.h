@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=acd81b66127fd61711db7ed574f1fac6905b351a$
+// $hash=232371fcc9fc1f8569c56233b9a33f040e51cc39$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BROWSER_PROCESS_HANDLER_CTOCPP_H_
@@ -33,13 +33,8 @@ class CefBrowserProcessHandlerCToCpp
   virtual ~CefBrowserProcessHandlerCToCpp();
 
   // CefBrowserProcessHandler methods.
-  void OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) override;
   void OnContextInitialized() override;
-  void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) override;
   bool OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line, const CefString& current_directory) override;
-  void OnScheduleMessagePumpWork(int64_t delay_ms) override;
-  CefRefPtr<CefClient> GetDefaultClient() override;
-  CefRefPtr<CefRequestContextHandler> GetDefaultRequestContextHandler() override;
 };
 
 constexpr auto CefBrowserProcessHandlerCToCpp_Wrap = CefBrowserProcessHandlerCToCpp::Wrap;

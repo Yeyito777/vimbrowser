@@ -9,44 +9,24 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6119d4870a5e3b3f7f8739845e089cbd060da6c9$
+// $hash=dfbb4d6479ff6dd4e74e5c41626f84430d18e958$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
-#include "libcef_dll/cpptoc/command_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/context_menu_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/dialog_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/display_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/download_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/drag_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/find_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/focus_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/jsdialog_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/keyboard_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/life_span_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/load_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/permission_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/print_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/request_handler_cpptoc.h"
 
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-struct _cef_command_handler_t* CEF_CALLBACK client_get_command_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefCommandHandler> _retval = CefClientCppToC::Get(self)->GetCommandHandler();
-
-  // Return type: refptr_same
-  return CefCommandHandlerCppToC_Wrap(_retval);
-}
 
 struct _cef_context_menu_handler_t* CEF_CALLBACK client_get_context_menu_handler(struct _cef_client_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -91,51 +71,6 @@ struct _cef_display_handler_t* CEF_CALLBACK client_get_display_handler(struct _c
 
   // Return type: refptr_same
   return CefDisplayHandlerCppToC_Wrap(_retval);
-}
-
-struct _cef_download_handler_t* CEF_CALLBACK client_get_download_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefDownloadHandler> _retval = CefClientCppToC::Get(self)->GetDownloadHandler();
-
-  // Return type: refptr_same
-  return CefDownloadHandlerCppToC_Wrap(_retval);
-}
-
-struct _cef_drag_handler_t* CEF_CALLBACK client_get_drag_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefDragHandler> _retval = CefClientCppToC::Get(self)->GetDragHandler();
-
-  // Return type: refptr_same
-  return CefDragHandlerCppToC_Wrap(_retval);
-}
-
-struct _cef_find_handler_t* CEF_CALLBACK client_get_find_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefFindHandler> _retval = CefClientCppToC::Get(self)->GetFindHandler();
-
-  // Return type: refptr_same
-  return CefFindHandlerCppToC_Wrap(_retval);
 }
 
 struct _cef_focus_handler_t* CEF_CALLBACK client_get_focus_handler(struct _cef_client_t* self) {
@@ -228,21 +163,6 @@ struct _cef_load_handler_t* CEF_CALLBACK client_get_load_handler(struct _cef_cli
   return CefLoadHandlerCppToC_Wrap(_retval);
 }
 
-struct _cef_print_handler_t* CEF_CALLBACK client_get_print_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefPrintHandler> _retval = CefClientCppToC::Get(self)->GetPrintHandler();
-
-  // Return type: refptr_same
-  return CefPrintHandlerCppToC_Wrap(_retval);
-}
-
 struct _cef_request_handler_t* CEF_CALLBACK client_get_request_handler(struct _cef_client_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -263,20 +183,15 @@ struct _cef_request_handler_t* CEF_CALLBACK client_get_request_handler(struct _c
 // CONSTRUCTOR - Do not edit by hand.
 
 CefClientCppToC::CefClientCppToC() {
-  GetStruct()->get_command_handler = client_get_command_handler;
   GetStruct()->get_context_menu_handler = client_get_context_menu_handler;
   GetStruct()->get_dialog_handler = client_get_dialog_handler;
   GetStruct()->get_display_handler = client_get_display_handler;
-  GetStruct()->get_download_handler = client_get_download_handler;
-  GetStruct()->get_drag_handler = client_get_drag_handler;
-  GetStruct()->get_find_handler = client_get_find_handler;
   GetStruct()->get_focus_handler = client_get_focus_handler;
   GetStruct()->get_permission_handler = client_get_permission_handler;
   GetStruct()->get_jsdialog_handler = client_get_jsdialog_handler;
   GetStruct()->get_keyboard_handler = client_get_keyboard_handler;
   GetStruct()->get_life_span_handler = client_get_life_span_handler;
   GetStruct()->get_load_handler = client_get_load_handler;
-  GetStruct()->get_print_handler = client_get_print_handler;
   GetStruct()->get_request_handler = client_get_request_handler;
 }
 

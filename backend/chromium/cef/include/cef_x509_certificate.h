@@ -125,14 +125,14 @@ class CefX509Certificate : public virtual CefBaseRefCounted {
 
   ///
   /// Returns the date before which the X.509 certificate is invalid.
-  /// CefBaseTime.GetTimeT() will return 0 if no date was specified.
+  /// The value is 0 if no date was specified.
   ///
   /*--cef()--*/
   virtual CefBaseTime GetValidStart() = 0;
 
   ///
   /// Returns the date after which the X.509 certificate is invalid.
-  /// CefBaseTime.GetTimeT() will return 0 if no date was specified.
+  /// The value is 0 if no date was specified.
   ///
   /*--cef()--*/
   virtual CefBaseTime GetValidExpiry() = 0;

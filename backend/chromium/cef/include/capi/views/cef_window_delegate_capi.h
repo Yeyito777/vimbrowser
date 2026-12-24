@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=4eaa37039128099a312734ee5cf7527513e4c1d2$
+// $hash=e3357623a19032a0c61551f08559a130f66fd95a$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_WINDOW_DELEGATE_CAPI_H_
@@ -116,8 +116,8 @@ typedef struct _cef_window_delegate_t {
   /// |is_menu| set to false (0). All controls in the parent Window will be
   /// disabled while |window| is visible. This functionality is not supported by
   /// all Linux window managers. Alternately, use
-  /// cef_window_t::show_as_browser_modal_dialog() for a browser modal dialog
-  /// that works on all platforms.
+  /// cef_window_t::ShowAsBrowserModalDialog() for a browser modal dialog that
+  /// works on all platforms.
   ///
   int (CEF_CALLBACK *is_window_modal_dialog)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
 
@@ -138,8 +138,7 @@ typedef struct _cef_window_delegate_t {
 
   ///
   /// Return true (1) if |window| should be created without a frame or title
-  /// bar. The window will be resizable if can_resize() returns true (1). Use
-  /// cef_window_t::set_draggable_regions() to specify draggable regions.
+  /// bar. The window will be resizable if can_resize() returns true (1).
   ///
   int (CEF_CALLBACK *is_frameless)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
 

@@ -12,7 +12,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/threading/platform_thread.h"
 #include "cef/include/cef_menu_model.h"
-#include "cef/include/cef_menu_model_delegate.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-forward.h"
 #include "ui/base/models/menu_model.h"
 #include "ui/gfx/font_list.h"
@@ -53,11 +52,8 @@ class CefMenuModelImpl : public CefMenuModel {
     virtual ~Delegate() = default;
   };
 
-  // Either |delegate| or |menu_model_delegate| must be non-nullptr.
-  // If |delegate| is non-nullptr it must outlive this class.
-  CefMenuModelImpl(Delegate* delegate,
-                   CefRefPtr<CefMenuModelDelegate> menu_model_delegate,
-                   bool is_submenu);
+  // |delegate| must be non-nullptr and outlive this class.
+  CefMenuModelImpl(Delegate* delegate, bool is_submenu);
 
   CefMenuModelImpl(const CefMenuModelImpl&) = delete;
   CefMenuModelImpl& operator=(const CefMenuModelImpl&) = delete;
@@ -213,11 +209,7 @@ class CefMenuModelImpl : public CefMenuModel {
 
   base::PlatformThreadId supported_thread_id_;
 
-  // Used when created via CefMenuManager.
   raw_ptr<Delegate> delegate_;
-
-  // Used when created via CefMenuModel::CreateMenuModel().
-  CefRefPtr<CefMenuModelDelegate> menu_model_delegate_;
 
   const bool is_submenu_;
 

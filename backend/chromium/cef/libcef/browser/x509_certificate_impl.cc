@@ -5,7 +5,7 @@
 #include "cef/libcef/browser/x509_certificate_impl.h"
 
 #include "cef/libcef/browser/x509_cert_principal_impl.h"
-#include "cef/libcef/common/time_util.h"
+#include "cef/libcef/common/values_impl.h"
 #include "net/cert/x509_util.h"
 #include "net/ssl/ssl_private_key.h"
 
@@ -23,7 +23,7 @@ CefRefPtr<CefBinaryValue> EncodeCertificate(const CRYPTO_BUFFER* cert_buffer,
   if (encoded.empty()) {
     return nullptr;
   }
-  return CefBinaryValue::Create(encoded.c_str(), encoded.size());
+  return CefBinaryValueImpl::Create(encoded.c_str(), encoded.size());
 }
 
 }  // namespace
@@ -53,7 +53,7 @@ CefRefPtr<CefX509CertPrincipal> CefX509CertificateImpl::GetIssuer() {
 CefRefPtr<CefBinaryValue> CefX509CertificateImpl::GetSerialNumber() {
   if (cert_) {
     const auto& serial = cert_->serial_number();
-    return CefBinaryValue::Create(serial.data(), serial.size());
+    return CefBinaryValueImpl::Create(serial.data(), serial.size());
   }
   return nullptr;
 }

@@ -32,7 +32,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/loader/fetch/script_fetch_options.h"
-#include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 #undef LOG
 
 #include "base/logging.h"
@@ -97,10 +96,6 @@ v8::Local<v8::Value> ExecuteV8ScriptAndReturnValue(
 
 bool IsScriptForbidden() {
   return blink::ScriptForbiddenScope::IsScriptForbidden();
-}
-
-void RegisterURLSchemeAsSupportingFetchAPI(const blink::WebString& scheme) {
-  blink::SchemeRegistry::RegisterURLSchemeAsSupportingFetchAPI(scheme);
 }
 
 // Based on WebLocalFrameImpl::StartNavigation which was removed in

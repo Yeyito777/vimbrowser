@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=be689ce2fcd73cbd8280c6fafce40a9e5a5140b6$
+// $hash=27a08c992438564e4b96e4c826f5dab976de7856$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_COMMAND_LINE_CTOCPP_H_
@@ -50,9 +50,7 @@ class CefCommandLineCToCpp
   void GetSwitches(SwitchMap& switches) override;
   void AppendSwitch(const CefString& name) override;
   void AppendSwitchWithValue(const CefString& name, const CefString& value) override;
-#if CEF_API_ADDED(14100)
   void RemoveSwitch(const CefString& name) override;
-#endif
   bool HasArguments() override;
   void GetArguments(ArgumentList& arguments) override;
   void AppendArgument(const CefString& argument) override;

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=626e7a7e59fab9c77d688ad75c6d2d6991e16dc6$
+// $hash=ca80b1fc583661d12bc9df1e821ddce57c8aa5c6$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_BUTTON_CTOCPP_H_
@@ -46,7 +46,6 @@ class CefButtonCToCpp
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
-  CefRefPtr<CefScrollView> AsScrollView() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

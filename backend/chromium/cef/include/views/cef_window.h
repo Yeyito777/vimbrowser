@@ -40,7 +40,6 @@
 
 #include "include/cef_image.h"
 #include "include/cef_menu_model.h"
-#include "include/views/cef_display.h"
 #include "include/views/cef_overlay_controller.h"
 #include "include/views/cef_panel.h"
 #include "include/views/cef_window_delegate.h"
@@ -72,20 +71,6 @@ class CefWindow : public CefPanel {
   virtual void Show() = 0;
 
   ///
-  /// Show the Window as a browser modal dialog relative to |browser_view|. A
-  /// parent Window must be returned via CefWindowDelegate::GetParentWindow()
-  /// and |browser_view| must belong to that parent Window. While this Window is
-  /// visible, |browser_view| will be disabled while other controls in the
-  /// parent Window remain enabled. Navigating or destroying the |browser_view|
-  /// will close this Window automatically. Alternately, use Show() and return
-  /// true from CefWindowDelegate::IsWindowModalDialog() for a window modal
-  /// dialog where all controls in the parent Window are disabled.
-  ///
-  /*--cef()--*/
-  virtual void ShowAsBrowserModalDialog(
-      CefRefPtr<CefBrowserView> browser_view) = 0;
-
-  ///
   /// Hide the Window.
   ///
   /*--cef()--*/
@@ -104,60 +89,16 @@ class CefWindow : public CefPanel {
   virtual void Close() = 0;
 
   ///
-  /// Returns true if the Window has been closed.
-  ///
-  /*--cef()--*/
-  virtual bool IsClosed() = 0;
-
-  ///
   /// Activate the Window, assuming it already exists and is visible.
   ///
   /*--cef()--*/
   virtual void Activate() = 0;
 
   ///
-  /// Deactivate the Window, making the next Window in the Z order the active
-  /// Window.
-  ///
-  /*--cef()--*/
-  virtual void Deactivate() = 0;
-
-  ///
   /// Returns whether the Window is the currently active Window.
   ///
   /*--cef()--*/
   virtual bool IsActive() = 0;
-
-  ///
-  /// Bring this Window to the top of other Windows in the Windowing system.
-  ///
-  /*--cef()--*/
-  virtual void BringToTop() = 0;
-
-  ///
-  /// Set the Window to be on top of other Windows in the Windowing system.
-  ///
-  /*--cef()--*/
-  virtual void SetAlwaysOnTop(bool on_top) = 0;
-
-  ///
-  /// Returns whether the Window has been set to be on top of other Windows in
-  /// the Windowing system.
-  ///
-  /*--cef()--*/
-  virtual bool IsAlwaysOnTop() = 0;
-
-  ///
-  /// Maximize the Window.
-  ///
-  /*--cef()--*/
-  virtual void Maximize() = 0;
-
-  ///
-  /// Minimize the Window.
-  ///
-  /*--cef()--*/
-  virtual void Minimize() = 0;
 
   ///
   /// Restore the Window.
@@ -174,33 +115,6 @@ class CefWindow : public CefPanel {
   virtual void SetFullscreen(bool fullscreen) = 0;
 
   ///
-  /// Returns true if the Window is maximized.
-  ///
-  /*--cef()--*/
-  virtual bool IsMaximized() = 0;
-
-  ///
-  /// Returns true if the Window is minimized.
-  ///
-  /*--cef()--*/
-  virtual bool IsMinimized() = 0;
-
-  ///
-  /// Returns true if the Window is fullscreen.
-  ///
-  /*--cef()--*/
-  virtual bool IsFullscreen() = 0;
-
-  ///
-  /// Returns the View that currently has focus in this Window, or nullptr if no
-  /// View currently has focus. A Window may have a focused View even if it is
-  /// not currently active. Any focus changes while a Window is not active may
-  /// be applied after that Window next becomes active.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefView> GetFocusedView() = 0;
-
-  ///
   /// Set the Window title.
   ///
   /*--cef(optional_param=title)--*/
@@ -211,34 +125,6 @@ class CefWindow : public CefPanel {
   ///
   /*--cef()--*/
   virtual CefString GetTitle() = 0;
-
-  ///
-  /// Set the Window icon. This should be a 16x16 icon suitable for use in the
-  /// Windows's title bar.
-  ///
-  /*--cef()--*/
-  virtual void SetWindowIcon(CefRefPtr<CefImage> image) = 0;
-
-  ///
-  /// Get the Window icon.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefImage> GetWindowIcon() = 0;
-
-  ///
-  /// Set the Window App icon. This should be a larger icon for use in the host
-  /// environment app switching UI. On Windows, this is the ICON_BIG used in
-  /// Alt-Tab list and Windows taskbar. The Window icon will be used by default
-  /// if no Window App icon is specified.
-  ///
-  /*--cef()--*/
-  virtual void SetWindowAppIcon(CefRefPtr<CefImage> image) = 0;
-
-  ///
-  /// Get the Window App icon.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefImage> GetWindowAppIcon() = 0;
 
   ///
   /// Add a View that will be overlayed on the Window contents with absolute
@@ -277,44 +163,11 @@ class CefWindow : public CefPanel {
       bool can_activate) = 0;
 
   ///
-  /// Show a menu with contents |menu_model|. |screen_point| specifies the menu
-  /// position in screen coordinates. |anchor_position| specifies how the menu
-  /// will be anchored relative to |screen_point|.
-  ///
-  /*--cef()--*/
-  virtual void ShowMenu(CefRefPtr<CefMenuModel> menu_model,
-                        const CefPoint& screen_point,
-                        cef_menu_anchor_position_t anchor_position) = 0;
-
-  ///
-  /// Cancel the menu that is currently showing, if any.
-  ///
-  /*--cef()--*/
-  virtual void CancelMenu() = 0;
-
-  ///
-  /// Returns the Display that most closely intersects the bounds of this
-  /// Window. May return NULL if this Window is not currently displayed.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefDisplay> GetDisplay() = 0;
-
-  ///
   /// Returns the bounds (size and position) of this Window's client area.
   /// Position is in screen coordinates.
   ///
   /*--cef()--*/
   virtual CefRect GetClientAreaBoundsInScreen() = 0;
-
-  ///
-  /// Set the regions where mouse events will be intercepted by this Window to
-  /// support drag operations. Call this method with an empty vector to clear
-  /// the draggable regions. The draggable region bounds should be in window
-  /// coordinates.
-  ///
-  /*--cef(optional_param=regions)--*/
-  virtual void SetDraggableRegions(
-      const std::vector<CefDraggableRegion>& regions) = 0;
 
   ///
   /// Retrieve the platform window handle for this Window.
@@ -343,18 +196,6 @@ class CefWindow : public CefPanel {
                               bool ctrl_pressed,
                               bool alt_pressed,
                               bool high_priority) = 0;
-
-  ///
-  /// Remove the keyboard accelerator for the specified |command_id|.
-  ///
-  /*--cef()--*/
-  virtual void RemoveAccelerator(int command_id) = 0;
-
-  ///
-  /// Remove all keyboard accelerators.
-  ///
-  /*--cef()--*/
-  virtual void RemoveAllAccelerators() = 0;
 
   ///
   /// Override a standard theme color or add a custom color associated with
@@ -392,13 +233,6 @@ class CefWindow : public CefPanel {
   ///
   /*--cef()--*/
   virtual void ThemeChanged() = 0;
-
-  ///
-  /// Returns the runtime style for this Window (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  /*--cef(default_retval=CEF_RUNTIME_STYLE_DEFAULT)--*/
-  virtual cef_runtime_style_t GetRuntimeStyle() = 0;
 };
 
 #endif  // CEF_INCLUDE_VIEWS_CEF_WINDOW_H_

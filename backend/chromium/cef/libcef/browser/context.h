@@ -12,18 +12,12 @@
 #include <string>
 
 #include "base/observer_list.h"
-#include "base/task/current_thread.h"
 #include "base/threading/platform_thread.h"
 #include "cef/include/cef_app.h"
 #include "cef/libcef/browser/main_runner.h"
 #include "third_party/skia/include/core/SkColor.h"
 
-namespace pref_helper {
-class Registrar;
-}
-
 class CefBrowserInfoManager;
-class CefTraceSubscriber;
 
 class CefContext {
  public:
@@ -70,9 +64,6 @@ class CefContext {
   // Use an opaque browser color, then the global color, then white.
   SkColor GetBackgroundColor(const CefBrowserSettings* browser_settings) const;
 
-  CefTraceSubscriber* GetTraceSubscriber();
-  pref_helper::Registrar* GetPrefRegistrar();
-
   // Populate request context settings for the global system context based on
   // CefSettings and command-line flags.
   void PopulateGlobalRequestContextSettings(
@@ -80,9 +71,6 @@ class CefContext {
 
   // Normalize and validate request context settings for user-created contexts.
   bool NormalizeRequestContextSettings(CefRequestContextSettings* settings);
-
-  // See CefSetNestableTasksAllowed documentation.
-  void SetNestableTasksAllowed(bool allowed);
 
   // Manage observer objects. The observer must either outlive this object or
   // remove itself before destruction. These methods can only be called on the
@@ -113,13 +101,7 @@ class CefContext {
   CefRefPtr<CefApp> application_;
 
   std::unique_ptr<CefMainRunner> main_runner_;
-  std::unique_ptr<CefTraceSubscriber> trace_subscriber_;
-  std::unique_ptr<pref_helper::Registrar> pref_registrar_;
   std::unique_ptr<CefBrowserInfoManager> browser_info_manager_;
-
-  std::optional<
-      base::CurrentThread::ScopedAllowApplicationTasksInNativeNestedLoop>
-      nestable_tasks_allowed_;
 
   // Observers that want to be notified of changes to this object.
   base::ObserverList<Observer>::Unchecked observers_;

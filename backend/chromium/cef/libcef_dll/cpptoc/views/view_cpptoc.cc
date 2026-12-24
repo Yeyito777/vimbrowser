@@ -9,15 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c3755b8ffaf03331550e451f22034d3f2080f333$
+// $hash=64eb3aec04ac8944a33cecb949ae0880fa9efbf3$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/label_button_cpptoc.h"
-#include "libcef_dll/cpptoc/views/menu_button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
-#include "libcef_dll/cpptoc/views/scroll_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -77,23 +75,6 @@ struct _cef_panel_t* CEF_CALLBACK view_as_panel(struct _cef_view_t* self) {
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
-}
-
-struct _cef_scroll_view_t* CEF_CALLBACK view_as_scroll_view(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefScrollView> _retval = CefViewCppToC::Get(self)->AsScrollView();
-
-  // Return type: refptr_same
-  return CefScrollViewCppToC_Wrap(_retval);
 }
 
 struct _cef_textfield_t* CEF_CALLBACK view_as_textfield(struct _cef_view_t* self) {
@@ -1029,7 +1010,6 @@ CefViewCppToC::CefViewCppToC() {
   GetStruct()->as_browser_view = view_as_browser_view;
   GetStruct()->as_button = view_as_button;
   GetStruct()->as_panel = view_as_panel;
-  GetStruct()->as_scroll_view = view_as_scroll_view;
   GetStruct()->as_textfield = view_as_textfield;
   GetStruct()->get_type_string = view_get_type_string;
   GetStruct()->to_string = view_to_string;
@@ -1096,14 +1076,8 @@ template<> CefRefPtr<CefView> CefCppToCRefCounted<CefViewCppToC, CefView, cef_vi
   if (type == WT_LABEL_BUTTON) {
     return CefLabelButtonCppToC_Unwrap(reinterpret_cast<cef_label_button_t*>(s));
   }
-  if (type == WT_MENU_BUTTON) {
-    return CefMenuButtonCppToC_Unwrap(reinterpret_cast<cef_menu_button_t*>(s));
-  }
   if (type == WT_PANEL) {
     return CefPanelCppToC_Unwrap(reinterpret_cast<cef_panel_t*>(s));
-  }
-  if (type == WT_SCROLL_VIEW) {
-    return CefScrollViewCppToC_Unwrap(reinterpret_cast<cef_scroll_view_t*>(s));
   }
   if (type == WT_TEXTFIELD) {
     return CefTextfieldCppToC_Unwrap(reinterpret_cast<cef_textfield_t*>(s));

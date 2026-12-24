@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=68f7f8a232a76ca0cf89c9224efd5c0ab4bddf2f$
+// $hash=52c58a1cac87e409fa396fed5dca1dd660484aa9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_VIEW_CPPTOC_H_
@@ -28,8 +28,6 @@
 #include "include/capi/views/cef_button_capi.h"
 #include "include/views/cef_panel.h"
 #include "include/capi/views/cef_panel_capi.h"
-#include "include/views/cef_scroll_view.h"
-#include "include/capi/views/cef_scroll_view_capi.h"
 #include "include/views/cef_textfield.h"
 #include "include/capi/views/cef_textfield_capi.h"
 #include "include/views/cef_window.h"

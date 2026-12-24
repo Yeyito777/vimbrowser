@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=0ed26913b4455db6f9abd27dec5adf473feeb5b8$
+// $hash=075668919816a11e70135d0b0623cce241401ba8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
@@ -140,7 +140,6 @@ typedef struct _cef_display_handler_t {
   ///
   void (CEF_CALLBACK *on_media_access_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int has_video_access, int has_audio_access);
 
-#if CEF_API_ADDED(13700)
   ///
   /// Called when JavaScript is requesting new bounds via window.moveTo/By() or
   /// window.resizeTo/By(). |new_bounds| are in DIP screen coordinates.
@@ -152,17 +151,14 @@ typedef struct _cef_display_handler_t {
   /// root window. With other non-Views browsers |new_bounds| are the desired
   /// bounds for the browser content only unless the client implements
   /// cef_display_handler_t::GetRootWindowScreenRect. Clients may expand browser
-  /// content bounds to window bounds using OS-specific or cef_display_t
-  /// functions.
+  /// content bounds to window bounds using OS-specific or CefDisplay functions.
   ///
   /// Return true (1) if this function was handled or false (0) for default
   /// handling. Default move/resize behavior is only provided with Views-hosted
   /// Chrome style browsers.
   ///
   int (CEF_CALLBACK *on_contents_bounds_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, const cef_rect_t* new_bounds);
-#endif
 
-#if CEF_API_ADDED(13700)
   ///
   /// Called to retrieve the external (client-provided) root window rectangle in
   /// screen DIP coordinates. Only called for windowed browsers on Windows and
@@ -172,15 +168,12 @@ typedef struct _cef_display_handler_t {
   /// cef_browser_host_t::NotifyScreenInfoChanged.
   ///
   int (CEF_CALLBACK *get_root_window_screen_rect)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_rect_t* rect);
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   ///
   /// Called on the UI thread when the page starts or stops emitting audio. This
   /// reflects the combined output of all frames and embedded pages.
   ///
   void (CEF_CALLBACK *on_audio_state_changed)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int audible);
-#endif
 } cef_display_handler_t;
 
 

@@ -9,26 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2b1b68c55ea9a9053d9bd90476f37b8c7e1992f9$
+// $hash=fd9bfe39dafbd0ad13d802fb03358af785259c37$
 //
 
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/image_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
-
-// GLOBAL FUNCTIONS - Body may be edited by hand.
-
-CEF_EXPORT cef_image_t* cef_image_create() {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefRefPtr<CefImage> _retval = CefImage::CreateImage();
-
-  // Return type: refptr_same
-  return CefImageCppToC_Wrap(_retval);
-}
 
 namespace {
 

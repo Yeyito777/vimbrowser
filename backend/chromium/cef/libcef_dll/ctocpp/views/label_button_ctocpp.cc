@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=40dc5324812afff4f3593024e33c2cf53ed9f8a9$
+// $hash=5c81d4994b5bd50743241c633f813c5be6f7aa26$
 //
 
 #include "libcef_dll/cpptoc/views/button_delegate_cpptoc.h"
@@ -18,9 +18,7 @@
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/label_button_ctocpp.h"
-#include "libcef_dll/ctocpp/views/menu_button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
-#include "libcef_dll/ctocpp/views/scroll_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_ctocpp.h"
@@ -52,23 +50,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefLabelButton> CefLabelButton::CreateLabelBu
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefMenuButton> CefLabelButtonCToCpp::AsMenuButton() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->as_menu_button) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_menu_button(_struct);
-
-  // Return type: refptr_same
-  return CefMenuButtonCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetText(const CefString& text) {
   shutdown_checker::AssertNotShutdown();
@@ -398,23 +379,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPanel> CefLabelButtonCToCpp::AsPanel() {
 
   // Return type: refptr_same
   return CefPanelCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefScrollView> CefLabelButtonCToCpp::AsScrollView() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->as_scroll_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_scroll_view(_struct);
-
-  // Return type: refptr_same
-  return CefScrollViewCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefLabelButtonCToCpp::AsTextfield() {
@@ -1251,9 +1215,6 @@ CefLabelButtonCToCpp::~CefLabelButtonCToCpp() {
 }
 
 template<> cef_label_button_t* CefCToCppRefCounted<CefLabelButtonCToCpp, CefLabelButton, cef_label_button_t>::UnwrapDerived(CefWrapperType type, CefLabelButton* c) {
-  if (type == WT_MENU_BUTTON) {
-    return reinterpret_cast<cef_label_button_t*>(CefMenuButtonCToCpp_Unwrap(reinterpret_cast<CefMenuButton*>(c)));
-  }
   CHECK(false) << __func__ << " called with unexpected class type " << type;
   return nullptr;
 }

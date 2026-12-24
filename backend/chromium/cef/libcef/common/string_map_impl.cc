@@ -52,21 +52,6 @@ CEF_EXPORT size_t cef_string_map_size(cef_string_map_t map) {
   return impl->size();
 }
 
-CEF_EXPORT int cef_string_map_find(cef_string_map_t map,
-                                   const cef_string_t* key,
-                                   cef_string_t* value) {
-  DCHECK(map);
-  DCHECK(value);
-  StringMap* impl = reinterpret_cast<StringMap*>(map);
-  StringMap::const_iterator it = impl->find(CefString(key));
-  if (it == impl->cend()) {
-    return 0;
-  }
-
-  const CefString& val = it->second;
-  return cef_string_set(val.c_str(), val.length(), value, true);
-}
-
 CEF_EXPORT int cef_string_map_key(cef_string_map_t map,
                                   size_t index,
                                   cef_string_t* key) {
@@ -106,7 +91,7 @@ CEF_EXPORT int cef_string_map_append(cef_string_map_t map,
   return 1;
 }
 
-CEF_EXPORT void cef_string_map_clear(cef_string_map_t map) {
+void cef_string_map_clear(cef_string_map_t map) {
   DCHECK(map);
   StringMap* impl = reinterpret_cast<StringMap*>(map);
   impl->clear();

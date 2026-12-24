@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2bb774497d6141a8a856f73d1e73bf476701a822$
+// $hash=2bc71cb69556f4bddc1fe37d05aca3f17ba55e0d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BROWSER_HOST_CTOCPP_H_
@@ -85,9 +85,7 @@ class CefBrowserHostCToCpp
   void ExecuteChromeCommand(int command_id, cef_window_open_disposition_t disposition) override;
   bool IsRenderProcessUnresponsive() override;
   cef_runtime_style_t GetRuntimeStyle() override;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   void SetAxViewportCollapse(bool enabled) override;
-#endif
 };
 
 constexpr auto CefBrowserHostCToCpp_Wrap = CefBrowserHostCToCpp::Wrap;

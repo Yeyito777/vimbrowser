@@ -78,10 +78,6 @@ void ResumeOwnership(CefRefPtr<CefView> view);
 // Returns the Window associated with |widget|.
 CefRefPtr<CefWindow> GetWindowFor(views::Widget* widget);
 
-// Convert |point| from pixel coordinates to density independent pixels (DIP)
-// using |device_scale_factor|.
-void ConvertPointFromPixels(gfx::Point* point, float device_scale_factor);
-
 // Convert |point| to pixel coordinates from density independent pixels (DIP)
 // using |device_scale_factor|.
 void ConvertPointToPixels(gfx::Point* point, float device_scale_factor);

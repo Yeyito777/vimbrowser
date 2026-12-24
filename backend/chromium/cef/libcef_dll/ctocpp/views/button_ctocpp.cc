@@ -9,16 +9,14 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b3ea693c2e44ea0b722fe1fe40aa84eea015d719$
+// $hash=36f18a08eaca6f8d222f99591e21e7873b91fb9a$
 //
 
 #include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/label_button_ctocpp.h"
-#include "libcef_dll/ctocpp/views/menu_button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
-#include "libcef_dll/ctocpp/views/scroll_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_ctocpp.h"
@@ -182,23 +180,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPanel> CefButtonCToCpp::AsPanel() {
 
   // Return type: refptr_same
   return CefPanelCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefScrollView> CefButtonCToCpp::AsScrollView() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->as_scroll_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_scroll_view(_struct);
-
-  // Return type: refptr_same
-  return CefScrollViewCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefButtonCToCpp::AsTextfield() {
@@ -1037,9 +1018,6 @@ CefButtonCToCpp::~CefButtonCToCpp() {
 template<> cef_button_t* CefCToCppRefCounted<CefButtonCToCpp, CefButton, cef_button_t>::UnwrapDerived(CefWrapperType type, CefButton* c) {
   if (type == WT_LABEL_BUTTON) {
     return reinterpret_cast<cef_button_t*>(CefLabelButtonCToCpp_Unwrap(reinterpret_cast<CefLabelButton*>(c)));
-  }
-  if (type == WT_MENU_BUTTON) {
-    return reinterpret_cast<cef_button_t*>(CefMenuButtonCToCpp_Unwrap(reinterpret_cast<CefMenuButton*>(c)));
   }
   CHECK(false) << __func__ << " called with unexpected class type " << type;
   return nullptr;

@@ -322,12 +322,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
 
     std::vector<std::string> disable_features;
 
-    if (!!settings_->multi_threaded_message_loop) {
-      // Disable EnableHangWatcher when running with multi-threaded-message-loop
-      // to avoid shutdown crashes (see issue #3403).
-      DisableFeatureByDefault(base::kEnableHangWatcher, disable_features);
-    }
-
 
     // Disable features that crash during Chrome browser initialization.
     // -- "Gemini in Chrome" Actor UI support. See issue #3982.
@@ -431,7 +425,6 @@ std::optional<int> ChromeMainDelegateCef::PreBrowserMain() {
   // The parent ChromeMainDelegate implementation creates the NSApplication
   // instance on macOS, and we intentionally don't want to do that here.
   // TODO(macos): Do we need l10n_util::OverrideLocaleWithCocoaLocale()?
-  runner_->PreBrowserMain();
   return std::nullopt;
 }
 

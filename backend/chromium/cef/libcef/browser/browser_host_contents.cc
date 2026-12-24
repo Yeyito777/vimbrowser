@@ -26,7 +26,6 @@
 #include "cef/libcef/browser/native/cursor_util.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/drag_data_impl.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "cef/libcef/common/request_impl.h"
@@ -456,20 +455,6 @@ bool CefBrowserHostBase::TakeFocus(content::WebContents* source, bool reverse) {
   return false;
 }
 
-void CefBrowserHostBase::CanDownload(const GURL& url,
-                                     const std::string& request_method,
-                                     base::OnceCallback<void(bool)> callback) {
-  bool allow = true;
-
-  if (auto c = client_) {
-    if (auto handler = c->GetDownloadHandler()) {
-      allow = handler->CanDownload(this, url.spec(), request_method);
-    }
-  }
-
-  std::move(callback).Run(allow);
-}
-
 KeyboardEventProcessingResult CefBrowserHostBase::PreHandleKeyboardEvent(
     content::WebContents* source,
     const input::NativeWebKeyboardEvent& event) {
@@ -522,25 +507,6 @@ bool CefBrowserHostBase::HandleKeyboardEvent(
   }
 
   return platform_delegate_ && platform_delegate_->HandleKeyboardEvent(event);
-}
-
-bool CefBrowserHostBase::CanDragEnter(content::WebContents* source,
-                                      const content::DropData& data,
-                                      blink::DragOperationsMask mask) {
-  CefRefPtr<CefDragHandler> handler;
-  if (client_) {
-    handler = client_->GetDragHandler();
-  }
-  if (handler) {
-    CefRefPtr<CefDragDataImpl> drag_data(new CefDragDataImpl(data));
-    drag_data->SetReadOnly(true);
-    if (handler->OnDragEnter(
-            this, drag_data.get(),
-            static_cast<CefDragHandler::DragOperationsMask>(mask))) {
-      return false;
-    }
-  }
-  return true;
 }
 
 void CefBrowserHostBase::RendererUnresponsive(
@@ -601,23 +567,9 @@ void CefBrowserHostBase::FindReply(content::WebContents* web_contents,
                                    const gfx::Rect& selection_rect,
                                    int active_match_ordinal,
                                    bool final_update) {
-  auto* find_in_page =
-      find_in_page::FindTabHelper::FromWebContents(web_contents);
-  find_in_page->HandleFindReply(request_id, number_of_matches, selection_rect,
-                                active_match_ordinal, final_update);
-  if (find_in_page->find_result() == last_search_result_) {
-    return;
-  }
-  last_search_result_ = find_in_page->find_result();
-
-  if (auto handler = client_ ? client_->GetFindHandler() : nullptr) {
-    const auto& details = last_search_result_;
-    const gfx::Rect& rect = details.selection_rect();
-    handler->OnFindResult(
-        this, details.request_id(), details.number_of_matches(),
-        CefRect(rect.x(), rect.y(), rect.width(), rect.height()),
-        details.active_match_ordinal(), details.final_update());
-  }
+  find_in_page::FindTabHelper::FromWebContents(web_contents)
+      ->HandleFindReply(request_id, number_of_matches, selection_rect,
+                        active_match_ordinal, final_update);
 }
 
 void CefBrowserHostBase::UpdatePreferredSize(content::WebContents* source,

@@ -12,20 +12,15 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "cef/include/cef_app.h"
-#include "cef/libcef/browser/ui_thread.h"
 #include "cef/libcef/common/chrome/chrome_main_delegate_cef.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "content/public/app/content_main_runner.h"
 #include "content/public/browser/browser_main_runner.h"
 
-namespace base {
-class WaitableEvent;
-}
-
 // Manages the main process lifespan and related objects.
 class CefMainRunner final {
  public:
-  CefMainRunner(bool multi_threaded_message_loop, bool external_message_pump);
+  CefMainRunner() = default;
 
   CefMainRunner(const CefMainRunner&) = delete;
   CefMainRunner& operator=(const CefMainRunner&) = delete;
@@ -53,8 +48,6 @@ class CefMainRunner final {
                                 CefRefPtr<CefApp> application,
                                 void* windows_sandbox_info);
 
-  // Called from ChromeMainDelegateCef.
-  void PreBrowserMain();
   int RunMainProcess(content::MainFunctionParams main_function_params);
 
  private:
@@ -69,12 +62,6 @@ class CefMainRunner final {
   static void BeforeMainInitialize(const CefMainArgs& args);
   bool HandleMainMessageLoopQuit();
 
-  // Create the UI thread when running with multi-threaded message loop mode.
-  bool CreateUIThread(base::OnceClosure setup_callback);
-
-  // Called on the UI thread after the context is initialized.
-  void OnContextInitialized(base::OnceClosure context_initialized);
-
   // Performs shutdown actions that need to occur on the UI thread before the
   // thread RunLoop has stopped.
   void StartShutdownOnUIThread(base::OnceClosure shutdown_on_ui_thread);
@@ -85,13 +72,9 @@ class CefMainRunner final {
 
   void BeforeUIThreadShutdown();
 
-  const bool multi_threaded_message_loop_;
-  const bool external_message_pump_;
-
   std::unique_ptr<content::ContentMainRunner> main_runner_;
 
   std::unique_ptr<content::BrowserMainRunner> browser_runner_;
-  std::unique_ptr<CefUIThread> ui_thread_;
 
   // Used to quit the current base::RunLoop.
   base::OnceClosure quit_callback_;

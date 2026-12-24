@@ -10,8 +10,6 @@
 #include "base/debug/debugger.h"
 #include "base/memory/raw_ptr.h"
 #include "base/run_loop.h"
-#include "base/synchronization/waitable_event.h"
-#include "cef/libcef/browser/browser_message_loop.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 #include "components/crash/core/app/crashpad_buildflags.h"
 #if BUILDFLAG(VIMBROWSER_CRASHPAD)
@@ -21,7 +19,6 @@
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
-#include "chrome/browser/chrome_process_singleton.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_result_codes.h"
 #include "components/crash/core/app/crash_switches.h"
@@ -32,11 +29,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_switches.h"
 
-
-CefMainRunner::CefMainRunner(bool multi_threaded_message_loop,
-                             bool external_message_pump)
-    : multi_threaded_message_loop_(multi_threaded_message_loop),
-      external_message_pump_(external_message_pump) {}
 
 bool CefMainRunner::Initialize(CefSettings* settings,
                                CefRefPtr<CefApp> application,
@@ -76,36 +68,16 @@ bool CefMainRunner::Initialize(CefSettings* settings,
 
 void CefMainRunner::Shutdown(base::OnceClosure shutdown_on_ui_thread,
                              base::OnceClosure finalize_shutdown) {
-  if (multi_threaded_message_loop_) {
-    // Start shutdown on the UI thread. This is guaranteed to run before the
-    // thread RunLoop has stopped.
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefMainRunner::StartShutdownOnUIThread,
-                                 base::Unretained(this),
-                                 std::move(shutdown_on_ui_thread)));
+  // Main thread and UI thread are the same.
+  StartShutdownOnUIThread(std::move(shutdown_on_ui_thread));
 
-    // Finish shutdown on the UI thread after the thread RunLoop has stopped and
-    // before running exit callbacks.
-    ui_thread_->set_shutdown_callback(base::BindOnce(
-        &CefMainRunner::FinishShutdownOnUIThread, base::Unretained(this)));
-
-    // Blocks until the thread has stopped.
-    ui_thread_->Stop();
-    ui_thread_.reset();
+  // |browser_runner_| may be nullptr when shutting down after early exit.
+  if (browser_runner_) {
+    browser_runner_->Shutdown();
+    browser_runner_.reset();
   }
 
-  if (!multi_threaded_message_loop_) {
-    // Main thread and UI thread are the same.
-    StartShutdownOnUIThread(std::move(shutdown_on_ui_thread));
-
-    // |browser_runner_| may be nullptr when shutting down after early exit.
-    if (browser_runner_) {
-      browser_runner_->Shutdown();
-      browser_runner_.reset();
-    }
-
-    FinishShutdownOnUIThread();
-  }
+  FinishShutdownOnUIThread();
 
   // Shut down the content runner.
   content::ContentMainShutdown(main_runner_.get());
@@ -130,8 +102,7 @@ void CefMainRunner::RunMessageLoop() {
   if (g_browser_process) {
     // The ScopedKeepAlive instance triggers shutdown logic when released on the
     // UI thread before terminating the message loop (e.g. from
-    // CefQuitMessageLoop or FinishShutdownOnUIThread when running with
-    // multi-threaded message loop).
+    // CefQuitMessageLoop).
     keep_alive_ = std::make_unique<ScopedKeepAlive>(
         KeepAliveOrigin::APP_CONTROLLER, KeepAliveRestartOption::DISABLED);
 
@@ -224,48 +195,12 @@ int CefMainRunner::ContentMainInitialize(const CefMainArgs& args,
 
 int CefMainRunner::ContentMainRun(bool* initialized,
                                   base::OnceClosure context_initialized) {
-  int exit_code = -1;
-
-  if (multi_threaded_message_loop_) {
-    // Detach the CommandLine from the main thread so that it can be
-    // attached and modified from the UI thread going forward.
-    base::CommandLine::ForCurrentProcess()->DetachFromCurrentSequence();
-
-    base::WaitableEvent uithread_startup_event(
-        base::WaitableEvent::ResetPolicy::AUTOMATIC,
-        base::WaitableEvent::InitialState::NOT_SIGNALED);
-
-    if (!CreateUIThread(base::BindOnce(
-            [](CefMainRunner* runner, base::WaitableEvent* event,
-               int* exit_code) {
-              *exit_code = content::ContentMainRun(runner->main_runner_.get());
-              event->Signal();
-            },
-            base::Unretained(this), base::Unretained(&uithread_startup_event),
-            base::Unretained(&exit_code)))) {
-      return exit_code;
-    }
-
-    *initialized = true;
-
-    // We need to wait until content::ContentMainRun has finished.
-    uithread_startup_event.Wait();
-  } else {
-    *initialized = true;
-    exit_code = content::ContentMainRun(main_runner_.get());
-  }
+  *initialized = true;
+  const int exit_code = content::ContentMainRun(main_runner_.get());
 
   if (exit_code == content::RESULT_CODE_NORMAL_EXIT) {
     // content::ContentMainRun was successful and we're not exiting early.
-    if (CEF_CURRENTLY_ON_UIT()) {
-      OnContextInitialized(std::move(context_initialized));
-    } else {
-      // Continue initialization on the UI thread.
-      CEF_POST_TASK(CEF_UIT,
-                    base::BindOnce(&CefMainRunner::OnContextInitialized,
-                                   base::Unretained(this),
-                                   std::move(context_initialized)));
-    }
+    std::move(context_initialized).Run();
   } else {
     // content::ContentMainRun exited early. Reset initialized state.
     *initialized = false;
@@ -295,55 +230,20 @@ bool CefMainRunner::HandleMainMessageLoopQuit() {
   return initialized_;
 }
 
-void CefMainRunner::PreBrowserMain() {
-  if (external_message_pump_) {
-    InitExternalMessagePumpFactoryForUI();
-  }
-}
-
 int CefMainRunner::RunMainProcess(
     content::MainFunctionParams main_function_params) {
-  int exit_code;
+  // Use our own browser process runner.
+  browser_runner_ = content::BrowserMainRunner::Create();
 
-  if (!multi_threaded_message_loop_) {
-    // Use our own browser process runner.
-    browser_runner_ = content::BrowserMainRunner::Create();
-
-    // Initialize browser process state. Results in a call to
-    // PreBrowserMain() which creates the UI message loop.
-    exit_code = browser_runner_->Initialize(std::move(main_function_params));
-  } else {
-    // Running on the separate UI thread.
-    DCHECK(ui_thread_);
-    exit_code =
-        ui_thread_->InitializeBrowserRunner(std::move(main_function_params));
-  }
-
+  // Initialize browser process state. Results in a call to
+  // PreBrowserMain() which creates the UI message loop.
+  const int exit_code =
+      browser_runner_->Initialize(std::move(main_function_params));
   if (exit_code >= 0) {
     return exit_code;
   }
 
   return 0;
-}
-
-bool CefMainRunner::CreateUIThread(base::OnceClosure setup_callback) {
-  DCHECK(!ui_thread_);
-
-  ui_thread_ = std::make_unique<CefUIThread>(this, std::move(setup_callback));
-  ui_thread_->Start();
-  ui_thread_->WaitUntilThreadStarted();
-
-  if (external_message_pump_) {
-    InitExternalMessagePumpFactoryForUI();
-  }
-  return true;
-}
-
-void CefMainRunner::OnContextInitialized(
-    base::OnceClosure context_initialized) {
-  CEF_REQUIRE_UIT();
-
-  std::move(context_initialized).Run();
 }
 
 void CefMainRunner::StartShutdownOnUIThread(
@@ -368,12 +268,6 @@ void CefMainRunner::StartShutdownOnUIThread(
 }
 
 void CefMainRunner::FinishShutdownOnUIThread() {
-  if (multi_threaded_message_loop_) {
-    // Don't wait for this to be called in ChromeMainDelegate::ProcessExiting.
-    // It is safe to call multiple times.
-    ChromeProcessSingleton::DeleteInstance();
-  }
-
   static_cast<content::ContentMainRunnerImpl*>(main_runner_.get())
       ->ShutdownOnUIThread();
 }

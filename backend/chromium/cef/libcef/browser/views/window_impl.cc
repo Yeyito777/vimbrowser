@@ -10,18 +10,13 @@
 #include "base/memory/raw_ptr.h"
 #include "cef/libcef/browser/browser_event_util.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/browser/views/browser_view_impl.h"
-#include "cef/libcef/browser/views/display_impl.h"
 #include "cef/libcef/browser/views/fill_layout_impl.h"
 #include "cef/libcef/browser/views/layout_util.h"
 #include "cef/libcef/browser/views/view_util.h"
 #include "cef/libcef/browser/views/window_view.h"
-#include "components/constrained_window/constrained_window_views.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/compositor/compositor.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/views/controls/button/menu_button.h"
-#include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/controls/webview/webview.h"
 
 #if defined(USE_AURA)
@@ -105,35 +100,7 @@ CefRefPtr<CefWindowImpl> CefWindowImpl::Create(
 void CefWindowImpl::Show() {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (widget_) {
-    shown_as_browser_modal_ = false;
     widget_->Show();
-  }
-}
-
-void CefWindowImpl::ShowAsBrowserModalDialog(
-    CefRefPtr<CefBrowserView> browser_view) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_) {
-    auto* browser_view_impl =
-        static_cast<CefBrowserViewImpl*>(browser_view.get());
-
-    // |browser_view| must belong to the host widget.
-    auto* host_widget = root_view()->host_widget();
-    CHECK(host_widget &&
-          browser_view_impl->root_view()->GetWidget() == host_widget);
-
-    if (auto web_view = browser_view_impl->web_view()) {
-      if (auto web_contents = web_view->web_contents()) {
-        shown_as_browser_modal_ = true;
-        constrained_window::ShowModalDialog(widget_->GetNativeWindow(),
-                                            web_contents);
-
-        // NativeWebContentsModalDialogManagerViews::ManageDialog() disables
-        // movement. That has no impact on native frames but interferes with
-        // draggable regions.
-        widget_->set_movement_disabled(false);
-      }
-    }
   }
 }
 
@@ -158,22 +125,10 @@ void CefWindowImpl::Close() {
   }
 }
 
-bool CefWindowImpl::IsClosed() {
-  CEF_REQUIRE_UIT_RETURN(false);
-  return destroyed_ || (widget_ && widget_->IsClosed());
-}
-
 void CefWindowImpl::Activate() {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (widget_ && widget_->CanActivate() && !widget_->IsActive()) {
     widget_->Activate();
-  }
-}
-
-void CefWindowImpl::Deactivate() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && widget_->CanActivate() && widget_->IsActive()) {
-    widget_->Deactivate();
   }
 }
 
@@ -183,44 +138,6 @@ bool CefWindowImpl::IsActive() {
     return widget_->IsActive();
   }
   return false;
-}
-
-void CefWindowImpl::BringToTop() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_) {
-    widget_->StackAtTop();
-  }
-}
-
-void CefWindowImpl::SetAlwaysOnTop(bool on_top) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && on_top != (widget_->GetZOrderLevel() ==
-                            ui::ZOrderLevel::kFloatingWindow)) {
-    widget_->SetZOrderLevel(on_top ? ui::ZOrderLevel::kFloatingWindow
-                                   : ui::ZOrderLevel::kNormal);
-  }
-}
-
-bool CefWindowImpl::IsAlwaysOnTop() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (widget_) {
-    return widget_->GetZOrderLevel() == ui::ZOrderLevel::kFloatingWindow;
-  }
-  return false;
-}
-
-void CefWindowImpl::Maximize() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && !widget_->IsMaximized()) {
-    widget_->Maximize();
-  }
-}
-
-void CefWindowImpl::Minimize() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && !widget_->IsMinimized()) {
-    widget_->Minimize();
-  }
 }
 
 void CefWindowImpl::Restore() {
@@ -245,40 +162,6 @@ void CefWindowImpl::SetFullscreen(bool fullscreen) {
   }
 }
 
-bool CefWindowImpl::IsMaximized() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (widget_) {
-    return widget_->IsMaximized();
-  }
-  return false;
-}
-
-bool CefWindowImpl::IsMinimized() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (widget_) {
-    return widget_->IsMinimized();
-  }
-  return false;
-}
-
-bool CefWindowImpl::IsFullscreen() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (widget_) {
-    return widget_->IsFullscreen();
-  }
-  return false;
-}
-
-CefRefPtr<CefView> CefWindowImpl::GetFocusedView() {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  if (widget_ && widget_->GetFocusManager()) {
-    if (auto* focused_view = widget_->GetFocusManager()->GetFocusedView()) {
-      return view_util::GetFor(focused_view, /*find_known_parent=*/true);
-    }
-  }
-  return nullptr;
-}
-
 void CefWindowImpl::SetTitle(const CefString& title) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (root_view()) {
@@ -292,36 +175,6 @@ CefString CefWindowImpl::GetTitle() {
     return root_view()->title();
   }
   return CefString();
-}
-
-void CefWindowImpl::SetWindowIcon(CefRefPtr<CefImage> image) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (root_view()) {
-    root_view()->SetWindowIcon(image);
-  }
-}
-
-CefRefPtr<CefImage> CefWindowImpl::GetWindowIcon() {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  if (root_view()) {
-    return root_view()->window_icon();
-  }
-  return nullptr;
-}
-
-void CefWindowImpl::SetWindowAppIcon(CefRefPtr<CefImage> image) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (root_view()) {
-    root_view()->SetWindowAppIcon(image);
-  }
-}
-
-CefRefPtr<CefImage> CefWindowImpl::GetWindowAppIcon() {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  if (root_view()) {
-    return root_view()->window_app_icon();
-  }
-  return nullptr;
 }
 
 CefRefPtr<CefOverlayController> CefWindowImpl::AddOverlayView(
@@ -340,12 +193,6 @@ void CefWindowImpl::GetDebugInfo(base::DictValue* info, bool include_children) {
   if (root_view()) {
     info->Set("title", root_view()->title());
   }
-}
-
-void CefWindowImpl::ShowMenu(CefRefPtr<CefMenuModel> menu_model,
-                             const CefPoint& screen_point,
-                             cef_menu_anchor_position_t anchor_position) {
-  ShowMenu(nullptr, menu_model, screen_point, anchor_position);
 }
 
 void CefWindowImpl::Detach() {
@@ -432,11 +279,6 @@ void CefWindowImpl::SetBackgroundColor(cef_color_t color) {
 }
 
 bool CefWindowImpl::CanWidgetClose() {
-  if (shown_as_browser_modal_) {
-    // Always allow the close for browser modal dialogs to avoid an infinite
-    // loop in WebContentsModalDialogManager::CloseAllDialogs().
-    return true;
-  }
   if (delegate()) {
     return delegate()->CanClose(this);
   }
@@ -493,38 +335,28 @@ bool CefWindowImpl::OnKeyEvent(const CefKeyEvent& event) {
   return false;
 }
 
-void CefWindowImpl::ShowMenu(views::MenuButton* menu_button,
-                             CefRefPtr<CefMenuModel> menu_model,
-                             const CefPoint& screen_point,
-                             cef_menu_anchor_position_t anchor_position) {
+void CefWindowImpl::ShowMenu(CefMenuModelImpl* menu_model,
+                             const gfx::Point& screen_point) {
+  CEF_REQUIRE_VALID_RETURN_VOID();
   CancelMenu();
 
-  if (!widget_) {
+  if (!widget_ || !menu_model->model()) {
     return;
   }
 
-  CefMenuModelImpl* menu_model_impl =
-      static_cast<CefMenuModelImpl*>(menu_model.get());
-  if (!menu_model_impl || !menu_model_impl->model()) {
-    return;
-  }
-
-  menu_model_ = menu_model_impl;
+  menu_model_ = menu_model;
 
   // We'll send the MenuClosed notification manually for better accuracy.
   menu_model_->set_auto_notify_menu_closed(false);
 
   menu_runner_ = std::make_unique<views::MenuRunner>(
-      menu_model_impl->model(),
-      menu_button ? views::MenuRunner::HAS_MNEMONICS
-                  : views::MenuRunner::CONTEXT_MENU,
+      menu_model->model(), views::MenuRunner::CONTEXT_MENU,
       base::BindRepeating(&CefWindowImpl::MenuClosed, this));
 
-  menu_runner_->RunMenuAt(
-      widget_, menu_button ? menu_button->button_controller() : nullptr,
-      gfx::Rect(gfx::Point(screen_point.x, screen_point.y), gfx::Size()),
-      static_cast<views::MenuAnchorPosition>(anchor_position),
-      ui::mojom::MenuSourceType::kNone);
+  menu_runner_->RunMenuAt(widget_, nullptr,
+                          gfx::Rect(screen_point, gfx::Size()),
+                          views::MenuAnchorPosition::kTopRight,
+                          ui::mojom::MenuSourceType::kNone);
 }
 
 void CefWindowImpl::MenuClosed() {
@@ -542,17 +374,6 @@ void CefWindowImpl::CancelMenu() {
   DCHECK(!menu_runner_);
 }
 
-CefRefPtr<CefDisplay> CefWindowImpl::GetDisplay() {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  if (widget_ && root_view()) {
-    const display::Display& display = root_view()->GetDisplay();
-    if (display.is_valid()) {
-      return new CefDisplayImpl(display);
-    }
-  }
-  return nullptr;
-}
-
 CefRect CefWindowImpl::GetClientAreaBoundsInScreen() {
   CEF_REQUIRE_VALID_RETURN(CefRect());
   if (root_view()) {
@@ -560,14 +381,6 @@ CefRect CefWindowImpl::GetClientAreaBoundsInScreen() {
     return CefRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
   }
   return CefRect();
-}
-
-void CefWindowImpl::SetDraggableRegions(
-    const std::vector<CefDraggableRegion>& regions) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (root_view()) {
-    root_view()->SetDraggableRegions(regions);
-  }
 }
 
 CefWindowHandle CefWindowImpl::GetWindowHandle() {
@@ -635,19 +448,6 @@ void CefWindowImpl::RemoveAccelerator(int command_id) {
   focus_manager->UnregisterAccelerator(accelerator, this);
 }
 
-void CefWindowImpl::RemoveAllAccelerators() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (!widget_) {
-    return;
-  }
-
-  accelerator_map_.clear();
-
-  views::FocusManager* focus_manager = widget_->GetFocusManager();
-  DCHECK(focus_manager);
-  focus_manager->UnregisterAccelerators(this);
-}
-
 void CefWindowImpl::SetThemeColor(int color_id, cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (root_view()) {
@@ -660,11 +460,6 @@ void CefWindowImpl::ThemeChanged() {
   if (widget_) {
     widget_->ThemeChanged();
   }
-}
-
-cef_runtime_style_t CefWindowImpl::GetRuntimeStyle() {
-  CEF_REQUIRE_VALID_RETURN(CEF_RUNTIME_STYLE_DEFAULT);
-  return CEF_RUNTIME_STYLE_ALLOY;
 }
 
 CefWindowImpl::CefWindowImpl(CefRefPtr<CefWindowDelegate> delegate)

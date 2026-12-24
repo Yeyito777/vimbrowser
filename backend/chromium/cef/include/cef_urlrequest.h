@@ -65,8 +65,7 @@ class CefURLRequest : public virtual CefBaseRefCounted {
   /// have this association, in which case it may be handled differently (see
   /// documentation on that method). A request created with this method may only
   /// originate from the browser process, and will behave as follows:
-  ///   - It may be intercepted by the client via CefResourceRequestHandler or
-  ///     CefSchemeHandlerFactory.
+  ///   - It may be intercepted by the client via CefResourceRequestHandler.
   ///   - POST data may only contain only a single element of type PDE_TYPE_FILE
   ///     or PDE_TYPE_BYTES.
   ///   - If |request_context| is empty the global request context will be used.

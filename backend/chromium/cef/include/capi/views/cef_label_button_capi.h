@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=2d738a062ed6046947648949d3ca702711d12d7e$
+// $hash=9b54c95e06b58b6db846ff4e2d04e9c7ba265cc7$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_LABEL_BUTTON_CAPI_H_
@@ -48,7 +48,6 @@
 extern "C" {
 #endif
 
-struct _cef_menu_button_t;
 
 ///
 /// LabelButton is a button with optional text and/or icon. Methods must be
@@ -61,12 +60,6 @@ typedef struct _cef_label_button_t {
   /// Base structure.
   ///
   cef_button_t base;
-
-  ///
-  /// Returns this LabelButton as a MenuButton or NULL if this is not a
-  /// MenuButton.
-  ///
-  struct _cef_menu_button_t* (CEF_CALLBACK *as_menu_button)(struct _cef_label_button_t* self);
 
   ///
   /// Sets the text shown on the LabelButton. By default |text| will also be

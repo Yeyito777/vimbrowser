@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5b0602b63aae16cb16765e6ebf121e093b02b5f3$
+// $hash=6495eaa5a72adc5b11c025532f47319a1c640b4e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_LABEL_BUTTON_CPPTOC_H_
@@ -22,8 +22,6 @@
 
 #include "include/views/cef_label_button.h"
 #include "include/capi/views/cef_label_button_capi.h"
-#include "include/views/cef_menu_button.h"
-#include "include/capi/views/cef_menu_button_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
 // Wrap a C++ class with a C structure.

@@ -44,15 +44,9 @@
 // If the Chromium implementation diverges the below implementation should be
 // updated to match.
 
-#include "include/base/cef_build.h"
-#include "include/internal/cef_thread_internal.h"
+#include <pthread.h>
 
 namespace base {
-
-///
-/// Used for logging. Always an integer value.
-///
-typedef cef_platform_thread_id_t PlatformThreadId;
 
 ///
 /// Used for thread checking and debugging.
@@ -66,7 +60,7 @@ typedef cef_platform_thread_id_t PlatformThreadId;
 ///
 class PlatformThreadRef {
  public:
-  typedef cef_platform_thread_handle_t RefType;
+  typedef pthread_t RefType;
 
   PlatformThreadRef() : id_(0) {}
 
@@ -88,18 +82,11 @@ class PlatformThreadRef {
 namespace PlatformThread {
 
 ///
-/// Gets the current thread id, which may be useful for logging purposes.
-///
-inline PlatformThreadId CurrentId() {
-  return cef_get_current_platform_thread_id();
-}
-
-///
 /// Gets the current thread reference, which can be used to check if
 /// we're on the right thread quickly.
 ///
 inline PlatformThreadRef CurrentRef() {
-  return PlatformThreadRef(cef_get_current_platform_thread_handle());
+  return PlatformThreadRef(pthread_self());
 }
 
 }  // namespace PlatformThread

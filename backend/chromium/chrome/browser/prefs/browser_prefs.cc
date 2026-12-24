@@ -898,9 +898,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 
   // This is intentionally last.
   RegisterLocalStatePrefsForMigration(registry);
-
-  // Always call this last.
-  browser_prefs::RegisterLocalStatePrefs(registry);
 }
 
 // Register prefs applicable to all profiles.

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0439722a320d874ba82afbaf30f71b956f5fd96c$
+// $hash=01d2e4ebb748f1af6aa7b4f6b038da7b787bc2f4$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_VIEW_CTOCPP_H_
@@ -28,8 +28,6 @@
 #include "include/capi/views/cef_button_capi.h"
 #include "include/views/cef_panel.h"
 #include "include/capi/views/cef_panel_capi.h"
-#include "include/views/cef_scroll_view.h"
-#include "include/capi/views/cef_scroll_view_capi.h"
 #include "include/views/cef_textfield.h"
 #include "include/capi/views/cef_textfield_capi.h"
 #include "include/views/cef_window.h"
@@ -48,7 +46,6 @@ class CefViewCToCpp
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
-  CefRefPtr<CefScrollView> AsScrollView() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

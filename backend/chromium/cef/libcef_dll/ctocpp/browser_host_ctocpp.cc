@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d1ea0285121b81594ca4f7382529420db4de9904$
+// $hash=2195c7b8b0f8bc9282f9c5a8be3a8c2366eba41a$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -31,20 +31,6 @@
 
 // STATIC METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = cef_browser_host_get_browser_by_identifier(
-      browser_id);
-
-  // Return type: refptr_same
-  return CefBrowserCToCpp_Wrap(_retval);
-}
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudible(int browser_id) {
   shutdown_checker::AssertNotShutdown();
 
@@ -57,9 +43,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudibl
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") void CefBrowserHost::VimbrowserSendBrowserCommandKeyEvent(int browser_id, const CefKeyEvent& event) {
   shutdown_checker::AssertNotShutdown();
 
@@ -70,9 +54,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserHost::VimbrowserSendBrowserCommandKeyEve
       browser_id,
       &event);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserActivateElementBySelector(int browser_id, const CefString& selector, uint64_t& activation_nonce_high, uint64_t& activation_nonce_low, CefRefPtr<CefVimbrowserElementActivationCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
@@ -100,9 +82,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserActivateElementBySelecto
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserGetCurrentFileDialogActivationNonce(int browser_id, uint64_t& activation_nonce_high, uint64_t& activation_nonce_low) {
   shutdown_checker::AssertNotShutdown();
 
@@ -117,7 +97,6 @@ NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserGetCurrentFileDialogActi
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
@@ -1019,7 +998,6 @@ NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserHostCToCpp::GetRuntimeSty
   return _retval;
 }
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SetAxViewportCollapse(bool enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1034,7 +1012,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SetAxViewportCollapse(bool e
   _struct->set_ax_viewport_collapse(_struct,
       enabled);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 // CONSTRUCTOR - Do not edit by hand.
 

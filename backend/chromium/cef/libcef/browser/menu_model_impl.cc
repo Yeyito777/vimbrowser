@@ -197,20 +197,6 @@ cef_menu_color_type_t GetMenuColorType(bool is_text,
 
 }  // namespace
 
-// static
-CefRefPtr<CefMenuModel> CefMenuModel::CreateMenuModel(
-    CefRefPtr<CefMenuModelDelegate> delegate) {
-  CEF_REQUIRE_UIT_RETURN(nullptr);
-  DCHECK(delegate);
-  if (!delegate) {
-    return nullptr;
-  }
-
-  CefRefPtr<CefMenuModelImpl> menu_model =
-      new CefMenuModelImpl(nullptr, delegate, false);
-  return menu_model;
-}
-
 struct CefMenuModelImpl::Item {
   Item(cef_menu_item_type_t type,
        int command_id,
@@ -245,15 +231,11 @@ struct CefMenuModelImpl::Item {
   bool has_font_list_ = false;
 };
 
-CefMenuModelImpl::CefMenuModelImpl(
-    Delegate* delegate,
-    CefRefPtr<CefMenuModelDelegate> menu_model_delegate,
-    bool is_submenu)
+CefMenuModelImpl::CefMenuModelImpl(Delegate* delegate, bool is_submenu)
     : supported_thread_id_(base::PlatformThread::CurrentId()),
       delegate_(delegate),
-      menu_model_delegate_(menu_model_delegate),
       is_submenu_(is_submenu) {
-  DCHECK(delegate_ || menu_model_delegate_);
+  DCHECK(delegate_);
   model_ = std::make_unique<CefSimpleMenuModel>(this);
 }
 
@@ -329,7 +311,7 @@ CefRefPtr<CefMenuModel> CefMenuModelImpl::AddSubMenu(int command_id,
   }
 
   Item item(MENUITEMTYPE_SUBMENU, command_id, label, kInvalidGroupId);
-  item.submenu_ = new CefMenuModelImpl(delegate_, menu_model_delegate_, true);
+  item.submenu_ = new CefMenuModelImpl(delegate_, true);
   AppendItem(item);
   return item.submenu_.get();
 }
@@ -390,7 +372,7 @@ CefRefPtr<CefMenuModel> CefMenuModelImpl::InsertSubMenuAt(
   }
 
   Item item(MENUITEMTYPE_SUBMENU, command_id, label, kInvalidGroupId);
-  item.submenu_ = new CefMenuModelImpl(delegate_, menu_model_delegate_, true);
+  item.submenu_ = new CefMenuModelImpl(delegate_, true);
   InsertItemAt(item, index);
   return item.submenu_.get();
 }
@@ -835,9 +817,6 @@ void CefMenuModelImpl::ActivatedAt(size_t index,
   if (delegate_) {
     delegate_->ExecuteCommand(this, command_id, event_flags);
   }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->ExecuteCommand(this, command_id, event_flags);
-  }
 }
 
 void CefMenuModelImpl::MouseOutsideMenu(const gfx::Point& screen_point) {
@@ -935,9 +914,6 @@ void CefMenuModelImpl::MenuWillShow() {
   if (delegate_) {
     delegate_->MenuWillShow(this);
   }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->MenuWillShow(this);
-  }
 }
 
 void CefMenuModelImpl::MenuWillClose() {
@@ -960,12 +936,6 @@ std::u16string CefMenuModelImpl::GetFormattedLabelAt(size_t index) {
   std::u16string label = GetLabelAt(index).ToString16();
   if (delegate_) {
     delegate_->FormatLabel(this, label);
-  }
-  if (menu_model_delegate_) {
-    CefString new_label = label;
-    if (menu_model_delegate_->FormatLabel(this, new_label)) {
-      label = new_label;
-    }
   }
   return label;
 }
@@ -1078,18 +1048,11 @@ void CefMenuModelImpl::OnMouseOutsideMenu(const gfx::Point& screen_point) {
   if (delegate_) {
     delegate_->MouseOutsideMenu(this, screen_point);
   }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->MouseOutsideMenu(
-        this, CefPoint(screen_point.x(), screen_point.y()));
-  }
 }
 
 void CefMenuModelImpl::OnUnhandledOpenSubmenu(bool is_rtl) {
   if (delegate_) {
     delegate_->UnhandledOpenSubmenu(this, is_rtl);
-  }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->UnhandledOpenSubmenu(this, is_rtl);
   }
 }
 
@@ -1097,17 +1060,11 @@ void CefMenuModelImpl::OnUnhandledCloseSubmenu(bool is_rtl) {
   if (delegate_) {
     delegate_->UnhandledCloseSubmenu(this, is_rtl);
   }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->UnhandledCloseSubmenu(this, is_rtl);
-  }
 }
 
 void CefMenuModelImpl::OnMenuClosed() {
   if (delegate_) {
     delegate_->MenuClosed(this);
-  }
-  if (menu_model_delegate_) {
-    menu_model_delegate_->MenuClosed(this);
   }
 }
 

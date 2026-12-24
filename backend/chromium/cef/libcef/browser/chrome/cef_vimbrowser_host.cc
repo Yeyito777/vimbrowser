@@ -91,10 +91,6 @@ void CefVimbrowserHost::StartAcceptingRelaunches() {
 }
 
 void CefVimbrowserHost::PrepareMainLoop() {
-  // Register custom schemes with ChildProcessSecurityPolicy now that
-  // FeatureList has been initialized.
-  CefAppManager::Get()->RegisterCustomSchemesWithPolicy();
-
   background_task_runner_ = base::ThreadPool::CreateSingleThreadTaskRunner(
       {base::TaskPriority::BEST_EFFORT,
        base::TaskShutdownBehavior::BLOCK_SHUTDOWN, base::MayBlock()});
