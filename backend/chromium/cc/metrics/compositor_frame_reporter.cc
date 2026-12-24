@@ -23,7 +23,6 @@
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "cc/metrics/frame_sorter.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
-#include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_frame_reporter.pbzero.h"
 
 namespace cc {
 namespace {
