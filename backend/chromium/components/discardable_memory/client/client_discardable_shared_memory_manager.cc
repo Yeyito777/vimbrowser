@@ -34,7 +34,7 @@ namespace {
 base::AtomicSequenceNumber g_next_discardable_shared_memory_id;
 
 // Size of the first segment which a process requests.
-constexpr size_t kFirstAllocationSize = 512 * 1024;
+constexpr size_t kFirstAllocationSize = 256 * 1024;
 
 size_t GetDefaultAllocationSize() {
   const size_t kOneMegabyteInBytes = 1024 * 1024;
