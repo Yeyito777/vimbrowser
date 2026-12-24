@@ -557,18 +557,11 @@ void BrowsingDataRemoverImpl::RemoveImpl(
         delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
         CreateTaskCompletionClosureForMojo(TracingDataType::kHttpCache));
 
-    if (base::FeatureList::IsEnabled(
-            features::kCodeCacheDeletionWithoutFilter)) {
-      // Experimentally perform preservelist deletions without filter and skip
-      // origin specific deletions. See crbug.com/1040039#26.
-      if (filter_builder->MatchesMostOriginsAndDomains()) {
-        storage_partition->ClearCodeCaches(
-            delete_begin, delete_end, /*url_matcher=*/base::NullCallback(),
-            CreateTaskCompletionClosureForMojo(TracingDataType::kCodeCaches));
-      }
-    } else {
+    // Experimentally perform preservelist deletions without filter and skip
+    // origin specific deletions. See crbug.com/1040039#26.
+    if (filter_builder->MatchesMostOriginsAndDomains()) {
       storage_partition->ClearCodeCaches(
-          delete_begin, delete_end, nullable_url_filter,
+          delete_begin, delete_end, /*url_matcher=*/base::NullCallback(),
           CreateTaskCompletionClosureForMojo(TracingDataType::kCodeCaches));
     }
 

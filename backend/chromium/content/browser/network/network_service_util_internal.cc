@@ -61,7 +61,7 @@ bool IsInProcessNetworkServiceImpl() {
   }
 #endif
 
-  return base::FeatureList::IsEnabled(features::kNetworkServiceInProcess);
+  return false;
 }
 
 }  // namespace content

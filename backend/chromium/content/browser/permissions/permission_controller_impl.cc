@@ -130,13 +130,10 @@ PermissionResult VerifyContextOfCurrentDocument(
   }
 
 #if !BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(
-          features::kPermissionsPolicyVerificationInContent)) {
-    // Check whether the feature is enabled for the frame by permissions policy.
-    if (!PermissionAllowedByPermissionsPolicy(permission, render_frame_host)) {
-      return PermissionResult(PermissionStatus::DENIED,
-                              PermissionStatusSource::FEATURE_POLICY);
-    }
+  // Check whether the feature is enabled for the frame by permissions policy.
+  if (!PermissionAllowedByPermissionsPolicy(permission, render_frame_host)) {
+    return PermissionResult(PermissionStatus::DENIED,
+                            PermissionStatusSource::FEATURE_POLICY);
   }
 #endif
 

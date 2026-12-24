@@ -79,8 +79,6 @@ void CriticalClientHintsThrottle::BeforeWillRedirectRequest(
 void CriticalClientHintsThrottle::MaybeRestartWithHints(
     const network::mojom::URLResponseHead& response_head,
     RestartWithURLReset* restart_with_url_reset) {
-  if (!base::FeatureList::IsEnabled(features::kCriticalClientHint))
-    return;
   FrameTreeNode* frame_tree_node =
       FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
 

@@ -21,10 +21,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "services/video_capture/public/mojom/video_capture_service.mojom.h"
-#include "services/video_capture/video_capture_service_impl.h"
-
-#define CREATE_IN_PROCESS_TASK_RUNNER \
-  base::ThreadPool::CreateSingleThreadTaskRunner
 
 namespace content {
 
@@ -73,13 +69,6 @@ class VideoCaptureServiceLauncher {
 namespace {
 
 video_capture::mojom::VideoCaptureService* g_service_override = nullptr;
-
-void BindInProcessInstance(
-    mojo::PendingReceiver<video_capture::mojom::VideoCaptureService> receiver) {
-  static base::NoDestructor<video_capture::VideoCaptureServiceImpl> service(
-      std::move(receiver), GetUIThreadTaskRunner({}),
-      /*create_system_monitor=*/false);
-}
 
 mojo::Remote<video_capture::mojom::VideoCaptureService>& GetUIThreadRemote() {
   // NOTE: This use of sequence-local storage is only to ensure that the Remote
@@ -143,32 +132,22 @@ video_capture::mojom::VideoCaptureService& GetVideoCaptureService() {
   auto& remote = GetUIThreadRemote();
   if (!remote.is_bound()) {
     auto receiver = remote.BindNewPipeAndPassReceiver();
-    if (features::IsVideoCaptureServiceEnabledForBrowserProcess()) {
-      auto dedicated_task_runner = CREATE_IN_PROCESS_TASK_RUNNER(
-          {base::MayBlock(), base::WithBaseSyncPrimitives(),
-           base::TaskPriority::BEST_EFFORT},
-          base::SingleThreadTaskRunnerThreadMode::DEDICATED);
-      dedicated_task_runner->PostTask(
-          FROM_HERE,
-          base::BindOnce(&BindInProcessInstance, std::move(receiver)));
-    } else {
-      // Launch in a utility service.
-      VideoCaptureServiceLauncher::Launch(std::move(receiver));
-      // On Android, we do not use automatic service shutdown, because when
-      // shutting down the service, we lose caching of the supported formats,
-      // and re-querying these can take several seconds on certain Android
-      // devices.
-      remote.set_idle_handler(
-          base::Seconds(5),
-          base::BindRepeating(
-              [](mojo::Remote<video_capture::mojom::VideoCaptureService>*
-                     remote) { remote->reset(); },
-              &remote));
+    // Launch in a utility service.
+    VideoCaptureServiceLauncher::Launch(std::move(receiver));
+    // On Android, we do not use automatic service shutdown, because when
+    // shutting down the service, we lose caching of the supported formats,
+    // and re-querying these can take several seconds on certain Android
+    // devices.
+    remote.set_idle_handler(
+        base::Seconds(5),
+        base::BindRepeating(
+            [](mojo::Remote<video_capture::mojom::VideoCaptureService>*
+                   remote) { remote->reset(); },
+            &remote));
 
-      // Make sure the Remote is also reset in case of e.g. service crash so we
-      // can restart it as needed.
-      remote.reset_on_disconnect();
-    }
+    // Make sure the Remote is also reset in case of e.g. service crash so we
+    // can restart it as needed.
+    remote.reset_on_disconnect();
   }
 
   return *remote.get();

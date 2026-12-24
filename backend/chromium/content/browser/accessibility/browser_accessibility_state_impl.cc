@@ -803,32 +803,7 @@ void BrowserAccessibilityStateImpl::OnWebContentsHidden(
   // place because screen readers may lose their "point of regard" if the
   // accessibility tree is destroyed and rebuilt; and because functional and
   // fast accessibility is required to serve users of screen readers.
-  if (ax_platform_.IsScreenReaderActive() ||
-      !base::FeatureList::IsEnabled(
-          features::kProgressiveAccessibilityPhase2)) {
-    return;
-  }
-
-  // Add `web_contents` to the list of the last five hidden WCs.
-  CHECK(!std::ranges::contains(last_hidden_, web_contents));
-  last_hidden_.push_back(web_contents);
-
-  // Create the disabler for this WebContents. The provided callback will be run
-  // if `web_contents` is destroyed before the disabler's `Schedule()` method is
-  // called. This is the period in which the WebContents is in this instance's
-  // `last_hidden_` collection. `Unretained` is safe here because this instance
-  // outlives all WebContents.
-  AccessibilityDisabler::CreateForWebContents(
-      web_contents,
-      base::BindOnce(
-          &BrowserAccessibilityStateImpl::OnDisablerDestroyedForWebContents,
-          base::Unretained(this)));
-
-  // If there was a sixth, schedule it for dropping 5m after it was hidden.
-  if (last_hidden_.size() > kMaxPreservedWebContents) {
-    AccessibilityDisabler::Schedule(last_hidden_.front().get());
-    last_hidden_.pop_front();
-  }
+  return;
 }
 
 void BrowserAccessibilityStateImpl::OnDisablerDestroyedForWebContents(

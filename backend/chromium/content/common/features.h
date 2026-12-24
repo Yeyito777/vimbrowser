@@ -13,167 +13,28 @@
 namespace features {
 
 // Please keep features in alphabetical order.
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kAccessibilityExposeNonAtomicTextFieldChildren);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAllowContentInitiatedDataUrlNavigations);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidDownloadableFontsMatching);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kAndroidDragDropOopif);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kAvoidUnnecessaryBeforeUnloadCheckSync);
-// Please check the code comment on
-// ContentBrowserClient::SupportsAvoidUnnecessaryBeforeUnloadCheckSync() in the
-// header file for the context (See: https://crbug.com/396998476).
-enum class AvoidUnnecessaryBeforeUnloadCheckSyncMode {
-  // The following mode is mostly the same as the original
-  // kAvoidUnnecessaryBeforeUnloadCheckSync feature that sky@ experimented in
-  // the past (Ref: https://crbug.com/40361673, https://crbug.com/396998476).
-  //
-  // The significant difference is that this mode still relies on
-  // RenderFrameHostImpl::SendBeforeUnload() in for_legacy mode.
-  //
-  // This means both the control and enabled groups will adjust the
-  // common_params start time. This is more consistent than sky@'s original
-  // experiment and will show an improvement on metrics like FCP, but the
-  // improvement will look inflated because the denominator (i.e., how long the
-  // navigation was to begin with) was incorrectly too small.  We think this
-  // could be fine as long as we don't use FCP or similar metrics based on the
-  // common_params start time to judge the size of the improvement.
-  //
-  // Using Navigation.Timeline.TotalExcludingBeforeUnload.Duration should give
-  // us a better picture of how much skipping the PostTask helps.
-  kWithSendBeforeUnload,
-  // When this mode is specified, the navigation will synchronously continue if
-  // it knows beforeunload handlers are not registered.
-  kWithoutSendBeforeUnload,
-};
-CONTENT_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    AvoidUnnecessaryBeforeUnloadCheckSyncMode,
-    kAvoidUnnecessaryBeforeUnloadCheckSyncMode);
-BASE_DECLARE_FEATURE(kBeforeUnloadBrowserResponseQueue);
-#if BUILDFLAG(IS_MAC)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kBlockThirdPartyInProcessPlugins);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCancelCompositionWhenWindowLosesFocus);
-#endif  // BUILDFLAG(IS_MAC)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCDPScreenshotNewSurface);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCompositeClipPathAnimation);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCodeCacheDeletionWithoutFilter);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCommittedOriginEnforcements);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCommittedOriginTracking);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kCopyFromSurfaceAlwaysCallCallback);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kCriticalClientHint);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kWorkerOrWorkletAgentDoubleReleaseFix);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerDevToolsWorkerReadyCheck);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSharedWorkerDevToolsWorkerReadyCheck);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kDocumentIsolationPolicyWithoutSiteIsolation);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kDocumentPolicyNegotiation);
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnableDevToolsJsErrorReporting);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kEnforceSameDocumentOriginInvariants);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kEmbeddingRequiresOptIn);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kExperimentalContentSecurityPolicyFeatures);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmNonStringToken);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmWellKnownEndpointValidation);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmPreservePortsForTesting);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFedCmErrorAttribute);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFilterInstalledAppsWebAppMatching);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFledgeLimitNumAuctions);
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kFledgeLimitNumAuctionsParam;
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFledgeDelayPostAuctionInterestGroupUpdate);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFledgeSellerWorkletThreadPool);
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kFledgeSellerWorkletThreadPoolSize;
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFledgeBidderWorkletThreadPool);
-CONTENT_EXPORT extern const base::FeatureParam<double>
-    kFledgeBidderWorkletThreadPoolSizeLogarithmicScalingFactor;
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#if BUILDFLAG(IS_LINUX)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFontDataServiceLinux);
-#else
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFontDataServiceChromeOS);
-#endif  // BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 bool IsFontDataServiceEnabled();
 #endif
 
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kFontSrcLocalMatching);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kFrameRoutingCache);
-CONTENT_EXPORT extern const base::FeatureParam<int>
-    kFrameRoutingCacheResponseSize;
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kGroupNIKByJoiningOrigin);
-
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kInterestGroupUpdateIfOlderThan);
-#if BUILDFLAG(IS_MAC)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kIOSurfaceCapturer);
-#endif
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kKeepChildProcessAfterIPCReset);
-
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLocalNetworkAccessForWorkers);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLocalNetworkAccessForWorkersWarningOnly);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLocalNetworkAccessForNavigations);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kLocalNetworkAccessForNavigationsWarningOnly);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLocalNetworkAccessForSubframeNavigations);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kLocalNetworkAccessForSubframeNavigationsWarningOnly);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kLocalNetworkAccessForFencedFrameNavigations);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kLocalNetworkAccessForFencedFrameNavigationsWarningOnly);
 
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kMediaDevicesSystemMonitorCache);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kMojoDedicatedThread);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kNavigationThrottleRegistryAttributeCache);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kPermissionsPolicyVerificationInContent);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kPrefetchCookieIndices);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kPrefetchDevtoolsUserAgentOverride);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kPriorityOverridePendingViews);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kPrivacySandboxAdsAPIsM1Override);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kProgressiveAccessibilityPhase2);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kReloadHiddenTabsWithCrashedSubframes);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kRemoveRendererProcessLimit);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kRendererCancellationThrottleImprovements);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kPartitionAllocSchedulerLoopQuarantineTaskObserverForBrowserUIThread);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kSendBeaconThrowForBlobWithNonSimpleType);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kServiceWorkerBypassFetchHandlerHashStrings);
-CONTENT_EXPORT extern const base::FeatureParam<std::string>
-    kServiceWorkerBypassFetchHandlerBypassedHashStrings;
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerSrcdocSupport);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerStaticRouterRaceRequestFix2);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kServiceWorkerStaticRouterConsolidateMainScriptResponse);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(
-    kServiceWorkerStaticRouterStartServiceWorker);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerClientUrlIsCreationUrl);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerWindowClientInitiator);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSkipEarlyCommitPendingForCrashedFrame);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kSkipRendererCancellationThrottle);
-#if BUILDFLAG(IS_MAC)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kTextInputClient);
-CONTENT_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                          kTextInputClientIPCTimeout);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kTextInputClientUseNestedLoop);
-CONTENT_EXPORT BASE_DECLARE_FEATURE_PARAM(bool,
-                                          kTextInputClientNestedLoopEventMask);
-#endif
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kTouchpadOverscrollHistoryNavigation);
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kTrustedTypesFromLiteral);
-#if BUILDFLAG(IS_MAC)
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kValidateNetworkServiceProcessIdentity);
-#endif
 CONTENT_EXPORT BASE_DECLARE_FEATURE(kWebAssemblyDynamicTiering);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kWebUIInProcessResourceLoading);
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kLimitCrossOriginNonActivatedPaintHolding);
 
 // Please keep features in alphabetical order.
-
-CONTENT_EXPORT bool IsEnforceSameDocumentOriginInvariantsEnabled();
 
 }  // namespace features
 

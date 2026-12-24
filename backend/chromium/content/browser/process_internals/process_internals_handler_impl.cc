@@ -202,12 +202,6 @@ void ProcessInternalsHandlerImpl::GetIsolationMode(
           browser_context_)) {
     modes.push_back("Origin Keyed Processes by Default");
   }
-  if (SiteIsolationPolicy::IsStrictOriginIsolationEnabled()) {
-    modes.push_back("Strict Origin Isolation");
-  }
-  if (SiteIsolationPolicy::IsSiteIsolationForCOOPEnabled()) {
-    modes.push_back("COOP");
-  }
 
   // Retrieve any additional site isolation modes controlled by the embedder.
   std::vector<std::string> additional_modes =
@@ -227,13 +221,7 @@ void ProcessInternalsHandlerImpl::GetProcessPerSiteMode(
     std::move(callback).Run("off (ContentClient policy)");
     return;
   }
-  if (!base::FeatureList::IsEnabled(
-          features::kProcessPerSiteUpToMainFrameThreshold)) {
-    std::move(callback).Run("off (feature setting)");
-    return;
-  }
-  std::move(callback).Run(base::StringPrintf(
-      "on (limit %d)", features::kProcessPerSiteMainFrameThreshold.Get()));
+  std::move(callback).Run(base::StringPrintf("on (limit %d)", 2));
 }
 
 void ProcessInternalsHandlerImpl::GetUserTriggeredIsolatedOrigins(

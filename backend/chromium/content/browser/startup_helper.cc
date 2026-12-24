@@ -55,24 +55,15 @@ constexpr size_t kThreadPoolMax = 32;
 constexpr double kThreadPoolCoresMultiplier = 0.6;
 constexpr int kThreadPoolOffset = 0;
 
-BASE_FEATURE(kBrowserThreadPoolAdjustment, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<int> kBrowserThreadPoolMin{
-    &kBrowserThreadPoolAdjustment, "min", kThreadPoolDefaultMin};
-
 }  // namespace
 
 // TODO(scheduler-dev): Standardize thread pool logic and remove the need for
 // specifying thread count manually.
 void StartBrowserThreadPool() {
-  // Ensure we always support at least one thread regardless of the field trial
-  // param setting.
-  size_t min =
-      base::checked_cast<size_t>(std::max(kBrowserThreadPoolMin.Get(), 1));
   base::ThreadPoolInstance::InitParams thread_pool_init_params = {
       base::RecommendedMaxNumberOfThreadsInThreadGroup(
-          min, kThreadPoolMax, kThreadPoolCoresMultiplier, kThreadPoolOffset)};
-
+          kThreadPoolDefaultMin, kThreadPoolMax, kThreadPoolCoresMultiplier,
+          kThreadPoolOffset)};
 
   // If a renderer lives in the browser process, adjust the number of
   // threads in the foreground pool.

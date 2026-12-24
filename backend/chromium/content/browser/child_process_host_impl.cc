@@ -80,9 +80,7 @@ base::FilePath ChildProcessHost::GetChildPath(int flags) {
 
   // An emergency override switch to re-allow third-party plugins;
   // TODO(https://crbug.com/461717105): remove this.
-  if (base::FeatureList::IsEnabled(
-          features::kBlockThirdPartyInProcessPlugins) &&
-      flags == CHILD_PLUGIN) {
+  if (flags == CHILD_PLUGIN) {
     flags = CHILD_NORMAL;
   }
 

@@ -294,8 +294,7 @@ bool RenderProcessPriority::is_background() const {
   if (priority_override) {
     // TODO(pmonette): Migrate this logic to the performance manager's voting
     // system if it has a positive impact.
-    if (base::FeatureList::IsEnabled(features::kPriorityOverridePendingViews) &&
-        boost_for_pending_views) {
+    if (boost_for_pending_views) {
       return false;
     }
     // TODO(351953350): Migrate this logic to the performance manager.
@@ -313,8 +312,7 @@ base::Process::Priority RenderProcessPriority::GetProcessPriority() const {
   if (priority_override) {
     // TODO(pmonette): Migrate this logic to the performance manager's voting
     // system if it has a positive impact.
-    if (base::FeatureList::IsEnabled(features::kPriorityOverridePendingViews) &&
-        boost_for_pending_views) {
+    if (boost_for_pending_views) {
       return base::Process::Priority::kUserBlocking;
     }
     // TODO(351953350): Migrate this logic to the performance manager.

@@ -29,19 +29,6 @@ if (is_mac) {
   import("//content/public/app/mac_helpers.gni")
 }
 
-rust_static_library("child_process_security_policy_impl") {
-  # allow_unsafe is needed for FFI that underpins the `cxx` crate. While this
-  # allows allow_unsafe for the entire crate, the Rust file also implements
-  # finer-grained controls that allow unsafe code only for FFI code while
-  # disallowing it by default for other code.
-  allow_unsafe = true
-  crate_root = "child_process_security_policy_impl.rs"
-  sources = [ "child_process_security_policy_impl.rs" ]
-  cxx_bindings = [ "child_process_security_policy_impl.rs" ]
-  visibility = [ ":browser" ]
-  deps = [ "//third_party/rust/cxx/v1:lib" ]
-}
-
 source_set("browser") {
   # Reuse the process host's IPC and storage declarations for this target.
   # A frame host prefix also pulls in the much larger navigation graph.
@@ -77,7 +64,6 @@ source_set("browser") {
   ldflags = []
 
   deps = [
-    ":child_process_security_policy_impl",
     "//base",
     "//base:base_static",
     "//base:clang_profiling_buildflags",
@@ -947,8 +933,6 @@ source_set("browser") {
     "media/media_keys_listener_manager_impl.cc",
     "media/media_keys_listener_manager_impl.h",
     "media/media_service.cc",
-    "media/media_stream_web_contents_observer.cc",
-    "media/media_stream_web_contents_observer.h",
     "media/media_web_contents_observer.cc",
     "media/media_web_contents_observer.h",
     "media/session/audio_focus_delegate.h",
@@ -1391,8 +1375,6 @@ source_set("browser") {
     "renderer_host/render_process_host_impl.cc",
     "renderer_host/render_process_host_impl.h",
     "renderer_host/render_process_host_impl_receiver_bindings.cc",
-    "renderer_host/render_process_host_internal_observer.cc",
-    "renderer_host/render_process_host_internal_observer.h",
     "renderer_host/render_view_host_delegate.cc",
     "renderer_host/render_view_host_delegate.h",
     "renderer_host/render_view_host_delegate_view.cc",
@@ -1417,8 +1399,6 @@ source_set("browser") {
     "renderer_host/render_widget_host_view_base.h",
     "renderer_host/render_widget_host_view_child_frame.cc",
     "renderer_host/render_widget_host_view_child_frame.h",
-    "renderer_host/renderer_cancellation_throttle.cc",
-    "renderer_host/renderer_cancellation_throttle.h",
     "renderer_host/renderer_sandboxed_process_launcher_delegate.cc",
     "renderer_host/renderer_sandboxed_process_launcher_delegate.h",
     "renderer_host/scoped_view_transition_resources.cc",
@@ -1698,7 +1678,6 @@ source_set("browser") {
     "web_ui_browser_interface_broker_registry.cc",
     "webid/accounts_fetcher.cc",
     "webid/accounts_fetcher.h",
-    "webid/autofill_source.cc",
     "webid/config_fetcher.cc",
     "webid/config_fetcher.h",
     "webid/disconnect_request.cc",
@@ -1706,7 +1685,6 @@ source_set("browser") {
     "webid/document_metadata.h",
     "webid/fake_identity_request_dialog_controller.cc",
     "webid/fake_identity_request_dialog_controller.h",
-    "webid/federated_embedder_login_request.cc",
     "webid/flags.cc",
     "webid/flags.h",
     "webid/identity_provider_info.cc",
@@ -1716,12 +1694,8 @@ source_set("browser") {
     "webid/identity_registry_delegate.h",
     "webid/idp_network_request_manager.cc",
     "webid/idp_network_request_manager.h",
-    "webid/idp_registration_handler.cc",
-    "webid/idp_registration_handler.h",
     "webid/mappers.cc",
     "webid/mappers.h",
-    "webid/navigation_interceptor.cc",
-    "webid/navigation_interceptor.h",
     "webid/network_request_manager.cc",
     "webid/network_request_manager.h",
     "webid/request_page_data.cc",
@@ -2168,7 +2142,6 @@ source_set("browser") {
   ]
 
   deps += [
-    "//components/crash/content/browser/error_reporting",
   ]
 
   deps += [

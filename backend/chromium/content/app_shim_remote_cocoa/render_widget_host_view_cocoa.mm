@@ -29,9 +29,7 @@
 #include "content/browser/renderer_host/render_widget_host_view_mac.h"
 #import "content/browser/renderer_host/render_widget_host_view_mac_editcommand_helper.h"
 #include "content/common/features.h"
-#include "content/public/browser/browser_accessibility_state.h"
 #import "content/public/browser/render_widget_host_view_mac_delegate.h"
-#include "content/public/browser/scoped_accessibility_mode.h"
 #include "content/public/common/content_features.h"
 #include "skia/ext/skia_utils_mac.h"
 #include "third_party/blink/public/common/features.h"
@@ -377,8 +375,6 @@ constexpr int kStateDisabled = 2;
   NSInteger _textSuggestionsSequenceNumber;
   BOOL _shouldRequestTextSubstitutions;
   BOOL _substitutionWasApplied;
-  bool _sonomaAccessibilityRefinementsAreActive;
-  std::unique_ptr<content::ScopedAccessibilityMode> _basic_accessibility_mode;
 }
 
 @synthesize markedRange = _markedRange;
@@ -408,10 +404,6 @@ static NSWindow* __weak _deferredResignKeyWindow;
     _isStylusEnteringProximity = false;
     _keyboardLockActive = false;
     _textInputType = ui::TEXT_INPUT_TYPE_NONE;
-    _sonomaAccessibilityRefinementsAreActive =
-        base::mac::MacOSVersion() >= 14'00'00 &&
-        base::FeatureList::IsEnabled(
-            features::kSonomaAccessibilityActivationRefinements);
   }
   return self;
 }
@@ -1866,11 +1858,8 @@ static NSWindow* __weak _deferredResignKeyWindow;
   RenderWidgetHostViewCocoa.deferredResignKeyWindow = nil;
 
   _host->OnWindowIsKeyChanged(false);
-  if (base::FeatureList::IsEnabled(
-          features::kCancelCompositionWhenWindowLosesFocus)) {
-    // Cancel any ongoing composition when the window loses focus.
-    [self cancelComposition];
-  }
+  // Cancel any ongoing composition when the window loses focus.
+  [self cancelComposition];
 }
 
 - (void)windowWillClose:(NSNotification*)notification {
@@ -2134,20 +2123,6 @@ static NSWindow* __weak _deferredResignKeyWindow;
 }
 
 - (NSAccessibilityRole)accessibilityRole {
-  if (_sonomaAccessibilityRefinementsAreActive) {
-    // When an AT asks the application object for its role, we activate
-    // nativeAPI accessibility support. If the AT descends into the AX tree
-    // and arrives here (the web contents container), activate basic support for
-    // all web content in the process so that the AT can descend further into
-    // any web content it needs.
-    if (!_basic_accessibility_mode) {
-      _basic_accessibility_mode =
-          content::BrowserAccessibilityState::GetInstance()
-              ->CreateScopedModeForProcess(ui::kAXModeBasic |
-                                           ui::AXMode::kFromPlatform);
-    }
-  }
-
   return NSAccessibilityScrollAreaRole;
 }
 

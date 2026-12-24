@@ -18,11 +18,7 @@ namespace content {
 // static
 std::unique_ptr<SafeAreaInsetsHost> SafeAreaInsetsHost::Create(
     WebContentsImpl* web_contents_impl) {
-  if (base::FeatureList::IsEnabled(features::kDrawCutoutEdgeToEdge)) {
-    return absl::make_unique<SafeAreaInsetsHostImpl>(web_contents_impl);
-  } else {
-    return absl::make_unique<DisplayCutoutHostImpl>(web_contents_impl);
-  }
+  return absl::make_unique<SafeAreaInsetsHostImpl>(web_contents_impl);
 }
 
 SafeAreaInsetsHost::SafeAreaInsetsHost(WebContentsImpl* web_contents)

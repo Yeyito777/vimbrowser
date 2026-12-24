@@ -109,11 +109,6 @@ void BrowserUIThreadScheduler::OnTaskCompleted(
 
 void BrowserUIThreadScheduler::
     InstallPartitionAllocSchedulerLoopQuarantineTaskObserver() {
-  if (base::FeatureList::IsEnabled(
-          features::
-              kPartitionAllocSchedulerLoopQuarantineTaskObserverForBrowserUIThread)) {
-    task_queues_.AddTaskObserver(&scheduler_loop_quarantine_task_observer_);
-  }
 }
 
 }  // namespace content

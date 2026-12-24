@@ -27,12 +27,6 @@
 #endif
 
 namespace content {
-namespace {
-
-BASE_FEATURE(kInProcessGpuUseIOThread, base::FEATURE_DISABLED_BY_DEFAULT);
-
-}  // namespace
-
 #if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
 class InProcessGpuThread::BELayerHierarchyTransportImpl
     : public gpu::BELayerHierarchyTransport {
@@ -79,11 +73,7 @@ void InProcessGpuThread::Init() {
       std::make_unique<InProcessGpuThread::BELayerHierarchyTransportImpl>();
 #endif
 
-  if (base::FeatureList::IsEnabled(kInProcessGpuUseIOThread)) {
-    gpu_process_ = std::make_unique<ChildProcess>(params_.child_io_runner());
-  } else {
-    gpu_process_ = std::make_unique<ChildProcess>(io_thread_type);
-  }
+  gpu_process_ = std::make_unique<ChildProcess>(io_thread_type);
 
   auto gpu_init = std::make_unique<gpu::GpuInit>();
   gpu_init->InitializeInProcess(base::CommandLine::ForCurrentProcess(),
