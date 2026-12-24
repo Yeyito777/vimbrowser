@@ -19,6 +19,7 @@
 
 #include "base/base_export.h"
 #include "base/compiler_specific.h"
+#include "base/containers/adapters.h"
 #include "base/files/dir_reader_posix.h"
 #include "base/files/file_util.h"
 #include "base/files/scoped_file.h"
@@ -110,6 +111,43 @@ bool GetThreadsFromProcessDir(const char* dir_path, std::vector<pid_t>* tids) {
   return true;
 }
 
+// Returns the real ID of the thread /proc/[pid]/task/[tid] if its ID in its
+// innermost PID namespace is `ns_tid`, and -1 otherwise. Sets
+// `ns_pid_supported` if the kernel reports namespaces. Reading the file is
+// slow, so callers should try likely threads first.
+pid_t GetThreadIDIfInNamespaceAs(pid_t pid,
+                                 pid_t tid,
+                                 pid_t ns_tid,
+                                 bool* ns_pid_supported) {
+  char buf[256];
+  base::SpanPrintf(buf, "/proc/%d/task/%d/status", pid, tid);
+  std::string status;
+  if (!ReadFileToString(FilePath(buf), &status)) {
+    return -1;
+  }
+  StringTokenizer tokenizer(status, "\n");
+  while (std::optional<std::string_view> token = tokenizer.GetNextTokenView()) {
+    if (!StartsWith(token.value(), "NSpid")) {
+      continue;
+    }
+
+    *ns_pid_supported = true;
+    std::vector<std::string_view> split_value_str = SplitStringPiece(
+        token.value(), "\t", TRIM_WHITESPACE, SPLIT_WANT_NONEMPTY);
+    DCHECK_GE(split_value_str.size(), 2u);
+    int value;
+    // The last value in the list is the PID in the namespace.
+    if (StringToInt(split_value_str.back(), &value) && value == ns_tid) {
+      // The second value in the list is the real PID.
+      if (StringToInt(split_value_str[1], &value)) {
+        return value;
+      }
+    }
+    break;
+  }
+  return -1;
+}
+
 // Account for the terminating null character.
 constexpr int kDistroSize = 128 + 1;
 
@@ -194,38 +232,25 @@ pid_t FindThreadIDWithSyscall(pid_t pid,
 pid_t FindThreadID(pid_t pid, pid_t ns_tid, bool* ns_pid_supported) {
   *ns_pid_supported = false;
 
+  // Without a PID namespace the ID needs no translation.
+  if (const pid_t tid =
+          GetThreadIDIfInNamespaceAs(pid, ns_tid, ns_tid, ns_pid_supported);
+      tid != -1) {
+    return tid;
+  }
+
   std::vector<pid_t> tids;
   if (!GetThreadsForProcess(pid, &tids)) {
     return -1;
   }
 
-  for (pid_t tid : tids) {
-    char buf[256];
-    base::SpanPrintf(buf, "/proc/%d/task/%d/status", pid, tid);
-    std::string status;
-    if (!ReadFileToString(FilePath(buf), &status)) {
-      return -1;
-    }
-    StringTokenizer tokenizer(status, "\n");
-    while (std::optional<std::string_view> token =
-               tokenizer.GetNextTokenView()) {
-      if (!StartsWith(token.value(), "NSpid")) {
-        continue;
-      }
-
-      *ns_pid_supported = true;
-      std::vector<std::string_view> split_value_str = SplitStringPiece(
-          token.value(), "\t", TRIM_WHITESPACE, SPLIT_WANT_NONEMPTY);
-      DCHECK_GE(split_value_str.size(), 2u);
-      int value;
-      // The last value in the list is the PID in the namespace.
-      if (StringToInt(split_value_str.back(), &value) && value == ns_tid) {
-        // The second value in the list is the real PID.
-        if (StringToInt(split_value_str[1], &value)) {
-          return value;
-        }
-      }
-      break;
+  // The threads are listed in the order they were created. Start with the
+  // newest: a thread is mostly looked up right after it started.
+  for (pid_t candidate : base::Reversed(tids)) {
+    if (const pid_t tid = GetThreadIDIfInNamespaceAs(pid, candidate, ns_tid,
+                                                     ns_pid_supported);
+        tid != -1) {
+      return tid;
     }
   }
   return -1;
