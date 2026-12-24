@@ -127,6 +127,7 @@ shell_tests=(
   fast_call
   wasm_trap
   wasm_jspi
+  wasm_cache
   session
   frame_rate
   popup
