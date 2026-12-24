@@ -53,8 +53,9 @@ def answers(denied, pid, secret):
         "read the home directory": denied(pid, "file-read-data", PATH, Path.home()),
         "read a file": denied(pid, "file-read-data", PATH, secret),
         "write a file": denied(pid, "file-write-data", PATH, secret),
-        "create a file": denied(pid, "file-write-create", PATH, secret.with_name("new")),
-        "run a program": denied(pid, "process-exec", PATH, "/bin/sh"),
+        # sandbox_check() refuses any path that does not exist, under every policy.
+        "create a file": denied(pid, "file-write-create", PATH, secret),
+        "run a program": denied(pid, "process-exec*", PATH, "/bin/sh"),
         "read the clipboard": denied(pid, "mach-lookup", GLOBAL_NAME, "com.apple.pasteboard.1"),
     }
 
@@ -98,10 +99,12 @@ def session(binary, scratch, sandbox):
                 assert set(result.values()) == {sandbox}, (role, result)
         if sandbox:
             # The network process does need its own files, and only it does.
-            cookies = Path(b.profile).resolve() / "Default" / "Cookies"
+            # Its token database lies next to the cookies, and is there without any.
+            tokens = Path(b.profile).resolve() / "cef/Default/Trust Tokens"
+            until(tokens.exists, "the network process's database")
             for role, members in processes(b).items():
                 for pid, _ in members:
-                    refused = denied(pid, "file-write-data", PATH, cookies)
+                    refused = denied(pid, "file-write-data", PATH, tokens)
                     assert refused == (role != "network.mojom.NetworkService"), (role, refused)
 
 
@@ -122,15 +125,14 @@ def check_refusals(binary, scratch):
     assert "another sandbox" in start(
         "1", wrapper=("/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)"))
 
-    # An app without the library that the helpers enter the sandbox with.
+    # An app without the library that the helpers enter the sandbox with. macOS
+    # kills an executable that is not in its own signed bundle, so clone it all.
+    app = scratch / "bare.app"
+    subprocess.run(["/bin/cp", "-Rc", binary.parents[2], app], check=True)
     name = "Chromium Embedded Framework"
-    contents = scratch / "bare.app/Contents"
-    framework = contents / f"Frameworks/{name}.framework"
-    (contents / "MacOS").mkdir(parents=True)
-    framework.mkdir(parents=True)
-    shutil.copy2(binary, contents / "MacOS")
-    (framework / name).symlink_to(binary.parents[1] / f"Frameworks/{name}.framework/{name}")
-    assert "libcef_sandbox.dylib" in start("1", program=contents / "MacOS" / binary.name)
+    (app / f"Contents/Frameworks/{name}.framework/Libraries/libcef_sandbox.dylib").unlink()
+    assert "libcef_sandbox.dylib" in start("1", program=app / "Contents/MacOS" / binary.name)
+    shutil.rmtree(app)
 
 
 def main():
