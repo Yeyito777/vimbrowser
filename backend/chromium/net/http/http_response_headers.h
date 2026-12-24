@@ -364,16 +364,10 @@ class NET_EXPORT HttpResponseHeaders
   // is not present, or is invalid, then std::nullopt is returned.  Otherwise,
   // the value is returned directly.
 
-  // Note that GetMaxAgeValue method is intended for testing purposes only and
-  // should not be used in production code.
-  std::optional<base::TimeDelta> GetMaxAgeValue() const;
   std::optional<base::TimeDelta> GetAgeValue() const;
   std::optional<base::Time> GetDateValue() const;
   std::optional<base::Time> GetLastModifiedValue() const;
   std::optional<base::Time> GetExpiresValue() const;
-  // Note that GetStaleWhileRevalidateValue method is intended for testing
-  // purposes only and should not be used in production code.
-  std::optional<base::TimeDelta> GetStaleWhileRevalidateValue() const;
 
   // Extracts the time value of a particular header.  This method looks for the
   // first matching header value and parses its value as a HTTP-date.
@@ -485,13 +479,6 @@ class NET_EXPORT HttpResponseHeaders
   // Find the header in our list (case-insensitive) starting with |parsed_| at
   // index |from|.  Returns string::npos if not found.
   size_t FindHeader(size_t from, std::string_view name) const;
-
-  // Search the Cache-Control header for a directive matching |directive|. If
-  // present, treat its value as a time offset in seconds.
-  // Note that the method is intended for testing purposes only and should not
-  // be used in production code.
-  std::optional<base::TimeDelta> GetCacheControlHeaderValueForTesting(
-      const std::string_view directive) const;
 
   // Add header->value pair(s) to our list. The value will be split into
   // multiple values if it contains unquoted commas. If `contains_commas` is

@@ -896,22 +896,6 @@ std::string_view HttpResponseHeaders::header_value(
   return subrange(parsed.value_begin, parsed.value_end);
 }
 
-std::optional<base::TimeDelta>
-HttpResponseHeaders::GetCacheControlHeaderValueForTesting(
-    const std::string_view directive) const {
-  for (size_t iter = 0; auto value = EnumerateHeader(&iter, kCacheControl);) {
-    const std::optional<std::string_view> directive_value = base::RemovePrefix(
-        *value, directive, base::CompareCase::INSENSITIVE_ASCII);
-    if (directive_value.has_value()) {
-      const auto delta = ParseSeconds(*directive_value);
-      if (delta.has_value()) {
-        return delta;
-      }
-    }
-  }
-  return std::nullopt;
-}
-
 void HttpResponseHeaders::AddHeader(size_t name_begin,
                                     size_t name_end,
                                     size_t values_begin,
@@ -1359,10 +1343,6 @@ base::TimeDelta HttpResponseHeaders::GetCurrentAge(Time request_time,
   return current_age;
 }
 
-std::optional<base::TimeDelta> HttpResponseHeaders::GetMaxAgeValue() const {
-  return GetCacheControlHeaderValueForTesting(kMaxAge);
-}
-
 std::optional<base::TimeDelta> HttpResponseHeaders::GetAgeValue() const {
   std::optional<std::string> value;
   if (!(value = EnumerateHeader(nullptr, "Age"))) {
@@ -1396,11 +1376,6 @@ std::optional<Time> HttpResponseHeaders::GetLastModifiedValue() const {
 
 std::optional<Time> HttpResponseHeaders::GetExpiresValue() const {
   return GetTimeValuedHeader("Expires");
-}
-
-std::optional<base::TimeDelta>
-HttpResponseHeaders::GetStaleWhileRevalidateValue() const {
-  return GetCacheControlHeaderValueForTesting(kStaleWhileRevalidate);
 }
 
 std::optional<Time> HttpResponseHeaders::GetTimeValuedHeader(

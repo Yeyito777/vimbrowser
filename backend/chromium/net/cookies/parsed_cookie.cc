@@ -301,25 +301,6 @@ bool ParsedCookie::SetPriority(std::string_view priority) {
   return SetString(&priority_index_, kPriorityTokenName, priority);
 }
 
-std::string ParsedCookie::ToCookieLine() const {
-  std::string out;
-  for (auto it = pairs_.begin(); it != pairs_.end(); ++it) {
-    if (!out.empty())
-      out.append("; ");
-    out.append(it->first);
-    // Determine whether to emit the pair's value component. We should always
-    // print it for the first pair(see crbug.com/977619). After the first pair,
-    // we need to consider whether the name component is a special token.
-    if (it == pairs_.begin() ||
-        (it->first != kSecureTokenName && it->first != kHttpOnlyTokenName &&
-         it->first != kPartitionedTokenName)) {
-      out.append("=");
-      out.append(it->second);
-    }
-  }
-  return out;
-}
-
 // static
 std::string_view::iterator ParsedCookie::FindFirstTerminator(
     std::string_view s) {

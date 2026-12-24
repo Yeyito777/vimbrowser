@@ -152,11 +152,6 @@ const URLRequestContext* ContextHostResolver::GetContextForTesting() const {
   return resolve_context_ ? resolve_context_->url_request_context() : nullptr;
 }
 
-size_t ContextHostResolver::CacheSize() const {
-  return resolve_context_->host_cache() ? resolve_context_->host_cache()->size()
-                                        : 0;
-}
-
 void ContextHostResolver::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   manager_->SetTickClockForTesting(tick_clock);

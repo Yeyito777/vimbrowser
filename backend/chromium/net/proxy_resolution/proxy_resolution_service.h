@@ -156,7 +156,6 @@ class NET_EXPORT ProxyResolutionService
   void SetPacFileFetchers(
       std::unique_ptr<PacFileFetcher> pac_file_fetcher,
       std::unique_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher);
-  PacFileFetcher* GetPacFileFetcher() const;
 
   // ProxyResolutionService
   void SetProxyDelegate(ProxyDelegate* delegate);
@@ -226,44 +225,10 @@ class NET_EXPORT ProxyResolutionService
   // Creates a proxy service that uses a DIRECT connection for all requests.
   static std::unique_ptr<ProxyResolutionService> CreateDirect();
 
-  // This method is used by tests to create a ProxyResolutionService
-  // that returns a hardcoded proxy fallback list (|pac_string|) for every URL.
-  //
-  // |pac_string| is a list of proxy servers, in the format that a PAC script
-  // would return it. For example, "PROXY foobar:99; SOCKS fml:2; DIRECT"
-  static std::unique_ptr<ProxyResolutionService>
-  CreateFixedFromPacResultForTest(
-      const std::string& pac_string,
-      const NetworkTrafficAnnotationTag& traffic_annotation);
-
-  // Same as CreateFixedFromPacResultForTest(), except the resulting ProxyInfo
-  // from resolutions will be tagged as having been auto-detected.
-  static std::unique_ptr<ProxyResolutionService>
-  CreateFixedFromAutoDetectedPacResultForTest(
-      const std::string& pac_string,
-      const NetworkTrafficAnnotationTag& traffic_annotation);
-
-  // This method is used by tests to create a ProxyResolutionService
-  // that returns a proxy fallback list (|proxy_chain|) for every URL.
-  static std::unique_ptr<ProxyResolutionService>
-  CreateFixedFromProxyChainsForTest(
-      const std::vector<ProxyChain>& proxy_chains,
-      const NetworkTrafficAnnotationTag& traffic_annotation);
-
   // This method should only be used by unit tests.
   void set_stall_proxy_auto_config_delay(base::TimeDelta delay) {
     stall_proxy_auto_config_delay_ = delay;
   }
-
-  // This method should only be used by unit tests. Returns the previously
-  // active policy.
-  static const PacPollPolicy* set_pac_script_poll_policy(
-      const PacPollPolicy* policy);
-
-  // This method should only be used by unit tests. Creates an instance
-  // of the default internal PacPollPolicy used by
-  // ProxyResolutionService.
-  static std::unique_ptr<PacPollPolicy> CreateDefaultPacPollPolicy();
 
   bool quick_check_enabled_for_testing() const { return quick_check_enabled_; }
 
@@ -323,8 +288,6 @@ class NET_EXPORT ProxyResolutionService
   bool GetLoadStateIfAvailable(LoadState* load_state) const;
 
   ProxyResolver* GetProxyResolver() const;
-
-  HostResolver* GetHostResolverForOverrideRules() const;
 
   // Resets all the variables associated with the current proxy configuration,
   // and rewinds the current state to |STATE_NONE|. Returns the previous value
