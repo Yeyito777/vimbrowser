@@ -31,7 +31,12 @@
 #define IS_ALIGNED_SSE(ptr)  (IS_ALIGNED(ptr, 4)) /* 16 byte alignment */
 #define IS_ALIGNED_AVX(ptr)  (IS_ALIGNED(ptr, 5)) /* 32 byte alignment */
 
+#ifdef JSIMD_REQUIRE_AVX2
+/* The CPU was checked at start-up, and the SSE2 versions are not linked. */
+#define simd_support  (JSIMD_SSE | JSIMD_SSE2 | JSIMD_AVX2)
+#else
 static THREAD_LOCAL unsigned int simd_support = (unsigned int)(~0);
+#endif
 static THREAD_LOCAL unsigned int simd_huffman = 1;
 
 /*
@@ -40,6 +45,7 @@ static THREAD_LOCAL unsigned int simd_huffman = 1;
 LOCAL(void)
 init_simd(void)
 {
+#ifndef simd_support
 #ifndef NO_GETENV
   char env[2] = { 0 };
 #endif
@@ -59,6 +65,7 @@ init_simd(void)
     simd_support = 0;
   if (!GETENV_S(env, 2, "JSIMD_NOHUFFENC") && !strcmp(env, "1"))
     simd_huffman = 0;
+#endif
 #endif
 }
 
