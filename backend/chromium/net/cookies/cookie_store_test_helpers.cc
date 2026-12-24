@@ -190,10 +190,6 @@ void DelayedCookieMonster::DeleteMatchingCookiesAsync(DeletePredicate,
   ADD_FAILURE();
 }
 
-void DelayedCookieMonster::DeleteSessionCookiesAsync(DeleteCallback) {
-  ADD_FAILURE();
-}
-
 void DelayedCookieMonster::FlushStore(base::OnceClosure callback) {
   ADD_FAILURE();
 }

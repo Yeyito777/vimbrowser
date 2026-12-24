@@ -277,13 +277,10 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
 
   int NetError() const override;
   const mojom::URLResponseHead* ResponseInfo() const override;
-  mojom::URLResponseHeadPtr TakeResponseInfo() override;
   const std::optional<URLLoaderCompletionStatus>& CompletionStatus()
       const override;
   const GURL& GetFinalURL() const override;
-  bool LoadedFromCache() const override;
   int64_t GetContentSize() const override;
-  int GetNumRetries() const override;
   base::WeakPtr<const SimpleURLLoader> GetWeakPtr() const override;
 
   // Called by BodyHandler when the BodyHandler body handler is done. If |error|
@@ -330,7 +327,6 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
     // Result of the request.
     int net_error = net::ERR_IO_PENDING;
 
-    bool loaded_from_cache = false;
 
     mojom::URLResponseHeadPtr response_info;
 
@@ -419,7 +415,6 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
   int retry_mode_ = RETRY_NEVER;
   uint32_t url_loader_factory_options_ = 0;
   int32_t request_id_ = 0;
-  int num_retries_ = 0;
 
   // The next values contain all the information required to restart the
   // request.
@@ -1591,20 +1586,10 @@ const GURL& SimpleURLLoaderImpl::GetFinalURL() const {
   return final_url_;
 }
 
-bool SimpleURLLoaderImpl::LoadedFromCache() const {
-  // Should only be called once the request is complete.
-  DCHECK(request_state_->finished);
-  return request_state_->loaded_from_cache;
-}
-
 int64_t SimpleURLLoaderImpl::GetContentSize() const {
   // Should only be called once the request is complete.
   DCHECK(request_state_->finished);
   return request_state_->received_body_size;
-}
-
-int SimpleURLLoaderImpl::GetNumRetries() const {
-  return num_retries_;
 }
 
 base::WeakPtr<const SimpleURLLoader> SimpleURLLoaderImpl::GetWeakPtr() const {
@@ -1615,12 +1600,6 @@ const mojom::URLResponseHead* SimpleURLLoaderImpl::ResponseInfo() const {
   // Should only be called once the request is complete.
   DCHECK(request_state_->finished);
   return request_state_->response_info.get();
-}
-
-mojom::URLResponseHeadPtr SimpleURLLoaderImpl::TakeResponseInfo() {
-  // Should only be called once the request is complete.
-  DCHECK(request_state_->finished);
-  return std::move(request_state_->response_info);
 }
 
 const std::optional<URLLoaderCompletionStatus>&
@@ -1814,7 +1793,6 @@ void SimpleURLLoaderImpl::Retry() {
   DCHECK(url_loader_factory_remote_);
   DCHECK_GT(remaining_retries_, 0);
   --remaining_retries_;
-  ++num_retries_;
 
   client_receiver_.reset();
   url_loader_.reset();
@@ -1952,7 +1930,6 @@ void SimpleURLLoaderImpl::OnComplete(const URLLoaderCompletionStatus& status) {
   request_state_->completion_status = status;
   request_state_->request_completed = true;
   request_state_->net_error = status.error_code;
-  request_state_->loaded_from_cache = status.exists_in_cache;
   // If |status| indicates success, but the body pipe was never received, the
   // URLLoader is violating the API contract.
   if (request_state_->net_error == net::OK && !request_state_->body_started) {

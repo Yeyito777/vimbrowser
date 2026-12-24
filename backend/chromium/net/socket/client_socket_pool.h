@@ -327,12 +327,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
   virtual void CloseIdleSocketsInGroup(const GroupId& group_id,
                                        const char* net_log_reason_utf8) = 0;
 
-  // The total number of idle sockets in the pool.
-  virtual size_t IdleSocketCount() const = 0;
-
-  // The total number of idle sockets in a connection group.
-  virtual size_t IdleSocketCountInGroup(const GroupId& group_id) const = 0;
-
   // Determine the LoadState of a connecting ClientSocketHandle.
   virtual LoadState GetLoadState(const GroupId& group_id,
                                  const ClientSocketHandle* handle) const = 0;

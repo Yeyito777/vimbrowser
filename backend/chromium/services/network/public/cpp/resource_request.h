@@ -217,7 +217,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
   bool shared_dictionary_writer_enabled = false;
   std::optional<base::UnguessableToken> keepalive_token;
   bool is_ad_tagged = false;
-  std::optional<base::UnguessableToken> prefetch_token;
 
   std::optional<network::PermissionsPolicy> permissions_policy;
 

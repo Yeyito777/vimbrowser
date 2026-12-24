@@ -242,7 +242,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
                          int net_error,
                          quic::QuicErrorCode quic_error,
                          quic::ConnectionCloseSource source,
-                         bool port_migration_detected,
                          LoadTimingInfo::ConnectTiming connect_timing,
                          bool was_ever_used);
 
@@ -268,7 +267,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     quic::QuicErrorCode quic_error_ = quic::QUIC_NO_ERROR;
     quic::ConnectionCloseSource source_ =
         quic::ConnectionCloseSource::FROM_SELF;
-    bool port_migration_detected_ = false;
     quic::QuicServerId server_id_;
     quic::ParsedQuicVersion quic_version_;
     LoadTimingInfo::ConnectTiming connect_timing_;
@@ -807,7 +805,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   // Connection close source
   quic::ConnectionCloseSource source_ = quic::ConnectionCloseSource::FROM_SELF;
   // True when the session receives a go away from server due to port migration.
-  bool port_migration_detected_ = false;
   MigrationCause current_migration_cause_ = UNKNOWN_CAUSE;
   // True if a packet needs to be sent when packet writer is unblocked to
   // complete connection migration. The packet can be a queued packet or a PING

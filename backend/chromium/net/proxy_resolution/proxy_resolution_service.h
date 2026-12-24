@@ -47,7 +47,6 @@ class TimeDelta;
 namespace net {
 
 class ProxyResolutionRequest;
-class DhcpPacFileFetcher;
 class NetLog;
 class PacFileFetcher;
 class ProxyDelegate;
@@ -148,11 +147,9 @@ class NET_EXPORT ProxyResolutionService
   // ProxyResolutionService
   void ReportSuccess(const ProxyInfo& proxy_info);
 
-  // Sets the PacFileFetcher and DhcpPacFileFetcher dependencies. This
-  // is needed if the ProxyResolver is of type ProxyResolverWithoutFetch.
-  void SetPacFileFetchers(
-      std::unique_ptr<PacFileFetcher> pac_file_fetcher,
-      std::unique_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher);
+  // Sets the PacFileFetcher dependency. This is needed if the ProxyResolver is
+  // of type ProxyResolverWithoutFetch.
+  void SetPacFileFetcher(std::unique_ptr<PacFileFetcher> pac_file_fetcher);
 
   // ProxyResolutionService
   void SetProxyDelegate(ProxyDelegate* delegate);
@@ -425,11 +422,6 @@ class NET_EXPORT ProxyResolutionService
   // This dependency can be nullptr if our ProxyResolver has no need for
   // external PAC script fetching.
   std::unique_ptr<PacFileFetcher> pac_file_fetcher_;
-
-  // The fetcher to use when attempting to download the most appropriate PAC
-  // script configured in DHCP, if any. Can be nullptr if the ProxyResolver has
-  // no need for DHCP PAC script fetching.
-  std::unique_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher_;
 
   // Helper to download the PAC script (wpad + custom) and apply fallback rules.
   //

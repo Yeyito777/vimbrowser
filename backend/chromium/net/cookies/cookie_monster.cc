@@ -616,21 +616,6 @@ void CookieMonster::DeleteAllMatchingInfoAsync(CookieDeletionInfo delete_info,
       std::move(cookie_matcher), DELETE_COOKIE_EXPLICIT, std::move(callback)));
 }
 
-void CookieMonster::DeleteSessionCookiesAsync(
-    CookieStore::DeleteCallback callback) {
-  auto session_cookie_matcher =
-      base::BindRepeating([](const net::CanonicalCookie& cookie) {
-        return !cookie.IsPersistent();
-      });
-  DoCookieCallback(base::BindOnce(
-      // base::Unretained is safe as DoCookieCallback stores
-      // the callback on |*this|, so the callback will not outlive
-      // the object.
-      &CookieMonster::DeleteMatchingCookies, base::Unretained(this),
-      std::move(session_cookie_matcher), DELETE_COOKIE_EXPIRED,
-      std::move(callback)));
-}
-
 void CookieMonster::DeleteMatchingCookiesAsync(
     CookieStore::DeletePredicate predicate,
     CookieStore::DeleteCallback callback) {

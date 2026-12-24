@@ -32,9 +32,6 @@ struct NET_EXPORT NetErrorDetails {
   // Will be discarded by upper layers if the connection type can be fetched
   // from response header from the server.
   HttpConnectionInfo connection_info = HttpConnectionInfo::kUNKNOWN;
-  // True if receives a GoAway frame from the server due to connection
-  // migration with port change.
-  bool quic_port_migration_detected = false;
 };
 
 }  // namespace net

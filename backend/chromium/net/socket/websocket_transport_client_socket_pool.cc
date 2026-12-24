@@ -224,15 +224,6 @@ void WebSocketTransportClientSocketPool::CloseIdleSocketsInGroup(
   // We have no idle sockets.
 }
 
-size_t WebSocketTransportClientSocketPool::IdleSocketCount() const {
-  return 0;
-}
-
-size_t WebSocketTransportClientSocketPool::IdleSocketCountInGroup(
-    const GroupId& group_id) const {
-  return 0;
-}
-
 LoadState WebSocketTransportClientSocketPool::GetLoadState(
     const GroupId& group_id,
     const ClientSocketHandle* handle) const {

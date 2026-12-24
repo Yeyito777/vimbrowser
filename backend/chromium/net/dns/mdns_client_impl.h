@@ -326,7 +326,6 @@ class MDnsTransactionImpl final : public MDnsTransaction,
                       const RecordParsed* record) override;
   void OnNsecRecord(const std::string& name, unsigned type) override;
 
-  void OnCachePurged() override;
 
  private:
   bool is_active() { return !callback_.is_null(); }

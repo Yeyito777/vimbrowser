@@ -6,9 +6,4 @@
 
 namespace net {
 
-std::optional<HttpStream::QuicConnectionDetails>
-HttpStream::GetQuicConnectionDetails() const {
-  return std::nullopt;
-}
-
 }  // namespace net

@@ -335,23 +335,6 @@ std::string_view QuicHttpStream::GetAcceptChViaAlps() const {
   return session()->GetAcceptChViaAlps(url::SchemeHostPort(request_info_->url));
 }
 
-std::optional<HttpStream::QuicConnectionDetails>
-QuicHttpStream::GetQuicConnectionDetails() const {
-  QuicConnectionDetails details;
-  if (stream_) {
-    details.error.connection_error = stream_->connection_error();
-    details.error.stream_error = stream_->stream_error();
-    details.error.connection_wire_error = stream_->connection_wire_error();
-    details.error.ietf_application_error = stream_->ietf_application_error();
-  } else {
-    details.error.connection_error = connection_error_;
-    details.error.stream_error = stream_error_;
-    details.error.connection_wire_error = connection_wire_error_;
-    details.error.ietf_application_error = ietf_application_error_;
-  }
-  return details;
-}
-
 void QuicHttpStream::ReadTrailingHeaders() {
   int rv = stream_->ReadTrailingHeaders(
       &trailing_header_block_,
@@ -664,10 +647,6 @@ void QuicHttpStream::ResetStream() {
   closed_stream_received_bytes_ = stream_->NumBytesConsumed();
   closed_stream_sent_bytes_ = stream_->stream_bytes_written();
   closed_is_first_stream_ = stream_->IsFirstStream();
-  connection_error_ = stream_->connection_error();
-  stream_error_ = stream_->stream_error();
-  connection_wire_error_ = stream_->connection_wire_error();
-  ietf_application_error_ = stream_->ietf_application_error();
 }
 
 int QuicHttpStream::MapStreamError(int rv) {

@@ -355,12 +355,6 @@ class SpdyTestUtil {
       RequestPriority priority,
       const HostPortPair& host_port_pair);
 
-  // Constructs a PUSH_PROMISE frame.
-  spdy::SpdySerializedFrame ConstructSpdyPushPromise(
-      spdy::SpdyStreamId associated_stream_id,
-      spdy::SpdyStreamId stream_id,
-      quiche::HttpHeaderBlock headers);
-
   // Constructs a HEADERS frame with the request header compression context with
   // END_STREAM flag set to |fin|.
   spdy::SpdySerializedFrame ConstructSpdyResponseHeaders(

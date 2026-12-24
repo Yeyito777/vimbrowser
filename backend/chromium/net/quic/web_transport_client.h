@@ -112,7 +112,6 @@ struct NET_EXPORT WebTransportParameters {
   WebTransportParameters(const WebTransportParameters&);
   WebTransportParameters(WebTransportParameters&&);
 
-  bool allow_pooling = false;
 
   bool enable_web_transport_http3 = false;
 
@@ -143,7 +142,6 @@ class NET_EXPORT WebTransportClient {
   virtual void Close(
       const std::optional<WebTransportCloseInfo>& close_info) = 0;
 
-  virtual void CloseIfNonceMatches(base::UnguessableToken nonce) = 0;
 
   // session() can be nullptr in states other than CONNECTED.
   virtual quic::WebTransportSession* session() = 0;

@@ -165,10 +165,6 @@ void ServiceWatcherImpl::OnRecordUpdate(
   }
 }
 
-void ServiceWatcherImpl::OnCachePurged() {
-  // Not yet implemented.
-}
-
 void ServiceWatcherImpl::OnTransactionResponse(
     std::unique_ptr<net::MDnsTransaction>* transaction,
     net::MDnsTransaction::Result result,

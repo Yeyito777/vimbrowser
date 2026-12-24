@@ -77,8 +77,6 @@ class ServiceWatcherImpl final : public ServiceWatcher,
 
   void OnNsecRecord(const std::string& name, unsigned rrtype) override;
 
-  void OnCachePurged() override;
-
   void OnTransactionResponse(std::unique_ptr<net::MDnsTransaction>* transaction,
                              net::MDnsTransaction::Result result,
                              const net::RecordParsed* record);

@@ -740,8 +740,6 @@ component("net") {
     "nqe/throughput_analyzer.cc",
     "nqe/throughput_analyzer.h",
     "nqe/weighted_observation.h",
-    "proxy_resolution/dhcp_pac_file_fetcher.cc",
-    "proxy_resolution/dhcp_pac_file_fetcher.h",
     "proxy_resolution/multi_threaded_proxy_resolver.cc",
     "proxy_resolution/multi_threaded_proxy_resolver.h",
     "proxy_resolution/pac_file_data.cc",

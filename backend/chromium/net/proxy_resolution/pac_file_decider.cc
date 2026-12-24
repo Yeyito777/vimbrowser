@@ -24,7 +24,6 @@
 #include "net/log/net_log_capture_mode.h"
 #include "net/log/net_log_event_type.h"
 #include "net/log/net_log_source_type.h"
-#include "net/proxy_resolution/dhcp_pac_file_fetcher.h"
 #include "net/proxy_resolution/pac_file_fetcher.h"
 #include "net/url_request/url_request_context.h"
 
@@ -71,9 +70,6 @@ base::DictValue PacFileDecider::PacSource::NetLogParams(
   base::DictValue dict;
   std::string source;
   switch (type) {
-    case PacSource::WPAD_DHCP:
-      source = "WPAD DHCP";
-      break;
     case PacSource::WPAD_DNS:
       source = "WPAD DNS: ";
       source += effective_pac_url.possibly_invalid_spec();
@@ -88,10 +84,8 @@ base::DictValue PacFileDecider::PacSource::NetLogParams(
 }
 
 PacFileDecider::PacFileDecider(PacFileFetcher* pac_file_fetcher,
-                               DhcpPacFileFetcher* dhcp_pac_file_fetcher,
                                NetLog* net_log)
     : pac_file_fetcher_(pac_file_fetcher),
-      dhcp_pac_file_fetcher_(dhcp_pac_file_fetcher),
       net_log_(NetLogWithSource::Make(net_log,
                                       NetLogSourceType::PAC_FILE_DECIDER)) {}
 
@@ -157,14 +151,12 @@ const PacFileDataWithSource& PacFileDecider::script_data() const {
 }
 
 // Initialize the fallback rules.
-// (1) WPAD (DHCP).
-// (2) WPAD (DNS).
-// (3) Custom PAC URL.
+// (1) WPAD (DNS).
+// (2) Custom PAC URL.
 PacFileDecider::PacSourceList PacFileDecider::BuildPacSourcesFallbackList(
     const ProxyConfig& config) const {
   PacSourceList pac_sources;
   if (config.auto_detect()) {
-    pac_sources.push_back(PacSource(PacSource::WPAD_DHCP, GURL(kWpadUrl)));
     pac_sources.push_back(PacSource(PacSource::WPAD_DNS, GURL(kWpadUrl)));
   }
   if (config.has_pac_url())
@@ -243,10 +235,7 @@ int PacFileDecider::DoWaitComplete(int result) {
     net_log_.EndEventWithNetErrorCode(NetLogEventType::PAC_FILE_DECIDER_WAIT,
                                       result);
   }
-  if (quick_check_enabled_ && current_pac_source().type == PacSource::WPAD_DNS)
-    next_state_ = STATE_QUICK_CHECK;
-  else
-    next_state_ = GetStartState();
+  next_state_ = GetStateAfterWait();
   return OK;
 }
 
@@ -319,18 +308,6 @@ int PacFileDecider::DoFetchPacScript() {
     return pac_source.NetLogParams(effective_pac_url);
   });
 
-  if (pac_source.type == PacSource::WPAD_DHCP) {
-    if (!dhcp_pac_file_fetcher_) {
-      net_log_.AddEvent(NetLogEventType::PAC_FILE_DECIDER_HAS_NO_FETCHER);
-      return ERR_UNEXPECTED;
-    }
-
-    return dhcp_pac_file_fetcher_->Fetch(
-        &pac_script_,
-        base::BindOnce(&PacFileDecider::OnIOCompletion, base::Unretained(this)),
-        net_log_, NetworkTrafficAnnotationTag(traffic_annotation_));
-  }
-
   if (!pac_file_fetcher_) {
     net_log_.AddEvent(NetLogEventType::PAC_FILE_DECIDER_HAS_NO_FETCHER);
     return ERR_UNEXPECTED;
@@ -388,22 +365,7 @@ int PacFileDecider::DoVerifyPacScriptComplete(int result) {
     config.set_pac_mandatory(pac_mandatory_);
   } else {
     if (fetch_pac_bytes_) {
-      GURL auto_detected_url;
-
-      switch (current_pac_source().type) {
-        case PacSource::WPAD_DHCP:
-          auto_detected_url = dhcp_pac_file_fetcher_->GetPacURL();
-          break;
-
-        case PacSource::WPAD_DNS:
-          auto_detected_url = GURL(kWpadUrl);
-          break;
-
-        default:
-          NOTREACHED();
-      }
-
-      config = ProxyConfig::CreateFromCustomPacURL(auto_detected_url);
+      config = ProxyConfig::CreateFromCustomPacURL(GURL(kWpadUrl));
     } else {
       // The resolver does its own resolution so we cannot know the
       // URL. Just do the best we can and state that the configuration
@@ -433,12 +395,16 @@ int PacFileDecider::TryToFallbackPacSource(int error) {
 
   net_log_.AddEvent(
       NetLogEventType::PAC_FILE_DECIDER_FALLING_BACK_TO_NEXT_PAC_SOURCE);
-  if (quick_check_enabled_ && current_pac_source().type == PacSource::WPAD_DNS)
-    next_state_ = STATE_QUICK_CHECK;
-  else
-    next_state_ = GetStartState();
+  next_state_ = GetStateAfterWait();
 
   return OK;
+}
+
+PacFileDecider::State PacFileDecider::GetStateAfterWait() const {
+  return quick_check_enabled_ && fetch_pac_bytes_ &&
+                 current_pac_source().type == PacSource::WPAD_DNS
+             ? STATE_QUICK_CHECK
+             : GetStartState();
 }
 
 PacFileDecider::State PacFileDecider::GetStartState() const {
@@ -450,8 +416,6 @@ void PacFileDecider::DetermineURL(const PacSource& pac_source,
   DCHECK(effective_pac_url);
 
   switch (pac_source.type) {
-    case PacSource::WPAD_DHCP:
-      break;
     case PacSource::WPAD_DNS:
       *effective_pac_url = GURL(kWpadUrl);
       break;
@@ -494,10 +458,6 @@ void PacFileDecider::Cancel() {
   }
 
   next_state_ = STATE_NONE;
-
-  // This is safe to call in any state.
-  if (dhcp_pac_file_fetcher_)
-    dhcp_pac_file_fetcher_->Cancel();
 
   DCHECK(!resolve_request_);
 

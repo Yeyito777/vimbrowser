@@ -416,14 +416,9 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
   virtual int NetError() const = 0;
 
   // The URLResponseHead for the request. Will be nullptr if ResponseInfo
-  // was never received or if `TakeResponseInfo()` has been called. May only be
-  // called once the loader has informed the caller of completion.
+  // was never received. May only be called once the loader has informed the
+  // caller of completion.
   virtual const mojom::URLResponseHead* ResponseInfo() const = 0;
-
-  // The URLResponseHead for the request. Ownership is transferred to the
-  // caller. Will be nullptr if ResponseInfo was never received. May only be
-  // called once the loader has informed the caller of completion.
-  virtual mojom::URLResponseHeadPtr TakeResponseInfo() = 0;
 
   // The URLLoaderCompletionStatus for the request. Will be nullopt if the
   // response never completed. May only be called once the loader has informed
@@ -434,11 +429,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
   // Returns the URL that this loader is processing. May only be called once the
   // loader has informed the caller of completion.
   virtual const GURL& GetFinalURL() const = 0;
-
-  // Indicates the request that this loader is processing was loaded from the
-  // HTTP cache. May only be called once the loader has informed the caller of
-  // completion.
-  virtual bool LoadedFromCache() const = 0;
 
   // Indicates the total of decompressed bytes of the response body.
   // May only be called once the loader has informed the caller of completion.
@@ -451,9 +441,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
   // the method returns the total bytes decompressed bytes until the failure
   // occurred.
   virtual int64_t GetContentSize() const = 0;
-
-  // Returns the number of times retry has been attempted.
-  virtual int GetNumRetries() const = 0;
 
   // Returns a weak reference to this loader.
   virtual base::WeakPtr<const SimpleURLLoader> GetWeakPtr() const = 0;

@@ -425,11 +425,9 @@ void QuicChromiumClientSession::Handle::OnSessionClosed(
     int net_error,
     quic::QuicErrorCode quic_error,
     quic::ConnectionCloseSource source,
-    bool port_migration_detected,
     LoadTimingInfo::ConnectTiming connect_timing,
     bool was_ever_used) {
   session_ = nullptr;
-  port_migration_detected_ = port_migration_detected;
   net_error_ = net_error;
   quic_error_ = quic_error;
   source_ = source;
@@ -460,7 +458,6 @@ void QuicChromiumClientSession::Handle::PopulateNetErrorDetails(
   if (session_) {
     session_->PopulateNetErrorDetails(details);
   } else {
-    details->quic_port_migration_detected = port_migration_detected_;
     details->quic_connection_error = quic_error_;
     details->source = source_;
   }
@@ -1077,9 +1074,9 @@ void QuicChromiumClientSession::OnOriginFrame(const quic::OriginFrame& frame) {
 
 void QuicChromiumClientSession::AddHandle(Handle* handle) {
   if (going_away_) {
-    handle->OnSessionClosed(
-        connection()->version(), ERR_UNEXPECTED, error(), source_,
-        port_migration_detected_, GetConnectTiming(), WasConnectionEverUsed());
+    handle->OnSessionClosed(connection()->version(), ERR_UNEXPECTED, error(),
+                            source_, GetConnectTiming(),
+                            WasConnectionEverUsed());
     return;
   }
 
@@ -2282,9 +2279,9 @@ void QuicChromiumClientSession::CloseAllHandles(int net_error) {
   while (!handles_.empty()) {
     Handle* handle = *handles_.begin();
     handles_.erase(handle);
-    handle->OnSessionClosed(
-        connection()->version(), net_error, error(), source_,
-        port_migration_detected_, GetConnectTiming(), WasConnectionEverUsed());
+    handle->OnSessionClosed(connection()->version(), net_error, error(),
+                            source_, GetConnectTiming(),
+                            WasConnectionEverUsed());
   }
 }
 
@@ -2671,7 +2668,6 @@ bool QuicChromiumClientSession::MigrateToSocket(
 
 void QuicChromiumClientSession::PopulateNetErrorDetails(
     NetErrorDetails* details) const {
-  details->quic_port_migration_detected = port_migration_detected_;
   details->quic_connection_error = error();
   details->source = source_;
 }

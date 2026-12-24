@@ -9,7 +9,6 @@
 
 #include "base/component_export.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "net/proxy_resolution/dhcp_pac_file_fetcher.h"
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
 namespace net {
@@ -30,9 +29,6 @@ namespace network {
 // |pac_file_fetcher| specifies the dependency to use for downloading
 // any PAC scripts.
 //
-// |dhcp_pac_file_fetcher| specifies the dependency to use for attempting
-// to retrieve the most appropriate PAC script configured in DHCP.
-//
 // |host_resolver| points to the host resolving dependency the PAC script
 // should use for any DNS queries. It must remain valid throughout the
 // lifetime of the ProxyResolutionService.
@@ -43,7 +39,6 @@ CreateProxyResolutionServiceUsingMojoFactory(
         mojo_proxy_factory,
     std::unique_ptr<net::ProxyConfigService> proxy_config_service,
     std::unique_ptr<net::PacFileFetcher> pac_file_fetcher,
-    std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher,
     net::HostResolver* host_resolver,
     net::NetLog* net_log,
     bool pac_quick_check_enabled);

@@ -25,12 +25,6 @@ void URLRequestContextBuilderMojo::SetMojoProxyResolverFactory(
   mojo_proxy_resolver_factory_ = std::move(mojo_proxy_resolver_factory);
 }
 
-std::unique_ptr<net::DhcpPacFileFetcher>
-URLRequestContextBuilderMojo::CreateDhcpPacFileFetcher(
-    net::URLRequestContext* context) {
-  return std::make_unique<net::DoNothingDhcpPacFileFetcher>();
-}
-
 std::unique_ptr<net::ProxyResolutionService>
 URLRequestContextBuilderMojo::CreateProxyResolutionService(
     std::unique_ptr<net::ProxyConfigService> proxy_config_service,
@@ -43,16 +37,12 @@ URLRequestContextBuilderMojo::CreateProxyResolutionService(
   DCHECK(host_resolver);
 
   if (mojo_proxy_resolver_factory_) {
-    std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher =
-        CreateDhcpPacFileFetcher(url_request_context);
-
     std::unique_ptr<net::PacFileFetcherImpl> pac_file_fetcher;
     pac_file_fetcher = net::PacFileFetcherImpl::Create(url_request_context);
     return CreateProxyResolutionServiceUsingMojoFactory(
         std::move(mojo_proxy_resolver_factory_),
         std::move(proxy_config_service), std::move(pac_file_fetcher),
-        std::move(dhcp_pac_file_fetcher), host_resolver, net_log,
-        pac_quick_check_enabled);
+        host_resolver, net_log, pac_quick_check_enabled);
   }
 
   return net::URLRequestContextBuilder::CreateProxyResolutionService(

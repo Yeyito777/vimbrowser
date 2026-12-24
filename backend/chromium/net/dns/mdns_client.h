@@ -110,10 +110,6 @@ class NET_EXPORT MDnsListener {
 
     // Called when a record is marked nonexistent by an NSEC record.
     virtual void OnNsecRecord(const std::string& name, uint32_t type) = 0;
-
-    // Called when the cache is purged (due, for example, ot the network
-    // disconnecting).
-    virtual void OnCachePurged() = 0;
   };
 
   // Destroying the listener stops listening.
