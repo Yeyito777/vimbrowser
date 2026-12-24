@@ -25,7 +25,6 @@
 #include "gpu/command_buffer/service/decoder_client.h"
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/gl_utils.h"
-#include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
 #include "gpu/command_buffer/service/multi_draw_manager.h"
 #include "gpu/command_buffer/service/passthrough_program_cache.h"
@@ -356,10 +355,6 @@ void PassthroughResources::Destroy(gl::GLApi* api,
   DeleteServiceObjects(&shader_id_map, have_context,
                        [api](GLuint client_id, GLuint shader) {
                          api->glDeleteShaderFn(shader);
-                       });
-  DeleteServiceObjects(&sync_id_map, have_context,
-                       [api](GLuint client_id, uintptr_t sync) {
-                         api->glDeleteSyncFn(reinterpret_cast<GLsync>(sync));
                        });
 
   if (!have_context) {
@@ -789,7 +784,6 @@ gpu::ContextResult GLES2DecoderPassthroughImpl::Initialize(
   // Create GPU Tracer for timing values.
   gpu_tracer_ = std::make_unique<GPUTracer>(this);
 
-  gpu_fence_manager_ = std::make_unique<GpuFenceManager>();
 
   multi_draw_manager_ = std::make_unique<MultiDrawManager>(
       MultiDrawManager::IndexStorageType::Pointer);
@@ -1110,11 +1104,6 @@ void GLES2DecoderPassthroughImpl::Destroy(bool have_context) {
     emulated_back_buffer_.reset();
   }
 
-  if (gpu_fence_manager_.get()) {
-    gpu_fence_manager_->Destroy(have_context);
-    gpu_fence_manager_.reset();
-  }
-
   // Destroy the GPU Tracer which may own some in process GPU Timings.
   if (gpu_tracer_) {
     gpu_tracer_->Destroy(have_context);
@@ -1312,9 +1301,6 @@ void GLES2DecoderPassthroughImpl::CancelAllQueries() {
   // clear all pending queries.
   pending_queries_.clear();
   query_id_map_.Clear();
-}
-gpu::gles2::GpuFenceManager* GLES2DecoderPassthroughImpl::GetGpuFenceManager() {
-  return gpu_fence_manager_.get();
 }
 
 bool GLES2DecoderPassthroughImpl::HasPendingQueries() const {

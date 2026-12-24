@@ -225,13 +225,6 @@ interface CommandBuffer {
   RegisterTransferBuffer(int32 id,
                          mojo_base.mojom.UnsafeSharedMemoryRegion buffer);
 
-  // Sends a GPU fence handle and store it for the specified gpu fence ID.
-  CreateGpuFenceFromHandle(uint32 gpu_fence_id,
-                           gfx.mojom.GpuFenceHandle fence_handle);
-
-  // Requests retrieval of a GpuFenceHandle by ID.
-  GetGpuFenceHandle(uint32 id) => (gfx.mojom.GpuFenceHandle? fence_handle);
-
   // Asynchronously waits until the SyncToken is signaled, then sends a
   // corresponding SignalAck on the CommandBufferClient interface, using
   // `signal_id` to identify this request.

@@ -70,9 +70,6 @@ virtual void ClearColor(GLclampf red,
                         GLclampf alpha) = 0;
 virtual void ClearDepthf(GLclampf depth) = 0;
 virtual void ClearStencil(GLint s) = 0;
-virtual GLenum ClientWaitSync(GLsync sync,
-                              GLbitfield flags,
-                              GLuint64 timeout) = 0;
 virtual void ColorMask(GLboolean red,
                        GLboolean green,
                        GLboolean blue,
@@ -153,7 +150,6 @@ virtual void DeleteFramebuffers(GLsizei n, const GLuint* framebuffers) = 0;
 virtual void DeleteProgram(GLuint program) = 0;
 virtual void DeleteRenderbuffers(GLsizei n, const GLuint* renderbuffers) = 0;
 virtual void DeleteSamplers(GLsizei n, const GLuint* samplers) = 0;
-virtual void DeleteSync(GLsync sync) = 0;
 virtual void DeleteShader(GLuint shader) = 0;
 virtual void DeleteTextures(GLsizei n, const GLuint* textures) = 0;
 virtual void DeleteTransformFeedbacks(GLsizei n, const GLuint* ids) = 0;
@@ -176,7 +172,6 @@ virtual void DrawRangeElements(GLenum mode,
                                const void* indices) = 0;
 virtual void Enable(GLenum cap) = 0;
 virtual void EnableVertexAttribArray(GLuint index) = 0;
-virtual GLsync FenceSync(GLenum condition, GLbitfield flags) = 0;
 virtual void Finish() = 0;
 virtual void Flush() = 0;
 virtual void FramebufferRenderbuffer(GLenum target,
@@ -229,15 +224,8 @@ virtual void GetActiveUniformsiv(GLuint program,
                                  const GLuint* indices,
                                  GLenum pname,
                                  GLint* params) = 0;
-virtual void GetAttachedShaders(GLuint program,
-                                GLsizei maxcount,
-                                GLsizei* count,
-                                GLuint* shaders) = 0;
 virtual GLint GetAttribLocation(GLuint program, const char* name) = 0;
 virtual void GetBooleanv(GLenum pname, GLboolean* params) = 0;
-virtual void GetBufferParameteri64v(GLenum target,
-                                    GLenum pname,
-                                    GLint64* params) = 0;
 virtual void GetBufferParameteriv(GLenum target,
                                   GLenum pname,
                                   GLint* params) = 0;
@@ -280,17 +268,7 @@ virtual void GetShaderPrecisionFormat(GLenum shadertype,
                                       GLenum precisiontype,
                                       GLint* range,
                                       GLint* precision) = 0;
-virtual void GetShaderSource(GLuint shader,
-                             GLsizei bufsize,
-                             GLsizei* length,
-                             char* source) = 0;
 virtual const GLubyte* GetString(GLenum name) = 0;
-virtual const GLubyte* GetStringi(GLenum name, GLuint index) = 0;
-virtual void GetSynciv(GLsync sync,
-                       GLenum pname,
-                       GLsizei bufsize,
-                       GLsizei* length,
-                       GLint* values) = 0;
 virtual void GetTexParameterfv(GLenum target,
                                GLenum pname,
                                GLfloat* params) = 0;
@@ -338,7 +316,6 @@ virtual GLboolean IsProgram(GLuint program) = 0;
 virtual GLboolean IsRenderbuffer(GLuint renderbuffer) = 0;
 virtual GLboolean IsSampler(GLuint sampler) = 0;
 virtual GLboolean IsShader(GLuint shader) = 0;
-virtual GLboolean IsSync(GLsync sync) = 0;
 virtual GLboolean IsTexture(GLuint texture) = 0;
 virtual GLboolean IsTransformFeedback(GLuint transformfeedback) = 0;
 virtual void LineWidth(GLfloat width) = 0;
@@ -354,7 +331,6 @@ virtual void ReadPixels(GLint x,
                         GLenum format,
                         GLenum type,
                         void* pixels) = 0;
-virtual void ReleaseShaderCompiler() = 0;
 virtual void RenderbufferStorage(GLenum target,
                                  GLenum internalformat,
                                  GLsizei width,
@@ -362,24 +338,12 @@ virtual void RenderbufferStorage(GLenum target,
 virtual void ResumeTransformFeedback() = 0;
 virtual void SampleCoverage(GLclampf value, GLboolean invert) = 0;
 virtual void SamplerParameterf(GLuint sampler, GLenum pname, GLfloat param) = 0;
-virtual void SamplerParameterfv(GLuint sampler,
-                                GLenum pname,
-                                const GLfloat* params) = 0;
 virtual void SamplerParameteri(GLuint sampler, GLenum pname, GLint param) = 0;
-virtual void SamplerParameteriv(GLuint sampler,
-                                GLenum pname,
-                                const GLint* params) = 0;
 virtual void Scissor(GLint x, GLint y, GLsizei width, GLsizei height) = 0;
-virtual void ShaderBinary(GLsizei n,
-                          const GLuint* shaders,
-                          GLenum binaryformat,
-                          const void* binary,
-                          GLsizei length) = 0;
 virtual void ShaderSource(GLuint shader,
                           GLsizei count,
                           const GLchar* const* str,
                           const GLint* length) = 0;
-virtual void ShallowFinishCHROMIUM() = 0;
 virtual void OrderingBarrierCHROMIUM() = 0;
 virtual void MultiDrawArraysWEBGL(GLenum mode,
                                   const GLint* firsts,
@@ -449,13 +413,7 @@ virtual void TexImage3D(GLenum target,
                         GLenum type,
                         const void* pixels) = 0;
 virtual void TexParameterf(GLenum target, GLenum pname, GLfloat param) = 0;
-virtual void TexParameterfv(GLenum target,
-                            GLenum pname,
-                            const GLfloat* params) = 0;
 virtual void TexParameteri(GLenum target, GLenum pname, GLint param) = 0;
-virtual void TexParameteriv(GLenum target,
-                            GLenum pname,
-                            const GLint* params) = 0;
 virtual void TexStorage3D(GLenum target,
                           GLsizei levels,
                           GLenum internalFormat,
@@ -595,7 +553,6 @@ virtual void VertexAttribPointer(GLuint indx,
                                  GLsizei stride,
                                  const void* ptr) = 0;
 virtual void Viewport(GLint x, GLint y, GLsizei width, GLsizei height) = 0;
-virtual void WaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout) = 0;
 virtual void BlitFramebufferCHROMIUM(GLint srcX0,
                                      GLint srcY0,
                                      GLint srcX1,
@@ -642,18 +599,12 @@ virtual void BeginTransformFeedback(GLenum primitivemode) = 0;
 virtual void EndQueryEXT(GLenum target) = 0;
 virtual void EndTransformFeedback() = 0;
 virtual void GetQueryivEXT(GLenum target, GLenum pname, GLint* params) = 0;
-virtual void GetQueryObjectivEXT(GLuint id, GLenum pname, GLint* params) = 0;
 virtual void GetQueryObjectuivEXT(GLuint id, GLenum pname, GLuint* params) = 0;
-virtual void GetQueryObjecti64vEXT(GLuint id,
-                                   GLenum pname,
-                                   GLint64* params) = 0;
 virtual void GetQueryObjectui64vEXT(GLuint id,
                                     GLenum pname,
                                     GLuint64* params) = 0;
 virtual void SetDisjointValueSyncCHROMIUM() = 0;
-virtual void InsertEventMarkerEXT(GLsizei length, const GLchar* marker) = 0;
 virtual void PushGroupMarkerEXT(GLsizei length, const GLchar* marker) = 0;
-virtual void PopGroupMarkerEXT() = 0;
 virtual void GenVertexArraysOES(GLsizei n, GLuint* arrays) = 0;
 virtual void DeleteVertexArraysOES(GLsizei n, const GLuint* arrays) = 0;
 virtual GLboolean IsVertexArrayOES(GLuint array) = 0;
@@ -661,36 +612,11 @@ virtual void BindVertexArrayOES(GLuint array) = 0;
 virtual void FramebufferParameteri(GLenum target,
                                    GLenum pname,
                                    GLint param) = 0;
-virtual GLuint GetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                           GLsizei count,
-                                           GLenum type,
-                                           GLuint offset) = 0;
-virtual GLboolean EnableFeatureCHROMIUM(const char* feature) = 0;
-virtual void* MapBufferCHROMIUM(GLuint target, GLenum access) = 0;
-virtual GLboolean UnmapBufferCHROMIUM(GLuint target) = 0;
-virtual void* MapBufferSubDataCHROMIUM(GLuint target,
-                                       GLintptr offset,
-                                       GLsizeiptr size,
-                                       GLenum access) = 0;
-virtual void UnmapBufferSubDataCHROMIUM(const void* mem) = 0;
 virtual void* MapBufferRange(GLenum target,
                              GLintptr offset,
                              GLsizeiptr size,
                              GLbitfield access) = 0;
 virtual GLboolean UnmapBuffer(GLenum target) = 0;
-virtual void FlushMappedBufferRange(GLenum target,
-                                    GLintptr offset,
-                                    GLsizeiptr size) = 0;
-virtual void* MapTexSubImage2DCHROMIUM(GLenum target,
-                                       GLint level,
-                                       GLint xoffset,
-                                       GLint yoffset,
-                                       GLsizei width,
-                                       GLsizei height,
-                                       GLenum format,
-                                       GLenum type,
-                                       GLenum access) = 0;
-virtual void UnmapTexSubImage2DCHROMIUM(const void* mem) = 0;
 virtual const GLchar* GetRequestableExtensionsCHROMIUM() = 0;
 virtual void RequestExtensionCHROMIUM(const char* extension) = 0;
 virtual void GetProgramInfoCHROMIUM(GLuint program,
@@ -761,9 +687,6 @@ virtual void DrawElementsInstancedBaseVertexBaseInstanceANGLE(
     GLint basevertex,
     GLuint baseinstance) = 0;
 virtual void VertexAttribDivisorANGLE(GLuint index, GLuint divisor) = 0;
-virtual void BindUniformLocationCHROMIUM(GLuint program,
-                                         GLint location,
-                                         const char* name) = 0;
 virtual void TraceBeginCHROMIUM(const char* category_name,
                                 const char* trace_name) = 0;
 virtual void TraceEndCHROMIUM() = 0;
@@ -772,27 +695,10 @@ virtual void DiscardFramebufferEXT(GLenum target,
                                    const GLenum* attachments) = 0;
 virtual void LoseContextCHROMIUM(GLenum current, GLenum other) = 0;
 virtual void DrawBuffersEXT(GLsizei count, const GLenum* bufs) = 0;
-virtual void FlushDriverCachesCHROMIUM() = 0;
 virtual GLuint GetLastFlushIdCHROMIUM() = 0;
 virtual void SetActiveURLCHROMIUM(const char* url) = 0;
 virtual void ContextVisibilityHintCHROMIUM(GLboolean visibility) = 0;
 virtual GLenum GetGraphicsResetStatusKHR() = 0;
-virtual void BlendBarrierKHR() = 0;
-virtual void BindFragDataLocationIndexedEXT(GLuint program,
-                                            GLuint colorNumber,
-                                            GLuint index,
-                                            const char* name) = 0;
-virtual void BindFragDataLocationEXT(GLuint program,
-                                     GLuint colorNumber,
-                                     const char* name) = 0;
-virtual GLint GetFragDataIndexEXT(GLuint program, const char* name) = 0;
-virtual void WindowRectanglesEXT(GLenum mode,
-                                 GLsizei count,
-                                 const GLint* box) = 0;
-virtual GLuint CreateGpuFenceCHROMIUM() = 0;
-virtual GLuint CreateClientGpuFenceCHROMIUM(ClientGpuFence source) = 0;
-virtual void WaitGpuFenceCHROMIUM(GLuint gpu_fence_id) = 0;
-virtual void DestroyGpuFenceCHROMIUM(GLuint gpu_fence_id) = 0;
 virtual void InvalidateReadbackBufferShadowDataCHROMIUM(GLuint buffer_id) = 0;
 virtual void FramebufferTextureMultiviewOVR(GLenum target,
                                             GLenum attachment,
@@ -806,13 +712,6 @@ virtual GLuint CreateAndTexStorage2DSharedImageCHROMIUM(
 virtual void BeginSharedImageAccessDirectCHROMIUM(GLuint texture,
                                                   GLenum mode) = 0;
 virtual void EndSharedImageAccessDirectCHROMIUM(GLuint texture) = 0;
-virtual void CopySharedImageINTERNAL(GLint xoffset,
-                                     GLint yoffset,
-                                     GLint x,
-                                     GLint y,
-                                     GLsizei width,
-                                     GLsizei height,
-                                     const GLbyte* mailboxes) = 0;
 virtual void CopySharedImageToTextureINTERNAL(GLuint texture,
                                               GLenum target,
                                               GLuint internal_format,
@@ -823,37 +722,6 @@ virtual void CopySharedImageToTextureINTERNAL(GLuint texture,
                                               GLsizei height,
                                               GLboolean is_dst_origin_top_left,
                                               const GLbyte* src_mailbox) = 0;
-virtual GLboolean ReadbackARGBImagePixelsINTERNAL(const GLbyte* mailbox,
-                                                  const void* dst_color_space,
-                                                  GLuint dst_color_space_size,
-                                                  GLuint dst_size,
-                                                  GLuint dst_width,
-                                                  GLuint dst_height,
-                                                  GLuint dst_color_type,
-                                                  GLuint dst_alpha_type,
-                                                  GLuint dst_row_bytes,
-                                                  GLint src_x,
-                                                  GLint src_y,
-                                                  GLint plane_index,
-                                                  void* pixels) = 0;
-virtual void WritePixelsYUVINTERNAL(const GLbyte* mailbox,
-                                    GLuint src_size_plane1,
-                                    GLuint src_size_plane2,
-                                    GLuint src_size_plane3,
-                                    GLuint src_size_plane4,
-                                    GLuint src_width,
-                                    GLuint src_height,
-                                    GLuint src_plane_config,
-                                    GLuint src_subsampling,
-                                    GLuint src_datatype,
-                                    GLuint src_row_bytes_plane1,
-                                    GLuint src_row_bytes_plane2,
-                                    GLuint src_row_bytes_plane3,
-                                    GLuint src_row_bytes_plane4,
-                                    const void* src_pixels_plane1,
-                                    const void* src_pixels_plane2,
-                                    const void* src_pixels_plane3,
-                                    const void* src_pixels_plane4) = 0;
 virtual void EnableiOES(GLenum target, GLuint index) = 0;
 virtual void DisableiOES(GLenum target, GLuint index) = 0;
 virtual void BlendEquationiOES(GLuint buf, GLenum mode) = 0;
@@ -871,11 +739,7 @@ virtual void ColorMaskiOES(GLuint buf,
                            GLboolean g,
                            GLboolean b,
                            GLboolean a) = 0;
-virtual GLboolean IsEnablediOES(GLenum target, GLuint index) = 0;
 virtual void ProvokingVertexANGLE(GLenum provokeMode) = 0;
-virtual void FramebufferMemorylessPixelLocalStorageANGLE(GLint plane,
-                                                         GLenum internalformat,
-                                                         GLbitfield usage) = 0;
 virtual void FramebufferTexturePixelLocalStorageANGLE(GLint plane,
                                                       GLuint backingtexture,
                                                       GLint level,
@@ -891,7 +755,6 @@ virtual void BeginPixelLocalStorageANGLE(GLsizei count,
                                          const GLenum* loadops) = 0;
 virtual void EndPixelLocalStorageANGLE(GLsizei count,
                                        const GLenum* storeops) = 0;
-virtual void EndPixelLocalStorageImplicitANGLE() = 0;
 virtual void PixelLocalStorageBarrierANGLE() = 0;
 virtual void FramebufferPixelLocalStorageInterruptANGLE() = 0;
 virtual void FramebufferPixelLocalStorageRestoreANGLE() = 0;

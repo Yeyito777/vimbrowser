@@ -685,22 +685,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleDeleteSamplersImmediate(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleDeleteSync(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::DeleteSync& c =
-      *static_cast<const volatile gles2::cmds::DeleteSync*>(cmd_data);
-  GLuint sync = c.sync;
-  error::Error error = DoDeleteSync(sync);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleDeleteShader(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -1146,40 +1130,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleGetBooleanv(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleGetBufferParameteri64v(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::GetBufferParameteri64v& c =
-      *static_cast<const volatile gles2::cmds::GetBufferParameteri64v*>(
-          cmd_data);
-  GLenum target = static_cast<GLenum>(c.target);
-  GLenum pname = static_cast<GLenum>(c.pname);
-  unsigned int buffer_size = 0;
-  typedef cmds::GetBufferParameteri64v::Result Result;
-  Result* result = GetSharedMemoryAndSizeAs<Result*>(
-      c.params_shm_id, c.params_shm_offset, sizeof(Result), &buffer_size);
-  GLint64* params = result ? result->GetData() : nullptr;
-  if (params == nullptr) {
-    return error::kOutOfBounds;
-  }
-  GLsizei bufsize = Result::ComputeMaxResults(buffer_size);
-  GLsizei written_values = 0;
-  GLsizei* length = &written_values;
-  error::Error error =
-      DoGetBufferParameteri64v(target, pname, bufsize, length, params);
-  if (error != error::kNoError) {
-    return error;
-  }
-  if (written_values > bufsize) {
-    return error::kOutOfBounds;
-  }
-  result->SetNumResults(written_values);
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleGetBufferParameteriv(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -1560,38 +1510,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleGetShaderiv(
   GLsizei written_values = 0;
   GLsizei* length = &written_values;
   error::Error error = DoGetShaderiv(shader, pname, bufsize, length, params);
-  if (error != error::kNoError) {
-    return error;
-  }
-  if (written_values > bufsize) {
-    return error::kOutOfBounds;
-  }
-  result->SetNumResults(written_values);
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleGetSynciv(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::GetSynciv& c =
-      *static_cast<const volatile gles2::cmds::GetSynciv*>(cmd_data);
-  GLuint sync = static_cast<GLuint>(c.sync);
-  GLenum pname = static_cast<GLenum>(c.pname);
-  unsigned int buffer_size = 0;
-  typedef cmds::GetSynciv::Result Result;
-  Result* result = GetSharedMemoryAndSizeAs<Result*>(
-      c.values_shm_id, c.values_shm_offset, sizeof(Result), &buffer_size);
-  GLint* values = result ? result->GetData() : nullptr;
-  if (values == nullptr) {
-    return error::kOutOfBounds;
-  }
-  GLsizei bufsize = Result::ComputeMaxResults(buffer_size);
-  GLsizei written_values = 0;
-  GLsizei* length = &written_values;
-  error::Error error = DoGetSynciv(sync, pname, bufsize, length, values);
   if (error != error::kNoError) {
     return error;
   }
@@ -2009,28 +1927,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleIsShader(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleIsSync(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::IsSync& c =
-      *static_cast<const volatile gles2::cmds::IsSync*>(cmd_data);
-  GLuint sync = c.sync;
-  typedef cmds::IsSync::Result Result;
-  Result* result = GetSharedMemoryAs<Result*>(
-      c.result_shm_id, c.result_shm_offset, sizeof(*result));
-  if (!result) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoIsSync(sync, result);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleIsTexture(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -2141,16 +2037,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleReadBuffer(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleReleaseShaderCompiler(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  error::Error error = DoReleaseShaderCompiler();
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleRenderbufferStorage(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -2213,36 +2099,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleSamplerParameterf(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleSamplerParameterfvImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::SamplerParameterfvImmediate& c =
-      *static_cast<const volatile gles2::cmds::SamplerParameterfvImmediate*>(
-          cmd_data);
-  GLuint sampler = c.sampler;
-  GLenum pname = static_cast<GLenum>(c.pname);
-  uint32_t params_size;
-  if (!GLES2Util::ComputeDataSize<GLfloat, 1>(1, &params_size)) {
-    return error::kOutOfBounds;
-  }
-  if (params_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLfloat* params = GetImmediateDataAs<volatile const GLfloat*>(
-      c, params_size, immediate_data_size);
-  if (params == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoSamplerParameterfv(sampler, pname, params);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleSamplerParameteri(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -2255,36 +2111,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleSamplerParameteri(
   GLenum pname = static_cast<GLenum>(c.pname);
   GLint param = static_cast<GLint>(c.param);
   error::Error error = DoSamplerParameteri(sampler, pname, param);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleSamplerParameterivImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::SamplerParameterivImmediate& c =
-      *static_cast<const volatile gles2::cmds::SamplerParameterivImmediate*>(
-          cmd_data);
-  GLuint sampler = c.sampler;
-  GLenum pname = static_cast<GLenum>(c.pname);
-  uint32_t params_size;
-  if (!GLES2Util::ComputeDataSize<GLint, 1>(1, &params_size)) {
-    return error::kOutOfBounds;
-  }
-  if (params_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLint* params = GetImmediateDataAs<volatile const GLint*>(
-      c, params_size, immediate_data_size);
-  if (params == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoSamplerParameteriv(sampler, pname, params);
   if (error != error::kNoError) {
     return error;
   }
@@ -2472,33 +2298,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleTexParameterf(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleTexParameterfvImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  const volatile gles2::cmds::TexParameterfvImmediate& c =
-      *static_cast<const volatile gles2::cmds::TexParameterfvImmediate*>(
-          cmd_data);
-  GLenum target = static_cast<GLenum>(c.target);
-  GLenum pname = static_cast<GLenum>(c.pname);
-  uint32_t params_size;
-  if (!GLES2Util::ComputeDataSize<GLfloat, 1>(1, &params_size)) {
-    return error::kOutOfBounds;
-  }
-  if (params_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLfloat* params = GetImmediateDataAs<volatile const GLfloat*>(
-      c, params_size, immediate_data_size);
-  if (params == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoTexParameterfv(target, pname, params);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleTexParameteri(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -2508,33 +2307,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleTexParameteri(
   GLenum pname = static_cast<GLenum>(c.pname);
   GLint param = static_cast<GLint>(c.param);
   error::Error error = DoTexParameteri(target, pname, param);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleTexParameterivImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  const volatile gles2::cmds::TexParameterivImmediate& c =
-      *static_cast<const volatile gles2::cmds::TexParameterivImmediate*>(
-          cmd_data);
-  GLenum target = static_cast<GLenum>(c.target);
-  GLenum pname = static_cast<GLenum>(c.pname);
-  uint32_t params_size;
-  if (!GLES2Util::ComputeDataSize<GLint, 1>(1, &params_size)) {
-    return error::kOutOfBounds;
-  }
-  if (params_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLint* params = GetImmediateDataAs<volatile const GLint*>(
-      c, params_size, immediate_data_size);
-  if (params == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoTexParameteriv(target, pname, params);
   if (error != error::kNoError) {
     return error;
   }
@@ -3931,16 +3703,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleEndTransformFeedback(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandlePopGroupMarkerEXT(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  error::Error error = DoPopGroupMarkerEXT();
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleGenVertexArraysOESImmediate(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -4033,49 +3795,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleFramebufferParameteri(
   GLenum pname = static_cast<GLenum>(c.pname);
   GLint param = static_cast<GLint>(c.param);
   error::Error error = DoFramebufferParameteri(target, pname, param);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleGetMaxValueInBufferCHROMIUM(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  const volatile gles2::cmds::GetMaxValueInBufferCHROMIUM& c =
-      *static_cast<const volatile gles2::cmds::GetMaxValueInBufferCHROMIUM*>(
-          cmd_data);
-  GLuint buffer_id = c.buffer_id;
-  GLsizei count = static_cast<GLsizei>(c.count);
-  GLenum type = static_cast<GLenum>(c.type);
-  GLuint offset = static_cast<GLuint>(c.offset);
-  typedef cmds::GetMaxValueInBufferCHROMIUM::Result Result;
-  Result* result = GetSharedMemoryAs<Result*>(
-      c.result_shm_id, c.result_shm_offset, sizeof(*result));
-  if (!result) {
-    return error::kOutOfBounds;
-  }
-  error::Error error =
-      DoGetMaxValueInBufferCHROMIUM(buffer_id, count, type, offset, result);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleFlushMappedBufferRange(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::FlushMappedBufferRange& c =
-      *static_cast<const volatile gles2::cmds::FlushMappedBufferRange*>(
-          cmd_data);
-  GLenum target = static_cast<GLenum>(c.target);
-  GLintptr offset = static_cast<GLintptr>(c.offset);
-  GLsizeiptr size = static_cast<GLsizeiptr>(c.size);
-  error::Error error = DoFlushMappedBufferRange(target, offset, size);
   if (error != error::kNoError) {
     return error;
   }
@@ -4224,16 +3943,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleDrawBuffersEXTImmediate(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleFlushDriverCachesCHROMIUM(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  error::Error error = DoFlushDriverCachesCHROMIUM();
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleContextVisibilityHintCHROMIUM(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -4242,54 +3951,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleContextVisibilityHintCHROMIUM(
           cmd_data);
   GLboolean visibility = static_cast<GLboolean>(c.visibility);
   error::Error error = DoContextVisibilityHintCHROMIUM(visibility);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleBlendBarrierKHR(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!features().blend_equation_advanced) {
-    return error::kUnknownCommand;
-  }
-
-  error::Error error = DoBlendBarrierKHR();
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::HandleWindowRectanglesEXTImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::WindowRectanglesEXTImmediate& c =
-      *static_cast<const volatile gles2::cmds::WindowRectanglesEXTImmediate*>(
-          cmd_data);
-  if (!features().ext_window_rectangles) {
-    return error::kUnknownCommand;
-  }
-
-  GLenum mode = static_cast<GLenum>(c.mode);
-  GLsizei count = static_cast<GLsizei>(c.count);
-  uint32_t box_size = 0;
-  if (count >= 0 && !GLES2Util::ComputeDataSize<GLint, 4>(count, &box_size)) {
-    return error::kOutOfBounds;
-  }
-  if (box_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLint* box = GetImmediateDataAs<volatile const GLint*>(
-      c, box_size, immediate_data_size);
-  if (box == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoWindowRectanglesEXT(mode, count, box);
   if (error != error::kNoError) {
     return error;
   }
@@ -4419,40 +4080,6 @@ GLES2DecoderPassthroughImpl::HandleEndSharedImageAccessDirectCHROMIUM(
           cmd_data);
   GLuint texture = static_cast<GLuint>(c.texture);
   error::Error error = DoEndSharedImageAccessDirectCHROMIUM(texture);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error
-GLES2DecoderPassthroughImpl::HandleCopySharedImageINTERNALImmediate(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  const volatile gles2::cmds::CopySharedImageINTERNALImmediate& c =
-      *static_cast<
-          const volatile gles2::cmds::CopySharedImageINTERNALImmediate*>(
-          cmd_data);
-  GLint xoffset = static_cast<GLint>(c.xoffset);
-  GLint yoffset = static_cast<GLint>(c.yoffset);
-  GLint x = static_cast<GLint>(c.x);
-  GLint y = static_cast<GLint>(c.y);
-  GLsizei width = static_cast<GLsizei>(c.width);
-  GLsizei height = static_cast<GLsizei>(c.height);
-  uint32_t mailboxes_size;
-  if (!GLES2Util::ComputeDataSize<GLbyte, 32>(1, &mailboxes_size)) {
-    return error::kOutOfBounds;
-  }
-  if (mailboxes_size > immediate_data_size) {
-    return error::kOutOfBounds;
-  }
-  volatile const GLbyte* mailboxes = GetImmediateDataAs<volatile const GLbyte*>(
-      c, mailboxes_size, immediate_data_size);
-  if (mailboxes == nullptr) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoCopySharedImageINTERNAL(xoffset, yoffset, x, y, width,
-                                                 height, mailboxes);
   if (error != error::kNoError) {
     return error;
   }
@@ -4635,30 +4262,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleColorMaskiOES(
   return error::kNoError;
 }
 
-error::Error GLES2DecoderPassthroughImpl::HandleIsEnablediOES(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  const volatile gles2::cmds::IsEnablediOES& c =
-      *static_cast<const volatile gles2::cmds::IsEnablediOES*>(cmd_data);
-  if (!features().oes_draw_buffers_indexed) {
-    return error::kUnknownCommand;
-  }
-
-  GLenum target = static_cast<GLenum>(c.target);
-  GLuint index = static_cast<GLuint>(c.index);
-  typedef cmds::IsEnablediOES::Result Result;
-  Result* result = GetSharedMemoryAs<Result*>(
-      c.result_shm_id, c.result_shm_offset, sizeof(*result));
-  if (!result) {
-    return error::kOutOfBounds;
-  }
-  error::Error error = DoIsEnablediOES(target, index, result);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
 error::Error GLES2DecoderPassthroughImpl::HandleProvokingVertexANGLE(
     uint32_t immediate_data_size,
     const volatile void* cmd_data) {
@@ -4670,31 +4273,6 @@ error::Error GLES2DecoderPassthroughImpl::HandleProvokingVertexANGLE(
 
   GLenum provokeMode = static_cast<GLenum>(c.provokeMode);
   error::Error error = DoProvokingVertexANGLE(provokeMode);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error
-GLES2DecoderPassthroughImpl::HandleFramebufferMemorylessPixelLocalStorageANGLE(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  const volatile gles2::cmds::FramebufferMemorylessPixelLocalStorageANGLE& c =
-      *static_cast<const volatile gles2::cmds::
-                       FramebufferMemorylessPixelLocalStorageANGLE*>(cmd_data);
-  if (!features().angle_shader_pixel_local_storage) {
-    return error::kUnknownCommand;
-  }
-
-  GLint plane = static_cast<GLint>(c.plane);
-  GLenum internalformat = static_cast<GLenum>(c.internalformat);
-  GLbitfield usage = static_cast<GLbitfield>(c.usage);
-  error::Error error = DoFramebufferMemorylessPixelLocalStorageANGLE(
-      plane, internalformat, usage);
   if (error != error::kNoError) {
     return error;
   }
@@ -4899,24 +4477,6 @@ GLES2DecoderPassthroughImpl::HandleEndPixelLocalStorageANGLEImmediate(
     return error::kOutOfBounds;
   }
   error::Error error = DoEndPixelLocalStorageANGLE(count, storeops);
-  if (error != error::kNoError) {
-    return error;
-  }
-  return error::kNoError;
-}
-
-error::Error
-GLES2DecoderPassthroughImpl::HandleEndPixelLocalStorageImplicitANGLE(
-    uint32_t immediate_data_size,
-    const volatile void* cmd_data) {
-  if (!feature_info_->IsWebGL2OrES3OrHigherContext()) {
-    return error::kUnknownCommand;
-  }
-  if (!features().angle_shader_pixel_local_storage) {
-    return error::kUnknownCommand;
-  }
-
-  error::Error error = DoEndPixelLocalStorageImplicitANGLE();
   if (error != error::kNoError) {
     return error;
   }

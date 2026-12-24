@@ -529,17 +529,6 @@ void CommandBufferStub::RegisterTransferBuffer(
   }
 }
 
-void CommandBufferStub::CreateGpuFenceFromHandle(uint32_t id,
-                                                 gfx::GpuFenceHandle handle) {
-  DLOG(ERROR) << "CreateGpuFenceFromHandle unsupported.";
-}
-
-void CommandBufferStub::GetGpuFenceHandle(uint32_t id,
-                                          GetGpuFenceHandleCallback callback) {
-  DLOG(ERROR) << "GetGpuFenceHandle unsupported.";
-  std::move(callback).Run(gfx::GpuFenceHandle());
-}
-
 void CommandBufferStub::OnDestroyTransferBuffer(int32_t id) {
   TRACE_EVENT0("gpu", "CommandBufferStub::OnDestroyTransferBuffer");
 

@@ -304,14 +304,6 @@ GLES2Implementation::~GLES2Implementation() {
   // called but not the UnmapBuffer() pair.
   ClearMappedBufferRangeMap();
 
-  // Release remaining BufferMap mem; This is when a MapBufferSubData() is
-  // called but not the UnmapBufferSubData() pair.
-  ClearMappedBufferMap();
-
-  // Release remaining TextureMap mem; This is when a MapTexSubImage2D() is
-  // called but not the UnmapTexSubImage2D() pair.
-  ClearMappedTextureMap();
-
   // Release any per-context data in share group.
   share_group_->FreeContext(this);
 
@@ -438,51 +430,6 @@ void GLES2Implementation::FreeSharedMemory(void* mem) {
   mapped_memory_->FreePendingToken(mem, helper_->InsertToken());
 }
 
-GLuint GLES2Implementation::CreateGpuFenceCHROMIUM() {
-  GLuint client_id = GetIdAllocator(IdNamespaces::kGpuFences)
-                         ->AllocateIDAtOrAbove(last_gpu_fence_id_ + 1);
-  // Out of paranoia, don't allow IDs to wrap around to avoid potential
-  // collisions on reuse. The space of 2^32 IDs is enough for over a year of
-  // allocating two per frame at 60fps. TODO(crbug.com/40552536): Revisit if
-  // this is an issue, for example by deferring ID release if they would be
-  // reissued too soon.
-  CHECK(client_id > last_gpu_fence_id_) << "ID wrap prevented";
-  last_gpu_fence_id_ = client_id;
-  helper_->CreateGpuFenceINTERNAL(client_id);
-  GPU_CLIENT_LOG("returned " << client_id);
-  CheckGLError();
-  return client_id;
-}
-
-GLuint GLES2Implementation::CreateClientGpuFenceCHROMIUM(
-    ClientGpuFence source) {
-  GLuint client_id = GetIdAllocator(IdNamespaces::kGpuFences)
-                         ->AllocateIDAtOrAbove(last_gpu_fence_id_ + 1);
-  // See CreateGpuFenceCHROMIUM comment re wraparound.
-  CHECK(client_id > last_gpu_fence_id_) << "ID wrap prevented";
-  last_gpu_fence_id_ = client_id;
-
-  // Create the service-side GpuFenceEntry via gpu_control. This is guaranteed
-  // to arrive before any future GL helper_ commands on this stream, so it's
-  // safe to use the client_id generated here in following commands such as
-  // WaitGpuFenceCHROMIUM without explicit flushing.
-  gpu_control_->CreateGpuFence(client_id, source);
-
-  GPU_CLIENT_LOG("returned " << client_id);
-  CheckGLError();
-  return client_id;
-}
-
-void GLES2Implementation::DestroyGpuFenceCHROMIUMHelper(GLuint client_id) {
-  if (GetIdAllocator(IdNamespaces::kGpuFences)->InUse(client_id)) {
-    GetIdAllocator(IdNamespaces::kGpuFences)->FreeID(client_id);
-    helper_->DestroyGpuFenceCHROMIUM(client_id);
-  } else {
-    SetGLError(GL_INVALID_VALUE, "glDestroyGpuFenceCHROMIUM",
-               "id not created by this context.");
-  }
-}
-
 void GLES2Implementation::SetAggressivelyFreeResources(
     bool aggressively_free_resources) {
   TRACE_EVENT1("gpu", "GLES2Implementation::SetAggressivelyFreeResources",
@@ -490,9 +437,6 @@ void GLES2Implementation::SetAggressivelyFreeResources(
   aggressively_free_resources_ = aggressively_free_resources;
 
   if (aggressively_free_resources_ && helper_->HaveRingBuffer()) {
-    // Ensure that we clean up as much cache memory as possible and fully flush.
-    FlushDriverCachesCHROMIUM();
-
     // Flush will delete transfer buffer resources if
     // |aggressively_free_resources_| is true.
     Flush();
@@ -692,29 +636,6 @@ GLboolean GLES2Implementation::IsEnabled(GLenum cap) {
     }
     *result = 0;
     helper_->IsEnabled(cap, GetResultShmId(), result.offset());
-    if (!WaitForCmd()) {
-      return GL_FALSE;
-    }
-    state = (*result) != 0;
-  }
-
-  GPU_CLIENT_LOG("returned " << state);
-  CheckGLError();
-  return state;
-}
-
-GLboolean GLES2Implementation::IsEnablediOES(GLenum target, GLuint index) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glIsEnablediOES("
-                     << GLES2Util::GetStringCapability(target) << ", " << index
-                     << ")");
-  bool state = false;
-  typedef cmds::IsEnabled::Result Result;
-  // Limit scope of result to avoid overlap with CheckGLError()
-  {
-    auto result = GetResultAs<Result>();
-    *result = 0;
-    helper_->IsEnablediOES(target, index, GetResultShmId(), result.offset());
     if (!WaitForCmd()) {
       return GL_FALSE;
     }
@@ -1198,35 +1119,6 @@ bool GLES2Implementation::GetInternalformativHelper(GLenum target,
   return false;
 }
 
-bool GLES2Implementation::GetSyncivHelper(GLsync sync,
-                                          GLenum pname,
-                                          GLsizei bufsize,
-                                          GLsizei* length,
-                                          GLint* values) {
-  GLint value = 0;
-  switch (pname) {
-    case GL_OBJECT_TYPE:
-      value = GL_SYNC_FENCE;
-      break;
-    case GL_SYNC_CONDITION:
-      value = GL_SYNC_GPU_COMMANDS_COMPLETE;
-      break;
-    case GL_SYNC_FLAGS:
-      value = 0;
-      break;
-    default:
-      return false;
-  }
-  if (bufsize > 0) {
-    DCHECK(values);
-    *values = value;
-  }
-  if (length) {
-    *length = 1;
-  }
-  return true;
-}
-
 bool GLES2Implementation::GetQueryObjectValueHelper(const char* function_name,
                                                     GLuint id,
                                                     GLenum pname,
@@ -1284,40 +1176,6 @@ bool GLES2Implementation::GetQueryObjectValueHelper(const char* function_name,
   GPU_CLIENT_LOG("  " << *params);
   CheckGLError();
   return valid_value;
-}
-
-GLuint GLES2Implementation::GetMaxValueInBufferCHROMIUMHelper(GLuint buffer_id,
-                                                              GLsizei count,
-                                                              GLenum type,
-                                                              GLuint offset) {
-  typedef cmds::GetMaxValueInBufferCHROMIUM::Result Result;
-  auto result = GetResultAs<Result>();
-  if (!result) {
-    return 0;
-  }
-  *result = 0;
-  helper_->GetMaxValueInBufferCHROMIUM(buffer_id, count, type, offset,
-                                       GetResultShmId(), result.offset());
-  if (!WaitForCmd()) {
-    return 0;
-  }
-  return *result;
-}
-
-GLuint GLES2Implementation::GetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                                        GLsizei count,
-                                                        GLenum type,
-                                                        GLuint offset) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetMaxValueInBufferCHROMIUM("
-                     << buffer_id << ", " << count << ", "
-                     << GLES2Util::GetStringGetMaxIndexType(type) << ", "
-                     << offset << ")");
-  GLuint result =
-      GetMaxValueInBufferCHROMIUMHelper(buffer_id, count, type, offset);
-  GPU_CLIENT_LOG("returned " << result);
-  CheckGLError();
-  return result;
 }
 
 void GLES2Implementation::DrawElements(GLenum mode,
@@ -1429,18 +1287,6 @@ void GLES2Implementation::Finish() {
   FinishHelper();
 }
 
-void GLES2Implementation::ShallowFinishCHROMIUM() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  TRACE_EVENT0("gpu", "GLES2::ShallowFinishCHROMIUM");
-  flush_id_ = GenerateNextFlushId();
-  // Flush our command buffer (tell the service to execute up to the flush cmd
-  // and don't return until it completes).
-  helper_->CommandBufferHelper::Finish();
-
-  if (aggressively_free_resources_)
-    FreeEverything();
-}
-
 void GLES2Implementation::FinishHelper() {
   GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glFinish()");
   TRACE_EVENT0("gpu", "GLES2::Finish");
@@ -1469,46 +1315,6 @@ void GLES2Implementation::BindAttribLocation(GLuint program,
                      << ", " << index << ", " << name << ")");
   SetBucketAsString(kResultBucketId, name);
   helper_->BindAttribLocationBucket(program, index, kResultBucketId);
-  helper_->SetBucketSize(kResultBucketId, 0);
-  CheckGLError();
-}
-
-void GLES2Implementation::BindFragDataLocationEXT(GLuint program,
-                                                  GLuint colorName,
-                                                  const char* name) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glBindFragDataLocationEXT("
-                     << program << ", " << colorName << ", " << name << ")");
-  SetBucketAsString(kResultBucketId, name);
-  helper_->BindFragDataLocationEXTBucket(program, colorName, kResultBucketId);
-  helper_->SetBucketSize(kResultBucketId, 0);
-  CheckGLError();
-}
-
-void GLES2Implementation::BindFragDataLocationIndexedEXT(GLuint program,
-                                                         GLuint colorName,
-                                                         GLuint index,
-                                                         const char* name) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glBindFragDataLocationEXT("
-                     << program << ", " << colorName << ", " << index << ", "
-                     << name << ")");
-  SetBucketAsString(kResultBucketId, name);
-  helper_->BindFragDataLocationIndexedEXTBucket(program, colorName, index,
-                                                kResultBucketId);
-  helper_->SetBucketSize(kResultBucketId, 0);
-  CheckGLError();
-}
-
-void GLES2Implementation::BindUniformLocationCHROMIUM(GLuint program,
-                                                      GLint location,
-                                                      const char* name) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glBindUniformLocationCHROMIUM("
-                     << program << ", " << location << ", " << name << ")");
-  SetBucketAsString(kResultBucketId, name);
-  helper_->BindUniformLocationCHROMIUMBucket(program, location,
-                                             kResultBucketId);
   helper_->SetBucketSize(kResultBucketId, 0);
   CheckGLError();
 }
@@ -1580,21 +1386,6 @@ void GLES2Implementation::DeleteShaderStub(GLsizei n, const GLuint* shaders) {
   DCHECK_EQ(1, n);
   share_group_->program_info_manager()->DeleteInfo(shaders[0]);
   helper_->DeleteShader(shaders[0]);
-}
-
-void GLES2Implementation::DeleteSyncHelper(GLsync sync) {
-  GLuint sync_uint = ToGLuint(sync);
-  if (!GetIdHandler(SharedIdNamespaces::kSyncs)
-           ->FreeIds(this, 1, &sync_uint,
-                     &GLES2Implementation::DeleteSyncStub)) {
-    SetGLError(GL_INVALID_VALUE, "glDeleteSync",
-               "id not created by this context.");
-  }
-}
-
-void GLES2Implementation::DeleteSyncStub(GLsizei n, const GLuint* syncs) {
-  DCHECK_EQ(1, n);
-  helper_->DeleteSync(syncs[0]);
 }
 
 GLint GLES2Implementation::GetAttribLocationHelper(GLuint program,
@@ -1724,37 +1515,6 @@ bool GLES2Implementation::GetProgramivHelper(GLuint program,
   return got_value;
 }
 
-GLint GLES2Implementation::GetFragDataIndexEXTHelper(GLuint program,
-                                                     const char* name) {
-  typedef cmds::GetFragDataIndexEXT::Result Result;
-  SetBucketAsCString(kResultBucketId, name);
-  auto result = GetResultAs<Result>();
-  if (!result) {
-    return -1;
-  }
-  *result = -1;
-  helper_->GetFragDataIndexEXT(program, kResultBucketId, GetResultShmId(),
-                               result.offset());
-  if (!WaitForCmd()) {
-    return -1;
-  }
-  helper_->SetBucketSize(kResultBucketId, 0);
-  return *result;
-}
-
-GLint GLES2Implementation::GetFragDataIndexEXT(GLuint program,
-                                               const char* name) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetFragDataIndexEXT(" << program
-                     << ", " << name << ")");
-  TRACE_EVENT0("gpu", "GLES2::GetFragDataIndexEXT");
-  GLint loc = share_group_->program_info_manager()->GetFragDataIndex(
-      this, program, name);
-  GPU_CLIENT_LOG("returned " << loc);
-  CheckGLError();
-  return loc;
-}
-
 GLint GLES2Implementation::GetFragDataLocationHelper(GLuint program,
                                                      const char* name) {
   typedef cmds::GetFragDataLocation::Result Result;
@@ -1822,43 +1582,6 @@ void GLES2Implementation::LinkProgram(GLuint program) {
   GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glLinkProgram(" << program << ")");
   helper_->LinkProgram(program);
   share_group_->program_info_manager()->CreateInfo(program);
-  CheckGLError();
-}
-
-void GLES2Implementation::ShaderBinary(GLsizei n,
-                                       const GLuint* shaders,
-                                       GLenum binaryformat,
-                                       const void* binary,
-                                       GLsizei length) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glShaderBinary(" << n << ", "
-                     << static_cast<const void*>(shaders) << ", "
-                     << GLES2Util::GetStringEnum(binaryformat) << ", "
-                     << static_cast<const void*>(binary) << ", " << length
-                     << ")");
-  if (n < 0) {
-    SetGLError(GL_INVALID_VALUE, "glShaderBinary", "n < 0.");
-    return;
-  }
-  if (length < 0) {
-    SetGLError(GL_INVALID_VALUE, "glShaderBinary", "length < 0.");
-    return;
-  }
-  // TODO(gman): ShaderBinary should use buckets.
-  unsigned int shader_id_size = n * sizeof(*shaders);
-  ScopedTransferBufferArray<GLint> buffer(shader_id_size + length, helper_,
-                                          transfer_buffer_);
-  if (!buffer.valid() || buffer.num_elements() != shader_id_size + length) {
-    SetGLError(GL_OUT_OF_MEMORY, "glShaderBinary", "out of memory.");
-    return;
-  }
-  void* shader_ids = buffer.elements();
-  void* shader_data = UNSAFE_TODO(buffer.elements() + shader_id_size);
-  UNSAFE_TODO(memcpy(shader_ids, shaders, shader_id_size));
-  UNSAFE_TODO(memcpy(shader_data, binary, length));
-  helper_->ShaderBinary(n, buffer.shm_id(), buffer.offset(), binaryformat,
-                        buffer.shm_id(), buffer.offset() + shader_id_size,
-                        length);
   CheckGLError();
 }
 
@@ -3933,53 +3656,6 @@ void GLES2Implementation::GetActiveUniformsiv(GLuint program,
   CheckGLError();
 }
 
-void GLES2Implementation::GetAttachedShaders(GLuint program,
-                                             GLsizei maxcount,
-                                             GLsizei* count,
-                                             GLuint* shaders) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetAttachedShaders(" << program
-                     << ", " << maxcount << ", "
-                     << static_cast<const void*>(count) << ", "
-                     << static_cast<const void*>(shaders) << ", ");
-  if (maxcount < 0) {
-    SetGLError(GL_INVALID_VALUE, "glGetAttachedShaders", "maxcount < 0");
-    return;
-  }
-  TRACE_EVENT0("gpu", "GLES2::GetAttachedShaders");
-  typedef cmds::GetAttachedShaders::Result Result;
-  uint32_t checked_size = 0;
-  if (!Result::ComputeSize(maxcount).AssignIfValid(&checked_size)) {
-    SetGLError(GL_OUT_OF_MEMORY, "glGetAttachedShaders",
-               "allocation too large");
-    return;
-  }
-  auto result_span = transfer_buffer_->Alloc(checked_size);
-  if (result_span.empty()) {
-    return;
-  }
-  Result* result = reinterpret_cast<Result*>(result_span.data());
-  result->SetNumResults(0);
-  helper_->GetAttachedShaders(program, transfer_buffer_->GetShmId(),
-                              transfer_buffer_->GetOffset(result),
-                              checked_size);
-  int32_t token = helper_->InsertToken();
-  if (!WaitForCmd()) {
-    return;
-  }
-  if (count) {
-    *count = result->GetNumResults();
-  }
-  result->CopyResult(shaders);
-  UNSAFE_TODO(GPU_CLIENT_LOG_CODE_BLOCK({
-    for (int32_t i = 0; i < result->GetNumResults(); ++i) {
-      GPU_CLIENT_LOG("  " << i << ": " << result->GetData()[i]);
-    }
-  }));
-  transfer_buffer_->FreePendingToken(result, token);
-  CheckGLError();
-}
-
 void GLES2Implementation::GetShaderPrecisionFormat(GLenum shadertype,
                                                    GLenum precisiontype,
                                                    GLint* range,
@@ -4081,28 +3757,6 @@ const GLubyte* GLES2Implementation::GetString(GLenum name) {
   GPU_CLIENT_LOG("  returned " << reinterpret_cast<const char*>(result));
   CheckGLError();
   return result;
-}
-
-const GLubyte* GLES2Implementation::GetStringi(GLenum name, GLuint index) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glGetStringi("
-                     << GLES2Util::GetStringStringType(name) << "," << index
-                     << ")");
-  TRACE_EVENT0("gpu", "GLES2::GetStringi");
-  UpdateCachedExtensionsIfNeeded();
-  if (name != GL_EXTENSIONS) {
-    SetGLError(GL_INVALID_ENUM, "glGetStringi", "name");
-    return nullptr;
-  }
-  if (index >= cached_extensions_.size()) {
-    SetGLError(GL_INVALID_VALUE, "glGetStringi", "index too large");
-    return nullptr;
-  }
-
-  const char* result = cached_extensions_[index];
-  GPU_CLIENT_LOG("  returned " << result);
-  CheckGLError();
-  return reinterpret_cast<const GLubyte*>(result);
 }
 
 bool GLES2Implementation::GetTransformFeedbackVaryingHelper(GLuint program,
@@ -4265,197 +3919,6 @@ void GLES2Implementation::GetUniformuiv(GLuint program,
     }));
   }
   CheckGLError();
-}
-
-void GLES2Implementation::WritePixelsYUVINTERNAL(
-    const GLbyte* mailbox,
-    GLuint src_size_plane1,
-    GLuint src_size_plane2,
-    GLuint src_size_plane3,
-    GLuint src_size_plane4,
-    GLuint src_width,
-    GLuint src_height,
-    GLuint src_plane_config,
-    GLuint src_subsampling,
-    GLuint src_datatype,
-    GLuint src_row_bytes_plane1,
-    GLuint src_row_bytes_plane2,
-    GLuint src_row_bytes_plane3,
-    GLuint src_row_bytes_plane4,
-    const void* src_pixels_plane1,
-    const void* src_pixels_plane2,
-    const void* src_pixels_plane3,
-    const void* src_pixels_plane4) {
-  CHECK(mailbox);
-  // We have the following stored at offsets from `shm_address`:
-  // 0: stores the destination mailbox,
-  // pixels_offset_plane1: stores source pixels for plane 1,
-  // pixels_offset_plane2: stores source pixels for plane 2,
-  // pixels_offset_plane3: stores source pixels for plane 3,
-  // pixels_offset_plane4: stores source pixels for plane 4
-
-  const int kMaxPlanes = 4;
-  std::array<GLuint, kMaxPlanes> src_sizes = {
-      src_size_plane1,
-      src_size_plane2,
-      src_size_plane3,
-      src_size_plane4,
-  };
-  std::array<const void*, kMaxPlanes> src_pixels = {
-      src_pixels_plane1,
-      src_pixels_plane2,
-      src_pixels_plane3,
-      src_pixels_plane4,
-  };
-
-  GLuint total_size =
-      base::bits::AlignUp(sizeof(gpu::Mailbox), sizeof(uint64_t));
-  for (int plane = 0; plane < kMaxPlanes; plane++) {
-    if (!src_pixels[plane]) {
-      // If pixels don't exist for a plane, we've copied all planes of src
-      // image.
-      CHECK_EQ(src_sizes[plane], 0u);
-      break;
-    }
-    total_size += base::bits::AlignUp(src_sizes[plane],
-                                      static_cast<GLuint>(sizeof(uint64_t)));
-  }
-
-  ScopedMappedMemoryPtr scoped_shared_memory(total_size, helper(),
-                                             mapped_memory_.get());
-  if (!scoped_shared_memory.valid()) {
-    SetGLError(GL_INVALID_OPERATION, "WritePixelsYUV", "size too big");
-    return;
-  }
-
-  GLint shm_id = scoped_shared_memory.shm_id();
-  GLuint shm_offset = scoped_shared_memory.offset();
-  void* address = scoped_shared_memory.address();
-
-  // Copy the mailbox at `address`.
-  GLuint mailbox_offset = 0;
-  UNSAFE_TODO(
-      memcpy(static_cast<uint8_t*>(address), mailbox, sizeof(gpu::Mailbox)));
-
-  std::array<GLuint, kMaxPlanes> pixel_offsets = {};
-  // Calculate first plane offset based on mailbox.
-  pixel_offsets[0] =
-      mailbox_offset + static_cast<GLuint>(base::bits::AlignUp(
-                           sizeof(gpu::Mailbox), sizeof(uint64_t)));
-  CHECK(src_pixels[0]);
-  UNSAFE_TODO(memcpy(static_cast<uint8_t*>(address) + pixel_offsets[0],
-                     src_pixels[0], src_sizes[0]));
-
-  for (int plane = 1; plane < kMaxPlanes; plane++) {
-    if (!src_pixels[plane]) {
-      // If pixels don't exist for a plane, we've copied all planes of src
-      // image.
-      break;
-    }
-    // Calculate the offset based on previous plane offset and previous plane
-    // size, and copy pixels for current plane starting at current plane
-    // offset.
-    pixel_offsets[plane] =
-        pixel_offsets[plane - 1] +
-        base::bits::AlignUp(src_sizes[plane - 1],
-                            static_cast<GLuint>(sizeof(uint64_t)));
-    UNSAFE_TODO(memcpy(static_cast<uint8_t*>(address) + pixel_offsets[plane],
-                       src_pixels[plane], src_sizes[plane]));
-  }
-
-  helper_->WritePixelsYUVINTERNAL(
-      src_width, src_height, src_row_bytes_plane1, src_row_bytes_plane2,
-      src_row_bytes_plane3, src_row_bytes_plane4, src_plane_config,
-      src_subsampling, src_datatype, shm_id, shm_offset, pixel_offsets[0],
-      pixel_offsets[1], pixel_offsets[2], pixel_offsets[3]);
-}
-
-GLboolean GLES2Implementation::ReadbackARGBImagePixelsINTERNAL(
-    const GLbyte* mailbox,
-    const void* dst_sk_color_space,
-    GLuint dst_color_space_size,
-    GLuint dst_size,
-    GLuint dst_width,
-    GLuint dst_height,
-    GLuint dst_sk_color_type,
-    GLuint dst_sk_alpha_type,
-    GLuint dst_row_bytes,
-    GLint src_x,
-    GLint src_y,
-    GLint plane_index,
-    void* pixels) {
-  DCHECK(mailbox);
-  // We can't use GetResultAs<>() to store our result because it uses
-  // TransferBuffer under the hood and this function is potentially
-  // asynchronous. Instead, store the result at the beginning of the shared
-  // memory we allocate to transfer pixels.
-  // We have the following stored at offsets from `shm_address`:
-  // 0: stores ReadbackARGBImagePixelsINTERNAL::Result,
-  // color_space_offset: stores destination SkColorSpace,
-  // mailbox_offset: stores the gpu::Mailbox,
-  // pixels_offset: stores the pixels
-  GLuint color_space_offset = base::bits::AlignUp(
-      sizeof(cmds::ReadbackARGBImagePixelsINTERNAL::Result), sizeof(uint64_t));
-
-  // Add the size of the SkColorSpace while maintaining 8-byte alignment.
-  GLuint mailbox_offset = color_space_offset;
-  if (dst_sk_color_space) {
-    mailbox_offset =
-        base::bits::AlignUp(color_space_offset + dst_color_space_size,
-                            static_cast<GLuint>(sizeof(uint64_t)));
-  }
-
-  // Add the size of the mailbox while maintaining 8-byte alignment.
-  GLuint pixels_offset = base::bits::AlignUp(
-      mailbox_offset + sizeof(gpu::Mailbox), sizeof(uint64_t));
-
-  GLuint total_size =
-      pixels_offset +
-      base::bits::AlignUp(dst_size, static_cast<GLuint>(sizeof(uint64_t)));
-
-  ScopedMappedMemoryPtr scoped_shared_memory(total_size, helper(),
-                                             mapped_memory_.get());
-  if (!scoped_shared_memory.valid()) {
-    return GL_FALSE;
-  }
-
-  GLint shm_id = scoped_shared_memory.shm_id();
-  GLuint shm_offset = scoped_shared_memory.offset();
-  void* shm_address = scoped_shared_memory.address();
-
-  // Readback success/failure result is stored at the beginning of the shared
-  // memory region. Client is responsible for initialization so we do so here.
-  auto* readback_result =
-      static_cast<cmds::ReadbackARGBImagePixelsINTERNAL::Result*>(shm_address);
-  *readback_result = 0;
-
-  if (dst_sk_color_space) {
-    // Copy destination color space to the destination color space offset.
-    UNSAFE_TODO(memcpy(static_cast<uint8_t*>(shm_address) + color_space_offset,
-                       dst_sk_color_space, dst_color_space_size));
-  }
-  // Copy shared image mailbox to the mailbox offset.
-  UNSAFE_TODO(memcpy(static_cast<uint8_t*>(shm_address) + mailbox_offset,
-                     mailbox, sizeof(gpu::Mailbox)));
-
-  helper_->ReadbackARGBImagePixelsINTERNAL(
-      src_x, src_y, plane_index, dst_width, dst_height, dst_row_bytes,
-      dst_sk_color_type, dst_sk_alpha_type, shm_id, shm_offset,
-      color_space_offset, pixels_offset, mailbox_offset);
-
-  if (!WaitForCmd()) {
-    return GL_FALSE;
-  }
-  if (!*readback_result) {
-    return GL_FALSE;
-  }
-  // We need to use `RelaxedAtomicWriteMemcpy` because we might be writing into
-  // memory observed by JS at the same time.
-  auto dst = UNSAFE_TODO(base::span(static_cast<uint8_t*>(pixels), dst_size));
-  auto src = UNSAFE_TODO(
-      base::span(static_cast<uint8_t*>(shm_address) + pixels_offset, dst_size));
-  base::subtle::RelaxedAtomicWriteMemcpy(dst, src);
-  return GL_TRUE;
 }
 
 void GLES2Implementation::ReadPixels(GLint xoffset,
@@ -5347,85 +4810,6 @@ GLenum GLES2Implementation::GetGraphicsResetStatusKHR() {
   return GL_NO_ERROR;
 }
 
-GLboolean GLES2Implementation::EnableFeatureCHROMIUM(const char* feature) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glEnableFeatureCHROMIUM("
-                     << feature << ")");
-  TRACE_EVENT0("gpu", "GLES2::EnableFeatureCHROMIUM");
-  typedef cmds::EnableFeatureCHROMIUM::Result Result;
-  SetBucketAsCString(kResultBucketId, feature);
-  auto result = GetResultAs<Result>();
-  if (!result) {
-    return false;
-  }
-  *result = 0;
-  helper_->EnableFeatureCHROMIUM(kResultBucketId, GetResultShmId(),
-                                 result.offset());
-  if (!WaitForCmd()) {
-    return false;
-  }
-  helper_->SetBucketSize(kResultBucketId, 0);
-  GPU_CLIENT_LOG("   returned " << GLES2Util::GetStringBool(*result));
-  return *result != 0;
-}
-
-void* GLES2Implementation::MapBufferSubDataCHROMIUM(GLuint target,
-                                                    GLintptr offset,
-                                                    GLsizeiptr size,
-                                                    GLenum access) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glMapBufferSubDataCHROMIUM("
-                     << target << ", " << offset << ", " << size << ", "
-                     << GLES2Util::GetStringEnum(access) << ")");
-  // NOTE: target is NOT checked because the service will check it
-  // and we don't know what targets are valid.
-  if (access != GL_WRITE_ONLY) {
-    SetGLErrorInvalidEnum("glMapBufferSubDataCHROMIUM", access, "access");
-    return nullptr;
-  }
-  if (!ValidateSize("glMapBufferSubDataCHROMIUM", size) ||
-      !ValidateOffset("glMapBufferSubDataCHROMIUM", offset)) {
-    return nullptr;
-  }
-
-  int32_t shm_id;
-  unsigned int shm_offset;
-  base::span<uint8_t> buffer =
-      mapped_memory_->Alloc(size, &shm_id, &shm_offset);
-  if (buffer.empty()) {
-    SetGLError(GL_OUT_OF_MEMORY, "glMapBufferSubDataCHROMIUM", "out of memory");
-    return nullptr;
-  }
-
-  std::pair<MappedBufferMap::iterator, bool> result =
-      mapped_buffers_.insert(std::make_pair(
-          buffer.data(), MappedBuffer(access, shm_id, buffer, shm_offset,
-                                      target, offset, size)));
-  DCHECK(result.second);
-  GPU_CLIENT_LOG("  returned " << buffer.data());
-  return buffer.data();
-}
-
-void GLES2Implementation::UnmapBufferSubDataCHROMIUM(const void* mem) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glUnmapBufferSubDataCHROMIUM("
-                     << mem << ")");
-  MappedBufferMap::iterator it = mapped_buffers_.find(mem);
-  if (it == mapped_buffers_.end()) {
-    SetGLError(GL_INVALID_VALUE, "UnmapBufferSubDataCHROMIUM",
-               "buffer not mapped");
-    return;
-  }
-  const MappedBuffer& mb = it->second;
-  helper_->BufferSubData(mb.target, mb.offset, mb.size, mb.shm_id,
-                         mb.shm_offset);
-  InvalidateReadbackBufferShadowDataCHROMIUM(GetBoundBufferHelper(mb.target));
-  mapped_memory_->FreePendingToken(mb.shm_memory.data(),
-                                   helper_->InsertToken());
-  mapped_buffers_.erase(it);
-  CheckGLError();
-}
-
 GLuint GLES2Implementation::GetBoundBufferHelper(GLenum target) {
   GLenum binding = GLES2Util::MapBufferTargetToBindingEnum(target);
   GLint id = 0;
@@ -5481,26 +4865,6 @@ void GLES2Implementation::ClearMappedBufferRangeMap() {
     }
   }
   mapped_buffer_range_map_.clear();
-}
-
-void GLES2Implementation::ClearMappedBufferMap() {
-  for (auto& buffer : mapped_buffers_) {
-    if (!buffer.second.shm_memory.empty()) {
-      mapped_memory_->FreePendingToken(buffer.second.shm_memory.data(),
-                                       helper_->InsertToken());
-    }
-  }
-  mapped_buffers_.clear();
-}
-
-void GLES2Implementation::ClearMappedTextureMap() {
-  for (auto& texture : mapped_textures_) {
-    if (!texture.second.shm_memory.empty()) {
-      mapped_memory_->FreePendingToken(texture.second.shm_memory.data(),
-                                       helper_->InsertToken());
-    }
-  }
-  mapped_textures_.clear();
 }
 
 void* GLES2Implementation::MapBufferRange(GLenum target,
@@ -5644,80 +5008,6 @@ GLboolean GLES2Implementation::UnmapBuffer(GLenum target) {
   GPU_CLIENT_LOG("  returned " << GL_TRUE);
   CheckGLError();
   return GL_TRUE;
-}
-
-void* GLES2Implementation::MapTexSubImage2DCHROMIUM(GLenum target,
-                                                    GLint level,
-                                                    GLint xoffset,
-                                                    GLint yoffset,
-                                                    GLsizei width,
-                                                    GLsizei height,
-                                                    GLenum format,
-                                                    GLenum type,
-                                                    GLenum access) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glMapTexSubImage2DCHROMIUM("
-                     << target << ", " << level << ", " << xoffset << ", "
-                     << yoffset << ", " << width << ", " << height << ", "
-                     << GLES2Util::GetStringTextureFormat(format) << ", "
-                     << GLES2Util::GetStringPixelType(type) << ", "
-                     << GLES2Util::GetStringEnum(access) << ")");
-  if (access != GL_WRITE_ONLY) {
-    SetGLErrorInvalidEnum("glMapTexSubImage2DCHROMIUM", access, "access");
-    return nullptr;
-  }
-  // NOTE: target is NOT checked because the service will check it
-  // and we don't know what targets are valid.
-  if (level < 0 || xoffset < 0 || yoffset < 0 || width < 0 || height < 0) {
-    SetGLError(GL_INVALID_VALUE, "glMapTexSubImage2DCHROMIUM",
-               "bad dimensions");
-    return nullptr;
-  }
-  uint32_t size;
-  if (!GLES2Util::ComputeImageDataSizes(width, height, 1, format, type,
-                                        unpack_alignment_, &size, nullptr,
-                                        nullptr)) {
-    SetGLError(GL_INVALID_VALUE, "glMapTexSubImage2DCHROMIUM",
-               "image size too large");
-    return nullptr;
-  }
-  int32_t shm_id;
-  unsigned int shm_offset;
-  base::span<uint8_t> buffer =
-      mapped_memory_->Alloc(size, &shm_id, &shm_offset);
-  if (buffer.empty()) {
-    SetGLError(GL_OUT_OF_MEMORY, "glMapTexSubImage2DCHROMIUM", "out of memory");
-    return nullptr;
-  }
-
-  std::pair<MappedTextureMap::iterator, bool> result =
-      mapped_textures_.insert(std::make_pair(
-          buffer.data(),
-          MappedTexture(access, shm_id, buffer, shm_offset, target, level,
-                        xoffset, yoffset, width, height, format, type)));
-  DCHECK(result.second);
-  GPU_CLIENT_LOG("  returned " << buffer.data());
-  return buffer.data();
-}
-
-void GLES2Implementation::UnmapTexSubImage2DCHROMIUM(const void* mem) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glUnmapTexSubImage2DCHROMIUM("
-                     << mem << ")");
-  MappedTextureMap::iterator it = mapped_textures_.find(mem);
-  if (it == mapped_textures_.end()) {
-    SetGLError(GL_INVALID_VALUE, "UnmapTexSubImage2DCHROMIUM",
-               "texture not mapped");
-    return;
-  }
-  const MappedTexture& mt = it->second;
-  helper_->TexSubImage2D(mt.target, mt.level, mt.xoffset, mt.yoffset, mt.width,
-                         mt.height, mt.format, mt.type, mt.shm_id,
-                         mt.shm_offset, GL_FALSE);
-  mapped_memory_->FreePendingToken(mt.shm_memory.data(),
-                                   helper_->InsertToken());
-  mapped_textures_.erase(it);
-  CheckGLError();
 }
 
 const GLchar* GLES2Implementation::GetRequestableExtensionsCHROMIUM() {
@@ -6198,28 +5488,12 @@ void GLES2Implementation::GetQueryivEXT(GLenum target,
   CheckGLError();
 }
 
-void GLES2Implementation::GetQueryObjectivEXT(GLuint id,
-                                              GLenum pname,
-                                              GLint* params) {
-  GLuint64 result = 0;
-  if (GetQueryObjectValueHelper("glGetQueryObjectivEXT", id, pname, &result))
-    *params = base::saturated_cast<GLint>(result);
-}
-
 void GLES2Implementation::GetQueryObjectuivEXT(GLuint id,
                                                GLenum pname,
                                                GLuint* params) {
   GLuint64 result = 0;
   if (GetQueryObjectValueHelper("glGetQueryObjectuivEXT", id, pname, &result))
     *params = base::saturated_cast<GLuint>(result);
-}
-
-void GLES2Implementation::GetQueryObjecti64vEXT(GLuint id,
-                                                GLenum pname,
-                                                GLint64* params) {
-  GLuint64 result = 0;
-  if (GetQueryObjectValueHelper("glGetQueryObjectiv64vEXT", id, pname, &result))
-    *params = base::saturated_cast<GLint64>(result);
 }
 
 void GLES2Implementation::GetQueryObjectui64vEXT(GLuint id,
@@ -6394,29 +5668,6 @@ void GLES2Implementation::PushGroupMarkerEXT(GLsizei length,
                                          : std::string(marker));
 }
 
-void GLES2Implementation::InsertEventMarkerEXT(GLsizei length,
-                                               const GLchar* marker) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glInsertEventMarkerEXT(" << length
-                     << ", " << marker << ")");
-  if (!marker) {
-    marker = "";
-  }
-  SetBucketAsString(kResultBucketId, (length ? std::string(marker, length)
-                                             : std::string(marker)));
-  helper_->InsertEventMarkerEXT(kResultBucketId);
-  helper_->SetBucketSize(kResultBucketId, 0);
-  debug_marker_manager_.SetMarker(length ? std::string(marker, length)
-                                         : std::string(marker));
-}
-
-void GLES2Implementation::PopGroupMarkerEXT() {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glPopGroupMarkerEXT()");
-  helper_->PopGroupMarkerEXT();
-  debug_marker_manager_.PopGroup();
-}
-
 void GLES2Implementation::TraceBeginCHROMIUM(const char* category_name,
                                              const char* trace_name) {
   GPU_CLIENT_SINGLE_THREAD_CHECK();
@@ -6444,72 +5695,6 @@ void GLES2Implementation::TraceEndCHROMIUM() {
   }
   helper_->TraceEndCHROMIUM();
   current_trace_stack_--;
-}
-
-void* GLES2Implementation::MapBufferCHROMIUM(GLuint target, GLenum access) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glMapBufferCHROMIUM(" << target
-                     << ", " << GLES2Util::GetStringEnum(access) << ")");
-  switch (target) {
-    case GL_PIXEL_PACK_TRANSFER_BUFFER_CHROMIUM:
-      if (access != GL_READ_ONLY) {
-        SetGLError(GL_INVALID_ENUM, "glMapBufferCHROMIUM", "bad access mode");
-        return nullptr;
-      }
-      break;
-    default:
-      SetGLError(GL_INVALID_ENUM, "glMapBufferCHROMIUM", "invalid target");
-      return nullptr;
-  }
-  GLuint buffer_id;
-  GetBoundPixelTransferBuffer(target, "glMapBufferCHROMIUM", &buffer_id);
-  if (!buffer_id) {
-    return nullptr;
-  }
-  BufferTracker::Buffer* buffer = buffer_tracker_->GetBuffer(buffer_id);
-  if (!buffer) {
-    SetGLError(GL_INVALID_OPERATION, "glMapBufferCHROMIUM", "invalid buffer");
-    return nullptr;
-  }
-  if (buffer->mapped()) {
-    SetGLError(GL_INVALID_OPERATION, "glMapBufferCHROMIUM", "already mapped");
-    return nullptr;
-  }
-  // Here we wait for previous transfer operations to be finished.
-  if (buffer->last_usage_token()) {
-    helper_->WaitForToken(buffer->last_usage_token());
-    buffer->set_last_usage_token(0);
-  }
-  buffer->set_mapped(true);
-
-  GPU_CLIENT_LOG("  returned " << buffer->address());
-  CheckGLError();
-  return buffer->address();
-}
-
-GLboolean GLES2Implementation::UnmapBufferCHROMIUM(GLuint target) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glUnmapBufferCHROMIUM(" << target
-                     << ")");
-  GLuint buffer_id;
-  if (!GetBoundPixelTransferBuffer(target, "glMapBufferCHROMIUM", &buffer_id)) {
-    SetGLError(GL_INVALID_ENUM, "glUnmapBufferCHROMIUM", "invalid target");
-  }
-  if (!buffer_id) {
-    return false;
-  }
-  BufferTracker::Buffer* buffer = buffer_tracker_->GetBuffer(buffer_id);
-  if (!buffer) {
-    SetGLError(GL_INVALID_OPERATION, "glUnmapBufferCHROMIUM", "invalid buffer");
-    return false;
-  }
-  if (!buffer->mapped()) {
-    SetGLError(GL_INVALID_OPERATION, "glUnmapBufferCHROMIUM", "not mapped");
-    return false;
-  }
-  buffer->set_mapped(false);
-  CheckGLError();
-  return true;
 }
 
 void GLES2Implementation::SetErrorMessageCallback(
@@ -6664,34 +5849,6 @@ void GLES2Implementation::UniformBlockBinding(GLuint program,
   CheckGLError();
 }
 
-GLenum GLES2Implementation::ClientWaitSync(GLsync sync,
-                                           GLbitfield flags,
-                                           GLuint64 timeout) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glClientWaitSync(" << sync << ", "
-                     << flags << ", " << timeout << ")");
-  typedef cmds::ClientWaitSync::Result Result;
-  // Limit scope of result to avoid overlap with CheckGLError()
-  Result localResult;
-  {
-    auto result = GetResultAs<Result>();
-    if (!result) {
-      SetGLError(GL_OUT_OF_MEMORY, "ClientWaitSync", "");
-      return GL_WAIT_FAILED;
-    }
-    *result = GL_WAIT_FAILED;
-    helper_->ClientWaitSync(ToGLuint(sync), flags, timeout, GetResultShmId(),
-                            result.offset());
-    if (!WaitForCmd()) {
-      return GL_WAIT_FAILED;
-    }
-    localResult = *result;
-    GPU_CLIENT_LOG("returned " << localResult);
-  }
-  CheckGLError();
-  return localResult;
-}
-
 void GLES2Implementation::CopyBufferSubData(GLenum readtarget,
                                             GLenum writetarget,
                                             GLintptr readoffset,
@@ -6718,16 +5875,6 @@ void GLES2Implementation::CopyBufferSubData(GLenum readtarget,
   helper_->CopyBufferSubData(readtarget, writetarget, readoffset, writeoffset,
                              size);
   InvalidateReadbackBufferShadowDataCHROMIUM(GetBoundBufferHelper(writetarget));
-  CheckGLError();
-}
-
-void GLES2Implementation::WaitSync(GLsync sync,
-                                   GLbitfield flags,
-                                   GLuint64 timeout) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glWaitSync(" << sync << ", "
-                     << flags << ", " << timeout << ")");
-  helper_->WaitSync(ToGLuint(sync), flags, timeout);
   CheckGLError();
 }
 

@@ -42,11 +42,6 @@ class GPU_IPC_SERVICE_EXPORT GLES2CommandBufferStub final
 
  private:
   // CommandBufferStub overrides:
-  void CreateGpuFenceFromHandle(uint32_t id,
-                                gfx::GpuFenceHandle handle) override;
-  void GetGpuFenceHandle(uint32_t gpu_fence_id,
-                         GetGpuFenceHandleCallback callback) override;
-
   // The group of contexts that share namespaces with this context.
   scoped_refptr<gles2::ContextGroup> context_group_;
 

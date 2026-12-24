@@ -217,10 +217,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   void RegisterTransferBuffer(
       int32_t id,
       base::UnsafeSharedMemoryRegion transfer_buffer) override;
-  void CreateGpuFenceFromHandle(uint32_t id,
-                                gfx::GpuFenceHandle handle) override;
-  void GetGpuFenceHandle(uint32_t id,
-                         GetGpuFenceHandleCallback callback) override;
   void SignalSyncToken(const SyncToken& sync_token, uint32_t id) override;
   void SignalQuery(uint32_t query, uint32_t id) override;
 

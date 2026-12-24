@@ -240,17 +240,6 @@ void ClearStencil(GLint s) {
   }
 }
 
-void ClientWaitSync(GLuint sync,
-                    GLbitfield flags,
-                    GLuint64 timeout,
-                    uint32_t result_shm_id,
-                    uint32_t result_shm_offset) {
-  gles2::cmds::ClientWaitSync* c = GetCmdSpace<gles2::cmds::ClientWaitSync>();
-  if (c) {
-    c->Init(sync, flags, timeout, result_shm_id, result_shm_offset);
-  }
-}
-
 void ColorMask(GLboolean red,
                GLboolean green,
                GLboolean blue,
@@ -523,13 +512,6 @@ void DeleteSamplersImmediate(GLsizei n, const GLuint* samplers) {
   }
 }
 
-void DeleteSync(GLuint sync) {
-  gles2::cmds::DeleteSync* c = GetCmdSpace<gles2::cmds::DeleteSync>();
-  if (c) {
-    c->Init(sync);
-  }
-}
-
 void DeleteShader(GLuint shader) {
   gles2::cmds::DeleteShader* c = GetCmdSpace<gles2::cmds::DeleteShader>();
   if (c) {
@@ -629,13 +611,6 @@ void EnableVertexAttribArray(GLuint index) {
       GetCmdSpace<gles2::cmds::EnableVertexAttribArray>();
   if (c) {
     c->Init(index);
-  }
-}
-
-void FenceSync(uint32_t client_id) {
-  gles2::cmds::FenceSync* c = GetCmdSpace<gles2::cmds::FenceSync>();
-  if (c) {
-    c->Init(client_id);
   }
 }
 
@@ -820,17 +795,6 @@ void GetActiveUniformsiv(GLuint program,
   }
 }
 
-void GetAttachedShaders(GLuint program,
-                        uint32_t result_shm_id,
-                        uint32_t result_shm_offset,
-                        uint32_t result_size) {
-  gles2::cmds::GetAttachedShaders* c =
-      GetCmdSpace<gles2::cmds::GetAttachedShaders>();
-  if (c) {
-    c->Init(program, result_shm_id, result_shm_offset, result_size);
-  }
-}
-
 void GetAttribLocation(GLuint program,
                        uint32_t name_bucket_id,
                        uint32_t location_shm_id,
@@ -848,17 +812,6 @@ void GetBooleanv(GLenum pname,
   gles2::cmds::GetBooleanv* c = GetCmdSpace<gles2::cmds::GetBooleanv>();
   if (c) {
     c->Init(pname, params_shm_id, params_shm_offset);
-  }
-}
-
-void GetBufferParameteri64v(GLenum target,
-                            GLenum pname,
-                            uint32_t params_shm_id,
-                            uint32_t params_shm_offset) {
-  gles2::cmds::GetBufferParameteri64v* c =
-      GetCmdSpace<gles2::cmds::GetBufferParameteri64v>();
-  if (c) {
-    c->Init(target, pname, params_shm_id, params_shm_offset);
   }
 }
 
@@ -1042,27 +995,10 @@ void GetShaderPrecisionFormat(GLenum shadertype,
   }
 }
 
-void GetShaderSource(GLuint shader, uint32_t bucket_id) {
-  gles2::cmds::GetShaderSource* c = GetCmdSpace<gles2::cmds::GetShaderSource>();
-  if (c) {
-    c->Init(shader, bucket_id);
-  }
-}
-
 void GetString(GLenum name, uint32_t bucket_id) {
   gles2::cmds::GetString* c = GetCmdSpace<gles2::cmds::GetString>();
   if (c) {
     c->Init(name, bucket_id);
-  }
-}
-
-void GetSynciv(GLuint sync,
-               GLenum pname,
-               uint32_t values_shm_id,
-               uint32_t values_shm_offset) {
-  gles2::cmds::GetSynciv* c = GetCmdSpace<gles2::cmds::GetSynciv>();
-  if (c) {
-    c->Init(sync, pname, values_shm_id, values_shm_offset);
   }
 }
 
@@ -1316,13 +1252,6 @@ void IsShader(GLuint shader,
   }
 }
 
-void IsSync(GLuint sync, uint32_t result_shm_id, uint32_t result_shm_offset) {
-  gles2::cmds::IsSync* c = GetCmdSpace<gles2::cmds::IsSync>();
-  if (c) {
-    c->Init(sync, result_shm_id, result_shm_offset);
-  }
-}
-
 void IsTexture(GLuint texture,
                uint32_t result_shm_id,
                uint32_t result_shm_offset) {
@@ -1403,14 +1332,6 @@ void ReadPixels(GLint x,
   }
 }
 
-void ReleaseShaderCompiler() {
-  gles2::cmds::ReleaseShaderCompiler* c =
-      GetCmdSpace<gles2::cmds::ReleaseShaderCompiler>();
-  if (c) {
-    c->Init();
-  }
-}
-
 void RenderbufferStorage(GLenum target,
                          GLenum internalformat,
                          GLsizei width,
@@ -1445,18 +1366,6 @@ void SamplerParameterf(GLuint sampler, GLenum pname, GLfloat param) {
   }
 }
 
-void SamplerParameterfvImmediate(GLuint sampler,
-                                 GLenum pname,
-                                 const GLfloat* params) {
-  const uint32_t size = gles2::cmds::SamplerParameterfvImmediate::ComputeSize();
-  gles2::cmds::SamplerParameterfvImmediate* c =
-      GetImmediateCmdSpaceTotalSize<gles2::cmds::SamplerParameterfvImmediate>(
-          size);
-  if (c) {
-    c->Init(sampler, pname, params);
-  }
-}
-
 void SamplerParameteri(GLuint sampler, GLenum pname, GLint param) {
   gles2::cmds::SamplerParameteri* c =
       GetCmdSpace<gles2::cmds::SamplerParameteri>();
@@ -1465,36 +1374,10 @@ void SamplerParameteri(GLuint sampler, GLenum pname, GLint param) {
   }
 }
 
-void SamplerParameterivImmediate(GLuint sampler,
-                                 GLenum pname,
-                                 const GLint* params) {
-  const uint32_t size = gles2::cmds::SamplerParameterivImmediate::ComputeSize();
-  gles2::cmds::SamplerParameterivImmediate* c =
-      GetImmediateCmdSpaceTotalSize<gles2::cmds::SamplerParameterivImmediate>(
-          size);
-  if (c) {
-    c->Init(sampler, pname, params);
-  }
-}
-
 void Scissor(GLint x, GLint y, GLsizei width, GLsizei height) {
   gles2::cmds::Scissor* c = GetCmdSpace<gles2::cmds::Scissor>();
   if (c) {
     c->Init(x, y, width, height);
-  }
-}
-
-void ShaderBinary(GLsizei n,
-                  uint32_t shaders_shm_id,
-                  uint32_t shaders_shm_offset,
-                  GLenum binaryformat,
-                  uint32_t binary_shm_id,
-                  uint32_t binary_shm_offset,
-                  GLsizei length) {
-  gles2::cmds::ShaderBinary* c = GetCmdSpace<gles2::cmds::ShaderBinary>();
-  if (c) {
-    c->Init(n, shaders_shm_id, shaders_shm_offset, binaryformat, binary_shm_id,
-            binary_shm_offset, length);
   }
 }
 
@@ -1719,30 +1602,10 @@ void TexParameterf(GLenum target, GLenum pname, GLfloat param) {
   }
 }
 
-void TexParameterfvImmediate(GLenum target,
-                             GLenum pname,
-                             const GLfloat* params) {
-  const uint32_t size = gles2::cmds::TexParameterfvImmediate::ComputeSize();
-  gles2::cmds::TexParameterfvImmediate* c =
-      GetImmediateCmdSpaceTotalSize<gles2::cmds::TexParameterfvImmediate>(size);
-  if (c) {
-    c->Init(target, pname, params);
-  }
-}
-
 void TexParameteri(GLenum target, GLenum pname, GLint param) {
   gles2::cmds::TexParameteri* c = GetCmdSpace<gles2::cmds::TexParameteri>();
   if (c) {
     c->Init(target, pname, param);
-  }
-}
-
-void TexParameterivImmediate(GLenum target, GLenum pname, const GLint* params) {
-  const uint32_t size = gles2::cmds::TexParameterivImmediate::ComputeSize();
-  gles2::cmds::TexParameterivImmediate* c =
-      GetImmediateCmdSpaceTotalSize<gles2::cmds::TexParameterivImmediate>(size);
-  if (c) {
-    c->Init(target, pname, params);
   }
 }
 
@@ -2281,13 +2144,6 @@ void Viewport(GLint x, GLint y, GLsizei width, GLsizei height) {
   }
 }
 
-void WaitSync(GLuint sync, GLbitfield flags, GLuint64 timeout) {
-  gles2::cmds::WaitSync* c = GetCmdSpace<gles2::cmds::WaitSync>();
-  if (c) {
-    c->Init(sync, flags, timeout);
-  }
-}
-
 void BlitFramebufferCHROMIUM(GLint srcX0,
                              GLint srcY0,
                              GLint srcX1,
@@ -2439,27 +2295,11 @@ void SetDisjointValueSyncCHROMIUM(uint32_t sync_data_shm_id,
   }
 }
 
-void InsertEventMarkerEXT(GLuint bucket_id) {
-  gles2::cmds::InsertEventMarkerEXT* c =
-      GetCmdSpace<gles2::cmds::InsertEventMarkerEXT>();
-  if (c) {
-    c->Init(bucket_id);
-  }
-}
-
 void PushGroupMarkerEXT(GLuint bucket_id) {
   gles2::cmds::PushGroupMarkerEXT* c =
       GetCmdSpace<gles2::cmds::PushGroupMarkerEXT>();
   if (c) {
     c->Init(bucket_id);
-  }
-}
-
-void PopGroupMarkerEXT() {
-  gles2::cmds::PopGroupMarkerEXT* c =
-      GetCmdSpace<gles2::cmds::PopGroupMarkerEXT>();
-  if (c) {
-    c->Init();
   }
 }
 
@@ -2511,29 +2351,6 @@ void FramebufferParameteri(GLenum target, GLenum pname, GLint param) {
   }
 }
 
-void GetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                 GLsizei count,
-                                 GLenum type,
-                                 GLuint offset,
-                                 uint32_t result_shm_id,
-                                 uint32_t result_shm_offset) {
-  gles2::cmds::GetMaxValueInBufferCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::GetMaxValueInBufferCHROMIUM>();
-  if (c) {
-    c->Init(buffer_id, count, type, offset, result_shm_id, result_shm_offset);
-  }
-}
-
-void EnableFeatureCHROMIUM(GLuint bucket_id,
-                           uint32_t result_shm_id,
-                           uint32_t result_shm_offset) {
-  gles2::cmds::EnableFeatureCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::EnableFeatureCHROMIUM>();
-  if (c) {
-    c->Init(bucket_id, result_shm_id, result_shm_offset);
-  }
-}
-
 void MapBufferRange(GLenum target,
                     GLintptr offset,
                     GLsizeiptr size,
@@ -2553,14 +2370,6 @@ void UnmapBuffer(GLenum target) {
   gles2::cmds::UnmapBuffer* c = GetCmdSpace<gles2::cmds::UnmapBuffer>();
   if (c) {
     c->Init(target);
-  }
-}
-
-void FlushMappedBufferRange(GLenum target, GLintptr offset, GLsizeiptr size) {
-  gles2::cmds::FlushMappedBufferRange* c =
-      GetCmdSpace<gles2::cmds::FlushMappedBufferRange>();
-  if (c) {
-    c->Init(target, offset, size);
   }
 }
 
@@ -2729,16 +2538,6 @@ void VertexAttribDivisorANGLE(GLuint index, GLuint divisor) {
   }
 }
 
-void BindUniformLocationCHROMIUMBucket(GLuint program,
-                                       GLint location,
-                                       uint32_t name_bucket_id) {
-  gles2::cmds::BindUniformLocationCHROMIUMBucket* c =
-      GetCmdSpace<gles2::cmds::BindUniformLocationCHROMIUMBucket>();
-  if (c) {
-    c->Init(program, location, name_bucket_id);
-  }
-}
-
 void TraceBeginCHROMIUM(GLuint category_bucket_id, GLuint name_bucket_id) {
   gles2::cmds::TraceBeginCHROMIUM* c =
       GetCmdSpace<gles2::cmds::TraceBeginCHROMIUM>();
@@ -2786,14 +2585,6 @@ void DrawBuffersEXTImmediate(GLsizei count, const GLenum* bufs) {
   }
 }
 
-void FlushDriverCachesCHROMIUM() {
-  gles2::cmds::FlushDriverCachesCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::FlushDriverCachesCHROMIUM>();
-  if (c) {
-    c->Init();
-  }
-}
-
 void SetActiveURLCHROMIUM(GLuint url_bucket_id) {
   gles2::cmds::SetActiveURLCHROMIUM* c =
       GetCmdSpace<gles2::cmds::SetActiveURLCHROMIUM>();
@@ -2807,82 +2598,6 @@ void ContextVisibilityHintCHROMIUM(GLboolean visibility) {
       GetCmdSpace<gles2::cmds::ContextVisibilityHintCHROMIUM>();
   if (c) {
     c->Init(visibility);
-  }
-}
-
-void BlendBarrierKHR() {
-  gles2::cmds::BlendBarrierKHR* c = GetCmdSpace<gles2::cmds::BlendBarrierKHR>();
-  if (c) {
-    c->Init();
-  }
-}
-
-void BindFragDataLocationIndexedEXTBucket(GLuint program,
-                                          GLuint colorNumber,
-                                          GLuint index,
-                                          uint32_t name_bucket_id) {
-  gles2::cmds::BindFragDataLocationIndexedEXTBucket* c =
-      GetCmdSpace<gles2::cmds::BindFragDataLocationIndexedEXTBucket>();
-  if (c) {
-    c->Init(program, colorNumber, index, name_bucket_id);
-  }
-}
-
-void BindFragDataLocationEXTBucket(GLuint program,
-                                   GLuint colorNumber,
-                                   uint32_t name_bucket_id) {
-  gles2::cmds::BindFragDataLocationEXTBucket* c =
-      GetCmdSpace<gles2::cmds::BindFragDataLocationEXTBucket>();
-  if (c) {
-    c->Init(program, colorNumber, name_bucket_id);
-  }
-}
-
-void GetFragDataIndexEXT(GLuint program,
-                         uint32_t name_bucket_id,
-                         uint32_t index_shm_id,
-                         uint32_t index_shm_offset) {
-  gles2::cmds::GetFragDataIndexEXT* c =
-      GetCmdSpace<gles2::cmds::GetFragDataIndexEXT>();
-  if (c) {
-    c->Init(program, name_bucket_id, index_shm_id, index_shm_offset);
-  }
-}
-
-void WindowRectanglesEXTImmediate(GLenum mode,
-                                  GLsizei count,
-                                  const GLint* box) {
-  const uint32_t size =
-      gles2::cmds::WindowRectanglesEXTImmediate::ComputeSize(count);
-  gles2::cmds::WindowRectanglesEXTImmediate* c =
-      GetImmediateCmdSpaceTotalSize<gles2::cmds::WindowRectanglesEXTImmediate>(
-          size);
-  if (c) {
-    c->Init(mode, count, box);
-  }
-}
-
-void CreateGpuFenceINTERNAL(GLuint gpu_fence_id) {
-  gles2::cmds::CreateGpuFenceINTERNAL* c =
-      GetCmdSpace<gles2::cmds::CreateGpuFenceINTERNAL>();
-  if (c) {
-    c->Init(gpu_fence_id);
-  }
-}
-
-void WaitGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  gles2::cmds::WaitGpuFenceCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::WaitGpuFenceCHROMIUM>();
-  if (c) {
-    c->Init(gpu_fence_id);
-  }
-}
-
-void DestroyGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  gles2::cmds::DestroyGpuFenceCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::DestroyGpuFenceCHROMIUM>();
-  if (c) {
-    c->Init(gpu_fence_id);
   }
 }
 
@@ -2946,23 +2661,6 @@ void EndSharedImageAccessDirectCHROMIUM(GLuint texture) {
   }
 }
 
-void CopySharedImageINTERNALImmediate(GLint xoffset,
-                                      GLint yoffset,
-                                      GLint x,
-                                      GLint y,
-                                      GLsizei width,
-                                      GLsizei height,
-                                      const GLbyte* mailboxes) {
-  const uint32_t size =
-      gles2::cmds::CopySharedImageINTERNALImmediate::ComputeSize();
-  gles2::cmds::CopySharedImageINTERNALImmediate* c =
-      GetImmediateCmdSpaceTotalSize<
-          gles2::cmds::CopySharedImageINTERNALImmediate>(size);
-  if (c) {
-    c->Init(xoffset, yoffset, x, y, width, height, mailboxes);
-  }
-}
-
 void CopySharedImageToTextureINTERNALImmediate(GLuint texture,
                                                GLenum target,
                                                GLuint internal_format,
@@ -2981,54 +2679,6 @@ void CopySharedImageToTextureINTERNALImmediate(GLuint texture,
   if (c) {
     c->Init(texture, target, internal_format, type, src_x, src_y, width, height,
             is_dst_origin_top_left, src_mailbox);
-  }
-}
-
-void ReadbackARGBImagePixelsINTERNAL(GLint src_x,
-                                     GLint src_y,
-                                     GLint plane_index,
-                                     GLuint dst_width,
-                                     GLuint dst_height,
-                                     GLuint row_bytes,
-                                     GLuint dst_sk_color_type,
-                                     GLuint dst_sk_alpha_type,
-                                     GLint shm_id,
-                                     GLuint shm_offset,
-                                     GLuint color_space_offset,
-                                     GLuint pixels_offset,
-                                     GLuint mailbox_offset) {
-  gles2::cmds::ReadbackARGBImagePixelsINTERNAL* c =
-      GetCmdSpace<gles2::cmds::ReadbackARGBImagePixelsINTERNAL>();
-  if (c) {
-    c->Init(src_x, src_y, plane_index, dst_width, dst_height, row_bytes,
-            dst_sk_color_type, dst_sk_alpha_type, shm_id, shm_offset,
-            color_space_offset, pixels_offset, mailbox_offset);
-  }
-}
-
-void WritePixelsYUVINTERNAL(GLuint src_width,
-                            GLuint src_height,
-                            GLuint src_row_bytes_plane1,
-                            GLuint src_row_bytes_plane2,
-                            GLuint src_row_bytes_plane3,
-                            GLuint src_row_bytes_plane4,
-                            GLuint src_yuv_plane_config,
-                            GLuint src_yuv_subsampling,
-                            GLuint src_yuv_datatype,
-                            GLint shm_id,
-                            GLuint shm_offset,
-                            GLuint pixels_offset_plane1,
-                            GLuint pixels_offset_plane2,
-                            GLuint pixels_offset_plane3,
-                            GLuint pixels_offset_plane4) {
-  gles2::cmds::WritePixelsYUVINTERNAL* c =
-      GetCmdSpace<gles2::cmds::WritePixelsYUVINTERNAL>();
-  if (c) {
-    c->Init(src_width, src_height, src_row_bytes_plane1, src_row_bytes_plane2,
-            src_row_bytes_plane3, src_row_bytes_plane4, src_yuv_plane_config,
-            src_yuv_subsampling, src_yuv_datatype, shm_id, shm_offset,
-            pixels_offset_plane1, pixels_offset_plane2, pixels_offset_plane3,
-            pixels_offset_plane4);
   }
 }
 
@@ -3092,31 +2742,11 @@ void ColorMaskiOES(GLuint buf,
   }
 }
 
-void IsEnablediOES(GLenum target,
-                   GLuint index,
-                   uint32_t result_shm_id,
-                   uint32_t result_shm_offset) {
-  gles2::cmds::IsEnablediOES* c = GetCmdSpace<gles2::cmds::IsEnablediOES>();
-  if (c) {
-    c->Init(target, index, result_shm_id, result_shm_offset);
-  }
-}
-
 void ProvokingVertexANGLE(GLenum provokeMode) {
   gles2::cmds::ProvokingVertexANGLE* c =
       GetCmdSpace<gles2::cmds::ProvokingVertexANGLE>();
   if (c) {
     c->Init(provokeMode);
-  }
-}
-
-void FramebufferMemorylessPixelLocalStorageANGLE(GLint plane,
-                                                 GLenum internalformat,
-                                                 GLbitfield usage) {
-  gles2::cmds::FramebufferMemorylessPixelLocalStorageANGLE* c =
-      GetCmdSpace<gles2::cmds::FramebufferMemorylessPixelLocalStorageANGLE>();
-  if (c) {
-    c->Init(plane, internalformat, usage);
   }
 }
 
@@ -3188,14 +2818,6 @@ void EndPixelLocalStorageANGLEImmediate(GLsizei count, const GLenum* storeops) {
           gles2::cmds::EndPixelLocalStorageANGLEImmediate>(size);
   if (c) {
     c->Init(count, storeops);
-  }
-}
-
-void EndPixelLocalStorageImplicitANGLE() {
-  gles2::cmds::EndPixelLocalStorageImplicitANGLE* c =
-      GetCmdSpace<gles2::cmds::EndPixelLocalStorageImplicitANGLE>();
-  if (c) {
-    c->Init();
   }
 }
 

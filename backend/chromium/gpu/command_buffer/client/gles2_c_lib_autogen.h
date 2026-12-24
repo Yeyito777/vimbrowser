@@ -126,11 +126,6 @@ void GL_APIENTRY GLES2ClearDepthf(GLclampf depth) {
 void GL_APIENTRY GLES2ClearStencil(GLint s) {
   gles2::GetGLContext()->ClearStencil(s);
 }
-GLenum GL_APIENTRY GLES2ClientWaitSync(GLsync sync,
-                                       GLbitfield flags,
-                                       GLuint64 timeout) {
-  return gles2::GetGLContext()->ClientWaitSync(sync, flags, timeout);
-}
 void GL_APIENTRY GLES2ColorMask(GLboolean red,
                                 GLboolean green,
                                 GLboolean blue,
@@ -259,9 +254,6 @@ void GL_APIENTRY GLES2DeleteRenderbuffers(GLsizei n,
 void GL_APIENTRY GLES2DeleteSamplers(GLsizei n, const GLuint* samplers) {
   gles2::GetGLContext()->DeleteSamplers(n, samplers);
 }
-void GL_APIENTRY GLES2DeleteSync(GLsync sync) {
-  gles2::GetGLContext()->DeleteSync(sync);
-}
 void GL_APIENTRY GLES2DeleteShader(GLuint shader) {
   gles2::GetGLContext()->DeleteShader(shader);
 }
@@ -312,9 +304,6 @@ void GL_APIENTRY GLES2Enable(GLenum cap) {
 }
 void GL_APIENTRY GLES2EnableVertexAttribArray(GLuint index) {
   gles2::GetGLContext()->EnableVertexAttribArray(index);
-}
-GLsync GL_APIENTRY GLES2FenceSync(GLenum condition, GLbitfield flags) {
-  return gles2::GetGLContext()->FenceSync(condition, flags);
 }
 void GL_APIENTRY GLES2Finish() {
   gles2::GetGLContext()->Finish();
@@ -411,22 +400,11 @@ void GL_APIENTRY GLES2GetActiveUniformsiv(GLuint program,
   gles2::GetGLContext()->GetActiveUniformsiv(program, count, indices, pname,
                                              params);
 }
-void GL_APIENTRY GLES2GetAttachedShaders(GLuint program,
-                                         GLsizei maxcount,
-                                         GLsizei* count,
-                                         GLuint* shaders) {
-  gles2::GetGLContext()->GetAttachedShaders(program, maxcount, count, shaders);
-}
 GLint GL_APIENTRY GLES2GetAttribLocation(GLuint program, const char* name) {
   return gles2::GetGLContext()->GetAttribLocation(program, name);
 }
 void GL_APIENTRY GLES2GetBooleanv(GLenum pname, GLboolean* params) {
   gles2::GetGLContext()->GetBooleanv(pname, params);
-}
-void GL_APIENTRY GLES2GetBufferParameteri64v(GLenum target,
-                                             GLenum pname,
-                                             GLint64* params) {
-  gles2::GetGLContext()->GetBufferParameteri64v(target, pname, params);
 }
 void GL_APIENTRY GLES2GetBufferParameteriv(GLenum target,
                                            GLenum pname,
@@ -513,24 +491,8 @@ void GL_APIENTRY GLES2GetShaderPrecisionFormat(GLenum shadertype,
   gles2::GetGLContext()->GetShaderPrecisionFormat(shadertype, precisiontype,
                                                   range, precision);
 }
-void GL_APIENTRY GLES2GetShaderSource(GLuint shader,
-                                      GLsizei bufsize,
-                                      GLsizei* length,
-                                      char* source) {
-  gles2::GetGLContext()->GetShaderSource(shader, bufsize, length, source);
-}
 const GLubyte* GL_APIENTRY GLES2GetString(GLenum name) {
   return gles2::GetGLContext()->GetString(name);
-}
-const GLubyte* GL_APIENTRY GLES2GetStringi(GLenum name, GLuint index) {
-  return gles2::GetGLContext()->GetStringi(name, index);
-}
-void GL_APIENTRY GLES2GetSynciv(GLsync sync,
-                                GLenum pname,
-                                GLsizei bufsize,
-                                GLsizei* length,
-                                GLint* values) {
-  gles2::GetGLContext()->GetSynciv(sync, pname, bufsize, length, values);
 }
 void GL_APIENTRY GLES2GetTexParameterfv(GLenum target,
                                         GLenum pname,
@@ -643,9 +605,6 @@ GLboolean GL_APIENTRY GLES2IsSampler(GLuint sampler) {
 GLboolean GL_APIENTRY GLES2IsShader(GLuint shader) {
   return gles2::GetGLContext()->IsShader(shader);
 }
-GLboolean GL_APIENTRY GLES2IsSync(GLsync sync) {
-  return gles2::GetGLContext()->IsSync(sync);
-}
 GLboolean GL_APIENTRY GLES2IsTexture(GLuint texture) {
   return gles2::GetGLContext()->IsTexture(texture);
 }
@@ -679,9 +638,6 @@ void GL_APIENTRY GLES2ReadPixels(GLint x,
                                  void* pixels) {
   gles2::GetGLContext()->ReadPixels(x, y, width, height, format, type, pixels);
 }
-void GL_APIENTRY GLES2ReleaseShaderCompiler() {
-  gles2::GetGLContext()->ReleaseShaderCompiler();
-}
 void GL_APIENTRY GLES2RenderbufferStorage(GLenum target,
                                           GLenum internalformat,
                                           GLsizei width,
@@ -700,39 +656,19 @@ void GL_APIENTRY GLES2SamplerParameterf(GLuint sampler,
                                         GLfloat param) {
   gles2::GetGLContext()->SamplerParameterf(sampler, pname, param);
 }
-void GL_APIENTRY GLES2SamplerParameterfv(GLuint sampler,
-                                         GLenum pname,
-                                         const GLfloat* params) {
-  gles2::GetGLContext()->SamplerParameterfv(sampler, pname, params);
-}
 void GL_APIENTRY GLES2SamplerParameteri(GLuint sampler,
                                         GLenum pname,
                                         GLint param) {
   gles2::GetGLContext()->SamplerParameteri(sampler, pname, param);
 }
-void GL_APIENTRY GLES2SamplerParameteriv(GLuint sampler,
-                                         GLenum pname,
-                                         const GLint* params) {
-  gles2::GetGLContext()->SamplerParameteriv(sampler, pname, params);
-}
 void GL_APIENTRY GLES2Scissor(GLint x, GLint y, GLsizei width, GLsizei height) {
   gles2::GetGLContext()->Scissor(x, y, width, height);
-}
-void GL_APIENTRY GLES2ShaderBinary(GLsizei n,
-                                   const GLuint* shaders,
-                                   GLenum binaryformat,
-                                   const void* binary,
-                                   GLsizei length) {
-  gles2::GetGLContext()->ShaderBinary(n, shaders, binaryformat, binary, length);
 }
 void GL_APIENTRY GLES2ShaderSource(GLuint shader,
                                    GLsizei count,
                                    const GLchar* const* str,
                                    const GLint* length) {
   gles2::GetGLContext()->ShaderSource(shader, count, str, length);
-}
-void GL_APIENTRY GLES2ShallowFinishCHROMIUM() {
-  gles2::GetGLContext()->ShallowFinishCHROMIUM();
 }
 void GL_APIENTRY GLES2OrderingBarrierCHROMIUM() {
   gles2::GetGLContext()->OrderingBarrierCHROMIUM();
@@ -848,18 +784,8 @@ void GL_APIENTRY GLES2TexParameterf(GLenum target,
                                     GLfloat param) {
   gles2::GetGLContext()->TexParameterf(target, pname, param);
 }
-void GL_APIENTRY GLES2TexParameterfv(GLenum target,
-                                     GLenum pname,
-                                     const GLfloat* params) {
-  gles2::GetGLContext()->TexParameterfv(target, pname, params);
-}
 void GL_APIENTRY GLES2TexParameteri(GLenum target, GLenum pname, GLint param) {
   gles2::GetGLContext()->TexParameteri(target, pname, param);
-}
-void GL_APIENTRY GLES2TexParameteriv(GLenum target,
-                                     GLenum pname,
-                                     const GLint* params) {
-  gles2::GetGLContext()->TexParameteriv(target, pname, params);
 }
 void GL_APIENTRY GLES2TexStorage3D(GLenum target,
                                    GLsizei levels,
@@ -1135,11 +1061,6 @@ void GL_APIENTRY GLES2Viewport(GLint x,
                                GLsizei height) {
   gles2::GetGLContext()->Viewport(x, y, width, height);
 }
-void GL_APIENTRY GLES2WaitSync(GLsync sync,
-                               GLbitfield flags,
-                               GLuint64 timeout) {
-  gles2::GetGLContext()->WaitSync(sync, flags, timeout);
-}
 void GL_APIENTRY GLES2BlitFramebufferCHROMIUM(GLint srcX0,
                                               GLint srcY0,
                                               GLint srcX1,
@@ -1226,20 +1147,10 @@ void GL_APIENTRY GLES2GetQueryivEXT(GLenum target,
                                     GLint* params) {
   gles2::GetGLContext()->GetQueryivEXT(target, pname, params);
 }
-void GL_APIENTRY GLES2GetQueryObjectivEXT(GLuint id,
-                                          GLenum pname,
-                                          GLint* params) {
-  gles2::GetGLContext()->GetQueryObjectivEXT(id, pname, params);
-}
 void GL_APIENTRY GLES2GetQueryObjectuivEXT(GLuint id,
                                            GLenum pname,
                                            GLuint* params) {
   gles2::GetGLContext()->GetQueryObjectuivEXT(id, pname, params);
-}
-void GL_APIENTRY GLES2GetQueryObjecti64vEXT(GLuint id,
-                                            GLenum pname,
-                                            GLint64* params) {
-  gles2::GetGLContext()->GetQueryObjecti64vEXT(id, pname, params);
 }
 void GL_APIENTRY GLES2GetQueryObjectui64vEXT(GLuint id,
                                              GLenum pname,
@@ -1249,15 +1160,8 @@ void GL_APIENTRY GLES2GetQueryObjectui64vEXT(GLuint id,
 void GL_APIENTRY GLES2SetDisjointValueSyncCHROMIUM() {
   gles2::GetGLContext()->SetDisjointValueSyncCHROMIUM();
 }
-void GL_APIENTRY GLES2InsertEventMarkerEXT(GLsizei length,
-                                           const GLchar* marker) {
-  gles2::GetGLContext()->InsertEventMarkerEXT(length, marker);
-}
 void GL_APIENTRY GLES2PushGroupMarkerEXT(GLsizei length, const GLchar* marker) {
   gles2::GetGLContext()->PushGroupMarkerEXT(length, marker);
-}
-void GL_APIENTRY GLES2PopGroupMarkerEXT() {
-  gles2::GetGLContext()->PopGroupMarkerEXT();
 }
 void GL_APIENTRY GLES2GenVertexArraysOES(GLsizei n, GLuint* arrays) {
   gles2::GetGLContext()->GenVertexArraysOES(n, arrays);
@@ -1276,32 +1180,6 @@ void GL_APIENTRY GLES2FramebufferParameteri(GLenum target,
                                             GLint param) {
   gles2::GetGLContext()->FramebufferParameteri(target, pname, param);
 }
-GLuint GL_APIENTRY GLES2GetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                                    GLsizei count,
-                                                    GLenum type,
-                                                    GLuint offset) {
-  return gles2::GetGLContext()->GetMaxValueInBufferCHROMIUM(buffer_id, count,
-                                                            type, offset);
-}
-GLboolean GL_APIENTRY GLES2EnableFeatureCHROMIUM(const char* feature) {
-  return gles2::GetGLContext()->EnableFeatureCHROMIUM(feature);
-}
-void* GL_APIENTRY GLES2MapBufferCHROMIUM(GLuint target, GLenum access) {
-  return gles2::GetGLContext()->MapBufferCHROMIUM(target, access);
-}
-GLboolean GL_APIENTRY GLES2UnmapBufferCHROMIUM(GLuint target) {
-  return gles2::GetGLContext()->UnmapBufferCHROMIUM(target);
-}
-void* GL_APIENTRY GLES2MapBufferSubDataCHROMIUM(GLuint target,
-                                                GLintptr offset,
-                                                GLsizeiptr size,
-                                                GLenum access) {
-  return gles2::GetGLContext()->MapBufferSubDataCHROMIUM(target, offset, size,
-                                                         access);
-}
-void GL_APIENTRY GLES2UnmapBufferSubDataCHROMIUM(const void* mem) {
-  gles2::GetGLContext()->UnmapBufferSubDataCHROMIUM(mem);
-}
 void* GL_APIENTRY GLES2MapBufferRange(GLenum target,
                                       GLintptr offset,
                                       GLsizeiptr size,
@@ -1310,26 +1188,6 @@ void* GL_APIENTRY GLES2MapBufferRange(GLenum target,
 }
 GLboolean GL_APIENTRY GLES2UnmapBuffer(GLenum target) {
   return gles2::GetGLContext()->UnmapBuffer(target);
-}
-void GL_APIENTRY GLES2FlushMappedBufferRange(GLenum target,
-                                             GLintptr offset,
-                                             GLsizeiptr size) {
-  gles2::GetGLContext()->FlushMappedBufferRange(target, offset, size);
-}
-void* GL_APIENTRY GLES2MapTexSubImage2DCHROMIUM(GLenum target,
-                                                GLint level,
-                                                GLint xoffset,
-                                                GLint yoffset,
-                                                GLsizei width,
-                                                GLsizei height,
-                                                GLenum format,
-                                                GLenum type,
-                                                GLenum access) {
-  return gles2::GetGLContext()->MapTexSubImage2DCHROMIUM(
-      target, level, xoffset, yoffset, width, height, format, type, access);
-}
-void GL_APIENTRY GLES2UnmapTexSubImage2DCHROMIUM(const void* mem) {
-  gles2::GetGLContext()->UnmapTexSubImage2DCHROMIUM(mem);
 }
 const GLchar* GL_APIENTRY GLES2GetRequestableExtensionsCHROMIUM() {
   return gles2::GetGLContext()->GetRequestableExtensionsCHROMIUM();
@@ -1445,11 +1303,6 @@ GLES2DrawElementsInstancedBaseVertexBaseInstanceANGLE(GLenum mode,
 void GL_APIENTRY GLES2VertexAttribDivisorANGLE(GLuint index, GLuint divisor) {
   gles2::GetGLContext()->VertexAttribDivisorANGLE(index, divisor);
 }
-void GL_APIENTRY GLES2BindUniformLocationCHROMIUM(GLuint program,
-                                                  GLint location,
-                                                  const char* name) {
-  gles2::GetGLContext()->BindUniformLocationCHROMIUM(program, location, name);
-}
 void GL_APIENTRY GLES2TraceBeginCHROMIUM(const char* category_name,
                                          const char* trace_name) {
   gles2::GetGLContext()->TraceBeginCHROMIUM(category_name, trace_name);
@@ -1468,9 +1321,6 @@ void GL_APIENTRY GLES2LoseContextCHROMIUM(GLenum current, GLenum other) {
 void GL_APIENTRY GLES2DrawBuffersEXT(GLsizei count, const GLenum* bufs) {
   gles2::GetGLContext()->DrawBuffersEXT(count, bufs);
 }
-void GL_APIENTRY GLES2FlushDriverCachesCHROMIUM() {
-  gles2::GetGLContext()->FlushDriverCachesCHROMIUM();
-}
 GLuint GL_APIENTRY GLES2GetLastFlushIdCHROMIUM() {
   return gles2::GetGLContext()->GetLastFlushIdCHROMIUM();
 }
@@ -1482,41 +1332,6 @@ void GL_APIENTRY GLES2ContextVisibilityHintCHROMIUM(GLboolean visibility) {
 }
 GLenum GL_APIENTRY GLES2GetGraphicsResetStatusKHR() {
   return gles2::GetGLContext()->GetGraphicsResetStatusKHR();
-}
-void GL_APIENTRY GLES2BlendBarrierKHR() {
-  gles2::GetGLContext()->BlendBarrierKHR();
-}
-void GL_APIENTRY GLES2BindFragDataLocationIndexedEXT(GLuint program,
-                                                     GLuint colorNumber,
-                                                     GLuint index,
-                                                     const char* name) {
-  gles2::GetGLContext()->BindFragDataLocationIndexedEXT(program, colorNumber,
-                                                        index, name);
-}
-void GL_APIENTRY GLES2BindFragDataLocationEXT(GLuint program,
-                                              GLuint colorNumber,
-                                              const char* name) {
-  gles2::GetGLContext()->BindFragDataLocationEXT(program, colorNumber, name);
-}
-GLint GL_APIENTRY GLES2GetFragDataIndexEXT(GLuint program, const char* name) {
-  return gles2::GetGLContext()->GetFragDataIndexEXT(program, name);
-}
-void GL_APIENTRY GLES2WindowRectanglesEXT(GLenum mode,
-                                          GLsizei count,
-                                          const GLint* box) {
-  gles2::GetGLContext()->WindowRectanglesEXT(mode, count, box);
-}
-GLuint GL_APIENTRY GLES2CreateGpuFenceCHROMIUM() {
-  return gles2::GetGLContext()->CreateGpuFenceCHROMIUM();
-}
-GLuint GL_APIENTRY GLES2CreateClientGpuFenceCHROMIUM(ClientGpuFence source) {
-  return gles2::GetGLContext()->CreateClientGpuFenceCHROMIUM(source);
-}
-void GL_APIENTRY GLES2WaitGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  gles2::GetGLContext()->WaitGpuFenceCHROMIUM(gpu_fence_id);
-}
-void GL_APIENTRY GLES2DestroyGpuFenceCHROMIUM(GLuint gpu_fence_id) {
-  gles2::GetGLContext()->DestroyGpuFenceCHROMIUM(gpu_fence_id);
 }
 void GL_APIENTRY
 GLES2InvalidateReadbackBufferShadowDataCHROMIUM(GLuint buffer_id) {
@@ -1546,16 +1361,6 @@ void GL_APIENTRY GLES2BeginSharedImageAccessDirectCHROMIUM(GLuint texture,
 void GL_APIENTRY GLES2EndSharedImageAccessDirectCHROMIUM(GLuint texture) {
   gles2::GetGLContext()->EndSharedImageAccessDirectCHROMIUM(texture);
 }
-void GL_APIENTRY GLES2CopySharedImageINTERNAL(GLint xoffset,
-                                              GLint yoffset,
-                                              GLint x,
-                                              GLint y,
-                                              GLsizei width,
-                                              GLsizei height,
-                                              const GLbyte* mailboxes) {
-  gles2::GetGLContext()->CopySharedImageINTERNAL(xoffset, yoffset, x, y, width,
-                                                 height, mailboxes);
-}
 void GL_APIENTRY
 GLES2CopySharedImageToTextureINTERNAL(GLuint texture,
                                       GLenum target,
@@ -1570,50 +1375,6 @@ GLES2CopySharedImageToTextureINTERNAL(GLuint texture,
   gles2::GetGLContext()->CopySharedImageToTextureINTERNAL(
       texture, target, internal_format, type, src_x, src_y, width, height,
       is_dst_origin_top_left, src_mailbox);
-}
-GLboolean GL_APIENTRY
-GLES2ReadbackARGBImagePixelsINTERNAL(const GLbyte* mailbox,
-                                     const void* dst_color_space,
-                                     GLuint dst_color_space_size,
-                                     GLuint dst_size,
-                                     GLuint dst_width,
-                                     GLuint dst_height,
-                                     GLuint dst_color_type,
-                                     GLuint dst_alpha_type,
-                                     GLuint dst_row_bytes,
-                                     GLint src_x,
-                                     GLint src_y,
-                                     GLint plane_index,
-                                     void* pixels) {
-  return gles2::GetGLContext()->ReadbackARGBImagePixelsINTERNAL(
-      mailbox, dst_color_space, dst_color_space_size, dst_size, dst_width,
-      dst_height, dst_color_type, dst_alpha_type, dst_row_bytes, src_x, src_y,
-      plane_index, pixels);
-}
-void GL_APIENTRY GLES2WritePixelsYUVINTERNAL(const GLbyte* mailbox,
-                                             GLuint src_size_plane1,
-                                             GLuint src_size_plane2,
-                                             GLuint src_size_plane3,
-                                             GLuint src_size_plane4,
-                                             GLuint src_width,
-                                             GLuint src_height,
-                                             GLuint src_plane_config,
-                                             GLuint src_subsampling,
-                                             GLuint src_datatype,
-                                             GLuint src_row_bytes_plane1,
-                                             GLuint src_row_bytes_plane2,
-                                             GLuint src_row_bytes_plane3,
-                                             GLuint src_row_bytes_plane4,
-                                             const void* src_pixels_plane1,
-                                             const void* src_pixels_plane2,
-                                             const void* src_pixels_plane3,
-                                             const void* src_pixels_plane4) {
-  gles2::GetGLContext()->WritePixelsYUVINTERNAL(
-      mailbox, src_size_plane1, src_size_plane2, src_size_plane3,
-      src_size_plane4, src_width, src_height, src_plane_config, src_subsampling,
-      src_datatype, src_row_bytes_plane1, src_row_bytes_plane2,
-      src_row_bytes_plane3, src_row_bytes_plane4, src_pixels_plane1,
-      src_pixels_plane2, src_pixels_plane3, src_pixels_plane4);
 }
 void GL_APIENTRY GLES2EnableiOES(GLenum target, GLuint index) {
   gles2::GetGLContext()->EnableiOES(target, index);
@@ -1647,18 +1408,8 @@ void GL_APIENTRY GLES2ColorMaskiOES(GLuint buf,
                                     GLboolean a) {
   gles2::GetGLContext()->ColorMaskiOES(buf, r, g, b, a);
 }
-GLboolean GL_APIENTRY GLES2IsEnablediOES(GLenum target, GLuint index) {
-  return gles2::GetGLContext()->IsEnablediOES(target, index);
-}
 void GL_APIENTRY GLES2ProvokingVertexANGLE(GLenum provokeMode) {
   gles2::GetGLContext()->ProvokingVertexANGLE(provokeMode);
-}
-void GL_APIENTRY
-GLES2FramebufferMemorylessPixelLocalStorageANGLE(GLint plane,
-                                                 GLenum internalformat,
-                                                 GLbitfield usage) {
-  gles2::GetGLContext()->FramebufferMemorylessPixelLocalStorageANGLE(
-      plane, internalformat, usage);
 }
 void GL_APIENTRY
 GLES2FramebufferTexturePixelLocalStorageANGLE(GLint plane,
@@ -1688,9 +1439,6 @@ void GL_APIENTRY GLES2BeginPixelLocalStorageANGLE(GLsizei count,
 void GL_APIENTRY GLES2EndPixelLocalStorageANGLE(GLsizei count,
                                                 const GLenum* storeops) {
   gles2::GetGLContext()->EndPixelLocalStorageANGLE(count, storeops);
-}
-void GL_APIENTRY GLES2EndPixelLocalStorageImplicitANGLE() {
-  gles2::GetGLContext()->EndPixelLocalStorageImplicitANGLE();
 }
 void GL_APIENTRY GLES2PixelLocalStorageBarrierANGLE() {
   gles2::GetGLContext()->PixelLocalStorageBarrierANGLE();
@@ -1839,10 +1587,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glClearStencil),
     },
     {
-        "glClientWaitSync",
-        reinterpret_cast<GLES2FunctionPointer>(glClientWaitSync),
-    },
-    {
         "glColorMask",
         reinterpret_cast<GLES2FunctionPointer>(glColorMask),
     },
@@ -1915,10 +1659,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glDeleteSamplers),
     },
     {
-        "glDeleteSync",
-        reinterpret_cast<GLES2FunctionPointer>(glDeleteSync),
-    },
-    {
         "glDeleteShader",
         reinterpret_cast<GLES2FunctionPointer>(glDeleteShader),
     },
@@ -1973,10 +1713,6 @@ extern const NameToFunc g_gles2_function_table[] = {
     {
         "glEnableVertexAttribArray",
         reinterpret_cast<GLES2FunctionPointer>(glEnableVertexAttribArray),
-    },
-    {
-        "glFenceSync",
-        reinterpret_cast<GLES2FunctionPointer>(glFenceSync),
     },
     {
         "glFinish",
@@ -2051,20 +1787,12 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glGetActiveUniformsiv),
     },
     {
-        "glGetAttachedShaders",
-        reinterpret_cast<GLES2FunctionPointer>(glGetAttachedShaders),
-    },
-    {
         "glGetAttribLocation",
         reinterpret_cast<GLES2FunctionPointer>(glGetAttribLocation),
     },
     {
         "glGetBooleanv",
         reinterpret_cast<GLES2FunctionPointer>(glGetBooleanv),
-    },
-    {
-        "glGetBufferParameteri64v",
-        reinterpret_cast<GLES2FunctionPointer>(glGetBufferParameteri64v),
     },
     {
         "glGetBufferParameteriv",
@@ -2140,20 +1868,8 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glGetShaderPrecisionFormat),
     },
     {
-        "glGetShaderSource",
-        reinterpret_cast<GLES2FunctionPointer>(glGetShaderSource),
-    },
-    {
         "glGetString",
         reinterpret_cast<GLES2FunctionPointer>(glGetString),
-    },
-    {
-        "glGetStringi",
-        reinterpret_cast<GLES2FunctionPointer>(glGetStringi),
-    },
-    {
-        "glGetSynciv",
-        reinterpret_cast<GLES2FunctionPointer>(glGetSynciv),
     },
     {
         "glGetTexParameterfv",
@@ -2252,10 +1968,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glIsShader),
     },
     {
-        "glIsSync",
-        reinterpret_cast<GLES2FunctionPointer>(glIsSync),
-    },
-    {
         "glIsTexture",
         reinterpret_cast<GLES2FunctionPointer>(glIsTexture),
     },
@@ -2292,10 +2004,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glReadPixels),
     },
     {
-        "glReleaseShaderCompiler",
-        reinterpret_cast<GLES2FunctionPointer>(glReleaseShaderCompiler),
-    },
-    {
         "glRenderbufferStorage",
         reinterpret_cast<GLES2FunctionPointer>(glRenderbufferStorage),
     },
@@ -2312,32 +2020,16 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glSamplerParameterf),
     },
     {
-        "glSamplerParameterfv",
-        reinterpret_cast<GLES2FunctionPointer>(glSamplerParameterfv),
-    },
-    {
         "glSamplerParameteri",
         reinterpret_cast<GLES2FunctionPointer>(glSamplerParameteri),
-    },
-    {
-        "glSamplerParameteriv",
-        reinterpret_cast<GLES2FunctionPointer>(glSamplerParameteriv),
     },
     {
         "glScissor",
         reinterpret_cast<GLES2FunctionPointer>(glScissor),
     },
     {
-        "glShaderBinary",
-        reinterpret_cast<GLES2FunctionPointer>(glShaderBinary),
-    },
-    {
         "glShaderSource",
         reinterpret_cast<GLES2FunctionPointer>(glShaderSource),
-    },
-    {
-        "glShallowFinishCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glShallowFinishCHROMIUM),
     },
     {
         "glOrderingBarrierCHROMIUM",
@@ -2407,16 +2099,8 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glTexParameterf),
     },
     {
-        "glTexParameterfv",
-        reinterpret_cast<GLES2FunctionPointer>(glTexParameterfv),
-    },
-    {
         "glTexParameteri",
         reinterpret_cast<GLES2FunctionPointer>(glTexParameteri),
-    },
-    {
-        "glTexParameteriv",
-        reinterpret_cast<GLES2FunctionPointer>(glTexParameteriv),
     },
     {
         "glTexStorage3D",
@@ -2639,10 +2323,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glViewport),
     },
     {
-        "glWaitSync",
-        reinterpret_cast<GLES2FunctionPointer>(glWaitSync),
-    },
-    {
         "glBlitFramebufferCHROMIUM",
         reinterpret_cast<GLES2FunctionPointer>(glBlitFramebufferCHROMIUM),
     },
@@ -2707,16 +2387,8 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glGetQueryivEXT),
     },
     {
-        "glGetQueryObjectivEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glGetQueryObjectivEXT),
-    },
-    {
         "glGetQueryObjectuivEXT",
         reinterpret_cast<GLES2FunctionPointer>(glGetQueryObjectuivEXT),
-    },
-    {
-        "glGetQueryObjecti64vEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glGetQueryObjecti64vEXT),
     },
     {
         "glGetQueryObjectui64vEXT",
@@ -2727,16 +2399,8 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glSetDisjointValueSyncCHROMIUM),
     },
     {
-        "glInsertEventMarkerEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glInsertEventMarkerEXT),
-    },
-    {
         "glPushGroupMarkerEXT",
         reinterpret_cast<GLES2FunctionPointer>(glPushGroupMarkerEXT),
-    },
-    {
-        "glPopGroupMarkerEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glPopGroupMarkerEXT),
     },
     {
         "glGenVertexArraysOES",
@@ -2759,48 +2423,12 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glFramebufferParameteri),
     },
     {
-        "glGetMaxValueInBufferCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glGetMaxValueInBufferCHROMIUM),
-    },
-    {
-        "glEnableFeatureCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glEnableFeatureCHROMIUM),
-    },
-    {
-        "glMapBufferCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glMapBufferCHROMIUM),
-    },
-    {
-        "glUnmapBufferCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glUnmapBufferCHROMIUM),
-    },
-    {
-        "glMapBufferSubDataCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glMapBufferSubDataCHROMIUM),
-    },
-    {
-        "glUnmapBufferSubDataCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glUnmapBufferSubDataCHROMIUM),
-    },
-    {
         "glMapBufferRange",
         reinterpret_cast<GLES2FunctionPointer>(glMapBufferRange),
     },
     {
         "glUnmapBuffer",
         reinterpret_cast<GLES2FunctionPointer>(glUnmapBuffer),
-    },
-    {
-        "glFlushMappedBufferRange",
-        reinterpret_cast<GLES2FunctionPointer>(glFlushMappedBufferRange),
-    },
-    {
-        "glMapTexSubImage2DCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glMapTexSubImage2DCHROMIUM),
-    },
-    {
-        "glUnmapTexSubImage2DCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glUnmapTexSubImage2DCHROMIUM),
     },
     {
         "glGetRequestableExtensionsCHROMIUM",
@@ -2869,10 +2497,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glVertexAttribDivisorANGLE),
     },
     {
-        "glBindUniformLocationCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glBindUniformLocationCHROMIUM),
-    },
-    {
         "glTraceBeginCHROMIUM",
         reinterpret_cast<GLES2FunctionPointer>(glTraceBeginCHROMIUM),
     },
@@ -2893,10 +2517,6 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glDrawBuffersEXT),
     },
     {
-        "glFlushDriverCachesCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glFlushDriverCachesCHROMIUM),
-    },
-    {
         "glGetLastFlushIdCHROMIUM",
         reinterpret_cast<GLES2FunctionPointer>(glGetLastFlushIdCHROMIUM),
     },
@@ -2911,43 +2531,6 @@ extern const NameToFunc g_gles2_function_table[] = {
     {
         "glGetGraphicsResetStatusKHR",
         reinterpret_cast<GLES2FunctionPointer>(glGetGraphicsResetStatusKHR),
-    },
-    {
-        "glBlendBarrierKHR",
-        reinterpret_cast<GLES2FunctionPointer>(glBlendBarrierKHR),
-    },
-    {
-        "glBindFragDataLocationIndexedEXT",
-        reinterpret_cast<GLES2FunctionPointer>(
-            glBindFragDataLocationIndexedEXT),
-    },
-    {
-        "glBindFragDataLocationEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glBindFragDataLocationEXT),
-    },
-    {
-        "glGetFragDataIndexEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glGetFragDataIndexEXT),
-    },
-    {
-        "glWindowRectanglesEXT",
-        reinterpret_cast<GLES2FunctionPointer>(glWindowRectanglesEXT),
-    },
-    {
-        "glCreateGpuFenceCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glCreateGpuFenceCHROMIUM),
-    },
-    {
-        "glCreateClientGpuFenceCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glCreateClientGpuFenceCHROMIUM),
-    },
-    {
-        "glWaitGpuFenceCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glWaitGpuFenceCHROMIUM),
-    },
-    {
-        "glDestroyGpuFenceCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glDestroyGpuFenceCHROMIUM),
     },
     {
         "glInvalidateReadbackBufferShadowDataCHROMIUM",
@@ -2979,22 +2562,9 @@ extern const NameToFunc g_gles2_function_table[] = {
             glEndSharedImageAccessDirectCHROMIUM),
     },
     {
-        "glCopySharedImageINTERNAL",
-        reinterpret_cast<GLES2FunctionPointer>(glCopySharedImageINTERNAL),
-    },
-    {
         "glCopySharedImageToTextureINTERNAL",
         reinterpret_cast<GLES2FunctionPointer>(
             glCopySharedImageToTextureINTERNAL),
-    },
-    {
-        "glReadbackARGBImagePixelsINTERNAL",
-        reinterpret_cast<GLES2FunctionPointer>(
-            glReadbackARGBImagePixelsINTERNAL),
-    },
-    {
-        "glWritePixelsYUVINTERNAL",
-        reinterpret_cast<GLES2FunctionPointer>(glWritePixelsYUVINTERNAL),
     },
     {
         "glEnableiOES",
@@ -3025,17 +2595,8 @@ extern const NameToFunc g_gles2_function_table[] = {
         reinterpret_cast<GLES2FunctionPointer>(glColorMaskiOES),
     },
     {
-        "glIsEnablediOES",
-        reinterpret_cast<GLES2FunctionPointer>(glIsEnablediOES),
-    },
-    {
         "glProvokingVertexANGLE",
         reinterpret_cast<GLES2FunctionPointer>(glProvokingVertexANGLE),
-    },
-    {
-        "glFramebufferMemorylessPixelLocalStorageANGLE",
-        reinterpret_cast<GLES2FunctionPointer>(
-            glFramebufferMemorylessPixelLocalStorageANGLE),
     },
     {
         "glFramebufferTexturePixelLocalStorageANGLE",
@@ -3064,11 +2625,6 @@ extern const NameToFunc g_gles2_function_table[] = {
     {
         "glEndPixelLocalStorageANGLE",
         reinterpret_cast<GLES2FunctionPointer>(glEndPixelLocalStorageANGLE),
-    },
-    {
-        "glEndPixelLocalStorageImplicitANGLE",
-        reinterpret_cast<GLES2FunctionPointer>(
-            glEndPixelLocalStorageImplicitANGLE),
     },
     {
         "glPixelLocalStorageBarrierANGLE",

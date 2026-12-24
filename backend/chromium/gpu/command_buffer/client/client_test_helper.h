@@ -149,12 +149,6 @@ class MockClientGpuControl : public GpuControl {
 
   MOCK_METHOD1(WaitSyncToken, void(const SyncToken&));
   MOCK_METHOD1(CanWaitUnverifiedSyncToken, bool(const SyncToken&));
-  MOCK_METHOD2(CreateGpuFence,
-               void(uint32_t gpu_fence_id, ClientGpuFence source));
-  // OnceCallback isn't mockable?
-  void GetGpuFence(uint32_t gpu_fence_id,
-                   base::OnceCallback<void(std::unique_ptr<gfx::GpuFence>)>
-                       callback) override {}
   MOCK_METHOD1(SetDisplayTransform, void(gfx::OverlayTransform));
 };
 

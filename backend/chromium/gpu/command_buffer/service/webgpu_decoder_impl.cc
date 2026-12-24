@@ -199,7 +199,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
     NOTREACHED();
   }
   void CancelAllQueries() override { NOTREACHED(); }
-  gles2::GpuFenceManager* GetGpuFenceManager() override { NOTREACHED(); }
   bool HasPendingQueries() const override { return false; }
   void ProcessPendingQueries(bool did_finish) override {}
   bool HasMoreIdleWork() const override { return false; }

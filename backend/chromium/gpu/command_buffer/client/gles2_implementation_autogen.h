@@ -97,8 +97,6 @@ void ClearDepthf(GLclampf depth) override;
 
 void ClearStencil(GLint s) override;
 
-GLenum ClientWaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout) override;
-
 void ColorMask(GLboolean red,
                GLboolean green,
                GLboolean blue,
@@ -197,8 +195,6 @@ void DeleteRenderbuffers(GLsizei n, const GLuint* renderbuffers) override;
 
 void DeleteSamplers(GLsizei n, const GLuint* samplers) override;
 
-void DeleteSync(GLsync sync) override;
-
 void DeleteShader(GLuint shader) override;
 
 void DeleteTextures(GLsizei n, const GLuint* textures) override;
@@ -234,8 +230,6 @@ void DrawRangeElements(GLenum mode,
 void Enable(GLenum cap) override;
 
 void EnableVertexAttribArray(GLuint index) override;
-
-GLsync FenceSync(GLenum condition, GLbitfield flags) override;
 
 void Finish() override;
 
@@ -307,18 +301,9 @@ void GetActiveUniformsiv(GLuint program,
                          GLenum pname,
                          GLint* params) override;
 
-void GetAttachedShaders(GLuint program,
-                        GLsizei maxcount,
-                        GLsizei* count,
-                        GLuint* shaders) override;
-
 GLint GetAttribLocation(GLuint program, const char* name) override;
 
 void GetBooleanv(GLenum pname, GLboolean* params) override;
-
-void GetBufferParameteri64v(GLenum target,
-                            GLenum pname,
-                            GLint64* params) override;
 
 void GetBufferParameteriv(GLenum target, GLenum pname, GLint* params) override;
 
@@ -378,20 +363,7 @@ void GetShaderPrecisionFormat(GLenum shadertype,
                               GLint* range,
                               GLint* precision) override;
 
-void GetShaderSource(GLuint shader,
-                     GLsizei bufsize,
-                     GLsizei* length,
-                     char* source) override;
-
 const GLubyte* GetString(GLenum name) override;
-
-const GLubyte* GetStringi(GLenum name, GLuint index) override;
-
-void GetSynciv(GLsync sync,
-               GLenum pname,
-               GLsizei bufsize,
-               GLsizei* length,
-               GLint* values) override;
 
 void GetTexParameterfv(GLenum target, GLenum pname, GLfloat* params) override;
 
@@ -460,8 +432,6 @@ GLboolean IsSampler(GLuint sampler) override;
 
 GLboolean IsShader(GLuint shader) override;
 
-GLboolean IsSync(GLsync sync) override;
-
 GLboolean IsTexture(GLuint texture) override;
 
 GLboolean IsTransformFeedback(GLuint transformfeedback) override;
@@ -486,8 +456,6 @@ void ReadPixels(GLint x,
                 GLenum type,
                 void* pixels) override;
 
-void ReleaseShaderCompiler() override;
-
 void RenderbufferStorage(GLenum target,
                          GLenum internalformat,
                          GLsizei width,
@@ -499,30 +467,14 @@ void SampleCoverage(GLclampf value, GLboolean invert) override;
 
 void SamplerParameterf(GLuint sampler, GLenum pname, GLfloat param) override;
 
-void SamplerParameterfv(GLuint sampler,
-                        GLenum pname,
-                        const GLfloat* params) override;
-
 void SamplerParameteri(GLuint sampler, GLenum pname, GLint param) override;
 
-void SamplerParameteriv(GLuint sampler,
-                        GLenum pname,
-                        const GLint* params) override;
-
 void Scissor(GLint x, GLint y, GLsizei width, GLsizei height) override;
-
-void ShaderBinary(GLsizei n,
-                  const GLuint* shaders,
-                  GLenum binaryformat,
-                  const void* binary,
-                  GLsizei length) override;
 
 void ShaderSource(GLuint shader,
                   GLsizei count,
                   const GLchar* const* str,
                   const GLint* length) override;
-
-void ShallowFinishCHROMIUM() override;
 
 void OrderingBarrierCHROMIUM() override;
 
@@ -608,13 +560,7 @@ void TexImage3D(GLenum target,
 
 void TexParameterf(GLenum target, GLenum pname, GLfloat param) override;
 
-void TexParameterfv(GLenum target,
-                    GLenum pname,
-                    const GLfloat* params) override;
-
 void TexParameteri(GLenum target, GLenum pname, GLint param) override;
-
-void TexParameteriv(GLenum target, GLenum pname, const GLint* params) override;
 
 void TexStorage3D(GLenum target,
                   GLsizei levels,
@@ -804,8 +750,6 @@ void VertexAttribPointer(GLuint indx,
 
 void Viewport(GLint x, GLint y, GLsizei width, GLsizei height) override;
 
-void WaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout) override;
-
 void BlitFramebufferCHROMIUM(GLint srcX0,
                              GLint srcY0,
                              GLint srcX1,
@@ -867,21 +811,13 @@ void EndTransformFeedback() override;
 
 void GetQueryivEXT(GLenum target, GLenum pname, GLint* params) override;
 
-void GetQueryObjectivEXT(GLuint id, GLenum pname, GLint* params) override;
-
 void GetQueryObjectuivEXT(GLuint id, GLenum pname, GLuint* params) override;
-
-void GetQueryObjecti64vEXT(GLuint id, GLenum pname, GLint64* params) override;
 
 void GetQueryObjectui64vEXT(GLuint id, GLenum pname, GLuint64* params) override;
 
 void SetDisjointValueSyncCHROMIUM() override;
 
-void InsertEventMarkerEXT(GLsizei length, const GLchar* marker) override;
-
 void PushGroupMarkerEXT(GLsizei length, const GLchar* marker) override;
-
-void PopGroupMarkerEXT() override;
 
 void GenVertexArraysOES(GLsizei n, GLuint* arrays) override;
 
@@ -893,46 +829,12 @@ void BindVertexArrayOES(GLuint array) override;
 
 void FramebufferParameteri(GLenum target, GLenum pname, GLint param) override;
 
-GLuint GetMaxValueInBufferCHROMIUM(GLuint buffer_id,
-                                   GLsizei count,
-                                   GLenum type,
-                                   GLuint offset) override;
-
-GLboolean EnableFeatureCHROMIUM(const char* feature) override;
-
-void* MapBufferCHROMIUM(GLuint target, GLenum access) override;
-
-GLboolean UnmapBufferCHROMIUM(GLuint target) override;
-
-void* MapBufferSubDataCHROMIUM(GLuint target,
-                               GLintptr offset,
-                               GLsizeiptr size,
-                               GLenum access) override;
-
-void UnmapBufferSubDataCHROMIUM(const void* mem) override;
-
 void* MapBufferRange(GLenum target,
                      GLintptr offset,
                      GLsizeiptr size,
                      GLbitfield access) override;
 
 GLboolean UnmapBuffer(GLenum target) override;
-
-void FlushMappedBufferRange(GLenum target,
-                            GLintptr offset,
-                            GLsizeiptr size) override;
-
-void* MapTexSubImage2DCHROMIUM(GLenum target,
-                               GLint level,
-                               GLint xoffset,
-                               GLint yoffset,
-                               GLsizei width,
-                               GLsizei height,
-                               GLenum format,
-                               GLenum type,
-                               GLenum access) override;
-
-void UnmapTexSubImage2DCHROMIUM(const void* mem) override;
 
 const GLchar* GetRequestableExtensionsCHROMIUM() override;
 
@@ -1019,10 +921,6 @@ void DrawElementsInstancedBaseVertexBaseInstanceANGLE(
 
 void VertexAttribDivisorANGLE(GLuint index, GLuint divisor) override;
 
-void BindUniformLocationCHROMIUM(GLuint program,
-                                 GLint location,
-                                 const char* name) override;
-
 void TraceBeginCHROMIUM(const char* category_name,
                         const char* trace_name) override;
 
@@ -1036,8 +934,6 @@ void LoseContextCHROMIUM(GLenum current, GLenum other) override;
 
 void DrawBuffersEXT(GLsizei count, const GLenum* bufs) override;
 
-void FlushDriverCachesCHROMIUM() override;
-
 GLuint GetLastFlushIdCHROMIUM() override;
 
 void SetActiveURLCHROMIUM(const char* url) override;
@@ -1045,29 +941,6 @@ void SetActiveURLCHROMIUM(const char* url) override;
 void ContextVisibilityHintCHROMIUM(GLboolean visibility) override;
 
 GLenum GetGraphicsResetStatusKHR() override;
-
-void BlendBarrierKHR() override;
-
-void BindFragDataLocationIndexedEXT(GLuint program,
-                                    GLuint colorNumber,
-                                    GLuint index,
-                                    const char* name) override;
-
-void BindFragDataLocationEXT(GLuint program,
-                             GLuint colorNumber,
-                             const char* name) override;
-
-GLint GetFragDataIndexEXT(GLuint program, const char* name) override;
-
-void WindowRectanglesEXT(GLenum mode, GLsizei count, const GLint* box) override;
-
-GLuint CreateGpuFenceCHROMIUM() override;
-
-GLuint CreateClientGpuFenceCHROMIUM(ClientGpuFence source) override;
-
-void WaitGpuFenceCHROMIUM(GLuint gpu_fence_id) override;
-
-void DestroyGpuFenceCHROMIUM(GLuint gpu_fence_id) override;
 
 void InvalidateReadbackBufferShadowDataCHROMIUM(GLuint buffer_id) override;
 
@@ -1086,14 +959,6 @@ void BeginSharedImageAccessDirectCHROMIUM(GLuint texture, GLenum mode) override;
 
 void EndSharedImageAccessDirectCHROMIUM(GLuint texture) override;
 
-void CopySharedImageINTERNAL(GLint xoffset,
-                             GLint yoffset,
-                             GLint x,
-                             GLint y,
-                             GLsizei width,
-                             GLsizei height,
-                             const GLbyte* mailboxes) override;
-
 void CopySharedImageToTextureINTERNAL(GLuint texture,
                                       GLenum target,
                                       GLuint internal_format,
@@ -1104,39 +969,6 @@ void CopySharedImageToTextureINTERNAL(GLuint texture,
                                       GLsizei height,
                                       GLboolean is_dst_origin_top_left,
                                       const GLbyte* src_mailbox) override;
-
-GLboolean ReadbackARGBImagePixelsINTERNAL(const GLbyte* mailbox,
-                                          const void* dst_color_space,
-                                          GLuint dst_color_space_size,
-                                          GLuint dst_size,
-                                          GLuint dst_width,
-                                          GLuint dst_height,
-                                          GLuint dst_color_type,
-                                          GLuint dst_alpha_type,
-                                          GLuint dst_row_bytes,
-                                          GLint src_x,
-                                          GLint src_y,
-                                          GLint plane_index,
-                                          void* pixels) override;
-
-void WritePixelsYUVINTERNAL(const GLbyte* mailbox,
-                            GLuint src_size_plane1,
-                            GLuint src_size_plane2,
-                            GLuint src_size_plane3,
-                            GLuint src_size_plane4,
-                            GLuint src_width,
-                            GLuint src_height,
-                            GLuint src_plane_config,
-                            GLuint src_subsampling,
-                            GLuint src_datatype,
-                            GLuint src_row_bytes_plane1,
-                            GLuint src_row_bytes_plane2,
-                            GLuint src_row_bytes_plane3,
-                            GLuint src_row_bytes_plane4,
-                            const void* src_pixels_plane1,
-                            const void* src_pixels_plane2,
-                            const void* src_pixels_plane3,
-                            const void* src_pixels_plane4) override;
 
 void EnableiOES(GLenum target, GLuint index) override;
 
@@ -1162,13 +994,7 @@ void ColorMaskiOES(GLuint buf,
                    GLboolean b,
                    GLboolean a) override;
 
-GLboolean IsEnablediOES(GLenum target, GLuint index) override;
-
 void ProvokingVertexANGLE(GLenum provokeMode) override;
-
-void FramebufferMemorylessPixelLocalStorageANGLE(GLint plane,
-                                                 GLenum internalformat,
-                                                 GLbitfield usage) override;
 
 void FramebufferTexturePixelLocalStorageANGLE(GLint plane,
                                               GLuint backingtexture,
@@ -1188,8 +1014,6 @@ void FramebufferPixelLocalClearValueuivANGLE(GLint plane,
 void BeginPixelLocalStorageANGLE(GLsizei count, const GLenum* loadops) override;
 
 void EndPixelLocalStorageANGLE(GLsizei count, const GLenum* storeops) override;
-
-void EndPixelLocalStorageImplicitANGLE() override;
 
 void PixelLocalStorageBarrierANGLE() override;
 
