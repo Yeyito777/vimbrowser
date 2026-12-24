@@ -28,12 +28,6 @@ SetSelectionOptions::Builder::SetCursorAlignOnScroll(
   return *this;
 }
 
-SetSelectionOptions::Builder&
-SetSelectionOptions::Builder::SetDoNotClearStrategy(bool new_value) {
-  data_.do_not_clear_strategy_ = new_value;
-  return *this;
-}
-
 SetSelectionOptions::Builder& SetSelectionOptions::Builder::SetDoNotSetFocus(
     bool new_value) {
   data_.do_not_set_focus_ = new_value;

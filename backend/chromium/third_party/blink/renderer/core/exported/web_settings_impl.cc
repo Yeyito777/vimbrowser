@@ -663,10 +663,6 @@ void WebSettingsImpl::SetSelectionIncludesAltImageText(bool enabled) {
   settings_->SetSelectionIncludesAltImageText(enabled);
 }
 
-void WebSettingsImpl::SetSelectionStrategy(SelectionStrategyType strategy) {
-  settings_->SetSelectionStrategy(static_cast<SelectionStrategy>(strategy));
-}
-
 void WebSettingsImpl::SetSmartInsertDeleteEnabled(bool enabled) {
   settings_->SetSmartInsertDeleteEnabled(enabled);
 }

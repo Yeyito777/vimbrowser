@@ -17,9 +17,6 @@ class VIEWS_EXPORT TouchSelectionController {
 
   // Notifies the controller that the text selection has changed.
   virtual void SelectionChanged() = 0;
-
-  // Toggles showing/hiding the touch selection menu.
-  virtual void ToggleQuickMenu() = 0;
 };
 
 }  // namespace views

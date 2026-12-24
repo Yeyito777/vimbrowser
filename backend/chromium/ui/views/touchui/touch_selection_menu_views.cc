@@ -45,13 +45,6 @@ MenuCommand kMenuCommands[] = {
      IDS_APP_PASTE},
 };
 
-MenuCommand kMenuSelectCommands[] = {
-    {std::to_underlying(ui::TouchEditable::MenuCommands::kSelectWord),
-     IDS_APP_SELECT},
-    {std::to_underlying(ui::TouchEditable::MenuCommands::kSelectAll),
-     IDS_APP_SELECT_ALL},
-};
-
 constexpr int kMenuCornerRadius = 8;
 // Padding to add space between the menu and the selection bounds and handles.
 constexpr int kMenuAnchorRectPadding = 8;
@@ -126,10 +119,7 @@ bool TouchSelectionMenuViews::IsMenuAvailable(
   const auto is_enabled = [client](MenuCommand command) {
     return client->IsCommandIdEnabled(command.command_id);
   };
-  bool is_available = std::ranges::any_of(kMenuCommands, is_enabled);
-  is_available |= ::features::IsTouchTextEditingRedesignEnabled() &&
-                  std::ranges::any_of(kMenuSelectCommands, is_enabled);
-  return is_available;
+  return std::ranges::any_of(kMenuCommands, is_enabled);
 }
 
 void TouchSelectionMenuViews::CloseMenu() {
@@ -156,19 +146,6 @@ void TouchSelectionMenuViews::CreateButtons() {
         base::BindRepeating(&TouchSelectionMenuViews::ButtonPressed,
                             base::Unretained(this), command.command_id));
     CreateSeparator();
-  }
-
-  if (::features::IsTouchTextEditingRedesignEnabled()) {
-    for (const auto& command : kMenuSelectCommands) {
-      if (!client_->IsCommandIdEnabled(command.command_id)) {
-        continue;
-      }
-      CreateButton(
-          l10n_util::GetStringUTF16(command.message_id),
-          base::BindRepeating(&TouchSelectionMenuViews::ButtonPressed,
-                              base::Unretained(this), command.command_id));
-      CreateSeparator();
-    }
   }
 
   // Finally, add ellipsis button.

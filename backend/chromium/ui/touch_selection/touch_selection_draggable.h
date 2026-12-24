@@ -33,7 +33,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionDraggable {
   enum class Type {
     kNone,
     kTouchHandle,
-    kLongpress,
   };
 
  protected:
