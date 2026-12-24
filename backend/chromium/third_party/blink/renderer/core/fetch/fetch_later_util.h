@@ -51,12 +51,6 @@ inline constexpr uint32_t kMaxPerRequestOriginScheduledDeferredBytes =
 // 640 kibibytes.
 inline constexpr uint32_t kMaxScheduledDeferredBytes = 640 * 1024;
 
-// Tells whether the FetchLater API should use subframe deferred fetch
-// policy to decide whether a frame show allow using the API.
-// Related discussions:
-// https://github.com/WICG/pending-beacon/issues/87#issuecomment-2315624105
-bool CORE_EXPORT IsFetchLaterUseDeferredFetchPolicyEnabled();
-
 // Computes resource loader priority for a FetchLater request.
 ResourceLoadPriority CORE_EXPORT
 ComputeFetchLaterLoadPriority(const FetchParameters& params);

@@ -10742,8 +10742,7 @@ void RenderFrameHostImpl::CommitNavigation(
     // https://docs.google.com/document/d/1U8XSnICPY3j-fjzG35UVm6zjwL6LvX6ETU3T8WrzLyQ/edit
     mojo::PendingAssociatedRemote<blink::mojom::FetchLaterLoaderFactory>
         fetch_later_loader_factory;
-    if (subresource_proxying_factory_bundle &&
-        base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI)) {
+    if (subresource_proxying_factory_bundle) {
       base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> context =
           GetStoragePartition()
               ->GetKeepAliveURLLoaderService()
@@ -13771,9 +13770,7 @@ void RenderFrameHostImpl::MaybeGenerateCrashReport(
     body.Set("reason", reason);
   }
 
-  if (reason == "unresponsive" &&
-      base::FeatureList::IsEnabled(
-          blink::features::kDocumentPolicyIncludeJSCallStacksInCrashReports)) {
+  if (reason == "unresponsive") {
     RenderProcessHostImpl* rph =
         static_cast<RenderProcessHostImpl*>(GetProcess());
     const std::string& unresponsive_document_javascript_call_stack =

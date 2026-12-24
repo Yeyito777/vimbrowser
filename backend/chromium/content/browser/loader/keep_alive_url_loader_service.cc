@@ -512,12 +512,6 @@ class KeepAliveURLLoaderService::FetchLaterLoaderFactories final
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
     TRACE_EVENT("loading", "FetchLaterLoaderFactories::CreateLoader",
                 "request_id", request_id);
-    if (!base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI)) {
-      mojo::ReportBadMessage(
-          "Unexpected call to "
-          "FetchLaterLoaderFactories::CreateLoader()");
-      return;
-    }
     if (!resource_request.is_fetch_later_api) {
       mojo::ReportBadMessage(
           "Unexpected `resource_request.is_fetch_later_api` in "

@@ -5365,8 +5365,7 @@ RenderFrameImpl::CreateLoaderFactoryBundle(
     loader_factories->SetKeepAliveLoaderFactory(
         std::move(keep_alive_loader_factory));
   }
-  if (base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI) &&
-      fetch_later_loader_factory) {
+  if (fetch_later_loader_factory) {
     loader_factories->SetFetchLaterLoaderFactory(
         std::move(fetch_later_loader_factory));
   }
