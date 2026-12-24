@@ -9,9 +9,7 @@
 #include "net/base/net_export.h"
 #include "net/socket/socket_descriptor.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "net/socket/tcp_socket_posix.h"
-#endif
 
 namespace net {
 
@@ -21,9 +19,7 @@ namespace net {
 // class, unless a clear separation of client and server socket functionality is
 // not suitable for your use case (e.g., a socket needs to be created and bound
 // before you know whether it is a client or server socket).
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 typedef TCPSocketPosix TCPSocket;
-#endif
 
 }  // namespace net
 

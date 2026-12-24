@@ -7,9 +7,7 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "net/socket/udp_socket_posix.h"
-#endif
 
 namespace net {
 
@@ -33,9 +31,7 @@ namespace net {
 //       RecvFrom/SendTo       // Each read can come from a different client
 //                             // Writes need to be directed to a specific
 //                             // address.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 typedef UDPSocketPosix UDPSocket;
-#endif
 
 }  // namespace net
 

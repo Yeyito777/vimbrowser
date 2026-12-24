@@ -35,12 +35,4 @@ interface NetworkContextClient {
   // Replies with the origins that are allowed.
   OnCanSendReportingReports(array<url.mojom.Origin> origins)
       => (array<url.mojom.Origin> origins);
-
-  // Called to generate an auth token for SPNEGO authentication on Android.
-  [EnableIf=is_android]
-  OnGenerateHttpNegotiateAuthToken(string server_auth_token,
-                                   bool can_delegate,
-                                   string auth_negotiate_android_account_type,
-                                   string spn)
-      => (int32 result, string auth_token);
 };

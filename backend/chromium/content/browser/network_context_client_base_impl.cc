@@ -112,15 +112,4 @@ void NetworkContextClientBase::OnCanSendReportingReports(
   std::move(callback).Run(std::vector<url::Origin>());
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void NetworkContextClientBase::OnGenerateHttpNegotiateAuthToken(
-    const std::string& server_auth_token,
-    bool can_delegate,
-    const std::string& auth_negotiate_android_account_type,
-    const std::string& spn,
-    OnGenerateHttpNegotiateAuthTokenCallback callback) {
-  std::move(callback).Run(net::ERR_FAILED, server_auth_token);
-}
-#endif
-
 }  // namespace content

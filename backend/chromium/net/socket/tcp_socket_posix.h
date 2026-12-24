@@ -235,13 +235,6 @@ class NET_EXPORT TCPSocketPosix {
   // |socket_| is opened.
   SocketTag tag_;
 
-#if BUILDFLAG(IS_MAC)
-  struct PortRandomizationData {
-    IPEndPoint peer_address;
-    uint16_t local_port;
-  };
-  std::optional<PortRandomizationData> port_randomization_data_;
-#endif  // BUILDFLAG(IS_MAC)
 };
 
 }  // namespace net

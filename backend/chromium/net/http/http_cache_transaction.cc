@@ -7,9 +7,7 @@
 #include "base/byte_count.h"
 #include "build/build_config.h"  // For IS_POSIX
 
-#if BUILDFLAG(IS_POSIX)
 #include <unistd.h>
-#endif
 
 #include <algorithm>
 #include <array>

@@ -21,16 +21,6 @@ if (is_mac) {
   import("//build/config/mac/mac_sdk.gni")
 }
 
-# Android:
-# The way the cache uses mmap() is inefficient on some Android devices. If
-# this flag is set, we hackily avoid using mmap() in the disk cache. We are
-# pretty confident that mmap-ing the index would not hurt any existing x86
-# android devices, but we cannot be so sure about the variety of ARM devices.
-# So enable it for x86 only for now.
-# Fuchsia:
-# Writable mmap isn't supported on Fuchsia, so it should be bypassed.
-posix_bypass_mmap = is_fuchsia
-
 enable_built_in_dns = use_blink
 
 # TODO(droger): Support client auth on iOS. See http://crbug.com/145954).
@@ -117,7 +107,7 @@ net_configs = [
   "//build/config/compiler:wexit_time_destructors",
 ]
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   net_configs += [ "//build/config/linux:libresolv" ]
 }
 
@@ -1097,7 +1087,7 @@ component("net") {
     "url_request/websocket_handshake_userdata_key.h",
   ]
 
-  if (is_posix || is_fuchsia) {
+  if (is_posix) {
     sources += [ "base/net_errors_posix.cc" ]
   }
 
@@ -1203,7 +1193,7 @@ component("net") {
     }
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "base/address_map_linux.cc",
       "base/address_map_linux.h",
@@ -1275,7 +1265,7 @@ component("net") {
     ]
   }
 
-  if (is_posix || is_fuchsia) {
+  if (is_posix) {
     sources += [
       "base/file_stream_context_posix.cc",
       "base/network_interfaces_posix.cc",
@@ -1292,12 +1282,6 @@ component("net") {
       "socket/udp_socket_posix.cc",
       "socket/udp_socket_posix.h",
     ]
-    if (is_mac) {
-      sources += [
-        "socket/ephemeral_port_randomizer_mac.cc",
-        "socket/ephemeral_port_randomizer_mac.h",
-      ]
-    }
     sources += [ "disk_cache/blockfile/file_posix.cc" ]
     if (posix_bypass_mmap) {
       sources += [ "disk_cache/blockfile/mapped_file_bypass_mmap_posix.cc" ]
@@ -1306,7 +1290,7 @@ component("net") {
     }
   }
 
-  if (is_chromeos || is_linux) {
+  if (is_linux) {
     sources += [
       "base/network_change_notifier_passive.cc",
       "base/network_change_notifier_passive.h",
@@ -1337,7 +1321,7 @@ component("net") {
   }
 
   # Use getifaddrs() on POSIX platforms, except Linux.
-  if (is_posix && !is_linux && !is_chromeos) {
+  if (is_posix && !is_linux) {
     sources += [
       "base/network_interfaces_getifaddrs.cc",
       "base/network_interfaces_getifaddrs.h",
@@ -2357,7 +2341,7 @@ if (is_apple) {
   }
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   fuzzer_test("net_base_address_tracker_linux_fuzzer") {
     sources = [ "base/address_tracker_linux_fuzzer.cc" ]
     deps = [

@@ -40,9 +40,7 @@ GURL FilePathToFileURL(const base::FilePath& path) {
 
   for (auto c : utf8_path) {
     if (c == '%' || c == ';' || c == '#' || c == '?' ||
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
         c == '\\' ||
-#endif
         c <= ' ') {
       url_string += '%';
       base::AppendHexEncodedByte(static_cast<uint8_t>(c), url_string);
@@ -131,9 +129,7 @@ bool IsReservedNameOnWindows(const base::FilePath::StringType& filename) {
       "con",  "prn",  "aux",  "nul",  "com1", "com2", "com3",  "com4",
       "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2",  "lpt3",
       "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9", "clock$"};
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   std::string filename_lower = base::ToLowerASCII(filename);
-#endif
 
   for (const char* const device : known_devices) {
     // Check for an exact match, or a "DEVICE." prefix.
