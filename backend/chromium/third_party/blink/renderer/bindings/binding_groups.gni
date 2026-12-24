@@ -12,7 +12,6 @@
 
 core_binding_groups = [
   [
-    "css_math_random",
     "css_function_rule",
     "css_rotate",
     "css_skew",
@@ -503,7 +502,6 @@ core_binding_groups = [
     "interest_event",
     "mathml_element",
     "named_node_map",
-    "overscroll_event",
     "resize_observer",
     "svg_defs_element",
     "svg_g_element",
