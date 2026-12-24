@@ -47,10 +47,6 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
   void AddResourcePath(std::string_view path, int resource_id) override;
   void AddResourcePaths(base::span<const webui::ResourcePath> paths) override;
   void SetDefaultResource(int resource_id) override;
-  void SetResourcePathToResponse(std::string_view path,
-                                 std::string_view content) override;
-  void PopulateWebUIResources(
-      base::flat_map<std::string, std::string>& map) const override;
   void SetRequestFilter(const WebUIDataSource::ShouldHandleRequestCallback&
                             should_handle_request_callback,
                         const WebUIDataSource::HandleRequestCallback&
@@ -76,10 +72,6 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
   // URL path to resource ID (Grit IDR) map.
   const std::map<std::string, int>& path_to_idr_map() const {
     return path_to_idr_map_;
-  }
-
-  const std::map<std::string, std::string>& path_to_response_map() const {
-    return path_to_response_map_;
   }
 
  protected:
@@ -125,7 +117,6 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
   std::string source_name_;
   bool use_strings_js_ = false;
   std::map<std::string, int> path_to_idr_map_;
-  std::map<std::string, std::string> path_to_response_map_;
 #if BUILDFLAG(LOAD_WEBUI_FROM_DISK)
   std::map<int, std::string> idr_to_file_map_;
   bool load_from_disk_ = false;

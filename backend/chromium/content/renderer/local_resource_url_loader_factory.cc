@@ -69,77 +69,6 @@ std::string GetMimeType(const GURL& url) {
   return "text/html";
 }
 
-// Returns the content of the response for `path` in `source` if found.
-// Note: This only searches for `response_body`, not `resource_id`.
-std::optional<std::string_view> FindResponseInSource(
-    const LocalResourceURLLoaderFactory::Source& source,
-    std::string_view path) {
-  if (auto it = source.source->path_to_resource_map.find(std::string(path));
-      it != source.source->path_to_resource_map.end()) {
-    if (it->second->is_response_body()) {
-      return it->second->get_response_body();
-    }
-  }
-  return std::nullopt;
-}
-
-// Searches for a response in `sources`.
-// Checks the source corresponding to `origin` for `url.path()`. Returns the
-// response content and headers if found.
-// Note: This only searches for `response_body`, not `resource_id`.
-std::optional<std::pair<std::string_view, std::string_view>> FindResponse(
-    const std::map<url::Origin, LocalResourceURLLoaderFactory::Source>& sources,
-    const url::Origin& origin,
-    const GURL& url) {
-  // Check if the source corresponding to `origin` has the URL path in its
-  // path_to_response_map.
-  if (auto it = sources.find(origin); it != sources.end()) {
-    if (auto response_opt =
-            FindResponseInSource(it->second, url.path().substr(1))) {
-      return std::make_pair(*response_opt,
-                            std::string_view(it->second.source->headers));
-    }
-  }
-  return std::nullopt;
-}
-
-// Sends a response with the given `content`, `headers_str`, and `mime_type` to
-// `client`.
-void SendResponse(mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-                  std::string_view content,
-                  std::string_view headers_str,
-                  std::string_view mime_type) {
-  auto url_response_head = network::mojom::URLResponseHead::New();
-  url_response_head->mime_type = std::string(mime_type);
-  scoped_refptr<net::HttpResponseHeaders> headers =
-      base::MakeRefCounted<net::HttpResponseHeaders>(std::string(headers_str));
-  headers->SetHeader(net::HttpRequestHeaders::kContentType,
-                     url_response_head->mime_type);
-  url_response_head->headers = headers;
-  auto now_time = base::Time::Now();
-  auto now_ticks = base::TimeTicks::Now();
-  url_response_head->request_time = now_time;
-  url_response_head->request_start = now_ticks;
-  url_response_head->load_timing.request_start_time = now_time;
-  url_response_head->load_timing.request_start = now_ticks;
-
-  scoped_refptr<base::RefCountedString> bytes =
-      base::MakeRefCounted<base::RefCountedString>(std::string(content));
-
-  webui::SendData(std::move(url_response_head), std::move(client), std::nullopt,
-                  bytes);
-}
-
-// Returns the bytes of the resource with the given `value`.
-// This function assumes that the resource value is a resource ID.
-scoped_refptr<base::RefCountedMemory> GetResourceBytes(
-    const blink::mojom::LocalResourceValuePtr& value) {
-  // response body must be handled by `FindResponse()`.
-  CHECK(value->is_resource_id());
-  int resource_id = value->get_resource_id();
-  return GetContentClient()->GetDataResourceBytes(resource_id);
-}
-
 }  // namespace
 
 LocalResourceURLLoaderFactory::Source::Source(
@@ -168,13 +97,6 @@ bool LocalResourceURLLoaderFactory::CanServe(
     const network::ResourceRequest& request) const {
   const url::Origin origin = url::Origin::Create(request.url);
 
-  // Check if we have a direct response for this URL.
-  // This may include strings.m.js or chrome://theme/colors.css, depending on
-  // how the source is configured in browser.
-  if (FindResponse(sources_->data, origin, request.url).has_value()) {
-    return true;
-  }
-
   auto it = sources_->data.find(origin);
   if (it == sources_->data.end()) {
     return false;
@@ -191,13 +113,8 @@ bool LocalResourceURLLoaderFactory::CanServe(
     return false;
   }
 
-  // If the resource value is a response body, it should have been handled by
-  // FindResponse() above.
-  CHECK(resource_it->second->is_resource_id());
-  int resource_id = resource_it->second->get_resource_id();
-
   // Return true if the in-process ResourceBundle has the resource for this ID.
-  return GetContentClient()->HasDataResource(resource_id);
+  return GetContentClient()->HasDataResource(resource_it->second);
 }
 
 void LocalResourceURLLoaderFactory::CreateLoaderAndStart(
@@ -238,13 +155,6 @@ void LocalResourceURLLoaderFactory::GetResourceAndRespond(
     const network::ResourceRequest& request,
     mojo::PendingRemote<network::mojom::URLLoaderClient> client) {
   const url::Origin origin = url::Origin::Create(request.url);
-
-  // Check if we have a direct response for this URL.
-  if (auto match = FindResponse(sources->data, origin, request.url)) {
-    SendResponse(std::move(client), match->first, match->second,
-                 GetMimeType(request.url));
-    return;
-  }
 
   auto it = sources->data.find(origin);
   CHECK(it != sources->data.end());
@@ -312,17 +222,10 @@ LocalResourceURLLoaderFactory::GetResource(
                             source->path_to_resource_map.size());
     NOTREACHED();
   }
-  if (resource_it->second->is_response_body()) {
-    // The resource is a direct response. Note that this should already be
-    // handled earlier for callers from `GetResourceAndRespond()`, so this path
-    // is only for direct callers for `GetResource()`.
-    return base::MakeRefCounted<base::RefCountedString>(
-        resource_it->second->get_response_body());
-  }
 
   // Load bytes using a resource ID.
   scoped_refptr<base::RefCountedMemory> raw_bytes =
-      GetResourceBytes(resource_it->second);
+      GetContentClient()->GetDataResourceBytes(resource_it->second);
   // CanServe should have been called before this point, which would have
   // confirmed that the ResourceBundle will return non-null for the given
   // resource ID.

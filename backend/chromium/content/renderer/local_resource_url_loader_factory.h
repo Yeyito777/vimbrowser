@@ -82,16 +82,16 @@ class CONTENT_EXPORT LocalResourceURLLoaderFactory
   // out-of-process.
   bool CanServe(const network::ResourceRequest& request) const;
 
-  // Fetches the resource from the ResourceBundle or browser-sent response map,
-  // and sends it to the URLLoaderClient. This is static because it is posted as
-  // a task which may outlive |this|.
+  // Fetches the resource from the ResourceBundle and sends it to the
+  // URLLoaderClient. This is static because it is posted as a task which may
+  // outlive |this|.
   static void GetResourceAndRespond(
       const scoped_refptr<base::RefCountedData<std::map<url::Origin, Source>>>
           sources,
       const network::ResourceRequest& request,
       mojo::PendingRemote<network::mojom::URLLoaderClient> client);
 
-  // Fetches the resource from the ResourceBundle or browser-sent response map.
+  // Fetches the resource from the ResourceBundle.
   static scoped_refptr<base::RefCountedMemory> GetResource(
       const GURL& url,
       const blink::mojom::LocalResourceSourcePtr& source,

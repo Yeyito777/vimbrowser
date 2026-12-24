@@ -48,9 +48,7 @@ class CONTENT_EXPORT WebUIImpl : public WebUI, public mojom::WebUIHost {
   // crash) or when a WebUI is created for a RenderFrame (i.e. navigating from
   // chrome://downloads to chrome://bookmarks) or when both are new (i.e.
   // opening a new tab).
-  // |origin_to_commit| is the origin that the frame is committing to.
-  void WebUIRenderFrameCreated(RenderFrameHost* render_frame_host,
-                               const url::Origin& origin_to_commit);
+  void WebUIRenderFrameCreated(RenderFrameHost* render_frame_host);
 
   // Called when the owning RenderFrameHost has started unloading.
   void RenderFrameHostUnloading();
@@ -109,11 +107,6 @@ class CONTENT_EXPORT WebUIImpl : public WebUI, public mojom::WebUIHost {
 
   bool HasRenderFrameHost() const;
 
-  static blink::mojom::LocalResourceLoaderConfigPtr
-  GetLocalResourceLoaderConfigForTesting(URLDataManagerBackend* data_backend,
-                                         const url::Origin& current_origin,
-                                         WebUIController* controller);
-
  private:
   friend class WebUIMainFrameObserver;
 
@@ -125,12 +118,6 @@ class CONTENT_EXPORT WebUIImpl : public WebUI, public mojom::WebUIHost {
 
   // Called internally and by the owned WebUIMainFrameObserver.
   void DisallowJavascriptOnAllHandlers();
-
-  // Called internally and by the owned WebUIMainFrameObserver.
-  // Returns the LocalResourceLoaderConfig for the current WebUI.
-  // |origin_to_commit| is the origin that the frame is committing to.
-  blink::mojom::LocalResourceLoaderConfigPtr GetLocalResourceLoaderConfig(
-      const url::Origin& origin_to_commit);
 
   // A map of message name -> message handling callback.
   std::map<std::string, MessageCallback> message_callbacks_;
