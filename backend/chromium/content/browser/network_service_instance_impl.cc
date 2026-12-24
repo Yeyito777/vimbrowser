@@ -44,7 +44,6 @@
 #include "build/build_config.h"
 #include "content/browser/browser_main_loop.h"
 #include "content/browser/first_party_sets/first_party_sets_handler_impl.h"
-#include "content/browser/network/http_cache_backend_file_operations_factory.h"
 #include "content/browser/network_sandbox_grant_result.h"
 #include "content/browser/network_service_client.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -883,22 +882,6 @@ void CreateNetworkContextInNetworkService(
     params->file_paths->http_cache_directory =
         params->file_paths->http_cache_directory->path().Append(
             kCacheDataDirectoryName);
-  }
-
-  const bool has_valid_http_cache_path =
-      params->http_cache_enabled && params->file_paths &&
-      params->file_paths->http_cache_directory &&
-      !params->file_paths->http_cache_directory->path().empty();
-  const bool brokering_is_enabled =
-      IsOutOfProcessNetworkService() &&
-      base::FeatureList::IsEnabled(
-          features::kBrokerFileOperationsOnDiskCacheInNetworkService);
-  if (has_valid_http_cache_path && brokering_is_enabled) {
-    mojo::MakeSelfOwnedReceiver(
-        std::make_unique<HttpCacheBackendFileOperationsFactory>(
-            params->file_paths->http_cache_directory->path()),
-        params->http_cache_file_operations_factory
-            .InitWithNewPipeAndPassReceiver());
   }
 
   // Restrict disk access to a certain path (on another thread) and continue

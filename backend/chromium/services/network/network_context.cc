@@ -109,7 +109,6 @@
 #include "services/network/cookie_manager.h"
 #include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/data_remover_util.h"
-#include "services/network/disk_cache/mojo_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/encrypted_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/os_crypt_cache_encryption_delegate.h"
 #include "services/network/host_resolver.h"
@@ -696,12 +695,6 @@ NetworkContext::NetworkContext(
       std::move(url_loader_factory_for_cert_net_fetcher_receiver));
 
   SetBlockTrustTokens(params_->block_trust_tokens);
-
-  if (params_ && params_->http_cache_file_operations_factory) {
-    http_cache_file_operations_factory_ =
-        base::MakeRefCounted<MojoBackendFileOperationsFactory>(
-            std::move(params_->http_cache_file_operations_factory));
-  }
 }
 
 NetworkContext::NetworkContext(
@@ -2525,12 +2518,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
             params_->file_paths->no_vary_search_directory->path();
       }
       cache_params.type = network_session_configurator::ChooseCacheType();
-
-      if (params_->http_cache_file_operations_factory) {
-        cache_params.file_operations_factory =
-            base::MakeRefCounted<MojoBackendFileOperationsFactory>(
-                std::move(params_->http_cache_file_operations_factory));
-      }
 
       if (params_->enable_encrypted_http_cache) {
 #if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)

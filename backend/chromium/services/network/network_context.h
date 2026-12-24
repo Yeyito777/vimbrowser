@@ -119,7 +119,6 @@ class CorsURLLoaderFactory;
 class CookieManager;
 class HostResolver;
 class MdnsResponderManager;
-class MojoBackendFileOperationsFactory;
 class NetworkService;
 class NetworkServiceNetworkDelegate;
 class P2PSocketManager;
@@ -974,9 +973,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       connection_change_observers_;
 
   std::unique_ptr<url_matcher::URLMatcher> url_matcher_;
-
-  scoped_refptr<MojoBackendFileOperationsFactory>
-      http_cache_file_operations_factory_;
 
   // New nonces are inserted by `RevokeNetworkForNonce`,
   // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.

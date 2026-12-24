@@ -32,7 +32,6 @@ import "services/network/public/mojom/fetch_api.mojom";
 import "services/network/public/mojom/first_party_sets_access_delegate.mojom";
 import "services/network/public/mojom/hash_value.mojom";
 import "services/network/public/mojom/host_resolver.mojom";
-import "services/network/public/mojom/http_cache_backend_file_operations.mojom";
 import "services/network/public/mojom/http_request_headers.mojom";
 import "services/network/public/mojom/ip_address.mojom";
 import "services/network/public/mojom/ip_address_space.mojom";
@@ -374,11 +373,6 @@ struct NetworkContextParams {
   // Maximum size of the HTTP cache. 0 means to use the default size.
   // Ignored if the cache is disabled.
   int32 http_cache_max_size = 0;
-
-  // A factory to broker file operations needed for the HTTP cache on some
-  // platforms (depending on the sandboxing mechanism the platform provides).
-  pending_remote<HttpCacheBackendFileOperationsFactory>?
-      http_cache_file_operations_factory;
 
   // An optional provider for encrypting/decrypting cache data. If this is
   // provided, the disk cache will use it to get an encryptor instance.

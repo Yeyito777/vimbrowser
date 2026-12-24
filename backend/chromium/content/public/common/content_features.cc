@@ -174,11 +174,6 @@ BASE_FEATURE(kBackForwardCacheMemoryControls,
 // If enabled, makes battery saver request heavy align wake ups.
 BASE_FEATURE(kBatterySaverModeAlignWakeUps, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Broker file operations on disk cache in the Network Service.
-// This is no-op if the network service is hosted in the browser process.
-BASE_FEATURE(kBrokerFileOperationsOnDiskCacheInNetworkService,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Allows the decision to bypass redirect checks to be made based on the
 // specific request.
 BASE_FEATURE(kBypassRedirectChecksPerRequest, base::FEATURE_ENABLED_BY_DEFAULT);

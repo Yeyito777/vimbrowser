@@ -1603,7 +1603,6 @@ mojom("mojom") {
     "digitally_signed.mojom",
     "first_party_sets_access_delegate.mojom",
     "hash_value.mojom",
-    "http_cache_backend_file_operations.mojom",
     "key_pinning.mojom",
     "mdns_responder.mojom",
     "net_log.mojom",
@@ -1818,24 +1817,6 @@ mojom("mojom") {
       ]
       traits_sources = [
         "//services/network/public/cpp/transferable_directory_mojom_traits.cc",
-      ]
-    },
-    {
-      types = [
-        {
-          mojom = "network.mojom.FileEnumerationEntry"
-          cpp = "::disk_cache::BackendFileOperations::FileEnumerationEntry"
-        },
-      ]
-      traits_headers = [
-        "//services/network/public/cpp/file_enumeration_entry_mojom_traits.h",
-      ]
-      traits_sources = [
-        "//services/network/public/cpp/file_enumeration_entry_mojom_traits.cc",
-      ]
-      traits_public_deps = [
-        "//net",
-        "//services/network/public/cpp:cpp_base",
       ]
     },
     {
