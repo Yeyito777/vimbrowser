@@ -105,8 +105,6 @@ class CORE_EXPORT LayoutBlockFlow : public LayoutBlock {
 
   PositionWithAffinity PositionForPoint(const PhysicalOffset&) const override;
 
-  bool ShouldMoveCaretToHorizontalBoundaryWhenPastTopOrBottom() const;
-
   // Returns the associated `InlineNodeData`, or `nullptr` if `this` doesn't
   // have one (i.e., not an NG inline formatting context.)
   InlineNodeData* GetInlineNodeData() const {

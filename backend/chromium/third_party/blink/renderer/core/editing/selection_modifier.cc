@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/editing/visible_units.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_caret_position.h"
 #include "third_party/blink/renderer/core/layout/inline/offset_mapping.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
@@ -282,10 +281,9 @@ VisibleSelectionInFlatTree SelectionModifier::PrepareToModifySelection(
 
 VisiblePositionInFlatTree SelectionModifier::PositionForPlatform(
     bool is_get_start) const {
-  Settings* settings = GetFrame().GetSettings();
-  if (settings && settings->GetEditingBehaviorType() ==
-                      mojom::blink::EditingBehavior::kEditingMacBehavior)
-    return is_get_start ? selection_.VisibleStart() : selection_.VisibleEnd();
+#if BUILDFLAG(IS_MAC)
+  return is_get_start ? selection_.VisibleStart() : selection_.VisibleEnd();
+#else
   // Linux and Windows always extend selections from the focus endpoint.
   // FIXME: VisibleSelectionInFlatTree should be fixed to ensure as an invariant
   // that anchor/focus always point to the same nodes as start/end, but which
@@ -293,6 +291,7 @@ VisiblePositionInFlatTree SelectionModifier::PositionForPlatform(
   // changed to just return selection_.Focus().
   return selection_.IsAnchorFirst() ? selection_.VisibleEnd()
                                     : selection_.VisibleStart();
+#endif
 }
 
 VisiblePositionInFlatTree SelectionModifier::StartForPlatform() const {
@@ -301,19 +300,6 @@ VisiblePositionInFlatTree SelectionModifier::StartForPlatform() const {
 
 VisiblePositionInFlatTree SelectionModifier::EndForPlatform() const {
   return PositionForPlatform(false);
-}
-
-PositionInFlatTree SelectionModifier::NextWordPositionForPlatform(
-    const PositionInFlatTree& original_position) {
-  const PlatformWordBehavior platform_word_behavior =
-      GetFrame().GetEditor().Behavior().ShouldSkipSpaceWhenMovingRight()
-          ? PlatformWordBehavior::kWordSkipSpaces
-          : PlatformWordBehavior::kWordDontSkipSpaces;
-  // Next word position can't be upstream.
-  const PositionInFlatTree position_after_current_word =
-      NextWordPosition(original_position, platform_word_behavior).GetPosition();
-
-  return position_after_current_word;
 }
 
 static VisiblePositionInFlatTree AdjustForwardPositionForUserSelectAll(
@@ -356,8 +342,9 @@ VisiblePositionInFlatTree SelectionModifier::ModifyExtendingRightInternal(
                                 kCanSkipOverEditingBoundary);
     case TextGranularity::kWord:
       if (DirectionOfEnclosingBlock() == TextDirection::kLtr) {
-        return CreateVisiblePosition(NextWordPositionForPlatform(
-            ComputeVisibleFocus(selection_).DeepEquivalent()));
+        return CreateVisiblePosition(
+            NextWordPosition(ComputeVisibleFocus(selection_).DeepEquivalent())
+                .GetPosition());
       }
       return CreateVisiblePosition(PreviousWordPosition(
           ComputeVisibleFocus(selection_).DeepEquivalent()));
@@ -393,8 +380,9 @@ VisiblePositionInFlatTree SelectionModifier::ModifyExtendingForwardInternal(
       return NextPositionOf(ComputeVisibleFocus(selection_),
                             kCanSkipOverEditingBoundary);
     case TextGranularity::kWord:
-      return CreateVisiblePosition(NextWordPositionForPlatform(
-          ComputeVisibleFocus(selection_).DeepEquivalent()));
+      return CreateVisiblePosition(
+          NextWordPosition(ComputeVisibleFocus(selection_).DeepEquivalent())
+              .GetPosition());
     case TextGranularity::kSentence:
       return CreateVisiblePosition(
           NextSentencePosition(
@@ -483,8 +471,9 @@ VisiblePositionInFlatTree SelectionModifier::ModifyMovingForward(
       return NextPositionOf(ComputeVisibleFocus(selection_),
                             kCanSkipOverEditingBoundary);
     case TextGranularity::kWord:
-      return CreateVisiblePosition(NextWordPositionForPlatform(
-          ComputeVisibleFocus(selection_).DeepEquivalent()));
+      return CreateVisiblePosition(
+          NextWordPosition(ComputeVisibleFocus(selection_).DeepEquivalent())
+              .GetPosition());
     case TextGranularity::kSentence:
       return CreateVisiblePosition(
           NextSentencePosition(
@@ -545,8 +534,9 @@ VisiblePositionInFlatTree SelectionModifier::ModifyExtendingLeftInternal(
         return CreateVisiblePosition(PreviousWordPosition(
             ComputeVisibleFocus(selection_).DeepEquivalent()));
       }
-      return CreateVisiblePosition(NextWordPositionForPlatform(
-          ComputeVisibleFocus(selection_).DeepEquivalent()));
+      return CreateVisiblePosition(
+          NextWordPosition(ComputeVisibleFocus(selection_).DeepEquivalent())
+              .GetPosition());
     case TextGranularity::kLineBoundary:
       if (DirectionOfEnclosingBlock() == TextDirection::kLtr)
         return ModifyExtendingBackwardInternal(granularity);

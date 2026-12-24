@@ -130,8 +130,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
       bool select_inserted_text,
       TextEvent* triggering_event,
       InputEvent::InputType = InputEvent::InputType::kInsertText,
-      EditCommand::PasswordEchoBehavior =
-          EditCommand::PasswordEchoBehavior::kDoNotEcho,
       DataTransfer* = nullptr);
   bool InsertLineBreak();
   bool InsertParagraphSeparator();
@@ -150,7 +148,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
   // smartInsertDeleteEnabled and selectTrailingWhitespaceEnabled are
   // mutually exclusive, meaning that enabling one will disable the other.
   bool SmartInsertDeleteEnabled() const;
-  bool IsSelectTrailingWhitespaceEnabled() const;
 
   bool PreventRevealSelection() const { return prevent_reveal_selection_; }
   void IncreasePreventRevealSelection() { ++prevent_reveal_selection_; }
@@ -199,13 +196,11 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
                                     bool smart_replace,
                                     bool match_style,
                                     InputEvent::InputType,
-                                    EditCommand::PasswordEchoBehavior,
                                     DataTransfer* = nullptr);
   void ReplaceSelectionWithText(const String&,
                                 bool select_replacement,
                                 bool smart_replace,
-                                InputEvent::InputType,
-                                EditCommand::PasswordEchoBehavior);
+                                InputEvent::InputType);
 
   // Implementation of WebLocalFrameImpl::ReplaceSelection. Does not use smart
   // replacement.

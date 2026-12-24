@@ -103,7 +103,6 @@ class CORE_EXPORT SelectionModifier {
   VisiblePositionInFlatTree ModifyExtendingBackwardInternal(TextGranularity);
   VisiblePositionInFlatTree ModifyMovingLeft(TextGranularity);
   VisiblePositionInFlatTree ModifyMovingBackward(TextGranularity);
-  PositionInFlatTree NextWordPositionForPlatform(const PositionInFlatTree&);
 
   void UpdateAllLifecyclePhasesExceptPaint();
 

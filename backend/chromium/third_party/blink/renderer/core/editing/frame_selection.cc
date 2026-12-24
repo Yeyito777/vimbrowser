@@ -53,7 +53,6 @@
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
 #include "third_party/blink/renderer/core/editing/frame_caret.h"
-#include "third_party/blink/renderer/core/editing/granularity_strategy.h"
 #include "third_party/blink/renderer/core/editing/ime/input_method_controller.h"
 #include "third_party/blink/renderer/core/editing/iterators/text_iterator.h"
 #include "third_party/blink/renderer/core/editing/layout_selection.h"
@@ -71,7 +70,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
 #include "third_party/blink/renderer/core/html/html_body_element.h"
@@ -252,8 +250,6 @@ bool FrameSelection::SetSelectionDeprecated(
   }
   const SetSelectionOptions options = options_builder.Build();
 
-  if (granularity_strategy_ && !options.DoNotClearStrategy())
-    granularity_strategy_->Clear();
   granularity_ = options.Granularity();
 
   // TODO(yosin): We should move to call |TypingCommand::closeTyping()| to
@@ -517,17 +513,13 @@ bool FrameSelection::Modify(SelectionModifyAlteration alter,
   // Provides details to accessibility about the selection change throughout the
   // current call stack.
   base::AutoReset<bool> is_being_modified_resetter(&is_being_modified_, true);
-  const PlatformWordBehavior platform_word_behavior =
-      frame_->GetEditor().Behavior().ShouldSkipSpaceWhenMovingRight()
-          ? PlatformWordBehavior::kWordSkipSpaces
-          : PlatformWordBehavior::kWordDontSkipSpaces;
   Document& document = GetDocument();
   std::optional<ScopedBlinkAXEventIntent> scoped_blink_ax_event_intent;
   if (document.ExistingAXObjectCache()) {
     scoped_blink_ax_event_intent.emplace(
         BlinkAXEventIntent::FromModifiedSelection(
             alter, direction, granularity, set_selection_by,
-            selection_modifier.DirectionOfSelection(), platform_word_behavior),
+            selection_modifier.DirectionOfSelection()),
         &document);
   }
 
@@ -560,8 +552,6 @@ bool FrameSelection::Modify(SelectionModifyAlteration alter,
 
 void FrameSelection::Clear() {
   granularity_ = TextGranularity::kCharacter;
-  if (granularity_strategy_)
-    granularity_strategy_->Clear();
   SetSelectionAndEndTyping(SelectionInDOMTree());
   is_handle_visible_ = false;
   is_directional_ = ShouldAlwaysUseDirectionalSelection(frame_);
@@ -1187,15 +1177,12 @@ String FrameSelection::SelectedText() const {
 }
 
 String FrameSelection::SelectedTextForClipboard() const {
-  return ExtractSelectedText(
-      *this, TextIteratorBehavior::Builder()
-                 .SetEmitsImageAltText(
-                     frame_->GetSettings() &&
-                     frame_->GetSettings()->GetSelectionIncludesAltImageText())
-                 .SetSkipsUnselectableContent(true)
-                 .SetEntersTextControls(true)
-                 .SetIgnoresCSSTextTransforms(true)
-                 .Build());
+  return ExtractSelectedText(*this, TextIteratorBehavior::Builder()
+                                        .SetEmitsImageAltText(true)
+                                        .SetSkipsUnselectableContent(true)
+                                        .SetEntersTextControls(true)
+                                        .SetIgnoresCSSTextTransforms(true)
+                                        .Build());
 }
 
 PhysicalRect FrameSelection::AbsoluteUnclippedBounds() const {
@@ -1368,43 +1355,33 @@ EphemeralRange FrameSelection::GetSelectionRangeAroundCaretForTesting(
   return GetSelectionRangeAroundCaret(text_granularity);
 }
 
-GranularityStrategy* FrameSelection::GetGranularityStrategy() {
-  // We do lazy initialization for granularity_strategy_, because if we
-  // initialize it right in the constructor - the correct settings may not be
-  // set yet.
-  SelectionStrategy strategy_type = SelectionStrategy::kCharacter;
-  Settings* settings = frame_ ? frame_->GetSettings() : nullptr;
-  if (settings &&
-      settings->GetSelectionStrategy() == SelectionStrategy::kDirection)
-    strategy_type = SelectionStrategy::kDirection;
-
-  if (granularity_strategy_ &&
-      granularity_strategy_->GetType() == strategy_type)
-    return granularity_strategy_.get();
-
-  if (strategy_type == SelectionStrategy::kDirection)
-    granularity_strategy_ = std::make_unique<DirectionGranularityStrategy>();
-  else
-    granularity_strategy_ = std::make_unique<CharacterGranularityStrategy>();
-  return granularity_strategy_.get();
-}
-
 void FrameSelection::MoveRangeSelectionExtent(
     const gfx::Point& contents_point) {
   if (ComputeVisibleSelectionInDOMTree().IsNone())
     return;
 
-  SetSelection(
-      SelectionInDOMTree::Builder(
-          GetGranularityStrategy()->UpdateExtent(contents_point, frame_))
-          .Build(),
-      SetSelectionOptions::Builder()
-          .SetShouldCloseTyping(true)
-          .SetShouldClearTypingStyle(true)
-          .SetDoNotClearStrategy(true)
-          .SetSetSelectionBy(SetSelectionBy::kUser)
-          .SetShouldShowHandle(true)
-          .Build());
+  const VisiblePosition& extent_position =
+      CreateVisiblePosition(PositionForContentsPointRespectingEditingBoundary(
+          contents_point, frame_));
+  const VisibleSelection& selection = ComputeVisibleSelectionInDOMTree();
+  SelectionInDOMTree new_selection;
+  if (extent_position.IsNull() || selection.VisibleAnchor().DeepEquivalent() ==
+                                      extent_position.DeepEquivalent()) {
+    new_selection = selection.AsSelection();
+  } else {
+    new_selection = SelectionInDOMTree::Builder()
+                        .Collapse(selection.Anchor())
+                        .Extend(extent_position.DeepEquivalent())
+                        .SetAffinity(selection.Affinity())
+                        .Build();
+  }
+
+  SetSelection(new_selection, SetSelectionOptions::Builder()
+                                  .SetShouldCloseTyping(true)
+                                  .SetShouldClearTypingStyle(true)
+                                  .SetSetSelectionBy(SetSelectionBy::kUser)
+                                  .SetShouldShowHandle(true)
+                                  .Build());
 }
 
 void FrameSelection::MoveRangeSelection(const gfx::Point& base_point,

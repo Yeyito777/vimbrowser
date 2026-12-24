@@ -95,14 +95,9 @@ PositionInFlatTree EndOfWordPositionInternal(const PositionInFlatTree& position,
 // order for screen readers to announce the right words when using caret
 // navigation (ctrl + left/right arrow).
 PositionInFlatTree NextWordPositionInternal(
-    const PositionInFlatTree& position,
-    PlatformWordBehavior platform_word_behavior) {
+    const PositionInFlatTree& position) {
   class Finder final : public TextSegments::Finder {
     STACK_ALLOCATED();
-
-   public:
-    Finder(PlatformWordBehavior platform_word_behavior)
-        : platform_word_behavior_(platform_word_behavior) {}
 
    private:
     Position Find(const String text, unsigned offset) final {
@@ -118,71 +113,31 @@ PositionInFlatTree NextWordPositionInternal(
         // current position as we don't want to skip this valid position by
         // advancing from this position and return |bar instead.
         if (IsWordBreak(text[offset]))
-          return SkipWhitespaceIfNeeded(text, offset);
+          return Position::Before(offset);
       }
       is_first_time_ = false;
       if (offset == text.length() || text.length() == 0)
         return Position();
       TextBreakIterator* it = WordBreakIterator(text.Span16());
-      int punct_runner = -1;
-      bool found_space_before_punct = false;
       for (int runner = it->following(offset); runner != kTextBreakDone;
            runner = it->following(runner)) {
-        const bool has_pending_punctuation =
-            platform_word_behavior_ == PlatformWordBehavior::kWordSkipSpaces &&
-            punct_runner >= 0 && found_space_before_punct;
-
         // Move after line break
         if (IsLineBreak(text[runner])) {
-          // Windows: Return accumulated punctuation boundary if it was
-          // preceded by whitespace, even if immediately followed by a line
-          // break.
-          if (has_pending_punctuation) {
-            return SkipWhitespaceIfNeeded(text, punct_runner);
-          }
-          return SkipWhitespaceIfNeeded(text, runner);
+          return Position::Before(runner);
         }
         // Accumulate punctuation/surrogate pair runs.
         if (static_cast<unsigned>(runner) < text.length() &&
             IsWordBoundary(text[runner])) {
           if (unicode::IsAlphanumeric(text[runner - 1])) {
-            return SkipWhitespaceIfNeeded(text, runner);
-          }
-          // Track punctuation that follows whitespace for Windows word boundary
-          // behavior. This enables stopping at punctuation after whitespace
-          // (e.g., "word ..." stops at "...") while preserving normal behavior
-          // for punctuation without whitespace (e.g., "word.more")
-          if (platform_word_behavior_ ==
-                  PlatformWordBehavior::kWordSkipSpaces &&
-              punct_runner == -1 && runner > 0 &&
-              IsWhitespace(text[runner - 1])) {
-            punct_runner = runner;
-            found_space_before_punct = true;
+            return Position::Before(runner);
           }
           continue;
         }
-        // Windows-specific: Return accumulated punctuation boundary if it was
-        // preceded by whitespace. This fixes asymmetric word navigation where
-        // forward/backward movement would stop at different positions for
-        // patterns like "word ..." or "word !!!"
-        if (has_pending_punctuation) {
-          return SkipWhitespaceIfNeeded(text, punct_runner);
-        }
-        // We stop searching in the following conditions:
-        // 1. When the character preceding the break is
-        //    alphanumeric or punctuations or underscore or linebreaks.
-        // Only on Windows:
-        // 2. When the character preceding the break is a whitespace and
-        //    the character following it is an alphanumeric or punctuations
-        //    or underscore or linebreaks.
+        // We stop searching when the character preceding the break is
+        // alphanumeric or punctuations or underscore or linebreaks.
         if (static_cast<unsigned>(runner) < text.length() &&
             IsWordBreak(text[runner - 1]))
-          return SkipWhitespaceIfNeeded(text, runner);
-        else if (platform_word_behavior_ ==
-                     PlatformWordBehavior::kWordSkipSpaces &&
-                 static_cast<unsigned>(runner) < text.length() &&
-                 IsWhitespace(text[runner - 1]) && IsWordBreak(text[runner]))
-          return SkipWhitespaceIfNeeded(text, runner);
+          return Position::Before(runner);
       }
       if (text[text.length() - 1] != uchar::kLineFeed) {
         return Position::After(text.length() - 1);
@@ -190,27 +145,8 @@ PositionInFlatTree NextWordPositionInternal(
       return Position();
     }
 
-    Position SkipWhitespaceIfNeeded(const String text, int offset) {
-      DCHECK_NE(offset, kTextBreakDone);
-      // On Windows next word should skip trailing whitespaces but not line
-      // break
-      if (platform_word_behavior_ == PlatformWordBehavior::kWordSkipSpaces) {
-        for (unsigned runner = static_cast<unsigned>(offset);
-             runner < text.length(); ++runner) {
-          if (!(IsWhitespace(text[runner]) ||
-                unicode::Direction(text[runner]) ==
-                    unicode::kWhiteSpaceNeutral) ||
-              IsLineBreak(text[runner])) {
-            return Position::Before(runner);
-          }
-        }
-      }
-      return Position::Before(offset);
-    }
-
-    const PlatformWordBehavior platform_word_behavior_;
     bool is_first_time_ = true;
-  } finder(platform_word_behavior);
+  } finder;
   return TextSegments::FindBoundaryForward(position, &finder);
 }
 
@@ -327,12 +263,10 @@ Position EndOfWordPosition(const Position& position, WordSide side) {
 // TODO(editing-dev): Because of word boundary can not be an upstream position,
 // we should make this function to return |PositionInFlatTree|.
 PositionInFlatTreeWithAffinity NextWordPosition(
-    const PositionInFlatTree& start,
-    PlatformWordBehavior platform_word_behavior) {
+    const PositionInFlatTree& start) {
   if (start.IsNull())
     return PositionInFlatTreeWithAffinity();
-  const PositionInFlatTree next =
-      NextWordPositionInternal(start, platform_word_behavior);
+  const PositionInFlatTree next = NextWordPositionInternal(start);
   // Note: The word boundary can not be upstream position.
   const PositionInFlatTreeWithAffinity adjusted =
       AdjustForwardPositionToAvoidCrossingEditingBoundaries(
@@ -341,11 +275,9 @@ PositionInFlatTreeWithAffinity NextWordPosition(
   return adjusted;
 }
 
-PositionWithAffinity NextWordPosition(
-    const Position& start,
-    PlatformWordBehavior platform_word_behavior) {
+PositionWithAffinity NextWordPosition(const Position& start) {
   const PositionInFlatTreeWithAffinity& next =
-      NextWordPosition(ToPositionInFlatTree(start), platform_word_behavior);
+      NextWordPosition(ToPositionInFlatTree(start));
   return ToPositionInDOMTreeWithAffinity(next);
 }
 

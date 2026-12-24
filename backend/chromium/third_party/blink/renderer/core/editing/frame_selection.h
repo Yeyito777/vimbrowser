@@ -49,7 +49,6 @@ class Document;
 class EffectPaintPropertyNode;
 class Element;
 class FrameCaret;
-class GranularityStrategy;
 class GraphicsContext;
 class InlineCursor;
 class InlineCursorPosition;
@@ -191,7 +190,7 @@ class CORE_EXPORT FrameSelection final
               TextGranularity,
               SetSelectionBy);
 
-  // Moves the selection extent based on the selection granularity strategy.
+  // Moves the selection extent by character.
   // This function does not allow the selection to collapse. If the new
   // extent is resolved to the same position as the current base, this
   // function will do nothing.
@@ -355,8 +354,6 @@ class CORE_EXPORT FrameSelection final
 
   void FocusedOrActiveStateChanged();
 
-  GranularityStrategy* GetGranularityStrategy();
-
   void MoveRangeSelectionInternal(const SelectionInDOMTree&, TextGranularity);
 
   // Returns the range corresponding to a |text_granularity| selection around
@@ -388,10 +385,6 @@ class CORE_EXPORT FrameSelection final
   // as directional can have three values forward, backward or directionless.
   bool is_directional_;
   bool should_shrink_next_tap_ = false;
-
-  // Controls text granularity used to adjust the selection's extent in
-  // moveRangeSelectionExtent.
-  std::unique_ptr<GranularityStrategy> granularity_strategy_;
 
   const Member<FrameCaret> frame_caret_;
 };

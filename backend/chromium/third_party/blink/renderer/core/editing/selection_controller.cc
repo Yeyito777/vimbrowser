@@ -430,14 +430,6 @@ bool SelectionController::HandleSingleClick(
     // Setting this flag informs UpdateSelectionForContextMenuEvent that
     // the click was on the caret, preventing it from expanding to a word.
     mouse_down_was_single_click_on_caret_ = true;
-
-    if (event.Event().FromTouch() &&
-        frame_->GetEditor().Behavior().ShouldToggleMenuWhenCaretTapped()) {
-      // For touch, we must trigger the selection handles and the mobile-style
-      // floating menu (lollipops).
-      HandleTapOnCaret(event, selection.AsSelection());
-      return false;
-    }
   }
 
   // Don't restart the selection when the mouse is pressed on an
@@ -520,32 +512,6 @@ bool SelectionController::HandleSingleClick(
   }
 
   return false;
-}
-
-// Returns true if the tap is processed.
-void SelectionController::HandleTapOnCaret(
-    const MouseEventWithHitTestResults& event,
-    const SelectionInFlatTree& selection) {
-  Node* inner_node = event.InnerNode();
-  const bool is_text_box_empty =
-      !RootEditableElement(*inner_node)->HasChildren();
-
-  // If the textbox is empty, tapping the caret should toggle showing/hiding the
-  // handle. Otherwise, always show the handle.
-  const bool should_show_handle =
-      !is_text_box_empty || !Selection().IsHandleVisible();
-
-  // Repaint the caret to ensure that the handle is shown if needed.
-  MarkSelectionEndpointsForRepaint(selection);
-  const bool did_select = UpdateSelectionForMouseDownDispatchingSelectStart(
-      inner_node, selection,
-      SetSelectionOptions::Builder()
-          .SetShouldShowHandle(should_show_handle)
-          .Build());
-  if (did_select) {
-    frame_->GetEventHandler().ShowNonLocatedContextMenu(nullptr,
-                                                        kMenuSourceTouch);
-  }
 }
 
 // Returns true if the tap is processed.
@@ -797,18 +763,12 @@ bool SelectionController::SelectClosestWordFromMouseEvent(
   if (!mouse_down_may_start_select_)
     return false;
 
-  AppendTrailingWhitespace append_trailing_whitespace =
-      (mouse_event->ClickCount() == 2 &&
-       frame_->GetEditor().IsSelectTrailingWhitespaceEnabled())
-          ? AppendTrailingWhitespace::kShouldAppend
-          : AppendTrailingWhitespace::kDontAppend;
-
   DCHECK(!frame_->GetDocument()->NeedsLayoutTreeUpdate());
 
-  return SelectClosestWordFromHitTestResult(result, append_trailing_whitespace,
-                                            mouse_event->FromTouch()
-                                                ? SelectInputEventType::kTouch
-                                                : SelectInputEventType::kMouse);
+  return SelectClosestWordFromHitTestResult(
+      result, AppendTrailingWhitespace::kDontAppend,
+      mouse_event->FromTouch() ? SelectInputEventType::kTouch
+                               : SelectInputEventType::kMouse);
 }
 
 template <typename MouseEventObject>
