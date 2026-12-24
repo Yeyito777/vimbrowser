@@ -406,7 +406,6 @@ bool RenderViewHostImpl::CreateRenderView(
       frame_tree_node->current_frame_host()->devtools_frame_token();
   DCHECK_EQ(&frame_tree_node->frame_tree(), frame_tree_);
 
-  params->attribution_support = delegate_->GetAttributionSupport();
 
   if (main_rfh) {
     auto local_frame_params = mojom::CreateLocalMainFrameParams::New();

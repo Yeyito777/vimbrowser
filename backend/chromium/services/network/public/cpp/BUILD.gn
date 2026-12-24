@@ -57,8 +57,6 @@ component("cpp") {
   output_name = "network_cpp"
 
   sources = [
-    "attribution_utils.cc",
-    "attribution_utils.h",
     "avail_language_header_parser.cc",
     "avail_language_header_parser.h",
     "browsing_topics_parser.cc",

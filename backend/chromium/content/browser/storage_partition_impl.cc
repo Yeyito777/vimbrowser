@@ -1523,11 +1523,6 @@ StoragePartitionImpl::GetFileSystemAccessManager() {
   return file_system_access_manager_.get();
 }
 
-AttributionDataModel* StoragePartitionImpl::GetAttributionDataModel() {
-  // vimbrowser: Attribution Reporting is removed.
-  return nullptr;
-}
-
 FontAccessManager* StoragePartitionImpl::GetFontAccessManager() {
   DCHECK(initialized_);
   return font_access_manager_.get();

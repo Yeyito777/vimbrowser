@@ -2936,7 +2936,6 @@ void NavigationControllerImpl::NavigateFromFrameProxy(
     network::mojom::SourceLocationPtr source_location,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     bool is_form_submission,
-    const std::optional<blink::Impression>& impression,
     bool has_user_gesture,
     bool started_by_ad,
     base::TimeTicks actual_navigation_start_time,
@@ -3061,7 +3060,6 @@ void NavigationControllerImpl::NavigateFromFrameProxy(
   /* params.input_start: skip */
   params.was_activated = blink::mojom::WasActivatedOption::kUnknown;
   /* params.reload_type: skip */
-  params.impression = impression;
   params.download_policy = std::move(download_policy);
   params.is_form_submission = is_form_submission;
   params.started_by_ad = started_by_ad;
@@ -4310,8 +4308,7 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
       params.initiator_frame_token, params.initiator_process_id,
       extra_headers_crlf, frame_entry, entry, params.is_form_submission,
       params.navigation_ui_data ? params.navigation_ui_data->Clone() : nullptr,
-      params.impression, started_with_transient_activation,
-      params.started_by_ad, params.is_pdf,
+      started_with_transient_activation, params.started_by_ad, params.is_pdf,
       is_embedder_initiated_fenced_frame_navigation, is_container_initiated,
       params.has_rel_opener, storage_access_api_status);
 
@@ -4439,7 +4436,6 @@ NavigationControllerImpl::CreateNavigationRequestFromEntry(
       is_browser_initiated, false /* was_opener_suppressed */,
       initiator_frame_token, initiator_process_id, entry->extra_headers(),
       frame_entry, entry, is_form_submission, nullptr /* navigation_ui_data */,
-      std::nullopt /* impression */,
       false /* started_with_transient_activation */, false /* started_by_ad */,
       false /* is_pdf */);
 
@@ -5280,7 +5276,7 @@ NavigationControllerImpl::CreateNavigationRequestForErrorPage(
           false /* was_opener_suppressed */, "" /* extra_headers */,
           nullptr /* frame_entry */, nullptr /* entry */,
           false /* is_form_submission */, nullptr /* navigation_ui_data */,
-          std::nullopt /* impression */, false /* is_pdf */);
+          false /* is_pdf */);
   if (is_post_commit_error_page) {
     navigation_request->set_browser_initiated_error_navigation_type(
         NavigationRequest::BrowserInitiatedErrorNavigationType::kPostCommit);

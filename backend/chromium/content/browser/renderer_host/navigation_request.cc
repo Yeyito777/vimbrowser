@@ -1081,7 +1081,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateBrowserInitiated(
     NavigationEntryImpl* entry,
     bool is_form_submission,
     std::unique_ptr<NavigationUIData> navigation_ui_data,
-    const std::optional<blink::Impression>& impression,
     bool is_pdf,
     bool is_embedder_initiated_fenced_frame_navigation) {
   auto request = Create(
@@ -1090,7 +1089,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateBrowserInitiated(
       std::nullopt /* initiator_frame_token */,
       ChildProcessHost::kInvalidUniqueID /* initiator_process_id */,
       extra_headers, frame_entry, entry, is_form_submission,
-      std::move(navigation_ui_data), impression,
+      std::move(navigation_ui_data),
       /*started_with_transient_activation=*/false,
       /*started_by_ad=*/false, is_pdf,
       is_embedder_initiated_fenced_frame_navigation,
@@ -1116,7 +1115,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
     NavigationEntryImpl* entry,
     bool is_form_submission,
     std::unique_ptr<NavigationUIData> navigation_ui_data,
-    const std::optional<blink::Impression>& impression,
     bool started_with_transient_activation,
     bool started_by_ad,
     bool is_pdf,
@@ -1139,7 +1137,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       blink::mojom::ForceHistoryPush::kNo,
       GURL() /* client_side_redirect_url */,
       std::nullopt /* devtools_initiator_info */,
-      impression,
       base::TimeTicks() /* renderer_before_unload_start */,
       base::TimeTicks() /* renderer_before_unload_end */,
       base::TimeTicks() /* before_unload_dialog_opened */,
@@ -8502,10 +8499,6 @@ bool NavigationRequest::WasInitiatedByLinkClick() {
 
 const std::string& NavigationRequest::GetHrefTranslate() {
   return common_params().href_translate;
-}
-
-const std::optional<blink::Impression>& NavigationRequest::GetImpression() {
-  return begin_params().impression;
 }
 
 const std::optional<blink::LocalFrameToken>&

@@ -46,7 +46,6 @@ mojom("mojom_platform") {
     "compute_pressure/web_pressure_update.mojom",
     "confidence_level.mojom",
     "context_menu/context_menu.mojom",
-    "conversions/conversions.mojom",
     "cookie_store/cookie_store.mojom",
     "cpu_performance.mojom",
     "css/preferred_color_scheme.mojom",
@@ -422,15 +421,6 @@ mojom("mojom_platform") {
         },
       ]
       traits_headers = [ "//third_party/blink/public/common/web_preferences/web_preferences_mojom_traits.h" ]
-    },
-    {
-      types = [
-        {
-          mojom = "blink.mojom.Impression"
-          cpp = "::blink::Impression"
-        },
-      ]
-      traits_headers = [ "//third_party/blink/public/common/navigation/impression_mojom_traits.h" ]
     },
     {
       types = [
