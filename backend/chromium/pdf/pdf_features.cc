@@ -5,7 +5,6 @@
 #include "pdf/pdf_features.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "pdf/buildflags.h"
 
@@ -25,11 +24,6 @@ BASE_FEATURE(kPdfGetSaveDataInBlocks, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kPdfTags, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kPdfUseShowSaveFilePicker, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPdfUseSkiaRenderer, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<bool> kPdfUseSkiaPremultiplied{
-    &kPdfUseSkiaRenderer, "premultiplied-alpha", false};
 
 // Feature has no effect if Chrome is built with no XFA support.
 BASE_FEATURE(kPdfXfaSupport, base::FEATURE_DISABLED_BY_DEFAULT);

@@ -55,8 +55,6 @@ std::optional<ParsedParams> ParseWebPluginParams(
         result.script_option =
             PDFiumFormFiller::ScriptOption::kJavaScriptAndXFA;
       }
-    } else if (params.attribute_names[i] == "use-skia") {
-      result.use_skia = true;
     }
   }
 

@@ -45,10 +45,6 @@ struct ParsedParams {
   // enabled.
   PDFiumFormFiller::ScriptOption script_option =
       PDFiumFormFiller::ScriptOption::kJavaScript;
-
-  // Whether the PDF viewer uses Skia renderer. When set to false, the PDF
-  // viewer uses AGG renderer.
-  bool use_skia = false;
 };
 
 // Creates an `ParsedParams` by parsing a `blink::WebPluginParams`. If

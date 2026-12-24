@@ -14,10 +14,6 @@
 #error "PNG must be enabled"
 #endif
 
-#ifndef PDF_USE_SKIA
-#error "Skia must be enabled"
-#endif
-
 namespace fxcodec {
 
 class PngDecoderDelegate;

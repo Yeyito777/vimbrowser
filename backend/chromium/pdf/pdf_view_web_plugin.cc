@@ -171,7 +171,7 @@ class PerProcessInitializer final {
     return *instance;
   }
 
-  void Acquire(bool use_skia) {
+  void Acquire() {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
     DCHECK_GE(init_count_, 0);
@@ -179,7 +179,7 @@ class PerProcessInitializer final {
       return;
     }
 
-    InitializeSDK(/*enable_v8=*/true, use_skia, FontMappingMode::kBlink);
+    InitializeSDK(/*enable_v8=*/true, FontMappingMode::kBlink);
   }
 
   void Release() {
@@ -303,8 +303,7 @@ bool PdfViewWebPlugin::InitializeCommon() {
                                           base::debug::CrashKeySize::Size256);
   base::debug::SetCrashKeyString(subresource_url, params->original_url);
 
-  use_skia_renderer_ = params->use_skia;
-  PerProcessInitializer::GetInstance().Acquire(params->use_skia);
+  PerProcessInitializer::GetInstance().Acquire();
   initialized_ = true;
 
   // Check if the PDF is being loaded in the PDF chrome extension. We only allow
@@ -704,11 +703,6 @@ void PdfViewWebPlugin::ProposeDocumentLayout(const DocumentLayout& layout) {
   if (layout.dirty() && accessibility_state_ == AccessibilityState::kLoaded) {
     LoadAccessibility();
   }
-}
-
-bool PdfViewWebPlugin::UseSkiaPremultipliedAlpha() {
-  return use_skia_renderer_ &&
-         chrome_pdf::features::kPdfUseSkiaPremultiplied.Get();
 }
 
 void PdfViewWebPlugin::Invalidate(const gfx::Rect& rect) {
@@ -1829,10 +1823,9 @@ void PdfViewWebPlugin::DoPaint(const std::vector<gfx::Rect>& paint_rects,
 bool PdfViewWebPlugin::EnsureImageData() {
   if (image_data_.drawsNothing() && !image_data_size_.IsEmpty()) {
     // Ignore the result. The buffer stays empty if the allocation fails.
-    (void)image_data_.tryAllocPixels(SkImageInfo::MakeN32(
-        image_data_size_.width(), image_data_size_.height(),
-        UseSkiaPremultipliedAlpha() ? kPremul_SkAlphaType
-                                    : kUnpremul_SkAlphaType));
+    (void)image_data_.tryAllocPixels(
+        SkImageInfo::MakeN32(image_data_size_.width(),
+                             image_data_size_.height(), kUnpremul_SkAlphaType));
   }
   return !image_data_.drawsNothing();
 }

@@ -545,9 +545,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kPdfLocalFileAccessAllowedForDomains,
     prefs::kPdfLocalFileAccessAllowedForDomains,
     base::Value::Type::LIST},
-  { key::kPdfUseSkiaRendererEnabled,
-    prefs::kPdfUseSkiaRendererEnabled,
-    base::Value::Type::BOOLEAN },
 #endif  // BUILDFLAG(ENABLE_PDF)
 #if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   { key::kRestrictPdfSaveToGoogleDriveAccountsToPattern,

@@ -558,9 +558,6 @@ void ParamsTransformPageToScreen(unsigned long view_fit_type,
 void CheckBitmapProperties(const SkBitmap& sk_bitmap, FPDF_BITMAP fpdf_bitmap) {
   CHECK_EQ(sk_bitmap.colorType(), SkColorType::kBGRA_8888_SkColorType);
   switch (FPDFBitmap_GetFormat(fpdf_bitmap)) {
-    case FPDFBitmap_BGRA_Premul:
-      CHECK_EQ(sk_bitmap.alphaType(), SkAlphaType::kPremul_SkAlphaType);
-      break;
     case FPDFBitmap_BGRA:
       CHECK_EQ(sk_bitmap.alphaType(), SkAlphaType::kUnpremul_SkAlphaType);
       break;
@@ -574,7 +571,6 @@ void CheckBitmapProperties(const SkBitmap& sk_bitmap, FPDF_BITMAP fpdf_bitmap) {
 }  // namespace
 
 void InitializeSDK(bool enable_v8,
-                   bool use_skia,
                    FontMappingMode font_mapping_mode) {
   FPDF_LIBRARY_CONFIG config;
   config.version = 4;
@@ -582,8 +578,7 @@ void InitializeSDK(bool enable_v8,
   config.m_pIsolate = nullptr;
   config.m_pPlatform = nullptr;
   config.m_v8EmbedderSlot = gin::kEmbedderPDFium;
-  config.m_RendererType =
-      use_skia ? FPDF_RENDERERTYPE_SKIA : FPDF_RENDERERTYPE_AGG;
+  config.m_RendererType = FPDF_RENDERERTYPE_AGG;
 
 #if defined(PDF_ENABLE_V8)
   if (enable_v8) {
@@ -3330,8 +3325,7 @@ ScopedFPDFBitmap PDFiumEngine::CreateBitmap(const gfx::Rect& rect,
   }
   int format;
   if (has_alpha) {
-    format = client_->UseSkiaPremultipliedAlpha() ? FPDFBitmap_BGRA_Premul
-                                                  : FPDFBitmap_BGRA;
+    format = FPDFBitmap_BGRA;
   } else {
     format = FPDFBitmap_BGRx;
   }

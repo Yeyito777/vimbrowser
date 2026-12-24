@@ -40,24 +40,6 @@
 namespace pdf {
 namespace {
 
-// Determines whether the PDF viewer should use Skia renderer based on the
-// user's choice, the enterprise policy and the finch experiment. The priority
-// hierarchy is: enterprise policy > user choice > finch experiment.
-bool ShouldEnableSkiaRenderer(content::WebContents* contents) {
-  CHECK(contents);
-  const PrefService* prefs =
-      Profile::FromBrowserContext(contents->GetBrowserContext())->GetPrefs();
-
-  // When the enterprise policy is set.
-  if (prefs->IsManagedPreference(prefs::kPdfUseSkiaRendererEnabled)) {
-    return prefs->GetBoolean(prefs::kPdfUseSkiaRendererEnabled);
-  }
-
-  //  When the enterprise policy is not set, use finch/feature flag choice.
-  return base::FeatureList::IsEnabled(
-      chrome_pdf::features::kPdfUseSkiaRenderer);
-}
-
 // Determines whether the PDF viewer should allow XFA forms based on the build
 // flag, users' choice, the enterprise policy and the finch experiment. The
 // priority hierarchy is: enterprise policy > user choice > finch experiment.
@@ -132,7 +114,6 @@ std::optional<PluginResponseInfo> TakeResponse(
   info.background_color = GetPdfBackgroundColor();
   info.full_frame = !stream->embedded();
   info.allow_javascript = *stream->allow_javascript();
-  info.use_skia = ShouldEnableSkiaRenderer(contents);
   info.allow_xfa_forms = ShouldEnableXfaForms(contents);
   info.coep_header = stream->coep_header();
 

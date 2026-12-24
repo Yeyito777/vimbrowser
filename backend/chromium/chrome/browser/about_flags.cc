@@ -3283,10 +3283,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPdfPortfolioDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfPortfolio)},
 
-    {"pdf-use-skia-renderer", flag_descriptions::kPdfUseSkiaRendererName,
-     flag_descriptions::kPdfUseSkiaRendererDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfUseSkiaRenderer)},
-
 #if BUILDFLAG(ENABLE_PDF_INK2)
     {"pdf-ink2", flag_descriptions::kPdfInk2Name,
      flag_descriptions::kPdfInk2Description, kOsDesktop,

@@ -7540,11 +7540,6 @@ inline constexpr char kPdfPortfolioName[] = "PDF portfolio";
 inline constexpr char kPdfPortfolioDescription[] =
     "Enable PDF portfolio feature.";
 
-inline constexpr char kPdfUseSkiaRendererName[] = "Use Skia Renderer";
-inline constexpr char kPdfUseSkiaRendererDescription[] =
-    "Use Skia as the PDF renderer. This flag will have no effect if the "
-    "renderer choice is controlled by an enterprise policy.";
-
 inline constexpr char kWebXrLayersName[] = "WebXR Layers";
 inline constexpr char kWebXrLayersDescription[] =
     "Enables use of WebXR Layers.";
