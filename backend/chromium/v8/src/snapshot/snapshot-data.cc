@@ -6,8 +6,11 @@
 
 #include <limits>
 
+#include "src/base/hashing.h"
 #include "src/common/assert-scope.h"
+#include "src/snapshot/embedded/embedded-data-inl.h"
 #include "src/snapshot/serializer.h"
+#include "src/utils/version.h"
 
 namespace v8 {
 namespace internal {
@@ -21,6 +24,16 @@ void SerializedData::AllocateData(uint32_t size) {
 
 // static
 constexpr uint32_t SerializedData::kMagicNumber;
+
+// static
+uint32_t SerializedData::BuildHash() {
+  const uint32_t version = Version::Hash();
+  if (Isolate::CurrentEmbeddedBlobData() == nullptr) return version;
+  const EmbeddedData builtins = EmbeddedData::FromBlob();
+  return static_cast<uint32_t>(
+      base::hash_combine(version, builtins.EmbeddedBlobDataHash(),
+                         builtins.EmbeddedBlobCodeHash()));
+}
 
 SnapshotData::SnapshotData(const Serializer* serializer) {
   DisallowGarbageCollection no_gc;

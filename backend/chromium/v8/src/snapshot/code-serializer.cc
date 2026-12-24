@@ -746,7 +746,7 @@ SerializedCodeData::SerializedCodeData(const std::vector<uint8_t>* payload,
 
   // Set header values.
   SetMagicNumber();
-  SetHeaderValue(kVersionHashOffset, Version::Hash());
+  SetHeaderValue(kVersionHashOffset, BuildHash());
   SetHeaderValue(kSourceHashOffset, cs->source_hash());
   SetHeaderValue(kFlagHashOffset, FlagList::Hash());
   SetHeaderValue(kReadOnlySnapshotChecksumOffset,
@@ -793,7 +793,7 @@ SerializedCodeSanityCheckResult SerializedCodeData::SanityCheckWithoutSource(
     return SerializedCodeSanityCheckResult::kMagicNumberMismatch;
   }
   uint32_t version_hash = GetHeaderValue(kVersionHashOffset);
-  if (version_hash != Version::Hash()) {
+  if (version_hash != BuildHash()) {
     return SerializedCodeSanityCheckResult::kVersionMismatch;
   }
   uint32_t flags_hash = GetHeaderValue(kFlagHashOffset);
