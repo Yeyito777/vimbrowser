@@ -121,11 +121,12 @@ void CoreInitializer::Initialize() {
       preference_names::kNamesCount + preference_values::kNamesCount +
       trusted_types_names::kNamesCount;
 
-  StringImpl::ReserveStaticStringsCapacityForSize(
-      kCoreStaticStringsCount + StringImpl::AllStaticStrings().size());
+  const unsigned static_strings_count =
+      kCoreStaticStringsCount + StringImpl::AllStaticStrings().size();
+  StringImpl::ReserveStaticStringsCapacityForSize(static_strings_count);
   QualifiedName::InitAndReserveCapacityForSize(kQualifiedNamesCount);
 
-  AtomicStringTable::Instance().ReserveCapacity(kCoreStaticStringsCount);
+  AtomicStringTable::Instance().ReserveCapacity(static_strings_count);
 
   html_names::Init();
   mathml_names::Init();

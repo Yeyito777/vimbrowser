@@ -52,6 +52,7 @@
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
+#include "third_party/blink/renderer/platform/wtf/hash_set.h"
 #include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
 #include "third_party/blink/renderer/platform/wtf/text/ascii_fast_path.h"
 #include "third_party/blink/renderer/platform/wtf/text/character_vectors.h"
@@ -93,8 +94,8 @@ enum StripBehavior { kStripExtraWhiteSpace, kDoNotStripWhiteSpace };
 
 typedef bool (*CharacterMatchFunctionPtr)(UChar);
 typedef bool (*IsWhiteSpaceFunctionPtr)(UChar);
-typedef HashMap<wtf_size_t, StringImpl*, AlreadyHashedTraits>
-    StaticStringsTable;
+// The static strings, by content. Look up text with StaticStringTranslator.
+using StaticStringsTable = HashSet<StringImpl*>;
 
 // You can find documentation about this class in this doc:
 // https://chromium.googlesource.com/chromium/src/+/HEAD/third_party/blink/renderer/platform/wtf/text/README.md
@@ -675,6 +676,29 @@ inline bool Equal(const StringImpl* a, base::span<const char> b) {
   return Equal(a, base::as_bytes(b));
 }
 WTF_EXPORT bool EqualNonNull(const StringImpl* a, const StringImpl* b);
+
+// Text to look up in the StaticStringsTable, with its (top 8 bits masked) hash.
+template <typename CharType>
+struct StaticStringKey {
+  STACK_ALLOCATED();
+
+ public:
+  base::span<const CharType> text;
+  unsigned hash;
+};
+
+struct StaticStringTranslator {
+  STATIC_ONLY(StaticStringTranslator);
+  template <typename CharType>
+  static unsigned GetHash(const StaticStringKey<CharType>& key) {
+    return key.hash;
+  }
+  template <typename CharType>
+  static bool Equal(const StringImpl* string,
+                    const StaticStringKey<CharType>& key) {
+    return string->ExistingHash() == key.hash && blink::Equal(string, key.text);
+  }
+};
 
 ALWAYS_INLINE bool StringImpl::ContainsOnlyAsciiOrEmpty() const {
   uint32_t flags = hash_and_flags_.load(std::memory_order_relaxed);
