@@ -71,13 +71,5 @@ void ProxyToResponder::Send(Message& message) {
   responder_ = nullptr;
 }
 
-void ProxyToResponder::SendWithoutParams(uint32_t name,
-                                         uint32_t flags,
-                                         uint32_t params_version) {
-  Message message(name, flags, /*estimated_payload_size=*/0);
-  AllocateEmptyParams(message, params_version);
-  Send(message);
-}
-
 }  // namespace internal
 }  // namespace mojo

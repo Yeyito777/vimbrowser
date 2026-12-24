@@ -3,10 +3,8 @@
 #ifndef MOJO_PUBLIC_CPP_BINDINGS_LIB_RESPONSE_DISPATCHER_H_
 #define MOJO_PUBLIC_CPP_BINDINGS_LIB_RESPONSE_DISPATCHER_H_
 
-#include <memory>
 #include <utility>
 
-#include "base/compiler_specific.h"
 #include "mojo/public/cpp/bindings/message.h"
 
 namespace mojo::internal {
@@ -36,15 +34,6 @@ class ResponseDispatcher final : public MessageReceiver {
   const Dispatch dispatch_;
   Callback callback_;
 };
-
-// Allocates the above. Out of line since every method with a response calls it.
-template <typename Callback>
-NOINLINE std::unique_ptr<MessageReceiver> MakeResponseDispatcher(
-    typename ResponseDispatcher<Callback>::Dispatch dispatch,
-    Callback callback) {
-  return std::make_unique<ResponseDispatcher<Callback>>(dispatch,
-                                                        std::move(callback));
-}
 
 }  // namespace mojo::internal
 

@@ -31,13 +31,6 @@
   }
 {%- endmacro %}
 
-{#- Whether |method| can send |struct| with the shared code for messages without
-    parameters. The IPC fuzzer has to name each message, so it can't. #}
-{%- macro sends_no_params(method, struct) -%}
-{%-   if not struct.fields and not method.unlimited_message_size and
-         not method.estimate_message_size and not method.send_validation %}1{% endif -%}
-{%- endmacro %}
-
 {%- macro pass_params(parameters) %}
 {%-   for param in parameters %}
 {%- if param.kind|is_non_const_ref_kind %}
@@ -336,23 +329,6 @@ void {{proxy_name}}::{{method.name}}(
 {{interface_macros.build_message_flags(False, "kIsSync", "kAllowInterrupt",
                                        "is_urgent", "kExpectsResponse",
                                        "kFlags")}}
-{%- set no_params = sends_no_params(method, params_struct) %}
-{%- if no_params %}
-#if !defined(ENABLE_IPC_FUZZER)
-{%-   set params_version = params_struct.versions[-1].version %}
-{%-   if method.response_parameters != None %}
-  ::mojo::internal::SendMojoMessageWithoutParams(
-      *receiver_, {{message_name}}, kFlags, {{params_version}},
-      ::mojo::internal::MakeResponseDispatcher<
-          {{class_name}}::{{method.name}}Callback>(
-              &{{class_name}}_{{method.name}}_DispatchResponse,
-              std::move(callback)));
-{%-   else %}
-  ::mojo::internal::SendMojoMessageWithoutParams(
-      *receiver_, {{message_name}}, kFlags, {{params_version}});
-{%-   endif %}
-#else
-{%- endif %}
 {{interface_macros.build_serialized_message(
     message_name, method, "in_%s", params_struct, params_description,
     "kFlags", "message", method.send_validation, True)}}
@@ -367,19 +343,16 @@ void {{proxy_name}}::{{method.name}}(
 {%- endif %}
 
 {%- if method.response_parameters != None %}
-  std::unique_ptr<mojo::MessageReceiver> responder =
-      ::mojo::internal::MakeResponseDispatcher<
+  std::unique_ptr<mojo::MessageReceiver> responder(
+      new ::mojo::internal::ResponseDispatcher<
           {{class_name}}::{{method.name}}Callback>(
               &{{class_name}}_{{method.name}}_DispatchResponse,
-              std::move(callback));
+              std::move(callback)));
   ::mojo::internal::SendMojoMessage(*receiver_, message, std::move(responder));
 {%- else %}
   // This return value may be ignored as false implies the Connector has
   // encountered an error, which will be visible through other means.
   ::mojo::internal::SendMojoMessage(*receiver_, message);
-{%- endif %}
-{%- if no_params %}
-#endif
 {%- endif %}
 }
 {%- endfor %}
@@ -435,13 +408,6 @@ static void {{class_name}}_{{method.name}}_SendResponse(
 #endif
 {{interface_macros.build_message_flags(True, "responder.is_sync()", "true", "false",
                                        "false", "kFlags")}}
-{%-     set no_params = sends_no_params(method, response_params_struct) %}
-{%-     if no_params %}
-#if !defined(ENABLE_IPC_FUZZER)
-  responder.SendWithoutParams({{message_name}}, kFlags,
-                              {{response_params_struct.versions[-1].version}});
-#else
-{%-     endif %}
 {{interface_macros.build_serialized_message(
     message_name, method, "in_%s", response_params_struct,
     response_params_description, "kFlags", "message", method.send_validation)}}
@@ -452,9 +418,6 @@ static void {{class_name}}_{{method.name}}_SendResponse(
 #endif
 
   responder.Send(message);
-{%-     if no_params %}
-#endif
-{%-     endif %}
 }
 {%-     if method.result_response != None %}
 {%-       set response_type = method.response_parameters[0].kind %}
