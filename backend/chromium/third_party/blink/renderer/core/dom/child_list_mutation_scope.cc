@@ -33,24 +33,42 @@
 #include "third_party/blink/renderer/core/dom/mutation_observer_interest_group.h"
 #include "third_party/blink/renderer/core/dom/mutation_record.h"
 #include "third_party/blink/renderer/core/dom/static_node_list.h"
-#include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
-#include "third_party/blink/renderer/platform/wtf/hash_map.h"
-#include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
+#include "third_party/blink/renderer/platform/wtf/threading.h"
 
 namespace blink {
 
-// The accumulator map is used to make sure that there is only one mutation
-// accumulator for a given node even if there are multiple
-// ChildListMutationScopes on the stack. The map is always empty when there are
-// no ChildListMutationScopes on the stack.
-typedef HeapHashMap<Member<Node>, Member<ChildListMutationAccumulator>>
-    AccumulatorMap;
+// The innermost scope with a target. DOM trees only change on the main thread.
+static ChildListMutationScope* g_innermost_scope = nullptr;
 
-static AccumulatorMap& GetAccumulatorMap() {
-  using AccumulatorMapHolder = DisallowNewWrapper<AccumulatorMap>;
-  DEFINE_STATIC_LOCAL(Persistent<AccumulatorMapHolder>, holder,
-                      (MakeGarbageCollected<AccumulatorMapHolder>()));
-  return holder->Value();
+void ChildListMutationScope::Enter(Node& target) {
+  DCHECK(IsMainThread());
+  target_ = &target;
+  outer_ = g_innermost_scope;
+  g_innermost_scope = this;
+
+  // There is only one accumulator for a given node, also if its outer scope
+  // found no observers and one was added since.
+  for (const ChildListMutationScope* scope = outer_; scope;
+       scope = scope->outer_) {
+    if (scope->target_ == &target) {
+      accumulator_ = scope->accumulator_;
+      is_outermost_for_target_ = false;
+      return;
+    }
+  }
+  if (auto* observers =
+          MutationObserverInterestGroup::CreateForChildListMutation(target)) {
+    accumulator_ =
+        MakeGarbageCollected<ChildListMutationAccumulator>(&target, observers);
+  }
+}
+
+void ChildListMutationScope::Leave() {
+  CHECK_EQ(g_innermost_scope, this);
+  if (accumulator_ && is_outermost_for_target_) {
+    accumulator_->Finish();
+  }
+  g_innermost_scope = outer_;
 }
 
 ChildListMutationAccumulator::ChildListMutationAccumulator(
@@ -58,32 +76,12 @@ ChildListMutationAccumulator::ChildListMutationAccumulator(
     MutationObserverInterestGroup* observers)
     : target_(target),
       last_added_(nullptr),
-      observers_(observers),
-      mutation_scopes_(0) {}
+      observers_(observers) {}
 
-void ChildListMutationAccumulator::LeaveMutationScope() {
-  DCHECK_GT(mutation_scopes_, 0u);
-  if (!--mutation_scopes_) {
-    if (!IsEmpty())
-      EnqueueMutationRecord();
-    GetAccumulatorMap().erase(target_.Get());
+void ChildListMutationAccumulator::Finish() {
+  if (!IsEmpty()) {
+    EnqueueMutationRecord();
   }
-}
-
-ChildListMutationAccumulator* ChildListMutationAccumulator::GetOrCreate(
-    Node& target) {
-  AccumulatorMap::AddResult result =
-      GetAccumulatorMap().insert(&target, nullptr);
-  ChildListMutationAccumulator* accumulator;
-  if (!result.is_new_entry) {
-    accumulator = result.stored_value->value;
-  } else {
-    accumulator = MakeGarbageCollected<ChildListMutationAccumulator>(
-        &target,
-        MutationObserverInterestGroup::CreateForChildListMutation(target));
-    result.stored_value->value = accumulator;
-  }
-  return accumulator;
 }
 
 inline bool ChildListMutationAccumulator::IsAddedNodeInOrder(Node& child) {
@@ -92,8 +90,6 @@ inline bool ChildListMutationAccumulator::IsAddedNodeInOrder(Node& child) {
 }
 
 void ChildListMutationAccumulator::ChildAdded(Node& child) {
-  DCHECK(HasObservers());
-
   if (!IsAddedNodeInOrder(child))
     EnqueueMutationRecord();
 
@@ -111,8 +107,6 @@ inline bool ChildListMutationAccumulator::IsRemovedNodeInOrder(Node& child) {
 }
 
 void ChildListMutationAccumulator::WillRemoveChild(Node& child) {
-  DCHECK(HasObservers());
-
   if (!added_nodes_.empty() || !IsRemovedNodeInOrder(child))
     EnqueueMutationRecord();
 
@@ -128,7 +122,6 @@ void ChildListMutationAccumulator::WillRemoveChild(Node& child) {
 }
 
 void ChildListMutationAccumulator::EnqueueMutationRecord() {
-  DCHECK(HasObservers());
   DCHECK(!IsEmpty());
 
   StaticNodeList* added_nodes = StaticNodeList::Adopt(added_nodes_);
