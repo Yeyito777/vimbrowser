@@ -135,7 +135,6 @@ def main():
   pdl_file_paths = [
       'third_party/blink/public/devtools_protocol/browser_protocol.pdl',
       'v8/include/js_protocol.pdl', 'chrome/browser/devtools/cros_protocol.pdl',
-      'components/viz/common/debugger/viz_debugger.pdl',
       'content/browser/native_profiling.pdl'
   ]
   for pdl_file_path in pdl_file_paths:

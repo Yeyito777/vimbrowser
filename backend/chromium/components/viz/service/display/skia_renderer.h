@@ -117,7 +117,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   struct RenderPassOverlayParams;
   struct OverlayLock;
   class ScopedSkImageBuilder;
-  class VizDebuggerLog;
 
   void ClearCanvas(SkColor4f color);
   void ClearFramebuffer();

@@ -261,7 +261,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   static bool CanPotentiallyMergePass(const SurfaceDrawQuad& surface_quad);
 
   // Logs the surface information for debugging purposes.
-  void DebugLogSurface(const Surface* surface, bool will_draw);
 
   // Resets member variables that were used during Aggregate().
   void ResetAfterAggregate();

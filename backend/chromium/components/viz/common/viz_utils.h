@@ -23,14 +23,6 @@ class CompositorRenderPassDrawQuad;
 class CopyOutputRequest;
 class AggregatedRenderPassDrawQuad;
 
-// Returns File Descriptor (FD) stats for current process.
-// Rendering resources can consume FDs. This this function can be used to
-// determine if the process is low on FDs or find an FD leak.
-VIZ_COMMON_EXPORT bool GatherFDStats(base::TimeDelta* delta_time_taken,
-                                     int* fd_max,
-                                     int* active_fd_count,
-                                     int* rlim_cur);
-
 VIZ_COMMON_EXPORT gfx::RectF ClippedQuadRectangleF(const DrawQuad* quad);
 
 // TODO(crbug.com/444264038): Remove this overload after

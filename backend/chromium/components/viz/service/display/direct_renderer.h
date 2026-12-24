@@ -386,7 +386,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   gfx::Size device_viewport_size_;
   gfx::OverlayTransform reshape_display_transform_ =
       gfx::OVERLAY_TRANSFORM_INVALID;
-  uint64_t total_pixels_rendered_this_frame_ = 0;
 };
 
 }  // namespace viz
