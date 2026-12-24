@@ -113,10 +113,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImplDelegate {
   // Report extra bytes wasted during resumption.
   virtual void ReportBytesWasted(DownloadItemImpl* download);
 
-  // Binds a device.mojom.WakeLockProvider receiver from the UI thread.
-  virtual void BindWakeLockProvider(
-      mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver);
-
   // Gets a callback that can connect to the Quarantine Service if available.
   virtual QuarantineConnectionCallback GetQuarantineConnectionCallback();
 

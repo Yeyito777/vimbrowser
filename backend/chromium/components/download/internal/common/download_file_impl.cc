@@ -19,10 +19,8 @@
 #include "base/trace_event/trace_event.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "components/download/internal/common/parallel_download_utils.h"
 #include "components/download/public/common/download_create_info.h"
 #include "components/download/public/common/download_destination_observer.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
 #include "components/download/public/common/download_stats.h"
 #include "crypto/secure_hash.h"
@@ -46,13 +44,6 @@ const int kInitialRenameRetryDelayMs = 200;
 
 // Number of times a failing rename is retried before giving up.
 const int kMaxRenameRetries = 3;
-
-// Because DownloadSaveInfo::kLengthFullContent is 0, we should avoid using
-// 0 for length if we found that a stream can no longer write any data.
-const int kNoBytesToWrite = -1;
-
-// Default content length when the potential file size is not yet determined.
-const int kUnknownContentLength = -1;
 
 #if BUILDFLAG(IS_MAC)
 void UnHideFile(const base::FilePath& path) {
@@ -85,12 +76,9 @@ DownloadFileImpl::SourceStream::SourceStream(
     int64_t starting_file_write_offset,
     std::unique_ptr<InputStream> stream)
     : offset_(offset),
-      length_(DownloadSaveInfo::kLengthFullContent),
       starting_file_write_offset_(starting_file_write_offset),
       bytes_read_(0),
-      bytes_written_(0),
       finished_(false),
-      index_(0u),
       input_stream_(std::move(stream)) {
   CHECK_LE(offset_, starting_file_write_offset_);
   CHECK_GE(offset_, 0);
@@ -102,39 +90,8 @@ void DownloadFileImpl::SourceStream::Initialize() {
   input_stream_->Initialize();
 }
 
-void DownloadFileImpl::SourceStream::OnBytesConsumed(int64_t bytes_read,
-                                                     int64_t bytes_written) {
-  CHECK_GE(bytes_read, bytes_written);
+void DownloadFileImpl::SourceStream::OnBytesConsumed(int64_t bytes_read) {
   bytes_read_ += bytes_read;
-  bytes_written_ += bytes_written;
-}
-
-void DownloadFileImpl::SourceStream::TruncateLengthWithWrittenDataBlock(
-    int64_t received_slice_offset,
-    int64_t bytes_written) {
-  DCHECK_GT(bytes_written, 0);
-  if (length_ == kNoBytesToWrite)
-    return;
-
-  if (received_slice_offset <= starting_file_write_offset_) {
-    // If validation has completed, mark the stream as finished if the file
-    // write position already has data.
-    if (received_slice_offset + bytes_written > starting_file_write_offset_ &&
-        GetRemainingBytesToValidate() == 0) {
-      length_ = kNoBytesToWrite;
-      finished_ = true;
-    }
-    return;
-  }
-
-  if (length_ == DownloadSaveInfo::kLengthFullContent ||
-      (length_ > received_slice_offset - offset_ &&
-       length_ > starting_file_write_offset_ - offset_)) {
-    // Stream length should always include the validation data, unless the
-    // response is too short.
-    length_ =
-        std::max(received_slice_offset, starting_file_write_offset_) - offset_;
-  }
 }
 
 void DownloadFileImpl::SourceStream::RegisterDataReadyCallback(
@@ -155,9 +112,7 @@ DownloadInterruptReason DownloadFileImpl::SourceStream::GetCompletionStatus()
 void DownloadFileImpl::SourceStream::RequestCompletionNotification(
     base::WeakPtr<DownloadFileImpl> download_file) {
   input_stream_->RegisterCompletionCallback(base::BindOnce(
-      &DownloadFileImpl::OnStreamCompleted, std::move(download_file),
-      // Precondition: `download_file` owns `this`.
-      base::Unretained(this)));
+      &DownloadFileImpl::OnStreamCompleted, std::move(download_file)));
 }
 
 InputStream::StreamState DownloadFileImpl::SourceStream::Read(
@@ -180,9 +135,7 @@ DownloadFileImpl::DownloadFileImpl(
     : file_(download_id),
       save_info_(std::move(save_info)),
       default_download_directory_(default_download_directory),
-      potential_file_length_(kUnknownContentLength),
       bytes_seen_(0),
-      num_active_streams_(0),
       is_paused_(false),
       download_id_(download_id),
       main_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
@@ -192,11 +145,9 @@ DownloadFileImpl::DownloadFileImpl(
   TRACE_EVENT_BEGIN("download", "DownloadFileActive",
                     perfetto::Track(download_id));
 
-  source_streams_.insert(
-      {save_info_->offset,
-       std::make_unique<SourceStream>(save_info_->offset,
-                                      save_info_->GetStartingFileWriteOffset(),
-                                      std::move(stream))});
+  source_stream_ = std::make_unique<SourceStream>(
+      save_info_->offset, save_info_->GetStartingFileWriteOffset(),
+      std::move(stream));
 
   DETACH_FROM_SEQUENCE(sequence_checker_);
 }
@@ -208,41 +159,19 @@ DownloadFileImpl::~DownloadFileImpl() {
                   /* DownloadFileActive */ perfetto::Track(download_id_));
 }
 
-void DownloadFileImpl::Initialize(
-    InitializeCallback initialize_callback,
-    CancelRequestCallback cancel_request_callback,
-    const DownloadItem::ReceivedSlices& received_slices) {
+void DownloadFileImpl::Initialize(InitializeCallback initialize_callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   update_timer_ = std::make_unique<base::RepeatingTimer>();
-  int64_t bytes_so_far = 0;
-  cancel_request_callback_ = cancel_request_callback;
-  received_slices_ = received_slices;
   if (!task_runner_)
     task_runner_ = base::SequencedTaskRunner::GetCurrentDefault();
-
-  // If the last slice is finished, then we know the actual content size.
-  if (!received_slices_.empty() && received_slices_.back().finished) {
-    SetPotentialFileLength(received_slices_.back().offset +
-                           received_slices_.back().received_bytes);
-  }
-
-  if (IsSparseFile()) {
-    for (const auto& received_slice : received_slices_)
-      bytes_so_far += received_slice.received_bytes;
-    slice_to_download_ = FindSlicesToDownload(received_slices_);
-
-  } else {
-    bytes_so_far = save_info_->GetStartingFileWriteOffset();
-  }
-
 
   int64_t bytes_wasted = 0;
   DownloadInterruptReason reason = file_.Initialize(
       save_info_->file_path, default_download_directory_,
-      std::move(save_info_->file), bytes_so_far,
+      std::move(save_info_->file), save_info_->GetStartingFileWriteOffset(),
       save_info_->hash_of_partial_file, std::move(save_info_->hash_state),
-      IsSparseFile(), &bytes_wasted);
+      /*is_sparse_file=*/false, &bytes_wasted);
   if (reason != DOWNLOAD_INTERRUPT_REASON_NONE) {
     main_task_runner_->PostTask(
         FROM_HERE,
@@ -258,39 +187,9 @@ void DownloadFileImpl::Initialize(
       FROM_HERE, base::BindOnce(std::move(initialize_callback),
                                 DOWNLOAD_INTERRUPT_REASON_NONE, bytes_wasted));
 
-  // Initial pull from the straw from all source streams.
-  for (auto& source_stream : source_streams_)
-    RegisterAndActivateStream(source_stream.second.get());
-}
-
-void DownloadFileImpl::AddInputStream(std::unique_ptr<InputStream> stream,
-                                      int64_t offset) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // UI thread may not be notified about completion and detach download file,
-  // clear up the network request.
-  if (IsDownloadCompleted()) {
-    CancelRequest(offset);
-    return;
-  }
-  auto [it, inserted] =
-      source_streams_.insert({offset, std::make_unique<SourceStream>(
-                                          offset, offset, std::move(stream))});
-  CHECK(inserted);
-  OnSourceStreamAdded(it->second.get());
-}
-
-void DownloadFileImpl::OnSourceStreamAdded(SourceStream* source_stream) {
-  // There are writers at different offsets now, create the received slices
-  // vector if necessary.
-  if (received_slices_.empty() && TotalBytesReceived() > 0) {
-    size_t index = AddOrMergeReceivedSliceIntoSortedArray(
-        DownloadItem::ReceivedSlice(0, TotalBytesReceived()), received_slices_);
-    DCHECK_EQ(index, 0u);
-  }
-  // If the file is initialized, start to write data, or wait until file opened.
-  if (file_.in_progress())
-    RegisterAndActivateStream(source_stream);
+  // Initial pull from the straw.
+  source_stream_->Initialize();
+  StreamActive(MOJO_RESULT_OK);
 }
 
 DownloadInterruptReason DownloadFileImpl::ValidateAndWriteDataToFile(
@@ -315,53 +214,12 @@ DownloadInterruptReason DownloadFileImpl::ValidateAndWriteDataToFile(
   return file_.WriteDataToFile(offset + to_validate.size(), to_write);
 }
 
-bool DownloadFileImpl::CalculateBytesToWrite(SourceStream* source_stream,
-                                             size_t bytes_available_to_write,
+void DownloadFileImpl::CalculateBytesToWrite(size_t bytes_available_to_write,
                                              size_t* bytes_to_validate,
                                              size_t* bytes_to_write) {
-  *bytes_to_validate = 0;
-  if (source_stream->length() == kNoBytesToWrite) {
-    *bytes_to_write = 0;
-    return true;
-  }
-
-  // First calculate the number of bytes to validate.
-  *bytes_to_write = bytes_available_to_write;
-  size_t remaining_bytes_to_validate =
-      source_stream->GetRemainingBytesToValidate();
-  if (remaining_bytes_to_validate > 0) {
-    *bytes_to_validate =
-        std::min(remaining_bytes_to_validate, bytes_available_to_write);
-    *bytes_to_write -= *bytes_to_validate;
-  }
-  if (source_stream->length() != DownloadSaveInfo::kLengthFullContent &&
-      source_stream->bytes_read() +
-              static_cast<int64_t>(bytes_available_to_write) >
-          source_stream->length()) {
-    // Total bytes to consume is capped by the length of the stream.
-    int64_t bytes_to_consume =
-        source_stream->length() - source_stream->bytes_read();
-    // The validation data should always be streamed.
-    DCHECK_GE(bytes_to_consume, static_cast<int64_t>(*bytes_to_validate));
-    *bytes_to_write = bytes_to_consume - *bytes_to_validate;
-    return true;
-  }
-
-  // If a new slice finds that its target position has already been written,
-  // terminate the stream if there are no bytes to validate.
-  if (source_stream->bytes_written() == 0 && *bytes_to_write > 0) {
-    for (const auto& received_slice : received_slices_) {
-      if (received_slice.offset <=
-              source_stream->starting_file_write_offset() &&
-          received_slice.offset + received_slice.received_bytes >
-              source_stream->starting_file_write_offset()) {
-        *bytes_to_write = 0;
-        return true;
-      }
-    }
-  }
-
-  return false;
+  *bytes_to_validate = std::min(source_stream_->GetRemainingBytesToValidate(),
+                                bytes_available_to_write);
+  *bytes_to_write = bytes_available_to_write - *bytes_to_validate;
 }
 
 void DownloadFileImpl::RenameAndUniquify(const base::FilePath& full_path,
@@ -402,22 +260,6 @@ base::TimeDelta DownloadFileImpl::GetRetryDelayForFailedRename(
 
 bool DownloadFileImpl::ShouldRetryFailedRename(DownloadInterruptReason reason) {
   return reason == DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR;
-}
-
-DownloadInterruptReason DownloadFileImpl::HandleStreamCompletionStatus(
-    SourceStream* source_stream) {
-  DownloadInterruptReason reason = source_stream->GetCompletionStatus();
-  if (source_stream->length() == DownloadSaveInfo::kLengthFullContent &&
-      !received_slices_.empty() &&
-      (source_stream->starting_file_write_offset() ==
-       received_slices_.back().offset +
-           received_slices_.back().received_bytes) &&
-      reason == DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE) {
-    // We are probably reaching the end of the stream, don't treat this
-    // as an error.
-    return DOWNLOAD_INTERRUPT_REASON_NONE;
-  }
-  return reason;
 }
 
 void DownloadFileImpl::RenameWithRetryInternal(
@@ -490,8 +332,7 @@ void DownloadFileImpl::OnRenameComplete(const base::FilePath& new_path,
     // Null out callback so that we don't do any more stream processing.
     // The request that writes to the pipe should be canceled after
     // the download being interrupted.
-    for (auto& stream : source_streams_)
-      stream.second->ClearDataReadyCallback();
+    source_stream_->ClearDataReadyCallback();
   }
 #if BUILDFLAG(IS_MAC)
   else {
@@ -514,23 +355,6 @@ void DownloadFileImpl::Cancel() {
   file_.Cancel();
 }
 
-void DownloadFileImpl::SetPotentialFileLength(int64_t length) {
-  DCHECK(potential_file_length_ == length ||
-         potential_file_length_ == kUnknownContentLength)
-      << "Potential file length changed, the download might have updated.";
-
-  if (length < potential_file_length_ ||
-      potential_file_length_ == kUnknownContentLength) {
-    potential_file_length_ = length;
-  }
-
-
-  // TODO(qinmin): interrupt the download if the received bytes are larger
-  // than content length limit.
-  LOG_IF(ERROR, TotalBytesReceived() > potential_file_length_)
-      << "Received data is larger than the content length limit.";
-}
-
 const base::FilePath& DownloadFileImpl::FullPath() const {
   return file_.full_path();
 }
@@ -542,8 +366,7 @@ bool DownloadFileImpl::InProgress() const {
 void DownloadFileImpl::Pause() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   is_paused_ = true;
-  for (auto& stream : source_streams_)
-    stream.second->ClearDataReadyCallback();
+  source_stream_->ClearDataReadyCallback();
 
   // Stop sending updates since meaningless after paused.
   if (update_timer_ && update_timer_->IsRunning())
@@ -555,15 +378,11 @@ void DownloadFileImpl::Resume() {
   DCHECK(is_paused_);
   is_paused_ = false;
 
-  for (auto& stream : source_streams_) {
-    SourceStream* source_stream = stream.second.get();
-    if (!source_stream->is_finished())
-      StreamActive(source_stream, MOJO_RESULT_OK);
-  }
+  if (!source_stream_->is_finished())
+    StreamActive(MOJO_RESULT_OK);
 }
 
-void DownloadFileImpl::StreamActive(SourceStream* source_stream,
-                                    MojoResult result) {
+void DownloadFileImpl::StreamActive(MojoResult result) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (is_paused_)
     return;
@@ -576,48 +395,32 @@ void DownloadFileImpl::StreamActive(SourceStream* source_stream,
   size_t num_buffers = 0;
   size_t bytes_to_validate = 0;
   size_t bytes_to_write = 0;
-  bool should_terminate = false;
   InputStream::StreamState state(InputStream::EMPTY);
   DownloadInterruptReason reason = DOWNLOAD_INTERRUPT_REASON_NONE;
   base::TimeDelta delta(base::Milliseconds(kMaxTimeBlockingFileThreadMs));
   // Take care of any file local activity required.
   do {
-    state = source_stream->Read(&incoming_data, &incoming_data_size);
+    state = source_stream_->Read(&incoming_data, &incoming_data_size);
     switch (state) {
       case InputStream::EMPTY:
-        should_terminate = (source_stream->length() == kNoBytesToWrite);
         break;
       case InputStream::HAS_DATA: {
         ++num_buffers;
-        should_terminate =
-            CalculateBytesToWrite(source_stream, incoming_data_size,
-                                  &bytes_to_validate, &bytes_to_write);
+        CalculateBytesToWrite(incoming_data_size, &bytes_to_validate,
+                              &bytes_to_write);
         DCHECK_GE(incoming_data_size, bytes_to_write);
         reason = ValidateAndWriteDataToFile(
-            source_stream->offset() + source_stream->bytes_read(),
+            source_stream_->offset() + source_stream_->bytes_read(),
             incoming_data->span().first(bytes_to_validate),
             incoming_data->span().subspan(bytes_to_validate, bytes_to_write));
         bytes_seen_ += bytes_to_write;
         total_incoming_data_size += incoming_data_size;
         if (reason == DOWNLOAD_INTERRUPT_REASON_NONE) {
-          int64_t prev_bytes_written = source_stream->bytes_written();
-          source_stream->OnBytesConsumed(incoming_data_size, bytes_to_write);
-          if (!IsSparseFile())
-            break;
-          // If the write operation creates a new slice, add it to the
-          // |received_slices_| and update all the entries in
-          // |source_streams_|.
-          if (bytes_to_write > 0 && prev_bytes_written == 0) {
-            AddNewSlice(source_stream->starting_file_write_offset(),
-                        bytes_to_write);
-          } else {
-            received_slices_[source_stream->index()].received_bytes +=
-                bytes_to_write;
-          }
+          source_stream_->OnBytesConsumed(incoming_data_size);
         }
       } break;
       case InputStream::WAIT_FOR_COMPLETION:
-        source_stream->RequestCompletionNotification(
+        source_stream_->RequestCompletionNotification(
             weak_factory_.GetWeakPtr());
         break;
       case InputStream::COMPLETE:
@@ -627,80 +430,47 @@ void DownloadFileImpl::StreamActive(SourceStream* source_stream,
     }
     now = base::TimeTicks::Now();
   } while (state == InputStream::HAS_DATA &&
-           reason == DOWNLOAD_INTERRUPT_REASON_NONE && now - start <= delta &&
-           !should_terminate);
+           reason == DOWNLOAD_INTERRUPT_REASON_NONE && now - start <= delta);
 
   // If we're stopping to yield the thread, post a task so we come back.
-  if (state == InputStream::HAS_DATA && now - start > delta &&
-      !should_terminate) {
-    source_stream->read_stream_callback()->Reset(base::BindOnce(
-        &DownloadFileImpl::StreamActive, weak_factory_.GetWeakPtr(),
-        source_stream, MOJO_RESULT_OK));
+  if (state == InputStream::HAS_DATA && now - start > delta) {
+    source_stream_->read_stream_callback()->Reset(
+        base::BindOnce(&DownloadFileImpl::StreamActive,
+                       weak_factory_.GetWeakPtr(), MOJO_RESULT_OK));
     task_runner_->PostTask(FROM_HERE,
-                           source_stream->read_stream_callback()->callback());
-  } else if (state == InputStream::EMPTY && !should_terminate) {
-    source_stream->RegisterDataReadyCallback(
-        base::BindRepeating(&DownloadFileImpl::StreamActive, weak_factory_.GetWeakPtr(),
-                   source_stream));
+                           source_stream_->read_stream_callback()->callback());
+  } else if (state == InputStream::EMPTY) {
+    source_stream_->RegisterDataReadyCallback(base::BindRepeating(
+        &DownloadFileImpl::StreamActive, weak_factory_.GetWeakPtr()));
   }
 
   if (state == InputStream::COMPLETE)
-    OnStreamCompleted(source_stream);
-  else
-    NotifyObserver(source_stream, reason, state, should_terminate);
+    OnStreamCompleted();
+  else if (reason != DOWNLOAD_INTERRUPT_REASON_NONE)
+    HandleStreamError(reason);
 
   TRACE_EVENT_INSTANT2("download", "DownloadStreamDrained",
                        TRACE_EVENT_SCOPE_THREAD, "stream_size",
                        total_incoming_data_size, "num_buffers", num_buffers);
 }
 
-void DownloadFileImpl::OnStreamCompleted(SourceStream* source_stream) {
-  DownloadInterruptReason reason = HandleStreamCompletionStatus(source_stream);
+void DownloadFileImpl::OnStreamCompleted() {
+  DownloadInterruptReason reason = source_stream_->GetCompletionStatus();
   SendUpdate();
 
-  NotifyObserver(source_stream, reason, InputStream::COMPLETE, false);
-}
-
-void DownloadFileImpl::NotifyObserver(SourceStream* source_stream,
-                                      DownloadInterruptReason reason,
-                                      InputStream::StreamState stream_state,
-                                      bool should_terminate) {
   if (reason != DOWNLOAD_INTERRUPT_REASON_NONE) {
-    HandleStreamError(source_stream, reason);
-  } else if (stream_state == InputStream::COMPLETE || should_terminate) {
-    // Signal successful completion or termination of the current stream.
-    source_stream->ClearDataReadyCallback();
-    source_stream->set_finished(true);
-
-    if (should_terminate)
-      CancelRequest(source_stream->offset());
-    if (source_stream->length() == DownloadSaveInfo::kLengthFullContent) {
-      // Mark received slice as finished.
-      if (IsSparseFile() && source_stream->bytes_written() > 0) {
-        DCHECK_GT(received_slices_.size(), source_stream->index())
-            << "Received slice index out of bound!";
-        received_slices_[source_stream->index()].finished = true;
-      }
-      if (!should_terminate) {
-        SetPotentialFileLength(source_stream->offset() +
-                               source_stream->bytes_read());
-      }
-    }
-    num_active_streams_--;
-
-    // Inform observers.
-    SendUpdate();
-
-    // All the stream reader are completed, shut down file IO processing.
-    if (IsDownloadCompleted()) {
-      OnDownloadCompleted();
-    } else {
-      // If all the stream completes and we still not able to complete, trigger
-      // a content length mismatch error so auto resumption will be performed.
-      SendErrorUpdateIfFinished(
-          DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH);
-    }
+    HandleStreamError(reason);
+    return;
   }
+
+  source_stream_->ClearDataReadyCallback();
+  source_stream_->set_finished(true);
+
+  // Inform observers.
+  SendUpdate();
+
+  // The stream reader is completed, shut down file IO processing.
+  OnDownloadCompleted();
 }
 
 void DownloadFileImpl::OnDownloadCompleted() {
@@ -716,31 +486,15 @@ void DownloadFileImpl::OnDownloadCompleted() {
                      observer_, TotalBytesReceived(), std::move(hash_state)));
 }
 
-void DownloadFileImpl::RegisterAndActivateStream(SourceStream* source_stream) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  source_stream->Initialize();
-  // Truncate |source_stream|'s length if necessary.
-  for (const auto& received_slice : received_slices_) {
-    source_stream->TruncateLengthWithWrittenDataBlock(
-        received_slice.offset, received_slice.received_bytes);
-  }
-  num_active_streams_++;
-  StreamActive(source_stream, MOJO_RESULT_OK);
-}
-
 int64_t DownloadFileImpl::TotalBytesReceived() const {
   return file_.bytes_so_far();
 }
 
 void DownloadFileImpl::SendUpdate() {
-  // TODO(qinmin): For each active stream, add the slice it has written so
-  // far along with received_slices_.
   main_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&DownloadDestinationObserver::DestinationUpdate, observer_,
-                     TotalBytesReceived(), rate_estimator_.GetCountPerSecond(),
-                     received_slices_));
+      FROM_HERE, base::BindOnce(&DownloadDestinationObserver::DestinationUpdate,
+                                observer_, TotalBytesReceived(),
+                                rate_estimator_.GetCountPerSecond()));
 }
 
 void DownloadFileImpl::WillWriteToDisk(size_t data_len) {
@@ -751,104 +505,12 @@ void DownloadFileImpl::WillWriteToDisk(size_t data_len) {
   rate_estimator_.Increment(data_len);
 }
 
-void DownloadFileImpl::AddNewSlice(int64_t offset, int64_t length) {
-  size_t index = AddOrMergeReceivedSliceIntoSortedArray(
-      DownloadItem::ReceivedSlice(offset, length), received_slices_);
-  // Check if the slice is added as a new slice, or merged with an existing one.
-  bool slice_added = (offset == received_slices_[index].offset);
-  // Update the index of exising SourceStreams.
-  for (auto& stream : source_streams_) {
-    SourceStream* source_stream = stream.second.get();
-    if (source_stream->starting_file_write_offset() > offset) {
-      if (slice_added && source_stream->bytes_written() > 0)
-        source_stream->set_index(source_stream->index() + 1);
-    } else if (source_stream->starting_file_write_offset() == offset) {
-      source_stream->set_index(index);
-    } else {
-      source_stream->TruncateLengthWithWrittenDataBlock(offset, length);
-    }
-  }
-}
-
-bool DownloadFileImpl::IsDownloadCompleted() {
-  for (auto& stream : source_streams_) {
-    if (!stream.second->is_finished())
-      return false;
-  }
-
-  if (!IsSparseFile())
-    return true;
-
-  // Verify that all the file slices have been downloaded.
-  std::vector<DownloadItem::ReceivedSlice> slices_to_download =
-      FindSlicesToDownload(received_slices_);
-  if (slices_to_download.size() > 1) {
-    // If there are 1 or more holes in the file, download is not finished.
-    // Some streams might not have been added to |source_streams_| yet.
-    return false;
-  }
-  return TotalBytesReceived() == potential_file_length_;
-}
-
-void DownloadFileImpl::HandleStreamError(SourceStream* source_stream,
-                                         DownloadInterruptReason reason) {
+void DownloadFileImpl::HandleStreamError(DownloadInterruptReason reason) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  source_stream->ClearDataReadyCallback();
-  source_stream->set_finished(true);
-  num_active_streams_--;
-
-  bool can_recover_from_error = false;
-  if (reason != DOWNLOAD_INTERRUPT_REASON_FILE_HASH_MISMATCH) {
-    // If previous stream has already written data at the starting offset of
-    // the error stream. The download can complete.
-    can_recover_from_error = (source_stream->length() == kNoBytesToWrite);
-
-    // See if the previous stream can download the full content.
-    // If the current stream has written some data, length of all preceding
-    // streams will be truncated.
-    if (IsSparseFile() && !can_recover_from_error) {
-      SourceStream* preceding_neighbor = FindPrecedingNeighbor(source_stream);
-      while (preceding_neighbor) {
-        if (CanRecoverFromError(source_stream, preceding_neighbor)) {
-          can_recover_from_error = true;
-          break;
-        }
-
-        // If the neighbor cannot recover the error and it has already created
-        // a slice, just interrupt the download.
-        if (preceding_neighbor->bytes_written() > 0)
-          break;
-        preceding_neighbor = FindPrecedingNeighbor(preceding_neighbor);
-      }
-    }
-  }
+  source_stream_->ClearDataReadyCallback();
+  source_stream_->set_finished(true);
 
   SendUpdate();  // Make info up to date before error.
-
-  // If the download can recover from error, check if it already finishes.
-  // Otherwise, send an error update when all streams are finished.
-  if (!can_recover_from_error)
-    SendErrorUpdateIfFinished(reason);
-  else if (IsDownloadCompleted())
-    OnDownloadCompleted();
-}
-
-void DownloadFileImpl::SendErrorUpdateIfFinished(
-    DownloadInterruptReason reason) {
-  // If there are still active streams, let them finish before
-  // sending out the error to the observer.
-  if (num_active_streams_ > 0)
-    return;
-
-  if (IsSparseFile()) {
-    for (const auto& slice : slice_to_download_) {
-      // Ignore last slice beyond file length.
-      if (slice.offset > 0 && slice.offset == potential_file_length_)
-        continue;
-      if (source_streams_.find(slice.offset) == source_streams_.end())
-        return;
-    }
-  }
 
   // Error case for both upstream source and file write.
   // Shut down processing and signal an error to our observer.
@@ -861,49 +523,6 @@ void DownloadFileImpl::SendErrorUpdateIfFinished(
       FROM_HERE,
       base::BindOnce(&DownloadDestinationObserver::DestinationError, observer_,
                      reason, TotalBytesReceived(), std::move(hash_state)));
-}
-
-bool DownloadFileImpl::IsSparseFile() const {
-  return source_streams_.size() > 1 || !received_slices_.empty();
-}
-
-DownloadFileImpl::SourceStream* DownloadFileImpl::FindPrecedingNeighbor(
-    SourceStream* source_stream) {
-  int64_t max_preceding_offset = 0;
-  SourceStream* ret = nullptr;
-  for (auto& stream : source_streams_) {
-    int64_t offset = stream.second->starting_file_write_offset();
-    if (offset < source_stream->starting_file_write_offset() &&
-        offset >= max_preceding_offset) {
-      ret = stream.second.get();
-      max_preceding_offset = offset;
-    }
-  }
-  return ret;
-}
-
-void DownloadFileImpl::CancelRequest(int64_t offset) {
-  if (!cancel_request_callback_.is_null()) {
-    main_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(cancel_request_callback_, offset));
-  }
-}
-
-void DownloadFileImpl::DebugStates() const {
-  DVLOG(1) << "### Debugging DownloadFile states:";
-  DVLOG(1) << "Total source stream count = " << source_streams_.size();
-  for (const auto& stream : source_streams_) {
-    DVLOG(1) << "Source stream, offset = " << stream.second->offset()
-             << " , bytes_read = " << stream.second->bytes_read()
-             << " , starting_file_write_offset = "
-             << stream.second->starting_file_write_offset()
-             << " , bytes_written = " << stream.second->bytes_written()
-             << " , is_finished = " << stream.second->is_finished()
-             << " , length = " << stream.second->length()
-             << ", index = " << stream.second->index();
-  }
-
-  DebugSlicesInfo(received_slices_);
 }
 
 void DownloadFileImpl::SetTaskRunnerForTesting(

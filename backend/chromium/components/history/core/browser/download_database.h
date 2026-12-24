@@ -22,7 +22,6 @@ class Database;
 
 namespace history {
 
-struct DownloadSliceInfo;
 struct DownloadRow;
 
 // Maintains a table of downloads.
@@ -137,16 +136,8 @@ class DownloadDatabase {
 
   void RemoveDownloadURLs(DownloadId id);
 
-  // Creates a new download slice if it doesn't exist, or updates an existing
-  // one. Returns true on success, or false otherwise.
-  bool CreateOrUpdateDownloadSlice(const DownloadSliceInfo& info);
-
-  // Delete all the download slices associated with one DownloadRow.
-  void RemoveDownloadSlices(DownloadId id);
-
   // Query the download slices for all the records in `download_row_map`.
   using DownloadRowMap = std::map<DownloadId, DownloadRow*>;
-  void QueryDownloadSlices(DownloadRowMap* download_row_map);
 
   bool owning_thread_set_;
   base::PlatformThreadId owning_thread_;

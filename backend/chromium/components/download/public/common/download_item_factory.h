@@ -63,8 +63,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemFactory {
       DownloadInterruptReason interrupt_reason,
       bool opened,
       base::Time last_access_time,
-      bool transient,
-      const std::vector<DownloadItem::ReceivedSlice>& received_slices) = 0;
+      bool transient) = 0;
 
   virtual DownloadItemImpl* CreateActiveItem(
       DownloadItemImplDelegate* delegate,

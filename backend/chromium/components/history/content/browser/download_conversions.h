@@ -10,7 +10,6 @@
 #include "components/download/public/common/download_danger_type.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item.h"
-#include "components/history/core/browser/download_slice_info.h"
 #include "components/history/core/browser/download_types.h"
 
 namespace history {
@@ -43,16 +42,6 @@ DownloadInterruptReason ToHistoryDownloadInterruptReason(
 // for kInvalidDownloadId).
 uint32_t ToContentDownloadId(DownloadId id);
 DownloadId ToHistoryDownloadId(uint32_t id);
-
-// Utility function to convert a history::DownloadSliceInfo vector into a
-// vector of download::DownloadItem::ReceivedSlice.
-std::vector<download::DownloadItem::ReceivedSlice> ToContentReceivedSlices(
-    const std::vector<DownloadSliceInfo>& slice_infos);
-
-// Construct a vector of history::DownloadSliceInfo from a
-// download::DownloadItem object.
-std::vector<DownloadSliceInfo> GetHistoryDownloadSliceInfos(
-    const download::DownloadItem& item);
 
 }  // namespace history
 

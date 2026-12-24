@@ -27,9 +27,8 @@ bool InProgressInfo::operator==(const InProgressInfo& other) const {
          target_path == other.target_path &&
          received_bytes == other.received_bytes &&
          start_time == other.start_time && end_time == other.end_time &&
-         received_slices == other.received_slices && hash == other.hash &&
-         transient == other.transient && state == other.state &&
-         danger_type == other.danger_type &&
+         hash == other.hash && transient == other.transient &&
+         state == other.state && danger_type == other.danger_type &&
          interrupt_reason == other.interrupt_reason && paused == other.paused &&
          metered == other.metered && bytes_wasted == other.bytes_wasted &&
          auto_resume_count == other.auto_resume_count &&

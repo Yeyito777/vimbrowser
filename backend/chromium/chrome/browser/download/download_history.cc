@@ -38,7 +38,6 @@
 #include "base/observer_list.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_item.h"
 #include "components/download/public/common/download_utils.h"
 #include "components/history/content/browser/download_conversions.h"
@@ -168,7 +167,6 @@ history::DownloadRow GetDownloadRow(download::DownloadItem* item) {
   download.transient = item->IsTransient();
   download.by_ext_id = by_ext_id;
   download.by_ext_name = by_ext_name;
-  download.download_slice_info = history::GetHistoryDownloadSliceInfos(*item);
   TruncatedDataUrlAtTheEndIfNeeded(&download.url_chain);
   return download;
 }
@@ -211,8 +209,7 @@ ShouldUpdateHistoryResult ShouldUpdateHistory(
       (previous->transient != current.transient) ||
       (previous->by_ext_id != current.by_ext_id) ||
       (previous->by_ext_name != current.by_ext_name) ||
-      (previous->by_web_app_id != current.by_web_app_id) ||
-      (previous->download_slice_info != current.download_slice_info)) {
+      (previous->by_web_app_id != current.by_web_app_id)) {
     return ShouldUpdateHistoryResult::UPDATE;
   }
 
@@ -224,11 +221,6 @@ ShouldUpdateHistoryResult ShouldUpdateHistory(
 void CountFilePathOccurences(const std::vector<history::DownloadRow>& rows,
                              std::map<std::string, int>* file_path_count) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (!base::FeatureList::IsEnabled(
-          download::features::kDeleteOverwrittenDownloads)) {
-    return;
-  }
 
   for (const history::DownloadRow& row : rows) {
     if (row.state != DownloadState::COMPLETE || row.target_path.empty())
@@ -245,11 +237,6 @@ void CountFilePathOccurences(const std::vector<history::DownloadRow>& rows,
 bool ShouldSkipLoadingDownload(const history::DownloadRow& row,
                                std::map<std::string, int>* file_path_count) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (!base::FeatureList::IsEnabled(
-          download::features::kDeleteOverwrittenDownloads)) {
-    return false;
-  }
 
   if (row.state != DownloadState::COMPLETE || row.target_path.empty())
     return false;
@@ -398,8 +385,7 @@ void DownloadHistory::LoadHistoryDownloads(
                         // store hash for a completed file.
         history_download_state,
         history::ToContentDownloadDangerType(row.danger_type), history_reason,
-        row.opened, row.last_access_time, row.transient,
-        history::ToContentReceivedSlices(row.download_slice_info));
+        row.opened, row.last_access_time, row.transient);
     // DownloadManager returns a nullptr if it decides to remove the download
     // permanently.
     if (item == nullptr) {

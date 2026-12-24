@@ -121,9 +121,7 @@ class CONTENT_EXPORT DownloadManagerImpl
       download::DownloadInterruptReason interrupt_reason,
       bool opened,
       base::Time last_access_time,
-      bool transient,
-      const std::vector<download::DownloadItem::ReceivedSlice>& received_slices)
-      override;
+      bool transient) override;
   void PostInitialization(DownloadInitializationDependency dependency) override;
   bool IsManagerInitialized() override;
   int InProgressCount() override;
@@ -244,8 +242,6 @@ class CONTENT_EXPORT DownloadManagerImpl
   void DownloadInterrupted(download::DownloadItemImpl* download) override;
   bool IsOffTheRecord() const override;
   void ReportBytesWasted(download::DownloadItemImpl* download) override;
-  void BindWakeLockProvider(
-      mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver) override;
 
   // Drops a download before it is created.
   void DropDownload();

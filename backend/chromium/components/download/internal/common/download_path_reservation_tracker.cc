@@ -25,7 +25,6 @@
 #include "base/third_party/icu/icu_utf.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_item.h"
 #include "components/filename_generation/filename_generation.h"
 #include "net/base/filename_util.h"

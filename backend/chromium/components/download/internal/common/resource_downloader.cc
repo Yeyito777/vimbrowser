@@ -8,11 +8,9 @@
 
 #include "base/functional/bind.h"
 #include "base/task/single_thread_task_runner.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_utils.h"
 #include "components/download/public/common/stream_handle_input_stream.h"
 #include "components/download/public/common/url_download_handler.h"
-#include "components/download/public/common/url_loader_factory_provider.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
@@ -267,10 +265,6 @@ void ResourceDownloader::OnResponseStarted(
           &UrlDownloadHandler::Delegate::OnUrlDownloadStarted, delegate_,
           std::move(download_create_info),
           std::make_unique<StreamHandleInputStream>(std::move(stream_handle)),
-          URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr(
-              new URLLoaderFactoryProvider(url_loader_factory_),
-              base::OnTaskRunnerDeleter(
-                  base::SingleThreadTaskRunner::GetCurrentDefault())),
           reinterpret_cast<UrlDownloadHandlerID>(this), std::move(callback_)));
 }
 

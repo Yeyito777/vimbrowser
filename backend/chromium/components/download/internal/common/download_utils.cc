@@ -20,7 +20,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "components/download/public/common/download_create_info.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
 #include "components/download/public/common/download_item_impl.h"
 #include "components/download/public/common/download_save_info.h"
@@ -45,10 +44,6 @@
 namespace download {
 
 namespace {
-// Default value for |kDownloadContentValidationLengthFinchKey|, when no
-// parameter is specified.
-const int64_t kDefaultContentValidationLength = 1024;
-
 // If the file_offset value from SaveInfo is equal to this, no content
 // validation will be performed and download stream will be written to
 // file starting at the offset from the response.
@@ -62,7 +57,7 @@ const int kDefaultDownloadExpiredTimeInDays = 90;
 const int kDefaultOverwrittenDownloadExpiredTimeInDays = 90;
 
 // Default buffer size in bytes to write to the download file.
-const int kDefaultDownloadFileBufferSize = 524288;
+const size_t kDownloadFileBufferSize = 524288;
 
 #if BUILDFLAG(IS_ANDROID)
 // Default maximum length of a downloaded file name on Android.
@@ -478,14 +473,9 @@ std::unique_ptr<net::HttpRequestHeaders> GetAdditionalRequestHeaders(
   bool has_etag = !params->etag().empty();
 
   // Strong validator(i.e. etag or last modified) is required in range requests
-  // for download resumption and parallel download, unless
-  // |kAllowDownloadResumptionWithoutStrongValidators| is enabled.
+  // for download resumption.
   // For arbitrary range request, always allow to send range headers.
-  bool allow_resumption =
-      has_etag || has_last_modified ||
-      base::FeatureList::IsEnabled(
-          features::kAllowDownloadResumptionWithoutStrongValidators);
-  if (!allow_resumption && !IsArbitraryRangeRequest(params)) {
+  if (!has_etag && !has_last_modified && !IsArbitraryRangeRequest(params)) {
     DVLOG(1) << "Creating partial request without strong validators.";
     AppendExtraHeaders(headers.get(), params);
     return headers;
@@ -550,7 +540,6 @@ DownloadDBEntry CreateDownloadDBEntryFromItem(const DownloadItemImpl& item) {
   in_progress_info.received_bytes = item.GetReceivedBytes();
   in_progress_info.start_time = item.GetStartTime();
   in_progress_info.end_time = item.GetEndTime();
-  in_progress_info.received_slices = item.GetReceivedSlices();
   in_progress_info.hash = item.GetHash();
   in_progress_info.transient = item.IsTransient();
   in_progress_info.state = item.GetState();
@@ -751,32 +740,16 @@ DownloadItem::DownloadRenameResult RenameDownloadedFile(
              : DownloadItem::DownloadRenameResult::FAILURE_NAME_INVALID;
 }
 
-int64_t GetDownloadValidationLengthConfig() {
-  std::string finch_value = base::GetFieldTrialParamValueByFeature(
-      features::kAllowDownloadResumptionWithoutStrongValidators,
-      kDownloadContentValidationLengthFinchKey);
-  int64_t result;
-  return base::StringToInt64(finch_value, &result)
-             ? result
-             : kDefaultContentValidationLength;
-}
-
 base::TimeDelta GetExpiredDownloadDeleteTime() {
   return base::Days(kDefaultDownloadExpiredTimeInDays);
 }
 
 base::TimeDelta GetOverwrittenDownloadDeleteTime() {
-  int expired_days = base::GetFieldTrialParamByFeatureAsInt(
-      features::kDeleteOverwrittenDownloads,
-      kOverwrittenDownloadDeleteTimeFinchKey,
-      kDefaultOverwrittenDownloadExpiredTimeInDays);
-  return base::Days(expired_days);
+  return base::Days(kDefaultOverwrittenDownloadExpiredTimeInDays);
 }
 
 size_t GetDownloadFileBufferSize() {
-  return base::checked_cast<size_t>(base::GetFieldTrialParamByFeatureAsInt(
-      features::kAllowFileBufferSizeControl, kDownloadFileBufferSizeFinchKey,
-      kDefaultDownloadFileBufferSize));
+  return kDownloadFileBufferSize;
 }
 
 void DetermineLocalPath(DownloadItem* download,

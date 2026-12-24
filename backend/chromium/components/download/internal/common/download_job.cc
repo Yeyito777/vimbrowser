@@ -53,8 +53,7 @@ void DownloadJob::Resume(bool resume_request) {
 }
 
 void DownloadJob::Start(DownloadFile* download_file_,
-                        DownloadFile::InitializeCallback callback,
-                        const DownloadItem::ReceivedSlices& received_slices) {
+                        DownloadFile::InitializeCallback callback) {
   GetDownloadTaskRunner()->PostTask(
       FROM_HERE,
       base::BindOnce(
@@ -62,10 +61,7 @@ void DownloadJob::Start(DownloadFile* download_file_,
           // Safe because we control download file lifetime.
           base::Unretained(download_file_),
           base::BindRepeating(&DownloadJob::OnDownloadFileInitialized,
-                              weak_ptr_factory_.GetWeakPtr(), callback),
-          base::BindRepeating(&DownloadJob::CancelRequestWithOffset,
-                              weak_ptr_factory_.GetWeakPtr()),
-          received_slices));
+                              weak_ptr_factory_.GetWeakPtr(), callback)));
 }
 
 void DownloadJob::OnDownloadFileInitialized(
@@ -73,30 +69,6 @@ void DownloadJob::OnDownloadFileInitialized(
     DownloadInterruptReason result,
     int64_t bytes_wasted) {
   std::move(callback).Run(result, bytes_wasted);
-}
-
-bool DownloadJob::AddInputStream(std::unique_ptr<InputStream> stream,
-                                 int64_t offset) {
-  DownloadFile* download_file = download_item_->GetDownloadFile();
-  if (!download_file) {
-    CancelRequestWithOffset(offset);
-    return false;
-  }
-
-  // download_file_ is owned by download_item_ on the UI thread and is always
-  // deleted on the download task runner after download_file_ is nulled out.
-  // So it's safe to use base::Unretained here.
-  GetDownloadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&DownloadFile::AddInputStream,
-                                base::Unretained(download_file),
-                                std::move(stream), offset));
-  return true;
-}
-
-void DownloadJob::CancelRequestWithOffset(int64_t offset) {}
-
-bool DownloadJob::IsParallelizable() const {
-  return false;
 }
 
 }  // namespace download
