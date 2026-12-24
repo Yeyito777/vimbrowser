@@ -12,7 +12,6 @@
 #include "base/command_line.h"
 #include "base/dcheck_is_on.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/rand_util.h"
@@ -182,30 +181,6 @@ std::string DoubleToSpecCompliantString(double value) {
   // '.' is the first character in |result|. Prefix one digit before the
   // period to make it spec compliant.
   return "0" + result;
-}
-
-// Return the effective connection type value overridden for web APIs.
-// If no override value has been set, a null value is returned.
-std::optional<net::EffectiveConnectionType>
-GetWebHoldbackEffectiveConnectionType() {
-  if (!base::FeatureList::IsEnabled(
-          features::kNetworkQualityEstimatorWebHoldback)) {
-    return std::nullopt;
-  }
-  std::string effective_connection_type_param =
-      base::GetFieldTrialParamValueByFeature(
-          features::kNetworkQualityEstimatorWebHoldback,
-          "web_effective_connection_type_override");
-
-  std::optional<net::EffectiveConnectionType> effective_connection_type =
-      net::GetEffectiveConnectionTypeForName(effective_connection_type_param);
-  DCHECK(effective_connection_type_param.empty() || effective_connection_type);
-
-  if (!effective_connection_type)
-    return std::nullopt;
-  DCHECK_NE(net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN,
-            effective_connection_type.value());
-  return effective_connection_type;
 }
 
 void SetHeaderToDouble(net::HttpRequestHeaders* headers,
@@ -386,14 +361,8 @@ void AddRttHeader(net::HttpRequestHeaders* headers,
                   const GURL& url) {
   DCHECK(headers);
 
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   base::TimeDelta http_rtt;
-  if (web_holdback_ect.has_value()) {
-    http_rtt = net::NetworkQualityEstimatorParams::GetDefaultTypicalHttpRtt(
-        web_holdback_ect.value());
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     http_rtt = network_quality_tracker->GetHttpRTT();
   } else {
     http_rtt = net::NetworkQualityEstimatorParams::GetDefaultTypicalHttpRtt(
@@ -407,16 +376,9 @@ void AddDownlinkHeader(net::HttpRequestHeaders* headers,
                        network::NetworkQualityTracker* network_quality_tracker,
                        const GURL& url) {
   DCHECK(headers);
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   int32_t downlink_throughput_kbps;
 
-  if (web_holdback_ect.has_value()) {
-    downlink_throughput_kbps =
-        net::NetworkQualityEstimatorParams::GetDefaultTypicalDownlinkKbps(
-            web_holdback_ect.value());
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     downlink_throughput_kbps =
         network_quality_tracker->GetDownstreamThroughputKbps();
   } else {
@@ -434,13 +396,8 @@ void AddEctHeader(net::HttpRequestHeaders* headers,
                   const GURL& url) {
   DCHECK(headers);
 
-  std::optional<net::EffectiveConnectionType> web_holdback_ect =
-      GetWebHoldbackEffectiveConnectionType();
-
   int effective_connection_type;
-  if (web_holdback_ect.has_value()) {
-    effective_connection_type = web_holdback_ect.value();
-  } else if (network_quality_tracker) {
+  if (network_quality_tracker) {
     effective_connection_type =
         static_cast<int>(network_quality_tracker->GetEffectiveConnectionType());
   } else {

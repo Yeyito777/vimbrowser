@@ -289,12 +289,6 @@ BASE_FEATURE(kWebIdentityDigitalCredentialsCreation,
 // floating-point numbers rather than truncating to integers.
 BASE_FEATURE(kFractionalScrollOffsets, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Puts network quality estimate related Web APIs in the holdback mode. When the
-// holdback is enabled the related Web APIs return network quality estimate
-// set by the experiment (regardless of the actual quality).
-BASE_FEATURE(kNetworkQualityEstimatorWebHoldback,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When enabled, derives isolate priority from the more granular process
 // priority (user-blocking, user-visible, best-effort) instead of renderer
 // visibility (visible, hidden).

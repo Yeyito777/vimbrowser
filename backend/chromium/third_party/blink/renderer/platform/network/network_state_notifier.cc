@@ -34,7 +34,6 @@
 #include "net/nqe/network_quality_estimator_params.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "third_party/blink/public/common/client_hints/client_hints.h"
-#include "third_party/blink/public/mojom/webpreferences/web_preferences.mojom-blink.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_base.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
@@ -45,31 +44,6 @@
 #include "third_party/blink/renderer/platform/wtf/wtf.h"
 
 namespace blink {
-
-using mojom::blink::EffectiveConnectionType;
-
-namespace {
-
-constexpr size_t kNumEffectiveConnectionTypes =
-    static_cast<size_t>(WebEffectiveConnectionType::kMaxValue) + 1;
-
-// Typical HTTP RTT value corresponding to a given WebEffectiveConnectionType
-// value. Taken from
-// https://cs.chromium.org/chromium/src/net/nqe/network_quality_estimator_params.cc.
-constexpr std::array<base::TimeDelta, kNumEffectiveConnectionTypes>
-    kTypicalHttpRttEffectiveConnectionType = {
-        base::Milliseconds(0),    base::Milliseconds(0),
-        base::Milliseconds(3600), base::Milliseconds(1800),
-        base::Milliseconds(450),  base::Milliseconds(175)};
-
-// Typical downlink throughput (in Mbps) value corresponding to a given
-// WebEffectiveConnectionType value. Taken from
-// https://cs.chromium.org/chromium/src/net/nqe/network_quality_estimator_params.cc.
-constexpr std::array<double, kNumEffectiveConnectionTypes>
-    kTypicalDownlinkMbpsEffectiveConnectionType = {0,     0,     0.040,
-                                                   0.075, 0.400, 1.600};
-
-}  // namespace
 
 NetworkStateNotifier& GetNetworkStateNotifier() {
   DEFINE_THREAD_SAFE_STATIC_LOCAL(NetworkStateNotifier, network_state_notifier,
@@ -169,19 +143,6 @@ void NetworkStateNotifier::SetNetworkQuality(WebEffectiveConnectionType type,
   }
 }
 
-void NetworkStateNotifier::SetNetworkQualityWebHoldback(
-    WebEffectiveConnectionType type) {
-  DCHECK(IsMainThread());
-  if (type == WebEffectiveConnectionType::kTypeUnknown)
-    return;
-  ScopedNotifier notifier(*this);
-  {
-    base::AutoLock locker(lock_);
-
-    state_.network_quality_web_holdback = type;
-  }
-}
-
 std::unique_ptr<NetworkStateNotifier::NetworkStateObserverHandle>
 NetworkStateNotifier::AddConnectionObserver(
     NetworkStateObserver* observer,
@@ -233,17 +194,15 @@ void NetworkStateNotifier::SetNetworkConnectionInfoOverride(
       // net/nqe/network_quality_estimator_params.cc.
       if (http_rtt >=
           net::kHttpRttEffectiveConnectionTypeThresholds[static_cast<size_t>(
-              EffectiveConnectionType::kEffectiveConnectionSlow2GType)]) {
+              net::EFFECTIVE_CONNECTION_TYPE_SLOW_2G)]) {
         effective_type = WebEffectiveConnectionType::kTypeSlow2G;
       } else if (http_rtt >=
-                 net::kHttpRttEffectiveConnectionTypeThresholds[static_cast<
-                     size_t>(
-                     EffectiveConnectionType::kEffectiveConnection2GType)]) {
+                 net::kHttpRttEffectiveConnectionTypeThresholds
+                     [static_cast<size_t>(net::EFFECTIVE_CONNECTION_TYPE_2G)]) {
         effective_type = WebEffectiveConnectionType::kType2G;
       } else if (http_rtt >=
-                 net::kHttpRttEffectiveConnectionTypeThresholds[static_cast<
-                     size_t>(
-                     EffectiveConnectionType::kEffectiveConnection3GType)]) {
+                 net::kHttpRttEffectiveConnectionTypeThresholds
+                     [static_cast<size_t>(net::EFFECTIVE_CONNECTION_TYPE_3G)]) {
         effective_type = WebEffectiveConnectionType::kType3G;
       } else {
         effective_type = WebEffectiveConnectionType::kType4G;
@@ -431,41 +390,7 @@ double NetworkStateNotifier::RoundMbps(
   return downlink_kbps_rounded / 1000;
 }
 
-std::optional<WebEffectiveConnectionType>
-NetworkStateNotifier::GetWebHoldbackEffectiveType() const {
-  base::AutoLock locker(lock_);
-
-  const NetworkState& state = has_override_ ? override_ : state_;
-  // TODO (tbansal): Add a DCHECK to check that |state.on_line_initialized| is
-  // true once https://crbug.com/728771 is fixed.
-  return state.network_quality_web_holdback;
-}
-
-std::optional<base::TimeDelta> NetworkStateNotifier::GetWebHoldbackHttpRtt()
-    const {
-  std::optional<WebEffectiveConnectionType> override_ect =
-      GetWebHoldbackEffectiveType();
-
-  if (override_ect) {
-    return kTypicalHttpRttEffectiveConnectionType[static_cast<size_t>(
-        override_ect.value())];
-  }
-  return std::nullopt;
-}
-
-std::optional<double>
-NetworkStateNotifier::GetWebHoldbackDownlinkThroughputMbps() const {
-  std::optional<WebEffectiveConnectionType> override_ect =
-      GetWebHoldbackEffectiveType();
-
-  if (override_ect) {
-    return kTypicalDownlinkMbpsEffectiveConnectionType[static_cast<size_t>(
-        override_ect.value())];
-  }
-  return std::nullopt;
-}
-
-void NetworkStateNotifier::GetMetricsWithWebHoldback(
+void NetworkStateNotifier::GetMetrics(
     WebConnectionType* type,
     double* downlink_max_mbps,
     WebEffectiveConnectionType* effective_type,
@@ -478,20 +403,9 @@ void NetworkStateNotifier::GetMetricsWithWebHoldback(
   *type = state.type;
   *downlink_max_mbps = state.max_bandwidth_mbps;
 
-  std::optional<WebEffectiveConnectionType> override_ect =
-      state.network_quality_web_holdback;
-  if (override_ect) {
-    *effective_type = override_ect.value();
-    *http_rtt = kTypicalHttpRttEffectiveConnectionType[static_cast<size_t>(
-        override_ect.value())];
-    *downlink_mbps =
-        kTypicalDownlinkMbpsEffectiveConnectionType[static_cast<size_t>(
-            override_ect.value())];
-  } else {
-    *effective_type = state.effective_type;
-    *http_rtt = state.http_rtt;
-    *downlink_mbps = state.downlink_throughput_mbps;
-  }
+  *effective_type = state.effective_type;
+  *http_rtt = state.http_rtt;
+  *downlink_mbps = state.downlink_throughput_mbps;
   *save_data = state.save_data;
 }
 

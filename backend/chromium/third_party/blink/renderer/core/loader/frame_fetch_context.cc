@@ -644,14 +644,8 @@ void FrameFetchContext::AddClientHintsIfNecessary(
   if (ShouldSendClientHint(*policy, resource_origin, is_1p_origin,
                            WebClientHintsType::kRtt_DEPRECATED,
                            hints_preferences)) {
-    std::optional<base::TimeDelta> http_rtt =
-        GetNetworkStateNotifier().GetWebHoldbackHttpRtt();
-    if (!http_rtt) {
-      http_rtt = GetNetworkStateNotifier().HttpRtt();
-    }
-
     uint32_t rtt = GetNetworkStateNotifier().RoundRtt(
-        request.Url().Host().ToString(), http_rtt);
+        request.Url().Host().ToString(), GetNetworkStateNotifier().HttpRtt());
     request.SetHttpHeaderField(http_names::kRtt_DEPRECATED,
                                AtomicString(String::Number(rtt)));
   }
@@ -659,14 +653,9 @@ void FrameFetchContext::AddClientHintsIfNecessary(
   if (ShouldSendClientHint(*policy, resource_origin, is_1p_origin,
                            WebClientHintsType::kDownlink_DEPRECATED,
                            hints_preferences)) {
-    std::optional<double> throughput_mbps =
-        GetNetworkStateNotifier().GetWebHoldbackDownlinkThroughputMbps();
-    if (!throughput_mbps) {
-      throughput_mbps = GetNetworkStateNotifier().DownlinkThroughputMbps();
-    }
-
     double mbps = GetNetworkStateNotifier().RoundMbps(
-        request.Url().Host().ToString(), throughput_mbps);
+        request.Url().Host().ToString(),
+        GetNetworkStateNotifier().DownlinkThroughputMbps());
     request.SetHttpHeaderField(http_names::kDownlink_DEPRECATED,
                                AtomicString(String::Number(mbps)));
   }
@@ -674,16 +663,10 @@ void FrameFetchContext::AddClientHintsIfNecessary(
   if (ShouldSendClientHint(*policy, resource_origin, is_1p_origin,
                            WebClientHintsType::kEct_DEPRECATED,
                            hints_preferences)) {
-    std::optional<WebEffectiveConnectionType> holdback_ect =
-        GetNetworkStateNotifier().GetWebHoldbackEffectiveType();
-    if (!holdback_ect) {
-      holdback_ect = GetNetworkStateNotifier().EffectiveType();
-    }
-
     request.SetHttpHeaderField(
         http_names::kEct_DEPRECATED,
         AtomicString(NetworkStateNotifier::EffectiveConnectionTypeToString(
-            holdback_ect.value())));
+            GetNetworkStateNotifier().EffectiveType())));
   }
 
   // Only send User Agent hints if the info is available

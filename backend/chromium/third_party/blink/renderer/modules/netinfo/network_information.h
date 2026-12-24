@@ -86,8 +86,6 @@ class NetworkInformation final
 
   const String Host() const;
 
-  void MaybeShowWebHoldbackConsoleMsg();
-
   // Touched only on context thread.
   WebConnectionType type_;
 
@@ -109,11 +107,6 @@ class NetworkInformation final
 
   // Whether the data saving mode is enabled.
   bool save_data_;
-
-  // True if the console message indicating that network quality is overridden
-  // using a holdback experiment has been shown. Set to true if the console
-  // message has been shown, or if the holdback experiment is not enabled.
-  bool web_holdback_console_message_shown_;
 
   // Whether ExecutionContextLifecycleObserver::contextDestroyed has been
   // called.

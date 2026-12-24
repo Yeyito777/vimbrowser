@@ -68,11 +68,6 @@ V8EffectiveConnectionType::Enum EffectiveConnectionTypeToEnum(
   NOTREACHED();
 }
 
-String GetConsoleLogStringForWebHoldback() {
-  return "Network quality values are overridden using a holdback experiment, "
-         "and so may be inaccurate";
-}
-
 }  // namespace
 
 NetworkInformation::~NetworkInformation() {
@@ -111,14 +106,6 @@ double NetworkInformation::downlinkMax() const {
 }
 
 V8EffectiveConnectionType NetworkInformation::effectiveType() {
-  MaybeShowWebHoldbackConsoleMsg();
-  std::optional<WebEffectiveConnectionType> override_ect =
-      GetNetworkStateNotifier().GetWebHoldbackEffectiveType();
-  if (override_ect) {
-    return V8EffectiveConnectionType(
-        EffectiveConnectionTypeToEnum(override_ect.value()));
-  }
-
   // effective_type_ is only updated when listening for events, so ask
   // networkStateNotifier if not listening (crbug.com/379841).
   if (!IsObserving()) {
@@ -132,13 +119,6 @@ V8EffectiveConnectionType NetworkInformation::effectiveType() {
 }
 
 uint32_t NetworkInformation::rtt() {
-  MaybeShowWebHoldbackConsoleMsg();
-  std::optional<base::TimeDelta> override_rtt =
-      GetNetworkStateNotifier().GetWebHoldbackHttpRtt();
-  if (override_rtt) {
-    return GetNetworkStateNotifier().RoundRtt(Host(), override_rtt.value());
-  }
-
   if (!IsObserving()) {
     return GetNetworkStateNotifier().RoundRtt(
         Host(), GetNetworkStateNotifier().HttpRtt());
@@ -148,14 +128,6 @@ uint32_t NetworkInformation::rtt() {
 }
 
 double NetworkInformation::downlink() {
-  MaybeShowWebHoldbackConsoleMsg();
-  std::optional<double> override_downlink_mbps =
-      GetNetworkStateNotifier().GetWebHoldbackDownlinkThroughputMbps();
-  if (override_downlink_mbps) {
-    return GetNetworkStateNotifier().RoundMbps(Host(),
-                                               override_downlink_mbps.value());
-  }
-
   if (!IsObserving()) {
     return GetNetworkStateNotifier().RoundMbps(
         Host(), GetNetworkStateNotifier().DownlinkThroughputMbps());
@@ -189,14 +161,10 @@ void NetworkInformation::ConnectionChange(
   double new_downlink_mbps =
       GetNetworkStateNotifier().RoundMbps(host, downlink_mbps);
 
-  bool network_quality_estimate_changed = false;
-  // Allow setting |network_quality_estimate_changed| to true only if the
-  // network quality holdback experiment is not enabled.
-  if (!GetNetworkStateNotifier().GetWebHoldbackEffectiveType()) {
-    network_quality_estimate_changed = effective_type_ != effective_type ||
-                                       http_rtt_msec_ != new_http_rtt_msec ||
-                                       downlink_mbps_ != new_downlink_mbps;
-  }
+  const bool network_quality_estimate_changed =
+      effective_type_ != effective_type ||
+      http_rtt_msec_ != new_http_rtt_msec ||
+      downlink_mbps_ != new_downlink_mbps;
 
   // This can happen if the observer removes and then adds itself again
   // during notification, or if |transport_rtt| was the only metric that
@@ -243,7 +211,6 @@ void NetworkInformation::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
   EventTarget::AddedEventListener(event_type, registered_listener);
-  MaybeShowWebHoldbackConsoleMsg();
   StartObserving();
 }
 
@@ -308,14 +275,13 @@ NetworkInformation::NetworkInformation(NavigatorBase& navigator)
     : ActiveScriptWrappable<NetworkInformation>({}),
       Supplement<NavigatorBase>(navigator),
       ExecutionContextLifecycleObserver(navigator.GetExecutionContext()),
-      web_holdback_console_message_shown_(false),
       context_stopped_(false) {
   std::optional<base::TimeDelta> http_rtt;
   std::optional<double> downlink_mbps;
 
-  GetNetworkStateNotifier().GetMetricsWithWebHoldback(
-      &type_, &downlink_max_mbps_, &effective_type_, &http_rtt, &downlink_mbps,
-      &save_data_);
+  GetNetworkStateNotifier().GetMetrics(&type_, &downlink_max_mbps_,
+                                       &effective_type_, &http_rtt,
+                                       &downlink_mbps, &save_data_);
 
   http_rtt_msec_ = GetNetworkStateNotifier().RoundRtt(Host(), http_rtt);
   downlink_mbps_ = GetNetworkStateNotifier().RoundMbps(Host(), downlink_mbps);
@@ -333,17 +299,6 @@ void NetworkInformation::Trace(Visitor* visitor) const {
 const String NetworkInformation::Host() const {
   return GetExecutionContext() ? GetExecutionContext()->Url().Host().ToString()
                                : String();
-}
-
-void NetworkInformation::MaybeShowWebHoldbackConsoleMsg() {
-  if (web_holdback_console_message_shown_)
-    return;
-  web_holdback_console_message_shown_ = true;
-  if (!GetNetworkStateNotifier().GetWebHoldbackEffectiveType())
-    return;
-  GetExecutionContext()->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-      mojom::ConsoleMessageSource::kOther, mojom::ConsoleMessageLevel::kWarning,
-      GetConsoleLogStringForWebHoldback()));
 }
 
 }  // namespace blink
