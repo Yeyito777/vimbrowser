@@ -1,0 +1,40 @@
+# Features removed on purpose. tests/wpt_compare.py still runs tests that touch
+# them and reports the differences under the reason given here.
+#
+# TEST GLOB | SUBTEST REGEX | REASON
+# Only a result that got worse is matched, never a crash. `*` covers the whole
+# test. Keep entries as narrow as the removal.
+
+/webauthn/*                      | * | WebAuthn
+/webusb/*                        | * | WebUSB
+/bluetooth/*                     | * | Web Bluetooth
+/serial/*                        | * | Web Serial
+/webmidi/*                       | * | Web MIDI
+/webhid/*                        | * | WebHID
+/web-nfc/*                       | * | Web NFC
+/payment-*                       | * | Payments
+/secure-payment-confirmation/*   | * | Payments
+/web-based-payment-handler/*     | * | Payments
+/credential-management/password* | * | Password credentials
+/speech-api/*                    | * | Web Speech
+/presentation-api/*              | * | Presentation
+/webxr/*                         | * | WebXR
+/webgpu/*                        | * | WebGPU on Linux
+/html/canvas/*                   | (?i)webgpu | WebGPU on Linux
+/webcodecs/*                     | (?i)webgpu | WebGPU on Linux
+
+# The same interfaces where other directories mention them.
+/permissions-policy/*            | (?i)\b(publickey-credentials|usb|bluetooth|serial|midi|hid|nfc|payment|xr-spatial) | Removed device, payment and credential features
+/feature-policy/*                | (?i)\b(publickey-credentials|usb|bluetooth|serial|midi|hid|nfc|payment|xr-spatial) | Removed device, payment and credential features
+/permissions/*                   | (?i)\b(bluetooth|midi|nfc|payment-handler) | Removed device and payment features
+*idlharness*                     | (?i)\b(PublicKeyCredential|Authenticator\w*Response|PasswordCredential|USB\w*|Bluetooth\w*|Serial|SerialPort|SerialConnectionEvent|MIDI\w*|HID\w*|NDEF\w*|Payment\w*|Speech\w*|Presentation\w*|XR\w*|GPU\w*)\b | Removed interfaces
+
+# Also listed as omitted in docs/engine.md, "Web compatibility".
+/webnn/*                         | * | WebNN
+/remote-playback/*               | * | Remote playback
+/push-api/*                      | * | Web Push
+/background-fetch/*              | * | Background Fetch
+/periodic-background-sync/*      | * | Periodic background sync
+/content-index/*                 | * | Content Index
+/web-share/*                     | * | Web Share
+/badging/*                       | * | App badging
