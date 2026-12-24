@@ -28,6 +28,7 @@
 
 #include "base/check_op.h"
 #include "base/dcheck_is_on.h"
+#include "base/memory/scoped_refptr.h"
 #include "base/types/pass_key.h"
 #include "net/cookies/site_for_cookies.h"
 #include "services/network/public/mojom/attribution.mojom-shared.h"
@@ -174,14 +175,7 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 
   // Returns the color provider colors for this page. Used to support the
   // creation of Non-ordiany pages from a main page.
-  const ColorProviderColorMaps& GetColorProviderColorMaps() {
-    return color_provider_colors_;
-  }
-
-  void SetColorProviderColorMaps(
-      const ColorProviderColorMaps& color_provider_colors) {
-    color_provider_colors_ = color_provider_colors;
-  }
+  const ColorProviderColorMaps& GetColorProviderColorMaps() const;
 
   void InitialStyleChanged();
   void UpdateAcceleratedCompositingSettings();
@@ -590,14 +584,11 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   gfx::InsetsF applied_safe_area_insets_;
 
   // The light, dark and forced_colors mode ColorProviders corresponding to the
-  // top-level web container this Page is associated with.
-  std::unique_ptr<ui::ColorProvider> light_color_provider_;
-  std::unique_ptr<ui::ColorProvider> dark_color_provider_;
-  std::unique_ptr<ui::ColorProvider> forced_colors_color_provider_;
-
-  // Caching the color provider colors for easy creation of non ordinary pages
-  // who may depend on the main Page for colors.
-  ColorProviderColorMaps color_provider_colors_;
+  // top-level web container this Page is associated with, and the colors they
+  // were made from. Pages with the same colors share them: every SVG image has
+  // a page of its own.
+  class ColorProviders;
+  scoped_refptr<ColorProviders> color_providers_;
 
   // This provider is used when forced color emulation is enabled via DevTools,
   // overriding the light, dark or forced colors color providers.

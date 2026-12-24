@@ -24,6 +24,7 @@
 #include "base/check.h"
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
+#include "base/memory/ref_counted.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/page/color_provider_color_maps.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
@@ -599,51 +600,89 @@ void Page::DisableEmulatedForcedColors() {
   emulated_forced_colors_provider_.reset();
 }
 
+// Main thread only. Doesn't change after construction.
+class Page::ColorProviders : public base::RefCounted<ColorProviders> {
+ public:
+  // Returns the providers that were made last if they have the same colors.
+  static scoped_refptr<ColorProviders> Get(
+      const ColorProviderColorMaps& colors) {
+    if (last_made_ && last_made_->colors_ == colors) {
+      return last_made_;
+    }
+    auto providers = base::MakeRefCounted<ColorProviders>(
+        colors,
+        ui::CreateColorProviderFromRendererColorMap(colors.light_colors_map),
+        ui::CreateColorProviderFromRendererColorMap(colors.dark_colors_map),
+        WebTestSupport::IsRunningWebTest()
+            ? ui::CreateEmulatedForcedColorsColorProviderForTest()
+            : ui::CreateColorProviderFromRendererColorMap(
+                  colors.forced_colors_map));
+    last_made_ = providers.get();
+    return providers;
+  }
+
+  ColorProviders(const ColorProviderColorMaps& colors,
+                 std::unique_ptr<ui::ColorProvider> light,
+                 std::unique_ptr<ui::ColorProvider> dark,
+                 std::unique_ptr<ui::ColorProvider> forced_colors)
+      : colors_(colors),
+        light_(std::move(light)),
+        dark_(std::move(dark)),
+        forced_colors_(std::move(forced_colors)) {}
+
+  const ColorProviderColorMaps& colors() const { return colors_; }
+  const ui::ColorProvider& light() const { return *light_; }
+  const ui::ColorProvider& dark() const { return *dark_; }
+  const ui::ColorProvider& forced_colors() const { return *forced_colors_; }
+
+ private:
+  friend class base::RefCounted<ColorProviders>;
+  ~ColorProviders() {
+    if (last_made_ == this) {
+      last_made_ = nullptr;
+    }
+  }
+
+  // Not a reference: cleared when its last page goes away.
+  static inline ColorProviders* last_made_ = nullptr;
+
+  const ColorProviderColorMaps colors_;
+  const std::unique_ptr<const ui::ColorProvider> light_;
+  const std::unique_ptr<const ui::ColorProvider> dark_;
+  const std::unique_ptr<const ui::ColorProvider> forced_colors_;
+};
+
 bool Page::UpdateColorProviders(
     const ColorProviderColorMaps& color_provider_colors) {
   // Color maps should not be empty as they are needed to create the color
   // providers.
   CHECK(!color_provider_colors.IsEmpty());
 
-  bool did_color_provider_update = false;
-  if (!ui::IsRendererColorMappingEquivalent(
-          light_color_provider_.get(),
-          color_provider_colors.light_colors_map)) {
-    light_color_provider_ = ui::CreateColorProviderFromRendererColorMap(
-        color_provider_colors.light_colors_map);
-    did_color_provider_update = true;
-  }
-  if (!ui::IsRendererColorMappingEquivalent(
-          dark_color_provider_.get(), color_provider_colors.dark_colors_map)) {
-    dark_color_provider_ = ui::CreateColorProviderFromRendererColorMap(
-        color_provider_colors.dark_colors_map);
-    did_color_provider_update = true;
-  }
-  if (!ui::IsRendererColorMappingEquivalent(
-          forced_colors_color_provider_.get(),
+  if (color_providers_ &&
+      ui::IsRendererColorMappingEquivalent(
+          &color_providers_->light(), color_provider_colors.light_colors_map) &&
+      ui::IsRendererColorMappingEquivalent(
+          &color_providers_->dark(), color_provider_colors.dark_colors_map) &&
+      ui::IsRendererColorMappingEquivalent(
+          &color_providers_->forced_colors(),
           color_provider_colors.forced_colors_map)) {
-    forced_colors_color_provider_ =
-        WebTestSupport::IsRunningWebTest()
-            ? ui::CreateEmulatedForcedColorsColorProviderForTest()
-            : ui::CreateColorProviderFromRendererColorMap(
-                  color_provider_colors.forced_colors_map);
-    did_color_provider_update = true;
+    return false;
   }
 
-  if (did_color_provider_update) {
-    SetColorProviderColorMaps(color_provider_colors);
-  }
+  color_providers_ = ColorProviders::Get(color_provider_colors);
+  return true;
+}
 
-  return did_color_provider_update;
+const ColorProviderColorMaps& Page::GetColorProviderColorMaps() const {
+  return color_providers_->colors();
 }
 
 void Page::UpdateColorProvidersForTest() {
-  light_color_provider_ =
-      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/false);
-  dark_color_provider_ =
-      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/true);
-  forced_colors_color_provider_ =
-      ui::CreateEmulatedForcedColorsColorProviderForTest();
+  color_providers_ = base::MakeRefCounted<ColorProviders>(
+      color_providers_->colors(),
+      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/false),
+      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/true),
+      ui::CreateEmulatedForcedColorsColorProviderForTest());
 }
 
 const ui::ColorProvider* Page::GetColorProviderForPainting(
@@ -651,19 +690,17 @@ const ui::ColorProvider* Page::GetColorProviderForPainting(
     bool in_forced_colors) const {
   // All providers should be initialized and non-null before this function is
   // called.
-  CHECK(light_color_provider_);
-  CHECK(dark_color_provider_);
-  CHECK(forced_colors_color_provider_);
+  CHECK(color_providers_);
   if (in_forced_colors) {
     if (emulated_forced_colors_provider_) {
       return emulated_forced_colors_provider_.get();
     }
-    return forced_colors_color_provider_.get();
+    return &color_providers_->forced_colors();
   }
 
   return color_scheme == mojom::blink::ColorScheme::kDark
-             ? dark_color_provider_.get()
-             : light_color_provider_.get();
+             ? &color_providers_->dark()
+             : &color_providers_->light();
 }
 
 void Page::InitialStyleChanged() {
