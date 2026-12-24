@@ -5,9 +5,13 @@
 #ifndef MOJO_CORE_BROKER_MESSAGES_H_
 #define MOJO_CORE_BROKER_MESSAGES_H_
 
-#include "base/compiler_specific.h"
-#include "build/build_config.h"
+#include <memory>
+#include <vector>
+
+#include "base/containers/span.h"
+#include "base/numerics/safe_conversions.h"
 #include "mojo/core/channel.h"
+#include "mojo/public/cpp/platform/platform_handle.h"
 
 namespace mojo {
 namespace core {
@@ -15,7 +19,6 @@ namespace core {
 #pragma pack(push, 1)
 
 enum BrokerMessageType : uint32_t {
-  INIT,
   BUFFER_REQUEST,
   BUFFER_RESPONSE,
 };
@@ -37,55 +40,50 @@ struct BufferResponseData {
   uint64_t guid_low;
 };
 
-
 #pragma pack(pop)
 
-template <typename T>
-inline bool GetBrokerMessageData(Channel::Message* message, T** out_data) {
-  const size_t required_size = sizeof(BrokerMessageHeader) + sizeof(T);
-  if (message->payload_size() < required_size) {
-    return false;
+// A message between a Broker and its BrokerHost. Only the header is zeroed; the
+// caller fills in the payload.
+class BrokerMessage final : public Channel::Message {
+ public:
+  explicit BrokerMessage(size_t payload_size)
+      : data_(Channel::AlignedBuffer::Uninit(sizeof(Header) + payload_size)) {
+    size_ = data_.size();
+    header() = {.num_bytes = base::checked_cast<uint32_t>(size_)};
   }
 
-  auto* header = static_cast<BrokerMessageHeader*>(message->mutable_payload());
-  *out_data = reinterpret_cast<T*>(UNSAFE_TODO(header + 1));
-  return true;
-}
-
-template <typename T>
-inline Channel::MessagePtr CreateBrokerMessage(
-    BrokerMessageType type,
-    size_t num_handles,
-    size_t extra_data_size,
-    T** out_message_data,
-    void** out_extra_data = nullptr) {
-  const size_t message_size = sizeof(BrokerMessageHeader) +
-                              sizeof(**out_message_data) + extra_data_size;
-  Channel::MessagePtr message =
-      Channel::Message::CreateMessage(message_size, num_handles);
-  BrokerMessageHeader* header =
-      reinterpret_cast<BrokerMessageHeader*>(message->mutable_payload());
-  header->type = type;
-  header->padding = 0;
-  *out_message_data = reinterpret_cast<T*>(UNSAFE_TODO(header + 1));
-  if (out_extra_data) {
-    *out_extra_data = UNSAFE_TODO(*out_message_data + 1);
+  template <typename T>
+  static std::unique_ptr<BrokerMessage> Create(BrokerMessageType type,
+                                               T** out_data) {
+    auto message = std::make_unique<BrokerMessage>(sizeof(BrokerMessageHeader) +
+                                                   sizeof(T));
+    *reinterpret_cast<BrokerMessageHeader*>(message->mutable_payload()) = {
+        .type = type, .padding = 0};
+    *out_data = reinterpret_cast<T*>(
+        message->data_.subspan(sizeof(Header) + sizeof(BrokerMessageHeader))
+            .data());
+    return message;
   }
-  return message;
-}
 
-inline Channel::MessagePtr CreateBrokerMessage(
-    BrokerMessageType type,
-    size_t num_handles,
-    std::nullptr_t** dummy_out_data) {
-  Channel::MessagePtr message =
-      Channel::Message::CreateMessage(sizeof(BrokerMessageHeader), num_handles);
-  BrokerMessageHeader* header =
-      reinterpret_cast<BrokerMessageHeader*>(message->mutable_payload());
-  header->type = type;
-  header->padding = 0;
-  return message;
-}
+  // Channel::Message:
+  base::span<const char> data_span() const override { return data_; }
+  std::vector<PlatformHandle> TakeHandles() override {
+    return std::move(handles_);
+  }
+
+  void SetHandles(std::vector<PlatformHandle> handles) {
+    header().num_handles = base::checked_cast<uint16_t>(handles.size());
+    handles_ = std::move(handles);
+  }
+
+  void* mutable_payload() { return data_.subspan(sizeof(Header)).data(); }
+
+ private:
+  Header& header() { return *reinterpret_cast<Header*>(data_.data()); }
+
+  Channel::AlignedBuffer data_;
+  std::vector<PlatformHandle> handles_;
+};
 
 }  // namespace core
 }  // namespace mojo

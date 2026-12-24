@@ -9,12 +9,6 @@
 
 #include "base/base_export.h"
 
-namespace mojo {
-namespace core {
-class ChannelLinux;
-}  // namespace core
-}  // namespace mojo
-
 namespace base {
 
 namespace subtle {
@@ -29,7 +23,6 @@ class BASE_EXPORT SharedMemorySecurityPolicy {
  private:
   friend class subtle::PlatformSharedMemoryRegion;
   friend class SharedMemoryMapping;
-  friend class mojo::core::ChannelLinux;
 
   // Checks that a mapping with |size| can be created. Returns false if there is
   // an overflow in internal calculations, or the max limit has been reached.

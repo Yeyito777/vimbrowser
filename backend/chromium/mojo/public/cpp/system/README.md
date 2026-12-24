@@ -456,8 +456,7 @@ int main(int argc, char** argv) {
   ipc_thread.StartWithOptions(
       base::Thread::Options(base::MessagePumpType::IO, 0));
   mojo::core::ScopedIPCSupport ipc_support(
-      ipc_thread.task_runner(),
-      mojo::core::ScopedIPCSupport::ShutdownPolicy::CLEAN);
+      ipc_thread.task_runner());
 
   // Accept an invitation.
   mojo::IncomingInvitation invitation = mojo::IncomingInvitation::Accept(

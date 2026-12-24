@@ -26,8 +26,6 @@ component("platform") {
     "//mojo/public/c/system:headers",
   ]
 
-  deps = [ "//mojo/core/embedder:features" ]
-
   if (is_win || is_mac || (is_posix && !is_ios)) {
     public += [ "platform_channel_server.h" ]
     sources += [ "platform_channel_server.cc" ]
@@ -47,7 +45,7 @@ component("platform") {
       "platform_channel_server_posix.cc",
       "socket_utils_posix.cc",
     ]
-    deps += [ "//net" ]
+    deps = [ "//net" ]
   }
 
   sources += [ "named_platform_channel.cc" ]

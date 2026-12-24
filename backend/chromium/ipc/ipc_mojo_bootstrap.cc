@@ -17,7 +17,6 @@
 
 #include "base/check_op.h"
 #include "base/containers/circular_deque.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/hash/hash.h"
@@ -63,9 +62,6 @@ class ChannelAssociatedGroupController;
 namespace {
 
 constinit thread_local bool off_sequence_binding_allowed = false;
-
-BASE_FEATURE(kMojoChannelAssociatedSendUsesRunOrPostTask,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Used to track some internal Channel state in pursuit of message leaks.
 //
@@ -884,18 +880,13 @@ class ChannelAssociatedGroupController
       return SendMessageOnSequence(message);
     }
 
-    // PostTask (or RunOrPostTask) so that `message` is sent after messages from
-    // tasks that are already queued (e.g. by `IPC::ChannelProxy::Send`).
-    auto callback = base::BindOnce(
-        &ChannelAssociatedGroupController::SendMessageOnSequenceViaTask, this,
-        std::move(*message));
-    if (base::FeatureList::IsEnabled(
-            kMojoChannelAssociatedSendUsesRunOrPostTask)) {
-      task_runner_->RunOrPostTask(base::subtle::RunOrPostTaskPassKey(),
-                                  FROM_HERE, std::move(callback));
-    } else {
-      task_runner_->PostTask(FROM_HERE, std::move(callback));
-    }
+    // PostTask so that `message` is sent after messages from tasks that are
+    // already queued (e.g. by `IPC::ChannelProxy::Send`).
+    task_runner_->PostTask(
+        FROM_HERE,
+        base::BindOnce(
+            &ChannelAssociatedGroupController::SendMessageOnSequenceViaTask,
+            this, std::move(*message)));
 
     return true;
   }
