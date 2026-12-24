@@ -67,11 +67,9 @@
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
-#include "components/metrics/cloned_install_detector.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
 #include "components/ntp_tiles/pref_names.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
@@ -677,7 +675,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   BrowserProcessImpl::RegisterPrefs(registry);
   ChromeContentBrowserClient::RegisterLocalStatePrefs(registry);
   chrome_urls::RegisterPrefs(registry);
-  metrics::ClonedInstallDetector::RegisterPrefs(registry);
   enterprise_util::RegisterLocalStatePrefs(registry);
   component_updater::RegisterPrefs(registry);
   embedder_support::OriginTrialPrefs::RegisterPrefs(registry);

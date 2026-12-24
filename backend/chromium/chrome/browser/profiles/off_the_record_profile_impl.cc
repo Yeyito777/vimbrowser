@@ -185,10 +185,6 @@ OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
                                    duration.InMinutes(), 1,
                                    base::Days(28).InMinutes(), 100);
 
-    base::UmaHistogramCounts1000(
-        "Profile.Incognito.MainFrameNavigationsPerSession",
-        main_frame_navigations_);
-
     base::RecordAction(base::UserMetricsAction("IncognitoMode_Ended"));
   }
 }
@@ -467,10 +463,6 @@ void OffTheRecordProfileImpl::UpdateDefaultZoomLevel() {
   // zoom level is set, so we need to do it here.
   zoom::ZoomEventManager::GetForBrowserContext(this)
       ->OnDefaultZoomLevelChanged();
-}
-
-void OffTheRecordProfileImpl::RecordPrimaryMainFrameNavigation() {
-  main_frame_navigations_++;
 }
 
 content::FederatedIdentityPermissionContextDelegate*

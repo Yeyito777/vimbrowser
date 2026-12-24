@@ -12,7 +12,6 @@
 
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "chrome/app/startup_timestamps.h"
 #include "chrome/common/chrome_content_client.h"
 #include "components/memory_system/memory_system.h"
 #include "content/public/app/content_main_delegate.h"
@@ -35,12 +34,7 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
   static const char* const kNonWildcardDomainNonPortSchemes[];
   static const size_t kNonWildcardDomainNonPortSchemesSize;
 
-
-  // `timestamps.exe_entry_point_ticks` is the time at which the main function
-  // of the executable was entered. On Windows, StartupTimestamps contains
-  // timing information for calls to base::PreReadFile. `timestamps`' lifetime
-  // does not need to last beyond the constructor call.
-  explicit ChromeMainDelegate(const StartupTimestamps& timestamps);
+  ChromeMainDelegate();
 
   ChromeMainDelegate(const ChromeMainDelegate&) = delete;
   ChromeMainDelegate& operator=(const ChromeMainDelegate&) = delete;

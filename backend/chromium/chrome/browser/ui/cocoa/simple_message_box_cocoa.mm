@@ -13,7 +13,6 @@
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/ui/simple_message_box_internal.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util_mac.h"
 
@@ -22,7 +21,6 @@ namespace chrome {
 MessageBoxResult ShowMessageBoxCocoa(std::u16string_view message,
                                      MessageBoxType type,
                                      std::u16string_view checkbox_text) {
-  startup_metric_utils::GetBrowser().SetNonBrowserUIDisplayed();
   if (internal::g_should_skip_message_box_for_test) {
     return MESSAGE_BOX_RESULT_YES;
   }

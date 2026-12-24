@@ -31,11 +31,6 @@
 
 namespace {
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_ROBOLECTRIC)
-const char16_t kDot = '.';
-
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_ROBOLECTRIC)
-
 bool ShouldShowScheme(std::string_view scheme,
                       const url_formatter::SchemeDisplay scheme_display) {
   switch (scheme_display) {

@@ -16,7 +16,6 @@
 #include "base/task/deferred_sequenced_task_runner.h"
 #include "components/bookmarks/browser/base_bookmark_model_observer.h"
 #include "components/bookmarks/browser/bookmark_model.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/power_bookmarks/core/bookmark_client_base.h"
 
 class GURL;
@@ -27,13 +26,6 @@ class BookmarkModel;
 class BookmarkNode;
 class ManagedBookmarkService;
 }  // namespace bookmarks
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-namespace offline_pages {
-class OfflinePageBookmarkObserver;
-}  // namespace offline_pages
-#endif
 
 namespace power_bookmarks {
 class SuggestedSaveLocationProvider;
@@ -88,18 +80,6 @@ class ChromeBookmarkClient : public power_bookmarks::BookmarkClientBase {
 
   std::unique_ptr<power_bookmarks::SuggestedSaveLocationProvider>
       shopping_save_location_provider_;
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // Owns the observer used by Offline Page listening to Bookmark Model events.
-  std::unique_ptr<offline_pages::OfflinePageBookmarkObserver>
-      offline_page_observer_;
-
-  // Observation of this by the bookmark model.
-  std::unique_ptr<base::ScopedObservation<bookmarks::BookmarkModel,
-                                          bookmarks::BaseBookmarkModelObserver>>
-      model_observation_{};
-
-#endif
 };
 
 #endif  // CHROME_BROWSER_BOOKMARKS_CHROME_BOOKMARK_CLIENT_H_

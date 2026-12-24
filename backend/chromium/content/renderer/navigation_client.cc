@@ -103,7 +103,6 @@ void NavigationClient::CommitFailedNavigation(
     const blink::DocumentToken& document_token,
     const base::UnguessableToken& devtools_navigation_token,
     blink::mojom::PolicyContainerPtr policy_container,
-    mojom::AlternativeErrorPageOverrideInfoPtr alternative_error_page_info,
     CommitFailedNavigationCallback callback) {
   MoveOwnershipToCommitTargetIfNeeded(commit_params->commit_target_frame_token);
   ResetDisconnectionHandler();
@@ -112,7 +111,7 @@ void NavigationClient::CommitFailedNavigation(
       has_stale_copy_in_cache, error_code, extended_error_code,
       resolve_error_info, error_page_content, std::move(subresource_loaders),
       document_token, devtools_navigation_token, std::move(policy_container),
-      std::move(alternative_error_page_info), std::move(callback));
+      std::move(callback));
 }
 
 void NavigationClient::Bind(

@@ -183,7 +183,6 @@ target(link_target_type, "renderer") {
     "//cc/paint",
     "//components/discardable_memory/client",
     "//components/input",
-    "//components/startup_metric_utils",
     "//components/url_formatter",
     "//components/viz/client",
     "//components/viz/common",

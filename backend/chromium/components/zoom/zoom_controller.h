@@ -261,9 +261,6 @@ class ZoomController : public content::WebContentsObserver {
   // Whether the page scale factor was one the last time we notified our
   // observers of a change to PageScaleFactorIsOne.
   bool last_page_scale_factor_was_one_ = true;
-
-  // If set, this value is returned in PageScaleFactorIsOne.
-  std::optional<bool> page_scale_factor_is_one_for_testing_;
 };
 
 }  // namespace zoom

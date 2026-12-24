@@ -140,9 +140,6 @@ class PDFDocumentHelper
 
   bool is_document_load_complete_ = false;
 
-  // Callbacks to invoke when document load is completed.
-  std::vector<base::OnceClosure> document_load_complete_callbacks_;
-
   mojo::Remote<mojom::PdfListener> remote_pdf_client_;
 
   DOCUMENT_USER_DATA_KEY_DECL();

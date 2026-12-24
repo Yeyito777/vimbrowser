@@ -350,11 +350,6 @@
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_tab_helper.h"
-#include "chrome/browser/offline_pages/offline_page_url_loader_request_interceptor.h"
-#endif
-
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION)
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #endif
@@ -3149,11 +3144,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
   std::vector<std::unique_ptr<content::URLLoaderRequestInterceptor>>
       interceptors;
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  interceptors.push_back(
-      std::make_unique<offline_pages::OfflinePageURLLoaderRequestInterceptor>(
-          navigation_ui_data, frame_tree_node_id));
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
   // The initial response is classified by HandlePdfResponse().
@@ -3234,19 +3224,7 @@ base::DictValue ChromeContentBrowserClient::GetNetLogConstants() {
 
 bool ChromeContentBrowserClient::AllowRenderingMhtmlOverHttp(
     content::NavigationUIData* navigation_ui_data) {
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // It is OK to load the saved offline copy, in MHTML format.
-  ChromeNavigationUIData* chrome_navigation_ui_data =
-      static_cast<ChromeNavigationUIData*>(navigation_ui_data);
-  if (!chrome_navigation_ui_data) {
-    return false;
-  }
-  offline_pages::OfflinePageNavigationUIData* offline_page_data =
-      chrome_navigation_ui_data->GetOfflinePageNavigationUIData();
-  return offline_page_data && offline_page_data->is_offline_page();
-#else
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::ShouldForceDownloadResource(

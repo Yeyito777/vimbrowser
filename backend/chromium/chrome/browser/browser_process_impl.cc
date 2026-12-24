@@ -102,7 +102,6 @@
 #include "components/sessions/core/session_id_generator.h"
 #include "components/update_client/update_query_params.h"
 #include "components/variations/service/country_codes.h"
-#include "components/web_resource/web_resource_pref_names.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_security_policy.h"

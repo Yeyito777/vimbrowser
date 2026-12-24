@@ -62,7 +62,6 @@
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/error_page/common/error.h"
 #include "components/error_page/common/localized_error.h"
-#include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_client.h"
@@ -451,16 +450,13 @@ void ChromeContentRendererClient::PrepareErrorPage(
     content::RenderFrame* render_frame,
     const blink::WebURLError& web_error,
     const std::string& http_method,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
     std::string* error_html) {
   NetErrorHelper::Get(render_frame)
       ->PrepareErrorPage(
           error_page::Error::NetError(
               web_error.url(), web_error.reason(), web_error.extended_reason(),
               web_error.resolve_error_info(), web_error.has_copy_in_cache()),
-          http_method == "POST", std::move(alternative_error_page_info),
-          error_html);
+          http_method == "POST", error_html);
 
   security_interstitials::SecurityInterstitialPageControllerDelegateImpl::Get(
       render_frame)
@@ -472,13 +468,10 @@ void ChromeContentRendererClient::PrepareErrorPageForHttpStatusError(
     const blink::WebURLError& error,
     const std::string& http_method,
     int http_status,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
     std::string* error_html) {
   NetErrorHelper::Get(render_frame)
       ->PrepareErrorPage(error_page::Error::HttpError(error.url(), http_status),
-                         http_method == "POST",
-                         std::move(alternative_error_page_info), error_html);
+                         http_method == "POST", error_html);
 }
 
 void ChromeContentRendererClient::PostSandboxInitialized() {

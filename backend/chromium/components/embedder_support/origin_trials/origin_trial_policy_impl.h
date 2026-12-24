@@ -43,7 +43,6 @@ class OriginTrialPolicyImpl : public blink::OriginTrialPolicy {
   std::vector<blink::OriginTrialPublicKey> public_keys_;
   std::set<std::string> disabled_features_;
   std::set<std::string> disabled_tokens_;
-  bool allow_only_deprecation_trials_ = false;
 };
 
 }  // namespace embedder_support

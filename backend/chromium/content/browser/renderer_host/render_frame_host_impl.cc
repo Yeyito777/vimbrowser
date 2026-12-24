@@ -192,7 +192,6 @@
 #include "content/public/browser/tracing_support.h"
 #include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_ui_url_loader_factory.h"
-#include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "content/public/common/bindings_policy.h"
 #include "content/public/common/child_process_id_util.h"
 #include "content/public/common/content_client.h"
@@ -14064,9 +14063,6 @@ void RenderFrameHostImpl::SendCommitFailedNavigation(
         navigation_request->GetResolveErrorInfo(), error_page_content,
         std::move(subresource_loader_factories), document_token,
         devtools_navigation_token, std::move(policy_container),
-        GetContentClient()->browser()->GetAlternativeErrorPageOverrideInfo(
-            navigation_request->GetURL(), this, GetBrowserContext(),
-            error_code),
         BuildCommitFailedNavigationCallback(navigation_request));
   }
 }

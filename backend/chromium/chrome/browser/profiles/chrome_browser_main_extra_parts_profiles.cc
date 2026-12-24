@@ -62,7 +62,6 @@
 #include "components/captive_portal/core/buildflags.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/enterprise/content/clipboard_restriction_service.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/optimization_guide/machine_learning_tflite_buildflags.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
@@ -168,10 +167,6 @@ void RegisterVimbrowserProfileServices() {
   NotificationDisplayServiceFactory::GetInstance();
 #if BUILDFLAG(USE_NSS_CERTS)
   NssServiceFactory::GetInstance();
-#endif
-#if BUILDFLAG(IS_ANDROID) && BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_pages::OfflinePageAutoFetcherServiceFactory::GetInstance();
-  offline_pages::RequestCoordinatorFactory::GetInstance();
 #endif
   OneTimePermissionsTrackerFactory::GetInstance();
   PermissionDecisionAutoBlockerFactory::GetInstance();

@@ -14,7 +14,6 @@
 #include "base/strings/stringprintf.h"
 #include "components/javascript_dialogs/app_modal_dialog_manager.h"
 #include "components/javascript_dialogs/tab_modal_dialog_view.h"
-#include "components/navigation_metrics/navigation_metrics.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
@@ -173,9 +172,6 @@ void TabModalDialogManager::RunJavaScriptDialog(
   // and clicking the checkbox was the only way to escape a loop that the page
   // was doing, but now the user can just close the page.
   *did_suppress_message = false;
-
-  if (!dialog_shown_.is_null())
-    std::move(dialog_shown_).Run();
 }
 
 void TabModalDialogManager::RunBeforeUnloadDialog(
@@ -258,9 +254,6 @@ TabModalDialogManager::TabModalDialogManager(
       delegate_(std::move(delegate)) {}
 
 void TabModalDialogManager::LogDialogDismissalCause(DismissalCause cause) {
-  if (dialog_dismissed_)
-    std::move(dialog_dismissed_).Run(cause);
-
   // Log to UKM.
   //
   // Note that this will return the outermost WebContents, not necessarily the

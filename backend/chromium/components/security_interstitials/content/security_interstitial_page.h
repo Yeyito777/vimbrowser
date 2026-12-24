@@ -92,8 +92,6 @@ class SecurityInterstitialPage {
   // can be destroyed before this class is destroyed.
   base::WeakPtr<content::WebContents> web_contents_;
   const GURL request_url_;
-  // Whether the interstitial should create a view.
-  bool create_view_;
 
   // Store some data about the initial state of extended reporting opt-in.
   bool on_show_extended_reporting_pref_value_;

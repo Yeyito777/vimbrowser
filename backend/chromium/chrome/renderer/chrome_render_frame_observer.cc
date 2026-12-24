@@ -7,16 +7,11 @@
 #include <string>
 
 #include "build/build_config.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
 #include "content/public/renderer/render_frame.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/web/web_document_loader.h"
 #include "third_party/blink/public/web/web_local_frame.h"
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/common/mhtml_page_notifier.mojom.h"
-#endif
 
 using blink::WebDocumentLoader;
 
@@ -49,33 +44,7 @@ void ChromeRenderFrameObserver::ReadyToCommitNavigation(
     web_cache_impl_->ExecutePendingClearCache();
 }
 
-void ChromeRenderFrameObserver::DidCreateNewDocument() {
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  DCHECK(render_frame());
-  if (!render_frame()->IsMainFrame())
-    return;
-
-  DCHECK(render_frame()->GetWebFrame());
-  blink::WebDocumentLoader* doc_loader =
-      render_frame()->GetWebFrame()->GetDocumentLoader();
-  DCHECK(doc_loader);
-
-  if (!doc_loader->HasBeenLoadedAsWebArchive())
-    return;
-
-  // Connect to Mojo service on browser to notify it of the page's archive
-  // properties.
-  mojo::AssociatedRemote<offline_pages::mojom::MhtmlPageNotifier>
-      mhtml_notifier;
-  render_frame()->GetRemoteAssociatedInterfaces()->GetInterface(
-      &mhtml_notifier);
-  DCHECK(mhtml_notifier);
-  blink::WebArchiveInfo info = doc_loader->GetArchiveInfo();
-
-  mhtml_notifier->NotifyMhtmlPageLoadAttempted(info.load_result, info.url,
-                                               info.date);
-#endif
-}
+void ChromeRenderFrameObserver::DidCreateNewDocument() {}
 
 void ChromeRenderFrameObserver::OnDestruct() {
   delete this;

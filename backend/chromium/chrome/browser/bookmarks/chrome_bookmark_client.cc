@@ -23,14 +23,9 @@
 #include "components/favicon_base/favicon_types.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/url_database.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/power_bookmarks/core/suggested_save_location_provider.h"
 #include "components/prefs/pref_service.h"
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_bookmark_observer.h"
-#endif
 
 ChromeBookmarkClient::ChromeBookmarkClient(
     Profile* profile,
@@ -57,15 +52,6 @@ void ChromeBookmarkClient::Init(bookmarks::BookmarkModel* model) {
   model_ = model;
 
   // vimbrowser: no shopping-collection save-location suggestions.
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_page_observer_ =
-      std::make_unique<offline_pages::OfflinePageBookmarkObserver>(profile_);
-  model_observation_ = std::make_unique<base::ScopedObservation<
-      bookmarks::BookmarkModel, bookmarks::BaseBookmarkModelObserver>>(
-      offline_page_observer_.get());
-  model_observation_->Observe(model);
-#endif
 }
 
 base::CancelableTaskTracker::TaskId

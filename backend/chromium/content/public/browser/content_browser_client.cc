@@ -42,7 +42,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_view_delegate.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
-#include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
@@ -1294,15 +1293,6 @@ bool ContentBrowserClient::IsFirstPartySetsEnabled() {
 
 bool ContentBrowserClient::WillProvidePublicFirstPartySets() {
   return false;
-}
-
-mojom::AlternativeErrorPageOverrideInfoPtr
-ContentBrowserClient::GetAlternativeErrorPageOverrideInfo(
-    const GURL& url,
-    content::RenderFrameHost* render_frame_host,
-    content::BrowserContext* browser_context,
-    int32_t error_code) {
-  return nullptr;
 }
 
 bool ContentBrowserClient::ShouldSendOutermostOriginToRenderer(

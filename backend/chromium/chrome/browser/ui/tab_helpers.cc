@@ -49,7 +49,6 @@
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/permissions/permission_request_manager.h"
 #include "components/site_engagement/content/site_engagement_helper.h"
@@ -63,11 +62,6 @@
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "chrome/browser/captive_portal/captive_portal_service_factory.h"
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
-#endif
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_tab_helper.h"
-#include "chrome/browser/offline_pages/recent_tab_helper.h"
 #endif
 
 #if BUILDFLAG(ENABLE_RLZ)
@@ -167,10 +161,4 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
           web_contents));
 
   web_modal::WebContentsModalDialogManager::CreateForWebContents(web_contents);
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_pages::OfflinePageTabHelper::CreateForWebContents(web_contents);
-  offline_pages::RecentTabHelper::CreateForWebContents(web_contents);
-#endif
-
 }

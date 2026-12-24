@@ -31,7 +31,6 @@
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
@@ -64,11 +63,6 @@
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_navigation_throttle.h"
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/platform_auth_navigation_throttle.h"
@@ -204,11 +198,6 @@ void CreateAndAddChromeThrottlesForNavigation(
     error_page::NetErrorAutoReloader::MaybeCreateAndAddNavigationThrottle(
         registry);
   }
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_pages::OfflinePageNavigationThrottle::MaybeCreateAndAdd(registry);
-#endif
 
   if (profile) {
     HttpsUpgradesNavigationThrottle::MaybeCreateAndAdd(

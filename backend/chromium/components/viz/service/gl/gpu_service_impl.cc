@@ -30,7 +30,6 @@
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
 #include "components/persistent_cache/pending_backend.h"
-#include "components/startup_metric_utils/gpu/startup_metric_utils.h"
 #include "components/version_info/version_info.h"
 #include "components/viz/common/features.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
@@ -303,7 +302,6 @@ void GpuServiceImpl::UpdateGPUInfo() {
   // take a significant amount of time.
   base::TimeTicks now = base::TimeTicks::Now();
   gpu_info_.initialization_time = now - start_time_;
-  startup_metric_utils::GetGpu().RecordGpuInitialized(now);
 
   // This metric code may be removed after the following investigation:
   // crbug.com/1350257

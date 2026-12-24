@@ -27,12 +27,6 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_utils.h"
-#include "components/offline_pages/core/client_namespace_constants.h"
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
-
 using content::BrowserContext;
 using content::BrowserThread;
 using content::WebContents;
@@ -51,20 +45,6 @@ static NetErrorTabHelper::TestingState testing_state_ =
 }  // namespace
 
 NetErrorTabHelper::~NetErrorTabHelper() = default;
-
-// static
-void NetErrorTabHelper::BindNetErrorPageSupport(
-    mojo::PendingAssociatedReceiver<chrome::mojom::NetErrorPageSupport>
-        receiver,
-    content::RenderFrameHost* rfh) {
-  auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-  if (!web_contents)
-    return;
-  auto* tab_helper = NetErrorTabHelper::FromWebContents(web_contents);
-  if (!tab_helper)
-    return;
-  tab_helper->net_error_page_support_.Bind(rfh, std::move(receiver));
-}
 
 // static
 void NetErrorTabHelper::BindNetworkDiagnostics(
@@ -132,47 +112,17 @@ void NetErrorTabHelper::DidFinishNavigation(
              !navigation_handle->IsErrorPage()) {
     dns_error_active_ = false;
     dns_error_page_committed_ = false;
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-    is_showing_download_button_in_error_page_ = false;
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
   }
 }
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-void NetErrorTabHelper::DownloadPageLater() {
-  // Makes sure that this is coming from an error page.
-  content::NavigationEntry* entry =
-      web_contents()->GetController().GetLastCommittedEntry();
-  if (!entry || entry->GetPageType() != content::PAGE_TYPE_ERROR)
-    return;
-
-  // Only download the page for HTTP/HTTPS URLs.
-  GURL url(entry->GetVirtualURL());
-  if (!url.SchemeIsHTTPOrHTTPS())
-    return;
-
-  DownloadPageLaterHelper(url);
-}
-
-void NetErrorTabHelper::SetIsShowingDownloadButtonInErrorPage(
-    bool showing_download_button) {
-  is_showing_download_button_in_error_page_ = showing_download_button;
-}
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
 
 NetErrorTabHelper::NetErrorTabHelper(WebContents* contents)
     : WebContentsObserver(contents),
       content::WebContentsUserData<NetErrorTabHelper>(*contents),
       network_diagnostics_receivers_(contents, this),
       network_easter_egg_receivers_(contents, this),
-      net_error_page_support_(contents, this),
       is_error_page_(false),
       dns_error_active_(false),
       dns_error_page_committed_(false),
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-      is_showing_download_button_in_error_page_(false),
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
       dns_probe_status_(error_page::DNS_PROBE_POSSIBLE) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -288,14 +238,6 @@ void NetErrorTabHelper::RunNetworkDiagnosticsHelper(
 
   ShowNetworkDiagnosticsDialog(web_contents(), sanitized_url);
 }
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-void NetErrorTabHelper::DownloadPageLaterHelper(const GURL& page_url) {
-  offline_pages::OfflinePageUtils::ScheduleDownload(
-      web_contents(), offline_pages::kAsyncNamespace, page_url,
-      offline_pages::OfflinePageUtils::DownloadUIActionFlags::PROMPT_DUPLICATE);
-}
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
 void NetErrorTabHelper::GetHighScore(GetHighScoreCallback callback) {
   std::move(callback).Run(

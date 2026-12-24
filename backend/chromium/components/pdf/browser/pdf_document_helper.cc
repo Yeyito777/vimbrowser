@@ -337,10 +337,6 @@ void PDFDocumentHelper::OnDocumentLoadComplete() {
     return;
   }
   is_document_load_complete_ = true;
-  for (auto& callback : document_load_complete_callbacks_) {
-    std::move(callback).Run();
-  }
-  document_load_complete_callbacks_.clear();
 
   client_->OnDocumentLoadComplete(&render_frame_host());
 }

@@ -8,7 +8,6 @@ import type {LoadTimeDataRaw} from 'chrome://resources/js/load_time_data.js';
 import {getRequiredElement} from 'chrome://resources/js/util.js';
 import {html, render} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-import {HIDDEN_CLASS} from './constants.js';
 import {Runner} from './dino_game/offline.js';
 
 declare global {
@@ -21,13 +20,9 @@ declare global {
 }
 
 interface ErrorPageController {
-  downloadButtonClick(): void;
   reloadButtonClick(url?: string): void;
   detailsButtonClick(): void;
   diagnoseErrorsButtonClick(): void;
-  portalSigninButtonClick(): void;
-  savePageForLater(): void;
-  cancelSavePage(): void;
   updateEasterEggHighScore(score: number): void;
   resetEasterEggHighScore(): void;
   trackEasterEgg(): void;
@@ -58,17 +53,6 @@ interface TemplateData {
     reloadUrl: string,
   };
 
-  // TODO(crbug.com/378692755): Mark as Android only.
-  downloadButton?: {
-    msg: string,
-    disabledMsg: string,
-  };
-
-  // TODO(crbug.com/378692755): Mark as Android only.
-  savePageLater?: {
-    savePageMsg: string,
-    cancelMsg: string,
-  };
   isOfflineError?: boolean;
   dinoGameA11yAriaLabel: string;
   dinoGameInstructionsTouch: string;
@@ -96,12 +80,6 @@ function toggleHelpBox() {
 function diagnoseErrors() {
   if (window.errorPageController) {
     window.errorPageController.diagnoseErrorsButtonClick();
-  }
-}
-
-function portalSignin() {
-  if (window.errorPageController) {
-    window.errorPageController.portalSigninButtonClick();
   }
 }
 
@@ -161,21 +139,6 @@ function reloadButtonClick(e: Event) {
   }
 }
 
-interface WithDisabledText {
-  disabledText: string;
-}
-
-function downloadButtonClick() {
-  if (window.errorPageController) {
-    window.errorPageController.downloadButtonClick();
-    const downloadButton =
-        getRequiredElement<HTMLButtonElement&WithDisabledText>(
-            'download-button');
-    downloadButton.disabled = true;
-    downloadButton.textContent = downloadButton.disabledText;
-  }
-}
-
 function detailsButtonClick() {
   if (window.errorPageController) {
     window.errorPageController.detailsButtonClick();
@@ -183,33 +146,8 @@ function detailsButtonClick() {
   toggleHelpBox();
 }
 
-function setAutoFetchState(scheduled: boolean, canSchedule: boolean) {
-  getRequiredElement('cancel-save-page-button')
-      .classList.toggle(HIDDEN_CLASS, !scheduled);
-  getRequiredElement('save-page-for-later-button')
-      .classList.toggle(HIDDEN_CLASS, scheduled || !canSchedule);
-}
-
-function savePageLaterClick() {
-  assert(window.errorPageController);
-  window.errorPageController.savePageForLater();
-  // savePageForLater will eventually trigger a call to setAutoFetchState() when
-  // it completes.
-}
-
-function cancelSavePageClick() {
-  assert(window.errorPageController);
-  window.errorPageController.cancelSavePage();
-  // setAutoFetchState is not called in response to cancelSavePage(), so do it
-  // now.
-  setAutoFetchState(false, true);
-}
-
 function shouldShowControlButtons(data: TemplateData): boolean {
-  const downloadButtonVisible =
-      !!data.downloadButton && !!data.downloadButton.msg;
-  const reloadButtonVisible = !!data.reloadButton && !!data.reloadButton.msg;
-  return reloadButtonVisible || downloadButtonVisible;
+  return !!data.reloadButton && !!data.reloadButton.msg;
 }
 
 function shouldShowDetailsButton(data: TemplateData): boolean {
@@ -315,17 +253,6 @@ function getHtml(data: TemplateData, showingDetails: boolean) {
 
           <div class="error-code">${data.errorCode}</div>
 
-          ${data.savePageLater ? html`
-            <div id="save-page-for-later-button">
-              <a class="link-button" @click="${savePageLaterClick}">
-                ${data.savePageLater.savePageMsg}
-              </a>
-            </div>
-            <div id="cancel-save-page-button" class="hidden"
-                @click="${cancelSavePageClick}"
-                .innerHTML="${data.savePageLater.cancelMsg}">
-            </div>
-          ` : ''}
         </div>
       </div>
       <div id="buttons" class="nav-wrapper ${getButtonsCssClass()}">
@@ -336,14 +263,6 @@ function getHtml(data: TemplateData, showingDetails: boolean) {
                 @click="${reloadButtonClick}"
                 data-url="${data.reloadButton.reloadUrl}">
               ${data.reloadButton.msg}
-            </button>
-          ` : ''}
-          ${data.downloadButton ? html`
-            <button id="download-button"
-                class="blue-button text-button"
-                @click="${downloadButtonClick}"
-                .disabledText="${data.downloadButton.disabledMsg}">
-              ${data.downloadButton.msg}
             </button>
           ` : ''}
         </div>
@@ -387,7 +306,6 @@ function getHtml(data: TemplateData, showingDetails: boolean) {
 //  since those need to be available on the 'window' object.
 Object.assign(window, {
   diagnoseErrors,
-  portalSignin,
   toggleHelpBox,
   updateForDnsProbe,
   updateInitialInstruction,

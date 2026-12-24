@@ -171,12 +171,6 @@ constexpr auto kHistogramValue = base::MakeFixedFlatMap<ContentSettingsType,
 });
 // LINT.ThenChange(//tools/metrics/histograms/enums.xml:ContentType)
 
-constexpr int kkHistogramValueMax =
-    std::ranges::max_element(kHistogramValue,
-                             std::ranges::less{},
-                             &decltype(kHistogramValue)::value_type::second)
-        ->second;
-
 }  // namespace
 
 namespace content_settings_uma_util {
