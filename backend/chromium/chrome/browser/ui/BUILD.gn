@@ -549,8 +549,6 @@ static_library("ui") {
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tabs:tabs_public",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
-    "//chrome/browser/ui/webui/metrics_reporter",
-    "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/util",
     "//chrome/browser/web_applications",
@@ -599,9 +597,7 @@ static_library("ui") {
     "//ui/events",
     "//ui/web_dialogs",
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
-    "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
     "//ui/webui/resources/js/browser_command:mojo_bindings",
-    "//ui/webui/resources/js/metrics_reporter:mojo_bindings",
   ]
 
   # Non-android public_deps for "ui" target.

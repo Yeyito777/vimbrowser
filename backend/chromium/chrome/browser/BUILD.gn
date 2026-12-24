@@ -1361,8 +1361,6 @@ static_library("browser") {
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
-    "//chrome/browser/ui/webui/metrics_reporter",
-    "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
     "//chrome/browser/upgrade_detector",
@@ -1394,7 +1392,6 @@ static_library("browser") {
     "//ui/web_dialogs",
     "//ui/webui",
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
-    "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
 
   #!is_android
@@ -2137,10 +2134,6 @@ static_library("browser_public_dependencies") {
     "//sql",
   ]
 
-  public_deps += [
-    "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
-  ]
-
   if (enable_offline_pages) {
     public_deps += [
       "//components/offline_pages/core",
@@ -2193,10 +2186,6 @@ static_library("browser_generated_files") {
 
   if (is_win || is_mac || is_linux) {
     public_deps += []
-  }
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    public_deps +=
-        [ "//ui/webui/resources/cr_components/help_bubble:mojo_bindings" ]
   }
 
   if (is_win || is_mac || is_linux) {

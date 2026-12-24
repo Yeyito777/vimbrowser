@@ -22,8 +22,6 @@ broken CommandHandlerFactory linux
 broken CommandHandlerFactory mac
 broken ConnectionChangeObserverClient linux
 broken ConnectionChangeObserverClient mac
-broken CustomHelpBubbleHandlerFactory linux
-broken CustomHelpBubbleHandlerFactory mac
 broken CustomizeColorSchemeModeHandlerFactory linux
 broken CustomizeColorSchemeModeHandlerFactory mac
 broken DataHost linux
@@ -35,8 +33,10 @@ broken DiscoveryObserver mac
 broken ExternalBeginFrameControllerClient linux
 broken HeapProfiler linux
 broken HeapProfiler mac
-broken HelpBubbleHandlerFactory linux
-broken HelpBubbleHandlerFactory mac
+broken HidConnectionClient linux  # optional; gamepads and security keys pass null
+broken HidConnectionClient mac
+broken HidConnectionWatcher linux  # optional; gamepads and security keys pass null
+broken HidConnectionWatcher mac
 broken ImeRenderWidgetHost linux
 broken ImeRenderWidgetHost mac
 broken MdnsListenClient linux
@@ -45,8 +45,6 @@ broken MediaEngagementScoreDetailsProvider linux
 broken MediaEngagementScoreDetailsProvider mac
 broken MtpManagerClient linux
 broken MtpManagerClient mac
-broken PdfHelpBubbleHandlerFactory linux
-broken PdfHelpBubbleHandlerFactory mac
 broken Producer linux
 broken Producer mac
 broken ProxyErrorClient linux
