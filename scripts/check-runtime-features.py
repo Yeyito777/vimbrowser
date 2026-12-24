@@ -39,7 +39,8 @@ JSON5 = f"{BLINK}/platform/runtime_enabled_features.json5"
 CONTROL = "86128c35f5"
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 # Features that were on but only applied inside an interface that was off.
-INNER = {"FencedFramesAPIChanges": "HTMLFencedFrameElement"}
+INNER = {"FencedFramesAPIChanges": "HTMLFencedFrameElement",
+         "NonEmptyVisibleTextSelectionForTextFragment": "TextFragmentHandler"}
 
 STUBS = {
     "build/build_config.h": "",
