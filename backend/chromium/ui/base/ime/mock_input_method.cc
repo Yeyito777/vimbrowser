@@ -23,11 +23,6 @@ MockInputMethod::~MockInputMethod() {
   observer_list_.Notify(&InputMethodObserver::OnInputMethodDestroyed, this);
 }
 
-void MockInputMethod::SetImeKeyEventDispatcher(
-    ImeKeyEventDispatcher* ime_key_event_dispatcher) {
-  ime_key_event_dispatcher_ = ime_key_event_dispatcher;
-}
-
 void MockInputMethod::SetFocusedTextInputClient(TextInputClient* client) {
   if (text_input_client_ == client)
     return;
@@ -80,10 +75,6 @@ TextInputType MockInputMethod::GetTextInputType() const {
   return TEXT_INPUT_TYPE_NONE;
 }
 
-bool MockInputMethod::IsCandidatePopupOpen() const {
-  return false;
-}
-
 void MockInputMethod::SetVirtualKeyboardVisibilityIfEnabled(bool should_show) {
   observer_list_.Notify(
       &InputMethodObserver::OnVirtualKeyboardVisibilityChangedIfEnabled,
@@ -101,8 +92,5 @@ void MockInputMethod::RemoveObserver(InputMethodObserver* observer) {
 VirtualKeyboardController* MockInputMethod::GetVirtualKeyboardController() {
   return &keyboard_controller_;
 }
-
-void MockInputMethod::SetVirtualKeyboardControllerForTesting(
-    std::unique_ptr<VirtualKeyboardController> controller) {}
 
 }  // namespace ui

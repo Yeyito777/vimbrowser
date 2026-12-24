@@ -26,7 +26,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodMinimal
   ui::EventDispatchDetails DispatchKeyEvent(ui::KeyEvent* event) override;
   void OnCaretBoundsChanged(const TextInputClient* client) override;
   void CancelComposition(const TextInputClient* client) override;
-  bool IsCandidatePopupOpen() const override;
 };
 
 }  // namespace ui

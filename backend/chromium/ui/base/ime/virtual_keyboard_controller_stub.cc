@@ -34,8 +34,4 @@ void VirtualKeyboardControllerStub::RemoveObserver(
   observers_.RemoveObserver(observer);
 }
 
-bool VirtualKeyboardControllerStub::IsKeyboardVisible() {
-  return visible_;
-}
-
 }  // namespace ui

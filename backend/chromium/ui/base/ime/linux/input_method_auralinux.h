@@ -29,29 +29,18 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) InputMethodAuraLinux
   InputMethodAuraLinux& operator=(const InputMethodAuraLinux&) = delete;
   ~InputMethodAuraLinux() override;
 
-  LinuxInputMethodContext* GetContextForTesting();
-
   // Overridden from InputMethod.
   ui::EventDispatchDetails DispatchKeyEvent(ui::KeyEvent* event) override;
   void OnTextInputTypeChanged(TextInputClient* client) override;
   void OnCaretBoundsChanged(const TextInputClient* client) override;
   void CancelComposition(const TextInputClient* client) override;
-  bool IsCandidatePopupOpen() const override;
   VirtualKeyboardController* GetVirtualKeyboardController() override;
 
-  // Overridden from ui::LinuxInputMethodContextDelegate
-  gfx::AcceleratedWidget GetClientWindowKey() const override;
   void OnCommit(const std::u16string& text) override;
   void OnConfirmCompositionText(bool keep_selection) override;
-  void OnDeleteSurroundingText(size_t before, size_t after) override;
   void OnPreeditChanged(const CompositionText& composition_text) override;
   void OnPreeditEnd() override;
   void OnPreeditStart() override {}
-  void OnSetPreeditRegion(const gfx::Range& range,
-                          const std::vector<ImeTextSpan>& spans) override;
-  void OnSetVirtualKeyboardOccludedBounds(
-      const gfx::Rect& screen_bounds) override;
-  void OnInsertImage(const GURL& src) override;
 
  protected:
   // Overridden from InputMethodBase.

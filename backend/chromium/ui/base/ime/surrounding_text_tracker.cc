@@ -78,27 +78,6 @@ void EraseString16WithOffset(std::u16string& str,
 
 }  // namespace
 
-gfx::Range SurroundingTextTracker::State::GetSurroundingTextRange() const {
-  return {utf16_offset, utf16_offset + surrounding_text.length()};
-}
-
-std::optional<std::u16string_view>
-SurroundingTextTracker::State::GetCompositionText() const {
-  if (composition.is_empty()) {
-    // Represents no composition. Return empty composition text as a valid
-    // result.
-    return std::u16string_view();
-  }
-
-  if (!composition.IsBoundedBy(GetSurroundingTextRange())) {
-    // composition range is out of the range. Return error.
-    return std::nullopt;
-  }
-
-  return std::u16string_view(surrounding_text)
-      .substr(composition.GetMin() - utf16_offset, composition.length());
-}
-
 SurroundingTextTracker::Entry::Entry(State state,
                                      base::RepeatingClosure command)
     : state(std::move(state)), command(std::move(command)) {}
