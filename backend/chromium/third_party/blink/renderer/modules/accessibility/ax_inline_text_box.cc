@@ -549,10 +549,7 @@ AXObject* AXInlineTextBox::NeighboringOnLine(const Direction direction) const {
           // TODO(crbug.com/399204651): Implement navigating into separate
           // PhysicalBox
           // fragments.
-          return ::features::
-                         IsAccessibilityPruneRedundantInlineConnectivityEnabled()
-                     ? nullptr
-                 : direction == Direction::kNext
+          return direction == Direction::kNext
                      ? ParentObject()->NextOnLine()
                      : ParentObject()->PreviousOnLine();
         }
@@ -575,10 +572,8 @@ AXObject* AXInlineTextBox::NeighboringOnLine(const Direction direction) const {
   // If an AbstractInlineTextBox exists, but no AXObject is associated with
   // it, this means that the text is associated with an inert or aria-hiden
   // node. Delegate to the parent the decision.
-  return ::features::IsAccessibilityPruneRedundantInlineConnectivityEnabled()
-             ? nullptr
-         : direction == Direction::kNext ? ParentObject()->NextOnLine()
-                                         : ParentObject()->PreviousOnLine();
+  return direction == Direction::kNext ? ParentObject()->NextOnLine()
+                                       : ParentObject()->PreviousOnLine();
 }
 
 AXObject* AXInlineTextBox::NeighboringOnLineWithAXBlockFlowIterator(
@@ -601,12 +596,8 @@ AXObject* AXInlineTextBox::NeighboringOnLineWithAXBlockFlowIterator(
       case AXBlockFlowData::FailureReason::kAtLineBoundary:
         return nullptr;
       case AXBlockFlowData::FailureReason::kAtBoxFragment:
-        return ::features::
-                       IsAccessibilityPruneRedundantInlineConnectivityEnabled()
-                   ? nullptr
-               : direction == Direction::kNext
-                   ? ParentObject()->NextOnLine()
-                   : ParentObject()->PreviousOnLine();
+        return direction == Direction::kNext ? ParentObject()->NextOnLine()
+                                             : ParentObject()->PreviousOnLine();
     }
   }
 
@@ -618,10 +609,8 @@ AXObject* AXInlineTextBox::NeighboringOnLineWithAXBlockFlowIterator(
     return obj;
   }
 
-  return ::features::IsAccessibilityPruneRedundantInlineConnectivityEnabled()
-             ? nullptr
-         : direction == Direction::kNext ? ParentObject()->NextOnLine()
-                                         : ParentObject()->PreviousOnLine();
+  return direction == Direction::kNext ? ParentObject()->NextOnLine()
+                                       : ParentObject()->PreviousOnLine();
 }
 
 }  // namespace blink

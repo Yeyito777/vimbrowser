@@ -363,7 +363,7 @@ BrowserAccessibilityManager::GetParentNodeFromParentTreeAsBrowserAccessibility()
   // accessibility tree for views (from the ViewsAX project). When the flag is
   // enabled, the manager on the root frame will be a
   // `BrowserAccessibilityManager` for the Views tree.
-  if (!features::IsAccessibilityTreeForViewsEnabled() && IsRootFrameManager()) {
+  if (IsRootFrameManager()) {
     return nullptr;
   }
 
@@ -1171,14 +1171,12 @@ void BrowserAccessibilityManager::ScrollToMakeVisible(
   AXPlatform::GetInstance().OnActionFromAssistiveTech();
 
   // Android has an official api for accessibility focus.
-#if !BUILDFLAG(IS_ANDROID)
   // Update our notion of accessibility focus on the root browser accessibility
   // manager.
   BrowserAccessibilityManager* root_manager = GetManagerForRootFrame();
   if (root_manager) {
     root_manager->UpdateAccessibilityFocus(this, node);
   }
-#endif
 }
 
 void BrowserAccessibilityManager::ScrollToPoint(
@@ -2080,11 +2078,7 @@ bool BrowserAccessibilityManager::ShouldFireEventForNode(
 
 std::unique_ptr<BrowserAccessibility>
 BrowserAccessibilityManager::CreateBrowserAccessibility(AXNode* node) {
-#if !BUILDFLAG(IS_ANDROID)
   return BrowserAccessibility::Create(this, node);
-#else
-  NOTREACHED();
-#endif
 }
 
 BrowserAccessibility*

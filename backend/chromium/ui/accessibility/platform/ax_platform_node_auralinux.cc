@@ -2690,9 +2690,7 @@ AtkRole AXPlatformNodeAuraLinux::GetAtkRole() const {
       return ATK_ROLE_DIALOG;
     case ax::mojom::Role::kDisclosureTriangle:
     case ax::mojom::Role::kDisclosureTriangleGrouped:
-      return ::features::IsAccessibilityExposeSummaryAsHeadingEnabled()
-                 ? ATK_ROLE_HEADING
-                 : ATK_ROLE_TOGGLE_BUTTON;
+      return ATK_ROLE_TOGGLE_BUTTON;
     case ax::mojom::Role::kDocCover:
       return ATK_ROLE_IMAGE;
     case ax::mojom::Role::kDocBackLink:

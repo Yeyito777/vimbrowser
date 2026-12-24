@@ -11,7 +11,6 @@
 
 #include "base/notimplemented.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "ui/accessibility/ax_action_data.h"
 #include "ui/accessibility/ax_role_properties.h"
 #include "ui/accessibility/ax_selection.h"
@@ -870,11 +869,7 @@ TestAXNodeWrapper::TestAXNodeWrapper(AXTree* tree, AXNode* node)
       node_(node),
       unique_id_(AXUniqueId::Create()),
       platform_node_(AXPlatformNode::Create(*this)) {
-#if BUILDFLAG(IS_WIN)
-  native_event_target_ = gfx::kMockAcceleratedWidget;
-#else
   native_event_target_ = gfx::kNullAcceleratedWidget;
-#endif
   observation_.Observe(tree);
 }
 
