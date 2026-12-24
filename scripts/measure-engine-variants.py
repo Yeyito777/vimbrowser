@@ -377,6 +377,10 @@ def run(args):
                                          .replace("-", ",").split(","))
                                    for p in Path("/sys/devices/system/cpu").glob(
                                        "cpu[0-9]*/topology/thread_siblings_list")})
+    # taskset chooses the part of the machine to use.
+    if cores:
+        allowed = os.sched_getaffinity(0)
+        cores = [core for core in cores if allowed.issuperset(core)]
     if args.lanes * args.cores > max(len(cores), 1) and args.lanes > 1:
         raise SystemExit(f"{args.lanes} lanes of {args.cores} cores need more than {len(cores)}")
     lock = multiprocessing.Lock()
