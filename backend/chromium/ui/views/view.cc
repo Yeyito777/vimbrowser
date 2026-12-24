@@ -430,13 +430,12 @@ void View::SetBoundsRect(const gfx::Rect& bounds) {
 
   if (layer()) {
     if (parent_) {
-      LayerOffsetData offset_data(
+      gfx::Vector2d offset_data(
           parent_->CalculateOffsetToAncestorWithLayer(nullptr));
       offset_data += GetMirroredPosition().OffsetFromOrigin();
       SetLayerBounds(size(), offset_data);
     } else {
-      SetLayerBounds(bounds_.size(),
-                     LayerOffsetData() + bounds_.OffsetFromOrigin());
+      SetLayerBounds(bounds_.size(), bounds_.OffsetFromOrigin());
     }
 
     // In RTL mode, if our width has changed, our children's mirrored bounds
@@ -445,8 +444,7 @@ void View::SetBoundsRect(const gfx::Rect& bounds) {
     if (GetMirrored() && bounds_.width() != prev.width()) {
       for (View* child : children_) {
         child->UpdateChildLayerBounds(
-            LayerOffsetData(layer()->device_scale_factor(),
-                            child->GetMirroredPosition().OffsetFromOrigin()));
+            child->GetMirroredPosition().OffsetFromOrigin());
       }
     }
   } else {
@@ -1381,12 +1379,8 @@ void View::Paint(const PaintInfo& parent_paint_info) {
     has_run_accessibility_paint_checks_ = true;
   }
 
-  const gfx::Rect& parent_bounds =
-      !parent() ? GetMirroredBounds() : parent()->GetMirroredBounds();
-
   PaintInfo paint_info = PaintInfo::CreateChildPaintInfo(
-      parent_paint_info, GetMirroredBounds(), parent_bounds.size(),
-      GetPaintScaleType(), !!layer());
+      parent_paint_info, GetMirroredBounds(), !!layer());
   needs_paint_ = false;
 
   const ui::PaintContext& context = paint_info.context();
@@ -1396,24 +1390,22 @@ void View::Paint(const PaintInfo& parent_paint_info) {
     // the View hierarchy if the invalidation rect is empty. Repainting does not
     // depend on the invalidation rect for View paint optimization.
 #if DCHECK_IS_ON()
-    if (!context.is_pixel_canvas()) {
-      gfx::Vector2d offset;
-      context.Visited(this);
-      View* view = this;
-      while (view->parent() && !view->layer()) {
-        DCHECK(view->GetTransform().IsIdentity());
-        offset += view->GetMirroredPosition().OffsetFromOrigin();
-        view = view->parent();
-      }
-      // The offset in the PaintContext should be the offset up to the paint
-      // root, which we compute and verify here.
-      DCHECK_EQ(context.PaintOffset().x(), offset.x());
-      DCHECK_EQ(context.PaintOffset().y(), offset.y());
-      // The above loop will stop when |view| is the paint root, which should be
-      // the root of the current paint walk, as verified by storing the root in
-      // the PaintContext.
-      DCHECK_EQ(context.RootVisited(), view);
+    gfx::Vector2d offset;
+    context.Visited(this);
+    View* view = this;
+    while (view->parent() && !view->layer()) {
+      DCHECK(view->GetTransform().IsIdentity());
+      offset += view->GetMirroredPosition().OffsetFromOrigin();
+      view = view->parent();
     }
+    // The offset in the PaintContext should be the offset up to the paint
+    // root, which we compute and verify here.
+    DCHECK_EQ(context.PaintOffset().x(), offset.x());
+    DCHECK_EQ(context.PaintOffset().y(), offset.y());
+    // The above loop will stop when |view| is the paint root, which should be
+    // the root of the current paint walk, as verified by storing the root in
+    // the PaintContext.
+    DCHECK_EQ(context.RootVisited(), view);
 #endif
 
     // If the View wasn't invalidated, don't waste time painting it, the output
@@ -1446,9 +1438,6 @@ void View::Paint(const PaintInfo& parent_paint_info) {
       gfx::Transform to_parent_recording_space;
 
       to_parent_recording_space.Translate(paint_info.offset_from_parent());
-      to_parent_recording_space.Scale(
-          SkFloatToScalar(paint_info.paint_recording_scale_x()),
-          SkFloatToScalar(paint_info.paint_recording_scale_y()));
 
       const SkPath clip_path_in_parent = clip_path_.makeTransform(
           gfx::TransformToFlattenedSkMatrix(to_parent_recording_space));
@@ -1466,8 +1455,6 @@ void View::Paint(const PaintInfo& parent_paint_info) {
   if (is_invalidated ||
       !paint_cache_.UseCache(context, paint_info.paint_recording_size())) {
     ui::PaintRecorder recorder(context, paint_info.paint_recording_size(),
-                               paint_info.paint_recording_scale_x(),
-                               paint_info.paint_recording_scale_y(),
                                &paint_cache_);
     gfx::Canvas* canvas = recorder.canvas();
     gfx::ScopedCanvas scoped_canvas(canvas);
@@ -2457,19 +2444,19 @@ void View::OnPaintBorder(gfx::Canvas* canvas) {
 
 // Accelerated Painting --------------------------------------------------------
 
-View::LayerOffsetData View::CalculateOffsetToAncestorWithLayer(
+gfx::Vector2d View::CalculateOffsetToAncestorWithLayer(
     ui::Layer** layer_parent) {
   if (layer()) {
     if (layer_parent) {
       *layer_parent = layer();
     }
-    return LayerOffsetData(layer()->device_scale_factor());
+    return gfx::Vector2d();
   }
   if (!parent_) {
-    return LayerOffsetData();
+    return gfx::Vector2d();
   }
 
-  LayerOffsetData offset_data =
+  gfx::Vector2d offset_data =
       parent_->CalculateOffsetToAncestorWithLayer(layer_parent);
 
   return offset_data + GetMirroredPosition().OffsetFromOrigin();
@@ -2490,8 +2477,8 @@ void View::UpdateParentLayer() {
 }
 
 void View::MoveLayerToParent(ui::Layer* parent_layer,
-                             const LayerOffsetData& offset_data) {
-  LayerOffsetData local_offset_data(offset_data);
+                             const gfx::Vector2d& offset_data) {
+  gfx::Vector2d local_offset_data(offset_data);
   if (parent_layer != layer()) {
     local_offset_data += GetMirroredPosition().OffsetFromOrigin();
   }
@@ -2586,7 +2573,7 @@ void View::NotifyParentsOfLayerChange() {
   }
 }
 
-void View::UpdateChildLayerBounds(const LayerOffsetData& offset_data) {
+void View::UpdateChildLayerBounds(const gfx::Vector2d& offset_data) {
   if (layer()) {
     SetLayerBounds(size(), offset_data);
   } else {
@@ -2616,9 +2603,6 @@ void View::OnLayerClipRectChanged(const gfx::Rect& old_rect,
 
 void View::OnDeviceScaleFactorChanged(float old_device_scale_factor,
                                       float new_device_scale_factor) {
-  snap_layer_to_pixel_boundary_ =
-      (new_device_scale_factor - std::floor(new_device_scale_factor)) != 0.0f;
-
   if (!layer()) {
     return;
   }
@@ -2626,16 +2610,6 @@ void View::OnDeviceScaleFactorChanged(float old_device_scale_factor,
   // There can be no subpixel offset if the layer has no parent.
   if (!parent() || !layer()->parent()) {
     return;
-  }
-
-  if (layer()->parent() && layer()->GetCompositor() &&
-      layer()->GetCompositor()->is_pixel_canvas()) {
-    LayerOffsetData offset_data(
-        parent()->CalculateOffsetToAncestorWithLayer(nullptr));
-    offset_data += GetMirroredPosition().OffsetFromOrigin();
-    SnapLayerToPixelBoundary(offset_data);
-  } else {
-    SnapLayerToPixelBoundary(LayerOffsetData());
   }
 
   GetViewAccessibility().SetChildTreeScaleFactor(new_device_scale_factor);
@@ -2717,9 +2691,6 @@ void View::AddLayerToRegionImpl(
 }
 
 void View::SetLayerParent(ui::Layer* parent_layer) {
-  // Adding the main layer can trigger a call to |SnapLayerToPixelBoundary()|.
-  // That method assumes layers beneath have already been added. Therefore
-  // layers above and below must be added first here. See crbug.com/961212.
   for (ui::Layer* extra_layer : GetLayersInOrder(ViewLayer::kExclude)) {
     parent_layer->Add(extra_layer);
   }
@@ -2941,10 +2912,6 @@ int View::GetVerticalDragThreshold() {
   return kDefaultVerticalDragThreshold;
 }
 
-PaintInfo::ScaleType View::GetPaintScaleType() const {
-  return PaintInfo::ScaleType::kUniformScaling;
-}
-
 void View::HandlePropertyChangeEffects(PropertyEffects effects) {
   switch (effects) {
     case PropertyEffects::kPreferredSizeChanged:
@@ -3127,12 +3094,8 @@ void View::PaintDebugRects(const PaintInfo& parent_paint_info) {
     return;
   }
 
-  const gfx::Rect& parent_bounds = (layer() || !parent())
-                                       ? GetMirroredBounds()
-                                       : parent()->GetMirroredBounds();
   PaintInfo paint_info = PaintInfo::CreateChildPaintInfo(
-      parent_paint_info, GetMirroredBounds(), parent_bounds.size(),
-      GetPaintScaleType(), !!layer());
+      parent_paint_info, GetMirroredBounds(), !!layer());
 
   const ui::PaintContext& context = paint_info.context();
 
@@ -3144,8 +3107,6 @@ void View::PaintDebugRects(const PaintInfo& parent_paint_info) {
 
   // Draw outline rects for debugging.
   ui::PaintRecorder recorder(context, paint_info.paint_recording_size(),
-                             paint_info.paint_recording_scale_x(),
-                             paint_info.paint_recording_scale_y(),
                              /*cache*/ nullptr);
   gfx::Canvas* canvas = recorder.canvas();
   const float scale = canvas->UndoDeviceScaleFactor();
@@ -3438,30 +3399,6 @@ void View::VisibilityChangedImpl(View* starting_from, bool is_visible) {
                     is_visible);
 }
 
-void View::SnapLayerToPixelBoundary(const LayerOffsetData& offset_data) {
-  if (!layer()) {
-    return;
-  }
-
-#if DCHECK_IS_ON()
-  // We rely on our layers above and below being parented correctly at this
-  // point.
-  for (ui::Layer* layer_above_below : GetLayersInOrder(ViewLayer::kExclude)) {
-    DCHECK_EQ(layer()->parent(), layer_above_below->parent());
-  }
-#endif  // DCHECK_IS_ON()
-
-  if (layer()->GetCompositor() && layer()->GetCompositor()->is_pixel_canvas()) {
-    gfx::Vector2dF offset = snap_layer_to_pixel_boundary_ && layer()->parent()
-                                ? offset_data.GetSubpixelOffset()
-                                : gfx::Vector2dF();
-    layer()->SetSubpixelPositionOffset(offset);
-    for (ui::Layer* layer : GetLayersInOrder(ViewLayer::kExclude)) {
-      layer->SetSubpixelPositionOffset(offset);
-    }
-  }
-}
-
 // static
 void View::RegisterChildrenForVisibleBoundsNotification(View* view) {
   if (view->GetNeedsNotificationWhenVisibleBoundsChangeImpl()) {
@@ -3564,13 +3501,12 @@ void View::UpdateEnabledInViewsSubtreeState() {
 }
 
 void View::SetLayerBounds(const gfx::Size& size,
-                          const LayerOffsetData& offset_data) {
-  const gfx::Rect bounds = gfx::Rect(size) + offset_data.offset();
+                          const gfx::Vector2d& offset_data) {
+  const gfx::Rect bounds = gfx::Rect(size) + offset_data;
   layer()->SetBounds(bounds);
   for (ui::Layer* layer : GetLayersInOrder(ViewLayer::kExclude)) {
     layer->SetBounds(gfx::Rect(layer->size()) + bounds.OffsetFromOrigin());
   }
-  SnapLayerToPixelBoundary(offset_data);
 
   // Observers may need to adjust the bounds of layers in regions, so always
   // notify observers even if the bounds of `layer()` didn't change.
@@ -3736,15 +3672,12 @@ void View::ReparentLayer(ui::Layer* parent_layer) {
   if (parent_layer) {
     SetLayerParent(parent_layer);
   }
-  // Update the layer bounds; this needs to be called after this layer is added
-  // to the new parent layer since snapping to pixel boundary will be affected
-  // by the layer hierarchy.
-  LayerOffsetData offset =
+  gfx::Vector2d offset =
       parent_ ? parent_->CalculateOffsetToAncestorWithLayer(nullptr)
-              : LayerOffsetData(layer()->device_scale_factor());
+              : gfx::Vector2d();
   SetLayerBounds(size(), offset + GetMirroredBounds().OffsetFromOrigin());
   layer()->SchedulePaint(GetLocalBounds());
-  MoveLayerToParent(layer(), LayerOffsetData(layer()->device_scale_factor()));
+  MoveLayerToParent(layer(), gfx::Vector2d());
 }
 
 void View::CreateMaskLayer() {

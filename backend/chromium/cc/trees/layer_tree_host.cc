@@ -1430,13 +1430,6 @@ bool LayerTreeHost::HasPendingPageScaleAnimation() const {
   return !!pending_commit_state()->pending_page_scale_animation.get();
 }
 
-void LayerTreeHost::SetRecordingScaleFactor(float recording_scale_factor) {
-  DCHECK(IsMainThread());
-  if (recording_scale_factor_ == recording_scale_factor)
-    return;
-  recording_scale_factor_ = recording_scale_factor;
-}
-
 void LayerTreeHost::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   if (pending_commit_state()->display_color_spaces == display_color_spaces)

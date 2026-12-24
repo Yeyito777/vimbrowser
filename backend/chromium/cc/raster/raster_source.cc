@@ -34,7 +34,6 @@ RasterSource::RasterSource(const RecordingSource& other)
       size_(other.size_),
       slow_down_raster_scale_factor_for_debug_(
           other.slow_down_raster_scale_factor_for_debug_),
-      recording_scale_factor_(other.recording_scale_factor_),
       directly_composited_image_info_(other.directly_composited_image_info_) {
   DCHECK(recorded_bounds_.IsEmpty() ||
          gfx::Rect(size_).Contains(recorded_bounds_));
@@ -50,12 +49,12 @@ void RasterSource::ClearForOpaqueRaster(
     const gfx::Rect& canvas_playback_rect) const {
   gfx::Rect outer_rect;
   gfx::Rect inner_rect;
-  gfx::Vector2dF scale = raster_transform.scale();
-  scale.InvScale(recording_scale_factor_);
   if (!CalculateClearForOpaqueRasterRects(
-          raster_transform.translation(), scale, content_size,
-          canvas_bitmap_rect, canvas_playback_rect, outer_rect, inner_rect))
+          raster_transform.translation(), raster_transform.scale(),
+          content_size, canvas_bitmap_rect, canvas_playback_rect, outer_rect,
+          inner_rect)) {
     return;
+  }
 
   raster_canvas->save();
   raster_canvas->clipRect(gfx::RectToSkRect(outer_rect), SkClipOp::kIntersect,
@@ -107,8 +106,8 @@ void RasterSource::PlaybackToCanvas(
   raster_canvas->clipRect(SkRect::Make(raster_bounds));
   raster_canvas->translate(raster_transform.translation().x(),
                            raster_transform.translation().y());
-  raster_canvas->scale(raster_transform.scale().x() / recording_scale_factor_,
-                       raster_transform.scale().y() / recording_scale_factor_);
+  raster_canvas->scale(raster_transform.scale().x(),
+                       raster_transform.scale().y());
 
   if (is_partial_raster && requires_clear_) {
     // Because Skia treats painted regions as transparent by default, we don't
@@ -141,7 +140,6 @@ bool RasterSource::PerformSolidColorAnalysis(gfx::Rect layer_rect,
   TRACE_EVENT0("cc", "RasterSource::PerformSolidColorAnalysis");
   CHECK(display_list_);
   layer_rect.Intersect(gfx::Rect(size_));
-  layer_rect = gfx::ScaleToRoundedRect(layer_rect, recording_scale_factor_);
   return display_list_->GetColorIfSolidInRect(layer_rect, color,
                                               max_ops_to_analyze);
 }

@@ -51,7 +51,6 @@ class VIEWS_EXPORT ImageViewBase : public View {
                             ax::mojom::NameFrom& name_from) override;
   gfx::Size CalculatePreferredSize(
       const SizeBounds& /*available_size*/) const override;
-  views::PaintInfo::ScaleType GetPaintScaleType() const override;
   void OnBoundsChanged(const gfx::Rect& previous_bounds) override;
   void PreferredSizeChanged() override;
 

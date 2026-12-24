@@ -65,7 +65,6 @@ class VIEWS_EXPORT ImageButton : public Button {
   // Overridden from View:
   gfx::Size CalculatePreferredSize(
       const SizeBounds& available_size) const override;
-  views::PaintInfo::ScaleType GetPaintScaleType() const override;
   void OnThemeChanged() override;
 
   enum class MaterialIconStyle { kSmall, kLarge };

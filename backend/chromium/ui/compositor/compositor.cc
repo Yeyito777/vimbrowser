@@ -79,7 +79,6 @@ Compositor::PendingBeginFrameArgs::~PendingBeginFrameArgs() = default;
 Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
                        ui::ContextFactory* context_factory,
                        scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-                       bool enable_pixel_canvas,
                        bool use_external_begin_frame_control,
                        bool force_software_compositor,
                        size_t memory_limit_when_visible_mb)
@@ -89,7 +88,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
       use_external_begin_frame_control_(use_external_begin_frame_control),
       force_software_compositor_(force_software_compositor),
       layer_animator_collection_(this),
-      is_pixel_canvas_(enable_pixel_canvas),
       lock_manager_(task_runner) {
   DCHECK(context_factory_);
   auto* host_frame_sink_manager = context_factory_->GetHostFrameSinkManager();
@@ -431,8 +429,6 @@ void Compositor::SetScaleAndSize(float scale,
     }
   }
   if (device_scale_factor_changed) {
-    if (is_pixel_canvas())
-      host_->SetRecordingScaleFactor(scale);
     if (root_layer_)
       root_layer_->OnDeviceScaleFactorChanged(scale);
   }

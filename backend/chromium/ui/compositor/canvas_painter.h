@@ -31,8 +31,7 @@ class COMPOSITOR_EXPORT CanvasPainter {
   CanvasPainter(SkBitmap* output,
                 const gfx::Size& output_size,
                 float device_scale_factor,
-                SkColor clear_color,
-                bool is_pixel_canvas);
+                SkColor clear_color);
 
   CanvasPainter(const CanvasPainter&) = delete;
   CanvasPainter& operator=(const CanvasPainter&) = delete;

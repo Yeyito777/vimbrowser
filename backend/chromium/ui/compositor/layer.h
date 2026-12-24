@@ -223,10 +223,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   const gfx::Size& size() const { return bounds_.size(); }
 
   // The offset from our parent (stored in bounds.origin()) is an integer but we
-  // may need to be at a fractional pixel offset to align properly on screen. If
-  // this is not set, the layer will auto compute its sub pixel offset
-  // information with respect to its parent layer.
-  void SetSubpixelPositionOffset(const gfx::Vector2dF& offset);
+  // may need to be at a fractional pixel offset to align properly on screen.
   const gfx::Vector2dF GetSubpixelOffset() const;
 
   // Return the target bounds if animator is running, or the current bounds

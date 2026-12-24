@@ -527,7 +527,7 @@ void WindowTreeHost::CreateCompositor(bool force_software_compositor,
   DCHECK(context_factory);
   compositor_ = std::make_unique<ui::Compositor>(
       context_factory->AllocateFrameSinkId(), context_factory,
-      base::SingleThreadTaskRunner::GetCurrentDefault(), false,
+      base::SingleThreadTaskRunner::GetCurrentDefault(),
       use_external_begin_frame_control, force_software_compositor,
       memory_limit_when_visible_mb);
   compositor_->AddObserver(this);
