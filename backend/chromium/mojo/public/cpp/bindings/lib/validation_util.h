@@ -113,10 +113,10 @@ bool ValidateMessagePayload(const Message* message,
   return ParamsType::Validate(message->payload(), validation_context);
 }
 
-// The following Validate.*NonNullable() functions validate that the given
-// |input| is not null/invalid.
+// Validates that `input` is not null. Reports an error which names
+// `field_index` if it is.
 template <typename T>
-bool ValidatePointerNonNullable(const T& input,
+bool ValidatePointerNonNullable(const Pointer<T>& input,
                                 int field_index,
                                 ValidationContext* validation_context) {
   if (input.offset) {
@@ -128,18 +128,43 @@ bool ValidatePointerNonNullable(const T& input,
   return false;
 }
 
-template <typename T>
-bool ValidateInlinedUnionNonNullable(const T& input,
-                                     int field_index,
-                                     ValidationContext* validation_context) {
-  if (!input.is_null()) {
-    return true;
-  }
-  ReportNonNullableValidationError(validation_context,
-                                   VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-                                   field_index);
-  return false;
-}
+// Stands for the index of a field, key or element which may be null or invalid.
+inline constexpr int kNullableField = -1;
+
+// The type of `T::Validate` for each kind of data type.
+using StructValidator = bool(const void* data, ValidationContext*);
+using UnionValidator = bool(const void* data, ValidationContext*, bool inlined);
+using ContainerValidator = bool(const void* data,
+                                ValidationContext*,
+                                const ContainerValidateParams*);
+
+// Validate the field encoded at `field`, and then the object it refers to with
+// `validate`. Unless `field_index` is `kNullableField`, a null field is an error
+// which names that index. Every generated validator calls these for most of its
+// fields. They don't depend on the type, so that each call stays small.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateStructField(const uint64_t* field,
+                         int field_index,
+                         ValidationContext* validation_context,
+                         StructValidator* validate);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateContainerField(const uint64_t* field,
+                            int field_index,
+                            ValidationContext* validation_context,
+                            const ContainerValidateParams* validate_params,
+                            ContainerValidator* validate);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateNonInlinedUnionField(const uint64_t* field,
+                                  int field_index,
+                                  ValidationContext* validation_context,
+                                  UnionValidator* validate);
+
+// Same as above for a union stored in the field itself.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateInlinedUnionField(const void* field,
+                               int field_index,
+                               ValidationContext* validation_context,
+                               UnionValidator* validate);
 
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
 bool IsHandleOrInterfaceValid(const AssociatedInterface_Data& input);
@@ -172,50 +197,36 @@ bool ValidateHandleOrInterfaceNonNullable(
     ValidationContext* validation_context);
 
 template <typename T>
-bool ValidateParams(const Pointer<T>& input,
-                    ValidationContext* validation_context) {
-  if (validation_context->ExceedsMaxDepth()) {
-    ReportValidationError(validation_context,
-                          VALIDATION_ERROR_MAX_RECURSION_DEPTH);
-    return false;
-  }
-
-  return ValidatePointer(input, validation_context);
-}
-
-template <typename T>
 bool ValidateContainer(const Pointer<T>& input,
                        ValidationContext* validation_context,
-                       const ContainerValidateParams* validate_params) {
-  return ValidateParams(input, validation_context) &&
-         T::Validate(input.Get(), validation_context, validate_params);
+                       const ContainerValidateParams* validate_params,
+                       int field_index = kNullableField) {
+  return ValidateContainerField(&input.offset, field_index, validation_context,
+                                validate_params, &T::Validate);
 }
 
 template <typename T>
 bool ValidateStruct(const Pointer<T>& input,
-                    ValidationContext* validation_context) {
-  ValidationContext::ScopedDepthTracker depth_tracker(validation_context);
-
-  return ValidateParams(input, validation_context) &&
-         T::Validate(input.Get(), validation_context);
+                    ValidationContext* validation_context,
+                    int field_index = kNullableField) {
+  return ValidateStructField(&input.offset, field_index, validation_context,
+                             &T::Validate);
 }
 
 template <typename T>
 bool ValidateInlinedUnion(const T& input,
-                          ValidationContext* validation_context) {
-  if (validation_context->ExceedsMaxDepth()) {
-    ReportValidationError(validation_context,
-                          VALIDATION_ERROR_MAX_RECURSION_DEPTH);
-    return false;
-  }
-  return T::Validate(&input, validation_context, true);
+                          ValidationContext* validation_context,
+                          int field_index = kNullableField) {
+  return ValidateInlinedUnionField(&input, field_index, validation_context,
+                                   &T::Validate);
 }
 
 template <typename T>
 bool ValidateNonInlinedUnion(const Pointer<T>& input,
-                             ValidationContext* validation_context) {
-  return ValidateParams(input, validation_context) &&
-         T::Validate(input.Get(), validation_context, false);
+                             ValidationContext* validation_context,
+                             int field_index = kNullableField) {
+  return ValidateNonInlinedUnionField(&input.offset, field_index,
+                                      validation_context, &T::Validate);
 }
 
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
@@ -230,6 +241,26 @@ bool ValidateHandleOrInterface(const Interface_Data& input,
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
 bool ValidateHandleOrInterface(const Handle_Data& input,
                                ValidationContext* validation_context);
+
+// Same as above for fields which must be valid. An invalid one is an error which
+// names `field_index`.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateRequiredHandleOrInterface(const AssociatedInterface_Data& input,
+                                       int field_index,
+                                       ValidationContext* validation_context);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateRequiredHandleOrInterface(
+    const AssociatedEndpointHandle_Data& input,
+    int field_index,
+    ValidationContext* validation_context);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateRequiredHandleOrInterface(const Interface_Data& input,
+                                       int field_index,
+                                       ValidationContext* validation_context);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateRequiredHandleOrInterface(const Handle_Data& input,
+                                       int field_index,
+                                       ValidationContext* validation_context);
 
 }  // namespace internal
 }  // namespace mojo

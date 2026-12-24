@@ -38,6 +38,40 @@ std::string MakeMessageWithExpectedArraySize(const char* message,
                                              size_t size,
                                              size_t expected_size);
 
+// Validates the header of the array at `data`, which must not be null, and
+// claims its memory. `get_storage_size` returns the size of an array with the
+// given number of elements, up to `max_num_elements`.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateArrayHeaderAndClaimMemory(
+    const void* data,
+    uint32_t max_num_elements,
+    uint32_t (*get_storage_size)(uint32_t num_elements),
+    ValidationContext* validation_context,
+    const ContainerValidateParams* validate_params);
+
+// Validate the elements of an array which passed the above, and the objects
+// they refer to with `validate`. They don't depend on the type of the elements,
+// so that arrays share them. `elements` are encoded pointers, or for unions the
+// data itself.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateStructElements(const ArrayHeader* header,
+                            const uint64_t* elements,
+                            ValidationContext* validation_context,
+                            const ContainerValidateParams* validate_params,
+                            StructValidator* validate);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateContainerElements(const ArrayHeader* header,
+                               const uint64_t* elements,
+                               ValidationContext* validation_context,
+                               const ContainerValidateParams* validate_params,
+                               ContainerValidator* validate);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+bool ValidateUnionElements(const ArrayHeader* header,
+                           const void* elements,
+                           ValidationContext* validation_context,
+                           const ContainerValidateParams* validate_params,
+                           UnionValidator* validate);
+
 template <typename T>
 struct ArrayDataTraits {
   using StorageType = T;
@@ -398,47 +432,17 @@ struct ArraySerializationHelper<Pointer<T>, false, false> {
                                const ElementType* elements,
                                ValidationContext* validation_context,
                                const ContainerValidateParams* validate_params) {
-    for (uint32_t i = 0; i < header->num_elements; ++i) {
-      if (!validate_params->element_is_nullable &&
-          !UNSAFE_TODO(elements[i]).offset) {
-        ReportValidationError(
-            validation_context, VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-            MakeMessageWithArrayIndex("null in array expecting valid pointers",
-                                      header->num_elements, i)
-                .c_str());
-        return false;
-      }
-      if (!ValidateCaller<T>::Run(UNSAFE_TODO(elements[i]), validation_context,
-                                  validate_params->element_validate_params)) {
-        return false;
-      }
+    static_assert(sizeof(ElementType) == sizeof(uint64_t));
+    const uint64_t* offsets = &elements->offset;
+    if constexpr (IsSpecializationOf<Array_Data, T>::value ||
+                  IsSpecializationOf<Map_Data, T>::value) {
+      return ValidateContainerElements(header, offsets, validation_context,
+                                       validate_params, &T::Validate);
+    } else {
+      return ValidateStructElements(header, offsets, validation_context,
+                                    validate_params, &T::Validate);
     }
-    return true;
   }
-
- private:
-  template <typename U,
-            bool is_array_or_map = IsSpecializationOf<Array_Data, U>::value ||
-                                   IsSpecializationOf<Map_Data, U>::value>
-  struct ValidateCaller {
-    static bool Run(const Pointer<U>& data,
-                    ValidationContext* validation_context,
-                    const ContainerValidateParams* validate_params) {
-      DCHECK(!validate_params)
-          << "Struct type should not have array validate params";
-
-      return ValidateStruct(data, validation_context);
-    }
-  };
-
-  template <typename U>
-  struct ValidateCaller<U, true> {
-    static bool Run(const Pointer<U>& data,
-                    ValidationContext* validation_context,
-                    const ContainerValidateParams* validate_params) {
-      return ValidateContainer(data, validation_context, validate_params);
-    }
-  };
 };
 
 template <typename U>
@@ -449,21 +453,9 @@ struct ArraySerializationHelper<U, true, false> {
                                const ElementType* elements,
                                ValidationContext* validation_context,
                                const ContainerValidateParams* validate_params) {
-    for (uint32_t i = 0; i < header->num_elements; ++i) {
-      if (!validate_params->element_is_nullable &&
-          UNSAFE_TODO(elements[i]).is_null()) {
-        ReportValidationError(
-            validation_context, VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-            MakeMessageWithArrayIndex("null in array expecting valid unions",
-                                      header->num_elements, i)
-                .c_str());
-        return false;
-      }
-      if (!ValidateInlinedUnion(UNSAFE_TODO(elements[i]), validation_context)) {
-        return false;
-      }
-    }
-    return true;
+    static_assert(sizeof(ElementType) == kUnionDataSize);
+    return ValidateUnionElements(header, elements, validation_context,
+                                 validate_params, &U::Validate);
   }
 };
 
@@ -489,36 +481,10 @@ class Array_Data {
     if (!data) {
       return true;
     }
-    if (!IsAligned(data)) {
-      ReportValidationError(validation_context,
-                            VALIDATION_ERROR_MISALIGNED_OBJECT);
-      return false;
-    }
-    if (!validation_context->IsValidRange(data, sizeof(ArrayHeader))) {
-      ReportValidationError(validation_context,
-                            VALIDATION_ERROR_ILLEGAL_MEMORY_RANGE);
-      return false;
-    }
-    const ArrayHeader* header = static_cast<const ArrayHeader*>(data);
-    if (header->num_elements > Traits::kMaxNumElements ||
-        header->num_bytes < Traits::GetStorageSize(header->num_elements)) {
-      ReportValidationError(validation_context,
-                            VALIDATION_ERROR_UNEXPECTED_ARRAY_HEADER);
-      return false;
-    }
-    if (validate_params->expected_num_elements != 0 &&
-        header->num_elements != validate_params->expected_num_elements) {
-      ReportValidationError(
-          validation_context, VALIDATION_ERROR_UNEXPECTED_ARRAY_HEADER,
-          MakeMessageWithExpectedArraySize(
-              "fixed-size array has wrong number of elements",
-              header->num_elements, validate_params->expected_num_elements)
-              .c_str());
-      return false;
-    }
-    if (!validation_context->ClaimMemory(data, header->num_bytes)) {
-      ReportValidationError(validation_context,
-                            VALIDATION_ERROR_ILLEGAL_MEMORY_RANGE);
+    if (!ValidateArrayHeaderAndClaimMemory(data, Traits::kMaxNumElements,
+                                           &Traits::GetStorageSize,
+                                           validation_context,
+                                           validate_params)) {
       return false;
     }
 
