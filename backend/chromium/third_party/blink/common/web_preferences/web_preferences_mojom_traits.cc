@@ -87,8 +87,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->available_hover_types = data.available_hover_types();
   out->output_device_update_ability_type =
       data.output_device_update_ability_type();
-  out->dont_send_key_events_to_javascript =
-      data.dont_send_key_events_to_javascript();
   out->viewport_enabled = data.viewport_enabled();
   out->viewport_meta_enabled = data.viewport_meta_enabled();
   out->shrinks_viewport_contents_to_fit =

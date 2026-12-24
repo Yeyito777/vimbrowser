@@ -4,15 +4,6 @@
 
 import("//build/config/ui.gni")
 
-component("blink_features") {
-  defines = [ "IS_BLINK_FEATURES_IMPL" ]
-
-  sources = [
-  ]
-
-  deps = [ "//base" ]
-}
-
 source_set("blink") {
   sources = [
     "blink_event_util.cc",
@@ -25,8 +16,6 @@ source_set("blink") {
     "web_input_event_traits.cc",
     "web_input_event_traits.h",
   ]
-
-  public_deps = [ ":blink_features" ]
 
   deps = [
     "//cc",
