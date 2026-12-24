@@ -462,7 +462,8 @@ component("core") {
   ]
 
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//third_party/blink/renderer/core/dom/document.h"
+    precompiled_source =
+        "//third_party/blink/renderer/core/frame/local_dom_window.h"
     configs += [ "//build/config:vimbrowser_prefix" ]
     deps += [ ":core_rendering" ]
     allow_circular_includes_from += [ ":core_rendering" ]
@@ -482,6 +483,11 @@ component("core") {
 # Define them in 'foo/build.gni' as blink_core_hot_sources_foo, and include it
 # here.
 blink_core_sources("core_hot") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = []
   sources += rebase_path(blink_core_hot_sources_dom, "", "dom")
   sources += rebase_path(blink_core_hot_sources_html, "", "html")
