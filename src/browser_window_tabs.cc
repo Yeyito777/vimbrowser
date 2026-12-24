@@ -557,7 +557,7 @@ void BrowserWindow::UpdateCrashNotice() {
   const size_t shown = tabs_.visible_index();
   const bool crashed = shown < tabs_.size() && shown == tabs_.active_index() &&
                        tabs_[shown].crashed;
-  const bool visible = crash_notice_overlay_->IsVisible();
+  const bool visible = crash_notice_visible_;
   // macOS puts an overlay on top when it appears, so do not cover an open
   // command line. Closing that comes back here.
   const bool show = crashed && (visible || mode_ == Mode::kNormal);
@@ -569,14 +569,17 @@ void BrowserWindow::UpdateCrashNotice() {
     if (crash_notice_panel_->GetLayout()) crash_notice_panel_->Layout();
   }
   if (show == visible) return;
+  crash_notice_visible_ = show;
   crash_notice_overlay_->SetVisible(show);
   if (!show) return;
-  for (const auto& indicator : {mode_indicator_overlay_, fps_indicator_overlay_}) {
-    if (indicator && indicator->IsVisible()) {
-      indicator->SetVisible(false);
-      indicator->SetVisible(true);
-    }
-  }
+  const auto raise = [](const CefRefPtr<CefOverlayController>& overlay,
+                        bool shown) {
+    if (!overlay || !shown) return;
+    overlay->SetVisible(false);
+    overlay->SetVisible(true);
+  };
+  raise(mode_indicator_overlay_, show_mode_indicator_);
+  raise(fps_indicator_overlay_, show_fps_indicator_);
 }
 
 void BrowserWindow::ScheduleStateSave() {

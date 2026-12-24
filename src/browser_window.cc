@@ -1670,6 +1670,7 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   command_separator_overlay_ = nullptr;
   command_overlay_ = nullptr;
   crash_notice_overlay_ = nullptr;
+  crash_notice_visible_ = false;
   crash_notice_label_ = nullptr;
   crash_notice_keys_ = nullptr;
   crash_notice_panel_ = nullptr;

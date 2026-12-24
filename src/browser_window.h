@@ -840,6 +840,7 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefTextfield> crash_notice_keys_;
   CefRefPtr<CefLabelButton> crash_notice_label_;
   CefRefPtr<CefOverlayController> crash_notice_overlay_;
+  bool crash_notice_visible_ = false;
   CefRefPtr<CefPanel> devtools_panel_;
   CefRefPtr<CefPanel> devtools_content_panel_;
   CefRefPtr<CefBrowserView> devtools_browser_view_;
