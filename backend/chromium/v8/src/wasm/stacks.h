@@ -71,9 +71,7 @@ class StackMemory {
   ~StackMemory();
   void* jslimit() const;
   Address base() const {
-    Address memory_limit = active_segment_
-                               ? active_segment_->base()
-                               : reinterpret_cast<Address>(limit_ + size_);
+    Address memory_limit = reinterpret_cast<Address>(limit_ + size_);
 #ifdef USE_SIMULATOR
     // To perform runtime calls with different signatures, some simulators
     // prepare a fixed number of arguments which is an upper bound of the actual
@@ -92,62 +90,19 @@ class StackMemory {
     if (!owned_) {
       return reinterpret_cast<Address>(jslimit()) <= addr && addr < base();
     }
-    for (auto segment = first_segment_; segment;
-         segment = segment->next_segment_) {
-      if (reinterpret_cast<Address>(segment->limit_) <= addr &&
-          addr < segment->base()) {
-        return true;
-      }
-      if (segment == active_segment_) break;
-    }
-    return false;
+    return reinterpret_cast<Address>(limit_) <= addr &&
+           addr < reinterpret_cast<Address>(limit_ + size_);
   }
   int id() { return id_; }
   bool IsActive() { return jmpbuf_.state == JumpBuffer::Active; }
   void set_index(size_t index) { index_ = index; }
   size_t index() { return index_; }
-  size_t allocated_size() {
-    size_t size = 0;
-    auto segment = first_segment_;
-    while (segment) {
-      size += segment->size_;
-      segment = segment->next_segment_;
-    }
-    return size;
-  }
-  void FillWith(uint8_t value) {
-    auto segment = first_segment_;
-    while (segment) {
-      memset(segment->limit_, value, segment->size_);
-      segment = segment->next_segment_;
-    }
-  }
+  size_t allocated_size() const { return size_; }
+  void FillWith(uint8_t value) { memset(limit_, value, size_); }
   void Iterate(v8::internal::RootVisitor* v, Isolate* isolate,
                ThreadLocalTop* thread);
 
-  Address old_fp() { return active_segment_->old_fp; }
-  bool Grow(Address current_fp, size_t min_size);
-  Address Shrink();
-  void ShrinkTo(Address stack_address);
   void Reset();
-
-  class StackSegment {
-   public:
-    Address base() const { return reinterpret_cast<Address>(limit_ + size_); }
-
-   private:
-    explicit StackSegment(size_t size);
-    ~StackSegment();
-    uint8_t* limit_;
-    size_t size_;
-
-    // References to segments of segmented stack
-    StackSegment* next_segment_ = nullptr;
-    StackSegment* prev_segment_ = nullptr;
-    Address old_fp = 0;
-
-    friend class StackMemory;
-  };
 
   struct StackSwitchInfo {
     // Source FP and target SP of the frame that switched to the central stack.
@@ -177,21 +132,6 @@ class StackMemory {
 #endif
   }
 
-  static int JSGrowableStackLimitMarginKB() {
-    if (!v8_flags.experimental_wasm_growable_stacks) {
-      return JSCentralStackLimitMarginKB();
-    }
-    // The limiting factor for this margin is the stack space used by outgoing
-    // stack parameters in wasm. They can take up to 16KB (1000 simd
-    // parameters, minus register parameters) and are not taken into account
-    // by stack checks.
-    // TODO(42204615): look into changing the stack check to take outgoing
-    // stack parameters into account.
-    static_assert(kMaxValueTypeSize == 16);
-    static_assert(kV8MaxWasmFunctionParams == 1000);
-    return 20;
-  }
-
   friend class StackPool;
 
   constexpr static uint32_t stack_switch_source_fp_offset() {
@@ -214,7 +154,7 @@ class StackMemory {
   }
 
  private:
-  // This constructor allocates a new stack segment.
+  // This constructor allocates a new stack.
   StackMemory();
 
   // Overload to represent a view of the libc stack.
@@ -233,8 +173,6 @@ class StackMemory {
   // Top of the central stack when this stack becomes inactive.
   Address central_stack_sp_ = kNullAddress;
   StackSwitchInfo stack_switch_info_;
-  StackSegment* first_segment_ = nullptr;
-  StackSegment* active_segment_ = nullptr;
   // When adding fields here, also check if it needs to be cleared in
   // StackMemory::Reset() when the stack is moved to the stack pool after
   // retiring.

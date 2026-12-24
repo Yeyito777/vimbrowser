@@ -159,7 +159,6 @@ namespace internal {
   V(WasmJSToWasmWrapper)                                        \
   V(WasmToJSWrapper)                                            \
   V(WasmSuspend)                                                \
-  V(WasmHandleStackOverflow)                                    \
   V(WriteBarrier)                                               \
   V(IndirectPointerWriteBarrier)                                \
   SELECT_TSA_LEVEL(IGNORE_BUILTIN, V, IGNORE_BUILTIN, ToString) \
@@ -863,21 +862,6 @@ class WasmDummyDescriptor
   DEFINE_PARAMETERS()
   DEFINE_PARAMETER_TYPES()
   DECLARE_DESCRIPTOR(WasmDummyDescriptor)
-};
-
-class WasmHandleStackOverflowDescriptor
-    : public StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_PARAMETERS_NO_CONTEXT(kFrameBase, kGap)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(MachineType::AnyTagged(),  // result
-                                    MachineType::Pointer(),    // kFrameBase
-                                    MachineType::Uint32())     // kGap
-  DECLARE_DESCRIPTOR(WasmHandleStackOverflowDescriptor)
-
-  static constexpr inline Register FrameBaseRegister();
-  static constexpr inline Register GapRegister();
 };
 
 class AllocateDescriptor

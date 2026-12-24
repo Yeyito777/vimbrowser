@@ -335,27 +335,11 @@ void LiftoffAssembler::PatchPrepareStackFrame(
     Branch(&continuation, uge, sp, Operand(stack_limit));
   }
 
-  if (v8_flags.experimental_wasm_growable_stacks) {
-    LiftoffRegList regs_to_save;
-    regs_to_save.set(WasmHandleStackOverflowDescriptor::GapRegister());
-    regs_to_save.set(WasmHandleStackOverflowDescriptor::FrameBaseRegister());
-    for (auto reg : kGpParamRegisters) regs_to_save.set(reg);
-    for (auto reg : kFpParamRegisters) regs_to_save.set(reg);
-    PushRegisters(regs_to_save);
-    li(WasmHandleStackOverflowDescriptor::GapRegister(), frame_size);
-    Add_d(WasmHandleStackOverflowDescriptor::FrameBaseRegister(), fp,
-          Operand(stack_param_slots * kSystemPointerSize +
-                  CommonFrameConstants::kFixedFrameSizeAboveFp));
-    CallBuiltin(Builtin::kWasmHandleStackOverflow);
-    safepoint_table_builder->DefineSafepoint(this);
-    PopRegisters(regs_to_save);
-  } else {
-    Call(static_cast<Address>(Builtin::kWasmStackOverflow),
-         RelocInfo::WASM_STUB_CALL);
-    // The call will not return; just define an empty safepoint.
-    safepoint_table_builder->DefineSafepoint(this);
-    if (v8_flags.debug_code) stop();
-  }
+  Call(static_cast<Address>(Builtin::kWasmStackOverflow),
+       RelocInfo::WASM_STUB_CALL);
+  // The call will not return; just define an empty safepoint.
+  safepoint_table_builder->DefineSafepoint(this);
+  if (v8_flags.debug_code) stop();
 
   bind(&continuation);
 
@@ -418,58 +402,6 @@ void LiftoffAssembler::CheckTierUp(int declared_func_index, int budget_used,
   St_w(budget, budget_addr);
 
   Branch(ool_label, less, budget, Operand(zero_reg));
-}
-
-Register LiftoffAssembler::LoadOldFramePointer() {
-  if (!v8_flags.experimental_wasm_growable_stacks) {
-    return fp;
-  }
-
-  LiftoffRegister old_fp = GetUnusedRegister(RegClass::kGpReg, {});
-  FreezeCacheState frozen(*this);
-  Label done, call_runtime;
-  Ld_d(old_fp.gp(), MemOperand(fp, TypedFrameConstants::kFrameTypeOffset));
-  BranchShort(
-      &call_runtime, eq, old_fp.gp(),
-      Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
-  mov(old_fp.gp(), fp);
-  jmp(&done);
-
-  bind(&call_runtime);
-  LiftoffRegList regs_to_save = cache_state()->used_registers;
-  PushRegisters(regs_to_save);
-  li(kCArgRegs[0], ExternalReference::isolate_address());
-  PrepareCallCFunction(1, kScratchReg);
-  CallCFunction(ExternalReference::wasm_load_old_fp(), 1);
-  if (old_fp.gp() != kReturnRegister0) {
-    mov(old_fp.gp(), kReturnRegister0);
-  }
-  PopRegisters(regs_to_save);
-
-  bind(&done);
-  return old_fp.gp();
-}
-
-void LiftoffAssembler::CheckStackShrink() {
-  Label done;
-  {
-    UseScratchRegisterScope temps{this};
-    Register scratch = temps.Acquire();
-    Ld_d(scratch, MemOperand(fp, TypedFrameConstants::kFrameTypeOffset));
-    BranchShort(
-        &done, ne, scratch,
-        Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
-  }
-  LiftoffRegList regs_to_save;
-  for (auto reg : kGpReturnRegisters) regs_to_save.set(reg);
-  for (auto reg : kFpReturnRegisters) regs_to_save.set(reg);
-  PushRegisters(regs_to_save);
-  li(kCArgRegs[0], ExternalReference::isolate_address());
-  PrepareCallCFunction(1, kScratchReg);
-  CallCFunction(ExternalReference::wasm_shrink_stack(), 1);
-  mov(fp, kReturnRegister0);
-  PopRegisters(regs_to_save);
-  bind(&done);
 }
 
 void LiftoffAssembler::LoadConstant(LiftoffRegister reg, WasmValue value) {
@@ -1318,10 +1250,9 @@ void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
 
 void LiftoffAssembler::StoreCallerFrameSlot(LiftoffRegister src,
                                             uint32_t caller_slot_idx,
-                                            ValueKind kind,
-                                            Register frame_pointer) {
+                                            ValueKind kind) {
   int32_t offset = kSystemPointerSize * (caller_slot_idx + 1);
-  liftoff::Store(this, frame_pointer, offset, src, kind);
+  liftoff::Store(this, fp, offset, src, kind);
 }
 
 void LiftoffAssembler::LoadReturnStackSlot(LiftoffRegister dst, int offset,

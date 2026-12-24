@@ -1666,11 +1666,6 @@ void PublishDetectedFeatures(WasmDetectedFeatures detected_features,
     constexpr WasmDetectedFeature kIntentionallyNoUseCounter[] = {
         // Deprecated / unlikely to ship.
         WasmDetectedFeature::stringref,
-        // Growable stacks is not a language feature but an internal
-        // optimization.
-        // We could detect stack growth events but it's unclear how we would use
-        // the data, and it could affect performance.
-        WasmDetectedFeature::growable_stacks,
     };
     for (auto no_use_counter_feature : kIntentionallyNoUseCounter) {
       if (feat == no_use_counter_feature) return true;

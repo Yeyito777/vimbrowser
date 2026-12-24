@@ -735,9 +735,6 @@ class LiftoffCompiler {
         OutOfLineSafepointInfo* safepoint_info,
         DebugSideTableBuilder::EntryBuilder* debug_sidetable_entry_builder) {
       Builtin stack_guard = Builtin::kWasmStackGuard;
-      if (v8_flags.experimental_wasm_growable_stacks) {
-        stack_guard = Builtin::kWasmGrowableStackGuard;
-      }
       OutOfLineCode* ool = zone->New<OutOfLineCode>();
       ool->builtin = stack_guard;
       ool->position = pos;
@@ -1298,9 +1295,7 @@ class LiftoffCompiler {
   void GenerateOutOfLineCode(OutOfLineCode* ool) {
     CODE_COMMENT((std::string("OOL: ") + Builtins::name(ool->builtin)).c_str());
     __ bind(&ool->label);
-    const bool is_stack_check =
-        ool->builtin == Builtin::kWasmStackGuard ||
-        ool->builtin == Builtin::kWasmGrowableStackGuard;
+    const bool is_stack_check = ool->builtin == Builtin::kWasmStackGuard;
     const bool is_tierup = ool->builtin == Builtin::kWasmTriggerTierUp;
 
     if (!ool->regs_to_save.is_empty()) {
@@ -1312,16 +1307,6 @@ class LiftoffCompiler {
         DCHECK(!ool->regs_to_save.has(entry.reg));
         __ Spill(entry.offset, entry.reg, entry.kind);
       }
-    }
-
-    if (ool->builtin == Builtin::kWasmGrowableStackGuard) {
-      WasmGrowableStackGuardDescriptor descriptor;
-      DCHECK_EQ(0, descriptor.GetStackParameterCount());
-      DCHECK_EQ(1, descriptor.GetRegisterParameterCount());
-      Register param_reg = descriptor.GetRegisterParameter(0);
-      __ LoadConstant(LiftoffRegister(param_reg),
-                      WasmValue::ForUintPtr(descriptor_->ParameterSlotCount() *
-                                            kSystemPointerSize));
     }
 
     source_position_table_builder_.AddPosition(
@@ -3057,9 +3042,6 @@ class LiftoffCompiler {
     }
     size_t num_returns = decoder->sig_->return_count();
     if (num_returns > 0) __ MoveToReturnLocations(decoder->sig_, descriptor_);
-    if (v8_flags.experimental_wasm_growable_stacks) {
-      __ CheckStackShrink();
-    }
     __ LeaveFrame(StackFrame::WASM);
     __ DropStackSlotsAndRet(
         static_cast<uint32_t>(descriptor_->ParameterSlotCount()));
