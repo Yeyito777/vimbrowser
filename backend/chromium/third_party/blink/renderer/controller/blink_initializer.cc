@@ -77,15 +77,6 @@
 #endif
 
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#include "third_party/blink/renderer/controller/memory_usage_monitor_posix.h"
-#endif
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
-    BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
-#include "third_party/blink/renderer/controller/highest_pmf_reporter.h"
-#endif
-
 // #if expression should match the one in InitializeCommon
 #if !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) && BUILDFLAG(IS_WIN)
 #include <windows.h>
@@ -236,14 +227,6 @@ void BlinkInitializer::RegisterInterfaces(mojo::BinderMap& binders) {
       Thread::MainThread()->GetTaskRunner(MainThreadTaskRunnerRestricted());
   CHECK(main_thread_task_runner);
 
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  binders.Add<mojom::blink::MemoryUsageMonitorLinux>(
-      ConvertToBaseRepeatingCallback(
-          CrossThreadBindRepeating(&MemoryUsageMonitorPosix::Bind)),
-      main_thread_task_runner);
-#endif
-
   binders.Add<mojom::blink::LeakDetector>(
       ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
           &BlinkLeakDetector::Bind,
@@ -270,17 +253,7 @@ void BlinkInitializer::RegisterInterfaces(mojo::BinderMap& binders) {
 }
 
 void BlinkInitializer::RegisterMemoryWatchers(Platform* platform) {
-  scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner =
-      Thread::MainThread()->GetTaskRunner(MainThreadTaskRunnerRestricted());
   MemorySaverController::Initialize();
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
-    BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
-  // Start reporting the highest private memory footprint after the first
-  // navigation.
-  HighestPmfReporter::Initialize(main_thread_task_runner);
-#endif
-
 }
 
 void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {

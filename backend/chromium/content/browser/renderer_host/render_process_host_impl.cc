@@ -209,7 +209,6 @@
 
 #include "components/services/font/public/mojom/font_service.mojom.h"  // nogncheck
 #include "content/browser/font_service.h"  // nogncheck
-#include "third_party/blink/public/mojom/memory_usage_monitor_linux.mojom.h"  // nogncheck
 
 #include "content/browser/child_thread_type_switcher_linux.h"
 #include "content/common/thread_type_switcher.mojom.h"
@@ -3601,12 +3600,6 @@ void RenderProcessHostImpl::OnChannelConnected(int32_t peer_pid) {
     for (auto& observer : observers_)
       observer.RenderProcessReady(this);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    // Provide /proc/{renderer pid}/status and statm files for
-    // MemoryUsageMonitor in blink.
-    ProvideStatusFileForRenderer();
-#endif
-
     ProvideSwapFileForRenderer();
   }
 
@@ -5205,12 +5198,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
     // Send RenderProcessReady only if the channel is already connected.
     for (auto& observer : observers_)
       observer.RenderProcessReady(this);
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    // Provide /proc/{renderer pid}/status and statm files for
-    // MemoryUsageMonitor in blink.
-    ProvideStatusFileForRenderer();
-#endif
   }
 
   aec_dump_manager_.set_pid(GetProcess().Pid());
@@ -5388,29 +5375,6 @@ void RenderProcessHostImpl::BindTracedProcess(
     mojo::PendingReceiver<tracing::mojom::TracedProcess> receiver) {
   BindReceiver(std::move(receiver));
 }
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-void RenderProcessHostImpl::ProvideStatusFileForRenderer() {
-  // We use ScopedAllowBlocking, because opening /proc/{pid}/status and
-  // /proc/{pid}/statm is not blocking call.
-  base::ScopedAllowBlocking allow_blocking;
-  base::FilePath proc_pid_dir =
-      base::FilePath("/proc").Append(base::NumberToString(GetProcess().Pid()));
-
-  base::File status_file(
-      proc_pid_dir.Append("status"),
-      base::File::Flags::FLAG_OPEN | base::File::Flags::FLAG_READ);
-  base::File statm_file(
-      proc_pid_dir.Append("statm"),
-      base::File::Flags::FLAG_OPEN | base::File::Flags::FLAG_READ);
-  if (!status_file.IsValid() || !statm_file.IsValid())
-    return;
-
-  mojo::Remote<blink::mojom::MemoryUsageMonitorLinux> monitor;
-  BindReceiver(monitor.BindNewPipeAndPassReceiver());
-  monitor->SetProcFiles(statm_file.Duplicate(), status_file.Duplicate());
-}
-#endif
 
 void RenderProcessHostImpl::ProvideSwapFileForRenderer() {
   // In Incognito, nothing should be written to disk. Don't provide a file..
