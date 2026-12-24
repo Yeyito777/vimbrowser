@@ -7,6 +7,7 @@ import("//build/config/cast.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/cronet/config.gni")
 import("//build/config/features.gni")
+import("//build/config/pch.gni")
 import("//crypto/features.gni")
 import("//net/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
@@ -151,6 +152,12 @@ source_set("net_features") {
 }
 
 component("net") {
+  # Share the socket interfaces without pulling in platform socket headers.
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//net/socket/ssl_client_socket.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = [
     "base/address_family.cc",
     "base/address_family.h",

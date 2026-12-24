@@ -1648,6 +1648,11 @@ component("platform") {
     ":blink_platform_implementation",
     "//third_party/blink/renderer:non_test_config",
   ]
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source =
+        "//third_party/blink/renderer/platform/graphics/graphics_context.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
 
   include_dirs = []
 

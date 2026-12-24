@@ -2,9 +2,15 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/pch.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 
 blink_modules_sources("accessibility") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/modules/accessibility/ax_object_cache_impl.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = [
     "aria_notification.cc",
     "aria_notification.h",

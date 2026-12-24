@@ -97,6 +97,7 @@ import("//base/allocator/allocator.gni")
 import("//build/config/features.gni")
 import("//build/config/locales.gni")
 import("//build/config/ozone.gni")
+import("//build/config/pch.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/config/ui.gni")
 import("//cef/libcef/features/features.gni")
@@ -353,6 +354,12 @@ source_set("blink_glue_headers") {
 }
 
 source_set("libcef_static") {
+  # Reuse the browser context and network interface declarations.
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//cef/libcef/browser/browser_context.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
+  }
+
   sources = includes_common + gypi_paths.autogen_cpp_includes + [
               "libcef/browser/alloy/dialogs/alloy_constrained_window_views_client.cc",
               "libcef/browser/alloy/dialogs/alloy_constrained_window_views_client.h",
