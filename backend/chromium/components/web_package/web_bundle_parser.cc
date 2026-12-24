@@ -23,7 +23,6 @@
 #include "components/cbor/reader.h"
 #include "components/web_package/input_reader.h"
 #include "components/web_package/mojom/web_bundle_parser.mojom.h"
-#include "components/web_package/signed_web_bundles/integrity_block_parser.h"
 #include "components/web_package/web_bundle_utils.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/http/http_util.h"
@@ -914,18 +913,6 @@ WebBundleParser::~WebBundleParser() {
   // behavior.
   auto parsers = std::exchange(active_parsers_, {});
   parsers.clear();
-}
-
-void WebBundleParser::ParseIntegrityBlock(
-    ParseIntegrityBlockCallback callback) {
-  if (CheckIfClosed()) {
-    return;
-  }
-
-  std::unique_ptr<WebBundleSectionParser> parser =
-      std::make_unique<web_package::IntegrityBlockParser>(*data_source_,
-                                                          std::move(callback));
-  ActivateParser(std::move(parser));
 }
 
 void WebBundleParser::ParseMetadata(std::optional<uint64_t> offset,

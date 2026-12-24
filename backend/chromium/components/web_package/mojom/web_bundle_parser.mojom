@@ -9,10 +9,6 @@ import "url/mojom/url.mojom";
 // Parser interface to obtain metadata and multiple responses from the bound
 // application/webbundle data provided on construction.
 interface WebBundleParser {
-  // Parses the integrity block of a Signed Web Bundle.
-  ParseIntegrityBlock() => (BundleIntegrityBlock? Result,
-                            BundleIntegrityBlockParseError? error);
-
   // Parses the (Signed) Web Bundle's metadata. If the optional `offset` is
   // specified, parsing will begin at the indicated offset, and the `length`
   // field of the Web Bundle will be ignored. If `offset` is not set, and the
@@ -60,11 +56,6 @@ enum BundleParseErrorType {
   kVersionError,
 };
 
-struct BundleIntegrityBlockParseError {
-  BundleParseErrorType type;
-  string message;
-};
-
 struct BundleMetadataParseError {
   BundleParseErrorType type;
   string message;
@@ -73,71 +64,6 @@ struct BundleMetadataParseError {
 struct BundleResponseParseError {
   BundleParseErrorType type;
   string message;
-};
-
-struct BundleIntegrityBlockAttributes {
-  string web_bundle_id;
-
-  // The CBOR representation of this block's attributes. This is only used for
-  // signature verification and never re-parsed in higher layers.
-  array<uint8> cbor;
-};
-
-struct BundleIntegrityBlock {
-  // If size is 0, then no integrity block was found.
-  uint64 size;
-  array<BundleIntegrityBlockSignatureStackEntry> signature_stack;
-
-  // Attributes of this integrity block.
-  BundleIntegrityBlockAttributes attributes;
-};
-
-// Mapped to `web_package::Ed25519PublicKey`
-struct Ed25519PublicKey {
-  array<uint8, 32> bytes;
-};
-
-// Mapped to `web_package::Ed25519Signature`
-struct Ed25519Signature {
-  array<uint8, 64> bytes;
-};
-
-struct SignatureInfoEd25519 {
-  // The public key of this signature stack entry.
-  Ed25519PublicKey public_key;
-  // The signature of this signature stack entry.
-  Ed25519Signature signature;
-};
-
-// Mapped to `web_package::EcdsaP256PublicKey`
-struct EcdsaP256PublicKey {
-  array<uint8, 33> bytes;
-};
-
-// Mapped to `web_package::EcdsaP256SHA256Signature`
-struct EcdsaP256SHA256Signature {
-  array<uint8> bytes;
-};
-
-struct SignatureInfoEcdsaP256SHA256 {
-  // The public key of this signature stack entry.
-  EcdsaP256PublicKey public_key;
-  // The signature of this signature stack entry.
-  EcdsaP256SHA256Signature signature;
-};
-
-struct SignatureInfoUnknown {};
-
-union SignatureInfo {
-  SignatureInfoUnknown unknown;
-  SignatureInfoEd25519 ed25519;
-  SignatureInfoEcdsaP256SHA256 ecdsa_p256_sha256;
-};
-
-struct BundleIntegrityBlockSignatureStackEntry {
-  // The CBOR of the attributes of this signature stack entry.
-  array<uint8> attributes_cbor;
-  SignatureInfo signature_info;
 };
 
 // Bundle's metadata, i.e. information in sections other than "responses".

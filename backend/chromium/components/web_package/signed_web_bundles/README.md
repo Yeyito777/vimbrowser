@@ -22,16 +22,8 @@ implemented (crbug.com/1366303).**
 
 ## Parsing
 
-Parsing Signed Web Bundles is a three step process:
-
-1. Parse the Integrity Block using `WebBundleParser::ParseIntegrityBlock`.
-2. Verify that the signatures match using `SignedWebBundleSignatureVerifier`.
-3. Parse the metadata using `WebBundleParser::ParseMetadata` while providing the
-   length of the Integrity Block as the `offset` parameter.
-
-Due to the [rule of 2](../../../docs/security/rule-of-2.md), you may need to use
-`data_decoder::SafeWebBundleParser` instead of using `WebBundleParser` directly
-if your code runs in a non-sandboxed process.
+The integrity block parser and the signature verifier have been removed along
+with the code that installed signed bundles. Only the types remain.
 
 ## Web Bundle ID
 

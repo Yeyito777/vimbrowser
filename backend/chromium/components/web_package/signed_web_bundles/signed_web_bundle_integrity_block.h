@@ -9,9 +9,6 @@
 #include <string>
 #include <vector>
 
-#include "base/types/expected.h"
-#include "components/web_package/mojom/web_bundle_parser.mojom-forward.h"
-#include "components/web_package/signed_web_bundles/integrity_block_attributes.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_id.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_signature_stack.h"
 
@@ -19,23 +16,11 @@ namespace web_package {
 
 // This class represents the integrity block of a Signed Web Bundle. It is
 // guaranteed to have a `size_in_bytes` greater than 0, and at least one
-// signature stack entry. It is constructed from a
-// `mojom::BundleIntegrityBlockPtr`, which is the result of
-// CBOR-parsing the integrity block of the Signed Web Bundle in a separate data
-// decoder process. Given that the Signed Web Bundle is untrusted user input,
-// there is a potential for an attacker to compromise the data decoder process
-// by providing a malicious bundle and exploiting a memory safety bug.
-//
-// This class wraps the data received from the data decoder process into
-// strongly typed classes, and re-verifies the validity of the data where
-// possible (e.g., by checking that public keys have the correct length).
+// signature stack entry. Nothing parses or verifies signed bundles any more, so
+// there is no way to create one; the type is left for the headers of the
+// isolated web app code that still name it.
 class SignedWebBundleIntegrityBlock {
  public:
-  // Attempt to convert the provided Mojo integrity block into an instance of
-  // this class, returning a string describing the error on failure.
-  static base::expected<SignedWebBundleIntegrityBlock, std::string> Create(
-      mojom::BundleIntegrityBlockPtr integrity_block);
-
   SignedWebBundleIntegrityBlock(const SignedWebBundleIntegrityBlock&);
   SignedWebBundleIntegrityBlock& operator=(
       const SignedWebBundleIntegrityBlock&);

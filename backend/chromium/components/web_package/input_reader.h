@@ -6,8 +6,8 @@
 #define COMPONENTS_WEB_PACKAGE_INPUT_READER_H_
 
 #include <optional>
-#include <string_view>
-#include <variant>
+#include <type_traits>
+#include <utility>
 
 #include "base/containers/span.h"
 #include "base/containers/span_reader.h"
@@ -27,25 +27,6 @@ enum class CBORType {
   // kTag = 6,
   kSimpleValue = 7,
   // kFloatValue = 7,
-};
-
-struct CBORHeader {
-  struct StringInfo {
-    enum class StringType {
-      kByteString,
-      kTextString,
-    } type;
-    uint64_t byte_length;
-  };
-  struct ContainerInfo {
-    enum class ContainerType {
-      kArray,
-      kMap,
-    } type;
-    uint64_t size;
-  };
-
-  const std::variant<bool, int64_t, StringInfo, ContainerInfo> data;
 };
 
 // The maximum length of the CBOR item header (type and argument).
@@ -88,19 +69,10 @@ class InputReader {
 
   std::optional<base::span<const uint8_t>> ReadBytes(size_t n);
 
-  std::optional<std::string_view> ReadString(size_t n);
-
   // Parses the type and argument of a CBOR item from the input head. If parsed
   // successfully and the type matches `expected_type`, returns the argument.
   // Otherwise returns nullopt.
   std::optional<uint64_t> ReadCBORHeader(CBORType expected_type);
-
-  // Parses the type and argument of a CBOR item from the input head. If parsed
-  // successfully, returns type and:
-  //  * value for kUnsignedInt/kNegativeInt;
-  //  * value_size for kTextString/kByteString/kMap/kArray.
-  // Otherwise returns nullopt.
-  std::optional<CBORHeader> ReadCBORHeader();
 
  private:
   std::optional<std::pair<CBORType, uint64_t>> ReadTypeAndArgument();

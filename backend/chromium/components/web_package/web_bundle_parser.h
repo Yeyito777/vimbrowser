@@ -45,7 +45,6 @@ class WebBundleParser : public mojom::WebBundleParser {
   class ResponseParser;
 
   // mojom::WebBundleParser implementation.
-  void ParseIntegrityBlock(ParseIntegrityBlockCallback callback) override;
   void ParseMetadata(std::optional<uint64_t> offset,
                      ParseMetadataCallback callback) override;
   void ParseResponse(uint64_t response_offset,
