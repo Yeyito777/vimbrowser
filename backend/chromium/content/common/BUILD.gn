@@ -375,7 +375,6 @@ mojom("mojo_bindings") {
     "agent_scheduling_group.mojom",
     "associated_interfaces.mojom",
     "child_process.mojom",
-    "dom_automation_controller.mojom",
     "download/mhtml_file_writer.mojom",
     "frame.mojom",
     "frame_messages.mojom",

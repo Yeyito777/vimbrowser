@@ -21,7 +21,6 @@
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_view_host_impl.h"
-#include "content/common/dom_automation_controller.mojom.h"
 #include "content/common/frame.mojom.h"
 #include "content/public/browser/active_url_message_filter.h"
 #include "content/public/browser/content_browser_client.h"
@@ -232,17 +231,6 @@ void RenderFrameHostImpl::SetUpMojoConnection() {
             base::Unretained(this)));
   }
 
-  // TODO(crbug.com/40249262): Avoid binding the DomAutomationControllerHost
-  // interface outside of tests.
-  associated_registry_->AddInterface<mojom::DomAutomationControllerHost>(
-      base::BindRepeating(
-          [](RenderFrameHostImpl* impl,
-             mojo::PendingAssociatedReceiver<mojom::DomAutomationControllerHost>
-                 receiver) {
-            impl->BindDomOperationControllerHostReceiver(std::move(receiver));
-          },
-          base::Unretained(this)));
-
   associated_registry_->AddInterface<media::mojom::MediaPlayerHost>(
       base::BindRepeating(
           [](RenderFrameHostImpl* impl,
@@ -319,8 +307,6 @@ void RenderFrameHostImpl::TearDownMojoConnection() {
 
   render_accessibility_.reset();
   render_accessibility_host_.Reset();
-
-  dom_automation_controller_receiver_.reset();
 
   // Audio stream factories are tied to a live RenderFrame: see
   // //content/browser/media/forwarding_audio_stream_factory.h.

@@ -91,7 +91,6 @@
 #include "content/renderer/background_resource_fetch_assets.h"
 #include "content/renderer/content_security_policy_util.h"
 #include "content/renderer/document_state.h"
-#include "content/renderer/dom_automation_controller.h"
 #include "content/renderer/effective_connection_type_helper.h"
 #include "content/renderer/frame_owner_properties_converter.h"
 #include "content/renderer/local_resource_url_loader_factory.h"
@@ -106,8 +105,6 @@
 #include "content/renderer/renderer_blink_platform_impl.h"
 #include "content/renderer/service_worker/service_worker_network_provider_for_frame.h"
 #include "content/renderer/service_worker/web_service_worker_provider_impl.h"
-#include "content/renderer/skia_benchmarking_extension.h"
-#include "content/renderer/stats_collection_controller.h"
 #include "content/renderer/v8_value_converter_impl.h"
 #include "content/renderer/web_ui_extension.h"
 #include "content/renderer/web_ui_extension_data.h"
@@ -3762,25 +3759,6 @@ void RenderFrameImpl::DidClearWindowObject() {
       enabled_bindings_.Has(BindingsPolicyValue::kWebUiHistograms)) {
     WebUIExtension::Install(frame_, enabled_bindings_);
   }
-
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-
-  // DOM automation bindings that allows the JS content to send JSON-encoded
-  // data back to automation in the browser process. By default this isn't
-  // allowed unless the process has been started up with the --dom-automation
-  // switch.
-  if (command_line.HasSwitch(switches::kDomAutomationController))
-    DomAutomationController::Install(this, frame_);
-
-  // Bindings that allows the JS content to retrieve a variety of internal
-  // metrics. By default this isn't allowed unless the process has been started
-  // with the --enable-stats-collection-bindings switch.
-  if (command_line.HasSwitch(switches::kStatsCollectionController))
-    StatsCollectionController::Install(frame_);
-
-  if (command_line.HasSwitch(switches::kEnableSkiaBenchmarking))
-    SkiaBenchmarking::Install(frame_);
 
   for (auto& observer : observers_)
     observer.DidClearWindowObject();

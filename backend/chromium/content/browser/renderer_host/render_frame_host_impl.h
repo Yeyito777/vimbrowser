@@ -76,7 +76,6 @@
 #include "content/browser/storage_partition_impl.h"
 #include "content/common/buildflags.h"
 #include "content/common/content_export.h"
-#include "content/common/dom_automation_controller.mojom.h"
 #include "content/common/features.h"
 #include "content/common/frame.mojom.h"
 #include "content/common/navigation_client.mojom.h"
@@ -281,7 +280,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     : public RenderFrameHost,
       public base::SupportsUserData,
       public mojom::FrameHost,
-      public mojom::DomAutomationControllerHost,
       public ui::AXPlatformTreeManagerDelegate,
       public ui::AXNodeIdDelegate,
       public SiteInstanceGroup::Observer,
@@ -1628,14 +1626,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindAssociatedInterfaceProviderReceiver(
       mojo::PendingAssociatedReceiver<
           blink::mojom::AssociatedInterfaceProvider>);
-
-  // Binds the receiver end of the DomOperationControllerHost interface through
-  // which services provided by this RenderFrameHost are exposed to the
-  // corresponding RenderFrame. The caller is responsible for plumbing the
-  // client end to the renderer process.
-  void BindDomOperationControllerHostReceiver(
-      mojo::PendingAssociatedReceiver<mojom::DomAutomationControllerHost>
-          receiver);
 
   // Expose Mojo receivers to tests for use with
   // `mojo::test::ScopedSwapImplForTesting`.
@@ -3239,9 +3229,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       uint32_t reset_token,
       mojo::ReportBadMessageCallback report_bad_message_callback);
 
-  // mojom::DomAutomationControllerHost:
-  void DomOperationResponse(const std::string& json_string) override;
-
   // Resets any waiting state of this RenderFrameHost that is no longer
   // relevant.
   void ResetWaitingState();
@@ -4477,9 +4464,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   base::SequenceBound<RenderAccessibilityHost> render_accessibility_host_;
   ui::AXTreeID render_accessibility_host_ax_tree_id_;
-
-  mojo::AssociatedReceiver<mojom::DomAutomationControllerHost>
-      dom_automation_controller_receiver_{this};
 
   KeepAliveHandleFactory keep_alive_handle_factory_;
 

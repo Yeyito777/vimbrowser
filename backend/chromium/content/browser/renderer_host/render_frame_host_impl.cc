@@ -8864,20 +8864,6 @@ void RenderFrameHostImpl::BindAssociatedInterfaceProviderReceiver(
   associated_interface_provider_receiver_.Bind(std::move(receiver));
 }
 
-void RenderFrameHostImpl::BindDomOperationControllerHostReceiver(
-    mojo::PendingAssociatedReceiver<mojom::DomAutomationControllerHost>
-        receiver) {
-  DCHECK(receiver.is_valid());
-  // In the renderer side, the remote is document-associated so the receiver on
-  // the browser side can be reused after a cross-document navigation.
-  // TODO(dcheng): Make this document-associated?
-  dom_automation_controller_receiver_.reset();
-  dom_automation_controller_receiver_.Bind(std::move(receiver));
-  dom_automation_controller_receiver_.SetFilter(
-      CreateMessageFilterForAssociatedReceiver(
-          mojom::DomAutomationControllerHost::Name_));
-}
-
 void RenderFrameHostImpl::SetKeepAliveTimeoutForTesting(
     base::TimeDelta timeout) {
   keep_alive_handle_factory_.set_timeout(timeout);
@@ -9075,10 +9061,6 @@ void RenderFrameHostImpl::GetSavableResourceLinksCallback(
   delegate_->SavableResourceLinksResponse(this, reply->resources_list,
                                           std::move(reply->referrer),
                                           reply->subframes);
-}
-
-void RenderFrameHostImpl::DomOperationResponse(const std::string& json_string) {
-  delegate_->DomOperationResponse(this, json_string);
 }
 
 std::unique_ptr<blink::PendingURLLoaderFactoryBundle>

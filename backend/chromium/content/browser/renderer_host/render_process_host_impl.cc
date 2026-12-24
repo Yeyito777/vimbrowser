@@ -43,7 +43,6 @@
 #include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/statistics_recorder.h"
 #include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
@@ -3205,7 +3204,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableThreadedCompositing,
       switches::kDisableV8IdleTasks,
       switches::kDisableVideoCaptureUseGpuMemoryBuffer,
-      switches::kDomAutomationController,
       switches::kEnableAutomation,
       switches::kEnableExperimentalAccessibilityLabelsDebugging,
       switches::kEnableExperimentalWebPlatformFeatures,
@@ -3217,7 +3215,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kEnableNetworkInformationDownlinkMax,
       switches::kEnablePluginPlaceholderTesting,
       switches::kEnablePreciseMemoryInfo,
-      switches::kEnableSkiaBenchmarking,
       switches::kEnableUnsafeWebGPU,
       switches::kEnableViewport,
       switches::kEnableVtune,
@@ -3248,7 +3245,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kRemoteDebuggingPort,
       switches::kRendererStartupDialog,
       switches::kReportVp9AsAnUnsupportedMimeType,
-      switches::kStatsCollectionController,
       switches::kSkiaFontCacheLimitMb,
       switches::kSkiaResourceCacheLimitMb,
       switches::kTargetDeviceScaleForTesting,
@@ -5300,29 +5296,6 @@ void RenderProcessHostImpl::OnMojoError(ChildProcessId render_process_id,
   mojo::debug::ScopedMessageErrorCrashKey error_key_value(error);
   bad_message::ReceivedBadMessage(render_process_id,
                                   bad_message::RPH_MOJO_PROCESS_ERROR);
-}
-
-void RenderProcessHostImpl::GetBrowserHistogram(
-    const std::string& name,
-    BrowserHistogramCallback callback) {
-  // Security: Only allow access to browser histograms when running in the
-  // context of a test.
-  bool using_stats_collection_controller =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kStatsCollectionController);
-  if (!using_stats_collection_controller) {
-    std::move(callback).Run(std::string());
-    return;
-  }
-  base::HistogramBase* histogram =
-      base::StatisticsRecorder::FindHistogram(name);
-  std::string histogram_json;
-  if (!histogram) {
-    histogram_json = "{}";
-  } else {
-    histogram->WriteJSON(&histogram_json, base::JSON_VERBOSITY_LEVEL_FULL);
-  }
-  std::move(callback).Run(histogram_json);
 }
 
 void RenderProcessHostImpl::CancelProcessShutdownDelay(

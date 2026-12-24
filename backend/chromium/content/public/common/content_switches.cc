@@ -253,12 +253,6 @@ const char kDisableWebSecurity[]            = "disable-web-security";
 // Disable the video decoder from drawing directly to a texture.
 const char kDisableZeroCopyDxgiVideo[]      = "disable-zero-copy-dxgi-video";
 
-// Specifies if the |DOMAutomationController| needs to be bound in the
-// renderer. This binding happens on per-frame basis and hence can potentially
-// be a performance bottleneck. One should only enable it when automating dom
-// based tests.
-const char kDomAutomationController[]       = "dom-automation";
-
 // Disable antialiasing on 2d canvas clips
 const char kDisable2dCanvasClipAntialiasing[] = "disable-2d-canvas-clip-aa";
 
@@ -362,9 +356,6 @@ const char kDisallowV8FeatureFlagOverrides[] =
 // for service binaries to be loaded rather than using the utility process. This
 // is only useful for tests.
 const char kEnableServiceBinaryLauncher[] = "enable-service-binary-launcher";
-
-// Enables the Skia benchmarking extension.
-const char kEnableSkiaBenchmarking[]        = "enable-skia-benchmarking";
 
 // On platforms that support it, enables smooth scroll animation.
 const char kEnableSmoothScrolling[]         = "enable-smooth-scrolling";
@@ -668,13 +659,6 @@ const char kDisableSiteIsolation[] = "disable-site-isolation-trials";
 // Specifies if the browser should start in fullscreen mode, like if the user
 // had pressed F11 right after startup.
 const char kStartFullscreen[] = "start-fullscreen";
-
-// Specifies if the |StatsCollectionController| needs to be bound in the
-// renderer. This binding happens on per-frame basis and hence can potentially
-// be a performance bottleneck. One should only enable it when running a test
-// that needs to access the provided statistics.
-const char kStatsCollectionController[] =
-    "enable-stats-collection-bindings";
 
 // Specifies the max number of bytes that should be used by the skia font cache.
 // If the cache needs to allocate more, skia will purge previous entries.

@@ -951,10 +951,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       blink::mojom::SuddenTerminationDisablerType disabler_type);
 
   // mojom::RendererHost
-  using BrowserHistogramCallback =
-      mojom::RendererHost::GetBrowserHistogramCallback;
-  void GetBrowserHistogram(const std::string& name,
-                           BrowserHistogramCallback callback) override;
   void SuddenTerminationAllowedChanged(bool enabled) override;
   void RecordUserMetricsAction(const std::string& action) override;
   void HasGpuProcess(HasGpuProcessCallback callback) override;

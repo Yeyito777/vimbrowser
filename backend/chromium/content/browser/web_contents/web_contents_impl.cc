@@ -6451,16 +6451,6 @@ base::ScopedClosureRunner WebContentsImpl::MarkAudible() {
       base::DoNothingWithBoundArgs(std::move(audible_client)));
 }
 
-void WebContentsImpl::DomOperationResponse(RenderFrameHost* render_frame_host,
-                                           const std::string& json_string) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::DomOperationResponse",
-                        "render_frame_host", render_frame_host, "json_string",
-                        json_string);
-
-  observers_.NotifyObservers(&WebContentsObserver::DomOperationResponse,
-                             render_frame_host, json_string);
-}
-
 void WebContentsImpl::SavableResourceLinksResponse(
     RenderFrameHostImpl* source,
     const std::vector<GURL>& resources_list,
