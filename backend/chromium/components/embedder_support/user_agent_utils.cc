@@ -83,16 +83,6 @@ const blink::UserAgentBrandList GetUserAgentBrandMajorVersionListInternal(
                                additional_brand_version);
 }
 
-// For desktop and android:
-// Returns true if kReduceUserAgentMinorVersionName is enabled.
-//
-// It helps us avoid introducing individual enterprise policy controls for
-// sending unified platform for the user agent string.
-bool ShouldSendUserAgentUnifiedPlatform() {
-  return base::FeatureList::IsEnabled(
-      blink::features::kReduceUserAgentMinorVersion);
-}
-
 // Return UserAgentBrandList with the full version populated in the brand
 // `version` value.
 // TODO(crbug.com/1291612): Consolidate *FullVersionList() methods by using
@@ -103,20 +93,6 @@ const blink::UserAgentBrandList GetUserAgentBrandFullVersionListInternal(
                                std::string(version_info::GetVersionNumber()),
                                blink::UserAgentBrandVersionType::kFullVersion,
                                additional_brand_version);
-}
-
-// Internal function to handle return the full or "reduced" user agent string,
-// depending on the Reduce User-Agent reduction phase features.
-std::string GetUserAgentInternal() {
-  std::string product = GetProductAndVersion();
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(kHeadless)) {
-    product.insert(0, "Headless");
-  }
-
-
-  return ShouldSendUserAgentUnifiedPlatform()
-             ? BuildUnifiedPlatformUserAgentFromProduct(product)
-             : BuildUserAgentFromProduct(product);
 }
 
 // Generate random order list based on the input size and seed.
@@ -167,102 +143,20 @@ blink::UserAgentBrandList ShuffleBrandList(
   return shuffled_brand_version_list;
 }
 
-std::string GetUserAgentPlatform() {
-#if BUILDFLAG(IS_MAC)
-  return "Macintosh; ";
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  return "X11; ";  // strange, but that's what Firefox uses
-#else
-#error Unsupported platform
-#endif
-}
-
-std::string GetUnifiedPlatform() {
 #if BUILDFLAG(IS_LINUX)
-  // This constant is only used on Android (desktop) and Linux.
-  constexpr char kUnifiedPlatformLinuxX64[] = "X11; Linux x86_64";
-#endif
-#if BUILDFLAG(IS_MAC)
-  return "Macintosh; Intel Mac OS X 10_15_7";
-#elif BUILDFLAG(IS_LINUX)
-  return kUnifiedPlatformLinuxX64;
-#else
-#error Unsupported platform
-#endif
-}
-
-// Builds a string that describes the CPU type when available (or blank
-// otherwise).
+// Returns the CPU type.
 std::string BuildCpuInfo() {
-  std::string cpuinfo;
-
-#if BUILDFLAG(IS_MAC)
-  cpuinfo = "Intel";
-#elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-  // Should work on any Posix system.
   struct utsname unixinfo;
   uname(&unixinfo);
 
   // special case for biarch systems
   if (UNSAFE_TODO(strcmp(unixinfo.machine, "x86_64")) == 0 &&
       sizeof(void*) == sizeof(int32_t)) {
-    cpuinfo.assign("i686 (x86_64)");
-  } else {
-    cpuinfo.assign(unixinfo.machine);
+    return "i686 (x86_64)";
   }
-#endif
-
-  return cpuinfo;
+  return unixinfo.machine;
 }
-
-// Returns the OS version.
-// On Android, the string will only include the build number and model if
-// relevant enums indicate they should be included.
-std::string GetOSVersion(IncludeAndroidBuildNumber include_android_build_number,
-                         IncludeAndroidModel include_android_model) {
-  std::string os_version;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_CHROMEOS)
-  int32_t os_major_version = 0;
-  int32_t os_minor_version = 0;
-  int32_t os_bugfix_version = 0;
-  base::SysInfo::OperatingSystemVersionNumbers(
-      &os_major_version, &os_minor_version, &os_bugfix_version);
-
-#if BUILDFLAG(IS_MAC)
-  // A significant amount of web content breaks if the reported "Mac
-  // OS X" major version number is greater than 10. Continue to report
-  // this as 10_15_7, the last dot release for that macOS version.
-  if (os_major_version > 10) {
-    os_major_version = 10;
-    os_minor_version = 15;
-    os_bugfix_version = 7;
-  }
 #endif
-
-#endif
-
-
-  base::StringAppendF(&os_version,
-#if BUILDFLAG(IS_MAC)
-                      "%d_%d_%d", os_major_version, os_minor_version,
-                      os_bugfix_version
-#else
-                      ""
-#endif
-  );
-  return os_version;
-}
-
-// Builds a User-agent compatible string that describes the OS and CPU type.
-// On Android, the string will only include the build number and model if
-// relevant enums indicate they should be included.
-std::string BuildOSCpuInfo(
-    IncludeAndroidBuildNumber include_android_build_number,
-    IncludeAndroidModel include_android_model) {
-  return BuildOSCpuInfoFromOSVersionAndCpuType(
-      GetOSVersion(include_android_build_number, include_android_model),
-      BuildCpuInfo());
-}
 
 }  // namespace
 
@@ -272,11 +166,7 @@ std::string GetProductAndVersion() {
     return command_line->GetSwitchValueASCII(kUserAgentProductAndVersion);
   }
 
-  return base::FeatureList::IsEnabled(
-             blink::features::kReduceUserAgentMinorVersion)
-             ? version_info::GetProductNameAndVersionForReducedUserAgent()
-             : std::string(
-                   version_info::GetProductNameAndVersionForUserAgent());
+  return version_info::GetProductNameAndVersionForReducedUserAgent();
 }
 
 std::optional<std::string> GetUserAgentFromCommandLine() {
@@ -297,7 +187,24 @@ std::string GetUserAgent() {
     return custom_ua.value();
   }
 
-  return GetUserAgentInternal();
+  std::string product = GetProductAndVersion();
+  if (base::CommandLine::ForCurrentProcess()->HasSwitch(kHeadless)) {
+    product.insert(0, "Headless");
+  }
+
+  // Derived from Safari's UA string.
+  // This is done to expose our product name in a manner that is maximally
+  // compatible with Safari, we hope!!
+#if BUILDFLAG(IS_MAC)
+  constexpr char kPlatform[] = "Macintosh; Intel Mac OS X 10_15_7";
+#elif BUILDFLAG(IS_LINUX)
+  constexpr char kPlatform[] = "X11; Linux x86_64";
+#else
+#error Unsupported platform
+#endif
+  return base::StrCat({"Mozilla/5.0 (", kPlatform,
+                       ") AppleWebKit/537.36 (KHTML, like Gecko) ", product,
+                       " Safari/537.36"});
 }
 
 const blink::UserAgentBrandList GetUserAgentBrandMajorVersionList(
@@ -403,18 +310,12 @@ bool GetMobileBitForUAMetadata() {
 
 std::string GetPlatformVersion() {
 #if BUILDFLAG(IS_LINUX)
-  // TODO(crbug.com/40245146): Remove this Blink feature
-  if (base::FeatureList::IsEnabled(
-          blink::features::kReduceUserAgentDataLinuxPlatformVersion)) {
-    return std::string();
-  }
-#endif
-
-
-
+  return std::string();
+#else
   int32_t major, minor, bugfix = 0;
   base::SysInfo::OperatingSystemVersionNumbers(&major, &minor, &bugfix);
   return base::StringPrintf("%d.%d.%d", major, minor, bugfix);
+#endif
 }
 
 std::string GetPlatformForUAMetadata() {
@@ -478,10 +379,6 @@ std::vector<std::string> GetFormFactorsClientHint(
 }
 
 
-std::string GetUnifiedPlatformForTesting() {
-  return GetUnifiedPlatform();
-}
-
 // Return the CPU architecture in Windows/Mac/POSIX/Fuchsia and the empty string
 // on Android or if unknown.
 std::string GetCpuArchitecture() {
@@ -518,61 +415,11 @@ std::string GetCpuBitness() {
 #endif
 }
 
-std::string BuildOSCpuInfoFromOSVersionAndCpuType(const std::string& os_version,
-                                                  const std::string& cpu_type) {
-  std::string os_cpu;
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
-  // Should work on any Posix system.
-  struct utsname unixinfo;
-  uname(&unixinfo);
-#endif
-
-  base::StringAppendF(&os_cpu,
-#if BUILDFLAG(IS_MAC)
-                      "%s Mac OS X %s", cpu_type.c_str(), os_version.c_str()
-#else
-                      "%s %s",
-                      unixinfo.sysname,  // e.g. Linux
-                      cpu_type.c_str()   // e.g. i686
-#endif
-  );
-
-  return os_cpu;
-}
-
-std::string BuildUnifiedPlatformUserAgentFromProduct(
-    const std::string& product) {
-  return BuildUserAgentFromOSAndProduct(GetUnifiedPlatform(), product);
-}
-
-std::string BuildUserAgentFromProduct(const std::string& product) {
-  std::string os_info;
-  base::StringAppendF(&os_info, "%s%s", GetUserAgentPlatform().c_str(),
-                      BuildOSCpuInfo(IncludeAndroidBuildNumber::Exclude,
-                                     IncludeAndroidModel::Include)
-                          .c_str());
-  return BuildUserAgentFromOSAndProduct(os_info, product);
-}
-
 std::string BuildModelInfo() {
 
   return std::string();
 }
 
-
-std::string BuildUserAgentFromOSAndProduct(const std::string& os_info,
-                                           const std::string& product) {
-  // Derived from Safari's UA string.
-  // This is done to expose our product name in a manner that is maximally
-  // compatible with Safari, we hope!!
-  std::string user_agent;
-  base::StringAppendF(&user_agent,
-                      "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) "
-                      "%s Safari/537.36",
-                      os_info.c_str(), product.c_str());
-  return user_agent;
-}
 
 bool IsWoW64() {
   return false;

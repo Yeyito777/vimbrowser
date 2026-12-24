@@ -306,12 +306,8 @@ std::string ComputeUserAgentValue(const std::string& user_agent_override) {
     return user_agent_override;
   }
 
-  base::UmaHistogramEnumeration(
-      "Navigation.UserAgentStringType",
-      base::FeatureList::IsEnabled(
-          blink::features::kReduceUserAgentMinorVersion)
-          ? UserAgentStringType::kReducedVersion
-          : UserAgentStringType::kFullVersion);
+  base::UmaHistogramEnumeration("Navigation.UserAgentStringType",
+                                UserAgentStringType::kReducedVersion);
 
   return GetContentClient()->browser()->GetUserAgent();
 }

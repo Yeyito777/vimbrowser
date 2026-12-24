@@ -56,11 +56,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
       {::switches::kHeadless, std::cref(blink::features::kPaintHolding),
        base::FeatureList::OVERRIDE_DISABLE_FEATURE},
 
-      // Override for --reduce-user-agent-minor-version.
-      {switches::kReduceUserAgentMinorVersion,
-       std::cref(blink::features::kReduceUserAgentMinorVersion),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
       // Override for --privacy-sandbox-ads-apis. See also chrome layer
       // overrides.
       {switches::kEnablePrivacySandboxAdsApis,

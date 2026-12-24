@@ -18,20 +18,14 @@ struct UserAgentMetadata;
 
 namespace embedder_support {
 
-enum class IncludeAndroidBuildNumber { Include, Exclude };
-enum class IncludeAndroidModel { Include, Exclude };
-
-// Returns the product & version string.  Examples:
-//   "Chrome/101.0.0.0"       - if UA reduction is enabled
-//   "Chrome/101.0.4698.0"    - if UA reduction isn't enabled
+// Returns the product & version string, for example "Chrome/101.0.0.0".
 std::string GetProductAndVersion();
 
 // Returns a user agent string passed via the kUserAgent command-line argument
 // when it is valid, or std::nullopt if it is not valid.
 std::optional<std::string> GetUserAgentFromCommandLine();
 
-// Returns the full or "reduced" user agent string, depending on the Reduce
-// User-Agent reduction phase features.
+// Returns the user agent string, with the reduced version and platform.
 std::string GetUserAgent();
 
 // Return UserAgentMetadata, `only_low_entropy_ch` indicates whether only
@@ -98,35 +92,10 @@ std::string GetCpuArchitecture();
 // Android.
 std::string GetCpuBitness();
 
-// We may also build the same User-agent compatible string describing OS and CPU
-// type by providing our own |os_version| and |cpu_type|. This is primarily
-// useful in testing.
-std::string BuildOSCpuInfoFromOSVersionAndCpuType(const std::string& os_version,
-                                                  const std::string& cpu_type);
-
-// TODO(crbug.com/40200617): Remove this after user agent reduction phase 5 and
-// --force-major-version-to-minor is removed.
-// Return the <unifiedPlatform> token of a reduced User-Agent header.
-std::string GetUnifiedPlatformForTesting();
-
-// Helper function to generate a full user agent string from a short
-// product name.
-std::string BuildUserAgentFromProduct(const std::string& product);
-
-// Helper function to generate a reduced user agent string with unified
-// platform from a given product name.
-std::string BuildUnifiedPlatformUserAgentFromProduct(
-    const std::string& product);
-
 // Returns the model information. Returns a blank string if not on Android or
 // if on a codenamed (i.e. not a release) build of an Android.
 std::string BuildModelInfo();
 
-
-// Builds a full user agent string given a string describing the OS and a
-// product name.
-std::string BuildUserAgentFromOSAndProduct(const std::string& os_info,
-                                           const std::string& product);
 
 // Returns true if the binary was built in 32-bit mode and is running on 64-bit
 // Windows; returns false otherwise.
