@@ -6,7 +6,6 @@
 
 #include "ui/wm/core/window_animations.h"
 
-DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(COMPONENT_EXPORT(UI_WM), base::TimeDelta)
 DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(COMPONENT_EXPORT(UI_WM),
                                        wm::WindowVisibilityAnimationTransition)
 
@@ -20,9 +19,5 @@ DEFINE_UI_CLASS_PROPERTY_KEY(WindowVisibilityAnimationTransition,
 DEFINE_UI_CLASS_PROPERTY_KEY(int,
                              kWindowVisibilityAnimationTypeKey,
                              WINDOW_VISIBILITY_ANIMATION_TYPE_DEFAULT)
-DEFINE_UI_CLASS_PROPERTY_KEY(float,
-                             kWindowVisibilityAnimationVerticalPositionKey,
-                             15.f)
-DEFINE_UI_CLASS_PROPERTY_KEY(int32_t, kWindowHidingAnimationCountKey, 0)
 
 }  // namespace wm
