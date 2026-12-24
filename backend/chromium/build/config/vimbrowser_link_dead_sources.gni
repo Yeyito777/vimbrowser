@@ -2517,7 +2517,6 @@ vimbrowser_link_dead_sources = [
   "//printing/common/metafile_utils.cc",
   "//printing/metafile.cc",
   "//printing/metafile_agent.cc",
-  "//printing/metafile_skia.cc",
   "//printing/mojom/print_mojom_traits.cc",
   "//printing/nup_parameters.cc",
   "//printing/page_number.cc",

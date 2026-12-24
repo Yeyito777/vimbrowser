@@ -140,8 +140,6 @@ component("metafile") {
     "metafile.h",
     "metafile_agent.cc",
     "metafile_agent.h",
-    "metafile_skia.cc",
-    "metafile_skia.h",
   ]
 
   configs += [ ":strict" ]
