@@ -75,8 +75,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
       frame_sink_id_(frame_sink_id),
       task_runner_(task_runner),
       force_software_compositor_(force_software_compositor),
-      layer_animator_collection_(this),
-      lock_manager_(task_runner) {
+      layer_animator_collection_(this) {
   DCHECK(context_factory_);
   auto* host_frame_sink_manager = context_factory_->GetHostFrameSinkManager();
   host_frame_sink_manager->RegisterFrameSinkId(
@@ -587,9 +586,7 @@ double Compositor::GetAverageThroughput() const {
   return host_->GetAverageThroughput();
 }
 
-void Compositor::DidBeginMainFrame() {
-  observer_list_.Notify(&CompositorObserver::OnDidBeginMainFrame, this);
-}
+void Compositor::DidBeginMainFrame() {}
 
 void Compositor::DidUpdateLayers() {
   // Dump property trees and layers if run with:
@@ -602,7 +599,6 @@ void Compositor::DidUpdateLayers() {
 }
 
 void Compositor::BeginMainFrame(const viz::BeginFrameArgs& args) {
-  DCHECK(!IsLocked());
   animation_observer_list_.Notify(&CompositorAnimationObserver::OnAnimationStep,
                                   args.frame_time);
   if (!animation_observer_list_.empty()) {
@@ -650,7 +646,6 @@ void Compositor::DidFailToInitializeLayerTreeFrameSink() {
 void Compositor::DidCommit(int source_frame_number,
                            base::TimeTicks,
                            base::TimeTicks) {
-  DCHECK(!IsLocked());
   observer_list_.Notify(&CompositorObserver::OnCompositingDidCommit, this);
 }
 
@@ -670,9 +665,6 @@ void Compositor::DidPresentCompositorFrame(
       "cc,benchmark", "FramePresented",
       frame_timing_details.presentation_feedback.timestamp, "environment",
       "browser");
-  observer_list_.Notify(&CompositorObserver::OnDidPresentCompositorFrame, this,
-                        frame_token,
-                        frame_timing_details.presentation_feedback);
 }
 
 void Compositor::DidSubmitCompositorFrame() {
@@ -689,8 +681,6 @@ void Compositor::DidSubmitCompositorFrame() {
       sample_start_ = start_time;
     }
   }
-  observer_list_.Notify(&CompositorObserver::OnCompositingStarted, this,
-                        start_time);
 }
 
 void Compositor::FrameIntervalUpdated(base::TimeDelta interval) {
