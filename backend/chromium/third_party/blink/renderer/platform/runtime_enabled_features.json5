@@ -1363,10 +1363,6 @@
       status: "experimental",
     },
     {
-      name: "CSSLayoutAPI",
-      status: "experimental",
-    },
-    {
       name: "CSSLetterAndWordSpacingPercentage",
       status: "stable",
     },

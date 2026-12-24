@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/core/css/css_initial_value.h"
 #include "third_party/blink/renderer/core/css/css_invalid_variable_value.h"
 #include "third_party/blink/renderer/core/css/css_keyframe_shorthand_value.h"
-#include "third_party/blink/renderer/core/css/css_layout_function_value.h"
 #include "third_party/blink/renderer/core/css/css_light_dark_value_pair.h"
 #include "third_party/blink/renderer/core/css/css_math_function_value.h"
 #include "third_party/blink/renderer/core/css/css_numeric_literal_value.h"
@@ -240,8 +239,6 @@ bool CSSValue::operator==(const CSSValue& other) const {
         return CompareCSSValues<cssvalue::CSSAlternateValue>(*this, other);
       case kFunctionClass:
         return CompareCSSValues<CSSFunctionValue>(*this, other);
-      case kLayoutFunctionClass:
-        return CompareCSSValues<cssvalue::CSSLayoutFunctionValue>(*this, other);
       case kLinearGradientClass:
         return CompareCSSValues<cssvalue::CSSLinearGradientValue>(*this, other);
       case kRadialGradientClass:
@@ -426,8 +423,6 @@ String CSSValue::CssText() const {
       return To<cssvalue::CSSAlternateValue>(this)->CustomCSSText();
     case kFunctionClass:
       return To<CSSFunctionValue>(this)->CustomCSSText();
-    case kLayoutFunctionClass:
-      return To<cssvalue::CSSLayoutFunctionValue>(this)->CustomCSSText();
     case kLinearGradientClass:
       return To<cssvalue::CSSLinearGradientValue>(this)->CustomCSSText();
     case kRadialGradientClass:
@@ -646,7 +641,6 @@ unsigned CSSValue::Hash() const {
     case kInvalidVariableValueClass:
     case kCyclicVariableValueClass:
     case kFlipRevertClass:
-    case kLayoutFunctionClass:
     case kKeyframeShorthandClass:
     case kInitialColorValueClass:
     case kImageSetOptionClass:
@@ -765,9 +759,6 @@ void CSSValue::Trace(Visitor* visitor) const {
       return;
     case kFunctionClass:
       To<CSSFunctionValue>(this)->TraceAfterDispatch(visitor);
-      return;
-    case kLayoutFunctionClass:
-      To<cssvalue::CSSLayoutFunctionValue>(this)->TraceAfterDispatch(visitor);
       return;
     case kLinearGradientClass:
       To<cssvalue::CSSLinearGradientValue>(this)->TraceAfterDispatch(visitor);
@@ -1095,8 +1086,6 @@ String CSSValue::ClassTypeToString() const {
       return "CyclicVariableValueClass";
     case kFlipRevertClass:
       return "FlipRevertClass";
-    case kLayoutFunctionClass:
-      return "LayoutFunctionClass";
     case kCSSContentDistributionClass:
       return "CSSContentDistributionClass";
     case kKeyframeShorthandClass:
@@ -1173,8 +1162,6 @@ bool CSSValue::HasRandomFunctions() const {
       return To<cssvalue::CSSFontStyleRangeValue>(this)->HasRandomFunctions();
     case kFontVariationClass:
       return To<cssvalue::CSSFontVariationValue>(this)->HasRandomFunctions();
-    case kLayoutFunctionClass:
-      return To<cssvalue::CSSLayoutFunctionValue>(this)->HasRandomFunctions();
     case kAlternateClass:
       return To<cssvalue::CSSAlternateValue>(this)->HasRandomFunctions();
     case kTriggerAttachmentClass:

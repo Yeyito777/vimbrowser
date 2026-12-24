@@ -91,12 +91,6 @@ bool UnionTraits<blink::mojom::WorkletTokenDataView, blink::WorkletToken>::Read(
       *output = token;
       return ret;
     }
-    case DataView::Tag::kLayoutWorkletToken: {
-      blink::LayoutWorkletToken token;
-      bool ret = input.ReadLayoutWorkletToken(&token);
-      *output = token;
-      return ret;
-    }
     case DataView::Tag::kPaintWorkletToken: {
       blink::PaintWorkletToken token;
       bool ret = input.ReadPaintWorkletToken(&token);
@@ -164,12 +158,6 @@ bool UnionTraits<
     case DataView::Tag::kAudioWorkletToken: {
       blink::AudioWorkletToken token;
       bool ret = input.ReadAudioWorkletToken(&token);
-      *output = token;
-      return ret;
-    }
-    case DataView::Tag::kLayoutWorkletToken: {
-      blink::LayoutWorkletToken token;
-      bool ret = input.ReadLayoutWorkletToken(&token);
       *output = token;
       return ret;
     }

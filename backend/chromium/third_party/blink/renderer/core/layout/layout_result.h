@@ -397,10 +397,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
     return static_cast<BreakAppeal>(bitfields_.break_appeal);
   }
 
-  SerializedScriptValue* CustomLayoutData() const {
-    return rare_data_ ? rare_data_->custom_layout_data.get() : nullptr;
-  }
-
   wtf_size_t TableColumnCount() const {
     if (!rare_data_) {
       return 0;
@@ -863,7 +859,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
               rare_data.tallest_unbreakable_block_size),
           block_size_for_fragmentation(rare_data.block_size_for_fragmentation),
           exclusion_space(rare_data.exclusion_space),
-          custom_layout_data(rare_data.custom_layout_data),
           annotation_overflow(rare_data.annotation_overflow),
           block_end_annotation_space(rare_data.block_end_annotation_space),
           lines_until_clamp(rare_data.lines_until_clamp),
@@ -988,7 +983,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
     };
     LayoutUnit block_size_for_fragmentation = kIndefiniteSize;
     ExclusionSpace exclusion_space;
-    scoped_refptr<SerializedScriptValue> custom_layout_data;
 
     LayoutUnit annotation_overflow;
     LayoutUnit block_end_annotation_space;

@@ -174,10 +174,6 @@ class CORE_EXPORT BlockNode : public LayoutInputNode {
     return (IsDocumentElement() || IsBody());
   }
 
-  // Returns true if the custom layout node is in its loaded state (all script
-  // for the web-developer defined layout is ready).
-  bool IsCustomLayoutLoaded() const;
-
   // Return the ::scroll-marker-group associated with this node, if any.
   BlockNode GetScrollMarkerGroup() const {
     return BlockNode(DynamicTo<LayoutBlock>(box_->GetScrollMarkerGroup()));

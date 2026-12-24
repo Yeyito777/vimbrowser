@@ -604,11 +604,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
     sides_to_include_ = LineLogicalBoxSides(sides_to_include, Direction());
   }
 
-  void SetCustomLayoutData(
-      scoped_refptr<SerializedScriptValue> custom_layout_data) {
-    custom_layout_data_ = std::move(custom_layout_data);
-  }
-
   // Sets the first baseline for this fragment.
   void SetFirstBaseline(LayoutUnit baseline) { first_baseline_ = baseline; }
   std::optional<LayoutUnit> FirstBaseline() const { return first_baseline_; }
@@ -840,8 +835,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
   HeapVector<Member<blink::Node>> reading_flow_nodes_;
 
   LineLogicalBoxSides sides_to_include_;
-
-  scoped_refptr<SerializedScriptValue> custom_layout_data_;
 
   const MathMLPaintInfo* mathml_paint_info_ = nullptr;
 

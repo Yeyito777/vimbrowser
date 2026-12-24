@@ -487,17 +487,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
       space_.exclusion_space_ = exclusion_space;
   }
 
-  void SetCustomLayoutData(
-      scoped_refptr<SerializedScriptValue> custom_layout_data) {
-#if DCHECK_IS_ON()
-    DCHECK(!is_custom_layout_data_set_);
-    is_custom_layout_data_set_ = true;
-#endif
-    if (custom_layout_data) {
-      EnsureRareData()->SetCustomLayoutData(std::move(custom_layout_data));
-    }
-  }
-
   void SetTableRowData(const TableConstraintSpaceData* table_data,
                        wtf_size_t row_index) {
 #if DCHECK_IS_ON()
@@ -653,7 +642,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
   bool is_table_cell_alignment_baseline_set_ = false;
   bool is_table_cell_column_index_set_ = false;
   bool is_table_cell_with_collapsed_borders_set_ = false;
-  bool is_custom_layout_data_set_ = false;
   bool is_line_clamp_data_set_ = false;
   bool is_table_row_data_set_ = false;
   bool is_table_section_data_set_ = false;

@@ -66,7 +66,6 @@ bool IsValidExtensionId(const std::string& s) {
 bool IsWorkletToken(const blink::ExecutionContextToken& token) {
   return token.Is<blink::AnimationWorkletToken>() ||
          token.Is<blink::AudioWorkletToken>() ||
-         token.Is<blink::LayoutWorkletToken>() ||
          token.Is<blink::PaintWorkletToken>();
 }
 

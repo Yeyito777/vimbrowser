@@ -49,7 +49,6 @@ class AnchorPositionScrollData;
 class BlockBreakToken;
 class ColumnSpannerPath;
 class ConstraintSpace;
-class CustomLayoutChild;
 class EarlyBreak;
 class Element;
 class GapGeometry;
@@ -93,11 +92,6 @@ struct LayoutBoxRareData final : public GarbageCollected<LayoutBoxRareData> {
   // last paint invalidation. It's valid if has_previous_content_box_rect_ is
   // true.
   PhysicalRect previous_physical_content_box_rect_;
-
-  // Used by CSSLayoutDefinition::Instance::Layout. Represents the script
-  // object for this box that web developers can query style, and perform
-  // layout upon. Only created if IsCustomItem() is true.
-  Member<CustomLayoutChild> layout_child_;
 
   // Used by BoxPaintInvalidator. Stores one entry for each fragment, holding
   // the previous gap geometry for that fragment, or nullptr for fragments
@@ -904,8 +898,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
            Parent()->StyleRef().GetWritingMode() != StyleRef().GetWritingMode();
   }
 
-  bool IsCustomItem() const;
-
   bool IsFlexItem() const {
     NOT_DESTROYED();
     return !IsInline() && !IsOutOfFlowPositioned() && Parent() &&
@@ -1029,13 +1021,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   }
 
   ShapeOutsideInfo* GetShapeOutsideInfo() const;
-
-  // CustomLayoutChild only exists if this LayoutBox is a IsCustomItem (aka. a
-  // child of a LayoutCustom). This is created/destroyed when this LayoutBox is
-  // inserted/removed from the layout tree.
-  CustomLayoutChild* GetCustomLayoutChild() const;
-  void AddCustomLayoutChildIfNeeded();
-  void ClearCustomLayoutChild();
 
   bool HitTestClippedOutByBorder(
       const HitTestLocation&,

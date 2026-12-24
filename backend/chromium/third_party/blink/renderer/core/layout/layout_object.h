@@ -916,10 +916,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutCustom() const {
-    NOT_DESTROYED();
-    return false;
-  }
   virtual bool IsLayoutGrid() const {
     NOT_DESTROYED();
     return false;
