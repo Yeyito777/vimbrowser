@@ -221,19 +221,20 @@ if(OS_MAC)
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/src/mac/Info.plist.in"
   )
 
-  # CEF's COPY_MAC_FRAMEWORK macro recreates framework symlinks with `ln -sf`.
-  # On a repeat build, BSD ln follows the existing directory symlink and
-  # creates self-referential entries inside Versions/A. Remove only the copied
-  # framework first so bundle assembly is idempotent.
+  # Our distribution holds the framework as built, with its versions and links.
+  # CEF's COPY_MAC_FRAMEWORK expects one without versions: it put two more
+  # copies of everything inside Versions/A.
   set(VIMBROWSER_CEF_FRAMEWORK
       "${VIMBROWSER_APP}/Contents/Frameworks/Chromium Embedded Framework.framework")
   add_custom_command(
     TARGET vimbrowser
     POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${VIMBROWSER_CEF_FRAMEWORK}"
+    COMMAND /usr/bin/ditto
+            "${CEF_BINARY_DIR}/Chromium Embedded Framework.framework"
+            "${VIMBROWSER_CEF_FRAMEWORK}"
     VERBATIM
   )
-  COPY_MAC_FRAMEWORK("vimbrowser" "${CEF_BINARY_DIR}" "${VIMBROWSER_APP}")
 
   # CEF expects separately named and signed bundles, all with the same main.
   add_library(vimbrowser_helper_main OBJECT src/process_helper.cc)
