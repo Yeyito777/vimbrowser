@@ -5,15 +5,22 @@
 #ifndef BASE_CONTAINERS_CIRCULAR_DEQUE_H_
 #define BASE_CONTAINERS_CIRCULAR_DEQUE_H_
 
+#include <string.h>
+
 #include <algorithm>
+#include <concepts>
 #include <cstddef>
 #include <iterator>
+#include <memory>
 #include <ranges>
+#include <type_traits>
 #include <utility>
 
+#include "base/base_export.h"
 #include "base/check.h"
+#include "base/check_op.h"
+#include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/containers/vector_buffer.h"
 #include "base/dcheck_is_on.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/numerics/checked_math.h"
@@ -133,8 +140,73 @@ namespace internal {
 // Start allocating nonempty buffers with this many entries. This is the
 // external capacity so the internal buffer will be one larger (= 4) which is
 // more even for the allocator. See the descriptions of internal vs. external
-// capacity on the comment above the buffer_ variable below.
+// capacity on the comment above the buffer_capacity_ variable below.
 constexpr size_t kCircularBufferInitialCapacity = 3;
+
+// The untyped half of circular_deque: the buffer, its bounds and everything
+// that resizes it. Kept out of the template so that the element types share one
+// copy of the capacity policy and of the code that unwraps the ring.
+class BASE_EXPORT CircularDequeBase {
+ protected:
+  // Moves `count` elements from `from` into the uninitialized memory at `to`
+  // and destroys the originals. The ranges do not overlap. Null stands for
+  // element types which can be moved with memcpy().
+  using RelocateFunction = void (*)(void* from, void* to, size_t count);
+
+  constexpr CircularDequeBase() = default;
+  CircularDequeBase(size_t buffer_capacity, size_t element_size);
+  CircularDequeBase(CircularDequeBase&& other) noexcept
+      : buffer_(std::exchange(other.buffer_, nullptr)),
+        buffer_capacity_(std::exchange(other.buffer_capacity_, 0u)),
+        begin_(std::exchange(other.begin_, 0u)),
+        end_(std::exchange(other.end_, 0u)) {}
+  CircularDequeBase(const CircularDequeBase&) = delete;
+  CircularDequeBase& operator=(const CircularDequeBase&) = delete;
+  // Only frees the memory, like the functions below: the elements belong to
+  // circular_deque.
+  ~CircularDequeBase();
+
+  // Frees the buffer and takes over the one of `other`, which ends up empty.
+  void TakeBuffer(CircularDequeBase& other);
+  void FreeBuffer();
+
+  // Moves the elements to a new buffer with room for `new_capacity` of them,
+  // which must be enough for the current ones.
+  void SetCapacity(size_t new_capacity,
+                   size_t element_size,
+                   RelocateFunction relocate);
+  void ExpandCapacity(size_t additional_elements,
+                      size_t element_size,
+                      RelocateFunction relocate);
+  void ShrinkCapacity(size_t element_size, RelocateFunction relocate);
+
+  size_t Size() const {
+    if (begin_ <= end_) {
+      return end_ - begin_;
+    }
+    return buffer_capacity_ - begin_ + end_;
+  }
+  size_t Capacity() const {
+    // One item is wasted to indicate end().
+    return buffer_capacity_ == 0 ? 0 : buffer_capacity_ - 1;
+  }
+
+  // `buffer_` is not a raw_ptr<...> for performance reasons (based on analysis
+  // of sampling profiler data and tab_search:top100:2020).
+  RAW_PTR_EXCLUSION void* buffer_ = nullptr;
+  // Danger, this is the "internal capacity" which is Capacity() + 1 since there
+  // is an extra item to indicate the end. Otherwise being completely empty and
+  // completely full are indistinguishable (begin == end). We could add a
+  // separate flag to avoid it, but that adds significant extra complexity since
+  // every computation will have to check for it. Always keeping one extra
+  // unused element in the buffer makes iterator computations much simpler.
+  //
+  // Container internal code will want to use this for offset computations
+  // rather than Capacity().
+  size_t buffer_capacity_ = 0;
+  size_t begin_ = 0;
+  size_t end_ = 0;
+};
 
 template <typename T>
 class circular_deque_const_iterator {
@@ -242,8 +314,8 @@ class circular_deque_const_iterator {
   friend class circular_deque<T>;
 
   circular_deque_const_iterator(const circular_deque<T>* parent, size_t index)
-      : buffer_(parent->buffer_.data()),
-        cap_(parent->buffer_.capacity()),
+      : buffer_(parent->Elements()),
+        cap_(parent->buffer_capacity_),
         begin_(parent->begin_),
         end_(parent->end_),
         index_(index) {
@@ -463,10 +535,7 @@ class circular_deque_iterator : public circular_deque_const_iterator<T> {
 }  // namespace internal
 
 template <typename T>
-class circular_deque {
- private:
-  using VectorBuffer = internal::VectorBuffer<T>;
-
+class circular_deque : private internal::CircularDequeBase {
  public:
   using value_type = T;
   using size_type = size_t;
@@ -527,13 +596,12 @@ class circular_deque {
   }
 
   // Copy/move.
-  circular_deque(const circular_deque& other) : buffer_(other.size() + 1) {
+  circular_deque(const circular_deque& other)
+      : CircularDequeBase(other.size() + 1, sizeof(T)) {
     assign_range(other);
   }
   circular_deque(circular_deque&& other) noexcept
-      : buffer_(std::move(other.buffer_)),
-        begin_(std::exchange(other.begin_, 0u)),
-        end_(std::exchange(other.end_, 0u)) {}
+      : CircularDequeBase(std::move(other)) {}
 
   circular_deque(std::initializer_list<value_type> init) { assign(init); }
 
@@ -561,9 +629,7 @@ class circular_deque {
     // We're about to overwrite the buffer, so don't free it in clear to
     // avoid doing it twice.
     ClearRetainCapacity();
-    buffer_ = std::move(other.buffer_);
-    begin_ = std::exchange(other.begin_, 0u);
-    end_ = std::exchange(other.end_, 0u);
+    TakeBuffer(other);
     IncrementGeneration();
     return *this;
   }
@@ -630,11 +696,11 @@ class circular_deque {
 
   const value_type& at(size_type i) const {
     CHECK_LT(i, size());
-    size_t right_size = buffer_.capacity() - begin_;
+    size_t right_size = buffer_capacity_ - begin_;
     if (begin_ <= end_ || i < right_size) {
-      return buffer_[begin_ + i];
+      return ElementAt(begin_ + i);
     }
-    return buffer_[i - right_size];
+    return ElementAt(i - right_size);
   }
   value_type& at(size_type i) {
     return const_cast<value_type&>(std::as_const(*this).at(i));
@@ -645,20 +711,20 @@ class circular_deque {
 
   value_type& front() {
     CHECK(!empty());
-    return buffer_[begin_];
+    return ElementAt(begin_);
   }
   const value_type& front() const {
     CHECK(!empty());
-    return buffer_[begin_];
+    return ElementAt(begin_);
   }
 
   value_type& back() {
     CHECK(!empty());
-    return *(end() - 1);
+    return ElementAt((end_ == 0 ? buffer_capacity_ : end_) - 1);
   }
   const value_type& back() const {
     CHECK(!empty());
-    return *(end() - 1);
+    return ElementAt((end_ == 0 ? buffer_capacity_ : end_) - 1);
   }
 
   // ---------------------------------------------------------------------------
@@ -701,18 +767,13 @@ class circular_deque {
     }
   }
 
-  size_type capacity() const {
-    // One item is wasted to indicate end().
-    return buffer_.capacity() == 0 ? 0 : buffer_.capacity() - 1;
-  }
+  size_type capacity() const { return Capacity(); }
 
   void shrink_to_fit() {
     if (empty()) {
       // Optimize empty case to really delete everything if there was
       // something.
-      if (buffer_.capacity()) {
-        buffer_ = VectorBuffer();
-      }
+      FreeBuffer();
     } else {
       SetCapacityTo(size());
     }
@@ -726,17 +787,12 @@ class circular_deque {
     // This can't resize(0) because that requires a default constructor to
     // compile, which not all contained classes may implement.
     ClearRetainCapacity();
-    buffer_ = VectorBuffer();
+    FreeBuffer();
   }
 
   bool empty() const { return begin_ == end_; }
 
-  size_type size() const {
-    if (begin_ <= end_) {
-      return end_ - begin_;
-    }
-    return buffer_.capacity() - begin_ + end_;
-  }
+  size_type size() const { return Size(); }
 
   // When reducing size, the elements are deleted from the end. When expanding
   // size, elements are added to the end with |value| or the default
@@ -761,7 +817,7 @@ class circular_deque {
         emplace_back();
       }
     } else if (count < size()) {
-      size_t new_end = (begin_ + count) % buffer_.capacity();
+      size_t new_end = (begin_ + count) % buffer_capacity_;
       DestructRange(new_end, end_);
       end_ = new_end;
 
@@ -777,7 +833,7 @@ class circular_deque {
         emplace_back(value);
       }
     } else if (count < size()) {
-      size_t new_end = (begin_ + count) % buffer_.capacity();
+      size_t new_end = (begin_ + count) % buffer_capacity_;
       DestructRange(new_end, end_);
       end_ = new_end;
 
@@ -812,12 +868,12 @@ class circular_deque {
       return;
     }
 
-    CHECK_LT(pos.index_, buffer_.capacity());
+    CHECK_LT(pos.index_, buffer_capacity_);
     iterator insert_cur(this, pos.index_);
     iterator insert_end;
     MakeRoomFor(count, &insert_cur, &insert_end);
     while (insert_cur < insert_end) {
-      std::construct_at(buffer_.get_at(insert_cur.index_), value);
+      std::construct_at(SlotAt(insert_cur.index_), value);
       ++insert_cur;
     }
 
@@ -843,19 +899,19 @@ class circular_deque {
       // hole is the |inserted_items| block immediately before |begin_|.
       ExpandCapacityIfNecessary(inserted_items);
       const size_t old_begin = begin_;
-      begin_ = (old_begin + buffer_.capacity() - inserted_items) %
-               buffer_.capacity();
+      begin_ =
+          (old_begin + buffer_capacity_ - inserted_items) % buffer_capacity_;
       insert_cur = begin();
       insert_end = iterator(this, old_begin);
     } else {
-      CHECK_LT(pos.index_, buffer_.capacity());
+      CHECK_LT(pos.index_, buffer_capacity_);
       insert_cur = iterator(this, pos.index_);
       MakeRoomFor(inserted_items, &insert_cur, &insert_end);
     }
 
     // Copy the items.
     while (insert_cur < insert_end) {
-      std::construct_at(buffer_.get_at(insert_cur.index_), *first);
+      std::construct_at(SlotAt(insert_cur.index_), *first);
       ++insert_cur;
       // SAFETY: The input iterator may be a pointer, in which case we will
       // produce UB if `first` is incremented past `last`. We use checked_cast
@@ -896,12 +952,11 @@ class circular_deque {
     // Do this before we make the new iterators we return.
     IncrementGeneration();
 
-    CHECK_LT(pos.index_, buffer_.capacity());
+    CHECK_LT(pos.index_, buffer_capacity_);
     iterator insert_begin(this, pos.index_);
     iterator insert_end;
     MakeRoomFor(1, &insert_begin, &insert_end);
-    std::construct_at(buffer_.get_at(insert_begin.index_),
-                      std::forward<Args>(args)...);
+    std::construct_at(SlotAt(insert_begin.index_), std::forward<Args>(args)...);
 
     return insert_begin;
   }
@@ -946,10 +1001,10 @@ class circular_deque {
     size_t move_src = pos_end.index_;
     const size_t move_src_end = end_;
     size_t move_dest = pos_begin.index_;
-    const size_t cap = buffer_.capacity();
+    const size_t cap = buffer_capacity_;
     while (move_src != move_src_end) {
-      VectorBuffer::MoveConstructRange(buffer_.subspan(move_src, 1u),
-                                       buffer_.subspan(move_dest, 1u));
+      CHECK_NE(move_src, move_dest);
+      RelocateElement(SlotAt(move_src), SlotAt(move_dest));
       move_src = (move_src + 1u) % cap;
       move_dest = (move_dest + 1u) % cap;
     }
@@ -975,33 +1030,33 @@ class circular_deque {
   reference emplace_front(Args&&... args) {
     ExpandCapacityIfNecessary(1);
     if (begin_ == 0) {
-      begin_ = buffer_.capacity() - 1;
+      begin_ = buffer_capacity_ - 1;
     } else {
       begin_--;
     }
     IncrementGeneration();
-    std::construct_at(buffer_.get_at(begin_), std::forward<Args>(args)...);
-    return front();
+    return *std::construct_at(SlotAt(begin_), std::forward<Args>(args)...);
   }
 
   template <class... Args>
   reference emplace_back(Args&&... args) {
     ExpandCapacityIfNecessary(1);
-    std::construct_at(buffer_.get_at(end_), std::forward<Args>(args)...);
-    if (end_ == buffer_.capacity() - 1) {
+    T* const element =
+        std::construct_at(SlotAt(end_), std::forward<Args>(args)...);
+    if (end_ == buffer_capacity_ - 1) {
       end_ = 0;
     } else {
       end_++;
     }
     IncrementGeneration();
-    return back();
+    return *element;
   }
 
   void pop_front() {
     CHECK(!empty());
     DestructRange(begin_, begin_ + 1u);
     begin_++;
-    if (begin_ == buffer_.capacity()) {
+    if (begin_ == buffer_capacity_) {
       begin_ = 0;
     }
 
@@ -1016,7 +1071,7 @@ class circular_deque {
   void pop_back() {
     CHECK(!empty());
     if (end_ == 0) {
-      end_ = buffer_.capacity() - 1;
+      end_ = buffer_capacity_ - 1;
     } else {
       end_--;
     }
@@ -1033,6 +1088,7 @@ class circular_deque {
 
   void swap(circular_deque& other) {
     std::swap(buffer_, other.buffer_);
+    std::swap(buffer_capacity_, other.buffer_capacity_);
     std::swap(begin_, other.begin_);
     std::swap(end_, other.end_);
     IncrementGeneration();
@@ -1041,101 +1097,74 @@ class circular_deque {
   friend void swap(circular_deque& lhs, circular_deque& rhs) { lhs.swap(rhs); }
 
  private:
+  static constexpr bool kRelocateWithMemcpy =
+      std::is_trivially_copyable_v<T> || IS_TRIVIALLY_RELOCATABLE(T);
+
   friend internal::circular_deque_iterator<T>;
   friend internal::circular_deque_const_iterator<T>;
 
-  // Moves the items in the given circular buffer to the current one. The source
-  // is moved from so will become invalid. The destination buffer must have
-  // already been allocated with enough size.
-  //
-  // # Safety
-  // `from_begin` and `from_end` must be less-than and less-than-or-equal-to the
-  // capacity of `from_buf` respectively, with `from_begin <= from_end`, or
-  // Undefined Behaviour may result.
-  UNSAFE_BUFFER_USAGE static void MoveBuffer(VectorBuffer& from_buf,
-                                             size_t from_begin,
-                                             size_t from_end,
-                                             VectorBuffer& to_buf,
-                                             size_t* to_begin,
-                                             size_t* to_end) {
-    *to_begin = 0;
-    if (from_begin < from_end) {
-      // Contiguous.
-      VectorBuffer::MoveConstructRange(
-          from_buf.subspan(from_begin, from_end - from_begin),
-          to_buf.subspan(0u, from_end - from_begin));
-      *to_end = from_end - from_begin;
-    } else if (from_begin > from_end) {
-      // Discontiguous, copy the right side to the beginning of the new buffer.
-      span<T> right_side = from_buf.subspan(from_begin);
-      VectorBuffer::MoveConstructRange(right_side,
-                                       to_buf.subspan(0u, right_side.size()));
-      // Append the left side.
-      span<T> left_side = from_buf.subspan(0u, from_end);
-      VectorBuffer::MoveConstructRange(
-          left_side, to_buf.subspan(right_side.size(), left_side.size()));
-      *to_end = left_side.size() + right_side.size();
+  T* Elements() { return static_cast<T*>(buffer_); }
+  const T* Elements() const { return static_cast<const T*>(buffer_); }
+
+  // Returns the slot at the given index into the buffer, which may or may not
+  // hold an element.
+  T* SlotAt(size_t index) {
+    CHECK(index < buffer_capacity_);
+    // SAFETY: `buffer_capacity_` is the size of the array at `buffer_`, which
+    // `index` is less than, so the pointer is inside the allocation.
+    return UNSAFE_BUFFERS(Elements() + index);
+  }
+  T& ElementAt(size_t index) { return *SlotAt(index); }
+  const T& ElementAt(size_t index) const {
+    CHECK(index < buffer_capacity_);
+    // SAFETY: As in SlotAt().
+    return UNSAFE_BUFFERS(Elements()[index]);
+  }
+
+  // Moves or copies the element at `from` into the uninitialized memory at
+  // `to`, and destroys the original.
+  static void RelocateElement(T* from, T* to) {
+    if constexpr (kRelocateWithMemcpy) {
+      // The destructor is skipped because it is trivial or should be elided in
+      // trivial relocation (https://reviews.llvm.org/D114732).
+      // SAFETY: Both point to memory for one T.
+      UNSAFE_BUFFERS(memcpy(static_cast<void*>(to),
+                            static_cast<const void*>(from), sizeof(T)));
     } else {
-      // No items.
-      *to_end = 0;
+      if constexpr (std::move_constructible<T>) {
+        new (to) T(std::move(*from));
+      } else {
+        new (to) T(*from);
+      }
+      from->~T();
     }
   }
 
-  // Expands the buffer size. This assumes the size is larger than the
-  // number of elements in the vector (it won't call delete on anything).
+  static void RelocateElements(void* from, void* to, size_t count) {
+    T* const from_elements = static_cast<T*>(from);
+    T* const to_elements = static_cast<T*>(to);
+    for (size_t i = 0; i < count; ++i) {
+      // SAFETY: SetCapacity() passes `count` elements and as many free slots.
+      UNSAFE_BUFFERS(RelocateElement(from_elements + i, to_elements + i));
+    }
+  }
+
+  static constexpr RelocateFunction GetRelocateFunction() {
+    if constexpr (kRelocateWithMemcpy) {
+      return nullptr;
+    } else {
+      return &RelocateElements;
+    }
+  }
+
   void SetCapacityTo(size_t new_capacity) {
-    // Use the capacity + 1 as the internal buffer size to differentiate
-    // empty and full (see definition of buffer_ below).
-    VectorBuffer new_buffer(new_capacity + 1u);
-    // SAFETY: This class maintains an invariant that `begin_` and `end_` are
-    // less than `buffer_`'s capacity.
-    UNSAFE_BUFFERS(
-        MoveBuffer(buffer_, begin_, end_, new_buffer, &begin_, &end_));
-    buffer_ = std::move(new_buffer);
+    SetCapacity(new_capacity, sizeof(T), GetRelocateFunction());
   }
   void ExpandCapacityIfNecessary(size_t additional_elts) {
-    const size_t cur_size = size();
-    const size_t cur_capacity = capacity();
-
-    // Protect against overflow when adding `additional_elts`, and exceeding the
-    // max allocation size.
-    CHECK_LE(additional_elts, PTRDIFF_MAX - cur_size);
-
-    size_t min_new_capacity = cur_size + additional_elts;
-    if (cur_capacity >= min_new_capacity) {
-      return;  // Already enough room.
-    }
-
-    min_new_capacity =
-        std::max(min_new_capacity, internal::kCircularBufferInitialCapacity);
-
-    // std::vector always grows by at least 50%. blink::Deque grows by at least
-    // 25%. We expect queue workloads to generally stay at a similar size and
-    // grow less than a vector might, so use 25%.
-    SetCapacityTo(std::max(min_new_capacity, cur_capacity + cur_capacity / 4u));
+    ExpandCapacity(additional_elts, sizeof(T), GetRelocateFunction());
   }
-
   void ShrinkCapacityIfNecessary() {
-    // Don't auto-shrink below this size.
-    if (capacity() <= internal::kCircularBufferInitialCapacity) {
-      return;
-    }
-
-    // Shrink when 100% of the size() is wasted.
-    size_t sz = size();
-    size_t empty_spaces = capacity() - sz;
-    if (empty_spaces < sz) {
-      return;
-    }
-
-    // Leave 1/4 the size as free capacity, not going below the initial
-    // capacity.
-    size_t new_capacity =
-        std::max(internal::kCircularBufferInitialCapacity, sz + sz / 4);
-    if (new_capacity < capacity()) {
-      // Count extra item to convert to internal capacity.
-      SetCapacityTo(new_capacity);
-    }
+    ShrinkCapacity(sizeof(T), GetRelocateFunction());
   }
 
   // Backend for clear() but does not resize the internal buffer.
@@ -1143,9 +1172,6 @@ class circular_deque {
     // This can't resize(0) because that requires a default constructor to
     // compile, which not all contained classes may implement.
 
-    // SAFETY: This class maintains an invariant that `begin_` and `end_` are
-    // less than `buffer_`'s capacity. `new_end` is computed modulo the capacity
-    // so it is in range.
     DestructRange(begin_, end_);
     begin_ = 0;
     end_ = 0;
@@ -1156,13 +1182,23 @@ class circular_deque {
   // around. The buffer is not resized, and the begin_ and end_ members are
   // not changed.
   void DestructRange(size_t begin, size_t end) {
-    if (end == begin) {
-      return;
-    } else if (end > begin) {
-      VectorBuffer::DestructRange(buffer_.subspan(begin, end - begin));
-    } else {
-      VectorBuffer::DestructRange(buffer_.subspan(begin));
-      VectorBuffer::DestructRange(buffer_.subspan(0u, end));
+    // Trivially destructible objects need not have their destructors called.
+    if constexpr (!std::is_trivially_destructible_v<T>) {
+      if (begin == end) {
+        return;
+      }
+      T* const elements = Elements();
+      const size_t cap = buffer_capacity_;
+      CHECK(begin < cap && end <= cap);
+      size_t index = begin;
+      do {
+        // SAFETY: `index` starts below `cap`, the size of the array, and wraps
+        // when it gets there, unless that is where the range ends.
+        UNSAFE_BUFFERS(elements[index]).~T();
+        if (++index == cap && end != cap) {
+          index = 0;
+        }
+      } while (index != end);
     }
   }
 
@@ -1182,7 +1218,7 @@ class circular_deque {
 
     // Update the new end and prepare the iterators for copying. The newly
     // used space contains uninitialized memory.
-    const size_t cap = buffer_.capacity();
+    const size_t cap = buffer_capacity_;
     size_t src = end_;
     end_ = (end_ + count) % cap;
     size_t dest = end_;
@@ -1198,8 +1234,8 @@ class circular_deque {
       }
       src = (src + cap - 1u) % cap;
       dest = (dest + cap - 1u) % cap;
-      VectorBuffer::MoveConstructRange(buffer_.subspan(src, 1u),
-                                       buffer_.subspan(dest, 1u));
+      CHECK_NE(src, dest);
+      RelocateElement(SlotAt(src), SlotAt(dest));
     }
   }
 
@@ -1211,7 +1247,7 @@ class circular_deque {
     if (begin_ <= end_) {
       DCHECK(i >= begin_ && i < end_);
     } else {
-      DCHECK((i >= begin_ && i < buffer_.capacity()) || i < end_);
+      DCHECK((i >= begin_ && i < buffer_capacity_) || i < end_);
     }
   }
 
@@ -1236,20 +1272,6 @@ class circular_deque {
   void ValidateIterator(const const_iterator& i) const {}
   void IncrementGeneration() {}
 #endif
-
-  // Danger, the buffer_.capacity() is the "internal capacity" which is
-  // capacity() + 1 since there is an extra item to indicate the end. Otherwise
-  // being completely empty and completely full are indistinguishable (begin ==
-  // end). We could add a separate flag to avoid it, but that adds significant
-  // extra complexity since every computation will have to check for it. Always
-  // keeping one extra unused element in the buffer makes iterator computations
-  // much simpler.
-  //
-  // Container internal code will want to use buffer_.capacity() for offset
-  // computations rather than capacity().
-  VectorBuffer buffer_;
-  size_type begin_ = 0;
-  size_type end_ = 0;
 
 #if DCHECK_IS_ON()
   // Incremented every time a modification is made that could affect iterator

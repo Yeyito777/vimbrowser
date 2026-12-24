@@ -40,18 +40,26 @@ def main():
     else:
         modes.extend(['plain', 'default', 'trials'])
     compiler = '../../third_party/llvm-build/Release+Asserts/bin/clang++'
+    programs = {'test-platform-base.cc': [(mode, [f'--mode={mode}']) for mode in modes]}
+    if not args.histograms_only:
+        programs['test-platform-deque.cc'] = [('circular_deque', [])]
+    for source, runs in programs.items():
+        check(compiler, flags, objects, Path(__file__).with_name(source), runs)
+
+
+def check(compiler, flags, objects, source, runs):
     with tempfile.TemporaryDirectory() as tmp:
         obj = Path(tmp) / 'test.o'
         binary = Path(tmp) / 'test'
         subprocess.run([compiler, *flags['defines'], *flags['include_dirs'],
                         *flags['cflags'], *flags['cflags_cc'], *flags['module_deps_no_self'],
-                        '-c', Path(__file__).with_suffix('.cc'), '-o', obj], check=True)
+                        '-c', source, '-o', obj], check=True)
         subprocess.run([compiler, *flags['ldflags'], '-o', binary, obj,
                         '-Wl,--start-group', *objects, '-Wl,--end-group', *flags['libs'],
                         '-Wl,--start-group', *flags['rlibs'], '-Wl,--end-group'], check=True)
-        for mode in modes:
-            subprocess.run([binary, f'--mode={mode}'], check=True, timeout=20)
-            print('PASS base', mode)
+        for name, options in runs:
+            subprocess.run([binary, *options], check=True, timeout=20)
+            print('PASS base', name)
 
 
 if __name__ == '__main__':
