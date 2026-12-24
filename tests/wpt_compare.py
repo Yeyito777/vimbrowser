@@ -778,9 +778,18 @@ class Page:
             raise CommandError(f"navigation: {reply['errorText']}")
 
     def rendered(self, class_name, timeout):
-        reply = self.tools.call("Runtime.evaluate", self.session, timeout=timeout,
-                                expression=WAIT_RENDERED.replace("CLASS", class_name),
-                                awaitPromise=True)
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                reply = self.tools.call("Runtime.evaluate", self.session,
+                                        timeout=deadline - time.monotonic(),
+                                        expression=WAIT_RENDERED.replace("CLASS", class_name),
+                                        awaitPromise=True)
+                break
+            except CommandError as error:
+                # Some tests go on in another document. Wait for that one instead.
+                if "navigated" not in str(error) or time.monotonic() > deadline:
+                    raise
         if "exceptionDetails" in reply:
             raise CommandError(str(reply["exceptionDetails"].get("text")))
 
