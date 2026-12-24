@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 declare_args() {
-  # The popular debugging tool pernosco (pernos.co) can't handle avx512
-  # instructions. Overriding this flag to `false` will suppress them.
-  allow_avx512 = true
+  # AVX-512 variants of simdutf and skcms. Off: the AVX2 ones serve every
+  # machine we build for.
+  allow_avx512 = false
 }
