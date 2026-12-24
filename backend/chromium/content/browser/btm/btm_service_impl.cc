@@ -40,7 +40,6 @@
 #include "content/public/browser/btm_redirect.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/common/btm_utils.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
 #include "net/base/schemeful_site.h"
@@ -309,7 +308,6 @@ BtmService* BtmService::Get(BrowserContext* context) {
 BtmServiceImpl::BtmServiceImpl(base::PassKey<BrowserContextImpl>,
                                BrowserContext* context)
     : browser_context_(context) {
-  DCHECK(base::FeatureList::IsEnabled(features::kBtm));
   base::FilePath btm_path = GetBtmFilePath(browser_context_);
   // This feature explicitly uses in-memory storage on WebEngine on Fuchsia to
   // avoid consuming too much storage space. WebEngine has only 2MB of storage
@@ -342,8 +340,7 @@ std::unique_ptr<PersistentRepeatingTimer> BtmServiceImpl::CreateTimer() {
   // base::Unretained(this) is safe here since the timer that is created has the
   // same lifetime as this service.
   return std::make_unique<PersistentRepeatingTimer>(
-      std::make_unique<DipsTimerStorage>(&storage_),
-      features::kBtmTimerDelay.Get(),
+      std::make_unique<DipsTimerStorage>(&storage_), base::Hours(1),
       base::BindRepeating(&BtmServiceImpl::OnTimerFired,
                           base::Unretained(this)));
 }
@@ -497,22 +494,7 @@ void BtmServiceImpl::RecordBounce(
   // database to avoid deleting its storage. The exception overrides any bounces
   // from non-excepted sites.
   if (redirect.has_3pc_exception.value()) {
-    // Check whether the site would have hypothetically been cleared.
-    bool would_be_cleared;
-    // TODO(crbug.com/430921459): Refactor killswitch behavior into the
-    // top-level feature so there's no need to maintain multiple triggering
-    // actions.
-    switch (features::kBtmTriggeringAction.Get()) {
-      case BtmTriggeringAction::kNone: {
-        would_be_cleared = false;
-        break;
-      }
-      case BtmTriggeringAction::kBounce: {
-        would_be_cleared = true;
-        break;
-      }
-    }
-    if (!chain.are_3pcs_generally_enabled && would_be_cleared) {
+    if (!chain.are_3pcs_generally_enabled) {
       // TODO(crbug.com/40268849): Investigate and fix the presence of empty
       // site(s) in the `site_to_clear` list. Once this is fixed remove this
       // escape.

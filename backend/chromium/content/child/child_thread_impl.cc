@@ -186,26 +186,6 @@ void TerminateSelfOnDisconnect(
   // `_exit()` without dumping the `clang` profile.
   _exit(0);
 #else
-  if (base::FeatureList::IsEnabled(features::kKeepChildProcessAfterIPCReset)) {
-    // On Android, the browser process unbinds all service bindings to the child
-    // process to terminate the child process and AMS (ActivityManagerService)
-    // kills the child process. The child process should keep alive after IPC
-    // disconnection. Otherwise AMS tries to restart the child process
-    // immediately and kills it again when the service unbinding request
-    // arrives.
-
-    // The browser process must unbind all service bindings to the child process
-    // to terminate the child process if the mojo connection is disconnected.
-    // However, the child process may leak if mojo/RenderProcessHost have a bug.
-    // Leaked child processes will crash so that we can notice the leak and the
-    // bug.
-    io_task_runner->PostDelayedTask(
-        FROM_HERE, base::BindOnce([]() {
-          LOG(FATAL) << "child process leaks after channel error.";
-        }),
-        base::Minutes(1));
-    return;
-  }
 
   base::Process::TerminateCurrentProcessImmediately(0);
 #endif  // IS_ANDROID && CLANG_PROFILING
@@ -375,11 +355,6 @@ class ChildThreadImpl::IOThreadState
 
   void SetBatterySaverMode(bool battery_saver_mode_enabled) override {
     if (battery_saver_mode_enabled) {
-      if (base::FeatureList::IsEnabled(
-              features::kBatterySaverModeAlignWakeUps)) {
-        base::MessagePump::OverrideAlignWakeUpsState(true,
-                                                     base::Milliseconds(32));
-      }
     } else {
       base::MessagePump::ResetAlignWakeUpsState();
     }
@@ -523,11 +498,6 @@ void ChildThreadImpl::Init(const Options& options) {
   if (!IsInBrowserProcess()) {
     scoped_refptr<base::SingleThreadTaskRunner> mojo_ipc_task_runner =
         GetIOTaskRunner();
-    if (base::FeatureList::IsEnabled(features::kMojoDedicatedThread)) {
-      mojo_ipc_thread_.StartWithOptions(
-          base::Thread::Options(base::MessagePumpType::IO, 0));
-      mojo_ipc_task_runner = mojo_ipc_thread_.task_runner();
-    }
     mojo_ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
         mojo_ipc_task_runner,
         mojo::core::ScopedIPCSupport::ShutdownPolicy::FAST);

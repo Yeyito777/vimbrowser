@@ -37,8 +37,6 @@ class CONTENT_EXPORT OverscrollConfig {
 
   static PullToRefreshMode GetPullToRefreshMode();
 
-  static bool TouchpadOverscrollHistoryNavigationEnabled();
-
   static base::TimeDelta MaxInertialEventsBeforeOverscrollCancellation();
 
  private:
@@ -49,10 +47,6 @@ class CONTENT_EXPORT OverscrollConfig {
   // tests.
   static void SetPullToRefreshMode(PullToRefreshMode mode);
   static void ResetPullToRefreshMode();
-
-  // Helper functions to reset TouchpadOverscrollHistoryNavigationEnabled in
-  // tests.
-  static void ResetTouchpadOverscrollHistoryNavigationEnabled();
 };
 
 }  // namespace content

@@ -305,13 +305,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // Allocator will live as long as ContentRendererClient.
   virtual media::ExternalMemoryAllocator* GetMediaAllocator();
 
-  // Returns true if we should report a detailed message (including a stack
-  // trace) for console [logs|errors|exceptions]. |source| is the WebKit-
-  // reported source for the error; this can point to a page or a script,
-  // and can be external or internal.
-  virtual bool ShouldReportDetailedMessageForSource(
-      const std::u16string& source);
-
   // Creates a permission client for in-renderer worker.
   virtual std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient(RenderFrame* render_frame);

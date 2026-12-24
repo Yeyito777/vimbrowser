@@ -15,7 +15,6 @@
 #include "base/task/thread_pool.h"
 #include "base/threading/thread_restrictions.h"
 #include "content/browser/btm/btm_utils.h"
-#include "content/public/common/btm_utils.h"
 #include "content/public/common/content_features.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
 #include "url/gurl.h"
@@ -181,21 +180,7 @@ std::vector<std::string> BtmStorage::GetSitesThatBounced(
 
 std::vector<std::string> BtmStorage::GetSitesToClear(
     std::optional<base::TimeDelta> custom_period) const {
-  std::vector<std::string> sites_to_clear;
-  base::TimeDelta grace_period =
-      custom_period.value_or(features::kBtmGracePeriod.Get());
-
-  switch (features::kBtmTriggeringAction.Get()) {
-    case BtmTriggeringAction::kNone: {
-      return {};
-    }
-    case BtmTriggeringAction::kBounce: {
-      sites_to_clear = GetSitesThatBounced(grace_period);
-      break;
-    }
-  }
-
-  return sites_to_clear;
+  return GetSitesThatBounced(custom_period.value_or(base::Hours(1)));
 }
 
 bool BtmStorage::DidSiteHaveUserActivationSince(const GURL& url,

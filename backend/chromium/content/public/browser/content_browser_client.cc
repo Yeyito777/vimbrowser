@@ -1255,8 +1255,7 @@ ContentBrowserClient::CreateIdentityRequestDialogController(
 
 bool ContentBrowserClient::SuppressDifferentOriginSubframeJSDialogs(
     BrowserContext* browser_context) {
-  return base::FeatureList::IsEnabled(
-      features::kSuppressDifferentOriginSubframeJSDialogs);
+  return false;
 }
 
 std::unique_ptr<AnchorElementPreconnectDelegate>
@@ -1435,12 +1434,6 @@ ContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
 }
 
 bool ContentBrowserClient::ShouldEnableSubframeZoom() {
-  return false;
-}
-
-bool ContentBrowserClient::ShouldPrioritizeForBackForwardCache(
-    BrowserContext* browser_context,
-    const GURL& url) {
   return false;
 }
 

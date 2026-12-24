@@ -170,9 +170,7 @@ bool ProcessLock::IsCompatibleWithWebExposedIsolation(
   // DocumentIsolationPolicy.
   if (AllowsAnySite() &&
       !SiteIsolationPolicy::UseDedicatedProcessesForAllSites() &&
-      !SiteIsolationPolicy::AreDynamicIsolatedOriginsEnabled() &&
-      base::FeatureList::IsEnabled(
-          features::kDocumentIsolationPolicyWithoutSiteIsolation)) {
+      !SiteIsolationPolicy::AreDynamicIsolatedOriginsEnabled()) {
     return true;
   }
 

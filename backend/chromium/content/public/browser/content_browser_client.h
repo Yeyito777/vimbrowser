@@ -2565,13 +2565,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // a higher layer.
   virtual bool ShouldEnableSubframeZoom();
 
-  // Returns true if the given `url` should be prioritized for BFCache.
-  // Depending on the corresponding feature flag values, the prioritized page
-  // might be kept in BFCache even when it exceeds the entries limit.
-  virtual bool ShouldPrioritizeForBackForwardCache(
-      BrowserContext* browser_context,
-      const GURL& url);
-
   // Should return true if the process priority of a renderer can be dynamically
   // adjusted depending on its visibility and other properties (i.e. audibility,
   // mirroring, etc). Defaults to returning true.

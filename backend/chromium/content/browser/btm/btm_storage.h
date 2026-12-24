@@ -73,11 +73,8 @@ class CONTENT_EXPORT BtmStorage {
   std::vector<std::string> GetSitesThatBounced(
       base::TimeDelta grace_period) const;
 
-  // Returns the list of sites that should have their state cleared by BTM. How
-  // these sites are determined is controlled by the value of
-  // `features::kBtmTriggeringAction`. Passing a non-NULL `grace_period`
-  // parameter overrides the use of `features::kBtmGracePeriod` when
-  // evaluating sites to clear.
+  // Returns the list of sites that should have their state cleared by BTM. A
+  // non-NULL `grace_period` replaces the default of one hour.
   std::vector<std::string> GetSitesToClear(
       std::optional<base::TimeDelta> grace_period) const;
 

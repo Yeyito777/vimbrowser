@@ -623,11 +623,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
 
   virtual const blink::UserAgentOverride& GetUserAgentOverride() = 0;
 
-  // Updates all renderers to start sending subresource notifications since a
-  // certificate error or HTTP exception has been allowed by the user.
-  virtual void SetAlwaysSendSubresourceNotifications() = 0;
-  virtual bool GetSendSubresourceNotification() = 0;
-
   // Returns true only if the WebContentsObserver accessibility mode is
   // enabled.
   virtual bool IsWebContentsOnlyAccessibilityModeForTesting() = 0;
