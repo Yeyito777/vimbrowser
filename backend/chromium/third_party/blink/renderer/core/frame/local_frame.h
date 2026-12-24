@@ -748,10 +748,6 @@ class CORE_EXPORT LocalFrame final
   // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history
   bool ShouldMaintainTrivialSessionHistory() const;
 
-  // Invokes on first paint, this method could be invoked multiple times, refer
-  // to FrameFirstPaint.
-  void OnFirstPaint(bool text_painted, bool image_painted);
-
   // Invoked on first contentful paint on this frame.
   void OnFirstContentfulPaint(const base::TimeTicks& paint_time,
                               const base::TimeTicks& navigation_time);
@@ -1056,8 +1052,6 @@ class CORE_EXPORT LocalFrame final
 
   bool evict_cached_session_storage_on_freeze_or_unload_ = false;
 
-  // Indicate if the current document's color scheme was notified.
-  bool notified_color_scheme_ = false;
 
   // Stores whether this frame is affected by a CSPEE policy (from any ancestor
   // frame). Calculated browser-side and used to help determine if this frame

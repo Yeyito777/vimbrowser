@@ -230,9 +230,6 @@ void PaintTiming::NotifyPaint(bool is_first_paint,
   if (image_painted)
     MarkFirstImagePaint();
   fmp_detector_->NotifyPaint();
-
-  if (is_first_paint)
-    GetFrame()->OnFirstPaint(text_painted, image_painted);
 }
 
 // https://w3c.github.io/paint-timing/#mark-paint-timing

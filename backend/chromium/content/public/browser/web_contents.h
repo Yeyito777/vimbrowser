@@ -615,9 +615,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Returns whether this WebContents is loading a resource.
   virtual bool IsLoading() = 0;
 
-  // Returns the current load progress.
-  virtual double GetLoadProgress() = 0;
-
   // Returns whether a navigation is currently in progress that should show
   // loading UI if such UI exists (progress bar, loading spinner, stop button,
   // etc.) True for different-document navigations and the navigation API's

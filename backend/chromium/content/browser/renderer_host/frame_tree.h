@@ -436,10 +436,6 @@ class CONTENT_EXPORT FrameTree {
                                LoadingState previous_frame_tree_loading_state);
   void DidCancelLoading();
 
-  // Returns this FrameTree's total load progress. If the `root_` FrameTreeNode
-  // is navigating returns `blink::kInitialLoadProgress`.
-  double GetLoadProgress();
-
   // Returns true if at least one of the nodes in this frame tree or nodes in
   // any inner frame tree of the same WebContents is loading.
   // `exclude_ad_subframes` indicates whether ad subframes are excluded from the
