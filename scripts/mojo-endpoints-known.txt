@@ -89,8 +89,6 @@ broken WebOTPService linux  # feature off, the binder drops it
 broken WebOTPService mac
 broken WebSocketAuthenticationHandler linux  # optional; websocket.cc checks for it
 broken WebSocketAuthenticationHandler mac
-broken WebViewMediaIntegrityProvider linux
-broken WebViewMediaIntegrityProvider mac
 broken XRPresentationClient linux
 broken XRPresentationClient mac
 broken XRSessionClient linux

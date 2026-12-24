@@ -65,7 +65,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/worker_or_worklet_script_controller.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_notification_event_init.h"
-#include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -245,8 +244,6 @@ ServiceWorkerGlobalScope::ServiceWorkerGlobalScope(
       BindRepeating(&ServiceWorkerGlobalScope::OnIdleTimeout,
                     WrapWeakPersistent(this)),
       GetTaskRunner(TaskType::kInternalDefault));
-
-  CoreInitializer::GetInstance().InitServiceWorkerGlobalScope(*this);
 }
 
 ServiceWorkerGlobalScope::~ServiceWorkerGlobalScope() = default;

@@ -24,12 +24,6 @@ group("blink") {
     "//third_party/blink/renderer/modules",
     "//third_party/blink/renderer/platform",
   ]
-  if (use_blink_extensions_chromeos) {
-    deps += [ "//third_party/blink/renderer/extensions/chromeos" ]
-  }
-  if (use_blink_extensions_webview) {
-    deps += [ "//third_party/blink/renderer/extensions/webview" ]
-  }
 }
 
 config("blink_headers_config") {
@@ -42,7 +36,6 @@ buildflag_header("buildflags") {
   header = "public_buildflags.h"
   flags = [
     "USE_MINIKIN_HYPHENATION=$use_minikin_hyphenation",
-    "ENABLE_UNHANDLED_TAP=$enable_unhandled_tap",
     "VERBOSE_PERSISTENT=$cppgc_enable_object_names",
   ]
 }

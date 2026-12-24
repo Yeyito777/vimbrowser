@@ -443,7 +443,6 @@ async_iterator callback_function callback_interface dictionary enumeration inter
 --root_gen_dir=gen \
 --output_reldir=core=third_party/blink/renderer/bindings/core/v8/ \
 --output_reldir=modules=third_party/blink/renderer/bindings/modules/v8/ \
---output_reldir=extensions_chromeos=third_party/blink/renderer/bindings/extensions_chromeos/v8/ \
 --format_generated_files \
 --enable_code_generation_tracing
 ```

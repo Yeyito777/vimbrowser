@@ -145,7 +145,6 @@
 #include "third_party/blink/public/mojom/webtransport/web_transport_connector.mojom.h"
 #include "third_party/blink/public/mojom/worker/dedicated_worker_host_factory.mojom.h"
 #include "third_party/blink/public/mojom/worker/shared_worker_connector.mojom.h"
-#include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
 #if BUILDFLAG(IS_P2P_ENABLED)
@@ -611,10 +610,6 @@ void PopulateFrameBinders(bool allow_p2p,
       &EmptyBinderForFrame<blink::mojom::LCPCriticalPathPredictorHost>);
   map->Add<media::mojom::MediaPlayerObserverClient>(
       &EmptyBinderForFrame<media::mojom::MediaPlayerObserverClient>);
-#if BUILDFLAG(ENABLE_UNHANDLED_TAP)
-  map->Add<blink::mojom::UnhandledTapNotifier>(
-      &EmptyBinderForFrame<blink::mojom::UnhandledTapNotifier>);
-#endif
 
   map->Add<blink::mojom::AudioContextManager>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetAudioContextManager>);
