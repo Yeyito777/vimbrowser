@@ -102,8 +102,6 @@ std::ostream& operator<<(
       return ostream << "kAvailable";
     case PrefetchPotentialCandidateCollectResult::kUnavailableNotServable:
       return ostream << "kUnavailableNotServable";
-    case PrefetchPotentialCandidateCollectResult::kUnavailablePrefetchIsDecoy:
-      return ostream << "kUnavailablePrefetchIsDecoy";
     case PrefetchPotentialCandidateCollectResult::
         kUnavailablePrefetchStatusNotUsedCookiesChanged:
       return ostream << "kUnavailablePrefetchStatusNotUsedCookiesChanged";

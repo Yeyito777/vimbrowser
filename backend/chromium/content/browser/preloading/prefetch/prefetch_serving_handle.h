@@ -21,7 +21,6 @@ class PrefetchMatchResolverAction;
 class PrefetchResponseReader;
 class PrefetchSingleRedirectHop;
 class ServiceWorkerClient;
-enum class PrefetchProbeResult;
 enum class PrefetchServableState;
 enum class PrefetchStatus;
 
@@ -84,10 +83,8 @@ class CONTENT_EXPORT PrefetchServingHandle final {
   void OnInterceptorCheckCookieCopyForTesting();
   void SetOnCookieCopyCompleteCallbackForTesting(base::OnceClosure callback);
 
-  // Called with the result of the probe. If the probing feature is enabled,
-  // then a probe must complete successfully before the prefetch can be
-  // served.
-  void OnPrefetchProbeResult(PrefetchProbeResult probe_result);
+  // Marks the prefetch as used once its last redirect hop is served.
+  void OnServed();
 
   // Checks if the given URL matches the the URL that can be served next.
   bool DoesCurrentURLToServeMatch(const GURL& url) const;
@@ -115,8 +112,7 @@ class CONTENT_EXPORT PrefetchServingHandle final {
       base::span<const std::pair<std::string, std::string>> cookies) const;
 
   // Checks if `prefetch_container` can be used for the url of intercepted
-  // `tentative_resource_request`, and starts checking `PrefetchOriginProber` if
-  // needed.
+  // `tentative_resource_request`.
   void OnGotPrefetchToServe(
       FrameTreeNodeId frame_tree_node_id,
       const GURL& tentative_resource_request_url,
@@ -144,8 +140,6 @@ class CONTENT_EXPORT PrefetchServingHandle final {
       std::unique_ptr<OnGotPrefetchToServeState> state,
       const std::vector<net::CookieWithAccessResult>& cookies,
       const std::vector<net::CookieWithAccessResult>& excluded_cookies) &&;
-  void OnProbeComplete(std::unique_ptr<OnGotPrefetchToServeState> state,
-                       PrefetchProbeResult probe_result) &&;
   void OnCookieCopyComplete(std::unique_ptr<OnGotPrefetchToServeState> state,
                             base::TimeTicks cookie_copy_start_time) &&;
 

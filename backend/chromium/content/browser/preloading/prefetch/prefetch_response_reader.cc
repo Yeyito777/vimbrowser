@@ -29,14 +29,12 @@ PrefetchStreamingURLLoaderStatus
 GetStatusForRecordingFromErrorOnResponseReceived(
     PrefetchErrorOnResponseReceived status) {
   switch (status) {
-    case PrefetchErrorOnResponseReceived::kPrefetchWasDecoy:
-      return PrefetchStreamingURLLoaderStatus::kPrefetchWasDecoy;
+    case PrefetchErrorOnResponseReceived::kPrefetchGone:
+      return PrefetchStreamingURLLoaderStatus::kPrefetchGone;
     case PrefetchErrorOnResponseReceived::kFailedInvalidHeaders:
       return PrefetchStreamingURLLoaderStatus::kFailedInvalidHeaders;
     case PrefetchErrorOnResponseReceived::kFailedNon2XX:
       return PrefetchStreamingURLLoaderStatus::kFailedNon2XX;
-    case PrefetchErrorOnResponseReceived::kFailedMIMENotSupported:
-      return PrefetchStreamingURLLoaderStatus::kFailedMIMENotSupported;
   }
 }
 

@@ -5,7 +5,6 @@
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 
 #include <optional>
-#include <string_view>
 
 #include "base/auto_reset.h"
 #include "base/check_is_test.h"
@@ -25,10 +24,7 @@
 #include "content/browser/preloading/prefetch/prefetch_handle_impl.h"
 #include "content/browser/preloading/prefetch/prefetch_isolated_network_context.h"
 #include "content/browser/preloading/prefetch/prefetch_match_resolver.h"
-#include "content/browser/preloading/prefetch/prefetch_network_context_client.h"
-#include "content/browser/preloading/prefetch/prefetch_origin_prober.h"
 #include "content/browser/preloading/prefetch/prefetch_params.h"
-#include "content/browser/preloading/prefetch/prefetch_proxy_configurator.h"
 #include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_resource_request_utils.h"
 #include "content/browser/preloading/prefetch/prefetch_scheduler.h"
@@ -53,8 +49,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_client.h"
-#include "mojo/public/cpp/bindings/self_owned_receiver.h"
-#include "net/base/url_util.h"
 #include "net/cookies/canonical_cookie.h"
 #include "net/cookies/cookie_partition_key_collection.h"
 #include "net/http/http_no_vary_search_data.h"
@@ -79,8 +73,6 @@ namespace {
 
 static ServiceWorkerContext* g_service_worker_context_for_testing = nullptr;
 
-bool (*g_host_non_unique_filter)(std::string_view) = nullptr;
-
 static network::SharedURLLoaderFactory* g_url_loader_factory_for_testing =
     nullptr;
 
@@ -92,38 +84,6 @@ GetInjectedEligibilityCheckForTesting() {
   static base::NoDestructor<PrefetchService::InjectedEligibilityCheckForTesting>
       prefetch_injected_eligibility_check_for_testing;
   return *prefetch_injected_eligibility_check_for_testing;
-}
-
-bool ShouldConsiderDecoyRequestForStatus(PreloadingEligibility eligibility) {
-  switch (eligibility) {
-    case PreloadingEligibility::kUserHasCookies:
-    case PreloadingEligibility::kUserHasServiceWorker:
-    case PreloadingEligibility::kUserHasServiceWorkerNoFetchHandler:
-    case PreloadingEligibility::kRedirectFromServiceWorker:
-    case PreloadingEligibility::kRedirectToServiceWorker:
-      // If the prefetch is not eligible because of cookie or a service worker,
-      // then maybe send a decoy.
-      return true;
-    case PreloadingEligibility::kBatterySaverEnabled:
-    case PreloadingEligibility::kDataSaverEnabled:
-    case PreloadingEligibility::kExistingProxy:
-    case PreloadingEligibility::kHostIsNonUnique:
-    case PreloadingEligibility::kNonDefaultStoragePartition:
-    case PreloadingEligibility::kPrefetchProxyNotAvailable:
-    case PreloadingEligibility::kPreloadingDisabled:
-    case PreloadingEligibility::kRetryAfter:
-    case PreloadingEligibility::kSameSiteCrossOriginPrefetchRequiredProxy:
-    case PreloadingEligibility::kSchemeIsNotHttps:
-      // These statuses don't relate to any user state, so don't send a decoy
-      // request.
-      return false;
-    case PreloadingEligibility::kEligible:
-      // Eligible prefetches don't need a decoy.
-      return false;
-    default:
-      // Other ineligible cases are not used in `PrefetchService`.
-      NOTREACHED();
-  }
 }
 
 bool ShouldStartSpareRenderer() {
@@ -227,19 +187,6 @@ PrefetchService::PrefetchService(BrowserContext* browser_context)
     : browser_context_(browser_context),
       delegate_(GetContentClient()->browser()->CreatePrefetchServiceDelegate(
           browser_context_)),
-      prefetch_proxy_configurator_(
-          PrefetchProxyConfigurator::MaybeCreatePrefetchProxyConfigurator(
-              PrefetchProxyHost(delegate_
-                                    ? delegate_->GetDefaultPrefetchProxyHost()
-                                    : GURL("")),
-              delegate_ ? delegate_->GetAPIKey() : "")),
-      origin_prober_(std::make_unique<PrefetchOriginProber>(
-          browser_context_,
-          PrefetchDNSCanaryCheckURL(
-              delegate_ ? delegate_->GetDefaultDNSCanaryCheckURL() : GURL("")),
-          PrefetchTLSCanaryCheckURL(
-              delegate_ ? delegate_->GetDefaultTLSCanaryCheckURL()
-                        : GURL("")))),
       scheduler_(std::make_unique<PrefetchScheduler>(this)) {}
 
 PrefetchService::~PrefetchService() {  // NOLINT(modernize-use-equals-default)
@@ -259,10 +206,6 @@ void PrefetchService::SetPrefetchServiceDelegateForTesting(
     std::unique_ptr<PrefetchServiceDelegate> delegate) {
   DCHECK(!delegate_);
   delegate_ = std::move(delegate);
-}
-
-PrefetchOriginProber* PrefetchService::GetPrefetchOriginProber() const {
-  return origin_prober_.get();
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::AddPrefetchRequestInternal(
@@ -338,25 +281,19 @@ bool PrefetchService::IsPrefetchAttemptFailedOrDiscardedInternal(
     case PrefetchStatus::kPrefetchIneligibleNonDefaultStoragePartition:
     case PrefetchStatus::kPrefetchIneligibleRetryAfter:
     case PrefetchStatus::kPrefetchIneligiblePrefetchProxyNotAvailable:
-    case PrefetchStatus::kPrefetchIneligibleHostIsNonUnique:
     case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
     case PrefetchStatus::kPrefetchIneligibleBatterySaverEnabled:
     case PrefetchStatus::kPrefetchIneligiblePreloadingDisabled:
     case PrefetchStatus::kPrefetchIneligibleExistingProxy:
     case PrefetchStatus::kPrefetchIsStale:
-    case PrefetchStatus::kPrefetchNotUsedProbeFailed:
     case PrefetchStatus::kPrefetchNotStarted:
     case PrefetchStatus::kPrefetchNotFinishedInTime:
     case PrefetchStatus::kPrefetchFailedNetError:
     case PrefetchStatus::kPrefetchFailedNon2XX:
-    case PrefetchStatus::kPrefetchFailedMIMENotSupported:
-    case PrefetchStatus::kPrefetchIsPrivacyDecoy:
     case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
     case PrefetchStatus::kPrefetchHeldback:
     case PrefetchStatus::kPrefetchFailedInvalidRedirect:
     case PrefetchStatus::kPrefetchFailedIneligibleRedirect:
-    case PrefetchStatus::
-        kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy:
     case PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved:
     case PrefetchStatus::kPrefetchEvictedForNewerPrefetch:
     case PrefetchStatus::kPrefetchEvictedAfterBrowsingDataRemoved:
@@ -386,10 +323,7 @@ struct PrefetchService::CheckEligibilityParams final {
   bool IsAlive() const { return !!prefetch_container_internal; }
 
   // Returns if proxy is required for the next request.
-  bool IsProxyRequired() const {
-    return request().IsProxyRequiredForURL(url) &&
-           !ShouldPrefetchBypassProxyForTestHost(url.GetHost());
-  }
+  bool IsProxyRequired() const { return request().IsProxyRequiredForURL(url); }
 
   // Note: this is the initial prefetch URL (for preserving the existing
   // behavior) and is different from `url` on redirect.
@@ -478,11 +412,7 @@ void PrefetchService::PrefetchUrl(
 
     const auto& prefetch_type = prefetch_container->request().prefetch_type();
     if (prefetch_type.IsProxyRequiredWhenCrossOrigin()) {
-      bool allow_all_domains =
-          PrefetchAllowAllDomains() ||
-          (PrefetchAllowAllDomainsForExtendedPreloading() &&
-           delegate_->IsExtendedPreloadingEnabled());
-      if (!allow_all_domains &&
+      if (!delegate_->IsExtendedPreloadingEnabled() &&
           prefetch_container->request().referring_origin().has_value() &&
           !delegate_->IsDomainInPrefetchAllowList(prefetch_container->request()
                                                       .referring_origin()
@@ -537,47 +467,18 @@ void PrefetchService::CheckEligibilityOfPrefetch(
   // moving each check to a separate function, and 2) requiring that failed
   // checks provide a PrefetchStatus related to the check.
 
-  // While a registry-controlled domain could still resolve to a non-publicly
-  // routable IP, this allows hosts which are very unlikely to work via the
-  // proxy to be discarded immediately.
-  //
-  // Conditions on the outer-most if block:
-  // Host-uniqueness check is only applied to proxied prefetches, where that
-  // matters. Also, we bypass the check for the test hosts, since we run the
-  // test web servers on the localhost or private networks, where the check
-  // fails.
+  // Google's prefetch proxy turns this browser away, so a prefetch that asks
+  // for it never starts.
   if (params.IsProxyRequired()) {
-    bool is_host_non_unique =
-        g_host_non_unique_filter
-            ? g_host_non_unique_filter(params.url.HostNoBrackets())
-            : net::IsHostnameNonUnique(params.url.HostNoBrackets());
-    if (is_host_non_unique) {
-      std::move(params).Finish(PreloadingEligibility::kHostIsNonUnique);
-      return;
-    }
-  }
-
-  // Only HTTP(S) URLs which are believed to be secure are eligible.
-  // For proxied prefetches, we only want HTTPS URLs.
-  // For non-proxied prefetches, other URLs (notably localhost HTTP) is also
-  // acceptable. This is common during development.
-  const bool is_secure_http =
-      params.IsProxyRequired()
-          ? params.url.SchemeIs(url::kHttpsScheme)
-          : (params.url.SchemeIsHTTPOrHTTPS() &&
-             network::IsUrlPotentiallyTrustworthy(params.url));
-  if (!is_secure_http) {
-    std::move(params).Finish(PreloadingEligibility::kSchemeIsNotHttps);
+    std::move(params).Finish(PreloadingEligibility::kPrefetchProxyNotAvailable);
     return;
   }
 
-  // Fail the prefetch (or more precisely, PrefetchContainer::SinglePrefetch)
-  // early if it is going to go through a proxy, and we know that it is not
-  // available.
-  if (params.IsProxyRequired() &&
-      (!prefetch_proxy_configurator_ ||
-       !prefetch_proxy_configurator_->IsPrefetchProxyAvailable())) {
-    std::move(params).Finish(PreloadingEligibility::kPrefetchProxyNotAvailable);
+  // Only HTTP(S) URLs which are believed to be secure are eligible. This
+  // includes localhost HTTP, which is common during development.
+  if (!params.url.SchemeIsHTTPOrHTTPS() ||
+      !network::IsUrlPotentiallyTrustworthy(params.url)) {
+    std::move(params).Finish(PreloadingEligibility::kSchemeIsNotHttps);
     return;
   }
 
@@ -718,18 +619,6 @@ void PrefetchService::OnGotServiceWorkerResult(
                              : PreloadingEligibility::kUserHasServiceWorker);
       return;
     }
-  }
-  // This blocks same-site cross-origin prefetches that require the prefetch
-  // proxy. Same-site prefetches are made using the default network context, and
-  // the prefetch request cannot be configured to use the proxy in that network
-  // context.
-  // TODO(crbug.com/40265797): Allow same-site cross-origin prefetches
-  // that require the prefetch proxy to be made.
-  if (params.IsProxyRequired() &&
-      !params.is_isolated_network_context_required()) {
-    std::move(params).Finish(
-        PreloadingEligibility::kSameSiteCrossOriginPrefetchRequiredProxy);
-    return;
   }
   // We do not need to check the cookies of prefetches that do not need an
   // isolated network context.
@@ -891,22 +780,12 @@ void PrefetchService::OnGotEligibilityForNonRedirect(
                     params.request().preload_pipeline_info().GetTrack());
 
   const bool eligible = eligibility == PreloadingEligibility::kEligible;
-  const bool is_decoy =
-      params.IsProxyRequired() &&
-      ShouldConsiderDecoyRequestForStatus(eligibility) &&
-      PrefetchServiceSendDecoyRequestForIneligblePrefetch(
-          delegate_ ? delegate_->DisableDecoysBasedOnUserSettings() : false);
-  // The prefetch decoy is pushed onto the queue and the network request will be
-  // dispatched, but the response will not be used. Thus it is eligible but a
-  // failure.
-  prefetch_container->SetIsDecoy(is_decoy);
   prefetch_container->OnEligibilityCheckComplete(eligibility);
 
-  if (!eligible && !is_decoy) {
-    DVLOG(1)
-        << *prefetch_container
-        << ": not prefetched (not eligible nor decoy. PreloadingEligibility="
-        << static_cast<int>(eligibility) << ")";
+  if (!eligible) {
+    DVLOG(1) << *prefetch_container
+             << ": not prefetched (not eligible. PreloadingEligibility="
+             << static_cast<int>(eligibility) << ")";
     return;
   }
 
@@ -960,23 +839,14 @@ void PrefetchService::OnGotEligibilityForRedirect(
                            ? PrefetchRedirectResult::kSuccessRedirectFollowed
                            : PrefetchRedirectResult::kFailedIneligible);
 
-  // If the redirect is ineligible, the prefetch may change into a decoy.
-  const bool is_decoy =
-      params.IsProxyRequired() &&
-      ShouldConsiderDecoyRequestForStatus(eligibility) &&
-      PrefetchServiceSendDecoyRequestForIneligblePrefetch(
-          delegate_ ? delegate_->DisableDecoysBasedOnUserSettings() : false);
-  prefetch_container->SetIsDecoy(prefetch_container->IsDecoy() || is_decoy);
-
   // Inform the prefetch container of the result of the eligibility check
   prefetch_container->OnEligibilityCheckComplete(eligibility);
 
   auto streaming_url_loader = prefetch_container->GetStreamingURLLoader();
   CHECK(streaming_url_loader);
 
-  // If the redirect is not eligible and the prefetch is not a decoy, then stop
-  // the prefetch.
-  if (!eligible && !prefetch_container->IsDecoy()) {
+  // If the redirect is not eligible, then stop the prefetch.
+  if (!eligible) {
     CHECK(scheduler_->IsInActiveSet(*prefetch_container));
 
     // Remove first as it requires that `PrefetchContainer` is available.
@@ -1168,36 +1038,6 @@ void PrefetchService::StartSinglePrefetch(
 
   SendPrefetchRequest(prefetch_container);
 
-  PrefetchDocumentManager* prefetch_document_manager = nullptr;
-  if (auto* renderer_initiator_info =
-          prefetch_container.request().GetRendererInitiatorInfo()) {
-    prefetch_document_manager =
-        renderer_initiator_info->prefetch_document_manager();
-  }
-
-  if (prefetch_container.request()
-          .prefetch_type()
-          .IsProxyRequiredWhenCrossOrigin() &&
-      !prefetch_container.IsDecoy() &&
-      (!prefetch_document_manager ||
-       !prefetch_document_manager->HaveCanaryChecksStarted())) {
-    // TODO(crbug.com/40946257): Currently browser-initiated prefetch will
-    // always perform canary checks since there is no PrefetchDocumentManager.
-    // Revisit and add proper handlings.
-
-    // Make sure canary checks have run so we know the result by the time we
-    // want to use the prefetch. Checking the canary cache can be a slow and
-    // blocking operation (see crbug.com/1266018), so we only do this for the
-    // first non-decoy prefetch we make on the page.
-    // TODO(crbug.com/40801832): once this bug is fixed, fire off canary check
-    // regardless of whether the request is a decoy or not.
-    origin_prober_->RunCanaryChecksIfNeeded();
-
-    if (prefetch_document_manager) {
-      prefetch_document_manager->OnCanaryChecksStarted();
-    }
-  }
-
   // Start a spare renderer now so that it will be ready by the time it is
   // useful to have.
   if (ShouldStartSpareRenderer()) {
@@ -1232,8 +1072,7 @@ void PrefetchService::SendPrefetchRequest(
 }
 
 mojo::Remote<network::mojom::NetworkContext>
-PrefetchService::CreateIsolatedNetworkContext(
-    bool is_proxy_required_when_cross_origin) {
+PrefetchService::CreateIsolatedNetworkContext() {
   auto context_params = network::mojom::NetworkContextParams::New();
   context_params->file_paths = network::mojom::NetworkContextFilePaths::New();
 
@@ -1274,23 +1113,6 @@ PrefetchService::CreateIsolatedNetworkContext(
   context_params->http_cache_enabled = true;
   CHECK(!context_params->file_paths->http_cache_directory);
 
-  if (is_proxy_required_when_cross_origin) {
-    CHECK(prefetch_proxy_configurator_);
-
-    context_params->initial_custom_proxy_config =
-        prefetch_proxy_configurator_->CreateCustomProxyConfig();
-    context_params->custom_proxy_connection_observer_remote =
-        prefetch_proxy_configurator_->NewProxyConnectionObserverRemote();
-
-    // Register a client config receiver so that updates to the set of proxy
-    // hosts or proxy headers will be updated.
-    mojo::Remote<network::mojom::CustomProxyConfigClient> config_client;
-    context_params->custom_proxy_config_client_receiver =
-        config_client.BindNewPipeAndPassReceiver();
-    prefetch_proxy_configurator_->AddCustomProxyConfigClient(
-        std::move(config_client), base::DoNothing());
-  }
-
   // Explicitly disallow network service features which could cause a privacy
   // leak.
   context_params->enable_certificate_reporting = false;
@@ -1298,23 +1120,13 @@ PrefetchService::CreateIsolatedNetworkContext(
   mojo::Remote<network::mojom::NetworkContext> network_context;
   CreateNetworkContextInNetworkService(
       network_context.BindNewPipeAndPassReceiver(), std::move(context_params));
-
-  if (is_proxy_required_when_cross_origin) {
-    // Configure a context client to ensure Web Reports and other privacy leak
-    // surfaces won't be enabled.
-    mojo::PendingRemote<network::mojom::NetworkContextClient> client_remote;
-    mojo::MakeSelfOwnedReceiver(
-        std::make_unique<PrefetchNetworkContextClient>(),
-        client_remote.InitWithNewPipeAndPassReceiver());
-    network_context->SetClient(std::move(client_remote));
-  }
   return network_context;
 }
 
 mojo::Remote<network::mojom::NetworkContext>
 PrefetchService::CreateIsolatedNetworkContextForTesting(  // IN-TEST
-    bool is_proxy_required_when_cross_origin) {
-  return CreateIsolatedNetworkContext(is_proxy_required_when_cross_origin);
+) {
+  return CreateIsolatedNetworkContext();
 }
 
 scoped_refptr<network::SharedURLLoaderFactory>
@@ -1335,17 +1147,8 @@ PrefetchService::GetURLLoaderFactoryForCurrentPrefetch(
     return isolated_network_context->GetURLLoaderFactory();
   }
 
-  const bool is_proxy_required_when_cross_origin =
-      prefetch_container.request()
-          .prefetch_type()
-          .IsProxyRequiredWhenCrossOrigin() &&
-      !prefetch_container.request()
-           .prefetch_type()
-           .IsProxyBypassedForTesting();  // IN-TEST
-
   return prefetch_container
-      .CreateIsolatedNetworkContext(
-          CreateIsolatedNetworkContext(is_proxy_required_when_cross_origin))
+      .CreateIsolatedNetworkContext(CreateIsolatedNetworkContext())
       ->GetURLLoaderFactory();
 }
 
@@ -1440,11 +1243,11 @@ PrefetchService::OnPrefetchResponseStarted(
               prefetch_container ? prefetch_container->GetURL().spec() : "");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (!prefetch_container || prefetch_container->IsDecoy()) {
-    return PrefetchErrorOnResponseReceived::kPrefetchWasDecoy;
+  if (!prefetch_container) {
+    return PrefetchErrorOnResponseReceived::kPrefetchGone;
   }
 
-  if (prefetch_container && prefetch_container->IsCrossSiteContaminated()) {
+  if (prefetch_container->IsCrossSiteContaminated()) {
     head->is_prefetch_with_cross_site_contamination = true;
   }
 
@@ -1480,11 +1283,6 @@ PrefetchService::OnPrefetchResponseStarted(
     return PrefetchErrorOnResponseReceived::kFailedNon2XX;
   }
 
-  if (PrefetchServiceHTMLOnly() && head->mime_type != "text/html") {
-    prefetch_container->SetPrefetchStatus(
-        PrefetchStatus::kPrefetchFailedMIMENotSupported);
-    return PrefetchErrorOnResponseReceived::kFailedMIMENotSupported;
-  }
   return std::nullopt;
 }
 
@@ -1546,12 +1344,6 @@ PrefetchService::GetAllForUrlWithoutRefAndQueryForTesting(
 void PrefetchService::SetServiceWorkerContextForTesting(
     ServiceWorkerContext* context) {
   g_service_worker_context_for_testing = context;
-}
-
-// static
-void PrefetchService::SetHostNonUniqueFilterForTesting(
-    bool (*filter)(std::string_view)) {
-  g_host_non_unique_filter = filter;
 }
 
 // static

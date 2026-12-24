@@ -29,12 +29,6 @@ class CONTENT_EXPORT PrefetchType {
 
   PreloadingTriggerType trigger_type() const { return trigger_type_; }
 
-  // Whether this prefetch should bypass the proxy even though it would need to
-  // be proxied for anonymity. For use in test automation only.
-  bool IsProxyBypassedForTesting() const { return proxy_bypassed_for_testing_; }
-
-  void SetProxyBypassedForTest();
-
   // Whether cross-origin prefetches of this type need to use the Prefetch
   // Proxy.
   bool IsProxyRequiredWhenCrossOrigin() const { return use_prefetch_proxy_; }
@@ -45,7 +39,6 @@ class CONTENT_EXPORT PrefetchType {
  private:
   const PreloadingTriggerType trigger_type_;
   const bool use_prefetch_proxy_;
-  bool proxy_bypassed_for_testing_ = false;
   const blink::mojom::SpeculationEagerness eagerness_;
 };
 

@@ -68,8 +68,6 @@ PrefetchStatus PrefetchStatusFromIneligibleReason(
       return PrefetchStatus::kPrefetchIneligibleDataSaverEnabled;
     case PreloadingEligibility::kExistingProxy:
       return PrefetchStatus::kPrefetchIneligibleExistingProxy;
-    case PreloadingEligibility::kHostIsNonUnique:
-      return PrefetchStatus::kPrefetchIneligibleHostIsNonUnique;
     case PreloadingEligibility::kNonDefaultStoragePartition:
       return PrefetchStatus::kPrefetchIneligibleNonDefaultStoragePartition;
     case PreloadingEligibility::kPrefetchProxyNotAvailable:
@@ -78,9 +76,6 @@ PrefetchStatus PrefetchStatusFromIneligibleReason(
       return PrefetchStatus::kPrefetchIneligiblePreloadingDisabled;
     case PreloadingEligibility::kRetryAfter:
       return PrefetchStatus::kPrefetchIneligibleRetryAfter;
-    case PreloadingEligibility::kSameSiteCrossOriginPrefetchRequiredProxy:
-      return PrefetchStatus::
-          kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy;
     case PreloadingEligibility::kSchemeIsNotHttps:
       return PrefetchStatus::kPrefetchIneligibleSchemeIsNotHttps;
     case PreloadingEligibility::kUserHasCookies:
@@ -111,11 +106,9 @@ std::optional<PreloadingTriggeringOutcome> TriggeringOutcomeFromStatus(
       return PreloadingTriggeringOutcome::kReady;
     case PrefetchStatus::kPrefetchResponseUsed:
       return PreloadingTriggeringOutcome::kSuccess;
-    case PrefetchStatus::kPrefetchIsPrivacyDecoy:
     case PrefetchStatus::kPrefetchIsStale:
     case PrefetchStatus::kPrefetchFailedNetError:
     case PrefetchStatus::kPrefetchFailedNon2XX:
-    case PrefetchStatus::kPrefetchFailedMIMENotSupported:
     case PrefetchStatus::kPrefetchFailedInvalidRedirect:
     case PrefetchStatus::kPrefetchFailedIneligibleRedirect:
     case PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved:
@@ -126,7 +119,6 @@ std::optional<PreloadingTriggeringOutcome> TriggeringOutcomeFromStatus(
     case PrefetchStatus::kPrefetchIneligibleRedirectToServiceWorker:
     case PrefetchStatus::kPrefetchIneligibleSchemeIsNotHttps:
     case PrefetchStatus::kPrefetchIneligibleNonDefaultStoragePartition:
-    case PrefetchStatus::kPrefetchIneligibleHostIsNonUnique:
     case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
     case PrefetchStatus::kPrefetchIneligibleBatterySaverEnabled:
     case PrefetchStatus::kPrefetchIneligiblePreloadingDisabled:
@@ -134,9 +126,6 @@ std::optional<PreloadingTriggeringOutcome> TriggeringOutcomeFromStatus(
     case PrefetchStatus::kPrefetchIneligibleUserHasCookies:
     case PrefetchStatus::kPrefetchIneligibleRetryAfter:
     case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
-    case PrefetchStatus::kPrefetchNotUsedProbeFailed:
-    case PrefetchStatus::
-        kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy:
     case PrefetchStatus::kPrefetchIneligiblePrefetchProxyNotAvailable:
     case PrefetchStatus::kPrefetchEvictedAfterBrowsingDataRemoved:
       return PreloadingTriggeringOutcome::kFailure;
@@ -163,10 +152,8 @@ bool StatusUpdateIsPossibleAfterFailure(PrefetchStatus status) {
     case PrefetchStatus::kPrefetchNotFinishedInTime:
     case PrefetchStatus::kPrefetchSuccessful:
     case PrefetchStatus::kPrefetchResponseUsed:
-    case PrefetchStatus::kPrefetchIsPrivacyDecoy:
     case PrefetchStatus::kPrefetchFailedNetError:
     case PrefetchStatus::kPrefetchFailedNon2XX:
-    case PrefetchStatus::kPrefetchFailedMIMENotSupported:
     case PrefetchStatus::kPrefetchFailedInvalidRedirect:
     case PrefetchStatus::kPrefetchFailedIneligibleRedirect:
     case PrefetchStatus::kPrefetchIneligibleUserHasServiceWorker:
@@ -175,7 +162,6 @@ bool StatusUpdateIsPossibleAfterFailure(PrefetchStatus status) {
     case PrefetchStatus::kPrefetchIneligibleRedirectToServiceWorker:
     case PrefetchStatus::kPrefetchIneligibleSchemeIsNotHttps:
     case PrefetchStatus::kPrefetchIneligibleNonDefaultStoragePartition:
-    case PrefetchStatus::kPrefetchIneligibleHostIsNonUnique:
     case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
     case PrefetchStatus::kPrefetchIneligibleBatterySaverEnabled:
     case PrefetchStatus::kPrefetchIneligiblePreloadingDisabled:
@@ -183,9 +169,6 @@ bool StatusUpdateIsPossibleAfterFailure(PrefetchStatus status) {
     case PrefetchStatus::kPrefetchIneligibleUserHasCookies:
     case PrefetchStatus::kPrefetchIneligibleRetryAfter:
     case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
-    case PrefetchStatus::kPrefetchNotUsedProbeFailed:
-    case PrefetchStatus::
-        kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy:
     case PrefetchStatus::kPrefetchHeldback:
     case PrefetchStatus::kPrefetchNotStarted:
     case PrefetchStatus::kPrefetchIneligiblePrefetchProxyNotAvailable:
@@ -497,10 +480,6 @@ void PrefetchContainer::OnEligibilityCheckComplete(
   TRACE_EVENT("loading", "PrefetchContainer::OnEligibilityCheckComplete",
               request_->preload_pipeline_info().GetFlow());
 
-  if (IsDecoy()) {
-    eligibility = PreloadingEligibility::kEligible;
-  }
-
   bool is_eligible = eligibility == PreloadingEligibility::kEligible;
 
   if (redirect_chain_.size() == 1) {
@@ -508,9 +487,7 @@ void PrefetchContainer::OnEligibilityCheckComplete(
     // prefetched.
     if (is_eligible) {
       SetLoadState(LoadState::kEligible);
-      if (!IsDecoy()) {
-        SetPrefetchStatus(PrefetchStatus::kPrefetchNotStarted);
-      }
+      SetPrefetchStatus(PrefetchStatus::kPrefetchNotStarted);
     } else {
       SetLoadState(LoadState::kFailedIneligible);
       PrefetchStatus new_prefetch_status =
@@ -527,7 +504,7 @@ void PrefetchContainer::OnEligibilityCheckComplete(
     }
   }
 
-  if (is_eligible && !IsDecoy()) {
+  if (is_eligible) {
     GetCurrentSingleRedirectHopToPrefetch().RegisterCookieListener();
   }
 }
@@ -814,11 +791,6 @@ void PrefetchContainer::OnPrefetchCompleteInternal(
     const network::URLLoaderCompletionStatus& completion_status) {
   DVLOG(1) << *this << "::OnPrefetchComplete";
 
-  if (IsDecoy()) {
-    SetPrefetchStatus(PrefetchStatus::kPrefetchIsPrivacyDecoy);
-    return;
-  }
-
   // TODO(crbug.com/40250089): Call
   // `devtools_instrumentation::OnPrefetchBodyDataReceived()` with body of the
   // response.
@@ -1026,10 +998,8 @@ void PrefetchContainer::OnPrefetchStarted() {
 
   MakeInitialResourceRequest();
 
-  if (!IsDecoy()) {
-    // The status is updated to be successful or failed when it finishes.
-    SetPrefetchStatus(PrefetchStatus::kPrefetchNotFinishedInTime);
-  }
+  // The status is updated to be successful or failed when it finishes.
+  SetPrefetchStatus(PrefetchStatus::kPrefetchNotFinishedInTime);
 
   NotifyPrefetchRequestWillBeSent(
       /*redirect_head=*/nullptr);
@@ -1094,11 +1064,9 @@ void PrefetchContainer::MakeInitialResourceRequest() {
   }();
 
   mojo::PendingRemote<network::mojom::DevToolsObserver>
-      devtools_observer_remote;
-  if (!IsDecoy()) {
-    devtools_observer_remote =
-        MaybeMakeSelfOwnedNetworkServiceDevToolsObserverForPrefetch(request());
-  }
+      devtools_observer_remote =
+          MaybeMakeSelfOwnedNetworkServiceDevToolsObserverForPrefetch(
+              request());
 
   // If we ever implement prefetching for subframes, this value should be
   // reconsidered, as this causes us to reset the site for cookies on cross-site
@@ -1398,10 +1366,6 @@ bool PrefetchContainer::ShouldWaitForNoVarySearchHeader(const GURL& url) const {
 
 void PrefetchContainer::NotifyPrefetchRequestWillBeSent(
     const network::mojom::URLResponseHeadPtr* redirect_head) {
-  if (IsDecoy()) {
-    return;
-  }
-
   auto* renderer_initiator_info = request().GetRendererInitiatorInfo();
   if (!renderer_initiator_info) {
     // Don't emit CDP events if the trigger is not speculation rules.
@@ -1433,9 +1397,6 @@ void PrefetchContainer::NotifyPrefetchRequestWillBeSent(
 
 void PrefetchContainer::NotifyPrefetchResponseReceived(
     const network::mojom::URLResponseHead& head) {
-  // Ensured by the caller `PrefetchService::OnPrefetchResponseStarted()`.
-  CHECK(!IsDecoy());
-
   // DevTools plumbing.
   auto* renderer_initiator_info = request().GetRendererInitiatorInfo();
   if (!renderer_initiator_info) {
@@ -1456,9 +1417,6 @@ void PrefetchContainer::NotifyPrefetchResponseReceived(
 
 void PrefetchContainer::NotifyPrefetchRequestComplete(
     const network::URLLoaderCompletionStatus& completion_status) {
-  // Ensured by the caller `PrefetchService::OnPrefetchResponseStarted()`.
-  CHECK(!IsDecoy());
-
   auto* renderer_initiator_info = request().GetRendererInitiatorInfo();
   if (!renderer_initiator_info) {
     // Don't emit CDP events if the trigger is not speculation rules.

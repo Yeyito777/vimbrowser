@@ -337,11 +337,6 @@ class CONTENT_EXPORT PrefetchContainer {
   void UpdateResourceRequest(const net::RedirectInfo& redirect_info,
                              PrefetchUpdateHeadersParams params);
 
-  // Whether this prefetch is a decoy. Decoy prefetches will not store the
-  // response, and not serve any prefetched resources.
-  void SetIsDecoy(bool is_decoy) { is_decoy_ = is_decoy; }
-  bool IsDecoy() const { return is_decoy_; }
-
   // Whether this prefetch is potentially contaminated by cross-site state.
   // If so, it may need special handling for privacy.
   // See https://crbug.com/1439246.
@@ -628,10 +623,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   // The current status of the prefetch.
   LoadState load_state_ = LoadState::kNotStarted;
-
-  // Whether this prefetch is a decoy or not. If the prefetch is a decoy then
-  // any prefetched resources will not be served.
-  bool is_decoy_ = false;
 
   // The redirect chain resulting from prefetching |GetURL()|.
   std::vector<std::unique_ptr<PrefetchSingleRedirectHop>> redirect_chain_;

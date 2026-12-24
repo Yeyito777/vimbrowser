@@ -43,12 +43,6 @@ struct PrefetchUrlParams {
         no_vary_search_hint(candidate->no_vary_search_hint.Clone()),
         tags(candidate->tags.empty() ? std::nullopt
                                      : std::make_optional(candidate->tags)) {
-    if (prefetch_type.IsProxyRequiredWhenCrossOrigin() &&
-        ShouldPrefetchBypassProxyForTestHost(prefetch_url.GetHost())) {
-      // TODO(crbug.com/40942006): Remove SetProxyBypassedForTest, since it is
-      // the only mutator of the PrefetchType.
-      prefetch_type.SetProxyBypassedForTest();  // IN-TEST
-    }
   }
 
   GURL prefetch_url;
