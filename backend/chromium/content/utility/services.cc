@@ -4,6 +4,12 @@
 
 #include "content/utility/services.h"
 
+#include <stdlib.h>
+
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
 #include <utility>
 
 #include "base/command_line.h"
@@ -194,6 +200,14 @@ auto RunDataDecoder(
 
 auto RunStorageService(
     mojo::PendingReceiver<storage::mojom::StorageService> receiver) {
+#if defined(__GLIBC__)
+  // Sites keep values of several MB in localStorage, and each write copies one
+  // through a few messages. By default glibc stops using separate mappings for
+  // blocks of a size once it has freed one. They then come from the heap, which
+  // cannot shrink again when something small is left behind them: 24 MB with ten
+  // tabs open. With a fixed limit they go back to the system when freed.
+  mallopt(M_MMAP_THRESHOLD, 1024 * 1024);
+#endif
   return std::make_unique<storage::StorageServiceImpl>(
       std::move(receiver), ChildProcess::current()->io_task_runner());
 }

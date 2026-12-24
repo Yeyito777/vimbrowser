@@ -71,6 +71,13 @@ protected:
         *familyName = fFamilyName;
     }
 
+    int onGetResourceName(SkString* resourceName) const override {
+        if (resourceName) {
+            *resourceName = fIdentity.fString;
+        }
+        return 1;
+    }
+
     SkFontStyle onGetFontStyle() const override {
         return SkTypeface::onGetFontStyle();
     }
