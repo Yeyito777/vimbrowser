@@ -4,3 +4,4 @@
 
 #include "content/browser/devtools/grit/devtools_resources.h"
 
+extern const int kCcompressedProtocolJSON = COMPRESSED_PROTOCOL_JSON;
