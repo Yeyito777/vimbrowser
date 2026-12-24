@@ -753,7 +753,10 @@ Window* Window::GetEventHandlerForPoint(const gfx::Point& local_point) {
     return nullptr;
 
   for (Window* child : base::Reversed(children_)) {
-    if (child->event_targeting_policy_ == EventTargetingPolicy::kNone) {
+    // The child checks this too, but the checks below cost more. The browser
+    // window has a hidden child for every background tab.
+    if (child->event_targeting_policy_ == EventTargetingPolicy::kNone ||
+        !child->IsVisible()) {
       continue;
     }
 

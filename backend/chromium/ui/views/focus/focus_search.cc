@@ -209,7 +209,8 @@ View* FocusSearch::FindNextFocusableViewImpl(
 
   // First let's try the left child.
   if (can_go_down) {
-    if (!starting_view->children().empty()) {
+    // Nothing below a hidden view, like a background tab, takes focus.
+    if (starting_view->GetVisible() && !starting_view->children().empty()) {
       // This view might not be `IsFocusable` but the view is still passed
       // down to evaluate if one of it's children `IsFocusable`.
       View* view = starting_view->GetChildrenFocusList().front();
