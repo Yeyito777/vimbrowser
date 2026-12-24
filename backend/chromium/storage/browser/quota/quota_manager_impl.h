@@ -34,7 +34,6 @@
 #include "components/services/storage/public/cpp/quota_error_or.h"
 #include "components/services/storage/public/mojom/quota_client.mojom.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "mojo/public/cpp/bindings/receiver_set.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/remote_set.h"
 #include "storage/browser/quota/quota_availability.h"
@@ -134,8 +133,7 @@ struct AccumulateQuotaInternalsInfo {
 class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
     : public QuotaTaskObserver,
       public QuotaEvictionHandler,
-      public base::RefCountedDeleteOnSequence<QuotaManagerImpl>,
-      public storage::mojom::QuotaInternalsHandler {
+      public base::RefCountedDeleteOnSequence<QuotaManagerImpl> {
  public:
   using UsageAndQuotaCallback = base::OnceCallback<
       void(blink::mojom::QuotaStatusCode, int64_t usage, int64_t quota)>;
@@ -184,9 +182,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
 
   // Returns a proxy object that can be used on any thread.
   QuotaManagerProxy* proxy() { return proxy_.get(); }
-
-  void BindInternalsHandler(
-      mojo::PendingReceiver<mojom::QuotaInternalsHandler> receiver);
 
   // Gets the bucket with `bucket_name` for the `storage_key` and returns the
   // BucketInfo. This may update expiration and persistence if the existing
@@ -362,18 +357,12 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   void PerformStorageCleanup(QuotaClientTypes quota_client_types,
                              base::OnceClosure callback);
 
-  // storage::mojom::QuotaInternalsHandler implementation
+  // The callback gets the total disk space, the available disk space and the
+  // temporary pool size.
+  using GetDiskAvailabilityAndTempPoolSizeCallback =
+      base::OnceCallback<void(int64_t, int64_t, int64_t)>;
   void GetDiskAvailabilityAndTempPoolSize(
-      GetDiskAvailabilityAndTempPoolSizeCallback callback) override;
-  void GetStatistics(GetStatisticsCallback callback) override;
-  void RetrieveBucketsTable(RetrieveBucketsTableCallback callback) override;
-  void GetGlobalUsageForInternals(
-      GetGlobalUsageForInternalsCallback callback) override;
-  // Used from quota-internals page to test behavior of the storage pressure
-  // callback.
-  void SimulateStoragePressure(const url::Origin& origin_url) override;
-  void IsSimulateStoragePressureAvailable(
-      IsSimulateStoragePressureAvailableCallback callback) override;
+      GetDiskAvailabilityAndTempPoolSizeCallback callback);
 
   // QuotaEvictionHandler.
   void EvictExpiredBuckets(StatusCallback done) override;
@@ -597,13 +586,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   void FinallySendDiskAvailabilityAndTempPoolSize(
       GetDiskAvailabilityAndTempPoolSizeCallback callback,
       std::unique_ptr<AccumulateQuotaInternalsInfo> info);
-  void RetrieveBucketUsageForBucketTable(RetrieveBucketsTableCallback callback,
-                                         BucketTableEntries entries);
-  void AddBucketTableEntry(
-      mojom::BucketTableEntryPtr entry,
-      base::OnceCallback<void(mojom::BucketTableEntryPtr)> barrier_callback,
-      int64_t usage,
-      blink::mojom::UsageBreakdownPtr bucket_usage_breakdown);
 
   // Runs BucketDataDeleter which calls QuotaClients to clear data for the
   // bucket. Once the task is complete, calls the QuotaDatabase to delete the
@@ -819,10 +801,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
 
   std::map<blink::StorageKey, QuotaOverride> devtools_overrides_;
   int next_override_handle_id_ = 0;
-
-  // Serve mojo connections for chrome://quota-internals pages.
-  mojo::ReceiverSet<mojom::QuotaInternalsHandler> internals_handlers_receivers_
-      GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Owns the QuotaClient remotes registered via RegisterClient().
   //

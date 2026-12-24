@@ -150,7 +150,6 @@ source_set("browser") {
     "//content/browser/process_internals:mojo_bindings",
     "//content/browser/resources",
     "//content/browser/resources/media:resources",
-    "//content/browser/tracing/traces_internals:mojo_bindings",
     "//content/browser/webrtc/resources",
     "//content/common",
     "//content/common:buildflags",
@@ -1281,8 +1280,6 @@ source_set("browser") {
     "process_reuse_policy.h",
     "quota/quota_context.cc",
     "quota/quota_context.h",
-    "quota/quota_internals_ui.cc",
-    "quota/quota_internals_ui.h",
     "quota/quota_manager_host.cc",
     "quota/quota_manager_host.h",
     "reduce_accept_language/reduce_accept_language_throttle.cc",
@@ -1784,8 +1781,6 @@ source_set("browser") {
     "tracing/trace_report_database.cc",
     "tracing/trace_report_database.h",
     "tracing/trace_upload_list.h",
-    "tracing/traces_internals/traces_internals_handler.cc",
-    "tracing/traces_internals/traces_internals_handler.h",
     "tracing/tracing_controller_impl.cc",
     "tracing/tracing_controller_impl.h",
     "tracing/tracing_controller_impl_data_endpoint.cc",
@@ -2429,14 +2424,6 @@ source_set("browser") {
     deps += [
       "//content/browser/devtools:devtools_resources",
       "//content/browser/devtools:devtools_resources_extern",
-    ]
-  }
-
-  if (!is_ios && !is_fuchsia) {
-    sources += [
-      # Trace report internal UI is not adapted for mobile use.
-      "tracing/traces_internals/traces_internals_ui.cc",
-      "tracing/traces_internals/traces_internals_ui.h",
     ]
   }
 

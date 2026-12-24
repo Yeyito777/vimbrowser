@@ -57,7 +57,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUIPredictorsHost,
       kChromeUIPrefsInternalsHost,
       kChromeUIProfileInternalsHost,
-      content::kChromeUIQuotaInternalsHost,
       kChromeUIWebUIToolbarHost,
       kChromeUISignInInternalsHost,
       kChromeUISiteEngagementHost,

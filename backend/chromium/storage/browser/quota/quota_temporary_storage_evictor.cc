@@ -45,19 +45,6 @@ QuotaTemporaryStorageEvictor::~QuotaTemporaryStorageEvictor() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
-void QuotaTemporaryStorageEvictor::GetStatistics(
-    std::map<std::string, int64_t>* statistics) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(statistics, base::NotFatalUntil::M148);
-
-  (*statistics)["errors-on-getting-usage-and-quota"] =
-      statistics_.num_errors_on_getting_usage_and_quota;
-  (*statistics)["evicted-buckets"] = statistics_.num_evicted_buckets;
-  (*statistics)["eviction-rounds"] = statistics_.num_eviction_rounds;
-  (*statistics)["skipped-eviction-rounds"] =
-      statistics_.num_skipped_eviction_rounds;
-}
-
 void QuotaTemporaryStorageEvictor::ReportPerRoundHistogram() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(round_statistics_.in_round, base::NotFatalUntil::M148);
