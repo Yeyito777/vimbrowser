@@ -39,11 +39,6 @@ BASE_FEATURE_PARAM(bool,
                    /*name=*/"LocalNetworkAccessChecksWebRTCLoopbackOnly",
                    /*default_value=*/false);
 
-// Splits the Local Network Access permission into 2 permissions. See
-// crbug.com/465491626.
-BASE_FEATURE(kLocalNetworkAccessChecksSplitPermissions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable the shared storage API. Note that enabling this feature does not
 // automatically expose this API to the web, it only allows the element to be
 // enabled by the runtime enabled feature, for origin trials.

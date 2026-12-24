@@ -12,7 +12,6 @@
 #include <string>
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/time/default_clock.h"
@@ -34,7 +33,6 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_service.h"
-#include "services/network/public/cpp/features.h"
 #include "services/preferences/public/cpp/dictionary_value_update.h"
 #include "services/preferences/public/cpp/scoped_pref_update.h"
 #include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_content_settings_event_info.pbzero.h"
@@ -490,13 +488,11 @@ void PrefProvider::MigrateLocalNetworkAccessExceptions() {
     return;
   }
 
-  // Migrate when the feature gets enabled the first time.
+  // Migrate a profile that still has the single permission, once.
   // All exceptions get migrated to LOCAL_NETWORK, but only ALLOW exceptions get
   // migrated to LOOPBACK_NETWORK, as the old prompt language was biased towards
   // LOCAL_NETWORK.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions) &&
-      !prefs_->GetBoolean(kLocalNetworkAccessMigrateExceptionsPref)) {
+  if (!prefs_->GetBoolean(kLocalNetworkAccessMigrateExceptionsPref)) {
     auto* old_pref = GetPref(ContentSettingsType::LOCAL_NETWORK_ACCESS);
     auto* local_pref = GetPref(ContentSettingsType::LOCAL_NETWORK);
     auto* loopback_pref = GetPref(ContentSettingsType::LOOPBACK_NETWORK);
@@ -517,20 +513,6 @@ void PrefProvider::MigrateLocalNetworkAccessExceptions() {
     it.reset();
     old_pref->ClearAllContentSettingsRules();
     prefs_->SetBoolean(kLocalNetworkAccessMigrateExceptionsPref, true);
-  }
-
-  // If the feature is turned off, then don't attempt to migrate back, as it is
-  // unclear in all cases of how to reconcile the differences. But make sure to
-  // clear the new exceptions and unset the migration pref so that when the
-  // feature gets turned back on we'll migrate again.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions) &&
-      prefs_->GetBoolean(kLocalNetworkAccessMigrateExceptionsPref)) {
-    auto* local_pref = GetPref(ContentSettingsType::LOCAL_NETWORK);
-    local_pref->ClearAllContentSettingsRules();
-    auto* loopback_pref = GetPref(ContentSettingsType::LOOPBACK_NETWORK);
-    loopback_pref->ClearAllContentSettingsRules();
-    prefs_->SetBoolean(kLocalNetworkAccessMigrateExceptionsPref, false);
   }
 }
 
