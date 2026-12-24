@@ -108,6 +108,7 @@ component("wtf") {
     "text/case_map.cc",
     "text/case_map.h",
     "text/character_names.h",
+    "text/character_vectors.h",
     "text/character_visitor.h",
     "text/code_point_iterator.h",
     "text/convert_to_8bit_hash_reader.h",
