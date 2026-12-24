@@ -33,6 +33,9 @@ namespace {
 // Global atomic to generate unique discardable shared memory IDs.
 base::AtomicSequenceNumber g_next_discardable_shared_memory_id;
 
+// Size of the first segment which a process requests.
+constexpr size_t kFirstAllocationSize = 512 * 1024;
+
 size_t GetDefaultAllocationSize() {
   const size_t kOneMegabyteInBytes = 1024 * 1024;
 
@@ -325,8 +328,15 @@ ClientDiscardableSharedMemoryManager::AllocateLockedDiscardableMemory(
   if (heap_->GetSize() != heap_size_prior_to_releasing_purged_memory)
     MemoryUsageChanged(heap_->GetSize(), heap_->GetFreelistSize());
 
+  // The memory of a segment is committed when it is created, also what is never
+  // used. Most pages need little, so start small and double what there is with
+  // each request, up to the default size.
+  const size_t segment_size =
+      std::clamp(heap_->GetSize(), std::min(kFirstAllocationSize,
+                                            allocation_size),
+                 allocation_size);
   size_t pages_to_allocate =
-      std::max(allocation_size / base::GetPageSize(), pages);
+      std::max(segment_size / base::GetPageSize(), pages);
   size_t allocation_size_in_bytes = pages_to_allocate * base::GetPageSize();
 
   int32_t new_id = g_next_discardable_shared_memory_id.GetNext();
