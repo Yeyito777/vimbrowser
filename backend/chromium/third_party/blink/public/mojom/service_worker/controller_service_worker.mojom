@@ -12,7 +12,6 @@ import "third_party/blink/public/mojom/service_worker/controller_service_worker_
 import "third_party/blink/public/mojom/service_worker/dispatch_fetch_event_params.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_embedded_worker_status.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_event_status.mojom";
-import "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_bypass_option.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_type.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_fetch_response_callback.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_object.mojom";
@@ -96,12 +95,6 @@ struct ControllerServiceWorkerInfo {
   // Type of the service worker fetch handler.
   ServiceWorkerFetchHandlerType fetch_handler_type =
       ServiceWorkerFetchHandlerType.kNoHandler;
-
-  // Experimental feature (crbug.com/1371756). Not followed by the spec.
-  //
-  // Additional option to bypass fetch handlers. A renderer-side decides whether
-  // it involves fetch handlers or not.
-  ServiceWorkerFetchHandlerBypassOption fetch_handler_bypass_option = ServiceWorkerFetchHandlerBypassOption.kDefault;
 
   // Experimental feature (crbug.com/1371756). Not followed by the spec.
   //

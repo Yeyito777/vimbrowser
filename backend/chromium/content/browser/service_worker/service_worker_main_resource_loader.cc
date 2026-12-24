@@ -9,16 +9,13 @@
 #include <string>
 #include <utility>
 
-#include "base/containers/flat_set.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_split.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/common/trace_event_common.h"
@@ -48,7 +45,6 @@
 #include "services/network/public/mojom/service_worker_router_info.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/service_worker/service_worker_loader_helpers.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_bypass_option.mojom-shared.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 
@@ -401,115 +397,16 @@ void ServiceWorkerMainResourceLoader::MaybeDispatchPreload(
       }
       break;
     case RaceNetworkRequestMode::kDefault:
-      // Prioritize NavigationPreload than AutoPreload.
-      // https://github.com/explainers-by-googlers/service-worker-auto-preload#how-is-it-different-from-the-navigation-preload-api
-      if (MaybeStartNavigationPreload(context_wrapper)) {
-        return;
-      }
-      if (MaybeStartAutoPreload(context_wrapper, version)) {
-        return;
-      }
-      break;
     case RaceNetworkRequestMode::kSkipped:
       MaybeStartNavigationPreload(context_wrapper);
       break;
   }
 }
 
-bool ServiceWorkerMainResourceLoader::MaybeStartAutoPreload(
-    scoped_refptr<ServiceWorkerContextWrapper> context,
-    scoped_refptr<ServiceWorkerVersion> version) {
-  if (!base::FeatureList::IsEnabled(features::kServiceWorkerAutoPreload)) {
-    return false;
-  }
-
-  if (!GetContentClient()->browser()->IsServiceWorkerAutoPreloadAllowed(
-          context->browser_context())) {
-    return false;
-  }
-
-  // AutoPreload is triggered only in a main frame.
-  if (!resource_request_.is_outermost_main_frame) {
-    return false;
-  }
-
-  // If WebRequest API is used in this browser context, do not start AutoPreload
-  // because the auto preload request may not be actually consumed and canceled.
-  // WebRequest API itercepts it as a failed request, and calls
-  // `OnErrorOccurred()`, while that is not actually an error.
-  //
-  // TODO(crbug.com/362539771): `HasWebRequestAPIProxy()` returns true not only
-  // when there is an extension having WebRequest API permission but also when
-  // having other permissions i.e. DeclarativeNetRequest. We should figure out
-  // which permissions could call error handlers if SWAutoPreload is dispatched
-  // but not consumed, and find a way to make this limitation more relaxed to
-  // improve the coverage.
-  if (base::GetFieldTrialParamByFeatureAsBool(
-          features::kServiceWorkerAutoPreload, "has_web_request_api_proxy",
-          /*default_value=*/true) &&
-      (GetContentClient()->browser()->HasWebRequestAPIProxy(
-          context->browser_context()))) {
-    return false;
-  }
-
-  // Hosts to disable AutoPreload feature. This mechanism is needed to address
-  // the case when the AutoPreload behavior is problematic for some websites and
-  // those should be opted out from the feature.
-  const static base::NoDestructor<base::flat_set<std::string>> blocked_hosts(
-      base::SplitString(
-          base::GetFieldTrialParamValueByFeature(
-              features::kServiceWorkerAutoPreload, "blocked_hosts"),
-          ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY));
-  if (blocked_hosts->contains(resource_request_.url.GetHost())) {
-    return false;
-  }
-
-  // If |enable_only_when_service_worker_not_running| is true, preload requests
-  // are dispatched only when the ServiceWorker is not running. When it's
-  // running, preload requests for both main resource and subresources are not
-  // dispatched.
-  if (base::GetFieldTrialParamByFeatureAsBool(
-          features::kServiceWorkerAutoPreload,
-          "enable_only_when_service_worker_not_running",
-          /*default_value=*/true) &&
-      version->running_status() == blink::EmbeddedWorkerStatus::kRunning) {
-    return false;
-  }
-
-  bool result = StartRaceNetworkRequest(context, version, base::DoNothing());
-  if (result) {
-    version->CountFeature(blink::mojom::WebFeature::kServiceWorkerAutoPreload);
-    SetDispatchedPreloadType(DispatchedPreloadType::kAutoPreload);
-    // When the AutoPreload is triggered, set the commit responsibility
-    // because the response is always committed by the fetch handler
-    // regardless of the race result, except for the case when the fetch
-    // handler result is fallback. The fallback case is handled after
-    // receiving the fetch handler result.
-    SetCommitResponsibility(FetchResponseFrom::kServiceWorker);
-  }
-
-  // If |enable_subresource_preload| feature param is true, preload requests
-  // are dispatched on any subresources, otherwise preload requests won't be
-  // dispatched for subresources.
-  version->set_fetch_handler_bypass_option(
-      base::GetFieldTrialParamByFeatureAsBool(
-          features::kServiceWorkerAutoPreload, "enable_subresource_preload",
-          /*default_value=*/false)
-          ? blink::mojom::ServiceWorkerFetchHandlerBypassOption::kAutoPreload
-          : blink::mojom::ServiceWorkerFetchHandlerBypassOption::kDefault);
-
-  return result;
-}
-
 bool ServiceWorkerMainResourceLoader::StartRaceNetworkRequest(
     scoped_refptr<ServiceWorkerContextWrapper> context,
     scoped_refptr<ServiceWorkerVersion> version,
     base::OnceCallback<void()> clone_completed_for_fetch_handler_callback) {
-  // Set fetch_handler_bypass_option to tell the renderer that
-  // RaceNetworkRequest is enabled.
-  version->set_fetch_handler_bypass_option(
-      blink::mojom::ServiceWorkerFetchHandlerBypassOption::kRaceNetworkRequest);
-
   // RaceNetworkRequest only supports GET method.
   if (resource_request_.method != net::HttpRequestHeaders::kGetMethod) {
     return false;
@@ -667,7 +564,6 @@ void ServiceWorkerMainResourceLoader::CommitCompleted(int error_code,
     switch (commit_responsibility()) {
       case FetchResponseFrom::kNoResponseYet:
       case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-      case FetchResponseFrom::kAutoPreloadHandlingFallback:
         NOTREACHED();
       case FetchResponseFrom::kServiceWorker:
         RecordTimingMetricsForFetchHandlerHandledCase();
@@ -728,14 +624,6 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
       fetch_result ==
       ServiceWorkerFetchDispatcher::FetchEventResult::kShouldFallback;
 
-  // When AutoPreload is dispatched, set the fetch handler end time and record
-  // loading metrics.
-  if (dispatched_preload_type() == DispatchedPreloadType::kAutoPreload) {
-    race_network_request_url_loader_client_
-        ->MaybeRecordResponseReceivedToFetchHandlerEndTiming(
-            base::TimeTicks::Now(), /*is_fallback=*/is_fallback);
-  }
-
   // To determine the actual source type  when static routing API is used,
   // we first set the `actual_source_type` to `kNetwork`, since it is where
   // we fallback, or when we face an error. We will switch back the
@@ -759,42 +647,24 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
   }
 
   // Transition the state if the fetch result is fallback. This is a special
-  // treatment for the case when RaceNetworkRequest and AutoPreload successfully
-  // dispatched the network request.
+  // treatment for the case when RaceNetworkRequest successfully dispatched the
+  // network request.
   if (is_fallback && !is_race_network_request_aborted) {
     switch (commit_responsibility()) {
       case FetchResponseFrom::kNoResponseYet:
-        // If the RaceNetworkRequest or AutoPreload is triggered but the
-        // response is not handled yet, ask RaceNetworkRequestURLLoaderClient to
-        // handle the response regardless of the response status not to dispatch
-        // additional network request for fallback.
-        switch (dispatched_preload_type()) {
-          case DispatchedPreloadType::kRaceNetworkRequest:
-          case DispatchedPreloadType::kAutoPreload:
-            SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
-            break;
-          default:
-            break;
+        // If the RaceNetworkRequest is triggered but the response is not
+        // handled yet, ask RaceNetworkRequestURLLoaderClient to handle the
+        // response regardless of the response status not to dispatch additional
+        // network request for fallback.
+        if (dispatched_preload_type() ==
+            DispatchedPreloadType::kRaceNetworkRequest) {
+          SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
         }
         break;
       case FetchResponseFrom::kServiceWorker:
-        switch (dispatched_preload_type()) {
-          case DispatchedPreloadType::kAutoPreload:
-            // If the AutoPreload is triggered and the response is already
-            // received, but the fetch result is fallback, set the intermediate
-            // state to let RaceNetworkRequestURLLoaderClient to commit the
-            // response.
-            SetCommitResponsibility(
-                FetchResponseFrom::kAutoPreloadHandlingFallback);
-            break;
-          default:
-            break;
-        }
-        break;
       case FetchResponseFrom::kWithoutServiceWorker:
         break;
       case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-      case FetchResponseFrom::kAutoPreloadHandlingFallback:
         NOTREACHED();
     }
   }
@@ -814,20 +684,6 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
         race_network_request_url_loader_client_->DrainData(
             std::move(body_as_stream->stream));
       }
-      return;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      // |kAutoPreloadHandlingFallback| is the intermediate state to transfer
-      // the commit responsibility from the fetch handler to the network
-      // request (kServiceWorker). If the fetch handler result is fallback,
-      // manually set the network request (kWithoutServiceWorker).
-      SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
-      // If the network request is faster than the fetch handler, the response
-      // from the network is processed but not committed. We have to explicitly
-      // commit and complete the response. Otherwise
-      // |ServiceWorkerRaceNetworkRequestURLLoaderClient::CommitResponse()| will
-      // be called.
-      race_network_request_url_loader_client_
-          ->CommitAndCompleteResponseIfDataTransferFinished();
       return;
     case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
       NOTREACHED();
@@ -1151,8 +1007,6 @@ void ServiceWorkerMainResourceLoader::OnConnectionClosed() {
   InvalidateAndDeleteIfNeeded();
 }
 
-// TODO(crbug.com/468821930): Clarify the deletion condition for SWAutoPreload
-// cases and refactor this function.
 bool ServiceWorkerMainResourceLoader::ShouldDelayDeletion() {
   // If `race-network-and-fetch-handler` is used, postpone the invalidation and
   // destruction until following conditions are satisfied:

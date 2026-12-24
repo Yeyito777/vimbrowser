@@ -30,10 +30,6 @@
 
 namespace content {
 namespace {
-const char kMainResourceHistogramLoadTiming[] =
-    "ServiceWorker.LoadTiming.MainFrame.MainResource";
-const char kSubresourceHistogramLoadTiming[] =
-    "ServiceWorker.LoadTiming.Subresource";
 const char kMainResourceHistogramForRaceNetworkFetchEvent[] =
     "ServiceWorker.FetchEvent.MainResource.RaceNetworkRequest";
 const char kSubresourceHistogramForRaceNetworkFetchEvent[] =
@@ -150,14 +146,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveResponse(
       state_);
   TransitionState(State::kResponseReceived);
 
-  // Set the response received time, and record the time delta between the
-  // response received time and the fetch handler end time if the fetch handler
-  // is already completed.
-  if (!response_received_time_) {
-    response_received_time_ = base::TimeTicks::Now();
-  }
-  MaybeRecordResponseReceivedToFetchHandlerEndTiming();
-
   switch (data_consume_policy_) {
     case DataConsumePolicy::kTeeResponse:
       head_ = std::move(head);
@@ -210,7 +198,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveRedirect(
   TransitionState(State::kRedirect);
   // If redirect happened, we don't have to create another data pipe.
   data_consume_policy_ = DataConsumePolicy::kForwardingOnly;
-  response_received_time_ = base::TimeTicks::Now();
 
   // TODO(crbug.com/40258805): Return a redirect response to |owner| as a
   // RaceNetworkRequest result without breaking the cache storage compatibility.
@@ -247,8 +234,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveRedirect(
       // fallback request.
       owner_->HandleRedirect(redirect_info, head);
       break;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      NOTREACHED();
   }
   redirected_ = true;
 }
@@ -339,9 +324,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::MaybeCommitResponse() {
       // handler instead because it may have a response from the cache.
       // TODO(crbug.com/40258805): More comprehensive error handling may be
       // needed, especially the case when HTTP cache hit or redirect happened.
-      //
-      // When the AutoPreload is enabled, RaceNetworkRequest works just for the
-      // dedupe purpose. The fetch handler should always commit the response.
       if (!network::IsSuccessfulStatus(head_->headers->response_code())) {
         owner_->SetCommitResponsibility(FetchResponseFrom::kServiceWorker);
       } else {
@@ -352,9 +334,9 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::MaybeCommitResponse() {
       break;
     case FetchResponseFrom::kServiceWorker:
       // If commit responsibility is FetchResponseFrom::kServiceWorker, that
-      // means the response was already received from the fetch handler, or the
-      // AutoPreload is enabled. The response from RaceNetworkRequest is
-      // consumed only for the dedupe purpose.
+      // means the response was already received from the fetch handler. The
+      // response from RaceNetworkRequest is consumed only for the dedupe
+      // purpose.
       break;
     case FetchResponseFrom::kWithoutServiceWorker:
       // kWithoutServiceWorker is set When the fetch handler response comes
@@ -362,8 +344,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::MaybeCommitResponse() {
       // response.
       CommitResponse();
       break;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      NOTREACHED();
   }
 }
 
@@ -420,8 +400,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CompleteResponse() {
       owner_->CommitCompleted(completion_status_->error_code,
                               "RaceNetworkRequest has completed.");
       break;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      NOTREACHED();
   }
   if (!simple_buffer_manager_.has_value()) {
     write_buffer_manager_for_race_network_request_.ResetProducer();
@@ -449,20 +427,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CompleteResponse() {
     RecordRaceNetworkRequestCloningResponseForFetchHandlerHistogram(
         is_main_resource_,
         /*is_cloning_data_finished_before_response_complete=*/true);
-  }
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::
-    CommitAndCompleteResponseIfDataTransferFinished() {
-  if (state_ == State::kDataTransferFinished) {
-    CommitResponse();
-    // Step back to State::kDataTransferFinished since MaybeCompleteResponse()
-    // completes the response only when kDataTransferFinished is set.
-    TransitionState(State::kDataTransferFinished);
-    // When handling the fallback, the network request may return the initial
-    // response, but may not be completed yet. Commit is done only when the
-    // request is completed.
-    MaybeCompleteResponse();
   }
 }
 
@@ -673,45 +637,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::Abort() {
   if (read_buffer_manager_.has_value()) {
     read_buffer_manager_->CancelWatching();
   }
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::SetFetchHandlerEndTiming(
-    base::TimeTicks fetch_handler_end_time,
-    bool is_fallback) {
-  fetch_handler_end_time_ = fetch_handler_end_time;
-  is_fetch_handler_fallback_ = is_fallback;
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::
-    MaybeRecordResponseReceivedToFetchHandlerEndTiming() {
-  if (response_received_time_ && fetch_handler_end_time_ &&
-      is_fetch_handler_fallback_.has_value()) {
-    RecordResponseReceivedToFetchHandlerEndTiming();
-  }
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::
-    MaybeRecordResponseReceivedToFetchHandlerEndTiming(
-        base::TimeTicks fetch_handler_end_time,
-        bool is_fallback) {
-  SetFetchHandlerEndTiming(fetch_handler_end_time, is_fallback);
-  MaybeRecordResponseReceivedToFetchHandlerEndTiming();
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::
-    RecordResponseReceivedToFetchHandlerEndTiming() {
-  if (!owner_) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({owner_->IsMainResourceLoader()
-                        ? kMainResourceHistogramLoadTiming
-                        : kSubresourceHistogramLoadTiming,
-                    ".AutoPreloadResponseReceivedToFetchHandlerEnd.",
-                    is_fetch_handler_fallback_ ? "WithoutServiceWorker"
-                                               : "ServiceWorker"}),
-      fetch_handler_end_time_.value() - response_received_time_.value());
 }
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::ForwardResponseToClient(
@@ -940,9 +865,8 @@ ServiceWorkerRaceNetworkRequestURLLoaderClient::NetworkTrafficAnnotationTag() {
         "This request is issued by a navigation to fetch the content of the "
         "page that is being navigated to, or by a renderer to fetch "
         "subresources in the case where a service worker has been registered "
-        "for the page and the ServiceWorkerAutoPreload feature is enabled, or "
-        "`race-network-and-fetch-handler` source in the Service Worker Static "
-        "Routing API is specified."
+        "for the page and the `race-network-and-fetch-handler` source in the "
+        "Service Worker Static Routing API is specified."
       trigger:
         "Navigating Chrome (by clicking on a link, bookmark, history item, "
         "using session restore, etc) and subsequent resource loading."

@@ -242,14 +242,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
       scoped_refptr<ServiceWorkerVersion> version,
       base::OnceCallback<void()> clone_completed_for_fetch_handler_callback);
 
-  // If the feature is enabled, invoke the preload network request.
-  // See this doc for the high-level code flow in
-  // ServiceWorkerMainResourceLoader.
-  // https://docs.google.com/presentation/d/13A54OUqaBPrgkIQZE3a3CnhT3pe3C70j07HCisjNZlI/edit#slide=id.g2753dd0eed3_0_0
-  bool MaybeStartAutoPreload(
-      scoped_refptr<ServiceWorkerContextWrapper> context_wrapper,
-      scoped_refptr<ServiceWorkerVersion> version);
-
   bool MaybeStartNavigationPreload(
       scoped_refptr<ServiceWorkerContextWrapper> context_wrapper);
 

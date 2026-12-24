@@ -18,7 +18,6 @@
 #include "third_party/blink/public/mojom/cache_storage/cache_storage.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/controller_service_worker.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_container.mojom.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_bypass_option.mojom-shared.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_running_status_callback.mojom.h"
 
 namespace blink {
@@ -80,8 +79,6 @@ class CONTENT_EXPORT ControllerServiceWorkerConnector
           remote_controller,
       mojo::PendingRemote<blink::mojom::CacheStorage> remote_cache_storage,
       const std::string& client_id,
-      blink::mojom::ServiceWorkerFetchHandlerBypassOption
-          fetch_handler_bypass_option,
       std::optional<blink::ServiceWorkerRouterRules> router_rules,
       std::optional<blink::EmbeddedWorkerStatus> initial_running_status,
       mojo::PendingReceiver<blink::mojom::ServiceWorkerRunningStatusCallback>
@@ -121,11 +118,6 @@ class CONTENT_EXPORT ControllerServiceWorkerConnector
   State state() const { return state_; }
 
   const std::string& client_id() const { return client_id_; }
-
-  blink::mojom::ServiceWorkerFetchHandlerBypassOption
-  fetch_handler_bypass_option() const {
-    return fetch_handler_bypass_option_;
-  }
 
   const ServiceWorkerRouterEvaluator* router_evaluator() const {
     return router_evaluator_.get();
@@ -173,9 +165,6 @@ class CONTENT_EXPORT ControllerServiceWorkerConnector
   // ServiceWorkerContainerHost::client_uuid).
   std::string client_id_;
 
-  blink::mojom::ServiceWorkerFetchHandlerBypassOption
-      fetch_handler_bypass_option_ =
-          blink::mojom::ServiceWorkerFetchHandlerBypassOption::kDefault;
   std::unique_ptr<ServiceWorkerRouterEvaluator> router_evaluator_;
   std::optional<blink::EmbeddedWorkerStatus> running_status_;
   mojo::Receiver<blink::mojom::ServiceWorkerRunningStatusCallback>

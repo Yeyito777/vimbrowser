@@ -2216,13 +2216,6 @@ bool ChromeContentBrowserClient::IsPrefetchWithServiceWorkerAllowed(
       prefs::kPrefetchWithServiceWorkerEnabled);
 }
 
-bool ChromeContentBrowserClient::IsServiceWorkerAutoPreloadAllowed(
-    content::BrowserContext* browser_context) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  return profile->GetPrefs()->GetBoolean(
-      prefs::kServiceWorkerAutoPreloadEnabled);
-}
-
 void ChromeContentBrowserClient::GrantCookieAccessDueToHeuristic(
     content::BrowserContext* browser_context,
     const net::SchemefulSite& top_frame_site,

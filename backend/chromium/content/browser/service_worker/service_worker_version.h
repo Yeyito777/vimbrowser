@@ -147,8 +147,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
                               const std::optional<std::vector<GURL>>&)>;
   using FetchHandlerExistence = blink::mojom::FetchHandlerExistence;
   using FetchHandlerType = blink::mojom::ServiceWorkerFetchHandlerType;
-  using FetchHandlerBypassOption =
-      blink::mojom::ServiceWorkerFetchHandlerBypassOption;
 
   // Current version status; some of the status (e.g. INSTALLED and ACTIVATED)
   // should be persisted unlike running status.
@@ -247,17 +245,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // Returns the fetch handler type if set.  Otherwise, kNoHandler.
   FetchHandlerType fetch_handler_type() const;
   void set_fetch_handler_type(FetchHandlerType fetch_handler_type);
-
-  // Return the option indicating how the fetch handler should be bypassed.
-  // This is used to let the renderer know to bypass fetch handlers for
-  // subresources.
-  FetchHandlerBypassOption fetch_handler_bypass_option() {
-    return fetch_handler_bypass_option_;
-  }
-  void set_fetch_handler_bypass_option(
-      FetchHandlerBypassOption fetch_handler_bypass_option) {
-    fetch_handler_bypass_option_ = fetch_handler_bypass_option;
-  }
 
   bool has_hid_event_handlers() const { return has_hid_event_handlers_; }
   void set_has_hid_event_handlers(bool has_hid_event_handlers);
@@ -1072,9 +1059,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // https://w3c.github.io/ServiceWorker/#dfn-type
   const blink::mojom::ScriptType script_type_;
   std::optional<FetchHandlerType> fetch_handler_type_;
-
-  FetchHandlerBypassOption fetch_handler_bypass_option_ =
-      FetchHandlerBypassOption::kDefault;
 
   // Whether the associated script has any HID event handlers after the script
   // is evaluated.

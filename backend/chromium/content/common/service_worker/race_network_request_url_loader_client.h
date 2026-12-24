@@ -147,17 +147,9 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
 
   // Close the corresponding data pipe based on |commit_responsibility|, and
   // cancel watching. The data pipe may not be consumed in some cases e.g. the
-  // fetch handler doesn't dispatch the corresponding fetch request, or
-  // ServiceWorkerAutoPreload is enabled and the fetch result is not a fallback.
-  // In those cases the pipe may be stacked due to the lack of consuming.
+  // fetch handler doesn't dispatch the corresponding fetch request. In those
+  // cases the pipe may be stacked due to the lack of consuming.
   void CancelWriteData(FetchResponseFrom commit_responsibility);
-
-  // Commit and complete the response. Those can be called from |owner_|.
-  void CommitAndCompleteResponseIfDataTransferFinished();
-
-  void MaybeRecordResponseReceivedToFetchHandlerEndTiming(
-      base::TimeTicks fetch_handler_end_time,
-      bool is_fallback);
 
   bool clone_response_for_fetch_handler_completed_or_connection_closed() const {
     return clone_response_for_fetch_handler_completed_ ||
@@ -219,14 +211,7 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
 
   void Abort();
 
-  void RecordResponseReceivedToFetchHandlerEndTiming();
-  // Record the time between the response received time and the fetch handler
-  // end time iff both events are already reached.
-  void MaybeRecordResponseReceivedToFetchHandlerEndTiming();
   void RecordDataTransferCompletionResult();
-
-  void SetFetchHandlerEndTiming(base::TimeTicks fetch_handler_end_time,
-                                bool is_fallback);
 
   void CloneResponse();
   void CloneResponseForFetchHandler();
@@ -258,9 +243,6 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
   bool redirected_ = false;
   std::unique_ptr<mojo::DataPipeDrainer> data_drainer_;
   DataConsumePolicy data_consume_policy_ = DataConsumePolicy::kTeeResponse;
-  std::optional<base::TimeTicks> response_received_time_;
-  std::optional<base::TimeTicks> fetch_handler_end_time_;
-  std::optional<bool> is_fetch_handler_fallback_;
   bool is_main_resource_;
   bool clone_response_for_network_completed_ = false;
   bool clone_response_for_fetch_handler_completed_ = false;

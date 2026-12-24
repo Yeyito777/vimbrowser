@@ -5,10 +5,9 @@
 #include "content/common/service_worker/service_worker_resource_loader.h"
 
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
+#include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
-#include "content/public/common/content_features.h"
 #include "services/network/public/mojom/service_worker_router_info.mojom-shared.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 
@@ -31,10 +30,6 @@ void ServiceWorkerResourceLoader::SetCommitResponsibility(
       CHECK(commit_responsibility_ == FetchResponseFrom::kServiceWorker ||
             commit_responsibility_ == FetchResponseFrom::kWithoutServiceWorker);
       break;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      CHECK(base::FeatureList::IsEnabled(features::kServiceWorkerAutoPreload));
-      CHECK_EQ(commit_responsibility_, FetchResponseFrom::kServiceWorker);
-      break;
     case FetchResponseFrom::kServiceWorker:
       if (IsMainResourceLoader()) {
         CHECK_EQ(commit_responsibility_, FetchResponseFrom::kNoResponseYet);
@@ -46,15 +41,11 @@ void ServiceWorkerResourceLoader::SetCommitResponsibility(
       break;
     case FetchResponseFrom::kWithoutServiceWorker:
       if (IsMainResourceLoader()) {
-        CHECK(commit_responsibility_ == FetchResponseFrom::kNoResponseYet ||
-              commit_responsibility_ ==
-                  FetchResponseFrom::kAutoPreloadHandlingFallback);
+        CHECK_EQ(commit_responsibility_, FetchResponseFrom::kNoResponseYet);
       } else {
         CHECK(commit_responsibility_ == FetchResponseFrom::kNoResponseYet ||
               commit_responsibility_ ==
-                  FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect ||
-              commit_responsibility_ ==
-                  FetchResponseFrom::kAutoPreloadHandlingFallback);
+                  FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect);
       }
       break;
   }

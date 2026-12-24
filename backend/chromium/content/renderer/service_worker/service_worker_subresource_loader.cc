@@ -41,7 +41,6 @@
 #include "third_party/blink/public/common/service_worker/service_worker_type_converters.h"
 #include "third_party/blink/public/mojom/blob/blob.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/dispatch_fetch_event_params.mojom.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_bypass_option.mojom-shared.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_stream_handle.mojom.h"
 #include "third_party/blink/public/platform/web_url_response.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -216,14 +215,6 @@ class ServiceWorkerSubresourceLoader::StreamWaiter
   raw_ptr<ServiceWorkerSubresourceLoader> owner_;
   mojo::Receiver<blink::mojom::ServiceWorkerStreamCallback> receiver_;
 };
-
-bool ServiceWorkerSubresourceLoader::MaybeStartAutoPreload() {
-  if (controller_connector_->fetch_handler_bypass_option() !=
-      blink::mojom::ServiceWorkerFetchHandlerBypassOption::kAutoPreload) {
-    return false;
-  }
-  return ServiceWorkerSubresourceLoader::StartRaceNetworkRequest();
-}
 
 bool ServiceWorkerSubresourceLoader::StartRaceNetworkRequest() {
   // If the fetch event is restarted for some reason, stop dispatching
@@ -509,11 +500,6 @@ void ServiceWorkerSubresourceLoader::DispatchFetchEvent() {
       }
       break;
     case kDefault:
-      if (MaybeStartAutoPreload()) {
-        SetDispatchedPreloadType(DispatchedPreloadType::kAutoPreload);
-        SetCommitResponsibility(FetchResponseFrom::kServiceWorker);
-      }
-      break;
     case kSkipped:
       // Don't start race network request.
       break;
@@ -610,8 +596,6 @@ void ServiceWorkerSubresourceLoader::OnConnectionClosed() {
         // If the fetch request is already handled by RaceNetworkRequest, no
         // need to call CommitCompleted here.
         return;
-      case FetchResponseFrom::kAutoPreloadHandlingFallback:
-        NOTREACHED();
     }
   }
   fetch_request_restarted_ = true;
@@ -700,30 +684,15 @@ void ServiceWorkerSubresourceLoader::OnFallback(
     }
   }
 
-  if (dispatched_preload_type() == DispatchedPreloadType::kAutoPreload &&
-      commit_responsibility() == FetchResponseFrom::kServiceWorker &&
-      !is_race_network_request_aborted) {
-    // When AutoPreload is dispatched, set the fetch handler end time and record
-    // loading metrics.
-    race_network_request_loader_client_
-        ->MaybeRecordResponseReceivedToFetchHandlerEndTiming(
-            base::TimeTicks::Now(), /*is_fallback=*/true);
-    // Update the commit responsibility to the intermediate state
-    // |kAutoPreloadHandlingFallback| for the fallback. This is a special
-    // treatment for AutoPreload.
-    SetCommitResponsibility(FetchResponseFrom::kAutoPreloadHandlingFallback);
-  }
-
   switch (commit_responsibility()) {
     case FetchResponseFrom::kNoResponseYet:
     case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-      // If the RaceNetworkRequest or AutoPreload is successfully processed but
-      // the response is not handled yet, ask its URLLoaderClient to handle the
-      // response regardless of the response status not to dispatch additional
-      // network request for fallback.
+      // If the RaceNetworkRequest is successfully processed but the response is
+      // not handled yet, ask its URLLoaderClient to handle the response
+      // regardless of the response status not to dispatch additional network
+      // request for fallback.
       switch (dispatched_preload_type()) {
         case DispatchedPreloadType::kRaceNetworkRequest:
-        case DispatchedPreloadType::kAutoPreload:
           if (!is_race_network_request_aborted) {
             SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
             return;
@@ -757,20 +726,6 @@ void ServiceWorkerSubresourceLoader::OnFallback(
       // TODO(crbug.com/40263783) Fallback response should be handled as a
       // fallback. The response from RaceNetworkRequest is currently handled by
       // the code path for the non-fallback case.
-      return;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      // |kAutoPreloadHandlingFallback| is the intermediate state to transfer
-      // the commit responsibility from the fetch handler to the network
-      // request (kServiceWorker). If the fetch handler result is fallback,
-      // manually set the network request (kWithoutServiceWorker).
-      SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
-      // If the network request is faster than the fetch handler, the response
-      // from the network is processed but not committed. We have to explicitly
-      // commit and complete the response. Otherwise
-      // |ServiceWorkerRaceNetworkRequestURLLoaderClient::CommitResponse()| will
-      // be called.
-      race_network_request_loader_client_
-          ->CommitAndCompleteResponseIfDataTransferFinished();
       return;
   }
 
@@ -843,13 +798,6 @@ void ServiceWorkerSubresourceLoader::UpdateResponseTiming(
 void ServiceWorkerSubresourceLoader::StartResponse(
     blink::mojom::FetchAPIResponsePtr response,
     blink::mojom::ServiceWorkerStreamHandlePtr body_as_stream) {
-  // When AutoPreload is dispatched, set the fetch handler end time and record
-  // loading metrics.
-  if (dispatched_preload_type() == DispatchedPreloadType::kAutoPreload) {
-    race_network_request_loader_client_
-        ->MaybeRecordResponseReceivedToFetchHandlerEndTiming(
-            base::TimeTicks::Now(), /*is_fallback=*/false);
-  }
   switch (commit_responsibility()) {
     case FetchResponseFrom::kNoResponseYet:
     case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
@@ -867,8 +815,6 @@ void ServiceWorkerSubresourceLoader::StartResponse(
             std::move(body_as_stream->stream));
       }
       return;
-    case FetchResponseFrom::kAutoPreloadHandlingFallback:
-      NOTREACHED();
   }
 
   // Cancel the in-flight request processing for the fallback.
@@ -1033,7 +979,6 @@ void ServiceWorkerSubresourceLoader::CommitCompleted(int error_code,
     switch (commit_responsibility()) {
       case FetchResponseFrom::kNoResponseYet:
       case FetchResponseFrom::kSubresourceLoaderIsHandlingRedirect:
-      case FetchResponseFrom::kAutoPreloadHandlingFallback:
         NOTREACHED();
       case FetchResponseFrom::kServiceWorker:
         RecordTimingMetricsForFetchHandlerHandledCase();

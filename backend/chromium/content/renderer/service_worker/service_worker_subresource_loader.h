@@ -213,8 +213,6 @@ class CONTENT_EXPORT ServiceWorkerSubresourceLoader
   std::optional<ServiceWorkerRouterEvaluator::Result> EvaluateRouterConditions()
       const;
 
-  bool MaybeStartAutoPreload();
-
   void DidCacheStorageMatch(base::TimeTicks event_dispatch_time,
                             blink::mojom::CacheStorage::MatchResult result);
 

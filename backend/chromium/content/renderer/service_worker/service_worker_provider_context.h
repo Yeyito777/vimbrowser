@@ -196,8 +196,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
       const override;
   blink::mojom::ServiceWorkerFetchHandlerType GetFetchHandlerType()
       const override;
-  blink::mojom::ServiceWorkerFetchHandlerBypassOption
-  GetFetchHandlerBypassOption() const override;
   const blink::WebString client_id() const override;
 
   std::unique_ptr<blink::WebServiceWorkerProvider> CreateServiceWorkerProvider()
@@ -323,10 +321,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
   blink::mojom::ServiceWorkerFetchHandlerType fetch_handler_type_ =
       blink::mojom::ServiceWorkerFetchHandlerType::kNoHandler;
   bool need_router_evaluate_ = false;
-
-  blink::mojom::ServiceWorkerFetchHandlerBypassOption
-      fetch_handler_bypass_option_ =
-          blink::mojom::ServiceWorkerFetchHandlerBypassOption::kDefault;
 
   std::optional<std::string> sha256_script_checksum_;
 

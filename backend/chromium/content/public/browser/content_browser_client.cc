@@ -271,11 +271,6 @@ bool ContentBrowserClient::HasCustomSchemeHandler(
   return false;
 }
 
-bool ContentBrowserClient::HasWebRequestAPIProxy(
-    BrowserContext* browser_context) {
-  return false;
-}
-
 bool ContentBrowserClient::CanCommitURL(RenderProcessHost* process_host,
                                         const GURL& site_url) {
   return true;
@@ -503,11 +498,6 @@ bool ContentBrowserClient::AllowCompressionDictionaryTransport(
 }
 
 bool ContentBrowserClient::AllowServiceWorkerToControlSrcdocIframe(
-    BrowserContext* context) {
-  return true;
-}
-
-bool ContentBrowserClient::IsServiceWorkerAutoPreloadAllowed(
     BrowserContext* context) {
   return true;
 }

@@ -21,14 +21,11 @@ ControllerServiceWorkerConnector::ControllerServiceWorkerConnector(
         remote_controller,
     mojo::PendingRemote<blink::mojom::CacheStorage> remote_cache_storage,
     const std::string& client_id,
-    blink::mojom::ServiceWorkerFetchHandlerBypassOption
-        fetch_handler_bypass_option,
     std::optional<blink::ServiceWorkerRouterRules> router_rules,
     std::optional<blink::EmbeddedWorkerStatus> initial_running_status,
     mojo::PendingReceiver<blink::mojom::ServiceWorkerRunningStatusCallback>
         running_status_receiver)
     : client_id_(client_id),
-      fetch_handler_bypass_option_(fetch_handler_bypass_option),
       running_status_(initial_running_status),
       running_status_receiver_(this) {
   container_host_.Bind(std::move(remote_container_host));

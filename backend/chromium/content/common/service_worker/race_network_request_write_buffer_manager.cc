@@ -6,11 +6,9 @@
 #include "content/common/service_worker/race_network_request_write_buffer_manager.h"
 
 #include "base/containers/span.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/system/sys_info.h"
 #include "base/trace_event/trace_event.h"
 #include "content/common/service_worker/race_network_request_url_loader_client.h"
-#include "content/public/common/content_features.h"
 #include "mojo/public/cpp/system/data_pipe.h"
 #include "mojo/public/cpp/system/simple_watcher.h"
 #include "services/network/public/cpp/loading_params.h"
@@ -53,11 +51,8 @@ uint32_t RaceNetworkRequestWriteBufferManager::GetDataPipeCapacityBytes() {
   if (data_pipe_size_for_test_ > 0) {
     return data_pipe_size_for_test_;
   }
-  // The feature param may override the buffer size.
-  return base::GetFieldTrialParamByFeatureAsInt(
-      features::kServiceWorkerAutoPreload, "data_pipe_capacity_num_bytes",
-      network::GetDataPipeDefaultAllocationSize(
-          network::DataPipeAllocationSize::kLargerSizeIfPossible));
+  return network::GetDataPipeDefaultAllocationSize(
+      network::DataPipeAllocationSize::kLargerSizeIfPossible);
 }
 
 mojo::ScopedDataPipeProducerHandle

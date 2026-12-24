@@ -371,8 +371,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       net::CookieSettingOverrides overrides) override;
   bool IsPrefetchWithServiceWorkerAllowed(
       content::BrowserContext* browser_context) override;
-  bool IsServiceWorkerAutoPreloadAllowed(
-      content::BrowserContext* browser_context) override;
   void GrantCookieAccessDueToHeuristic(content::BrowserContext* browser_context,
                                        const net::SchemefulSite& top_frame_site,
                                        const net::SchemefulSite& accessing_site,
