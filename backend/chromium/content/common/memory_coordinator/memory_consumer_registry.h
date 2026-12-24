@@ -7,46 +7,34 @@
 
 #include <memory>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <vector>
 
-#include "base/memory/raw_ref.h"
+#include "base/memory/memory_pressure_listener.h"
 #include "base/memory_coordinator/memory_consumer.h"
 #include "base/memory_coordinator/memory_consumer_registry.h"
 #include "base/memory_coordinator/traits.h"
 #include "content/common/content_export.h"
-#include "content/common/memory_coordinator/memory_consumer_group_controller.h"
-#include "content/common/memory_coordinator/memory_consumer_group_host.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
 namespace content {
 
-// An implementation of MemoryConsumerRegistry that groups consumers with the
-// same ID and registers the group with a MemoryConsumerGroupController.
+// The registry of the memory consumers of this process. It groups consumers
+// with the same ID, and on memory pressure sets the limit of every group and
+// asks it to release memory.
 class CONTENT_EXPORT MemoryConsumerRegistry
     : public base::MemoryConsumerRegistry,
-      public MemoryConsumerGroupHost {
+      public base::MemoryPressureListener {
  public:
-  MemoryConsumerRegistry(ProcessType process_type,
-                         ChildProcessId child_process_id,
-                         MemoryConsumerGroupController& controller);
+  MemoryConsumerRegistry();
   ~MemoryConsumerRegistry() override;
-
-  // MemoryConsumerGroupHost:
-  void UpdateConsumers(std::vector<MemoryConsumerUpdate> updates) override;
-
-  // Returns the number of consumers with different IDs.
-  size_t size() const { return consumer_groups_.size(); }
 
  private:
   // Groups all consumers with the same consumer ID to ensure they are treated
   // identically.
   class ConsumerGroup {
    public:
-    explicit ConsumerGroup(std::optional<base::MemoryConsumerTraits> traits,
-                           std::string_view consumer_name);
-
+    explicit ConsumerGroup(std::optional<base::MemoryConsumerTraits> traits);
     ~ConsumerGroup();
 
     void ReleaseMemory();
@@ -55,8 +43,6 @@ class CONTENT_EXPORT MemoryConsumerRegistry
     // Adds/removes a consumer.
     void AddMemoryConsumer(base::RegisteredMemoryConsumer consumer);
     void RemoveMemoryConsumer(base::RegisteredMemoryConsumer consumer);
-
-    const std::string& consumer_name() const { return consumer_name_; }
 
     bool empty() const { return memory_consumers_.empty(); }
 
@@ -68,8 +54,10 @@ class CONTENT_EXPORT MemoryConsumerRegistry
     int memory_limit_ = base::MemoryConsumer::kDefaultMemoryLimit;
 
     std::vector<base::RegisteredMemoryConsumer> memory_consumers_;
-    std::string consumer_name_;
   };
+
+  // base::MemoryPressureListener:
+  void OnMemoryPressure(base::MemoryPressureLevel level) override;
 
   // base::MemoryConsumerRegistry:
   void OnMemoryConsumerAdded(uint32_t consumer_id,
@@ -80,13 +68,11 @@ class CONTENT_EXPORT MemoryConsumerRegistry
       uint32_t consumer_id,
       base::RegisteredMemoryConsumer consumer) override;
 
-  const ProcessType process_type_;
-  const ChildProcessId child_process_id_;
-  const raw_ref<MemoryConsumerGroupController> controller_;
-
   // Contains groups of all MemoryConsumers with the same consumer ID.
   absl::flat_hash_map<uint32_t, std::unique_ptr<ConsumerGroup>>
       consumer_groups_;
+
+  base::MemoryPressureListenerRegistration memory_pressure_registration_;
 };
 
 }  // namespace content

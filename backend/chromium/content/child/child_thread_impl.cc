@@ -45,7 +45,6 @@
 #include "build/build_config.h"
 #include "content/child/browser_exposed_child_interfaces.h"
 #include "content/child/child_process.h"
-#include "content/child/memory_coordinator/child_memory_coordinator.h"
 #include "content/common/child_process.mojom.h"
 #include "content/common/content_constants_internal.h"
 #include "content/common/features.h"
@@ -546,11 +545,6 @@ void ChildThreadImpl::Init(const Options& options) {
     mojo::PendingRemote<device::mojom::PowerMonitor> remote_power_monitor;
     BindHostReceiver(remote_power_monitor.InitWithNewPipeAndPassReceiver());
     source_ptr->Init(std::move(remote_power_monitor));
-  }
-
-  if (!IsInBrowserProcess()) {
-    // Connect the global ChildMemoryCoordinator with the browser registry.
-    BindHostReceiver(ChildMemoryCoordinator::BindAndPassReceiver());
   }
 
   // Check that --process-type is specified so we don't do this in unit tests

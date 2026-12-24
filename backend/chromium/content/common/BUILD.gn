@@ -21,7 +21,6 @@ buildflag_header("buildflags") {
   flags = [
     "ALLOW_CRITICAL_MEMORY_PRESSURE_HANDLING_IN_FOREGROUND=$allow_critical_memory_pressure_handling_in_foreground",
     "CONTENT_ENABLE_LEGACY_IPC=0",
-    "ENABLE_MEMORY_COORDINATOR_INTERNALS=$enable_memory_coordinator_internals",
   ]
 }
 
@@ -132,16 +131,8 @@ source_set("common") {
     "input/synthetic_touchscreen_pinch_gesture.cc",
     "input/synthetic_touchscreen_pinch_gesture.h",
     "media/cdm_info.cc",
-    "memory_coordinator/memory_consumer_group_controller.h",
-    "memory_coordinator/memory_consumer_group_host.h",
     "memory_coordinator/memory_consumer_registry.cc",
     "memory_coordinator/memory_consumer_registry.h",
-    "memory_coordinator/memory_coordinator_policy.cc",
-    "memory_coordinator/memory_coordinator_policy.h",
-    "memory_coordinator/memory_coordinator_policy_manager.cc",
-    "memory_coordinator/memory_coordinator_policy_manager.h",
-    "memory_coordinator/memory_pressure_listener_policy.cc",
-    "memory_coordinator/memory_pressure_listener_policy.h",
     "navigation_params_utils.h",
     "origin_util.cc",
     "page_state_mojom_traits.h",
@@ -188,7 +179,6 @@ source_set("common") {
     ":mojo_bindings",
     "//cc",
     "//cc/ipc",
-    "//content/public/common:memory_consumer_update",
     "//content/public/common:switches",
     "//gpu/command_buffer/common",
     "//ipc",
@@ -213,7 +203,6 @@ source_set("common") {
     "//components/tracing:tracing_config",
     "//content:content_resources",
     "//content/common/fetch:fetch_api_request_proto",
-    "//content/common/memory_coordinator/mojom",
     "//content/public/common:interfaces",
     "//content/public/common/zygote:buildflags",
     "//device/base/synchronization",
