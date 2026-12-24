@@ -24,6 +24,7 @@
 
 #include "app.h"
 #include "config.h"
+#include "cpu_check.h"
 #include "include/cef_app.h"
 #include "platform_compat.h"
 

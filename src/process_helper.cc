@@ -12,6 +12,8 @@
 #include "include/capi/cef_app_capi.h"
 #include "include/cef_api_hash.h"
 
+#include "cpu_check.h"
+
 #if defined(__linux__)
 // The zygote changes the stack canary across fork. Only this small entry
 // point can return with a different canary after cef_execute_process.

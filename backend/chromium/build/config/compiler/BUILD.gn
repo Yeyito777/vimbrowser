@@ -20,6 +20,7 @@ import("//build/config/pch.gni")
 import("//build/config/rust.gni")
 import("//build/config/ui.gni")
 import("//build/config/unwind.gni")
+import("//build/config/vimbrowser_x64_v3.gni")
 import("//build/toolchain/rbe.gni")
 import("//build/toolchain/toolchain.gni")
 import("//build_overrides/build.gni")
@@ -1117,7 +1118,11 @@ config("compiler_cpu_abi") {
         cflags += [ "-m64" ]
         ldflags += [ "-m64" ]
       }
-      cflags += [ "-msse3" ]
+      if (use_x64_v3) {
+        cflags += [ "-march=x86-64-v3" ]
+      } else {
+        cflags += [ "-msse3" ]
+      }
       if (target_os == "chromeos" && cros_target_cpu_arch != "" &&
           is_a_target_toolchain) {
         cflags += [ "-march=$cros_target_cpu_arch" ]

@@ -665,6 +665,12 @@ extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
   return true;
 }
 
+#if defined(__AVX2__)
+// Built with vimbrowser_x64_v3. The shell looks for this and checks the CPU
+// before any code here runs (src/cpu_check.h).
+extern "C" CEF_EXPORT const char vimbrowser_needs_x86_64_v3 = 1;
+#endif
+
 extern "C" CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled) {
   content::ThemeHelper::GetInstance()->SetVimbrowserShaderEnabled(enabled);
 }
