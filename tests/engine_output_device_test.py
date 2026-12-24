@@ -13,13 +13,16 @@ Every round paints a new color over the whole page and then a small box, and
 looks for both in the pixels of the X server, so a stale frame, a missing
 partial update and a window nobody draws all fail. The modes with a GPU then
 crash its process until the browser gives up on it, with a round after each
-crash. The last round must run on the software compositor.
+crash. The last round must run on the software compositor. Each GPU process
+must have the Vulkan libraries loaded if it draws with them, as the sandbox
+does not let it load them later, and must not have them if it draws with GL.
 Requires Xvfb, python3-pil with XCB support, and python3-websocket.
 """
 import argparse
 import base64
 import io
 import json
+from pathlib import Path
 
 from PIL import Image, ImageGrab
 
@@ -45,12 +48,23 @@ def compositing(browser):
 
 
 def renderer(browser):
-    return browser.browser_cdp("SystemInfo.getInfo")["gpu"]["auxAttributes"]["glRenderer"]
+    return browser.browser_cdp("SystemInfo.getInfo")["gpu"]["auxAttributes"].get("glRenderer", "")
 
 
 def gpu_process(browser):
     info = browser.browser_cdp("SystemInfo.getProcessInfo")["processInfo"]
     return next((p["id"] for p in info if p["type"].lower() == "gpu"), None)
+
+
+def check_vulkan(browser):
+    """Compare the GPU process's libraries with the renderer it reports."""
+    pid, name = gpu_process(browser), renderer(browser)
+    loaded = "libvulkan" in Path(f"/proc/{pid}/maps").read_text()
+    if "Vulkan" in name:  # SwiftShader too: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader ..."
+        assert loaded, f"no Vulkan libraries for {name}"
+    elif "OpenGL" in name and "zink" not in name.lower():
+        assert not loaded, f"Vulkan libraries loaded for {name}"
+    return name
 
 
 def pixels(browser, tab, headless):
@@ -91,11 +105,12 @@ def run_mode(binary, mode, extra):
         until(lambda: browser.js(tab, "document.title === 'Output' && !!document.body"),
               "the test page")
         check_round(browser, tab, 0, headless)
-        seen = [compositing(browser)]
+        seen, renderers = [compositing(browser)], []
         if mode in CRASH_MODES:
             assert "software" not in seen[0], f"{mode} started as {seen[0]}, so it proves nothing"
             if mode == "angle-vulkan":
                 assert "Vulkan" in renderer(browser), renderer(browser)
+            renderers.append(check_vulkan(browser))
             while "software" not in seen[-1]:
                 assert len(seen) <= MAX_CRASHES, f"never fell back to software: {seen}"
                 old = gpu_process(browser)
@@ -103,7 +118,8 @@ def run_mode(binary, mode, extra):
                 until(lambda: gpu_process(browser) not in (None, old), "a new GPU process", 20)
                 check_round(browser, tab, len(seen), headless)
                 seen.append(compositing(browser))
-        return {"mode": mode, "compositing": seen}
+                renderers.append(check_vulkan(browser))
+        return {"mode": mode, "compositing": seen, "renderers": renderers}
 
 
 def main():

@@ -669,8 +669,16 @@ std::vector<BrokerFilePermission> FilePermissionsForGpu(
 }
 
 bool LoadLibrariesForGpu(
-    const sandbox::policy::SandboxSeccompBPF::Options& options) {
-  LoadVulkanLibraries();
+    const sandbox::policy::SandboxSeccompBPF::Options& options,
+    bool preload_vulkan) {
+  // If the loader is there already, GL itself runs on Vulkan (Mesa's zink).
+  if (preload_vulkan || dlopen("libvulkan.so.1", dlopen_flag | RTLD_NOLOAD)) {
+    LoadVulkanLibraries();
+  } else if (options.use_nvidia_specific_policies) {
+    // Not only NVIDIA's Vulkan driver but its GLX library too, which GL may
+    // look for after the sandbox starts.
+    dlopen("libGLX_nvidia.so.0", dlopen_flag);
+  }
   if (IsArchitectureArm()) {
     LoadArmGpuLibraries();
   }
@@ -691,12 +699,14 @@ bool LoadLibrariesForGpu(
   return true;
 }
 
-bool GpuPreSandboxHook(sandbox::policy::SandboxLinux::Options options) {
+bool GpuPreSandboxHook(bool preload_vulkan,
+                       sandbox::policy::SandboxLinux::Options options) {
   sandbox::policy::SandboxLinux::GetInstance()->StartBrokerProcess(
       CommandSetForGPU(options), FilePermissionsForGpu(options), options);
 
-  if (!LoadLibrariesForGpu(options))
+  if (!LoadLibrariesForGpu(options, preload_vulkan)) {
     return false;
+  }
 
   // TODO(tsepez): enable namspace sandbox here once crashes are understood.
 

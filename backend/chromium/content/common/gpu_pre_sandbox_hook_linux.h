@@ -16,8 +16,10 @@ class BrokerFilePermission;
 namespace content {
 
 // A pre-sandbox hook to use on Linux-based systems in sandboxed processes that
-// require general GPU usage.
-bool GpuPreSandboxHook(sandbox::policy::SandboxLinux::Options options);
+// require general GPU usage. `preload_vulkan` loads the Vulkan loader and
+// drivers while the process still can; it does not change the sandbox policy.
+bool GpuPreSandboxHook(bool preload_vulkan,
+                       sandbox::policy::SandboxLinux::Options options);
 
 // These functions can be used by other pre-sandbox hooks that need GPU access
 // in addition to their other permissions.
@@ -35,7 +37,8 @@ FilePermissionsForGpu(
 
 // Loads the libraries needed for a process to use the GPU.
 bool LoadLibrariesForGpu(
-    const sandbox::policy::SandboxSeccompBPF::Options& options);
+    const sandbox::policy::SandboxSeccompBPF::Options& options,
+    bool preload_vulkan);
 
 }  // namespace content
 

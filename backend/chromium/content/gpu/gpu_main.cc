@@ -381,6 +381,24 @@ int GpuMain(MainFunctionParams parameters) {
 namespace {
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+// Whether something in this process may still load a Vulkan driver once the
+// sandbox is up. Only ANGLE uses Vulkan here (its Vulkan and SwiftShader
+// backends). When GL has started, ANGLE's backend is the one whose display
+// worked, and the process keeps it: a change of backend takes a new process.
+// Anything not known to be Vulkan-free, such as a sandbox started before GL,
+// counts as a yes.
+bool MayUseVulkan() {
+  if (gl::GetGLImplementation() == gl::kGLImplementationDisabled) {
+    return false;
+  }
+  if (gl::GetGLImplementation() != gl::kGLImplementationEGLANGLE) {
+    return true;
+  }
+  const gl::ANGLEImplementation angle = gl::GetANGLEImplementation();
+  return angle != gl::ANGLEImplementation::kOpenGL &&
+         angle != gl::ANGLEImplementation::kOpenGLES;
+}
+
 bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
                        const gpu::GPUInfo* gpu_info,
                        const gpu::GpuPreferences& gpu_prefs) {
@@ -445,7 +463,7 @@ bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
   bool res = sandbox::policy::SandboxLinux::GetInstance()->InitializeSandbox(
       sandbox::policy::SandboxTypeFromCommandLine(
           *base::CommandLine::ForCurrentProcess()),
-      base::BindOnce(GpuPreSandboxHook), sandbox_options);
+      base::BindOnce(GpuPreSandboxHook, MayUseVulkan()), sandbox_options);
 
   if (watchdog_thread) {
     watchdog_thread->Start();
