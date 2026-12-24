@@ -35,6 +35,7 @@
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_observer.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -114,17 +115,35 @@ struct ActiveSurface : base::SupportsUserData::Data {
 };
 #endif
 
-// Owned only on the UI sequence. The watchdog also covers a renderer that
-// disappears without completing its surface request.
-struct SnapshotReply {
-  vimbrowser_snapshot_callback_t callback;
-  void* user_data;
+// Owned only on the UI sequence. A page that is gone may drop its surface
+// request without an answer, so give up then. The watchdog covers one that hangs.
+class SnapshotReply final : public content::WebContentsObserver {
+ public:
+  SnapshotReply(content::WebContents* contents,
+                vimbrowser_snapshot_callback_t callback,
+                void* user_data)
+      : WebContentsObserver(contents),
+        callback_(callback),
+        user_data_(user_data) {}
+
+  bool done() const { return !callback_; }
 
   void Finish(std::string data) {
-    if (auto done = std::exchange(callback, nullptr)) {
-      done(std::exchange(user_data, nullptr), data.data(), data.size());
+    if (auto callback = std::exchange(callback_, nullptr)) {
+      Observe(nullptr);
+      callback(std::exchange(user_data_, nullptr), data.data(), data.size());
     }
   }
+
+ private:
+  void PrimaryPageChanged(content::Page&) override { Finish({}); }
+  void PrimaryMainFrameRenderProcessGone(base::TerminationStatus) override {
+    Finish({});
+  }
+  void WebContentsDestroyed() override { Finish({}); }
+
+  vimbrowser_snapshot_callback_t callback_;
+  void* user_data_;
 };
 
 std::string EncodeSnapshot(const SkBitmap& bitmap) {
@@ -136,7 +155,7 @@ std::string EncodeSnapshot(const SkBitmap& bitmap) {
 void OnSnapshot(std::shared_ptr<SnapshotReply> reply,
                 content::WeakDocumentPtr document,
                 const gfx::Image& image) {
-  if (!reply->callback) {
+  if (reply->done()) {
     return;
   }
   auto* frame = document.AsRenderFrameHostIfValid();
@@ -605,7 +624,7 @@ extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
     return false;
   }
 
-  auto reply = std::make_shared<SnapshotReply>(callback, user_data);
+  auto reply = std::make_shared<SnapshotReply>(contents, callback, user_data);
   base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
       FROM_HERE, base::BindOnce(&SnapshotReply::Finish, reply, std::string()),
       base::Seconds(30));
