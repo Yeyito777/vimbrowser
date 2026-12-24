@@ -27,12 +27,11 @@ std::unique_ptr<DisconnectRequest> DisconnectRequest::Create(
     std::unique_ptr<IdpNetworkRequestManager> network_manager,
     FederatedIdentityPermissionContextDelegate* permission_delegate,
     RenderFrameHost* render_frame_host,
-    std::unique_ptr<Metrics> fedcm_metrics,
     blink::mojom::IdentityCredentialDisconnectOptionsPtr options) {
   std::unique_ptr<DisconnectRequest> request =
-      base::WrapUnique<DisconnectRequest>(new DisconnectRequest(
-          std::move(network_manager), permission_delegate, render_frame_host,
-          std::move(fedcm_metrics), std::move(options)));
+      base::WrapUnique<DisconnectRequest>(
+          new DisconnectRequest(std::move(network_manager), permission_delegate,
+                                render_frame_host, std::move(options)));
   return request;
 }
 
@@ -45,15 +44,12 @@ DisconnectRequest::DisconnectRequest(
     std::unique_ptr<IdpNetworkRequestManager> network_manager,
     FederatedIdentityPermissionContextDelegate* permission_delegate,
     RenderFrameHost* render_frame_host,
-    std::unique_ptr<Metrics> fedcm_metrics,
     blink::mojom::IdentityCredentialDisconnectOptionsPtr options)
     : network_manager_(std::move(network_manager)),
       permission_delegate_(permission_delegate),
       render_frame_host_(render_frame_host),
-      fedcm_metrics_(std::move(fedcm_metrics)),
       options_(std::move(options)),
       origin_(render_frame_host->GetLastCommittedOrigin()),
-      start_time_(base::TimeTicks::Now()),
       perfetto_track_(CreatePerfettoTrackForFedCM(this)) {
   RenderFrameHost* main_frame = render_frame_host->GetMainFrame();
   DCHECK(main_frame->IsInPrimaryMainFrame());
@@ -202,7 +198,6 @@ void DisconnectRequest::OnAllConfigAndWellKnownFetched(
              DisconnectStatus::kDisconnectUrlIsCrossOrigin);
     return;
   }
-  disconnect_request_sent_ = true;
   network_manager_->SendDisconnectRequest(
       fetch_result.endpoints.disconnect, options_->account_hint,
       options_->config->client_id,
@@ -234,37 +229,25 @@ void DisconnectRequest::OnDisconnectResponse(FetchStatus fetch_status,
            DisconnectStatus::kSuccess);
 }
 
-void DisconnectRequest::Complete(
-    blink::mojom::DisconnectStatus status,
-    DisconnectStatus disconnect_status_for_metrics) {
+void DisconnectRequest::Complete(blink::mojom::DisconnectStatus status,
+                                 DisconnectStatus disconnect_status) {
   if (!callback_) {
     return;
   }
 
   TRACE_EVENT_END("content.fedcm", perfetto_track_);
-  if (disconnect_status_for_metrics != DisconnectStatus::kSuccess) {
-    AddConsoleErrorMessage(disconnect_status_for_metrics);
+  if (disconnect_status != DisconnectStatus::kSuccess) {
+    AddConsoleErrorMessage(disconnect_status);
   }
-
-  std::optional<base::TimeDelta> duration =
-      disconnect_request_sent_
-          ? std::optional<base::TimeDelta>{base::TimeTicks::Now() - start_time_}
-          : std::nullopt;
-  fedcm_metrics_->RecordDisconnectMetrics(
-      disconnect_status_for_metrics, duration,
-      ComputeRequesterFrameType(*render_frame_host_, origin_,
-                                embedding_origin_),
-      options_->config->config_url);
-  fedcm_metrics_.reset();
 
   std::move(callback_).Run(status);
 }
 
 void DisconnectRequest::AddConsoleErrorMessage(
-    DisconnectStatus disconnect_status_for_metrics) {
+    DisconnectStatus disconnect_status) {
   render_frame_host_->AddMessageToConsole(
       blink::mojom::ConsoleMessageLevel::kError,
-      GetDisconnectConsoleErrorMessage(disconnect_status_for_metrics));
+      GetDisconnectConsoleErrorMessage(disconnect_status));
 }
 
 }  // namespace content::webid

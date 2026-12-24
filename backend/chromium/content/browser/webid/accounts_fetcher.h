@@ -23,8 +23,6 @@ class RenderFrameHost;
 
 namespace webid {
 
-class Metrics;
-
 // A class that fetches accounts from a set of IDPs.
 class AccountsFetcher {
  public:
@@ -69,7 +67,6 @@ class AccountsFetcher {
     std::optional<IdpNetworkRequestManager::AccountsResponse> accounts;
     std::vector<IdentityRequestAccountPtr> filtered_accounts;
     std::optional<blink::mojom::FederatedAuthRequestResult> error;
-    std::optional<webid::RequestIdTokenStatus> token_status;
     // Whether the callback should be delayed for this result.
     // TODO(crbug.com/475277488): Remove this as callback delay should not be
     // per-result. Also consider removing `show_active_mode_modal_dialog` as
@@ -77,12 +74,9 @@ class AccountsFetcher {
     bool should_delay_callback = false;
     bool is_mismatch = false;
     bool show_active_mode_modal_dialog = false;
-    base::TimeTicks accounts_fetched_time;
-    base::TimeTicks client_metadata_fetched_time;
   };
 
-  using AccountsFetcherCallback =
-      base::OnceCallback<void(base::TimeTicks, std::vector<Result>)>;
+  using AccountsFetcherCallback = base::OnceCallback<void(std::vector<Result>)>;
   using FilterAccountsCallback = base::RepeatingCallback<void(
       const GURL&,
       const GURL&,
@@ -103,7 +97,6 @@ class AccountsFetcher {
       const std::vector<ConfigFetcher::FetchRequest>& idps,
       const base::flat_map<GURL, IdentityProviderGetInfo>&
           token_request_get_infos,
-      Metrics* fedcm_metrics,
       const url::Origin& embedding_origin,
       FilterAccountsCallback filter_accounts_callback);
 
@@ -133,22 +126,18 @@ class AccountsFetcher {
       std::unique_ptr<IdentityProviderInfo> idp_info,
       FetchStatus status,
       IdpNetworkRequestManager::AccountsResponse accounts,
-      std::vector<IdentityRequestAccountPtr> filtered_accounts,
-      base::TimeTicks accounts_fetched_time);
+      std::vector<IdentityRequestAccountPtr> filtered_accounts);
 
   void OnClientMetadataResponseReceived(
       std::unique_ptr<IdentityProviderInfo> idp_info,
       IdpNetworkRequestManager::AccountsResponse&& accounts,
       std::vector<IdentityRequestAccountPtr> filtered_accounts,
-      base::TimeTicks accounts_fetched_time,
       FetchStatus status,
       IdpNetworkRequestManager::ClientMetadata client_metadata);
 
   void OnFetchDataForIdpSucceeded(
       const IdpNetworkRequestManager::ClientMetadata& client_metadata,
       std::vector<IdentityRequestAccountPtr> filtered_accounts,
-      base::TimeTicks accounts_fetched_time,
-      base::TimeTicks client_metadata_fetched_time,
       IdpNetworkRequestManager::AccountsResponse accounts,
       std::unique_ptr<IdentityProviderInfo> idp_info,
       const gfx::Image& rp_brand_icon);
@@ -174,13 +163,10 @@ class AccountsFetcher {
       std::unique_ptr<IdentityProviderInfo> idp_info,
       std::optional<bool> old_idp_signin_status,
       blink::mojom::FederatedAuthRequestResult result,
-      std::optional<webid::RequestIdTokenStatus> token_status,
       const FetchStatus& status,
-      std::vector<IdentityRequestAccountPtr> filtered_accounts,
-      base::TimeTicks accounts_fetched_time);
+      std::vector<IdentityRequestAccountPtr> filtered_accounts);
 
-  void OnIdpMismatch(base::TimeTicks accounts_fetched_time,
-                     std::unique_ptr<IdentityProviderInfo> idp_info);
+  void OnIdpMismatch(std::unique_ptr<IdentityProviderInfo> idp_info);
 
   void SendFailedTokenRequestMetrics(
       const GURL& metrics_endpoint,
@@ -190,11 +176,6 @@ class AccountsFetcher {
   // Adds a fetch result to the end of the results_ vector and decrements
   // pending_requests_. If pending_requests_ reaches 0, runs the callback_.
   void AddResult(Result&& result);
-
-  base::flat_map<GURL,
-                 std::pair<blink::mojom::FederatedAuthRequestResult,
-                           content::webid::RequestIdTokenStatus>>
-      idp_config_url_to_result_;
 
   std::unique_ptr<ConfigFetcher> config_fetcher_;
 
@@ -214,12 +195,10 @@ class AccountsFetcher {
   FilterAccountsCallback filter_accounts_callback_;
 
   base::flat_map<GURL, IdentityProviderGetInfo> request_get_infos_;
-  raw_ptr<Metrics> fedcm_metrics_;
   url::Origin embedding_origin_;
 
   int num_pending_requests_ = 0;
   std::vector<Result> results_;
-  base::TimeTicks well_known_and_config_fetched_time_;
 
   base::WeakPtrFactory<AccountsFetcher> weak_ptr_factory_{this};
 };

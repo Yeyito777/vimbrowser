@@ -11,7 +11,6 @@
 #include "components/url_formatter/url_formatter.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/webid/flags.h"
-#include "content/browser/webid/metrics.h"
 #include "content/browser/webid/request_page_data.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
@@ -62,22 +61,16 @@ void SetIdpSigninStatus(content::BrowserContext* context,
     // If the id was valid, but the lookup failed, we ignore the load because we
     // cannot do same-origin checks.
     if (!frame_tree_node) {
-      RecordSetLoginStatusIgnoredReason(
-          SetLoginStatusIgnoredReason::kFrameTreeLookupFailed);
       return;
     }
   }
   // Make sure we're same-origin with our ancestors.
   if (frame_tree_node) {
     if (frame_tree_node->IsInFencedFrameTree()) {
-      RecordSetLoginStatusIgnoredReason(
-          SetLoginStatusIgnoredReason::kInFencedFrame);
       return;
     }
 
     if (!IsSameSiteWithAncestors(origin, frame_tree_node->parent())) {
-      RecordSetLoginStatusIgnoredReason(
-          SetLoginStatusIgnoredReason::kCrossOrigin);
       return;
     }
   }
@@ -135,12 +128,6 @@ void UpdateIdpSigninStatusForAccountsEndpointResponse(
     FederatedIdentityPermissionContextDelegate* permission_delegate) {
   url::Origin idp_origin = url::Origin::Create(identity_provider_config_url);
 
-  // Record metrics on effect of IDP sign-in status API.
-  const std::optional<bool> idp_signin_status =
-      permission_delegate->GetIdpSigninStatus(idp_origin);
-  Metrics::RecordIdpSigninMatchStatus(idp_signin_status,
-                                      fetch_status.parse_status);
-
   if (fetch_status.parse_status == ParseStatus::kSuccess) {
     // `does_idp_have_failing_signin_status` fails the request prior to fetching
     // the accounts endpoint for FedCmIdpSigninStatusMode::ENABLED mode but not
@@ -152,7 +139,6 @@ void UpdateIdpSigninStatusForAccountsEndpointResponse(
       permission_delegate->SetIdpSigninStatus(idp_origin, true, std::nullopt);
     }
   } else {
-    RecordIdpSignOutNetError(fetch_status.response_code);
     // Ensures that we only fetch accounts unconditionally once.
     permission_delegate->SetIdpSigninStatus(idp_origin, false, std::nullopt);
   }
@@ -309,9 +295,8 @@ std::string GetConsoleErrorMessageFromResult(
   }
 }
 
-std::string GetDisconnectConsoleErrorMessage(
-    DisconnectStatus disconnect_status_for_metrics) {
-  switch (disconnect_status_for_metrics) {
+std::string GetDisconnectConsoleErrorMessage(DisconnectStatus status) {
+  switch (status) {
     case DisconnectStatus::kSuccess: {
       NOTREACHED();
     }
@@ -417,20 +402,6 @@ bool HasSharingPermissionOrIdpHasThirdPartyCookiesAccess(
 
 RequestPageData* GetPageData(Page& page) {
   return RequestPageData::GetOrCreateForPage(page);
-}
-
-webid::RequesterFrameType ComputeRequesterFrameType(
-    const RenderFrameHost& rfh,
-    const url::Origin& requester,
-    const url::Origin& embedder) {
-  // Since FedCM methods are not supported in FencedFrames, we can know whether
-  // this is a main frame by calling GetParent().
-  if (!rfh.GetParent()) {
-    return RequesterFrameType::kMainFrame;
-  }
-  return net::SchemefulSite::IsSameSite(requester, embedder)
-             ? RequesterFrameType::kSameSiteIframe
-             : RequesterFrameType::kCrossSiteIframe;
 }
 
 void MaybeAddResponseCodeToConsole(RenderFrameHost& render_frame_host,

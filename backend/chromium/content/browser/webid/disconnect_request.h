@@ -12,6 +12,7 @@
 #include "base/trace_event/trace_event.h"
 #include "content/browser/webid/config_fetcher.h"
 #include "content/browser/webid/idp_network_request_manager.h"
+#include "content/browser/webid/webid_utils.h"
 #include "content/common/content_export.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 
@@ -24,7 +25,6 @@ class RenderFrameHost;
 namespace webid {
 class ConfigFetcher;
 class DisconnectRequestTest;
-class Metrics;
 class RequestServiceTest;
 
 // Fetches data for a FedCM disconnect request.
@@ -35,7 +35,6 @@ class CONTENT_EXPORT DisconnectRequest {
       std::unique_ptr<IdpNetworkRequestManager> network_manager,
       FederatedIdentityPermissionContextDelegate* permission_delegate,
       RenderFrameHost* render_frame_host,
-      std::unique_ptr<Metrics> fedcm_metrics,
       blink::mojom::IdentityCredentialDisconnectOptionsPtr options);
 
   DisconnectRequest(const DisconnectRequest&) = delete;
@@ -57,7 +56,6 @@ class CONTENT_EXPORT DisconnectRequest {
       std::unique_ptr<IdpNetworkRequestManager> network_manager,
       FederatedIdentityPermissionContextDelegate* permission_delegate,
       RenderFrameHost* render_frame_host,
-      std::unique_ptr<Metrics> fedcm_metrics,
       blink::mojom::IdentityCredentialDisconnectOptionsPtr options);
 
   void OnAllConfigAndWellKnownFetched(
@@ -66,11 +64,11 @@ class CONTENT_EXPORT DisconnectRequest {
   void OnDisconnectResponse(FetchStatus fetch_status,
                             const std::string& account_id);
 
-  // Records disconnect metrics and completes the request.
+  // Completes the request.
   void Complete(blink::mojom::DisconnectStatus status,
-                DisconnectStatus disconnect_status_for_metrics);
+                DisconnectStatus disconnect_status);
 
-  void AddConsoleErrorMessage(DisconnectStatus disconnect_status_for_metrics);
+  void AddConsoleErrorMessage(DisconnectStatus disconnect_status);
 
   std::unique_ptr<IdpNetworkRequestManager> network_manager_;
   // Owned by |BrowserContext|
@@ -79,7 +77,6 @@ class CONTENT_EXPORT DisconnectRequest {
   // Owned by |RequestService|
   raw_ptr<RenderFrameHost, DanglingUntriaged> render_frame_host_;
 
-  std::unique_ptr<Metrics> fedcm_metrics_;
   std::unique_ptr<ConfigFetcher> config_fetcher_;
   blink::mojom::IdentityCredentialDisconnectOptionsPtr options_;
 
@@ -87,13 +84,6 @@ class CONTENT_EXPORT DisconnectRequest {
   url::Origin embedding_origin_;
 
   blink::mojom::FederatedAuthRequest::DisconnectCallback callback_;
-
-  // The time when this class is created. Approximates the time in which the
-  // disconnect() call begins.
-  base::TimeTicks start_time_;
-  // Whether the disconnect fetch request is sent. Used to know whether to
-  // record the disconnect call duration.
-  bool disconnect_request_sent_ = false;
 
   perfetto::NamedTrack perfetto_track_;
 

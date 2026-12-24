@@ -1229,9 +1229,6 @@ interface LocalFrame {
     network.mojom.URLLoaderCompletionStatus completion_status
   );
 
-  // Retrieves the scroll position of the frame.
-  GetScrollPosition() => (gfx.mojom.Point scroll_position);
-
   // Request to perform spell check for full text content.
   [EnableIf=is_android]
   PerformFullContentSpellCheck();

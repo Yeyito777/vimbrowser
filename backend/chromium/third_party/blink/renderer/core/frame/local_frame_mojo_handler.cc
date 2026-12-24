@@ -1812,12 +1812,6 @@ void LocalFrameMojoHandler::AddResourceTimingEntryForFailedSubframeNavigation(
   subframe->Owner()->AddResourceTiming(std::move(info));
 }
 
-void LocalFrameMojoHandler::GetScrollPosition(
-    GetScrollPositionCallback callback) {
-  std::move(callback).Run(gfx::ToFlooredPoint(
-      frame_->LocalFrameRoot().View()->LayoutViewport()->ScrollPosition()));
-}
-
 #if BUILDFLAG(IS_ANDROID)
 void LocalFrameMojoHandler::PerformFullContentSpellCheck() {
   frame_->PerformFullContentSpellCheck();

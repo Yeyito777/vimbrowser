@@ -98,8 +98,6 @@ class CONTENT_EXPORT UserInfoRequest {
   url::Origin embedding_origin_;
   url::Origin parent_frame_origin_;
 
-  base::TimeTicks request_start_time_;
-
   blink::mojom::FederatedAuthRequest::RequestUserInfoCallback callback_;
 
   perfetto::NamedTrack perfetto_track_;
