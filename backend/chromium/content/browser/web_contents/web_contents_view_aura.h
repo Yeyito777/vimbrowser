@@ -66,9 +66,6 @@ class CONTENT_EXPORT WebContentsViewAura
   // Allow the WebContentsViewDelegate to be set explicitly.
   void SetDelegateForTesting(std::unique_ptr<WebContentsViewDelegate> delegate);
 
-  using RenderWidgetHostViewCreateFunction =
-      RenderWidgetHostViewAura* (*)(RenderWidgetHost*);
-
  private:
   // Just the metadata from DropTargetEvent that's safe and cheap to copy to
   // help locate drop events in the callback.

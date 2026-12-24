@@ -2624,10 +2624,6 @@ void NetworkHandler::NavigationRequestWillBeSent(
     }
   }
 
-  if (nav_request.is_ad_tagged()) {
-    request->SetIsAdRelated(true);
-  }
-
   frontend_->RequestWillBeSent(
       id, id, url_without_fragment, std::move(request), current_ticks,
       current_wall_time, std::move(initiator), redirect_emitted_extra_info,

@@ -141,9 +141,6 @@ class CONTENT_EXPORT WebContentsViewMac
   WebContentsViewDelegate* delegate() { return delegate_.get(); }
   WebDragDest* drag_dest() const { return drag_dest_; }
 
-  using RenderWidgetHostViewCreateFunction =
-      RenderWidgetHostViewMac* (*)(RenderWidgetHost*);
-
  private:
   WebContentsViewCocoa* GetInProcessNSView() const;
 

@@ -556,8 +556,7 @@ void ProfileManager::DoFinalInit(ProfileInfo* profile_info,
 
 void ProfileManager::DoFinalInitForServices(Profile* profile,
                                             bool go_off_the_record) {
-  if (!do_final_services_init_ ||
-      AreKeyedServicesDisabledForProfileByDefault(profile)) {
+  if (AreKeyedServicesDisabledForProfileByDefault(profile)) {
     return;
   }
 
