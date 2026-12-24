@@ -942,6 +942,9 @@ void BrowserClient::DetachOwner() {
 void BrowserClient::OnLoadStart(CefRefPtr<CefBrowser> browser,
                                 CefRefPtr<CefFrame> frame,
                                 TransitionType transition_type) {
+  if (owner_) {
+    owner_->CancelMediaPermissionRequestsForClient(this, frame);
+  }
   if (frame && frame->IsMain()) {
     const std::string url = frame->GetURL().ToString();
     std::string prompt;
@@ -1021,6 +1024,11 @@ void BrowserClient::OnLoadError(CefRefPtr<CefBrowser> browser,
                                 CefRefPtr<CefFrame> frame, ErrorCode error_code,
                                 const CefString &error_text,
                                 const CefString &failed_url) {
+  // An aborted navigation leaves the page in place. Any other error replaces
+  // it without a load start.
+  if (owner_ && error_code != ERR_ABORTED) {
+    owner_->CancelMediaPermissionRequestsForClient(this, frame);
+  }
   if (!frame->IsMain()) {
     return;
   }

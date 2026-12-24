@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""The shell's camera and microphone prompt, with real keys on a private Xvfb.
+
+Someone typing, or holding a key, when the prompt appears never answers it: only
+a new press after a pause does. Escape always dismisses at once. The prompt only
+shows over the page that asked, not over another tab, a command line or DevTools
+in use, and goes away with that page. The IPC `key` command answers without a
+pause, and only allow and deny are remembered.
+
+Run on a Linux builder: python3 tests/engine_media_prompt_test.py RELEASE/vimbrowser
+Builds without the guard fail most cases.
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import time
+import traceback
+
+from Xlib import X, XK
+from Xlib.ext import xtest
+
+from engine_dialog import Input, active_page, prompt_buttons
+from engine_frames_test import frame_js, site
+from engine_harness import BrowserExited, launch, until
+from engine_permission_test import FAKE_DEVICES, answer, decisions, settled, still_waiting
+from engine_popup_test import native_windows
+
+REFUSED = {"error": "NotAllowedError"}
+GRANTED = {"value": "audio"}
+# A real person's fast, steady typing, far below the prompt's 500 ms pause.
+KEY_EVERY = 0.08
+
+ASK = """window.out = {asked: true};
+    navigator.mediaDevices.getUserMedia({audio: true}).then(
+        s => { s.getTracks().forEach(t => t.stop()); window.out = {value: 'audio'}; },
+        e => { window.out = {error: e.name}; });
+    true"""
+
+
+class Page:
+    def __init__(self, b, native, window, port):
+        self.b, self.native, self.window, self.port = b, native, window, port
+        self.tab, self.tree = active_page(b, "/home")
+        native.focus(window)
+        self.plain = native.shot()
+
+    def press(self, key):
+        self.native.press(self.window, key)
+
+    def child(self, path):
+        """The frame showing `path`, once loaded."""
+        def loaded():
+            tree = self.b.json("frame-tree", self.tab)
+            frame = next((f["id"] for f in tree["frames"] if f["url"].endswith(path)), None)
+            try:
+                ready = frame and frame_js(self.b, self.tab, frame, "document.readyState")
+            except BrowserExited:
+                raise
+            except RuntimeError:  # Its document changed meanwhile.
+                return None
+            return frame if ready == "complete" else None
+        return until(loaded, path)
+
+    def mode(self, wanted, why):
+        until(lambda: self.b.json("status")["mode"] == wanted, f"{wanted} mode {why}", 6)
+
+    def ask(self):
+        assert self.b.js(self.tab, ASK)
+
+    def shows(self):
+        return len(prompt_buttons(self.plain, self.native.shot())) == 2
+
+    def appears(self):
+        """At once, so before the pause that lets a key answer."""
+        until(self.shows, "media prompt")
+
+    def settles(self):
+        """Up long enough to take an answer. Allow is on the left."""
+        return self.native.prompt(self.plain)
+
+    def gone(self):
+        self.native.prompt_gone(self.plain)
+
+    def unanswered(self, why):
+        assert answer(self.b, self.tab) is None, (why, answer(self.b, self.tab))
+        assert not decisions(self.b), (why, decisions(self.b))
+
+    def write(self):
+        """Put the page's text field in insert mode."""
+        assert self.b.js(self.tab, "document.getElementById('text').focus(); true")
+        self.press("i")
+        self.mode("INSERT", "after i")
+
+    def written(self):
+        return self.b.js(self.tab, "document.getElementById('text').value")
+
+
+@contextmanager
+def opened(binary):
+    with site() as port, \
+            launch(binary, url=f"http://127.0.0.1:{port}/home", switches=[FAKE_DEVICES]) as b, \
+            native_windows(b) as windows, Input(b) as native:
+        active_page(b, "/home")
+        window, = until(windows, "native window")
+        yield Page(b, native, window, port)
+
+
+def typing(binary):
+    """Every answer key, typed on without a break while the prompt comes up."""
+    with opened(binary) as p:
+        p.write()
+        seen_at, slowest, last = None, 0, time.monotonic()
+        started = last
+        asked = False
+        while seen_at is None or time.monotonic() < seen_at + 2:
+            for key in ("a", "y", "d", "n"):
+                p.press(key)
+                now = time.monotonic()
+                slowest, last = max(slowest, now - last), now
+                time.sleep(KEY_EVERY)
+            if not asked and len(p.written()) >= 8:
+                p.ask()
+                asked = True
+            if asked and seen_at is None and p.shows():
+                seen_at = time.monotonic()
+            assert time.monotonic() < started + 20, "no prompt while typing"
+        assert slowest < 0.4, f"the test itself paused for {slowest:.2f} s"
+        p.unanswered("typing through the prompt")
+        p.settles()
+        p.press("a")
+        assert settled(p.b, p.tab, "a after a pause") == GRANTED
+        assert len(decisions(p.b)) == 1, decisions(p.b)
+
+
+def held(binary):
+    """A key held since before the prompt repeats, and never answers."""
+    with opened(binary) as p:
+        p.write()
+        code = p.native.x.keysym_to_keycode(XK.string_to_keysym("y"))
+        try:
+            xtest.fake_input(p.native.x, X.KeyPress, code)
+            p.native.x.sync()
+            until(lambda: len(p.written()) > 3, "the held key to repeat")
+            p.ask()
+            p.appears()
+            still_waiting(p.b, p.tab, "a held key", 1.5)
+        finally:
+            xtest.fake_input(p.native.x, X.KeyRelease, code)
+            p.native.x.sync()
+        p.unanswered("a held key")
+        p.press("Escape")
+        assert settled(p.b, p.tab, "Escape") == REFUSED
+
+
+def answers(binary):
+    with opened(binary) as p:
+        # Escape needs no pause and is not remembered.
+        p.ask()
+        p.appears()
+        p.press("Escape")
+        assert settled(p.b, p.tab, "Escape at once") == REFUSED
+        p.gone()
+        assert not decisions(p.b), decisions(p.b)
+
+        # Automation needs no pause either.
+        p.ask()
+        p.appears()
+        p.b.json("key", "escape")
+        assert settled(p.b, p.tab, "IPC escape at once") == REFUSED
+        p.gone()
+
+        p.ask()
+        p.settles()
+        p.press("d")
+        assert settled(p.b, p.tab, "d after a pause") == REFUSED
+        p.gone()
+        denied = decisions(p.b)
+        assert list(denied) == ["media_permission_deny=1"], denied
+        p.ask()
+        assert settled(p.b, p.tab, "remembered denial") == REFUSED
+
+
+def click_allows(binary):
+    with opened(binary) as p:
+        p.ask()
+        (left, top, right, bottom), _ = p.settles()
+        p.native.click(p.window, (left + right) // 2, (top + bottom) // 2)
+        assert settled(p.b, p.tab, "click on allow") == GRANTED
+        p.gone()
+        p.ask()
+        assert settled(p.b, p.tab, "remembered grant") == GRANTED
+
+
+def automation(binary):
+    with opened(binary) as p:
+        p.ask()
+        p.appears()
+        p.b.json("key", "y")
+        assert settled(p.b, p.tab, "IPC y at once") == GRANTED
+
+
+def other_tab(binary):
+    with opened(binary) as p:
+        first = p.tab
+        other = p.b.json("open-background-context-tab-brief", "isolated",
+                         f"http://localhost:{p.port}/other")["tab"]["id"]
+        until(lambda: p.b.js(other, "document.readyState") == "complete", "other page")
+        assert p.b.js(other, ASK)
+        still_waiting(p.b, other, "a tab in the background")
+        assert not p.shows(), "a background tab's prompt over another page"
+
+        p.b.ipc("tab-focus", other)
+        p.appears()
+        p.b.ipc("tab-focus", first)
+        p.gone()
+        p.press("a")  # For this page, which did not ask.
+        still_waiting(p.b, other, "a key typed in another tab")
+        assert not decisions(p.b), decisions(p.b)
+
+        p.b.ipc("tab-focus", other)
+        p.settles()
+        p.press("a")
+        assert settled(p.b, other, "answer in its own tab") == GRANTED
+        saved, = decisions(p.b).values()
+        assert saved.startswith(f"http://localhost:{p.port}"), saved
+
+
+def command_line(binary):
+    with opened(binary) as p:
+        p.press("Shift+semicolon")
+        p.mode("CMD-I", "after :")
+        p.ask()
+        for key in ("a", "y"):
+            still_waiting(p.b, p.tab, "a prompt behind the command line", 0.7)
+            p.press(key)
+        still_waiting(p.b, p.tab, "keys typed in the command line")
+        p.mode("CMD-I", "after typing")
+        p.unanswered("the command line")
+        p.press("Escape")  # Closes the command line, not the prompt.
+        p.mode("WEBSITE", "after Escape")
+        p.settles()
+        p.unanswered("closing the command line")
+        p.press("a")
+        assert settled(p.b, p.tab, "answer after the command line") == GRANTED
+
+
+def devtools(binary):
+    with opened(binary) as p:
+        p.press("Control+semicolon")
+        until(lambda: p.b.json("status")["mode"].startswith("DEV-"), "DevTools in use")
+        p.ask()
+        for key in ("a", "y"):
+            still_waiting(p.b, p.tab, "a prompt behind DevTools", 0.7)
+            p.press(key)
+        still_waiting(p.b, p.tab, "keys typed in DevTools")
+        p.unanswered("DevTools")
+        p.press("Control+semicolon")
+        p.mode("WEBSITE", "after closing DevTools")
+        p.settles()
+        p.press("a")
+        assert settled(p.b, p.tab, "answer after DevTools") == GRANTED
+
+
+def navigation(binary):
+    with opened(binary) as p:
+        def visit(name, path):
+            assert p.b.js(p.tab, f"document.getElementsByName('{name}')[0].src = '{path}'; true")
+            p.child(path)
+
+        # Another frame's page leaves the prompt alone. The asking frame's does not.
+        p.ask()
+        p.appears()
+        visit("remote", "/elsewhere")
+        p.settles()
+        p.unanswered("a page in another frame")
+        p.press("Escape")
+        assert settled(p.b, p.tab, "Escape") == REFUSED
+        p.gone()
+
+        assert frame_js(p.b, p.tab, p.child("/local"), ASK)
+        p.appears()
+        visit("local", "/later")
+        p.gone()
+
+        p.ask()
+        p.appears()
+        p.b.js(p.tab, "location.href = '/next'; true")
+        active_page(p.b, "/next")
+        p.gone()
+        time.sleep(0.7)  # Past the pause, had a prompt stayed.
+        p.press("n")
+        p.mode("WEBSITE", "on the next page")
+        assert not decisions(p.b), decisions(p.b)
+
+
+def no_origin(binary):
+    """A sandboxed frame has no origin to show or remember, so it is refused."""
+    with opened(binary) as p:
+        assert p.b.js(p.tab, """const f = document.createElement('iframe');
+            f.sandbox = 'allow-scripts'; f.allow = 'microphone *'; f.src = '/sandboxed';
+            document.body.append(f); true""")
+        frame = p.child("/sandboxed")
+        assert frame_js(p.b, p.tab, frame, "self.origin") == "null"
+        assert frame_js(p.b, p.tab, frame, ASK)
+        assert until(lambda: frame_js(p.b, p.tab, frame, "window.out.error || window.out.value"),
+                     "sandboxed request") == REFUSED["error"]
+        assert not p.shows() and not decisions(p.b), decisions(p.b)
+
+
+CASES = {run.__name__.replace("_", " "): run for run in (
+    typing, held, answers, click_allows, automation, other_tab, command_line,
+    devtools, navigation, no_origin)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    binary = parser.parse_args().binary
+
+    def run(name):
+        try:
+            CASES[name](binary)
+        except Exception:
+            return name, traceback.format_exc()
+        return name, None
+    failures = []
+    with ThreadPoolExecutor(3) as pool:
+        for name, error in pool.map(run, CASES):
+            print(f"FAIL {name}\n{error}" if error else f"PASS {name}", flush=True)
+            if error:
+                failures.append(name)
+    if failures:
+        raise SystemExit("FAILED: " + ", ".join(failures))
+    print("PASS all media prompt checks", flush=True)
+
+
+if __name__ == "__main__":
+    main()

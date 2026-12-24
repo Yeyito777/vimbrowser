@@ -2727,6 +2727,8 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     if (!ParseSyntheticKeySpec(argv[1], &event)) {
       return "ERR invalid key specification\n";
     }
+    // Only typing has to pause before it can answer a media prompt.
+    media_permission_input_at_ = {};
     const bool handled = HandleBrowserKeyEvent(event);
     CefRefPtr<CefBrowser> key_target = browser;
     if (focus_area_ == FocusArea::kDevTools && devtools_browser_view_ &&
