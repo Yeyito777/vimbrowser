@@ -93,7 +93,8 @@ bool QuicSessionKey::operator<(const QuicSessionKey& other) const {
                   secure_dns_policy_, require_dns_https_alpn_,
                   disable_cert_verification_network_fetches_) <
          std::tie(other_port, other.server_id_.host(), other.privacy_mode_,
-                  other.proxy_chain_, other.session_usage_, other.network_anonymization_key_, other.secure_dns_policy_,
+                  other.proxy_chain_, other.session_usage_,
+                  other.network_anonymization_key_, other.secure_dns_policy_,
                   other.require_dns_https_alpn_,
                   other.disable_cert_verification_network_fetches_);
 }

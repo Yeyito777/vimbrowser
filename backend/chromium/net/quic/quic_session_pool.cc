@@ -349,11 +349,10 @@ int QuicSessionRequest::Request(
 
   bool disable_cert_verification_network_fetches =
       !!(cert_verify_flags & CertVerifier::VERIFY_DISABLE_NETWORK_FETCHES);
-  session_key_ = QuicSessionKey(HostPortPair::FromURL(url), privacy_mode,
-                                proxy_chain, SessionUsage::kDestination,
-                                network_anonymization_key,
-                                secure_dns_policy, require_dns_https_alpn,
-                                disable_cert_verification_network_fetches);
+  session_key_ = QuicSessionKey(
+      HostPortPair::FromURL(url), privacy_mode, proxy_chain,
+      SessionUsage::kDestination, network_anonymization_key, secure_dns_policy,
+      require_dns_https_alpn, disable_cert_verification_network_fetches);
 
   int rv =
       pool_->RequestSession(session_key_, std::move(destination), quic_version,
@@ -859,10 +858,9 @@ void QuicSessionPool::ConnectAndConfigureSocket(CompletionOnceCallback callback,
   socket->UseNonBlockingIO();
 
   auto split_callback = base::SplitOnceCallback(std::move(callback));
-  CompletionOnceCallback connect_callback =
-      base::BindOnce(&QuicSessionPool::FinishConnectAndConfigureSocket,
-                     weak_factory_.GetWeakPtr(),
-                     std::move(split_callback.first), socket);
+  CompletionOnceCallback connect_callback = base::BindOnce(
+      &QuicSessionPool::FinishConnectAndConfigureSocket,
+      weak_factory_.GetWeakPtr(), std::move(split_callback.first), socket);
   int rv = socket->ConnectAsync(addr, std::move(connect_callback));
   // Both callbacks within `split_callback` will always be run asynchronously,
   // even if a Connect call returns synchronously. Therefore we always return

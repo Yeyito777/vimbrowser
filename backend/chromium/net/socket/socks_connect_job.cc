@@ -43,9 +43,9 @@ std::unique_ptr<SOCKSConnectJob> SOCKSConnectJob::Factory::Create(
     scoped_refptr<SOCKSSocketParams> socks_params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return std::make_unique<SOCKSConnectJob>(
-      priority, common_connect_job_params, std::move(socks_params),
-      delegate, net_log);
+  return std::make_unique<SOCKSConnectJob>(priority, common_connect_job_params,
+                                           std::move(socks_params), delegate,
+                                           net_log);
 }
 
 SOCKSConnectJob::SOCKSConnectJob(

@@ -47,7 +47,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyResolvingClientSocketFactory {
   // disclosed to the PAC script.
   //
   // |network_anonymization_key| indicates the network shard to use for storing
-  // shared network state (DNS cache entries, shared H2/QUIC proxy connections,
+  // shared network state (DNS cache entries, shared H2 proxy connections,
   // etc).  Proxy connections will only be shared with other
   // ProxyResolvingClientSockets, not with standards HTTP/HTTPS requests.
   //

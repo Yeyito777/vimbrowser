@@ -2353,9 +2353,9 @@ void QuicChromiumClientSession::StartProbing(
                      weak_factory_.GetWeakPtr(), std::move(probing_socket),
                      peer_address);
 
-  session_pool_->ConnectAndConfigureSocket(
-      std::move(configure_callback), probing_socket_ptr,
-      ToIPEndPoint(peer_address));
+  session_pool_->ConnectAndConfigureSocket(std::move(configure_callback),
+                                           probing_socket_ptr,
+                                           ToIPEndPoint(peer_address));
 }
 
 void QuicChromiumClientSession::FinishStartProbing(

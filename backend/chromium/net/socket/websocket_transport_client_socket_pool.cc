@@ -442,13 +442,13 @@ void WebSocketTransportClientSocketPool::ActivateStalledRequest() {
 
     auto split_callback = base::SplitOnceCallback(std::move(request.callback));
 
-    int rv = RequestSocket(
-        request.group_id, request.params, request.proxy_annotation_tag,
-        request.priority,
-        // Stalled requests can't have |respect_limits|
-        // DISABLED.
-        RespectLimits::ENABLED, request.handle, std::move(split_callback.first),
-        request.proxy_auth_callback, request.net_log);
+    int rv = RequestSocket(request.group_id, request.params,
+                           request.proxy_annotation_tag, request.priority,
+                           // Stalled requests can't have |respect_limits|
+                           // DISABLED.
+                           RespectLimits::ENABLED, request.handle,
+                           std::move(split_callback.first),
+                           request.proxy_auth_callback, request.net_log);
 
     // ActivateStalledRequest() never returns synchronously, so it is never
     // called re-entrantly.

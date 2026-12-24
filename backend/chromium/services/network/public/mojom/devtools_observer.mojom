@@ -78,7 +78,7 @@ struct OtherPartitionInfo {
 // state.
 interface DevToolsObserver {
   // Called to send raw header information and information about excluded
-  // cookies and device bound session usages. Only called when
+  // cookies. Only called when
   // |devtool_request_id| is available to the URLLoader.
   OnRawRequest(
     string devtool_request_id,

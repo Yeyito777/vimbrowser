@@ -148,7 +148,6 @@ class CorsURLLoaderTestBase : public testing::Test {
 
     // Members of `mojom::URLLoaderFactoryParams`.
     bool is_trusted;
-    bool ignore_isolated_world_origin;
     mojom::ClientSecurityStatePtr client_security_state;
 
     // Member of `mojom::URLLoaderFactoryOverride`.

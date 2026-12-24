@@ -62,8 +62,6 @@ class PLATFORM_EXPORT ResourceLoadTiming
   void SetReceiveEarlyHintsStart(base::TimeTicks);
   void SetSslStart(base::TimeTicks);
   void SetSslEnd(base::TimeTicks);
-  void SetPushStart(base::TimeTicks);
-  void SetPushEnd(base::TimeTicks);
   void SetDiscoveryTime(base::TimeTicks);
   void SetResponseEnd(base::TimeTicks);
 
@@ -98,8 +96,6 @@ class PLATFORM_EXPORT ResourceLoadTiming
   }
   base::TimeTicks SslStart() const { return ssl_start_; }
   base::TimeTicks SslEnd() const { return ssl_end_; }
-  base::TimeTicks PushStart() const { return push_start_; }
-  base::TimeTicks PushEnd() const { return push_end_; }
   base::TimeTicks DiscoveryTime() const { return discovery_time_; }
   base::TimeTicks ResponseEnd() const { return response_end_; }
 
@@ -140,8 +136,6 @@ class PLATFORM_EXPORT ResourceLoadTiming
   base::TimeTicks receive_early_hints_start_;
   base::TimeTicks ssl_start_;
   base::TimeTicks ssl_end_;
-  base::TimeTicks push_start_;
-  base::TimeTicks push_end_;
   base::TimeTicks discovery_time_;
   base::TimeTicks response_end_;
 };

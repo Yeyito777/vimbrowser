@@ -74,11 +74,12 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
     bool disable_cert_network_fetches,
     const CommonConnectJobParams* common_connect_job_params,
     ConnectJob::Delegate* delegate) const {
-  return CreateConnectJob(
-      Endpoint(std::move(endpoint)), proxy_chain, proxy_annotation_tag,
-      allowed_bad_certs, alpn_mode, force_tunnel, privacy_mode,
-      resolution_callback, request_priority, network_anonymization_key, secure_dns_policy,
-      disable_cert_network_fetches, common_connect_job_params, delegate);
+  return CreateConnectJob(Endpoint(std::move(endpoint)), proxy_chain,
+                          proxy_annotation_tag, allowed_bad_certs, alpn_mode,
+                          force_tunnel, privacy_mode, resolution_callback,
+                          request_priority, network_anonymization_key,
+                          secure_dns_policy, disable_cert_network_fetches,
+                          common_connect_job_params, delegate);
 }
 
 std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(

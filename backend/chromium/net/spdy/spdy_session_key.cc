@@ -63,12 +63,12 @@ bool SpdySessionKey::operator<(const SpdySessionKey& other) const {
 
 bool SpdySessionKey::CanUseForAliasing(const SpdySessionKey& other) const {
   return privacy_mode_ == other.privacy_mode_ &&
-       proxy_chain_ == other.proxy_chain_ &&
-       session_usage_ == other.session_usage_ &&
-       network_anonymization_key_ == other.network_anonymization_key_ &&
-       secure_dns_policy_ == other.secure_dns_policy_ &&
-       disable_cert_verification_network_fetches_ ==
-           other.disable_cert_verification_network_fetches_;
+         proxy_chain_ == other.proxy_chain_ &&
+         session_usage_ == other.session_usage_ &&
+         network_anonymization_key_ == other.network_anonymization_key_ &&
+         secure_dns_policy_ == other.secure_dns_policy_ &&
+         disable_cert_verification_network_fetches_ ==
+             other.disable_cert_verification_network_fetches_;
 }
 
 std::ostream& operator<<(std::ostream& os, const SpdySessionKey& key) {

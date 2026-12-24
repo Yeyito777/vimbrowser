@@ -174,7 +174,8 @@ void QuicProxyClientSocketTestBase::InitializeSession() {
       QuicSessionAliasKey(
           url::SchemeHostPort(),
           QuicSessionKey("mail.example.org", 80, PRIVACY_MODE_DISABLED,
-                         proxy_chain_, SessionUsage::kDestination, NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
+                         proxy_chain_, SessionUsage::kDestination,
+                         NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
                          /*require_dns_https_alpn=*/false,
                          /*disable_cert_verification_network_fetches=*/false)),
       /*require_confirmation=*/false,

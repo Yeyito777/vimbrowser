@@ -31,8 +31,6 @@ struct LoadTimingInfo {
   mojo_base.mojom.TimeTicks receive_headers_end;
   mojo_base.mojom.TimeTicks receive_non_informational_headers_start;
   mojo_base.mojom.TimeTicks first_early_hints_time;
-  mojo_base.mojom.TimeTicks push_start;
-  mojo_base.mojom.TimeTicks push_end;
 
   // The time immediately before starting ServiceWorker. If the response is not
   // provided by the ServiceWorker, kept empty.

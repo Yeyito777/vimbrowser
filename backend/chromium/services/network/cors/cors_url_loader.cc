@@ -283,7 +283,6 @@ CorsURLLoader::CorsURLLoader(
     uint32_t options,
     DeleteCallback delete_callback,
     ResourceRequest resource_request,
-    bool ignore_isolated_world_origin,
     bool skip_cors_enabled_scheme_check,
     mojo::PendingRemote<mojom::URLLoaderClient> client,
     const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
@@ -333,8 +332,7 @@ CorsURLLoader::CorsURLLoader(
               "process_id", process_id_, "request_id", request_id_,
               "traffic_annotation_id", traffic_annotation_.unique_id_hash_code);
   CHECK(url_loader_network_service_observer_ != nullptr);
-  if (ignore_isolated_world_origin)
-    request_.isolated_world_origin = std::nullopt;
+  request_.isolated_world_origin = std::nullopt;
 
   receiver_.set_disconnect_handler(
       base::BindOnce(&CorsURLLoader::OnMojoDisconnect, base::Unretained(this)));

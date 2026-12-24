@@ -95,8 +95,8 @@ std::unique_ptr<ConnectJob> TransportConnectJob::Factory::Create(
     const scoped_refptr<TransportSocketParams>& params,
     Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return CreateJob(priority, common_connect_job_params, params,
-                   delegate, net_log);
+  return CreateJob(priority, common_connect_job_params, params, delegate,
+                   net_log);
 }
 
 std::unique_ptr<ConnectJob> TransportConnectJob::Factory::CreateJob(
@@ -105,8 +105,8 @@ std::unique_ptr<ConnectJob> TransportConnectJob::Factory::CreateJob(
     const scoped_refptr<TransportSocketParams>& params,
     Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return std::make_unique<TransportConnectJob>(priority, common_connect_job_params,
-                                               params, delegate, net_log);
+  return std::make_unique<TransportConnectJob>(
+      priority, common_connect_job_params, params, delegate, net_log);
 }
 
 TransportConnectJob::EndpointResultOverride::EndpointResultOverride(

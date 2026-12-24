@@ -53,11 +53,7 @@ namespace net {
 // In the case of SPDY, PAC scripts are only run once for each shared session,
 // so no time may be spent blocking on them.
 //
-// (*) Note 1: push_start and push_end are the exception to this, as they
-// represent the operation which is asynchronous to normal request flow and
-// hence are provided as absolute values and not converted to "blocking" time.
-//
-// (*) Note 2: Internally to the network stack, times are those of actual event
+// (*) Note: Internally to the network stack, times are those of actual event
 // occurrence. URLRequest converts them to time which the network stack was
 // blocked on each state, as per resource timing specs.
 //
@@ -203,13 +199,6 @@ struct NET_EXPORT LoadTimingInfo {
 
   // The time that the first 103 Early Hints response is received.
   base::TimeTicks first_early_hints_time;
-
-  // In case the resource was proactively pushed by the server, these are
-  // the times that push started and ended. Note that push_end will be null
-  // if the request is still being transmitted, i.e. the underlying h2 stream
-  // is not closed by the server.
-  base::TimeTicks push_start;
-  base::TimeTicks push_end;
 };
 
 }  // namespace net

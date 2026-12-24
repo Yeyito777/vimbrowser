@@ -2045,8 +2045,8 @@ int MockTransportClientSocketPool::RequestSocket(
   std::unique_ptr<StreamSocket> socket =
       client_socket_factory_->CreateTransportClientSocket(
           AddressList(), nullptr, nullptr, net_log.net_log(), NetLogSource());
-  auto job = std::make_unique<MockConnectJob>(
-      std::move(socket), handle, std::move(callback), priority);
+  auto job = std::make_unique<MockConnectJob>(std::move(socket), handle,
+                                              std::move(callback), priority);
   auto* job_ptr = job.get();
   job_list_.push_back(std::move(job));
   handle->set_group_generation(1);

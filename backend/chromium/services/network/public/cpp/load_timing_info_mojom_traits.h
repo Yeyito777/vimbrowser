@@ -108,14 +108,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
     return obj.first_early_hints_time;
   }
 
-  static base::TimeTicks push_start(const net::LoadTimingInfo& obj) {
-    return obj.push_start;
-  }
-
-  static base::TimeTicks push_end(const net::LoadTimingInfo& obj) {
-    return obj.push_end;
-  }
-
   static base::TimeTicks service_worker_start_time(
       const net::LoadTimingInfo& obj) {
     return obj.service_worker_start_time;

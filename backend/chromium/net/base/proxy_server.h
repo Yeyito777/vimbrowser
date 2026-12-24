@@ -36,8 +36,6 @@ class NET_EXPORT ProxyServer {
     SCHEME_SOCKS4 = 1 << 3,
     SCHEME_SOCKS5 = 1 << 4,
     SCHEME_HTTPS = 1 << 5,
-    // A QUIC proxy is an HTTP proxy in which QUIC is used as the transport,
-    // instead of TCP.
   };
 
   // Default copy-constructor and assignment operator are OK!
@@ -92,8 +90,6 @@ class NET_EXPORT ProxyServer {
   bool is_socks() const {
     return scheme_ == SCHEME_SOCKS4 || scheme_ == SCHEME_SOCKS5;
   }
-
-  // Returns true if this ProxyServer is a QUIC proxy.
 
   // Returns true if the ProxyServer's scheme is HTTP compatible (uses HTTP
   // headers, has a CONNECT method for establishing tunnels).

@@ -64,14 +64,16 @@ SpdySessionKey HttpStreamFactory::GetSpdySessionKey(
     // Note that `disable_cert_network_fetches` must be true for proxies to
     // avoid deadlock. See comment on
     // `SSLConfig::disable_cert_verification_network_fetches`.
-    return SpdySessionKey(
-        proxy_server.host_port_pair(), PRIVACY_MODE_DISABLED,
-        ProxyChain::Direct(), SessionUsage::kProxy, request_info.network_anonymization_key, request_info.secure_dns_policy,
-        /*disable_cert_network_fetches=*/true);
+    return SpdySessionKey(proxy_server.host_port_pair(), PRIVACY_MODE_DISABLED,
+                          ProxyChain::Direct(), SessionUsage::kProxy,
+                          request_info.network_anonymization_key,
+                          request_info.secure_dns_policy,
+                          /*disable_cert_network_fetches=*/true);
   }
   return SpdySessionKey(
       HostPortPair::FromURL(request_info.url), request_info.privacy_mode,
-      proxy_chain, SessionUsage::kDestination, request_info.network_anonymization_key, request_info.secure_dns_policy,
+      proxy_chain, SessionUsage::kDestination,
+      request_info.network_anonymization_key, request_info.secure_dns_policy,
       request_info.load_flags & LOAD_DISABLE_CERT_NETWORK_FETCHES);
 }
 

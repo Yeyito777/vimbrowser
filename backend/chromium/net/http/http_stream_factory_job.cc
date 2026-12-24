@@ -321,9 +321,8 @@ bool HttpStreamFactory::Job::HasAvailableQuicSession() const {
   QuicSessionKey quic_session_key(
       HostPortPair::FromURL(request_info_.url), request_info_.privacy_mode,
       proxy_info_.proxy_chain(), SessionUsage::kDestination,
-      request_info_.network_anonymization_key,
-      request_info_.secure_dns_policy, require_dns_https_alpn,
-      disable_cert_verification_network_fetches());
+      request_info_.network_anonymization_key, request_info_.secure_dns_policy,
+      require_dns_https_alpn, disable_cert_verification_network_fetches());
 
   // `WS_OVER_H3` requires a QUIC session that supports Extended CONNECT.
   if (job_type_ == WS_OVER_H3) {
@@ -787,8 +786,7 @@ int HttpStreamFactory::Job::DoInitConnectionImpl() {
       destination_, request_info_.load_flags, priority_, session_, proxy_info_,
       allowed_bad_certs_, request_info_.privacy_mode,
       request_info_.network_anonymization_key, request_info_.secure_dns_policy,
-      net_log_, connection_.get(), io_callback_,
-      proxy_auth_callback);
+      net_log_, connection_.get(), io_callback_, proxy_auth_callback);
 }
 
 int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
@@ -815,7 +813,8 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
 
   int rv = quic_request_.Request(
       destination_, quic_version_, proxy_info_.proxy_chain(),
-      request_info_.privacy_mode, priority_, request_info_.network_anonymization_key, request_info_.secure_dns_policy,
+      request_info_.privacy_mode, priority_,
+      request_info_.network_anonymization_key, request_info_.secure_dns_policy,
       require_dns_https_alpn, server_cert_verifier_flags, request_info_.url,
       net_log_, &net_error_details_, initiator, io_callback_);
   if (rv == OK) {
@@ -885,7 +884,7 @@ int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {
   // Determine the protocol (HTTP/1.1, HTTP/2, or HTTP/3). This covers both the
   // origin and some proxy cases. First, if the URL is HTTPS (or WSS), we may
   // negotiate HTTP/2 or HTTP/3 with the origin. Second, non-tunneled requests
-  // (i.e. HTTP URLs) through an HTTPS or QUIC proxy work by sending the request
+  // (i.e. HTTP URLs) through an HTTPS proxy work by sending the request
   // to the proxy directly. In that case, this logic also handles the proxy's
   // negotiated protocol. HTTPS requests are always tunneled, so at most one of
   // these applies.

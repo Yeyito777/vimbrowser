@@ -553,7 +553,6 @@ bool HttpNetworkTransaction::GetLoadTimingInfo(
 
   // If `dns_resolution_{start/end}_time_override_` are set, and they are older
   // than `domain_lookup_{start/end}` of the `stream_`, use the overrides.
-  // TODO(crbug.com/40812426): Remove this when we launch Happy Eyeballs v3.
   if (!dns_resolution_start_time_override_.is_null() &&
       !dns_resolution_end_time_override_.is_null() &&
       (dns_resolution_start_time_override_ <

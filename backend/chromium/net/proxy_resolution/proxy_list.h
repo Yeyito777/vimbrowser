@@ -37,8 +37,7 @@ class NET_EXPORT_PRIVATE ProxyList {
   ~ProxyList();
 
   // Initializes the ProxyList to contain one or more ProxyChains.
-  // `proxy_uri_list` is a semicolon-delimited list of proxy URIs. Note that
-  // multi-proxy chains cannot be represented in this format.
+  // `proxy_uri_list` is a semicolon-delimited list of proxy URIs.
   void Set(const std::string& proxy_uri_list);
 
   // Set the proxy list to a single entry, |proxy_chain|.
@@ -88,9 +87,7 @@ class NET_EXPORT_PRIVATE ProxyList {
   void SetFromPacString(const std::string& pac_string);
 
   // Returns a PAC-style semicolon-separated list of valid proxy servers.
-  // For example: "PROXY xxx.xxx.xxx.xxx:xx; SOCKS yyy.yyy.yyy:yy". This is
-  // only valid if the list contains no multi-proxy chains, as those cannot
-  // be represented in PAC syntax.
+  // For example: "PROXY xxx.xxx.xxx.xxx:xx; SOCKS yyy.yyy.yyy:yy".
   std::string ToPacString() const;
 
   // Returns a semicolon-separated list of proxy chain debug representations.

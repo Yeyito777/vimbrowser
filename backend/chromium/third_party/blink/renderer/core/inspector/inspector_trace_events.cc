@@ -876,8 +876,8 @@ void RecordTiming(perfetto::TracedValue context,
            timing.CalculateMillisecondDelta(timing.ReceiveHeadersStart()));
   dict.Add("receiveHeadersEnd",
            timing.CalculateMillisecondDelta(timing.ReceiveHeadersEnd()));
-  dict.Add("pushStart", timing.PushStart().since_origin().InSecondsF());
-  dict.Add("pushEnd", timing.PushEnd().since_origin().InSecondsF());
+  dict.Add("pushStart", 0.0);
+  dict.Add("pushEnd", 0.0);
 }
 }  // namespace
 

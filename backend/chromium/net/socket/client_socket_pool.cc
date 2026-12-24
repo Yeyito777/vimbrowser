@@ -195,7 +195,8 @@ std::unique_ptr<ConnectJob> ClientSocketPool::CreateConnectJob(
         // TODO(crbug.com/40181080): Pass along as SchemeHostPort.
         SpdySessionKey(HostPortPair::FromSchemeHostPort(group_id.destination()),
                        group_id.privacy_mode(), GetProxyChain(),
-                       SessionUsage::kDestination, group_id.network_anonymization_key(),
+                       SessionUsage::kDestination,
+                       group_id.network_anonymization_key(),
                        group_id.secure_dns_policy(),
                        group_id.disable_cert_network_fetches()),
         is_for_websockets_);
@@ -222,9 +223,9 @@ std::unique_ptr<ConnectJob> ClientSocketPool::CreateConnectJob(
       group_id.destination(), GetProxyChain(), proxy_annotation_tag,
       socket_params->allowed_bad_certs(), alpn_mode, force_tunnel,
       group_id.privacy_mode(), resolution_callback, request_priority,
-      group_id.network_anonymization_key(),
-      group_id.secure_dns_policy(), group_id.disable_cert_network_fetches(),
-      common_connect_job_params_, delegate);
+      group_id.network_anonymization_key(), group_id.secure_dns_policy(),
+      group_id.disable_cert_network_fetches(), common_connect_job_params_,
+      delegate);
 }
 
 void ClientSocketPool::UpdateStateBeforeAllocation() {

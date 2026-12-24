@@ -110,8 +110,8 @@ std::unique_ptr<HttpProxyConnectJob> HttpProxyConnectJob::Factory::Create(
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log) {
   return std::make_unique<HttpProxyConnectJob>(
-      priority, common_connect_job_params, std::move(params),
-      delegate, net_log);
+      priority, common_connect_job_params, std::move(params), delegate,
+      net_log);
 }
 
 HttpProxyConnectJob::HttpProxyConnectJob(
@@ -325,8 +325,8 @@ int HttpProxyConnectJob::DoTransportConnect() {
   ProxyServer::Scheme scheme = GetProxyServerScheme();
   if (scheme == ProxyServer::SCHEME_HTTP) {
     nested_connect_job_ = TransportConnectJob::Factory::CreateJob(
-        priority(), common_connect_job_params(),
-        params_->transport_params(), this, &net_log());
+        priority(), common_connect_job_params(), params_->transport_params(),
+        this, &net_log());
   } else {
     DCHECK_EQ(scheme, ProxyServer::SCHEME_HTTPS);
     DCHECK(params_->is_over_ssl());
@@ -341,8 +341,8 @@ int HttpProxyConnectJob::DoTransportConnect() {
     }
 
     nested_connect_job_ = std::make_unique<SSLConnectJob>(
-        priority(), common_connect_job_params(),
-        params_->ssl_params(), this, &net_log());
+        priority(), common_connect_job_params(), params_->ssl_params(), this,
+        &net_log());
   }
 
   next_state_ = STATE_TRANSPORT_CONNECT_COMPLETE;
@@ -623,7 +623,8 @@ SpdySessionKey HttpProxyConnectJob::CreateSpdySessionKey() const {
   // `SSLConfig::disable_cert_verification_network_fetches`.
   return SpdySessionKey(
       params_->proxy_server().host_port_pair(), PRIVACY_MODE_DISABLED,
-      ProxyChain::Direct(), SessionUsage::kProxy, params_->network_anonymization_key(), params_->secure_dns_policy(),
+      ProxyChain::Direct(), SessionUsage::kProxy,
+      params_->network_anonymization_key(), params_->secure_dns_policy(),
       /*disable_cert_verification_network_fetches=*/true);
 }
 
