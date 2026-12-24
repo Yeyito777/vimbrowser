@@ -6,10 +6,6 @@
 
 #include "base/check_op.h"
 #include "base/functional/bind.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/time/time.h"
 #include "base/trace_event/memory_pressure_level_proto.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing_buildflags.h"
@@ -27,8 +23,7 @@ MultiSourceMemoryPressureMonitor::MultiSourceMemoryPressureMonitor()
     : current_pressure_level_(base::MEMORY_PRESSURE_LEVEL_NONE),
       dispatch_callback_(base::BindRepeating(
           &base::MemoryPressureListener::NotifyMemoryPressure)),
-      aggregator_(this),
-      level_reporter_(current_pressure_level_) {
+      aggregator_(this) {
   CHECK(!g_monitor);
   g_monitor = this;
 }
@@ -65,8 +60,6 @@ void MultiSourceMemoryPressureMonitor::OnMemoryPressureLevelChanged(
     base::MemoryPressureLevel level) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_NE(current_pressure_level_, level);
-
-  level_reporter_.OnMemoryPressureLevelChanged(level);
 
   TRACE_EVENT_INSTANT(
       "base", "MultiSourceMemoryPressureMonitor::OnMemoryPressureLevelChanged",

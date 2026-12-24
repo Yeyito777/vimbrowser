@@ -27,7 +27,6 @@
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/power_bookmarks/core/suggested_save_location_provider.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/public/base/persistent_repeating_timer.h"
 #include "components/sync/base/features.h"
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -159,18 +158,6 @@ void ChromeBookmarkClient::OnBookmarkNodeRemovedUndoable(
     size_t index,
     std::unique_ptr<bookmarks::BookmarkNode> node) {
   // vimbrowser: no bookmark undo. The removed node is freed here.
-}
-
-void ChromeBookmarkClient::SchedulePersistentTimerForDailyMetrics(
-    base::RepeatingClosure metrics_callback) {
-  if (PrefService* prefs = profile_->GetPrefs()) {
-    // Periodically records the metrics for local and/or account bookmarks
-    // availability in permanent nodes.
-    repeating_timer_ = std::make_unique<signin::PersistentRepeatingTimer>(
-        prefs, bookmarks::prefs::kBookmarkStorageComputationLastUpdatePref,
-        base::Hours(24), metrics_callback);
-    repeating_timer_->Start();
-  }
 }
 
 void ChromeBookmarkClient::GetEncryptor(

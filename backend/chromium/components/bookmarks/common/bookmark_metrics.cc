@@ -224,16 +224,6 @@ void RecordIdsReassignedOnProfileLoad(StorageFileForUma storage_file,
       ids_reassigned);
 }
 
-void RecordBookmarksExistInStorageType(
-    bool bookmark_bar_only,
-    BookmarksExistInStorageType storage_type) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Bookmarks.BookmarksExistInStorageType.",
-                    bookmark_bar_only ? "UnderBookmarksBar"
-                                      : "ConsideringAllBookmarks"}),
-      storage_type);
-}
-
 void RecordBookmarksFileLoadResult(StorageFileForUma storage_file,
                                    EncryptionTypeForUma encryption_type,
                                    BookmarksFileLoadResult result) {

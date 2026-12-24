@@ -132,12 +132,6 @@ class BookmarkClient {
       size_t index,
       std::unique_ptr<BookmarkNode> node) = 0;
 
-  // Creates a persistent timer that allows recording metrics periodically
-  // (every 24hrs or on next startup). `metrics_callback` contains the logic to
-  // compute the metrics to be logged.
-  virtual void SchedulePersistentTimerForDailyMetrics(
-      base::RepeatingClosure metrics_callback) = 0;
-
   // Returns an encryptor instance to read / write bookmarks from / to the disk
   // in an encrypted form.
   virtual void GetEncryptor(

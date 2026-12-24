@@ -18,13 +18,8 @@ static_library("base") {
     "consent_level.h",
     "gaia_id_hash.cc",
     "gaia_id_hash.h",
-    "persistent_repeating_timer.cc",
-    "persistent_repeating_timer.h",
   ]
-  deps = [
-    "//components/prefs",
-    "//crypto",
-  ]
+  deps = [ "//crypto" ]
   public_deps = [
     ":signin_buildflags",
     ":signin_switches",
