@@ -6,20 +6,16 @@
 #define CONTENT_BROWSER_PRELOADING_PREFETCH_PREFETCH_REQUEST_H_
 
 #include <optional>
-#include <variant>
 
 #include "base/memory/weak_ptr.h"
-#include "base/time/time.h"
 #include "content/browser/preloading/prefetch/prefetch_key.h"
 #include "content/browser/preloading/prefetch/prefetch_params.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_tags.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/global_routing_id.h"
-#include "content/public/browser/prefetch_request_status_listener.h"
 #include "content/public/browser/preloading.h"
 #include "net/http/http_no_vary_search_data.h"
-#include "net/http/http_request_headers.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/origin.h"
@@ -33,17 +29,9 @@ class PreloadPipelineInfoImpl;
 class PreloadingAttempt;
 class RenderFrameHostImpl;
 class WebContents;
-enum class PrefetchPriority;
 
-// `PrefetchRendererInitiatorInfo` or `PrefetchBrowserInitiatorInfo` is created
-// and attached to `PrefetchRequest` for a renderer-initiated or
-// browser-initiated prefetch, respectively.
-//
-// They represents the initiator information and other request parameters
-// specific to renderer-initiated or browser-initiated prefetches.
-
-// For renderer-initiated prefetches: the initiator Document and its
-// `RenderFrameHost`, `PrefetchDocumentManager`, etc.
+// The initiator Document of a prefetch and its `RenderFrameHost`,
+// `PrefetchDocumentManager`, etc.
 class CONTENT_EXPORT PrefetchRendererInitiatorInfo final {
  public:
   PrefetchRendererInitiatorInfo(
@@ -83,37 +71,6 @@ class CONTENT_EXPORT PrefetchRendererInitiatorInfo final {
   ukm::SourceId ukm_source_id_;
 };
 
-// For browser-initiated prefetches.
-class CONTENT_EXPORT PrefetchBrowserInitiatorInfo final {
- public:
-  PrefetchBrowserInitiatorInfo(
-      const std::string& embedder_histogram_suffix,
-      std::unique_ptr<PrefetchRequestStatusListener> request_status_listener);
-  ~PrefetchBrowserInitiatorInfo();
-
-  // Move-only.
-  PrefetchBrowserInitiatorInfo(const PrefetchBrowserInitiatorInfo&) = delete;
-  PrefetchBrowserInitiatorInfo& operator=(const PrefetchBrowserInitiatorInfo&) =
-      delete;
-  PrefetchBrowserInitiatorInfo(PrefetchBrowserInitiatorInfo&&);
-
-  const std::string& embedder_histogram_suffix() const {
-    return embedder_histogram_suffix_;
-  }
-  PrefetchRequestStatusListener* request_status_listener() const {
-    return request_status_listener_.get();
-  }
-
- private:
-  // The suffix string of embedder triggers used for generating histogram
-  // recorded per trigger.
-  std::string embedder_histogram_suffix_;
-
-  // Listener of prefetch request. Currently used for WebView initiated
-  // prefetch.
-  std::unique_ptr<PrefetchRequestStatusListener> request_status_listener_;
-};
-
 // `PrefetchRequest` represents request parameters to `PrefetchService` to
 // prefetch a URL.
 //
@@ -124,7 +81,6 @@ class CONTENT_EXPORT PrefetchBrowserInitiatorInfo final {
 // callers to construct `PrefetchRequest` instead of `PrefetchContainer`.
 class CONTENT_EXPORT PrefetchRequest final {
  public:
-  // For renderer-initiated prefetch.
   static std::unique_ptr<const PrefetchRequest> CreateRendererInitiated(
       RenderFrameHostImpl& referring_render_frame_host,
       const blink::DocumentToken& referring_document_token,
@@ -133,58 +89,16 @@ class CONTENT_EXPORT PrefetchRequest final {
       const blink::mojom::Referrer& referrer,
       std::optional<SpeculationRulesTags> speculation_rules_tags,
       std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
       base::WeakPtr<PrefetchDocumentManager> prefetch_document_manager,
       scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
       base::WeakPtr<PreloadingAttempt> attempt = nullptr);
 
-  // For browser-initiated prefetch.
-  // We can pass the referring origin of prefetches via `referring_origin` if
-  // necessary.
-  static std::unique_ptr<const PrefetchRequest> CreateBrowserInitiated(
-      WebContents& referring_web_contents,
-      const GURL& url,
-      const PrefetchType& prefetch_type,
-      const std::string& embedder_histogram_suffix,
-      const blink::mojom::Referrer& referrer,
-      const std::optional<url::Origin>& referring_origin,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      base::WeakPtr<PreloadingAttempt> attempt = nullptr,
-      PreloadingHoldbackStatus holdback_status_override =
-          PreloadingHoldbackStatus::kUnspecified,
-      std::optional<base::TimeDelta> ttl = std::nullopt);
-
-  // For browser-initiated prefetch that doesn't depend on web
-  // contents. We can pass the referring origin of prefetches via
-  // `referring_origin` if necessary.
-  static std::unique_ptr<const PrefetchRequest>
-  CreateBrowserInitiatedWithoutWebContents(
-      BrowserContext* browser_context,
-      const GURL& url,
-      const PrefetchType& prefetch_type,
-      const std::string& embedder_histogram_suffix,
-      const blink::mojom::Referrer& referrer,
-      bool javascript_enabled,
-      const std::optional<url::Origin>& referring_origin,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
-      base::WeakPtr<PreloadingAttempt> attempt = nullptr,
-      const net::HttpRequestHeaders& additional_headers = {},
-      std::unique_ptr<PrefetchRequestStatusListener> request_status_listener =
-          nullptr,
-      base::TimeDelta ttl = PrefetchContainerDefaultTtlInPrefetchService(),
-      bool should_disable_block_until_head_timeout = false,
-      bool should_bypass_http_cache = false);
-
-  // Use `Create*()` above instead.
+  // Use `CreateRendererInitiated()` above instead.
   PrefetchRequest(
       base::PassKey<PrefetchRequest>,
       const PrefetchType& prefetch_type,
       const PrefetchKey& key,
       const std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
       scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
       base::WeakPtr<PreloadingAttempt> attempt,
       base::WeakPtr<WebContents> referring_web_contents,
@@ -193,13 +107,7 @@ class CONTENT_EXPORT PrefetchRequest final {
       const std::optional<url::Origin>& referring_origin,
       base::WeakPtr<BrowserContext> browser_context,
       std::optional<SpeculationRulesTags> speculation_rules_tags,
-      const net::HttpRequestHeaders& additional_headers,
-      base::TimeDelta ttl,
-      PreloadingHoldbackStatus holdback_status_override,
-      bool should_disable_block_until_head_timeout,
-      bool should_bypass_http_cache,
-      std::variant<PrefetchRendererInitiatorInfo, PrefetchBrowserInitiatorInfo>
-          info);
+      PrefetchRendererInitiatorInfo info);
 
   ~PrefetchRequest();
 
@@ -208,7 +116,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   const std::optional<net::HttpNoVarySearchData>& no_vary_search_hint() const {
     return no_vary_search_hint_;
   }
-  const std::optional<PrefetchPriority>& priority() const { return priority_; }
   PreloadPipelineInfoImpl& preload_pipeline_info() const {
     return *preload_pipeline_info_;
   }
@@ -229,23 +136,10 @@ class CONTENT_EXPORT PrefetchRequest final {
     return speculation_rules_tags_;
   }
 
-  const net::HttpRequestHeaders& additional_headers() const {
-    return additional_headers_;
+  // Never returns null.
+  const PrefetchRendererInitiatorInfo* GetRendererInitiatorInfo() const {
+    return &initiator_info_;
   }
-  const base::TimeDelta& ttl() const { return ttl_; }
-  PreloadingHoldbackStatus holdback_status_override() const {
-    return holdback_status_override_;
-  }
-  bool should_disable_block_until_head_timeout() const {
-    return should_disable_block_until_head_timeout_;
-  }
-  // TODO(crbug.com/455296998): Remove this code for M145.
-  bool should_bypass_http_cache() const { return should_bypass_http_cache_; }
-
-  // Returns non-null if renderer-initiated/browser-initiated, respectively.
-  // Exactly one of them returns non-null.
-  const PrefetchRendererInitiatorInfo* GetRendererInitiatorInfo() const;
-  const PrefetchBrowserInitiatorInfo* GetBrowserInitiatorInfo() const;
 
   // Whether or not the prefetch proxy would be required to fetch the given url
   // based on `prefetch_type_`.
@@ -276,10 +170,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   // `PrefetchContainer::no_vary_search_data_`.
   const std::optional<net::HttpNoVarySearchData> no_vary_search_hint_;
 
-  // An optimization hint indicating how quickly this prefetch should be
-  // available.
-  const std::optional<PrefetchPriority> priority_;
-
   const scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info_;
 
   // `PreloadingAttempt` is used to track the lifecycle of the preloading event,
@@ -302,22 +192,16 @@ class CONTENT_EXPORT PrefetchRequest final {
   const blink::mojom::Referrer initial_referrer_;
 
   // The origin and URL that initiates the prefetch request.
-  // For renderer-initiated prefetch, this is calculated by referring
-  // RenderFrameHost's LastCommittedOrigin. For browser-initiated prefetch, this
-  // is sometimes explicitly passed via ctor.
+  // This is calculated by referring RenderFrameHost's LastCommittedOrigin.
   const std::optional<url::Origin> referring_origin_;
 
   // The initiator WebContents used for the source of some headers, e.g.,
-  // User-Agent. This is unavailable in browser initiated prefetch that is not
-  // associated with WebContents. This is for an initial guess and shouldn't be
-  // used without a plan for the header validation (crbug.com/444065296).
+  // User-Agent. This is for an initial guess and shouldn't be used without a
+  // plan for the header validation (crbug.com/444065296).
   base::WeakPtr<WebContents> referring_web_contents_;
 
   // The |BrowserContext| in which this is being run.
   const base::WeakPtr<BrowserContext> browser_context_;
-
-  // -------- Parameters that can have non-default values only for
-  // -------- renderer-initiated prefetches:
 
   // The tags of the speculation rules that triggered this prefetch, and this
   // field is non-null if and only if this is created by SpeculationRules
@@ -325,39 +209,7 @@ class CONTENT_EXPORT PrefetchRequest final {
   // constructed.
   const std::optional<SpeculationRulesTags> speculation_rules_tags_;
 
-  // -------- Parameters that can have non-default values only for
-  // -------- browser-initiated prefetches:
-
-  // Additional headers for WebView initiated prefetch.
-  // This must be empty for non-WebView initiated prefetches.
-  // TODO(crbug.com/369859822): Revisit the semantics if needed.
-  const net::HttpRequestHeaders additional_headers_;
-
-  // Time-to-live (TTL) for this prefetched data. Currently, this is configured
-  // for browser-initiated prefetch that doesn't depend on web content.
-  // Default value is `PrefetchContainerDefaultTtlInPrefetchService()`.
-  const base::TimeDelta ttl_;
-
-  // If not `PreloadingHoldbackStatus::kUnspecified`, this value is used to
-  // override holdback status derived by the normal process. It is set to
-  // `attempt_` on PrefetchService::CheckAndSetPrefetchHoldbackStatus(). Default
-  // value is `PreloadingHoldbackStatus::kUnspecified`.
-  const PreloadingHoldbackStatus holdback_status_override_;
-
-  // Whether the caller of prefetches requests to disable
-  // `BlockUntilHeadTimeout`, which is currently calculated by
-  // `PrefetchBlockUntilHeadTimeout()` as a `prefetch_params`.
-  // Default value is `false`.
-  const bool should_disable_block_until_head_timeout_;
-
-  // Whether the prefetch request should use the HTTP cache.
-  // Default value is `false`.
-  // TODO(crbug.com/455296998): Remove this code for M145.
-  const bool should_bypass_http_cache_;
-
-  const std::variant<PrefetchRendererInitiatorInfo,
-                     PrefetchBrowserInitiatorInfo>
-      initiator_info_;
+  const PrefetchRendererInitiatorInfo initiator_info_;
 };
 
 }  // namespace content

@@ -37,9 +37,7 @@
 #include "content/browser/child_process_host_impl.h"
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/in_memory_federated_permission_context.h"
-#include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
-#include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/site_info.h"
 #include "content/browser/storage_partition_impl_map.h"
 #include "content/public/browser/blob_handle.h"
@@ -48,8 +46,6 @@
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/permission_controller.h"
-#include "content/public/browser/prefetch_service_delegate.h"
-#include "content/public/browser/preloading_trigger_type.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/storage_partition_config.h"
@@ -60,18 +56,13 @@
 #include "media/capabilities/video_decode_stats_db_impl.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
-#include "net/http/http_request_headers.h"
 #include "storage/browser/blob/blob_storage_context.h"
 #include "storage/browser/file_system/external_mount_points.h"
-#include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value.h"
 #include "url/gurl.h"
 
 namespace content {
-
-class PrefetchService;
-class PrefetchServiceDelegate;
 
 namespace {
 
@@ -189,65 +180,6 @@ void BrowserContext::GarbageCollectStoragePartitions(
 
 StoragePartition* BrowserContext::GetDefaultStoragePartition() {
   return GetStoragePartition(StoragePartitionConfig::CreateDefault(this));
-}
-
-std::unique_ptr<content::PrefetchHandle>
-BrowserContext::StartBrowserPrefetchRequest(
-    const GURL& url,
-    const std::string& embedder_histogram_suffix,
-    bool javascript_enabled,
-    std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-    std::optional<PrefetchPriority> priority,
-    const net::HttpRequestHeaders& additional_headers,
-    std::unique_ptr<PrefetchRequestStatusListener> request_status_listener,
-    base::TimeDelta ttl,
-    bool should_disable_block_until_head_timeout,
-    bool should_bypass_http_cache) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  TRACE_EVENT0("loading", "BrowserContext::StartBrowserPrefetchRequest");
-
-  PrefetchService* prefetch_service =
-      BrowserContextImpl::From(this)->GetPrefetchService();
-  if (!prefetch_service) {
-    if (request_status_listener) {
-      request_status_listener->OnPrefetchStartFailedGeneric();
-    }
-    return nullptr;
-  }
-
-  PrefetchType prefetch_type(PreloadingTriggerType::kEmbedder,
-                             /*use_prefetch_proxy=*/false);
-  auto request = PrefetchRequest::CreateBrowserInitiatedWithoutWebContents(
-      this, url, prefetch_type, embedder_histogram_suffix,
-      blink::mojom::Referrer(), javascript_enabled,
-      /*referring_origin=*/std::nullopt, std::move(no_vary_search_hint),
-      std::move(priority),
-      /*attempt=*/nullptr, additional_headers,
-      std::move(request_status_listener), ttl,
-      should_disable_block_until_head_timeout, should_bypass_http_cache);
-  return prefetch_service->AddPrefetchRequestWithHandle(std::move(request));
-}
-
-void BrowserContext::UpdatePrefetchServiceDelegateAcceptLanguageHeader(
-    std::string accept_language_header) {
-  PrefetchService* prefetch_service =
-      BrowserContextImpl::From(this)->GetPrefetchService();
-  if (!prefetch_service) {
-    return;
-  }
-  prefetch_service->GetPrefetchServiceDelegate()->SetAcceptLanguageHeader(
-      accept_language_header);
-}
-
-bool BrowserContext::IsPrefetchDuplicate(
-    const GURL& url,
-    const std::optional<net::HttpNoVarySearchData>& no_vary_search_hint) {
-  PrefetchService* prefetch_service =
-      BrowserContextImpl::From(this)->GetPrefetchService();
-  // `CHECK` is used here because this method should not be called unless there
-  // is a `prefetch_service` created for `this` browser context.
-  CHECK(prefetch_service);
-  return prefetch_service->IsPrefetchDuplicate(url, no_vary_search_hint);
 }
 
 void BrowserContext::CreateMemoryBackedBlob(base::span<const uint8_t> data,

@@ -19,7 +19,7 @@
 namespace content {
 
 class PrefetchContainer;
-class PrefetchHandle;
+class PrefetchHandleImpl;
 class PrefetchService;
 class PrefetchType;
 class PreloadingPredictor;
@@ -117,7 +117,7 @@ class CONTENT_EXPORT PrefetchDocumentManager
   // Helper function to get the |PrefetchService| associated with |this|.
   PrefetchService* GetPrefetchService() const;
 
-  const std::map<GURL, std::unique_ptr<PrefetchHandle>>& all_prefetches() {
+  const std::map<GURL, std::unique_ptr<PrefetchHandleImpl>>& all_prefetches() {
     return all_prefetches_;
   }
 
@@ -127,7 +127,7 @@ class CONTENT_EXPORT PrefetchDocumentManager
   //
   // This map holds references to all |PrefetchContainer| associated with
   // |this|.
-  std::map<GURL, std::unique_ptr<PrefetchHandle>> all_prefetches_;
+  std::map<GURL, std::unique_ptr<PrefetchHandleImpl>> all_prefetches_;
 
   // Stores whether or not canary checks have been started for this page.
   bool have_canary_checks_started_{false};

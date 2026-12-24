@@ -49,7 +49,6 @@ class ChromePrefetchServiceDelegate : public content::PrefetchServiceDelegate {
   bool IsExtendedPreloadingEnabled() override;
   bool IsDomainInPrefetchAllowList(const GURL& referring_url) override;
   bool IsContaminationExempt(const url::Origin& referring_origin) override;
-  void SetAcceptLanguageHeader(std::string accept_language_header) override;
 
  private:
   // The profile that |this| is associated with.

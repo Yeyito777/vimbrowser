@@ -251,11 +251,9 @@ class CONTENT_EXPORT PrefetchContainer {
   //   can potentially cause reentrancy to prefetch and navigation logic, which
   //   should be avoided.
   // Verified by: `PrefetchContainer::during_observer_notification_`.
-  // The remaining known violations are:
+  // The remaining known violation is:
   // - TODO(crbug.com/404416345): `PrefetchMatchResolver` can unblock a
   //   navigation synchronously.
-  // - TODO(crbug.com/480271813): `PrefetchContainerObserver` notifies callbacks
-  //   that can be set by the content public API.
   class Observer : public base::CheckedObserver {
    public:
     // State: the `PrefetchContainer` is about to be destroyed, called at the
@@ -436,13 +434,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // received all redirects are already completed.
   const PrefetchResponseReader* GetNonRedirectResponseReader() const;
   const network::mojom::URLResponseHead* GetNonRedirectHead() const;
-
-  // Returns the HTTP response code of the non-redirect response, if received.
-  // Note that this returns the response code even on failures, e.g. when a
-  // non-2xx response is received, or the prefetch is failed after response is
-  // received. This is for the intentional usage of getting the non-2xxx
-  // response code for failed response.
-  std::optional<int> GetResponseCode() const;
 
   // Clears |streaming_loader_| and cancels its loading, if any of its
   // corresponding `PrefetchResponseReader` does NOT start serving.

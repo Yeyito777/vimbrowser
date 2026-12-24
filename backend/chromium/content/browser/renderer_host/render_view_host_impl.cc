@@ -415,15 +415,6 @@ bool RenderViewHostImpl::CreateRenderView(
   DCHECK_EQ(&frame_tree_node->frame_tree(), frame_tree_);
   params->navigation_metrics_token = navigation_metrics_token;
 
-  if (frame_tree_->page_delegate()->IsPageInPreviewMode()) {
-    auto prerender_param = blink::mojom::PrerenderParam::New();
-    prerender_param->page_metric_suffix = ".Preview";
-    prerender_param->should_warm_up_compositor = false;
-    prerender_param->should_prepare_paint_tree = false;
-    prerender_param->should_pause_javascript_execution = false;
-    params->prerender_param = std::move(prerender_param);
-  }
-
   params->attribution_support = delegate_->GetAttributionSupport();
 
   if (main_rfh) {
@@ -615,19 +606,6 @@ void RenderViewHostImpl::LeaveBackForwardCache(
   page_lifecycle_state_manager_->SetIsInBackForwardCache(
       is_in_back_forward_cache_, std::move(page_restore_params),
       /*navigation_request_url=*/std::nullopt);
-}
-
-void RenderViewHostImpl::ActivatePrerenderedPage(
-    blink::mojom::PrerenderPageActivationParamsPtr
-        prerender_page_activation_params,
-    base::OnceClosure callback) {
-  // TODO(crbug.com/40185437): Consider using a ScopedClosureRunner here
-  // in case the renderer crashes before it can send us the callback. But we
-  // can't do that until the linked bug is fixed, or else we can reach
-  // RendererDidActivateForPreview() outside of a Mojo message dispatch which
-  // breaks the DCHECK for releasing Mojo Capability Control.
-  page_broadcast_->ActivatePrerenderedPage(
-      std::move(prerender_page_activation_params), std::move(callback));
 }
 
 void RenderViewHostImpl::SetFrameTreeVisibility(

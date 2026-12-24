@@ -9,7 +9,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "content/browser/browser_interface_binders.h"
-#include "content/browser/mojo_binder_policy_applier.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "third_party/blink/public/common/features.h"
@@ -48,13 +47,8 @@ class WorkerBinders {
 
 // content's implementation of the BrowserInterfaceBroker interface that binds
 // interfaces requested by the renderer. Every execution context owns a
-// broker and checks policy before dispatching to a registered handler.
-//
-// By default, BrowserInterfaceBrokerImpl runs the binder that was registered
-// for a given interface when the interface is requested. However, in some cases
-// such as prerendering pages, it may be desirable to defer running the binder,
-// or take another action. Setting a non-null `MojoBinderPolicyApplier` enables
-// this behavior.
+// broker, which runs the registered handler as soon as the interface is
+// requested.
 //
 // Note: BrowserInterfaceBrokerImpl will eventually replace the usage of
 // InterfaceProvider and browser manifests, as well as DocumentInterfaceBroker.
@@ -74,30 +68,10 @@ class BrowserInterfaceBrokerImpl : public blink::mojom::BrowserInterfaceBroker {
   // blink::mojom::BrowserInterfaceBroker
   void GetInterface(mojo::GenericPendingReceiver receiver) override {
     DCHECK(receiver.interface_name().has_value());
-    if (!policy_applier_) {
-      BindInterface(std::move(receiver));
-    } else {
-      std::string interface_name = receiver.interface_name().value();
-      // base::Unretained is safe because `this` outlives `policy_applier_`.
-      policy_applier_->ApplyPolicyToNonAssociatedBinder(
-          interface_name,
-          base::BindOnce(&BrowserInterfaceBrokerImpl::BindInterface,
-                         base::Unretained(this), std::move(receiver)));
+    if (!binders_.TryBind(host_.get(), &receiver)) {
+      host_->ReportNoBinderForInterface("No binder found for interface " +
+                                        *receiver.interface_name());
     }
-  }
-
-  // Sets MojoBinderPolicyApplier to control when to bind interfaces.
-  void ApplyMojoBinderPolicies(MojoBinderPolicyApplier* policy_applier) {
-    DCHECK(policy_applier);
-    DCHECK(!policy_applier_);
-    policy_applier_ = policy_applier;
-  }
-
-  // Stops applying policies to binding requests.
-  void ReleaseMojoBinderPolicies() {
-    DCHECK(policy_applier_);
-    // Reset `policy_applier_` to disable capability control.
-    policy_applier_ = nullptr;
   }
 
   void GetBinderMapInterfacesForTesting(std::vector<std::string>& out) {
@@ -105,24 +79,12 @@ class BrowserInterfaceBrokerImpl : public blink::mojom::BrowserInterfaceBroker {
   }
 
  private:
-  void BindInterface(mojo::GenericPendingReceiver receiver) {
-    if (!binders_.TryBind(host_.get(), &receiver)) {
-      host_->ReportNoBinderForInterface("No binder found for interface " +
-                                        *receiver.interface_name());
-    }
-  }
-
   const raw_ptr<ExecutionContextHost> host_;
   using Binders = std::conditional_t<
       std::is_same_v<ExecutionContextHost, RenderFrameHostImpl>,
       internal::FrameBinders,
       internal::WorkerBinders<ExecutionContextHost, InterfaceBinderContext>>;
   Binders binders_;
-
-  // The lifetime of `policy_applier_` is managed by the owner of this instance.
-  // The owner should call `ReleaseMojoBinderPolicies()` when it destroys the
-  // applier.
-  raw_ptr<MojoBinderPolicyApplier> policy_applier_ = nullptr;
 };
 
 }  // namespace content

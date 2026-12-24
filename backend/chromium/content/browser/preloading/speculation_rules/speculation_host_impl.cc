@@ -6,13 +6,9 @@
 
 #include <functional>
 
-#include "base/feature_list.h"
 #include "base/strings/string_util.h"
 #include "content/browser/preloading/prefetch/prefetch_document_manager.h"
 #include "content/browser/preloading/preloading_decider.h"
-#include "content/public/browser/web_contents.h"
-#include "content/public/browser/web_contents_delegate.h"
-#include "third_party/blink/public/common/features.h"
 
 namespace content {
 
@@ -114,25 +110,6 @@ void SpeculationHostImpl::UpdateSpeculationCandidates(
 
 void SpeculationHostImpl::OnLCPPredicted() {
   // Only tells when to start prerenders, which this browser never does.
-}
-
-void SpeculationHostImpl::InitiatePreview(const GURL& url) {
-  if (!base::FeatureList::IsEnabled(blink::features::kLinkPreview)) {
-    mojo::ReportBadMessage("SH_PREVIEW");
-    return;
-  }
-
-  // Link Preview is not allowed in a frame with untrusted network disabled.
-  if (render_frame_host().IsUntrustedNetworkDisabled()) {
-    return;
-  }
-
-  WebContents* web_contents =
-      WebContents::FromRenderFrameHost(&render_frame_host());
-  CHECK(web_contents);
-  WebContentsDelegate* delegate = web_contents->GetDelegate();
-  CHECK(delegate);
-  delegate->InitiatePreview(*web_contents, url);
 }
 
 }  // namespace content

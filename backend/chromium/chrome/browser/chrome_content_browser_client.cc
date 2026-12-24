@@ -63,7 +63,6 @@
 #include "chrome/browser/btm/stateful_bounce_counter.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/vimbrowser_host.h"
-#include "chrome/browser/chrome_content_browser_client_binder_policies.h"
 #include "chrome/browser/chrome_content_browser_client_navigation_throttles.h"
 #include "chrome/browser/chrome_content_browser_client_parts.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
@@ -3247,23 +3246,6 @@ void ChromeContentBrowserClient::GetAdditionalMappedFilesForChildProcess(
         // BUILDFLAG(IS_CHROMEOS)
 }
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-
-void ChromeContentBrowserClient::
-    RegisterMojoBinderPoliciesForSameOriginPrerendering(
-        content::MojoBinderPolicyMap& policy_map) {
-  // Changes to `policy_map` should be made in
-  // RegisterChromeMojoBinderPoliciesForSameOriginPrerendering() which requires
-  // security review.
-  RegisterChromeMojoBinderPoliciesForSameOriginPrerendering(policy_map);
-}
-
-void ChromeContentBrowserClient::RegisterMojoBinderPoliciesForPreview(
-    content::MojoBinderPolicyMap& policy_map) {
-  // Changes to `policy_map` should be made in
-  // RegisterChromeMojoBinderPoliciesForPreview() which requires security
-  // review.
-  RegisterChromeMojoBinderPoliciesForPreview(policy_map);
-}
 
 void ChromeContentBrowserClient::OpenURL(
     content::SiteInstance* site_instance,

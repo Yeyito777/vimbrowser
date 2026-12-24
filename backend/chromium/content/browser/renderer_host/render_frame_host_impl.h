@@ -2041,20 +2041,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CreateOriginTrialStateHost(
       mojo::PendingReceiver<blink::mojom::OriginTrialStateHost> receiver);
 
-  // LinkPreview:
-  // Called by MojoBinderPolicyApplier when it receives a kCancel interface in
-  // preview mode.
-  void CancelPreviewByMojoBinderPolicy(const std::string& interface_name);
-
-  // Called when the Activate IPC is sent to the renderer. Puts the
-  // MojoPolicyBinderApplier in "loose" mode via PrepareToGrantAll() until
-  // RendererDidActivateForPreview() is called.
-  void RendererWillActivateForPreview();
-
-  // Called when the Activate IPC is acknowledged by the renderer. Relinquishes
-  // the MojoPolicyBinderApplier.
-  void RendererDidActivateForPreview();
-
   // https://mikewest.github.io/corpp/#initialize-embedder-policy-for-global
   const network::CrossOriginEmbedderPolicy& cross_origin_embedder_policy()
       const {
@@ -4628,15 +4614,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Tracks the document policy which has been set on this frame.
   std::unique_ptr<blink::DocumentPolicy> document_policy_;
-
-
-  // Performs Mojo capability control on this RenderFrameHost when
-  // `mojo_binder_policy_applier_` is not null. Mojo binder polices will be
-  // applied to interfaces that are registered with BrowserInterfaceBrokerImpl
-  // and AssociatedInterfaceRegistry before invoking their binders.
-  // Currently, it is non-null pointer only if this RenderFrameHost is in
-  // preview mode.
-  std::unique_ptr<MojoBinderPolicyApplier> mojo_binder_policy_applier_;
 
   // IPC-friendly token that represents this host.
   const blink::LocalFrameToken frame_token_;

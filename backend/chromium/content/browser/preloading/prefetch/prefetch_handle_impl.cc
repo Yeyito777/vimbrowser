@@ -4,67 +4,10 @@
 
 #include "content/browser/preloading/prefetch/prefetch_handle_impl.h"
 
-#include "base/functional/callback.h"
-#include "content/browser/preloading/prefetch/prefetch_response_reader.h"
+#include "content/browser/preloading/prefetch/prefetch_container.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 
 namespace content {
-
-PrefetchContainerObserver::PrefetchContainerObserver() = default;
-
-PrefetchContainerObserver::~PrefetchContainerObserver() = default;
-
-void PrefetchContainerObserver::SetOnPrefetchHeadReceivedCallback(
-    base::RepeatingCallback<void(const network::mojom::URLResponseHead&)>
-        on_prefetch_head_received) {
-  on_prefetch_head_received_ = std::move(on_prefetch_head_received);
-}
-
-void PrefetchContainerObserver::SetOnPrefetchCompletedOrFailedCallback(
-    base::RepeatingCallback<
-        void(const network::URLLoaderCompletionStatus& completion_status,
-             const std::optional<int>& response_code)>
-        on_prefetch_completed_or_failed) {
-  on_prefetch_completed_or_failed_ = std::move(on_prefetch_completed_or_failed);
-}
-
-void PrefetchContainerObserver::OnWillBeDestroyed(
-    const PrefetchContainer& prefetch_container) {}
-
-void PrefetchContainerObserver::OnGotInitialEligibility(
-    const PrefetchContainer& prefetch_container,
-    PreloadingEligibility eligibility) {}
-
-void PrefetchContainerObserver::OnDeterminedHead(
-    const PrefetchContainer& prefetch_container) {
-  if (on_prefetch_head_received_) {
-    // This condition will be used in a callback provided in the future.
-    // See
-    // https://chromium-review.googlesource.com/c/chromium/src/+/6615559/comment/3f439d19_8c9cf99a
-    //
-    // TODO(crbug.com/400761083): Use the callback.
-    if (prefetch_container.GetLoadState() ==
-        PrefetchContainer::LoadState::kDeterminedHead) {
-      const auto* head = prefetch_container.GetNonRedirectHead();
-      CHECK(head);
-      on_prefetch_head_received_.Run(*head);
-    }
-  }
-}
-
-void PrefetchContainerObserver::OnPrefetchCompletedOrFailed(
-    const PrefetchContainer& prefetch_container,
-    const network::URLLoaderCompletionStatus& completion_status) {
-  // `IsDecoy()` check is added to preserve the existing behavior.
-  // https://crbug.com/400761083
-  if (prefetch_container.IsDecoy()) {
-    return;
-  }
-  if (on_prefetch_completed_or_failed_) {
-    on_prefetch_completed_or_failed_.Run(completion_status,
-                                         prefetch_container.GetResponseCode());
-  }
-}
 
 PrefetchHandleImpl::PrefetchHandleImpl(
     base::WeakPtr<PrefetchService> prefetch_service,
@@ -73,17 +16,9 @@ PrefetchHandleImpl::PrefetchHandleImpl(
       prefetch_container_(std::move(prefetch_container)) {
   CHECK(prefetch_service_);
   // Note that `prefetch_container_` can be nullptr.
-
-  if (prefetch_container_) {
-    prefetch_container_->AddObserver(&prefetch_container_observer_);
-  }
 }
 
 PrefetchHandleImpl::~PrefetchHandleImpl() {
-  if (prefetch_container_) {
-    prefetch_container_->RemoveObserver(&prefetch_container_observer_);
-  }
-
   // Notify `PrefetchService` that the corresponding `PrefetchContainer` is no
   // longer needed. `PrefetchService` might release the container and its
   // corresponding resources by its decision with best-effort.
@@ -109,22 +44,6 @@ PrefetchHandleImpl::~PrefetchHandleImpl() {
     }
     prefetch_service_->MayReleasePrefetch(prefetch_container_);
   }
-}
-
-void PrefetchHandleImpl::SetOnPrefetchHeadReceivedCallback(
-    base::RepeatingCallback<void(const network::mojom::URLResponseHead&)>
-        on_prefetch_head_received) {
-  prefetch_container_observer_.SetOnPrefetchHeadReceivedCallback(
-      std::move(on_prefetch_head_received));
-}
-
-void PrefetchHandleImpl::SetOnPrefetchCompletedOrFailedCallback(
-    base::RepeatingCallback<
-        void(const network::URLLoaderCompletionStatus& completion_status,
-             const std::optional<int>& response_code)>
-        on_prefetch_completed_or_failed) {
-  prefetch_container_observer_.SetOnPrefetchCompletedOrFailedCallback(
-      std::move(on_prefetch_completed_or_failed));
 }
 
 bool PrefetchHandleImpl::IsAlive() const {

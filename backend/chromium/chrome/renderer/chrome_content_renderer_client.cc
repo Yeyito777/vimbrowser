@@ -54,7 +54,6 @@
 #include "chrome/renderer/plugins/pdf_plugin_placeholder.h"
 #include "chrome/renderer/url_loader_throttle_provider_impl.h"
 #include "chrome/renderer/v8_unwinder.h"
-#include "chrome/renderer/web_link_preview_triggerer_impl.h"
 #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
 #include "chrome/renderer/worker_content_settings_client.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
@@ -663,9 +662,4 @@ void ChromeContentRendererClient::AppendContentSecurityPolicy(
                     network::mojom::ContentSecurityPolicyType::kEnforce,
                     network::mojom::ContentSecurityPolicySource::kHTTP});
   }
-}
-
-std::unique_ptr<blink::WebLinkPreviewTriggerer>
-ChromeContentRendererClient::CreateLinkPreviewTriggerer() {
-  return ::CreateWebLinkPreviewTriggerer();
 }

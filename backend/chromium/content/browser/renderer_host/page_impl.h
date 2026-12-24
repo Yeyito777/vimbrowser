@@ -156,18 +156,6 @@ class CONTENT_EXPORT PageImpl : public Page {
     return last_main_document_source_id_;
   }
 
-  // Sets the time at which this page left preview mode.
-  void SetActivationStartTime(base::TimeTicks activation_start);
-
-  // Called when this page leaves preview mode. Sends an IPC to the RenderViews
-  // in the renderers, instructing them to transition their documents from
-  // prerendered to activated. Tells the corresponding RenderFrameHostImpls that
-  // the renderer will be activating their documents.
-  void ActivatePreview(
-      StoredPage::RenderViewHostImplSafeRefSet& render_view_hosts_to_activate,
-      std::optional<blink::ViewTransitionState> view_transition_state,
-      base::OnceCallback<void(base::TimeTicks)> completion_callback);
-
   // Hide or show the browser controls for the given Page, based on allowed
   // states, desired state and whether the transition should be animated or
   // not.
@@ -235,9 +223,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   mojom::DidCommitProvisionalLoadParamsPtr TakeLastCommitParams();
 
  private:
-  void DidActivateAllRenderViewsForPreview(
-      base::OnceCallback<void(base::TimeTicks)> completion_callback);
-
   // This method is needed to ensure that PageImpl can both implement a Page's
   // method and define a new GetMainDocument(). Please refer to page.h for more
   // details.
@@ -323,14 +308,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // Stores information from the main frame's renderer that needs to be shared
   // with OOPIF renderers.
   blink::mojom::TextAutosizerPageInfo text_autosizer_page_info_;
-
-  // Prerender2: The start time of the activation navigation for prerendering,
-  // which is passed to the renderer process, and will be accessible in the
-  // prerendered page as PerformanceNavigationTiming.activationStart. Set after
-  // navigation commit.
-  // TODO(b:291867362): Plumb NavigationRequest to
-  // RenderFrameHostManager::CommitPending and remove this.
-  std::optional<base::TimeTicks> activation_start_time_;
 
 
   // The resizing mode requested by Blink for the virtual keyboard.

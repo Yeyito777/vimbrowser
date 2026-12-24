@@ -392,10 +392,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   virtual void DidUpdateNavigationHandleTiming(
       NavigationHandle* navigation_handle) {}
 
-  // Called after the WebContents completes the previewed page activation steps.
-  // `activation_time` is the time the activation happened.
-  virtual void DidActivatePreviewedPage(base::TimeTicks activation_time) {}
-
   // Document load events ------------------------------------------------------
 
   // These three methods correspond to the points in time when any document in

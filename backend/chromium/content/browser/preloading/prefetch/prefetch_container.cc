@@ -45,7 +45,6 @@
 #include "content/public/browser/client_hints.h"
 #include "content/public/browser/frame_accept_header.h"
 #include "content/public/browser/navigation_controller.h"
-#include "content/public/browser/prefetch_request_status_listener.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
@@ -957,35 +956,6 @@ const network::mojom::URLResponseHead* PrefetchContainer::GetNonRedirectHead()
              : nullptr;
 }
 
-std::optional<int> PrefetchContainer::GetResponseCode() const {
-  std::optional<int> response_code;
-  const network::mojom::URLResponseHead* head = GetNonRedirectHead();
-  if (head && head->headers) {
-    response_code = head->headers->response_code();
-  }
-
-  switch (GetLoadState()) {
-    case LoadState::kNotStarted:
-    case LoadState::kEligible:
-    case LoadState::kFailedIneligible:
-    case LoadState::kFailedHeldback:
-    case LoadState::kStarted:
-      CHECK(!response_code);
-      break;
-    case LoadState::kDeterminedHead:
-    case LoadState::kCompleted:
-      CHECK(response_code);
-      break;
-    case LoadState::kFailedDeterminedHead:
-    case LoadState::kFailed:
-      // `response_code` can be non-null (see the comment in the header) or null
-      // here.
-      break;
-  }
-
-  return response_code;
-}
-
 void PrefetchContainer::CancelStreamingURLLoaderIfNotServing() {
   if (!streaming_loader_) {
     return;
@@ -1044,11 +1014,11 @@ void PrefetchContainer::MaybeSetNoVarySearchData() {
 
 void PrefetchContainer::StartTimeoutTimerIfNeeded(
     base::OnceClosure on_timeout_callback) {
-  if (request().ttl().is_positive()) {
+  const base::TimeDelta ttl = PrefetchContainerDefaultTtlInPrefetchService();
+  if (ttl.is_positive()) {
     CHECK(!timeout_timer_);
     timeout_timer_ = std::make_unique<base::OneShotTimer>();
-    timeout_timer_->Start(FROM_HERE, request().ttl(),
-                          std::move(on_timeout_callback));
+    timeout_timer_->Start(FROM_HERE, ttl, std::move(on_timeout_callback));
   }
 }
 
@@ -1120,23 +1090,6 @@ void PrefetchContainer::OnPrefetchCompleteInternal(
     }
   }
 
-  if (auto* browser_initiator_info = request().GetBrowserInitiatorInfo()) {
-    if (auto* listener = browser_initiator_info->request_status_listener()) {
-      switch (prefetch_status) {
-        case PrefetchStatus::kPrefetchSuccessful:
-        case PrefetchStatus::kPrefetchResponseUsed:
-          listener->OnPrefetchResponseCompleted();
-          break;
-        case PrefetchStatus::kPrefetchFailedNon2XX:
-          listener->OnPrefetchResponseServerError(
-              GetResponseCode().value_or(0));
-          break;
-        default:
-          listener->OnPrefetchResponseError();
-          break;
-      }
-    }
-  }
 }
 
 // TODO(https://crbug.com/432518638): We should be able to calculate
@@ -1399,49 +1352,24 @@ void PrefetchContainer::MakeInitialResourceRequest() {
       net::SiteForCookies::FromOrigin(origin));
 
   auto priority = [&] {
-    if (request().priority().has_value()) {
-      switch (request().priority().value()) {
-        case PrefetchPriority::kLow:
-          return net::RequestPriority::IDLE;
-        case PrefetchPriority::kMedium:
-          return net::RequestPriority::LOW;
-        case PrefetchPriority::kHigh:
-          return net::RequestPriority::MEDIUM;
-        case PrefetchPriority::kHighest:
-          return net::RequestPriority::HIGHEST;
-      }
-    }
-
-    // TODO(crbug.com/426404355): Migrate to use `PrefetchPriority`.
-    if (IsSpeculationRuleType(request().prefetch_type().trigger_type())) {
-      // This may seem inverted (surely immediate prefetches would be higher
-      // priority), but the fact that we're doing this at all for more
-      // conservative candidates suggests a strong engagement signal.
-      //
-      // TODO(crbug.com/40276985): Ideally, we would actually use a combination
-      // of the actual engagement seen (rather than the minimum required to
-      // trigger the candidate) and the declared eagerness, and update them as
-      // the prefetch becomes increasingly likely.
-      blink::mojom::SpeculationEagerness eagerness =
-          request().prefetch_type().GetEagerness();
-      switch (eagerness) {
-        case blink::mojom::SpeculationEagerness::kConservative:
-          return net::RequestPriority::MEDIUM;
-        case blink::mojom::SpeculationEagerness::kModerate:
-          return net::RequestPriority::LOW;
-        // TODO(crbug.com/40287486, crbug.com/406927300): Set appropriate value
-        // after changing the behavior for `kEager`
-        case blink::mojom::SpeculationEagerness::kEager:
-        case blink::mojom::SpeculationEagerness::kImmediate:
-          return net::RequestPriority::IDLE;
-      }
-    } else {
-      if (base::FeatureList::IsEnabled(
-              features::kPrefetchNetworkPriorityForEmbedders)) {
+    // This may seem inverted (surely immediate prefetches would be higher
+    // priority), but the fact that we're doing this at all for more
+    // conservative candidates suggests a strong engagement signal.
+    //
+    // TODO(crbug.com/40276985): Ideally, we would actually use a combination
+    // of the actual engagement seen (rather than the minimum required to
+    // trigger the candidate) and the declared eagerness, and update them as
+    // the prefetch becomes increasingly likely.
+    switch (request().prefetch_type().GetEagerness()) {
+      case blink::mojom::SpeculationEagerness::kConservative:
         return net::RequestPriority::MEDIUM;
-      } else {
+      case blink::mojom::SpeculationEagerness::kModerate:
+        return net::RequestPriority::LOW;
+      // TODO(crbug.com/40287486, crbug.com/406927300): Set appropriate value
+      // after changing the behavior for `kEager`
+      case blink::mojom::SpeculationEagerness::kEager:
+      case blink::mojom::SpeculationEagerness::kImmediate:
         return net::RequestPriority::IDLE;
-      }
     }
   }();
 
@@ -1469,27 +1397,17 @@ void PrefetchContainer::MakeInitialResourceRequest() {
   // not be visible outside of the network context.
   resource_request->load_flags = net::LOAD_PREFETCH;
 
-  // TODO(crbug.com/455296998): Remove this code for M145.
-  if (request().should_bypass_http_cache()) {
-    resource_request->load_flags |= net::LOAD_DISABLE_CACHE;
-  }
-
   // ------------------------------------------------------------------------
   // Request headers. Headers should be applied in the following order, and the
   // latter (if any) should override the former.
-  // [1] `request().additional_headers()`
-  // [2] Chromium's default headers
-  // [3] WebContents overrides
+  // [1] Chromium's default headers
+  // [2] WebContents overrides
   //     (`MaybeApplyOverrideForWebContentsUserAgentHeader()`)
-  // [4] DevTools overrides
+  // [3] DevTools overrides
   //     (implemented in `MaybeApplyOverrideForDevtoolsUserAgentHeader()`)
 
   // ------------------------------------------------------------------------
-  // [1] Additional headers:
-  AddAdditionalHeaders(resource_request->headers, request());
-
-  // ------------------------------------------------------------------------
-  // [2] `Accept`, `Upgrade-Insecure-Requests` and `Purpose`:
+  // [1] `Accept`, `Upgrade-Insecure-Requests` and `Purpose`:
   CHECK(request().browser_context());
   resource_request->headers.SetHeader(
       net::HttpRequestHeaders::kAccept,
@@ -1788,11 +1706,6 @@ void PrefetchContainer::OnInitialPrefetchFailedIneligible(
     PreloadingEligibility eligibility) {
   CHECK(redirect_chain_.size() == 1);
   CHECK_NE(eligibility, PreloadingEligibility::kEligible);
-  if (auto* browser_initiator_info = request().GetBrowserInitiatorInfo()) {
-    if (auto* listener = browser_initiator_info->request_status_listener()) {
-      listener->OnPrefetchStartFailedGeneric();
-    }
-  }
 }
 
 void PrefetchContainer::AddObserver(Observer* observer) {
@@ -1979,13 +1892,7 @@ void PrefetchContainer::NotifyPrefetchRequestComplete(
 }
 
 std::string PrefetchContainer::GetMetricsSuffix() const {
-  std::optional<std::string> embedder_histogram_suffix;
-  if (auto* browser_initiator_info = request().GetBrowserInitiatorInfo()) {
-    embedder_histogram_suffix =
-        browser_initiator_info->embedder_histogram_suffix();
-  }
-  return GetMetricsSuffixTriggerTypeAndEagerness(request().prefetch_type(),
-                                                 embedder_histogram_suffix);
+  return GetMetricsSuffixTriggerTypeAndEagerness(request().prefetch_type());
 }
 
 

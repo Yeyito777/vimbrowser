@@ -184,50 +184,37 @@ int PrefetchCanaryCheckRetries() {
 }
 
 base::TimeDelta PrefetchBlockUntilHeadTimeout(
-    const PrefetchType& prefetch_type,
-    bool should_disable_block_until_head_timeout) {
-  // If the caller of prefetches requests to disable the timeout, follow that.
-  if (should_disable_block_until_head_timeout) {
-    return base::Seconds(0);
-  }
-
+    const PrefetchType& prefetch_type) {
   int timeout_in_milliseconds = 0;
-  if (IsSpeculationRuleType(prefetch_type.trigger_type())) {
-    switch (prefetch_type.GetEagerness()) {
-      case blink::mojom::SpeculationEagerness::kImmediate:
-        timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-            features::kPrefetchUseContentRefactor,
-            "block_until_head_timeout_immediate_prefetch", 1000);
-        break;
-      case blink::mojom::SpeculationEagerness::kEager:
-        timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-            features::kPrefetchUseContentRefactor,
-            "block_until_head_timeout_eager_prefetch", 1000);
-        break;
-      case blink::mojom::SpeculationEagerness::kModerate:
-        timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-            features::kPrefetchUseContentRefactor,
-            "block_until_head_timeout_moderate_prefetch", 0);
-        break;
-      case blink::mojom::SpeculationEagerness::kConservative:
-        timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-            features::kPrefetchUseContentRefactor,
-            "block_until_head_timeout_conservative_prefetch", 0);
-        break;
-    }
-  } else {
-    timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-        features::kPrefetchUseContentRefactor,
-        "block_until_head_timeout_embedder_prefetch", 1000);
+  switch (prefetch_type.GetEagerness()) {
+    case blink::mojom::SpeculationEagerness::kImmediate:
+      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
+          features::kPrefetchUseContentRefactor,
+          "block_until_head_timeout_immediate_prefetch", 1000);
+      break;
+    case blink::mojom::SpeculationEagerness::kEager:
+      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
+          features::kPrefetchUseContentRefactor,
+          "block_until_head_timeout_eager_prefetch", 1000);
+      break;
+    case blink::mojom::SpeculationEagerness::kModerate:
+      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
+          features::kPrefetchUseContentRefactor,
+          "block_until_head_timeout_moderate_prefetch", 0);
+      break;
+    case blink::mojom::SpeculationEagerness::kConservative:
+      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
+          features::kPrefetchUseContentRefactor,
+          "block_until_head_timeout_conservative_prefetch", 0);
+      break;
   }
   return base::Milliseconds(timeout_in_milliseconds);
 }
 
-// These strings (including `embedder_histogram_suffix`) are persisted to logs.
+// These strings are persisted to logs.
 // LINT.IfChange(GetMetricsSuffixTriggerTypeAndEagerness)
 std::string GetMetricsSuffixTriggerTypeAndEagerness(
-    const PrefetchType prefetch_type,
-    const std::optional<std::string>& embedder_histogram_suffix) {
+    const PrefetchType prefetch_type) {
   switch (prefetch_type.trigger_type()) {
     case PreloadingTriggerType::kSpeculationRule:
       switch (prefetch_type.GetEagerness()) {
@@ -262,9 +249,6 @@ std::string GetMetricsSuffixTriggerTypeAndEagerness(
         case blink::mojom::SpeculationEagerness::kConservative:
           return "SpeculationRuleFromAutoSpeculationRules_Conservative";
       }
-    case PreloadingTriggerType::kEmbedder:
-      CHECK(!embedder_histogram_suffix.value().empty());
-      return base::StrCat({"Embedder_", embedder_histogram_suffix.value()});
   }
 }
 // LINT.ThenChange(//tools/metrics/histograms/metadata/prefetch/histograms.xml:TriggerTypeAndEagerness)

@@ -13,7 +13,6 @@
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
-#include "content/public/browser/prefetch_priority.h"
 #include "content/public/common/content_features.h"
 
 namespace content {
@@ -40,29 +39,8 @@ size_t GetActiveSetSizeLimitForBurst() {
     return features::kPrefetchSchedulerTestingActiveSetSizeLimitForBurst.Get();
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kWebViewPrefetchHighestPrefetchPriority)) {
-    return features::kWebViewPrefetchHighestPrefetchPriorityBurstLimit.Get();
-  }
-
   // No additional room for burst.
   return GetActiveSetSizeLimitForBase();
-}
-
-PrefetchSchedulerPriority CalculatePriorityImpl(
-    const PrefetchContainer& prefetch_container) {
-  if (prefetch_container.request().priority().has_value()) {
-    switch (prefetch_container.request().priority().value()) {
-      case PrefetchPriority::kLow:
-      case PrefetchPriority::kMedium:
-      case PrefetchPriority::kHigh:
-        return PrefetchSchedulerPriority::kBase;
-      case PrefetchPriority::kHighest:
-        return PrefetchSchedulerPriority::kBurstForPrefetchPriority;
-    }
-  }
-
-  return PrefetchSchedulerPriority::kBase;
 }
 
 bool IsReadyToStartPrefetch(const PrefetchQueue::Item& item) {
@@ -170,7 +148,7 @@ PrefetchSchedulerPriority PrefetchScheduler::CalculatePriority(
     return calculate_priority_for_test_.Run(prefetch_container);
   }
 
-  return CalculatePriorityImpl(prefetch_container);
+  return PrefetchSchedulerPriority::kBase;
 }
 
 void PrefetchScheduler::PushAndProgress(PrefetchContainer& prefetch_container) {

@@ -5266,10 +5266,7 @@ bool NavigationControllerImpl::ShouldMaintainTrivialSessionHistory(
     const FrameTreeNode* frame_tree_node) const {
   // This should be kept in sync with the LocalFrame version,
   // LocalFrame::ShouldMaintainTrivialSessionHistory.
-  // The preview mode appears as prerendered page in renderers, and
-  // GetDocument()->IsPrerendering() covers the case together.
-  return frame_tree_->page_delegate()->IsPageInPreviewMode() ||
-         frame_tree_node->IsInFencedFrameTree();
+  return frame_tree_node->IsInFencedFrameTree();
 }
 
 void NavigationControllerImpl::DidChangeReferrerPolicy(

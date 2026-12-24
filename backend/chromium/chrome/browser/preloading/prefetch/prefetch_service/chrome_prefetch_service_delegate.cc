@@ -117,8 +117,3 @@ bool ChromePrefetchServiceDelegate::IsContaminationExempt(
          template_url_service->GetDefaultSearchProviderOrigin() ==
              referring_origin;
 }
-
-void ChromePrefetchServiceDelegate::SetAcceptLanguageHeader(
-    std::string accept_language_header) {
-  // no-op.
-}

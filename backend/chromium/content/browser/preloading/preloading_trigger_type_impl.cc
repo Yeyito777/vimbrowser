@@ -20,15 +20,4 @@ PreloadingTriggerType PreloadingTriggerTypeFromSpeculationInjectionType(
   }
 }
 
-bool IsSpeculationRuleType(PreloadingTriggerType type) {
-  switch (type) {
-    case PreloadingTriggerType::kSpeculationRule:
-    case PreloadingTriggerType::kSpeculationRuleFromIsolatedWorld:
-    case PreloadingTriggerType::kSpeculationRuleFromAutoSpeculationRules:
-      return true;
-    case PreloadingTriggerType::kEmbedder:
-      return false;
-  }
-}
-
 }  // namespace content

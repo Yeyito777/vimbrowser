@@ -4,7 +4,6 @@
 
 #include "content/browser/renderer_host/page_impl.h"
 
-#include "base/barrier_closure.h"
 #include "base/i18n/character_encoding.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "cc/base/features.h"
@@ -183,78 +182,6 @@ void PageImpl::OnTextAutosizerPageInfoChanged(
             std::move(remote_frames_broadcast_callback),
             main_document_->GetSiteInstance()->group());
   }
-}
-
-void PageImpl::SetActivationStartTime(base::TimeTicks activation_start) {
-  CHECK(!activation_start_time_);
-  activation_start_time_ = activation_start;
-}
-
-void PageImpl::ActivatePreview(
-    StoredPage::RenderViewHostImplSafeRefSet& render_view_hosts,
-    std::optional<blink::ViewTransitionState> view_transition_state,
-    base::OnceCallback<void(base::TimeTicks)> completion_callback) {
-  TRACE_EVENT0("navigation", "PageImpl::ActivatePreview");
-
-  // SetActivationStartTime() should be called first as the value is used in
-  // the callback below.
-  CHECK(activation_start_time_.has_value());
-
-  base::OnceClosure did_activate_render_views = base::BindOnce(
-      &PageImpl::DidActivateAllRenderViewsForPreview,
-      weak_factory_.GetWeakPtr(), std::move(completion_callback));
-
-  base::RepeatingClosure barrier = base::BarrierClosure(
-      render_view_hosts.size(), std::move(did_activate_render_views));
-  bool view_transition_state_consumed = false;
-  for (const auto& rvh : render_view_hosts) {
-    auto params = blink::mojom::PrerenderPageActivationParams::New();
-
-    const bool is_main_document = main_document_->GetRenderViewHost() == &*rvh;
-    if (is_main_document) {
-      // These RenderViews still need to know about activation so their
-      // documents are created in the non-prerendered state once their
-      // navigation is committed.
-      // Note that there cannot be a use-after-move since the if condition
-      // should be true at most once.
-      CHECK(!view_transition_state_consumed);
-      params->view_transition_state = std::move(view_transition_state);
-      view_transition_state_consumed = true;
-    }
-
-    // Send activation_start to all RenderViewHosts as preview loads
-    // cross-origin subframes under the capability control, and activation_start
-    // time is meaningful there.
-    params->activation_start = *activation_start_time_;
-
-    // There is no way to activate the previewed page other than with a user
-    // action, or testing only methods.
-    params->was_user_activated = blink::mojom::WasActivatedOption::kYes;
-    rvh->ActivatePrerenderedPage(std::move(params), barrier);
-  }
-
-  // Prepare each RenderFrameHostImpl in this Page for activation.
-  main_document_->ForEachRenderFrameHostImplIncludingSpeculative(
-      [](RenderFrameHostImpl* rfh) {
-        rfh->RendererWillActivateForPreview();
-      });
-}
-
-void PageImpl::DidActivateAllRenderViewsForPreview(
-    base::OnceCallback<void(base::TimeTicks)> completion_callback) {
-  TRACE_EVENT0("navigation",
-               "PageImpl::DidActivateAllRenderViewsForPreview");
-
-  // Tell each RenderFrameHostImpl in this Page that activation finished.
-  main_document_->ForEachRenderFrameHostImplIncludingSpeculative(
-      [this](RenderFrameHostImpl* rfh) {
-        if (&rfh->GetPage() != this) {
-          return;
-        }
-        rfh->RendererDidActivateForPreview();
-      });
-  CHECK(activation_start_time_.has_value());
-  std::move(completion_callback).Run(*activation_start_time_);
 }
 
 RenderFrameHost& PageImpl::GetMainDocumentHelper() {

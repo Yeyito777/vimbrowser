@@ -19,8 +19,6 @@ PreloadingTriggerTypeFromSpeculationInjectionType(
 
 // Checks if the type is kSpeculationRule*. Recommends to use this function to
 // keep the code robust against adding more trigger types in the future.
-bool IsSpeculationRuleType(PreloadingTriggerType type);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_PRELOADING_PRELOADING_TRIGGER_TYPE_IMPL_H_

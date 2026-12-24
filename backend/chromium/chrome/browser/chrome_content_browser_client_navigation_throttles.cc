@@ -55,7 +55,6 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -251,9 +250,6 @@ void CreateAndAddChromeThrottlesForNavigation(
         registry);
   }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-
-
-  PreviewNavigationThrottle::MaybeCreateAndAdd(registry);
 
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 

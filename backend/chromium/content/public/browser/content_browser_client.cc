@@ -1641,13 +1641,6 @@ std::string ContentBrowserClient::GetDnsTxtResolverUrlPrefix() {
   return std::string();
 }
 
-bool ContentBrowserClient::ShouldAllowPrefetchRedirection(
-    content::BrowserContext& browser_context,
-    const GURL& url,
-    const std::string& embedder_histogram_suffix) {
-  return true;
-}
-
 void ContentBrowserClient::ModifyRequestHeadersForPrefetch(
     const GURL& url,
     std::vector<std::string>& removed_headers,

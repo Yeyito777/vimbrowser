@@ -20,9 +20,6 @@
 #include "base/supports_user_data.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/k_anonymity_service_delegate.h"
-#include "content/public/browser/prefetch_handle.h"
-#include "content/public/browser/prefetch_priority.h"
-#include "content/public/browser/prefetch_request_status_listener.h"
 #include "content/public/browser/zoom_level_delegate.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/http/http_request_headers.h"
@@ -51,10 +48,6 @@ namespace media {
 class VideoDecodePerfHistory;
 class WebrtcVideoPerfHistory;
 }  // namespace media
-
-namespace net {
-class HttpNoVarySearchData;
-}  // namespace net
 
 namespace storage {
 class BlobStorageContext;
@@ -191,45 +184,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
       base::OnceClosure done);
 
   StoragePartition* GetDefaultStoragePartition();
-
-  // Starts a prefetch network request for the given `url`.
-  // `embedder_histogram_suffix` is used for generating internal histogram names
-  // recorded per trigger. `priority` is an optimization hint of how quickly
-  // this prefetch should be available. `ttl` (Time-To-Live) specifies how long
-  // prefetched data remains valid in the cache. After this period, the data is
-  // reset. `should_disable_block_until_head_timeout` specifies whether we
-  // should have a timeout when this prefetch blocks the navigation until its
-  // head is determined. Returns `PrefetchHandle` to control prefetch resources.
-  // This can be null when it can't add `PrefetchContainer` to
-  // `PrefetchService`.
-  [[nodiscard]] std::unique_ptr<content::PrefetchHandle>
-  StartBrowserPrefetchRequest(
-      const GURL& url,
-      const std::string& embedder_histogram_suffix,
-      bool javascript_enabled,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
-      const net::HttpRequestHeaders& additional_headers,
-      std::unique_ptr<PrefetchRequestStatusListener> request_status_listener,
-      base::TimeDelta ttl,
-      bool should_disable_block_until_head_timeout,
-      bool should_bypass_http_cache);
-
-  // Updates the "Accept Language" header that the prefetch service delegate
-  // will use.
-  void UpdatePrefetchServiceDelegateAcceptLanguageHeader(
-      std::string accept_language_header);
-
-  // Returns `true` if a new prefetch request with `url` and
-  // `no_vary_search_hint` has a duplicate in the prefetch cache and thus the
-  // caller can choose not to start the prefetch request.
-  //
-  // Note: This is currently used for WebView initiated prefetches
-  // so consideration should be taken if updating the
-  // underlying implementation (or its dependencies).
-  bool IsPrefetchDuplicate(
-      const GURL& url,
-      const std::optional<net::HttpNoVarySearchData>& no_vary_search_hint);
 
   using BlobCallback = base::OnceCallback<void(std::unique_ptr<BlobHandle>)>;
   using BlobContextGetter =

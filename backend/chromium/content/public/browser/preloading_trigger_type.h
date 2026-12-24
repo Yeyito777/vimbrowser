@@ -20,8 +20,6 @@ enum class PreloadingTriggerType {
   // Same as kSpeculationRule but injected by the browser's auto speculation
   // rules feature.
   kSpeculationRuleFromAutoSpeculationRules,
-  // Trigger used by content embedders.
-  kEmbedder,
 };
 // LINT.ThenChange(//components/page_load_metrics/browser/observers/prerender_page_load_metrics_observer.cc)
 

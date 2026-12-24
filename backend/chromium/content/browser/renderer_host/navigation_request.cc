@@ -399,16 +399,6 @@ void AddAdditionalRequestHeaders(
       headers->SetHeader("Sec-Required-Document-Policy", policy_header.value());
     }
   }
-
-  if (frame_tree_node->frame_tree().page_delegate()->IsPageInPreviewMode()) {
-    // Preview mode sends similar request so that it is compatible with
-    // prerendering as we can as possible, but adds `preview` for sites that
-    // need to identify the preview case from prerendering.
-    // Do not send the `Purpose` header as the preview mode is new and don't
-    // need to be careful about the compatibility breakage here.
-    headers->SetHeader(blink::kSecPurposeHeaderName,
-                       blink::kSecPurposePrefetchPrerenderPreviewHeaderValue);
-  }
 }
 
 bool ShouldPropagateUserActivation(const url::Origin& previous_origin,

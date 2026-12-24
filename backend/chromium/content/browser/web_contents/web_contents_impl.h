@@ -35,7 +35,6 @@
 #include "content/browser/fenced_frame/fenced_frame_viewport_observer.h"
 #include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/forwarding_audio_stream_factory.h"
-#include "content/browser/preloading/prefetch/prefetch_handle_impl.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_controller_delegate.h"
@@ -138,7 +137,6 @@ class JavaScriptDialogDismissNotifier;
 class MediaSession;
 class MediaWebContentsObserver;
 class NFCHost;
-class PreloadingAttempt;
 class RenderFrameHost;
 class RenderFrameHostImpl;
 class RenderViewHost;
@@ -633,9 +631,6 @@ class CONTENT_EXPORT WebContentsImpl
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
   void SetTabSwitchStartTime(base::TimeTicks start_time,
                              bool destination_is_loaded) override;
-  bool IsInPreviewMode() const override;
-  void WillActivatePreviewPage() override;
-  void ActivatePreviewPage() override;
   WindowOpenDisposition GetOriginalWindowOpenDisposition() const override;
 
   // Implementation of PageNavigator.
@@ -948,18 +943,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool ShouldIgnoreUnresponsiveRenderer() override;
   bool IsGuest() override;
   std::optional<SkColor> GetBaseBackgroundColor() override;
-  [[nodiscard]] std::unique_ptr<PrefetchHandle> StartPrefetch(
-      const GURL& prefetch_url,
-      bool use_prefetch_proxy,
-      const std::string& embedder_histogram_suffix,
-      const blink::mojom::Referrer& referrer,
-      const std::optional<url::Origin>& referring_origin,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      base::WeakPtr<PreloadingAttempt> attempt,
-      PreloadingHoldbackStatus holdback_status_override,
-      std::optional<base::TimeDelta> ttl) override;
   void SetOwnerLocationForDebug(
       std::optional<base::Location> owner_location) override;
   blink::ColorProviderColorMaps GetColorProviderColorMaps() const override;
@@ -1159,10 +1142,6 @@ class CONTENT_EXPORT WebContentsImpl
   void DidInferColorScheme(PageImpl& page) override;
   void OnVirtualKeyboardModeChanged(PageImpl& page) override;
   void NotifyPageBecamePrimary(PageImpl& page) override;
-
-  bool IsPageInPreviewMode() const override;
-  void CancelPreviewByMojoBinderPolicy(
-      const std::string& interface_name) override;
 
   // blink::mojom::ColorChooserFactory ---------------------------------------
   void OnColorChooserFactoryReceiver(
@@ -1402,11 +1381,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // Reattaches this inner WebContents to its outer WebContents.
   virtual void ReattachToOuterWebContentsFrame();
-
-  // Notifies observers that this WebContents completed preview activation
-  // steps.
-  // `activation_time` is the time the activation happened, in wall time.
-  void DidActivatePreviewedPage(base::TimeTicks activation_time);
 
   void OnServiceWorkerAccessed(RenderFrameHost* render_frame_host,
                                const GURL& scope,
@@ -2578,10 +2552,6 @@ class CONTENT_EXPORT WebContentsImpl
   base::WeakPtr<FileChooserImpl> active_file_chooser_;
 
   std::optional<base::Location> ownership_location_;
-
-  // Indicates if the instance is hosted in a preview window.
-  // This will be set in Init() and will be reset in WillActivatePreviewPage().
-  bool is_in_preview_mode_ = false;
 
   // Indicates accessibility had an unrecoverable error.
   bool unrecoverable_accessibility_error_ = false;

@@ -210,15 +210,10 @@ bool CheckAndSetPrefetchHoldbackStatus(PrefetchContainer& prefetch_container) {
   // https://crbug.com/406123867
 
   if (devtools_client_exist) {
-    // 1. When developers debug Speculation Rules Prefetch using DevTools,
+    // When developers debug Speculation Rules Prefetch using DevTools,
     // always set status to kAllowed for developer experience.
     prefetch_container.request().attempt()->SetHoldbackStatus(
         PreloadingHoldbackStatus::kAllowed);
-  } else if (prefetch_container.request().holdback_status_override() !=
-             PreloadingHoldbackStatus::kUnspecified) {
-    // 2. If PrefetchContainer has custom overridden status, set that value.
-    prefetch_container.request().attempt()->SetHoldbackStatus(
-        prefetch_container.request().holdback_status_override());
   }
 
   if (prefetch_container.request().attempt()->ShouldHoldback()) {
@@ -401,44 +396,6 @@ base::WeakPtr<PrefetchContainer> PrefetchService::CreatePrefetchContainer(
   return prefetch_container;
 }
 
-bool PrefetchService::IsPrefetchDuplicate(
-    const GURL& url,
-    const std::optional<net::HttpNoVarySearchData>& no_vary_search_hint) {
-  TRACE_EVENT("loading", "PrefetchService::IsPrefetchDuplicate");
-  for (const auto& [key, prefetch_container] : owned_prefetches()) {
-    if (IsPrefetchStale(prefetch_container->GetWeakPtr())) {
-      continue;
-    }
-
-    // We will only compare the URLs if the no-vary-search hints match for
-    // determinism. This is because comparing URLs with different no-vary-search
-    // hints will change the outcome of the comparison based on the order the
-    // requests happened in.
-    //
-    // This approach optimizes for determinism over minimizing wasted
-    // or redundant prefetches.
-    bool nvs_hints_match = no_vary_search_hint ==
-                           prefetch_container->request().no_vary_search_hint();
-    if (!nvs_hints_match) {
-      continue;
-    }
-
-    bool urls_equal;
-    if (no_vary_search_hint) {
-      urls_equal = no_vary_search_hint->AreEquivalent(url, key.url());
-    } else {
-      // If there is no no-vary-search hint, just compare the URLs.
-      urls_equal = url == key.url();
-    }
-
-    if (!urls_equal) {
-      continue;
-    }
-    return true;
-  }
-  return false;
-}
-
 bool PrefetchService::IsPrefetchAttemptFailedOrDiscardedInternal(
     base::PassKey<PrefetchDocumentManager>,
     PrefetchKey key) const {
@@ -489,18 +446,6 @@ bool PrefetchService::IsPrefetchAttemptFailedOrDiscardedInternal(
     case PrefetchStatus::kPrefetchEvictedAfterBrowsingDataRemoved:
       return true;
   }
-}
-
-bool PrefetchService::IsPrefetchStale(
-    base::WeakPtr<PrefetchContainer> prefetch_container) {
-  TRACE_EVENT("loading", "PrefetchService::IsPrefetchStale");
-  if (!prefetch_container) {
-    return true;
-  }
-
-  PrefetchServableState servable_state =
-      prefetch_container->GetMatchResolverAction().ToServableState();
-  return servable_state == PrefetchServableState::kNotServable;
 }
 
 // Parameter class used during eligibility check and `OnGotEligibility*` methods
@@ -574,7 +519,8 @@ struct PrefetchService::CheckEligibilityParams final {
       callback;
 };
 
-std::unique_ptr<PrefetchHandle> PrefetchService::AddPrefetchRequestWithHandle(
+std::unique_ptr<PrefetchHandleImpl>
+PrefetchService::AddPrefetchRequestWithHandle(
     std::unique_ptr<const PrefetchRequest> prefetch_request) {
   base::WeakPtr<PrefetchContainer> prefetch_container =
       AddPrefetchRequestInternal(std::move(prefetch_request));
@@ -1582,18 +1528,6 @@ void PrefetchService::OnPrefetchRedirect(
     // The new referrer policy is not sufficiently strict to allow cross-site
     // redirects.
     failure = PrefetchRedirectResult::kFailedInsufficientReferrerPolicy;
-  } else if (prefetch_container->request().GetBrowserInitiatorInfo() &&
-             !content::GetContentClient()
-                  ->browser()
-                  ->ShouldAllowPrefetchRedirection(
-                      *prefetch_container->request().browser_context(),
-                      redirect_info.new_url,
-                      prefetch_container->request()
-                          .GetBrowserInitiatorInfo()
-                          ->embedder_histogram_suffix())) {
-    // TODO(crbug.com/413259638): If a finer granularity of metrics is
-    // required, introduce a new type of `PrefetchRedirectResult`.
-    failure = PrefetchRedirectResult::kFailedIneligible;
   }
 
   if (failure) {

@@ -280,9 +280,4 @@ void ContentRendererClient::AppendContentSecurityPolicy(
     const blink::WebURL& url,
     std::vector<blink::WebContentSecurityPolicyHeader>* csp) {}
 
-std::unique_ptr<blink::WebLinkPreviewTriggerer>
-ContentRendererClient::CreateLinkPreviewTriggerer() {
-  return nullptr;
-}
-
 }  // namespace content

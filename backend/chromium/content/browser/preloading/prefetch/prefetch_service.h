@@ -19,7 +19,6 @@
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader_common_types.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/frame_tree_node_id.h"
-#include "content/public/browser/prefetch_handle.h"
 #include "content/public/browser/storage_partition.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "url/gurl.h"
@@ -36,6 +35,7 @@ namespace content {
 
 class BrowserContext;
 class PrefetchDocumentManager;
+class PrefetchHandleImpl;
 class PrefetchMatchResolver;
 class PrefetchOriginProber;
 class PrefetchProxyConfigurator;
@@ -108,32 +108,21 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   virtual void PrefetchUrl(base::WeakPtr<PrefetchContainer> prefetch_container);
 
   // Adds a `PrefetchContainer` created from the `PrefetchRequest` under control
-  // of `PrefetchService` and returns `PrefetchHandle` so that the caller can
+  // of `PrefetchService` and returns `PrefetchHandleImpl` so that the caller can
   // control prefetch resources associated with this.
   //
   // If the request is merged into an existing `PrefetchContainer`, some of
   // `prefetch_request` attributes are migrated to the `PrefetchContainer` and
-  // this returns a `PrefetchHandle` with null `PrefetchContainer`.
+  // this returns a `PrefetchHandleImpl` with null `PrefetchContainer`.
   // TODO(https://crbug.com/390329781): In the merging case, we should ideally
-  // return a `PrefetchHandle` that points to the existing `PrefetchContainer`
+  // return a `PrefetchHandleImpl` that points to the existing `PrefetchContainer`
   // to which `prefetch_request` is merged into.
-  [[nodiscard]] std::unique_ptr<PrefetchHandle> AddPrefetchRequestWithHandle(
+  [[nodiscard]] std::unique_ptr<PrefetchHandleImpl> AddPrefetchRequestWithHandle(
       std::unique_ptr<const PrefetchRequest> prefetch_request);
 
   [[nodiscard]] base::WeakPtr<PrefetchContainer>
   AddPrefetchRequestWithoutStartingPrefetchForTesting(
       std::unique_ptr<const PrefetchRequest> prefetch_request);
-
-  // Returns `true` if a new prefetch request with `url` and
-  // `no_vary_search_hint` has a duplicate in the prefetch cache and thus the
-  // caller can choose not to start the prefetch request.
-  //
-  // Note: This is currently used for WebView initiated prefetches
-  // so consideration should be taken if updating the
-  // underlying implementation (or its dependencies).
-  bool IsPrefetchDuplicate(
-      const GURL& url,
-      const std::optional<net::HttpNoVarySearchData>& no_vary_search_hint);
 
   // Whether the prefetch attempt for `key` has failed or discarded.
   // Note: the semantics of this method is not super clear and thus is exposed
@@ -435,15 +424,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // this prefetch for metrics.
   void MaybeSetPrefetchMatchMissedTimeForMetrics(
       PrefetchContainer& prefetch_container) const;
-
-  // Returns `true` if the `prefetch_container` is stale. I.e.
-  // the prefetch either is not or never will be servable to a
-  // navigation.
-  //
-  // Note: This is currently used for WebView initiated prefetches so
-  // consideration should be taken if updating the underlying implementation (or
-  // its dependencies).
-  bool IsPrefetchStale(base::WeakPtr<PrefetchContainer> prefetch_container);
 
   void DumpPrefetchesForDebug() const;
 

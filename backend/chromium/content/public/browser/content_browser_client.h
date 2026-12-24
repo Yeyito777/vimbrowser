@@ -43,7 +43,6 @@
 #include "content/public/browser/interest_group_manager.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
-#include "content/public/browser/mojo_binder_policy_map.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
@@ -1511,31 +1510,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void RegisterBrowserInterfaceBindersForFrame(
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
 
-  // Allows the embedder to control when Mojo interface binders are run for a
-  // frame that is in a managed mode, such as prerendering and preview mode.
-  //
-  // Prerender2 limits inactivated pages' capabilities by controlling when to
-  // bind Mojo interfaces. See content/browser/preloading/prerender/README.md
-  // for more about capability control.
-  //
-  // Preview mode follows the same limits that Prerender2 defines, and the page
-  // behaves as a prerendered page in Blink. But as the preview page is visible
-  // to users, we relax the restriction a little to permit rendering related
-  // operations.
-  //
-  // The embedder can add entries to `policy_map` for interfaces that it
-  // registers in `RegisterBrowserInterfaceBindersForFrame()` and
-  // `RegisterAssociatedInterfaceBindersForRenderFrameHost ()`. It should not
-  // change or remove existing entries.
-  //
-  // This function is called at most once, when the first RenderFrameHost is
-  // created for prerendering a page that is same-origin to the page that
-  // triggered the prerender.
-  virtual void RegisterMojoBinderPoliciesForSameOriginPrerendering(
-      MojoBinderPolicyMap& policy_map) {}
-  virtual void RegisterMojoBinderPoliciesForPreview(
-      MojoBinderPolicyMap& policy_map) {}
-
   // Allows to register browser interfaces which are exposed to a service worker
   // execution context.
   virtual void RegisterBrowserInterfaceBindersForServiceWorker(
@@ -2949,18 +2923,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // returned data must be JSON in the the format described here:
   // https://developers.google.com/speed/public-dns/docs/doh/json
   virtual std::string GetDnsTxtResolverUrlPrefix();
-
-  // Returns true if the given redirected destination url `url` of the given
-  // `browser_context` should be allowed for prefetch redirect.
-  // `embedder_histogram_suffix` is used to determine whether this is a trigger
-  // of interest.
-  // TODO(crbug.com/479250358): Figure out a better way for identifying the
-  // trigger. The parameter `embedder_histogram_suffix` corresponds to
-  // `PrefetchBrowserInitiatorInfo::embedder_histogram_suffix_`.
-  virtual bool ShouldAllowPrefetchRedirection(
-      content::BrowserContext& browser_context,
-      const GURL& url,
-      const std::string& embedder_histogram_suffix);
 
   // Allows the embedder to modify the request headers for a prefetch request
   // initiated by `content::PrefetchContainer` (not by other prefetches).

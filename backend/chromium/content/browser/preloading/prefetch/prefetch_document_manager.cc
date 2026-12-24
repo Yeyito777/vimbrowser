@@ -222,8 +222,7 @@ void PrefetchDocumentManager::PrefetchUrl(
   auto request = PrefetchRequest::CreateRendererInitiated(
       static_cast<RenderFrameHostImpl&>(render_frame_host()), document_token_,
       url, prefetch_type, referrer, std::move(speculation_rules_tags),
-      std::move(no_vary_search_hint), /*priority=*/std::nullopt,
-      weak_method_factory_.GetWeakPtr(), PreloadPipelineInfo::Create(),
+      std::move(no_vary_search_hint), weak_method_factory_.GetWeakPtr(), PreloadPipelineInfo::Create(),
       attempt->GetWeakPtr());
 
   referring_page_metrics_.prefetch_attempted_count++;

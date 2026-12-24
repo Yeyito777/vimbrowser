@@ -30,7 +30,6 @@
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/invalidate_type.h"
 #include "content/public/browser/page_navigator.h"
-#include "content/public/browser/prefetch_priority.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/preloading_trigger_type.h"
 #include "content/public/browser/render_frame_host.h"
@@ -85,7 +84,6 @@ class WakeLockContext;
 }  // namespace device
 
 namespace net {
-class HttpNoVarySearchData;
 class HttpRequestHeaders;
 struct LoadStateWithParam;
 }  // namespace net
@@ -116,8 +114,6 @@ class GuestPageHolder;
 class NavigationController;
 class NavigationEntry;
 class Page;
-class PrefetchHandle;
-class PreloadPipelineInfo;
 class RenderFrameHost;
 class RenderViewHost;
 class RenderWidgetHost;
@@ -130,7 +126,6 @@ class WebUI;
 struct DropData;
 struct GlobalRenderFrameHostId;
 struct MHTMLGenerationParams;
-class PreloadingAttempt;
 
 // WebContents is the core class in content/. A WebContents renders web content
 // (usually HTML) in a rectangular area.
@@ -306,10 +301,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
     // Options specific to WebContents created for picture-in-picture windows.
     std::optional<blink::mojom::PictureInPictureWindowOptions>
         picture_in_picture_options;
-
-    // Enable preview mode that shows a page with a capability restriction
-    // for previewing the page.
-    bool preview_mode = false;
 
     // The network handle bound to a target network, is used to handle the
     // loading requests over that specific network for the WebContents to be
@@ -1560,63 +1551,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // event and the time when the WebContents is painted.
   virtual void SetTabSwitchStartTime(base::TimeTicks start_time,
                                      bool destination_is_loaded) = 0;
-
-  // Checks if the WebContents host pages in preview mode.
-  virtual bool IsInPreviewMode() const = 0;
-
-  // Called before ActivatePreviewPage() to prepare the activation. This will
-  // end the preview mode and IsInPreviewMode() will start returning false after
-  // the call. This allows embedders to run preparation steps on the activating
-  // WebContents (e.g. attach TabHelpers) before activating the page shown by
-  // the WebContents through ActivatePreviewPage().
-  virtual void WillActivatePreviewPage() = 0;
-
-  // Activates the primary page that is shown in preview mode. This will relax
-  // capability restriction in the browser process, and notify the renderer to
-  // process the prerendering activation algorithm.
-  // This all processes happens asynchronously, and
-  // `WebContentsDelegate::DidActivatePreviewedPage` will be called once it's
-  // done.
-  virtual void ActivatePreviewPage() = 0;
-
-  // Starts browser-initiated prefetch, triggered by embedder.
-  // - `prefetch_url` is the url the prefetch will be performed.
-  // - If `use_prefetch_proxy` is set to true, private prefetch proxy is used in
-  //   this prefetch request.
-  // - `embedder_histogram_suffix` is used for generating internal histogram
-  //   names recorded per trigger.
-  // - `referrer` is utilized as a value of Referer HTTP request header in this
-  //   prefetch request.
-  // - `referring_origin` represents the initiator origin of prefetch request,
-  //   and is mainly used to regulate prefetch behaviors from some security
-  //   perspectives. Normally it should be nullopt and then the opaque origin is
-  //   used internally, but if necessary, custom value from trusted surfaces can
-  //   be embedded into it here.
-  // - `priority is an optimization hint of how quickly this prefetch should be
-  //    available. Performs no relevant optimization if passing `std::nullopt`
-  // - `preload_pipeline_info` is used to designate what pipeline this prefetch
-  //   belongs to.
-  // - `attempt` is used to record some metrics associated with this prefetch
-  //   request.
-  // - `holdback_status_override` is used to override holdback status, if
-  //   not `PreloadingHoldbackStatus::kUnspecified`.
-  // - `ttl`: TTL; `PrefetchService` holds prefetch in `ttl`. Uses default value
-  // if `std::nullopt`.
-  // - Returns `PrefetchHandle` to control prefetch resources. This can be
-  //   nullptr when this function can't add `PrefetchContainer` to
-  //   `PrefetchService`.
-  [[nodiscard]] virtual std::unique_ptr<PrefetchHandle> StartPrefetch(
-      const GURL& prefetch_url,
-      bool use_prefetch_proxy,
-      const std::string& embedder_histogram_suffix,
-      const blink::mojom::Referrer& referrer,
-      const std::optional<url::Origin>& referring_origin,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      std::optional<PrefetchPriority> priority,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      base::WeakPtr<PreloadingAttempt> attempt,
-      PreloadingHoldbackStatus holdback_status_override,
-      std::optional<base::TimeDelta> ttl) = 0;
 
   // Returns a scope object that needs to be owned by caller in order to
   // disallow custom cursors. Custom cursors whose width or height are larger

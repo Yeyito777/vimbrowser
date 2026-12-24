@@ -32,7 +32,6 @@ class PrefetchService;
 //
 // TODO(crbug.com/406403063): Rethink about granularity. We don't stick on the
 // above policy. More rough priorities e.g. kBase/kHigh/kBurst might work well.
-// This will eventually be done by `PrefetchPriority`(crbug.com/426404355).
 enum class PrefetchSchedulerPriority {
   // Default.
   kBase = 0,
@@ -44,8 +43,6 @@ enum class PrefetchSchedulerPriority {
   kBurstThreshold = 10,
   // For tests. Do not use outside tests.
   kBurstTest = 11,
-  // Priority derived from `PrefetchPriority`.
-  kBurstForPrefetchPriority = 12,
 };
 
 // Priority queue for prefetches
@@ -121,7 +118,7 @@ class PrefetchQueue {
 //
 // - Limits concurrently running prefetches.
 // - Bursts and use a different limit if a `PrefetchContainer` has priority
-//   higher than `PrefetchPriority::kBurstThreshold`.
+//   higher than `PrefetchSchedulerPriority::kBurstThreshold`.
 // - Manages waiting prefetches with a priority queue.
 // - Prevents stuck (`queue_.size() > 0 && active_set_.size() == 0`).
 //

@@ -24,8 +24,6 @@ std::string_view PreloadingTypeToString(PreloadingType type) {
       return "Prerender";
     case PreloadingType::kNoStatePrefetch:
       return "NoStatePrefetch";
-    case PreloadingType::kLinkPreview:
-      return "LinkPreview";
     case PreloadingType::kPrerenderUntilScript:
       return "PrerenderUntilScript";
   }
@@ -42,14 +40,6 @@ PreloadingPredictor GetPredictorForPreloadingTriggerType(
     case PreloadingTriggerType::kSpeculationRuleFromAutoSpeculationRules:
       return content_preloading_predictor::
           kSpeculationRulesFromAutoSpeculationRules;
-    case PreloadingTriggerType::kEmbedder:
-      // GetPredictorForPreloadingTriggerType is currently called for
-      // speculation rules code-path only, thus NOTREACHED().
-      // However there is nothing fundamentally wrong with calling it
-      // for embedder trigger code-path (while you might want to be specific
-      // about the `PreloadingPredictor` more than just "embedder").
-      // Revisit if needed.
-      NOTREACHED();
   }
   NOTREACHED();
 }

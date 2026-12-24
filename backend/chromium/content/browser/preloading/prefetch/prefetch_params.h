@@ -96,18 +96,14 @@ int PrefetchCanaryCheckRetries();
 // The maximum amount of time to block until the head of a prefetch is received.
 // If the value is zero or less, then a navigation can be blocked indefinitely.
 CONTENT_EXPORT base::TimeDelta PrefetchBlockUntilHeadTimeout(
-    const PrefetchType& prefetch_type,
-    bool should_disable_block_until_head_timeout);
+    const PrefetchType& prefetch_type);
 
-// Gets the histogram suffix for the given `prefetch_type` and
-// `embedder_histogram_suffix`.
-// `embedder_histogram_suffix` will be utilized directly to generate the
-// histogram names. `TriggerTypeAndEagerness` in
+// Gets the histogram suffix for the given `prefetch_type`.
+// `TriggerTypeAndEagerness` in
 // //tools/metrics/histograms/metadata/prefetch/histograms.xml should be updated
 // if we start using a new one.
 CONTENT_EXPORT std::string GetMetricsSuffixTriggerTypeAndEagerness(
-    const PrefetchType prefetch_type,
-    const std::optional<std::string>& embedder_histogram_suffix);
+    const PrefetchType prefetch_type);
 
 // The max number of immediate prefetches allowed.
 inline constexpr size_t kMaxNumberOfImmediatePrefetchesPerPage = 50;

@@ -4831,32 +4831,6 @@ void RenderFrameHostImpl::FrameSizeChanged(const gfx::Size& frame_size) {
   delegate_->FrameSizeChanged(this, frame_size);
 }
 
-void RenderFrameHostImpl::RendererDidActivateForPreview() {
-  // RendererDidActivateForPreview() is called after the renderer has notified
-  // that it fired the prerenderingchange event on the documents. The browser
-  // now runs any binders that were deferred while in preview mode. This
-  // corresponds to the following steps of the activate algorithm:
-  //
-  // https://wicg.github.io/nav-speculation/prerendering.html#prerendering-browsing-context-activate
-  // Step 8.3.4. "For each steps in doc's post-prerendering activation steps
-  // list:"
-  // Step 8.3.4.1. "Run steps."
-
-  // Release Mojo capability control to run the binders. The RenderFrameHostImpl
-  // may have been created after activation started, in which case it already
-  // does not have Mojo capability control applied.
-  if (mojo_binder_policy_applier_) {
-    mojo_binder_policy_applier_->GrantAll();
-
-    // As per `ReleaseMojoBinderPolicies` method requirement, the policy applier
-    // owner should call the method when destroying the object, so we first
-    // need to call this method before resetting the unique pointer.
-    CHECK(broker_holder_);
-    broker_holder_->broker().ReleaseMojoBinderPolicies();
-    mojo_binder_policy_applier_.reset();
-  }
-}
-
 void RenderFrameHostImpl::SetCrossOriginOpenerPolicyReporter(
     std::unique_ptr<CrossOriginOpenerPolicyReporter> coop_reporter) {
   coop_access_report_manager_.set_coop_reporter(std::move(coop_reporter));
@@ -9412,12 +9386,6 @@ void RenderFrameHostImpl::GetAssociatedInterface(
   // associated interface when `associated_registry_` is not valid.
   DCHECK(associated_registry_);
 
-  // Perform Mojo capability control if `mojo_binder_policy_applier_` exists.
-  if (mojo_binder_policy_applier_ &&
-      !mojo_binder_policy_applier_->ApplyPolicyToAssociatedBinder(name)) {
-    return;
-  }
-
   mojo::ScopedInterfaceEndpointHandle handle = receiver.PassHandle();
   if (associated_registry_->TryBindInterface(name, &handle)) {
     return;
@@ -12917,13 +12885,6 @@ void RenderFrameHostImpl::CreateBrokerHolder() {
   CHECK(!broker_holder_);
 
   broker_holder_.emplace(this);
-  if (frame_tree_->page_delegate()->IsPageInPreviewMode()) {
-    mojo_binder_policy_applier_ = MojoBinderPolicyApplier::CreateForPreview(
-        base::BindOnce(&RenderFrameHostImpl::CancelPreviewByMojoBinderPolicy,
-                       base::Unretained(this)));
-    broker_holder_->broker().ApplyMojoBinderPolicies(
-        mojo_binder_policy_applier_.get());
-  }
 }
 
 FrameTreeNode* RenderFrameHostImpl::PreviousSibling() const {
@@ -13568,24 +13529,6 @@ void RenderFrameHostImpl::BindNonAssociatedLocalFrameHost(
     return;
   }
   non_associated_local_frame_host_receiver_.Bind(std::move(receiver));
-}
-
-void RenderFrameHostImpl::CancelPreviewByMojoBinderPolicy(
-    const std::string& interface_name) {
-  frame_tree_->page_delegate()->CancelPreviewByMojoBinderPolicy(interface_name);
-}
-
-void RenderFrameHostImpl::RendererWillActivateForPreview() {
-  // Loosen the policies of the Mojo capability control during dispatching the
-  // prerenderingchange event in Blink, because the page may start legitimately
-  // using controlled interfaces once prerenderingchange is dispatched. We
-  // cannot release policies at this point, i.e., we cannot run the deferred
-  // binders, because the Mojo message pipes are not channel-associated and we
-  // should ensure that ActivateForPrerendering() arrives on the renderer
-  // earlier than these deferred messages.
-  CHECK(mojo_binder_policy_applier_)
-      << "activating preview pages should have a policy applier";
-  mojo_binder_policy_applier_->PrepareToGrantAll();
 }
 
 void RenderFrameHostImpl::BindMediaInterfaceFactoryReceiver(
