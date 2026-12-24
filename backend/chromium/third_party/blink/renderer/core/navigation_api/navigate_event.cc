@@ -456,7 +456,7 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
 
   if (intercept_state_ == InterceptState::kIntercepted) {
     CHECK(!did_fulfill);
-    window->GetFrame()->Client()->DidFailAsyncSameDocumentCommit();
+    ReportFailedCommit();
   }
 
   if (intercept_state_ >= InterceptState::kCommitted) {
@@ -491,6 +491,13 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
   }
 }
 
+void NavigateEvent::ReportFailedCommit() {
+  if (!dispatch_params_->is_synchronously_committed_same_document &&
+      !browser_commit_replaced_) {
+    DomWindow()->GetFrame()->Client()->DidFailAsyncSameDocumentCommit();
+  }
+}
+
 void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
   if (IsBeingDispatched()) {
     // This also cancels events that the page may not cancel, such as those for
@@ -512,7 +519,7 @@ void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
   if (!defaultPrevented()) {
     switch (intercept_state_) {
       case InterceptState::kIntercepted:
-        DomWindow()->GetFrame()->Client()->DidFailAsyncSameDocumentCommit();
+        ReportFailedCommit();
         break;
       case InterceptState::kCommitted:
         DomWindow()->GetFrame()->Loader().Progress().ProgressCompleted();
