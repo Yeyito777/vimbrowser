@@ -90,7 +90,7 @@ SUBTEST = {0: "PASS", 1: "FAIL", 2: "TIMEOUT", 3: "NOTRUN", 4: "PRECONDITION_FAI
 GOOD = {"PASS", "OK"}
 BUILDS = ("old", "new")
 RETRIES = 3
-RETRY_MULTIPLIER = 3
+RETRY_MULTIPLIER = 2
 RENDERING_RETRIES = 300  # Same verdict but different pixels: a sample is enough.
 
 
@@ -1029,6 +1029,9 @@ def run_in_browser(browser, waiting, results, references, multiplier):
                 stacks = [f"{result['status']} without a stack\n{text[-1500:]}"]
             if stacks:
                 result["crashes"] = stacks
+            checks = set(re.findall(r":ERROR:(\S+\] (?:Check failed|NOTREACHED hit).{0,160})", text))
+            if checks:
+                result["checks"] = sorted(checks)
             results[test["id"]] = result
             if lost:
                 return
@@ -1192,6 +1195,15 @@ def crash_records(results, build, phase):
             for test, result in results.items() for report in result.get("crashes", ())]
 
 
+def failed_checks(results):
+    """Checks that only log, with the first test that failed each."""
+    found = {}
+    for test, result in results.items():
+        for check in result.get("checks", ()):
+            found.setdefault(check, test)
+    return found
+
+
 def first_pass(key, tests, order):
     results, crashes = {}, []
     for build in order:
@@ -1217,6 +1229,7 @@ def first_pass(key, tests, order):
             rows.append({"test": test, "pair": pair, "verdict": bool(names)})
     save(WORKER["out"] / "chunks" / f"{key}.json",
          {"tests": len(tests), "differ": rows, "crashes": crashes, "counts": counts,
+          "checks": {b: failed_checks(results[b]) for b in BUILDS},
           "slow": slow, "seconds": {b: round(sum(r["seconds"] for r in results[b].values()
                                    if "seconds" in r), 1) for b in BUILDS}})
 
@@ -1432,6 +1445,14 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
             lines.append(f"- {signature[:150]}\n    {len(tests)} tests, {also} of them also crash "
                          f"in the old build. {tests[0]}  -> crashes/{file.name}")
     lines.append(f"\nOld build only: {len(groups) - len(ours)} kinds, also in crashes/.")
+
+    checks = {b: {} for b in BUILDS}
+    for chunk in first:
+        for build, found in chunk["checks"].items():
+            checks[build] = {**found, **checks[build]}
+    lines += ["", f"## Failed checks that do not crash, new build: {len(checks['new'])}", ""]
+    lines += [f"- {check}  {test}" + ("  (old build too)" if check in checks["old"] else "")
+              for check, test in sorted(checks["new"].items())]
 
     titles = {"regressed": "Worse in every run", "intermittent": "Fails sometimes, never before",
               "other": "Different, neither side passes", "improved": "Better in every run"}

@@ -70,7 +70,7 @@ def check_report(crash):
                                      "binaries": dict.fromkeys(wpt.BUILDS, "/b"),
                                      "stale": 0, "tests": 30, "chunks": ["one", "two"]})
         wpt.save(out / "chunks/one.json", {
-            "tests": 25, "crashes": records, "counts": {b: {"OK": 25} for b in wpt.BUILDS},
+            "tests": 25, "crashes": records, "checks": {"old": {}, "new": {"a.cc:1] Check failed: x": "/t"}}, "counts": {b: {"OK": 25} for b in wpt.BUILDS},
             "differ": [{"test": test, "pair": pairs[0], "verdict": True}]})
         removals = wpt.Removals(wpt.HERE / "wpt/expected_removals.txt")
         assert wpt.report(out, removals, {}) == 1
@@ -82,6 +82,7 @@ def check_report(crash):
         text = (out / "report.md").read_text()
         assert "25 of 30 tests run" in text and "retried yet: 0." in text
         assert "Crashes in the new build: 1 kinds" in text and "0 of them also crash" in text
+        assert "- a.cc:1] Check failed: x  /t" in text
         assert "Worse in every run: 1 tests, 1 results" in text
         assert [json.loads(x)["subtest"] for x in (out / "differences.jsonl").open()] == ["a"]
         assert (out / "crashes/000-new.txt").read_text().startswith("/dom/a.html (new) 1x")
