@@ -13,8 +13,4 @@ namespace side_search_prefs {
 // to an enterprise policy value.
 const char kSideSearchEnabled[] = "side_search.enabled";
 
-void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
-  registry->RegisterBooleanPref(kSideSearchEnabled, true);
-}
-
 }  // namespace side_search_prefs

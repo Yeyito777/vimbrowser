@@ -15,17 +15,10 @@ class PrefRegistrySyncable;
 namespace chrome_labs_prefs {
 
 extern const char kBrowserLabsEnabledEnterprisePolicy[];
-extern const char kChromeLabsNewBadgeDict[];
-
-extern const char kChromeLabsActivationThreshold[];
 
 extern const int kChromeLabsActivationThresholdDefaultValue;
 
 extern const int kChromeLabsNewExperimentPrefValue;
-
-void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
-
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 
 }  // namespace chrome_labs_prefs
 

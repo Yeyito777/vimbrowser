@@ -9,17 +9,7 @@
 namespace enterprise_signin {
 
 void RegisterProfilePrefs(PrefRegistrySimple* registry) {
-  registry->RegisterIntegerPref(
-      prefs::kProfileReauthPrompt,
-      static_cast<int>(ProfileReauthPrompt::kDoNotPrompt));
-
-  registry->RegisterStringPref(prefs::kProfileUserDisplayName, std::string());
-  registry->RegisterStringPref(prefs::kProfileUserEmail, std::string());
-
   registry->RegisterStringPref(prefs::kPolicyRecoveryToken, std::string());
-  registry->RegisterStringPref(prefs::kPolicyRecoveryClientId, std::string());
-
-  registry->RegisterBooleanPref(prefs::kPolicyRecoveryRequired, false);
 }
 
 }  // namespace enterprise_signin

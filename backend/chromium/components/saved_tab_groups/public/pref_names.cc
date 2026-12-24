@@ -15,9 +15,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
   // Disables cross-device syncing for older clients. For newer clients,
   // this value is never read.
   registry->RegisterBooleanPref(prefs::kSyncableTabGroups, false);
-  registry->RegisterBooleanPref(
-      kAutoPinNewTabGroups, true,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 
   registry->RegisterDictionaryPref(prefs::kLocallyClosedRemoteTabGroupIds,
                                    base::DictValue());

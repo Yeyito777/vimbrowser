@@ -7,10 +7,6 @@
 
 namespace safety_check::prefs {
 
-// The pref that stores if the Safety Check Home Module is enabled.
-inline constexpr char kSafetyCheckHomeModuleEnabled[] =
-    "home.module.safety_check.enabled";
-
 }  // namespace safety_check::prefs
 
 #endif  // COMPONENTS_SAFETY_CHECK_SAFETY_CHECK_PREF_NAMES_H_

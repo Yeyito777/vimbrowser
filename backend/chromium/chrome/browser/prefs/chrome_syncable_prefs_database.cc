@@ -9,9 +9,6 @@
 #include "base/containers/fixed_flat_map.h"
 #include "build/build_config.h"
 #include "chrome/browser/accessibility/tree_fixing/pref_names.h"
-#include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
-#include "chrome/browser/ui/read_anything/read_anything_prefs.h"
-#include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
 #include "chrome/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/pref_names.h"
@@ -27,71 +24,18 @@ using sync_preferences::MergeBehavior;
 constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     std::string_view,
     sync_preferences::SyncablePrefMetadata>({
-    {prefs::kAccessibilityReadAnythingFontName, {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingFontScale,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingColorInfo,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLineSpacing,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLetterSpacing,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingVoiceName,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingSpeechRate,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingHighlightGranularity,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLinksEnabled,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingImagesEnabled,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLanguagesEnabled,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingOmniboxChipIgnoredCount,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLineFocus,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityReadAnythingLastNonDisabledLineFocus,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kLensRegionSearchEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kHatsSurveyMetadata, {AccountPrefAccess::kStandard}},
     {prefs::kHomePage, {AccountPrefAccess::kStandard}},
     {prefs::kHomePageIsNewTabPage, {AccountPrefAccess::kStandard}},
     {prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
      {AccountPrefAccess::kStandard}},
-    {prefs::kLiveCaptionBubbleExpanded, {AccountPrefAccess::kStandard}},
-    {prefs::kLiveCaptionEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kLiveCaptionLanguageCode, {AccountPrefAccess::kStandard}},
-    {prefs::kLiveCaptionMediaFoundationRendererErrorSilenced,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kLiveCaptionMaskOffensiveWords, {AccountPrefAccess::kStandard}},
     {prefs::kShowHomeButton, {AccountPrefAccess::kStandard}},
-    {prefs::kShowForwardButton, {AccountPrefAccess::kStandard}},
-    {prefs::kPinSplitTabButton, {AccountPrefAccess::kStandard}},
-    {prefs::kSplitViewDragAndDropEnabled, {AccountPrefAccess::kStandard}},
-    {prefs::kPinnedActions,
-     {AccountPrefAccess::kStandard,
-      MergeBehavior::kMergeableListWithRewriteOnUpdate}},
-    {prefs::kPinnedSearchCompanionMigrationComplete,
-     {AccountPrefAccess::kStandard}},
-    {prefs::kPinnedChromeLabsMigrationComplete, {AccountPrefAccess::kStandard}},
-    {prefs::kTabSearchMigrationComplete, {AccountPrefAccess::kStandard}},
-    {prefs::kProjectsPanelEntrypointEnabled, {AccountPrefAccess::kStandard}},
 #if BUILDFLAG(IS_MAC)
-    {prefs::kShowFullscreenToolbar, {AccountPrefAccess::kStandard}},
-    {prefs::kAllowJavascriptAppleEvents, {AccountPrefAccess::kStandard}},
 #endif
-    {performance_manager::user_tuning::prefs::kTabDiscardingExceptions,
-     {AccountPrefAccess::kRequiresHistory}},
     {performance_manager::user_tuning::prefs::kTabDiscardingExceptionsWithTime,
      {AccountPrefAccess::kRequiresHistory}},
-    {prefs::kAccessibilityImageLabelsEnabled, {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityImageLabelsOptInAccepted,
-     {AccountPrefAccess::kStandard}},
     {prefs::kAccessibilityAXTreeFixingEnabled, {AccountPrefAccess::kStandard}},
-    {prefs::kAccessibilityMainNodeAnnotationsEnabled,
-     {AccountPrefAccess::kStandard}},
     {prefs::kDeprecatedBrowserColorSchemeDoNotUse,
      {AccountPrefAccess::kStandard}},
     {prefs::kDeprecatedBrowserColorVariantDoNotUse,
@@ -117,7 +61,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kPromptForDownload, {AccountPrefAccess::kStandard}},
     {prefs::kProtectedContentDefault, {AccountPrefAccess::kStandard}},
     {prefs::kRestoreOnStartup, {AccountPrefAccess::kRequiresHistory}},
-    {prefs::kSearchSuggestEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kURLsToRestoreOnStartup,
      {AccountPrefAccess::kRequiresHistory,
       MergeBehavior::kMergeableListWithRewriteOnUpdate}},
@@ -200,8 +143,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kBlockAll3pcToggleEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kHttpsFirstModeIncognito, {AccountPrefAccess::kStandard}},
     {prefs::kHttpsFirstBalancedMode, {AccountPrefAccess::kStandard}},
-    {subscription_eligibility::prefs::kAiSubscriptionTier,
-     {AccountPrefAccess::kStandard}},
 });
 
 }  // namespace

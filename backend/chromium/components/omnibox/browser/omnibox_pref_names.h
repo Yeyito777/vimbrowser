@@ -50,32 +50,15 @@ inline constexpr char kDismissedHistoryScopePromo[] =
 
 inline constexpr char kFocusedSrpWebCount[] = "omnibox.focused_srp_web_count";
 
-// Boolean that specifies whether the omnibox should be positioned at the bottom
-// of the screen.
-inline constexpr char kIsOmniboxInBottomPosition[] =
-    "omnibox.is_in_bottom_position";
-
 // Enum specifying the active behavior for the intranet redirect detector.
 // The browser pref kDNSInterceptionChecksEnabled also impacts the redirector.
 // Values are defined in omnibox::IntranetRedirectorBehavior.
 inline constexpr char kIntranetRedirectBehavior[] =
     "browser.intranet_redirect_behavior";
 
-// Boolean that controls whether scoped search mode can be triggered by <space>.
-inline constexpr char kKeywordSpaceTriggeringEnabled[] =
-    "omnibox.keyword_space_triggering_enabled";
-
 // Boolean that specifies whether to always show full URLs in the omnibox.
 inline constexpr char kPreventUrlElisionsInOmnibox[] =
     "omnibox.prevent_url_elisions";
-
-// Boolean that specifies whether to show the LensOverlay entry point.
-inline constexpr char kShowGoogleLensShortcut[] =
-    "omnibox.show_google_lens_shortcut";
-
-// Boolean that specifies whether to show the AI Mode omnibox button.
-inline constexpr char kShowAiModeOmniboxButton[] =
-    "omnibox.show_ai_mode_omnibox_button";
 
 // Boolean that specifies whether to show the search tools at the bottom of the
 // omnibox.

@@ -15,20 +15,6 @@ namespace chrome_labs_prefs {
 // still need to be met for the feature to be shown.
 const char kBrowserLabsEnabledEnterprisePolicy[] = "browser_labs_enabled";
 
-// For all other desktop platforms which will use Local State. Dictionary pref
-// mapping experiment internal names to the day the experiment was added to the
-// ChromeLabs bubble. This will be used to track time since the new badge was
-// first shown.
-const char kChromeLabsNewBadgeDict[] = "chrome_labs_new_badge_dict";
-
-
-// Integer pref used to determine whether Chrome Labs can be enabled.
-// This is used to replace showing Chrome Labs through Finch.
-// Values range from 1 - 100 inclusive. Chrome Labs is enabled on 99% pre-stable
-// channels so values <= 99 correspond to having Chrome Labs enabled and a value
-// of 100 corresponds to not having Chrome Labs enabled.
-const char kChromeLabsActivationThreshold[] =
-    "chrome_labs_activation_threshold";
 
 // Default value if kChromeLabsActivationThreshold preference has not been
 // set.
@@ -38,15 +24,5 @@ const int kChromeLabsActivationThresholdDefaultValue = -1;
 // experiment is new but not seen by the user yet. Non-sentinel time values
 // are guaranteed to be non-negative.
 const int kChromeLabsNewExperimentPrefValue = -1;
-
-void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
-  registry->RegisterBooleanPref(kBrowserLabsEnabledEnterprisePolicy, true);
-}
-
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
-  registry->RegisterIntegerPref(kChromeLabsActivationThreshold,
-                                kChromeLabsActivationThresholdDefaultValue);
-  registry->RegisterDictionaryPref(kChromeLabsNewBadgeDict);
-}
 
 }  // namespace chrome_labs_prefs

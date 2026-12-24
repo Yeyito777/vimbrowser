@@ -27,19 +27,7 @@ void RegisterPrefs(PrefRegistrySimple* registry) {
   // Preferences about the user manager.
   registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnabled, true);
   registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnforced, false);
-  registry->RegisterBooleanPref(prefs::kBrowserAddPersonEnabled, true);
   registry->RegisterBooleanPref(prefs::kForceBrowserSignin, false);
-  registry->RegisterBooleanPref(prefs::kBrowserShowProfilePickerOnStartup,
-                                true);
-  // Written by the ProfilePickerOnStartupAvailability policy: 0 enabled,
-  // 1 disabled, 2 forced.
-  registry->RegisterIntegerPref(
-      prefs::kBrowserProfilePickerAvailabilityOnStartup, 0);
-  registry->RegisterBooleanPref(prefs::kBrowserProfilePickerShown, false);
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  registry->RegisterBooleanPref(
-      prefs::kEnterpriseProfileCreationKeepBrowsingData, false);
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 }
 
 bool IsRegularUserProfile(Profile* profile) {

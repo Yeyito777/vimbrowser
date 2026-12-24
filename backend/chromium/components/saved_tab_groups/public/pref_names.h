@@ -22,7 +22,6 @@ namespace tab_groups::prefs {
 // Retain the existing preference names for account-store merging and
 // cleanup when an account is removed. There is no tab group sync service.
 inline constexpr char kSyncableTabGroups[] = "tabgroup.sync_enabled";
-inline constexpr char kAutoPinNewTabGroups[] = "auto_pin_new_tab_groups";
 inline constexpr char kLocallyClosedRemoteTabGroupIds[] =
     "saved_tab_groups.closed_remote_group_ids";
 

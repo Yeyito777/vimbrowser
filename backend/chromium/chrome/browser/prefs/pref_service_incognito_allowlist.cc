@@ -24,10 +24,8 @@ const char* const kPersistentPrefNames[] = {
     bookmarks::prefs::kShowManagedBookmarksInBookmarkBar,
     bookmarks::prefs::kShowBookmarkBar,
 
-
     // Default browser bar's status is aggregated between regular and incognito
     // modes.
-    prefs::kBrowserSuppressDefaultBrowserPrompt,
     prefs::kDefaultBrowserInfobarLastDeclined,
     prefs::kDefaultBrowserSettingEnabled,
 
@@ -39,16 +37,10 @@ const char* const kPersistentPrefNames[] = {
     prefs::kDevToolsEditedFiles,
     prefs::kDevToolsFileSystemPaths,
     prefs::kDevToolsPortForwardingEnabled,
-    prefs::kDevToolsPortForwardingDefaultSet,
     prefs::kDevToolsPortForwardingConfig,
     prefs::kDevToolsPreferences,
     prefs::kDevToolsDiscoverTCPTargetsEnabled,
     prefs::kDevToolsTCPDiscoveryConfig,
-
-
-#if BUILDFLAG(IS_MAC)
-    prefs::kShowFullscreenToolbar,
-#endif
 
 #if BUILDFLAG(IS_LINUX)
     // Toggleing custom frames affects all open windows in the profile, hence

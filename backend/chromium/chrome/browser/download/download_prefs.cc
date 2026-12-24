@@ -209,11 +209,6 @@ void DownloadPrefs::RegisterProfilePrefs(
   registry->RegisterIntegerPref(prefs::kSaveFileType,
                                 content::SAVE_PAGE_TYPE_AS_COMPLETE_HTML);
   registry->RegisterIntegerPref(policy::policy_prefs::kDownloadRestrictions, 0);
-  // TODO(chlily): Clean up the following two prefs once SysUI integration is
-  // enabled by default.
-  registry->RegisterBooleanPref(prefs::kDownloadBubblePartialViewEnabled, true);
-  registry->RegisterIntegerPref(prefs::kDownloadBubblePartialViewImpressions,
-                                0);
 
   registry->RegisterBooleanPref(prefs::kSafeBrowsingForTrustedSourcesEnabled,
                                 true);

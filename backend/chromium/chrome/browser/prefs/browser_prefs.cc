@@ -24,7 +24,6 @@
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/enterprise/reporting/prefs.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
-#include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/gpu/gpu_mode_manager.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/login_detection/login_detection_prefs.h"
@@ -51,30 +50,22 @@
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
-#include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/ui/browser_ui_prefs.h"
 #include "chrome/browser/ui/network_profile_bubble.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-#include "chrome/browser/ui/tabs/projects/projects_prefs.h"
-#include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_prefs.h"
-#include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/secure_origin_allowlist.h"
 #include "components/blocked_content/pref_names.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/certificate_transparency/pref_names.h"
-#include "components/commerce/core/prefs.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/contextual_search/pref_names.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
-#include "components/domain_reliability/domain_reliability_prefs.h"
 #include "components/embedder_support/origin_trials/origin_trial_prefs.h"
-#include "components/enterprise/browser/identifiers/identifiers_prefs.h"
 #include "components/enterprise/buildflags/buildflags.h"
-#include "components/feature_engagement/public/pref_names.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
 #include "components/media_device_salt/media_device_id_salt.h"
@@ -99,7 +90,6 @@
 #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
-#include "components/safety_check/safety_check_prefs.h"
 #include "components/saved_tab_groups/public/pref_names.h"
 #include "components/search_engines/default_search_manager.h"
 #include "components/search_engines/enterprise/enterprise_search_manager.h"
@@ -113,12 +103,10 @@
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/sync/service/sync_prefs.h"
-#include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_registry.h"
 #include "components/tpcd/metadata/browser/prefs.h"
 #include "components/unified_consent/pref_names.h"
 #include "components/update_client/update_client.h"
 #include "components/variations/service/country_codes.h"
-#include "components/wallet/core/common/wallet_prefs.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/buildflags.h"
@@ -136,10 +124,7 @@
 
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/themes/theme_service_utils.h"
-#include "chrome/browser/ui/read_anything/read_anything_prefs.h"
-#include "chrome/browser/ui/side_panel/side_panel_prefs.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
-#include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/live_caption/pref_names.h"
 #include "components/soda/constants.h"
@@ -159,11 +144,6 @@
 #include "components/os_crypt/sync/os_crypt.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "components/device_signals/core/browser/pref_names.h"  // nogncheck due to crbug.com/1125897
-#endif
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #include "chrome/browser/enterprise/signin/enterprise_signin_prefs.h"
 #endif
@@ -175,7 +155,6 @@
 
 #if defined(TOOLKIT_VIEWS)
 #include "chrome/browser/ui/browser_view_prefs.h"
-#include "chrome/browser/ui/side_search/side_search_prefs.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -300,10 +279,6 @@ constexpr char kOptGuideModelFetcherLastFetchAttempt[] =
     "optimization_guide.predictionmodelfetcher.last_fetch_attempt";
 constexpr char kOptGuideModelFetcherLastFetchSuccess[] =
     "optimization_guide.predictionmodelfetcher.last_fetch_success";
-
-// Deprecated 07/2025
-inline constexpr char kSodaScheduledDeletionTime[] =
-    "accessibility.captions.soda_scheduled_deletion_time";
 
 
 // Deprecated 07/2025.
@@ -442,19 +417,7 @@ inline constexpr char kExplicitBrowserSigninWithoutFeatureEnabled[] =
     "signin.explicit_browser_signin";
 
 // Deprecated 02/2026.
-constexpr char kDiceMigrationDialogShownCount[] =
-    "signin.dice_migration.dialog_shown_count";
-constexpr char kDiceMigrationDialogLastShownTime[] =
-    "signin.dice_migration.dialog_last_shown_time";
-constexpr char kDiceMigrationBackup[] = "signin.dice_migration.backup";
-constexpr char kDiceMigrationRestoredFromBackup[] =
-    "signin.dice_migration.restored_from_backup";
-
-// Deprecated 02/2026.
 inline constexpr char kTabSearchOpened[] = "tab_search.opened";
-
-// Deprecated 02/2026.
-constexpr char kTabOrganizationFeature[] = "tab_organization.feature";
 
 // Deprecated 03/2026.
 constexpr char kTabDeclutterUsageCount[] = "tab_declutter.usage_count";
@@ -616,10 +579,6 @@ void RegisterProfilePrefsForMigration(
   registry->RegisterInt64Pref(kOptGuideModelFetcherLastFetchAttempt, 0);
   registry->RegisterInt64Pref(kOptGuideModelFetcherLastFetchSuccess, 0);
 
-  // Deprecated 07/2025
-  registry->RegisterTimePref(kSodaScheduledDeletionTime, base::Time());
-
-
   registry->RegisterIntegerPref(kSyncPromoIdentityPillShownCount, 0);
   registry->RegisterIntegerPref(kSyncPromoIdentityPillUsedCount, 0);
 
@@ -633,11 +592,6 @@ void RegisterProfilePrefsForMigration(
       kObsoleteAutofillableCredentialsProfileStoreLoginDatabase, false);
   registry->RegisterBooleanPref(
       kObsoleteAutofillableCredentialsAccountStoreLoginDatabase, false);
-
-  // Deprecated 08/2025.
-  registry->RegisterBooleanPref(ntp_prefs::kNtpUseMostVisitedTiles, false);
-
-
 
   // Deprecated 09/2025.
   registry->RegisterStringPref(kGaiaCookieLastListAccountsData, std::string());
@@ -655,9 +609,6 @@ void RegisterProfilePrefsForMigration(
 
   // Deprecated 10/2025.
   registry->RegisterBooleanPref(kSessionRestorePrefChanged, false);
-
-  // Deprecated 10/2025.
-  registry->RegisterIntegerPref(ntp_prefs::kNtpShortcutsType, 0);
 
   // Deprecated 10/2025.
   registry->RegisterStringPref(kLegacySyncSessionsGUID, std::string());
@@ -689,16 +640,7 @@ void RegisterProfilePrefsForMigration(
                                 false);
 
   // Deprecated 02/2026.
-  registry->RegisterIntegerPref(kDiceMigrationDialogShownCount, 0);
-  registry->RegisterTimePref(kDiceMigrationDialogLastShownTime, base::Time());
-  registry->RegisterDictionaryPref(kDiceMigrationBackup);
-  registry->RegisterBooleanPref(kDiceMigrationRestoredFromBackup, false);
-
-  // Deprecated 02/2026.
   registry->RegisterBooleanPref(kTabSearchOpened, false);
-
-  // Deprecated 02/2026.
-  registry->RegisterIntegerPref(kTabOrganizationFeature, 0);
 
   // Deprecated 03/2026.
   registry->RegisterIntegerPref(kTabDeclutterUsageCount, 0);
@@ -727,40 +669,20 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   browser_shutdown::RegisterPrefs(registry);
   BrowserProcessImpl::RegisterPrefs(registry);
   ChromeContentBrowserClient::RegisterLocalStatePrefs(registry);
-  chrome_labs_prefs::RegisterLocalStatePrefs(registry);
   chrome_urls::RegisterPrefs(registry);
   metrics::ClonedInstallDetector::RegisterPrefs(registry);
   enterprise_util::RegisterLocalStatePrefs(registry);
   component_updater::RegisterPrefs(registry);
-  domain_reliability::RegisterPrefs(registry);
   embedder_support::OriginTrialPrefs::RegisterPrefs(registry);
-  enterprise_reporting::RegisterLocalStatePrefs(registry);
   registry->RegisterListPref(prefs::kDevToolsHostExperiments);
   GpuModeManager::RegisterPrefs(registry);
-  // vimbrowser: there is no browser sign-in; its policy pref stays registered.
-  registry->RegisterStringPref(prefs::kGoogleServicesUsernamePattern,
-                               std::string());
   memory::EnterpriseMemoryLimitPrefObserver::RegisterPrefs(registry);
   network_time::NetworkTimeTracker::RegisterPrefs(registry);
-  omnibox::RegisterLocalStatePrefs(registry);
   policy::ManagementService::RegisterLocalStatePrefs(registry);
   PrefProxyConfigTrackerImpl::RegisterPrefs(registry);
   ProfileNetworkContextService::RegisterLocalStatePrefs(registry);
   profiles::RegisterPrefs(registry);
-  feature_engagement::RegisterLocalStatePrefs(registry);
-  RegisterScreenshotPrefs(registry);
-  safe_browsing::RegisterLocalStatePrefs(registry);
   secure_origin_allowlist::RegisterPrefs(registry);
-  // vimbrowser: Web Serial/WebHID are gone; their policy prefs stay
-  // registered so the policy handlers that set them keep working.
-  registry->RegisterListPref(prefs::kManagedSerialAllowAllPortsForUrls);
-  registry->RegisterListPref(prefs::kManagedSerialAllowUsbDevicesForUrls);
-  registry->RegisterListPref(prefs::kManagedWebHidAllowAllDevicesForUrls);
-  registry->RegisterListPref(prefs::kManagedWebHidAllowDevicesForUrls);
-  registry->RegisterListPref(
-      prefs::kManagedWebHidAllowDevicesForUrlsOnLoginScreen);
-  registry->RegisterListPref(
-      prefs::kManagedWebHidAllowDevicesWithHidUsagesForUrls);
   sessions::SessionIdGenerator::RegisterPrefs(registry);
   SSLConfigServiceManager::RegisterPrefs(registry);
   SystemNetworkContextManager::RegisterPrefs(registry);
@@ -773,39 +695,20 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // function called above. Please keep this list alphabetized.
   registry->RegisterBooleanPref(
       policy::policy_prefs::kIntensiveWakeUpThrottlingEnabled, false);
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  registry->RegisterBooleanPref(prefs::kFeatureNotificationsEnabled, true);
-#endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
 
   // Below this point is for platform-specific and compile-time conditional
   // calls. Please follow the helper-function-first-then-direct-calls pattern
   // established above, and keep things alphabetized.
 
   headless::RegisterPrefs(registry);
-  // Preserve policy bindings without initiating omnibox interception probes.
-  registry->RegisterBooleanPref(prefs::kDNSInterceptionChecksEnabled, true);
-  registry->RegisterIntegerPref(omnibox::kIntranetRedirectBehavior, 0);
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
-  registry->RegisterBooleanPref(prefs::kPromotionsEnabled, true);
-  registry->RegisterBooleanPref(prefs::kCommandLineFlagSecurityWarningsEnabled,
-                                true);
-  registry->RegisterBooleanPref(prefs::kSuppressUnsupportedOSWarning, false);
   registry->RegisterBooleanPref(prefs::kWasRestarted, false);
-  // vimbrowser: the Task Manager is removed; its end-process pref stays
-  // registered because the TaskManagerEndProcessEnabled policy maps to it.
-  registry->RegisterBooleanPref(prefs::kTaskManagerEndProcessEnabled, true);
-  registry->RegisterIntegerPref(prefs::kLastWhatsNewVersion, 0);
 
 
 
 #if BUILDFLAG(IS_MAC)
   confirm_quit::RegisterLocalState(registry);
-
-  // The default value is not signicant as this preference is only consulted if
-  // it is explicitly set by an enterprise policy.
-  registry->RegisterBooleanPref(prefs::kWebAppsUseAdHocCodeSigningForAppShims,
-                                false);
 #endif
 
 
@@ -814,10 +717,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // vimbrowser: the default-browser prompt is gone; first run still writes
-  // the suppress pref and the study-group pref is cleared as obsolete.
-  registry->RegisterStringPref(prefs::kBrowserSuppressDefaultBrowserPrompt,
-                               std::string());
   registry->RegisterStringPref(prefs::kDefaultBrowserPromptRefreshStudyGroup,
                                std::string());
 #endif
@@ -831,36 +730,14 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // please group them together into a helper function called above. Please
   // keep this list alphabetized.
 
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-  registry->RegisterBooleanPref(prefs::kOopPrintDriversAllowedByPolicy, true);
-#endif
-
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // TODO(b/328668317): Default pref should be set to true once this is
-  // launched.
-  registry->RegisterBooleanPref(prefs::kOsUpdateHandlerEnabled, false);
   platform_experience::prefs::RegisterPrefs(*registry);
 #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  registry->RegisterStringPref(
-      prefs::kRestrictPdfSaveToGoogleDriveAccountsToPattern, "");
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_ANDROID)
   registry->RegisterBooleanPref(prefs::kChromeForTestingAllowed, true);
 #endif
-
-  registry->RegisterBooleanPref(prefs::kQRCodeGeneratorEnabled, true);
-
-  registry->RegisterIntegerPref(prefs::kChromeDataRegionSetting, 0);
-
-
-  registry->RegisterIntegerPref(prefs::kToastAlertLevel, 0);
-
-  registry->RegisterStringPref(prefs::kNonMilestoneUpdateToastVersion, "");
-  registry->RegisterBooleanPref(prefs::kSilentPrintingEnabled, false);
 
   registry->RegisterListPref(
       prefs::kManagedLocalNetworkAccessIpAddressSpaceOverrides);
@@ -876,42 +753,24 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                           const std::string& locale) {
   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
-  // User prefs. Please keep this list alphabetized.
-  // vimbrowser: the image-labels service is gone; its prefs stay registered.
-  registry->RegisterBooleanPref(
-      prefs::kAccessibilityImageLabelsEnabled, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(
-      prefs::kAccessibilityImageLabelsOptInAccepted, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   // Policy and prefetch consent use this local preference independently of
   // Chrome account sync.
   registry->RegisterBooleanPref(
       unified_consent::prefs::kUrlKeyedAnonymizedDataCollectionEnabled, false);
-  // Preserve the policy mapping and default without creating a Google
-  // eligibility or page-sharing service.
-  registry->RegisterIntegerPref(omnibox::kAIModeSettings, 0);
   browsing_data::prefs::RegisterBrowserUserPrefs(registry);
   capture_policy::RegisterProfilePrefs(registry);
   certificate_transparency::prefs::RegisterPrefs(registry);
   ChromeContentBrowserClient::RegisterProfilePrefs(registry);
-  chrome_labs_prefs::RegisterProfilePrefs(registry);
-  registry->RegisterBooleanPref(omnibox::kPreventUrlElisionsInOmnibox, false);
   content_settings::CookieSettings::RegisterProfilePrefs(registry);
   ChromeVersionService::RegisterProfilePrefs(registry);
   chrome_browser_net::NetErrorTabHelper::RegisterProfilePrefs(registry);
   chrome_prefs::RegisterProfilePrefs(registry);
-  registry->RegisterIntegerPref(prefs::kSharedTabGroupsManagedAccountSetting, 0);
-  commerce::RegisterProfilePrefs(registry);
   registry->RegisterIntegerPref(
       contextual_search::kSearchContentSharingSettings,
       static_cast<int>(contextual_search::SearchContentSharingSettingsValue::kEnabled));
-  cross_device::RegisterProfilePrefs(registry);
-  enterprise::RegisterIdentifiersProfilePrefs(registry);
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
   permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
-  registry->RegisterBooleanPref(prefs::kHistoryClustersVisible, true);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
   IncognitoModePrefs::RegisterProfilePrefs(registry);
   language::LanguagePrefs::RegisterProfilePrefs(registry);
@@ -922,14 +781,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   media_device_salt::MediaDeviceIDSalt::RegisterProfilePrefs(registry);
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
-  // Retain existing shortcut preferences without starting a Top Sites cache.
-  registry->RegisterBooleanPref(
-      ntp_tiles::prefs::kCustomLinksInitialized, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterListPref(ntp_tiles::prefs::kCustomLinksList,
-                             user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(ntp_tiles::prefs::kMostVisitedHomeModuleEnabled,
-                                true);
   PageColorsController::RegisterProfilePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
   permissions::RegisterProfilePrefs(registry);
@@ -947,29 +798,17 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   ProfileNetworkContextService::RegisterProfilePrefs(registry);
   custom_handlers::ProtocolHandlerRegistry::RegisterProfilePrefs(registry);
   RegisterBrowserUserPrefs(registry);
-  RegisterGeminiSettingsPrefs(registry);
   RegisterPrefersDefaultScrollbarStylesPrefs(registry);
   safe_browsing::RegisterProfilePrefs(registry);
-  safety_check::prefs::RegisterProfilePrefs(registry);
-  // vimbrowser: the Safe Browsing triggered popup blocker is removed; its pref
-  // stays registered because the AbusiveExperienceInterventionEnforce policy
-  // maps to it.
-  registry->RegisterBooleanPref(
-      blocked_content::prefs::kAbusiveExperienceInterventionEnforce, true);
   security_interstitials::InsecureFormBlockingPage::RegisterProfilePrefs(
       registry);
   SessionStartupPref::RegisterProfilePrefs(registry);
-  // vimbrowser: SharingSyncPreference is not built; keep its prefs registered.
-  registry->RegisterDictionaryPref(prefs::kSharingFCMRegistration);
-  registry->RegisterDictionaryPref(prefs::kSharingLocalSharingInfo);
   site_engagement::SiteEngagementService::RegisterProfilePrefs(registry);
-  subscription_eligibility::prefs::RegisterProfilePrefs(registry);
   supervised_user::RegisterProfilePrefs(registry);
   syncer::RegisterSyncPolicyPrefs(registry);
   DefaultSearchManager::RegisterProfilePrefs(registry);
   EnterpriseSearchManager::RegisterProfilePrefs(registry);
   tab_groups::prefs::RegisterProfilePrefs(registry);
-  wallet::prefs::RegisterProfilePrefs(registry);
   omnibox::RegisterProfilePrefs(registry);
   // Still cleared by browsing-data removal for existing profiles.
   registry->RegisterStringPref(omnibox::kZeroSuggestCachedResults, "");
@@ -996,66 +835,11 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   UnifiedAutoplayConfig::RegisterProfilePrefs(registry);
 
-  // vimbrowser: LiveCaptionController is not built; keep its prefs registered
-  // (settings, policy and the picture-in-picture window still read them).
-  registry->RegisterBooleanPref(
-      prefs::kLiveCaptionBubbleExpanded, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(
-      prefs::kLiveCaptionEnabled, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(
-      prefs::kLiveCaptionMaskOffensiveWords, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(prefs::kHeadlessCaptionEnabled, false);
   registry->RegisterStringPref(prefs::kLiveCaptionLanguageCode,
                                speech::kUsEnglishLocale,
                                user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterListPref(
-      prefs::kLiveCaptionMediaFoundationRendererErrorSilenced,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
-  registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
-  first_run::RegisterProfilePrefs(registry);
-  registry->RegisterIntegerPref(prefs::kLensOverlaySettings, 0);
-  // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
-  // that policy and the remaining NTP utilities still use registered.
-  registry->RegisterBooleanPref(prefs::kNtpFooterVisible, true);
-  registry->RegisterBooleanPref(prefs::kNtpModulesVisible, true);
-  registry->RegisterBooleanPref(prefs::kNtpOutlookModuleVisible, false);
-  registry->RegisterBooleanPref(prefs::kNtpSharepointModuleVisible, false);
-  registry->RegisterIntegerPref(prefs::kNtpComposeButtonShownCountPrefName, 0);
-  registry->RegisterBooleanPref(prefs::kNtpPromoVisible, true);
-  registry->RegisterBooleanPref(ntp_prefs::kNtpCustomLinksVisible, true);
-  registry->RegisterBooleanPref(ntp_prefs::kNtpEnterpriseShortcutsVisible,
-                                false);
-  registry->RegisterBooleanPref(ntp_prefs::kNtpShortcutsVisible, true);
-  registry->RegisterIntegerPref(ntp_prefs::kNtpShortcutsStalenessCount, 0);
-  registry->RegisterTimePref(ntp_prefs::kNtpLastShortcutsStalenessUpdate,
-                             base::Time());
-  registry->RegisterBooleanPref(ntp_prefs::kNtpShortcutsAutoRemovalDisabled,
-                                false);
-  registry->RegisterBooleanPref(ntp_prefs::kNtpPersonalShortcutsVisible, true);
-  registry->RegisterBooleanPref(ntp_prefs::kNtpShowAllMostVisitedTiles, false);
-  registry->RegisterTimePref(ntp_prefs::kNtpLastModuleStalenessUpdate,
-                             base::Time());
-  registry->RegisterDictionaryPref(ntp_prefs::kNtpModuleStalenessCountDict);
-  registry->RegisterDictionaryPref(
-      ntp_prefs::kNtpModulesAutoRemovalDisabledDict);
-  registry->RegisterIntegerPref(ntp_prefs::kNtpContextMenuClickCount, 0);
   // vimbrowser: a tracked pref; nothing pins tabs in Chrome's profile.
   registry->RegisterListPref(prefs::kPinnedTabs);
-  RegisterReadAnythingProfilePrefs(registry);
-  // vimbrowser: the settings WebUI is removed; policy still maps onto its
-  // import dialog prefs.
-  registry->RegisterBooleanPref(prefs::kImportDialogAutofillFormData, true);
-  registry->RegisterBooleanPref(prefs::kImportDialogBookmarks, true);
-  registry->RegisterBooleanPref(prefs::kImportDialogHistory, true);
-  registry->RegisterBooleanPref(prefs::kImportDialogSavedPasswords, true);
-  registry->RegisterBooleanPref(prefs::kImportDialogSearchEngine, true);
-  // vimbrowser: send-tab-to-self is not built; keep its pref registered.
-  registry->RegisterBooleanPref(
-      send_tab_to_self::prefs::kInitialSendAnimationShown, false);
   // vimbrowser: there is no browser sign-in. What stays registered is set by
   // policy or tracked by the preference hashes.
   registry->RegisterStringPref(prefs::kGoogleServicesAccountId, std::string());
@@ -1064,9 +848,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterStringPref(prefs::kGoogleServicesLastSyncingUsername,
                                std::string());
   registry->RegisterBooleanPref(prefs::kSigninAllowedOnNextStartup, true);
-  tab_search_prefs::RegisterProfilePrefs(registry);
   ThemeService::RegisterProfilePrefs(registry);
-  toolbar::RegisterProfilePrefs(registry);
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
   DevToolsSettings::RegisterProfilePrefs(registry);
@@ -1076,7 +858,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-  device_signals::RegisterProfilePrefs(registry);
   ntp_tiles::EnterpriseShortcutsStore::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
@@ -1085,36 +866,11 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   enterprise_signin::RegisterProfilePrefs(registry);
 #endif
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // vimbrowser: the sharing hub is not built; keep its policy pref registered.
-  registry->RegisterBooleanPref(prefs::kDesktopSharingHubEnabled, true);
-#endif
-
 #if defined(TOOLKIT_VIEWS)
-  side_search_prefs::RegisterProfilePrefs(registry);
   RegisterBrowserViewProfilePrefs(registry);
 #endif
 
-  registry->RegisterBooleanPref(
-      prefs::kLensRegionSearchEnabled, true,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(prefs::kLensDesktopNTPSearchEnabled, true);
-
-  registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
-  side_panel_prefs::RegisterProfilePrefs(registry);
-
-  projects::RegisterProfilePrefs(registry);
-
-  registry->RegisterBooleanPref(prefs::kPrivacyGuideViewed, false);
-
   RegisterProfilePrefsForMigration(registry);
-
-  registry->RegisterIntegerPref(prefs::kMemorySaverChipExpandedCount, 0);
-  registry->RegisterTimePref(prefs::kLastMemorySaverChipExpandedTimestamp,
-                             base::Time());
-  registry->RegisterBooleanPref(
-      prefs::kAccessibilityMainNodeAnnotationsEnabled, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 
   registry->RegisterBooleanPref(
       prefs::kManagedLocalNetworkAccessRestrictionsTemporaryOptOut, false);
@@ -1123,24 +879,12 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
 
 
-  registry->RegisterIntegerPref(prefs::kChromeDataRegionSetting, 0);
-
-
   registry->RegisterBooleanPref(prefs::kViewSourceLineWrappingEnabled, false);
 
   // TODO(crbug.com/442891187): Move these to appropriate manager files when
   // the policies logic is implemented.
   registry->RegisterListPref(policy::policy_prefs::kIncognitoModeUrlBlocklist);
   registry->RegisterListPref(policy::policy_prefs::kIncognitoModeUrlAllowlist);
-
-  registry->RegisterBooleanPref(
-      ntp_tiles::prefs::kTabResumptionHomeModuleEnabled, true);
-
-  registry->RegisterBooleanPref(ntp_tiles::prefs::kMagicStackHomeModuleEnabled,
-                                true);
-
-  registry->RegisterBooleanPref(ntp_tiles::prefs::kTipsHomeModuleEnabled, true);
-
 
   registry->RegisterBooleanPref(prefs::kStaticStorageQuotaEnabled, false);
 }
@@ -1155,14 +899,6 @@ void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   browser_prefs::RegisterProfilePrefs(registry);
 
-}
-
-void RegisterScreenshotPrefs(PrefRegistrySimple* registry) {
-  registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
-}
-
-void RegisterGeminiSettingsPrefs(user_prefs::PrefRegistrySyncable* registry) {
-  registry->RegisterIntegerPref(prefs::kGeminiSettings, 0);
 }
 
 

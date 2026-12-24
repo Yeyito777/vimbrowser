@@ -18,16 +18,4 @@ void QuietNotificationPermissionUiState::RegisterProfilePrefs(
                                 /*default_value=*/false);
   registry->RegisterBooleanPref(prefs::kEnableQuietGeolocationPermissionUi,
                                 /*default_value=*/false);
-  registry->RegisterBooleanPref(
-      prefs::kHadThreeConsecutiveNotificationPermissionDenies,
-      /*default_value=*/false);
-  registry->RegisterTimePref(prefs::kQuietNotificationPermissionUiDisabledTime,
-                             base::Time());
-  registry->RegisterBooleanPref(prefs::kEnableNotificationCPSS,
-                                /*default_value=*/true);
-  registry->RegisterBooleanPref(prefs::kEnableGeolocationCPSS,
-                                /*default_value=*/true);
-  registry->RegisterBooleanPref(
-      prefs::kDidMigrateAdaptiveNotifiationQuietingToCPSS,
-      /*default_value=*/false);
 }

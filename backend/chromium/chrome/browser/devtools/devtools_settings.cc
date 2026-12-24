@@ -25,8 +25,6 @@ void DevToolsSettings::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kDevToolsDiscoverUsbDevicesEnabled,
                                 true);
   registry->RegisterBooleanPref(prefs::kDevToolsPortForwardingEnabled, false);
-  registry->RegisterBooleanPref(prefs::kDevToolsPortForwardingDefaultSet,
-                                false);
   registry->RegisterDictionaryPref(prefs::kDevToolsPortForwardingConfig);
   registry->RegisterBooleanPref(prefs::kDevToolsDiscoverTCPTargetsEnabled,
                                 true);
@@ -41,7 +39,6 @@ void DevToolsSettings::RegisterProfilePrefs(
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterDictionaryPref(
       prefs::kDevToolsSyncedPreferencesSyncDisabled);
-  registry->RegisterIntegerPref(prefs::kDevToolsGenAiSettings, /* allow */ 0);
   registry->RegisterIntegerPref(
       prefs::kDevToolsGoogleDeveloperProgramProfileAvailability,
       /* enabled */ 0);

@@ -12,10 +12,6 @@ namespace proxy_config::prefs {
 // Preference to store proxy settings.
 inline constexpr char kProxy[] = "proxy";
 
-// A boolean pref that controls whether proxy settings from shared network
-// settings (accordingly from device policy) are applied or ignored.
-inline constexpr char kUseSharedProxies[] = "settings.use_shared_proxies";
-
 // Preference to store the value of the "ProxyOverrideRules" policy.
 inline constexpr char kProxyOverrideRules[] = "proxy_override_rules";
 

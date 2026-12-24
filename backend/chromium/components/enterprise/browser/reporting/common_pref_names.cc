@@ -11,35 +11,6 @@ namespace enterprise_reporting {
 const char kCloudReportingEnabled[] =
     "enterprise_reporting.chrome_cloud_reporting";
 
-// Boolean that indicates whether Chrome enterprise profile cloud reporting is
-// enabled or not.
-const char kCloudProfileReportingEnabled[] =
-    "enterprise_reporting.chrome_profile_cloud_reporting";
-
-// The timestamp of the last enterprise report upload.
-const char kLastUploadTimestamp[] =
-    "enterprise_reporting.last_upload_timestamp";
-
-// The timestamp of the last enterprise report upload is succeeded.
-const char kLastUploadSucceededTimestamp[] =
-    "enterprise_reporting.last_upload_succeeded_timestamp";
-
-// The timestamp of when the last security signals upload is attempted.
-const char kLastSignalsUploadAttemptTimestamp[] =
-    "enterprise_reporting.last_signals_upload_attempt_timestamp";
-
-// The timestamp of when the last security signals upload is succeeded.
-const char kLastSignalsUploadSucceededTimestamp[] =
-    "enterprise_reporting.last_signals_upload_succeeded_timestamp";
-
-// The configuration for the latest successful security signals upload.
-const char kLastSignalsUploadSucceededConfig[] =
-    "enterprise_reporting.last_signals_upload_succeeded_config";
-
-// The report frequency
-const char kCloudReportingUploadFrequency[] =
-    "enterprise_reporting.upload_frequency";
-
 // The state of the user security signals reporting feature.
 const char kUserSecuritySignalsReporting[] =
     "enterprise_reporting.user_security_signals.enabled";
@@ -66,12 +37,5 @@ const char kSaasUsageDomainUrlsForBrowser[] =
 // List of domains for which SaaS reporting is enabled for profile.
 const char kSaasUsageDomainUrlsForProfile[] =
     "enterprise_reporting.saas_usage.domain_urls_for_profile";
-
-// Dictionary which stores the aggregated metrics per SaaS domain.
-const char kSaasUsageReport[] = "enterprise_reporting.saas_usage.report";
-
-// The timestamp of the last time the SaaS usage report was triggered.
-const char kSaasUsageReportLastTriggerTime[] =
-    "enterprise_reporting.saas_usage.last_trigger_time";
 
 }  // namespace enterprise_reporting

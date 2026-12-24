@@ -33,90 +33,20 @@
 void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
 
-  // vimbrowser: nothing asks for a relaunch; the relaunch policies stay mapped.
-  registry->RegisterIntegerPref(prefs::kRelaunchNotification, 0);
-  registry->RegisterIntegerPref(
-      prefs::kRelaunchNotificationPeriod,
-      base::saturated_cast<int>(base::Days(7).InMilliseconds()));
-  registry->RegisterDictionaryPref(prefs::kRelaunchWindow);
-  registry->RegisterIntegerPref(prefs::kRelaunchFastIfOutdated, 0);
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  registry->RegisterIntegerPref(
-      installer_downloader::prefs::kInstallerDownloaderInfobarShowCount, 0);
-  registry->RegisterTimePref(
-      installer_downloader::prefs::kInstallerDownloaderInfobarLastShowTime,
-      base::Time());
-  registry->RegisterBooleanPref(
-      installer_downloader::prefs::kInstallerDownloaderPreventFutureDisplay,
-      false);
-  registry->RegisterBooleanPref(
-      installer_downloader::prefs::kInstallerDownloaderBypassEligibilityCheck,
-      false);
-#endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-#if BUILDFLAG(IS_MAC)
-  registry->RegisterIntegerPref(
-      prefs::kMacRestoreLocationPermissionsExperimentCount, 0);
-#endif  // BUILDFLAG(IS_MAC)
-
-  registry->RegisterBooleanPref(prefs::kHoverCardImagesEnabled, true);
-
-  registry->RegisterBooleanPref(prefs::kHoverCardMemoryUsageEnabled, true);
-
-#if defined(USE_AURA)
-  registry->RegisterBooleanPref(prefs::kOverscrollHistoryNavigationEnabled,
-                                true);
-#endif
-  registry->RegisterTimePref(prefs::kDefaultBrowserInfobarLastDeclinedTime,
-                             base::Time());
-  registry->RegisterIntegerPref(prefs::kDefaultBrowserInfobarDeclinedCount, 0);
-  registry->RegisterTimePref(prefs::kDefaultBrowserLastDeclinedTime,
-                             base::Time());
-  registry->RegisterIntegerPref(prefs::kDefaultBrowserDeclinedCount, 0);
   registry->RegisterTimePref(prefs::kDefaultBrowserFirstShownTime,
                              base::Time());
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  registry->RegisterTimePref(prefs::kPinInfoBarLastShown, base::Time());
-  registry->RegisterIntegerPref(prefs::kPinInfoBarTimesShown, 0);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  registry->RegisterStringPref(prefs::kEnterpriseCustomLabelForBrowser,
-                               std::string());
-  registry->RegisterStringPref(prefs::kEnterpriseLogoUrlForBrowser,
-                               std::string());
-  registry->RegisterBooleanPref(prefs::kNTPFooterManagementNoticeEnabled, true);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  registry->RegisterIntegerPref(prefs::kSplitViewDragAndDropNudgeShownCount, 0);
-  registry->RegisterIntegerPref(prefs::kSplitViewDragAndDropNudgeUsedCount, 0);
 }
 
 void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
   const uint32_t pref_registration_flags =
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  registry->RegisterIntegerPref(prefs::kSessionRestoreInfoBarTimesShown, 0);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
   registry->RegisterBooleanPref(prefs::kHomePageIsNewTabPage, true,
                                 pref_registration_flags);
   registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
                                 pref_registration_flags);
-  registry->RegisterBooleanPref(prefs::kSplitViewDragAndDropEnabled, true,
-                                pref_registration_flags);
-
-  registry->RegisterBooleanPref(prefs::kShowForwardButton, true,
-                                pref_registration_flags);
-  registry->RegisterBooleanPref(prefs::kPinSplitTabButton, false,
-                                pref_registration_flags);
 
   registry->RegisterInt64Pref(prefs::kDefaultBrowserInfobarLastDeclined, 0);
-  registry->RegisterBooleanPref(prefs::kWebAppCreateOnDesktop, true);
-  registry->RegisterBooleanPref(prefs::kWebAppCreateInAppsMenu, true);
-  registry->RegisterBooleanPref(prefs::kWebAppCreateInQuickLaunchBar, true);
-  registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacement);
-  registry->RegisterDictionaryPref(prefs::kBrowserWindowPlacementPopup);
   registry->RegisterDictionaryPref(prefs::kAppWindowPlacement);
   registry->RegisterBooleanPref(
       prefs::kEnableDoNotTrack, false,
@@ -130,48 +60,17 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterListPref(prefs::kWebRTCIPHandlingUrl, base::ListValue());
   registry->RegisterBooleanPref(prefs::kWebRTCPostQuantumKeyAgreement, false);
   registry->RegisterStringPref(prefs::kWebRTCUDPPortRange, std::string());
-  registry->RegisterBooleanPref(prefs::kWebRtcEventLogCollectionAllowed, false);
   registry->RegisterListPref(prefs::kWebRtcLocalIpsAllowedUrls);
-  registry->RegisterBooleanPref(prefs::kWebRtcTextLogCollectionAllowed, true);
   registry->RegisterListPref(
       prefs::kWebRTCDiagnosticLogCollectionAllowedForOrigins,
       base::ListValue());
 
-  // We need to register the type of these preferences in order to query
-  // them even though they're only typically controlled via policy.
-  registry->RegisterBooleanPref(policy::policy_prefs::kHideWebStoreIcon, false);
-  registry->RegisterBooleanPref(prefs::kSharedClipboardEnabled, true);
-
-#if BUILDFLAG(ENABLE_CLICK_TO_CALL)
-  registry->RegisterBooleanPref(prefs::kClickToCallEnabled, true);
-#endif  // BUILDFLAG(ENABLE_CLICK_TO_CALL)
-
 #if BUILDFLAG(IS_MAC)
-  // This really belongs in platform code, but there's no good place to
-  // initialize it between the time when the AppController is created
-  // (where there's no profile) and the time the controller gets another
-  // crack at the start of the main event loop. By that time,
-  // StartupBrowserCreator has already created the browser window, and it's too
-  // late: we need the pref to be already initialized. Doing it here also saves
-  // us from having to hard-code pref registration in the several unit tests
-  // that use this preference.
-  registry->RegisterBooleanPref(prefs::kShowUpdatePromotionInfoBar, true);
-  registry->RegisterBooleanPref(
-      prefs::kShowFullscreenToolbar, true,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterBooleanPref(
-      prefs::kAllowJavascriptAppleEvents, false,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 #else
   registry->RegisterBooleanPref(prefs::kFullscreenAllowed, true);
 #endif
 
 
-  registry->RegisterBooleanPref(prefs::kEnterpriseHardwarePlatformAPIEnabled,
-                                false);
-  registry->RegisterBooleanPref(prefs::kUserFeedbackAllowed, true);
-  registry->RegisterBooleanPref(
-      prefs::kExternalProtocolDialogShowAlwaysOpenCheckbox, true);
   registry->RegisterBooleanPref(prefs::kScreenCaptureAllowed, true);
   registry->RegisterListPref(prefs::kScreenCaptureAllowedByOrigins);
   registry->RegisterListPref(prefs::kWindowCaptureAllowedByOrigins);
@@ -179,9 +78,6 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterListPref(prefs::kSameOriginTabCaptureAllowedByOrigins);
 
   registry->RegisterBooleanPref(prefs::kCaretBrowsingEnabled, false);
-  registry->RegisterBooleanPref(prefs::kShowCaretBrowsingDialog, true);
-  registry->RegisterBooleanPref(prefs::kNTPFooterExtensionAttributionEnabled,
-                                true);
 
   registry->RegisterBooleanPref(prefs::kAccessibilityFocusHighlightEnabled,
                                 false);
@@ -202,11 +98,7 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterDictionaryPref(prefs::kHttpsUpgradeNavigations);
   registry->RegisterBooleanPref(prefs::kHttpsOnlyModeAutoEnabled, false);
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  registry->RegisterStringPref(prefs::kEnterpriseLogoUrlForProfile,
-                               std::string());
   registry->RegisterStringPref(prefs::kEnterpriseCustomLabelForProfile,
                                std::string());
-  registry->RegisterIntegerPref(prefs::kEnterpriseProfileBadgeToolbarSettings,
-                                0);
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 }

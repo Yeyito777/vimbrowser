@@ -76,46 +76,6 @@ inline constexpr char kPrivacySandboxNoticeDisplayed[] =
 inline constexpr char kPrivacySandboxConsentDecisionMade[] =
     "privacy_sandbox.consent_decision_made";
 
-// Boolean that indicates a Privacy Sandbox confirmation was not shown to the
-// profile because the profile had already disabled the Privacy Sandbox.
-inline constexpr char kPrivacySandboxNoConfirmationSandboxDisabled[] =
-    "privacy_sandbox.no_confirmation_sandbox_disabled";
-
-// Boolean that indicates a Privacy Sandbox confirmation was not shown to the
-// profile because the Privacy Sandbox was being restricted.
-inline constexpr char kPrivacySandboxNoConfirmationSandboxRestricted[] =
-    "privacy_sandbox.no_confirmation_sandbox_restricted";
-
-// Boolean that indicates a Privacy Sandbox confirmation was not shown to the
-// profile because the Privacy Sandbox was being managed.
-inline constexpr char kPrivacySandboxNoConfirmationSandboxManaged[] =
-    "privacy_sandbox.no_confirmation_sandbox_managed";
-
-// Boolean that indicates a Privacy Sandbox confirmation was not shown to the
-// profile because the third party cookies were being blocked.
-inline constexpr char kPrivacySandboxNoConfirmationThirdPartyCookiesBlocked[] =
-    "privacy_sandbox.no_confirmation_3PC_blocked";
-
-// Boolean that indicates a Privacy Sandbox confirmation was not shown to the
-// profile because the Privacy Sandbox is being manually controlled.
-inline constexpr char kPrivacySandboxNoConfirmationManuallyControlled[] =
-    "privacy_sandbox.no_confirmation_manually_controlled";
-
-// Boolean that indicates the user's Privacy Sandbox setting was disabled
-// automatically because they do not have the correct level of confirmation.
-inline constexpr char kPrivacySandboxDisabledInsufficientConfirmation[] =
-    "privacy_sandbox.disabled_insufficient_confirmation";
-
-// Boolean that indicates the user's RWS data access preference has been init,
-// so named because of the user intent it intends to represent. Currently there
-// is no distinction between RWS for data access, and RWS for other purposes, so
-// this init is applied to the "privacy_sandbox.first_party_sets_enabled" pref.
-// "first_party_sets" in the string name is kept for historic reasons to avoid
-// migration of a synced Pref.
-inline constexpr char
-    kPrivacySandboxRelatedWebsiteSetsDataAccessAllowedInitialized[] =
-        "privacy_sandbox.first_party_sets_data_access_allowed_initialized";
-
 // Boolean that indicates whether Related Website Sets is enabled. Exposed to
 // the user via Chrome UI, and to enterprises via enterprise policy.
 // "first_party_sets" in the string name is kept for historic reasons to avoid
@@ -144,14 +104,6 @@ inline constexpr char kPrivacySandboxTopicsConsentLastUpdateReason[] =
 // resulted in the current Topics consent state.
 inline constexpr char kPrivacySandboxTopicsConsentTextAtLastUpdate[] =
     "privacy_sandbox.topics_consent.text_at_last_update";
-
-// Pref which contains a list of the activity type from recent chrome launches.
-// Version 2 after enum values changed.
-inline constexpr char kPrivacySandboxActivityTypeRecord2[] =
-    "privacy_sandbox.activity_type.record2";
-
-inline constexpr char kPrivacySandboxAllowNoticeFor3PCBlockedTrial[] =
-    "privacy_sandbox.allow_notice_for_3PC_blocked_trial";
 
 // Mode B prefs start
 

@@ -220,35 +220,6 @@ inline constexpr char kEnableQuietNotificationPermissionUi[] =
 inline constexpr char kEnableQuietGeolocationPermissionUi[] =
     "profile.content_settings.enable_quiet_permission_ui.geolocation";
 
-// Boolean indicating whether the users who have quiet notifications enabled
-// adaptively have to be migrated to CPSS.
-inline constexpr char kDidMigrateAdaptiveNotifiationQuietingToCPSS[] =
-    "profile.content_settings.did_migrate_adaptive_notification_quieting_to_"
-    "cpss";
-
-// Boolean indicating whether CPSS is enabled for notification permissions.
-// This and kEnableQuietNotificationPermissionUi can't both be true at the same
-// time.
-inline constexpr char kEnableNotificationCPSS[] =
-    "profile.content_settings.enable_cpss.notifications";
-
-// Boolean indicating whether CPSS is enabled for geolocation permissions.
-// This and kEnableQuietGeolocationPermissionUi can't both be true at the same
-// time.
-inline constexpr char kEnableGeolocationCPSS[] =
-    "profile.content_settings.enable_cpss.geolocation";
-
-// Time value indicating when the quiet notification UI was last disabled by the
-// user. Only permission action history after this point is taken into account
-// for adaptive quiet UI activation.
-inline constexpr char kQuietNotificationPermissionUiDisabledTime[] =
-    "profile.content_settings.disable_quiet_permission_ui_time.notifications";
-
-// Boolean that indicates whether the user has ever opened any of the in-context
-// cookie controls, i.e. the Page Info cookies subpage, or ChromeGuard.
-inline constexpr char kInContextCookieControlsOpened[] =
-    "profile.content_settings.in_content_cookies_controls_opened";
-
 
 }  // namespace prefs
 

@@ -60,10 +60,6 @@ enum class BatterySaverModeState {
 inline constexpr char kBatterySaverModeState[] =
     "performance_tuning.battery_saver_mode.state";
 
-// Stores the timestamp of the last battery usage while unplugged.
-inline constexpr char kLastBatteryUseTimestamp[] =
-    "performance_tuning.last_battery_use.timestamp";
-
 // The pref storing the list of URL patterns that prevent a tab from being
 // discarded.
 inline constexpr char kTabDiscardingExceptions[] =
@@ -94,18 +90,6 @@ inline constexpr char kDiscardRingTreatmentEnabled[] =
 // shown.
 inline constexpr char kPerformanceInterventionNotificationEnabled[] =
     "performance_tuning.intervention_notification.enabled";
-
-// The pref storing when was the last time the performance intervention
-// notification was shown.
-inline constexpr char kPerformanceInterventionNotificationLastShown[] =
-    "performance_tuning.intervention_notification.last_shown";
-
-// The pref storing a boolean list which keeps track whether the user has
-// accepted performance intervention with a true value and false if the
-// intervention was rejected. This is the second version of this pref
-// because the first was deprecated for saving inaccurate entries.
-inline constexpr char kPerformanceInterventionNotificationAcceptHistory[] =
-    "performance_tuning.intervention_notification.accept_history2";
 
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 

@@ -29,13 +29,6 @@ inline constexpr char kSharedTabGroupsManagedAccountSetting[] =
 // *************** PROFILE PREFS ***************
 // These are attached to the user profile
 
-// A string property indicating whether default apps should be installed
-// in this profile.  Use the value "install" to enable defaults apps, or
-// "noinstall" to disable them.  This property is usually set in the
-// master_preferences and copied into the profile preferences on first run.
-// Defaults apps are installed only when creating a new profile.
-inline constexpr char kPreinstalledApps[] = "default_apps";
-
 // Disable SafeBrowsing checks for files coming from trusted URLs when false.
 inline constexpr char kSafeBrowsingForTrustedSourcesEnabled[] =
     "safebrowsing_for_trusted_sources_enabled";
@@ -44,21 +37,6 @@ inline constexpr char kSafeBrowsingForTrustedSourcesEnabled[] =
 // This setting resides both in profile prefs and local state. Accelerator
 // handling code reads local state, while extension APIs use profile pref.
 inline constexpr char kDisableScreenshots[] = "disable_screenshots";
-
-// A boolean specifying whether the partial download bubble (which shows up
-// automatically when downloads are complete) should be enabled. True (partial
-// bubble will show automatically) by default.
-// TODO(chlily): Clean them up once SysUI integration is enabled by default.
-inline constexpr char kDownloadBubblePartialViewEnabled[] =
-    "download_bubble.partial_view_enabled";
-
-// An integer counting the number of download bubble partial view impressions.
-// The partial view shows up automatically when downloads are complete. This
-// is used to decide whether to show the setting for suppressing the partial
-// view in the partial view itself. Only counts up to 6; any further impressions
-// will not increment the count.
-inline constexpr char kDownloadBubblePartialViewImpressions[] =
-    "download_bubble.partial_view_impressions";
 
 
 // If set to true profiles are created in ephemeral mode and do not store their
@@ -108,15 +86,6 @@ inline constexpr char kProfileCreationTime[] = "profile.creation_time";
 // The URL to open the new tab page to. Only set by Group Policy.
 inline constexpr char kNewTabPageLocationOverride[] =
     "newtab_page_location_override";
-
-// An integer that keeps track of the profile icon version. This allows us to
-// determine the state of the profile icon for icon format changes.
-inline constexpr char kProfileIconVersion[] = "profile.icon_version";
-
-// A boolean that keeps track of whether or not the profile icon was constructed
-// with the Windows 11 compatible badging location (badge in the upper right
-// instead of lower right on the icon).
-inline constexpr char kProfileIconWin11Format[] = "profile.icon_win11_format";
 
 // A string pref whose values is one of the values defined by
 // |ProfileImpl::kPrefExitTypeXXX|. Set to |kPrefExitTypeCrashed| on startup and
@@ -299,11 +268,6 @@ inline constexpr char kConfirmToQuitEnabled[] = "browser.confirm_to_quit";
 inline constexpr char kShowFullscreenToolbar[] =
     "browser.show_fullscreen_toolbar";
 
-// Boolean that indicates whether the browser should allow Javascript injection
-// via Apple Events. Mac only.
-inline constexpr char kAllowJavascriptAppleEvents[] =
-    "browser.allow_javascript_apple_events";
-
 #endif
 
 // Boolean which specifies whether we should ask the user if we should download
@@ -345,28 +309,6 @@ inline constexpr char kPreinstalledAppsInstallState[] =
 // visible on the toolbar.
 inline constexpr char kShowHomeButton[] = "browser.show_home_button";
 
-// A boolean pref set to true if the Forward button should be visible on the
-// toolbar.
-inline constexpr char kShowForwardButton[] = "browser.show_forward_button";
-
-// A boolean pref set to true if the Split Tab button should be pinned to the
-// toolbar.
-inline constexpr char kPinSplitTabButton[] = "browser.pin_split_tab_button";
-
-// A boolean pref set to true if links/tabs can be dragged to create split tabs.
-inline constexpr char kSplitViewDragAndDropEnabled[] =
-    "browser.split_view_drag_and_drop_enabled";
-
-// An int pref that tracks how many times the nudge is shown for the split view
-// drop target, when dragging a link.
-inline constexpr char kSplitViewDragAndDropNudgeShownCount[] =
-    "browser.split_view_drag_and_drop_nudge_shown_count";
-
-// An int pref that tracks how times a link was dragged to the split view drop
-// target to create a new tab, after the nudge had been shown.
-inline constexpr char kSplitViewDragAndDropNudgeUsedCount[] =
-    "browser.split_view_drag_and_drop_nudge_used_count";
-
 // A boolean pref set to true if Gemini integration be enabled. This is managed
 // by enterprise policy.
 inline constexpr char kGeminiSettings[] = "browser.gemini_settings";
@@ -384,21 +326,11 @@ inline constexpr char kSystemTheme[] = "extensions.theme.system_theme";
 inline constexpr char kCurrentThemePackFilename[] = "extensions.theme.pack";
 inline constexpr char kCurrentThemeID[] = "extensions.theme.id";
 inline constexpr char kAutogeneratedThemeColor[] = "autogenerated.theme.color";
-// Stores the local theme as a serialized ThemeSpecifics when signing in. This
-// is used to restore the local theme upon signout.
-inline constexpr char kSavedLocalTheme[] = "browser.theme.saved_local_theme";
 
 // Flag denoting whether or not migration from syncing theme prefs to
 // non-syncing counter-parts is done. See crbug.com/356148174.
 inline constexpr char kSyncingThemePrefsMigratedToNonSyncing[] =
     "syncing_theme_prefs_migrated_to_non_syncing";
-
-// A one-off flag (set to true by default) marking whether or not the incoming
-// syncing theme prefs should be read. The syncing theme prefs will be read only
-// once per client to honor the previously set theme in the account. See
-// crbug.com/356148174.
-inline constexpr char kShouldReadIncomingSyncingThemePrefs[] =
-    "should_read_incoming_syncing_theme_prefs";
 
 // Enum tracking the color scheme preference for the browser.
 // Use `kBrowserColorScheme` only.
@@ -447,25 +379,6 @@ inline constexpr char kPluginsAlwaysOpenPdfExternally[] =
 inline constexpr char kDefaultBrowserInfobarLastDeclined[] =
     "browser.default_browser_infobar_last_declined";
 
-// base::Time containing time at which the default browser infobar was last
-// dismissed by the user.
-inline constexpr char kDefaultBrowserInfobarLastDeclinedTime[] =
-    "browser.default_browser_infobar_last_declined_time";
-
-// Int representing the number of times the user has dismissed the infobar.
-inline constexpr char kDefaultBrowserInfobarDeclinedCount[] =
-    "browser.default_browser_infobar_declined_count";
-
-// base::Time containing the time at which the user last dismissed the default
-// browser experiment surface.
-inline constexpr char kDefaultBrowserLastDeclinedTime[] =
-    "browser.default_browser_last_declined_time";
-
-// Int representing the number of times the user has dismissed the default
-// browser experiment surface.
-inline constexpr char kDefaultBrowserDeclinedCount[] =
-    "browser.default_browser_declined_count";
-
 // base::Time containing first time the default browser app menu chip was shown.
 inline constexpr char kDefaultBrowserFirstShownTime[] =
     "browser.default_browser_app_menu_first_shown_time";
@@ -485,25 +398,13 @@ inline constexpr char kShownAccessibilityApiType[] =
 inline constexpr char kAccessibilityImageLabelsEnabled[] =
     "settings.a11y.enable_accessibility_image_labels";
 
-// Whether the opt-in dialog for image labels has been accepted yet. The opt-in
-// need not be shown every time if it has already been accepted once.
-inline constexpr char kAccessibilityImageLabelsOptInAccepted[] =
-    "settings.a11y.enable_accessibility_image_labels_opt_in_accepted";
-
 
 // A boolean pref which determines whether focus highlighting is enabled.
 inline constexpr char kAccessibilityFocusHighlightEnabled[] =
     "settings.a11y.focus_highlight";
 
 #if defined(USE_AURA)
-// Whether horizontal overscroll will trigger history navigation.
-inline constexpr char kOverscrollHistoryNavigationEnabled[] =
-    "settings.a11y.overscroll_history_navigation";
 #endif
-
-// Whether main node annotations are enabled.
-inline constexpr char kAccessibilityMainNodeAnnotationsEnabled[] =
-    "settings.a11y.enable_main_node_annotations";
 
 // Pref indicating the page colors option the user wants. Page colors is an
 // accessibility feature that simulates forced colors mode at the browser level.
@@ -526,11 +427,6 @@ inline constexpr char kPrefersDefaultScrollbarStyles[] =
     "settings.a11y.prefers_default_scrollbar_styles";
 
 #if BUILDFLAG(IS_MAC)
-// Boolean that indicates whether the application should show the info bar
-// asking the user to set up automatic updates when Keystone promotion is
-// required.
-inline constexpr char kShowUpdatePromotionInfoBar[] =
-    "browser.show_update_promotion_info_bar";
 #endif
 
 #if BUILDFLAG(IS_LINUX)
@@ -670,11 +566,7 @@ inline constexpr char kPrintPdfAsImageDefault[] =
 #endif
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_PRINTING)
-// An integer pref that holds the PostScript mode to use when printing.
-inline constexpr char kPrintPostScriptMode[] = "printing.postscript_mode";
 
-// An integer pref that holds the rasterization mode to use when printing.
-inline constexpr char kPrintRasterizationMode[] = "printing.rasterization_mode";
 #endif
 
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
@@ -775,12 +667,6 @@ inline constexpr char kEnterpriseProfileCreationKeepBrowsingData[] =
     "profile.enterprise_profile_creation.keep_existing_data_by_default";
 
 
-// Boolean indicating whether, as part of the adaptive activation quiet UI dry
-// run experiment, the user has accumulated three notification permission
-// request denies in a row.
-inline constexpr char kHadThreeConsecutiveNotificationPermissionDenies[] =
-    "profile.content_settings.had_three_consecutive_denies.notifications";
-
 // Boolean indicating whether support for Data URLs in SVGUseElement should be
 // removed.
 inline constexpr char kDataUrlInSvgUseEnabled[] =
@@ -805,21 +691,10 @@ inline constexpr char kSuppressDifferentOriginSubframeJSDialogs[] =
 // or disabled. Defaults to blink::features::kReduceUserAgent field trial.
 inline constexpr char kUserAgentReduction[] = "user_agent_reduction";
 
-// Boolean determining whether the projects panel entrypoint is displayed in the
-// tab strip.
-inline constexpr char kProjectsPanelEntrypointEnabled[] =
-    "projects_panel.entrypoint_enabled";
-
-// Boolean determining the side the side panel will be appear on (left / right).
-// True when the side panel is aligned to the right.
-inline constexpr char kSidePanelHorizontalAlignment[] =
-    "side_panel.is_right_aligned";
 // Boolean determining whether the companion side panel should be pinned to have
 // a button in the toolbar.
 inline constexpr char kSidePanelCompanionEntryPinnedToToolbar[] =
     "side_panel.companion_pinned_to_toolbar";
-// Stores the mapping of side panel IDs to their widths.
-inline constexpr char kSidePanelIdToWidth[] = "side_panel.id_to_width";
 // Corresponds to the enterprise policy.
 inline constexpr char kGoogleSearchSidePanelEnabled[] =
     "side_panel.google_search_side_panel_enabled";
@@ -893,20 +768,6 @@ inline constexpr char kManagedSerialAllowUsbDevicesForUrls[] =
 inline constexpr char kManagedWebHidAllowAllDevicesForUrls[] =
     "managed.web_hid_allow_all_devices_for_urls";
 
-// Used to store the value of the WebHidAllowDevicesForUrls policy.
-inline constexpr char kManagedWebHidAllowDevicesForUrls[] =
-    "managed.web_hid_allow_devices_for_urls";
-
-// Used to store the value of the DeviceLoginScreenWebHidAllowDevicesForUrls
-// policy.
-inline constexpr char kManagedWebHidAllowDevicesForUrlsOnLoginScreen[] =
-    "managed.web_hid_allow_devices_for_urls_on_login_screen";
-
-// Used to store the value of the WebHidAllowAllDevicesWithHidUsagesForUrls
-// policy.
-inline constexpr char kManagedWebHidAllowDevicesWithHidUsagesForUrls[] =
-    "managed.web_hid_allow_devices_with_hid_usages_for_urls";
-
 // String containing the version of Chrome that the profile was created by.
 // If profile was created before this feature was added, this pref will default
 // to "1.0.0.0".
@@ -942,29 +803,12 @@ inline constexpr char kDefaultBrowserPromptRefreshStudyGroup[] =
     "browser.default_browser_prompt_refresh_study_group";
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-// The time at which the pin-to-taskbar infobar was last shown.
-inline constexpr char kPinInfoBarLastShown[] = "browser.pin_infobar_last_shown";
 
-// How many times the pin-to-taskbar infobar has been shown.
-inline constexpr char kPinInfoBarTimesShown[] =
-    "browser.pin_infobar_times_shown";
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-// How many times the session restore infobar has been shown.
-inline constexpr char kSessionRestoreInfoBarTimesShown[] =
-    "browser.session_restore_infobar_times_shown";
-
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
-// A collection of position, size, and other data relating to the browser
-// window to restore on startup.
-inline constexpr char kBrowserWindowPlacement[] = "browser.window_placement";
-
-// Browser window placement for popup windows.
-inline constexpr char kBrowserWindowPlacementPopup[] =
-    "browser.window_placement_popup";
 
 // A collection of position, size, and other data relating to the task
 // manager window to restore on startup.
@@ -1088,9 +932,7 @@ inline constexpr char kNtpCustomBackgroundDict[] =
     "ntp.custom_background_dict2";
 
 // Name of preference to count of times compose button was shown.
-inline const char kNtpComposeButtonShownCountPrefName[] =
-    "ntp.compose_button.shown_count";
-// Holds info for New Tab Page custom background
+inline // Holds info for New Tab Page custom background
 // Use `kNtpCustomBackgroundDict` only.
 inline constexpr char kDeprecatedNtpCustomBackgroundDictDoNotUse[] =
     "ntp.custom_background_dict";
@@ -1163,8 +1005,6 @@ inline constexpr char kNtpWallpaperSearchButtonShownCount[] =
 // List of ids for past wallpaper search themes.
 inline constexpr char kNtpWallpaperSearchHistory[] =
     "ntp.wallpaper_search_history";
-// Whether the NTP footer is visible.
-inline constexpr char kNtpFooterVisible[] = "NewTabPage.FooterVisible";
 
 // A private RSA key for ADB handshake.
 inline constexpr char kDevToolsAdbKey[] = "devtools.adb_key";
@@ -1269,14 +1109,6 @@ inline constexpr char kDevToolsGoogleDeveloperProgramProfileAvailability[] =
 // menu.
 inline constexpr char kDiceSigninUserMenuPromoCount[] =
     "sync_promo.user_menu_show_count";
-
-// Create web application shortcut dialog preferences.
-inline constexpr char kWebAppCreateOnDesktop[] =
-    "browser.web_app.create_on_desktop";
-inline constexpr char kWebAppCreateInAppsMenu[] =
-    "browser.web_app.create_in_apps_menu";
-inline constexpr char kWebAppCreateInQuickLaunchBar[] =
-    "browser.web_app.create_in_quick_launch_bar";
 
 // A list of dictionaries for force-installed Web Apps. Each dictionary contains
 // two strings: the URL of the Web App and "tab" or "window" for where the app
@@ -1657,10 +1489,6 @@ inline constexpr char kRelaunchFastIfOutdated[] =
 
 
 #if BUILDFLAG(IS_MAC)
-// Counts how many times prominent call-to-actions have occurred as part of the
-// Mac restore permissions experiment. https://crbug.com/1211052
-inline constexpr char kMacRestoreLocationPermissionsExperimentCount[] =
-    "mac_restore_location_permissions_experiment_count";
 #endif  // BUILDFLAG(IS_MAC)
 
 
@@ -1677,16 +1505,8 @@ inline constexpr char kChromeForTestingAllowed[] = "chrome_for_testing.allowed";
 inline constexpr char kQRCodeGeneratorEnabled[] = "qr_code_generator_enabled";
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-inline constexpr char kOsUpdateHandlerEnabled[] = "os_update_handler_enabled";
 
-// A boolean pref that determines whether Chrome shows system notifications
-// about its features.
-inline constexpr char kFeatureNotificationsEnabled[] =
-    "feature_notifications_enabled";
 #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-// An enum that controls what level of toasts we show to the user.
-inline constexpr char kToastAlertLevel[] = "settings.toast.alert_level";
 
 // *************** SERVICE PREFS ***************
 // These are attached to the service process.
@@ -1786,13 +1606,6 @@ inline constexpr char kForceBrowserSignin[] = "profile.force_browser_signin";
 inline constexpr char kBrowserProfilePickerAvailabilityOnStartup[] =
     "profile.picker_availability_on_startup";
 
-// Whether the profile picker has been shown at least once.
-inline constexpr char kBrowserProfilePickerShown[] = "profile.picker_shown";
-
-// Whether to show the profile picker on startup or not.
-inline constexpr char kBrowserShowProfilePickerOnStartup[] =
-    "profile.show_picker_on_startup";
-
 // Boolean which indicate if signin interception is enabled.
 inline constexpr char kSigninInterceptionEnabled[] =
     "signin.interception_enabled";
@@ -1816,13 +1629,6 @@ inline constexpr char kCryptAuthInstanceIdToken[] =
 inline constexpr char kAllowDinosaurEasterEgg[] = "allow_dinosaur_easter_egg";
 
 
-
-// A dictionary of manifest URLs of Web Share Targets to a dictionary containing
-// attributes of its share_target field found in its manifest. Each key in the
-// dictionary is the name of the attribute, and the value is the corresponding
-// value.
-inline constexpr char kWebShareVisitedTargets[] =
-    "profile.web_share.visited_targets";
 
 
 
@@ -1939,9 +1745,6 @@ inline constexpr char kNotificationNextPersistentId[] =
 inline constexpr char kNotificationNextTriggerTime[] =
     "persistent_notifications.next_trigger";
 
-// Preference for controlling whether tab freezing is enabled.
-inline constexpr char kTabFreezingEnabled[] = "tab_freezing_enabled";
-
 // Boolean that enables the Enterprise Hardware Platform Extension API for
 // extensions installed by enterprise policy.
 inline constexpr char kEnterpriseHardwarePlatformAPIEnabled[] =
@@ -1996,13 +1799,6 @@ inline constexpr char kPromptOnMultipleMatchingCertificates[] =
 inline constexpr char kCaretBrowsingEnabled[] =
     "settings.a11y.caretbrowsing.enabled";
 
-// Boolean pref for whether the user is shown a dialog to confirm that caret
-// browsing should be enabled/disabled when the keyboard shortcut is pressed.
-// If set to false, no intervening dialog is displayed and caret browsing mode
-// is toggled silently by the keyboard shortcut.
-inline constexpr char kShowCaretBrowsingDialog[] =
-    "settings.a11y.caretbrowsing.show_dialog";
-
 
 
 // The duration for keepalive requests on browser shutdown.
@@ -2028,11 +1824,6 @@ inline constexpr char kDesktopSharingHubEnabled[] =
     "sharing_hub.desktop_sharing_hub_enabled";
 #endif
 
-// Pref name for the last major version where the What's New page was
-// automatically shown. This indicates that on the next startup within
-// the same major version, the browser should not attempt to auto-open
-// the page again.
-inline constexpr char kLastWhatsNewVersion[] = "browser.last_whats_new_version";
 // Keep the enterprise Lens policies readable in existing profiles.
 inline constexpr char kLensOverlaySettings[] =
     "lens.policy.lens_overlay_settings";
@@ -2057,12 +1848,6 @@ inline constexpr char kWhatsNewFirstEnabledOrder[] =
 inline constexpr char kWhatsNewVersionUsed[] = "browser.whats_new.version_used";
 #endif
 
-// A boolean indicating whether the Privacy guide feature has been viewed. This
-// is set to true if the user has done any of the following: (1) opened the
-// privacy guide, (2) dismissed the privacy guide promo, (3) seen the privacy
-// guide promo a certain number of times.
-inline constexpr char kPrivacyGuideViewed[] = "privacy_guide.viewed";
-
 // A boolean indicating support of "CORS non-wildcard request header name".
 // https://fetch.spec.whatwg.org/#cors-non-wildcard-request-header-name
 inline constexpr char kCorsNonWildcardRequestHeadersSupport[] =
@@ -2077,18 +1862,6 @@ inline constexpr char kOriginAgentClusterDefaultEnabled[] =
     "origin_agent_cluster_default_enabled";
 
 
-// An integer count of how many times the user has seen the memory saver mode
-// page action chip in the expanded size. While the feature was renamed to
-// "Memory Saver" the pref cannot be changed without migration.
-inline constexpr char kMemorySaverChipExpandedCount[] =
-    "high_efficiency.chip_expanded_count";
-
-// Stores the timestamp of the last time the memory saver chip was shown
-// expanded to highlight memory savings. While the feature was renamed to
-// "Memory Saver" the pref cannot be changed without migration.
-inline constexpr char kLastMemorySaverChipExpandedTimestamp[] =
-    "high_efficiency.last_chip_expanded_timestamp";
-
 inline constexpr char kPerformanceInterventionBackgroundCpuMessageCount[] =
     "performance_intervention.background_cpu_message_count";
 
@@ -2097,12 +1870,6 @@ inline constexpr char kPerformanceInterventionBackgroundCpuRateLimitedCount[] =
 
 inline constexpr char kPerformanceInterventionDailySample[] =
     "performance_intervention.last_daily_sample";
-
-// A boolean indicating whether the price track first user experience bubble
-// should show. This is set to false if the user has clicked the "Price track"
-// button in the FUE bubble once.
-inline constexpr char kShouldShowPriceTrackFUEBubble[] =
-    "should_show_price_track_fue_bubble_fue";
 
 inline constexpr char kStrictMimetypeCheckForWorkerScriptsEnabled[] =
     "strict_mime_type_check_for_worker_scripts_enabled";
@@ -2136,14 +1903,6 @@ inline constexpr char kHttpAllowlist[] = "https_upgrades.policy.http_allowlist";
 // `HttpsUpgradesEnabled` enterprise policy.
 inline constexpr char kHttpsUpgradesEnabled[] =
     "https_upgrades.policy.upgrades_enabled";
-
-// Whether the hovercard image previews is enabled
-inline constexpr char kHoverCardImagesEnabled[] =
-    "browser.hovercard.image_previews_enabled";
-
-// Whether hovercard memory usage is enabled
-inline constexpr char kHoverCardMemoryUsageEnabled[] =
-    "browser.hovercard.memory_usage_enabled";
 
 // Boolean that specifies whether Compression Dictionary Transport is enabled.
 inline constexpr char kCompressionDictionaryTransportEnabled[] =
@@ -2181,15 +1940,6 @@ inline constexpr char kCAHintCertificates[] =
 // platform trust stores.
 inline constexpr char kCAPlatformIntegrationEnabled[] =
     "certificates.ca_platform_integration_enabled";
-
-// Integer value controlling whether to show any enterprise badging on a managed
-// profile.
-// - 0: Hide all badging
-// - 1: Show badging for managed profiles on unmanaged devices
-// - 2: Show badging for managed profiles on all devices
-// - 3: Show badging for managed profiles on managed devices
-inline constexpr char kEnterpriseBadgingTemporarySetting[] =
-    "temporary_setting.enterpise_badging";
 
 // Url to an image representing the enterprise logo for the browser.
 // This is saved to local state, and so used for browser policies only.
@@ -2277,12 +2027,6 @@ inline constexpr char kServiceWorkerAutoPreloadEnabled[] =
 // Boolean that specifies whether OriginKeyedProcessesByDefault is enabled.
 inline constexpr char kOriginKeyedProcessesEnabled[] =
     "site_isolation.origin_keyed_processes_enabled";
-
-// Version string in MAJOR.MINOR.BUILD.PATCH format for the last shown non
-// milestone update toast version. If there's new non milestone update a toast
-// will be shown and this pref will set to the new version.
-inline constexpr char kNonMilestoneUpdateToastVersion[] =
-    "toast.non_milestone_update_toast_version";
 
 
 

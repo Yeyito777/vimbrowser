@@ -39,17 +39,13 @@ source_set("common_syncable_prefs_database") {
     "//base",
     "//components/bookmarks/common",
     "//components/browsing_data/core",
-    "//components/commerce/core:pref_names",
     "//components/content_settings/core/common",
     "//components/dom_distiller/core",
     "//components/language/core/browser",
     "//components/metrics",
-    "//components/ntp_tiles",
-    "//components/ntp_tiles:pref_names",
     "//components/omnibox/browser",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/saved_tab_groups/public:prefs",
     "//components/sharing_message",
-    "//components/sync_preferences/cross_device_pref_tracker/prefs",
   ]
 }

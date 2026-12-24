@@ -14,8 +14,4 @@ const char kDomainReliabilityAllowedByPolicy[] =
 
 }  // namespace prefs
 
-void RegisterPrefs(PrefRegistrySimple* registry) {
-  registry->RegisterBooleanPref(prefs::kDomainReliabilityAllowedByPolicy, true);
-}
-
 }  // namespace domain_reliability

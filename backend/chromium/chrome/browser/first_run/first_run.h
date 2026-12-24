@@ -66,9 +66,6 @@ struct MasterPrefs {
 #endif
 };
 
-void RegisterProfilePrefs(
-    user_prefs::PrefRegistrySyncable* registry);
-
 // Returns true if Chrome should behave as if this is the first time Chrome is
 // run for this user.
 bool IsChromeFirstRun();

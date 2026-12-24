@@ -60,14 +60,8 @@ inline constexpr char kCloseTabs[] = "browser.clear_data.close_tabs";
 // Other Clear Browsing Data preferences.
 inline constexpr char kLastClearBrowsingDataTime[] =
     "browser.last_clear_browsing_data_time";
-inline constexpr char kClearBrowsingDataHistoryNoticeShownTimes[] =
-    "browser.clear_data.history_notice_shown_times";
-inline constexpr char kLastClearBrowsingDataTab[] =
-    "browser.last_clear_browsing_data_tab";
 inline constexpr char kMigratedToQuickDeletePrefValues[] =
     "browser.migrated_to_quick_delete_pref_values";
-// LINT.IfChange(TipsPrefNames)
-inline constexpr char kQuickDeleteEverUsed[] = "browser.quick_delete_ever_used";
 // LINT.ThenChange(//chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteController.java:TipsPrefNames)
 
 // Registers the Clear Browsing Data UI prefs.

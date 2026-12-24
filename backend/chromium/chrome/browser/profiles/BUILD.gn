@@ -217,7 +217,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/startup",
-    "//chrome/browser/ui/toolbar",
     "//chrome/browser/webid",
     "//chrome/common:chrome_features",
     "//components/captive_portal/core:buildflags",
@@ -244,7 +243,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/feedback",
     "//chrome/browser/search",
     "//chrome/browser/themes",
-    "//chrome/browser/ui/read_anything",
   ]
 
   deps += [ ":profile_util" ]

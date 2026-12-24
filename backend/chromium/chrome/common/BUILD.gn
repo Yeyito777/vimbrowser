@@ -223,8 +223,6 @@ static_library("common_lib") {
   # Non-Android.
   sources += [
     "media_galleries/metadata_types.h",
-    "read_anything/read_anything_util.cc",
-    "read_anything/read_anything_util.h",
   ]
 
   if (is_posix) {

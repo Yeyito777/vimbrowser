@@ -255,34 +255,10 @@ void ProfileImpl::RegisterProfilePrefs(
   registry->RegisterStringPref(prefs::kNewTabPageLocationOverride,
                                std::string());
 
-#if BUILDFLAG(ENABLE_PRINTING)
-  registry->RegisterBooleanPref(prefs::kPrintingEnabled, true);
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-  registry->RegisterBooleanPref(prefs::kOopPrintDriversAllowedByPolicy, true);
-#endif
   registry->RegisterBooleanPref(prefs::kPrintPreviewDisabled, false);
-  registry->RegisterStringPref(
-      prefs::kPrintPreviewDefaultDestinationSelectionRules, std::string());
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  registry->RegisterBooleanPref(prefs::kPrintPdfAsImageAvailability, false);
-#endif
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_PRINTING)
-  registry->RegisterIntegerPref(prefs::kPrintPostScriptMode, 0);
-  registry->RegisterIntegerPref(prefs::kPrintRasterizationMode, 0);
-#endif
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  registry->RegisterIntegerPref(prefs::kPrintRasterizePdfDpi, 0);
-  registry->RegisterBooleanPref(prefs::kPrintPdfAsImageDefault, false);
-#endif
 
   registry->RegisterBooleanPref(prefs::kForceEphemeralProfiles, false);
   registry->RegisterTimePref(prefs::kProfileCreationTime, base::Time());
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
-  registry->RegisterBooleanPref(prefs::kPdfAnnotationsEnabled, true);
-#endif
-  registry->RegisterIntegerPref(prefs::kEnterpriseBadgingTemporarySetting, 0);
 }
 
 ProfileImpl::ProfileImpl(
