@@ -145,6 +145,7 @@ def main():
         run(python, "tests/engine_opaque_origin_test.py", binary)
         run(python, "tests/engine_navigate_abort_test.py", binary)
         run(python, "tests/engine_inline_container_test.py", binary)
+        run(python, "tests/engine_box_moves_test.py", binary)
         run(python, "tests/engine_google_login_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
         run(python, "tests/engine_speculation_test.py", binary)
