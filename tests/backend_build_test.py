@@ -24,6 +24,10 @@ class BackendBuildTest(unittest.TestCase):
                      "sync-chromium-cef-distrib.sh", "sync-chromium-runtime.sh",
                      "slim-cef-runtime.sh", "cef-runtime.cmake"):
             shutil.copy2(ROOT / "scripts" / name, self.scripts)
+        # These would download a file.
+        for name in ("fetch-builtins-profile.py", "fetch-pgo-profile.py"):
+            (self.scripts / name).write_text("#!/bin/sh\nexit 0\n")
+            (self.scripts / name).chmod(0o755)
         self.engine = self.root / "backend/chromium"
         self.header = self.engine / "cef/include/internal/vimbrowser_private_api.h"
         self.header.parent.mkdir(parents=True)
