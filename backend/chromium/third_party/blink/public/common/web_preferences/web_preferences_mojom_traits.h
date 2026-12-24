@@ -215,11 +215,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.accelerated_2d_canvas_enabled;
   }
 
-  static bool canvas_2d_layers_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.canvas_2d_layers_enabled;
-  }
-
   static bool antialiased_2d_canvas_disabled(
       const blink::web_pref::WebPreferences& r) {
     return r.antialiased_2d_canvas_disabled;
@@ -563,11 +558,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.autoplay_policy;
   }
 
-  static bool require_transient_activation_for_get_display_media(
-      const blink::web_pref::WebPreferences& r) {
-    return r.require_transient_activation_for_get_display_media;
-  }
-
   static bool require_transient_activation_for_show_file_or_directory_picker(
       const blink::web_pref::WebPreferences& r) {
     return r.require_transient_activation_for_show_file_or_directory_picker;
@@ -650,11 +640,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool touch_dragend_context_menu(
       const blink::web_pref::WebPreferences& r) {
     return r.touch_dragend_context_menu;
-  }
-
-  static bool strict_mime_type_check_for_worker_scripts_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.strict_mime_type_check_for_worker_scripts_enabled;
   }
 
   static bool modal_context_menu(const blink::web_pref::WebPreferences& r) {

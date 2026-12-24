@@ -46,15 +46,6 @@ void RenderFrameHostDelegate::RequestMediaAccessPermission(
                           std::unique_ptr<MediaStreamUI>());
 }
 
-void RenderFrameHostDelegate::ProcessSelectAudioOutput(
-    const SelectAudioOutputRequest& request,
-    SelectAudioOutputCallback callback) {
-  LOG(ERROR) << "RenderFrameHostDelegate::ProcessSelectAudioOutput: "
-             << "Not supported.";
-  std::move(callback).Run(
-      base::unexpected(content::SelectAudioOutputError::kNotSupported));
-}
-
 bool RenderFrameHostDelegate::CheckMediaAccessPermission(
     RenderFrameHostImpl* render_frame_host,
     const url::Origin& security_origin,
@@ -92,12 +83,6 @@ void RenderFrameHostDelegate::FullscreenStateChanged(
     RenderFrameHostImpl* rfh,
     bool is_fullscreen,
     blink::mojom::FullscreenOptionsPtr options) {}
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-bool RenderFrameHostDelegate::CanUseWindowingControls(RenderFrameHostImpl*) {
-  return false;
-}
-#endif
 
 RenderFrameHostImpl* RenderFrameHostDelegate::GetFocusedFrame() {
   return nullptr;

@@ -2327,9 +2327,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   }
 
   web_prefs->autoplay_policy = GetAutoplayPolicyForWebContents(web_contents);
-  web_prefs->require_transient_activation_for_get_display_media =
-      capture_policy::IsTransientActivationRequiredForGetDisplayMedia(
-          web_contents);
   web_prefs->require_transient_activation_for_show_file_or_directory_picker =
       IsFileOrDirectoryPickerWithoutGestureAllowed(web_contents);
 
@@ -2390,15 +2387,6 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
   const auto autoplay_policy = GetAutoplayPolicyForWebContents(web_contents);
   prefs_changed |= (web_prefs->autoplay_policy != autoplay_policy);
   web_prefs->autoplay_policy = autoplay_policy;
-
-  const bool require_transient_activation_for_get_display_media =
-      capture_policy::IsTransientActivationRequiredForGetDisplayMedia(
-          web_contents);
-  prefs_changed |=
-      (web_prefs->require_transient_activation_for_get_display_media !=
-       require_transient_activation_for_get_display_media);
-  web_prefs->require_transient_activation_for_get_display_media =
-      require_transient_activation_for_get_display_media;
 
   const bool require_transient_activation_for_show_file_or_directory_picker =
       IsFileOrDirectoryPickerWithoutGestureAllowed(web_contents);
@@ -3833,14 +3821,6 @@ bool ChromeContentBrowserClient::ShouldUseFirstPartyStorageKey(
 // static
 bool ChromeContentBrowserClient::DoesGaiaOriginRequireDedicatedProcess() {
   return true;
-}
-
-void ChromeContentBrowserClient::GetCloudIdentifiers(
-    const storage::FileSystemURL& url,
-    content::FileSystemAccessPermissionContext::HandleType handle_type,
-    GetCloudIdentifiersCallback callback) {
-  return ContentBrowserClient::GetCloudIdentifiers(url, handle_type,
-                                                   std::move(callback));
 }
 
 bool ChromeContentBrowserClient::

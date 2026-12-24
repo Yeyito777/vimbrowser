@@ -39,22 +39,14 @@ static std::string MojoEnumToString(T mojo_enum) {
   return oss.str();
 }
 
-bool IsValidContext(ServiceWorkerProviderContext* context) {
-  return context->container_type() ==
-             blink::mojom::ServiceWorkerContainerType::kForWindow ||
-         (base::FeatureList::IsEnabled(
-              blink::features::kServiceWorkerInDedicatedWorker) &&
-          context->container_type() ==
-              blink::mojom::ServiceWorkerContainerType::kForDedicatedWorker);
-}
-
 }  // anonymous namespace
 
 WebServiceWorkerProviderImpl::WebServiceWorkerProviderImpl(
     ServiceWorkerProviderContext* context)
     : context_(context), provider_client_(nullptr) {
   DCHECK(context_);
-  DCHECK(IsValidContext(context_.get()));
+  DCHECK_EQ(context_->container_type(),
+            blink::mojom::ServiceWorkerContainerType::kForWindow);
   context_->SetWebServiceWorkerProvider(weak_factory_.GetWeakPtr());
 }
 

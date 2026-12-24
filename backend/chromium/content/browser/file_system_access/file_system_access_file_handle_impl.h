@@ -52,7 +52,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   void AsBlob(AsBlobCallback callback) override;
   void CreateFileWriter(
       bool keep_existing_data,
-      bool auto_close,
       blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
       CreateFileWriterCallback callback) override;
   void Move(mojo::PendingRemote<blink::mojom::FileSystemAccessTransferToken>
@@ -71,7 +70,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
       mojo::PendingReceiver<blink::mojom::FileSystemAccessTransferToken> token)
       override;
   void GetUniqueId(GetUniqueIdCallback callback) override;
-  void GetCloudIdentifiers(GetCloudIdentifiersCallback callback) override;
 
   const std::string& display_name() const { return display_name_; }
 
@@ -100,12 +98,10 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
 
   void CreateFileWriterImpl(
       bool keep_existing_data,
-      bool auto_close,
       blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
       CreateFileWriterCallback callback);
   void DidVerifyHasWritePermissions(
       bool keep_existing_data,
-      bool auto_close,
       blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
       CreateFileWriterCallback callback,
       bool can_write);
@@ -114,21 +110,18 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   void StartCreateSwapFile(
       int start_count,
       bool keep_existing_data,
-      bool auto_close,
       CreateFileWriterCallback callback,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock);
   void DidTakeSwapLock(
       int count,
       const storage::FileSystemURL& swap_url,
       bool keep_existing_data,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       CreateFileWriterCallback callback,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock);
   void DidCheckSwapFileExists(
       int count,
       const storage::FileSystemURL& swap_url,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
       CreateFileWriterCallback callback,
@@ -136,7 +129,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   void CreateSwapFileFromCopy(
       int count,
       const storage::FileSystemURL& swap_url,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
       CreateFileWriterCallback callback);
@@ -147,14 +139,12 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   void CreateClonedSwapFile(
       int count,
       const storage::FileSystemURL& swap_url,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
       CreateFileWriterCallback callback);
   void DidCloneSwapFile(
       int count,
       const storage::FileSystemURL& swap_url,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
       CreateFileWriterCallback callback,
@@ -164,7 +154,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
       int count,
       const storage::FileSystemURL& swap_url,
       bool keep_existing_data,
-      bool auto_close,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
       CreateFileWriterCallback callback,

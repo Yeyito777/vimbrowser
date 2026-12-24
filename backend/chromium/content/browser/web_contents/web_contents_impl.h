@@ -646,13 +646,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderFrameHostImpl* rfh,
       bool is_fullscreen,
       blink::mojom::FullscreenOptionsPtr options) override;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  bool CanUseWindowingControls(RenderFrameHostImpl* requesting_frame) override;
-  void Maximize() override;
-  void Minimize() override;
-  void Restore() override;
-  void SetResizable(bool resizable) override;
-#endif
   void DidCallFocus() override;
   void OnFocusedElementChangedInFrame(
       RenderFrameHostImpl* frame,
@@ -818,9 +811,6 @@ class CONTENT_EXPORT WebContentsImpl
   void RequestMediaAccessPermission(RenderFrameHostImpl* render_frame_host,
                                     const MediaStreamRequest& request,
                                     MediaResponseCallback callback) override;
-
-  void ProcessSelectAudioOutput(const SelectAudioOutputRequest& request,
-                                SelectAudioOutputCallback callback) override;
 
   bool CheckMediaAccessPermission(RenderFrameHostImpl* render_frame_host,
                                   const url::Origin& security_origin,

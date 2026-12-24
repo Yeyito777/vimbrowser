@@ -31,12 +31,6 @@ BASE_FEATURE(kCriticalClientHint, base::FEATURE_ENABLED_BY_DEFAULT);
 // Enable document policy negotiation mechanism.
 BASE_FEATURE(kDocumentPolicyNegotiation, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Content counterpart of ExperimentalContentSecurityPolicyFeatures in
-// third_party/blink/renderer/platform/runtime_enabled_features.json5. Enables
-// experimental Content Security Policy features ('navigate-to').
-BASE_FEATURE(kExperimentalContentSecurityPolicyFeatures,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // This feature controls whether the renderer should use FontDataManager to
 // fetch fonts from the Browser's FontDataService. It is currently scoped to
 // Windows and Linux (via separate features and experiments). See
@@ -66,14 +60,6 @@ BASE_FEATURE(kMediaDevicesSystemMonitorCache,
 // If enabled, responses with an operative Cookie-Indices will not be used
 // if the relevant cookie values have changed.
 BASE_FEATURE(kPrefetchCookieIndices, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables exposure of the core milestone 1 (M1) APIs in the renderer without an
-// origin trial token: Attribution Reporting, FLEDGE, Topics.
-BASE_FEATURE(kPrivacySandboxAdsAPIsM1Override,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enable TrustedTypes .fromLiteral support.
-BASE_FEATURE(kTrustedTypesFromLiteral, base::FEATURE_DISABLED_BY_DEFAULT);
 
 
 // Please keep features in alphabetical order.

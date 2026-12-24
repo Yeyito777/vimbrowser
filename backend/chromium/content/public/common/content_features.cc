@@ -51,8 +51,6 @@ BASE_FEATURE(kDigitalGoodsApi,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-// Enables canvas 2d methods BeginLayer and EndLayer.
-BASE_FEATURE(kEnableCanvas2DLayers, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables RPs to enhance autofill with federated accounts fetched by the FedCM
 // API.
@@ -79,10 +77,6 @@ BASE_FEATURE(kWebIdentityDigitalCredentialsCreation,
 // floating-point numbers rather than truncating to integers.
 BASE_FEATURE(kFractionalScrollOffsets, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables exposure of ads APIs in the renderer: Attribution Reporting,
-// FLEDGE, Topics, along with a number of other features actively in development
-// within these APIs.
-BASE_FEATURE(kPrivacySandboxAdsAPIsOverride, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // RenderDocument:
 //
@@ -146,15 +140,6 @@ const base::FeatureParam<base::TimeDelta>
 BASE_FEATURE(kSuppressDifferentOriginSubframeJSDialogs,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// This feature allows touch dragging and a context menu to occur
-// simultaneously, with the assumption that the menu is non-modal.  Without this
-// feature, a long-press touch gesture can start either a drag or a context-menu
-// in Blink, not both (more precisely, a context menu is shown only if a drag
-// cannot be started).
-BASE_FEATURE(kTouchDragAndContextMenu,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 
 
 // Enables per PWA System Media Controls. Only supported on Windows and macOS.
@@ -172,12 +157,5 @@ BASE_FEATURE(kWebAppSystemMediaControls,
 // https://webbluetoothcg.github.io/web-bluetooth/
 BASE_FEATURE(kWebBluetooth, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Controls whether Web Bluetooth should use the new permissions backend. The
-// new permissions backend uses ObjectPermissionContextBase, which is used by
-// other device APIs, such as WebUSB. When enabled,
-// WebBluetoothWatchAdvertisements and WebBluetoothGetDevices blink features are
-// also enabled.
-BASE_FEATURE(kWebBluetoothNewPermissionsBackend,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace features

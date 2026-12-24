@@ -256,8 +256,7 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
       const storage::FileSystemURL& swap_url,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
-      const SharedHandleState& handle_state,
-      bool auto_close);
+      const SharedHandleState& handle_state);
   // Returns a weak pointer to a newly created FileSystemAccessFileWriterImpl.
   // Useful for tests
   base::WeakPtr<FileSystemAccessFileWriterImpl> CreateFileWriter(
@@ -269,7 +268,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
       const SharedHandleState& handle_state,
       mojo::PendingReceiver<blink::mojom::FileSystemAccessFileWriter> receiver,
       bool has_transient_user_activation,
-      bool auto_close,
       download::QuarantineConnectionCallback quarantine_connection_callback);
   // Creates a new FileSystemAccessHandleHostImpl for a given URL. Assumes `url`
   // is valid and represents a file. The `file_delegate_receiver` is only valid

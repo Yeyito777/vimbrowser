@@ -694,11 +694,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh) override;
 
-  void GetCloudIdentifiers(
-      const storage::FileSystemURL& url,
-      content::FileSystemAccessPermissionContext::HandleType handle_type,
-      GetCloudIdentifiersCallback callback) override;
-
   bool ShouldAllowBackForwardCacheForCacheControlNoStorePage(
       content::BrowserContext* browser_context) override;
 

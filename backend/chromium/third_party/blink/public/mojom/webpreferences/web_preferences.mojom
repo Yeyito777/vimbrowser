@@ -161,7 +161,6 @@ struct WebPreferences {
   bool hide_scrollbars;
   bool prefers_default_scrollbar_styles;
   bool accelerated_2d_canvas_enabled;
-  bool canvas_2d_layers_enabled;
   bool antialiased_2d_canvas_disabled;
   bool antialiased_clips_2d_canvas_enabled;
   bool accelerated_filters_enabled;
@@ -383,10 +382,6 @@ struct WebPreferences {
   // Defines the current autoplay policy.
   AutoplayPolicy autoplay_policy;
 
-  // `getDisplayMedia()`'s transient activation requirement can be bypassed via
-  // `ScreenCaptureWithoutGestureAllowedForOrigins` policy.
-  bool require_transient_activation_for_get_display_media;
-
   // `show{OpenFile|SaveFile|Directory}Picker()`'s user activation requirement
   // can be bypassed via `FileOrDirectoryPickerWithoutGestureAllowedForOrigins`
   // policy.
@@ -469,8 +464,6 @@ struct WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  bool strict_mime_type_check_for_worker_scripts_enabled = true;
 
   // Whether modal context menu is used. A modal context menu meaning it is
   // blocking user's access to the background web content.

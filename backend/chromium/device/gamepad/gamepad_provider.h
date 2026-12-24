@@ -40,8 +40,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadChangeClient {
   virtual void OnGamepadConnectionChange(bool connected,
                                          uint32_t index,
                                          const Gamepad& pad) = 0;
-
-  virtual void OnGamepadRawInputChanged(uint32_t index, const Gamepad& pad) = 0;
 };
 
 class DEVICE_GAMEPAD_EXPORT GamepadProvider
@@ -94,8 +92,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadProvider
 
   void SetSanitizationEnabled(bool sanitize) { sanitize_ = sanitize; }
 
-  bool HasInputChangedForTesting() const { return has_input_changed_.load(); }
-
  private:
   void Initialize(std::unique_ptr<GamepadDataFetcher> fetcher);
 
@@ -117,8 +113,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadProvider
   void OnGamepadConnectionChange(bool connected,
                                  uint32_t index,
                                  const Gamepad& pad);
-
-  void OnGamepadRawInputChanged(uint32_t index, const Gamepad& pad);
 
   // Checks the gamepad state to see if the user has interacted with it. Returns
   // true if any user gesture observers were notified.
@@ -174,8 +168,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadProvider
 
   bool ever_had_user_gesture_ = false;
   bool sanitize_ = true;
-
-  std::atomic<bool> has_input_changed_{false};
 
   // Only used on the polling thread.
   using GamepadFetcherVector = std::vector<std::unique_ptr<GamepadDataFetcher>>;

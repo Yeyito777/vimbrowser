@@ -162,15 +162,6 @@ void PermissionServiceImpl::RegisterPageEmbeddedPermissionControl(
         kGeolocation:
       break;
     case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
-        kInstall:
-      if (!base::FeatureList::IsEnabled(blink::features::kInstallElement)) {
-        bad_message::ReceivedBadMessage(
-            context_->render_frame_host()->GetProcess(),
-            bad_message::PSI_REGISTER_PERMISSION_ELEMENT_WITHOUT_FEATURE);
-        return;
-      }
-      break;
-    case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
         kUserMedia:
       if (!base::FeatureList::IsEnabled(blink::features::kUserMediaElement)) {
         bad_message::ReceivedBadMessage(
@@ -203,10 +194,6 @@ void PermissionServiceImpl::RegisterPageEmbeddedPermissionControl(
     case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
         kGeolocation:
       source = EmbeddedPermissionControlChecker::Source::kGeolocationElement;
-      break;
-    case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
-        kInstall:
-      source = EmbeddedPermissionControlChecker::Source::kInstallElement;
       break;
     case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
         kUserMedia:
@@ -257,10 +244,6 @@ void PermissionServiceImpl::RequestPageEmbeddedPermission(
   switch (descriptor->detail->which()) {
     case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
         kGeolocation:
-      break;
-    case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
-        kInstall:
-      required_feature = &blink::features::kInstallElement;
       break;
     case blink::mojom::EmbeddedPermissionControlDescriptorExtension::Tag::
         kUserMedia:

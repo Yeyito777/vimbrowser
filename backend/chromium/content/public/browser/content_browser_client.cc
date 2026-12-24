@@ -70,7 +70,6 @@
 #include "third_party/blink/public/common/loader/url_loader_throttle.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trials_settings.mojom.h"
 #include "ui/base/clipboard/clipboard_metadata.h"
@@ -1335,20 +1334,6 @@ bool ContentBrowserClient::ShouldUseFirstPartyStorageKey(
 bool ContentBrowserClient::ShouldSkipBeforeUnloadDialog(
     content::RenderFrameHost* rfh) {
   return false;
-}
-
-void ContentBrowserClient::GetCloudIdentifiers(
-    const storage::FileSystemURL& url,
-    FileSystemAccessPermissionContext::HandleType handle_type,
-    GetCloudIdentifiersCallback callback) {
-  mojo::ReportBadMessage("Cloud identifiers not supported on this platform");
-  std::move(callback).Run(
-      blink::mojom::FileSystemAccessError::New(
-          blink::mojom::FileSystemAccessStatus::kNotSupportedError,
-          base::File::Error::FILE_ERROR_FAILED,
-          "Cloud identifiers are not supported on this platform"),
-      {});
-  return;
 }
 
 bool ContentBrowserClient::

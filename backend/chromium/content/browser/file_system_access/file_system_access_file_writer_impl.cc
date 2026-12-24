@@ -38,7 +38,6 @@ FileSystemAccessFileWriterImpl::FileSystemAccessFileWriterImpl(
     const SharedHandleState& handle_state,
     mojo::PendingReceiver<blink::mojom::FileSystemAccessFileWriter> receiver,
     bool has_transient_user_activation,
-    bool auto_close,
     download::QuarantineConnectionCallback quarantine_connection_callback)
     : FileSystemAccessHandleBase(manager, context, url, handle_state),
       receiver_(this, std::move(receiver)),
@@ -47,8 +46,7 @@ FileSystemAccessFileWriterImpl::FileSystemAccessFileWriterImpl(
       swap_lock_(std::move(swap_lock)),
       quarantine_connection_callback_(
           std::move(quarantine_connection_callback)),
-      has_transient_user_activation_(has_transient_user_activation),
-      auto_close_(auto_close) {
+      has_transient_user_activation_(has_transient_user_activation) {
   CHECK_EQ(swap_url.type(), url.type());
   CHECK(swap_lock_->IsExclusive());
 
@@ -156,18 +154,6 @@ void FileSystemAccessFileWriterImpl::OnDisconnect() {
 
   if (is_close_pending()) {
     // Mojo connection lost while Close() in progress.
-    return;
-  }
-
-  if (auto_close_) {
-    // Close the Writer. `this` is deleted via
-    // CallCloseCallbackAndDeleteThis when Close() finishes.
-    Close(base::BindOnce([](blink::mojom::FileSystemAccessErrorPtr result) {
-      if (result->status != blink::mojom::FileSystemAccessStatus::kOk) {
-        DLOG(ERROR) << "AutoClose failed with result:"
-                    << base::File::ErrorToString(result->file_error);
-      }
-    }));
     return;
   }
 
@@ -280,8 +266,6 @@ void FileSystemAccessFileWriterImpl::AbortImpl(AbortCallback callback) {
         "An attempt was made to abort an already closing writer."));
     return;
   }
-
-  auto_close_ = false;
 
   std::move(callback).Run(file_system_access_error::Ok());
 
