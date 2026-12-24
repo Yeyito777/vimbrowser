@@ -19,7 +19,6 @@
 #include "components/input/event_with_latency_info.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
-#include "ui/events/blink/blink_features.h"
 
 namespace base {
 class SequencedTaskRunner;

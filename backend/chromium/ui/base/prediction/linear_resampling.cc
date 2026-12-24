@@ -6,10 +6,6 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/trace_event/trace_event.h"
 #include "ui/base/ui_base_features.h"
 
 namespace ui {
@@ -32,31 +28,11 @@ inline gfx::PointF lerp(const InputPredictor::InputData& a,
   return a.pos + gfx::ScaleVector2d(a.pos - b.pos, alpha);
 }
 
-// This value is related to kResamplingScrollEventsExperimentalPrediction and
-// may be adjusted based on experimentation results. Currently, CalculateLatency
-// relies on reading values off of the field trial (which won't exist when we
-// ship). As such, we introduce the following constant which can be used for the
-// latency calculation.
-constexpr double kPredictFrameAheadBy = 0.375;
-
 // Align events to a few milliseconds before frame_time. This is to make the
 // resampling either doing interpolation or extrapolating a closer future time
 // so that resampled result is more accurate and has less noise. This adds some
 // latency during resampling but a few ms should be fine.
 inline constexpr auto kResampleLatency = base::Milliseconds(-5);
-
-// Returns the latency to be used for resampling. This can be controlled via the
-// kResampleScrollEventsLatency feature and its parameters.
-base::TimeDelta GetResampleScrollEventLatency(base::TimeDelta frame_interval) {
-  std::string mode = features::kResampleLatencyModeParam.Get();
-  double value = features::kResampleLatencyValueParam.Get();
-
-  if (mode == features::kResampleLatencyModeFixedMs) {
-    return base::Milliseconds(value);
-  } else {  // kFractional
-    return frame_interval * value;
-  }
-}
 
 }  // namespace
 
@@ -101,19 +77,13 @@ std::unique_ptr<InputPredictor::InputData> LinearResampling::GeneratePrediction(
   if (!HasPrediction())
     return nullptr;
 
-  base::TimeDelta resample_latency = ResampleLatency(frame_interval);
-  base::TimeTicks sample_time = frame_time + resample_latency;
+  base::TimeTicks sample_time = frame_time + kResampleLatency;
 
-  // Clamping shouldn't affect prediction experiment, as we're predicting
-  // further in the future.
-  if (!base::FeatureList::IsEnabled(
-          ::features::kResamplingScrollEventsExperimentalPrediction)) {
-    base::TimeDelta max_prediction =
-        std::min(kResampleMaxPrediction, events_dt_ / 2.0);
+  base::TimeDelta max_prediction =
+      std::min(kResampleMaxPrediction, events_dt_ / 2.0);
 
-    sample_time =
-        std::min(sample_time, events_queue_[0].time_stamp + max_prediction);
-  }
+  sample_time =
+      std::min(sample_time, events_queue_[0].time_stamp + max_prediction);
 
   return std::make_unique<InputData>(
       lerp(events_queue_[0], events_queue_[1], sample_time), sample_time);
@@ -128,73 +98,13 @@ base::TimeDelta LinearResampling::TimeInterval() const {
 
 base::TimeDelta LinearResampling::ResampleLatency(
     base::TimeDelta frame_interval) const {
-  return latency_calculator_.GetResampleLatencyInternal(frame_interval);
+  return kResampleLatency;
 }
 
 bool LinearResampling::AppliesResampleLatencyInternally() const {
   // This internally calculates and applies the resample latency during its own
   // GeneratePrediction() call.
   return true;
-}
-
-base::TimeDelta LinearResampling::LatencyCalculator::GetResampleLatencyInternal(
-    base::TimeDelta frame_interval) {
-  // Cache |resample_latency_| and recalculate only when |frame_interval|
-  // changes.
-  if (frame_interval != frame_interval_ || resample_latency_.is_zero()) {
-    frame_interval_ = frame_interval;
-    resample_latency_ = CalculateLatency();
-  }
-  return resample_latency_;
-}
-
-base::TimeDelta LinearResampling::LatencyCalculator::CalculateLatency() {
-  base::TimeDelta resample_latency;
-  // If kResampleScrollEventsLatency is enabled, it takes precedence over
-  // kResamplingScrollEventsExperimentalPrediction for latency calculation.
-  if (base::FeatureList::IsEnabled(features::kResampleScrollEventsLatency)) {
-    resample_latency = GetResampleScrollEventLatency(frame_interval_);
-    TRACE_EVENT2("ui", "LatencyCalculator::CalculateLatency", "type",
-                 "kResampleScrollEventsLatency", "resample_latency",
-                 resample_latency.InMillisecondsF());
-    return resample_latency;
-  }
-
-  // Otherwise, use kResamplingScrollEventsExperimentalPrediction settings.
-  std::string prediction_type = GetFieldTrialParamValueByFeature(
-      ::features::kResamplingScrollEventsExperimentalPrediction, "mode");
-
-  if (prediction_type != ::features::kPredictionTypeFramesBased) {
-    const bool feature_enabled = base::FeatureList::IsEnabled(
-        ::features::kResamplingScrollEventsExperimentalPrediction);
-    // If the feature is enabled and no field trial is active, default to using
-    // kPredictFrameAheadBy. Tests that set up field trials need not hit this
-    // path since they are testing specific latency values.
-    resample_latency =
-        kResampleLatency + (feature_enabled
-                                ? (kPredictFrameAheadBy * frame_interval_)
-                                : base::Milliseconds(0));
-    TRACE_EVENT2("ui", "LatencyCalculator::CalculateLatency", "prediction_type",
-                 (feature_enabled ? "frames" : "default"),
-                 "predicting ahead by (in ms)",
-                 resample_latency.InMillisecondsF());
-    return resample_latency;
-  }
-
-  double latency = 0;
-  if (!base::StringToDouble(
-          GetFieldTrialParamValueByFeature(
-              ::features::kResamplingScrollEventsExperimentalPrediction,
-              "latency"),
-          &latency)) {
-    latency = 0.5;
-  }
-
-  resample_latency = latency * frame_interval_ + kResampleLatency;
-  TRACE_EVENT2("ui", "LatencyCalculator::CalculateLatency", "prediction_type",
-               prediction_type, "predicting ahead by (in ms)",
-               resample_latency.InMillisecondsF());
-  return resample_latency;
 }
 
 }  // namespace ui

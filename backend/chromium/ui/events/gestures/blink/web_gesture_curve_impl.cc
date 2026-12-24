@@ -49,13 +49,13 @@ std::unique_ptr<GestureCurve> CreateDefaultPlatformCurve(
     return std::move(scroller);
   }
 
-  if (base::FeatureList::IsEnabled(features::kExperimentalFlingAnimation)) {
-    return std::make_unique<PhysicsBasedFlingCurve>(
-        initial_velocity, base::TimeTicks(), pixels_per_inch, boost_multiplier,
-        bounding_size);
-  }
-
+#if BUILDFLAG(IS_LINUX)
+  return std::make_unique<PhysicsBasedFlingCurve>(
+      initial_velocity, base::TimeTicks(), pixels_per_inch, boost_multiplier,
+      bounding_size);
+#else
   return std::make_unique<FlingCurve>(initial_velocity, base::TimeTicks());
+#endif
 }
 
 }  // namespace

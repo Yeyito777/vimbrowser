@@ -7,7 +7,6 @@
 
 #include <memory>
 
-#include "build/build_config.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_touch_event.h"
@@ -97,12 +96,6 @@ inline const blink::WebGestureEvent& ToWebGestureEvent(
 
 blink::WebGestureEvent ScrollBeginFromScrollUpdate(
     const blink::WebGestureEvent& scroll_update);
-
-#if BUILDFLAG(IS_ANDROID)
-// Convenience method that converts an instance to blink event.
-std::unique_ptr<blink::WebGestureEvent>
-CreateWebGestureEventFromGestureEventAndroid(const GestureEventAndroid& event);
-#endif
 
 }  // namespace ui
 
