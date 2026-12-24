@@ -665,6 +665,13 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   std::string process_type =
       command_line.GetSwitchValueASCII(switches::kProcessType);
 
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+  // Before the first thread. The zygote's children do this after they are
+  // forked.
+  if (process_type != switches::kZygoteProcess) {
+    ReserveFileDescriptorTable();
+  }
+#endif
 
   // Create and start the ThreadPool early to allow the rest of the startup
   // code to use the thread_pool.h API.
@@ -868,13 +875,6 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
       base::CommandLine::ForCurrentProcess();
   std::string process_type =
       command_line->GetSwitchValueASCII(switches::kProcessType);
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  // The zygote's children do this after they are forked.
-  if (process_type != switches::kZygoteProcess) {
-    ReserveFileDescriptorTable();
-  }
-#endif
 
 #if defined(ADDRESS_SANITIZER)
   base::debug::AsanService::GetInstance()->Initialize();
