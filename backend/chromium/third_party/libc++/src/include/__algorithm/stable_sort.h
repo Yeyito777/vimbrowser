@@ -27,7 +27,6 @@
 #include <__memory/unique_temporary_buffer.h>
 #include <__type_traits/desugars_to.h>
 #include <__type_traits/enable_if.h>
-#include <__type_traits/is_arithmetic.h>
 #include <__type_traits/is_constant_evaluated.h>
 #include <__type_traits/is_same.h>
 #include <__type_traits/is_trivially_assignable.h>
@@ -295,9 +294,7 @@ __stable_sort_impl(_RandomAccessIterator __first, _RandomAccessIterator __last, 
   using value_type      = typename iterator_traits<_RandomAccessIterator>::value_type;
   using difference_type = typename iterator_traits<_RandomAccessIterator>::difference_type;
 
-  // Vimbrowser: numbers can use a radix sort, everything else is sorted through
-  // its indices.
-  if constexpr (!is_arithmetic<value_type>::value) {
+  if constexpr (__use_indirect_sort<value_type>) {
     if (!__libcpp_is_constant_evaluated()) {
       std::__indirect_sort<_AlgPolicy>(std::__unwrap_iter(__first), std::__unwrap_iter(__last), __comp);
       std::__check_strict_weak_ordering_sorted(__first, __last, __comp);

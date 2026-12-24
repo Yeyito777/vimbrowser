@@ -14,6 +14,7 @@
 #include <__cstddef/size_t.h>
 #include <__iterator/iterator_traits.h>
 #include <__memory/addressof.h>
+#include <__type_traits/is_trivially_destructible.h>
 #include <__utility/move.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
@@ -25,11 +26,18 @@ _LIBCPP_PUSH_MACROS
 
 _LIBCPP_BEGIN_NAMESPACE_STD
 
-// Vimbrowser: sort() and stable_sort() generate several kilobytes of code for
-// every pair of element type and comparator. This stable sort only compares
-// through a function pointer, and orders indices instead of elements. The
-// algorithm then exists once, in algorithm.cpp, and every element gets moved
-// directly to its final place.
+// Vimbrowser: stable_sort() generates several kilobytes of code for every pair
+// of element type and comparator, which includes every flat_map and flat_set.
+// This stable sort only compares through a function pointer, and orders indices
+// instead of elements. The algorithm then exists once, in algorithm.cpp, and
+// every element gets moved directly to its final place.
+
+// Whether stable_sort() sorts these elements through their indices. That isn't
+// slower when moving an element takes some work, like for strings and structs
+// that have them. Numbers, plain structs and all kinds of pointers get their
+// own code.
+template <class _Tp>
+inline const bool __use_indirect_sort = !is_trivially_destructible<_Tp>::value && sizeof(_Tp) > sizeof(void*);
 
 // Whether the element at the first index goes before the one at the second.
 using __indirect_less _LIBCPP_NODEBUG = bool (*)(void* __range, size_t, size_t);

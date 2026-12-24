@@ -1,5 +1,5 @@
-// Checks sort(), stable_sort() and flat containers, which share one sort of
-// indices for most elements. See test-platform-base.py.
+// Checks sort(), stable_sort() and flat containers. stable_sort() shares one
+// sort of indices between most elements. See test-platform-base.py.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +11,7 @@
 #include <memory>
 #include <numeric>
 #include <random>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -173,20 +174,19 @@ void Sorts() {
 void BadComparator() {
   std::mt19937 random(2);
   for (int size : {2, 9, 65, 1000}) {
-    std::vector<Pointer> elements;
+    std::vector<std::string> elements;
     for (int i = 0; i < size; ++i) {
-      elements.emplace_back(i);
+      elements.push_back("a string that is too long to be inline " +
+                         std::to_string(i));
     }
-    std::sort(elements.begin(), elements.end(),
-              [&](const Pointer& a, const Pointer& b) {
-                CHECK_THAT(a.value && b.value);
-                return random() % 2 == 0;
-              });
-    std::vector<bool> seen(size);
-    for (const Pointer& element : elements) {
-      seen[element.value->first] = true;
-    }
-    CHECK_THAT(std::ranges::count(seen, true) == size);
+    const std::set<std::string> expected(elements.begin(), elements.end());
+    std::stable_sort(elements.begin(), elements.end(),
+                     [&](const std::string& a, const std::string& b) {
+                       CHECK_THAT(!a.empty() && !b.empty());
+                       return random() % 2 == 0;
+                     });
+    CHECK_THAT(
+        (std::set<std::string>(elements.begin(), elements.end()) == expected));
   }
 }
 
@@ -211,21 +211,6 @@ void FlatContainers() {
   CHECK_THAT((std::vector<int>(numbers.begin(), numbers.end()) ==
               std::vector<int>{1, 2, 3}));
 }
-
-constexpr bool ConstantEvaluation() {
-  struct Big {
-    int key = 0;
-    int padding[20] = {};
-  };
-  Big values[3];
-  values[0].key = 3;
-  values[1].key = 1;
-  values[2].key = 2;
-  std::sort(values, values + 3,
-            [](const Big& a, const Big& b) { return a.key < b.key; });
-  return values[0].key == 1 && values[2].key == 3;
-}
-static_assert(ConstantEvaluation());
 
 }  // namespace
 

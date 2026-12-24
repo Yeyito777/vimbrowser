@@ -857,10 +857,10 @@ void flat_tree<Key, GetKeyFromValue, KeyCompare, Container>::insert(
 
   // The new elements might be unordered and contain duplicates, so post-process
   // the just inserted elements and merge them with the rest, inserting them at
-  // the previously found spot. Sorting takes advantage of both parts being
-  // sorted, and needs no separate code for merging.
+  // the previously found spot.
   sort_and_unique(prior_end(), end());
-  std::stable_sort(std::next(begin(), pos_first_new), end(), value_comp());
+  std::inplace_merge(std::next(begin(), pos_first_new), prior_end(), end(),
+                     value_comp());
 }
 
 template <class Key, class GetKeyFromValue, class KeyCompare, class Container>
