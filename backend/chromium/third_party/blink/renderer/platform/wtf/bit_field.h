@@ -76,8 +76,6 @@ class BitFieldValue final {
   }
 
  private:
-  static constexpr BitFieldValueConstness kIsConst = is_const;
-
   static constexpr BitFieldType kValidationMask =
       (BitFieldType{1} << size) - BitFieldType{1};
   static constexpr BitFieldType kMask = (kValidationMask) << offset;

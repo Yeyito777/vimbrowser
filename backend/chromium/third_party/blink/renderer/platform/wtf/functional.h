@@ -372,7 +372,6 @@ template <typename FunctionType, typename... BoundParameters>
 
 template <typename T>
 using CrossThreadRepeatingFunction = CrossThreadFunction<T>;
-using CrossThreadRepeatingClosure = CrossThreadFunction<void()>;
 using CrossThreadClosure = CrossThreadFunction<void()>;
 
 using CrossThreadOnceClosure = CrossThreadOnceFunction<void()>;

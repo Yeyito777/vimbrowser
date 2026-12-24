@@ -23,7 +23,6 @@ class MODULES_EXPORT KeyFrameRequestProcessor {
                                      uint64_t,          // Count
                                      base::TimeDelta    // Duration
                                      >;
-  using TimeNowCallback = base::OnceCallback<base::TimeTicks()>;
 
   KeyFrameRequestProcessor() = default;
   explicit KeyFrameRequestProcessor(Configuration config);

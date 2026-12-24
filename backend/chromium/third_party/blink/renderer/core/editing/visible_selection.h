@@ -39,8 +39,6 @@
 
 namespace blink {
 
-const TextAffinity kSelDefaultAffinity = TextAffinity::kDownstream;
-
 template <typename Strategy>
 class VisibleSelectionTemplate {
   DISALLOW_NEW();

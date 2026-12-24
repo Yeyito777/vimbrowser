@@ -44,7 +44,6 @@ class MODULES_EXPORT EncoderBase
   using InternalConfigType = typename Traits::InternalConfig;
   using InputType = typename Traits::Input;
   using EncodeOptionsType = typename Traits::EncodeOptions;
-  using OutputChunkType = typename Traits::OutputChunk;
   using OutputCallbackType = typename Traits::OutputCallback;
   using MediaEncoderType = typename Traits::MediaEncoder;
 

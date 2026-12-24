@@ -179,13 +179,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
         scoped_refptr<media::VideoFrame> video_frame,
         base::TimeTicks capture_timestamp);
 
-    using OnEncodedVideoInternalCB =
-        CrossThreadFunction<void(const media::Muxer::VideoParameters& params,
-                                 std::string encoded_data,
-                                 std::string encoded_alpha,
-                                 base::TimeTicks capture_timestamp,
-                                 bool is_key_frame)>;
-
     void SetPaused(bool paused);
     virtual bool CanEncodeAlphaChannel() const;
     void ForceKeyFrameForNextFrameForTesting() {
