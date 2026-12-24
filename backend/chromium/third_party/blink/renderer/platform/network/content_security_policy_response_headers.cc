@@ -28,25 +28,19 @@
 #include "third_party/blink/renderer/platform/loader/fetch/resource_response.h"
 #include "third_party/blink/renderer/platform/network/http_header_map.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
-#include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 
 namespace blink {
 
 ContentSecurityPolicyResponseHeaders::ContentSecurityPolicyResponseHeaders(
     const ResourceResponse& response)
-    : ContentSecurityPolicyResponseHeaders(
-          response.HttpHeaderFields(),
-          response.CurrentRequestUrl(),
-          SchemeRegistry::SchemeSupportsWasmEvalCSP(
-              response.CurrentRequestUrl().Protocol())) {}
+    : ContentSecurityPolicyResponseHeaders(response.HttpHeaderFields(),
+                                           response.CurrentRequestUrl()) {}
 
 ContentSecurityPolicyResponseHeaders::ContentSecurityPolicyResponseHeaders(
     const HTTPHeaderMap& headers,
-    const KURL& response_url,
-    bool should_parse_wasm_eval)
+    const KURL& response_url)
     : content_security_policy_(headers.Get(http_names::kContentSecurityPolicy)),
       content_security_policy_report_only_(
           headers.Get(http_names::kContentSecurityPolicyReportOnly)),
-      response_url_(response_url),
-      should_parse_wasm_eval_(should_parse_wasm_eval) {}
+      response_url_(response_url) {}
 }
