@@ -257,8 +257,7 @@ Glyph SimpleFontData::GlyphForMathCharacter(UChar32 codepoint,
                                             TextDirection direction) const {
   // If the text is RTL, try to get a suitable mirrored glyph. This is handled
   // automatically by harfbuzz when setting HB_DIRECTION_RTL in the buffer.
-  if (RuntimeEnabledFeatures::MathMLOperatorRTLMirroringEnabled() &&
-      direction == TextDirection::kRtl) {
+  if (direction == TextDirection::kRtl) {
     StringBuilder builder;
     builder.Append(codepoint);
     HarfBuzzShaper shaper(builder.ToString());
@@ -547,17 +546,7 @@ inline float SimpleFontData::ZeroInlineSize() const {
   // vertical-lr and text-orientation is upright).
   SkScalar size = font_.getSize();
   if (!platform_data_->IsVerticalNonCJKUpright()) {
-    if (RuntimeEnabledFeatures::CSSChUnitSpecCompliantFallbackEnabled()) {
-      return size * 0.5f;
-    }
-
-    // This is a bug that was unfortunately introduced in
-    // crrev.com/c/6333369, and has shipped in m136.
-    // TODO(crbug.com/416145497): Remove this old behaviour
-    // when feature flag
-    // `RuntimeEnabledFeatures::CSSChUnitSpecCompliantFallbackEnabled` is tested
-    // out and is enabled by default.
-    return size / 0.5f;
+    return size * 0.5f;
   }
   return size;
 }

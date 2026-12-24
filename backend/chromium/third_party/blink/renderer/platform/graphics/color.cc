@@ -85,10 +85,6 @@ inline bool ParseHexColorInternal(base::span<const CharacterType> name,
       name.size() != 8) {
     return false;
   }
-  if ((name.size() == 8 || name.size() == 4) &&
-      !RuntimeEnabledFeatures::CSSHexAlphaColorEnabled()) {
-    return false;
-  }
   uint32_t value = 0;
   for (unsigned i = 0; i < name.size(); ++i) {
     if (!IsASCIIHexDigit(name[i]))

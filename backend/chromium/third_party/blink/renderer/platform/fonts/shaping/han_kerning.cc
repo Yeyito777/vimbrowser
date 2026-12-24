@@ -183,7 +183,6 @@ HanKerning::CharType HanKerning::GetCharTypeWithCache(const String& text,
                                                       wtf_size_t index,
                                                       const FontData& font_data,
                                                       Priority priority) {
-  DCHECK(RuntimeEnabledFeatures::TextSpacingTrimFallbackEnabled());
   DCHECK(!char_types_.empty());
   const CharType cached_type = char_types_[index];
   if (priority == Priority::kCache && cached_type != CharType::kInvalid) {
@@ -288,9 +287,7 @@ bool HanKerning::AppendFontFeatures(const String& text,
     last_type = GetCharType(text, start, font_data);
   }
 
-  if (font_data.has_contextual_spacing &&
-      (char_types_.empty() ||
-       RuntimeEnabledFeatures::TextSpacingTrimFallbackChwsEnabled())) {
+  if (font_data.has_contextual_spacing) {
     // The `chws` feature can handle characters in a run.
     // Compute the end edge if there are following runs.
     if (options.apply_end) [[unlikely]] {
@@ -349,7 +346,6 @@ bool HanKerning::AppendFontFeatures(const String& text,
 }
 
 void HanKerning::PrepareFallback(const String& text) {
-  DCHECK(RuntimeEnabledFeatures::TextSpacingTrimFallbackEnabled());
   if (char_types_.empty()) {
     char_types_.Grow(text.length());
     char_types_.Fill(CharType::kInvalid);

@@ -82,17 +82,15 @@ CanvasRenderingContext2DSettings* ToCanvasRenderingContext2DSettings(
       CanvasRenderingContext2DSettings::Create();
   settings->setAlpha(attrs.alpha);
   settings->setColorSpace(PredefinedColorSpaceToV8(attrs.color_space));
-  if (RuntimeEnabledFeatures::CanvasFloatingPointEnabled()) {
-    switch (attrs.pixel_format) {
-      case CanvasPixelFormat::kF16:
-        settings->setColorType(
-            V8CanvasPixelFormat(V8CanvasPixelFormat::Enum::kFloat16));
-        break;
-      case CanvasPixelFormat::kUint8:
-        settings->setColorType(
-            V8CanvasPixelFormat(V8CanvasPixelFormat::Enum::kUnorm8));
-        break;
-    }
+  switch (attrs.pixel_format) {
+    case CanvasPixelFormat::kF16:
+      settings->setColorType(
+          V8CanvasPixelFormat(V8CanvasPixelFormat::Enum::kFloat16));
+      break;
+    case CanvasPixelFormat::kUint8:
+      settings->setColorType(
+          V8CanvasPixelFormat(V8CanvasPixelFormat::Enum::kUnorm8));
+      break;
   }
   settings->setDesynchronized(attrs.desynchronized_specified);
 

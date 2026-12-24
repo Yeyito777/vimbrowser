@@ -46,27 +46,6 @@ float CornerRectIntercept(float y,
                   1 / curvature);
 }
 
-void ApplyOutsetAsTransform(FloatRoundedRect& rect,
-                            const gfx::OutsetsF& outsets) {
-  if (rect.IsEmpty()) {
-    return;
-  }
-
-  // For anything else, keep the same proportions between the original radii and
-  // the original rect.
-  gfx::RectF new_rect = rect.Rect();
-  FloatRoundedRect::Radii radii = rect.GetRadii();
-  new_rect.Outset(outsets);
-
-  float scale_x = new_rect.width() / rect.Rect().width();
-  float scale_y = new_rect.height() / rect.Rect().height();
-  radii.SetTopLeft(gfx::ScaleSize(radii.TopLeft(), scale_x, scale_y));
-  radii.SetTopRight(gfx::ScaleSize(radii.TopRight(), scale_x, scale_y));
-  radii.SetBottomRight(gfx::ScaleSize(radii.BottomRight(), scale_x, scale_y));
-  radii.SetBottomLeft(gfx::ScaleSize(radii.BottomLeft(), scale_x, scale_y));
-  rect.SetRadii(radii);
-  rect.SetRect(new_rect);
-}
 }  // namespace
 
 String ContouredRect::CornerCurvature::ToString() const {
@@ -91,20 +70,7 @@ bool ContouredRect::IntersectsQuad(const gfx::QuadF& quad) const {
 }
 
 void ContouredRect::OutsetWithCornerCorrection(const gfx::OutsetsF& outsets) {
-  if (RuntimeEnabledFeatures::ShadowContourFollowsBorderEnabled()) {
-    rect_.OutsetWithCornerCorrection(outsets);
-    return;
-  }
-
-  if (HasRoundCurvature()) {
-    rect_.OutsetWithCornerCorrection(outsets);
-    return;
-  }
-
-  ApplyOutsetAsTransform(rect_, outsets);
-  if (origin_rect_) {
-    ApplyOutsetAsTransform(*origin_rect_, outsets);
-  }
+  rect_.OutsetWithCornerCorrection(outsets);
 }
 
 bool ContouredRect::XInterceptsAtY(float y,

@@ -197,8 +197,7 @@ static hb_bool_t HarfBuzzGetGlyph(hb_font_t* hb_font,
     // has a colored or monochromatic glyph for base character from variation
     // sequence. We set `glyph` to `kUnmatchedVSGlyphId` only when font has a
     // wrong presentation for base character.
-    if (RuntimeEnabledFeatures::SystemFallbackEmojiVSSupportEnabled() &&
-        (text_presentation_requested || emoji_presentation_requested)) {
+    if (text_presentation_requested || emoji_presentation_requested) {
       SkTypeface* typeface = hb_font_data->font_.getTypeface();
       // TODO(https://bugs.skia.org/374078818): Ideally we also want to check
       // weather the base codepoint is present in the found color table,

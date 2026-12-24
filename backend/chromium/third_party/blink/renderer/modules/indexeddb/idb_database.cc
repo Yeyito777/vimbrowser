@@ -262,8 +262,7 @@ void IDBDatabase::Abort(int64_t transaction_id,
                         const String& message) {
   DCHECK(transactions_.Contains(transaction_id));
   DOMException* dom_exception;
-  if (code == mojom::blink::IDBException::kQuotaError &&
-      RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+  if (code == mojom::blink::IDBException::kQuotaError) {
     dom_exception = MakeGarbageCollected<QuotaExceededError>(message);
   } else {
     dom_exception = MakeGarbageCollected<DOMException>(

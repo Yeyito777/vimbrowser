@@ -110,15 +110,9 @@ inline void ShapeResultBloberizer::AddEmphasisMark(
       IsCanvasRotationInVerticalUpright(emphasis_data.canvas_rotation);
 
   if (!is_vertical) {
-    if (RuntimeEnabledFeatures::TextEmphasisLetterSpacingEnabled()) {
-      Add(emphasis_data.glyph, emphasis_font_data,
-          CanvasRotationInVertical::kRegular,
-          mid_glyph_offset - glyph_center.x() - letter_spacing / 2);
-    } else {
-      Add(emphasis_data.glyph, emphasis_font_data,
-          CanvasRotationInVertical::kRegular,
-          mid_glyph_offset - glyph_center.x());
-    }
+    Add(emphasis_data.glyph, emphasis_font_data,
+        CanvasRotationInVertical::kRegular,
+        mid_glyph_offset - glyph_center.x() - letter_spacing / 2);
   } else {
     Add(emphasis_data.glyph, emphasis_font_data, emphasis_data.canvas_rotation,
         gfx::Vector2dF(-glyph_center.x(), mid_glyph_offset - glyph_center.y()));

@@ -289,16 +289,12 @@ RTCDataChannel::RTCDataChannel(
           context->GetTaskRunner(TaskType::kNetworking),
           this,
           std::move(data_channel))) {
-  if (RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled()) {
-    // Delay connecting to the observer to give a chance for this RTCDataChannel
-    // to be transferred. See:
-    // https://w3c.github.io/webrtc-extensions/#rtcdatachannel-transferable
-    context->GetTaskRunner(TaskType::kNetworking)
-        ->PostTask(FROM_HERE, BindOnce(&RTCDataChannel::RegisterObserver,
-                                       WrapWeakPersistent(this)));
-  } else {
-    RegisterObserver();
-  }
+  // Delay connecting to the observer to give a chance for this RTCDataChannel
+  // to be transferred. See:
+  // https://w3c.github.io/webrtc-extensions/#rtcdatachannel-transferable
+  context->GetTaskRunner(TaskType::kNetworking)
+      ->PostTask(FROM_HERE, BindOnce(&RTCDataChannel::RegisterObserver,
+                                     WrapWeakPersistent(this)));
 
   IncrementCounters(*channel().get());
 }
@@ -551,8 +547,7 @@ void RTCDataChannel::close() {
 
 bool RTCDataChannel::IsTransferable() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled() &&
-         is_transferable_;
+  return is_transferable_;
 }
 
 webrtc::scoped_refptr<webrtc::DataChannelInterface>

@@ -24,9 +24,6 @@ struct TabSize {
   float GetPixelSize(float space_width,
                      float letter_spacing = 0.0f,
                      float word_spacing = 0.0f) const {
-    if (!RuntimeEnabledFeatures::TabSizeWithSpacingEnabled()) {
-      return is_spaces_ ? float_value_ * space_width : float_value_;
-    }
     return is_spaces_
                ? float_value_ * (space_width + letter_spacing + word_spacing)
                : float_value_;

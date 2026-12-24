@@ -200,8 +200,7 @@ class MODULES_EXPORT CodecLogger final {
       }
     }
 
-    if (code == DOMExceptionCode::kQuotaExceededError &&
-        RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+    if (code == DOMExceptionCode::kQuotaExceededError) {
       return MakeGarbageCollected<QuotaExceededError>(sanitized_message);
     }
     return MakeGarbageCollected<DOMException>(code, sanitized_message,

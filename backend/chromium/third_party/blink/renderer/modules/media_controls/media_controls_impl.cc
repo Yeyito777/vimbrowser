@@ -1014,10 +1014,6 @@ void MediaControlsImpl::Hide() {
 }
 
 void MediaControlsImpl::UpdateContainerDisplay() {
-  if (!RuntimeEnabledFeatures::HideVideoControlsWhenUnneededEnabled()) {
-    return;
-  }
-
   // Avoid layers that interfere with hit testing when controls are hidden.
   const bool should_hide = !MediaElement().ShouldShowControls();
   bool is_hidden = InlineStyle() && InlineStyle()->GetPropertyValue(

@@ -96,8 +96,7 @@ void IDBFactoryClient::Error(mojom::blink::IDBException code,
   IDBOpenDBRequest* request = request_.Get();
   Detach();
   DOMException* dom_exception;
-  if (code == mojom::blink::IDBException::kQuotaError &&
-      RuntimeEnabledFeatures::QuotaExceededErrorUpdateEnabled()) {
+  if (code == mojom::blink::IDBException::kQuotaError) {
     dom_exception = MakeGarbageCollected<QuotaExceededError>(message);
   } else {
     dom_exception = MakeGarbageCollected<DOMException>(
