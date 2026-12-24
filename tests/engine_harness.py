@@ -7,6 +7,7 @@ import base64
 from contextlib import contextmanager, nullcontext
 import json
 import os
+import re
 from pathlib import Path
 import resource
 import select
@@ -84,7 +85,25 @@ def unused_port():
         return sock.getsockname()[1]
 
 
+def crash_report(log, lines=30):
+    """The browser's own fatal message and stack, which a plain tail cuts off."""
+    found = log.splitlines()
+    for i, line in enumerate(found):
+        if re.search(r"FATAL|Check failed|NOTREACHED hit|Received signal|"
+                     r"unregistered pref", line):
+            return "\n".join(l[:400] for l in found[i:i + lines])
+    return ""
+
+
+class BrowserExited(RuntimeError):
+    def __init__(self, code, command):
+        super().__init__(f"browser exited ({code}) during {command}")
+        self.code = code
+
+
 class Browser:
+    start_ms = None
+
     def __init__(self, profile, port, process, display):
         self.display = display
         self.profile = profile
@@ -93,19 +112,35 @@ class Browser:
 
     def ipc(self, *parts):
         if self.process.poll() is not None:
-            raise RuntimeError(f"browser exited ({self.process.returncode})")
-        with socket.socket(socket.AF_UNIX) as client:
-            client.settimeout(35)
-            client.connect(str(self.profile / "ipc.sock"))
-            client.sendall((" ".join(map(str, parts)) + "\n").encode())
-            with client.makefile("rb") as response:
-                data = response.read().decode()
+            raise BrowserExited(self.process.returncode, parts[0])
+        try:
+            with socket.socket(socket.AF_UNIX) as client:
+                client.settimeout(35)
+                client.connect(str(self.profile / "ipc.sock"))
+                client.sendall((" ".join(map(str, parts)) + "\n").encode())
+                with client.makefile("rb") as response:
+                    data = response.read().decode()
+        except ConnectionError:
+            if self.start_ms is not None:  # Refused is normal while starting.
+                self.raise_if_exiting(parts[0])
+            raise
         if data.startswith("ERR "):
             raise RuntimeError(f"{parts[0]}: {data.strip()}")
         return data.strip()
 
+    def raise_if_exiting(self, command):
+        """A crash closes the connection a moment before the process is gone."""
+        try:
+            code = self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            return
+        raise BrowserExited(code, command)
+
     def json(self, *parts):
-        return json.loads(self.ipc(*parts))
+        reply = self.ipc(*parts)
+        if not reply:
+            self.raise_if_exiting(parts[0])
+        return json.loads(reply)
 
     def js(self, tab_id, code):
         result = self.json("js-base64", tab_id, base64.b64encode(code.encode()).decode())
@@ -232,8 +267,11 @@ def launch(binary, *, state="", url=None, fixture=None, switches=(),
                 browser.start_ms = round((time.monotonic() - start) * 1000, 2)
                 yield browser
             except Exception:
-                print((profile / "browser.log").read_text(errors="replace")[-2000:],
-                      file=sys.stderr)
+                text = (profile / "browser.log").read_text(errors="replace")
+                report = crash_report(text)
+                if report:
+                    print("--- browser crash\n" + report, file=sys.stderr)
+                print("--- end of browser.log\n" + text[-2000:], file=sys.stderr)
                 raise
             finally:
                 # Only this fixture's private session. Never signal by name.
