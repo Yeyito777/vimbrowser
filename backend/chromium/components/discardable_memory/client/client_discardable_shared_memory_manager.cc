@@ -58,6 +58,11 @@ size_t GetDefaultAllocationSize() {
 #endif
 }
 
+// The size of the first segment. A segment takes all of its memory at once, and
+// most renderers, such as those of small pages and of subframes, keep only a few
+// KiB of decoded images.
+constexpr size_t kInitialAllocationSize = 256 * 1024;
+
 void InitManagerMojoOnIO(
     mojo::Remote<mojom::DiscardableSharedMemoryManager>* manager_mojo,
     mojo::PendingRemote<mojom::DiscardableSharedMemoryManager> remote) {
@@ -325,8 +330,14 @@ ClientDiscardableSharedMemoryManager::AllocateLockedDiscardableMemory(
   if (heap_->GetSize() != heap_size_prior_to_releasing_purged_memory)
     MemoryUsageChanged(heap_->GetSize(), heap_->GetFreelistSize());
 
+  // Every new segment is as large as all the present ones together, up to
+  // |allocation_size|, so a page with many images still gets few segments.
   size_t pages_to_allocate =
-      std::max(allocation_size / base::GetPageSize(), pages);
+      std::max(std::clamp(heap_->GetSize(),
+                          std::min(kInitialAllocationSize, allocation_size),
+                          allocation_size) /
+                   base::GetPageSize(),
+               pages);
   size_t allocation_size_in_bytes = pages_to_allocate * base::GetPageSize();
 
   int32_t new_id = g_next_discardable_shared_memory_id.GetNext();
