@@ -88,7 +88,6 @@ extern const char kDumpBrowserHistograms[];
 extern const char kEnableAutoReload[];
 extern const char kEnableBookmarkUndo[];
 extern const char kEnableCloudPrintProxy[];
-extern const char kEnableDevToolsGreenDevUi[];
 extern const char kEnableDownloadWarningImprovements[];
 extern const char kEnableNetBenchmarking[];
 extern const char kEnablePotentiallyAnnoyingSecurityFeatures[];

@@ -261,8 +261,7 @@ void ProfileDestroyer::DestroyOriginalProfileNow(
   // With DestroyProfileOnBrowserClose and --single-process, we need to clean up
   // the RPH first. Single-process mode does not support multiple Profiles, so
   // this will not interfere with other Profiles.
-  if (base::FeatureList::IsEnabled(features::kDestroyProfileOnBrowserClose) &&
-      content::RenderProcessHost::run_renderer_in_process()) {
+  if (content::RenderProcessHost::run_renderer_in_process()) {
     HostSet rph;
     GetHostsForProfile(&rph, profile.get(), /*include_spare_rph=*/true);
     if (!rph.empty()) {

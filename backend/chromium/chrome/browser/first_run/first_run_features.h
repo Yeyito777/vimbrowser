@@ -9,10 +9,6 @@
 
 namespace features {
 
-// This feature controls the loading of bookmarks from initial_preferences on
-// browser first run.
-BASE_DECLARE_FEATURE(kBookmarksImportOnFirstRun);
-
 }  // namespace features
 
 #endif  // CHROME_BROWSER_FIRST_RUN_FIRST_RUN_FEATURES_H_

@@ -751,12 +751,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldEnableSubframeZoom() override;
 
-  // Returns true if the given `url` is the search results page from the current
-  // default search engine for `browser_context`.
-  bool ShouldPrioritizeForBackForwardCache(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
-
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,
       std::vector<std::string>& removed_headers,

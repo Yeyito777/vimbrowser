@@ -67,7 +67,6 @@
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/data_saver/data_saver.h"
 #include "chrome/browser/defaults.h"
-#include "chrome/browser/devtools/features.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
@@ -402,13 +401,6 @@ bool IsViewerProcess(content::RenderProcessHost* host) {
 // ShouldEnableStrictSiteIsolation().
 bool g_disable_advanced_protection_caching_for_tests = false;
 
-#if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-// Kill-switch for the request integrity headers support for prefetches
-// initiated by `content::PrefetchContainer`.
-BASE_FEATURE(kPrefetchRequestIntegrityHeaders,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-
 // Cached version of the locale so we can return the locale on the I/O
 // thread.
 std::string& GetIOThreadApplicationLocale() {
@@ -631,28 +623,6 @@ ChromeContentBrowserClient::PopupNavigationDelegateFactory
     g_popup_navigation_delegate_factory = &CreatePopupNavigationDelegate;
 
 #if !BUILDFLAG(CHROME_FOR_TESTING)
-bool DetermineIfDevToolsUserForProcessPerSite() {
-  bool is_devtools_user = false;
-  // Only count uses of DevTools from within the last week.
-  constexpr base::TimeDelta kDevToolsUserActivityWindow = base::Days(7);
-  auto now = base::Time::Now();
-  if (ProfileManager* profile_manager = g_browser_process->profile_manager()) {
-    std::vector<Profile*> profiles = profile_manager->GetLoadedProfiles();
-    for (auto* profile : profiles) {
-      base::Time last_open_time = base::Time::FromDeltaSinceWindowsEpoch(
-          base::Milliseconds(profile->GetPrefs()->GetInt64(
-              prefs::kDevToolsLastOpenTimestamp)));
-      if (now - last_open_time < kDevToolsUserActivityWindow) {
-        is_devtools_user = true;
-        break;
-      }
-    }
-  }
-  base::UmaHistogramBoolean(
-      "SiteIsolation.ProcessPerSiteWithMainFrameThreshold.IsDevToolsUser",
-      is_devtools_user);
-  return is_devtools_user;
-}
 #endif
 
 net::handles::NetworkHandle GetBoundNetworkFromRenderFrameHost(
@@ -999,12 +969,6 @@ bool ChromeContentBrowserClient::
     ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
         content::BrowserContext* browser_context,
         const GURL& site_instance_original_url) {
-  // When `kProcessPerSiteForDSE` is disabled,
-  // `ProcessPerSiteUpToMainFrameThreshold` can be used for any site.
-  if (!base::FeatureList::IsEnabled(features::kProcessPerSiteForDSE)) {
-    return true;
-  }
-
   Profile* profile = Profile::FromBrowserContext(browser_context);
   CHECK(profile);
 
@@ -1013,30 +977,16 @@ bool ChromeContentBrowserClient::
 
 bool ChromeContentBrowserClient::ShouldAllowProcessPerSiteForMultipleMainFrames(
     content::BrowserContext* browser_context) {
-#if BUILDFLAG(CHROME_FOR_TESTING)
-  static bool is_devtools_user = true;
-#else
-  static bool is_devtools_user =
-      DetermineIfDevToolsUserForProcessPerSite() || headless::IsHeadlessMode();
-#endif
-
-  if (is_devtools_user && base::FeatureList::IsEnabled(
-                              features::kProcessPerSiteSkipDevtoolsUsers)) {
+  // Skip enterprise users.
+  Profile* profile = Profile::FromBrowserContext(browser_context);
+  if (!profile) {
     return false;
   }
-  // Skip enterprise users.
-  if (base::FeatureList::IsEnabled(
-          features::kProcessPerSiteSkipEnterpriseUsers)) {
-    Profile* profile = Profile::FromBrowserContext(browser_context);
-    if (!profile) {
-      return false;
-    }
-    auto* management_service =
-        policy::ManagementServiceFactory::GetForProfile(profile);
-    if (policy::ManagementServiceFactory::GetForPlatform()->IsManaged() &&
-        management_service && management_service->IsManaged()) {
-      return false;
-    }
+  auto* management_service =
+      policy::ManagementServiceFactory::GetForProfile(profile);
+  if (policy::ManagementServiceFactory::GetForPlatform()->IsManaged() &&
+      management_service && management_service->IsManaged()) {
+    return false;
   }
   return true;
 }
@@ -1359,26 +1309,11 @@ bool ChromeContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
 }
 
 bool ChromeContentBrowserClient::ShouldEnableStrictSiteIsolation() {
-  if (base::FeatureList::IsEnabled(features::kSitePerProcess)) {
-    return true;
-  }
-
-  return false;
+  return true;
 }
 
 std::optional<bool>
 ChromeContentBrowserClient::GetOverrideValueForOriginKeyedProcesses() {
-  // Users can override the enterprise policy.
-  // Note: This function and
-  // SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault() are expected
-  // to be the only places features::kOriginKeyedProcessesByDefault is checked
-  // outside of tests.
-  if (base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kOriginKeyedProcessesByDefault.name)) {
-    return base::FeatureList::IsEnabled(
-        features::kOriginKeyedProcessesByDefault);
-  }
-
   // Enterprise overrides take next priority.
   PrefService* local_state = g_browser_process->local_state();
   const PrefService::Preference* pref =
@@ -2510,26 +2445,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
         web_contents->GetDelegate()->ShouldAllowLazyLoad();
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kNetworkQualityEstimatorWebHoldback)) {
-    std::string effective_connection_type_param =
-        base::GetFieldTrialParamValueByFeature(
-            features::kNetworkQualityEstimatorWebHoldback,
-            "web_effective_connection_type_override");
-
-    std::optional<net::EffectiveConnectionType> effective_connection_type =
-        net::GetEffectiveConnectionTypeForName(effective_connection_type_param);
-    DCHECK(effective_connection_type_param.empty() ||
-           effective_connection_type);
-    if (effective_connection_type) {
-      DCHECK_NE(net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN,
-                effective_connection_type.value());
-      web_prefs->network_quality_estimator_web_holdback =
-          static_cast<EffectiveConnectionType>(
-              effective_connection_type.value());
-    }
-  }
-
   web_prefs->autoplay_policy = GetAutoplayPolicyForWebContents(web_contents);
   web_prefs->require_transient_activation_for_get_display_media =
       capture_policy::IsTransientActivationRequiredForGetDisplayMedia(
@@ -2573,8 +2488,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->prefers_default_scrollbar_styles =
       prefs->GetBoolean(prefs::kPrefersDefaultScrollbarStyles);
 
-  if (web_contents->GetVisibleURL().SchemeIs(content::kChromeDevToolsScheme) &&
-      base::FeatureList::IsEnabled(::features::kDevToolsAiOriginTrialsApis)) {
+  if (web_contents->GetVisibleURL().SchemeIs(content::kChromeDevToolsScheme)) {
     web_prefs->ai_ot_apis_enabled = true;
   }
 }
@@ -3359,12 +3273,6 @@ bool ChromeContentBrowserClient::HandleWebUI(
     *url = ReplaceURLHostAndPath(*url, chrome::kChromeUISettingsHost,
                                  chrome::kChromeUIHelpHost);
   }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
   if (url->SchemeIs(content::kChromeUIScheme) &&
@@ -4261,16 +4169,6 @@ ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-bool ChromeContentBrowserClient::ShouldPrioritizeForBackForwardCache(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-  if (!browser_context) {
-    return false;
-  }
-  return IsDefaultSearchEngine(Profile::FromBrowserContext(browser_context),
-                               url);
-}
-
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
     WebContents* web_contents) {
   // vimbrowser: the actor is removed.
@@ -4307,8 +4205,7 @@ void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(
     net::HttpRequestHeaders& modified_headers,
     net::HttpRequestHeaders& modified_cors_exempt_headers) {
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-  if (base::FeatureList::IsEnabled(kPrefetchRequestIntegrityHeaders) &&
-      request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
+  if (request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
           IsFeatureEnabled()) {
     request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
         ModifyRequestIntegrityHeadersForPrefetch(url, removed_headers,
@@ -4320,8 +4217,7 @@ void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(
 void ChromeContentBrowserClient::UpdateCorsExemptHeaderForPrefetch(
     network::mojom::NetworkContextParams* params) {
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
-  if (base::FeatureList::IsEnabled(kPrefetchRequestIntegrityHeaders) &&
-      request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
+  if (request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
           IsFeatureEnabled()) {
     request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
         UpdateCorsExemptHeaders(params);

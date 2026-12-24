@@ -42,12 +42,6 @@ bool CanEnableBlockingJavascriptOptimizersForUnfamiliarSites(Profile* profile) {
     return false;
   }
 
-  if (!base::FeatureList::IsEnabled(
-          features::kProcessSelectionDeferringConditions)) {
-    // Blocking js-opt on unfamiliar sites needs to be available to the user.
-    return false;
-  }
-
   HostContentSettingsMap* host_content_settings_map =
       HostContentSettingsMapFactory::GetForProfile(profile);
   content_settings::ProviderType content_setting_provider;

@@ -44,13 +44,6 @@ constexpr inline auto kLaunchOnStartupTrialGroupOptions =
             {LaunchOnStartupDefaultPreference::kEnabled, "enabled"},
         });
 
-// This flag (and the params) gates the Launch on Startup feature and
-// corresponding modes.
-BASE_DECLARE_FEATURE(kLaunchOnStartup);
-BASE_DECLARE_FEATURE_PARAM(LaunchOnStartupMode, kLaunchOnStartupModeParam);
-BASE_DECLARE_FEATURE_PARAM(LaunchOnStartupDefaultPreference,
-                           kLaunchOnStartupDefaultPreferenceParam);
-
 // Returns whether the foreground launch feature is enabled.
 bool IsForegroundLaunchEnabled();
 

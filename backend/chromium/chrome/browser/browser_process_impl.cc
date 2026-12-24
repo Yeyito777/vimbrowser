@@ -789,15 +789,11 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   const auto password_store =
       cmd_line->GetSwitchValueASCII(switches::kPasswordStore);
   if (password_store != "basic") {
-    if (base::FeatureList::IsEnabled(features::kDbusSecretPortal)) {
-      // Use a higher priority than the FreedesktopSecretKeyProvider.
-      providers.emplace_back(
-          /*precedence=*/15u,
-          std::make_unique<os_crypt_async::SecretPortalKeyProvider>(
-              local_state(),
-              base::FeatureList::IsEnabled(
-                  features::kSecretPortalKeyProviderUseForEncryption)));
-    }
+    // Use a higher priority than the FreedesktopSecretKeyProvider.
+    providers.emplace_back(
+        /*precedence=*/15u,
+        std::make_unique<os_crypt_async::SecretPortalKeyProvider>(local_state(),
+                                                                  false));
   }
   providers.emplace_back(
       /*precedence=*/10u,
@@ -813,11 +809,9 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(features::kUseKeychainKeyProvider)) {
-    providers.emplace_back(std::make_pair(
-        /*precedence=*/10u,
-        std::make_unique<os_crypt_async::KeychainKeyProvider>()));
-  }
+  providers.emplace_back(std::make_pair(
+      /*precedence=*/10u,
+      std::make_unique<os_crypt_async::KeychainKeyProvider>()));
 #endif  // BUILDFLAG(IS_MAC)
 
   os_crypt_async_ =

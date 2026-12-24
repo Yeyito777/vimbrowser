@@ -155,10 +155,6 @@ class ScopedAllowBlockingForProfile : public base::ScopedAllowBlocking {};
 
 namespace {
 
-BASE_FEATURE(kStorageNotificationService,
-             "StorageNotificationService",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 profile_metrics::BrowserProfileType ProfileTypeForPath(
     const base::FilePath& path) {
   if (path == ProfileManager::GetGuestProfilePath()) {
@@ -434,10 +430,7 @@ ProfileImpl::~ProfileImpl() {
   // Explicitly clear all user data here, so that the other fields of
   // `ProfileImpl` are still valid while user data is being destroyed.
   // See crbug.com/402028628 for a motivating example.
-  if (base::FeatureList::IsEnabled(
-          features::kClearUserDataUponProfileDestruction)) {
-    ClearAllUserData();
-  }
+  ClearAllUserData();
 }
 
 std::string ProfileImpl::GetProfileUserName() const {
@@ -635,8 +628,7 @@ ProfileImpl::GetPlatformNotificationService() {
 
 content::StorageNotificationService*
 ProfileImpl::GetStorageNotificationService() {
-  if (!base::FeatureList::IsEnabled(kStorageNotificationService) ||
-      !GetPrefs()->GetBoolean(cef::prefs::kEnableStorageNotificationService)) {
+  if (!GetPrefs()->GetBoolean(cef::prefs::kEnableStorageNotificationService)) {
     return nullptr;
   }
   return StorageNotificationServiceFactory::GetForBrowserContext(this);
