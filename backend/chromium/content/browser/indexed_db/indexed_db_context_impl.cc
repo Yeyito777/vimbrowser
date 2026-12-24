@@ -88,11 +88,6 @@ base::FilePath GetLevelDBPath(const base::FilePath& data_path,
   return data_path.Append(indexed_db::GetLevelDBFileName(bucket_locator));
 }
 
-base::FilePath GetSqlitePath(const base::FilePath& data_path,
-                             const BucketLocator& bucket_locator) {
-  return data_path.Append(indexed_db::GetSqliteDbDirectory(bucket_locator));
-}
-
 // Task traits suitable for use either as the main IDB thread or for a backing
 // store. See https://crbug.com/329221141 for notes on task priority.
 base::TaskTraits GetTaskTraits() {
@@ -681,18 +676,13 @@ void IndexedDBContextImpl::GetBaseDataPathForTesting(
 
 void IndexedDBContextImpl::GetFilePathForTesting(
     const BucketLocator& bucket_locator,
-    bool for_sqlite,
     GetFilePathForTestingCallback callback) {
-  std::move(callback).Run(
-      GetFilePathForTesting(bucket_locator, for_sqlite));  // IN-TEST
+  std::move(callback).Run(GetFilePathForTesting(bucket_locator));  // IN-TEST
 }
 
 base::FilePath IndexedDBContextImpl::GetFilePathForTesting(
-    const BucketLocator& bucket_locator,
-    bool sqlite) {
-  const base::FilePath& data_path = GetDataPath(bucket_locator);
-  return sqlite ? GetSqlitePath(data_path, bucket_locator)
-                : GetLevelDBPath(data_path, bucket_locator);
+    const BucketLocator& bucket_locator) {
+  return GetLevelDBPath(GetDataPath(bucket_locator), bucket_locator);
 }
 
 void IndexedDBContextImpl::ResetCachesForTesting(base::OnceClosure callback) {
@@ -789,7 +779,6 @@ base::Time IndexedDBContextImpl::GetBucketLastModified(
     return base::Time();
   }
 
-  // TODO(crbug.com/40253999): Also account for SQLite databases.
   base::FilePath idb_directory =
       GetLevelDBPath(GetDataPath(bucket_locator), bucket_locator);
   base::File::Info info;
@@ -804,8 +793,7 @@ std::vector<base::FilePath> IndexedDBContextImpl::GetStoragePaths(
   const base::FilePath& data_path = GetDataPath(bucket_locator);
   if (ShouldUseLegacyFilePath(bucket_locator)) {
     return {GetLevelDBPath(data_path, bucket_locator),
-            GetBlobStorePath(data_path, bucket_locator),
-            GetSqlitePath(data_path, bucket_locator)};
+            GetBlobStorePath(data_path, bucket_locator)};
   }
   return {data_path};
 }
@@ -1044,19 +1032,15 @@ IndexedDBContextImpl::FindLegacyIndexedDBFiles() const {
                                        base::FileEnumerator::DIRECTORIES);
   for (base::FilePath file_path = file_enumerator.Next(); !file_path.empty();
        file_path = file_enumerator.Next()) {
-    std::string origin_id;
-    if (file_path.Extension() == indexed_db::kLevelDBExtension &&
-        file_path.RemoveExtension().Extension() ==
+    if (file_path.Extension() != indexed_db::kLevelDBExtension ||
+        file_path.RemoveExtension().Extension() !=
             indexed_db::kIndexedDBExtension) {
-      // LevelDB store directory.
-      origin_id = file_path.BaseName()
-                      .RemoveExtension()
-                      .RemoveExtension()
-                      .MaybeAsASCII();
-    } else {
-      // SQLite store directory.
-      origin_id = file_path.BaseName().MaybeAsASCII();
+      continue;
     }
+    std::string origin_id = file_path.BaseName()
+                                .RemoveExtension()
+                                .RemoveExtension()
+                                .MaybeAsASCII();
 
     url::Origin origin = storage::GetOriginFromIdentifier(origin_id);
     if (origin.opaque()) {

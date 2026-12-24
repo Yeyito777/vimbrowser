@@ -6,10 +6,8 @@
 
 #include <string>
 
+#include "base/check.h"
 #include "base/metrics/histogram_functions.h"
-#include "sql/database.h"
-#include "sql/error_delegate_util.h"
-#include "sql/sqlite_result_code.h"
 #include "third_party/leveldatabase/env_chromium.h"
 
 namespace content::indexed_db {
@@ -23,11 +21,6 @@ Status::Status(Status&& rhs) noexcept = default;
 Status::Status(leveldb::Status&& status) noexcept
     : type_(status.ok() ? Type::kOk : Type::kDatabaseEngine),
       leveldb_status_(std::move(status)) {}
-
-Status::Status(sql::Database& db) noexcept
-    : type_(Type::kDatabaseEngine),
-      sqlite_code_(sql::ToSqliteResultCode(db.GetErrorCode())),
-      msg_(db.GetErrorMessage()) {}
 
 Status::Status(Status::Type type, std::string_view msg)
     : type_(type), msg_(msg) {
@@ -76,16 +69,12 @@ bool Status::IsNotFound() const {
 
 bool Status::IsCorruption() const {
   return type_ == Type::kCorruption ||
-         (leveldb_status_ && leveldb_status_->IsCorruption()) ||
-         (sqlite_code_ &&
-          sql::IsErrorCatastrophic(static_cast<int>(sqlite_code_.value())));
+         (leveldb_status_ && leveldb_status_->IsCorruption());
 }
 
 bool Status::IsIOError() const {
   return type_ == Type::kIoError ||
-         (leveldb_status_ && leveldb_status_->IsIOError()) ||
-         sqlite_code_ == sql::SqliteResultCode::kIo ||
-         sqlite_code_ == sql::SqliteResultCode::kError;
+         (leveldb_status_ && leveldb_status_->IsIOError());
 }
 
 bool Status::IsInvalidArgument() const {
@@ -104,9 +93,7 @@ std::string Status::ToString() const {
 }
 
 bool Status::IndicatesDiskFull() const {
-  return (leveldb_status_ &&
-          leveldb_env::IndicatesDiskFull(*leveldb_status_)) ||
-         sqlite_code_ == sql::SqliteResultCode::kFullDisk;
+  return leveldb_status_ && leveldb_env::IndicatesDiskFull(*leveldb_status_);
 }
 
 void Status::LogLevelDbStatus(std::string_view histogram_name) const {

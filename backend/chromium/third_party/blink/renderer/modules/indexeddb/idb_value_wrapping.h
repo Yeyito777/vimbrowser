@@ -96,8 +96,7 @@ class MODULES_EXPORT IDBValueWrapper {
       v8::Isolate*,
       v8::Local<v8::Value>,
       SerializedScriptValue::SerializeOptions::WasmSerializationPolicy,
-      ExceptionState&,
-      bool backend_uses_sqlite);
+      ExceptionState&);
   ~IDBValueWrapper();
 
   // Creates a clone of the serialized value.
@@ -153,8 +152,6 @@ class MODULES_EXPORT IDBValueWrapper {
 
   // Stores `wire_bytes_` in a Blob if it is over the size threshold.
   void MaybeStoreInBlob();
-
-  bool backend_uses_sqlite_;
 
   // V8 value serialization state.
   scoped_refptr<SerializedScriptValue> serialized_value_;

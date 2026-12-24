@@ -40,9 +40,6 @@ struct MODULES_EXPORT StructTraits<blink::mojom::IDBDatabaseMetadataDataView,
   object_stores(const blink::IDBDatabaseMetadata& metadata) {
     return metadata.object_stores;
   }
-  static bool is_sqlite(const blink::IDBDatabaseMetadata& metadata) {
-    return metadata.is_sqlite;
-  }
   static bool Read(blink::mojom::IDBDatabaseMetadataDataView data,
                    blink::IDBDatabaseMetadata* out);
 };

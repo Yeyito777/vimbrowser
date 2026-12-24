@@ -84,8 +84,6 @@ struct BLINK_COMMON_EXPORT IndexedDBDatabaseMetadata {
   int64_t max_object_store_id = 0;
 
   std::map<int64_t, IndexedDBObjectStoreMetadata> object_stores;
-
-  bool is_sqlite = false;
 };
 
 }  // namespace blink

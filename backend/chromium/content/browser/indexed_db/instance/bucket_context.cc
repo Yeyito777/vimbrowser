@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <compare>
 #include <cstdint>
-#include <functional>
 #include <list>
 #include <memory>
 #include <optional>
@@ -22,12 +21,9 @@
 #include <utility>
 #include <vector>
 
-#include "base/auto_reset.h"
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/containers/map_util.h"
-#include "base/feature_list.h"
-#include "base/files/file_enumerator.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
@@ -68,9 +64,7 @@
 #include "content/browser/indexed_db/instance/database_callbacks.h"
 #include "content/browser/indexed_db/instance/leveldb/backing_store.h"
 #include "content/browser/indexed_db/instance/pending_connection.h"
-#include "content/browser/indexed_db/instance/sqlite/backing_store_impl.h"
 #include "content/browser/indexed_db/status.h"
-#include "content/public/common/content_features.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -82,34 +76,9 @@
 namespace content::indexed_db {
 namespace {
 
-// This flag enables the SQLite backing store for in-memory contexts.
-BASE_FEATURE(kIdbSqliteBackingStoreInMemoryContexts,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kIdbSqliteOnDiskRollout, base::FEATURE_DISABLED_BY_DEFAULT);
-
-constexpr base::FeatureParam<SqliteRolloutStage>::Option
-    kIdbSqliteOnDiskRolloutStages[] = {
-        {SqliteRolloutStage::kUseLevelDbOnly, "UseLevelDbOnly"},
-        {SqliteRolloutStage::kUseSqliteForNewStores, "UseSqliteForNewStores"},
-        {SqliteRolloutStage::kUseSqliteOnly, "UseSqliteOnly"},
-};
-
-BASE_FEATURE_ENUM_PARAM(SqliteRolloutStage,
-                        kIdbSqliteOnDiskRolloutStage,
-                        &kIdbSqliteOnDiskRollout,
-                        "stage",
-                        SqliteRolloutStage::kUseLevelDbOnly,
-                        &kIdbSqliteOnDiskRolloutStages);
-
 // Time after the last connection to a database is closed and when we destroy
 // the backing store.
 const int64_t kBackingStoreGracePeriodSeconds = 2;
-
-// Duration of inactivity after which idle tasks are run.
-constexpr base::TimeDelta kIdleTimeout = base::Seconds(5);
-
-std::optional<bool> g_should_use_sqlite_for_testing;
 
 base::OnceClosure& GetTeardownExtraStepForTesting() {
   static base::NoDestructor<base::OnceClosure> g_teardown_override_for_testing;
@@ -197,49 +166,8 @@ DatabaseError CreateDefaultError() {
       u"Internal error opening backing store for indexedDB.open.");
 }
 
-// Returns the SQLite rollout stage by taking into account all global test
-// overrides and feature states.
-SqliteRolloutStage GetSqliteRolloutStage(bool in_memory) {
-  if (g_should_use_sqlite_for_testing.has_value()) {
-    return *g_should_use_sqlite_for_testing
-               ? SqliteRolloutStage::kUseSqliteOnly
-               : SqliteRolloutStage::kUseLevelDbOnly;
-  }
-  if (base::FeatureList::IsEnabled(features::kIdbSqliteBackingStore)) {
-    return SqliteRolloutStage::kUseSqliteOnly;
-  }
-  if (in_memory) {
-    return base::FeatureList::IsEnabled(kIdbSqliteBackingStoreInMemoryContexts)
-               ? SqliteRolloutStage::kUseSqliteOnly
-               : SqliteRolloutStage::kUseLevelDbOnly;
-  }
-  if (base::FeatureList::IsEnabled(kIdbSqliteOnDiskRollout)) {
-    return kIdbSqliteOnDiskRolloutStage.Get();
-  }
-  return SqliteRolloutStage::kUseLevelDbOnly;
-}
-
-bool ShouldUseSqlite(SqliteRolloutStage stage,
-                     const storage::BucketLocator& bucket_locator,
-                     const base::FilePath& data_path) {
-  switch (stage) {
-    case SqliteRolloutStage::kUseLevelDbOnly:
-      return false;
-    case SqliteRolloutStage::kUseSqliteForNewStores:
-      CHECK(!data_path.empty());
-      return !base::PathExists(
-          data_path.Append(GetLevelDBFileName(bucket_locator)));
-    case SqliteRolloutStage::kUseSqliteOnly:
-      return true;
-  }
-}
-
 std::string_view DetermineHistogramSuffix(const base::FilePath& data_path) {
-  if (data_path.empty()) {
-    return ".InMemory";
-  }
-  // This will change when additional SQLite rollout stages are added.
-  return ".OnDisk";
+  return data_path.empty() ? ".InMemory" : ".OnDisk";
 }
 
 }  // namespace
@@ -264,10 +192,6 @@ BucketContext::BucketContext(
         file_system_access_context)
     : bucket_info_(std::move(bucket_info)),
       data_path_(data_path),
-      idle_timer_(FROM_HERE,
-                  kIdleTimeout,
-                  base::BindRepeating(&BucketContext::RunIdleTasks,
-                                      base::Unretained(this))),
       quota_manager_proxy_(std::move(quota_manager_proxy)),
       blob_storage_context_(std::move(blob_storage_context)),
       file_system_access_context_(std::move(file_system_access_context)),
@@ -278,7 +202,6 @@ BucketContext::BucketContext(
           base::trace_event::MemoryDumpProvider::Options());
   receivers_.set_disconnect_handler(base::BindRepeating(
       &BucketContext::OnReceiverDisconnected, base::Unretained(this)));
-  sqlite_rollout_stage_ = GetSqliteRolloutStage(in_memory());
 }
 
 BucketContext::~BucketContext() {
@@ -298,13 +221,9 @@ uint64_t BucketContext::ReadUsageFromDisk(
     const storage::BucketLocator& bucket_locator,
     const base::FilePath& data_path) {
   CHECK(!data_path.empty());
-  return ShouldUseSqlite(GetSqliteRolloutStage(/*in_memory=*/false),
-                         bucket_locator, data_path)
-             ? sqlite::BackingStoreImpl::SumSizesOfDatabaseFiles(
-                   data_path.Append(GetSqliteDbDirectory(bucket_locator)))
-             : level_db::BackingStore::ReadSizeFromDisk(
-                   data_path.Append(GetLevelDBFileName(bucket_locator)),
-                   data_path.Append(GetBlobStoreFileName(bucket_locator)));
+  return level_db::BackingStore::ReadSizeFromDisk(
+      data_path.Append(GetLevelDBFileName(bucket_locator)),
+      data_path.Append(GetBlobStoreFileName(bucket_locator)));
 }
 
 void BucketContext::ForceClose(bool doom, const std::string& message) {
@@ -461,8 +380,6 @@ int64_t BucketContext::GetBucketSpaceToAllot() {
 void BucketContext::CreateAllExternalObjects(
     const std::vector<IndexedDBExternalObject>& objects,
     std::vector<blink::mojom::IDBExternalObjectPtr>* mojo_objects) {
-  CHECK(!IsUsingSqlite());
-
   TRACE_EVENT0("IndexedDB", "BucketContext::CreateAllExternalObjects");
 
   CHECK_EQ(objects.size(), mojo_objects->size());
@@ -514,11 +431,6 @@ void BucketContext::CreateAllExternalObjects(
   }
 }
 
-bool BucketContext::IsUsingSqlite() const {
-  CHECK(backing_store_);
-  return std::get<bool>(*backing_store_);
-}
-
 std::string_view BucketContext::GetHistogramSuffix() const {
   CHECK(backing_store_);
   return std::get<std::string_view>(*backing_store_);
@@ -534,13 +446,6 @@ void BucketContext::QueueRunTasks() {
   }
 
   task_run_queued_ = true;
-  if (last_idle_tasks_completion_time_) {
-    base::UmaHistogramMediumTimes(
-        base::StrCat({"IndexedDB.IdleTasksCompletionToNextActivity",
-                      GetHistogramSuffix()}),
-        base::TimeTicks::Now() - *last_idle_tasks_completion_time_);
-    last_idle_tasks_completion_time_.reset();
-  }
 
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE,
@@ -554,7 +459,7 @@ void BucketContext::RunTasks() {
     Database& db = *db_it->second;
     Status status = db.RunTasks();
     if (!status.ok()) {
-      OnDatabaseError(&db, status, {});
+      OnDatabaseError(status, {});
       return;
     }
 
@@ -566,38 +471,7 @@ void BucketContext::RunTasks() {
   }
   if (CanClose() && closing_stage_ == ClosingState::kClosed) {
     ResetBackingStore();
-  } else {
-    // Run idle tasks after a delay if there are no more immediate tasks to run.
-    idle_timer_.Reset();
-    if (IsUsingSqlite()) {
-      // Since a `Database` may have just been destroyed, there may no longer be
-      // a need to keep `this` around. Note that this isn't necessary in LevelDB
-      // due to differences in `CanClose()`, although it likely wouldn't be
-      // harmful for LevelDB either. To be on the safe side, don't risk changing
-      // longstanding LevelDB behavior.
-      // TODO(crbug.com/419203257): consider revisiting this logic along with
-      // `CanOpportunisticallyClose()`.
-      MaybeStartClosing();
-    }
   }
-}
-
-void BucketContext::RunIdleTasks() {
-  // Though the idle timer is stopped before resetting the backing store, an
-  // already posted task may run after the backing store has been reset.
-  if (!backing_store_) {
-    return;
-  }
-  // A task may have been posted at the last second.
-  if (task_run_queued_) {
-    return;
-  }
-  base::TimeTicks start = base::TimeTicks::Now();
-  backing_store()->RunIdleTasks();
-  base::TimeTicks end = base::TimeTicks::Now();
-  LogDuration(end - start, "IndexedDB.BackendDuration.RunIdleTasks",
-              GetHistogramSuffix());
-  last_idle_tasks_completion_time_ = end;
 }
 
 void BucketContext::AddReceiver(
@@ -850,11 +724,6 @@ void BucketContext::OnHandleDestruction() {
 bool BucketContext::CanClose() {
   CHECK_GE(open_handles_, 0);
 
-  if (backing_store_ && !skip_closing_sequence_ &&
-      !backing_store()->CanOpportunisticallyClose()) {
-    return false;
-  }
-
   return !has_blobs_outstanding_ && open_handles_ <= 0 &&
          (!backing_store_ || is_doomed_ || !in_memory());
 }
@@ -949,28 +818,9 @@ std::string BucketContext::SanitizeErrorMessage(const std::string& message) {
 }
 
 // static
-base::AutoReset<std::optional<bool>>
-BucketContext::OverrideShouldUseSqliteForTesting(bool use_sqlite) {
-  CHECK(!g_should_use_sqlite_for_testing.has_value());
-  base::AutoReset<std::optional<bool>> scoped_override(
-      &g_should_use_sqlite_for_testing, use_sqlite);
-  return scoped_override;
-}
-
-void BucketContext::SetSqliteRolloutStageForTesting(SqliteRolloutStage stage) {
-  CHECK(!backing_store_);
-  sqlite_rollout_stage_ = stage;
-}
-
-// static
 void BucketContext::InsertTeardownStepForTesting(
     base::OnceClosure on_teardown) {
   GetTeardownExtraStepForTesting() = std::move(on_teardown);
-}
-
-// static
-base::TimeDelta BucketContext::GetIdleTimeoutForTesting() {
-  return kIdleTimeout;
 }
 
 void BucketContext::HandleBackingStoreCorruption(
@@ -990,8 +840,7 @@ void BucketContext::HandleBackingStoreCorruption(
   std::move(handle_corruption).Run();
 }
 
-void BucketContext::OnDatabaseError(Database* database,
-                                    Status status,
+void BucketContext::OnDatabaseError(Status status,
                                     const std::string& message) {
   CHECK(!status.ok());
 
@@ -1002,23 +851,11 @@ void BucketContext::OnDatabaseError(Database* database,
 
   const std::string error_message =
       message.empty() ? status.ToString() : message;
-  if (IsUsingSqlite()) {
-    // Unlike in the LevelDB case, an error in one database doesn't indicate a
-    // problem with the entire bucket, so we just `ForceClose` the one
-    // `Database`.
-    CHECK(database);
-    auto iter = databases_.find(database->name());
-    CHECK(iter != databases_.end());
-    iter->second->ForceCloseConnectionsAndCancelRequests(error_message);
-    CHECK(iter->second->CanBeDestroyed());
-    databases_.erase(iter);
-  } else {
-    if (status.IsCorruption()) {
-      HandleBackingStoreCorruption(error_message);
-      return;
-    }
-    ForceClose(/*doom=*/false, error_message);
+  if (status.IsCorruption()) {
+    HandleBackingStoreCorruption(error_message);
+    return;
   }
+  ForceClose(/*doom=*/false, error_message);
 }
 
 bool BucketContext::OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
@@ -1048,8 +885,6 @@ bool BucketContext::OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
 std::tuple<Status, DatabaseError, IndexedDBDataLossInfo>
 BucketContext::InitBackingStore(bool create_if_missing) {
   CHECK(!backing_store_);
-  bool should_use_sqlite =
-      ShouldUseSqlite(sqlite_rollout_stage_, bucket_locator(), data_path_);
   std::string_view histogram_suffix = DetermineHistogramSuffix(data_path_);
 
   // Construct paths and create required directories.
@@ -1065,38 +900,8 @@ BucketContext::InitBackingStore(bool create_if_missing) {
               CreateDefaultError(), IndexedDBDataLossInfo()};
     }
 
-    base::FilePath sqlite_database_path =
-        data_path_.Append(GetSqliteDbDirectory(bucket_locator()));
-    base::FilePath leveldb_database_path =
-        data_path_.Append(GetLevelDBFileName(bucket_locator()));
-    base::FilePath leveldb_blob_path =
-        data_path_.Append(GetBlobStoreFileName(bucket_locator()));
-
-    if (should_use_sqlite) {
-      // Construct the directory path where databases are stored, e.g.
-      // <user-data-dir>/<profile-name>/IndexedDB/https_example.com/
-      database_path = sqlite_database_path;
-      base::DeletePathRecursively(leveldb_database_path);
-      base::DeletePathRecursively(leveldb_blob_path);
-    } else {
-      database_path = leveldb_database_path;
-      blob_path = leveldb_blob_path;
-      if (sqlite_database_path.IsParent(leveldb_database_path)) {
-        // True for non-legacy buckets. Delete everything except the leveldb and
-        // blob directories.
-        base::FileEnumerator enumerator(sqlite_database_path,
-                                        /*recursive=*/false,
-                                        base::FileEnumerator::NAMES_ONLY);
-        enumerator.ForEach([&](const base::FilePath& path) {
-          if (path != leveldb_database_path && path != leveldb_blob_path) {
-            base::DeletePathRecursively(path);
-          }
-        });
-      } else {
-        base::DeletePathRecursively(sqlite_database_path);
-      }
-
-    }
+    database_path = data_path_.Append(GetLevelDBFileName(bucket_locator()));
+    blob_path = data_path_.Append(GetBlobStoreFileName(bucket_locator()));
 
     if (IsPathTooLong(database_path)) {
       ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_ORIGIN_TOO_LONG,
@@ -1104,118 +909,63 @@ BucketContext::InitBackingStore(bool create_if_missing) {
       return {Status::IOError("File path too long"), CreateDefaultError(),
               IndexedDBDataLossInfo()};
     }
-    if (should_use_sqlite && base::IsDirectoryEmpty(database_path)) {
-      if (!create_if_missing) {
-        return {Status::NotFound("Backing store does not exist"),
-                DatabaseError(), IndexedDBDataLossInfo()};
-      }
-      if (!base::CreateDirectory(database_path)) {
-        ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_DIRECTORY,
-                         bucket_locator());
-        return {Status::IOError("Unable to create IndexedDB database path"),
-                CreateDefaultError(), IndexedDBDataLossInfo()};
-      }
-    }
   }
 
   auto lock_manager = std::make_unique<PartitionedLockManager>();
   IndexedDBDataLossInfo data_loss_info;
 
-  if (should_use_sqlite) {
-    backing_store_.emplace(
-        std::make_unique<sqlite::BackingStoreImpl>(
-            database_path, *blob_storage_context_,
-            base::BindRepeating(
-                [](PartitionedLockManager& lock_manager,
-                   const std::u16string& name) {
-                  // TODO(crbug.com/436880909): Deduplicate with
-                  // `BuildLockRequestsForSqlite()`.
-                  std::string key = DatabaseNameToFileName(name).MaybeAsASCII();
-                  constexpr int kMetadataLockPartition = 0;
-                  PartitionedLockHolder lock_holder;
-                  lock_manager.AcquireLocks(
-                      {{{kMetadataLockPartition, key},
-                        PartitionedLockManager::LockType::kExclusive}},
-                      lock_holder, base::DoNothing());
-                  // Locks should be granted synchronously.
-                  CHECK_EQ(lock_holder.locks.size(), 1U);
-                  return std::move(lock_holder.locks);
-                },
-                std::ref(*lock_manager)),
-            base::BindRepeating(&LogNetError, "IndexedDB.BackingStore.ReadBlob",
-                                histogram_suffix)),
-        /*is_sqlite=*/true, histogram_suffix);
-  } else {
-    bool create_sqlite_if_missing =
-        !in_memory() && create_if_missing &&
-        sqlite_rollout_stage_ == SqliteRolloutStage::kUseSqliteForNewStores;
-    std::unique_ptr<BackingStore> backing_store;
-    bool disk_full = false;
-    Status status, first_try_status;
-    constexpr static const int kNumOpenTries = 2;
-    for (int i = 0; i < kNumOpenTries; ++i) {
-      const bool is_first_attempt = i == 0;
-      std::tie(backing_store, status, data_loss_info, disk_full) =
-          level_db::BackingStore::OpenAndVerify(
-              *this, data_path_, database_path, blob_path, lock_manager.get(),
-              is_first_attempt,
-              /*create_if_missing=*/create_if_missing &&
-                  !create_sqlite_if_missing);
-      CHECK_EQ(status.ok(), !!backing_store);
-      if (is_first_attempt) [[likely]] {
-        first_try_status = status;
-      }
-      if (status.ok()) [[likely]] {
-        break;
-      }
-      CHECK(!backing_store);
-      if (status.IsNotFound()) {
-        if (create_sqlite_if_missing) {
-          // Clear out stale files that may have been left behind.
-          base::DeletePathRecursively(database_path);
-          base::DeletePathRecursively(blob_path);
-          // Preserve and pass on data loss info.
-          auto result = InitBackingStore(/*create_if_missing=*/true);
-          std::get<IndexedDBDataLossInfo>(result) = data_loss_info;
-          return result;
-        }
-        if (!create_if_missing) {
-          return {status, DatabaseError(), data_loss_info};
-        }
-      }
-      // If the disk is full, always exit immediately.
-      if (disk_full) {
-        break;
-      }
+  std::unique_ptr<BackingStore> backing_store;
+  bool disk_full = false;
+  Status status, first_try_status;
+  constexpr static const int kNumOpenTries = 2;
+  for (int i = 0; i < kNumOpenTries; ++i) {
+    const bool is_first_attempt = i == 0;
+    std::tie(backing_store, status, data_loss_info, disk_full) =
+        level_db::BackingStore::OpenAndVerify(
+            *this, data_path_, database_path, blob_path, lock_manager.get(),
+            is_first_attempt, create_if_missing);
+    CHECK_EQ(status.ok(), !!backing_store);
+    if (is_first_attempt) [[likely]] {
+      first_try_status = status;
     }
-
-    // Record this here because the !create_if_missing && not_found case
-    // shouldn't count as either a success or failure.
-    base::UmaHistogramEnumeration(kBackingStoreActionUmaName,
-                                  IndexedDBAction::kBackingStoreOpenAttempt);
-
-    first_try_status.LogLevelDbStatus(
-        "WebCore.IndexedDB.BackingStore.OpenFirstTryResult");
-
-    if (!status.ok()) [[unlikely]] {
-      if (disk_full) {
-        ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_DISK_FULL,
-                         bucket_locator());
-        quota_manager()->OnClientWriteFailed(bucket_locator().storage_key);
-        return {status,
-                DatabaseError(blink::mojom::IDBException::kQuotaError,
-                              u"Encountered full disk while opening "
-                              "backing store for indexedDB.open."),
-                data_loss_info};
-      }
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_NO_RECOVERY,
-                       bucket_locator());
-      return {status, CreateDefaultError(), data_loss_info};
+    if (status.ok()) [[likely]] {
+      break;
     }
-
-    backing_store_.emplace(std::move(backing_store), /*is_sqlite=*/false,
-                           histogram_suffix);
+    CHECK(!backing_store);
+    if (status.IsNotFound() && !create_if_missing) {
+      return {status, DatabaseError(), data_loss_info};
+    }
+    // If the disk is full, always exit immediately.
+    if (disk_full) {
+      break;
+    }
   }
+
+  // Record this here because the !create_if_missing && not_found case
+  // shouldn't count as either a success or failure.
+  base::UmaHistogramEnumeration(kBackingStoreActionUmaName,
+                                IndexedDBAction::kBackingStoreOpenAttempt);
+
+  first_try_status.LogLevelDbStatus(
+      "WebCore.IndexedDB.BackingStore.OpenFirstTryResult");
+
+  if (!status.ok()) [[unlikely]] {
+    if (disk_full) {
+      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_DISK_FULL,
+                       bucket_locator());
+      quota_manager()->OnClientWriteFailed(bucket_locator().storage_key);
+      return {status,
+              DatabaseError(blink::mojom::IDBException::kQuotaError,
+                            u"Encountered full disk while opening "
+                            "backing store for indexedDB.open."),
+              data_loss_info};
+    }
+    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_NO_RECOVERY,
+                     bucket_locator());
+    return {status, CreateDefaultError(), data_loss_info};
+  }
+
+  backing_store_.emplace(std::move(backing_store), histogram_suffix);
 
   if (!in_memory()) {
     ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_SUCCESS, bucket_locator());
@@ -1229,11 +979,8 @@ BucketContext::InitBackingStore(bool create_if_missing) {
 void BucketContext::ResetBackingStore() {
   file_reader_map_.clear();
   weak_factory_.InvalidateWeakPtrs();
-  idle_timer_.Stop();
 
-  std::optional<bool> was_using_sqlite;
   if (backing_store_) {
-    was_using_sqlite = IsUsingSqlite();
     base::WaitableEvent destruct_event;
     std::move(*backing_store()).SignalWhenDestructionComplete(&destruct_event);
     backing_store_.reset();
@@ -1246,16 +993,10 @@ void BucketContext::ResetBackingStore() {
   if (is_doomed_ && !in_memory()) {
     // TODO(crbug.com/436887363): Log if deletion fails.
     if (ShouldUseLegacyFilePath(bucket_locator())) {
-      if (was_using_sqlite.value_or(ShouldUseSqlite(
-              sqlite_rollout_stage_, bucket_locator(), data_path_))) {
-        base::DeletePathRecursively(
-            data_path_.Append(GetSqliteDbDirectory(bucket_locator())));
-      } else {
-        base::DeletePathRecursively(
-            data_path_.Append(GetLevelDBFileName(bucket_locator())));
-        base::DeletePathRecursively(
-            data_path_.Append(GetBlobStoreFileName(bucket_locator())));
-      }
+      base::DeletePathRecursively(
+          data_path_.Append(GetLevelDBFileName(bucket_locator())));
+      base::DeletePathRecursively(
+          data_path_.Append(GetBlobStoreFileName(bucket_locator())));
     } else {
       base::DeletePathRecursively(data_path_);
     }

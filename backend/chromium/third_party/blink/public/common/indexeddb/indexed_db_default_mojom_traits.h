@@ -34,9 +34,6 @@ struct BLINK_COMMON_EXPORT
       const blink::IndexedDBDatabaseMetadata& metadata) {
     return metadata.object_stores;
   }
-  static bool is_sqlite(const blink::IndexedDBDatabaseMetadata& metadata) {
-    return metadata.is_sqlite;
-  }
   static bool Read(blink::mojom::IDBDatabaseMetadataDataView data,
                    blink::IndexedDBDatabaseMetadata* out);
 };

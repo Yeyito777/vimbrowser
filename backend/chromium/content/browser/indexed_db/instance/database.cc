@@ -31,7 +31,6 @@
 #include "components/services/storage/indexed_db/locks/partitioned_lock_manager.h"
 #include "components/services/storage/privileged/mojom/indexed_db_client_state_checker.mojom.h"
 #include "components/services/storage/privileged/mojom/indexed_db_internals_types.mojom.h"
-#include "content/browser/indexed_db/file_path_util.h"
 #include "content/browser/indexed_db/indexed_db_external_object.h"
 #include "content/browser/indexed_db/indexed_db_reporting.h"
 #include "content/browser/indexed_db/indexed_db_value.h"
@@ -51,7 +50,6 @@
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "third_party/abseil-cpp/absl/strings/str_format.h"
 #include "third_party/blink/public/common/indexeddb/indexeddb_key_path.h"
 #include "third_party/blink/public/common/indexeddb/indexeddb_key_range.h"
 #include "third_party/blink/public/common/indexeddb/indexeddb_metadata.h"
@@ -70,11 +68,11 @@ namespace {
 
 // `backing_store_db` can be null only if `mode` is VersionChange.
 std::vector<PartitionedLockManager::PartitionedLockRequest>
-BuildLockRequestsForLevelDb(const std::u16string& database_name,
-                            const BackingStore::Database* backing_store_db,
-                            blink::mojom::IDBTransactionMode mode,
-                            const std::set<int64_t>& scope) {
-  // NB: LevelDB lock IDs are potentially persisted to disk - see
+BuildLockRequests(const std::u16string& database_name,
+                  const BackingStore::Database* backing_store_db,
+                  blink::mojom::IDBTransactionMode mode,
+                  const std::set<int64_t>& scope) {
+  // NB: lock IDs are potentially persisted to disk - see
   // `LevelDBPartitionedLock`.
   constexpr int kDatabaseLockPartition = 0;
   PartitionedLockId database_lock_id{kDatabaseLockPartition,
@@ -98,42 +96,6 @@ BuildLockRequestsForLevelDb(const std::u16string& database_name,
         PartitionedLockId{
             kObjectStoreLockPartition,
             backing_store_db->GetObjectStoreLockIdKey(object_store_id)},
-        object_store_lock_type);
-  }
-  return lock_requests;
-}
-
-std::vector<PartitionedLockManager::PartitionedLockRequest>
-BuildLockRequestsForSqlite(const std::u16string& database_name,
-                           blink::mojom::IDBTransactionMode mode,
-                           const std::set<int64_t>& scope) {
-  // Using the file name of the database reduces the number of comparisons
-  // when computing whether locks can be granted since it is a hash.
-  std::string key = DatabaseNameToFileName(database_name).MaybeAsASCII();
-  constexpr int kMetadataLockPartition = 0;
-  PartitionedLockId metadata_lock_id{kMetadataLockPartition, key};
-  if (mode == blink::mojom::IDBTransactionMode::VersionChange) {
-    return {{std::move(metadata_lock_id),
-             PartitionedLockManager::LockType::kExclusive}};
-  }
-  std::vector<PartitionedLockManager::PartitionedLockRequest> lock_requests{
-      {std::move(metadata_lock_id), PartitionedLockManager::LockType::kShared}};
-  if (mode == blink::mojom::IDBTransactionMode::ReadWrite) {
-    constexpr int kWriteOperationsLockPartition = 1;
-    lock_requests.emplace_back(
-        PartitionedLockId{kWriteOperationsLockPartition, key},
-        PartitionedLockManager::LockType::kExclusive);
-  }
-  lock_requests.reserve(lock_requests.size() + scope.size());
-  constexpr int kObjectStoreLockPartition = 2;
-  const auto object_store_lock_type =
-      mode == blink::mojom::IDBTransactionMode::ReadOnly
-          ? PartitionedLockManager::LockType::kShared
-          : PartitionedLockManager::LockType::kExclusive;
-  for (int64_t object_store_id : scope) {
-    lock_requests.emplace_back(
-        PartitionedLockId{kObjectStoreLockPartition,
-                          absl::StrFormat("%lld|%s", object_store_id, key)},
         object_store_lock_type);
   }
   return lock_requests;
@@ -238,10 +200,7 @@ std::vector<PartitionedLockManager::PartitionedLockRequest>
 Database::BuildLockRequestsForTransaction(
     blink::mojom::IDBTransactionMode mode,
     const std::set<int64_t>& scope) const {
-  return bucket_context_->IsUsingSqlite()
-             ? BuildLockRequestsForSqlite(name_, mode, scope)
-             : BuildLockRequestsForLevelDb(name_, backing_store_db_.get(), mode,
-                                           scope);
+  return BuildLockRequests(name_, backing_store_db_.get(), mode, scope);
 }
 
 bool Database::OnlyHasOneClient() const {
@@ -1024,10 +983,6 @@ Status Database::OpenInternal() {
     return Status::OK();
   }
   return result.error();
-}
-
-const IndexedDBDataLossInfo& Database::GetDataLossInfo() const {
-  return backing_store_db_->GetDataLossInfo();
 }
 
 std::unique_ptr<Connection> Database::CreateConnection(

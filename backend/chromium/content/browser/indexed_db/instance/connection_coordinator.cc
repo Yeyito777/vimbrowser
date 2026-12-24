@@ -32,7 +32,6 @@
 #include "components/services/storage/indexed_db/locks/partitioned_lock.h"
 #include "components/services/storage/indexed_db/locks/partitioned_lock_manager.h"
 #include "components/services/storage/privileged/mojom/indexed_db_client_state_checker.mojom.h"
-#include "content/browser/indexed_db/indexed_db_data_loss_info.h"
 #include "content/browser/indexed_db/indexed_db_database_error.h"
 #include "content/browser/indexed_db/indexed_db_reporting.h"
 #include "content/browser/indexed_db/instance/backing_store.h"
@@ -184,8 +183,7 @@ class ConnectionCoordinator::OpenRequest
                           connection_coordinator,
                           std::move(pending_connection->factory_client),
                           synchronous_duration),
-        pending_(std::move(pending_connection)),
-        uses_sqlite_(bucket_context.IsUsingSqlite()) {
+        pending_(std::move(pending_connection)) {
     // Note that the `scheduling_priority` on this lock receiver isn't very
     // important because locks are only acquired when upgrading the version, and
     // that requires that all other connections be closed. So there shouldn't be
@@ -231,19 +229,7 @@ class ConnectionCoordinator::OpenRequest
   void InitDatabase(bool has_connections) {
     base::ElapsedTimer timer;
     Status open_status = db_->OpenInternal();
-    if (open_status.ok()) {
-      if (bucket_context_handle_->IsUsingSqlite()) {
-        // The SQLite backing store itself surfaces data loss info only at the
-        // database level, but `pending_->data_loss_info` will already contain
-        // backing-store-level data loss info in some cases such as when a
-        // corrupted LevelDB store is recreated with SQLite.
-        if (const IndexedDBDataLossInfo& db_data_loss_info =
-                db_->GetDataLossInfo();
-            db_data_loss_info.status != blink::mojom::IDBDataLoss::None) {
-          pending_->data_loss_info = db_data_loss_info;
-        }
-      }
-    } else {
+    if (!open_status.ok()) {
       std::u16string message;
       if (pending_->version == IndexedDBDatabaseMetadata::NO_VERSION) {
         message = u"Internal error opening database with no version specified.";
@@ -359,7 +345,7 @@ class ConnectionCoordinator::OpenRequest
           Connection::MakeSelfOwnedReceiverAndBindRemote(std::move(connection));
     }
     TakeFactoryClient()->OpenSuccess(std::move(pending_remote),
-                                     GenerateDbMetadata());
+                                     db_->metadata());
   }
 
   // Initiate the upgrade. The bulk of the work actually happens in
@@ -425,7 +411,7 @@ class ConnectionCoordinator::OpenRequest
         Connection::MakeSelfOwnedReceiverAndBindRemote(
             std::move(upgrade_connection_)),
         old_version, pending_->data_loss_info.status,
-        pending_->data_loss_info.message, GenerateDbMetadata());
+        pending_->data_loss_info.message, db_->metadata());
   }
 
   void UpgradeTransactionFinished(bool committed) override {
@@ -462,14 +448,7 @@ class ConnectionCoordinator::OpenRequest
   }
 
  private:
-  IndexedDBDatabaseMetadata GenerateDbMetadata() {
-    IndexedDBDatabaseMetadata metadata = db_->metadata();
-    metadata.is_sqlite = uses_sqlite_;
-    return metadata;
-  }
-
   std::unique_ptr<PendingConnection> pending_;
-  bool uses_sqlite_;
 
   // If an upgrade is needed, holds the pending connection until transferred to
   // self-ownership via SelfOwnedAssociatedReceiver.

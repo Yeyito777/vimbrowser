@@ -1271,12 +1271,6 @@ Status BackingStore::Initialize(bool clean_active_journal) {
   return s;
 }
 
-bool BackingStore::CanOpportunisticallyClose() const {
-  // For LevelDB, the logic here is implemented at the BucketContext level, so
-  // just return true here.
-  return true;
-}
-
 void BackingStore::SignalWhenDestructionComplete(
     base::WaitableEvent* signal_on_destruction) && {
   if (IsBlobCleanupPending()) {
@@ -1564,8 +1558,7 @@ BackingStore::DoOpenAndVerify(BucketContext& bucket_context,
                    on_fatal_error,
                leveldb::Status s) { on_fatal_error.Run(std::move(s), {}); },
             base::BindRepeating(&BucketContext::OnDatabaseError,
-                                bucket_context.AsWeakPtr(),
-                                /*database=*/nullptr)));
+                                bucket_context.AsWeakPtr())));
     status = scopes->Initialize();
     if (!status.ok()) [[unlikely]] {
       return {nullptr, status, std::move(data_loss_info),
@@ -2217,8 +2210,7 @@ void BackingStore::FlushForTesting() {
 }
 
 blink::mojom::IDBValuePtr BackingStore::Transaction::BuildMojoValue(
-    IndexedDBValue value,
-    DeserializeFsaCallback /*unused*/) {
+    IndexedDBValue value) {
   auto mojo_value = blink::mojom::IDBValue::New();
   if (!value.empty()) {
     mojo_value->bits = std::move(value.bits);
@@ -4135,12 +4127,6 @@ const blink::IndexedDBDatabaseMetadata& BackingStore::Database::GetMetadata()
   return metadata_;
 }
 
-const IndexedDBDataLossInfo& BackingStore::Database::GetDataLossInfo() const {
-  // Data loss is logged when the backing store is opened, not on a per-DB
-  // level.
-  NOTREACHED();
-}
-
 BackingStore::Transaction::BlobWriteState::BlobWriteState() = default;
 
 BackingStore::Transaction::BlobWriteState::BlobWriteState(
@@ -4366,8 +4352,7 @@ BackingStore::Transaction::PrepareCursor(std::unique_ptr<Cursor> cursor) {
 }
 
 StatusOr<bool> BackingStore::Transaction::CommitPhaseOne(
-    BlobWriteCallback callback,
-    SerializeFsaCallback /*unused*/) {
+    BlobWriteCallback callback) {
   DCHECK(transaction_.get());
   DCHECK(backing_store_);
   TRACE_EVENT0("IndexedDB", "BackingStore::Transaction::CommitPhaseOne");

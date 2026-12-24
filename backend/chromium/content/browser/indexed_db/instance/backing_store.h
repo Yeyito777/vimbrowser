@@ -25,39 +25,22 @@ class WaitableEvent;
 
 namespace content::indexed_db {
 
-struct IndexedDBDataLossInfo;
 struct IndexedDBValue;
 
 using BlobWriteCallback = base::OnceCallback<void(Status)>;
 
-// NB: This interface is a WIP and is expected to experience heavy churn in the
-// near future as additional interfaces are introduced to appropriately abstract
-// the different database engines. See crbug.com/40273263.
-//
-// This interface abstracts the implementation of the data store for IDB data
-// for a single bucket (which may contain many IDB databases). The current
-// complete implementation uses LevelDB as its engine, along with a bespoke
-// flat-file store for blobs, and is called level_db::BackingStore. In this
-// system, each BackingStore corresponds to one LevelDB database.
-//
-// The SQLite version is a work in progress. There, each IDBDatabase correlates
-// to a different database, so the BackingStore uses a collection of .sql
-// files.
-//
-// Many of the methods here are likely to be moved to sibling interfaces that
-// better encapsulate semantic objects. Eventually, all access to the
-// BackingStore should be routed through this interface or its siblings rather
-// than reaching directly into level_db::BackingStore.
+// The data store for IDB data of a single bucket (which may contain many IDB
+// databases). level_db::BackingStore implements it with one LevelDB database
+// and a flat-file store for blobs.
 class BackingStore {
  public:
   // Used to uniquely identify a record in the database. Can be treated as an
   // opaque token by consumers of the `BackingStore`.
   struct RecordIdentifier {
-    // The meaning of these fields is backend-specific. Consumer code should
-    // ignore them.
-    // SQLite: a row id. LevelDB: a version.
+    // Consumer code should ignore these fields.
+    // A version.
     int64_t number;
-    // SQLite and LevelDB: the *encoded* primary key bytes.
+    // The *encoded* primary key bytes.
     std::string data;
   };
 
@@ -73,12 +56,7 @@ class BackingStore {
     // Memory-cached metadata for this database.
     virtual const blink::IndexedDBDatabaseMetadata& GetMetadata() const = 0;
 
-    // Returns info relating to any lost/corrupted data when this database was
-    // opened.
-    virtual const IndexedDBDataLossInfo& GetDataLossInfo() const = 0;
-
-    // Generates the lock ID key for the given object store. Not called on
-    // SQLite backing stores.
+    // Generates the lock ID key for the given object store.
     virtual std::string GetObjectStoreLockIdKey(
         int64_t object_store_id) const = 0;
 
@@ -88,17 +66,15 @@ class BackingStore {
         blink::mojom::IDBTransactionMode mode) = 0;
 
     // Deletes the database from the backing store and resets metadata to a
-    // mostly uninitialized state. If the database does not exist, this should
-    // return Status::OK() and `on_complete` need not be called. (The LevelDB
-    // backing store does call it, which is harmless but unnecessary.)
+    // mostly uninitialized state. If the database does not exist, this returns
+    // Status::OK().
     [[nodiscard]] virtual Status DeleteDatabase(
         std::vector<PartitionedLock> locks,
         base::OnceClosure on_complete) = 0;
   };
 
   // This interface wraps state and actions executed on the backing store by the
-  // store-agnostic `Transaction`, and is to be implemented by backends such as
-  // LevelDB or SQLite.
+  // store-agnostic `Transaction`.
   // Each transaction is associated with a single `Database`.
   class Transaction {
    public:
@@ -114,8 +90,7 @@ class BackingStore {
     // if the commit can proceed synchronously. In the former case,
     // `blob_write_callback` will be invoked later, otherwise not at all.
     virtual StatusOr<bool> CommitPhaseOne(
-        BlobWriteCallback blob_write_callback,
-        SerializeFsaCallback serialize_fsa_handle) = 0;
+        BlobWriteCallback blob_write_callback) = 0;
     // CommitPhaseTwo is called once the blob files (if any) have been written
     // to disk, and commits the actual transaction to the backing store,
     // including blob journal updates, then deletes any blob files deleted
@@ -217,11 +192,8 @@ class BackingStore {
         const blink::IndexedDBKeyRange& key_range,
         blink::mojom::IDBCursorDirection) = 0;
     // Builds a complete value to be passed to the renderer by creating external
-    // objects for `value`. `deserialize_handle` can be used to help create FSA
-    // handle external objects out of their serialized representations.
-    virtual blink::mojom::IDBValuePtr BuildMojoValue(
-        IndexedDBValue value,
-        DeserializeFsaCallback deserialize_handle) = 0;
+    // objects for `value`.
+    virtual blink::mojom::IDBValuePtr BuildMojoValue(IndexedDBValue value) = 0;
   };
 
   // Another interface to be implemented by a backend implementation.
@@ -254,16 +226,6 @@ class BackingStore {
 
   virtual ~BackingStore() = default;
 
-  // The BucketContext deletes itself and the BackingStore when it has no
-  // database or blob connections active (after a short timeout). This method
-  // should return true if there are no connections and no blobs. Note that the
-  // LevelDB store just returns true because the BucketContext implements the
-  // logic for it. SQLite blobs are managed by the store itself, so this method
-  // is necessary.
-  // TODO(crbug.com/419203257): consider revisiting this logic since there's
-  // very little memory to be reclaimed by deleting the SQLite BackingStore.
-  virtual bool CanOpportunisticallyClose() const = 0;
-
   // Called when `BucketContext` begins force-closing.
   virtual void OnForceClosing() = 0;
   // Called just before `this` is destroyed to enable callers to wait for
@@ -273,10 +235,6 @@ class BackingStore {
   // Get tasks to be run after a BackingStore no longer has any connections.
   virtual void StartPreCloseTasks(base::OnceClosure on_done) = 0;
   virtual void StopPreCloseTasks() = 0;
-
-  // Called when the bucket has been idle for some time so that the backing
-  // store can perform maintenance without adversely impacting client requests.
-  virtual void RunIdleTasks() = 0;
 
   // Estimate the total size of all databases (including blobs) in this store.
   // `write_in_progress` is true iff the last readwrite transaction did not

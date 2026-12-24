@@ -107,14 +107,12 @@ class CONTENT_EXPORT IndexedDBContextImpl
       mojo::PendingRemote<storage::mojom::IndexedDBObserver> observer) override;
 
   base::FilePath GetFilePathForTesting(
-      const storage::BucketLocator& bucket_locator,
-      bool sqlite);
+      const storage::BucketLocator& bucket_locator);
 
   // mojom::IndexedDBControlTest implementation:
   void GetBaseDataPathForTesting(
       GetBaseDataPathForTestingCallback callback) override;
   void GetFilePathForTesting(const storage::BucketLocator& bucket_locator,
-                             bool for_sqlite,
                              GetFilePathForTestingCallback callback) override;
   void ResetCachesForTesting(base::OnceClosure callback) override;
   void GetPathForBlobForTesting(

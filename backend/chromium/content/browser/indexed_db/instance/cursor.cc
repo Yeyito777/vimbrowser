@@ -391,8 +391,7 @@ void Cursor::PrefetchReset(int used_prefetches) {
     // The error is reported explicitly since this method is not part of the
     // transaction task queue. Resetting `cursor_` is not necessary because
     // `this` will be destroyed.
-    transaction_->bucket_context()->OnDatabaseError(
-        transaction_->connection()->database().get(), status, {});
+    transaction_->bucket_context()->OnDatabaseError(status, {});
   };
 
   // First prefetched result is always used.

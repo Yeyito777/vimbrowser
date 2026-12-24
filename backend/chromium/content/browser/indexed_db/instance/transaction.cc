@@ -568,8 +568,6 @@ Status Transaction::DoPut(int64_t object_store_id,
   StatusOr<BackingStore::RecordIdentifier> new_record =
       BackingStoreTransaction()->PutRecord(object_store_id, key,
                                            std::move(value));
-  // Only LevelDB can return an InvalidArgument, so simplify to
-  // `ASSIGN_OR_RETURN` when SQLite is the only backing store.
   if (!new_record.has_value()) {
     if (new_record.error().IsInvalidArgument()) {
       std::move(bad_message_callback).Run(new_record.error().ToString());
@@ -805,7 +803,7 @@ void Transaction::BlobWriteComplete(base::TimeTicks start_time, Status result) {
                       base::ASCIIToUTF16(absl::StrFormat(
                           "Failed to write blobs (%s)", result.ToString()))));
     if (!status.ok()) {
-      bucket_context_->OnDatabaseError(database_.get(), status, {});
+      bucket_context_->OnDatabaseError(status, {});
     }
     return;
   }
@@ -871,33 +869,7 @@ Status Transaction::DoPendingCommit() {
           backing_store_transaction_->CommitPhaseOne(
               /*blob_write_callback=*/
               base::BindOnce(&Transaction::BlobWriteComplete,
-                             ptr_factory_.GetWeakPtr(), base::TimeTicks::Now()),
-              // This callback is only used by SQLite. The LevelDB version of
-              // this code lives in `BackingStore::Transaction::WriteNewBlobs`.
-              /*serialize_fsa_handle=*/
-              base::BindRepeating(
-                  [](base::WeakPtr<Transaction> transaction,
-                     blink::mojom::FileSystemAccessTransferToken& token_remote,
-                     base::OnceCallback<void(const std::vector<uint8_t>&)>
-                         deliver_serialized_token) {
-                    if (!transaction) {
-                      return;
-                    }
-
-                    // TODO(dmurph): Refactor IndexedDBExternalObject to not use
-                    // a SharedRemote, so this code can just move the remote,
-                    // instead of cloning.
-                    mojo::PendingRemote<
-                        blink::mojom::FileSystemAccessTransferToken>
-                        token_clone;
-                    token_remote.Clone(
-                        token_clone.InitWithNewPipeAndPassReceiver());
-                    transaction->bucket_context()
-                        ->file_system_access_context()
-                        ->SerializeHandle(std::move(token_clone),
-                                          std::move(deliver_serialized_token));
-                  },
-                  ptr_factory_.GetWeakPtr())),
+                             ptr_factory_.GetWeakPtr(), base::TimeTicks::Now())),
           "IndexedDB.BackingStore.CommitPhaseOne",
           bucket_context_->GetHistogramSuffix()));
   commit_synchronous_duration_ = timer.Elapsed();
@@ -1212,7 +1184,7 @@ void Transaction::TimeoutFired() {
         Abort(DatabaseError(blink::mojom::IDBException::kTimeoutError,
                             u"Transaction timed out due to inactivity."));
     if (!result.ok()) {
-      bucket_context_->OnDatabaseError(database_.get(), result, {});
+      bucket_context_->OnDatabaseError(result, {});
     }
     ResetTimeoutTimer();
   }
@@ -1279,16 +1251,7 @@ void Transaction::OnMojoReceiverDisconnected() {
 }
 
 blink::mojom::IDBValuePtr Transaction::BuildMojoValue(IndexedDBValue value) {
-  return backing_store_transaction_->BuildMojoValue(
-      std::move(value),
-      // Note that this callback is only used by the SQLite store. The LevelDB
-      // store reaches directly into the bucket context and its
-      // FileSystemAccessContext (a layering violation).
-      /*deserialize_handle=*/
-      base::BindRepeating(
-          &storage::mojom::FileSystemAccessContext::DeserializeHandle,
-          base::Unretained(bucket_context_->file_system_access_context()),
-          bucket_context_->bucket_info().storage_key));
+  return backing_store_transaction_->BuildMojoValue(std::move(value));
 }
 
 // static

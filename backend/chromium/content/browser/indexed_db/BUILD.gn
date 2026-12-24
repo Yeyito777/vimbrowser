@@ -73,20 +73,6 @@ source_set("indexed_db") {
     "instance/pending_connection.h",
     "instance/record.cc",
     "instance/record.h",
-    "instance/sqlite/active_blob_streamer.cc",
-    "instance/sqlite/active_blob_streamer.h",
-    "instance/sqlite/backing_store_cursor_impl.cc",
-    "instance/sqlite/backing_store_cursor_impl.h",
-    "instance/sqlite/backing_store_database_impl.cc",
-    "instance/sqlite/backing_store_database_impl.h",
-    "instance/sqlite/backing_store_impl.cc",
-    "instance/sqlite/backing_store_impl.h",
-    "instance/sqlite/backing_store_transaction_impl.cc",
-    "instance/sqlite/backing_store_transaction_impl.h",
-    "instance/sqlite/blob_writer.cc",
-    "instance/sqlite/blob_writer.h",
-    "instance/sqlite/database_connection.cc",
-    "instance/sqlite/database_connection.h",
     "instance/transaction.cc",
     "instance/transaction.h",
     "mock_browsertest_indexed_db_class_factory.cc",
@@ -97,7 +83,6 @@ source_set("indexed_db") {
 
   deps = [
     "//base",
-    "//components/base32",
     "//components/services/storage",
     "//components/services/storage/public/cpp",
     "//components/services/storage/public/mojom",
@@ -107,13 +92,9 @@ source_set("indexed_db") {
     "//storage/browser",
     "//third_party/blink/public/common",
     "//third_party/leveldatabase",
-    "//third_party/snappy",
     "//third_party/zlib/google:zip",
-    "//third_party/zstd:decompress",
     "//v8:v8_version",
   ]
-
-  deps += [ "//third_party/zstd:compress" ]
 
   configs += [ "//content:content_implementation" ]
 

@@ -94,7 +94,6 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore,
 
     // indexed_db::BackingStore::Database:
     const blink::IndexedDBDatabaseMetadata& GetMetadata() const override;
-    const IndexedDBDataLossInfo& GetDataLossInfo() const override;
     std::string GetObjectStoreLockIdKey(int64_t object_store_id) const override;
     std::unique_ptr<Transaction> CreateTransaction(
         blink::mojom::IDBTransactionDurability durability,
@@ -137,10 +136,7 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore,
     ~Transaction() override;
 
     Status Begin(std::vector<PartitionedLock> locks) override;
-    // The `serialize_fsa_handle` callback is not used.
-    StatusOr<bool> CommitPhaseOne(
-        BlobWriteCallback callback,
-        SerializeFsaCallback serialize_fsa_handle) override;
+    StatusOr<bool> CommitPhaseOne(BlobWriteCallback callback) override;
     Status CommitPhaseTwo() override;
     void Rollback() override;
     Status SetDatabaseVersion(int64_t version) override;
@@ -212,10 +208,7 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore,
         const blink::IndexedDBKeyRange& key_range,
         blink::mojom::IDBCursorDirection) override;
 
-    // `deserialize_fsa_handle` is not used in this implementation.
-    blink::mojom::IDBValuePtr BuildMojoValue(
-        IndexedDBValue value,
-        DeserializeFsaCallback deserialize_fsa_handle) override;
+    blink::mojom::IDBValuePtr BuildMojoValue(IndexedDBValue value) override;
 
     Status PutExternalObjectsIfNeeded(const std::string& object_store_data_key,
                                       std::vector<IndexedDBExternalObject>*);
@@ -472,14 +465,12 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore,
                                const std::string& message);
 
   // BackingStore:
-  bool CanOpportunisticallyClose() const override;
   void SignalWhenDestructionComplete(
       base::WaitableEvent* signal_on_destruction) &&
       override;
   void OnForceClosing() override;
   void StartPreCloseTasks(base::OnceClosure on_done) override;
   void StopPreCloseTasks() override;
-  void RunIdleTasks() override { /*Not used by LevelDB*/ }
   StatusOr<std::unique_ptr<indexed_db::BackingStore::Database>>
   CreateOrOpenDatabase(const std::u16string& name) override;
   uintptr_t GetIdentifierForMemoryDump() override;

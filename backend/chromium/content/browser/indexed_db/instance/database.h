@@ -39,7 +39,6 @@ struct IndexedDBDatabaseMetadata;
 
 namespace content::indexed_db {
 class BucketContext;
-struct IndexedDBDataLossInfo;
 class Connection;
 class DatabaseCallbacks;
 class Transaction;
@@ -226,7 +225,6 @@ class CONTENT_EXPORT Database {
   class DeleteRequest;
 
   Status OpenInternal();
-  const IndexedDBDataLossInfo& GetDataLossInfo() const;
 
   // This class manages sending GetAll results. It can send records directly
   // via the callback (for small result sets) or create a sink for streaming

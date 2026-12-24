@@ -40,7 +40,7 @@ std::unique_ptr<IDBValue> CreateIDBValueForTesting(v8::Isolate* isolate,
   NonThrowableExceptionState non_throwable_exception_state;
   IDBValueWrapper wrapper(
       isolate, v8_array, SerializedScriptValue::SerializeOptions::kSerialize,
-      non_throwable_exception_state, /*backend_uses_sqlite=*/false);
+      non_throwable_exception_state);
   wrapper.set_wrapping_threshold_for_test(
       create_wrapped_value ? 0 : 1024 * element_count);
   wrapper.DoneCloning();

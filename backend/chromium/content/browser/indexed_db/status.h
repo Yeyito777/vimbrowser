@@ -10,12 +10,7 @@
 
 #include "base/types/expected.h"
 #include "content/common/content_export.h"
-#include "sql/sqlite_result_code.h"
 #include "third_party/leveldatabase/src/include/leveldb/status.h"
-
-namespace sql {
-class Database;
-}
 
 namespace content::indexed_db {
 
@@ -29,9 +24,6 @@ class CONTENT_EXPORT Status {
   Status(Status&& rhs) noexcept;
   // Wraps the given LevelDB status.
   Status(leveldb::Status&& rhs) noexcept;
-  // Wraps the SQLite error code and message associated with the last operation
-  // on `db`.
-  explicit Status(sql::Database& db) noexcept;
   ~Status();
 
   Status& operator=(const Status& rhs);
@@ -63,11 +55,6 @@ class CONTENT_EXPORT Status {
     return leveldb_status_;
   }
 
-  const std::optional<sql::SqliteResultCode>& sqlite_code() const {
-    return sqlite_code_;
-  }
-
-  // Legacy methods applicable only to the LevelDB backing store.
   bool IndicatesDiskFull() const;
   void LogLevelDbStatus(std::string_view histogram_name) const;
 
@@ -113,14 +100,11 @@ class CONTENT_EXPORT Status {
   // * helpers like `IsCorruption()` might return true for kCorruption or
   //   kDatabaseEngine type errors.
   //
-  // This is too hard to clean up for legacy code, but should be improved upon
-  // in the future, i.e. with the SQLite backend.
+  // This is too hard to clean up for legacy code.
   Type type_;
 
-  // The LevelDB status and SQLite result code are mutually exclusive, and both
-  // may be null if the error originated in engine-agnostic Chromium code.
+  // Null if the error originated in engine-agnostic Chromium code.
   std::optional<leveldb::Status> leveldb_status_;
-  std::optional<sql::SqliteResultCode> sqlite_code_;
   std::string msg_;
 };
 

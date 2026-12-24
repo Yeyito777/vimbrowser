@@ -153,8 +153,6 @@ class CONTENT_EXPORT Transaction : public blink::mojom::IDBTransaction {
       int64_t object_store_id,
       std::optional<int64_t> index_id);
 
-  // Wraps `BackingStore::Transaction::BuildMojoValue` while injecting
-  // appropriate helper functions.
   blink::mojom::IDBValuePtr BuildMojoValue(IndexedDBValue value);
 
   // Should not be called if `state()` is `FINISHED`. After calling, consult

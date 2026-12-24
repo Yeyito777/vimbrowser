@@ -18,8 +18,7 @@ namespace content::indexed_db {
 //
 // * records that exist in the database, but aren't associated with object
 //   stores described in the metadata, e.g. if a deletion left behind records
-// * internal bookkeeping, e.g. tombstones for LevelDB or blob references for
-//   SQLite
+// * internal bookkeeping, e.g. tombstones
 //
 // Currently, blob contents are ignored and only blob metadata is factored into
 // the output.
@@ -30,10 +29,6 @@ namespace content::indexed_db {
 // its usage and impact on real users.
 CONTENT_EXPORT StatusOr<base::DictValue> SnapshotDatabase(
     BackingStore::Database& db);
-
-// Reads everything from `source` and clones it into `target`.
-CONTENT_EXPORT Status MigrateDatabase(BackingStore::Database& source,
-                                      BackingStore::Database& target);
 
 }  // namespace content::indexed_db
 

@@ -13,7 +13,6 @@
 #include <string>
 #include <tuple>
 
-#include "base/auto_reset.h"
 #include "base/containers/flat_map.h"
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
@@ -52,18 +51,6 @@ namespace content::indexed_db {
 class BackingStore;
 class BucketContextHandle;
 class Database;
-
-// Used as a feature param by `kIdbSqliteOnDiskRollout`. Adding, removing and
-// reordering values is fine; just make sure to update
-// `kIdbSqliteOnDiskRolloutStages` when adding new values.
-enum class SqliteRolloutStage {
-  // Use LevelDB exclusively; delete SQLite stores if found.
-  kUseLevelDbOnly,
-  // Use SQLite for new stores and existing LevelDB stores that are corrupted.
-  kUseSqliteForNewStores,
-  // Use SQLite exclusively; delete LevelDB stores if found.
-  kUseSqliteOnly,
-};
 
 // BucketContext manages the per-bucket IndexedDB state, and other important
 // context like the backing store and lock manager.
@@ -165,21 +152,9 @@ class CONTENT_EXPORT BucketContext
       const storage::BucketLocator& bucket_locator,
       const base::FilePath& data_path);
 
-  // All `BucketContext` instances created during the lifetime of the returned
-  // object will use SQLite iff `use_sqlite` is true, unless overridden for a
-  // specific instance with `SetSqliteRolloutStageForTesting()`.
-  static base::AutoReset<std::optional<bool>> OverrideShouldUseSqliteForTesting(
-      bool use_sqlite);
-
   // Inserts an extra step during BackingStore teardown; used for testing
   // crbug.com/340398745.
   static void InsertTeardownStepForTesting(base::OnceClosure on_teardown);
-
-  static base::TimeDelta GetIdleTimeoutForTesting();
-
-  // Whether the backing store is using SQLite. `CHECK`s that the backing store
-  // exists.
-  bool IsUsingSqlite() const;
 
   // Returns the suffix to append to histogram names based on the backing store
   // type. `CHECK`s that the backing store exists.
@@ -301,10 +276,7 @@ class CONTENT_EXPORT BucketContext
   // Called when a fatal error has occurred that should result in tearing down
   // the backing store. `BucketContext` *may* be synchronously destroyed after
   // this is invoked. The string, if non-empty, is used as an error message.
-  // `database` is used in SQLite mode only.
-  void OnDatabaseError(Database* database,
-                       Status status,
-                       const std::string& message);
+  void OnDatabaseError(Status status, const std::string& message);
 
   // Called when the backing store has been corrupted.
   void HandleBackingStoreCorruption(const std::string& error_message);
@@ -325,17 +297,8 @@ class CONTENT_EXPORT BucketContext
   FRIEND_TEST_ALL_PREFIXES(IndexedDBTest, CompactionKillSwitchWorks);
   FRIEND_TEST_ALL_PREFIXES(IndexedDBTest, TooLongOrigin);
   FRIEND_TEST_ALL_PREFIXES(IndexedDBTest, BasicFactoryCreationAndTearDown);
-  FRIEND_TEST_ALL_PREFIXES(IndexedDBTestWithBucketType,
-                           ChangingEngineDeletesOtherEngineFiles);
-  FRIEND_TEST_ALL_PREFIXES(IndexedDBTestWithBucketType, UseSqliteForNewStores);
   FRIEND_TEST_ALL_PREFIXES(BucketContextTest, BucketSpaceDecay);
   FRIEND_TEST_ALL_PREFIXES(BucketContextTest, MetadataRecordingStateHistory);
-  FRIEND_TEST_ALL_PREFIXES(BucketContextTest,
-                           OverrideShouldUseSqliteForTesting);
-
-  // Overrides the rollout stage for this instance only. Must be called before
-  // backing store initialization.
-  void SetSqliteRolloutStageForTesting(SqliteRolloutStage stage);
 
   // The data structure that stores everything bound to the receiver. This will
   // be stored together with the receiver in the `mojo::ReceiverSet`.
@@ -370,7 +333,6 @@ class CONTENT_EXPORT BucketContext
   void StartClosing();
   void CloseNow();
   void StartPreCloseTasks();
-  void RunIdleTasks();
 
   void RunTasks();
 
@@ -410,10 +372,6 @@ class CONTENT_EXPORT BucketContext
   // Base directory for blobs and backing store files.
   const base::FilePath data_path_;
 
-  // Set at construction. Can be overridden by
-  // `SetSqliteRolloutStageForTesting()`.
-  SqliteRolloutStage sqlite_rollout_stage_;
-
   // True if there are blobs referencing this backing store that are still
   // alive. This is used as closing criteria for this object, see CanClose.
   bool has_blobs_outstanding_ = false;
@@ -422,14 +380,11 @@ class CONTENT_EXPORT BucketContext
   bool running_tasks_ = false;
 
   ClosingState closing_stage_ = ClosingState::kNotClosing;
-  base::RetainingOneShotTimer idle_timer_;
-  std::optional<base::TimeTicks> last_idle_tasks_completion_time_;
   base::OneShotTimer close_timer_;
   std::unique_ptr<PartitionedLockManager> lock_manager_;
-  // <BackingStore, is_sqlite, histogram_suffix>. Set only after a successful
+  // <BackingStore, histogram_suffix>. Set only after a successful
   // call to `InitBackingStore()`.
-  std::optional<
-      std::tuple<std::unique_ptr<BackingStore>, bool, std::string_view>>
+  std::optional<std::tuple<std::unique_ptr<BackingStore>, std::string_view>>
       backing_store_;
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy_;
 

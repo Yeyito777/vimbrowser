@@ -5083,10 +5083,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDomStorageSqliteDescription, kOsAll,
      FEATURE_VALUE_TYPE(storage::kDomStorageSqlite)},
 
-    {"idb-sqlite-backing-store", flag_descriptions::kIdbSqliteBackingStoreName,
-     flag_descriptions::kIdbSqliteBackingStoreDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kIdbSqliteBackingStore)},
-
 
     // On other platforms, this requires --enable-features=ElasticOverscroll to
     // have an effect.

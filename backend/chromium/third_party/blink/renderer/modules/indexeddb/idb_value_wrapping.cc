@@ -92,9 +92,7 @@ IDBValueWrapper::IDBValueWrapper(
     v8::Local<v8::Value> value,
     SerializedScriptValue::SerializeOptions::WasmSerializationPolicy
         wasm_policy,
-    ExceptionState& exception_state,
-    bool backend_uses_sqlite)
-    : backend_uses_sqlite_(backend_uses_sqlite) {
+    ExceptionState& exception_state) {
   SerializedScriptValue::SerializeOptions options;
   options.blob_info = &blob_info_;
   options.for_storage = SerializedScriptValue::kForStorage;
@@ -154,10 +152,6 @@ void IDBValueWrapper::DoneCloning() {
 }
 
 bool IDBValueWrapper::ShouldCompress(size_t uncompressed_length) const {
-  if (backend_uses_sqlite_) {
-    return false;
-  }
-
   static int field_trial_threshold =
       features::kIndexedDBCompressValuesWithSnappyCompressionThreshold.Get();
   return base::FeatureList::IsEnabled(
@@ -209,10 +203,6 @@ void IDBValueWrapper::MaybeCompress() {
 }
 
 void IDBValueWrapper::MaybeStoreInBlob() {
-  if (backend_uses_sqlite_) {
-    return;
-  }
-
   const unsigned wrapping_threshold =
       wrapping_threshold_override_.value_or(mojom::blink::kIDBWrapThreshold);
   if (wire_data_.size() <= wrapping_threshold) {

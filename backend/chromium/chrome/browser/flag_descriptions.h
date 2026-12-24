@@ -6769,12 +6769,6 @@ inline constexpr char
         "Enables opening the Help App's What's New page immediately instead of "
         "showing a notification to open the help app.";
 
-inline constexpr char kIdbSqliteBackingStoreName[] = "IDB SQLite Backing Store";
-inline constexpr char kIdbSqliteBackingStoreDescription[] =
-    "Uses a SQLite-powered backing store for IndexedDB. No data is migrated "
-    "from existing backing stores, including LevelDB stores or SQLite stores "
-    "with older schemas; use at your own peril.";
-
 inline constexpr char kImeAssistMultiWordName[] =
     "Enable assistive multi word suggestions";
 inline constexpr char kImeAssistMultiWordDescription[] =

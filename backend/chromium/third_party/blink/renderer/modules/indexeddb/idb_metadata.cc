@@ -65,7 +65,6 @@ void IDBDatabaseMetadata::CopyFrom(const IDBDatabaseMetadata& metadata) {
   name = metadata.name;
   version = metadata.version;
   max_object_store_id = metadata.max_object_store_id;
-  is_sqlite = metadata.is_sqlite;
 }
 
 }  // namespace blink

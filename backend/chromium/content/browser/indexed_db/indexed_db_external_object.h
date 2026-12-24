@@ -109,11 +109,9 @@ class CONTENT_EXPORT IndexedDBExternalObject {
   void set_indexed_db_file_path(const base::FilePath& file_path);
   void set_last_modified(const base::Time& time);
 
-  // Note this setter is only used for the LevelDB store, as a way of
-  // temporarily holding onto the serialized token in between when the token is
+  // Temporarily holds onto the serialized token in between when the token is
   // generated in WriteNewBlobs() and the token is written into the database in
-  // CommitPhaseTwo/EncodeExternalObjects. TODO(crbug.com/40253999): remove this
-  // when SQLite is the only store.
+  // CommitPhaseTwo/EncodeExternalObjects.
   void set_serialized_file_system_access_handle(std::vector<uint8_t> token);
 
   void set_blob_number(int64_t blob_number);

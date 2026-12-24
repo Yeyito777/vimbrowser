@@ -38,7 +38,6 @@ bool StructTraits<blink::mojom::IDBDatabaseMetadataDataView,
     DCHECK_EQ(out->object_stores.count(key), 0UL);
     out->object_stores[key] = object_store;
   }
-  out->is_sqlite = data.is_sqlite();
   return true;
 }
 
