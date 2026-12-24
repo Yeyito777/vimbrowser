@@ -649,6 +649,11 @@ class VectorBuffer<T, 0, Allocator> : protected VectorBufferBase<T, Allocator> {
     capacity_ = 0;
   }
 
+  void SwapVectorBuffer(VectorBuffer<T, 0, Allocator>& other,
+                        VectorOperationOrigin this_origin) {
+    Base::SwapBuffers(other, this_origin);
+  }
+
   // See the other specialization for the meaning of |thisHole| and |otherHole|.
   // They are irrelevant in this case.
   void SwapVectorBuffer(VectorBuffer<T, 0, Allocator>& other,
@@ -796,6 +801,64 @@ class VectorBuffer : protected VectorBufferBase<T, Allocator> {
       return kInlineBufferSize;
     }
     return Base::AllocationSize(capacity);
+  }
+
+  // Swap two vector buffers without holes, i.e. all elements in [buffer_,
+  // buffer_ + size_) are allocated. Elements in an inline buffer go to the
+  // other's inline buffer, out-of-line buffers are swapped by pointer.
+  //
+  // ASAN builds have no inline buffers, so that there is nothing to annotate.
+  void SwapVectorBuffer(VectorBuffer<T, InlineCapacity, Allocator>& other,
+                        VectorOperationOrigin this_origin) {
+    using TypeOperations = VectorTypeOperations<T, Allocator>;
+
+    T* const this_inline = InlineBuffer();
+    T* const other_inline = other.InlineBuffer();
+    const bool this_is_inline = Buffer() == this_inline;
+    const bool other_is_inline = other.Buffer() == other_inline;
+    if (!this_is_inline && !other_is_inline) {
+      Base::SwapBuffers(other, this_origin);
+      return;
+    }
+
+    Allocator::EnterGCForbiddenScope();
+
+    // The number of elements that have to be moved out of each inline buffer.
+    const wtf_size_t this_count = this_is_inline ? size_ : 0;
+    const wtf_size_t other_count = other_is_inline ? other.size_ : 0;
+
+    std::swap(capacity_, other.capacity_);
+    std::swap(size_, other.size_);
+    if (!other_is_inline) {
+      AsAtomicPtr(&buffer_)->store(other.Buffer(), std::memory_order_relaxed);
+      AsAtomicPtr(&other.buffer_)
+          ->store(other_inline, std::memory_order_relaxed);
+      if (this_origin != VectorOperationOrigin::kConstruction) {
+        Allocator::BackingWriteBarrier(&buffer_);
+      }
+    } else if (!this_is_inline) {
+      AsAtomicPtr(&other.buffer_)->store(Buffer(), std::memory_order_relaxed);
+      AsAtomicPtr(&buffer_)->store(this_inline, std::memory_order_relaxed);
+      Allocator::BackingWriteBarrier(&other.buffer_);
+    }
+
+    const wtf_size_t common = std::min(this_count, other_count);
+    if (common) {
+      TypeOperations::Swap(this_inline, this_inline + common, other_inline,
+                           this_origin);
+    }
+    if (this_count > common) {
+      TypeOperations::Move(this_inline + common, this_inline + this_count,
+                           other_inline + common,
+                           VectorOperationOrigin::kRegularModification);
+      Base::ClearUnusedSlots(this_inline + common, this_inline + this_count);
+    } else if (other_count > common) {
+      TypeOperations::Move(other_inline + common, other_inline + other_count,
+                           this_inline + common, this_origin);
+      Base::ClearUnusedSlots(other_inline + common, other_inline + other_count);
+    }
+
+    Allocator::LeaveGCForbiddenScope();
   }
 
   // Swap two vector buffers, both of which have the same non-zero inline
@@ -1269,7 +1332,6 @@ class Vector : private VectorBuffer<T, INLINE_CAPACITY, Allocator> {
   USE_ALLOCATOR(Vector, Allocator);
   using Base = VectorBuffer<T, INLINE_CAPACITY, Allocator>;
   using TypeOperations = VectorTypeOperations<T, Allocator>;
-  using OffsetRange = typename Base::OffsetRange;
 
  public:
   using ValueType = T;
@@ -1626,8 +1688,7 @@ class Vector : private VectorBuffer<T, INLINE_CAPACITY, Allocator> {
 
   // Swap two vectors quickly.
   void swap(Vector& other) {
-    Base::SwapVectorBuffer(other, OffsetRange(), OffsetRange(),
-                           VectorOperationOrigin::kRegularModification);
+    Base::SwapVectorBuffer(other, VectorOperationOrigin::kRegularModification);
   }
 
   // Reverse the contents.
@@ -1706,9 +1767,12 @@ class Vector : private VectorBuffer<T, INLINE_CAPACITY, Allocator> {
   }
 
   void ReallocateBuffer(wtf_size_t);
+  // The part of `ReallocateBuffer()` that only depends on the layout of the
+  // elements.
+  void MoveToOutOfLineBuffer(VectorBufferBase<T, Allocator>&& new_buffer);
 
   void SwapForMove(Vector&& other, VectorOperationOrigin this_origin) {
-    Base::SwapVectorBuffer(other, OffsetRange(), OffsetRange(), this_origin);
+    Base::SwapVectorBuffer(other, this_origin);
   }
 
   using Base::AllocateBuffer;
@@ -2595,16 +2659,29 @@ void Vector<T, InlineCapacity, Allocator>::ReallocateBuffer(
   // Shrinking/resizing to out-of-line buffer.
   VectorBufferBase<T, Allocator> temp_buffer =
       Base::AllocateTemporaryBuffer(new_capacity);
-  ANNOTATE_NEW_BUFFER(temp_buffer.Buffer(), temp_buffer.capacity(), size_);
+  if constexpr (Allocator::kIsGarbageCollected) {
+    // Allocating a garbage collected backing store is specific to the exact
+    // type. Keep the rest separate so that the linker can share it, e.g. between
+    // all vectors of Members.
+    NOINLINE_CALL MoveToOutOfLineBuffer(std::move(temp_buffer));
+  } else {
+    MoveToOutOfLineBuffer(std::move(temp_buffer));
+  }
+}
+
+template <typename T, wtf_size_t InlineCapacity, typename Allocator>
+void Vector<T, InlineCapacity, Allocator>::MoveToOutOfLineBuffer(
+    VectorBufferBase<T, Allocator>&& new_buffer) {
+  ANNOTATE_NEW_BUFFER(new_buffer.Buffer(), new_buffer.capacity(), size_);
   // If there was a new out-of-line buffer allocated, there is no need in
   // calling write barriers for entries in that backing store as it is still
   // white.
-  TypeOperations::Move(data(), DataEnd(), temp_buffer.Buffer(),
+  TypeOperations::Move(data(), DataEnd(), new_buffer.Buffer(),
                        VectorOperationOrigin::kConstruction);
   ClearUnusedSlots(data(), DataEnd());
   ANNOTATE_DELETE_BUFFER(data(), capacity(), size_);
   Base::DeallocateBuffer(data());
-  Base::AcquireBuffer(std::move(temp_buffer));
+  Base::AcquireBuffer(std::move(new_buffer));
 }
 
 // Erase/EraseIf are based on C++20's uniform container erasure API:
