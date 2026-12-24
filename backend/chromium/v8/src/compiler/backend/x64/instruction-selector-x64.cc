@@ -333,17 +333,6 @@ TryMatchBaseWithScaledIndexAndDisplacement64(InstructionSelector* selector,
     result.scale = 0;
     DCHECK(!load_transform_128->load_kind.tagged_base);
     return result;
-#if V8_ENABLE_WASM_SIMD256_REVEC
-  } else if (const Simd256LoadTransformOp* load_transform_256 =
-                 op.TryCast<Simd256LoadTransformOp>()) {
-    result.base = load_transform_256->base();
-    result.index = load_transform_256->index();
-    DCHECK_EQ(load_transform_256->offset, 0);
-    result.scale = 0;
-    result.displacement = 0;
-    DCHECK(!load_transform_256->load_kind.tagged_base);
-    return result;
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif  // V8_ENABLE_WEBASSEMBLY
   } else {
     return std::nullopt;
@@ -1205,168 +1194,6 @@ void InstructionSelector::VisitLoadTransform(OpIndex node) {
   VisitLoad(node, node, code);
 }
 
-#if V8_ENABLE_WASM_SIMD256_REVEC
-void InstructionSelector::VisitS256Const(OpIndex node) {
-  X64OperandGenerator g(this);
-  static const int kUint32Immediates = kSimd256Size / sizeof(uint32_t);
-  uint32_t val[kUint32Immediates];
-  const Simd256ConstantOp& constant = Cast<Simd256ConstantOp>(node);
-  memcpy(val, constant.value, kSimd256Size);
-  // If all bytes are zeros or ones, avoid emitting code for generic constants
-  bool all_zeros = std::all_of(std::begin(val), std::end(val),
-                               [](uint32_t v) { return v == 0; });
-  // It's should not happen for Turboshaft, IsZero is checked earlier in
-  // instruction selector
-  DCHECK(!all_zeros);
-  bool all_ones = std::all_of(std::begin(val), std::end(val),
-                              [](uint32_t v) { return v == UINT32_MAX; });
-  InstructionOperand dst = g.DefineAsRegister(node);
-  if (all_zeros) {
-    Emit(kX64SZero | VectorLengthField::encode(kV256), dst);
-  } else if (all_ones) {
-    Emit(kX64SAllOnes | VectorLengthField::encode(kV256), dst);
-  } else {
-    Emit(kX64S256Const, dst, g.UseImmediate(val[0]), g.UseImmediate(val[1]),
-         g.UseImmediate(val[2]), g.UseImmediate(val[3]), g.UseImmediate(val[4]),
-         g.UseImmediate(val[5]), g.UseImmediate(val[6]),
-         g.UseImmediate(val[7]));
-  }
-}
-
-void InstructionSelector::VisitS256Zero(OpIndex node) {
-  X64OperandGenerator g(this);
-  Emit(kX64SZero | VectorLengthField::encode(kV256), g.DefineAsRegister(node));
-}
-
-void InstructionSelector::VisitSimd256LoadTransform(OpIndex node) {
-  const Simd256LoadTransformOp& op =
-      this->Get(node).Cast<Simd256LoadTransformOp>();
-  ArchOpcode opcode;
-  switch (op.transform_kind) {
-    case Simd256LoadTransformOp::TransformKind::k8x16S:
-      opcode = kX64S256Load8x16S;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k8x16U:
-      opcode = kX64S256Load8x16U;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k8x8U:
-      opcode = kX64S256Load8x8U;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k16x8S:
-      opcode = kX64S256Load16x8S;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k16x8U:
-      opcode = kX64S256Load16x8U;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k32x4S:
-      opcode = kX64S256Load32x4S;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k32x4U:
-      opcode = kX64S256Load32x4U;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k8Splat:
-      opcode = kX64S256Load8Splat;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k16Splat:
-      opcode = kX64S256Load16Splat;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k32Splat:
-      opcode = kX64S256Load32Splat;
-      break;
-    case Simd256LoadTransformOp::TransformKind::k64Splat:
-      opcode = kX64S256Load64Splat;
-      break;
-  }
-
-  // x64 supports unaligned loads
-  DCHECK(!op.load_kind.maybe_unaligned);
-  InstructionCode code = opcode;
-  if (op.load_kind.with_trap_handler) {
-    code |= AccessModeField::encode(kMemoryAccessProtectedMemOutOfBounds);
-  }
-  VisitLoad(node, node, code);
-}
-
-void InstructionSelector::VisitF32x8RelaxedMin(OpIndex node) {
-  VisitMinOrMax<kV256>(this, node, kX64Minps, false);
-}
-
-void InstructionSelector::VisitF32x8RelaxedMax(OpIndex node) {
-  VisitMinOrMax<kV256>(this, node, kX64Maxps, false);
-}
-
-void InstructionSelector::VisitF64x4RelaxedMin(OpIndex node) {
-  VisitMinOrMax<kV256>(this, node, kX64Minpd, false);
-}
-
-void InstructionSelector::VisitF64x4RelaxedMax(OpIndex node) {
-  VisitMinOrMax<kV256>(this, node, kX64Maxpd, false);
-}
-
-#ifdef V8_TARGET_ARCH_X64
-void InstructionSelector::VisitSimd256Shufd(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256ShufdOp& shufd = Get(node).Cast<Simd256ShufdOp>();
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionOperand src = g.UseUniqueRegister(shufd.input());
-  InstructionOperand imm = g.UseImmediate(shufd.control);
-  InstructionOperand inputs[] = {src, imm};
-  Emit(kX64Vpshufd, 1, &dst, 2, inputs);
-}
-
-void InstructionSelector::VisitSimd256Shufps(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256ShufpsOp& shufps = Get(node).Cast<Simd256ShufpsOp>();
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionOperand src1 = g.UseUniqueRegister(shufps.left());
-  InstructionOperand src2 = g.UseUniqueRegister(shufps.right());
-  InstructionOperand imm = g.UseImmediate(shufps.control);
-  InstructionOperand inputs[] = {src1, src2, imm};
-  Emit(kX64Shufps, 1, &dst, 3, inputs);
-}
-
-void InstructionSelector::VisitSimd256Unpack(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256UnpackOp& unpack = Get(node).Cast<Simd256UnpackOp>();
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionOperand src1 = g.UseUniqueRegister(unpack.left());
-  InstructionOperand src2 = g.UseUniqueRegister(unpack.right());
-  InstructionOperand inputs[] = {src1, src2};
-  ArchOpcode code;
-  switch (unpack.kind) {
-    case Simd256UnpackOp::Kind::k32x8High:
-      code = kX64S32x8UnpackHigh;
-      break;
-    case Simd256UnpackOp::Kind::k32x8Low:
-      code = kX64S32x8UnpackLow;
-      break;
-    default:
-      UNIMPLEMENTED();
-  }
-  Emit(code, 1, &dst, 2, inputs);
-}
-
-void InstructionSelector::VisitSimdPack128To256(OpIndex node) {
-  X64OperandGenerator g(this);
-
-  const SimdPack128To256Op& op = Get(node).Cast<SimdPack128To256Op>();
-
-  OpIndex input0 = op.input(0);
-  OpIndex input1 = op.input(1);
-  constexpr int kHighLaneIndex = 1;
-
-  InstructionOperand dst = g.DefineAsRegister(node);
-  InstructionOperand src0 = g.UseUniqueRegister(input0);
-  InstructionOperand src1 = g.UseUniqueRegister(input1);
-  InstructionOperand imm = g.UseImmediate(kHighLaneIndex);
-
-  InstructionOperand inputs[] = {src0, src1, imm};
-
-  Emit(kX64InsertI128, 1, &dst, 3, inputs);
-}
-#endif  // V8_TARGET_ARCH_X64
-
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 void InstructionSelector::VisitLoad(OpIndex node, OpIndex value,
@@ -4683,29 +4510,11 @@ void InstructionSelector::VisitF16x8Splat(OpIndex node) {
 }
 
 void InstructionSelector::VisitF64x4Splat(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256SplatOp& op = Cast<Simd256SplatOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64FSplat | LaneSizeField::encode(kL64) |
-           VectorLengthField::encode(kV256),
-       g.DefineAsRegister(node), g.UseRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitF32x8Splat(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256SplatOp& op = Cast<Simd256SplatOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64FSplat | LaneSizeField::encode(kL32) |
-           VectorLengthField::encode(kV256),
-       g.DefineAsRegister(node), g.UseRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 #define SIMD_VISIT_EXTRACT_LANE(IF, Type, Sign, LaneSize, VectorLength)    \
@@ -4998,15 +4807,7 @@ void InstructionSelector::VisitS128Select(OpIndex node) {
 }
 
 void InstructionSelector::VisitS256Select(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256TernaryOp& op = Cast<Simd256TernaryOp>(node);
-  Emit(kX64SSelect | VectorLengthField::encode(kV256), g.DefineAsRegister(node),
-       g.UseRegister(op.input(0)), g.UseRegister(op.input(1)),
-       g.UseRegister(op.input(2)));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitS128AndNot(OpIndex node) {
@@ -5020,17 +4821,7 @@ void InstructionSelector::VisitS128AndNot(OpIndex node) {
 }
 
 void InstructionSelector::VisitS256AndNot(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256BinopOp& op = Cast<Simd256BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  // andnps a b does ~a & b, but we want a & !b, so flip the input.
-  Emit(kX64SAndNot | VectorLengthField::encode(kV256),
-       IsSupported(AVX) ? g.DefineAsRegister(node) : g.DefineSameAsFirst(node),
-       g.UseRegister(op.right()), g.UseRegister(op.left()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitF64x2Abs(OpIndex node) {
@@ -5090,12 +4881,6 @@ VISIT_SIMD_QFMOP(F64x2Qfms)
 VISIT_SIMD_QFMOP(F32x4Qfma)
 VISIT_SIMD_QFMOP(F32x4Qfms)
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-VISIT_SIMD_QFMOP(F64x4Qfma)
-VISIT_SIMD_QFMOP(F64x4Qfms)
-VISIT_SIMD_QFMOP(F32x8Qfma)
-VISIT_SIMD_QFMOP(F32x8Qfms)
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #undef VISIT_SIMD_QFMOP
 
 #define VISIT_SIMD_F16x8_QFMOP(Opcode)                                        \
@@ -5158,18 +4943,7 @@ void InstructionSelector::VisitI64x2Mul(OpIndex node) {
 }
 
 void InstructionSelector::VisitI64x4Mul(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256BinopOp& op = Cast<Simd256BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  InstructionOperand temps[] = {g.TempSimd256Register()};
-  Emit(
-      kX64IMul | LaneSizeField::encode(kL64) | VectorLengthField::encode(kV256),
-      g.DefineAsRegister(node), g.UseUniqueRegister(op.left()),
-      g.UseUniqueRegister(op.right()), arraysize(temps), temps);
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI32x4SConvertF32x4(OpIndex node) {
@@ -5182,15 +4956,7 @@ void InstructionSelector::VisitI32x4SConvertF32x4(OpIndex node) {
 }
 
 void InstructionSelector::VisitI32x8SConvertF32x8(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64I32x8SConvertF32x8, g.DefineAsRegister(node),
-       g.UseRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI32x4UConvertF32x4(OpIndex node) {
@@ -5204,55 +4970,9 @@ void InstructionSelector::VisitI32x4UConvertF32x4(OpIndex node) {
 }
 
 void InstructionSelector::VisitI32x8UConvertF32x8(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  InstructionOperand temps[] = {g.TempSimd256Register(),
-                                g.TempSimd256Register()};
-  Emit(kX64I32x8UConvertF32x8, g.DefineSameAsFirst(node),
-       g.UseRegister(op.input()), arraysize(temps), temps);
-#else
   UNREACHABLE();
-#endif
 }
 
-#if V8_ENABLE_WASM_SIMD256_REVEC
-void InstructionSelector::VisitF32x8UConvertI32x8(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-
-  OpIndex value = op.input();
-
-  // F32x8SConvertI32x8 is more efficient than F32x8UConvertI32x8 on x64.
-  bool can_use_sign_convert = false;
-  if (Is<Opmask::kSimd256I32x8UConvertI16x8>(value)) {
-    can_use_sign_convert = true;
-  }
-
-  if (can_use_sign_convert) {
-    Emit(kX64F32x8SConvertI32x8, g.DefineAsRegister(node),
-         g.UseRegister(op.input()));
-  } else {
-    Emit(kX64F32x8UConvertI32x8, g.DefineSameAsFirst(node),
-         g.UseRegister(op.input()));
-  }
-}
-
-void InstructionSelector::VisitExtractF128(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256Extract128LaneOp& op = Cast<Simd256Extract128LaneOp>(node);
-  if (op.lane == 0) {
-    EmitIdentity(node);
-  } else {
-    Emit(kX64ExtractF128, g.DefineAsRegister(node), g.UseRegister(op.input()),
-         g.UseImmediate(op.lane));
-  }
-}
-
-void InstructionSelector::VisitI8x32Shuffle(OpIndex node) { UNREACHABLE(); }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif
 
 void InstructionSelector::VisitInt32AbsWithOverflow(OpIndex node) {
@@ -5569,26 +5289,6 @@ void InstructionSelector::VisitI64x2RelaxedLaneSelect(OpIndex node) {
                          kX64Blendvpd | VectorLengthField::encode(kV128));
 }
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-void InstructionSelector::VisitI8x32RelaxedLaneSelect(OpIndex node) {
-  VisitRelaxedLaneSelect(this, node,
-                         kX64Pblendvb | VectorLengthField::encode(kV256));
-}
-void InstructionSelector::VisitI16x16RelaxedLaneSelect(OpIndex node) {
-  VisitRelaxedLaneSelect(this, node,
-                         kX64Pblendvb | VectorLengthField::encode(kV256));
-}
-
-void InstructionSelector::VisitI32x8RelaxedLaneSelect(OpIndex node) {
-  VisitRelaxedLaneSelect(this, node,
-                         kX64Blendvps | VectorLengthField::encode(kV256));
-}
-
-void InstructionSelector::VisitI64x4RelaxedLaneSelect(OpIndex node) {
-  VisitRelaxedLaneSelect(this, node,
-                         kX64Blendvpd | VectorLengthField::encode(kV256));
-}
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
 void InstructionSelector::VisitF16x8Pmin(OpIndex node) {
   X64OperandGenerator g(this);
@@ -5689,15 +5389,7 @@ void InstructionSelector::VisitI32x4ExtAddPairwiseI16x8S(OpIndex node) {
 }
 
 void InstructionSelector::VisitI32x8ExtAddPairwiseI16x16S(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64I32x8ExtAddPairwiseI16x16S, g.DefineAsRegister(node),
-       g.UseRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI32x4ExtAddPairwiseI16x8U(OpIndex node) {
@@ -5711,15 +5403,7 @@ void InstructionSelector::VisitI32x4ExtAddPairwiseI16x8U(OpIndex node) {
 }
 
 void InstructionSelector::VisitI32x8ExtAddPairwiseI16x16U(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64I32x8ExtAddPairwiseI16x16U, g.DefineAsRegister(node),
-       g.UseRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI16x8ExtAddPairwiseI8x16S(OpIndex node) {
@@ -5732,15 +5416,7 @@ void InstructionSelector::VisitI16x8ExtAddPairwiseI8x16S(OpIndex node) {
 }
 
 void InstructionSelector::VisitI16x16ExtAddPairwiseI8x32S(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  Emit(kX64I16x16ExtAddPairwiseI8x32S, g.DefineAsRegister(node),
-       g.UseUniqueRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI16x8ExtAddPairwiseI8x16U(OpIndex node) {
@@ -5754,15 +5430,7 @@ void InstructionSelector::VisitI16x8ExtAddPairwiseI8x16U(OpIndex node) {
 }
 
 void InstructionSelector::VisitI16x16ExtAddPairwiseI8x32U(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  X64OperandGenerator g(this);
-  Emit(kX64I16x16ExtAddPairwiseI8x32U, g.DefineAsRegister(node),
-       g.UseUniqueRegister(op.input()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI8x16Popcnt(OpIndex node) {
@@ -5840,28 +5508,11 @@ void InstructionSelector::VisitI32x4RelaxedTruncF32x4U(OpIndex node) {
 }
 
 void InstructionSelector::VisitI32x8RelaxedTruncF32x8S(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  VisitFloatUnop(this, node, op.input(),
-                 kX64Cvttps2dq | VectorLengthField::encode(kV256));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI32x8RelaxedTruncF32x8U(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  const Simd256UnaryOp& op = Cast<Simd256UnaryOp>(node);
-  DCHECK_EQ(op.input_count, 1);
-  DCHECK(CpuFeatures::IsSupported(AVX) && CpuFeatures::IsSupported(AVX2));
-  X64OperandGenerator g(this);
-  InstructionOperand temps[] = {g.TempSimd256Register()};
-  Emit(kX64I32x8TruncF32x8U, g.DefineAsRegister(node),
-       g.UseRegister(op.input()), arraysize(temps), temps);
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI64x2GtS(OpIndex node) {
@@ -5909,18 +5560,7 @@ void InstructionSelector::VisitI64x2GeS(OpIndex node) {
 }
 
 void InstructionSelector::VisitI64x4GeS(OpIndex node) {
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-  X64OperandGenerator g(this);
-  const Simd256BinopOp& op = Cast<Simd256BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  DCHECK(CpuFeatures::IsSupported(AVX2));
-  Emit(
-      kX64IGeS | LaneSizeField::encode(kL64) | VectorLengthField::encode(kV256),
-      g.DefineAsRegister(node), g.UseRegister(op.left()),
-      g.UseRegister(op.right()));
-#else
   UNREACHABLE();
-#endif
 }
 
 void InstructionSelector::VisitI64x2Abs(OpIndex node) {
@@ -5993,31 +5633,6 @@ void InstructionSelector::VisitI32x4DotI8x16I7x16AddS(OpIndex node) {
   }
 }
 
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-void InstructionSelector::VisitI16x16DotI8x32I7x32S(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256BinopOp& op = Cast<Simd256BinopOp>(node);
-  DCHECK_EQ(op.input_count, 2);
-  Emit(kX64I16x16DotI8x32I7x32S, g.DefineAsRegister(node),
-       g.UseUniqueRegister(op.left()), g.UseRegister(op.right()));
-}
-
-void InstructionSelector::VisitI32x8DotI8x32I7x32AddS(OpIndex node) {
-  X64OperandGenerator g(this);
-  const Simd256TernaryOp& op = Cast<Simd256TernaryOp>(node);
-  DCHECK_EQ(op.input_count, 3);
-  if (CpuFeatures::IsSupported(AVX_VNNI)) {
-    Emit(kX64I32x8DotI8x32I7x32AddS, g.DefineSameAsInput(node, 2),
-         g.UseRegister(op.input(0)), g.UseRegister(op.input(1)),
-         g.UseRegister(op.input(2)));
-  } else {
-    InstructionOperand temps[] = {g.TempSimd256Register()};
-    Emit(kX64I32x8DotI8x32I7x32AddS, g.DefineSameAsInput(node, 2),
-         g.UseUniqueRegister(op.input(0)), g.UseUniqueRegister(op.input(1)),
-         g.UseUniqueRegister(op.input(2)), arraysize(temps), temps);
-  }
-}
-#endif
 
 void InstructionSelector::VisitSetStackPointer(OpIndex node) {
   X64OperandGenerator g(this);

@@ -137,9 +137,6 @@
 
 #endif  // V8_ENABLE_WEBASSEMBLY
 
-#if V8_ENABLE_WASM_SIMD256_REVEC
-#include "src/compiler/turboshaft/wasm-revec-phase.h"
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
 namespace v8 {
 namespace internal {
@@ -2816,23 +2813,6 @@ wasm::WasmCompilationResult Pipeline::GenerateWasmCode(
   turboshaft_pipeline.PrintGraph("Graph generation");
   turboshaft_pipeline.BeginPhaseKind("V8.WasmOptimization");
 
-#if defined(V8_ENABLE_WASM_SIMD256_REVEC) && defined(V8_TARGET_ARCH_X64)
-  if (v8_flags.experimental_wasm_revectorize) {
-    bool cpu_feature_support =
-        CpuFeatures::IsSupported(AVX) && CpuFeatures::IsSupported(AVX2);
-    if (cpu_feature_support && detected->has_simd()) {
-      if (v8_flags.trace_wasm_revectorize) {
-        std::cout << "Begin revec function " << info.GetDebugName().get()
-                  << std::endl;
-      }
-      CHECK(turboshaft_pipeline.Run<turboshaft::WasmRevecPhase>());
-      if (v8_flags.trace_wasm_revectorize) {
-        std::cout << "Finished revec function " << info.GetDebugName().get()
-                  << std::endl;
-      }
-    }
-  }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
   const bool uses_wasm_gc_features =
       detected->has_gc() || detected->has_typed_funcref() ||
