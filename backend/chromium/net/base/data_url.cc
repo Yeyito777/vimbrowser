@@ -16,7 +16,6 @@
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "net/base/base64.h"
-#include "net/base/features.h"
 #include "net/base/mime_util.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_util.h"
@@ -36,17 +35,6 @@ bool HasRemoveWhitespaceCommandLineFlag() {
     return false;
   }
   return command_line->HasSwitch(kRemoveWhitespaceForDataURLs);
-}
-
-bool IsFurtherOptimizeParsingDataUrlsEnabled() {
-  static const bool further_optimize_parsing_enabled =
-      base::FeatureList::IsEnabled(features::kFurtherOptimizeParsingDataUrls);
-  return further_optimize_parsing_enabled;
-}
-
-bool IsDataUrlMimeTypeParameterPreservationEnabled() {
-  return base::FeatureList::IsEnabled(
-      features::kDataUrlMimeTypeParameterPreservation);
 }
 
 constexpr std::string_view kBase64Tag("base64");
@@ -180,7 +168,7 @@ void AppendParametersToMimeType(const std::vector<Parameter>& parameters,
   }
 }
 
-// Parses metadata with MIME type parameter preservation (new behavior).
+// Parses metadata with MIME type parameter preservation.
 // Preserves all MIME type parameters (e.g., "charset=utf-8", "boundary=xxx")
 // in the final MIME type string for WPT compliance. The Fetch Standard
 // specifies that data URL MIME type parameters should be preserved in the
@@ -269,55 +257,6 @@ bool ParseMetadataWithParameterPreservation(
   return true;
 }
 
-// Parses metadata using the legacy behavior (original implementation).
-// Only extracts charset, does not preserve other parameters.
-//
-// Returns false if parsing fails (e.g., invalid charset), true otherwise.
-bool ParseMetadataLegacy(const std::vector<std::string_view>& meta_data,
-                         std::string* mime_type_value,
-                         std::string* charset_value,
-                         bool* base64_encoded) {
-  auto iter = meta_data.cbegin();
-  if (iter != meta_data.cend()) {
-    ++iter;  // Skip the MIME type (already processed).
-  }
-
-  for (; iter != meta_data.cend(); ++iter) {
-    if (!*base64_encoded &&
-        base::EqualsCaseInsensitiveASCII(*iter, kBase64Tag)) {
-      *base64_encoded = true;
-    } else if (charset_value->empty() &&
-               base::StartsWith(*iter, kCharsetTag,
-                                base::CompareCase::INSENSITIVE_ASCII)) {
-      *charset_value = std::string(iter->substr(kCharsetTag.size()));
-      // The grammar for charset is not specially defined in RFC2045 and
-      // RFC2397. It just needs to be a token.
-      if (!HttpUtil::IsToken(*charset_value)) {
-        return false;
-      }
-    }
-  }
-
-  if (mime_type_value->empty()) {
-    // Fallback to the default if nothing specified in the mediatype part as
-    // specified in RFC2045. As specified in RFC2397, we use |charset| even if
-    // |mime_type| is empty.
-    *mime_type_value = "text/plain";
-    if (charset_value->empty()) {
-      *charset_value = "US-ASCII";
-    }
-  } else if (!ParseMimeTypeWithoutParameter(*mime_type_value, nullptr,
-                                            nullptr)) {
-    // Fallback to the default as recommended in RFC2045 when the mediatype
-    // value is invalid. For this case, we don't respect |charset| but force
-    // it set to "US-ASCII".
-    *mime_type_value = "text/plain";
-    *charset_value = "US-ASCII";
-  }
-
-  return true;
-}
-
 }  // namespace
 
 bool DataURL::Parse(const GURL& url,
@@ -354,18 +293,9 @@ bool DataURL::Parse(const GURL& url,
 
   bool base64_encoded = false;
 
-  // Parse metadata using either the new parameter-preserving behavior or
-  // the legacy behavior, depending on the feature flag.
-  if (IsDataUrlMimeTypeParameterPreservationEnabled()) {
-    if (!ParseMetadataWithParameterPreservation(
-            meta_data, &mime_type_value, &charset_value, &base64_encoded)) {
-      return false;
-    }
-  } else {
-    if (!ParseMetadataLegacy(meta_data, &mime_type_value, &charset_value,
-                             &base64_encoded)) {
-      return false;
-    }
+  if (!ParseMetadataWithParameterPreservation(
+          meta_data, &mime_type_value, &charset_value, &base64_encoded)) {
+    return false;
   }
 
   // The caller may not be interested in receiving the data.
@@ -376,71 +306,20 @@ bool DataURL::Parse(const GURL& url,
     // of the data, and should be stripped. Otherwise, the escaped whitespace
     // could be part of the payload, so don't strip it.
     if (base64_encoded) {
-      if (base::FeatureList::IsEnabled(features::kSimdutfBase64Support)) {
-        if (IsFurtherOptimizeParsingDataUrlsEnabled()) {
-          // Based on https://fetch.spec.whatwg.org/#data-url-processor, we can
-          // always use forgiving-base64 decode.
-          // Forgiving-base64 decode consists of 2 passes: removing all ASCII
-          // whitespace, then base64 decoding. For data URLs, it consists of 3
-          // passes: percent-decoding, removing all ASCII whitespace, then
-          // base64 decoding. To do this with as few passes as possible, we try
-          // base64 decoding without any modifications in the "happy path". If
-          // that fails, we percent-decode, then try the base64 decode again.
-          if (!SimdutfBase64Decode(raw_body, data,
-                                   base::Base64DecodePolicy::kForgiving)) {
-            std::string unescaped_body =
-                base::UnescapeBinaryURLComponent(raw_body);
-            if (!SimdutfBase64Decode(unescaped_body, data,
-                                     base::Base64DecodePolicy::kForgiving)) {
-              return false;
-            }
-          }
-        } else {
-          // Since whitespace and invalid characters in input will always cause
-          // `Base64Decode` to fail, just handle unescaping the URL on failure.
-          // This is not much slower than scanning the URL for being well formed
-          // first, even for input with whitespace.
-          if (!SimdutfBase64Decode(raw_body, data)) {
-            std::string unescaped_body =
-                base::UnescapeBinaryURLComponent(raw_body);
-            if (!SimdutfBase64Decode(unescaped_body, data,
-                                     base::Base64DecodePolicy::kForgiving)) {
-              return false;
-            }
-          }
-        }
-      } else {
-        if (IsFurtherOptimizeParsingDataUrlsEnabled()) {
-          // Based on https://fetch.spec.whatwg.org/#data-url-processor, we can
-          // always use forgiving-base64 decode.
-          // Forgiving-base64 decode consists of 2 passes: removing all ASCII
-          // whitespace, then base64 decoding. For data URLs, it consists of 3
-          // passes: percent-decoding, removing all ASCII whitespace, then
-          // base64 decoding. To do this with as few passes as possible, we try
-          // base64 decoding without any modifications in the "happy path". If
-          // that fails, we percent-decode, then try the base64 decode again.
-          if (!base::Base64Decode(raw_body, data,
-                                  base::Base64DecodePolicy::kForgiving)) {
-            std::string unescaped_body =
-                base::UnescapeBinaryURLComponent(raw_body);
-            if (!base::Base64Decode(unescaped_body, data,
-                                    base::Base64DecodePolicy::kForgiving)) {
-              return false;
-            }
-          }
-        } else {
-          // Since whitespace and invalid characters in input will always cause
-          // `Base64Decode` to fail, just handle unescaping the URL on failure.
-          // This is not much slower than scanning the URL for being well formed
-          // first, even for input with whitespace.
-          if (!base::Base64Decode(raw_body, data)) {
-            std::string unescaped_body =
-                base::UnescapeBinaryURLComponent(raw_body);
-            if (!base::Base64Decode(unescaped_body, data,
-                                    base::Base64DecodePolicy::kForgiving)) {
-              return false;
-            }
-          }
+      // Based on https://fetch.spec.whatwg.org/#data-url-processor, we can
+      // always use forgiving-base64 decode.
+      // Forgiving-base64 decode consists of 2 passes: removing all ASCII
+      // whitespace, then base64 decoding. For data URLs, it consists of 3
+      // passes: percent-decoding, removing all ASCII whitespace, then
+      // base64 decoding. To do this with as few passes as possible, we try
+      // base64 decoding without any modifications in the "happy path". If
+      // that fails, we percent-decode, then try the base64 decode again.
+      if (!SimdutfBase64Decode(raw_body, data,
+                               base::Base64DecodePolicy::kForgiving)) {
+        std::string unescaped_body = base::UnescapeBinaryURLComponent(raw_body);
+        if (!SimdutfBase64Decode(unescaped_body, data,
+                                 base::Base64DecodePolicy::kForgiving)) {
+          return false;
         }
       }
     } else {

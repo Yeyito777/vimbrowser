@@ -436,11 +436,9 @@ HttpCache::HttpCache(
           features::kAvoidEntryCreationForNoStoreCacheSize.Get()),
       file_operations_(std::move(file_operations)) {
   g_init_cache = true;
-  if (base::FeatureList::IsEnabled(features::kHttpCacheNoVarySearch)) {
-    size_t max_entries = features::kHttpCacheNoVarySearchCacheMaxEntries.Get();
-    if (max_entries) {
-      no_vary_search_cache_ = std::make_unique<NoVarySearchCache>(max_entries);
-    }
+  size_t max_entries = 1000;
+  if (max_entries) {
+    no_vary_search_cache_ = std::make_unique<NoVarySearchCache>(max_entries);
   }
   HttpNetworkSession* session = network_layer_->GetSession();
   // Session may be NULL in unittests.
@@ -1802,7 +1800,7 @@ void HttpCache::OnNoVarySearchCacheLoadComplete(
   no_vary_search_cache_->MergeFrom(*provisional_no_vary_search_cache);
   // The persisted cache may have had a different size than our current
   // configuration. Reconfigure it and evict entries if necessary.
-  const size_t max_size = features::kHttpCacheNoVarySearchCacheMaxEntries.Get();
+  const size_t max_size = 1000;
   if (max_size >= 1) {
     no_vary_search_cache_->SetMaxSize(max_size);
   }

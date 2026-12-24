@@ -9,7 +9,6 @@
 #include "base/compiler_specific.h"
 #include "url/url_canon.h"
 #include "url/url_canon_internal.h"
-#include "url/url_features.h"
 
 namespace url {
 
@@ -269,11 +268,6 @@ bool DoSimpleHost(std::basic_string_view<INCHAR> host,
       } else if (replacement == kEsc) {
         // This character is valid but should be escaped.
         AppendEscapedChar(source, output);
-        if (source == ' ' &&
-            url::IsDisallowingSpaceCharacterInURLHostParsing() &&
-            canon_mode != CanonMode::kFileURL) {
-          success = false;
-        }
       } else {
         // Common case, the given character is valid in a hostname, the lookup
         // table tells us the canonical representation of that character (lower
