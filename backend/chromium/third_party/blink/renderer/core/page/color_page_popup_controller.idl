@@ -6,8 +6,7 @@
 // implementation and it's not exposed to the Web. WebPagePopupImpl class
 // enables this interface by provideContextFeaturesTo().
 [
-    LegacyNoInterfaceObject,
-    RuntimeEnabled=PagePopup
+    LegacyNoInterfaceObject
 ] interface ColorPagePopupController : PagePopupController {
     void openEyeDropper();
 };

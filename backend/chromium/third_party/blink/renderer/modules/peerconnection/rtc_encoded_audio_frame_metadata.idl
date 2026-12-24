@@ -6,5 +6,5 @@
 
 dictionary RTCEncodedAudioFrameMetadata : RTCEncodedFrameMetadata {
     unsigned short sequenceNumber;
-    [RuntimeEnabled=RTCEncodedFrameAudioLevel] double audioLevel;
+    double audioLevel;
 };

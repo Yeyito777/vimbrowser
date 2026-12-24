@@ -51,5 +51,5 @@ typedef (ArrayBuffer or ArrayBufferView or Blob or USVString) BlobPart;
     [CallWith=ScriptState, NewObject] ReadableStream stream();
     [CallWith=ScriptState, NewObject] Promise<USVString> text();
     [CallWith=ScriptState, NewObject] Promise<ArrayBuffer> arrayBuffer();
-    [RuntimeEnabled=BlobBytes, CallWith=ScriptState, NewObject] Promise<Uint8Array> bytes();
+    [CallWith=ScriptState, NewObject] Promise<Uint8Array> bytes();
 };

@@ -123,7 +123,6 @@
       name: "AriaNotify",
       permissions_policy_name: "aria-notify",
       feature_default: "EnableForAll",
-      depends_on: ["AriaNotify"],
     },
     {
       name: "AttributionReporting",

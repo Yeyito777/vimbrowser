@@ -8,7 +8,7 @@ dictionary CanvasRenderingContext2DSettings {
     boolean desynchronized = false;
     PredefinedColorSpace colorSpace = "srgb";
     CanvasToneMapping toneMapping = {};
-    [RuntimeEnabled=CanvasFloatingPoint] CanvasPixelFormat colorType = "unorm8";
+    CanvasPixelFormat colorType = "unorm8";
     boolean willReadFrequently = false;
 };
 
