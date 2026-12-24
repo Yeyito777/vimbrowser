@@ -4,6 +4,7 @@
 
 #include "src/init/isolate-group.h"
 
+#include <cstddef>
 #include <memory>
 
 #include "src/base/bounded-page-allocator.h"
@@ -263,10 +264,10 @@ void IsolateGroup::Initialize(bool process_wide) {
 }
 #endif  // V8_ENABLE_SANDBOX
 
-// static
 // For IsolateGroup::operator new().
 static_assert(alignof(IsolateGroup) <= alignof(std::max_align_t));
 
+// static
 void IsolateGroup::InitializeOncePerProcess() {
   CHECK_NULL(default_isolate_group_);
   default_isolate_group_ = new IsolateGroup;
