@@ -2541,10 +2541,6 @@ void InstructionSelector::VisitWord64Ror(OpIndex node) {
   V(Word64ReverseBits, kArm64Rbit)                            \
   V(Word32ReverseBytes, kArm64Rev32)                          \
   V(Word64ReverseBytes, kArm64Rev)                            \
-  IF_WASM(V, F16x8Ceil, kArm64Float16RoundUp)                 \
-  IF_WASM(V, F16x8Floor, kArm64Float16RoundDown)              \
-  IF_WASM(V, F16x8Trunc, kArm64Float16RoundTruncate)          \
-  IF_WASM(V, F16x8NearestInt, kArm64Float16RoundTiesEven)     \
   IF_WASM(V, F32x4Ceil, kArm64Float32RoundUp)                 \
   IF_WASM(V, F32x4Floor, kArm64Float32RoundDown)              \
   IF_WASM(V, F32x4Trunc, kArm64Float32RoundTruncate)          \
@@ -4821,13 +4817,6 @@ void InstructionSelector::VisitInt64AbsWithOverflow(OpIndex node) {
   V(F32x4SConvertI32x4, kArm64F32x4SConvertI32x4)               \
   V(F32x4UConvertI32x4, kArm64F32x4UConvertI32x4)               \
   V(F32x4DemoteF64x2Zero, kArm64F32x4DemoteF64x2Zero)           \
-  V(F16x8SConvertI16x8, kArm64F16x8SConvertI16x8)               \
-  V(F16x8UConvertI16x8, kArm64F16x8UConvertI16x8)               \
-  V(I16x8SConvertF16x8, kArm64I16x8SConvertF16x8)               \
-  V(I16x8UConvertF16x8, kArm64I16x8UConvertF16x8)               \
-  V(F16x8DemoteF32x4Zero, kArm64F16x8DemoteF32x4Zero)           \
-  V(F16x8DemoteF64x2Zero, kArm64F16x8DemoteF64x2Zero)           \
-  V(F32x4PromoteLowF16x8, kArm64F32x4PromoteLowF16x8)           \
   V(I64x2BitMask, kArm64I64x2BitMask)                           \
   V(I32x4SConvertF32x4, kArm64I32x4SConvertF32x4)               \
   V(I32x4UConvertF32x4, kArm64I32x4UConvertF32x4)               \
@@ -4857,10 +4846,6 @@ void InstructionSelector::VisitInt64AbsWithOverflow(OpIndex node) {
   V(I32x4Splat, kArm64ISplat, 32)   \
   V(I32x4Abs, kArm64IAbs, 32)       \
   V(I32x4Neg, kArm64INeg, 32)       \
-  V(F16x8Splat, kArm64FSplat, 16)   \
-  V(F16x8Abs, kArm64FAbs, 16)       \
-  V(F16x8Sqrt, kArm64FSqrt, 16)     \
-  V(F16x8Neg, kArm64FNeg, 16)       \
   V(I16x8Splat, kArm64ISplat, 16)   \
   V(I16x8Abs, kArm64IAbs, 16)       \
   V(I16x8Neg, kArm64INeg, 16)       \
@@ -4907,11 +4892,6 @@ void InstructionSelector::VisitInt64AbsWithOverflow(OpIndex node) {
   V(F32x4Div, kArm64FDiv, 32)                          \
   V(F32x4RelaxedMin, kArm64FMin, 32)                   \
   V(F32x4RelaxedMax, kArm64FMax, 32)                   \
-  V(F16x8Add, kArm64FAdd, 16)                          \
-  V(F16x8Sub, kArm64FSub, 16)                          \
-  V(F16x8Div, kArm64FDiv, 16)                          \
-  V(F16x8Min, kArm64FMin, 16)                          \
-  V(F16x8Max, kArm64FMax, 16)                          \
   V(I32x4GtU, kArm64IGtU, 32)                          \
   V(I32x4GeU, kArm64IGeU, 32)                          \
   V(I32x4MinS, kArm64IMinS, 32)                        \
@@ -5236,7 +5216,6 @@ void InstructionSelector::VisitI8x16BitMask(OpIndex node) {
   }
 SIMD_VISIT_EXTRACT_LANE(F64x2, F, , 64)
 SIMD_VISIT_EXTRACT_LANE(F32x4, F, , 32)
-SIMD_VISIT_EXTRACT_LANE(F16x8, F, , 16)
 SIMD_VISIT_EXTRACT_LANE(I64x2, I, , 64)
 SIMD_VISIT_EXTRACT_LANE(I32x4, I, , 32)
 SIMD_VISIT_EXTRACT_LANE(I16x8, I, U, 16)
@@ -5252,7 +5231,6 @@ SIMD_VISIT_EXTRACT_LANE(I8x16, I, S, 8)
   }
 SIMD_VISIT_REPLACE_LANE(F64x2, F, 64)
 SIMD_VISIT_REPLACE_LANE(F32x4, F, 32)
-SIMD_VISIT_REPLACE_LANE(F16x8, F, 16)
 SIMD_VISIT_REPLACE_LANE(I64x2, I, 64)
 SIMD_VISIT_REPLACE_LANE(I32x4, I, 32)
 SIMD_VISIT_REPLACE_LANE(I16x8, I, 16)
@@ -5387,17 +5365,6 @@ MulWithDup TryMatchMulWithDup(InstructionSelector* selector, OpIndex node) {
   return {input, dup_node, index};
 }
 }  // namespace
-
-void InstructionSelector::VisitF16x8Mul(OpIndex node) {
-  if (MulWithDup result = TryMatchMulWithDup<8>(this, node)) {
-    Arm64OperandGenerator g(this);
-    Emit(kArm64FMulElement | LaneSizeField::encode(16),
-         g.DefineAsRegister(node), g.UseRegister(result.input),
-         g.UseRegister(result.dup_node), g.UseImmediate(result.index));
-  } else {
-    return VisitRRR(this, kArm64FMul | LaneSizeField::encode(16), node);
-  }
-}
 
 void InstructionSelector::VisitF32x4Mul(OpIndex node) {
   if (MulWithDup result = TryMatchMulWithDup<4>(this, node)) {
@@ -5987,10 +5954,6 @@ VISIT_SIMD_CM(F32x4, F, Eq, Eq, 32)
 VISIT_SIMD_CM(F32x4, F, Ne, Ne, 32)
 VISIT_SIMD_CM(F32x4, F, Lt, Gt, 32)
 VISIT_SIMD_CM(F32x4, F, Le, Ge, 32)
-VISIT_SIMD_CM(F16x8, F, Eq, Eq, 16)
-VISIT_SIMD_CM(F16x8, F, Ne, Ne, 16)
-VISIT_SIMD_CM(F16x8, F, Lt, Gt, 16)
-VISIT_SIMD_CM(F16x8, F, Le, Ge, 16)
 
 VISIT_SIMD_CM(I64x2, I, Eq, Eq, 64)
 VISIT_SIMD_CM(I64x2, I, Ne, Ne, 64)
@@ -6045,8 +6008,6 @@ VISIT_SIMD_QFMOP(F64x2Qfma, Ffma, 64)
 VISIT_SIMD_QFMOP(F64x2Qfms, Ffms, 64)
 VISIT_SIMD_QFMOP(F32x4Qfma, Ffma, 32)
 VISIT_SIMD_QFMOP(F32x4Qfms, Ffms, 32)
-VISIT_SIMD_QFMOP(F16x8Qfma, Ffma, 16)
-VISIT_SIMD_QFMOP(F16x8Qfms, Ffms, 16)
 #undef VISIT_SIMD_QFMOP
 
 namespace {
@@ -6600,14 +6561,6 @@ void VisitPminOrPmax(InstructionSelector* selector, ArchOpcode opcode,
 }
 }  // namespace
 
-void InstructionSelector::VisitF16x8Pmin(OpIndex node) {
-  VisitPminOrPmax(this, kArm64Pmin, node, 16);
-}
-
-void InstructionSelector::VisitF16x8Pmax(OpIndex node) {
-  VisitPminOrPmax(this, kArm64Pmax, node, 16);
-}
-
 void InstructionSelector::VisitF32x4Pmin(OpIndex node) {
   VisitPminOrPmax(this, kArm64Pmin, node, 32);
 }
@@ -6744,8 +6697,7 @@ InstructionSelector::SupportedMachineOperatorFlags() {
                MachineOperatorBuilder::kWord64Select |
                MachineOperatorBuilder::kLoadStorePairs;
   if (CpuFeatures::IsSupported(FP16)) {
-    flags |= MachineOperatorBuilder::kFloat16 |
-             MachineOperatorBuilder::kFloat16RawBitsConversion;
+    flags |= MachineOperatorBuilder::kFloat16RawBitsConversion;
   }
   if (CpuFeatures::IsSupported(CSSC)) {
     flags |=

@@ -2949,7 +2949,6 @@ void InstructionSelector::VisitF64x2Splat(OpIndex node) {
 void InstructionSelector::VisitF32x4Splat(OpIndex node) {
   VisitRR(this, kArmF32x4Splat, node);
 }
-void InstructionSelector::VisitF16x8Splat(OpIndex node) { UNIMPLEMENTED(); }
 void InstructionSelector::VisitI32x4Splat(OpIndex node) {
   VisitRR(this, kArmI32x4Splat, node);
 }
@@ -2976,18 +2975,11 @@ SIMD_VISIT_EXTRACT_LANE(I8x16, U)
 SIMD_VISIT_EXTRACT_LANE(I8x16, S)
 #undef SIMD_VISIT_EXTRACT_LANE
 
-void InstructionSelector::VisitF16x8ExtractLane(OpIndex node) {
-  UNIMPLEMENTED();
-}
-
 void InstructionSelector::VisitF64x2ReplaceLane(OpIndex node) {
   VisitRRIR(this, kArmF64x2ReplaceLane, node);
 }
 void InstructionSelector::VisitF32x4ReplaceLane(OpIndex node) {
   VisitRRIR(this, kArmF32x4ReplaceLane, node);
-}
-void InstructionSelector::VisitF16x8ReplaceLane(OpIndex node) {
-  UNIMPLEMENTED();
 }
 void InstructionSelector::VisitI32x4ReplaceLane(OpIndex node) {
   VisitRRIR(this, kArmI32x4ReplaceLane, node);
@@ -3007,14 +2999,7 @@ SIMD_UNOP_LIST(SIMD_VISIT_UNOP)
 #undef SIMD_VISIT_UNOP
 #undef SIMD_UNOP_LIST
 
-#define UNIMPLEMENTED_SIMD_UNOP_LIST(V) \
-  V(F16x8Abs)                           \
-  V(F16x8Neg)                           \
-  V(F16x8Sqrt)                          \
-  V(F16x8Floor)                         \
-  V(F16x8Ceil)                          \
-  V(F16x8Trunc)                         \
-  V(F16x8NearestInt)
+#define UNIMPLEMENTED_SIMD_UNOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_UNOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3023,14 +3008,7 @@ UNIMPLEMENTED_SIMD_UNOP_LIST(SIMD_VISIT_UNIMPL_UNOP)
 #undef SIMD_VISIT_UNIMPL_UNOP
 #undef UNIMPLEMENTED_SIMD_UNOP_LIST
 
-#define UNIMPLEMENTED_SIMD_CVTOP_LIST(V) \
-  V(F16x8SConvertI16x8)                  \
-  V(F16x8UConvertI16x8)                  \
-  V(I16x8SConvertF16x8)                  \
-  V(I16x8UConvertF16x8)                  \
-  V(F32x4PromoteLowF16x8)                \
-  V(F16x8DemoteF32x4Zero)                \
-  V(F16x8DemoteF64x2Zero)
+#define UNIMPLEMENTED_SIMD_CVTOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_CVTOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3055,19 +3033,7 @@ SIMD_BINOP_LIST(SIMD_VISIT_BINOP)
 #undef SIMD_VISIT_BINOP
 #undef SIMD_BINOP_LIST
 
-#define UNIMPLEMENTED_SIMD_BINOP_LIST(V) \
-  V(F16x8Add)                            \
-  V(F16x8Sub)                            \
-  V(F16x8Mul)                            \
-  V(F16x8Div)                            \
-  V(F16x8Min)                            \
-  V(F16x8Max)                            \
-  V(F16x8Pmin)                           \
-  V(F16x8Pmax)                           \
-  V(F16x8Eq)                             \
-  V(F16x8Ne)                             \
-  V(F16x8Lt)                             \
-  V(F16x8Le)
+#define UNIMPLEMENTED_SIMD_BINOP_LIST(V) /* EMPTY */
 
 #define SIMD_VISIT_UNIMPL_BINOP(Name) \
   void InstructionSelector::Visit##Name(OpIndex node) { UNIMPLEMENTED(); }
@@ -3200,9 +3166,6 @@ VISIT_SIMD_QFMOP(F32x4Qfma)
 VISIT_SIMD_QFMOP(F32x4Qfms)
 #undef VISIT_SIMD_QFMOP
 
-void InstructionSelector::VisitF16x8Qfma(OpIndex node) { UNIMPLEMENTED(); }
-
-void InstructionSelector::VisitF16x8Qfms(OpIndex node) { UNIMPLEMENTED(); }
 namespace {
 
 struct ShuffleEntry {

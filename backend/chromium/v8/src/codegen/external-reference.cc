@@ -69,30 +69,6 @@ constexpr double double_uint32_bias_constant =
     static_cast<double>(kMaxUInt32) + 1;
 
 constexpr struct alignas(16) {
-  uint16_t a;
-  uint16_t b;
-  uint16_t c;
-  uint16_t d;
-  uint16_t e;
-  uint16_t f;
-  uint16_t g;
-  uint16_t h;
-} fp16_absolute_constant = {0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF,
-                            0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF};
-
-constexpr struct alignas(16) {
-  uint16_t a;
-  uint16_t b;
-  uint16_t c;
-  uint16_t d;
-  uint16_t e;
-  uint16_t f;
-  uint16_t g;
-  uint16_t h;
-} fp16_negate_constant = {0x8000, 0x8000, 0x8000, 0x8000,
-                          0x8000, 0x8000, 0x8000, 0x8000};
-
-constexpr struct alignas(16) {
   uint32_t a;
   uint32_t b;
   uint32_t c;
@@ -635,8 +611,6 @@ FUNCTION_REFERENCE(wasm_float64_to_int64_sat,
                    wasm::float64_to_int64_sat_wrapper)
 FUNCTION_REFERENCE(wasm_float64_to_uint64_sat,
                    wasm::float64_to_uint64_sat_wrapper)
-FUNCTION_REFERENCE(wasm_float16_to_float32, wasm::float16_to_float32_wrapper)
-FUNCTION_REFERENCE(wasm_float32_to_float16, wasm::float32_to_float16_wrapper)
 FUNCTION_REFERENCE(wasm_int64_div, wasm::int64_div_wrapper)
 FUNCTION_REFERENCE(wasm_int64_mod, wasm::int64_mod_wrapper)
 FUNCTION_REFERENCE(wasm_uint64_div, wasm::uint64_div_wrapper)
@@ -657,41 +631,6 @@ FUNCTION_REFERENCE(wasm_f32x4_ceil, wasm::f32x4_ceil_wrapper)
 FUNCTION_REFERENCE(wasm_f32x4_floor, wasm::f32x4_floor_wrapper)
 FUNCTION_REFERENCE(wasm_f32x4_trunc, wasm::f32x4_trunc_wrapper)
 FUNCTION_REFERENCE(wasm_f32x4_nearest_int, wasm::f32x4_nearest_int_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_abs, wasm::f16x8_abs_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_neg, wasm::f16x8_neg_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_sqrt, wasm::f16x8_sqrt_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_ceil, wasm::f16x8_ceil_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_floor, wasm::f16x8_floor_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_trunc, wasm::f16x8_trunc_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_nearest_int, wasm::f16x8_nearest_int_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_eq, wasm::f16x8_eq_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_ne, wasm::f16x8_ne_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_lt, wasm::f16x8_lt_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_le, wasm::f16x8_le_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_add, wasm::f16x8_add_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_sub, wasm::f16x8_sub_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_mul, wasm::f16x8_mul_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_div, wasm::f16x8_div_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_min, wasm::f16x8_min_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_max, wasm::f16x8_max_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_pmin, wasm::f16x8_pmin_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_pmax, wasm::f16x8_pmax_wrapper)
-FUNCTION_REFERENCE(wasm_i16x8_sconvert_f16x8,
-                   wasm::i16x8_sconvert_f16x8_wrapper)
-FUNCTION_REFERENCE(wasm_i16x8_uconvert_f16x8,
-                   wasm::i16x8_uconvert_f16x8_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_sconvert_i16x8,
-                   wasm::f16x8_sconvert_i16x8_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_uconvert_i16x8,
-                   wasm::f16x8_uconvert_i16x8_wrapper)
-FUNCTION_REFERENCE(wasm_f32x4_promote_low_f16x8,
-                   wasm::f32x4_promote_low_f16x8_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_demote_f32x4_zero,
-                   wasm::f16x8_demote_f32x4_zero_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_demote_f64x2_zero,
-                   wasm::f16x8_demote_f64x2_zero_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_qfma, wasm::f16x8_qfma_wrapper)
-FUNCTION_REFERENCE(wasm_f16x8_qfms, wasm::f16x8_qfms_wrapper)
 FUNCTION_REFERENCE(wasm_data_drop, wasm::data_drop_wrapper)
 FUNCTION_REFERENCE(wasm_memory_init, wasm::memory_init_wrapper)
 FUNCTION_REFERENCE(wasm_memory_copy, wasm::memory_copy_wrapper)
@@ -926,14 +865,6 @@ ExternalReference ExternalReference::address_of_the_hole_nan() {
 ExternalReference ExternalReference::address_of_uint32_bias() {
   return ExternalReference(
       reinterpret_cast<Address>(&double_uint32_bias_constant));
-}
-
-ExternalReference ExternalReference::address_of_fp16_abs_constant() {
-  return ExternalReference(reinterpret_cast<Address>(&fp16_absolute_constant));
-}
-
-ExternalReference ExternalReference::address_of_fp16_neg_constant() {
-  return ExternalReference(reinterpret_cast<Address>(&fp16_negate_constant));
 }
 
 ExternalReference ExternalReference::address_of_float_abs_constant() {

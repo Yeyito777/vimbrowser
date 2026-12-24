@@ -40,7 +40,6 @@ constexpr int kWaitQueueManagedOffset = kTaggedSize == 4 ? 4 : 8;
   V(S128, 4, S128, Simd128, 's', "v128") \
   V(I8, 0, I8, Int8, 'b', "i8")          \
   V(I16, 1, I16, Int16, 'h', "i16")      \
-  V(F16, 1, F16, Float16, 'p', "f16")    \
   V(WaitQueue, kWaitQueueSizeLog2, WaitQueue, Int32, 'w', "waitqueue")
 
 #define FOREACH_VALUE_TYPE(V)                                      \
@@ -453,7 +452,6 @@ class ValueTypeBase {
   constexpr bool is_packed() const {
     return bit_field_ == static_cast<uint32_t>(NumericKind::kI8) ||
            bit_field_ == static_cast<uint32_t>(NumericKind::kI16) ||
-           bit_field_ == static_cast<uint32_t>(NumericKind::kF16) ||
            bit_field_ == static_cast<uint32_t>(NumericKind::kWaitQueue);
   }
   constexpr bool is_reference_to(GenericKind type) const {
@@ -634,8 +632,6 @@ class ValueTypeBase {
         return ValueTypeBase(NumericKind::kI8);
       case kI16:
         return ValueTypeBase(NumericKind::kI16);
-      case kF16:
-        return ValueTypeBase(NumericKind::kF16);
       case kWaitQueue:
         return ValueTypeBase(NumericKind::kWaitQueue);
       case kVoid:
@@ -669,8 +665,6 @@ class ValueTypeBase {
           return kI8;
         case NumericKind::kI16:
           return kI16;
-        case NumericKind::kF16:
-          return kF16;
         case NumericKind::kWaitQueue:
           return kWaitQueue;
       }
@@ -889,9 +883,6 @@ class ValueType : public ValueTypeBase {
         bit_field_ == static_cast<uint32_t>(NumericKind::kI16) ||
         bit_field_ == static_cast<uint32_t>(NumericKind::kWaitQueue)) {
       return Primitive(NumericKind::kI32);
-    }
-    if (bit_field_ == static_cast<uint32_t>(NumericKind::kF16)) {
-      return Primitive(NumericKind::kF32);
     }
     return *this;
   }
@@ -1127,10 +1118,10 @@ constexpr MachineType machine_type(ValueKind kind) {
 }
 
 constexpr bool is_packed(ValueKind kind) {
-  return kind == kI8 || kind == kI16 || kind == kF16 || kind == kWaitQueue;
+  return kind == kI8 || kind == kI16 || kind == kWaitQueue;
 }
 constexpr ValueKind unpacked(ValueKind kind) {
-  return is_packed(kind) ? (kind == kF16 ? kF32 : kI32) : kind;
+  return is_packed(kind) ? kI32 : kind;
 }
 
 static_assert(sizeof(ValueTypeBase) <= kUInt32Size,
@@ -1152,7 +1143,6 @@ constexpr IndependentValueType kWasmF64{NumericKind::kF64};
 constexpr IndependentValueType kWasmS128{NumericKind::kS128};
 constexpr IndependentValueType kWasmI8{NumericKind::kI8};
 constexpr IndependentValueType kWasmI16{NumericKind::kI16};
-constexpr IndependentValueType kWasmF16{NumericKind::kF16};
 constexpr IndependentValueType kWasmWaitQueue{NumericKind::kWaitQueue};
 constexpr IndependentHeapType kWasmVoid{GenericKind::kVoid, kNonNullable};
 // The abstract top type (super type of all other types).
@@ -1255,7 +1245,6 @@ V8_EXPORT_PRIVATE bool EquivalentNumericSig(const CanonicalSig* a,
   V(I64, 16U, Uint16)        \
   V(I64, 32S, Int32)         \
   V(I64, 32U, Uint32)        \
-  V(F32, F16, Float16)       \
   V(F32, , Float32)          \
   V(F64, , Float64)          \
   V(S128, , Simd128)
@@ -1294,8 +1283,6 @@ class LoadType {
         return is_signed ? kI32Load8S : kI32Load8U;
       case kI16:
         return is_signed ? kI32Load16S : kI32Load16U;
-      case kF16:
-        return kF32LoadF16;
       case kWaitQueue:
         return kI32Load;
       case kVoid:
@@ -1349,7 +1336,6 @@ class LoadType {
   V(I64, 8, Word8)            \
   V(I64, 16, Word16)          \
   V(I64, 32, Word32)          \
-  V(F32, F16, Float16)        \
   V(F32, , Float32)           \
   V(F64, , Float64)           \
   V(S128, , Simd128)
@@ -1388,8 +1374,6 @@ class StoreType {
         return kI32Store8;
       case kI16:
         return kI32Store16;
-      case kF16:
-        return kF32StoreF16;
       case kWaitQueue:
         return kI32Store;
       case kVoid:

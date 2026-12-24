@@ -232,9 +232,6 @@ void WasmShuffleAnalyzer::ProcessBinary(const Simd128BinopOp& binop) {
 
 void WasmShuffleAnalyzer::ProcessReplaceLane(
     const Simd128ReplaceLaneOp& replace_op) {
-  // FP16 isn't supported.
-  if (replace_op.kind == Simd128ReplaceLaneOp::Kind::kF16x8) return;
-
   if (const LoadOp* load =
           input_graph().Get(replace_op.new_lane()).TryCast<LoadOp>()) {
     int replace_bytes =

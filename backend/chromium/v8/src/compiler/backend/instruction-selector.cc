@@ -1920,7 +1920,6 @@ IF_WASM(VISIT_UNSUPPORTED_OP, F32x4MoveLane)
 IF_WASM(VISIT_UNSUPPORTED_OP, F64x2MoveLane)
 #endif  // !V8_TARGET_ARCH_ARM64
 
-IF_WASM(VISIT_UNSUPPORTED_OP, F16x8MoveLane)
 
 void InstructionSelector::VisitParameter(OpIndex node) {
   const ParameterOp& parameter = Cast<ParameterOp>(node);
@@ -3682,8 +3681,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
           return VisitI32x4ReplaceLane(node);
         case Simd128ReplaceLaneOp::Kind::kI64x2:
           return VisitI64x2ReplaceLane(node);
-        case Simd128ReplaceLaneOp::Kind::kF16x8:
-          return VisitF16x8ReplaceLane(node);
         case Simd128ReplaceLaneOp::Kind::kF32x4:
           return VisitF32x4ReplaceLane(node);
         case Simd128ReplaceLaneOp::Kind::kF64x2:
@@ -3702,8 +3699,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
           return VisitI32x4MoveLane(node);
         case Simd128MoveLaneOp::Kind::kI64x2:
           return VisitI64x2MoveLane(node);
-        case Simd128MoveLaneOp::Kind::kF16x8:
-          UNIMPLEMENTED();
         case Simd128MoveLaneOp::Kind::kF32x4:
           return VisitF32x4MoveLane(node);
         case Simd128MoveLaneOp::Kind::kF64x2:
@@ -3731,9 +3726,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
         case Simd128ExtractLaneOp::Kind::kI64x2:
           MarkAsWord64(node);
           return VisitI64x2ExtractLane(node);
-        case Simd128ExtractLaneOp::Kind::kF16x8:
-          MarkAsFloat32(node);
-          return VisitF16x8ExtractLane(node);
         case Simd128ExtractLaneOp::Kind::kF32x4:
           MarkAsFloat32(node);
           return VisitF32x4ExtractLane(node);

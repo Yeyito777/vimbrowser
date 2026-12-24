@@ -2951,10 +2951,6 @@ void WasmStruct::WasmStructPrint(std::ostream& os) {
       case wasm::kI64:
         os << base::ReadUnalignedValue<int64_t>(field_address);
         break;
-      case wasm::kF16:
-        os << fp16_ieee_to_fp32_value(
-            base::ReadUnalignedValue<uint16_t>(field_address));
-        break;
       case wasm::kF32:
         os << base::ReadUnalignedValue<float>(field_address);
         break;
@@ -3015,10 +3011,6 @@ void WasmArray::WasmArrayPrint(std::ostream& os) {
       break;
     case wasm::kI64:
       PrintTypedArrayElements(os, reinterpret_cast<int64_t*>(data_ptr), len,
-                              true);
-      break;
-    case wasm::kF16:
-      PrintTypedArrayElements(os, reinterpret_cast<Fp16Printer*>(data_ptr), len,
                               true);
       break;
     case wasm::kF32:

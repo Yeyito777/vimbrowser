@@ -4013,12 +4013,6 @@ class LiftoffCompiler {
                const MemoryAccessImmediate& imm, const Value& index_val,
                Value* result) {
     DCHECK_EQ(type.value_type().kind(), result->type.kind());
-    bool needs_f16_to_f32_conv = false;
-    if (type.value() == LoadType::kF32LoadF16 &&
-        !asm_.supports_f16_mem_access()) {
-      needs_f16_to_f32_conv = true;
-      type = LoadType::kI32Load16U;
-    }
     ValueKind kind = type.value_type().kind();
     if (!CheckSupportedType(decoder, kind, "load")) return;
 
@@ -4039,15 +4033,7 @@ class LiftoffCompiler {
       Register mem = pinned.set(GetMemoryStart(imm.mem_index, pinned));
       LiftoffRegister value = pinned.set(__ GetUnusedRegister(rc, pinned));
       __ Load(value, mem, no_reg, offset, type, nullptr, true, i64_offset);
-      if (needs_f16_to_f32_conv) {
-        LiftoffRegister dst = __ GetUnusedRegister(kFpReg, {});
-        auto conv_ref = ExternalReference::wasm_float16_to_float32();
-        GenerateCCallWithStackBuffer(&dst, kVoid, kF32,
-                                     {VarState{kI16, value, 0}}, conv_ref);
-        __ PushRegister(kF32, dst);
-      } else {
-        __ PushRegister(kind, value);
-      }
+      __ PushRegister(kind, value);
     } else {
       LiftoffRegister full_index = __ PopToRegister();
       index =
@@ -4068,15 +4054,7 @@ class LiftoffCompiler {
       if (imm.memory->bounds_checks == kTrapHandler) {
         RegisterProtectedInstruction(decoder, protected_load_pc);
       }
-      if (needs_f16_to_f32_conv) {
-        LiftoffRegister dst = __ GetUnusedRegister(kFpReg, {});
-        auto conv_ref = ExternalReference::wasm_float16_to_float32();
-        GenerateCCallWithStackBuffer(&dst, kVoid, kF32,
-                                     {VarState{kI16, value, 0}}, conv_ref);
-        __ PushRegister(kF32, dst);
-      } else {
-        __ PushRegister(kind, value);
-      }
+      __ PushRegister(kind, value);
     }
 
     if (V8_UNLIKELY(v8_flags.trace_wasm_memory)) {
@@ -4187,18 +4165,6 @@ class LiftoffCompiler {
 
     LiftoffRegList pinned;
     LiftoffRegister value = pinned.set(__ PopToRegister());
-
-    if (type.value() == StoreType::kF32StoreF16 &&
-        !asm_.supports_f16_mem_access()) {
-      type = StoreType::kI32Store16;
-      // {value} is always a float, so can't alias with {i16}.
-      DCHECK_EQ(kF32, kind);
-      LiftoffRegister i16 = pinned.set(__ GetUnusedRegister(kGpReg, {}));
-      auto conv_ref = ExternalReference::wasm_float32_to_float16();
-      GenerateCCallWithStackBuffer(&i16, kVoid, kI16,
-                                   {VarState{kF32, value, 0}}, conv_ref);
-      value = i16;
-    }
 
     uintptr_t offset = imm.offset;
     Register index = no_reg;
@@ -4764,18 +4730,6 @@ class LiftoffCompiler {
         return EmitUnOp<kI32, kS128>(&LiftoffAssembler::emit_i32x4_splat);
       case wasm::kExprI64x2Splat:
         return EmitUnOp<kI64, kS128>(&LiftoffAssembler::emit_i64x2_splat);
-      case wasm::kExprF16x8Splat: {
-        auto emit_with_c_fallback = [this](LiftoffRegister dst,
-                                           LiftoffRegister src) {
-          if (asm_.emit_f16x8_splat(dst, src)) return;
-          LiftoffRegister value = __ GetUnusedRegister(kGpReg, {});
-          auto conv_ref = ExternalReference::wasm_float32_to_float16();
-          GenerateCCallWithStackBuffer(&value, kVoid, kI16,
-                                       {VarState{kF32, src, 0}}, conv_ref);
-          __ emit_i16x8_splat(dst, value);
-        };
-        return EmitUnOp<kF32, kS128>(emit_with_c_fallback);
-      }
       case wasm::kExprF32x4Splat:
         return EmitUnOp<kF32, kS128, kF32>(&LiftoffAssembler::emit_f32x4_splat);
       case wasm::kExprF64x2Splat:
@@ -4866,24 +4820,6 @@ class LiftoffCompiler {
             &LiftoffAssembler::emit_i64x2_ge_s);
       case wasm::kExprI64x2GeS:
         return EmitBinOp<kS128, kS128>(&LiftoffAssembler::emit_i64x2_ge_s);
-      case wasm::kExprF16x8Eq:
-        return EmitSimdFloatBinOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_f16x8_eq, ExternalReference::wasm_f16x8_eq);
-      case wasm::kExprF16x8Ne:
-        return EmitSimdFloatBinOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_f16x8_ne, ExternalReference::wasm_f16x8_ne);
-      case wasm::kExprF16x8Lt:
-        return EmitSimdFloatBinOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_f16x8_lt, ExternalReference::wasm_f16x8_lt);
-      case wasm::kExprF16x8Gt:
-        return EmitSimdFloatBinOpWithCFallback<kI16, true>(
-            &LiftoffAssembler::emit_f16x8_lt, ExternalReference::wasm_f16x8_lt);
-      case wasm::kExprF16x8Le:
-        return EmitSimdFloatBinOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_f16x8_le, ExternalReference::wasm_f16x8_le);
-      case wasm::kExprF16x8Ge:
-        return EmitSimdFloatBinOpWithCFallback<kI16, true>(
-            &LiftoffAssembler::emit_f16x8_le, ExternalReference::wasm_f16x8_le);
       case wasm::kExprF32x4Eq:
         return EmitBinOp<kS128, kS128>(&LiftoffAssembler::emit_f32x4_eq);
       case wasm::kExprF32x4Ne:
@@ -5108,66 +5044,6 @@ class LiftoffCompiler {
       case wasm::kExprI64x2UConvertI32x4High:
         return EmitUnOp<kS128, kS128>(
             &LiftoffAssembler::emit_i64x2_uconvert_i32x4_high);
-      case wasm::kExprF16x8Abs:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_abs,
-            &ExternalReference::wasm_f16x8_abs);
-      case wasm::kExprF16x8Neg:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_neg,
-            &ExternalReference::wasm_f16x8_neg);
-      case wasm::kExprF16x8Sqrt:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_sqrt,
-            &ExternalReference::wasm_f16x8_sqrt);
-      case wasm::kExprF16x8Ceil:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_ceil,
-            &ExternalReference::wasm_f16x8_ceil);
-      case wasm::kExprF16x8Floor:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_floor,
-            ExternalReference::wasm_f16x8_floor);
-      case wasm::kExprF16x8Trunc:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_trunc,
-            ExternalReference::wasm_f16x8_trunc);
-      case wasm::kExprF16x8NearestInt:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_nearest_int,
-            ExternalReference::wasm_f16x8_nearest_int);
-      case wasm::kExprF16x8Add:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_add,
-            ExternalReference::wasm_f16x8_add);
-      case wasm::kExprF16x8Sub:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_sub,
-            ExternalReference::wasm_f16x8_sub);
-      case wasm::kExprF16x8Mul:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_mul,
-            ExternalReference::wasm_f16x8_mul);
-      case wasm::kExprF16x8Div:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_div,
-            ExternalReference::wasm_f16x8_div);
-      case wasm::kExprF16x8Min:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_min,
-            ExternalReference::wasm_f16x8_min);
-      case wasm::kExprF16x8Max:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_max,
-            ExternalReference::wasm_f16x8_max);
-      case wasm::kExprF16x8Pmin:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_pmin,
-            ExternalReference::wasm_f16x8_pmin);
-      case wasm::kExprF16x8Pmax:
-        return EmitSimdFloatBinOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_pmax,
-            ExternalReference::wasm_f16x8_pmax);
       case wasm::kExprF32x4Abs:
         return EmitUnOp<kS128, kS128, kF32>(&LiftoffAssembler::emit_f32x4_abs);
       case wasm::kExprF32x4Neg:
@@ -5272,34 +5148,6 @@ class LiftoffCompiler {
       case wasm::kExprF32x4UConvertI32x4:
         return EmitUnOp<kS128, kS128, kF32>(
             &LiftoffAssembler::emit_f32x4_uconvert_i32x4);
-      case wasm::kExprF32x4PromoteLowF16x8:
-        return EmitSimdFloatRoundingOpWithCFallback<kF32>(
-            &LiftoffAssembler::emit_f32x4_promote_low_f16x8,
-            &ExternalReference::wasm_f32x4_promote_low_f16x8);
-      case wasm::kExprF16x8DemoteF32x4Zero:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_demote_f32x4_zero,
-            &ExternalReference::wasm_f16x8_demote_f32x4_zero);
-      case wasm::kExprF16x8DemoteF64x2Zero:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_demote_f64x2_zero,
-            &ExternalReference::wasm_f16x8_demote_f64x2_zero);
-      case wasm::kExprI16x8SConvertF16x8:
-        return EmitSimdFloatRoundingOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_i16x8_sconvert_f16x8,
-            &ExternalReference::wasm_i16x8_sconvert_f16x8);
-      case wasm::kExprI16x8UConvertF16x8:
-        return EmitSimdFloatRoundingOpWithCFallback<kI16>(
-            &LiftoffAssembler::emit_i16x8_uconvert_f16x8,
-            &ExternalReference::wasm_i16x8_uconvert_f16x8);
-      case wasm::kExprF16x8SConvertI16x8:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_sconvert_i16x8,
-            &ExternalReference::wasm_f16x8_sconvert_i16x8);
-      case wasm::kExprF16x8UConvertI16x8:
-        return EmitSimdFloatRoundingOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_uconvert_i16x8,
-            &ExternalReference::wasm_f16x8_uconvert_i16x8);
       case wasm::kExprI8x16SConvertI16x8:
         return EmitBinOp<kS128, kS128>(
             &LiftoffAssembler::emit_i8x16_sconvert_i16x8);
@@ -5370,14 +5218,6 @@ class LiftoffCompiler {
       case wasm::kExprI32x4TruncSatF64x2UZero:
         return EmitUnOp<kS128, kS128>(
             &LiftoffAssembler::emit_i32x4_trunc_sat_f64x2_u_zero);
-      case wasm::kExprF16x8Qfma:
-        return EmitSimdFmaOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_qfma,
-            &ExternalReference::wasm_f16x8_qfma);
-      case wasm::kExprF16x8Qfms:
-        return EmitSimdFmaOpWithCFallback<kF16>(
-            &LiftoffAssembler::emit_f16x8_qfms,
-            &ExternalReference::wasm_f16x8_qfms);
       case wasm::kExprF32x4Qfma:
         return EmitSimdFmaOp<kF32>(&LiftoffAssembler::emit_f32x4_qfma);
       case wasm::kExprF32x4Qfms:
@@ -5513,19 +5353,6 @@ class LiftoffCompiler {
       CASE_SIMD_EXTRACT_LANE_OP(F32x4ExtractLane, F32, f32x4_extract_lane)
       CASE_SIMD_EXTRACT_LANE_OP(F64x2ExtractLane, F64, f64x2_extract_lane)
 #undef CASE_SIMD_EXTRACT_LANE_OP
-      case wasm::kExprF16x8ExtractLane:
-        EmitSimdExtractLaneOp<kS128, kF32>(
-            [this](LiftoffRegister dst, LiftoffRegister lhs,
-                   uint8_t imm_lane_idx) {
-              if (asm_.emit_f16x8_extract_lane(dst, lhs, imm_lane_idx)) return;
-              LiftoffRegister value = __ GetUnusedRegister(kGpReg, {});
-              __ emit_i16x8_extract_lane_u(value, lhs, imm_lane_idx);
-              auto conv_ref = ExternalReference::wasm_float16_to_float32();
-              GenerateCCallWithStackBuffer(
-                  &dst, kVoid, kF32, {VarState{kI16, value, 0}}, conv_ref);
-            },
-            imm);
-        break;
 #define CASE_SIMD_REPLACE_LANE_OP(opcode, kind, fn)          \
   case wasm::kExpr##opcode:                                  \
     EmitSimdReplaceLaneOp<k##kind>(                          \
@@ -5542,24 +5369,6 @@ class LiftoffCompiler {
       CASE_SIMD_REPLACE_LANE_OP(F32x4ReplaceLane, F32, f32x4_replace_lane)
       CASE_SIMD_REPLACE_LANE_OP(F64x2ReplaceLane, F64, f64x2_replace_lane)
 #undef CASE_SIMD_REPLACE_LANE_OP
-      case wasm::kExprF16x8ReplaceLane: {
-        EmitSimdReplaceLaneOp<kI32>(
-            [this](LiftoffRegister dst, LiftoffRegister src1,
-                   LiftoffRegister src2, uint8_t imm_lane_idx) {
-              if (asm_.emit_f16x8_replace_lane(dst, src1, src2, imm_lane_idx)) {
-                return;
-              }
-              __ PushRegister(kS128, src1);
-              LiftoffRegister value = __ GetUnusedRegister(kGpReg, {});
-              auto conv_ref = ExternalReference::wasm_float32_to_float16();
-              GenerateCCallWithStackBuffer(&value, kVoid, kI16,
-                                           {VarState{kF32, src2, 0}}, conv_ref);
-              __ PopToFixedRegister(src1);
-              __ emit_i16x8_replace_lane(dst, src1, value, imm_lane_idx);
-            },
-            imm);
-        break;
-      }
       default:
         UNREACHABLE();
     }
@@ -5744,7 +5553,6 @@ class LiftoffCompiler {
       }
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kF16:
       case wasm::kWaitQueue:
       case wasm::kVoid:
       case wasm::kTop:
@@ -5802,7 +5610,6 @@ class LiftoffCompiler {
       }
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kF16:
       case wasm::kWaitQueue:
       case wasm::kVoid:
       case wasm::kTop:
@@ -10582,7 +10389,6 @@ class LiftoffCompiler {
         return __ LoadConstant(reg, WasmValue(int32_t{0}));
       case kI64:
         return __ LoadConstant(reg, WasmValue(int64_t{0}));
-      case kF16:
       case kF32:
         return __ LoadConstant(reg, WasmValue(float{0.0}));
       case kF64:
