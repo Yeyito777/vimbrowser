@@ -14,7 +14,6 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "content/browser/browser_context_impl.h"
@@ -140,42 +139,6 @@ bool ShouldStartSpareRenderer() {
     }
   }
   return true;
-}
-
-void RecordPrefetchProxyPrefetchMainframeTotalTime(
-    network::mojom::URLResponseHead* head) {
-  DCHECK(head);
-
-  base::Time start = head->request_time;
-  base::Time end = head->response_time;
-
-  if (start.is_null() || end.is_null()) {
-    return;
-  }
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("PrefetchProxy.Prefetch.Mainframe.TotalTime",
-                             end - start, base::Milliseconds(10),
-                             base::Seconds(30), 100);
-}
-
-void RecordPrefetchProxyPrefetchMainframeConnectTime(
-    network::mojom::URLResponseHead* head) {
-  DCHECK(head);
-
-  base::TimeTicks start = head->load_timing.connect_timing.connect_start;
-  base::TimeTicks end = head->load_timing.connect_timing.connect_end;
-
-  if (start.is_null() || end.is_null()) {
-    return;
-  }
-
-  UMA_HISTOGRAM_TIMES("PrefetchProxy.Prefetch.Mainframe.ConnectTime",
-                      end - start);
-}
-
-void RecordPrefetchProxyPrefetchMainframeRespCode(int response_code) {
-  base::UmaHistogramSparse("PrefetchProxy.Prefetch.Mainframe.RespCode",
-                           response_code);
 }
 
 BrowserContext* BrowserContextFromFrameTreeNodeId(
@@ -1155,12 +1118,6 @@ void PrefetchService::OnCandidatesUpdated() {
   scheduler_->Progress();
 }
 
-void PrefetchService::AddRecentUnmatchedNavigatedKeysForMetrics(
-    const PrefetchKey& navigated_key) {
-  recent_unmatched_navigated_keys_for_metrics_.Put(navigated_key,
-                                                   base::TimeTicks::Now());
-}
-
 void PrefetchService::PrepareProgress(base::PassKey<PrefetchScheduler>) {
   // For necessity, see
   // https://docs.google.com/document/d/1U1J8VvvVhhLL2YQSRDPH2x4tH-Vl38UjJvojMmENK0I
@@ -1249,8 +1206,6 @@ void PrefetchService::StartSinglePrefetch(
   if (ShouldStartSpareRenderer()) {
     SpareRenderProcessHostManager::Get().WarmupSpare(browser_context_);
   }
-
-  MaybeSetPrefetchMatchMissedTimeForMetrics(prefetch_container);
 }
 
 void PrefetchService::SendPrefetchRequest(
@@ -1277,24 +1232,6 @@ void PrefetchService::SendPrefetchRequest(
   prefetch_container.SetStreamingURLLoader(std::move(streaming_loader));
 
   DVLOG(1) << prefetch_container << ": PrefetchStreamingURLLoader is created.";
-}
-
-void PrefetchService::MaybeSetPrefetchMatchMissedTimeForMetrics(
-    PrefetchContainer& prefetch_container) const {
-  // Check if the prefetch could've been matched to a recently navigated URL.
-  // We will log the event to UMA in order to understand if a potential race
-  // condition has occurred.
-  // TODO(crbug.com/433478563): Introduce another variant of
-  // `no_vary_search::MatchUrl` that doesn't require a map.
-  std::map<PrefetchKey, base::WeakPtr<PrefetchContainer>> candidates;
-  candidates[prefetch_container.key()] = prefetch_container.GetWeakPtr();
-  for (auto& it : recent_unmatched_navigated_keys_for_metrics_) {
-    bool urls_match = !!no_vary_search::MatchUrl(it.first, candidates);
-    if (urls_match) {
-      prefetch_container.SetPrefetchMatchMissedTimeForMetrics(it.second);
-      break;
-    }
-  }
 }
 
 namespace {
@@ -1530,11 +1467,7 @@ PrefetchService::OnPrefetchResponseStarted(
     return PrefetchErrorOnResponseReceived::kFailedInvalidHeaders;
   }
 
-  RecordPrefetchProxyPrefetchMainframeTotalTime(head);
-  RecordPrefetchProxyPrefetchMainframeConnectTime(head);
-
   int response_code = head->headers->response_code();
-  RecordPrefetchProxyPrefetchMainframeRespCode(response_code);
   if (response_code < 200 || response_code >= 300) {
     prefetch_container->SetPrefetchStatus(
         PrefetchStatus::kPrefetchFailedNon2XX);

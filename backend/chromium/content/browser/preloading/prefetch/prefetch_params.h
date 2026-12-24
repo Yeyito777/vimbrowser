@@ -98,13 +98,6 @@ int PrefetchCanaryCheckRetries();
 CONTENT_EXPORT base::TimeDelta PrefetchBlockUntilHeadTimeout(
     const PrefetchType& prefetch_type);
 
-// Gets the histogram suffix for the given `prefetch_type`.
-// `TriggerTypeAndEagerness` in
-// //tools/metrics/histograms/metadata/prefetch/histograms.xml should be updated
-// if we start using a new one.
-CONTENT_EXPORT std::string GetMetricsSuffixTriggerTypeAndEagerness(
-    const PrefetchType prefetch_type);
-
 // The max number of immediate prefetches allowed.
 inline constexpr size_t kMaxNumberOfImmediatePrefetchesPerPage = 50;
 // The max number of non-immediate prefetches allowed.

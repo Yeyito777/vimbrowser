@@ -13,7 +13,6 @@
 namespace content {
 
 enum class PrefetchContainerLoadState;
-enum class PrefetchPotentialCandidateServingResult;
 
 // TODO(crbug.com/372186548): Revisit the shape of `PrefetchServableState`.
 //
@@ -88,38 +87,6 @@ class CONTENT_EXPORT PrefetchMatchResolverAction {
   PrefetchContainerLoadState prefetch_container_load_state_;
   std::optional<bool> is_expired_;
 };
-
-// Encodes servable state and matcher action to int for debug
-//
-// Cardinality for `base::UmaHistogramSparse()`:
-//
-// ```
-//    cardinality
-// <= #PrefetchServableState * #PrefetchMatchResolverAction * 2
-// =  3 * 8 * 2
-// =  48
-// ```
-//
-// For more details, see the implementation of
-// `PrefetchContainer::GetMatchResolverAction()`. (Each `case` has at most two
-// possible return values.)
-//
-// We expect `PrefetchServableState` derived from `PrefetchMatchResolverAction`
-// coicides with `GetPrefetchServableState()`, and actual cardinality is at
-// most 16.
-int GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
-    PrefetchServableState servable_state,
-    const PrefetchMatchResolverAction& match_resolver_action);
-
-// Encodes serving result, servable state and matcher action to int for debug.
-//
-// See the comment of
-// `GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug()` for
-// cardinality.
-int GetCodeOfPotentialCandidateServingResultAndServableStateAndMatcherAction(
-    content::PrefetchPotentialCandidateServingResult serving_result,
-    PrefetchServableState servable_state,
-    const PrefetchMatchResolverAction& match_resolver_action);
 
 }  // namespace content
 

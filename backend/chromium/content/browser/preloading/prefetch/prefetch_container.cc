@@ -6,11 +6,8 @@
 
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
@@ -48,12 +45,9 @@
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/common/content_features.h"
 #include "net/base/load_flags.h"
-#include "net/base/load_timing_info.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_request_info.h"
 #include "net/url_request/redirect_util.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/devtools_observer_util.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -199,16 +193,6 @@ bool StatusUpdateIsPossibleAfterFailure(PrefetchStatus status) {
   }
 }
 
-void RecordPrefetchProxyPrefetchMainframeNetError(int net_error) {
-  base::UmaHistogramSparse("PrefetchProxy.Prefetch.Mainframe.NetError",
-                           std::abs(net_error));
-}
-
-void RecordPrefetchProxyPrefetchMainframeBodyLength(int64_t body_length) {
-  UMA_HISTOGRAM_COUNTS_10M("PrefetchProxy.Prefetch.Mainframe.BodyLength",
-                           body_length);
-}
-
 PrefetchContainer::PrefetchResponseCompletedCallbackForTesting&
 GetPrefetchResponseCompletedCallbackForTesting() {
   static base::NoDestructor<
@@ -273,37 +257,6 @@ PrefetchContainer::~PrefetchContainer() {
 
   CancelStreamingURLLoaderIfNotServing();
 
-  MaybeRecordPrefetchStatusToUMA(
-      prefetch_status_.value_or(PrefetchStatus::kPrefetchNotStarted));
-  RecordPrefetchDurationHistogram();
-  RecordPrefetchMatchMissedToPrefetchStartedHistogram();
-  RecordPrefetchContainerServedCountHistogram();
-
-  ukm::SourceId ukm_source_id = ukm::kInvalidSourceId;
-  if (auto* renderer_initiator_info = request().GetRendererInitiatorInfo()) {
-    ukm_source_id = renderer_initiator_info->ukm_source_id();
-  }
-  ukm::builders::PrefetchProxy_PrefetchedResource builder(ukm_source_id);
-  builder.SetResourceType(/*mainframe*/ 1);
-  builder.SetStatus(static_cast<int>(
-      prefetch_status_.value_or(PrefetchStatus::kPrefetchNotStarted)));
-  builder.SetLinkClicked(served_count_ > 0);
-
-  if (GetNonRedirectResponseReader()) {
-    GetNonRedirectResponseReader()->RecordOnPrefetchContainerDestroyed(
-        base::PassKey<PrefetchContainer>(), builder);
-  }
-
-  if (probe_result_) {
-    builder.SetISPFilteringStatus(static_cast<int>(probe_result_.value()));
-  }
-
-  // TODO(crbug.com/40215782): Get the navigation start time and set the
-  // NavigationStartToFetchStartMs field of the PrefetchProxy.PrefetchedResource
-  // UKM event.
-
-  builder.Record(ukm::UkmRecorder::Get());
-
   if (auto* renderer_initiator_info = request().GetRendererInitiatorInfo()) {
     if (renderer_initiator_info->prefetch_document_manager()) {
       renderer_initiator_info->prefetch_document_manager()
@@ -340,11 +293,6 @@ PrefetchContainer::CreateConstServingHandle() const {
 const std::vector<std::unique_ptr<PrefetchSingleRedirectHop>>&
 PrefetchContainer::redirect_chain(base::PassKey<PrefetchServingHandle>) const {
   return redirect_chain_;
-}
-
-void PrefetchContainer::SetProbeResult(base::PassKey<PrefetchServingHandle>,
-                                       PrefetchProbeResult probe_result) {
-  probe_result_ = probe_result;
 }
 
 std::optional<PreloadingTriggeringOutcome>
@@ -423,12 +371,6 @@ void PrefetchContainer::SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
           GetDevtoolsRequestId());
     }
   }
-}
-
-void PrefetchContainer::SetPrefetchMatchMissedTimeForMetrics(
-    base::TimeTicks time) {
-  CHECK(!time_prefetch_match_missed_);
-  time_prefetch_match_missed_ = time;
 }
 
 void PrefetchContainer::SetPrefetchStatus(PrefetchStatus prefetch_status) {
@@ -563,9 +505,6 @@ PrefetchContainer::LoadState PrefetchContainer::GetLoadState() const {
 void PrefetchContainer::OnAddedToPrefetchService() {
   TRACE_EVENT("loading", "PrefetchContainer::OnAddedToPrefetchService",
               request_->preload_pipeline_info().GetFlow());
-
-  prefetch_container_metrics_.time_added_to_prefetch_service =
-      base::TimeTicks::Now();
 }
 
 void PrefetchContainer::OnEligibilityCheckComplete(
@@ -595,9 +534,6 @@ void PrefetchContainer::OnEligibilityCheckComplete(
       SetPrefetchStatusWithoutUpdatingTriggeringOutcome(new_prefetch_status);
       OnInitialPrefetchFailedIneligible(eligibility);
     }
-
-    prefetch_container_metrics_.time_initial_eligibility_got =
-        base::TimeTicks::Now();
 
     NotifyObservers(&Observer::OnGotInitialEligibility, eligibility);
   } else {
@@ -873,11 +809,6 @@ void PrefetchContainer::OnDeterminedHead(bool is_successful_determined_head) {
                    ? LoadState::kDeterminedHead
                    : LoadState::kFailedDeterminedHead);
 
-  if (GetNonRedirectHead()) {
-    prefetch_container_metrics_.time_header_determined_successfully =
-        base::TimeTicks::Now();
-  }
-
   // Propagates the header to `no_vary_search_data_` if a non-redirect response
   // header is got.
   MaybeSetNoVarySearchData();
@@ -923,9 +854,6 @@ void PrefetchContainer::OnPrefetchCompleteInternal(
     const network::URLLoaderCompletionStatus& completion_status) {
   DVLOG(1) << *this << "::OnPrefetchComplete";
 
-  UMA_HISTOGRAM_COUNTS_100("PrefetchProxy.Prefetch.RedirectChainSize",
-                           redirect_chain_.size());
-
   if (IsDecoy()) {
     SetPrefetchStatus(PrefetchStatus::kPrefetchIsPrivacyDecoy);
     return;
@@ -937,9 +865,6 @@ void PrefetchContainer::OnPrefetchCompleteInternal(
   NotifyPrefetchRequestComplete(completion_status);
 
   int net_error = completion_status.error_code;
-  int64_t body_length = completion_status.decoded_body_length;
-
-  RecordPrefetchProxyPrefetchMainframeNetError(net_error);
 
   // Updates the prefetch's status if it hasn't been updated since the request
   // first started. For the prefetch to reach the network stack, it must have
@@ -949,12 +874,6 @@ void PrefetchContainer::OnPrefetchCompleteInternal(
     SetPrefetchStatus(net_error == net::OK
                           ? PrefetchStatus::kPrefetchSuccessful
                           : PrefetchStatus::kPrefetchFailedNetError);
-  }
-
-  if (net_error == net::OK) {
-    prefetch_container_metrics_.time_prefetch_completed_successfully =
-        base::TimeTicks::Now();
-    RecordPrefetchProxyPrefetchMainframeBodyLength(body_length);
   }
 
   const PrefetchStatus prefetch_status = GetPrefetchStatus();
@@ -1144,7 +1063,6 @@ void PrefetchContainer::OnPrefetchStarted() {
               request_->preload_pipeline_info().GetFlow());
 
   SetLoadState(PrefetchContainer::LoadState::kStarted);
-  prefetch_container_metrics_.time_prefetch_started = base::TimeTicks::Now();
 
   MakeInitialResourceRequest();
 
@@ -1589,31 +1507,6 @@ bool PrefetchContainer::ShouldWaitForNoVarySearchHeader(const GURL& url) const {
   }
 }
 
-void PrefetchContainer::OnUnregisterCandidate(
-    const GURL& navigated_url,
-    bool is_served,
-    PrefetchPotentialCandidateServingResult serving_result,
-    std::optional<base::TimeDelta> blocked_duration) {
-  // Note that this method can be called with `is_in_dtor_` true.
-  //
-  // TODO(crbug.com/356314759): Avoid calling this with `is_in_dtor_`
-  // true.
-
-  if (is_served) {
-    served_count_++;
-
-    UMA_HISTOGRAM_COUNTS_100("PrefetchProxy.AfterClick.RedirectChainSize",
-                             redirect_chain_.size());
-  }
-
-  RecordPrefetchMatchingBlockedNavigationHistogram(blocked_duration.has_value());
-
-  RecordBlockUntilHeadDurationHistogram(blocked_duration, is_served);
-
-  RecordPrefetchPotentialCandidateServingResultHistogram(serving_result);
-
-}
-
 void PrefetchContainer::NotifyPrefetchRequestWillBeSent(
     const network::mojom::URLResponseHeadPtr* redirect_head) {
   if (IsDecoy()) {
@@ -1653,20 +1546,6 @@ void PrefetchContainer::NotifyPrefetchResponseReceived(
     const network::mojom::URLResponseHead& head) {
   // Ensured by the caller `PrefetchService::OnPrefetchResponseStarted()`.
   CHECK(!IsDecoy());
-
-  prefetch_container_metrics_.time_url_request_started =
-      head.load_timing.request_start;
-  prefetch_container_metrics_.time_domain_lookup_started =
-      head.load_timing.connect_timing.domain_lookup_start;
-
-  if (head.load_timing_internal_info.has_value()) {
-    prefetch_container_metrics_.create_stream_delay =
-        head.load_timing_internal_info->create_stream_delay;
-    prefetch_container_metrics_.connected_callback_delay =
-        head.load_timing_internal_info->connected_callback_delay;
-    prefetch_container_metrics_.initialize_stream_delay =
-        head.load_timing_internal_info->initialize_stream_delay;
-  }
 
   // DevTools plumbing.
   auto* renderer_initiator_info = request().GetRendererInitiatorInfo();
@@ -1708,22 +1587,6 @@ void PrefetchContainer::NotifyPrefetchRequestComplete(
       ftn, GetDevtoolsRequestId(), completion_status);
 }
 
-std::string PrefetchContainer::GetMetricsSuffix() const {
-  return GetMetricsSuffixTriggerTypeAndEagerness(request().prefetch_type());
-}
-
-
-void PrefetchContainer::MaybeRecordPrefetchStatusToUMA(
-    PrefetchStatus prefetch_status) {
-  if (prefetch_status_recorded_to_uma_) {
-    return;
-  }
-
-  base::UmaHistogramEnumeration("Preloading.Prefetch.PrefetchStatus",
-                                prefetch_status);
-  prefetch_status_recorded_to_uma_ = true;
-}
-
 void PrefetchContainer::OnServiceWorkerStateDetermined(
     PrefetchServiceWorkerState service_worker_state) {
   switch (service_worker_state_) {
@@ -1737,205 +1600,6 @@ void PrefetchContainer::OnServiceWorkerStateDetermined(
     case PrefetchServiceWorkerState::kControlled:
       NOTREACHED();
   }
-}
-
-void PrefetchContainer::RecordPrefetchDurationHistogram() {
-  if (!prefetch_container_metrics_.time_added_to_prefetch_service.has_value()) {
-    return;
-  }
-
-  if (!prefetch_container_metrics_.time_initial_eligibility_got.has_value()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToInitialEligibility.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_initial_eligibility_got.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-
-  if (!prefetch_container_metrics_.time_prefetch_started.has_value()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToPrefetchStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_prefetch_started.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.InitialEligibilityToPrefetchStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_prefetch_started.value() -
-          prefetch_container_metrics_.time_initial_eligibility_got.value());
-
-  if (!prefetch_container_metrics_.time_url_request_started.has_value()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToURLRequestStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_url_request_started.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.PrefetchStartedToURLRequestStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_url_request_started.value() -
-          prefetch_container_metrics_.time_prefetch_started.value());
-
-  CHECK(prefetch_container_metrics_.time_domain_lookup_started.has_value());
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToDomainLookupStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_domain_lookup_started.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.PrefetchStartedToDomainLookupStarted.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_domain_lookup_started.value() -
-          prefetch_container_metrics_.time_prefetch_started.value());
-
-  if (prefetch_container_metrics_.create_stream_delay.has_value()) {
-    base::UmaHistogramTimes(base::StrCat({
-                                "Prefetch.PrefetchContainer.CreateStreamDelay.",
-                                GetMetricsSuffix(),
-                            }),
-                            *prefetch_container_metrics_.create_stream_delay);
-  }
-  if (prefetch_container_metrics_.connected_callback_delay.has_value()) {
-    base::UmaHistogramTimes(
-        base::StrCat({
-            "Prefetch.Prefetchcontainer.ConnectedCallbackDelay.",
-            GetMetricsSuffix(),
-        }),
-        *prefetch_container_metrics_.connected_callback_delay);
-  }
-  if (prefetch_container_metrics_.initialize_stream_delay) {
-    base::UmaHistogramTimes(
-        base::StrCat({
-            "Prefetch.Prefetchcontainer.InitializeStreamDelay.",
-            GetMetricsSuffix(),
-        }),
-        *prefetch_container_metrics_.initialize_stream_delay);
-  }
-
-  if (!prefetch_container_metrics_.time_header_determined_successfully
-           .has_value()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToHeaderDeterminedSuccessfully.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_header_determined_successfully.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer."
-          "PrefetchStartedToHeaderDeterminedSuccessfully.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_header_determined_successfully.value() -
-          prefetch_container_metrics_.time_prefetch_started.value());
-
-  if (!prefetch_container_metrics_.time_prefetch_completed_successfully
-           .has_value()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer.AddedToPrefetchCompletedSuccessfully.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_prefetch_completed_successfully.value() -
-          prefetch_container_metrics_.time_added_to_prefetch_service.value());
-
-  base::UmaHistogramTimes(
-      base::StrCat({
-          "Prefetch.PrefetchContainer."
-          "PrefetchStartedToPrefetchCompletedSuccessfully.",
-          GetMetricsSuffix(),
-      }),
-      prefetch_container_metrics_.time_prefetch_completed_successfully.value() -
-          prefetch_container_metrics_.time_prefetch_started.value());
-}
-
-void PrefetchContainer::RecordPrefetchMatchMissedToPrefetchStartedHistogram() {
-  if (prefetch_container_metrics_.time_prefetch_started.has_value() &&
-      time_prefetch_match_missed_.has_value()) {
-    base::UmaHistogramTimes(
-        base::StrCat({
-            "Prefetch.PrefetchContainer.PrefetchMatchMissedToPrefetchStarted.",
-            GetMetricsSuffix(),
-        }),
-        prefetch_container_metrics_.time_prefetch_started.value() -
-            time_prefetch_match_missed_.value());
-  }
-}
-
-void PrefetchContainer::RecordPrefetchMatchingBlockedNavigationHistogram(
-    bool blocked_until_head) {
-  base::UmaHistogramBoolean(
-      base::StrCat(
-          {"Prefetch.PrefetchMatchingBlockedNavigation.PerMatchingCandidate.",
-           GetMetricsSuffix()}),
-      blocked_until_head);
-  base::UmaHistogramBoolean(
-      base::StrCat(
-          {"Prefetch.PrefetchMatchingBlockedNavigation.PerMatchingCandidate.",
-           "NonPrerender.", GetMetricsSuffix()}),
-      blocked_until_head);
-}
-
-void PrefetchContainer::RecordBlockUntilHeadDurationHistogram(
-    const std::optional<base::TimeDelta>& blocked_duration,
-    bool served) {
-  base::UmaHistogramTimes(
-      base::StrCat({"Prefetch.BlockUntilHeadDuration.PerMatchingCandidate.",
-                    served ? "Served." : "NotServed.", GetMetricsSuffix()}),
-      blocked_duration.value_or(base::Seconds(0)));
-  base::UmaHistogramTimes(
-      base::StrCat({"Prefetch.BlockUntilHeadDuration.PerMatchingCandidate.",
-                    "NonPrerender.",
-                    served ? "Served." : "NotServed.", GetMetricsSuffix()}),
-      blocked_duration.value_or(base::Seconds(0)));
-}
-
-void PrefetchContainer::RecordPrefetchPotentialCandidateServingResultHistogram(
-    PrefetchPotentialCandidateServingResult serving_result) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Prefetch.PrefetchPotentialCandidateServingResult."
-                    "PerMatchingCandidate.",
-                    GetMetricsSuffix()}),
-      serving_result);
-}
-
-void PrefetchContainer::RecordPrefetchContainerServedCountHistogram() {
-  base::UmaHistogramCounts100(
-      base::StrCat(
-          {"Prefetch.PrefetchContainer.ServedCount.", GetMetricsSuffix()}),
-      served_count_);
 }
 
 }  // namespace content

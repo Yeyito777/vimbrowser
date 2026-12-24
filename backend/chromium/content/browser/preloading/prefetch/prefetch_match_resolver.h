@@ -193,15 +193,11 @@ class CONTENT_EXPORT PrefetchMatchResolver final
     std::unique_ptr<base::OneShotTimer> timeout_timer;
   };
 
-  explicit PrefetchMatchResolver(
-      base::WeakPtr<PrefetchService> prefetch_service,
+  PrefetchMatchResolver(
       PrefetchKey navigated_key,
       PrefetchServiceWorkerState expected_service_worker_state,
       Callback callback,
       perfetto::Flow flow);
-
-  // Returns blocked duration. Returns null iff it's not blocked yet.
-  std::optional<base::TimeDelta> GetBlockedDuration() const;
 
   // Helpers of `FindPrefetch()`.
   //
@@ -227,7 +223,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
                     PrefetchServableState servable_state);
   void UnregisterCandidate(
       const PrefetchKey& prefetch_key,
-      bool is_served,
       PrefetchPotentialCandidateServingResult serving_result);
   void OnTimeout(PrefetchKey prefetch_key);
   void UnblockForMatch(const PrefetchKey& prefetch_key);
@@ -263,8 +258,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // A would be enough.
   std::unique_ptr<PrefetchMatchResolver> self_;
 
-  base::WeakPtr<PrefetchService> prefetch_service_;
-
   // The key representing a navigation to try match.
   const PrefetchKey navigated_key_;
   const PrefetchServiceWorkerState expected_service_worker_state_;
@@ -278,9 +271,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   //
   // The count is non-increasing, greater than or equal to zero.
   std::map<PrefetchKey, std::unique_ptr<CandidateData>> candidates_;
-
-  std::optional<base::TimeTicks> wait_started_at_ = std::nullopt;
-
 };
 
 // Abstracts required operations for `PrefetchContainer` that is used to collect

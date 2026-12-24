@@ -158,9 +158,6 @@ bool PrefetchServingHandle::MatchesCookieIndices(
 
 void PrefetchServingHandle::OnPrefetchProbeResult(
     PrefetchProbeResult probe_result) {
-  GetPrefetchContainer()->SetProbeResult(base::PassKey<PrefetchServingHandle>(),
-                                         probe_result);
-
   // TODO(https:crbug.com/433057364): Clean up the code below, so that we no
   // longer need `TriggeringOutcomeFromStatusForServingHandle`.
 
