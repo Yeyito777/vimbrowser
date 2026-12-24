@@ -5,14 +5,16 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RASTER_DARK_MODE_FILTER_IMPL_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RASTER_DARK_MODE_FILTER_IMPL_H_
 
+#include <memory>
+#include <mutex>
+
 #include "base/gtest_prod_util.h"
 #include "cc/tiles/raster_dark_mode_filter.h"
 #include "third_party/blink/renderer/platform/graphics/dark_mode_filter.h"
+#include "third_party/blink/renderer/platform/graphics/dark_mode_settings.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 
 namespace blink {
-
-struct DarkModeSettings;
 
 // This class wraps DarkModeFilter to be used in compositor and creates the dark
 // mode filter using dark mode settings passed.
@@ -33,7 +35,10 @@ class PLATFORM_EXPORT RasterDarkModeFilterImpl
 
   explicit RasterDarkModeFilterImpl(const DarkModeSettings& settings);
 
-  std::unique_ptr<DarkModeFilter> dark_mode_filter_;
+  const DarkModeSettings settings_;
+  // Made by the first ApplyToImage(), on any thread.
+  mutable std::once_flag once_;
+  mutable std::unique_ptr<DarkModeFilter> dark_mode_filter_;
 };
 
 }  // namespace blink

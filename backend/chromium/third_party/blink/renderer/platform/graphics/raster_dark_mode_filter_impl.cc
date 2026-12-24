@@ -20,11 +20,16 @@ RasterDarkModeFilterImpl& RasterDarkModeFilterImpl::Instance() {
 
 RasterDarkModeFilterImpl::RasterDarkModeFilterImpl(
     const DarkModeSettings& settings)
-    : dark_mode_filter_(std::make_unique<DarkModeFilter>(settings)) {}
+    : settings_(settings) {}
 
 sk_sp<cc::ColorFilter> RasterDarkModeFilterImpl::ApplyToImage(
     const SkPixmap& pixmap,
     const SkIRect& src) const {
+  // Every renderer has this object, but few pages are darkened, and the filter
+  // needs Skia's shader compiler and all of its modules.
+  std::call_once(once_, [this] {
+    dark_mode_filter_ = std::make_unique<DarkModeFilter>(settings_);
+  });
   return dark_mode_filter_->GenerateImageFilter(pixmap, src);
 }
 
