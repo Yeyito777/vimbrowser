@@ -22,32 +22,6 @@ namespace gpu {
 class MemoryTracker;
 class TransferBufferManager;
 
-class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferServiceBase {
- public:
-  virtual ~CommandBufferServiceBase() = default;
-
-  // Gets the current state of the service.
-  virtual CommandBuffer::State GetState() = 0;
-
-  // Set the release count for the last fence sync seen in the command stream.
-  virtual void SetReleaseCount(uint64_t release_count) = 0;
-
-  // Get the transfer buffer associated with an ID. Returns a null buffer for
-  // ID 0.
-  virtual scoped_refptr<gpu::Buffer> GetTransferBuffer(int32_t id) = 0;
-
-  // Allows the reader to update the current token value.
-  virtual void SetToken(int32_t token) = 0;
-
-  // Allows the reader to set the current parse error.
-  virtual void SetParseError(error::Error) = 0;
-
-  // Allows the reader to set the current context lost reason.
-  // NOTE: if calling this in conjunction with SetParseError,
-  // call this first.
-  virtual void SetContextLostReason(error::ContextLostReason) = 0;
-};
-
 class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferServiceClient {
  public:
   enum CommandBatchProcessedResult {
@@ -70,8 +44,7 @@ union CommandBufferEntry;
 
 // An object that implements a shared memory command buffer and a synchronous
 // API to manage the put and get pointers.
-class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService
-    : public CommandBufferServiceBase {
+class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService {
  public:
   static const int kParseCommandsSlice = 20;
 
@@ -81,15 +54,23 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService
   CommandBufferService(const CommandBufferService&) = delete;
   CommandBufferService& operator=(const CommandBufferService&) = delete;
 
-  ~CommandBufferService() override;
+  ~CommandBufferService();
 
-  // CommandBufferServiceBase implementation:
-  CommandBuffer::State GetState() override;
-  void SetReleaseCount(uint64_t release_count) override;
-  scoped_refptr<Buffer> GetTransferBuffer(int32_t id) override;
-  void SetToken(int32_t token) override;
-  void SetParseError(error::Error error) override;
-  void SetContextLostReason(error::ContextLostReason) override;
+  // Gets the current state of the service.
+  CommandBuffer::State GetState();
+  // Set the release count for the last fence sync seen in the command stream.
+  void SetReleaseCount(uint64_t release_count);
+  // Get the transfer buffer associated with an ID. Returns a null buffer for
+  // ID 0.
+  scoped_refptr<Buffer> GetTransferBuffer(int32_t id);
+  // Allows the reader to update the current token value.
+  void SetToken(int32_t token);
+  // Allows the reader to set the current parse error.
+  void SetParseError(error::Error error);
+  // Allows the reader to set the current context lost reason.
+  // NOTE: if calling this in conjunction with SetParseError,
+  // call this first.
+  void SetContextLostReason(error::ContextLostReason);
 
   // Setup the shared memory that shared state should be copied into.
   void SetSharedStateBuffer(std::unique_ptr<BufferBacking> shared_state_buffer);

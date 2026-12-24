@@ -64,7 +64,7 @@ class Recording;
 namespace viz {
 
 class ImageContextImpl;
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 class SkiaOutputSurfaceImplOnGpu;
 class SkiaOutputSurfaceSharedImageInterface;
 
@@ -254,7 +254,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   base::ObserverList<ContextLostObserver>::Unchecked observers_;
 
   scoped_refptr<SkiaOutputSurfaceSharedImageInterface> shared_image_interface_;
-  raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
   UpdateVSyncParametersCallback update_vsync_parameters_callback_;
 
   gfx::Size size_;

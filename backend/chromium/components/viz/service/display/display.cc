@@ -191,7 +191,7 @@ Display::Display(
     std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
     std::unique_ptr<OutputSurface> output_surface,
     std::unique_ptr<OverlayProcessorInterface> overlay_processor,
-    std::unique_ptr<DisplaySchedulerBase> scheduler,
+    std::unique_ptr<DisplayScheduler> scheduler,
     scoped_refptr<base::SingleThreadTaskRunner> current_task_runner)
     : shared_image_manager_(shared_image_manager),
       gpu_scheduler_(gpu_scheduler),

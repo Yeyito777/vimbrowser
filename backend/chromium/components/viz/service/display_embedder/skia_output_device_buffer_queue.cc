@@ -19,7 +19,7 @@
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
 #include "components/viz/service/display/overlay_candidate.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/feature_info.h"
@@ -132,7 +132,7 @@ class SkiaOutputDeviceBufferQueue::OverlayData {
 
 SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
     std::unique_ptr<OutputPresenter> presenter,
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     gpu::SharedImageRepresentationFactory* representation_factory,
     scoped_refptr<gpu::MemoryTracker> memory_tracker,
     const DidSwapBufferCompleteCallback& did_swap_buffer_complete_callback,

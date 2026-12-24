@@ -117,7 +117,7 @@ constexpr size_t kMaxImmediateDeletedPaintCacheEffects = 10u;
 class ScopedSharedMemoryPtr {
  public:
   ScopedSharedMemoryPtr(size_t size,
-                        TransferBufferInterface* transfer_buffer,
+                        TransferBuffer* transfer_buffer,
                         MappedMemoryManager* mapped_memory,
                         RasterCmdHelper* helper) {
     // Prefer transfer buffer but fall back to MappedMemory if there's not
@@ -543,11 +543,10 @@ struct RasterImplementation::AsyncYUVReadbackRequest {
   }
 };
 
-RasterImplementation::RasterImplementation(
-    RasterCmdHelper* helper,
-    TransferBufferInterface* transfer_buffer,
-    bool lose_context_when_out_of_memory,
-    GpuControl* gpu_control)
+RasterImplementation::RasterImplementation(RasterCmdHelper* helper,
+                                           TransferBuffer* transfer_buffer,
+                                           bool lose_context_when_out_of_memory,
+                                           GpuControl* gpu_control)
     : ImplementationBase(helper, transfer_buffer, gpu_control),
       helper_(helper),
       error_bits_(0),

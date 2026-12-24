@@ -30,7 +30,7 @@
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -81,7 +81,7 @@ namespace viz {
 class AsyncReadResultHelper;
 class AsyncReadResultLock;
 class ImageContextImpl;
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 class VulkanContextProvider;
 
 namespace copy_output {
@@ -107,7 +107,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   // Callbacks will only be called via |deps->PostTaskToClientThread|.
   static std::unique_ptr<SkiaOutputSurfaceImplOnGpu> Create(
-      SkiaOutputSurfaceDependency* deps,
+      SkiaOutputSurfaceDependencyImpl* deps,
       const RendererSettings& renderer_settings,
       gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,
       DidSwapBufferCompleteCallback did_swap_buffer_complete_callback,
@@ -118,7 +118,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   SkiaOutputSurfaceImplOnGpu(
       base::PassKey<SkiaOutputSurfaceImplOnGpu> pass_key,
-      SkiaOutputSurfaceDependency* deps,
+      SkiaOutputSurfaceDependencyImpl* deps,
       scoped_refptr<gpu::gles2::FeatureInfo> feature_info,
       const RendererSettings& renderer_settings,
       gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,
@@ -449,7 +449,7 @@ class SkiaOutputSurfaceImplOnGpu
   // dtors are called first.
   std::optional<ReleaseCurrent> release_current_last_;
 
-  const raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  const raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
   raw_ptr<gpu::DisplayCompositorMemoryAndTaskControllerOnGpu> shared_gpu_deps_;
   scoped_refptr<gpu::gles2::FeatureInfo> feature_info_;
   std::unique_ptr<gpu::SharedImageFactory> shared_image_factory_;

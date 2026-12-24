@@ -153,11 +153,12 @@ class VizMainImpl : public mojom::VizMain {
   // Runs the VizCompositorThread for the display compositor.
   std::unique_ptr<VizCompositorThreadRunnerImpl>
       viz_compositor_thread_runner_impl_;
-  // Note under Android WebView where VizCompositorThreadRunner is not created
-  // and owned by this, Viz does not interact with other objects in this class,
-  // such as GpuServiceImpl. Code should take care to avoid introducing such
-  // assumptions.
-  raw_ptr<VizCompositorThreadRunner> viz_compositor_thread_runner_ = nullptr;
+  // Note under Android WebView where VizCompositorThreadRunnerImpl is not
+  // created and owned by this, Viz does not interact with other objects in this
+  // class, such as GpuServiceImpl. Code should take care to avoid introducing
+  // such assumptions.
+  raw_ptr<VizCompositorThreadRunnerImpl> viz_compositor_thread_runner_ =
+      nullptr;
 
   const scoped_refptr<base::SingleThreadTaskRunner> gpu_thread_task_runner_;
 

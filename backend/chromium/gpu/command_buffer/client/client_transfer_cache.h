@@ -90,9 +90,8 @@ class GLES2_IMPL_EXPORT ClientTransferCache {
   // Map(of either type) must always be followed by an Unmap.
   base::span<uint8_t> MapEntry(MappedMemoryManager* mapped_memory,
                                uint32_t size);
-  base::span<uint8_t> MapTransferBufferEntry(
-      TransferBufferInterface* transfer_buffer,
-      uint32_t size);
+  base::span<uint8_t> MapTransferBufferEntry(TransferBuffer* transfer_buffer,
+                                             uint32_t size);
   void UnmapAndCreateEntry(uint32_t type, uint32_t id);
   bool LockEntry(uint32_t type, uint32_t id);
   void UnlockEntries(const std::vector<std::pair<uint32_t, uint32_t>>& entries);
