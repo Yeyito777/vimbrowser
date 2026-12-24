@@ -4,6 +4,8 @@
 
 #include "src/snapshot/read-only-serializer.h"
 
+#include <vector>
+
 #include "src/common/globals.h"
 #include "src/heap/heap-inl.h"
 #include "src/heap/read-only-heap.h"
@@ -32,15 +34,19 @@ class ObjectPreProcessor final {
   V(FunctionTemplateInfo)        \
   V(Code)
 
-  void PreProcessIfNeeded(Tagged<HeapObject> o) {
+  // Returns whether the object was preprocessed. Exactly these objects also
+  // need postprocessing during deserialization.
+  bool PreProcessIfNeeded(Tagged<HeapObject> o) {
     const InstanceType itype = o->map(isolate_)->instance_type();
-#define V(TYPE)                                    \
-  if (InstanceTypeChecker::Is##TYPE(itype)) {      \
-    return PreProcess##TYPE(TrustedCast<TYPE>(o)); \
+#define V(TYPE)                               \
+  if (InstanceTypeChecker::Is##TYPE(itype)) { \
+    PreProcess##TYPE(TrustedCast<TYPE>(o));   \
+    return true;                              \
   }
     PRE_PROCESS_TYPE_LIST(V)
 #undef V
     // If we reach here, no preprocessing is needed for this object.
+    return false;
   }
 #undef PRE_PROCESS_TYPE_LIST
 
@@ -169,7 +175,8 @@ class ObjectPreProcessor final {
 struct ReadOnlySegmentForSerialization {
   ReadOnlySegmentForSerialization(Isolate* isolate, const ReadOnlyPage* page,
                                   Address segment_start, size_t segment_size,
-                                  ObjectPreProcessor* pre_processor)
+                                  ObjectPreProcessor* pre_processor,
+                                  std::vector<uint32_t>* processed_offsets)
       : page(page),
         segment_start(segment_start),
         segment_size(segment_size),
@@ -184,11 +191,12 @@ struct ReadOnlySegmentForSerialization {
 
     MemCopy(contents.get(), reinterpret_cast<void*>(segment_start),
             segment_size);
-    PreProcessSegment(pre_processor);
+    PreProcessSegment(pre_processor, processed_offsets);
     if (!V8_STATIC_ROOTS_BOOL) EncodeTaggedSlots(isolate);
   }
 
-  void PreProcessSegment(ObjectPreProcessor* pre_processor) {
+  void PreProcessSegment(ObjectPreProcessor* pre_processor,
+                         std::vector<uint32_t>* processed_offsets) {
     // Iterate the RO page and the contents copy in lockstep, preprocessing
     // objects as we go along.
     //
@@ -200,8 +208,11 @@ struct ReadOnlySegmentForSerialization {
       if (o.address() >= segment_end) break;
       size_t o_offset = o.ptr() - segment_start;
       Address o_dst = reinterpret_cast<Address>(contents.get()) + o_offset;
-      pre_processor->PreProcessIfNeeded(
-          Cast<HeapObject>(Tagged<Object>(o_dst)));
+      if (pre_processor->PreProcessIfNeeded(
+              Cast<HeapObject>(Tagged<Object>(o_dst)))) {
+        processed_offsets->push_back(
+            static_cast<uint32_t>(page->Offset(o.address())));
+      }
     }
   }
 
@@ -394,6 +405,7 @@ class ReadOnlyHeapImageSerializer {
     }
 
     // Now write the page contents.
+    processed_offsets_.resize(ro_space->pages().size());
     for (const ReadOnlyPage* page : ro_space->pages()) {
       SerializePage(page);
     }
@@ -401,6 +413,23 @@ class ReadOnlyHeapImageSerializer {
     EmitReadOnlyRootsTable();
     sink_->Put(Bytecode::kFinalizeReadOnlySpace, "space end");
     sink_->PutUint30(isolate_->next_unique_sfi_id(), "shared function info ID");
+    EmitPostProcessList();
+  }
+
+  // See ReadOnlyDeserializer::PostProcessNewObjects for the reader.
+  void EmitPostProcessList() {
+    for (const std::vector<uint32_t>& offsets : processed_offsets_) {
+      sink_->PutUint30(static_cast<uint32_t>(offsets.size()),
+                       "post-process object count");
+      uint32_t previous = 0;
+      for (uint32_t offset : offsets) {
+        DCHECK_GT(offset, previous);
+        DCHECK(IsAligned(offset, kTaggedSize));
+        sink_->PutUint30((offset - previous) / kTaggedSize,
+                         "post-process object offset delta");
+        previous = offset;
+      }
+    }
   }
 
   uint32_t IndexOf(const ReadOnlyPage* page) {
@@ -478,7 +507,8 @@ class ReadOnlyHeapImageSerializer {
         ptrdiff_t segment_size = page->HighWaterMark() - pos;
         if (segment_size > 0) {
           ReadOnlySegmentForSerialization segment(
-              isolate_, page, pos, segment_size, &pre_processor_);
+              isolate_, page, pos, segment_size, &pre_processor_,
+              &processed_offsets_[IndexOf(page)]);
           EmitSegment(&segment);
         }
         return;
@@ -495,8 +525,9 @@ class ReadOnlyHeapImageSerializer {
       // unmapped body.
       ptrdiff_t segment_size = unmapped_body->start - pos;
       CHECK_GT(segment_size, 0);
-      ReadOnlySegmentForSerialization segment(isolate_, page, pos, segment_size,
-                                              &pre_processor_);
+      ReadOnlySegmentForSerialization segment(
+          isolate_, page, pos, segment_size, &pre_processor_,
+          &processed_offsets_[IndexOf(page)]);
       EmitSegment(&segment);
 
       if (v8_flags.trace_serializer) {
@@ -551,6 +582,8 @@ class ReadOnlyHeapImageSerializer {
   Isolate* const isolate_;
   SnapshotByteSink* const sink_;
   ObjectPreProcessor pre_processor_;
+  // For each page, the offsets of all preprocessed objects in ascending order.
+  std::vector<std::vector<uint32_t>> processed_offsets_;
 };
 
 }  // namespace

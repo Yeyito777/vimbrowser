@@ -40,6 +40,13 @@ enum Bytecode {
   //   IF_STATIC_ROOTS(... ro roots table slots)
   kReadOnlyRootsTable,
   //
+  // kFinalizeReadOnlySpace parameters:
+  //   Uint30 next_unique_sfi_id
+  // Followed by the list of objects that need post-processing, for each page:
+  //   Uint30 object_count
+  //   ... for each object, in address order:
+  //     Uint30 distance from the previous object (the first one: from the page
+  //            start) in kTaggedSize units
   kFinalizeReadOnlySpace,
 };
 static constexpr int kNumberOfBytecodes =

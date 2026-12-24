@@ -12,7 +12,9 @@
 #include "src/logging/counters-scopes.h"
 #include "src/numbers/hash-seed.h"
 #include "src/objects/objects-inl.h"
-#include "src/objects/slots.h"
+#include "src/objects/slots-inl.h"
+#include "src/sandbox/code-pointer-table-inl.h"
+#include "src/sandbox/isolate-inl.h"
 #include "src/snapshot/embedded/embedded-data-inl.h"
 #include "src/snapshot/read-only-serializer-deserializer.h"
 #include "src/snapshot/snapshot-data.h"
@@ -215,6 +217,8 @@ class ObjectPostProcessor final {
         std::move(registry));
 #endif  // V8_ENABLE_SANDBOX
   }
+
+  // Keep in sync with PRE_PROCESS_TYPE_LIST in read-only-serializer.cc.
 #define POST_PROCESS_TYPE_LIST(V) \
   V(AccessorInfo)                 \
   V(InterceptorInfo)              \
@@ -222,16 +226,24 @@ class ObjectPostProcessor final {
   V(FunctionTemplateInfo)         \
   V(Code)
 
-  V8_INLINE void PostProcessIfNeeded(Tagged<HeapObject> o,
-                                     InstanceType instance_type) {
-    DCHECK_EQ(o->map(isolate_)->instance_type(), instance_type);
+#ifdef DEBUG
+  static bool NeedsPostProcessing(InstanceType instance_type) {
+#define V(TYPE) InstanceTypeChecker::Is##TYPE(instance_type) ||
+    return POST_PROCESS_TYPE_LIST(V) false;
+#undef V
+  }
+#endif  // DEBUG
+
+  V8_INLINE void PostProcess(Tagged<HeapObject> o) {
+    const InstanceType instance_type = o->map(isolate_)->instance_type();
 #define V(TYPE)                                       \
   if (InstanceTypeChecker::Is##TYPE(instance_type)) { \
     return PostProcess##TYPE(TrustedCast<TYPE>(o));   \
   }
     POST_PROCESS_TYPE_LIST(V)
 #undef V
-    // If we reach here, no postprocessing is needed for this object.
+    // The serializer only lists objects of the types above.
+    UNREACHABLE();
   }
 #undef POST_PROCESS_TYPE_LIST
 
@@ -386,20 +398,37 @@ class ObjectPostProcessor final {
 #endif
 
   void PostProcessCode(Tagged<Code> o) {
-    o->InitAndPublish(isolate_);
-    o->wrapper()->set_code(o);
     // RO space only contains builtin Code objects which don't have an
     // attached InstructionStream.
     DCHECK(o->is_builtin());
     DCHECK(!o->has_instruction_stream());
     Builtin builtin = o->builtin_id();
     // Mark disabled builtins as such (RO space serializer resets this flag).
+    // This has to happen first since the entrypoint tag depends on it.
     DCHECK(!o->is_disabled_builtin());
     if (Builtins::IsDisabled(builtin)) {
       o->set_is_disabled_builtin(true);
     }
-    o->SetInstructionStartForOffHeapBuiltin(
-        isolate_, EmbeddedData::FromBlob(isolate_).InstructionStartOf(builtin));
+    const Address instruction_start =
+        embedded_data_.InstructionStartOf(builtin);
+#ifdef V8_ENABLE_SANDBOX
+    // Same as InitAndPublish() followed by
+    // SetInstructionStartForOffHeapBuiltin(), but writes the final table entry
+    // right away.
+    IndirectPointerSlot self_slot = o->RawIndirectPointerField(
+        Code::kSelfIndirectPointerOffset, kCodeIndirectPointerTag);
+    CodePointerTable::Space* space =
+        IsolateForSandbox(isolate_).GetCodePointerTableSpaceFor(
+            self_slot.address());
+    self_slot.Release_StoreHandle(
+        IsolateGroup::current()
+            ->code_pointer_table()
+            ->AllocateAndInitializeEntry(space, o.address(), instruction_start,
+                                         o->entrypoint_tag()));
+#else
+    o->SetInstructionStartForOffHeapBuiltin(isolate_, instruction_start);
+#endif  // V8_ENABLE_SANDBOX
+    o->wrapper()->set_code(o);
 
 #if V8_ENABLE_GEARBOX
     UpdateGearboxPlaceholderBuiltin(o);
@@ -424,20 +453,13 @@ class ObjectPostProcessor final {
 };
 
 void ReadOnlyDeserializer::PostProcessNewObjects() {
-  // Since we are not deserializing individual objects we need to scan the
-  // heap and search for objects that need post-processing.
-  //
-  // See also Deserializer<IsolateT>::PostProcessNewObject.
-  PtrComprCageBase cage_base(isolate());
-#ifdef V8_COMPRESS_POINTERS
-  ExternalPointerTable::UnsealReadOnlySegmentScope unseal_scope(
-      &isolate()->external_pointer_table());
-#endif  // V8_COMPRESS_POINTERS
-  ObjectPostProcessor post_processor(isolate());
-  ReadOnlyHeapObjectIterator it(isolate()->read_only_heap());
-  for (Tagged<HeapObject> o = it.Next(); !o.is_null(); o = it.Next()) {
-    const InstanceType instance_type = o->map(cage_base)->instance_type();
-    if (should_rehash()) {
+  ReadOnlyHeap* ro_heap = isolate()->read_only_heap();
+
+  if (should_rehash()) {
+    PtrComprCageBase cage_base(isolate());
+    ReadOnlyHeapObjectIterator it(ro_heap);
+    for (Tagged<HeapObject> o = it.Next(); !o.is_null(); o = it.Next()) {
+      const InstanceType instance_type = o->map(cage_base)->instance_type();
       if (InstanceTypeChecker::IsString(instance_type)) {
         Tagged<String> str = Cast<String>(o);
         str->set_raw_hash_field(Name::kEmptyHashField);
@@ -446,9 +468,41 @@ void ReadOnlyDeserializer::PostProcessNewObjects() {
         PushObjectToRehash(direct_handle(o, isolate()));
       }
     }
-
-    post_processor.PostProcessIfNeeded(o, instance_type);
   }
+
+  // Only a few objects need post-processing. The serializer lists them after
+  // the heap image, so that we don't have to scan the entire heap for them.
+  //
+  // See also Deserializer<IsolateT>::PostProcessNewObject.
+#ifdef V8_COMPRESS_POINTERS
+  ExternalPointerTable::UnsealReadOnlySegmentScope unseal_scope(
+      &isolate()->external_pointer_table());
+#endif  // V8_COMPRESS_POINTERS
+  ObjectPostProcessor post_processor(isolate());
+#ifdef DEBUG
+  // Verify that the list has exactly the objects a scan would find, in the same
+  // order.
+  ReadOnlyHeapObjectIterator verify_it(ro_heap);
+  auto next_expected = [&]() {
+    Tagged<HeapObject> o = verify_it.Next();
+    while (!o.is_null() && !ObjectPostProcessor::NeedsPostProcessing(
+                               o->map(isolate())->instance_type())) {
+      o = verify_it.Next();
+    }
+    return o;
+  };
+#endif  // DEBUG
+  for (ReadOnlyPage* page : ro_heap->read_only_space()->pages()) {
+    size_t offset = 0;
+    for (uint32_t count = source()->GetUint30(); count > 0; count--) {
+      offset += size_t{source()->GetUint30()} * kTaggedSize;
+      Tagged<HeapObject> o =
+          HeapObject::FromAddress(page->OffsetToAddress(offset));
+      DCHECK_EQ(o, next_expected());
+      post_processor.PostProcess(o);
+    }
+  }
+  DCHECK(next_expected().is_null());
   post_processor.Finalize();
 }
 
