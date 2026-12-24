@@ -7,6 +7,7 @@
 # be found in the AUTHORS file in the root of the source tree.
 
 import("//build/config/features.gni")
+import("//build/config/vimbrowser_x64_v3.gni")
 import("//testing/test.gni")
 import("libyuv.gni")
 
@@ -18,6 +19,16 @@ declare_args() {
   # Chromium projects that depends on libyuv, setting this flag
   # to true makes libyuv symbols visible inside that library.
   libyuv_symbols_visible = false
+}
+
+if (use_x64_v3) {
+  config("x64_v3_config") {
+    # TestCpuFlag() then answers for everything up to AVX2 at compile time.
+    defines = [ "LIBYUV_REQUIRE_AVX2" ]
+
+    # The AVX2 baseline would only unroll the C loops, for 53 KB more.
+    cflags = [ "-march=x86-64" ]
+  }
 }
 
 config("libyuv_config") {
@@ -174,6 +185,10 @@ static_library("libyuv_internal") {
 
     # Enable optimize for speed (-O2) over size (-Os).
     configs += [ "//build/config/compiler:optimize_max" ]
+  }
+
+  if (use_x64_v3) {
+    configs += [ ":x64_v3_config" ]
   }
 
   # To enable AVX2 or other cpu optimization, pass flag here
