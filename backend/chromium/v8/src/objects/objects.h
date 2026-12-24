@@ -767,8 +767,6 @@ V8_INLINE bool IsMinusZero(Tagged<Object> obj);
 // - Objects in RO space when the RO space is shared
 // - HeapNumbers in the shared old space
 // - Strings for which String::IsShared() is true
-// - JSSharedStructs
-// - JSSharedArrays
 inline bool IsShared(Tagged<Object> obj);
 
 // Prints this object without details.

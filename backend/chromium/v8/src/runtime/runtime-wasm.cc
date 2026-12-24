@@ -216,18 +216,6 @@ RUNTIME_FUNCTION(Runtime_TrapHandlerThrowWasmError) {
       // Calling imported string function with null can trigger a signal.
       op == wasm::kExprCallFunction || op == wasm::kExprReturnCall) {
     message = MessageTemplate::kWasmTrapNullDereference;
-  } else if (op == wasm::kAtomicPrefix) {
-    op = wasm::Decoder{wire_bytes}
-             .read_prefixed_opcode<wasm::Decoder::NoValidationTag>(
-                 &wire_bytes.begin()[pos])
-             .first;
-    // shared-everything atomic instructions.
-    if (op >= 0xFE4F) {
-      message = MessageTemplate::kWasmTrapNullDereference;
-    }
-#define CASE(name, ...) || op == wasm::kExpr##name
-    DCHECK_EQ(op >= 0xFE4F, false FOREACH_ATOMIC_GC_OPCODE(CASE));
-#undef CASE
   }
   return ThrowWasmError(isolate, message);
 }
@@ -646,8 +634,8 @@ RUNTIME_FUNCTION(Runtime_TierUpWasmToJSWrapper) {
 
   // We don't need to care about exactness of the import here, because that
   // has already been validated (hence no kLinkError can happen here).
-  wasm::CanonicalValueType expected_type = wasm::CanonicalValueType::Ref(
-      sig->index(), wasm::kNotShared, wasm::RefTypeKind::kFunction);
+  wasm::CanonicalValueType expected_type =
+      wasm::CanonicalValueType::Ref(sig->index(), wasm::RefTypeKind::kFunction);
   wasm::ResolvedWasmImport resolved({}, -1, callable, expected_type, sig,
                                     wasm::WellKnownImport::kUninstantiated);
   wasm::ImportCallKind kind = resolved.kind();
@@ -783,39 +771,6 @@ RUNTIME_FUNCTION(Runtime_WasmI64AtomicWait) {
                                     timeout_ns->AsInt64());
 }
 
-RUNTIME_FUNCTION(Runtime_WasmManagedObjectWait) {
-  HandleScope scope(isolate);
-  DCHECK_EQ(4, args.length());
-  Tagged<HeapObject> object = Cast<HeapObject>(args[0]);
-  int field_offset = args.smi_value_at(1);
-  int32_t expected_value = static_cast<int32_t>(args.number_value_at(2));
-  Tagged<BigInt> timeout_ns = Cast<BigInt>(args[3]);
-
-  if (!v8_flags.experimental_wasm_skip_null_checks &&
-      object == ReadOnlyRoots(isolate).wasm_null()) {
-    return ThrowWasmError(isolate, MessageTemplate::kWasmTrapNullDereference);
-  }
-
-  if (!HeapLayout::InAnySharedSpace(object) || !isolate->allow_atomics_wait()) {
-    return ThrowWasmError(
-        isolate, MessageTemplate::kAtomicsOperationNotAllowed,
-        {isolate->factory()->NewStringFromAsciiChecked("struct.wait")});
-  }
-
-  return FutexEmulation::WaitWasmManagedObject(
-      isolate, object, field_offset, expected_value, timeout_ns->AsInt64());
-}
-
-RUNTIME_FUNCTION(Runtime_WasmAllocateWaitQueue) {
-  HandleScope scope(isolate);
-  DCHECK_EQ(2, args.length());
-  DirectHandle<WasmStruct> struct_value(Cast<WasmStruct>(args[0]), isolate);
-  int raw_field_offset = args.smi_value_at(1);
-
-  WasmStruct::AllocateWaitQueue(isolate, struct_value, raw_field_offset);
-  return Smi::FromInt(0);
-}
-
 namespace {
 Tagged<Object> ThrowTableOutOfBounds(
     Isolate* isolate,
@@ -908,11 +863,10 @@ RUNTIME_FUNCTION(Runtime_WasmTableInit) {
 
   DCHECK(!isolate->context().is_null());
 
-  // TODO(14616): Pass the correct instance data.
   std::optional<MessageTemplate> opt_error =
-      WasmTrustedInstanceData::InitTableEntries(
-          isolate, trusted_instance_data, trusted_instance_data, table_index,
-          elem_segment_index, dst, src, count);
+      WasmTrustedInstanceData::InitTableEntries(isolate, trusted_instance_data,
+                                                table_index, elem_segment_index,
+                                                dst, src, count);
   if (opt_error.has_value()) {
     return ThrowWasmError(isolate, opt_error.value());
   }
@@ -1198,14 +1152,10 @@ RUNTIME_FUNCTION(Runtime_WasmArrayNewSegment) {
       return ThrowWasmError(
           isolate, MessageTemplate::kWasmTrapElementSegmentOutOfBounds);
     }
-    DirectHandle<WasmTrustedInstanceData> shared_instance =
-        trusted_instance_data->has_shared_part()
-            ? handle(trusted_instance_data->shared_part(), isolate)
-            : trusted_instance_data;
     DirectHandle<Object> result =
         isolate->factory()->NewWasmArrayFromElementSegment(
-            trusted_instance_data, shared_instance, segment_index, offset,
-            length, rtt, element_type);
+            trusted_instance_data, segment_index, offset, length, rtt,
+            element_type);
     if (IsSmi(*result)) {
       return ThrowWasmError(
           isolate, static_cast<MessageTemplate>(Cast<Smi>(*result).value()));
@@ -1282,12 +1232,8 @@ RUNTIME_FUNCTION(Runtime_WasmArrayInitSegment) {
 
     // If the element segment has not been initialized yet, lazily initialize it
     // now.
-    DirectHandle<WasmTrustedInstanceData> shared_instance =
-        trusted_instance_data->has_shared_part()
-            ? handle(trusted_instance_data->shared_part(), isolate)
-            : trusted_instance_data;
     std::optional<MessageTemplate> opt_error = wasm::InitializeElementSegment(
-        isolate, trusted_instance_data, shared_instance, segment_index);
+        isolate, trusted_instance_data, segment_index);
     if (opt_error.has_value()) {
       return ThrowWasmError(isolate, opt_error.value());
     }
@@ -1655,14 +1601,6 @@ class PrototypesSetup : public wasm::Decoder {
     }
     if (IsHeapObject(*maybe_proto)) {
       DirectHandle<HeapObject> heap_proto = Cast<HeapObject>(maybe_proto);
-      if (HeapLayout::InWritableSharedSpace(*heap_proto)) {
-        DCHECK(v8_flags.harmony_struct);
-        // Shared JS structs are not supported as prototypes, and probably
-        // never will be: we cannot change their maps to add new properties,
-        // and we cannot add pointers to non-shared methods to them.
-        ThrowWasmError(isolate_, MessageTemplate::kWasmTrapIllegalCast);
-        return {};
-      }
       if (IsJSObject(*heap_proto)) {
         DirectHandle<JSObject> proto = Cast<JSObject>(heap_proto);
         if (!proto->map()->is_prototype_map()) {
@@ -2013,12 +1951,8 @@ MaybeDirectHandle<FixedArray> GetElementSegment(
     return {Cast<FixedArray>(segment_raw), isolate};
   }
 
-  DirectHandle<WasmTrustedInstanceData> shared_instance =
-      instance->has_shared_part() ? handle(instance->shared_part(), isolate)
-                                  : instance;
-  std::optional<MessageTemplate> opt_error =
-      wasm::InitializeElementSegment(isolate, instance, shared_instance,
-                                     segment_index, wasm::kPrecreateExternal);
+  std::optional<MessageTemplate> opt_error = wasm::InitializeElementSegment(
+      isolate, instance, segment_index, wasm::kPrecreateExternal);
   if (opt_error.has_value()) {
     ThrowWasmError(isolate, opt_error.value());
     return {};

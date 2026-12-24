@@ -24,7 +24,6 @@ namespace v8::internal::wasm {
   V(WasmLiftoffFrameSetup)                                                     \
   V(WasmDebugBreak)                                                            \
   V(WasmInt32ToHeapNumber)                                                     \
-  V(WasmInt32ToSharedHeapNumber)                                               \
   V(WasmFloat64ToString)                                                       \
   V(WasmStringToDouble)                                                        \
   V(WasmIntToString)                                                           \
@@ -104,15 +103,11 @@ namespace v8::internal::wasm {
   IF_TSAN(V, TSANRelaxedLoad64IgnoreFP)                                        \
   IF_TSAN(V, TSANRelaxedLoad64SaveFP)                                          \
   V(WasmAllocateArray_Uninitialized)                                           \
-  V(WasmAllocateSharedArray_Uninitialized)                                     \
   V(WasmArrayCopy)                                                             \
   V(WasmArrayNewSegment)                                                       \
   V(WasmArrayInitSegment)                                                      \
   V(WasmAllocateStructWithRtt)                                                 \
   V(WasmAllocateDescriptorStruct)                                              \
-  V(WasmAllocateSharedStructWithRtt)                                           \
-  V(WasmAllocateWaitQueue)                                                     \
-  V(WasmManagedObjectWait)                                                     \
   V(WasmConfigureAllPrototypesOpt)                                             \
   V(WasmOnStackReplace)                                                        \
   V(WasmReject)                                                                \
@@ -150,7 +145,6 @@ namespace v8::internal::wasm {
   V(WasmStringFromCodePoint)                                                   \
   V(WasmStringHash)                                                            \
   V(WasmAnyConvertExtern)                                                      \
-  V(WasmAnyConvertExternShared)                                                \
   V(WasmStringFromDataSegment)                                                 \
   V(WasmStringAdd_CheckNone)                                                   \
   V(DebugPrintWord32)                                                          \
@@ -162,12 +156,6 @@ namespace v8::internal::wasm {
   V(DeoptimizationEntry_Eager)                                                 \
   V(WasmLiftoffDeoptFinish)                                                    \
   V(WasmPropagateException)                                                    \
-  V(WasmLiftoffIsEqRefUnshared)                                                \
-  V(WasmLiftoffIsArrayRefUnshared)                                             \
-  V(WasmLiftoffIsStructRefUnshared)                                            \
-  V(WasmLiftoffCastEqRefUnshared)                                              \
-  V(WasmLiftoffCastArrayRefUnshared)                                           \
-  V(WasmLiftoffCastStructRefUnshared)                                          \
   V(WasmTypeAssertionFailed)                                                   \
   IF_SHADOW_STACK(V, AdaptShadowStackForDeopt)
 
@@ -176,7 +164,6 @@ namespace v8::internal::wasm {
 #define WASM_BUILTINS_WITHOUT_JUMP_TABLE_SLOT(V) \
   V(WasmAllocateInYoungGeneration)               \
   V(WasmAllocateInOldGeneration)                 \
-  V(WasmAllocateInSharedHeap)                    \
   V(WasmJSStringEqual)                           \
   V(WasmToJsWrapperInvalidSig)                   \
   V(WasmTrap)                                    \

@@ -2749,20 +2749,12 @@ Maybe<bool> Object::SetDataProperty(LookupIterator* it,
   }
 
   DCHECK(!IsWasmObject(*receiver, isolate));
-  if (V8_UNLIKELY(IsJSSharedStruct(*receiver, isolate) ||
-                  IsJSSharedArray(*receiver, isolate))) {
-    // Shared structs can only point to primitives or shared values.
-    ASSIGN_RETURN_ON_EXCEPTION(
-        isolate, to_assign, Object::Share(isolate, to_assign, kThrowOnError));
-    it->WriteDataValue(to_assign, false);
-  } else {
-    // Possibly migrate to the most up-to-date map that will be able to store
-    // |value| under it->name().
-    it->PrepareForDataProperty(to_assign);
+  // Possibly migrate to the most up-to-date map that will be able to store
+  // |value| under it->name().
+  it->PrepareForDataProperty(to_assign);
 
-    // Write the property value.
-    it->WriteDataValue(to_assign, false);
-  }
+  // Write the property value.
+  it->WriteDataValue(to_assign, false);
 
 #if VERIFY_HEAP
   if (v8_flags.verify_heap) {
@@ -2808,17 +2800,11 @@ Maybe<bool> Object::AddDataProperty(LookupIterator* it,
       RETURN_FAILURE(it->isolate(), kThrowOnError,
                      NewTypeError(MessageTemplate::kWasmObjectsAreOpaque));
     }
-    bool is_shared_object = IsAlwaysSharedSpaceJSObject(*receiver);
-    RETURN_FAILURE(
-        isolate, GetShouldThrow(it->isolate(), should_throw),
-        NewTypeError(
-            semantics == EnforceDefineSemantics::kDefine
-                ? (is_shared_object
-                       ? MessageTemplate::kDefineDisallowedFixedLayout
-                       : MessageTemplate::kDefineDisallowed)
-                : (is_shared_object ? MessageTemplate::kObjectFixedLayout
-                                    : MessageTemplate::kObjectNotExtensible),
-            it->GetName()));
+    RETURN_FAILURE(isolate, GetShouldThrow(it->isolate(), should_throw),
+                   NewTypeError(semantics == EnforceDefineSemantics::kDefine
+                                    ? MessageTemplate::kDefineDisallowed
+                                    : MessageTemplate::kObjectNotExtensible,
+                                it->GetName()));
   }
 
   if (it->IsElement(*receiver)) {

@@ -201,7 +201,7 @@ class TurboshaftGraphBuildingInterface
       Zone* zone, CompilationEnv* env, Assembler& assembler,
       std::unique_ptr<AssumptionsJournal>* assumptions,
       ZoneVector<WasmInliningPosition>* inlining_positions, int func_index,
-      bool shared, const WireBytesStorage* wire_bytes,
+      const WireBytesStorage* wire_bytes,
       WasmFunctionCoverageData* coverage_data)
       : WasmGraphBuilderBase(zone, assembler),
         mode_(kRegular),
@@ -213,7 +213,6 @@ class TurboshaftGraphBuildingInterface
         inlining_positions_(inlining_positions),
         ssa_env_(zone),
         func_index_(func_index),
-        shared_(shared),
         wire_bytes_(wire_bytes),
         return_phis_(nullptr),
         is_inlined_tail_call_(false) {
@@ -233,10 +232,9 @@ class TurboshaftGraphBuildingInterface
       InstanceCache& instance_cache,
       std::unique_ptr<AssumptionsJournal>* assumptions,
       ZoneVector<WasmInliningPosition>* inlining_positions, int func_index,
-      bool shared, const WireBytesStorage* wire_bytes,
-      base::Vector<OpIndex> real_parameters, TSBlock* return_block,
-      BlockPhis* return_phis, TSBlock* catch_block, bool is_inlined_tail_call,
-      OptionalV<FrameState> parent_frame_state)
+      const WireBytesStorage* wire_bytes, base::Vector<OpIndex> real_parameters,
+      TSBlock* return_block, BlockPhis* return_phis, TSBlock* catch_block,
+      bool is_inlined_tail_call, OptionalV<FrameState> parent_frame_state)
       : WasmGraphBuilderBase(zone, assembler),
         mode_(mode),
         block_phis_(zone),
@@ -246,7 +244,6 @@ class TurboshaftGraphBuildingInterface
         inlining_positions_(inlining_positions),
         ssa_env_(zone),
         func_index_(func_index),
-        shared_(shared),
         wire_bytes_(wire_bytes),
         real_parameters_(real_parameters),
         return_block_(return_block),
@@ -886,10 +883,7 @@ class TurboshaftGraphBuildingInterface
   }
 
   void RefFunc(FullDecoder* decoder, uint32_t function_index, Value* result) {
-    ModuleTypeIndex sig_index =
-        decoder->module_->functions[function_index].sig_index;
-    bool shared = decoder->module_->type(sig_index).is_shared;
-    result->op = __ WasmRefFunc(trusted_instance_data(shared), function_index);
+    result->op = __ WasmRefFunc(trusted_instance_data(), function_index);
   }
 
   void RefAsNonNull(FullDecoder* decoder, const Value& arg, Value* result) {
@@ -916,8 +910,7 @@ class TurboshaftGraphBuildingInterface
 
   void GlobalGet(FullDecoder* decoder, Value* result,
                  const GlobalIndexImmediate& imm) {
-    bool shared = decoder->module_->globals[imm.index].shared;
-    result->op = __ GlobalGet(trusted_instance_data(shared), imm.global);
+    result->op = __ GlobalGet(trusted_instance_data(), imm.global);
 
     if (V8_UNLIKELY(v8_flags.trace_wasm_globals) &&
         !is_asmjs_module(decoder->module_)) {
@@ -927,8 +920,7 @@ class TurboshaftGraphBuildingInterface
 
   void GlobalSet(FullDecoder* decoder, const Value& value,
                  const GlobalIndexImmediate& imm) {
-    bool shared = decoder->module_->globals[imm.index].shared;
-    __ GlobalSet(trusted_instance_data(shared), value.op, imm.global);
+    __ GlobalSet(trusted_instance_data(), value.op, imm.global);
 
     if (V8_UNLIKELY(v8_flags.trace_wasm_globals) &&
         !is_asmjs_module(decoder->module_)) {
@@ -1799,10 +1791,9 @@ class TurboshaftGraphBuildingInterface
                          const Value args[], Value returns[]) {
     uint32_t func_index = imm.index;
     V<Object> receiver = args[0].op;
-    // TODO(14616): Fix this.
-    V<FixedArray> imports_array = LOAD_IMMUTABLE_INSTANCE_FIELD(
-        trusted_instance_data(false), WellKnownImports,
-        MemoryRepresentation::TaggedPointer());
+    V<FixedArray> imports_array =
+        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), WellKnownImports,
+                                      MemoryRepresentation::TaggedPointer());
     V<Object> data = __ LoadFixedArrayElement(imports_array, func_index);
     V<Object> cached_map = __ Load(data, LoadOp::Kind::TaggedBase(),
                                    MemoryRepresentation::TaggedPointer(),
@@ -2458,10 +2449,8 @@ class TurboshaftGraphBuildingInterface
       } else {
         V<WordPtr> callee =
             __ RelocatableConstant(imm.index, RelocInfo::WASM_CALL);
-        BuildWasmCall(decoder, imm.sig, callee,
-                      trusted_instance_data(
-                          decoder->module_->function_is_shared(imm.index)),
-                      args, returns);
+        BuildWasmCall(decoder, imm.sig, callee, trusted_instance_data(), args,
+                      returns);
       }
     }
   }
@@ -2489,9 +2478,7 @@ class TurboshaftGraphBuildingInterface
         BuildWasmMaybeReturnCall(
             decoder, imm.sig,
             __ RelocatableConstant(imm.index, RelocInfo::WASM_CALL),
-            trusted_instance_data(
-                decoder->module_->function_is_shared(imm.index)),
-            args);
+            trusted_instance_data(), args);
       }
     }
   }
@@ -2511,10 +2498,9 @@ class TurboshaftGraphBuildingInterface
         V<WordPtr> index_wordptr = TableAddressToUintPtrOrOOBTrap(
             imm.table_imm.table->address_type, index.op);
 
-        DCHECK(!shared_);
         // Load the instance here even though it's only used below, in the hope
         // that load elimination can use it when fetching the target next.
-        V<WasmTrustedInstanceData> instance = trusted_instance_data(kNotShared);
+        V<WasmTrustedInstanceData> instance = trusted_instance_data();
 
         // We are only interested in the target here for comparison against
         // the inlined call target below.
@@ -2704,10 +2690,9 @@ class TurboshaftGraphBuildingInterface
         V<WordPtr> index_wordptr = TableAddressToUintPtrOrOOBTrap(
             imm.table_imm.table->address_type, index.op);
 
-        DCHECK(!shared_);
         // Load the instance here even though it's only used below, in the hope
         // that load elimination can use it when fetching the target next.
-        V<WasmTrustedInstanceData> instance = trusted_instance_data(kNotShared);
+        V<WasmTrustedInstanceData> instance = trusted_instance_data();
 
         // We are only interested in the target here for comparison against
         // the inlined call target below.
@@ -2824,10 +2809,9 @@ class TurboshaftGraphBuildingInterface
 
     if (should_inline(decoder, feedback_slot_,
                       std::numeric_limits<int>::max())) {
-      DCHECK(!shared_);
-      V<FixedArray> func_refs = LOAD_IMMUTABLE_INSTANCE_FIELD(
-          trusted_instance_data(kNotShared), FuncRefs,
-          MemoryRepresentation::TaggedPointer());
+      V<FixedArray> func_refs =
+          LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), FuncRefs,
+                                        MemoryRepresentation::TaggedPointer());
 
       size_t return_count = sig->return_count();
       base::Vector<InliningTree*> feedback_cases = GetFeedbackCases(decoder);
@@ -2856,7 +2840,6 @@ class TurboshaftGraphBuildingInterface
           continue;
         }
         uint32_t inlined_index = tree->function_index();
-        DCHECK(!decoder->module_->function_is_shared(inlined_index));
 
         if (InliningTargetsProvidedByCustomSection()) {
           const WasmFunction& inlinee =
@@ -2977,10 +2960,9 @@ class TurboshaftGraphBuildingInterface
 
     if (should_inline(decoder, feedback_slot_,
                       std::numeric_limits<int>::max())) {
-      DCHECK(!shared_);
-      V<FixedArray> func_refs = LOAD_IMMUTABLE_INSTANCE_FIELD(
-          trusted_instance_data(kNotShared), FuncRefs,
-          MemoryRepresentation::TaggedPointer());
+      V<FixedArray> func_refs =
+          LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), FuncRefs,
+                                        MemoryRepresentation::TaggedPointer());
 
       base::Vector<InliningTree*> feedback_cases = GetFeedbackCases(decoder);
       constexpr int kSlowpathCase = 1;
@@ -3001,7 +2983,6 @@ class TurboshaftGraphBuildingInterface
           continue;
         }
         uint32_t inlined_index = tree->function_index();
-        DCHECK(!decoder->module_->function_is_shared(inlined_index));
 
         if (InliningTargetsProvidedByCustomSection()) {
           const WasmFunction& inlinee =
@@ -3370,7 +3351,6 @@ class TurboshaftGraphBuildingInterface
         }
         case kI8:
         case kI16:
-        case kWaitQueue:
         case kVoid:
         case kTop:
         case kBottom:
@@ -3384,15 +3364,14 @@ class TurboshaftGraphBuildingInterface
              const Value arg_values[]) {
     V<FixedArray> values_array = EncodeExceptionArray(decoder, imm, arg_values);
 
-    // TODO(14616): Support shared tags.
     V<FixedArray> instance_tags =
-        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(false), TagsTable,
+        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), TagsTable,
                                       MemoryRepresentation::TaggedPointer());
     auto tag = V<WasmExceptionTag>::Cast(
         __ LoadFixedArrayElement(instance_tags, imm.index));
 
     CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmThrow>(
-        decoder, {tag, values_array, trusted_instance_data(false)},
+        decoder, {tag, values_array, trusted_instance_data()},
         CheckForException::kCatchInThisFrame);
     __ Unreachable();
   }
@@ -3423,9 +3402,8 @@ class TurboshaftGraphBuildingInterface
             decoder, native_context,
             {block->exception,
              __ LoadRoot<RootIndex::kwasm_exception_tag_symbol>()}));
-    // TODO(14616): Support shared tags.
     V<FixedArray> instance_tags =
-        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(false), TagsTable,
+        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), TagsTable,
                                       MemoryRepresentation::TaggedPointer());
     auto expected_tag = V<WasmExceptionTag>::Cast(
         __ LoadFixedArrayElement(instance_tags, imm.index));
@@ -3558,9 +3536,8 @@ class TurboshaftGraphBuildingInterface
             decoder, native_context,
             {block->exception,
              __ LoadRoot<RootIndex::kwasm_exception_tag_symbol>()}));
-    // TODO(14616): Support shared tags.
     V<FixedArray> instance_tags =
-        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(false), TagsTable,
+        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), TagsTable,
                                       MemoryRepresentation::TaggedPointer());
     auto expected_tag = V<WasmExceptionTag>::Cast(__ LoadFixedArrayElement(
         instance_tags, catch_case.maybe_tag.tag_imm.index));
@@ -3917,8 +3894,6 @@ class TurboshaftGraphBuildingInterface
     __ MemoryBarrier(AtomicMemoryOrder::kSeqCst);
   }
 
-  void Pause(FullDecoder* decoder) { __ Pause(); }
-
   void MemoryInit(FullDecoder* decoder, const MemoryInitImmediate& imm,
                   const Value& dst, const Value& src, const Value& size) {
     V<WordPtr> dst_uintptr = MemoryAddressToUintPtrOrOOBTrap(
@@ -3928,10 +3903,9 @@ class TurboshaftGraphBuildingInterface
                    .Params(MachineType::Pointer(), MachineType::Uint32(),
                            MachineType::UintPtr(), MachineType::Uint32(),
                            MachineType::Uint32(), MachineType::Uint32());
-    // TODO(14616): Fix sharedness.
     V<Word32> result =
         CallC(&sig, ExternalReference::wasm_memory_init(),
-              {__ BitcastHeapObjectToWordPtr(trusted_instance_data(false)),
+              {__ BitcastHeapObjectToWordPtr(trusted_instance_data()),
                __ Word32Constant(imm.memory.index), dst_uintptr, src.op,
                __ Word32Constant(imm.data_segment.index), size.op});
     __ TrapIfNot(result, TrapId::kTrapMemOutOfBounds);
@@ -4087,10 +4061,9 @@ class TurboshaftGraphBuildingInterface
                    .Params(MachineType::Pointer(), MachineType::Uint32(),
                            MachineType::Uint32(), MachineType::UintPtr(),
                            MachineType::UintPtr(), MachineType::UintPtr());
-    // TODO(14616): Fix sharedness.
     V<Word32> result =
         CallC(&sig, ExternalReference::wasm_memory_copy(),
-              {__ BitcastHeapObjectToWordPtr(trusted_instance_data(false)),
+              {__ BitcastHeapObjectToWordPtr(trusted_instance_data()),
                __ Word32Constant(imm.memory_dst.index),
                __ Word32Constant(imm.memory_src.index), dst_offset, src_offset,
                size_op});
@@ -4204,24 +4177,20 @@ class TurboshaftGraphBuildingInterface
                    .Params(MachineType::Pointer(), MachineType::Uint32(),
                            MachineType::UintPtr(), MachineType::Uint8(),
                            MachineType::UintPtr());
-    // TODO(14616): Fix sharedness.
     V<Word32> result =
         CallC(&sig, ExternalReference::wasm_memory_fill(),
-              {__ BitcastHeapObjectToWordPtr(trusted_instance_data(false)),
+              {__ BitcastHeapObjectToWordPtr(trusted_instance_data()),
                __ Word32Constant(imm.index), dst_offset, value.op, size_op});
 
     __ TrapIfNot(result, TrapId::kTrapMemOutOfBounds);
   }
 
   void DataDrop(FullDecoder* decoder, const IndexImmediate& imm) {
-    // TODO(14616): Data segments aren't available during streaming compilation.
-    // Discussion: github.com/WebAssembly/shared-everything-threads/issues/83
-    // TODO(14616): Fix sharedness.
-    CHECK(!decoder->module_->data_segments[imm.index].shared);
+    // Data segments aren't available during streaming compilation.
     auto sig = FixedSizeSignature<MachineType>::Params(MachineType::Pointer(),
                                                        MachineType::Uint32());
     CallC(&sig, ExternalReference::wasm_data_drop(),
-          {__ BitcastHeapObjectToWordPtr(trusted_instance_data(false)),
+          {__ BitcastHeapObjectToWordPtr(trusted_instance_data()),
            __ Word32Constant(imm.index)});
   }
 
@@ -4258,12 +4227,10 @@ class TurboshaftGraphBuildingInterface
       GOTO(resolved, entry);
 
       BIND(call_runtime);
-      bool extract_shared_data = !shared_ && imm.table->shared;
       GOTO(resolved,
            CallBuiltinThroughJumptable<
                BuiltinCallDescriptor::WasmFunctionTableGet>(
-               decoder, {__ IntPtrConstant(imm.index), index_wordptr,
-                         __ Word32Constant(extract_shared_data ? 1 : 0)}));
+               decoder, {__ IntPtrConstant(imm.index), index_wordptr}));
 
       BIND(resolved, resolved_entry);
       result->op = resolved_entry;
@@ -4275,21 +4242,15 @@ class TurboshaftGraphBuildingInterface
 
   void TableSet(FullDecoder* decoder, const Value& index, const Value& value,
                 const TableIndexImmediate& imm) {
-    bool extract_shared_data = !shared_ && imm.table->shared;
-
     V<WordPtr> index_wordptr =
         TableAddressToUintPtrOrOOBTrap(imm.table->address_type, index.op);
 
     if (imm.table->type.ref_type_kind() == RefTypeKind::kFunction) {
       CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableSetFuncRef>(
-          decoder, {__ IntPtrConstant(imm.index),
-                    __ Word32Constant(extract_shared_data ? 1 : 0),
-                    index_wordptr, value.op});
+          decoder, {__ IntPtrConstant(imm.index), index_wordptr, value.op});
     } else {
       CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableSet>(
-          decoder, {__ IntPtrConstant(imm.index),
-                    __ Word32Constant(extract_shared_data ? 1 : 0),
-                    index_wordptr, value.op});
+          decoder, {__ IntPtrConstant(imm.index), index_wordptr, value.op});
     }
   }
 
@@ -4301,17 +4262,14 @@ class TurboshaftGraphBuildingInterface
         TableAddressToUintPtrOrOOBTrap(table->address_type, dst_val.op);
     V<Word32> src = src_val.op;
     V<Word32> size = size_val.op;
-    DCHECK_EQ(table->shared, table->shared);
     CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableInit>(
-        decoder,
-        {
-            dst_wordptr,
-            src,
-            size,
-            __ SmiConstant(Smi::FromInt(imm.table.index)),
-            __ SmiConstant(Smi::FromInt(imm.element_segment.index)),
-            __ SmiConstant(Smi::FromInt((!shared_ && table->shared) ? 1 : 0)),
-        });
+        decoder, {
+                     dst_wordptr,
+                     src,
+                     size,
+                     __ SmiConstant(Smi::FromInt(imm.table.index)),
+                     __ SmiConstant(Smi::FromInt(imm.element_segment.index)),
+                 });
   }
 
   void TableCopy(FullDecoder* decoder, const TableCopyImmediate& imm,
@@ -4328,15 +4286,10 @@ class TurboshaftGraphBuildingInterface
                                                            : AddressType::kI32;
     V<WordPtr> size_wordptr =
         TableAddressToUintPtrOrOOBTrap(min_address_type, size_val.op);
-    bool table_is_shared = imm.table_dst.table->shared;
-    // TODO(14616): Is this too restrictive?
-    DCHECK_EQ(table_is_shared, imm.table_src.table->shared);
     CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableCopy>(
-        decoder,
-        {dst_wordptr, src_wordptr, size_wordptr,
-         __ SmiConstant(Smi::FromInt(imm.table_dst.index)),
-         __ SmiConstant(Smi::FromInt(imm.table_src.index)),
-         __ SmiConstant(Smi::FromInt((!shared_ && table_is_shared) ? 1 : 0))});
+        decoder, {dst_wordptr, src_wordptr, size_wordptr,
+                  __ SmiConstant(Smi::FromInt(imm.table_dst.index)),
+                  __ SmiConstant(Smi::FromInt(imm.table_src.index))});
   }
 
   void TableGrow(FullDecoder* decoder, const TableIndexImmediate& imm,
@@ -4356,12 +4309,11 @@ class TurboshaftGraphBuildingInterface
       delta_wordptr = V<WordPtr>::Cast(__ TruncateWord64ToWord32(delta.op));
     }
 
-    bool extract_shared_data = !shared_ && imm.table->shared;
     DCHECK_GE(kSmiMaxValue, wasm::max_table_size());
     V<Word32> call_result = __ UntagSmi(
         CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableGrow>(
             decoder, {__ SmiConstant(Smi::FromInt(imm.index)), delta_wordptr,
-                      __ Word32Constant(extract_shared_data), value.op}));
+                      value.op}));
     GOTO(end, call_result);
 
     BIND(end, result_i32);
@@ -4378,18 +4330,15 @@ class TurboshaftGraphBuildingInterface
         TableAddressToUintPtrOrOOBTrap(imm.table->address_type, start.op);
     V<WordPtr> count_wordptr =
         TableAddressToUintPtrOrOOBTrap(imm.table->address_type, count.op);
-    bool extract_shared_data = !shared_ && imm.table->shared;
     CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmTableFill>(
-        decoder,
-        {start_wordptr, count_wordptr, __ Word32Constant(extract_shared_data),
-         __ SmiConstant(Smi::FromInt(imm.index)), value.op});
+        decoder, {start_wordptr, count_wordptr,
+                  __ SmiConstant(Smi::FromInt(imm.index)), value.op});
   }
 
   V<WasmTableObject> LoadTable(FullDecoder* decoder,
                                const TableIndexImmediate& imm) {
     V<FixedArray> tables = LOAD_IMMUTABLE_INSTANCE_FIELD(
-        trusted_instance_data(imm.table->shared), Tables,
-        MemoryRepresentation::TaggedPointer());
+        trusted_instance_data(), Tables, MemoryRepresentation::TaggedPointer());
     return V<WasmTableObject>::Cast(
         __ LoadFixedArrayElement(tables, imm.index));
   }
@@ -4411,10 +4360,9 @@ class TurboshaftGraphBuildingInterface
     // Note: Contrary to data segments, elem segments occur before the code
     // section, so we can be sure that they're available even during streaming
     // compilation.
-    bool shared = decoder->module_->elem_segments[imm.index].shared;
-    V<FixedArray> elem_segments = LOAD_IMMUTABLE_INSTANCE_FIELD(
-        trusted_instance_data(shared), ElementSegments,
-        MemoryRepresentation::TaggedPointer());
+    V<FixedArray> elem_segments =
+        LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(), ElementSegments,
+                                      MemoryRepresentation::TaggedPointer());
     __ StoreFixedArrayElement(elem_segments, imm.index,
                               __ LoadRoot<RootIndex::kEmptyFixedArray>(),
                               compiler::kFullWriteBarrier);
@@ -4449,20 +4397,7 @@ class TurboshaftGraphBuildingInterface
         field.struct_imm.struct_type, field.struct_imm.index,
         field.field_imm.index, is_signed,
         struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                         : compiler::kWithoutNullCheck,
-        {});
-  }
-
-  void StructAtomicGet(FullDecoder* decoder, const Value& struct_object,
-                       const FieldImmediate& field, bool is_signed,
-                       AtomicMemoryOrder memory_order, Value* result) {
-    result->op = __ StructGet(
-        V<WasmStructNullable>::Cast(struct_object.op),
-        field.struct_imm.struct_type, field.struct_imm.index,
-        field.field_imm.index, is_signed,
-        struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                         : compiler::kWithoutNullCheck,
-        memory_order);
+                                         : compiler::kWithoutNullCheck);
   }
 
   void StructSet(FullDecoder* decoder, const Value& struct_object,
@@ -4472,176 +4407,13 @@ class TurboshaftGraphBuildingInterface
                  field.field_imm.index,
                  struct_object.type.is_nullable() ? compiler::kWithNullCheck
                                                   : compiler::kWithoutNullCheck,
-                 {}, FieldImmediateToWriteBarrier(field));
-  }
-
-  void StructAtomicSet(FullDecoder* decoder, const Value& struct_object,
-                       const FieldImmediate& field, const Value& field_value,
-                       AtomicMemoryOrder memory_order) {
-    __ StructSet(V<WasmStructNullable>::Cast(struct_object.op), field_value.op,
-                 field.struct_imm.struct_type, field.struct_imm.index,
-                 field.field_imm.index,
-                 struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                                  : compiler::kWithoutNullCheck,
-                 memory_order, FieldImmediateToWriteBarrier(field));
-  }
-
-  void StructAtomicRMW(FullDecoder* decoder, WasmOpcode opcode,
-                       const Value& struct_object, const FieldImmediate& field,
-                       const Value& field_value, AtomicMemoryOrder memory_order,
-                       Value* result) {
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-    if (!field.struct_imm.shared && field_kind == ValueKind::kI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment for 64 bit accesses.
-      V<Any> old_value = __ StructGet(
-          struct_object.op, struct_type, field.struct_imm.index,
-          field.field_imm.index, true,
-          struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                           : compiler::kWithoutNullCheck,
-          {});
-      result->op = old_value;
-      V<Any> new_value;
-      V<Word64> old = V<Word64>::Cast(old_value);
-      switch (opcode) {
-        case kExprStructAtomicAdd:
-          new_value = __ Word64Add(old, field_value.op);
-          break;
-        case kExprStructAtomicSub:
-          new_value = __ Word64Sub(old, field_value.op);
-          break;
-        case kExprStructAtomicAnd:
-          new_value = __ Word64BitwiseAnd(old, field_value.op);
-          break;
-        case kExprStructAtomicOr:
-          new_value = __ Word64BitwiseOr(old, field_value.op);
-          break;
-        case kExprStructAtomicXor:
-          new_value = __ Word64BitwiseXor(old, field_value.op);
-          break;
-        case kExprStructAtomicExchange:
-          new_value = field_value.op;
-          break;
-        default:
-          UNREACHABLE();
-      }
-      DCHECK(new_value.valid() || __ generating_unreachable_operations());
-      __ StructSet(struct_object.op, new_value, struct_type,
-                   field.struct_imm.index, field.field_imm.index,
-                   compiler::kWithoutNullCheck, {},
-                   FieldImmediateToWriteBarrier(field));
-      return;
-    }
-
-    using BinOp = compiler::turboshaft::StructAtomicRMWOp::BinOp;
-    BinOp op = ([](WasmOpcode opcode) -> BinOp {
-      switch (opcode) {
-        case kExprStructAtomicAdd:
-          return BinOp::kAdd;
-        case kExprStructAtomicSub:
-          return BinOp::kSub;
-        case kExprStructAtomicAnd:
-          return BinOp::kAnd;
-        case kExprStructAtomicOr:
-          return BinOp::kOr;
-        case kExprStructAtomicXor:
-          return BinOp::kXor;
-        case kExprStructAtomicExchange:
-          return BinOp::kExchange;
-        default:
-          UNIMPLEMENTED();
-      }
-    })(opcode);
-    result->op = __ StructAtomicRMW(
-        struct_object.op, field_value.op, OpIndex::Invalid(), op,
-        field.struct_imm.struct_type, field.struct_imm.index,
-        field.field_imm.index,
-        struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                         : compiler::kWithoutNullCheck,
-        memory_order);
-  }
-
-  void StructAtomicCompareExchange(
-      FullDecoder* decoder, WasmOpcode opcode, const Value& struct_object,
-      const FieldImmediate& field, const Value& expected_value,
-      const Value& new_value, AtomicMemoryOrder memory_order, Value* result) {
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-
-    if (!field.struct_imm.shared && field_kind == ValueKind::kI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment. For simplicity we
-      // do the same on all platforms.
-      // TODO(mliedtke): Reconsider this if atomic operations on unshared
-      // objects remain part of the spec proposal.
-      V<Word64> old_value = V<Word64>::Cast(__ StructGet(
-          struct_object.op, struct_type, field.struct_imm.index,
-          field.field_imm.index, true,
-          struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                           : compiler::kWithoutNullCheck,
-          {}));
-      result->op = old_value;
-      IF (__ Word64Equal(old_value, expected_value.op)) {
-        __ StructSet(struct_object.op, new_value.op, struct_type,
-                     field.struct_imm.index, field.field_imm.index,
-                     compiler::kWithoutNullCheck, {},
-                     FieldImmediateToWriteBarrier(field));
-      }
-      return;
-    }
-
-    result->op = __ StructAtomicRMW(
-        struct_object.op, new_value.op, expected_value.op,
-        compiler::turboshaft::StructAtomicRMWOp::BinOp::kCompareExchange,
-        field.struct_imm.struct_type, field.struct_imm.index,
-        field.field_imm.index,
-        struct_object.type.is_nullable() ? compiler::kWithNullCheck
-                                         : compiler::kWithoutNullCheck,
-        memory_order);
-  }
-
-  void StructWait(FullDecoder* decoder, const Value& struct_obj,
-                  const FieldImmediate& imm, const Value& expected_value,
-                  const Value& timeout_ns, Value* result) {
-    // Null check happens within the builtin.
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmManagedObjectWait>(
-        decoder, {struct_obj.op,
-                  __ Word32Constant(WasmStruct::kHeaderSize +
-                                    imm.struct_imm.struct_type->field_offset(
-                                        imm.field_imm.index)),
-                  expected_value.op,
-                  BuildChangeInt64ToBigInt(
-                      timeout_ns.op, StubCallMode::kCallWasmRuntimeStub)});
-  }
-
-  void StructNotify(FullDecoder* decoder, const Value& struct_obj,
-                    const FieldImmediate& imm, const Value& max_waiters,
-                    Value* result) {
-    // Use an explicit null check. This instruction is not performance critical.
-    if (!v8_flags.experimental_wasm_skip_null_checks &&
-        struct_obj.type.is_nullable()) {
-      __ TrapIf(__ IsNull(struct_obj.op, wasm::kWasmAnyRef),
-                TrapId::kTrapNullDereference);
-    }
-    auto sig = FixedSizeSignature<MachineType>::Returns(MachineType::Int32())
-                   .Params(MachineType::Pointer(), MachineType::Int32(),
-                           MachineType::Int32());
-    result->op = CallC(
-        &sig, ExternalReference::wasm_managed_object_notify(),
-        {__ BitcastHeapObjectToWordPtr(struct_obj.op),
-         __ Word32Constant(
-             WasmStruct::kHeaderSize +
-             imm.struct_imm.struct_type->field_offset(imm.field_imm.index)),
-         max_waiters.op});
+                 FieldImmediateToWriteBarrier(field));
   }
 
   void ArrayNew(FullDecoder* decoder, const ArrayIndexImmediate& imm,
                 const Value& length, const Value& initial_value,
                 Value* result) {
-    bool in_old_space = decoder->module_->type(imm.index).is_shared ||
-                        v8_flags.single_generation;
+    bool in_old_space = v8_flags.single_generation;
     result->op =
         ArrayNewImpl(decoder, imm.index, imm.array_type,
                      V<Word32>::Cast(length.op), V<Any>::Cast(initial_value.op),
@@ -4666,17 +4438,7 @@ class TurboshaftGraphBuildingInterface
     auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
     BoundsCheckArray(array_value, index.op, array_obj.type);
     result->op = __ ArrayGet(array_value, V<Word32>::Cast(index.op),
-                             imm.array_type, is_signed, {});
-  }
-
-  void ArrayAtomicGet(FullDecoder* decoder, const Value& array_obj,
-                      const ArrayIndexImmediate& imm, const Value& index,
-                      bool is_signed, AtomicMemoryOrder memory_order,
-                      Value* result) {
-    auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
-    BoundsCheckArray(array_value, index.op, array_obj.type);
-    result->op = __ ArrayGet(array_value, V<Word32>::Cast(index.op),
-                             imm.array_type, is_signed, memory_order);
+                             imm.array_type, is_signed);
   }
 
   void ArraySet(FullDecoder* decoder, const Value& array_obj,
@@ -4685,119 +4447,8 @@ class TurboshaftGraphBuildingInterface
     auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
     BoundsCheckArray(array_value, index.op, array_obj.type);
     __ ArraySet(array_value, V<Word32>::Cast(index.op), V<Any>::Cast(value.op),
-                imm.array_type->element_type(), {},
+                imm.array_type->element_type(),
                 ArrayIndexImmediateToWriteBarrier(imm));
-  }
-
-  void ArrayAtomicSet(FullDecoder* decoder, const Value& array_obj,
-                      const ArrayIndexImmediate& imm, const Value& index,
-                      const Value& value, AtomicMemoryOrder memory_order) {
-    auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
-    BoundsCheckArray(array_value, index.op, array_obj.type);
-    __ ArraySet(array_value, V<Word32>::Cast(index.op), V<Any>::Cast(value.op),
-                imm.array_type->element_type(), memory_order,
-                ArrayIndexImmediateToWriteBarrier(imm));
-  }
-
-  void ArrayAtomicRMW(FullDecoder* decoder, WasmOpcode opcode,
-                      const Value& array_obj, const ArrayIndexImmediate& imm,
-                      const Value& index, const Value& value,
-                      AtomicMemoryOrder order, Value* result) {
-    ValueType element_type = imm.array_type->element_type();
-    if (!array_obj.type.is_shared() && element_type == kWasmI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment for 64 bit accesses.
-      auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
-      BoundsCheckArray(array_value, index.op, array_obj.type);
-      V<Any> old_value =
-          __ ArrayGet(array_value, index.op, imm.array_type, true, {});
-      result->op = old_value;
-      V<compiler::turboshaft::Word> new_value;
-      V<Word64> old = V<Word64>::Cast(old_value);
-      switch (opcode) {
-        case kExprArrayAtomicAdd:
-          new_value = __ Word64Add(old, value.op);
-          break;
-        case kExprArrayAtomicSub:
-          new_value = __ Word64Sub(old, value.op);
-          break;
-        case kExprArrayAtomicAnd:
-          new_value = __ Word64BitwiseAnd(old, value.op);
-          break;
-        case kExprArrayAtomicOr:
-          new_value = __ Word64BitwiseOr(old, value.op);
-          break;
-        case kExprArrayAtomicXor:
-          new_value = __ Word64BitwiseXor(old, value.op);
-          break;
-        case kExprArrayAtomicExchange:
-          new_value = value.op;
-          break;
-        default:
-          UNREACHABLE();
-      }
-      DCHECK(new_value.valid() || __ generating_unreachable_operations());
-      __ ArraySet(array_value, index.op, new_value,
-                  imm.array_type->element_type(), {},
-                  ArrayIndexImmediateToWriteBarrier(imm));
-      return;
-    }
-
-    using BinOp = compiler::turboshaft::ArrayAtomicRMWOp::BinOp;
-    BinOp op = ([](WasmOpcode opcode) -> BinOp {
-      switch (opcode) {
-        case kExprArrayAtomicAdd:
-          return BinOp::kAdd;
-        case kExprArrayAtomicSub:
-          return BinOp::kSub;
-        case kExprArrayAtomicAnd:
-          return BinOp::kAnd;
-        case kExprArrayAtomicOr:
-          return BinOp::kOr;
-        case kExprArrayAtomicXor:
-          return BinOp::kXor;
-        case kExprArrayAtomicExchange:
-          return BinOp::kExchange;
-        default:
-          UNIMPLEMENTED();
-      }
-    })(opcode);
-    auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
-    BoundsCheckArray(array_value, index.op, array_obj.type);
-    result->op =
-        __ ArrayAtomicRMW(array_value, index.op, value.op, OpIndex::Invalid(),
-                          op, imm.array_type->element_type(), order);
-  }
-
-  void ArrayAtomicCompareExchange(FullDecoder* decoder, WasmOpcode opcode,
-                                  const Value& array_obj,
-                                  const ArrayIndexImmediate& imm,
-                                  const Value& index,
-                                  const Value& expected_value,
-                                  const Value& new_value,
-                                  AtomicMemoryOrder order, Value* result) {
-    auto array_value = V<WasmArrayNullable>::Cast(array_obj.op);
-    BoundsCheckArray(array_value, index.op, array_obj.type);
-
-    if (!array_obj.type.is_shared() &&
-        imm.array_type->element_type() == kWasmI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment for 64 bit accesses.
-      V<Word64> old_value = V<Word64>::Cast(
-          __ ArrayGet(array_value, index.op, imm.array_type, true, {}));
-      result->op = old_value;
-      IF (__ Word64Equal(old_value, expected_value.op)) {
-        __ ArraySet(array_value, index.op, new_value.op,
-                    imm.array_type->element_type(), {},
-                    ArrayIndexImmediateToWriteBarrier(imm));
-      }
-      return;
-    }
-
-    result->op = __ ArrayAtomicRMW(
-        array_value, index.op, new_value.op, expected_value.op,
-        compiler::turboshaft::ArrayAtomicRMWOp::BinOp::kCompareExchange,
-        imm.array_type->element_type(), order);
   }
 
   void ArrayLen(FullDecoder* decoder, const Value& array_obj, Value* result) {
@@ -4831,7 +4482,6 @@ class TurboshaftGraphBuildingInterface
         case wasm::kI64:
         case wasm::kI8:
         case wasm::kI16:
-        case wasm::kWaitQueue:
           array_copy_max_loop_length = 20;
           break;
         // TODO(irezvov): verify the threshold for F16.
@@ -4875,8 +4525,8 @@ class TurboshaftGraphBuildingInterface
 
           WHILE(__ Word32Constant(1)) {
             V<Any> value = __ ArrayGet(src_array, src_index_loop,
-                                       src_imm.array_type, true, {});
-            __ ArraySet(dst_array, dst_index_loop, value, element_type, {},
+                                       src_imm.array_type, true);
+            __ ArraySet(dst_array, dst_index_loop, value, element_type,
                         ArrayIndexImmediateToWriteBarrier(src_imm));
 
             IF_NOT (__ Uint32LessThan(src_index.op, src_index_loop)) BREAK;
@@ -4890,8 +4540,8 @@ class TurboshaftGraphBuildingInterface
 
           WHILE(__ Word32Constant(1)) {
             V<Any> value = __ ArrayGet(src_array, src_index_loop,
-                                       src_imm.array_type, true, {});
-            __ ArraySet(dst_array, dst_index_loop, value, element_type, {},
+                                       src_imm.array_type, true);
+            __ ArraySet(dst_array, dst_index_loop, value, element_type,
                         ArrayIndexImmediateToWriteBarrier(src_imm));
 
             IF_NOT (__ Uint32LessThan(src_index_loop, src_end_index)) BREAK;
@@ -4924,16 +4574,14 @@ class TurboshaftGraphBuildingInterface
     wasm::ValueType element_type = type->element_type();
     int element_count = length_imm.index;
     // Initialize the array header.
-    bool shared = decoder->module_->type(array_imm.index).is_shared;
-    V<Map> rtt = __ RttCanon(managed_object_maps(shared), array_imm.index);
-    V<WasmArray> array = __ WasmAllocateArray(rtt, element_count, type, shared);
+    V<Map> rtt = __ RttCanon(managed_object_maps(), array_imm.index);
+    V<WasmArray> array = __ WasmAllocateArray(rtt, element_count, type);
     WriteBarrierKind write_barrier =
-        (shared || v8_flags.single_generation) && element_type.is_ref()
-            ? kFullWriteBarrier
-            : kNoWriteBarrier;
+        v8_flags.single_generation && element_type.is_ref() ? kFullWriteBarrier
+                                                            : kNoWriteBarrier;
     // Initialize all elements.
     for (int i = 0; i < element_count; i++) {
-      __ ArraySet(array, __ Word32Constant(i), elements[i].op, element_type, {},
+      __ ArraySet(array, __ Word32Constant(i), elements[i].op, element_type,
                   write_barrier);
     }
     result->op = array;
@@ -4944,24 +4592,13 @@ class TurboshaftGraphBuildingInterface
                        const IndexImmediate& segment_imm, const Value& offset,
                        const Value& length, Value* result) {
     bool is_element = array_imm.array_type->element_type().is_ref();
-    // TODO(14616): Data segments aren't available during streaming compilation.
-    // Discussion: github.com/WebAssembly/shared-everything-threads/issues/83
-    bool segment_is_shared =
-        decoder->enabled_.has_shared() &&
-        (is_element
-             ? decoder->module_->elem_segments[segment_imm.index].shared
-             : decoder->module_->data_segments[segment_imm.index].shared);
-    const bool array_is_shared =
-        decoder->module_->type(array_imm.index).is_shared;
-    // TODO(14616): Add DCHECK that array sharedness is equal to `shared`?
+    // Data segments aren't available during streaming compilation.
     V<WasmArray> result_value =
         CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmArrayNewSegment>(
             decoder,
             {__ Word32Constant(segment_imm.index), offset.op, length.op,
              __ SmiConstant(Smi::FromInt(is_element ? 1 : 0)),
-             __ SmiConstant(Smi::FromInt(!shared_ && segment_is_shared)),
-             __ RttCanon(managed_object_maps(array_is_shared),
-                         array_imm.index)});
+             __ RttCanon(managed_object_maps(), array_imm.index)});
     result->op = __ AnnotateWasmType(result_value, result->type);
   }
 
@@ -4971,22 +4608,11 @@ class TurboshaftGraphBuildingInterface
                         const Value& array_index, const Value& segment_offset,
                         const Value& length) {
     bool is_element = array_imm.array_type->element_type().is_ref();
-    // TODO(14616): Segments aren't available during streaming compilation.
-    bool segment_is_shared =
-        decoder->enabled_.has_shared() &&
-        (is_element
-             ? decoder->module_->elem_segments[segment_imm.index].shared
-             : decoder->module_->data_segments[segment_imm.index].shared);
-    // TODO(14616): Is this too restrictive?
-    DCHECK_EQ(segment_is_shared,
-              decoder->module_->type(array_imm.index).is_shared);
+    // Segments aren't available during streaming compilation.
     CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmArrayInitSegment>(
-        decoder,
-        {array_index.op, segment_offset.op, length.op,
-         __ SmiConstant(Smi::FromInt(segment_imm.index)),
-         __ SmiConstant(Smi::FromInt(is_element ? 1 : 0)),
-         __ SmiConstant(Smi::FromInt((!shared_ && segment_is_shared) ? 1 : 0)),
-         array.op});
+        decoder, {array_index.op, segment_offset.op, length.op,
+                  __ SmiConstant(Smi::FromInt(segment_imm.index)),
+                  __ SmiConstant(Smi::FromInt(is_element ? 1 : 0)), array.op});
   }
 
   void RefI31(FullDecoder* decoder, const Value& input, Value* result) {
@@ -5050,16 +4676,14 @@ class TurboshaftGraphBuildingInterface
         V<WasmStructNullable>::Cast(ref_val.op), struct_type, struct_index,
         StructGetOp::kDescFieldIndex, true /* "signed" is default */,
         ref_val.type.is_nullable() ? compiler::kWithNullCheck
-                                   : compiler::kWithoutNullCheck,
-        {});
+                                   : compiler::kWithoutNullCheck);
   }
 
   using SubtypeCheckExactness = compiler::SubtypeCheckExactness;
 
   void RefTest(FullDecoder* decoder, HeapType target, const Value& object,
                Value* result, bool null_succeeds) {
-    V<Map> rtt = __ RttCanon(managed_object_maps(target.is_shared()),
-                             target.ref_index());
+    V<Map> rtt = __ RttCanon(managed_object_maps(), target.ref_index());
     compiler::WasmTypeCheckConfig config{
         object.type,
         ValueType::RefMaybeNull(target,
@@ -5084,8 +4708,7 @@ class TurboshaftGraphBuildingInterface
       return;
     }
     ValueType target = result->type;
-    V<Map> rtt = __ RttCanon(managed_object_maps(target.is_shared()),
-                             target.ref_index());
+    V<Map> rtt = __ RttCanon(managed_object_maps(), target.ref_index());
     compiler::WasmTypeCheckConfig config{
         object.type, target,
         compiler::GetExactness(decoder->module_, target.heap_type())};
@@ -5130,8 +4753,7 @@ class TurboshaftGraphBuildingInterface
     // https://github.com/WebAssembly/gc/issues/516.
     ValueType target = ValueType::RefMaybeNull(
         target_type, null_succeeds ? kNullable : kNonNullable);
-    V<Map> rtt = __ RttCanon(managed_object_maps(target.is_shared()),
-                             target_type.ref_index());
+    V<Map> rtt = __ RttCanon(managed_object_maps(), target_type.ref_index());
     compiler::WasmTypeCheckConfig config{
         object.type, target,
         compiler::GetExactness(decoder->module_, target_type)};
@@ -5168,8 +4790,7 @@ class TurboshaftGraphBuildingInterface
                     uint32_t br_depth, bool null_succeeds) {
     ValueType target = ValueType::RefMaybeNull(
         target_type, null_succeeds ? kNullable : kNonNullable);
-    V<Map> rtt = __ RttCanon(managed_object_maps(target.is_shared()),
-                             target_type.ref_index());
+    V<Map> rtt = __ RttCanon(managed_object_maps(), target_type.ref_index());
     compiler::WasmTypeCheckConfig config{
         object.type, target,
         compiler::GetExactness(decoder->module_, target_type)};
@@ -6188,7 +5809,6 @@ class TurboshaftGraphBuildingInterface
       case kI8:
       case kI16:
       case kI32:
-      case kWaitQueue:
         return __ Word32Constant(int32_t{0});
       case kI64:
         return __ Word64Constant(int64_t{0});
@@ -7033,7 +6653,7 @@ class TurboshaftGraphBuildingInterface
         // as a sentinel for the negation of ref.is_null.
         return __ Word32Equal(__ IsNull(arg, input_type), 0);
       case kExprAnyConvertExtern:
-        return __ AnyConvertExtern(arg, input_type.is_shared());
+        return __ AnyConvertExtern(arg);
       case kExprExternConvertAny:
         return __ ExternConvertAny(arg);
       default:
@@ -7520,9 +7140,8 @@ class TurboshaftGraphBuildingInterface
       // TODO(14108): Port TF's dynamic "cached_memory_index" infrastructure.
       return instance_cache_.memory0_start();
     } else {
-      // TODO(14616): Fix sharedness.
       V<TrustedFixedAddressArray> instance_memories =
-          LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(trusted_instance_data(false),
+          LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(trusted_instance_data(),
                                                   MemoryBasesAndSizes,
                                                   TrustedFixedAddressArray);
       return __ Load(instance_memories, LoadOp::Kind::TaggedBase(),
@@ -7542,11 +7161,9 @@ class TurboshaftGraphBuildingInterface
       // TODO(14108): Port TF's dynamic "cached_memory_index" infrastructure.
       return instance_cache_.memory0_size();
     } else {
-      // TODO(14616): Fix sharedness.
       V<TrustedByteArray> instance_memories =
-          LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(trusted_instance_data(false),
-                                                  MemoryBasesAndSizes,
-                                                  TrustedByteArray);
+          LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(
+              trusted_instance_data(), MemoryBasesAndSizes, TrustedByteArray);
       return __ Load(
           instance_memories, LoadOp::Kind::TaggedBase().NotLoadEliminable(),
           MemoryRepresentation::UintPtr(),
@@ -7635,11 +7252,8 @@ class TurboshaftGraphBuildingInterface
  private:
   std::pair<V<Word32>, V<HeapObject>> BuildImportedFunctionTargetAndImplicitArg(
       FullDecoder* decoder, uint32_t function_index) {
-    ModuleTypeIndex sig_index =
-        decoder->module_->functions[function_index].sig_index;
-    bool shared = decoder->module_->type(sig_index).is_shared;
     return WasmGraphBuilderBase::BuildImportedFunctionTargetAndImplicitArg(
-        function_index, trusted_instance_data(shared));
+        function_index, trusted_instance_data());
   }
 
   // Returns the call target and the implicit argument (WasmTrustedInstanceData
@@ -7655,14 +7269,12 @@ class TurboshaftGraphBuildingInterface
     /* Step 1: Load the indirect function tables for this table. */
     V<WasmDispatchTable> dispatch_table;
     if (imm.table_imm.index == 0) {
-      dispatch_table =
-          LOAD_PROTECTED_INSTANCE_FIELD(trusted_instance_data(table->shared),
-                                        DispatchTable0, WasmDispatchTable);
+      dispatch_table = LOAD_PROTECTED_INSTANCE_FIELD(
+          trusted_instance_data(), DispatchTable0, WasmDispatchTable);
     } else {
       V<ProtectedFixedArray> dispatch_tables =
           LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(
-              trusted_instance_data(table->shared), DispatchTables,
-              ProtectedFixedArray);
+              trusted_instance_data(), DispatchTables, ProtectedFixedArray);
       dispatch_table =
           V<WasmDispatchTable>::Cast(__ LoadProtectedFixedArrayElement(
               dispatch_tables, imm.table_imm.index));
@@ -7718,8 +7330,7 @@ class TurboshaftGraphBuildingInterface
           // Trap on null element.
           __ TrapIf(__ Word32Equal(loaded_sig, -1), TrapId::kTrapNullFunc);
         }
-        bool shared = decoder->module_->type(sig_index).is_shared;
-        V<Map> formal_rtt = __ RttCanon(managed_object_maps(shared), sig_index);
+        V<Map> formal_rtt = __ RttCanon(managed_object_maps(), sig_index);
         int rtt_depth = GetSubtypingDepth(decoder->module_, sig_index);
         DCHECK_GE(rtt_depth, 0);
 
@@ -8265,7 +7876,6 @@ class TurboshaftGraphBuildingInterface
           break;
         case kI8:
         case kI16:
-        case kWaitQueue:
         case kVoid:
         case kTop:
         case kBottom:
@@ -8408,9 +8018,8 @@ class TurboshaftGraphBuildingInterface
                              V<Any> initial_value,
                              WriteBarrierKind write_barrier) {
     // Initialize the array header.
-    bool shared = decoder->module_->type(index).is_shared;
-    V<Map> rtt = __ RttCanon(managed_object_maps(shared), index);
-    V<WasmArray> array = __ WasmAllocateArray(rtt, length, array_type, shared);
+    V<Map> rtt = __ RttCanon(managed_object_maps(), index);
+    V<WasmArray> array = __ WasmAllocateArray(rtt, length, array_type);
     // Initialize the elements.
     ArrayFillImpl(array, __ Word32Constant(0), initial_value, length,
                   array_type, write_barrier);
@@ -8452,7 +8061,7 @@ class TurboshaftGraphBuildingInterface
     if (type.has_descriptor()) {
       rtt = GetRttFromDescriptor(descriptor);
     } else {
-      rtt = __ RttCanon(managed_object_maps(type.is_shared), imm.index);
+      rtt = __ RttCanon(managed_object_maps(), imm.index);
     }
 
     V<WasmStruct> struct_value;
@@ -8469,38 +8078,17 @@ class TurboshaftGraphBuildingInterface
       struct_value = __ AnnotateWasmType(
           struct_value, ValueType::Ref(decoder->module_->heap_type(imm.index)));
     } else {
-      const bool shared = type.is_shared;
-      struct_value = __ WasmAllocateStruct(rtt, imm.struct_type, shared);
+      struct_value = __ WasmAllocateStruct(rtt, imm.struct_type);
     }
 
-    bool in_old_space =
-        type.is_shared || type.is_descriptor() || v8_flags.single_generation;
+    bool in_old_space = type.is_descriptor() || v8_flags.single_generation;
     for (uint32_t i = 0; i < imm.struct_type->field_count(); ++i) {
       bool field_is_ref = imm.struct_type->field(i).is_ref();
       __ StructSet(struct_value, args[i], imm.struct_type, imm.index, i,
-                   compiler::kWithoutNullCheck, {},
+                   compiler::kWithoutNullCheck,
                    in_old_space && field_is_ref && has_nondefault_args
                        ? kFullWriteBarrier
                        : kNoWriteBarrier);
-      // We have to allocate the Managed part of waitqueue after finishing
-      // initialization of the fresh struct object. Therefore we initialize it
-      // with 0 here.
-      if (imm.struct_type->field(i) == kWasmWaitQueue) {
-        __ Store(struct_value, __ SmiConstant(Smi::FromInt(0)),
-                 StoreOp::Kind::TaggedBase(),
-                 MemoryRepresentation::TaggedSigned(),
-                 compiler::kNoWriteBarrier,
-                 WasmStruct::kHeaderSize + imm.struct_type->field_offset(i) +
-                     kWaitQueueManagedOffset);
-      }
-    }
-    for (uint32_t i = 0; i < imm.struct_type->field_count(); ++i) {
-      if (imm.struct_type->field(i) == kWasmWaitQueue) {
-        CallBuiltinThroughJumptable<
-            BuiltinCallDescriptor::WasmAllocateWaitQueue>(
-            decoder, {struct_value,
-                      __ Word32Constant(imm.struct_type->field_offset(i))});
-      }
     }
     // If this assert fails then initialization of padding field might be
     // necessary.
@@ -8550,7 +8138,7 @@ class TurboshaftGraphBuildingInterface
     ScopedVar<Word32> current_index(this, index);
 
     WHILE(__ Uint32LessThan(current_index, __ Word32Add(index, length))) {
-      __ ArraySet(array, current_index, value, type->element_type(), {},
+      __ ArraySet(array, current_index, value, type->element_type(),
                   write_barrier);
       current_index = __ Word32Add(current_index, 1);
     }
@@ -8571,7 +8159,6 @@ class TurboshaftGraphBuildingInterface
       case wasm::kI64:
       case wasm::kF32:
       case wasm::kF64:
-      case wasm::kWaitQueue:
       case wasm::kRefNull:
       case wasm::kRef:
         break;
@@ -8650,8 +8237,7 @@ class TurboshaftGraphBuildingInterface
 
     SmallZoneVector<OpIndex, 16> inlinee_args(
         inlinee.sig->parameter_count() + 1, decoder->zone_);
-    bool inlinee_is_shared = decoder->module_->function_is_shared(func_index);
-    inlinee_args[0] = trusted_instance_data(inlinee_is_shared);
+    inlinee_args[0] = trusted_instance_data();
     for (size_t i = 0; i < inlinee.sig->parameter_count(); i++) {
       inlinee_args[i + 1] = args[i].op;
     }
@@ -8659,9 +8245,9 @@ class TurboshaftGraphBuildingInterface
     base::Vector<const uint8_t> function_bytes =
         wire_bytes_->GetCode(inlinee.code);
 
-    const wasm::FunctionBody inlinee_body{
-        inlinee.sig, inlinee.code.offset(), function_bytes.begin(),
-        function_bytes.end(), inlinee_is_shared};
+    const wasm::FunctionBody inlinee_body{inlinee.sig, inlinee.code.offset(),
+                                          function_bytes.begin(),
+                                          function_bytes.end()};
 
     // If the inlinee was not validated before, do that now.
     if (V8_UNLIKELY(!decoder->module_->function_was_validated(func_index))) {
@@ -8676,16 +8262,11 @@ class TurboshaftGraphBuildingInterface
         V<WordPtr> callee =
             __ RelocatableConstant(func_index, RelocInfo::WASM_CALL);
         if (is_tail_call) {
-          BuildWasmMaybeReturnCall(
-              decoder, sig, callee,
-              trusted_instance_data(
-                  decoder->module_->function_is_shared(func_index)),
-              args);
+          BuildWasmMaybeReturnCall(decoder, sig, callee,
+                                   trusted_instance_data(), args);
         } else {
-          BuildWasmCall(decoder, sig, callee,
-                        trusted_instance_data(
-                            decoder->module_->function_is_shared(func_index)),
-                        args, returns);
+          BuildWasmCall(decoder, sig, callee, trusted_instance_data(), args,
+                        returns);
         }
         return;
       }
@@ -8741,10 +8322,10 @@ class TurboshaftGraphBuildingInterface
         inlinee_decoder(decoder->zone_, decoder->module_, decoder->enabled_,
                         decoder->detected_, inlinee_body, decoder->zone_, env_,
                         asm_, inlinee_mode, instance_cache_, assumptions_,
-                        inlining_positions_, func_index, inlinee_is_shared,
-                        wire_bytes_, base::VectorOf(inlinee_args),
-                        callee_return_block, inlinee_return_phis,
-                        callee_catch_block, is_tail_call, frame_state);
+                        inlining_positions_, func_index, wire_bytes_,
+                        base::VectorOf(inlinee_args), callee_return_block,
+                        inlinee_return_phis, callee_catch_block, is_tail_call,
+                        frame_state);
     SourcePosition call_position(decoder->position(), inlining_id_);
     inlining_positions_->push_back(
         {static_cast<int>(func_index), is_tail_call, call_position});
@@ -8851,9 +8432,6 @@ class TurboshaftGraphBuildingInterface
  private:
   bool should_inline(FullDecoder* decoder, int feedback_slot, int size) {
     if (!v8_flags.wasm_inlining) return false;
-    // TODO(42204563,41480394,335082212): Do not inline if the current function
-    // is shared (which also implies the target cannot be shared either).
-    if (shared_) return false;
 
     if (inlining_decisions_ && inlining_decisions_->feedback_found()) {
       if (inlining_decisions_->mode() == InliningTree::Mode::kVector) {
@@ -8865,8 +8443,6 @@ class TurboshaftGraphBuildingInterface
         for (InliningTree* tree :
              inlining_decisions_->function_calls()[feedback_slot]) {
           if (tree && tree->is_inlined()) {
-            DCHECK(
-                !decoder->module_->function_is_shared(tree->function_index()));
             return true;
           }
         }
@@ -8882,8 +8458,6 @@ class TurboshaftGraphBuildingInterface
         // inlined.
         for (InliningTree* tree : it->second) {
           if (tree && tree->is_inlined()) {
-            DCHECK(
-                !decoder->module_->function_is_shared(tree->function_index()));
             return true;
           }
         }
@@ -8953,25 +8527,14 @@ class TurboshaftGraphBuildingInterface
     return deopts_enabled_.value();
   }
 
-  V<WasmTrustedInstanceData> trusted_instance_data(bool element_is_shared) {
-    DCHECK_IMPLIES(shared_, element_is_shared);
-    return (element_is_shared && !shared_)
-               ? LOAD_IMMUTABLE_PROTECTED_INSTANCE_FIELD(
-                     instance_cache_.trusted_instance_data(), SharedPart,
-                     WasmTrustedInstanceData)
-               : instance_cache_.trusted_instance_data();
+  V<WasmTrustedInstanceData> trusted_instance_data() {
+    return instance_cache_.trusted_instance_data();
   }
 
-  V<FixedArray> managed_object_maps(bool type_is_shared) {
-    DCHECK_IMPLIES(shared_, type_is_shared);
-    if (type_is_shared && !shared_) {
-      V<WasmTrustedInstanceData> shared_instance = trusted_instance_data(true);
-      return LOAD_IMMUTABLE_INSTANCE_FIELD(
-          shared_instance, ManagedObjectMaps,
-          MemoryRepresentation::TaggedPointer());
-    } else {
-      return instance_cache_.managed_object_maps();
-    }
+  V<FixedArray> managed_object_maps() {
+    return LOAD_IMMUTABLE_INSTANCE_FIELD(trusted_instance_data(),
+                                         ManagedObjectMaps,
+                                         MemoryRepresentation::TaggedPointer());
   }
 
  private:
@@ -8995,7 +8558,6 @@ class TurboshaftGraphBuildingInterface
           ? compiler::NullCheckStrategy::kTrapHandler
           : compiler::NullCheckStrategy::kExplicit;
   int func_index_;
-  bool shared_;
   const WireBytesStorage* wire_bytes_;
   BranchHintingMode branch_hinting_mode_;
   const BranchHintMap* branch_hints_ = nullptr;
@@ -9048,7 +8610,7 @@ V8_EXPORT_PRIVATE void BuildTSGraph(
                   TurboshaftGraphBuildingInterface>
       decoder(&zone, env->module, env->enabled_features, detected, func_body,
               &zone, env, assembler, assumptions, inlining_positions,
-              func_index, func_body.is_shared, wire_bytes, coverage_data);
+              func_index, wire_bytes, coverage_data);
   decoder.Decode();
   // The function was already validated, so graph building must always succeed.
   DCHECK(decoder.ok());

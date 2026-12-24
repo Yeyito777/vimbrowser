@@ -20,7 +20,6 @@
 #include "src/objects/field-index-inl.h"
 #include "src/objects/js-array-inl.h"
 #include "src/objects/js-function.h"
-#include "src/objects/js-shared-array-inl.h"
 #include "src/objects/literal-objects-inl.h"
 #include "src/objects/literal-objects.h"
 #include "src/objects/module-inl.h"

@@ -127,7 +127,6 @@ class TypeCanonicalizer {
   bool IsFunctionSignature(CanonicalTypeIndex index) const;
   bool IsStruct(CanonicalTypeIndex index) const;
   bool IsArray(CanonicalTypeIndex index) const;
-  bool IsShared(CanonicalTypeIndex index) const;
   bool has_descriptor(CanonicalTypeIndex index) const;
 
   // Currently only used for heap verification.
@@ -166,39 +165,32 @@ class TypeCanonicalizer {
     CanonicalTypeIndex describes{kNoType};
     Kind kind = kFunction;
     bool is_final = false;
-    bool is_shared = false;
     // 1 unused byte in the struct.
 
     constexpr CanonicalType(const CanonicalSig* sig,
-                            CanonicalTypeIndex supertype, bool is_final,
-                            bool is_shared)
+                            CanonicalTypeIndex supertype, bool is_final)
         : function_sig(sig),
           supertype(supertype),
           kind(kFunction),
-          is_final(is_final),
-          is_shared(is_shared) {}
+          is_final(is_final) {}
 
     constexpr CanonicalType(const CanonicalStructType* type,
                             CanonicalTypeIndex supertype,
                             CanonicalTypeIndex descriptor,
-                            CanonicalTypeIndex describes, bool is_final,
-                            bool is_shared)
+                            CanonicalTypeIndex describes, bool is_final)
         : struct_type(type),
           supertype(supertype),
           descriptor(descriptor),
           describes(describes),
           kind(kStruct),
-          is_final(is_final),
-          is_shared(is_shared) {}
+          is_final(is_final) {}
 
     constexpr CanonicalType(const CanonicalArrayType* type,
-                            CanonicalTypeIndex supertype, bool is_final,
-                            bool is_shared)
+                            CanonicalTypeIndex supertype, bool is_final)
         : array_type(type),
           supertype(supertype),
           kind(kArray),
-          is_final(is_final),
-          is_shared(is_shared) {}
+          is_final(is_final) {}
 
     constexpr CanonicalType() = default;
   };
@@ -233,9 +225,8 @@ class TypeCanonicalizer {
       // Add several pieces of information in a single number, for faster
       // hashing.
       uint32_t supertype_index = MakeGroupRelative(type.supertype);
-      static_assert(kMaxCanonicalTypes <= kMaxUInt32 >> 3);
-      uint32_t metadata =
-          (supertype_index << 2) | (type.is_shared << 1) | (type.is_final << 0);
+      static_assert(kMaxCanonicalTypes <= kMaxUInt32 >> 2);
+      uint32_t metadata = (supertype_index << 1) | (type.is_final << 0);
       hasher.Add(metadata);
       switch (type.kind) {
         case CanonicalType::kFunction:
@@ -330,7 +321,6 @@ class TypeCanonicalizer {
                    const CanonicalType& type2) const {
       if (!EqualTypeIndex(type1.supertype, type2.supertype)) return false;
       if (type1.is_final != type2.is_final) return false;
-      if (type1.is_shared != type2.is_shared) return false;
       switch (type1.kind) {
         case CanonicalType::kFunction:
           return type2.kind == CanonicalType::kFunction &&

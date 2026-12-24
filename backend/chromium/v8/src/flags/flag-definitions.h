@@ -296,8 +296,7 @@ DEFINE_BOOL(js_shipping, true, "enable all shipped JavaScript features")
 //
 // TODO(v8:14214): Remove --harmony flags once transition is complete.
 #define HARMONY_INPROGRESS_BASE(V)                                             \
-  V(harmony_shadow_realm, "harmony ShadowRealm")                               \
-  V(harmony_struct, "harmony structs, shared structs, and shared arrays")
+  V(harmony_shadow_realm, "harmony ShadowRealm")
 
 #define JAVASCRIPT_INPROGRESS_FEATURES_BASE(V)       \
   V(js_iterator_join, "Iterator.prototype.join")     \
@@ -1229,7 +1228,6 @@ DEFINE_IMPLICATION(shared_strings, shared_heap)
 DEFINE_EXPERIMENTAL_FEATURE(shared_string_table,
                             "internalize strings into shared table")
 DEFINE_IMPLICATION(shared_string_table, shared_strings)
-DEFINE_IMPLICATION(harmony_struct, shared_string_table)
 DEFINE_BOOL_READONLY(always_use_string_forwarding_table, false,
                      "use string forwarding table instead of thin strings for "
                      "all strings (experimental)")
@@ -1673,11 +1671,6 @@ DEFINE_BOOL(
     typed_array_length_loading, true,
     "Enable specializing loading the TypedArray length in Maglev / Turbofan")
 DEFINE_WEAK_IMPLICATION(future, typed_array_length_loading)
-
-#if V8_ENABLE_WEBASSEMBLY
-DEFINE_IMPLICATION(experimental_wasm_shared, shared_heap)
-DEFINE_IMPLICATION(experimental_wasm_shared, shared_strings)
-#endif
 
 DEFINE_BOOL(
     deduplicate_heap_number_requests, false,
@@ -3894,7 +3887,6 @@ DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, experimental_wasm_pgo_from_file)
 #endif  // V8_ENABLE_WEBASSEMBLY
 // Known-broken features/configuration.
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, feedback_normalization)
-DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, harmony_struct)
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, gc_verbose)
 DEFINE_IMPLICATION(disallow_unsafe_flags, script_context_cells)
 // Disabled-by-default misc. "unsafe" flags that should not be enabled.

@@ -36,21 +36,6 @@ Tagged<Object> Dictionary<Derived, Shape>::ValueAt(PtrComprCageBase cage_base,
 }
 
 template <typename Derived, typename Shape>
-Tagged<Object> Dictionary<Derived, Shape>::ValueAt(InternalIndex entry,
-                                                   SeqCstAccessTag tag) {
-  PtrComprCageBase cage_base = GetPtrComprCageBase();
-  return ValueAt(cage_base, entry, tag);
-}
-
-template <typename Derived, typename Shape>
-Tagged<Object> Dictionary<Derived, Shape>::ValueAt(PtrComprCageBase cage_base,
-                                                   InternalIndex entry,
-                                                   SeqCstAccessTag tag) {
-  return this->get(
-      DerivedHashTable::EntryToIndex(entry) + Derived::kEntryValueIndex, tag);
-}
-
-template <typename Derived, typename Shape>
 std::optional<Tagged<Object>> Dictionary<Derived, Shape>::TryValueAt(
     InternalIndex entry) {
   SLOW_DCHECK(Isolate::Current()->heap() ==
@@ -72,32 +57,6 @@ void Dictionary<Derived, Shape>::ValueAtPut(
     WriteBarrierMode write_barrier_mode) {
   this->set(DerivedHashTable::EntryToIndex(entry) + Derived::kEntryValueIndex,
             value, write_barrier_mode);
-}
-
-template <typename Derived, typename Shape>
-void Dictionary<Derived, Shape>::ValueAtPut(InternalIndex entry,
-                                            Tagged<Object> value,
-                                            SeqCstAccessTag tag) {
-  this->set(DerivedHashTable::EntryToIndex(entry) + Derived::kEntryValueIndex,
-            value, tag);
-}
-
-template <typename Derived, typename Shape>
-Tagged<Object> Dictionary<Derived, Shape>::ValueAtSwap(InternalIndex entry,
-                                                       Tagged<Object> value,
-                                                       SeqCstAccessTag tag) {
-  return this->swap(
-      DerivedHashTable::EntryToIndex(entry) + Derived::kEntryValueIndex, value,
-      tag);
-}
-
-template <typename Derived, typename Shape>
-Tagged<Object> Dictionary<Derived, Shape>::ValueAtCompareAndSwap(
-    InternalIndex entry, Tagged<Object> expected, Tagged<Object> value,
-    SeqCstAccessTag tag) {
-  return this->compare_and_swap(
-      DerivedHashTable::EntryToIndex(entry) + Derived::kEntryValueIndex,
-      expected, value, tag);
 }
 
 template <typename Derived, typename Shape>

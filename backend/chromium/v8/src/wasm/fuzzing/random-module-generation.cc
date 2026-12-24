@@ -291,7 +291,7 @@ ValueType GetValueTypeHelper(WasmModuleGenerationOptions options,
     // Return user-defined type.
     return ValueType::RefMaybeNull(
         ModuleTypeIndex{chosen_id - static_cast<uint32_t>(types.size())},
-        nullability, kNotShared, RefTypeKind::kOther /* unknown */);
+        nullability, RefTypeKind::kOther /* unknown */);
   }
   // If returning a reference type, fix its nullability according to {nullable}.
   if (types[chosen_id].is_ref()) {
@@ -383,7 +383,7 @@ class TypesFixer {
     if (!type->has_index()) return;
     if (type->ref_type_kind() != RefTypeKind::kOther) return;
     DCHECK(type->ref_index().index < kinds_.size());
-    type->Populate(kNotShared, kinds_[type->ref_index().index]);
+    type->Populate(kinds_[type->ref_index().index]);
   }
 
   void FixupTypedef(TypeDefinition* type) const {
@@ -1243,9 +1243,7 @@ class BodyGen {
         builder_->EmitWithU32V(kExprReturnCallIndirect, sig_index);
         builder_->EmitByte(table_index);
       } else {
-        GenerateRef(
-            HeapType::Index(sig_index, kNotShared, RefTypeKind::kFunction),
-            data);
+        GenerateRef(HeapType::Index(sig_index, RefTypeKind::kFunction), data);
         builder_->EmitWithU32V(kExprReturnCallRef, sig_index);
       }
       return;
@@ -1263,9 +1261,7 @@ class BodyGen {
         builder_->EmitWithU32V(kExprCallIndirect, sig_index);
         builder_->EmitByte(table_index);
       } else {
-        GenerateRef(
-            HeapType::Index(sig_index, kNotShared, RefTypeKind::kFunction),
-            data);
+        GenerateRef(HeapType::Index(sig_index, RefTypeKind::kFunction), data);
         builder_->EmitWithU32V(kExprCallRef, sig_index);
       }
     }
@@ -1541,9 +1537,8 @@ class BodyGen {
       }
       if (has_descriptor) {
         ModuleTypeIndex descriptor = mbuilder->GetDescriptor(index);
-        GenerateRef(
-            HeapType::Index(descriptor, false, RefTypeKind::kStruct).AsExact(),
-            data, kNonNullable);
+        GenerateRef(HeapType::Index(descriptor, RefTypeKind::kStruct).AsExact(),
+                    data, kNonNullable);
       }
       builder_->EmitWithPrefix(opcode);
       builder_->EmitU32V(index);
@@ -1792,8 +1787,8 @@ class BodyGen {
 
     ModuleTypeIndex array_index = *matching_array;
 
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
-                data, kNullable);
+    GenerateRef(HeapType::Index(array_index, RefTypeKind::kArray), data,
+                kNullable);
     Generate(kWasmI32, data);
     if (builder->GetArrayType(array_index)->element_type().is_packed()) {
       builder_->EmitWithPrefix(data->get<bool>() ? kExprArrayGetS
@@ -1819,115 +1814,6 @@ class BodyGen {
     return array_get_helper(needed_type, data);
   }
 
-  bool array_atomic_get_helper(ValueType value_type, DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return false;
-    }
-
-    WasmModuleBuilder* builder = builder_->builder();
-
-    std::optional<ModuleTypeIndex> matching_array =
-        find_suitable_array(value_type, true, data);
-    if (!matching_array) {
-      return false;
-    }
-
-    ModuleTypeIndex array_index = *matching_array;
-
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
-                data, kNullable);
-    Generate(kWasmI32, data);
-    if (builder->GetArrayType(array_index)->element_type().is_packed()) {
-      builder_->EmitWithPrefix(data->get<bool>() ? kExprArrayAtomicGetS
-                                                 : kExprArrayAtomicGetU);
-
-    } else {
-      builder_->EmitWithPrefix(kExprArrayAtomicGet);
-    }
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
-    builder_->EmitU32V(array_index);
-    return true;
-  }
-
-  template <ValueKind wanted_kind>
-  void array_atomic_get(DataRange* data) {
-    bool got_array_value =
-        array_atomic_get_helper(ValueType::Primitive(wanted_kind), data);
-    if (!got_array_value) {
-      Generate<wanted_kind>(data);
-    }
-  }
-
-  bool array_atomic_get_ref(HeapType type, DataRange* data,
-                            Nullability nullable) {
-    if (top_type(type) != kWasmAnyRef) {
-      // array.atomic.get is only valid on subtypes of anyref.
-      return false;
-    }
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return array_atomic_get_helper(needed_type, data);
-  }
-
-  bool array_atomic_rmw_helper(WasmOpcode opcode, ValueType value_type,
-                               DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return false;
-    }
-
-    std::optional<ModuleTypeIndex> matching_array =
-        find_suitable_array(value_type, false, data);
-    if (!matching_array) {
-      return false;
-    }
-
-    ModuleTypeIndex array_index = *matching_array;
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
-                data, kNullable);
-    Generate(kWasmI32, data);
-    Generate(value_type, data);
-    if (opcode == kExprArrayAtomicCompareExchange) {
-      Generate(value_type, data);
-    }
-
-    builder_->EmitWithPrefix(opcode);
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
-    builder_->EmitU32V(array_index);
-
-    return true;
-  }
-
-  template <WasmOpcode opcode, ValueKind wanted_kind>
-  void array_atomic_rmw_op(DataRange* data) {
-    bool got_value = array_atomic_rmw_helper(
-        opcode, ValueType::Primitive(wanted_kind), data);
-    if (!got_value) {
-      Generate<wanted_kind>(data);
-    }
-  }
-
-  bool array_atomic_rmw_xchg_ref(HeapType type, DataRange* data,
-                                 Nullability nullable) {
-    if (top_type(type) != kWasmAnyRef) {
-      // array.atomic.rmw.xchg is only valid on subtypes of anyref.
-      return false;
-    }
-
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return array_atomic_rmw_helper(kExprArrayAtomicExchange, needed_type, data);
-  }
-
-  bool array_atomic_rmw_cmpxchg_ref(HeapType type, DataRange* data,
-                                    Nullability nullable) {
-    if (top_type(type) != kWasmEqRef) {
-      // array.atomic.rmw.cmpxchg is only valid on subtypes of eqref.
-      return false;
-    }
-
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return array_atomic_rmw_helper(kExprArrayAtomicCompareExchange, needed_type,
-                                   data);
-  }
-
   void i31_get(DataRange* data) {
     GenerateRef(kWasmI31Ref, data);
     if (data->get<bool>()) {
@@ -1951,10 +1837,10 @@ class BodyGen {
     ModuleTypeIndex array_index =
         arrays_[data->get<uint8_t>() % arrays_.size()];
     DCHECK(builder_->builder()->IsArrayType(array_index));
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(array_index, RefTypeKind::kArray),
                 data);                         // destination
     Generate(kWasmI32, data);                  // destination index
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(array_index, RefTypeKind::kArray),
                 data);                         // source
     Generate(kWasmI32, data);                  // source index
     Generate(kWasmI32, data);                  // length
@@ -1972,7 +1858,7 @@ class BodyGen {
                                  ->GetArrayType(array_index)
                                  ->element_type()
                                  .Unpacked();
-    GenerateRef(HeapType::Index(array_index, kNotShared, RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(array_index, RefTypeKind::kArray),
                 data);                         // array
     Generate(kWasmI32, data);                  // offset
     Generate(element_type, data);              // value
@@ -2000,8 +1886,8 @@ class BodyGen {
     int data_index =
         data->get<uint8_t>() % builder_->builder()->NumDataSegments();
     // Generate array, index, data_offset, length.
-    Generate({ValueType::RefNull(array_index, kNotShared, RefTypeKind::kArray),
-              kWasmI32, kWasmI32, kWasmI32},
+    Generate({ValueType::RefNull(array_index, RefTypeKind::kArray), kWasmI32,
+              kWasmI32, kWasmI32},
              data);
     builder_->EmitWithPrefix(kExprArrayInitData);
     builder_->EmitU32V(array_index);
@@ -2029,8 +1915,8 @@ class BodyGen {
     // Generate array, index, elem_offset, length.
     // TODO(14034): Change the distribution here to make it more likely
     // that the numbers are in range.
-    Generate({ValueType::RefNull(array_index, kNotShared, RefTypeKind::kArray),
-              kWasmI32, kWasmI32, kWasmI32},
+    Generate({ValueType::RefNull(array_index, RefTypeKind::kArray), kWasmI32,
+              kWasmI32, kWasmI32},
              data);
     // Generate array.new_elem instruction.
     builder_->EmitWithPrefix(kExprArrayInitElem);
@@ -2053,62 +1939,13 @@ class BodyGen {
     }
 
     int index = data->get<uint8_t>() % static_cast<int>(array_indices.size());
-    GenerateRef(
-        HeapType::Index(array_indices[index], kNotShared, RefTypeKind::kArray),
-        data);
+    GenerateRef(HeapType::Index(array_indices[index], RefTypeKind::kArray),
+                data);
     Generate(kWasmI32, data);
     Generate(
         builder->GetArrayType(array_indices[index])->element_type().Unpacked(),
         data);
     builder_->EmitWithPrefix(kExprArraySet);
-    builder_->EmitU32V(array_indices[index]);
-  }
-
-  void array_atomic_set(DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return;
-    }
-
-    WasmModuleBuilder* builder = builder_->builder();
-    ZoneVector<ModuleTypeIndex> array_indices(builder->zone());
-    for (ModuleTypeIndex i : arrays_) {
-      DCHECK(builder->IsArrayType(i));
-      const ArrayType* type = builder->GetArrayType(i);
-      ValueType element_type = type->element_type();
-      if (type->mutability()) {
-        switch (element_type.kind()) {
-          case kI8:
-          case kI16:
-          case kI32:
-          case kI64:
-            array_indices.push_back(i);
-            break;
-          case kRef:
-          case kRefNull:
-            if (top_type(element_type.heap_type()) == kWasmAnyRef) {
-              array_indices.push_back(i);
-            }
-            break;
-          default:
-            break;
-        }
-      }
-    }
-
-    if (array_indices.empty()) {
-      return;
-    }
-
-    int index = data->get<uint8_t>() % static_cast<int>(array_indices.size());
-    GenerateRef(
-        HeapType::Index(array_indices[index], kNotShared, RefTypeKind::kArray),
-        data);
-    Generate(kWasmI32, data);
-    Generate(
-        builder->GetArrayType(array_indices[index])->element_type().Unpacked(),
-        data);
-    builder_->EmitWithPrefix(kExprArrayAtomicSet);
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
     builder_->EmitU32V(array_indices[index]);
   }
 
@@ -2157,8 +1994,8 @@ class BodyGen {
     }
 
     const auto& [struct_index, field_index] = *field;
-    GenerateRef(HeapType::Index(struct_index, kNotShared, RefTypeKind::kStruct),
-                data, kNullable);
+    GenerateRef(HeapType::Index(struct_index, RefTypeKind::kStruct), data,
+                kNullable);
     if (builder->GetStructType(struct_index)->field(field_index).is_packed()) {
       builder_->EmitWithPrefix(data->get<bool>() ? kExprStructGetS
                                                  : kExprStructGetU);
@@ -2184,113 +2021,6 @@ class BodyGen {
     return struct_get_helper(needed_type, data);
   }
 
-  bool struct_atomic_get_helper(ValueType value_type, DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return false;
-    }
-
-    WasmModuleBuilder* builder = builder_->builder();
-
-    std::optional<std::pair<ModuleTypeIndex, uint32_t>> field =
-        find_suitable_struct_and_field(value_type, false, data);
-
-    if (!field) {
-      return false;
-    }
-
-    const auto& [struct_index, field_index] = *field;
-    GenerateRef(HeapType::Index(struct_index, kNotShared, RefTypeKind::kStruct),
-                data, kNullable);
-    if (builder->GetStructType(struct_index)->field(field_index).is_packed()) {
-      builder_->EmitWithPrefix(data->get<bool>() ? kExprStructAtomicGetS
-                                                 : kExprStructAtomicGetU);
-    } else {
-      builder_->EmitWithPrefix(kExprStructAtomicGet);
-    }
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
-    builder_->EmitU32V(struct_index);
-    builder_->EmitU32V(field_index);
-    return true;
-  }
-
-  template <ValueKind wanted_kind>
-  void struct_atomic_get(DataRange* data) {
-    bool got_struct_value =
-        struct_atomic_get_helper(ValueType::Primitive(wanted_kind), data);
-    if (!got_struct_value) {
-      Generate<wanted_kind>(data);
-    }
-  }
-
-  bool struct_atomic_get_ref(HeapType type, DataRange* data,
-                             Nullability nullable) {
-    if (top_type(type) != kWasmAnyRef) {
-      // struct.atomic.get is only valid on subtypes of anyref.
-      return false;
-    }
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return struct_atomic_get_helper(needed_type, data);
-  }
-
-  bool struct_atomic_rmw_helper(WasmOpcode opcode, ValueType value_type,
-                                DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return false;
-    }
-    std::optional<std::pair<ModuleTypeIndex, uint32_t>> field =
-        find_suitable_struct_and_field(value_type, true, data);
-
-    if (!field) {
-      return false;
-    }
-
-    const auto& [struct_index, field_index] = *field;
-    GenerateRef(HeapType::Index(struct_index, kNotShared, RefTypeKind::kStruct),
-                data, kNullable);
-    Generate(value_type, data);
-    if (opcode == kExprStructAtomicCompareExchange) {
-      Generate(value_type, data);
-    }
-    builder_->EmitWithPrefix(opcode);
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
-    builder_->EmitU32V(struct_index);
-    builder_->EmitU32V(field_index);
-    return true;
-  }
-
-  template <WasmOpcode opcode, ValueKind wanted_kind>
-  void struct_atomic_rmw_op(DataRange* data) {
-    bool got_value = struct_atomic_rmw_helper(
-        opcode, ValueType::Primitive(wanted_kind), data);
-    if (!got_value) {
-      Generate<wanted_kind>(data);
-    }
-  }
-
-  bool struct_atomic_rmw_xchg_ref(HeapType type, DataRange* data,
-                                  Nullability nullable) {
-    if (top_type(type) != kWasmAnyRef) {
-      // struct.atomic.rmw.xchg is only valid on subtypes of anyref.
-      return false;
-    }
-
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return struct_atomic_rmw_helper(kExprStructAtomicExchange, needed_type,
-                                    data);
-  }
-
-  bool struct_atomic_rmw_cmpxchg_ref(HeapType type, DataRange* data,
-                                     Nullability nullable) {
-    if (top_type(type) != kWasmEqRef) {
-      // struct.atomic.rmw.cmpxchg is only valid on subtypes of eqref.
-      return false;
-    }
-
-    ValueType needed_type = ValueType::RefMaybeNull(type, nullable);
-    return struct_atomic_rmw_helper(kExprStructAtomicCompareExchange,
-                                    needed_type, data);
-  }
-
   bool ref_cast(HeapType type, DataRange* data, Nullability nullable) {
     HeapType input_type = top_type(type);
     GenerateRef(input_type, data);
@@ -2310,7 +2040,7 @@ class BodyGen {
     HeapType desc_type =
         HeapType::Index(
             builder_->builder()->GetType_Unsafe(type.ref_index()).descriptor,
-            false, RefTypeKind::kStruct)
+            RefTypeKind::kStruct)
             .AsExact(type.exactness());
     GenerateRef(desc_type, data, kNonNullable);
     builder_->EmitWithPrefix(nullable ? kExprRefCastDescEqNull
@@ -2325,9 +2055,8 @@ class BodyGen {
       const TypeDefinition& target_def =
           builder_->builder()->GetType_Unsafe(type.ref_index());
       if (!target_def.is_descriptor()) return false;
-      source =
-          HeapType::Index(target_def.describes, false, RefTypeKind::kStruct)
-              .AsExact(type.exactness());
+      source = HeapType::Index(target_def.describes, RefTypeKind::kStruct)
+                   .AsExact(type.exactness());
     }
     GenerateRef(source, data);
     builder_->EmitWithPrefix(kExprRefGetDesc);
@@ -2352,7 +2081,7 @@ class BodyGen {
       }
       if (subtypes.empty()) return type;  // No downcast possible.
       return HeapType::Index(subtypes[data->get<uint8_t>() % subtypes.size()],
-                             kNotShared, type.ref_type_kind());
+                             type.ref_type_kind());
     }
     switch (type.generic_kind()) {
       case GenericKind::kAny: {
@@ -2365,16 +2094,14 @@ class BodyGen {
             (arrays_.size() + structs_.size() + arraysize(generic_types));
 
         if (choice < arrays_.size()) {
-          return HeapType::Index(arrays_[choice], kNotShared,
-                                 RefTypeKind::kArray);
+          return HeapType::Index(arrays_[choice], RefTypeKind::kArray);
         }
         choice -= arrays_.size();
         if (choice < structs_.size()) {
-          return HeapType::Index(structs_[choice], kNotShared,
-                                 RefTypeKind::kStruct);
+          return HeapType::Index(structs_[choice], RefTypeKind::kStruct);
         }
         choice -= structs_.size();
-        return HeapType::Generic(generic_types[choice], kNotShared);
+        return HeapType::Generic(generic_types[choice]);
       }
       case GenericKind::kEq: {
         constexpr GenericKind generic_types[] = {
@@ -2386,16 +2113,14 @@ class BodyGen {
             (arrays_.size() + structs_.size() + arraysize(generic_types));
 
         if (choice < arrays_.size()) {
-          return HeapType::Index(arrays_[choice], kNotShared,
-                                 RefTypeKind::kArray);
+          return HeapType::Index(arrays_[choice], RefTypeKind::kArray);
         }
         choice -= arrays_.size();
         if (choice < structs_.size()) {
-          return HeapType::Index(structs_[choice], kNotShared,
-                                 RefTypeKind::kStruct);
+          return HeapType::Index(structs_[choice], RefTypeKind::kStruct);
         }
         choice -= structs_.size();
-        return HeapType::Generic(generic_types[choice], kNotShared);
+        return HeapType::Generic(generic_types[choice]);
       }
       case GenericKind::kStruct: {
         constexpr GenericKind generic_types[] = {
@@ -2406,10 +2131,8 @@ class BodyGen {
         const size_t choice =
             data->get<uint8_t>() % (type_count + arraysize(generic_types));
         return choice >= type_count
-                   ? HeapType::Generic(generic_types[choice - type_count],
-                                       kNotShared)
-                   : HeapType::Index(structs_[choice], kNotShared,
-                                     RefTypeKind::kStruct);
+                   ? HeapType::Generic(generic_types[choice - type_count])
+                   : HeapType::Index(structs_[choice], RefTypeKind::kStruct);
       }
       case GenericKind::kArray: {
         constexpr GenericKind generic_types[] = {
@@ -2420,10 +2143,8 @@ class BodyGen {
         const size_t choice =
             data->get<uint8_t>() % (type_count + arraysize(generic_types));
         return choice >= type_count
-                   ? HeapType::Generic(generic_types[choice - type_count],
-                                       kNotShared)
-                   : HeapType::Index(arrays_[choice], kNotShared,
-                                     RefTypeKind::kArray);
+                   ? HeapType::Generic(generic_types[choice - type_count])
+                   : HeapType::Index(arrays_[choice], RefTypeKind::kArray);
       }
       case GenericKind::kFunc: {
         constexpr GenericKind generic_types[] = {GenericKind::kFunc,
@@ -2432,17 +2153,15 @@ class BodyGen {
         const size_t choice =
             data->get<uint8_t>() % (type_count + arraysize(generic_types));
         return choice >= type_count
-                   ? HeapType::Generic(generic_types[choice - type_count],
-                                       kNotShared)
-                   : HeapType::Index(functions_[choice], kNotShared,
+                   ? HeapType::Generic(generic_types[choice - type_count])
+                   : HeapType::Index(functions_[choice],
                                      RefTypeKind::kFunction);
       }
       case GenericKind::kExtern:
         // About 10% of chosen subtypes will be kNoExtern.
         return HeapType::Generic(data->get<uint8_t>() > 25
                                      ? GenericKind::kExtern
-                                     : GenericKind::kNoExtern,
-                                 kNotShared);
+                                     : GenericKind::kNoExtern);
 
       case GenericKind::kVoid:
       case GenericKind::kTop:
@@ -2514,9 +2233,9 @@ class BodyGen {
       const TypeDefinition& target_type_def =
           builder_->builder()->GetType_Unsafe(target_type.ref_index());
       if (target_type_def.has_descriptor()) {
-        HeapType desc_type = HeapType::Index(target_type_def.descriptor, false,
-                                             RefTypeKind::kStruct)
-                                 .AsExact(target_type.exactness());
+        HeapType desc_type =
+            HeapType::Index(target_type_def.descriptor, RefTypeKind::kStruct)
+                .AsExact(target_type.exactness());
         GenerateRef(desc_type, data, kNonNullable);
         if (opcode == kExprBrOnCast) opcode = kExprBrOnCastDescEq;
         if (opcode == kExprBrOnCastFail) opcode = kExprBrOnCastDescEqFail;
@@ -2570,57 +2289,9 @@ class BodyGen {
     }
     int field_index =
         field_indices[data->get<uint8_t>() % field_indices.size()];
-    GenerateRef(HeapType::Index(struct_index, kNotShared, RefTypeKind::kStruct),
-                data);
+    GenerateRef(HeapType::Index(struct_index, RefTypeKind::kStruct), data);
     Generate(struct_type->field(field_index).Unpacked(), data);
     builder_->EmitWithPrefix(kExprStructSet);
-    builder_->EmitU32V(struct_index);
-    builder_->EmitU32V(field_index);
-  }
-
-  void struct_atomic_set(DataRange* data) {
-    if (!v8_flags.experimental_wasm_shared) {
-      return;
-    }
-
-    WasmModuleBuilder* builder = builder_->builder();
-    DCHECK_NE(0, structs_.size());  // We always emit at least one struct type.
-    ModuleTypeIndex struct_index =
-        structs_[data->get<uint8_t>() % structs_.size()];
-    DCHECK(builder->IsStructType(struct_index));
-    const StructType* struct_type = builder->GetStructType(struct_index);
-    ZoneVector<uint32_t> field_indices(builder->zone());
-    for (uint32_t i = 0; i < struct_type->field_count(); i++) {
-      if (struct_type->mutability(i)) {
-        ValueType field_type = struct_type->field(i);
-        switch (field_type.kind()) {
-          case kI8:
-          case kI16:
-          case kI32:
-          case kI64: {
-            field_indices.push_back(i);
-          } break;
-          case kRef:
-          case kRefNull: {
-            if (top_type(field_type.heap_type()) == kWasmAnyRef) {
-              field_indices.push_back(i);
-            }
-          } break;
-          default: {
-          }
-        }
-      }
-    }
-    if (field_indices.empty()) {
-      return;
-    }
-    int field_index =
-        field_indices[data->get<uint8_t>() % field_indices.size()];
-    GenerateRef(HeapType::Index(struct_index, kNotShared, RefTypeKind::kStruct),
-                data);
-    Generate(struct_type->field(field_index).Unpacked(), data);
-    builder_->EmitWithPrefix(kExprStructAtomicSet);
-    builder_->EmitByte(data->get<bool>() ? kAtomicSeqCst : kAtomicAcqRel);
     builder_->EmitU32V(struct_index);
     builder_->EmitU32V(field_index);
   }
@@ -2725,8 +2396,7 @@ class BodyGen {
   }
 
   void string_fromcharcodearray(DataRange* data) {
-    GenerateRef(HeapType::Index(string_imports_.array_i16, kNotShared,
-                                RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(string_imports_.array_i16, RefTypeKind::kArray),
                 data);
     Generate(kWasmI32, data);
     Generate(kWasmI32, data);
@@ -2735,8 +2405,7 @@ class BodyGen {
 
   void string_intocharcodearray(DataRange* data) {
     GenerateRef(kWasmExternRef, data);
-    GenerateRef(HeapType::Index(string_imports_.array_i16, kNotShared,
-                                RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(string_imports_.array_i16, RefTypeKind::kArray),
                 data);
     Generate(kWasmI32, data);
     call_string_import(string_imports_.intoCharCodeArray);
@@ -2749,8 +2418,7 @@ class BodyGen {
 
   void string_intoutf8array(DataRange* data) {
     GenerateRef(kWasmExternRef, data);
-    GenerateRef(HeapType::Index(string_imports_.array_i8, kNotShared,
-                                RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(string_imports_.array_i8, RefTypeKind::kArray),
                 data);
     Generate(kWasmI32, data);
     call_string_import(string_imports_.encodeStringIntoUTF8Array);
@@ -2762,8 +2430,7 @@ class BodyGen {
   }
 
   void string_fromutf8array(DataRange* data) {
-    GenerateRef(HeapType::Index(string_imports_.array_i8, kNotShared,
-                                RefTypeKind::kArray),
+    GenerateRef(HeapType::Index(string_imports_.array_i8, RefTypeKind::kArray),
                 data);
     Generate(kWasmI32, data);
     Generate(kWasmI32, data);
@@ -2971,13 +2638,11 @@ class BodyGen {
                     &BodyGen::simd_lane_memop<kExprS128Store64Lane, 2, kS128>);
 
     static constexpr auto kWasmGCAlternatives =
-        CreateArray(&BodyGen::struct_set,         //
-                    &BodyGen::struct_atomic_set,  //
-                    &BodyGen::array_set,          //
-                    &BodyGen::array_atomic_set,   //
-                    &BodyGen::array_copy,         //
-                    &BodyGen::array_fill,         //
-                    &BodyGen::array_init_data,    //
+        CreateArray(&BodyGen::struct_set,       //
+                    &BodyGen::array_set,        //
+                    &BodyGen::array_copy,       //
+                    &BodyGen::array_fill,       //
+                    &BodyGen::array_init_data,  //
                     &BodyGen::array_init_elem);
 
     static constexpr GeneratorAlternativesPerOption kAlternativesPerOptions{
@@ -3143,45 +2808,28 @@ class BodyGen {
                     &BodyGen::simd_lane_op<kExprI16x8ExtractLaneU, 8, kS128>,
                     &BodyGen::simd_lane_op<kExprI32x4ExtractLane, 4, kS128>);
 
-    static constexpr auto kWasmGCAlternatives = CreateArray(
-        &BodyGen::i31_get,                                                //
-                                                                          //
-        &BodyGen::struct_get<kI32>,                                       //
-        &BodyGen::struct_atomic_get<kI32>,                                //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicAdd, kI32>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicSub, kI32>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicAnd, kI32>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicOr, kI32>,        //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicXor, kI32>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicExchange, kI32>,  //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicCompareExchange,
-                                       kI32>,                           //
-                                                                        //
-        &BodyGen::array_get<kI32>,                                      //
-        &BodyGen::array_len,                                            //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicAdd, kI32>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicSub, kI32>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicAnd, kI32>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicOr, kI32>,        //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicXor, kI32>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicExchange, kI32>,  //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicCompareExchange,
-                                      kI32>,   //
-                                               //
-        &BodyGen::ref_is_null,                 //
-        &BodyGen::ref_eq,                      //
-        &BodyGen::ref_test<kExprRefTest>,      //
-        &BodyGen::ref_test<kExprRefTestNull>,  //
-                                               //
-        &BodyGen::string_test,                 //
-        &BodyGen::string_charcodeat,           //
-        &BodyGen::string_codepointat,          //
-        &BodyGen::string_length,               //
-        &BodyGen::string_equals,               //
-        &BodyGen::string_compare,              //
-        &BodyGen::string_intocharcodearray,    //
-        &BodyGen::string_intoutf8array,        //
-        &BodyGen::string_measureutf8);
+    static constexpr auto kWasmGCAlternatives =
+        CreateArray(&BodyGen::i31_get,                     //
+                                                           //
+                    &BodyGen::struct_get<kI32>,            //
+                                                           //
+                    &BodyGen::array_get<kI32>,             //
+                    &BodyGen::array_len,                   //
+                                                           //
+                    &BodyGen::ref_is_null,                 //
+                    &BodyGen::ref_eq,                      //
+                    &BodyGen::ref_test<kExprRefTest>,      //
+                    &BodyGen::ref_test<kExprRefTestNull>,  //
+                                                           //
+                    &BodyGen::string_test,                 //
+                    &BodyGen::string_charcodeat,           //
+                    &BodyGen::string_codepointat,          //
+                    &BodyGen::string_length,               //
+                    &BodyGen::string_equals,               //
+                    &BodyGen::string_compare,              //
+                    &BodyGen::string_intocharcodearray,    //
+                    &BodyGen::string_intoutf8array,        //
+                    &BodyGen::string_measureutf8);
 
     static constexpr GeneratorAlternativesPerOption kAlternativesPerOptions{
         kMvpAlternatives, kSimdAlternatives, kWasmGCAlternatives};
@@ -3302,28 +2950,9 @@ class BodyGen {
     static constexpr auto kSimdAlternatives =
         CreateArray(&BodyGen::simd_lane_op<kExprI64x2ExtractLane, 2, kS128>);
 
-    static constexpr auto kWasmGCAlternatives = CreateArray(
-        &BodyGen::array_get<kI64>,                                      //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicAdd, kI64>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicSub, kI64>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicAnd, kI64>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicOr, kI64>,        //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicXor, kI64>,       //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicExchange, kI64>,  //
-        &BodyGen::array_atomic_rmw_op<kExprArrayAtomicCompareExchange,
-                                      kI64>,  //
-                                              //
-        &BodyGen::struct_get<kI64>,           //
-        &BodyGen::struct_atomic_get<kI64>,
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicAdd, kI64>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicSub, kI64>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicAnd, kI64>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicOr, kI64>,        //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicXor, kI64>,       //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicExchange, kI64>,  //
-        &BodyGen::struct_atomic_rmw_op<kExprStructAtomicCompareExchange,
-                                       kI64>  //
-    );
+    static constexpr auto kWasmGCAlternatives =
+        CreateArray(&BodyGen::array_get<kI64>,  //
+                    &BodyGen::struct_get<kI64>);
 
     static constexpr GeneratorAlternativesPerOption kAlternativesPerOptions{
         kMvpAlternatives, kSimdAlternatives, kWasmGCAlternatives};
@@ -3837,19 +3466,13 @@ class BodyGen {
     }
 
     constexpr auto alternatives_indexed_type =
-        CreateArray(&BodyGen::get_local_ref,                  //
-                    &BodyGen::array_get_ref,                  //
-                    &BodyGen::array_atomic_get_ref,           //
-                    &BodyGen::array_atomic_rmw_xchg_ref,      //
-                    &BodyGen::array_atomic_rmw_cmpxchg_ref,   //
-                    &BodyGen::struct_get_ref,                 //
-                    &BodyGen::struct_atomic_get_ref,          //
-                    &BodyGen::struct_atomic_rmw_xchg_ref,     //
-                    &BodyGen::struct_atomic_rmw_cmpxchg_ref,  //
-                    &BodyGen::ref_cast,                       //
-                    &BodyGen::ref_cast_desc_eq,               //
-                    &BodyGen::ref_get_desc,                   //
-                    &BodyGen::ref_as_non_null,                //
+        CreateArray(&BodyGen::get_local_ref,     //
+                    &BodyGen::array_get_ref,     //
+                    &BodyGen::struct_get_ref,    //
+                    &BodyGen::ref_cast,          //
+                    &BodyGen::ref_cast_desc_eq,  //
+                    &BodyGen::ref_get_desc,      //
+                    &BodyGen::ref_as_non_null,   //
                     // Note: More expensive operations (in terms of generated
                     // code) should come last, because we will try the first
                     // alternatives first when we run out of input bytes.
@@ -3857,32 +3480,22 @@ class BodyGen {
                     &BodyGen::br_on_cast);  //
 
     constexpr auto alternatives_func_any =
-        CreateArray(&BodyGen::table_get,                   //
-                    &BodyGen::get_local_ref,               //
-                    &BodyGen::array_get_ref,               //
-                    &BodyGen::array_atomic_get_ref,        //
-                    &BodyGen::array_atomic_rmw_xchg_ref,   //
-                    &BodyGen::struct_get_ref,              //
-                    &BodyGen::struct_atomic_get_ref,       //
-                    &BodyGen::struct_atomic_rmw_xchg_ref,  //
-                    &BodyGen::ref_cast,                    //
-                    &BodyGen::any_convert_extern,          //
-                    &BodyGen::ref_as_non_null,             //
-                    &BodyGen::br_on_cast);                 //
+        CreateArray(&BodyGen::table_get,           //
+                    &BodyGen::get_local_ref,       //
+                    &BodyGen::array_get_ref,       //
+                    &BodyGen::struct_get_ref,      //
+                    &BodyGen::ref_cast,            //
+                    &BodyGen::any_convert_extern,  //
+                    &BodyGen::ref_as_non_null,     //
+                    &BodyGen::br_on_cast);         //
 
     constexpr auto alternatives_other =
-        CreateArray(&BodyGen::array_get_ref,                  //
-                    &BodyGen::array_atomic_get_ref,           //
-                    &BodyGen::array_atomic_rmw_xchg_ref,      //
-                    &BodyGen::array_atomic_rmw_cmpxchg_ref,   //
-                    &BodyGen::get_local_ref,                  //
-                    &BodyGen::struct_get_ref,                 //
-                    &BodyGen::struct_atomic_get_ref,          //
-                    &BodyGen::struct_atomic_rmw_xchg_ref,     //
-                    &BodyGen::struct_atomic_rmw_cmpxchg_ref,  //
-                    &BodyGen::ref_cast,                       //
-                    &BodyGen::ref_as_non_null,                //
-                    &BodyGen::br_on_cast);                    //
+        CreateArray(&BodyGen::array_get_ref,    //
+                    &BodyGen::get_local_ref,    //
+                    &BodyGen::struct_get_ref,   //
+                    &BodyGen::ref_cast,         //
+                    &BodyGen::ref_as_non_null,  //
+                    &BodyGen::br_on_cast);      //
 
     if (type.has_index()) {
       if (options_.generate_wasm_gc() &&
@@ -3941,8 +3554,8 @@ class BodyGen {
         }
         ModuleTypeIndex index = arrays_[random];
         DCHECK(builder_->builder()->IsArrayType(index));
-        GenerateRef(HeapType::Index(index, kNotShared, RefTypeKind::kArray),
-                    data, nullability);
+        GenerateRef(HeapType::Index(index, RefTypeKind::kArray), data,
+                    nullability);
         return;
       }
       case GenericKind::kStruct: {
@@ -3959,8 +3572,8 @@ class BodyGen {
         }
         ModuleTypeIndex index = structs_[random];
         DCHECK(builder_->builder()->IsStructType(index));
-        GenerateRef(HeapType::Index(index, kNotShared, RefTypeKind::kStruct),
-                    data, nullability);
+        GenerateRef(HeapType::Index(index, RefTypeKind::kStruct), data,
+                    nullability);
         return;
       }
       case GenericKind::kEq: {
@@ -3988,9 +3601,8 @@ class BodyGen {
           } else {
             UNREACHABLE();
           }
-          GenerateRef(
-              HeapType::Index(ModuleTypeIndex{random}, kNotShared, kind), data,
-              nullability);
+          GenerateRef(HeapType::Index(ModuleTypeIndex{random}, kind), data,
+                      nullability);
         } else {
           GenerateRef(kWasmI31Ref, data, nullability);
         }
@@ -4008,8 +3620,7 @@ class BodyGen {
         }
         ModuleTypeIndex signature_index = functions_[random];
         DCHECK(builder_->builder()->IsSignature(signature_index));
-        GenerateRef(HeapType::Index(signature_index, kNotShared,
-                                    RefTypeKind::kFunction),
+        GenerateRef(HeapType::Index(signature_index, RefTypeKind::kFunction),
                     data, nullability);
         return;
       }
@@ -4466,9 +4077,8 @@ class ModuleGen {
         num_fields += builder_->GetStructType(supertype)->field_count();
       } while (false);
 
-      // TODO(42204563): Add support for shared structs.
-      StructType::Builder<Zone> struct_builder(zone_, num_fields, is_descriptor,
-                                               false);
+      StructType::Builder<Zone> struct_builder(zone_, num_fields,
+                                               is_descriptor);
 
       // Add all fields from super type.
       uint32_t field_index = 0;
@@ -4636,11 +4246,11 @@ class ModuleGen {
     static constexpr ValueType kExternRef = kWasmExternRef;
     static constexpr ValueType kI32 = kWasmI32;
     static constexpr ValueType kRefA8 =
-        ValueType::Ref(kArrayI8, kNotShared, RefTypeKind::kArray);
+        ValueType::Ref(kArrayI8, RefTypeKind::kArray);
     static constexpr ValueType kRefNullA8 =
-        ValueType::RefNull(kArrayI8, kNotShared, RefTypeKind::kArray);
+        ValueType::RefNull(kArrayI8, RefTypeKind::kArray);
     static constexpr ValueType kRefNullA16 =
-        ValueType::RefNull(kArrayI16, kNotShared, RefTypeKind::kArray);
+        ValueType::RefNull(kArrayI16, RefTypeKind::kArray);
 
     // Shorthands: "r" = nullable "externref",
     // "e" = non-nullable "ref extern".
@@ -4844,8 +4454,7 @@ WasmInitExpr GenerateStructNewInitExpr(
     const TypeDefinition& struct_def = builder->GetType_Unsafe(index);
     if (struct_def.has_descriptor()) {
       ValueType type =
-          ValueType::Ref(struct_def.descriptor, false, RefTypeKind::kStruct)
-              .AsExact();
+          ValueType::Ref(struct_def.descriptor, RefTypeKind::kStruct).AsExact();
       WasmInitExpr descriptor = GenerateInitExpr(
           zone, range, builder, type, structs, arrays, recursion_depth + 1);
       return WasmInitExpr::StructNewDefaultDesc(zone, index, descriptor);
@@ -4863,8 +4472,7 @@ WasmInitExpr GenerateStructNewInitExpr(
     const TypeDefinition& struct_def = builder->GetType_Unsafe(index);
     if (struct_def.has_descriptor()) {
       ValueType type =
-          ValueType::Ref(struct_def.descriptor, false, RefTypeKind::kStruct)
-              .AsExact();
+          ValueType::Ref(struct_def.descriptor, RefTypeKind::kStruct).AsExact();
       elements->push_back(GenerateInitExpr(zone, range, builder, type, structs,
                                            arrays, recursion_depth + 1));
       return WasmInitExpr::StructNewDesc(index, elements);
@@ -4919,8 +4527,7 @@ WasmInitExpr GenerateInitExpr(Zone* zone, DataRange& range,
   switch (type.kind()) {
     case kI8:
     case kI16:
-    case kI32:
-    case kWaitQueue: {
+    case kI32: {
       if (range.size() == 0 || recursion_depth >= kMaxRecursionDepth) {
         return WasmInitExpr(int32_t{0});
       }
@@ -5317,8 +4924,7 @@ base::Vector<uint8_t> GenerateWasmModuleForInitExpressions(
       num_fields += builder.GetStructType(supertype)->field_count();
     }
     // TODO(403372470): Add support for custom descriptors.
-    // TODO(42204563): Add support for shared structs.
-    StructType::Builder<Zone> struct_builder(zone, num_fields, false, false);
+    StructType::Builder<Zone> struct_builder(zone, num_fields, false);
 
     // Add all fields from super type.
     uint32_t field_index = 0;

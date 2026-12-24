@@ -38,9 +38,6 @@ class EXPORT_TEMPLATE_DECLARE(V8_EXPORT_PRIVATE) Dictionary
   inline Tagged<Object> ValueAt(InternalIndex entry);
   inline Tagged<Object> ValueAt(PtrComprCageBase cage_base,
                                 InternalIndex entry);
-  inline Tagged<Object> ValueAt(InternalIndex entry, SeqCstAccessTag);
-  inline Tagged<Object> ValueAt(PtrComprCageBase cage_base, InternalIndex entry,
-                                SeqCstAccessTag);
   // Returns {} if we would be reading out of the bounds of the object.
   inline std::optional<Tagged<Object>> TryValueAt(InternalIndex entry);
 
@@ -48,18 +45,6 @@ class EXPORT_TEMPLATE_DECLARE(V8_EXPORT_PRIVATE) Dictionary
   inline void ValueAtPut(
       InternalIndex entry, Tagged<Object> value,
       WriteBarrierMode write_barrier_mode = UPDATE_WRITE_BARRIER);
-  inline void ValueAtPut(InternalIndex entry, Tagged<Object> value,
-                         SeqCstAccessTag);
-
-  // Swap the value for the entry.
-  inline Tagged<Object> ValueAtSwap(InternalIndex entry, Tagged<Object> value,
-                                    SeqCstAccessTag);
-
-  // Compare and swap the value for the entry.
-  inline Tagged<Object> ValueAtCompareAndSwap(InternalIndex entry,
-                                              Tagged<Object> expected,
-                                              Tagged<Object> value,
-                                              SeqCstAccessTag);
 
   // Returns the property details for the property at entry.
   inline PropertyDetails DetailsAt(InternalIndex entry);

@@ -79,8 +79,7 @@ class WasmLoweringReducer : public Next {
         // (2) the object might be a Smi or
         // (3) the object might be a JS object.
         if (null_check_strategy_ == NullCheckStrategy::kExplicit ||
-            wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), type.AsNonShared(),
-                              module_) ||
+            wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), type, module_) ||
             !type.use_wasm_null()) {
           __ TrapIf(__ IsNull(object, type), trap_id);
         } else {
@@ -124,7 +123,7 @@ class WasmLoweringReducer : public Next {
     }
   }
 
-  V<Object> REDUCE(AnyConvertExtern)(V<Object> object, bool is_shared) {
+  V<Object> REDUCE(AnyConvertExtern)(V<Object> object) {
     Label<Object> end_label(&Asm());
     Label<> null_label(&Asm());
     Label<> smi_label(&Asm());
@@ -159,14 +158,9 @@ class WasmLoweringReducer : public Next {
       GOTO(end_label, object);
 
       BIND(convert_to_heap_number_label);
-      V<Object> heap_number =
-          is_shared
-              ? __ template WasmCallBuiltinThroughJumptable<
-                    deprecated::BuiltinCallDescriptor::
-                        WasmInt32ToSharedHeapNumber>({int_value})
-              : __ template WasmCallBuiltinThroughJumptable<
-                    deprecated::BuiltinCallDescriptor::WasmInt32ToHeapNumber>(
-                    {int_value});
+      V<Object> heap_number = __ template WasmCallBuiltinThroughJumptable<
+          deprecated::BuiltinCallDescriptor::WasmInt32ToHeapNumber>(
+          {int_value});
       GOTO(end_label, heap_number);
     }
 
@@ -225,8 +219,7 @@ class WasmLoweringReducer : public Next {
   V<Any> REDUCE(StructGet)(V<WasmStructNullable> object,
                            const wasm::StructType* type,
                            wasm::ModuleTypeIndex type_index, int field_index,
-                           bool is_signed, CheckForNull null_check,
-                           std::optional<AtomicMemoryOrder> memory_order) {
+                           bool is_signed, CheckForNull null_check) {
     if (field_index == StructGetOp::kDescFieldIndex) {
       if (null_check == kWithNullCheck) {
         __ TrapIf(__ IsNull(object, wasm::kWasmAnyRef),
@@ -238,12 +231,8 @@ class WasmLoweringReducer : public Next {
                      Map::kInstanceDescriptorsOffset);
     }
 
-    // TODO(mliedtke): Get rid of the requires_aligned_access by aligning
-    // WasmNull to 8 bytes.
-    bool requires_aligned_access =
-        memory_order.has_value() && type->field(field_index) == wasm::kWasmI64;
-    auto [explicit_null_check, implicit_null_check] = null_checks_for_struct_op(
-        null_check, field_index, requires_aligned_access);
+    auto [explicit_null_check, implicit_null_check] =
+        null_checks_for_struct_op(null_check, field_index);
 
     if (explicit_null_check) {
       __ TrapIf(__ IsNull(object, wasm::kWasmAnyRef),
@@ -255,11 +244,6 @@ class WasmLoweringReducer : public Next {
     if (!type->mutability(field_index)) {
       load_kind = load_kind.Immutable();
     }
-    if (memory_order.has_value()) {
-      // TODO(mliedtke): Support acquire release semantics if specified as the
-      // memory order.
-      load_kind = load_kind.Atomic();
-    }
     MemoryRepresentation repr =
         RepresentationFor(type->field(field_index), is_signed);
 
@@ -270,17 +254,9 @@ class WasmLoweringReducer : public Next {
                             const wasm::StructType* type,
                             wasm::ModuleTypeIndex type_index, int field_index,
                             CheckForNull null_check,
-                            std::optional<AtomicMemoryOrder> memory_order,
                             WriteBarrierKind write_barrier) {
-    // TODO(rezvan): We do not support AcqRel memory order for non-memory
-    // instructions currently.
-    DCHECK_NE(memory_order, AtomicMemoryOrder::kAcqRel);
-    // TODO(mliedtke): Get rid of the requires_aligned_access by aligning
-    // WasmNull to 8 bytes.
-    bool requires_aligned_access =
-        memory_order.has_value() && type->field(field_index) == wasm::kWasmI64;
-    auto [explicit_null_check, implicit_null_check] = null_checks_for_struct_op(
-        null_check, field_index, requires_aligned_access);
+    auto [explicit_null_check, implicit_null_check] =
+        null_checks_for_struct_op(null_check, field_index);
 
     if (explicit_null_check) {
       __ TrapIf(__ IsNull(object, wasm::kWasmAnyRef),
@@ -290,9 +266,6 @@ class WasmLoweringReducer : public Next {
     StoreOp::Kind store_kind = implicit_null_check
                                    ? StoreOp::Kind::TrapOnNull()
                                    : StoreOp::Kind::TaggedBase();
-    if (memory_order.has_value()) {
-      store_kind = store_kind.Atomic();
-    }
     MemoryRepresentation repr =
         RepresentationFor(type->field(field_index), true);
 
@@ -302,57 +275,17 @@ class WasmLoweringReducer : public Next {
     // And apply the same logic to ArraySet.
     DCHECK_IMPLIES(write_barrier == kFullWriteBarrier,
                    type->field(field_index).is_ref());
-    __ Store(object, value, store_kind, repr, write_barrier, memory_order,
+    __ Store(object, value, store_kind, repr, write_barrier,
              field_offset(type, field_index));
 
     return OpIndex::Invalid();
   }
 
-  V<Word> REDUCE(StructAtomicRMW)(V<WasmStructNullable> object, OpIndex value,
-                                  OptionalOpIndex expected,
-                                  StructAtomicRMWOp::BinOp bin_op,
-                                  const wasm::StructType* type,
-                                  wasm::ModuleTypeIndex type_index,
-                                  int field_index, CheckForNull null_check,
-                                  AtomicMemoryOrder memory_order) {
-    // TODO(mliedtke): Get rid of the requires_aligned_access by aligning
-    // WasmNull to 8 bytes.
-    bool requires_aligned_access = type->field(field_index) == wasm::kWasmI64;
-    auto [explicit_null_check, implicit_null_check] = null_checks_for_struct_op(
-        null_check, field_index, requires_aligned_access);
-
-    if (explicit_null_check) {
-      __ TrapIf(__ IsNull(object, wasm::kWasmAnyRef),
-                TrapId::kTrapNullDereference);
-    }
-    MemoryRepresentation repr =
-        RepresentationFor(type->field(field_index), false);
-
-    V<WordPtr> offset =
-        __ WordPtrConstant(field_offset(type, field_index) - kHeapObjectTag);
-    MemoryAccessKind kind = implicit_null_check
-                                ? MemoryAccessKind::kProtectedByTrapHandler
-                                : MemoryAccessKind::kNormal;
-    if (bin_op == StructAtomicRMWOp::BinOp::kCompareExchange) {
-      return __ AtomicCompareExchange(object, offset, expected.value(), value,
-                                      repr.ToRegisterRepresentation(), repr,
-                                      kind, RegisterRepresentation::Tagged());
-    } else {
-      return __ AtomicRMW(object, offset, value, bin_op,
-                          repr.ToRegisterRepresentation(), repr, kind,
-                          RegisterRepresentation::Tagged());
-    }
-  }
-
   V<Any> REDUCE(ArrayGet)(V<WasmArrayNullable> array, V<Word32> index,
-                          const wasm::ArrayType* array_type, bool is_signed,
-                          std::optional<AtomicMemoryOrder> memory_order) {
+                          const wasm::ArrayType* array_type, bool is_signed) {
     bool is_mutable = array_type->mutability();
     LoadOp::Kind load_kind = LoadOp::Kind::TaggedBase();
     if (!is_mutable) load_kind = load_kind.Immutable();
-    if (memory_order.has_value()) {
-      load_kind = load_kind.Atomic();
-    }
     return __ Load(array, __ ChangeInt32ToIntPtr(index), load_kind,
                    RepresentationFor(array_type->element_type(), is_signed),
                    WasmArray::kHeaderSize,
@@ -361,42 +294,13 @@ class WasmLoweringReducer : public Next {
 
   V<None> REDUCE(ArraySet)(V<WasmArrayNullable> array, V<Word32> index,
                            V<Any> value, wasm::ValueType element_type,
-                           std::optional<AtomicMemoryOrder> memory_order,
                            WriteBarrierKind write_barrier) {
-    // TODO(rezvan): We do not support AcqRel memory order for non-memory
-    // instructions currently.
-    DCHECK_NE(memory_order, AtomicMemoryOrder::kAcqRel);
     StoreOp::Kind store_kind = StoreOp::Kind::TaggedBase();
-    if (memory_order.has_value()) {
-      store_kind = store_kind.Atomic();
-    }
     DCHECK_IMPLIES(write_barrier == kFullWriteBarrier, element_type.is_ref());
     __ Store(array, __ ChangeInt32ToIntPtr(index), value, store_kind,
-             RepresentationFor(element_type, true), write_barrier, memory_order,
+             RepresentationFor(element_type, true), write_barrier,
              WasmArray::kHeaderSize, element_type.value_kind_size_log2());
     return {};
-  }
-
-  OpIndex REDUCE(ArrayAtomicRMW)(V<WasmArrayNullable> array, V<Word32> index,
-                                 OpIndex value, OptionalOpIndex expected,
-                                 ArrayAtomicRMWOp::BinOp bin_op,
-                                 wasm::ValueType element_type,
-                                 AtomicMemoryOrder memory_order) {
-    MemoryRepresentation repr = RepresentationFor(element_type, false);
-    V<WordPtr> index_scaled = __ WordPtrShiftLeft(
-        __ ChangeInt32ToIntPtr(index), element_type.value_kind_size_log2());
-    V<WordPtr> offset =
-        __ WordPtrAdd(index_scaled, WasmArray::kHeaderSize - kHeapObjectTag);
-    if (bin_op == StructAtomicRMWOp::BinOp::kCompareExchange) {
-      return __ AtomicCompareExchange(array, offset, expected.value(), value,
-                                      repr.ToRegisterRepresentation(), repr,
-                                      MemoryAccessKind::kNormal,
-                                      RegisterRepresentation::Tagged());
-    } else {
-      return __ AtomicRMW(
-          array, offset, value, bin_op, repr.ToRegisterRepresentation(), repr,
-          MemoryAccessKind::kNormal, RegisterRepresentation::Tagged());
-    }
   }
 
   V<Word32> REDUCE(ArrayLength)(V<WasmArrayNullable> array,
@@ -422,8 +326,7 @@ class WasmLoweringReducer : public Next {
   }
 
   V<WasmArray> REDUCE(WasmAllocateArray)(V<Map> rtt, V<Word32> length,
-                                         const wasm::ArrayType* array_type,
-                                         bool is_shared) {
+                                         const wasm::ArrayType* array_type) {
     __ TrapIfNot(
         __ Uint32LessThanOrEqual(length, WasmArray::MaxLength(array_type)),
         TrapId::kTrapArrayTooLarge);
@@ -439,16 +342,12 @@ class WasmLoweringReducer : public Next {
     Uninitialized<WasmArray> a = __ template Allocate<WasmArray>(
         __ ChangeUint32ToUintPtr(
             __ Word32Add(padded_length, WasmArray::kHeaderSize)),
-        is_shared ? AllocationType::kSharedOld : AllocationType::kYoung,
-        is_shared ? kDoubleUnaligned : kTaggedAligned);
+        AllocationType::kYoung, kTaggedAligned);
 
     // TODO(14108): The map and empty fixed array initialization should be an
     // immutable store.
-    __ InitializeField(
-        a,
-        AccessBuilder::ForMap(is_shared ? compiler::kMapWriteBarrier
-                                        : compiler::kNoWriteBarrier),
-        rtt);
+    __ InitializeField(a, AccessBuilder::ForMap(compiler::kNoWriteBarrier),
+                       rtt);
     __ InitializeField(a, AccessBuilder::ForJSObjectPropertiesOrHash(),
                        __ template LoadRoot<RootIndex::kEmptyFixedArray>());
     __ InitializeField(a, AccessBuilder::ForWasmArrayLength(), length);
@@ -459,19 +358,14 @@ class WasmLoweringReducer : public Next {
     return array;
   }
 
-  V<WasmStruct> REDUCE(WasmAllocateStruct)(V<Map> rtt,
-                                           const wasm::StructType* struct_type,
-                                           bool is_shared) {
+  V<WasmStruct> REDUCE(WasmAllocateStruct)(
+      V<Map> rtt, const wasm::StructType* struct_type) {
     int size = WasmStruct::Size(struct_type);
     Uninitialized<WasmStruct> s = __ template Allocate<WasmStruct>(
-        size, is_shared ? AllocationType::kSharedOld : AllocationType::kYoung,
-        is_shared ? kDoubleAligned : kTaggedAligned);
+        size, AllocationType::kYoung, kTaggedAligned);
     // Objects allocated into old-space need a write barrier for initialization.
-    __ InitializeField(
-        s,
-        AccessBuilder::ForMap(is_shared ? compiler::kMapWriteBarrier
-                                        : compiler::kNoWriteBarrier),
-        rtt);
+    __ InitializeField(s, AccessBuilder::ForMap(compiler::kNoWriteBarrier),
+                       rtt);
     __ InitializeField(s, AccessBuilder::ForJSObjectPropertiesOrHash(),
                        __ template LoadRoot<RootIndex::kEmptyFixedArray>());
     // Note: Struct initialization isn't finished here, the user defined fields
@@ -489,13 +383,9 @@ class WasmLoweringReducer : public Next {
 
     Label<WasmFuncRef> done(&Asm());
     IF (UNLIKELY(__ IsSmi(maybe_func_ref))) {
-      bool extract_shared_data =
-          !shared_ && module_->function_is_shared(function_index);
-
       V<WasmFuncRef> from_builtin = __ template WasmCallBuiltinThroughJumptable<
           deprecated::BuiltinCallDescriptor::WasmRefFunc>(
-          {__ Word32Constant(function_index),
-           __ Word32Constant(extract_shared_data ? 1 : 0)});
+          {__ Word32Constant(function_index)});
 
       GOTO(done, from_builtin);
     } ELSE {
@@ -659,8 +549,6 @@ class WasmLoweringReducer : public Next {
         return MemoryRepresentation::Float64();
       case wasm::kS128:
         return MemoryRepresentation::Simd128();
-      case wasm::kWaitQueue:
-        return MemoryRepresentation::Int32();
       case wasm::kRef:
       case wasm::kRefNull:
         return MemoryRepresentation::AnyTagged();
@@ -671,31 +559,13 @@ class WasmLoweringReducer : public Next {
     }
   }
 
-  V<Word32> ObjectIsUnshared(V<HeapObject> object) {
-    V<WordPtr> flags = __ LoadPageFlags(object);
-    V<WordPtr> is_shared = __ WordPtrBitwiseAnd(
-        flags, static_cast<uintptr_t>(MemoryChunk::IN_WRITABLE_SHARED_SPACE));
-    return __ WordPtrEqual(is_shared, 0);
-  }
-
-  void RejectSharedWasmObjectsIfUnshared(V<HeapObject> object,
-                                         WasmTypeCheckConfig config,
-                                         Label<Word32>& result_label) {
-    if (!v8_flags.experimental_wasm_shared || config.to.is_shared() ||
-        config.from.AsNullable() != wasm::kWasmAnyRef) {
-      return;
-    }
-    GOTO_IF_NOT(LIKELY(ObjectIsUnshared(object)), result_label,
-                __ Word32Constant(0));
-  }
-
   V<Word32> ReduceWasmTypeCheckAbstract(V<Object> object,
                                         WasmTypeCheckConfig config) {
     const bool object_can_be_null = config.from.is_nullable();
     const bool null_succeeds = config.to.is_nullable();
     const bool object_can_be_i31 =
-        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(),
-                          config.from.AsNonShared(), module_) ||
+        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), config.from,
+                          module_) ||
         config.from.is_reference_to(wasm::GenericKind::kExtern);
 
     V<Word32> result;
@@ -728,8 +598,6 @@ class WasmLoweringReducer : public Next {
         if (object_can_be_i31) {
           GOTO_IF(UNLIKELY(__ IsSmi(object)), end_label, 1);
         }
-        RejectSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config,
-                                          end_label);
         result = IsDataRefMap(__ LoadMapField(object));
         break;
       }
@@ -738,14 +606,10 @@ class WasmLoweringReducer : public Next {
         GOTO_IF(UNLIKELY(__ IsSmi(object)), end_label, 0);
       }
       if (to_kind == wasm::GenericKind::kArray) {
-        RejectSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config,
-                                          end_label);
         result = __ HasInstanceType(object, WASM_ARRAY_TYPE);
         break;
       }
       if (to_kind == wasm::GenericKind::kStruct) {
-        RejectSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config,
-                                          end_label);
         result = __ HasInstanceType(object, WASM_STRUCT_TYPE);
         break;
       }
@@ -765,22 +629,13 @@ class WasmLoweringReducer : public Next {
     return final_result;
   }
 
-  void TrapOnSharedWasmObjectsIfUnshared(V<HeapObject> object,
-                                         WasmTypeCheckConfig config) {
-    if (!v8_flags.experimental_wasm_shared || config.to.is_shared() ||
-        config.from.AsNullable() != wasm::kWasmAnyRef) {
-      return;
-    }
-    __ TrapIfNot(ObjectIsUnshared(object), TrapId::kTrapIllegalCast);
-  }
-
   V<Object> ReduceWasmTypeCastAbstract(V<Object> object,
                                        WasmTypeCheckConfig config) {
     const bool object_can_be_null = config.from.is_nullable();
     const bool null_succeeds = config.to.is_nullable();
     const bool object_can_be_i31 =
-        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(),
-                          config.from.AsNonShared(), module_) ||
+        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), config.from,
+                          module_) ||
         config.from.is_reference_to(wasm::GenericKind::kExtern);
 
     Label<> end_label(&Asm());
@@ -813,7 +668,6 @@ class WasmLoweringReducer : public Next {
         if (object_can_be_i31) {
           GOTO_IF(UNLIKELY(__ IsSmi(object)), end_label);
         }
-        TrapOnSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config);
         __ TrapIfNot(IsDataRefMap(__ LoadMapField(object)),
                      TrapId::kTrapIllegalCast);
         break;
@@ -823,13 +677,11 @@ class WasmLoweringReducer : public Next {
         __ TrapIf(__ IsSmi(object), TrapId::kTrapIllegalCast);
       }
       if (to_kind == wasm::GenericKind::kArray) {
-        TrapOnSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config);
         __ TrapIfNot(__ HasInstanceType(object, WASM_ARRAY_TYPE),
                      TrapId::kTrapIllegalCast);
         break;
       }
       if (to_kind == wasm::GenericKind::kStruct) {
-        TrapOnSharedWasmObjectsIfUnshared(V<HeapObject>::Cast(object), config);
         __ TrapIfNot(__ HasInstanceType(object, WASM_STRUCT_TYPE),
                      TrapId::kTrapIllegalCast);
         break;
@@ -861,8 +713,8 @@ class WasmLoweringReducer : public Next {
     DCHECK(rtt.has_value());
     int rtt_depth = wasm::GetSubtypingDepth(module_, config.to.ref_index());
     bool object_can_be_null = config.from.is_nullable();
-    bool object_can_be_i31 = wasm::IsSubtypeOf(
-        wasm::kWasmI31Ref.AsNonNull(), config.from.AsNonShared(), module_);
+    bool object_can_be_i31 =
+        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), config.from, module_);
 
     Label<> end_label(&Asm());
     bool is_cast_from_any =
@@ -950,8 +802,8 @@ class WasmLoweringReducer : public Next {
     DCHECK(rtt.has_value());
     int rtt_depth = wasm::GetSubtypingDepth(module_, config.to.ref_index());
     bool object_can_be_null = config.from.is_nullable();
-    bool object_can_be_i31 = wasm::IsSubtypeOf(
-        wasm::kWasmI31Ref.AsNonNull(), config.from.AsNonShared(), module_);
+    bool object_can_be_i31 =
+        wasm::IsSubtypeOf(wasm::kWasmI31Ref.AsNonNull(), config.from, module_);
     bool is_cast_from_any =
         config.from.is_reference_to(wasm::GenericKind::kAny);
 
@@ -1116,13 +968,11 @@ class WasmLoweringReducer : public Next {
   }
 
   std::pair<bool, bool> null_checks_for_struct_op(CheckForNull null_check,
-                                                  int field_index,
-                                                  bool requires_alignment) {
+                                                  int field_index) {
     bool explicit_null_check =
         null_check == kWithNullCheck &&
         (null_check_strategy_ == NullCheckStrategy::kExplicit ||
-         field_index > wasm::kMaxStructFieldIndexForImplicitNullCheck ||
-         requires_alignment);
+         field_index > wasm::kMaxStructFieldIndexForImplicitNullCheck);
     bool implicit_null_check =
         null_check == kWithNullCheck && !explicit_null_check;
     return {explicit_null_check, implicit_null_check};
@@ -1133,7 +983,6 @@ class WasmLoweringReducer : public Next {
   }
 
   const wasm::WasmModule* module_ = __ data() -> wasm_module();
-  const bool shared_ = __ data() -> wasm_shared();
   const NullCheckStrategy null_check_strategy_ =
       trap_handler::IsTrapHandlerEnabled() && V8_STATIC_ROOTS_BOOL
           ? NullCheckStrategy::kTrapHandler

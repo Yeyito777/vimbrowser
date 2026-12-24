@@ -2461,9 +2461,7 @@ class LiftoffCompiler {
         return EmitIsNull(opcode, value.type);
       case kExprAnyConvertExtern: {
         VarState input_state = __ cache_state()->stack_state.back();
-        const bool is_shared = value.type.is_shared();
-        CallBuiltin(is_shared ? Builtin::kWasmAnyConvertExternShared
-                              : Builtin::kWasmAnyConvertExtern,
+        CallBuiltin(Builtin::kWasmAnyConvertExtern,
                     MakeSig::Returns(kRefNull).Params(kRefNull), {input_state},
                     decoder->position());
         __ DropValues(1);
@@ -2946,10 +2944,8 @@ class LiftoffCompiler {
   }
 
   void RefFunc(FullDecoder* decoder, uint32_t function_index, Value* result) {
-    CallBuiltin(Builtin::kWasmRefFunc,
-                MakeSig::Returns(kRef).Params(kI32, kI32),
-                {VarState{kI32, static_cast<int>(function_index), 0},
-                 VarState{kI32, 0, 0}},
+    CallBuiltin(Builtin::kWasmRefFunc, MakeSig::Returns(kRef).Params(kI32),
+                {VarState{kI32, static_cast<int>(function_index), 0}},
                 decoder->position());
     __ PushRegister(kRef, LiftoffRegister(kReturnRegister0));
   }
@@ -2960,7 +2956,7 @@ class LiftoffCompiler {
     LiftoffRegList pinned;
     LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
     if (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit ||
-        IsSubtypeOf(kWasmRefI31, arg.type.AsNonShared(), decoder->module_) ||
+        IsSubtypeOf(kWasmRefI31, arg.type, decoder->module_) ||
         !arg.type.use_wasm_null()) {
       // Use an explicit null check if
       // (1) we cannot use trap handler or
@@ -3284,15 +3280,13 @@ class LiftoffCompiler {
     VarState index = PopIndexToVarState(&index_high_word, &pinned);
     // Trap if any bit in the high word was set.
     CheckHighWordEmptyForTableType(decoder, index_high_word, &pinned);
-    VarState extract_shared_part{kI32, 0, 0};
 
     bool is_funcref = IsSubtypeOf(imm.table->type, kWasmFuncRef, env_->module);
     auto stub =
         is_funcref ? Builtin::kWasmTableSetFuncRef : Builtin::kWasmTableSet;
 
-    CallBuiltin(stub, MakeSig::Params(kI32, kI32, kIntPtrKind, kRefNull),
-                {table_index, extract_shared_part, index, value},
-                decoder->position());
+    CallBuiltin(stub, MakeSig::Params(kI32, kIntPtrKind, kRefNull),
+                {table_index, index, value}, decoder->position());
 
     RegisterDebugSideTableEntry(decoder, DebugSideTableBuilder::kDidSpill);
   }
@@ -5465,7 +5459,6 @@ class LiftoffCompiler {
       }
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kWaitQueue:
       case wasm::kVoid:
       case wasm::kTop:
       case wasm::kBottom:
@@ -5522,7 +5515,6 @@ class LiftoffCompiler {
       }
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kWaitQueue:
       case wasm::kVoid:
       case wasm::kTop:
       case wasm::kBottom:
@@ -6125,541 +6117,6 @@ class LiftoffCompiler {
 
   void AtomicFence(FullDecoder* decoder) { __ AtomicFence(); }
 
-  void Pause(FullDecoder* decoder) { __ Pause(); }
-
-  void StructAtomicRMW(FullDecoder* decoder, WasmOpcode opcode,
-                       const Value& struct_object, const FieldImmediate& field,
-                       const Value& field_value, AtomicMemoryOrder order,
-                       Value* result) {
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-    int offset = StructFieldOffset(struct_type, field.field_imm.index);
-    LiftoffRegList pinned;
-    LiftoffRegister value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
-
-    const bool requires_aligned_access = field_kind == ValueKind::kI64;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_object.type, field.field_imm.index, requires_aligned_access);
-    if (explicit_check) {
-      MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_object.type);
-    }
-
-// Skip the non-atomic implementation special case on ia32 as it is not needed
-// (ia32 doesn't require any alignment for these operation) and there are only
-// painfully few registers available on ia32.
-#if !V8_TARGET_ARCH_IA32
-    if (!field.struct_imm.shared && field_kind == ValueKind::kI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment for 64 bit
-      // operations.
-      LiftoffRegister result_reg =
-          pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-      LoadObjectField(decoder, result_reg, obj.gp(), no_reg, offset, field_kind,
-                      false, implicit_check, pinned);
-      LiftoffRegister new_value = opcode == kExprStructAtomicExchange
-                                      ? value
-                                      : pinned.set(__ GetUnusedRegister(
-                                            reg_class_for(field_kind), pinned));
-
-      switch (opcode) {
-        case kExprStructAtomicAdd:
-          __ emit_i64_add(new_value, result_reg, value);
-          break;
-        case kExprStructAtomicSub:
-          __ emit_i64_sub(new_value, result_reg, value);
-          break;
-        case kExprStructAtomicAnd:
-          __ emit_i64_and(new_value, result_reg, value);
-          break;
-        case kExprStructAtomicOr:
-          __ emit_i64_or(new_value, result_reg, value);
-          break;
-        case kExprStructAtomicXor:
-          __ emit_i64_xor(new_value, result_reg, value);
-          break;
-        case kExprStructAtomicExchange:
-          break;
-        default:
-          UNREACHABLE();
-      }
-      __ PushRegister(field_kind, result_reg);
-      StoreObjectField(decoder, obj.gp(), no_reg, offset, new_value, false,
-                       pinned, field_kind);
-      return;
-    }
-#endif  // !V8_TARGET_ARCH_IA32
-
-#ifdef V8_TARGET_ARCH_IA32
-    // The tagged atomic exchange needs the value register for the write
-    // barrier.
-    LiftoffRegister result_reg = value;
-    if (opcode != kExprStructAtomicExchange || !is_reference(field_kind)) {
-      // We have to reuse the value register as the result register so that we
-      // don't run out of registers on ia32. For this we use the value register
-      // as the result register if it has no other uses. Otherwise we allocate a
-      // new register and let go of the value register to get spilled.
-      if (__ cache_state()->is_used(value)) {
-        result_reg =
-            pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-        __ Move(result_reg, value, unpacked(field_kind));
-        pinned.clear(value);
-        value = result_reg;
-      }
-    } else {
-      result_reg =
-          pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-    }
-#else
-    LiftoffRegister result_reg =
-        pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-#endif
-    uint32_t protected_load_pc = 0;
-    switch (opcode) {
-      case kExprStructAtomicAdd:
-        __ AtomicAdd(obj.gp(), no_reg, offset, value, result_reg,
-                     StoreType::ForValueKind(field_kind), &protected_load_pc,
-                     false, LiftoffAssembler::kNative);
-        break;
-      case kExprStructAtomicSub:
-        __ AtomicSub(obj.gp(), no_reg, offset, value, result_reg,
-                     StoreType::ForValueKind(field_kind), &protected_load_pc,
-                     false, LiftoffAssembler::kNative);
-        break;
-      case kExprStructAtomicAnd:
-        __ AtomicAnd(obj.gp(), no_reg, offset, value, result_reg,
-                     StoreType::ForValueKind(field_kind), &protected_load_pc,
-                     false, LiftoffAssembler::kNative);
-        break;
-      case kExprStructAtomicOr:
-        __ AtomicOr(obj.gp(), no_reg, offset, value, result_reg,
-                    StoreType::ForValueKind(field_kind), &protected_load_pc,
-                    false, LiftoffAssembler::kNative);
-        break;
-      case kExprStructAtomicXor:
-        __ AtomicXor(obj.gp(), no_reg, offset, value, result_reg,
-                     StoreType::ForValueKind(field_kind), &protected_load_pc,
-                     false, LiftoffAssembler::kNative);
-        break;
-      case kExprStructAtomicExchange:
-        if (is_reference(field_kind)) {
-          __ AtomicExchangeTaggedPointer(obj.gp(), no_reg, offset, value,
-                                         result_reg, &protected_load_pc,
-                                         pinned);
-          break;
-        }
-        __ AtomicExchange(obj.gp(), no_reg, offset, value, result_reg,
-                          StoreType::ForValueKind(field_kind),
-                          &protected_load_pc, false, LiftoffAssembler::kNative);
-        break;
-      default:
-        UNREACHABLE();
-    }
-    if (implicit_check) {
-      RegisterProtectedInstruction(decoder, protected_load_pc);
-    }
-    __ PushRegister(unpacked(field_kind), result_reg);
-  }
-
-  void StructAtomicCompareExchange(FullDecoder* decoder, WasmOpcode opcode,
-                                   const Value& struct_object,
-                                   const FieldImmediate& field,
-                                   const Value& expected_val,
-                                   const Value& new_val,
-                                   AtomicMemoryOrder order, Value* result) {
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-    int offset = StructFieldOffset(struct_type, field.field_imm.index);
-    const bool requires_aligned_access = field_kind == ValueKind::kI64;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_object.type, field.field_imm.index, requires_aligned_access);
-
-#if V8_TARGET_ARCH_IA32
-    DCHECK(!implicit_check);  // No trap handler on 32-bit.
-    // Instead of first popping all inputs into registers, emit an early null
-    // check on ia32 (as the null check requires yet another register which
-    // isn't available otherwise.)
-    if (explicit_check) {
-      LiftoffRegList pinned;
-      LiftoffRegister obj = pinned.set(__ PeekToRegister(2, pinned));
-      MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_object.type);
-    }
-
-    LiftoffRegList pinned;
-    LiftoffRegister new_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister expected_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
-
-    LiftoffRegister result_reg = expected_value;
-    if (__ cache_state()->is_used(result_reg)) {
-      __ SpillRegister(result_reg);
-    }
-#else   // V8_TARGET_ARCH_IA32
-
-    LiftoffRegList pinned;
-    LiftoffRegister new_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister expected_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
-
-    if (explicit_check) {
-      MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_object.type);
-    }
-
-    // Special implementation for unshared objects which don't guarantee aligned
-    // i64 values.
-    if (!field.struct_imm.shared && field_kind == ValueKind::kI64) {
-      LiftoffRegister result_reg =
-          pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-      LoadObjectField(decoder, result_reg, obj.gp(), no_reg, offset, field_kind,
-                      false, implicit_check, pinned);
-      {
-        Label end;
-        FREEZE_STATE(frozen);
-        if constexpr (Is64()) {
-          __ emit_cond_jump(kNotEqual, &end, field_kind, result_reg.gp(),
-                            expected_value.gp(), frozen);
-        } else {
-          DCHECK(result_reg.is_gp_pair());
-          DCHECK(expected_value.is_gp_pair());
-          __ emit_cond_jump(kNotEqual, &end, kI32, result_reg.high_gp(),
-                            expected_value.high_gp(), frozen);
-          __ emit_cond_jump(kNotEqual, &end, kI32, result_reg.low_gp(),
-                            expected_value.low_gp(), frozen);
-        }
-        StoreObjectField(decoder, obj.gp(), no_reg, offset, new_value, false,
-                         pinned, field_kind);
-        __ bind(&end);
-      }
-      __ PushRegister(field_kind, result_reg);
-      return;
-    }
-
-    LiftoffRegister result_reg =
-        pinned.set(__ GetUnusedRegister(reg_class_for(field_kind), pinned));
-#endif  // V8_TARGET_ARCH_IA32
-
-    uint32_t protected_load_pc = 0;
-    if (is_reference(field_kind)) {
-      __ AtomicCompareExchangeTaggedPointer(
-          obj.gp(), no_reg, offset, expected_value, new_value, result_reg,
-          &protected_load_pc, pinned);
-    } else {
-      __ AtomicCompareExchange(
-          obj.gp(), no_reg, offset, expected_value, new_value, result_reg,
-          StoreType::ForValueKind(field_kind), &protected_load_pc, false,
-          LiftoffAssembler::kNative);
-    }
-    if (implicit_check) {
-      RegisterProtectedInstruction(decoder, protected_load_pc);
-    }
-    __ PushRegister(unpacked(field_kind), result_reg);
-  }
-
-  void StructWait(FullDecoder* decoder, const Value& /* struct_obj */,
-                  const FieldImmediate& imm, const Value& /* expected_value */,
-                  const Value& /* timeout_ns */, Value* /* result */) {
-    VarState timeout_ns_i64 = __ PopVarState();
-
-    // Convert the timeout from I64 to a BigInt.
-    CallBuiltin(
-        kNeedI64RegPair ? Builtin::kI32PairToBigInt : Builtin::kI64ToBigInt,
-        MakeSig::Returns(kRef).Params(kI64), {timeout_ns_i64},
-        decoder->position());
-
-    // We need to pop these two values after the previous builtin call, because
-    // register VarStates will get spilled and registers will be overwritten by
-    // it.
-    VarState expected_value = __ PopVarState();
-    VarState struct_obj = __ PopVarState();
-
-    int offset = WasmStruct::kHeaderSize +
-                 imm.struct_imm.struct_type->field_offset(imm.field_imm.index);
-    // Null check happens within the builtin.
-    CallBuiltin(Builtin::kWasmManagedObjectWait,
-                MakeSig::Params(kRef, kI32, kI32, kRef),
-                {struct_obj, VarState{kI32, offset, 0}, expected_value,
-                 VarState{kRef, LiftoffRegister{kReturnRegister0}, 0}},
-                decoder->position());
-    __ PushRegister(kI32, LiftoffRegister{kReturnRegister0});
-  }
-
-  void StructNotify(FullDecoder* decoder, const Value& struct_obj,
-                    const FieldImmediate& imm, const Value& /* max_waiters */,
-                    Value* /* result */) {
-    LiftoffRegList pinned;
-    LiftoffRegister max_waiters = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister struct_obj_reg = pinned.set(__ PopToRegister(pinned));
-
-    MaybeEmitNullCheck(decoder, struct_obj_reg.gp(), pinned, struct_obj.type);
-
-    int offset = WasmStruct::kHeaderSize +
-                 imm.struct_imm.struct_type->field_offset(imm.field_imm.index);
-
-    LiftoffRegister result = GenerateCCall(
-        kI32,
-        {VarState{kRefNull, struct_obj_reg, 0}, VarState{kI32, offset, 0},
-         VarState{kI32, max_waiters, 0}},
-        ExternalReference::wasm_managed_object_notify());
-    __ PushRegister(kI32, result);
-  }
-
-  void ArrayAtomicRMW(FullDecoder* decoder, WasmOpcode opcode,
-                      const Value& array_obj, const ArrayIndexImmediate& imm,
-                      const Value& index_val, const Value& value_val,
-                      AtomicMemoryOrder order, Value* result) {
-    LiftoffRegList pinned;
-#ifdef V8_TARGET_ARCH_IA32
-    LiftoffRegister value = pinned.set(__ PopToModifiableRegister(pinned));
-#else
-    LiftoffRegister value = pinned.set(__ PopToRegister(pinned));
-#endif
-    LiftoffRegister index = pinned.set(__ PopToModifiableRegister(pinned));
-    LiftoffRegister array = pinned.set(__ PopToRegister(pinned));
-    if (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit) {
-      MaybeEmitNullCheck(decoder, array.gp(), pinned, array_obj.type);
-    }
-    bool implicit_null_check =
-        array_obj.type.is_nullable() &&
-        null_check_strategy_ == compiler::NullCheckStrategy::kTrapHandler;
-    BoundsCheckArray(decoder, implicit_null_check, array, index, pinned);
-    ValueKind elem_kind = imm.array_type->element_type().kind();
-    if (!CheckSupportedType(decoder, elem_kind, "array load")) return;
-    int elem_size_shift = value_kind_size_log2(elem_kind);
-    if (elem_size_shift != 0) {
-      __ emit_i32_shli(index.gp(), index.gp(), elem_size_shift);
-    }
-
-    // Skip the non-atomic implementation special case on ia32 as it is not
-    // needed (ia32 doesn't require any alignment for these operation) and there
-    // are only painfully few registers available on ia32.
-#if !V8_TARGET_ARCH_IA32
-    if (!array_obj.type.is_shared() && elem_kind == ValueKind::kI64) {
-      // On some architectures atomic operations require aligned accesses while
-      // unshared objects don't have the required alignment for 64 bit
-      // operations.
-      LiftoffRegister result_reg =
-          pinned.set(__ GetUnusedRegister(reg_class_for(elem_kind), pinned));
-      LoadObjectField(decoder, result_reg, array.gp(), index.gp(),
-                      wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                      elem_kind, true, false, pinned);
-      LiftoffRegister new_value = opcode == kExprArrayAtomicExchange
-                                      ? value
-                                      : pinned.set(__ GetUnusedRegister(
-                                            reg_class_for(elem_kind), pinned));
-      switch (opcode) {
-        case kExprArrayAtomicAdd:
-          __ emit_i64_add(new_value, result_reg, value);
-          break;
-        case kExprArrayAtomicSub:
-          __ emit_i64_sub(new_value, result_reg, value);
-          break;
-        case kExprArrayAtomicAnd:
-          __ emit_i64_and(new_value, result_reg, value);
-          break;
-        case kExprArrayAtomicOr:
-          __ emit_i64_or(new_value, result_reg, value);
-          break;
-        case kExprArrayAtomicXor:
-          __ emit_i64_xor(new_value, result_reg, value);
-          break;
-        case kExprArrayAtomicExchange:
-          break;
-        default:
-          UNREACHABLE();
-      }
-      __ PushRegister(elem_kind, result_reg);
-      StoreObjectField(decoder, array.gp(), index.gp(),
-                       wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                       new_value, false, pinned, elem_kind);
-      return;
-    }
-#endif  // !V8_TARGET_ARCH_IA32
-
-#ifdef V8_TARGET_ARCH_IA32
-    // The tagged atomic exchange needs the value register for the write
-    // barrier.
-    const bool preserve_value_reg =
-        opcode == kExprArrayAtomicExchange && is_reference(elem_kind);
-    LiftoffRegister result_reg =
-        preserve_value_reg
-            ? pinned.set(__ GetUnusedRegister(reg_class_for(elem_kind), pinned))
-            : value;
-#else
-    LiftoffRegister result_reg =
-        pinned.set(__ GetUnusedRegister(reg_class_for(elem_kind), pinned));
-#endif
-    const int offset = wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize);
-    switch (opcode) {
-      case kExprArrayAtomicAdd:
-        __ AtomicAdd(array.gp(), index.gp(), offset, value, result_reg,
-                     StoreType::ForValueKind(elem_kind), nullptr, false,
-                     LiftoffAssembler::kNative);
-        break;
-      case kExprArrayAtomicSub:
-        __ AtomicSub(array.gp(), index.gp(), offset, value, result_reg,
-                     StoreType::ForValueKind(elem_kind), nullptr, false,
-                     LiftoffAssembler::kNative);
-        break;
-      case kExprArrayAtomicAnd:
-        __ AtomicAnd(array.gp(), index.gp(), offset, value, result_reg,
-                     StoreType::ForValueKind(elem_kind), nullptr, false,
-                     LiftoffAssembler::kNative);
-        break;
-      case kExprArrayAtomicOr:
-        __ AtomicOr(array.gp(), index.gp(), offset, value, result_reg,
-                    StoreType::ForValueKind(elem_kind), nullptr, false,
-                    LiftoffAssembler::kNative);
-        break;
-      case kExprArrayAtomicXor:
-        __ AtomicXor(array.gp(), index.gp(), offset, value, result_reg,
-                     StoreType::ForValueKind(elem_kind), nullptr, false,
-                     LiftoffAssembler::kNative);
-        break;
-      case kExprArrayAtomicExchange:
-        if (is_reference(elem_kind)) {
-          __ AtomicExchangeTaggedPointer(array.gp(), index.gp(), offset, value,
-                                         result_reg, nullptr, pinned);
-          break;
-        }
-        __ AtomicExchange(array.gp(), index.gp(), offset, value, result_reg,
-                          StoreType::ForValueKind(elem_kind), nullptr, false,
-                          LiftoffAssembler::kNative);
-        break;
-      default:
-        UNREACHABLE();
-    }
-    __ PushRegister(elem_kind, result_reg);
-  }
-
-  void ArrayAtomicCompareExchange(FullDecoder* decoder, WasmOpcode opcode,
-                                  const Value& array_obj,
-                                  const ArrayIndexImmediate& imm,
-                                  const Value& index_val,
-                                  const Value& expected_val,
-                                  const Value& new_val, AtomicMemoryOrder order,
-                                  Value* result) {
-#if V8_TARGET_ARCH_IA32
-    // This is an ia32-specific implementation that tries to use as few
-    // registers as possible, so that it works with i64 values lowered to
-    // register pairs.
-    LiftoffRegList pinned;
-    std::optional<LiftoffRegister> array =
-        pinned.set(__ PeekToRegister(3, pinned));
-    DCHECK_EQ(null_check_strategy_, compiler::NullCheckStrategy::kExplicit);
-    MaybeEmitNullCheck(decoder, array->gp(), pinned, array_obj.type);
-
-    std::optional<LiftoffRegister> index =
-        pinned.set(__ PeekToRegister(2, pinned));
-
-    const bool implicit_null_check = false;
-    BoundsCheckArray(decoder, implicit_null_check, *array, *index, pinned);
-    ValueKind elem_kind = imm.array_type->element_type().kind();
-    if (!CheckSupportedType(decoder, elem_kind, "array load")) return;
-
-    // As we don't have `PeekToModifiableRegister`, simply allocate a new
-    // register for the array + index  and then "free" the array and
-    // index registers.
-    LiftoffRegister mem_location =
-        pinned.set(__ GetUnusedRegister(kGpReg, pinned));
-    int elem_size_shift = value_kind_size_log2(elem_kind);
-    if (elem_size_shift != 0) {
-      __ emit_i32_shli(mem_location.gp(), index->gp(), elem_size_shift);
-      __ emit_i32_add(mem_location.gp(), mem_location.gp(), array->gp());
-    } else {
-      __ emit_i32_add(mem_location.gp(), array->gp(), index->gp());
-    }
-    pinned.clear(*array);
-    pinned.clear(*index);
-    array = {};
-    index = {};
-
-    LiftoffRegister new_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister expected_value =
-        pinned.set(__ PopToModifiableRegister(pinned));
-    __ DropValues(2);  // index, array.
-
-    LiftoffRegister result_reg = expected_value;
-    const int offset = wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize);
-    if (is_reference(elem_kind)) {
-      __ AtomicCompareExchangeTaggedPointer(mem_location.gp(), no_reg, offset,
-                                            expected_value, new_value,
-                                            result_reg, nullptr, pinned);
-    } else {
-      __ AtomicCompareExchange(mem_location.gp(), no_reg, offset,
-                               expected_value, new_value, result_reg,
-                               StoreType::ForValueKind(elem_kind), nullptr,
-                               false, LiftoffAssembler::kNative);
-    }
-    __ PushRegister(elem_kind, result_reg);
-#else
-    LiftoffRegList pinned;
-    LiftoffRegister new_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister expected_value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister index = pinned.set(__ PopToModifiableRegister(pinned));
-    LiftoffRegister array = pinned.set(__ PopToRegister(pinned));
-    if (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit) {
-      MaybeEmitNullCheck(decoder, array.gp(), pinned, array_obj.type);
-    }
-    bool implicit_null_check =
-        array_obj.type.is_nullable() &&
-        null_check_strategy_ == compiler::NullCheckStrategy::kTrapHandler;
-    BoundsCheckArray(decoder, implicit_null_check, array, index, pinned);
-    ValueKind elem_kind = imm.array_type->element_type().kind();
-    if (!CheckSupportedType(decoder, elem_kind, "array load")) return;
-    int elem_size_shift = value_kind_size_log2(elem_kind);
-    if (elem_size_shift != 0) {
-      __ emit_i32_shli(index.gp(), index.gp(), elem_size_shift);
-    }
-
-    // Special implementation for unshared objects which don't guarantee aligned
-    // i64 values.
-    if (!array_obj.type.is_shared() && elem_kind == ValueKind::kI64) {
-      LiftoffRegister result_reg =
-          pinned.set(__ GetUnusedRegister(reg_class_for(elem_kind), pinned));
-      LoadObjectField(decoder, result_reg, array.gp(), index.gp(),
-                      wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                      elem_kind, true, false, pinned);
-      {
-        Label end;
-        FREEZE_STATE(frozen);
-        if constexpr (Is64()) {
-          __ emit_cond_jump(kNotEqual, &end, elem_kind, result_reg.gp(),
-                            expected_value.gp(), frozen);
-        } else {
-          DCHECK(result_reg.is_gp_pair());
-          DCHECK(expected_value.is_gp_pair());
-          __ emit_cond_jump(kNotEqual, &end, kI32, result_reg.high_gp(),
-                            expected_value.high_gp(), frozen);
-          __ emit_cond_jump(kNotEqual, &end, kI32, result_reg.low_gp(),
-                            expected_value.low_gp(), frozen);
-        }
-        StoreObjectField(decoder, array.gp(), index.gp(),
-                         wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                         new_value, false, pinned, elem_kind);
-        __ bind(&end);
-      }
-      __ PushRegister(elem_kind, result_reg);
-      return;
-    }
-
-    LiftoffRegister result_reg =
-        pinned.set(__ GetUnusedRegister(reg_class_for(elem_kind), pinned));
-    const int offset = wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize);
-    Register offset_reg = index.gp();
-    if (is_reference(elem_kind)) {
-      __ AtomicCompareExchangeTaggedPointer(array.gp(), offset_reg, offset,
-                                            expected_value, new_value,
-                                            result_reg, nullptr, pinned);
-    } else {
-      __ AtomicCompareExchange(array.gp(), offset_reg, offset, expected_value,
-                               new_value, result_reg,
-                               StoreType::ForValueKind(elem_kind), nullptr,
-                               false, LiftoffAssembler::kNative);
-    }
-    __ PushRegister(elem_kind, result_reg);
-#endif
-  }
-
   // Pop a VarState and if needed transform it to an intptr.
   // When truncating from u64 to u32, the {*high_word} is updated to contain
   // the ORed combination of all high words.
@@ -6866,9 +6323,6 @@ class LiftoffCompiler {
   }
 
   void DataDrop(FullDecoder* decoder, const IndexImmediate& imm) {
-    // TODO(14616): Fix sharedness.
-    CHECK(!decoder->module_->data_segments[imm.index].shared);
-
     LiftoffRegList pinned;
     Register instance_data = __ cache_state() -> cached_instance_data;
     if (instance_data == no_reg) {
@@ -6999,7 +6453,6 @@ class LiftoffCompiler {
     VarState table_index = LoadSmiConstant(imm.table.index, &pinned);
     VarState segment_index =
         LoadSmiConstant(imm.element_segment.index, &pinned);
-    VarState extract_shared_data = LoadSmiConstant(0, &pinned);
 
     VarState size = __ PopVarState();
     if (size.is_reg()) pinned.set(size.reg());
@@ -7011,11 +6464,10 @@ class LiftoffCompiler {
     // Trap if any bit in high word was set.
     CheckHighWordEmptyForTableType(decoder, index_high_word, &pinned);
 
-    CallBuiltin(
-        Builtin::kWasmTableInit,
-        MakeSig::Params(kIntPtrKind, kI32, kI32, kSmiKind, kSmiKind, kSmiKind),
-        {dst, src, size, table_index, segment_index, extract_shared_data},
-        decoder->position());
+    CallBuiltin(Builtin::kWasmTableInit,
+                MakeSig::Params(kIntPtrKind, kI32, kI32, kSmiKind, kSmiKind),
+                {dst, src, size, table_index, segment_index},
+                decoder->position());
 
     RegisterDebugSideTableEntry(decoder, DebugSideTableBuilder::kDidSpill);
   }
@@ -7052,7 +6504,6 @@ class LiftoffCompiler {
 
     VarState table_src_index = LoadSmiConstant(imm.table_src.index, &pinned);
     VarState table_dst_index = LoadSmiConstant(imm.table_dst.index, &pinned);
-    VarState extract_shared_data = LoadSmiConstant(0, &pinned);
 
     VarState size = PopIndexToVarState(&index_high_word, &pinned);
     VarState src = PopIndexToVarState(&index_high_word, &pinned);
@@ -7061,12 +6512,11 @@ class LiftoffCompiler {
     // Trap if any bit in the combined high words was set.
     CheckHighWordEmptyForTableType(decoder, index_high_word, &pinned);
 
-    CallBuiltin(
-        Builtin::kWasmTableCopy,
-        MakeSig::Params(kIntPtrKind, kIntPtrKind, kIntPtrKind, kSmiKind,
-                        kSmiKind, kSmiKind),
-        {dst, src, size, table_dst_index, table_src_index, extract_shared_data},
-        decoder->position());
+    CallBuiltin(Builtin::kWasmTableCopy,
+                MakeSig::Params(kIntPtrKind, kIntPtrKind, kIntPtrKind, kSmiKind,
+                                kSmiKind),
+                {dst, src, size, table_dst_index, table_src_index},
+                decoder->position());
 
     RegisterDebugSideTableEntry(decoder, DebugSideTableBuilder::kDidSpill);
   }
@@ -7083,13 +6533,11 @@ class LiftoffCompiler {
     // If `delta` is, OOB table.grow should return -1.
     VarState delta = PopIndexToVarStateSaturating(&pinned);
     VarState value = __ PopVarState();
-    VarState extract_shared_data(kI32, 0, 0);
 
-    CallBuiltin(Builtin::kWasmTableGrow,
-                MakeSig::Returns(kSmiKind).Params(kSmiKind, kIntPtrKind, kI32,
-                                                  kRefNull),
-                {table_index, delta, extract_shared_data, value},
-                decoder->position());
+    CallBuiltin(
+        Builtin::kWasmTableGrow,
+        MakeSig::Returns(kSmiKind).Params(kSmiKind, kIntPtrKind, kRefNull),
+        {table_index, delta, value}, decoder->position());
 
     RegisterDebugSideTableEntry(decoder, DebugSideTableBuilder::kDidSpill);
     __ SmiToInt32(kReturnRegister0);
@@ -7150,7 +6598,6 @@ class LiftoffCompiler {
     LiftoffRegList pinned;
 
     VarState table_index = LoadSmiConstant(imm.index, &pinned);
-    VarState extract_shared_data{kI32, 0, 0};
 
     VarState count = PopIndexToVarState(&high_words, &pinned);
     VarState value = __ PopVarState();
@@ -7159,11 +6606,9 @@ class LiftoffCompiler {
     // Trap if any bit in the combined high words was set.
     CheckHighWordEmptyForTableType(decoder, high_words, &pinned);
 
-    CallBuiltin(
-        Builtin::kWasmTableFill,
-        MakeSig::Params(kIntPtrKind, kIntPtrKind, kI32, kSmiKind, kRefNull),
-        {start, count, extract_shared_data, table_index, value},
-        decoder->position());
+    CallBuiltin(Builtin::kWasmTableFill,
+                MakeSig::Params(kIntPtrKind, kIntPtrKind, kSmiKind, kRefNull),
+                {start, count, table_index, value}, decoder->position());
 
     RegisterDebugSideTableEntry(decoder, DebugSideTableBuilder::kDidSpill);
   }
@@ -7179,9 +6624,8 @@ class LiftoffCompiler {
                                               const Value& descriptor_value) {
     LiftoffRegList pinned;
     LiftoffRegister descriptor = pinned.set(__ PopToRegister({}));
-    const bool requires_aligned_access = false;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        descriptor_value.type, 0, requires_aligned_access);
+    auto [explicit_check, implicit_check] =
+        null_checks_for_struct_op(descriptor_value.type, 0);
     if (explicit_check) {
       MaybeEmitNullCheck(decoder, descriptor.gp(), pinned,
                          descriptor_value.type);
@@ -7223,9 +6667,7 @@ class LiftoffCompiler {
                    first_field},
                   decoder->position());
     } else {
-      bool is_shared = type.is_shared;
-      CallBuiltin(is_shared ? Builtin::kWasmAllocateSharedStructWithRtt
-                            : Builtin::kWasmAllocateStructWithRtt,
+      CallBuiltin(Builtin::kWasmAllocateStructWithRtt,
                   MakeSig::Returns(kRef).Params(kRef, kI32),
                   {VarState{kRef, rtt, 0},
                    VarState{kI32, WasmStruct::Size(imm.struct_type), 0}},
@@ -7235,8 +6677,7 @@ class LiftoffCompiler {
     LiftoffRegister obj(kReturnRegister0);
     LiftoffRegList pinned{obj};
 
-    bool in_old_space =
-        type.is_shared || type.is_descriptor() || v8_flags.single_generation;
+    bool in_old_space = type.is_descriptor() || v8_flags.single_generation;
 
     for (uint32_t i = imm.struct_type->field_count(); i > 0;) {
       i--;
@@ -7266,28 +6707,6 @@ class LiftoffCompiler {
       StoreObjectField(decoder, obj.gp(), no_reg, offset, value, false, pinned,
                        field_type.kind(), write_barrier);
       pinned.clear(value);
-      if (field_type == kWasmWaitQueue) {
-        // We have to allocate the Managed part of waitqueue after finishing
-        // initialization of the fresh struct object. Therefore we initialize it
-        // with 0 here.
-        LiftoffRegister zero_reg =
-            pinned.set(__ GetUnusedRegister(reg_class_for(kRef), pinned));
-        LoadSmi(zero_reg, 0);
-        StoreObjectField(decoder, obj.gp(), no_reg,
-                         offset + kWaitQueueManagedOffset, zero_reg, false,
-                         pinned, kRef, compiler::kNoWriteBarrier);
-        pinned.clear(zero_reg);
-      }
-    }
-
-    for (uint32_t i = imm.struct_type->field_count(); i > 0;) {
-      i--;
-      if (imm.struct_type->field(i) != kWasmWaitQueue) continue;
-      int offset = imm.struct_type->field_offset(i);
-      // This will overwrite {kReturnRegister0} but it returns the {obj} back.
-      CallBuiltin(Builtin::kWasmAllocateWaitQueue, MakeSig::Params(kRef, kI32),
-                  {VarState{kRef, obj, 0}, VarState{kI32, offset, 0}},
-                  decoder->position());
     }
 
     // If this assert fails then initialization of padding field might be
@@ -7317,9 +6736,8 @@ class LiftoffCompiler {
     LiftoffRegList pinned;
     LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
 
-    const bool requires_aligned_access = false;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_obj.type, field.field_imm.index, requires_aligned_access);
+    auto [explicit_check, implicit_check] =
+        null_checks_for_struct_op(struct_obj.type, field.field_imm.index);
 
     if (explicit_check) {
       MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_obj.type);
@@ -7328,29 +6746,6 @@ class LiftoffCompiler {
         __ GetUnusedRegister(reg_class_for(field_kind), pinned);
     LoadObjectField(decoder, value, obj.gp(), no_reg, offset, field_kind,
                     is_signed, implicit_check, pinned);
-    __ PushRegister(unpacked(field_kind), value);
-  }
-
-  void StructAtomicGet(FullDecoder* decoder, const Value& struct_obj,
-                       const FieldImmediate& field, bool is_signed,
-                       AtomicMemoryOrder memory_order, Value* result) {
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-    int offset = StructFieldOffset(struct_type, field.field_imm.index);
-    LiftoffRegList pinned;
-    LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
-
-    const bool requires_aligned_access = field_kind == ValueKind::kI64;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_obj.type, field.field_imm.index, requires_aligned_access);
-
-    if (explicit_check) {
-      MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_obj.type);
-    }
-    LiftoffRegister value =
-        __ GetUnusedRegister(reg_class_for(field_kind), pinned);
-    LoadAtomicObjectField(decoder, value, obj.gp(), no_reg, offset, field_kind,
-                          is_signed, implicit_check, memory_order, pinned);
     __ PushRegister(unpacked(field_kind), value);
   }
 
@@ -7363,9 +6758,8 @@ class LiftoffCompiler {
     LiftoffRegister value = pinned.set(__ PopToRegister(pinned));
     LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
 
-    const bool requires_aligned_access = false;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_obj.type, field.field_imm.index, requires_aligned_access);
+    auto [explicit_check, implicit_check] =
+        null_checks_for_struct_op(struct_obj.type, field.field_imm.index);
 
     if (explicit_check) {
       MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_obj.type);
@@ -7373,29 +6767,6 @@ class LiftoffCompiler {
 
     StoreObjectField(decoder, obj.gp(), no_reg, offset, value, implicit_check,
                      pinned, field_kind);
-  }
-
-  void StructAtomicSet(FullDecoder* decoder, const Value& struct_obj,
-                       const FieldImmediate& field, const Value& field_value,
-                       AtomicMemoryOrder memory_order) {
-    // TODO(mliedtke): Merge this with the StructSet (same question for similar
-    // atomic operations)?
-    const StructType* struct_type = field.struct_imm.struct_type;
-    ValueKind field_kind = struct_type->field(field.field_imm.index).kind();
-    int offset = StructFieldOffset(struct_type, field.field_imm.index);
-    LiftoffRegList pinned;
-    LiftoffRegister value = pinned.set(__ PopToRegister(pinned));
-    LiftoffRegister obj = pinned.set(__ PopToRegister(pinned));
-
-    const bool requires_aligned_access = field_kind == ValueKind::kI64;
-    auto [explicit_check, implicit_check] = null_checks_for_struct_op(
-        struct_obj.type, field.field_imm.index, requires_aligned_access);
-    if (explicit_check) {
-      MaybeEmitNullCheck(decoder, obj.gp(), pinned, struct_obj.type);
-    }
-
-    StoreAtomicObjectField(decoder, obj.gp(), no_reg, offset, value,
-                           implicit_check, pinned, field_kind, memory_order);
   }
 
   void ArrayNew(FullDecoder* decoder, const ArrayIndexImmediate& imm,
@@ -7414,13 +6785,11 @@ class LiftoffCompiler {
     ValueType elem_type = imm.array_type->element_type();
     ValueKind elem_kind = elem_type.kind();
     int elem_size = value_kind_size(elem_kind);
-    const bool is_shared = decoder->module_->type(imm.index).is_shared;
 
     // Allocate the array.
     {
       LiftoffRegister rtt = RttCanon(decoder, imm.index, {});
-      CallBuiltin(is_shared ? Builtin::kWasmAllocateSharedArray_Uninitialized
-                            : Builtin::kWasmAllocateArray_Uninitialized,
+      CallBuiltin(Builtin::kWasmAllocateArray_Uninitialized,
                   MakeSig::Returns(kRef).Params(kRef, kI32, kI32),
                   {VarState{kRef, rtt, 0},
                    __ cache_state()->stack_state.end()[-1],  // length
@@ -7449,7 +6818,7 @@ class LiftoffCompiler {
     // {obj} is in new-space (not pretenured).
     // OR
     // {value} is read-only.
-    bool in_old_space = is_shared || v8_flags.single_generation;
+    bool in_old_space = v8_flags.single_generation;
     ArrayFillImpl(decoder, pinned, obj, index, value, length, elem_kind,
                   in_old_space && imm.array_type->element_type().is_ref() &&
                           initial_value_on_stack
@@ -7547,34 +6916,6 @@ class LiftoffCompiler {
     __ PushRegister(unpacked(elem_kind), value);
   }
 
-  void ArrayAtomicGet(FullDecoder* decoder, const Value& array_obj,
-                      const ArrayIndexImmediate& imm, const Value& index_val,
-                      bool is_signed, AtomicMemoryOrder memory_order,
-                      Value* result) {
-    LiftoffRegList pinned;
-    LiftoffRegister index = pinned.set(__ PopToModifiableRegister(pinned));
-    LiftoffRegister array = pinned.set(__ PopToRegister(pinned));
-    if (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit) {
-      MaybeEmitNullCheck(decoder, array.gp(), pinned, array_obj.type);
-    }
-    bool implicit_null_check =
-        array_obj.type.is_nullable() &&
-        null_check_strategy_ == compiler::NullCheckStrategy::kTrapHandler;
-    BoundsCheckArray(decoder, implicit_null_check, array, index, pinned);
-    ValueKind elem_kind = imm.array_type->element_type().kind();
-    if (!CheckSupportedType(decoder, elem_kind, "array load")) return;
-    int elem_size_shift = value_kind_size_log2(elem_kind);
-    if (elem_size_shift != 0) {
-      __ emit_i32_shli(index.gp(), index.gp(), elem_size_shift);
-    }
-    LiftoffRegister value =
-        __ GetUnusedRegister(reg_class_for(elem_kind), pinned);
-    LoadAtomicObjectField(decoder, value, array.gp(), index.gp(),
-                          wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                          elem_kind, is_signed, false, memory_order, pinned);
-    __ PushRegister(unpacked(elem_kind), value);
-  }
-
   void ArraySet(FullDecoder* decoder, const Value& array_obj,
                 const ArrayIndexImmediate& imm, const Value& index_val,
                 const Value& value_val) {
@@ -7599,33 +6940,6 @@ class LiftoffCompiler {
     StoreObjectField(decoder, array.gp(), index.gp(),
                      wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
                      value, false, pinned, elem_kind);
-  }
-
-  void ArrayAtomicSet(FullDecoder* decoder, const Value& array_obj,
-                      const ArrayIndexImmediate& imm, const Value& index_val,
-                      const Value& value_val, AtomicMemoryOrder order) {
-    // TODO(mliedtke): Share the implementation with ArraySet?
-    LiftoffRegList pinned;
-    LiftoffRegister value = pinned.set(__ PopToRegister(pinned));
-    DCHECK_EQ(reg_class_for(imm.array_type->element_type().kind()),
-              value.reg_class());
-    LiftoffRegister index = pinned.set(__ PopToModifiableRegister(pinned));
-    LiftoffRegister array = pinned.set(__ PopToRegister(pinned));
-    if (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit) {
-      MaybeEmitNullCheck(decoder, array.gp(), pinned, array_obj.type);
-    }
-    bool implicit_null_check =
-        array_obj.type.is_nullable() &&
-        null_check_strategy_ == compiler::NullCheckStrategy::kTrapHandler;
-    BoundsCheckArray(decoder, implicit_null_check, array, index, pinned);
-    ValueKind elem_kind = imm.array_type->element_type().kind();
-    int elem_size_shift = value_kind_size_log2(elem_kind);
-    if (elem_size_shift != 0) {
-      __ emit_i32_shli(index.gp(), index.gp(), elem_size_shift);
-    }
-    StoreAtomicObjectField(decoder, array.gp(), index.gp(),
-                           wasm::ObjectAccess::ToTagged(WasmArray::kHeaderSize),
-                           value, false, pinned, elem_kind, order);
   }
 
   void ArrayLen(FullDecoder* decoder, const Value& array_obj, Value* result) {
@@ -7670,9 +6984,7 @@ class LiftoffCompiler {
     ValueKind elem_kind = array_imm.array_type->element_type().kind();
     int32_t elem_count = length_imm.index;
     // Allocate the array.
-    const bool is_shared = decoder->module_->type(array_imm.index).is_shared;
-    CallBuiltin(is_shared ? Builtin::kWasmAllocateSharedArray_Uninitialized
-                          : Builtin::kWasmAllocateArray_Uninitialized,
+    CallBuiltin(Builtin::kWasmAllocateArray_Uninitialized,
                 MakeSig::Returns(kRef).Params(kRef, kI32, kI32),
                 {VarState{kRef, rtt, 0}, VarState{kI32, elem_count, 0},
                  VarState{kI32, value_kind_size(elem_kind), 0}},
@@ -7682,7 +6994,7 @@ class LiftoffCompiler {
     LiftoffRegister array(kReturnRegister0);
     if (!CheckSupportedType(decoder, elem_kind, "array.new_fixed")) return;
     compiler::WriteBarrierKind write_barrier =
-        (is_shared || v8_flags.single_generation) &&
+        (v8_flags.single_generation) &&
                 array_imm.array_type->element_type().is_ref()
             ? compiler::kFullWriteBarrier
             : compiler::kNoWriteBarrier;
@@ -7818,21 +7130,15 @@ class LiftoffCompiler {
         pinned.set(__ GetUnusedRegister(kGpReg, pinned));
     LoadSmi(is_element_reg, array_imm.array_type->element_type().is_ref());
 
-    LiftoffRegister extract_shared_data_reg =
-        pinned.set(__ GetUnusedRegister(kGpReg, pinned));
-    LoadSmi(extract_shared_data_reg, 0);
-
     CallBuiltin(
         Builtin::kWasmArrayNewSegment,
-        MakeSig::Returns(kRef).Params(kI32, kI32, kI32, kSmiKind, kSmiKind,
-                                      kRef),
+        MakeSig::Returns(kRef).Params(kI32, kI32, kI32, kSmiKind, kRef),
         {
             VarState{kI32, static_cast<int>(segment_imm.index), 0},  // segment
             __ cache_state()->stack_state.end()[-2],                 // offset
             __ cache_state()->stack_state.end()[-1],                 // length
-            VarState{kSmiKind, is_element_reg, 0},           // is_element
-            VarState{kSmiKind, extract_shared_data_reg, 0},  // shared
-            VarState{kRef, rtt, 0}                           // rtt
+            VarState{kSmiKind, is_element_reg, 0},  // is_element
+            VarState{kRef, rtt, 0}                  // rtt
         },
         decoder->position());
 
@@ -7862,21 +7168,15 @@ class LiftoffCompiler {
         pinned.set(__ GetUnusedRegister(kGpReg, pinned));
     LoadSmi(is_element_reg, array_imm.array_type->element_type().is_ref());
 
-    LiftoffRegister extract_shared_data_reg =
-        pinned.set(__ GetUnusedRegister(kGpReg, pinned));
-    LoadSmi(extract_shared_data_reg, 0);
-
     // Builtin parameter order: array_index, segment_offset, length,
     //                          segment_index, array.
     CallBuiltin(Builtin::kWasmArrayInitSegment,
-                MakeSig::Params(kI32, kI32, kI32, kSmiKind, kSmiKind, kSmiKind,
-                                kRefNull),
+                MakeSig::Params(kI32, kI32, kI32, kSmiKind, kSmiKind, kRefNull),
                 {__ cache_state()->stack_state.end()[-3],
                  __ cache_state()->stack_state.end()[-2],
                  __ cache_state()->stack_state.end()[-1],
                  VarState{kSmiKind, segment_index_reg, 0},
                  VarState{kSmiKind, is_element_reg, 0},
-                 VarState{kSmiKind, extract_shared_data_reg, 0},
                  __ cache_state()->stack_state.end()[-4]},
                 decoder->position());
     __ DropValues(4);
@@ -7951,14 +7251,8 @@ class LiftoffCompiler {
 
   LiftoffRegister RttCanon(FullDecoder* decoder, ModuleTypeIndex type_index,
                            LiftoffRegList pinned) {
-    bool is_shared = decoder->module_->type(type_index).is_shared;
     LiftoffRegister rtt = pinned.set(__ GetUnusedRegister(kGpReg, pinned));
-    if (is_shared) {
-      LOAD_PROTECTED_PTR_INSTANCE_FIELD(rtt.gp(), SharedPart, pinned);
-      LOAD_TAGGED_PTR_FROM_INSTANCE(rtt.gp(), ManagedObjectMaps, rtt.gp())
-    } else {
-      LOAD_TAGGED_PTR_INSTANCE_FIELD(rtt.gp(), ManagedObjectMaps, pinned);
-    }
+    LOAD_TAGGED_PTR_INSTANCE_FIELD(rtt.gp(), ManagedObjectMaps, pinned);
     __ LoadTaggedPointer(
         rtt.gp(), rtt.gp(), no_reg,
         wasm::ObjectAccess::ElementOffsetInTaggedFixedArray(type_index.index));
@@ -7991,7 +7285,7 @@ class LiftoffCompiler {
     Register tmp1 = scratch_null;  // Done with null checks.
 
     // Add Smi check if the source type may store a Smi (i31ref or JS Smi).
-    if (IsSubtypeOf(kWasmRefI31, obj_type.AsNonShared(), module)) {
+    if (IsSubtypeOf(kWasmRefI31, obj_type, module)) {
       __ emit_smi_check(obj_reg, no_match, LiftoffAssembler::kJumpOnSmi,
                         frozen);
     }
@@ -8113,48 +7407,19 @@ class LiftoffCompiler {
     __ PushRegister(kI32, result);
   }
 
-  void CallBuiltinUnsharedTestFromAny(FullDecoder* decoder, Builtin builtin,
-                                      bool null_succeeds) {
-    LiftoffRegister null_succeeds_reg = __ GetUnusedRegister(kGpReg, {});
-    __ LoadConstant(null_succeeds_reg, WasmValue{int32_t{null_succeeds}});
-    CallBuiltin(builtin, MakeSig::Returns(kI32).Params(kRefNull, kI32),
-                {
-                    __ cache_state()->stack_state.end()[-1],
-                    VarState{kI32, null_succeeds_reg, 0},
-                },
-                decoder->position());
-    __ DropValues(1);
-    __ PushRegister(kI32, LiftoffRegister(kReturnRegister0));
-  }
-
   void RefTestAbstract(FullDecoder* decoder, const Value& obj, HeapType type,
                        Value* result_val, bool null_succeeds) {
     switch (type.generic_kind()) {
       case GenericKind::kEq:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedTestFromAny(
-              decoder, Builtin::kWasmLiftoffIsEqRefUnshared, null_succeeds);
-        }
         return AbstractTypeCheck<&LiftoffCompiler::EqCheck>(decoder, obj,
                                                             null_succeeds);
       case GenericKind::kI31:
         return AbstractTypeCheck<&LiftoffCompiler::I31Check>(decoder, obj,
                                                              null_succeeds);
       case GenericKind::kStruct:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedTestFromAny(
-              decoder, Builtin::kWasmLiftoffIsStructRefUnshared, null_succeeds);
-        }
         return AbstractTypeCheck<&LiftoffCompiler::StructCheck>(decoder, obj,
                                                                 null_succeeds);
       case GenericKind::kArray:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedTestFromAny(
-              decoder, Builtin::kWasmLiftoffIsArrayRefUnshared, null_succeeds);
-        }
         return AbstractTypeCheck<&LiftoffCompiler::ArrayCheck>(decoder, obj,
                                                                null_succeeds);
       case GenericKind::kString:
@@ -8226,49 +7491,20 @@ class LiftoffCompiler {
     __ PushRegister(obj.type.kind(), obj_reg);
   }
 
-  void CallBuiltinUnsharedCastFromAny(FullDecoder* decoder, Builtin builtin,
-                                      bool null_succeeds) {
-    LiftoffRegister null_succeeds_reg = __ GetUnusedRegister(kGpReg, {});
-    __ LoadConstant(null_succeeds_reg, WasmValue{int32_t{null_succeeds}});
-    CallBuiltin(builtin, MakeSig::Returns(kI32).Params(kRefNull, kI32),
-                {
-                    __ cache_state()->stack_state.end()[-1],
-                    VarState{kI32, null_succeeds_reg, 0},
-                },
-                decoder->position());
-  }
-
   void RefCastAbstract(FullDecoder* decoder, const Value& obj, HeapType type,
                        Value* result_val, bool null_succeeds) {
     if (v8_flags.experimental_wasm_assume_ref_cast_succeeds) return;
     switch (type.generic_kind()) {
       case GenericKind::kEq:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedCastFromAny(
-              decoder, Builtin::kWasmLiftoffCastEqRefUnshared, null_succeeds);
-        }
         return AbstractTypeCast<&LiftoffCompiler::EqCheck>(obj, decoder,
                                                            null_succeeds);
       case GenericKind::kI31:
         return AbstractTypeCast<&LiftoffCompiler::I31Check>(obj, decoder,
                                                             null_succeeds);
       case GenericKind::kStruct:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedCastFromAny(
-              decoder, Builtin::kWasmLiftoffCastStructRefUnshared,
-              null_succeeds);
-        }
         return AbstractTypeCast<&LiftoffCompiler::StructCheck>(obj, decoder,
                                                                null_succeeds);
       case GenericKind::kArray:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return CallBuiltinUnsharedCastFromAny(
-              decoder, Builtin::kWasmLiftoffCastArrayRefUnshared,
-              null_succeeds);
-        }
         return AbstractTypeCast<&LiftoffCompiler::ArrayCheck>(obj, decoder,
                                                               null_succeeds);
       case GenericKind::kString:
@@ -8397,62 +7633,20 @@ class LiftoffCompiler {
     __ bind(&fallthrough);
   }
 
-  void BrOnCastAbstractFromAnyRejectShared(FullDecoder* decoder, uint32_t depth,
-                                           bool null_succeeds, Builtin builtin,
-                                           bool inverted) {
-    // Avoid having sequences of branches do duplicate work.
-    if (depth != decoder->control_depth() - 1) {
-      __ PrepareForBranch(decoder->control_at(depth)->br_merge()->arity, {});
-    }
-
-    LiftoffRegister null_succeeds_reg = __ GetUnusedRegister(kGpReg, {});
-    __ LoadConstant(null_succeeds_reg, WasmValue{int32_t{null_succeeds}});
-    CallBuiltin(builtin, MakeSig::Returns(kI32).Params(kRefNull, kI32),
-                {
-                    __ cache_state()->stack_state.end()[-1],
-                    VarState{kI32, null_succeeds_reg, 0},
-                },
-                decoder->position());
-    FREEZE_STATE(frozen);
-    Label no_match;
-    __ emit_cond_jump(inverted ? kNotZero : kZero, &no_match, kI32,
-                      kReturnRegister0, no_reg, frozen);
-    BrOrRet(decoder, depth);
-    __ bind(&no_match);
-  }
-
   void BrOnCastAbstract(FullDecoder* decoder, const Value& obj, HeapType type,
                         Value* result_on_branch, uint32_t depth,
                         bool null_succeeds) {
     switch (type.generic_kind()) {
       case GenericKind::kEq:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsEqRefUnshared, false);
-        }
         return BrOnAbstractType<&LiftoffCompiler::EqCheck>(obj, decoder, depth,
                                                            null_succeeds);
       case GenericKind::kI31:
         return BrOnAbstractType<&LiftoffCompiler::I31Check>(obj, decoder, depth,
                                                             null_succeeds);
       case GenericKind::kStruct:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsStructRefUnshared, false);
-        }
         return BrOnAbstractType<&LiftoffCompiler::StructCheck>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kArray:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsArrayRefUnshared, false);
-        }
         return BrOnAbstractType<&LiftoffCompiler::ArrayCheck>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kString:
@@ -8489,33 +7683,15 @@ class LiftoffCompiler {
                             uint32_t depth, bool null_succeeds) {
     switch (type.generic_kind()) {
       case GenericKind::kEq:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsEqRefUnshared, true);
-        }
         return BrOnNonAbstractType<&LiftoffCompiler::EqCheck>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kI31:
         return BrOnNonAbstractType<&LiftoffCompiler::I31Check>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kStruct:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsStructRefUnshared, true);
-        }
         return BrOnNonAbstractType<&LiftoffCompiler::StructCheck>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kArray:
-        if (v8_flags.experimental_wasm_shared && !type.is_shared() &&
-            obj.type.AsNullable() == wasm::kWasmAnyRef) {
-          return BrOnCastAbstractFromAnyRejectShared(
-              decoder, depth, null_succeeds,
-              Builtin::kWasmLiftoffIsArrayRefUnshared, true);
-        }
         return BrOnNonAbstractType<&LiftoffCompiler::ArrayCheck>(
             obj, decoder, depth, null_succeeds);
       case GenericKind::kString:
@@ -10196,13 +9372,12 @@ class LiftoffCompiler {
                                         struct_type->field_offset(field_index));
   }
 
-  std::pair<bool, bool> null_checks_for_struct_op(
-      ValueType struct_type, int field_index, bool requires_aligned_access) {
+  std::pair<bool, bool> null_checks_for_struct_op(ValueType struct_type,
+                                                  int field_index) {
     bool explicit_null_check =
         struct_type.is_nullable() &&
         (null_check_strategy_ == compiler::NullCheckStrategy::kExplicit ||
-         field_index > wasm::kMaxStructFieldIndexForImplicitNullCheck ||
-         requires_aligned_access);
+         field_index > wasm::kMaxStructFieldIndexForImplicitNullCheck);
     bool implicit_null_check =
         struct_type.is_nullable() && !explicit_null_check;
     return {explicit_null_check, implicit_null_check};
@@ -10220,27 +9395,6 @@ class LiftoffCompiler {
       LoadType load_type = LoadType::ForValueKind(kind, is_signed);
       __ Load(dst, src, offset_reg, offset, load_type,
               trapping ? &protected_load_pc : nullptr);
-    }
-    if (trapping) RegisterProtectedInstruction(decoder, protected_load_pc);
-  }
-
-  void LoadAtomicObjectField(FullDecoder* decoder, LiftoffRegister dst,
-                             Register src, Register offset_reg, int offset,
-                             ValueKind kind, bool is_signed, bool trapping,
-                             AtomicMemoryOrder memory_order,
-                             LiftoffRegList pinned) {
-    uint32_t protected_load_pc = 0;
-    if (is_reference(kind)) {
-      __ AtomicLoadTaggedPointer(dst.gp(), src, offset_reg, offset,
-                                 memory_order,
-                                 trapping ? &protected_load_pc : nullptr);
-    } else {
-      // Primitive kind.
-      LoadType load_type = LoadType::ForValueKind(kind, is_signed);
-      // TODO(mliedtke): Can we emit something better if the memory order is
-      // acqrel?
-      __ AtomicLoad(dst, src, offset_reg, offset, load_type, &protected_load_pc,
-                    memory_order, pinned, false, LiftoffAssembler::kNative);
     }
     if (trapping) RegisterProtectedInstruction(decoder, protected_load_pc);
   }
@@ -10264,32 +9418,12 @@ class LiftoffCompiler {
     if (trapping) RegisterProtectedInstruction(decoder, protected_load_pc);
   }
 
-  void StoreAtomicObjectField(FullDecoder* decoder, Register obj,
-                              Register offset_reg, int offset,
-                              LiftoffRegister value, bool trapping,
-                              LiftoffRegList pinned, ValueKind kind,
-                              AtomicMemoryOrder memory_order) {
-    uint32_t protected_load_pc = 0;
-    if (is_reference(kind)) {
-      __ AtomicStoreTaggedPointer(obj, offset_reg, offset, value.gp(), pinned,
-                                  memory_order, &protected_load_pc);
-    } else {
-      // Primitive kind.
-      StoreType store_type = StoreType::ForValueKind(kind);
-      __ AtomicStore(obj, offset_reg, offset, value, store_type,
-                     &protected_load_pc, memory_order, pinned, false,
-                     LiftoffAssembler::kNative);
-    }
-    if (trapping) RegisterProtectedInstruction(decoder, protected_load_pc);
-  }
-
   void SetDefaultValue(LiftoffRegister reg, ValueType type) {
     DCHECK(type.is_defaultable());
     switch (type.kind()) {
       case kI8:
       case kI16:
       case kI32:
-      case kWaitQueue:
         return __ LoadConstant(reg, WasmValue(int32_t{0}));
       case kI64:
         return __ LoadConstant(reg, WasmValue(int64_t{0}));
@@ -10480,9 +9614,7 @@ class LiftoffCompiler {
       // MVP:
       kI32, kI64, kF32, kF64,
       // Extern ref:
-      kRef, kRefNull, kI8, kI16,
-      // Shared-everything
-      kWaitQueue};
+      kRef, kRefNull, kI8, kI16};
 
   LiftoffAssembler asm_;
 
@@ -10717,9 +9849,8 @@ std::unique_ptr<DebugSideTable> GenerateLiftoffDebugSideTable(
   base::Vector<const uint8_t> function_bytes =
       wire_bytes.GetFunctionBytes(function);
   CompilationEnv env = CompilationEnv::ForModule(native_module);
-  bool is_shared = native_module->module()->type(function->sig_index).is_shared;
   FunctionBody func_body{function->sig, 0, function_bytes.begin(),
-                         function_bytes.end(), is_shared};
+                         function_bytes.end()};
 
   Zone zone(GetWasmEngine()->allocator(), "LiftoffDebugSideTableZone");
   auto call_descriptor = compiler::GetWasmCallDescriptor(&zone, function->sig);

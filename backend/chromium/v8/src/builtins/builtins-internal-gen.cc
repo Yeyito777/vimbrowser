@@ -1380,14 +1380,6 @@ TF_BUILTIN(WasmAllocateInOldGeneration, CodeStubAssembler) {
   TailCallRuntime(Runtime::kAllocateInOldGeneration, NoContextConstant(),
                   SmiFromIntPtr(requested_size), runtime_flags);
 }
-
-TF_BUILTIN(WasmAllocateInSharedHeap, CodeStubAssembler) {
-  auto requested_size = UncheckedParameter<IntPtrT>(Descriptor::kRequestedSize);
-  auto alignment = Parameter<Smi>(Descriptor::kAlignment);
-  CSA_CHECK(this, IsValidPositiveSmi(requested_size));
-  TailCallRuntime(Runtime::kAllocateInSharedHeap, NoContextConstant(),
-                  SmiFromIntPtr(requested_size), alignment);
-}
 #endif
 
 TF_BUILTIN(Abort, CodeStubAssembler) {

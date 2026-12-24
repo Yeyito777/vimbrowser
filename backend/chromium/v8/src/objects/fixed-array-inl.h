@@ -150,13 +150,6 @@ TaggedArrayBase<D, S, P>::get(uint32_t index, AcquireLoadTag) const {
 }
 
 template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::get(uint32_t index, SeqCstAccessTag) const {
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_Load();
-}
-
-template <class D, class S, class P>
 void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<ElementT> value,
                                    WriteBarrierMode mode) {
   DCHECK(!IsCowArray());
@@ -199,42 +192,6 @@ template <typename, typename>
 void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<Smi> value,
                                    ReleaseStoreTag tag) {
   set(index, value, tag, SKIP_WRITE_BARRIER);
-}
-
-template <class D, class S, class P>
-void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<ElementT> value,
-                                   SeqCstAccessTag tag, WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  objects()[index].SeqCst_Store(this, value, mode);
-}
-
-template <class D, class S, class P>
-template <typename, typename>
-void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<Smi> value,
-                                   SeqCstAccessTag tag) {
-  set(index, value, tag, SKIP_WRITE_BARRIER);
-}
-
-template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::swap(uint32_t index, Tagged<ElementT> value,
-                               SeqCstAccessTag, WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_Swap(this, value, mode);
-}
-
-template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::compare_and_swap(uint32_t index,
-                                           Tagged<ElementT> expected,
-                                           Tagged<ElementT> value,
-                                           SeqCstAccessTag,
-                                           WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_CompareAndSwap(this, expected, value, mode);
 }
 
 template <class D, class S, class P>

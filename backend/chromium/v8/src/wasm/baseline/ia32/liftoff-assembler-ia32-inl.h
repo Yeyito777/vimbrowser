@@ -76,7 +76,6 @@ inline void Load(LiftoffAssembler* assm, LiftoffRegister dst, Register base,
     case kTop:
     case kBottom:
     case kI8:
-    case kWaitQueue:
       UNREACHABLE();
   }
 }
@@ -110,7 +109,6 @@ inline void Store(LiftoffAssembler* assm, Register base, int32_t offset,
     case kTop:
     case kBottom:
     case kI8:
-    case kWaitQueue:
       UNREACHABLE();
   }
 }
@@ -146,7 +144,6 @@ inline void push(LiftoffAssembler* assm, LiftoffRegister reg, ValueKind kind,
     case kBottom:
     case kI8:
     case kI16:
-    case kWaitQueue:
       UNREACHABLE();
   }
 }
@@ -467,16 +464,6 @@ void LiftoffAssembler::LoadTaggedPointer(Register dst, Register src_addr,
        false, false, needs_shift);
 }
 
-void LiftoffAssembler::AtomicLoadTaggedPointer(Register dst, Register src_addr,
-                                               Register offset_reg,
-                                               int32_t offset_imm,
-                                               AtomicMemoryOrder memory_order,
-                                               uint32_t* protected_load_pc,
-                                               bool needs_shift) {
-  LoadTaggedPointer(dst, src_addr, offset_reg, offset_imm, protected_load_pc,
-                    needs_shift);
-}
-
 void LiftoffAssembler::LoadProtectedPointer(Register dst, Register src_addr,
                                             int32_t offset) {
   static_assert(!V8_ENABLE_SANDBOX_BOOL);
@@ -534,14 +521,6 @@ void LiftoffAssembler::StoreTaggedPointer(
   }
 
   EmitWriteBarrier(dst_addr, dst_op, src, pinned);
-}
-
-void LiftoffAssembler::AtomicStoreTaggedPointer(
-    Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
-    LiftoffRegList pinned, AtomicMemoryOrder memory_order,
-    uint32_t* protected_store_pc) {
-  StoreTaggedPointer(dst_addr, offset_reg, offset_imm, src, pinned,
-                     protected_store_pc);
 }
 
 void LiftoffAssembler::Load(LiftoffRegister dst, Register src_addr,
@@ -1191,18 +1170,6 @@ void LiftoffAssembler::AtomicExchange(Register dst_addr, Register offset_reg,
                                       type);
 }
 
-void LiftoffAssembler::AtomicExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister value, LiftoffRegister result, uint32_t* protected_load_pc,
-    LiftoffRegList pinned) {
-  DCHECK_NE(value, result);
-  Operand dst_op = liftoff::MemOperand(dst_addr, offset_reg, offset_imm);
-  mov(result.gp(), value.gp());
-  xchg(result.gp(), dst_op);
-  if (v8_flags.disable_write_barriers) return;
-  EmitWriteBarrier(dst_addr, dst_op, value.gp(), pinned);
-}
-
 void LiftoffAssembler::AtomicCompareExchange(
     Register dst_addr, Register offset_reg, uint32_t offset_imm,
     LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
@@ -1322,51 +1289,7 @@ void LiftoffAssembler::AtomicCompareExchange(
       {{result, LiftoffRegister::ForPair(expected_lo, expected_hi), kI64}});
 }
 
-void LiftoffAssembler::AtomicCompareExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
-    uint32_t* protected_load_pc, LiftoffRegList pinned) {
-  // We expect that the offset has already been added to {dst_addr}, and no
-  // {offset_reg} is provided. This is to save registers.
-  DCHECK_EQ(offset_reg, no_reg);
-  DCHECK_EQ(result, expected);
-  // "Save" the value to be stored as it is needed for the write barrier.
-  Register new_value_for_write_barrier =
-      pinned.set(GetUnusedRegister(RegClass::kGpReg, pinned)).gp();
-  mov(new_value_for_write_barrier, new_value.gp());
-  Register value_reg = new_value.gp();
-  Register result_reg = expected.gp();
-  // The cmpxchg instruction uses rax to store the old value of the
-  // compare-exchange primitive. Therefore we have to spill the register and
-  // move any use to another register.
-  ClearRegister(eax, {&dst_addr, &value_reg, &new_value_for_write_barrier},
-                pinned);
-  if (expected.gp() != eax) {
-    mov(eax, expected.gp());
-  }
-
-  Operand dst_op = Operand(dst_addr, offset_imm);
-  lock();
-  cmpxchg(dst_op, value_reg);
-  if (result_reg != eax) {
-    mov(result_reg, eax);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // This assumes that the caller didn't pin any additional registers.
-  // {expected} and {new_value} are no longer needed; we need to unpin
-  // them so that enough registers are available for the write barrier.
-  LiftoffRegList new_pinned{dst_addr, new_value_for_write_barrier, result_reg};
-  DCHECK(pinned.MaskOut(new_pinned)
-             .MaskOut(LiftoffRegList{expected, new_value, eax})
-             .is_empty());
-  pinned = new_pinned;
-  EmitWriteBarrier(dst_addr, dst_op, new_value_for_write_barrier, pinned);
-}
-
 void LiftoffAssembler::AtomicFence() { mfence(); }
-
-void LiftoffAssembler::Pause() { pause(); }
 
 void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
                                            uint32_t caller_slot_idx,

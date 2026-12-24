@@ -218,10 +218,6 @@ class RootVisitor;
   V(Map, null_map, NullMap)                                                    \
   V(Map, boolean_map, BooleanMap)                                              \
   V(Map, hole_map, HoleMap)                                                    \
-  /* Shared space object maps */                                               \
-  V(Map, js_shared_array_map, JSSharedArrayMap)                                \
-  V(Map, js_atomics_mutex_map, JSAtomicsMutexMap)                              \
-  V(Map, js_atomics_condition_map, JSAtomicsConditionMap)                      \
   /* Canonical empty values */                                                 \
   V(ByteArray, empty_byte_array, EmptyByteArray)                               \
   V(ObjectBoilerplateDescription, empty_object_boilerplate_description,        \
@@ -528,7 +524,7 @@ enum class RootIndex : uint16_t {
 
   // Keep this in sync with the first map allocated by
   // Heap::CreateLateReadOnlyJSReceiverMaps.
-  kFirstJSReceiverMapRoot = kJSSharedArrayMap,
+  kFirstJSReceiverMapRoot = kJSMessageObjectMap,
 
   kSingleCharacterStringRootsCount =
       SINGLE_CHARACTER_INTERNALIZED_STRING_LIST_GENERATOR(COUNT_ROOT, n/a),

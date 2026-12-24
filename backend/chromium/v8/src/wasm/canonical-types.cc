@@ -155,7 +155,7 @@ CanonicalTypeIndex TypeCanonicalizer::AddRecursiveGroup(
       CanonicalValueType::Primitive(NumericKind::kI32).raw_bit_field() ==
       ValueType::Primitive(NumericKind::kI32).raw_bit_field());
   CanonicalType canonical{reinterpret_cast<const CanonicalSig*>(sig),
-                          CanonicalTypeIndex{kNoSuperType}, kFinal, kNotShared};
+                          CanonicalTypeIndex{kNoSuperType}, kFinal};
   base::MutexGuard guard(&mutex_);
   if (V8_UNLIKELY(canonical_supertypes_.size() == kMaxCanonicalTypes)) {
     auto oom_detail = base::FormattedString{}
@@ -254,23 +254,22 @@ void TypeCanonicalizer::AddPredefinedTypes() {
     static constexpr bool kMutable = true;
     CanonicalArrayType* type =
         zone_.New<CanonicalArrayType>(element_type, kMutable);
-    AddPredefinedSingletonGroup(
-        index, CanonicalType(type, kNoSuper, kFinal, kNotShared));
+    AddPredefinedSingletonGroup(index, CanonicalType(type, kNoSuper, kFinal));
   }
   // Signature types.
   static constexpr CanonicalValueType kRefExtern = kWasmRefExtern;
   static constexpr CanonicalValueType kExternRef = kWasmExternRef;
   static constexpr CanonicalValueType kI32 = kWasmI32;
-  static constexpr CanonicalValueType kA8 = CanonicalValueType::RefNull(
-      kPredefinedArrayI8Index, kNotShared, RefTypeKind::kArray);
+  static constexpr CanonicalValueType kA8 =
+      CanonicalValueType::RefNull(kPredefinedArrayI8Index, RefTypeKind::kArray);
   static constexpr CanonicalValueType kA16 = CanonicalValueType::RefNull(
-      kPredefinedArrayI16Index, kNotShared, RefTypeKind::kArray);
-  static constexpr CanonicalValueType kN8 = CanonicalValueType::Ref(
-      kPredefinedArrayI8Index, kNotShared, RefTypeKind::kArray);
+      kPredefinedArrayI16Index, RefTypeKind::kArray);
+  static constexpr CanonicalValueType kN8 =
+      CanonicalValueType::Ref(kPredefinedArrayI8Index, RefTypeKind::kArray);
   static constexpr CanonicalValueType kAE = CanonicalValueType::RefNull(
-      kPredefinedArrayExternRefIndex, kNotShared, RefTypeKind::kArray);
+      kPredefinedArrayExternRefIndex, RefTypeKind::kArray);
   static constexpr CanonicalValueType kAF = CanonicalValueType::RefNull(
-      kPredefinedArrayFuncRefIndex, kNotShared, RefTypeKind::kArray);
+      kPredefinedArrayFuncRefIndex, RefTypeKind::kArray);
 
   static constexpr CanonicalValueType kReps_e_i[] = {kRefExtern, kI32};
   static constexpr CanonicalValueType kReps_e_rr[] = {kRefExtern, kExternRef,
@@ -314,8 +313,7 @@ void TypeCanonicalizer::AddPredefinedTypes() {
     DCHECK_EQ(index.index, canonical_singleton_groups_.size());
     CanonicalSig* type =
         zone_.New<CanonicalSig>(return_count, parameter_count, reps, index);
-    AddPredefinedSingletonGroup(
-        index, CanonicalType(type, kNoSuper, kFinal, kNotShared));
+    AddPredefinedSingletonGroup(index, CanonicalType(type, kNoSuper, kFinal));
   }
 }
 
@@ -414,14 +412,12 @@ TypeCanonicalizer::CanonicalType TypeCanonicalizer::CanonicalizeTypeDef(
       }
       CanonicalTypeIndex index{canonical_recgroup_start.index +
                                offset_in_recgroup};
-      return CanonicalType(builder.Get(index), supertype, type.is_final,
-                           type.is_shared);
+      return CanonicalType(builder.Get(index), supertype, type.is_final);
     }
     case TypeDefinition::kStruct: {
       const StructType* original_type = type.struct_type;
       CanonicalStructType::Builder<Zone> builder(
-          &zone_, original_type->field_count(), original_type->is_descriptor(),
-          original_type->is_shared());
+          &zone_, original_type->field_count(), original_type->is_descriptor());
       for (uint32_t i = 0; i < original_type->field_count(); i++) {
         builder.AddField(CanonicalizeValueType(original_type->field(i)),
                          original_type->mutability(i),
@@ -432,15 +428,14 @@ TypeCanonicalizer::CanonicalType TypeCanonicalizer::CanonicalizeTypeDef(
           builder.Build(
               CanonicalStructType::Builder<Zone>::kUseProvidedOffsets),
           supertype, CanonicalizeTypeIndex(type.descriptor),
-          CanonicalizeTypeIndex(type.describes), type.is_final, type.is_shared);
+          CanonicalizeTypeIndex(type.describes), type.is_final);
     }
     case TypeDefinition::kArray: {
       CanonicalValueType element_type =
           CanonicalizeValueType(type.array_type->element_type());
       CanonicalArrayType* array_type = zone_.New<CanonicalArrayType>(
           element_type, type.array_type->mutability());
-      return CanonicalType(array_type, supertype, type.is_final,
-                           type.is_shared);
+      return CanonicalType(array_type, supertype, type.is_final);
     }
   }
 }
@@ -538,9 +533,6 @@ bool TypeCanonicalizer::IsStruct(CanonicalTypeIndex index) const {
 }
 bool TypeCanonicalizer::IsArray(CanonicalTypeIndex index) const {
   return canonical_types_[index]->kind == CanonicalType::kArray;
-}
-bool TypeCanonicalizer::IsShared(CanonicalTypeIndex index) const {
-  return canonical_types_[index]->is_shared;
 }
 bool TypeCanonicalizer::has_descriptor(CanonicalTypeIndex index) const {
   return canonical_types_[index]->descriptor.valid();

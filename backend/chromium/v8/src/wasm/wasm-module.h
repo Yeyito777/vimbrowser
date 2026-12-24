@@ -104,7 +104,6 @@ struct WasmGlobal {
     // `tagged_globals_buffer` or `untagged_globals_buffer`.
     uint32_t index_in_buffer;
   };
-  bool shared = false;
   bool imported = false;
   bool exported = false;
   bool initializer_ends_with_struct_new = false;
@@ -178,21 +177,18 @@ struct WasmStringRefLiteral {
 
 // Static representation of a wasm data segment.
 struct WasmDataSegment {
-  explicit WasmDataSegment(bool is_active, bool is_shared,
-                           uint32_t memory_index, ConstantExpression dest_addr,
-                           WireBytesRef source)
+  explicit WasmDataSegment(bool is_active, uint32_t memory_index,
+                           ConstantExpression dest_addr, WireBytesRef source)
       : active(is_active),
-        shared(is_shared),
         memory_index(memory_index),
         dest_addr(dest_addr),
         source(source) {}
 
   static WasmDataSegment PassiveForTesting() {
-    return WasmDataSegment{false, false, 0, {}, {}};
+    return WasmDataSegment{false, 0, {}, {}};
   }
 
   bool active = true;     // true if copied automatically during instantiation.
-  bool shared = false;    // true if shared.
   uint32_t memory_index;  // memory index (if active).
   ConstantExpression dest_addr;  // destination memory address (if active).
   WireBytesRef source;           // start offset in the module bytes.
@@ -208,11 +204,10 @@ struct WasmElemSegment {
   enum ElementType { kFunctionIndexElements, kExpressionElements };
 
   // Construct an active segment.
-  WasmElemSegment(bool shared, ValueType type, uint32_t table_index,
+  WasmElemSegment(ValueType type, uint32_t table_index,
                   ConstantExpression offset, ElementType element_type,
                   uint32_t element_count, uint32_t elements_wire_bytes_offset)
       : status(kStatusActive),
-        shared(shared),
         type(type),
         table_index(table_index),
         offset(std::move(offset)),
@@ -222,11 +217,9 @@ struct WasmElemSegment {
 
   // Construct a passive or declarative segment, which has no table index or
   // offset.
-  WasmElemSegment(Status status, bool shared, ValueType type,
-                  ElementType element_type, uint32_t element_count,
-                  uint32_t elements_wire_bytes_offset)
+  WasmElemSegment(Status status, ValueType type, ElementType element_type,
+                  uint32_t element_count, uint32_t elements_wire_bytes_offset)
       : status(status),
-        shared(shared),
         type(type),
         table_index(0),
         element_type(element_type),
@@ -238,7 +231,6 @@ struct WasmElemSegment {
   // Default constructor. Constucts an invalid segment.
   WasmElemSegment()
       : status(kStatusActive),
-        shared(false),
         type(kWasmBottom),
         table_index(0),
         element_type(kFunctionIndexElements),
@@ -251,7 +243,6 @@ struct WasmElemSegment {
   WasmElemSegment& operator=(WasmElemSegment&&) V8_NOEXCEPT = default;
 
   Status status;
-  bool shared;
   ValueType type;
   uint32_t table_index;
   ConstantExpression offset;
@@ -413,28 +404,25 @@ struct TypeDefinition {
   };
 
   constexpr TypeDefinition(const FunctionSig* sig, ModuleTypeIndex supertype,
-                           bool is_final, bool is_shared)
+                           bool is_final)
       : function_sig(sig),
         supertype{supertype},
         kind(kFunction),
-        is_final(is_final),
-        is_shared(is_shared) {}
+        is_final(is_final) {}
 
   constexpr TypeDefinition(const StructType* type, ModuleTypeIndex supertype,
-                           bool is_final, bool is_shared)
+                           bool is_final)
       : struct_type(type),
         supertype{supertype},
         kind(kStruct),
-        is_final(is_final),
-        is_shared(is_shared) {}
+        is_final(is_final) {}
 
   constexpr TypeDefinition(const ArrayType* type, ModuleTypeIndex supertype,
-                           bool is_final, bool is_shared)
+                           bool is_final)
       : array_type(type),
         supertype{supertype},
         kind(kArray),
-        is_final(is_final),
-        is_shared(is_shared) {}
+        is_final(is_final) {}
 
   constexpr TypeDefinition() = default;
 
@@ -451,7 +439,6 @@ struct TypeDefinition {
   ModuleTypeIndex describes{kNoType};
   Kind kind = kFunction;
   bool is_final = false;
-  bool is_shared = false;
   uint8_t subtyping_depth = 0;
 };
 
@@ -637,7 +624,6 @@ struct WasmTable {
   uint64_t maximum_size = 0;
   bool has_maximum_size = false;
   AddressType address_type = AddressType::kI32;
-  bool shared = false;
   bool imported = false;
   bool exported = false;
   ConstantExpression initial_value = {};
@@ -764,8 +750,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
   mutable std::atomic<bool> canonical_typenames_decoded = false;
   // Set to true if this module has wasm-gc types in its type section.
   bool is_wasm_gc = false;
-  // Set to true if this module has any shared elements other than memories.
-  bool has_shared_part = false;
 
   std::vector<TypeDefinition> types;  // by type index
   // Maps each type index to its global (cross-module) canonical index as per
@@ -823,22 +807,21 @@ struct V8_EXPORT_PRIVATE WasmModule {
   }
 
   void AddSignatureForTesting(const FunctionSig* sig, ModuleTypeIndex supertype,
-                              bool is_final, bool is_shared) {
+                              bool is_final) {
     DCHECK_NOT_NULL(sig);
-    AddTypeForTesting(TypeDefinition(sig, supertype, is_final, is_shared));
+    AddTypeForTesting(TypeDefinition(sig, supertype, is_final));
   }
 
   void AddStructTypeForTesting(const StructType* type,
-                               ModuleTypeIndex supertype, bool is_final,
-                               bool is_shared) {
+                               ModuleTypeIndex supertype, bool is_final) {
     DCHECK_NOT_NULL(type);
-    AddTypeForTesting(TypeDefinition(type, supertype, is_final, is_shared));
+    AddTypeForTesting(TypeDefinition(type, supertype, is_final));
   }
 
   void AddArrayTypeForTesting(const ArrayType* type, ModuleTypeIndex supertype,
-                              bool is_final, bool is_shared) {
+                              bool is_final) {
     DCHECK_NOT_NULL(type);
-    AddTypeForTesting(TypeDefinition(type, supertype, is_final, is_shared));
+    AddTypeForTesting(TypeDefinition(type, supertype, is_final));
   }
 
   // ================ Accessors ================================================
@@ -854,8 +837,7 @@ struct V8_EXPORT_PRIVATE WasmModule {
 
   HeapType heap_type(ModuleTypeIndex index) const {
     const TypeDefinition& t = type(index);
-    return HeapType::Index(index, t.is_shared,
-                           static_cast<RefTypeKind>(t.kind));
+    return HeapType::Index(index, static_cast<RefTypeKind>(t.kind));
   }
 
   CanonicalTypeIndex canonical_type_id(ModuleTypeIndex index) const {
@@ -930,10 +912,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
     }
     return *std::max_element(isorecursive_canonical_type_ids.begin(),
                              isorecursive_canonical_type_ids.end());
-  }
-
-  bool function_is_shared(int func_index) const {
-    return type(functions[func_index].sig_index).is_shared;
   }
 
   bool function_was_validated(int func_index) const {

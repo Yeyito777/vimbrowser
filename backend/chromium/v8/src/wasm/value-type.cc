@@ -23,7 +23,7 @@ FOREACH_GENERIC_TYPE(CHECK_MASK)
 #define CHECK_MASK(kind, ...)                        \
   static_assert(                                     \
       static_cast<uint32_t>(NumericKind::k##kind) == \
-      (static_cast<uint32_t>(NumericKind::k##kind) & kNumericKindMask));
+      (static_cast<uint32_t>(NumericKind::k##kind) & kGenericKindMask));
 FOREACH_NUMERIC_VALUE_TYPE(CHECK_MASK)
 #undef CHECK_MASK
 
@@ -39,8 +39,6 @@ static_assert(kWasmTop.is_top());
 static_assert(kWasmBottom.is_none_or_bottom());
 static_assert(kWasmNullRef.is_none_or_bottom());
 static_assert(kWasmRefNone.is_none_or_bottom());
-static_assert(ValueType::Generic(GenericKind::kNone, kNullable, true)
-                  .is_none_or_bottom());
 
 ValueTypeCode ValueTypeBase::value_type_code_numeric() const {
   switch (numeric_kind()) {
@@ -77,7 +75,6 @@ ValueTypeCode ValueTypeBase::value_type_code_generic() const {
 std::string ValueTypeBase::generic_heaptype_name() const {
   DCHECK(is_generic());
   std::ostringstream buf;
-  if (is_shared()) buf << "shared ";
   switch (generic_kind()) {
 #define GENERIC_CASE(kind, code, typekind, name) \
   case GenericKind::k##kind:                     \
@@ -98,16 +95,16 @@ void PrintGenericHeaptypeName(std::ostringstream& buf, ValueTypeBase type) {
     if (kind == GenericKind::kNone) {
       // The code below would produce "noneref", and we need to keep it
       // that way for "(ref none)", so we need this special case.
-      buf << (type.is_shared() ? "(shared nullref)" : "nullref");
+      buf << "nullref";
       return;
     } else if (kind == GenericKind::kNoExn) {
-      buf << (type.is_shared() ? "(shared nullexnref)" : "nullexnref");
+      buf << "nullexnref";
       return;
     } else if (kind == GenericKind::kNoExtern) {
-      buf << (type.is_shared() ? "(shared nullexternref)" : "nullexternref");
+      buf << "nullexternref";
       return;
     } else if (kind == GenericKind::kNoFunc) {
-      buf << (type.is_shared() ? "(shared nullfuncref)" : "nullfuncref");
+      buf << "nullfuncref";
       return;
     }
   }
@@ -140,13 +137,13 @@ std::string ValueTypeBase::name() const {
       if (kind == GenericKind::kNone) {
         // The code below would produce "noneref", and we need to keep it
         // that way for "(ref none)", so we need this special case.
-        return is_shared() ? "(shared nullref)" : "nullref";
+        return "nullref";
       } else if (kind == GenericKind::kNoExn) {
-        return is_shared() ? "(shared nullexnref)" : "nullexnref";
+        return "nullexnref";
       } else if (kind == GenericKind::kNoExtern) {
-        return is_shared() ? "(shared nullexternref)" : "nullexternref";
+        return "nullexternref";
       } else if (kind == GenericKind::kNoFunc) {
-        return is_shared() ? "(shared nullfuncref)" : "nullfuncref";
+        return "nullfuncref";
       }
     }
     bool shorthand =

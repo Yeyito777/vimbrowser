@@ -413,13 +413,10 @@ class V8_EXPORT_PRIVATE PipelineData {
 
   const wasm::WasmModule* wasm_module() const { return wasm_module_; }
 
-  bool wasm_shared() const { return wasm_shared_; }
-
   void SetIsWasmFunction(const wasm::WasmModule* module,
-                         const wasm::FunctionSig* sig, bool shared) {
+                         const wasm::FunctionSig* sig) {
     wasm_module_ = module;
     wasm_module_sig_ = sig;
-    wasm_shared_ = shared;
     DCHECK(pipeline_kind() == TurboshaftPipelineKind::kWasm ||
            pipeline_kind() == TurboshaftPipelineKind::kJSToWasm);
   }
@@ -511,7 +508,6 @@ class V8_EXPORT_PRIVATE PipelineData {
   const wasm::FunctionSig* wasm_module_sig_ = nullptr;
   const wasm::CanonicalSig* wasm_canonical_sig_ = nullptr;
   const wasm::WasmModule* wasm_module_ = nullptr;
-  bool wasm_shared_ = false;
   WasmShuffleAnalyzer* wasm_shuffle_analyzer_ = nullptr;
 #endif  // V8_ENABLE_WEBASSEMBLY
 };

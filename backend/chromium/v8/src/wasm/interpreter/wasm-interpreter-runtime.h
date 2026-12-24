@@ -178,7 +178,6 @@ class WasmInterpreterRuntime {
   struct ArrayNewResult {
     DirectHandle<WasmArray> array;
     const ArrayType* type;
-    bool is_shared;
   };
   ArrayNewResult ArrayNewUninitialized(uint32_t length,
                                        uint32_t array_index) const;

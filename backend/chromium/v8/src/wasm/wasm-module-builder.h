@@ -531,7 +531,6 @@ class V8_EXPORT_PRIVATE WasmModuleBuilder : public ZoneObject {
     uint32_t min_size;
     uint32_t max_size = 0;
     bool has_maximum = false;
-    bool is_shared = false;
     AddressType address_type = AddressType::kI32;
     std::optional<WasmInitExpr> init = {};
 

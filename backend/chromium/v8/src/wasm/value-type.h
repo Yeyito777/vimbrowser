@@ -28,9 +28,6 @@ class Zone;
 
 namespace wasm {
 
-constexpr int kWaitQueueSizeLog2 = kTaggedSize == 4 ? 3 : 4;
-constexpr int kWaitQueueManagedOffset = kTaggedSize == 4 ? 4 : 8;
-
 // Format: kind, log2Size, code, machineType, shortName, typeName
 #define FOREACH_NUMERIC_VALUE_TYPE(V)    \
   V(I32, 2, I32, Int32, 'i', "i32")      \
@@ -39,8 +36,7 @@ constexpr int kWaitQueueManagedOffset = kTaggedSize == 4 ? 4 : 8;
   V(F64, 3, F64, Float64, 'd', "f64")    \
   V(S128, 4, S128, Simd128, 's', "v128") \
   V(I8, 0, I8, Int8, 'b', "i8")          \
-  V(I16, 1, I16, Int16, 'h', "i16")      \
-  V(WaitQueue, kWaitQueueSizeLog2, WaitQueue, Int32, 'w', "waitqueue")
+  V(I16, 1, I16, Int16, 'h', "i16")
 
 #define FOREACH_VALUE_TYPE(V)                                      \
   V(Void, -1, Void, None, 'v', "<void>")                           \
@@ -106,8 +102,6 @@ enum Nullability : bool { kNonNullable = false, kNullable = true };
 
 enum Exactness : bool { kAnySubtype, kExact };
 
-static constexpr bool kNotShared = false;
-
 enum ValueKind : uint8_t {
 #define DEF_ENUM(kind, ...) k##kind,
   FOREACH_VALUE_TYPE(DEF_ENUM)
@@ -133,15 +127,13 @@ enum ValueKind : uint8_t {
 // bit 2: if it's a reference, is it nullable? Otherwise: unused.
 // bit 3: if it's a reference, is it an exact reference? Otherwise: unused.
 //
-// For indexed (aka user defined) types, the next two fields cache information
+// For indexed (aka user defined) types, the next field caches information
 // that could also be looked up in the module's definition of the type:
-// bit 4: is it a shared type? Note that we consider numeric types as shared,
-//        i.e. "shared" means "safe to use in a shared function".
-// bits 5-7: RefTypeKind: if it's a reference (indexed or generic), what
+// bits 4-6: RefTypeKind: if it's a reference (indexed or generic), what
 //           category of type (struct/array/function/continuation) is it?
 //           Non-reference types store the value "kOther".
 //
-// bits 8-27: For indexed types, the index. For other types, the StandardType.
+// bits 7-27: For indexed types, the index. For other types, the StandardType.
 //            The "ValueType" subclass stores module-specific indices, the
 //            "CanonicalValueType" stores canonicalized indices.
 //            For non-indexed types, we also define their respective
@@ -233,24 +225,18 @@ using IsNullableField = TypeKindField::Next<Nullability, 1>;
 using IsExactField = IsNullableField::Next<Exactness, 1>;
 // For reference types, we cache some information about the referenced type.
 // Non-reference types don't use these bits.
-using IsSharedField = IsExactField::Next<bool, 1>;
-using RefTypeKindField = IsSharedField::Next<RefTypeKind, 3>;
+using RefTypeKindField = IsExactField::Next<RefTypeKind, 3>;
 static_assert(RefTypeKindField::is_valid(RefTypeKind::kLastValue));
 
 // Stores the index if {has_index()}, or the {StandardType} otherwise.
 using PayloadField = RefTypeKindField::Next<uint32_t, 21>;
 
 // Reserved for future use.
-using ReservedField = PayloadField::Next<uint32_t, 3>;
+using ReservedField = PayloadField::Next<uint32_t, 4>;
 static_assert(ReservedField::kShift + ReservedField::kSize == 32);
 
-// Useful for HeapTypes, whose "shared" bit is orthogonal to their kind.
 static constexpr uint32_t kGenericKindMask =
     PayloadField::kMask | RefTypeKindField::kMask | TypeKindField::kMask;
-// Useful for numeric types which are always considered "shared".
-static constexpr uint32_t kNumericKindMask =
-    kGenericKindMask | IsSharedField::kMask;
-static constexpr uint32_t kNumericExtraBits = IsSharedField::encode(true);
 
 #define COUNT(...) +1
 static constexpr uint32_t kNumberOfGenericKinds = 0 FOREACH_GENERIC_TYPE(COUNT);
@@ -285,10 +271,9 @@ enum class GenericKind : uint32_t {
 };
 
 enum class NumericKind : uint32_t {
-#define DEF_ENUM(kind, ...)                                    \
-  k##kind = value_type_impl::PayloadField::encode(             \
-                static_cast<uint8_t>(StandardType::k##kind)) + \
-            value_type_impl::kNumericExtraBits,
+#define DEF_ENUM(kind, ...)                        \
+  k##kind = value_type_impl::PayloadField::encode( \
+      static_cast<uint8_t>(StandardType::k##kind)),
   FOREACH_NUMERIC_VALUE_TYPE(DEF_ENUM)
 #undef DEF_ENUM
 };
@@ -337,7 +322,6 @@ class ValueTypeBase {
   static const uint32_t kIsRefBit = value_type_impl::IsRefField::kMask;
   static const uint32_t kIsNullableBit =
       value_type_impl::IsNullableField::kMask;
-  static const uint32_t kIsSharedBit = value_type_impl::IsSharedField::kMask;
   static const uint32_t kHasIndexBit =
       value_type_impl::HasIndexOrSentinelField::kMask;
   static const uint32_t kRefKindBits = value_type_impl::RefTypeKindField::kMask;
@@ -346,16 +330,14 @@ class ValueTypeBase {
   static const uint32_t kIndexBits = value_type_impl::PayloadField::kMask;
   static const uint32_t kIndexShift = value_type_impl::PayloadField::kShift;
 
-  constexpr ValueTypeBase()
-      : ValueTypeBase(GenericKind::kVoid, kNonNullable, false) {}
+  constexpr ValueTypeBase() : ValueTypeBase(GenericKind::kVoid, kNonNullable) {}
 
   // This is specifically for the needs of the decoder: sometimes we need to
   // create the ValueType instance when we still only know the type index.
   // Once we know more about the referenced type, this function updates those
   // bits to their correct values.
-  void Populate(bool shared, RefTypeKind kind) {
-    uint32_t bits = value_type_impl::IsSharedField::update(bit_field_, shared);
-    bit_field_ = value_type_impl::RefTypeKindField::update(bits, kind);
+  void Populate(RefTypeKind kind) {
+    bit_field_ = value_type_impl::RefTypeKindField::update(bit_field_, kind);
   }
 
   constexpr TypeKind type_kind() const {
@@ -397,9 +379,6 @@ class ValueTypeBase {
     return value_type_impl::IsExactField::decode(bit_field_);
   }
   constexpr bool is_exact() const { return exactness() == Exactness::kExact; }
-  constexpr bool is_shared() const {
-    return value_type_impl::IsSharedField::decode(bit_field_);
-  }
   constexpr RefTypeKind ref_type_kind() const {
     return value_type_impl::RefTypeKindField::decode(bit_field_);
   }
@@ -412,7 +391,7 @@ class ValueTypeBase {
   constexpr NumericKind numeric_kind() const {
     DCHECK(is_numeric());
     return static_cast<NumericKind>(bit_field_ &
-                                    value_type_impl::kNumericKindMask);
+                                    value_type_impl::kGenericKindMask);
   }
   constexpr GenericKind generic_kind() const {
     DCHECK(is_generic());
@@ -445,8 +424,7 @@ class ValueTypeBase {
   }
   constexpr bool is_packed() const {
     return bit_field_ == static_cast<uint32_t>(NumericKind::kI8) ||
-           bit_field_ == static_cast<uint32_t>(NumericKind::kI16) ||
-           bit_field_ == static_cast<uint32_t>(NumericKind::kWaitQueue);
+           bit_field_ == static_cast<uint32_t>(NumericKind::kI16);
   }
   constexpr bool is_reference_to(GenericKind type) const {
     return is_abstract_ref() && generic_kind() == type;
@@ -546,11 +524,7 @@ class ValueTypeBase {
   constexpr bool encoding_needs_heap_type() const {
     if (has_index()) return true;
     if (!is_abstract_ref()) return false;
-    return !is_nullable() || is_shared();
-  }
-
-  constexpr bool encoding_needs_shared() const {
-    return is_abstract_ref() && is_shared();
+    return !is_nullable();
   }
 
   constexpr bool encoding_needs_exact() const { return is_exact(); }
@@ -587,8 +561,7 @@ class ValueTypeBase {
     uint32_t payload = value_type_impl::PayloadField::decode(bit_field_);
     if (is_numeric()) {
       // For numeric types, everything outside the payload is fixed.
-      if ((bit_field_ & ~value_type_impl::PayloadField::kMask) !=
-          value_type_impl::kNumericExtraBits) {
+      if ((bit_field_ & ~value_type_impl::PayloadField::kMask) != 0) {
         return false;
       }
       return payload >= value_type_impl::kNumberOfGenericKinds &&
@@ -626,10 +599,8 @@ class ValueTypeBase {
         return ValueTypeBase(NumericKind::kI8);
       case kI16:
         return ValueTypeBase(NumericKind::kI16);
-      case kWaitQueue:
-        return ValueTypeBase(NumericKind::kWaitQueue);
       case kVoid:
-        return ValueTypeBase(GenericKind::kVoid, kNonNullable, false);
+        return ValueTypeBase(GenericKind::kVoid, kNonNullable);
       case kRef:
       case kRefNull:
       case kTop:
@@ -659,8 +630,6 @@ class ValueTypeBase {
           return kI8;
         case NumericKind::kI16:
           return kI16;
-        case NumericKind::kWaitQueue:
-          return kWaitQueue;
       }
       UNREACHABLE();
     }
@@ -685,22 +654,18 @@ class ValueTypeBase {
     DCHECK(is_numeric());
   }
 
-  explicit constexpr ValueTypeBase(GenericKind kind, Nullability nullable,
-                                   bool is_shared)
+  explicit constexpr ValueTypeBase(GenericKind kind, Nullability nullable)
       : bit_field_(static_cast<uint32_t>(kind) |
-                   value_type_impl::IsNullableField::encode(nullable) |
-                   value_type_impl::IsSharedField::encode(is_shared)) {
+                   value_type_impl::IsNullableField::encode(nullable)) {
     DCHECK(is_generic());
   }
 
   explicit constexpr ValueTypeBase(TypeIndex index, Nullability nullable,
-                                   Exactness exact, bool shared,
-                                   RefTypeKind ref_type_kind)
+                                   Exactness exact, RefTypeKind ref_type_kind)
       : bit_field_(
             value_type_impl::TypeKindField::encode(TypeKind::kIndexedRef) |
             value_type_impl::IsNullableField::encode(nullable) |
             value_type_impl::IsExactField::encode(exact) |
-            value_type_impl::IsSharedField::encode(shared) |
             value_type_impl::RefTypeKindField::encode(ref_type_kind) |
             value_type_impl::PayloadField::encode(index.index)) {
     // We shouldn't need this, but experience has shown that having an extra
@@ -722,13 +687,12 @@ ASSERT_TRIVIALLY_COPYABLE(ValueTypeBase);
 // Uses module-specific type indices.
 class HeapType : public ValueTypeBase {
  public:
-  static constexpr HeapType Generic(GenericKind kind, bool shared) {
-    return HeapType{ValueTypeBase(kind, kNullable, shared)};
+  static constexpr HeapType Generic(GenericKind kind) {
+    return HeapType{ValueTypeBase(kind, kNullable)};
   }
-  static constexpr HeapType Index(ModuleTypeIndex index, bool shared,
-                                  RefTypeKind kind,
+  static constexpr HeapType Index(ModuleTypeIndex index, RefTypeKind kind,
                                   Exactness exact = Exactness::kAnySubtype) {
-    return HeapType{ValueTypeBase(index, kNullable, exact, shared, kind)};
+    return HeapType{ValueTypeBase(index, kNullable, exact, kind)};
   }
   static constexpr HeapType FromBits(uint32_t bits) {
     HeapType type{ValueTypeBase(bits)};
@@ -736,11 +700,11 @@ class HeapType : public ValueTypeBase {
     return type;
   }
 
-  static constexpr HeapType from_code(uint8_t code, bool is_shared) {
+  static constexpr HeapType from_code(uint8_t code) {
     constexpr uint8_t kFirst = ValueTypeCode::kFirstHeapTypeCode;
     constexpr uint8_t kLast = ValueTypeCode::kLastHeapTypeCode;
     if (code < kFirst || code > kLast) {
-      return Generic(GenericKind::kBottom, false);
+      return Generic(GenericKind::kBottom);
     }
     constexpr size_t kNumCases = kLast - kFirst + 1;
     constexpr std::array<GenericKind, kNumCases> kLookupTable =
@@ -756,7 +720,7 @@ class HeapType : public ValueTypeBase {
               return GenericKind::kBottom;
           }
         });
-    return Generic(kLookupTable[code - kFirst], is_shared);
+    return Generic(kLookupTable[code - kFirst]);
   }
 
   constexpr HeapType AsExact(Exactness exact = Exactness::kExact) const {
@@ -806,31 +770,28 @@ class ValueType : public ValueTypeBase {
   static constexpr ValueType Primitive(NumericKind kind) {
     return ValueType{ValueTypeBase(kind)};
   }
-  static constexpr ValueType Generic(GenericKind kind, Nullability nullable,
-                                     bool shared) {
-    return ValueType{ValueTypeBase(kind, nullable, shared)};
+  static constexpr ValueType Generic(GenericKind kind, Nullability nullable) {
+    return ValueType{ValueTypeBase(kind, nullable)};
   }
-  static constexpr ValueType Ref(ModuleTypeIndex index, bool shared,
-                                 RefTypeKind kind) {
-    return ValueType{ValueTypeBase(index, kNonNullable, Exactness::kAnySubtype,
-                                   shared, kind)};
+  static constexpr ValueType Ref(ModuleTypeIndex index, RefTypeKind kind) {
+    return ValueType{
+        ValueTypeBase(index, kNonNullable, Exactness::kAnySubtype, kind)};
   }
   static constexpr ValueType Ref(HeapType type) {
     return ValueType{type}.AsNonNull();
   }
-  static constexpr ValueType RefNull(ModuleTypeIndex index, bool shared,
-                                     RefTypeKind kind) {
+  static constexpr ValueType RefNull(ModuleTypeIndex index, RefTypeKind kind) {
     return ValueType{
-        ValueTypeBase(index, kNullable, Exactness::kAnySubtype, shared, kind)};
+        ValueTypeBase(index, kNullable, Exactness::kAnySubtype, kind)};
   }
   static constexpr ValueType RefNull(HeapType type) {
     return ValueType{type}.AsNullable(kNullable);
   }
   static constexpr ValueType RefMaybeNull(ModuleTypeIndex index,
-                                          Nullability nullable, bool shared,
+                                          Nullability nullable,
                                           RefTypeKind kind) {
     return ValueType{
-        ValueTypeBase(index, nullable, Exactness::kAnySubtype, shared, kind)};
+        ValueTypeBase(index, nullable, Exactness::kAnySubtype, kind)};
   }
   static constexpr ValueType RefMaybeNull(HeapType type, Nullability nullable) {
     return ValueType{type}.AsNullable(nullable);
@@ -866,16 +827,9 @@ class ValueType : public ValueTypeBase {
     return AsExact(exact);
   }
 
-  constexpr ValueType AsNonShared() const {
-    if (!is_ref()) return *this;
-    return ValueType{ValueTypeBase(
-        value_type_impl::IsSharedField::update(raw_bit_field(), false))};
-  }
-
   constexpr ValueType Unpacked() const {
     if (bit_field_ == static_cast<uint32_t>(NumericKind::kI8) ||
-        bit_field_ == static_cast<uint32_t>(NumericKind::kI16) ||
-        bit_field_ == static_cast<uint32_t>(NumericKind::kWaitQueue)) {
+        bit_field_ == static_cast<uint32_t>(NumericKind::kI16)) {
       return Primitive(NumericKind::kI32);
     }
     return *this;
@@ -901,7 +855,7 @@ class ValueType : public ValueTypeBase {
       case MachineRepresentation::kFloat64:
         return Primitive(NumericKind::kF64);
       case MachineRepresentation::kTaggedPointer:
-        return Generic(GenericKind::kAny, kNullable, kNotShared);
+        return Generic(GenericKind::kAny, kNullable);
       case MachineRepresentation::kSimd128:
         return Primitive(NumericKind::kS128);
       default:
@@ -930,15 +884,15 @@ class CanonicalValueType : public ValueTypeBase {
   static constexpr CanonicalValueType Primitive(NumericKind kind) {
     return CanonicalValueType{ValueTypeBase(kind)};
   }
-  static constexpr CanonicalValueType Ref(CanonicalTypeIndex index, bool shared,
+  static constexpr CanonicalValueType Ref(CanonicalTypeIndex index,
                                           RefTypeKind kind) {
-    return CanonicalValueType{ValueTypeBase(
-        index, kNonNullable, Exactness::kAnySubtype, shared, kind)};
+    return CanonicalValueType{
+        ValueTypeBase(index, kNonNullable, Exactness::kAnySubtype, kind)};
   }
   static constexpr CanonicalValueType RefNull(CanonicalTypeIndex index,
-                                              bool shared, RefTypeKind kind) {
+                                              RefTypeKind kind) {
     return CanonicalValueType{
-        ValueTypeBase(index, kNullable, Exactness::kAnySubtype, shared, kind)};
+        ValueTypeBase(index, kNullable, Exactness::kAnySubtype, kind)};
   }
   // Technically this should take a "CanonicalHeapType", but we don't have
   // that class because there's not enough use case for it.
@@ -1024,18 +978,17 @@ class IndependentValueType : public ValueTypeBase {
 
  protected:
   explicit constexpr IndependentValueType(GenericKind kind,
-                                          Nullability nullable, bool shared)
-      : ValueTypeBase(kind, nullable, shared) {}
+                                          Nullability nullable)
+      : ValueTypeBase(kind, nullable) {}
 };
 class IndependentHeapType : public IndependentValueType {
  public:
   explicit constexpr IndependentHeapType(GenericKind kind,
-                                         Nullability nullable = kNullable,
-                                         bool shared = false)
-      : IndependentValueType(kind, nullable, shared) {}
+                                         Nullability nullable = kNullable)
+      : IndependentValueType(kind, nullable) {}
 
   constexpr IndependentHeapType AsNonNull() const {
-    return IndependentHeapType(generic_kind(), kNonNullable, is_shared());
+    return IndependentHeapType(generic_kind(), kNonNullable);
   }
 
   constexpr HeapType heap_type() const { return HeapType{*this}; }
@@ -1111,9 +1064,7 @@ constexpr MachineType machine_type(ValueKind kind) {
   return kMachineType[kind];
 }
 
-constexpr bool is_packed(ValueKind kind) {
-  return kind == kI8 || kind == kI16 || kind == kWaitQueue;
-}
+constexpr bool is_packed(ValueKind kind) { return kind == kI8 || kind == kI16; }
 constexpr ValueKind unpacked(ValueKind kind) {
   return is_packed(kind) ? kI32 : kind;
 }
@@ -1137,7 +1088,6 @@ constexpr IndependentValueType kWasmF64{NumericKind::kF64};
 constexpr IndependentValueType kWasmS128{NumericKind::kS128};
 constexpr IndependentValueType kWasmI8{NumericKind::kI8};
 constexpr IndependentValueType kWasmI16{NumericKind::kI16};
-constexpr IndependentValueType kWasmWaitQueue{NumericKind::kWaitQueue};
 constexpr IndependentHeapType kWasmVoid{GenericKind::kVoid, kNonNullable};
 // The abstract top type (super type of all other types).
 constexpr IndependentHeapType kWasmTop{GenericKind::kTop};
@@ -1145,16 +1095,10 @@ constexpr IndependentHeapType kWasmBottom{GenericKind::kBottom, kNonNullable};
 // Established reference-type and wasm-gc proposal shorthands.
 constexpr IndependentHeapType kWasmFuncRef{GenericKind::kFunc};
 constexpr IndependentHeapType kWasmAnyRef{GenericKind::kAny};
-constexpr IndependentHeapType kWasmSharedAnyRef{GenericKind::kAny, kNullable,
-                                                true};
 constexpr IndependentHeapType kWasmExternRef{GenericKind::kExtern};
 constexpr IndependentHeapType kWasmRefExtern{GenericKind::kExtern,
                                              kNonNullable};
-constexpr IndependentHeapType kWasmSharedExternRef{GenericKind::kExtern,
-                                                   kNullable, true};
 constexpr IndependentHeapType kWasmExnRef{GenericKind::kExn};
-constexpr IndependentHeapType kWasmSharedExnRef{GenericKind::kExn, kNullable,
-                                                true};
 constexpr IndependentHeapType kWasmEqRef{GenericKind::kEq};
 constexpr IndependentHeapType kWasmI31Ref{GenericKind::kI31};
 constexpr IndependentHeapType kWasmRefI31{GenericKind::kI31, kNonNullable};
@@ -1275,8 +1219,6 @@ class LoadType {
         return is_signed ? kI32Load8S : kI32Load8U;
       case kI16:
         return is_signed ? kI32Load16S : kI32Load16U;
-      case kWaitQueue:
-        return kI32Load;
       case kVoid:
       case kRef:
       case kRefNull:
@@ -1366,8 +1308,6 @@ class StoreType {
         return kI32Store8;
       case kI16:
         return kI32Store16;
-      case kWaitQueue:
-        return kI32Store;
       case kVoid:
       case kRef:
       case kRefNull:

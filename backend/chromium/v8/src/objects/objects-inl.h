@@ -429,30 +429,6 @@ T HeapObject::Acquire_ReadField(size_t offset) const
       reinterpret_cast<AtomicT*>(field_address(offset))));
 }
 
-// static
-template <typename CompareAndSwapImpl>
-Tagged<Object> HeapObject::SeqCst_CompareAndSwapField(
-    Tagged<Object> expected, Tagged<Object> value,
-    CompareAndSwapImpl compare_and_swap_impl) {
-  Tagged<Object> actual_expected = expected;
-  do {
-    Tagged<Object> old_value = compare_and_swap_impl(actual_expected, value);
-    if (old_value == actual_expected || !IsNumber(old_value) ||
-        !IsNumber(actual_expected)) {
-      return old_value;
-    }
-    if (!Object::SameNumberValue(
-            Object::NumberValue(Cast<Number>(old_value)),
-            Object::NumberValue(Cast<Number>(actual_expected)))) {
-      return old_value;
-    }
-    // The pointer comparison failed, but the numbers are equal. This can
-    // happen even if both numbers are HeapNumbers with the same value.
-    // Try again in the next iteration.
-    actual_expected = old_value;
-  } while (true);
-}
-
 constexpr bool FastInReadOnlySpaceOrSmallSmi(Tagged_t obj) {
 #if V8_STATIC_ROOTS_BOOL && CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
   // The following assert ensures that the page size check covers all our static
@@ -1862,20 +1838,6 @@ AllocationAlignment HeapObject::RequiredAlignment(InSharedSpace in_shared_space,
                       kTaggedSize);
     if (instance_type == HEAP_NUMBER_TYPE) return kDoubleUnaligned;
   }
-#if V8_ENABLE_WEBASSEMBLY
-  if (in_shared_space && v8_flags.experimental_wasm_shared) [[unlikely]] {
-    int instance_type = map->instance_type();
-    if (instance_type == WASM_STRUCT_TYPE) {
-      // The map of a shared wasm struct needs to be in the shared space.
-      DCHECK(HeapLayout::InWritableSharedSpace(map));
-      return kDoubleAligned;
-    } else if (instance_type == WASM_ARRAY_TYPE) {
-      // The map of a shared wasm array needs to be in the shared space.
-      DCHECK(HeapLayout::InWritableSharedSpace(map));
-      return kDoubleUnaligned;
-    }
-  }
-#endif
   return kTaggedAligned;
 }
 
@@ -2054,9 +2016,6 @@ Tagged<Object> Object::GetHash(Tagged<Object> obj) {
 }
 
 bool IsShared(Tagged<Object> obj) {
-  // This logic should be kept in sync with fast paths in
-  // CodeStubAssembler::SharedValueBarrier.
-
   // Smis are trivially shared.
   if (IsSmi(obj)) return true;
 
@@ -2069,10 +2028,6 @@ bool IsShared(Tagged<Object> obj) {
 
   // Check if this object is already shared.
   InstanceType instance_type = object->map()->instance_type();
-  if (InstanceTypeChecker::IsAlwaysSharedSpaceJSObject(instance_type)) {
-    DCHECK(HeapLayout::InAnySharedSpace(object));
-    return true;
-  }
   switch (instance_type) {
     case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
     case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
@@ -2120,18 +2075,9 @@ typename HandleType<Object>::MaybeType Object::Share(
 // static
 bool Object::CanBeHeldWeakly(Tagged<Object> obj) {
   if (IsJSReceiver(obj)) {
-    // TODO(v8:12547) Shared structs and arrays should only be able to point
-    // to shared values in weak collections. For now, disallow them as weak
-    // collection keys.
 #if V8_ENABLE_WEBASSEMBLY
-    if (v8_flags.experimental_wasm_shared &&
-        (IsWasmStruct(obj) || IsWasmArray(obj)) &&
-        HeapLayout::InAnySharedSpace(Cast<HeapObject>(obj))) {
-      return false;
-    }
 #endif
-    return (!v8_flags.harmony_struct ||
-            (!IsJSSharedStruct(obj) && !IsJSSharedArray(obj)));
+    return true;
   }
   return IsSymbol(obj) && !Cast<Symbol>(obj)->is_in_public_symbol_table();
 }
