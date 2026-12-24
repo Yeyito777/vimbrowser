@@ -1268,11 +1268,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   std::unique_ptr<mojo::Receiver<viz::mojom::CompositingModeReporter>>
       compositing_mode_reporter_;
 
-  // Stores the amount of time that this RenderProcessHost's shutdown has been
-  // delayed to run unload handlers, or zero if the process shutdown was not
-  // delayed due to unload handlers.
-  base::TimeDelta time_spent_running_unload_handlers_;
-
   // If the RenderProcessHost is being shutdown via Shutdown(), this records the
   // exit code.
   int shutdown_exit_code_ = -1;
