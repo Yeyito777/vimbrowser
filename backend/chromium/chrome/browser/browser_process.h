@@ -33,7 +33,6 @@
 #include "media/media_buildflags.h"
 
 class BrowserProcessPlatformPart;
-class BuildState;
 class DownloadRequestLimiter;
 class DownloadStatusUpdater;
 class GlobalFeatures;
@@ -188,17 +187,6 @@ class BrowserProcess {
   virtual StatusTray* status_tray() = 0;
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-  // This will start a timer that, if Chrome is in persistent mode, will check
-  // whether an update is available, and if that's the case, restart the
-  // browser. Note that restart code will strip some of the command line keys
-  // and all loose values from the cl this instance of Chrome was launched with,
-  // and add the command line key that will force Chrome to start in the
-  // background mode. For the full list of "blacklisted" keys, refer to
-  // |kSwitchesToRemoveOnAutorestart| array in browser_process_impl.cc.
-  virtual void StartAutoupdateTimer() = 0;
-#endif
-
   virtual activity_reporter::ActivityReporter* activity_reporter() = 0;
 
   virtual component_updater::ComponentUpdateService* component_updater() = 0;
@@ -216,7 +204,6 @@ class BrowserProcess {
       size_t precedence,
       std::unique_ptr<os_crypt_async::KeyProvider> provider) = 0;
 
-  virtual BuildState* GetBuildState() = 0;
   // Returns the feature controllers scoped to this browser process.
   virtual GlobalFeatures* GetFeatures() = 0;
 

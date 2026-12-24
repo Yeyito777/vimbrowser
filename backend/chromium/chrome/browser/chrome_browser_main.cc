@@ -103,7 +103,6 @@
 
 #include "components/headless/clipboard/headless_clipboard.h"
 #include "chrome/browser/resources_integrity.h"
-#include "chrome/browser/upgrade_detector/upgrade_detector.h"
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 #include "base/check_op.h"
@@ -323,10 +322,6 @@ void ChromeBrowserMainParts::PreCreateMainMessageLoop() {
 
 void ChromeBrowserMainParts::PostCreateMainMessageLoop() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostCreateMainMessageLoop");
-
-  // Initialize the upgrade detector here after `ChromeBrowserMainPartsAsh`
-  // has had a chance to connect the DBus services.
-  UpgradeDetector::GetInstance()->Init();
 
   // device_event_log must be initialized after the message loop. Calls to
   // {DEVICE}_LOG prior to here will only be logged with VLOG. Some
@@ -698,10 +693,6 @@ void ChromeBrowserMainParts::OnFirstIdle() {
 
 void ChromeBrowserMainParts::PostMainMessageLoopRun() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostMainMessageLoopRun");
-  // Shutdown the UpgradeDetector here before `ChromeBrowserMainPartsAsh`
-  // disconnects DBus services in its PostDestroyThreads.
-  UpgradeDetector::GetInstance()->Shutdown();
-
   // Start watching for jank during shutdown. It gets disarmed when
   // |shutdown_watcher_| object is destructed.
   constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(300)};

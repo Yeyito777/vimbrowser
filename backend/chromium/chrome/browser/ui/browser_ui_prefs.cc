@@ -8,10 +8,10 @@
 #include <string>
 
 #include "base/numerics/safe_conversions.h"
+#include "base/time/time.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "components/policy/core/common/policy_pref_names.h"
@@ -33,12 +33,11 @@
 void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
 
+  // vimbrowser: nothing asks for a relaunch; the relaunch policies stay mapped.
   registry->RegisterIntegerPref(prefs::kRelaunchNotification, 0);
   registry->RegisterIntegerPref(
       prefs::kRelaunchNotificationPeriod,
-      base::saturated_cast<int>(
-          UpgradeDetector::GetDefaultHighAnnoyanceThreshold()
-              .InMilliseconds()));
+      base::saturated_cast<int>(base::Days(7).InMilliseconds()));
   registry->RegisterDictionaryPref(prefs::kRelaunchWindow);
   registry->RegisterIntegerPref(prefs::kRelaunchFastIfOutdated, 0);
 

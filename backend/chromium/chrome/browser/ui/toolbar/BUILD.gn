@@ -6,8 +6,7 @@ import("//chrome/common/features.gni")
 import("//components/offline_pages/buildflags/features.gni")
 
 source_set("toolbar") {
-  sources = [
-  ]
+  sources = []
   public_deps = [ "//components/omnibox/browser:location_bar" ]
   deps = [
     "//base",
@@ -44,7 +43,6 @@ source_set("toolbar") {
   public_deps += [
     "//base",
     "//chrome/app:command_ids",
-    "//chrome/browser/upgrade_detector",
     "//components/favicon/core",
     "//components/prefs",
     "//components/tabs:public",

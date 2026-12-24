@@ -36,7 +36,6 @@
 #include "services/network/public/cpp/network_quality_tracker.h"
 #include "ui/base/unowned_user_data/unowned_user_data_host.h"
 
-#include "chrome/browser/upgrade_detector/build_state.h"
 
 
 class GlobalFeatures;
@@ -150,10 +149,6 @@ class BrowserProcessImpl : public BrowserProcess,
   StatusTray* status_tray() override;
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-  void StartAutoupdateTimer() override;
-#endif
-
   activity_reporter::ActivityReporter* activity_reporter() override;
   component_updater::ComponentUpdateService* component_updater() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;
@@ -164,8 +159,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void set_additional_os_crypt_async_provider_for_test(
       size_t precedence,
       std::unique_ptr<os_crypt_async::KeyProvider> provider) override;
-
-  BuildState* GetBuildState() override;
 
   static void RegisterPrefs(PrefRegistrySimple* registry);
   GlobalFeatures* GetFeatures() override;
@@ -258,17 +251,6 @@ class BrowserProcessImpl : public BrowserProcess,
   PrefChangeRegistrar pref_change_registrar_;
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-  base::RepeatingTimer autoupdate_timer_;
-
-  // Gets called by autoupdate timer to see if browser needs restart and can be
-  // restarted, and if that's the case, restarts the browser.
-  void OnAutoupdateTimer();
-  bool IsRunningInBackground() const;
-  void OnPendingRestartResult(bool is_update_pending_restart);
-  void RestartBackgroundInstance();
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-
   std::unique_ptr<activity_reporter::ActivityReporter> activity_reporter_;
 
   // component updater is normally not used under ChromeOS due
@@ -291,7 +273,6 @@ class BrowserProcessImpl : public BrowserProcess,
   base::OnceClosure quit_closure_;
 
 
-  BuildState build_state_;
 
 
   ui::UnownedUserDataHost unowned_user_data_host_;

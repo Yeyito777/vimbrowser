@@ -33,13 +33,6 @@ void SetNewCommandLine(std::unique_ptr<base::CommandLine> new_command_line);
 // update that was detected while the browser was in persistent mode.
 void RelaunchChromeBrowserWithNewCommandLineIfNeeded();
 
-// Windows:
-//  Checks if chrome_new.exe is present in the current instance's install.
-// Linux:
-//  Checks if the last modified time of chrome is newer than that of the current
-//  running instance.
-bool IsUpdatePendingRestart();
-
 #endif  // !BUILDFLAG(IS_MAC)
 
 using RelaunchChromeBrowserCallback =

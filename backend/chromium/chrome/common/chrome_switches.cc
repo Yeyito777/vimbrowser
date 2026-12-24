@@ -131,10 +131,6 @@ const char kBrowserSigninAutoAccept[] = "auto-accept-browser-signin-for-tests";
 constexpr char kBypassAccountAlreadyUsedByAnotherProfileCheck[] =
     "bypass-account-already-used-by-another-profile-check";
 
-// How often (in seconds) to check for updates. Should only be used for testing
-// purposes.
-const char kCheckForUpdateIntervalSec[] = "check-for-update-interval";
-
 // Comma-separated list of SSL cipher suites to disable.
 const char kCipherSuiteBlacklist[] = "cipher-suite-blacklist";
 
@@ -489,20 +485,8 @@ const char kSilentLaunch[] = "silent-launch";
 // normally possible) for testing purposes.
 const char kSimulateBrowsingDataLifetime[] = "simulate-browsing-data-lifetime";
 
-// Simulates a critical update being available.
-const char kSimulateCriticalUpdate[] = "simulate-critical-update";
-
 // Simulates that elevation is needed to recover upgrade channel.
 const char kSimulateElevatedRecovery[] = "simulate-elevated-recovery";
-
-// Simulates that current version is outdated.
-const char kSimulateOutdated[] = "simulate-outdated";
-
-// Simulates that current version is outdated and auto-update is off.
-const char kSimulateOutdatedNoAU[] = "simulate-outdated-no-au";
-
-// Simulates an update being available.
-const char kSimulateUpgrade[] = "simulate-upgrade";
 
 // Sets the IdleTimeout policy to a very short value (shorter than normally
 // possible) for testing purposes.

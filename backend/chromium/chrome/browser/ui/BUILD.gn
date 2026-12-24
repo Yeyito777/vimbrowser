@@ -168,7 +168,6 @@ static_library("ui") {
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
-    "//chrome/browser/obsolete_system",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/picture_in_picture:impl",
@@ -949,7 +948,6 @@ static_library("ui") {
       # TODO(crbug.com/419210492): Remove this dependency with chrome/browser/ui/sharing_hub
       # and chrome/browser/ui/views/sharing_hub/ get componentized.
       "//chrome/browser/prefs:util",
-      "//chrome/browser/upgrade_detector",
       "//ui/base/mojom:ui_base_types",
     ]
 

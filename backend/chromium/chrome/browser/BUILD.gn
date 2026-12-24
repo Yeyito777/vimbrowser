@@ -56,7 +56,6 @@ buildflag_header("buildflags") {
   header = "buildflags.h"
   flags = [
     "ENABLE_UPDATER=$enable_updater",
-    "ENABLE_UPDATE_NOTIFICATIONS=$enable_update_notifications",
     "USE_MINIKIN_HYPHENATION=$use_minikin_hyphenation",
     "USE_THIN_LTO=$use_thin_lto",
   ]
@@ -719,7 +718,6 @@ static_library("browser") {
     "//chrome/browser/google",
     "//chrome/browser/headless",
     "//chrome/browser/interstitials",
-    "//chrome/browser/obsolete_system",
     "//chrome/browser/profiles",
     "//chrome/browser/ui/tabs:tab_enums",
   ]
@@ -802,7 +800,6 @@ static_library("browser") {
     "//chrome/browser/notifications",
     "//chrome/browser/notifications:system_notification_helper",
     "//chrome/browser/notifications:system_notification_helper_impl",
-    "//chrome/browser/obsolete_system:impl",
     "//chrome/browser/origin_trials",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
@@ -1326,9 +1323,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/upgrade_detector",
-    "//chrome/browser/upgrade_detector:build_state_observer",
-    "//chrome/browser/upgrade_detector:impl",
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications:features",
     "//chrome/browser/web_applications:web_applications_metrics",
@@ -1410,12 +1404,6 @@ static_library("browser") {
     # componentized:
     # - c/b/sharing/click_to_call/click_to_call_ui_controller.h
     # - c/b/sharing/sms/sms_remote_fetcher_ui_controller.h
-
-    # TODO(crbug.com/441020158): Remove this circular dependency when the following headers get
-    # componentized:
-    # - c/b/enterprise/browser_management/management_service_factory.h
-    # - c/b/lifetime/application_lifetime.h
-    "//chrome/browser/upgrade_detector:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets componentized.
@@ -1668,7 +1656,6 @@ static_library("browser") {
     ]
     deps += [
       "//chrome/browser/ui/webui/updater:mojo_bindings",
-      "//chrome/browser/updates:update_metrics",
       "//chrome/updater:browser_sources",
       "//components/supervised_user/core/common:features",
       "//components/themes:policy",
@@ -1692,7 +1679,6 @@ static_library("browser") {
       "download/download_status_updater_linux.cc",
       "first_run/first_run_internal_linux.cc",
       "first_run/upgrade_util_linux.cc",
-      "first_run/upgrade_util_linux.h",
       "icon_loader_auralinux.cc",
       "shell_integration_linux.cc",
       "shell_integration_linux.h",

@@ -146,7 +146,6 @@
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
-#include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/live_caption/pref_names.h"
 #include "components/soda/constants.h"
@@ -807,7 +806,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // vimbrowser: the Task Manager is removed; its end-process pref stays
   // registered because the TaskManagerEndProcessEnabled policy maps to it.
   registry->RegisterBooleanPref(prefs::kTaskManagerEndProcessEnabled, true);
-  UpgradeDetector::RegisterPrefs(registry);
   registry->RegisterIntegerPref(prefs::kLastWhatsNewVersion, 0);
 
 

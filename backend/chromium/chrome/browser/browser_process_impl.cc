@@ -58,7 +58,6 @@
 #include "chrome/browser/icon_manager.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
-#include "chrome/browser/lifetime/switch_utils.h"
 #include "chrome/browser/media/chrome_media_session_client.h"
 #include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
@@ -145,7 +144,6 @@
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/first_run/upgrade_util.h"
 #endif
 
 #if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
@@ -171,7 +169,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
 // How often to check if the persistent instance of Chrome needs to restart
 // to install an update.
-static const int kUpdateCheckIntervalHours = 6;
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_OZONE)
@@ -669,11 +666,6 @@ void BrowserProcessImpl::set_additional_os_crypt_async_provider_for_test(
       std::make_pair(precedence, std::move(provider)));
 }
 
-BuildState* BrowserProcessImpl::GetBuildState() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return &build_state_;
-}
-
 // static
 void BrowserProcessImpl::RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kDefaultBrowserSettingEnabled, false);
@@ -714,13 +706,6 @@ StatusTray* BrowserProcessImpl::status_tray() {
   return nullptr;
 }
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-void BrowserProcessImpl::StartAutoupdateTimer() {
-  autoupdate_timer_.Start(FROM_HERE, base::Hours(kUpdateCheckIntervalHours),
-                          this, &BrowserProcessImpl::OnAutoupdateTimer);
-}
-#endif
 
 activity_reporter::ActivityReporter* BrowserProcessImpl::activity_reporter() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -975,75 +960,3 @@ void BrowserProcessImpl::Unpin() {
 
   chrome::ShutdownIfNeeded();
 }
-
-// Mac is currently not supported.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-
-bool BrowserProcessImpl::IsRunningInBackground() const {
-  // Check if browser is in the background.
-  const auto* const keep_alive_registry = KeepAliveRegistry::GetInstance();
-  return !keep_alive_registry->IsOriginRegistered(KeepAliveOrigin::BROWSER) &&
-         keep_alive_registry->IsKeepingAlive();
-}
-
-void BrowserProcessImpl::RestartBackgroundInstance() {
-  base::CommandLine* old_cl = base::CommandLine::ForCurrentProcess();
-  auto new_cl = std::make_unique<base::CommandLine>(old_cl->GetProgram());
-
-  base::CommandLine::SwitchMap switches = old_cl->GetSwitches();
-  switches::RemoveSwitchesForAutostart(&switches);
-
-  // Append the rest of the switches (along with their values, if any)
-  // to the new command line
-  for (const auto& it : switches) {
-    const auto& switch_name = it.first;
-    const auto& switch_value = it.second;
-    if (switch_value.empty()) {
-      new_cl->AppendSwitch(switch_name);
-    } else {
-      new_cl->AppendSwitchNative(switch_name, switch_value);
-    }
-  }
-
-  // Switches to add when auto-restarting Chrome.
-  static constexpr const char* kSwitchesToAddOnAutorestart[] = {
-      switches::kNoStartupWindow};
-
-  // Ensure that our desired switches are set on the new process.
-  for (const char* switch_to_add : kSwitchesToAddOnAutorestart) {
-    if (!new_cl->HasSwitch(switch_to_add)) {
-      new_cl->AppendSwitch(switch_to_add);
-    }
-  }
-
-
-  DLOG(WARNING) << "Shutting down current instance of the browser.";
-  chrome::AttemptExit();
-
-  upgrade_util::SetNewCommandLine(std::move(new_cl));
-}
-
-void BrowserProcessImpl::OnAutoupdateTimer() {
-  if (IsRunningInBackground()) {
-    // upgrade_util::IsUpdatePendingRestart touches the disk, so do it on a
-    // suitable thread.
-    base::ThreadPool::PostTaskAndReplyWithResult(
-        FROM_HERE,
-        {base::TaskPriority::BEST_EFFORT,
-         base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN, base::MayBlock()},
-        base::BindOnce(&upgrade_util::IsUpdatePendingRestart),
-        base::BindOnce(&BrowserProcessImpl::OnPendingRestartResult,
-                       base::Unretained(this)));
-  }
-}
-
-void BrowserProcessImpl::OnPendingRestartResult(
-    bool is_update_pending_restart) {
-  // Make sure that the browser is still in the background after returning from
-  // the check.
-  if (is_update_pending_restart && IsRunningInBackground()) {
-    DLOG(WARNING) << "Detected update.  Restarting browser.";
-    RestartBackgroundInstance();
-  }
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
