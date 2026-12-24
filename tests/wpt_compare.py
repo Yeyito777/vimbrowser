@@ -11,7 +11,15 @@ whose result differs is run three more times on each build, alone and with more
 time. Every crash is reported with its stack. Run the same command again to
 continue an interrupted run.
 
-Needs Linux, Xvfb and Pillow. The servers listen on 127.0.0.x only, and only the
+--quick leaves out the tests in wpt/slow.txt, which took more than five seconds
+or were unstable. That is 98 % of the tests in 40 % of the time. --saved DIR
+keeps the first results of the old build there, so that the next run with the
+same old build only has to run the new one. Several runs can share a machine.
+
+Either binary may be stock Chrome of that version, a file named "chrome" from
+Chrome for Testing. Its crashes have no stack.
+
+Needs Linux, Xvfb and Pillow. The servers listen on 127.0.x.x only, and only the
 test browsers resolve the *.test hosts to them and accept their certificate.
 Manual, print and WebDriver-protocol tests are not run.
 """
@@ -21,7 +29,9 @@ import base64
 from collections import Counter, defaultdict, deque
 import concurrent.futures as futures
 from contextlib import contextmanager
+import fcntl
 import fnmatch
+import gzip
 import hashlib
 import io
 import json
@@ -42,9 +52,11 @@ import time
 import traceback
 import urllib.request
 
-from engine_harness import BrowserExited, isolated_display, launch, until
+import engine_harness
+from engine_harness import BrowserExited, isolated_display, until
 
 HERE = Path(__file__).resolve().parent
+CHROME_TOP = 87  # Height of the tab strip and the toolbar.
 CHROMIUM = "147.0.7727.118"
 WEBGL = "8fc2a0dff53abfc0cf2c140d8420759b2036cc54"  # DEPS of that version.
 SOURCE = "https://chromium.googlesource.com"
@@ -220,16 +232,18 @@ def select(root, directories, only):
 
 
 def chunks(tests):
-    """Batches of one kind and directory, the same for the same selection."""
+    """Batches of one kind and directory, the same for the same selection. A long
+    test counts for three: in some directories every one of them times out."""
     size = {"testharness": 25, "reftest": 50, "crashtest": 50, "webgl": 15}
-    batch, key = [], None
+    batch, key, filled = [], None, 0
     for test in tests:
         now = (test["kind"], test["id"].split("/")[1])
-        if batch and (now != key or len(batch) >= size[now[0]]):
+        if batch and (now != key or filled >= size[now[0]]):
             yield batch
-            batch = []
+            batch, filled = [], 0
         key = now
         batch.append(test)
+        filled += 3 if test["long"] else 1
     if batch:
         yield batch
 
@@ -266,8 +280,27 @@ if __name__ == "__main__":
 """
 
 
+NETWORK = 0  # Of this run: 127.0.NETWORK.x.
+
+
+def reserve_network():
+    """Another run on this machine uses the same ports on other addresses."""
+    global NETWORK
+    for NETWORK in range(100):
+        lock = open(f"/tmp/wpt-network-{NETWORK}.lock", "a")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with socket.socket() as probe:  # An older copy of this file does not lock.
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                probe.bind((server_ip(0), PORTS["http"][0]))
+            return lock
+        except OSError:
+            lock.close()
+    raise SystemExit("100 runs on this machine")
+
+
 def server_ip(index):
-    return f"127.0.0.{10 + index}"
+    return f"127.0.{NETWORK}.{10 + index}"
 
 
 @contextmanager
@@ -691,6 +724,7 @@ class Page:
         self.tools = tools
         self.inputs = {}
         self.other_crashes = 0
+        self.opened = lambda: None
         self.target = tools.call("Target.createTarget", url="about:blank")["targetId"]
         self.session = self.attach(self.target)
         call = lambda method, **params: tools.call(method, self.session, **params)
@@ -749,6 +783,7 @@ class Page:
             info = params["targetInfo"]
             # Attaching popups with Target.setAutoAttach would stall their loading.
             if info["type"] == "page" and info.get("openerId"):
+                self.opened()
                 try:
                     self.attach(info["targetId"])
                 except CommandError:
@@ -857,6 +892,14 @@ def run_reftest(page, test, seconds, references, result, settle=0):
                   images=images, pixels=hashlib.sha256(image).hexdigest()[:16])
 
 
+def raise_popup(browser):
+    """The shell opens a popup that no click asked for behind the current tab.
+    Such a page never prefetches, for example. Chrome shows it at once."""
+    tabs = browser.json("tabs").get("tabs")
+    if tabs:
+        browser.ipc("tab-focus", max(tab["id"] for tab in tabs))
+
+
 def run_page(browser, tools, test, multiplier, references):
     """Result of one test: {"status", "subtests": {name: [status, message]}}."""
     kind = test["kind"]
@@ -865,6 +908,8 @@ def run_page(browser, tools, test, multiplier, references):
                 WEBGL_REPORT if kind == "webgl" else None)
     # The shell suspends a tab behind another one, here behind a test's popup.
     browser.ipc("tab-activity", browser.json("tabs")["active_tabid"], 300000)
+    if any(map(is_chrome, WORKER.get("binaries", {}).values())):
+        page.opened = lambda: raise_popup(browser)
     result = {"status": "ERROR", "subtests": {}}
     try:
         if kind in ("testharness", "webgl"):
@@ -933,6 +978,72 @@ def switches(ip, kind):
             "--allow-pre-commit-input", "--short-reporting-delay",
             "--disable-audio-output", "--js-flags=--expose-gc",
             *graphics)
+
+
+# The shell's fonts, from src/browser_font_settings.h.
+SERIF = ",DejaVu Serif,Nimbus Roman,Liberation Serif,Times New Roman"
+CHROME_PREFERENCES = {
+    "webkit": {"webprefs": {"fonts": {
+        "standard": {"Zyyy": SERIF}, "serif": {"Zyyy": SERIF},
+        "sansserif": {"Zyyy": ",DejaVu Sans,Nimbus Sans,Liberation Sans,Arial"},
+        "fixed": {"Zyyy": ",DejaVu Sans Mono,Nimbus Mono PS,Liberation Mono,Courier New"}}}}}
+
+
+def is_chrome(binary):
+    return Path(binary).name == "chrome"
+
+
+class Chrome:
+    """Stock Chrome, with what this file uses of engine_harness.Browser."""
+
+    def __init__(self, profile, port, process):
+        self.profile, self.port, self.process = profile, port, process
+
+    def ipc(self, *_):
+        pass  # It does not suspend a tab with focus emulation.
+
+    def json(self, _):
+        return {"active_tabid": 0}
+
+
+@contextmanager
+def launch(binary, *, url, x11_display, switches):
+    if not is_chrome(binary):
+        with engine_harness.launch(binary, url=url, x11_display=x11_display,
+                                   switches=switches) as browser:
+            yield browser
+        return
+    with tempfile.TemporaryDirectory(prefix="chrome-", ignore_cleanup_errors=True) as tmp:
+        profile, port = Path(tmp), engine_harness.unused_port()
+        (profile / "data/Default").mkdir(parents=True)
+        (profile / "data/Default/Preferences").write_text(json.dumps(CHROME_PREFERENCES))
+        # Below the tabs and the toolbar, the page is as large as in Vimbrowser.
+        arguments = [binary, f"--user-data-dir={tmp}/data", f"--remote-debugging-port={port}",
+                     "--window-position=0,0", f"--window-size=1025,{784 + CHROME_TOP}",
+                     "--no-first-run", "--no-default-browser-check", "--disable-infobars",
+                     "--disable-search-engine-choice-screen", "--disable-component-update",
+                     "--disable-background-networking", "--disable-sync", "--disable-gpu",
+                     "--password-store=basic", "--enable-logging=stderr", *switches, url]
+        with (profile / "browser.log").open("wb") as log:
+            process = subprocess.Popen(arguments, env={**os.environ, "DISPLAY": x11_display},
+                                       start_new_session=True, stdout=log, stderr=log)
+        try:
+            def answers():
+                if process.poll() is not None:
+                    raise BrowserExited(process.returncode, "startup")
+                try:
+                    socket.create_connection(("127.0.0.1", port), 5).close()
+                    return True
+                except ConnectionRefusedError:
+                    return False
+            until(answers, "Chrome", 25)
+            yield Chrome(profile, port, process)
+        finally:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
 
 
 def quiet_environment(tmp):
@@ -1120,13 +1231,13 @@ def follow_parent(parent):
     os.kill(os.getpid(), signal.SIGTERM)
 
 
-def work(connection, ip, binaries, out):
+def work(connection, ip, binaries, out, saved):
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # The parent decides.
     signal.signal(signal.SIGTERM, leave)
     threading.Thread(target=follow_parent, args=(os.getppid(),), daemon=True).start()
     # The harness prints each broken browser's log. Crashes are recorded here.
     os.dup2(os.open(os.devnull, os.O_WRONLY), 2)
-    WORKER.update(ip=ip, binaries=binaries, out=Path(out))
+    WORKER.update(ip=ip, binaries=binaries, out=Path(out), saved=saved)
     while True:
         function, *arguments = connection.recv()
         try:
@@ -1140,13 +1251,13 @@ class Workers:
     """One pipe per process. A shared queue would not survive a worker that is
     stopped while it holds the queue's lock."""
 
-    def __init__(self, count, server_count, binaries, out):
+    def __init__(self, count, server_count, binaries, out, saved):
         context = multiprocessing.get_context("spawn")
         self.processes = {}
         for i in range(count):
             ours, theirs = context.Pipe()
             process = context.Process(target=work, args=(
-                theirs, server_ip(i % server_count), binaries, str(out)))
+                theirs, server_ip(i % server_count), binaries, str(out), saved))
             process.start()
             theirs.close()
             self.processes[ours] = process
@@ -1210,10 +1321,42 @@ def failed_checks(results):
     return found
 
 
+def saved_result(test):
+    name = digest(test)
+    return WORKER["saved"] / name[:2] / f"{name}.json.gz"
+
+
+def run_old(tests):
+    """The first results of the old build, from --saved where it has them."""
+    results, missing = {}, tests
+    if WORKER["saved"]:
+        missing = []
+        for test in tests:
+            try:
+                results[test["id"]] = json.loads(gzip.decompress(saved_result(test).read_bytes()))
+            except FileNotFoundError:
+                missing.append(test)
+    if missing:
+        results |= run_batch(WORKER["binaries"]["old"], missing, WORKER["ip"])
+    if WORKER["saved"]:
+        for test in missing:
+            result = results[test["id"]]
+            if result["status"] in ("BROWSER-HUNG", "BROWSER-EXIT", "NO-BROWSER"):
+                continue  # Perhaps not the fault of this test.
+            path = saved_result(test)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            partial = path.with_suffix(f".{os.getpid()}")
+            partial.write_bytes(gzip.compress(json.dumps(
+                {k: v for k, v in result.items() if k != "images"}).encode(), 5))
+            partial.replace(path)
+    return results
+
+
 def first_pass(key, tests, order):
     results, crashes = {}, []
     for build in order:
-        results[build] = run_batch(WORKER["binaries"][build], tests, WORKER["ip"])
+        results[build] = (run_old(tests) if build == "old" else
+                          run_batch(WORKER["binaries"][build], tests, WORKER["ip"]))
         crashes += crash_records(results[build], build, "first")
     rows, counts = [], {build: Counter() for build in BUILDS}
     slow = sorted(([r["seconds"], r["status"], build, test] for build in BUILDS
@@ -1282,7 +1425,8 @@ def preflight(binaries):
     for build in BUILDS:
         results = run_batch(binaries[build], [*checks, crash], server_ip(0), 2)
         crashed = results.pop(crash["id"])
-        if crashed["status"] != "CRASH" or "#0 " not in crashed.get("crashes", [""])[0]:
+        stack = is_chrome(binaries[build]) or "#0 " in crashed.get("crashes", [""])[0]
+        if crashed["status"] != "CRASH" or not stack:
             raise SystemExit(f"preflight: a crash of the {build} build was missed: {crashed}")
         for test, result in results.items():
             if set(outcomes(result).values()) - GOOD:
@@ -1298,13 +1442,17 @@ def run(options):
     tests, stale = select(root, options.dirs or DIRECTORIES, options.only)
     if options.skip:
         tests = [t for t in tests if not any(fnmatch.fnmatchcase(t["id"], s) for s in options.skip)]
+    if options.quick:
+        slow = set((HERE / "wpt/slow.txt").read_text().splitlines())
+        tests = [t for t in tests if t["id"] not in slow]
     if not tests:
         raise SystemExit("no tests selected")
     for name in ("chunks", "retries", "images"):
         (out / name).mkdir(parents=True, exist_ok=True)
     identity = {"revision": (root / "revision").read_text().strip(),
-                "builds": {b: {name: file_hash(Path(binaries[b]).parent / name)
-                               for name in ("vimbrowser", "libcef.so")} for b in BUILDS}}
+                "builds": {b: {name: file_hash(Path(binaries[b]).parent / name) for name in
+                               (("chrome",) if is_chrome(binaries[b]) else
+                                ("vimbrowser", "libcef.so"))} for b in BUILDS}}
     meta = out / "meta.json"
     if meta.exists() and json.loads(meta.read_text())["identity"] != identity:
         raise SystemExit(f"{out} belongs to other builds or another WPT revision")
@@ -1312,16 +1460,21 @@ def run(options):
     save(meta, {"identity": identity, "binaries": binaries, "stale": stale,
                 "tests": len(tests), "chunks": [key for key, _ in batches]})
 
+    saved = options.saved and options.saved.resolve() / digest(identity["revision"],
+                                                               identity["builds"]["old"])
+    network = reserve_network()  # Held until the end.
     server_count = max(1, (options.shards + options.per_server - 1) // options.per_server)
     with servers(root, server_count):
         environment = dict(os.environ)
         preflight(binaries)
         os.environ.clear()
         os.environ.update(environment)
-        workers = Workers(options.shards, server_count, binaries, out)
+        workers = Workers(options.shards, server_count, binaries, out, saved)
         try:
             todo = [(key, batch) for key, batch in batches
                     if not (out / "chunks" / f"{key}.json").exists()]
+            # The slowest first, so that the last shards do not work on them alone.
+            todo.sort(key=lambda entry: -sum(test["long"] for test in entry[1]))
             print(f"{len(tests)} tests, {len(todo)} of {len(batches)} batches to run, "
                   f"{options.shards} shards, {server_count} servers", flush=True)
             workers.run([(first_pass, key, batch, BUILDS if i % 2 else BUILDS[::-1])
@@ -1340,6 +1493,7 @@ def run(options):
                          if not (out / "retries" / f"{key}.json").exists()], "retries")
         finally:
             workers.close()
+    network.close()
     return report(out, removals, {})
 
 
@@ -1422,8 +1576,9 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
     old_tests = {c["test"] for c in crashes if c["build"] == "old"}
 
     lines = [f"# WPT {meta['identity']['revision']}", ""]
-    lines += [f"{b}: {meta['binaries'][b]} (libcef {meta['identity']['builds'][b]['libcef.so'][:12]})"
-              for b in BUILDS]
+    for build in BUILDS:
+        name, checksum = list(meta["identity"]["builds"][build].items())[-1]
+        lines.append(f"{build}: {meta['binaries'][build]} ({name} {checksum[:12]})")
     lines += ["", f"{sum(c['tests'] for c in first)} of {meta['tests']} tests run on both builds. "
               f"{meta['stale']} manifest entries have no file.",
               f"Batches not run: {len(meta['chunks']) - len(first)}. "
@@ -1500,6 +1655,9 @@ def main():
     command.add_argument("--dirs", nargs="+", help="top-level directories, in this order")
     command.add_argument("--only", nargs="+", help="test id globs, instead of directories")
     command.add_argument("--skip", nargs="+", help="test id globs to leave out")
+    command.add_argument("--quick", action="store_true", help="leave out wpt/slow.txt")
+    command.add_argument("--saved", type=Path, metavar="DIR",
+                         help="keep the old build's results there and use them again")
     command.add_argument("--minutes", type=float, help="start no new batch after this")
     command.add_argument("--removals", type=Path, default=HERE / "wpt/expected_removals.txt")
     command = commands.add_parser("report")
