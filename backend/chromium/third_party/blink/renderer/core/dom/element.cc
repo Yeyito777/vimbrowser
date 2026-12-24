@@ -5589,7 +5589,8 @@ StyleRecalcChange Element::RecalcOwnStyle(
     if (needs_reinsert) {
       LayoutTreeBuilderTraversal::ParentLayoutObject(*this)->AddChild(
           layout_object,
-          LayoutTreeBuilderTraversal::NextSiblingLayoutObject(*this));
+          InlineWrapperOrSelf(
+              LayoutTreeBuilderTraversal::NextSiblingLayoutObject(*this)));
       layout_object->UpdateAfterReinsert(*old_style);
     }
   }
