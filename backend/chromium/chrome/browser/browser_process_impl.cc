@@ -131,7 +131,6 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "chrome/browser/chrome_browser_main_mac.h"
-#include "chrome/browser/media/webrtc/system_media_capture_permissions_stats_mac.h"
 #endif
 
 #include "ui/message_center/message_center.h"
@@ -264,11 +263,6 @@ void BrowserProcessImpl::Init() {
 
   DCHECK(!webrtc_event_log_manager_);
   webrtc_event_log_manager_ = std::make_unique<WebRtcEventLogManager>();
-
-#if BUILDFLAG(IS_MAC)
-  system_media_permissions::LogSystemMediaPermissionsStartupStats();
-#endif
-
 
   features_->PostBrowserProcessInit();
 
