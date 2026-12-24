@@ -71,8 +71,6 @@ source_set("indexed_db") {
     "instance/record.h",
     "instance/transaction.cc",
     "instance/transaction.h",
-    "mock_browsertest_indexed_db_class_factory.cc",
-    "mock_browsertest_indexed_db_class_factory.h",
     "status.cc",
     "status.h",
   ]

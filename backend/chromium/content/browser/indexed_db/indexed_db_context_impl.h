@@ -19,7 +19,6 @@
 #include "base/threading/sequence_bound.h"
 #include "components/services/storage/privileged/mojom/indexed_db_client_state_checker.mojom.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
-#include "components/services/storage/privileged/mojom/indexed_db_control_test.mojom.h"
 #include "components/services/storage/public/cpp/quota_client_callback_wrapper.h"
 #include "components/services/storage/public/mojom/blob_storage_context.mojom.h"
 #include "components/services/storage/public/mojom/file_system_access_context.mojom.h"
@@ -54,7 +53,6 @@ namespace content::indexed_db {
 // thread, so almost all interaction is declared via a mojo interface.
 class CONTENT_EXPORT IndexedDBContextImpl
     : public storage::mojom::IndexedDBControl,
-      public storage::mojom::IndexedDBControlTest,
       public storage::mojom::QuotaClient {
  public:
   // If `base_data_path` is empty, nothing will be saved to disk.
@@ -100,37 +98,8 @@ class CONTENT_EXPORT IndexedDBContextImpl
   void SetForceKeepSessionState() override;
   void ApplyPolicyUpdates(std::vector<storage::mojom::StoragePolicyUpdatePtr>
                               policy_updates) override;
-  void BindTestInterfaceForTesting(
-      mojo::PendingReceiver<storage::mojom::IndexedDBControlTest> receiver)
-      override;
   void AddObserver(
       mojo::PendingRemote<storage::mojom::IndexedDBObserver> observer) override;
-
-  base::FilePath GetFilePathForTesting(
-      const storage::BucketLocator& bucket_locator);
-
-  // mojom::IndexedDBControlTest implementation:
-  void GetBaseDataPathForTesting(
-      GetBaseDataPathForTestingCallback callback) override;
-  void GetFilePathForTesting(const storage::BucketLocator& bucket_locator,
-                             GetFilePathForTestingCallback callback) override;
-  void ResetCachesForTesting(base::OnceClosure callback) override;
-  void GetPathForBlobForTesting(
-      const storage::BucketLocator& bucket_locator,
-      int64_t database_id,
-      int64_t blob_number,
-      GetPathForBlobForTestingCallback callback) override;
-  void FlushBackingStoreForTesting(const storage::BucketLocator& bucket_locator,
-                                   base::OnceClosure callback) override;
-  void FlushBucketSequenceForTesting(
-      const storage::BucketLocator& bucket_locator,
-      base::OnceClosure callback) override;
-  void GetUsageForTesting(GetUsageForTestingCallback) override;
-  void BindMockFailureSingletonForTesting(
-      mojo::PendingReceiver<storage::mojom::MockFailureInjector> receiver)
-      override;
-  void ForceInitializeFromFilesForTesting(
-      ForceInitializeFromFilesForTestingCallback callback) override;
 
   // storage::mojom::QuotaClient implementation:
   void GetBucketUsage(const storage::BucketLocator& bucket,
@@ -316,14 +285,8 @@ class CONTENT_EXPORT IndexedDBContextImpl
   mojo::Receiver<storage::mojom::QuotaClient> quota_client_receiver_;
 
   mojo::ReceiverSet<storage::mojom::IndexedDBControl> control_receivers_;
-  mojo::ReceiverSet<storage::mojom::IndexedDBControlTest> test_receivers_;
 
   mojo::RemoteSet<storage::mojom::IndexedDBObserver> observers_;
-
-  // For testing: when non-null, this receiver will be passed off to the next
-  // bucket context that's created.
-  mojo::PendingReceiver<storage::mojom::MockFailureInjector>
-      pending_failure_injector_;
 
   std::map<storage::BucketLocator,
            base::SequenceBound<BucketContext>,

@@ -75,7 +75,6 @@
 #include "content/browser/indexed_db/instance/leveldb/active_blob_registry.h"
 #include "content/browser/indexed_db/instance/leveldb/compaction_task.h"
 #include "content/browser/indexed_db/instance/leveldb/tombstone_sweeper.h"
-#include "content/browser/indexed_db/mock_browsertest_indexed_db_class_factory.h"
 #include "content/browser/indexed_db/status.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "storage/browser/blob/blob_data_handle.h"
@@ -97,10 +96,9 @@ using blink::mojom::IDBKeyType;
 
 namespace content::indexed_db::level_db {
 
-std::unique_ptr<TransactionalLevelDBFactory>& GetTransactionalLevelDBFactory() {
-  static base::NoDestructor<std::unique_ptr<TransactionalLevelDBFactory>>
-      factory(std::make_unique<DefaultTransactionalLevelDBFactory>());
-  return *factory;
+TransactionalLevelDBFactory* GetTransactionalLevelDBFactory() {
+  static base::NoDestructor<DefaultTransactionalLevelDBFactory> factory;
+  return factory.get();
 }
 
 // An RAII helper to ensure that "DidCommitTransaction" is called
@@ -2183,10 +2181,6 @@ Status BackingStore::Transaction::RenameIndex(int64_t object_store_id,
 
   index_it->second.name = new_name;
   return Status::OK();
-}
-
-void BackingStore::FlushForTesting() {
-  db_->CompactAll();
 }
 
 blink::mojom::IDBValuePtr BackingStore::Transaction::BuildMojoValue(
@@ -4639,13 +4633,6 @@ void BackingStore::Transaction::PutExternalObjects(
     record = it->second.get();
   }
   record->SetExternalObjects(external_objects);
-}
-
-void BindMockFailureSingletonForTesting(
-    mojo::PendingReceiver<storage::mojom::MockFailureInjector> receiver) {
-  GetTransactionalLevelDBFactory() =
-      std::make_unique<MockBrowserTestIndexedDBClassFactory>(
-          std::move(receiver));
 }
 
 }  // namespace content::indexed_db::level_db

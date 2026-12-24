@@ -649,12 +649,6 @@ void IndexedDBContextImpl::ApplyPolicyUpdates(
   }
 }
 
-void IndexedDBContextImpl::BindTestInterfaceForTesting(
-    mojo::PendingReceiver<storage::mojom::IndexedDBControlTest> receiver) {
-  DCHECK(idb_task_runner()->RunsTasksInCurrentSequence());
-  test_receivers_.Add(this, std::move(receiver));
-}
-
 void IndexedDBContextImpl::AddObserver(
     mojo::PendingRemote<storage::mojom::IndexedDBObserver> observer) {
   idb_task_runner()->PostTask(
@@ -667,85 +661,6 @@ void IndexedDBContextImpl::AddObserver(
             }
           },
           weak_factory_.GetWeakPtr(), std::move(observer)));
-}
-
-void IndexedDBContextImpl::GetBaseDataPathForTesting(
-    GetBaseDataPathForTestingCallback callback) {
-  std::move(callback).Run(GetLegacyDataPath());
-}
-
-void IndexedDBContextImpl::GetFilePathForTesting(
-    const BucketLocator& bucket_locator,
-    GetFilePathForTestingCallback callback) {
-  std::move(callback).Run(GetFilePathForTesting(bucket_locator));  // IN-TEST
-}
-
-base::FilePath IndexedDBContextImpl::GetFilePathForTesting(
-    const BucketLocator& bucket_locator) {
-  return GetLevelDBPath(GetDataPath(bucket_locator), bucket_locator);
-}
-
-void IndexedDBContextImpl::ResetCachesForTesting(base::OnceClosure callback) {
-  bucket_set_.clear();
-  bucket_size_map_.clear();
-  std::move(callback).Run();
-}
-
-void IndexedDBContextImpl::GetPathForBlobForTesting(
-    const BucketLocator& bucket_locator,
-    int64_t database_id,
-    int64_t blob_number,
-    GetPathForBlobForTestingCallback callback) {
-  std::move(callback).Run(indexed_db::GetBlobFileNameForKey(
-      GetBlobStorePath(GetDataPath(bucket_locator), bucket_locator),
-      database_id, blob_number));
-}
-
-void IndexedDBContextImpl::FlushBackingStoreForTesting(
-    const BucketLocator& bucket_locator,
-    base::OnceClosure callback) {
-  bucket_contexts_.find(bucket_locator)
-      ->second.AsyncCall(&BucketContext::FlushBackingStoreForTesting)
-      .Then(std::move(callback));
-}
-
-void IndexedDBContextImpl::FlushBucketSequenceForTesting(
-    const storage::BucketLocator& bucket_locator,
-    base::OnceClosure callback) {
-  base::SequenceBound<BucketContext>* bucket_context =
-      GetBucketContextForTesting(bucket_locator);
-  if (!bucket_context) {
-    std::move(callback).Run();
-    return;
-  }
-  bucket_context->PostTaskWithThisObject(base::BindOnce(
-      [](base::OnceClosure callback,
-         scoped_refptr<base::SequencedTaskRunner> callback_task_runner,
-         BucketContext* _) {
-        callback_task_runner->PostTask(FROM_HERE, std::move(callback));
-      },
-      std::move(callback), idb_task_runner()));
-}
-
-void IndexedDBContextImpl::GetUsageForTesting(
-    GetUsageForTestingCallback callback) {
-  auto barrier = base::BarrierCallback<int64_t>(
-      bucket_set_.size(),
-      base::BindOnce([](const std::vector<int64_t>& usages) {
-        int64_t total_usage = 0;
-        for (int64_t usage : usages) {
-          total_usage += usage;
-        }
-        return total_usage;
-      }).Then(std::move(callback)));
-  for (const BucketLocator& bucket_locator : bucket_set_) {
-    GetBucketUsage(bucket_locator, barrier);
-  }
-}
-
-void IndexedDBContextImpl::BindMockFailureSingletonForTesting(
-    mojo::PendingReceiver<storage::mojom::MockFailureInjector> receiver) {
-  pending_failure_injector_ = std::move(receiver);
 }
 
 std::optional<BucketLocator> IndexedDBContextImpl::LookUpBucket(
@@ -1014,12 +929,6 @@ void IndexedDBContextImpl::InitializeFromFilesIfNeeded(
   }
 }
 
-void IndexedDBContextImpl::ForceInitializeFromFilesForTesting(
-    ForceInitializeFromFilesForTestingCallback callback) {
-  did_initialize_from_files_ = false;
-  InitializeFromFilesIfNeeded(std::move(callback));
-}
-
 std::map<StorageKey, base::FilePath>
 IndexedDBContextImpl::FindLegacyIndexedDBFiles() const {
   DCHECK(idb_task_runner()->RunsTasksInCurrentSequence());
@@ -1194,10 +1103,6 @@ void IndexedDBContextImpl::EnsureBucketContext(
           quota_manager_proxy_, std::move(cloned_blob_storage_context),
           std::move(fsa_context)));
   CHECK(inserted);
-  if (pending_failure_injector_) {
-    iter->second.AsyncCall(&BucketContext::BindMockFailureSingletonForTesting)
-        .WithArgs(std::move(pending_failure_injector_));
-  }
   // Start metadata recording on the context if it was pending.
   if (pending_bucket_recording_.erase(bucket_locator.id)) {
     iter->second.AsyncCall(&BucketContext::StartMetadataRecording);

@@ -24,7 +24,6 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "components/services/storage/indexed_db/locks/partitioned_lock.h"
-#include "components/services/storage/privileged/mojom/indexed_db_control_test.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
 #include "content/browser/indexed_db/indexed_db_external_object.h"
 #include "content/browser/indexed_db/indexed_db_external_object_storage.h"
@@ -461,7 +460,6 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore {
   StatusOr<std::unique_ptr<indexed_db::BackingStore::Database>>
   CreateOrOpenDatabase(const std::u16string& name) override;
   uintptr_t GetIdentifierForMemoryDump() override;
-  void FlushForTesting() override;
   StatusOr<bool> DatabaseExists(std::u16string_view database_name) override;
   StatusOr<std::vector<blink::mojom::IDBNameAndVersionPtr>>
   GetDatabaseNamesAndVersions() override;
@@ -657,9 +655,6 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore {
 
   base::WeakPtrFactory<BackingStore> weak_factory_{this};
 };
-
-void BindMockFailureSingletonForTesting(
-    mojo::PendingReceiver<storage::mojom::MockFailureInjector> receiver);
 
 }  // namespace level_db
 }  // namespace content::indexed_db

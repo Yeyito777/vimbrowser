@@ -47,7 +47,6 @@
 #include "base/types/expected.h"
 #include "components/services/storage/privileged/cpp/bucket_client_info.h"
 #include "components/services/storage/privileged/mojom/indexed_db_client_state_checker.mojom.h"
-#include "components/services/storage/privileged/mojom/indexed_db_control_test.mojom.h"
 #include "components/services/storage/privileged/mojom/indexed_db_internals_types.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
 #include "components/services/storage/public/cpp/quota_error_or.h"
@@ -687,15 +686,6 @@ void BucketContext::NotifyOfIdbInternalsRelevantChange() {
 
 BucketContext* BucketContext::GetReferenceForTesting() {
   return this;
-}
-
-void BucketContext::FlushBackingStoreForTesting() {
-  backing_store()->FlushForTesting();
-}
-
-void BucketContext::BindMockFailureSingletonForTesting(
-    mojo::PendingReceiver<storage::mojom::MockFailureInjector> receiver) {
-  level_db::BindMockFailureSingletonForTesting(std::move(receiver));  // IN-TEST
 }
 
 Database* BucketContext::CreateAndAddDatabase(const std::u16string& name) {
