@@ -8,28 +8,26 @@
 #include "base/strings/string_util.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/gl/gl_implementation_wrapper.h"
 #include "ui/gl/gl_surface_egl.h"
 
 namespace gl {
 
-GL_IMPL_WRAPPER_TYPE(EGL) * g_egl_wrapper = nullptr;
+RealEGLApi* g_real_egl_api = nullptr;
 
 void InitializeStaticGLBindingsEGL() {
   g_driver_egl.InitializeStaticBindings(GetGLProcAddress);
-  if (!g_egl_wrapper) {
-    auto real_api = std::make_unique<RealEGLApi>();
-    real_api->Initialize(&g_driver_egl);
-    g_egl_wrapper = new GL_IMPL_WRAPPER_TYPE(EGL)(std::move(real_api));
+  if (!g_real_egl_api) {
+    g_real_egl_api = new RealEGLApi();
+    g_real_egl_api->Initialize(&g_driver_egl);
   }
 
-  g_current_egl_context = g_egl_wrapper->api();
+  g_current_egl_context = g_real_egl_api;
   g_driver_egl.client_ext.InitializeClientExtensionSettings();
 }
 
 void ClearBindingsEGL() {
-  delete g_egl_wrapper;
-  g_egl_wrapper = nullptr;
+  delete g_real_egl_api;
+  g_real_egl_api = nullptr;
 
   g_current_egl_context = nullptr;
   g_driver_egl.ClearBindings();
@@ -93,26 +91,6 @@ const char* RealEGLApi::eglQueryStringFn(EGLDisplay dpy, EGLint name) {
     return (*it).second.c_str();
   }
   return EGLApiBase::eglQueryStringFn(dpy, name);
-}
-
-LogEGLApi::LogEGLApi(EGLApi* egl_api) : egl_api_(egl_api) {}
-
-LogEGLApi::~LogEGLApi() {}
-
-void LogEGLApi::SetDisabledExtensions(const std::string& disabled_extensions) {
-  if (egl_api_) {
-    egl_api_->SetDisabledExtensions(disabled_extensions);
-  }
-}
-
-TraceEGLApi::~TraceEGLApi() {
-}
-
-void TraceEGLApi::SetDisabledExtensions(
-    const std::string& disabled_extensions) {
-  if (egl_api_) {
-    egl_api_->SetDisabledExtensions(disabled_extensions);
-  }
 }
 
 bool GetGLWindowSystemBindingInfoEGL(GLWindowSystemBindingInfo* info) {

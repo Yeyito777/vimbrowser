@@ -1351,27 +1351,6 @@ TEST_P(%(test_name)s, %(name)sInvalidArgs%(arg_index)d_%(value_index)d) {
     """Writes the GLES2 Implemention."""
     self.WriteGLES2ImplementationDeclaration(func, f)
 
-  def WriteGLES2TraceImplementationHeader(self, func, f):
-    """Writes the GLES2 Trace Implemention header."""
-    f.write("%s %s(%s) override;\n" %
-               (func.return_type, func.original_name,
-                func.MakeTypedOriginalArgString("")))
-
-  def WriteGLES2TraceImplementation(self, func, f):
-    """Writes the GLES2 Trace Implemention."""
-    f.write("%s GLES2TraceImplementation::%s(%s) {\n" %
-               (func.return_type, func.original_name,
-                func.MakeTypedOriginalArgString("")))
-    result_string = "return "
-    if func.return_type == "void":
-      result_string = ""
-    f.write('  TRACE_EVENT_BINARY_EFFICIENT0("gpu", "GLES2Trace::%s");\n' %
-               func.name)
-    f.write("  %sgl_->%s(%s);\n" %
-               (result_string, func.name, func.MakeOriginalArgString("")))
-    f.write("}\n")
-    f.write("\n")
-
   def WriteGLES2Implementation(self, func, f):
     """Writes the GLES2 Implemention."""
     impl_func = func.GetInfo('impl_func', True)
@@ -5915,14 +5894,6 @@ class Function():
     """Writes the GLES2 Implemention definition."""
     self.type_handler.WriteGLES2Implementation(self, f)
 
-  def WriteGLES2TraceImplementationHeader(self, f):
-    """Writes the GLES2 Trace Implemention declaration."""
-    self.type_handler.WriteGLES2TraceImplementationHeader(self, f)
-
-  def WriteGLES2TraceImplementation(self, f):
-    """Writes the GLES2 Trace Implemention definition."""
-    self.type_handler.WriteGLES2TraceImplementation(self, f)
-
   def WriteGLES2Header(self, f):
     """Writes the GLES2 Implemention unit test."""
     self.type_handler.WriteGLES2Header(self, f)
@@ -7030,22 +7001,6 @@ extern const NameToFunc g_gles2_function_table[] = {
     with CHeaderWriter(filename, self.year, comment) as f:
       for func in self.original_functions:
         func.WriteGLES2Implementation(f)
-    self.generated_cpp_filenames.append(filename)
-
-  def WriteGLES2TraceImplementationHeader(self, filename):
-    """Writes the GLES2 Trace Implementation header."""
-    comment = "// This file is included by gles2_trace_implementation.h\n"
-    with CHeaderWriter(filename, self.year, comment) as f:
-      for func in self.original_functions:
-        func.WriteGLES2TraceImplementationHeader(f)
-    self.generated_cpp_filenames.append(filename)
-
-  def WriteGLES2TraceImplementation(self, filename):
-    """Writes the GLES2 Trace Implementation."""
-    comment = "// This file is included by gles2_trace_implementation.cc\n"
-    with CHeaderWriter(filename, self.year, comment) as f:
-      for func in self.original_functions:
-        func.WriteGLES2TraceImplementation(f)
     self.generated_cpp_filenames.append(filename)
 
   def WriteGLES2ImplementationUnitTests(self, filename):

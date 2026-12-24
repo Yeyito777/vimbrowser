@@ -156,36 +156,6 @@ class GL_EXPORT RealGLApi : public GLApiBase {
   std::unique_ptr<GLVersionInfo> version_;
 };
 
-// Inserts a TRACE for every GL call.
-class TraceGLApi : public GLApi {
- public:
-  TraceGLApi(GLApi* gl_api) : gl_api_(gl_api) { }
-  ~TraceGLApi() override;
-
-  // Include the auto-generated part of this class. We split this because
-  // it means we can easily edit the non-auto generated parts right here in
-  // this file instead of having to edit some template or the code generator.
-  #include "gl_bindings_api_autogen_gl.h"
-
- private:
-  raw_ptr<GLApi> gl_api_;
-};
-
-// Logs debug information for every GL call.
-class LogGLApi : public GLApi {
- public:
-  LogGLApi(GLApi* gl_api);
-  ~LogGLApi() override;
-
-  // Include the auto-generated part of this class. We split this because
-  // it means we can easily edit the non-auto generated parts right here in
-  // this file instead of having to edit some template or the code generator.
-  #include "gl_bindings_api_autogen_gl.h"
-
- private:
-  raw_ptr<GLApi> gl_api_;
-};
-
 // Catches incorrect usage when GL calls are made without a current context.
 class NoContextGLApi : public GLApi {
  public:

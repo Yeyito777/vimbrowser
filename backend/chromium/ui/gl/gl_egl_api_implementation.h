@@ -54,38 +54,6 @@ class GL_EXPORT RealEGLApi : public EGLApiBase {
   std::map<EGLDisplay, std::string> filtered_exts_;
 };
 
-// Logs debug information for every EGL call.
-class GL_EXPORT LogEGLApi : public EGLApi {
- public:
-  LogEGLApi(EGLApi* egl_api);
-  ~LogEGLApi() override;
-  void SetDisabledExtensions(const std::string& disabled_extensions) override;
-
-  // Include the auto-generated part of this class. We split this because
-  // it means we can easily edit the non-auto generated parts right here in
-  // this file instead of having to edit some template or the code generator.
-  #include "gl_bindings_api_autogen_egl.h"
-
- private:
-  raw_ptr<EGLApi> egl_api_;
-};
-
-// Inserts a TRACE for every EGL call.
-class GL_EXPORT TraceEGLApi : public EGLApi {
- public:
-  TraceEGLApi(EGLApi* egl_api) : egl_api_(egl_api) { }
-  ~TraceEGLApi() override;
-  void SetDisabledExtensions(const std::string& disabled_extensions) override;
-
-  // Include the auto-generated part of this class. We split this because
-  // it means we can easily edit the non-auto generated parts right here in
-  // this file instead of having to edit some template or the code generator.
-  #include "gl_bindings_api_autogen_egl.h"
-
- private:
-  raw_ptr<EGLApi> egl_api_;
-};
-
 }  // namespace gl
 
 #endif  // UI_GL_GL_EGL_API_IMPLEMENTATION_H_

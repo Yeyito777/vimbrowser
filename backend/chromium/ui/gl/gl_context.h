@@ -19,7 +19,6 @@
 #include "build/build_config.h"
 #include "ui/gfx/extension_set.h"
 #include "ui/gl/gl_export.h"
-#include "ui/gl/gl_implementation_wrapper.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_state_restorer.h"
 #include "ui/gl/gpu_preference.h"
@@ -36,7 +35,6 @@ class GLContextVirtual;
 namespace gl {
 
 struct CurrentGL;
-class LogGLApi;
 struct DriverGL;
 class GLApi;
 class GLFence;
@@ -45,7 +43,6 @@ class GPUTiming;
 class GPUTimingClient;
 struct GLVersionInfo;
 class RealGLApi;
-class TraceGLApi;
 
 // Where available, choose a GL context priority for devices that support it.
 // Currently this requires the EGL_IMG_context_priority extension that is
@@ -328,7 +325,7 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   virtual bool InitializeImpl(GLSurface* compatible_surface,
                               const GLContextAttribs& attribs) = 0;
 
-  GLApi* gl_api() { return gl_api_wrapper_->api(); }
+  GLApi* gl_api() { return gl_api_.get(); }
 
   void OnContextWillDestroy();
 
@@ -352,7 +349,7 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   bool dynamic_bindings_initialized_ = false;
   std::unique_ptr<DriverGL> driver_gl_;
 
-  std::unique_ptr<GL_IMPL_WRAPPER_TYPE(GL)> gl_api_wrapper_;
+  std::unique_ptr<GLApi> gl_api_;
   std::unique_ptr<CurrentGL> current_gl_;
 
   // Copy of the real API (if one was created) for dynamic initialization

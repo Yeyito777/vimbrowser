@@ -13,7 +13,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/command_line.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
@@ -29,8 +28,6 @@
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/client/gles2_cmd_helper.h"
 #include "gpu/command_buffer/client/gles2_implementation.h"
-#include "gpu/command_buffer/client/gles2_trace_implementation.h"
-#include "gpu/command_buffer/client/gpu_switches.h"
 #include "gpu/command_buffer/client/implementation_base.h"
 #include "gpu/command_buffer/client/raster_cmd_helper.h"
 #include "gpu/command_buffer/client/raster_implementation.h"
@@ -419,25 +416,15 @@ gpu::ContextResult ContextProviderCommandBuffer::BindToCurrentSequence() {
   }
 
   if (gles2_impl_) {
-    // Grab the implementation directly instead of going through ContextGL()
-    // because the lock hasn't been acquired yet.
-    gpu::gles2::GLES2Interface* gl = gles2_impl_.get();
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            switches::kEnableGpuClientTracing)) {
-      // This wraps the real GLES2Implementation and we should always use this
-      // instead when it's present.
-      // IMPORTANT: This holds a raw_ptr to gles2_impl_.
-      trace_impl_ = std::make_unique<gpu::gles2::GLES2TraceImplementation>(
-          gles2_impl_.get());
-      gl = trace_impl_.get();
-    }
-
-    // Do this last once the context is set up.
+    // Do this last once the context is set up. Use the implementation directly
+    // instead of going through ContextGL() because the lock hasn't been
+    // acquired yet.
     std::string type_name =
         command_buffer_metrics::ContextTypeToString(context_type_);
     std::string unique_context_name =
         base::StringPrintf("%s-%p", type_name.c_str(), gles2_impl_.get());
-    gl->TraceBeginCHROMIUM("gpu_toplevel", unique_context_name.c_str());
+    gles2_impl_->TraceBeginCHROMIUM("gpu_toplevel",
+                                    unique_context_name.c_str());
   }
 
   // If support_locking_ is true, the context may be used from multiple
@@ -465,8 +452,6 @@ gpu::gles2::GLES2Interface* ContextProviderCommandBuffer::ContextGL() {
   DCHECK_EQ(bind_result_, gpu::ContextResult::kSuccess);
   CheckValidSequenceOrLockAcquired();
 
-  if (trace_impl_)
-    return trace_impl_.get();
   return gles2_impl_.get();
 }
 
@@ -517,7 +502,6 @@ const gpu::Capabilities& ContextProviderCommandBuffer::ContextCapabilities()
   DCHECK(bind_tried_);
   DCHECK_EQ(bind_result_, gpu::ContextResult::kSuccess);
   CheckValidSequenceOrLockAcquired();
-  // Skips past the trace_impl_ as it doesn't have capabilities.
   return impl_->capabilities();
 }
 

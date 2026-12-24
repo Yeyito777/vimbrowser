@@ -99,14 +99,6 @@ typedef double GLclampd;
 
 #define GL_BINDING_CALL
 
-#if defined(NDEBUG) && !defined(GPU_ENABLE_SERVICE_LOGGING)
-#define GL_SERVICE_LOG(args) DLOG(INFO) << args;
-#define GL_SERVICE_LOG_CODE_BLOCK(code)
-#else
-#define GL_SERVICE_LOG(args) LOG(INFO) << args;
-#define GL_SERVICE_LOG_CODE_BLOCK(code) code
-#endif
-
 #define GL_QUERY_RESULT_AVAILABLE_NO_FLUSH_CHROMIUM_EXT 0x8868
 
 // Forward declare EGL types.

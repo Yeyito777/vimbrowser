@@ -490,12 +490,6 @@ void RealGLApi::set_version(std::unique_ptr<GLVersionInfo> version) {
   version_ = std::move(version);
 }
 
-TraceGLApi::~TraceGLApi() = default;
-
-LogGLApi::LogGLApi(GLApi* gl_api) : gl_api_(gl_api) {}
-
-LogGLApi::~LogGLApi() = default;
-
 NoContextGLApi::NoContextGLApi() = default;
 
 NoContextGLApi::~NoContextGLApi() = default;

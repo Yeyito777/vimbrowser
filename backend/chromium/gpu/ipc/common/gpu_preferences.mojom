@@ -85,7 +85,6 @@ struct GpuPreferences {
   bool gl_shader_interm_output;
   bool perform_graphite_precompilation;
   bool enable_gpu_service_logging;
-  bool enable_gpu_service_tracing;
   bool use_passthrough_cmd_decoder;
 
   bool ignore_gpu_blocklist;

@@ -74,9 +74,6 @@ const char kDisableGpuVsync[]               = "disable-gpu-vsync";
 // Turns on GPU logging (debug build only).
 const char kEnableGPUServiceLogging[]       = "enable-gpu-service-logging";
 
-// Turns on calling TRACE for every GL call.
-const char kEnableGPUServiceTracing[]       = "enable-gpu-service-tracing";
-
 // Select which ANGLE backend to use. Options are:
 //  default: Attempts several ANGLE renderers until one successfully
 //           initializes, varying ES support by platform.
@@ -178,7 +175,6 @@ const auto kGLSwitchesCopiedFromGpuProcessHostArray = std::to_array({
     kDisableGpuDriverBugWorkarounds,
     kDisableGpuVsync,
     kEnableGPUServiceLogging,
-    kEnableGPUServiceTracing,
     kEnableSgiVideoSync,
     kGpuNoContextLost,
     kDisableGLDrawingForTests,

@@ -45,7 +45,6 @@ class TransferBuffer;
 
 namespace gles2 {
 class GLES2Implementation;
-class GLES2TraceImplementation;
 }  // namespace gles2
 
 namespace raster {
@@ -222,8 +221,6 @@ class ContextProviderCommandBuffer
 
   // Points to transfer_buffer_, helper_, and command_buffer_.
   std::unique_ptr<gpu::gles2::GLES2Implementation> gles2_impl_;
-  // Points to gles2_impl_.
-  std::unique_ptr<gpu::gles2::GLES2TraceImplementation> trace_impl_;
   // Points to transfer_buffer_, helper_, and command_buffer_.
   std::unique_ptr<gpu::raster::RasterInterface> raster_interface_;
 #if BUILDFLAG(USE_DAWN)

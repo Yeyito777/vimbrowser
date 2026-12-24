@@ -4049,10 +4049,6 @@ def main(argv):
     "gpu/command_buffer/client/gles2_implementation_impl_autogen.h")
   gen.WriteGLES2ImplementationUnitTests(
       "gpu/command_buffer/client/gles2_implementation_unittest_autogen.h")
-  gen.WriteGLES2TraceImplementationHeader(
-      "gpu/command_buffer/client/gles2_trace_implementation_autogen.h")
-  gen.WriteGLES2TraceImplementation(
-      "gpu/command_buffer/client/gles2_trace_implementation_impl_autogen.h")
   gen.WriteGLES2CLibImplementation(
     "gpu/command_buffer/client/gles2_c_lib_autogen.h")
   gen.WriteCmdHelperHeader(

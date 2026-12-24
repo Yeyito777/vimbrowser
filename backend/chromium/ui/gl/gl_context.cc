@@ -178,17 +178,17 @@ void GLContext::SetUnbindFboOnMakeCurrent() {
 
 std::string GLContext::GetGLVersion() {
   DCHECK(IsCurrent(nullptr));
-  DCHECK(gl_api_wrapper_);
-  const char* version = reinterpret_cast<const char*>(
-      gl_api_wrapper_->api()->glGetStringFn(GL_VERSION));
+  DCHECK(gl_api_);
+  const char* version =
+      reinterpret_cast<const char*>(gl_api_->glGetStringFn(GL_VERSION));
   return std::string(version ? version : "");
 }
 
 std::string GLContext::GetGLRenderer() {
   DCHECK(IsCurrent(nullptr));
-  DCHECK(gl_api_wrapper_);
-  const char* renderer = reinterpret_cast<const char*>(
-      gl_api_wrapper_->api()->glGetStringFn(GL_RENDERER));
+  DCHECK(gl_api_);
+  const char* renderer =
+      reinterpret_cast<const char*>(gl_api_->glGetStringFn(GL_RENDERER));
   return std::string(renderer ? renderer : "");
 }
 
@@ -197,13 +197,11 @@ CurrentGL* GLContext::GetCurrentGL() {
     driver_gl_ = std::make_unique<DriverGL>();
     driver_gl_->InitializeStaticBindings(GetGLProcAddress);
 
-    auto gl_api = base::WrapUnique<GLApi>(CreateGLApi(driver_gl_.get()));
-    gl_api_wrapper_ =
-        std::make_unique<GL_IMPL_WRAPPER_TYPE(GL)>(std::move(gl_api));
+    gl_api_ = base::WrapUnique<GLApi>(CreateGLApi(driver_gl_.get()));
 
     current_gl_ = std::make_unique<CurrentGL>();
     current_gl_->Driver = driver_gl_.get();
-    current_gl_->Api = gl_api_wrapper_->api();
+    current_gl_->Api = gl_api_.get();
     current_gl_->Version = version_info_.get();
 
     static_bindings_initialized_ = true;

@@ -3276,7 +3276,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kEnableExperimentalWebPlatformFeatures,
       switches::kEnableBlinkTestFeatures,
       switches::kEnableGPUClientLogging,
-      switches::kEnableGpuClientTracing,
       switches::kEnableGpuMemoryBufferVideoFrames,
       switches::kEnableGPUServiceLogging,
       switches::kEnableLCDText,

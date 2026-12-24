@@ -194,10 +194,7 @@ GL_FUNCTIONS = [
 { 'return_type': 'GLenum',
   'known_as': 'glCheckFramebufferStatusEXT',
   'names': ['glCheckFramebufferStatus'],
-  'arguments': 'GLenum target',
-  'logging_code': """
-  GL_SERVICE_LOG("GL_RESULT: " << GLEnums::GetStringEnum(result));
-""", },
+  'arguments': 'GLenum target', },
 { 'return_type': 'void',
   'names': ['glClear'],
   'arguments': 'GLbitfield mask', },
@@ -743,10 +740,7 @@ GL_FUNCTIONS = [
     'GLuint* ids, GLenum* severities, GLsizei* lengths, char* messageLog', },
 { 'return_type': 'GLenum',
   'names': ['glGetError'],
-  'arguments': 'void',
-  'logging_code': """
-  GL_SERVICE_LOG("GL_RESULT: " << GLEnums::GetStringError(result));
-""", },
+  'arguments': 'void', },
 { 'return_type': 'void',
   'names': ['glGetFenceivNV'],
   'arguments': 'GLuint fence, GLenum pname, GLint* params', },
@@ -2014,10 +2008,7 @@ EGL_FUNCTIONS = [
                'const EGLAttrib* attrib_list', },
 { 'return_type': '__eglMustCastToProperFunctionPointerType',
   'names': ['eglGetProcAddress'],
-  'arguments': 'const char* procname',
-  'logging_code': """
-  GL_SERVICE_LOG("GL_RESULT: " << reinterpret_cast<void*>(result));
-""", },
+  'arguments': 'const char* procname', },
 { 'return_type': 'EGLBoolean',
   'names': ['eglGetSyncAttrib'],
   'arguments': 'EGLDisplay dpy, EGLSync sync, EGLint attribute, '
@@ -2630,7 +2621,6 @@ def GenerateSource(file, functions, set_name, used_extensions,
                    'base/debug/crash_logging.h',
                    'base/debug/dump_without_crashing.h',
                    'base/trace_event/trace_event.h',
-                   'ui/gl/gl_enums.h',
                    'ui/gl/gl_bindings.h',
                    'ui/gl/gl_context.h',
                    'ui/gl/gl_implementation.h',
@@ -2861,137 +2851,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
     else:
       file.write('  return driver_->fn.%sFn(%s);\n' %
           (function_name, argument_names))
-    file.write('}\n')
-
-  # Write TraceGLApi functions
-  for func in functions:
-    function_name = func['known_as']
-    return_type = func['return_type']
-    arguments = func['arguments']
-    file.write('\n')
-    file.write('%s Trace%sApi::%sFn(%s) {\n' %
-        (return_type, set_name.upper(), function_name, arguments))
-    argument_names = MakeArgNames(arguments)
-    file.write('  TRACE_EVENT_BINARY_EFFICIENT0("gpu", "Trace%sAPI::%s");\n' %
-               (set_name.upper(), function_name))
-    if return_type == 'void':
-      file.write('  %s_api_->%sFn(%s);\n' %
-          (set_name.lower(), function_name, argument_names))
-    else:
-      file.write('  return %s_api_->%sFn(%s);\n' %
-          (set_name.lower(), function_name, argument_names))
-    file.write('}\n')
-
-  # Write LogGLApi functions
-  for func in functions:
-    return_type = func['return_type']
-    arguments = func['arguments']
-    file.write('\n')
-    file.write('%s Log%sApi::%sFn(%s) {\n' %
-        (return_type, set_name.upper(), func['known_as'], arguments))
-    # Strip pointer types.
-    argument_names = re.sub(
-        r'(const )?[a-zA-Z0-9_]+\** ([a-zA-Z0-9_]+)', r'\2', arguments)
-    argument_names = re.sub(
-        r'(const )?[a-zA-Z0-9_]+\** ([a-zA-Z0-9_]+)', r'\2', argument_names)
-    # Replace certain `Type varname` combinations with TYPE_varname.
-    log_argument_names = re.sub(
-        r'const char\* ([a-zA-Z0-9_]+)', r'CONSTCHAR_\1', arguments)
-    log_argument_names = re.sub(
-        r'(const )?[a-zA-Z0-9_]+\* ([a-zA-Z0-9_]+)',
-        r'CONSTVOID_\2', log_argument_names)
-    log_argument_names = re.sub(
-        r'(const )?EGL[GS]etBlobFuncANDROID ([a-zA-Z0-9_]+)',
-        r'FUNCPTR_\2', log_argument_names)
-    log_argument_names = re.sub(
-        r'(?<!E)GLboolean ([a-zA-Z0-9_]+)', r'GLboolean_\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLDEBUGPROC ([a-zA-Z0-9_]+)',
-        r'GLDEBUGPROC_\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'EGLDEBUGPROCKHR ([a-zA-Z0-9_]+)',
-        r'EGLDEBUGPROCKHR_\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLSETBLOBPROCANGLE ([a-zA-Z0-9_]+)',
-        r'GLSETBLOBPROCANGLE_\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLGETBLOBPROCANGLE ([a-zA-Z0-9_]+)',
-        r'GLGETBLOBPROCANGLE_\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'(?<!E)GLenum ([a-zA-Z0-9_]+)', r'GLenum_\1', log_argument_names)
-    # Strip remaining types.
-    log_argument_names = re.sub(
-        r'(const )?[a-zA-Z0-9_]+\** ([a-zA-Z0-9_]+)', r'\2',
-        log_argument_names)
-    # One more round of stripping to remove both type parts in `unsigned long`.
-    log_argument_names = re.sub(
-        r'(const )?[a-zA-Z0-9_]+\** ([a-zA-Z0-9_]+)', r'\2',
-        log_argument_names)
-    # Convert TYPE_varname log arguments to the corresponding log expression.
-    log_argument_names = re.sub(
-        r'CONSTVOID_([a-zA-Z0-9_]+)',
-        r'static_cast<const void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'FUNCPTR_([a-zA-Z0-9_]+)',
-        r'reinterpret_cast<const void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'CONSTCHAR_([a-zA-Z0-9_]+)', r'\1', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLboolean_([a-zA-Z0-9_]+)', r'GLEnums::GetStringBool(\1)',
-        log_argument_names)
-    log_argument_names = re.sub(
-        r'GLDEBUGPROC_([a-zA-Z0-9_]+)',
-        r'reinterpret_cast<void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'EGLDEBUGPROCKHR_([a-zA-Z0-9_]+)',
-        r'reinterpret_cast<void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLSETBLOBPROCANGLE_([a-zA-Z0-9_]+)',
-        r'reinterpret_cast<void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLGETBLOBPROCANGLE_([a-zA-Z0-9_]+)',
-        r'reinterpret_cast<void*>(\1)', log_argument_names)
-    log_argument_names = re.sub(
-        r'GLenum_([a-zA-Z0-9_]+)', r'GLEnums::GetStringEnum(\1)',
-        log_argument_names)
-    log_argument_names = log_argument_names.replace(',', ' << ", " <<')
-    if argument_names == 'void' or argument_names == '':
-      argument_names = ''
-      log_argument_names = ''
-    else:
-      log_argument_names = " << " + log_argument_names
-    function_name = func['known_as']
-    if return_type == 'void':
-      file.write('  GL_SERVICE_LOG("%s" << "(" %s << ")");\n' %
-          (function_name, log_argument_names))
-      file.write('  %s_api_->%sFn(%s);\n' %
-          (set_name.lower(), function_name, argument_names))
-      if 'logging_code' in func:
-        file.write("%s\n" % func['logging_code'])
-      if options.generate_dchecks and set_name == 'gl':
-        file.write('  {\n')
-        file.write('    GLenum error = %s_api_->glGetErrorFn();\n'
-            % set_name.lower())
-        file.write('    DCHECK(error == 0) << "OpenGL error 0x" << std::hex '
-                   '<< error << std::dec;\n')
-        file.write('  }\n')
-    else:
-      file.write('  GL_SERVICE_LOG("%s" << "(" %s << ")");\n' %
-          (function_name, log_argument_names))
-      file.write('  %s result = %s_api_->%sFn(%s);\n' %
-          (return_type, set_name.lower(), function_name, argument_names))
-      if 'logging_code' in func:
-        file.write("%s\n" % func['logging_code'])
-      else:
-        file.write('  GL_SERVICE_LOG("GL_RESULT: " << result);\n')
-      if options.generate_dchecks and set_name == 'gl':
-        file.write('  {\n')
-        file.write('    GLenum _error = %s_api_->glGetErrorFn();\n' %
-            set_name.lower())
-        file.write('    DCHECK(_error == 0) << "OpenGL error " << std::hex '
-                   '<< _error << std::dec;\n')
-        file.write('  }\n')
-      file.write('  return result;\n')
     file.write('}\n')
 
   # Write NoContextGLApi functions
@@ -3447,10 +3306,6 @@ def main(argv):
   parser = optparse.OptionParser()
   parser.add_option('--inputs', action='store_true')
   parser.add_option('--verify-order', action='store_true')
-  parser.add_option('--generate-dchecks', action='store_true',
-                    help='Generates DCHECKs into the logging functions '
-                         'asserting no GL errors (useful for debugging with '
-                         '--enable-gpu-service-logging)')
   parser.add_option('--validate-bindings', action='store_true',
                     help='Generate DCHECKs to validate function bindings '
                          ' were correctly supplied (useful for debugging)')
