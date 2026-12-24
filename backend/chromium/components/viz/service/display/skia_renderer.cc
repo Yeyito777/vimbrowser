@@ -419,7 +419,6 @@ class SkiaRenderer::VizDebuggerLog {
                 {"mailbox", backing.mailbox.ToDebugString()},
                 {"is_root", backing.is_root},
                 {"is_scanout", backing.is_scanout},
-                {"scanout_dcomp_surface", backing.scanout_dcomp_surface},
                 {"drawn_rect", backing.drawn_rect.ToString()},
             })
             .WriteToValue(&value);
@@ -445,7 +444,6 @@ class SkiaRenderer::VizDebuggerLog {
               {"color_space", requirements.color_space.ToString()},
               {"alpha_type", static_cast<int>(requirements.alpha_type)},
               {"is_scanout", requirements.is_scanout},
-              {"scanout_dcomp_surface", requirements.scanout_dcomp_surface},
           })
           .WriteToValue(&value);
       DBG_LOG("renderer.skia.render_pass_backings",
@@ -471,8 +469,7 @@ SkiaRenderer::RenderPassBacking::RenderPassBacking(
     SharedImageFormat format,
     gpu::Mailbox mailbox,
     bool is_root,
-    bool is_scanout,
-    bool scanout_dcomp_surface)
+    bool is_scanout)
     : size(size),
       generate_mipmap(generate_mipmap),
       color_space(color_space),
@@ -480,8 +477,7 @@ SkiaRenderer::RenderPassBacking::RenderPassBacking(
       format(format),
       mailbox(mailbox),
       is_root(is_root),
-      is_scanout(is_scanout),
-      scanout_dcomp_surface(scanout_dcomp_surface) {}
+      is_scanout(is_scanout) {}
 // chrome style prevents this from going in skia_renderer.h, but since it
 // uses std::optional, the style also requires it to have a declared ctor
 SkiaRenderer::BatchedQuadState::BatchedQuadState() = default;
@@ -1211,34 +1207,8 @@ bool SkiaRenderer::NeedsLayerForColorConversion(
   return true;
 }
 
-gfx::ColorSpace SkiaRenderer::CurrentDrawLayerColorSpace() const {
-  if (hdr_color_conversion_layer_reset_) {
-    // A color conversion layer allows us to draw everything in an extended
-    // sRGB-like space.
-    return current_frame()
-        ->display_color_spaces.GetRasterAndCompositeColorSpace(
-            gfx::ContentColorUsage::kHDR);
-  }
-
-  // `NeedsLayerForColorConversion` can return false when no quads in a render
-  // pass require blending. To correctly handle color conversion, the
-  // destination color space (the result of this function) must match the actual
-  // render pass backing. We thus cannot unconditionally use the compositing
-  // color space because it may not be what SCANOUT render pass backings use.
-  const auto it =
-      render_pass_backings_.find(current_frame()->current_render_pass->id);
-  if (it != render_pass_backings_.end()) {
-    return it->second.color_space;
-  }
-
-  // If there is no render pass backing, we must be drawing the root pass or
-  // drawing a render pass overlay backing.
-  return RenderPassColorSpace(current_frame()->root_render_pass);
-}
-
 void SkiaRenderer::BeginDrawingRenderPass(
     const AggregatedRenderPass* render_pass,
-    bool needs_clear,
     const gfx::Rect& render_pass_update_rect,
     const gfx::Size& viewport_size) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("viz.quads"),
@@ -1261,7 +1231,7 @@ void SkiaRenderer::BeginDrawingRenderPass(
         render_pass->id, backing.size, backing.format, backing.alpha_type,
         backing.generate_mipmap ? skgpu::Mipmapped::kYes
                                 : skgpu::Mipmapped::kNo,
-        backing.scanout_dcomp_surface, RenderPassBackingColorSpace(backing),
+        RenderPassBackingColorSpace(backing),
         /*is_overlay=*/backing.is_scanout, backing.mailbox);
   }
 
@@ -1300,9 +1270,7 @@ void SkiaRenderer::BeginDrawingRenderPass(
                                SkCanvas::SaveLayerFlagsSet::kF16ColorType));
   }
 
-  if (needs_clear) {
-    ClearFramebuffer();
-  }
+  ClearFramebuffer();
 
   current_render_pass_update_rect_ = render_pass_update_rect;
 }
@@ -1637,10 +1605,7 @@ SkiaRenderer::DrawQuadParams SkiaRenderer::CalculateDrawQuadParams(
 
   // Respect per-quad setting overrides as highest priority setting
   if (!IsAAForcedOff(quad)) {
-    if (settings_->force_antialiasing) {
-      // This setting makes the entire draw AA, so don't bother checking edges
-      params.aa_flags = SkCanvas::kAll_QuadAAFlags;
-    } else if (settings_->allow_antialiasing) {
+    if (settings_->allow_antialiasing) {
       params.aa_flags = GetRectilinearEdgeFlags(quad);
       if (draw_region && params.aa_flags != SkCanvas::kNone_QuadAAFlags) {
         // Turn off interior edges' AA from the BSP splitting
@@ -1774,10 +1739,6 @@ void SkiaRenderer::DrawQuadParams::ApplyScissor(
 std::optional<const DrawQuad*> SkiaRenderer::CanPassBeDrawnDirectly(
     const AggregatedRenderPass* pass,
     const RenderPassRequirements& requirements) {
-  // If render pass bypassing is disabled for testing
-  if (settings_->disable_render_pass_bypassing)
-    return std::nullopt;
-
   // A pass that is functionally empty is bypass-able with a transparent quad.
   if (pass->quad_list.empty() || pass->output_rect.IsEmpty()) {
     return std::optional(nullptr);
@@ -3153,9 +3114,7 @@ void SkiaRenderer::UpdateRenderPassTextures(
         requirements.alpha_type == backing.alpha_type;
     bool no_change_in_color_space =
         requirements.color_space == backing.color_space;
-    bool scanout_appropriate =
-        requirements.is_scanout == backing.is_scanout &&
-        requirements.scanout_dcomp_surface == backing.scanout_dcomp_surface;
+    bool scanout_appropriate = requirements.is_scanout == backing.is_scanout;
 
     if (!size_appropriate || !mipmap_appropriate || !no_change_in_format ||
         !no_change_in_alpha_type || !no_change_in_color_space ||
@@ -3210,7 +3169,6 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     root_pass_backing.alpha_type = requirements.alpha_type;
     root_pass_backing.color_space = requirements.color_space;
     root_pass_backing.is_scanout = true;
-    root_pass_backing.scanout_dcomp_surface = false;
     return;
   }
 #endif
@@ -3231,13 +3189,8 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     DCHECK(!requirements.is_scanout);
     usage |= gpu::SHARED_IMAGE_USAGE_MIPMAP;
   }
-  if (requirements.is_scanout &&
-      !settings_->force_non_scanout_backing_for_pixel_tests) {
+  if (requirements.is_scanout) {
     usage |= gpu::SHARED_IMAGE_USAGE_SCANOUT;
-
-    DCHECK(!requirements.scanout_dcomp_surface);
-  } else {
-    DCHECK(!requirements.scanout_dcomp_surface);
   }
 
   auto mailbox = skia_output_surface_->CreateSharedImage(
@@ -3252,8 +3205,7 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
       RenderPassBacking(requirements.size, requirements.generate_mipmap,
                         requirements.color_space, requirements.alpha_type,
                         requirements.format, mailbox, is_root,
-                        requirements.is_scanout,
-                        requirements.scanout_dcomp_surface));
+                        requirements.is_scanout));
   seen_render_pass_ids_.insert(render_pass_id);
 }
 
@@ -3377,7 +3329,6 @@ SkiaRenderer::GetOrCreateRenderPassOverlayBacking(
         mailbox,
         /*is_root=*/false,
         /*is_scanout=*/true,
-        /*scanout_dcomp_surface=*/false,
     };
   } else {
     overlay_params = *it;
@@ -3569,8 +3520,7 @@ void SkiaRenderer::PrepareRenderPassOverlay(
     current_canvas_ = skia_output_surface_->BeginPaintRenderPass(
         quad->render_pass_id, dst_overlay_backing.size,
         dst_overlay_backing.format, dst_overlay_backing.alpha_type,
-        skgpu::Mipmapped::kNo, dst_overlay_backing.scanout_dcomp_surface,
-        RenderPassBackingColorSpace(dst_overlay_backing),
+        skgpu::Mipmapped::kNo, RenderPassBackingColorSpace(dst_overlay_backing),
         /*is_overlay=*/true, overlay->mailbox);
     if (!current_canvas_) {
       DLOG(ERROR)
@@ -3686,13 +3636,6 @@ bool SkiaRenderer::IsRenderPassResourceAllocated(
     const AggregatedRenderPassId& render_pass_id) const {
   auto it = render_pass_backings_.find(render_pass_id);
   return it != render_pass_backings_.end();
-}
-
-gfx::Size SkiaRenderer::GetRenderPassBackingPixelSize(
-    const AggregatedRenderPassId& render_pass_id) {
-  auto it = render_pass_backings_.find(render_pass_id);
-  CHECK(it != render_pass_backings_.end());
-  return it->second.size;
 }
 
 gfx::Rect SkiaRenderer::GetRenderPassBackingDrawnRect(

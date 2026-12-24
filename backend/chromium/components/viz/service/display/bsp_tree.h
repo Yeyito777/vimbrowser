@@ -48,8 +48,6 @@ class VIZ_SERVICE_EXPORT BspTree {
 
  private:
   std::unique_ptr<BspNode> root_;
-
-  void FromList(std::vector<std::unique_ptr<DrawPolygon>>* list);
   void BuildTree(BspNode* node,
                  base::circular_deque<std::unique_ptr<DrawPolygon>>* data);
 

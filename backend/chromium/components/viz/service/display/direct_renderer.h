@@ -76,7 +76,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
   void SetOutputSurfaceClipRect(const gfx::Rect& clip_rect);
   void SetVisible(bool visible);
-  void ReallocatedFrameBuffers();
   void DecideRenderPassAllocationsForFrame(
       const AggregatedRenderPassList& render_passes_in_draw_order,
       bool skip_root_render_pass_allocation);
@@ -147,23 +146,10 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
     OverlayProcessorInterface::CandidateList overlay_list;
   };
-
-  void SetCurrentFrameForTesting(const DrawingFrame& frame);
-  bool HasAllocatedResourcesForTesting(
-      const AggregatedRenderPassId& render_pass_id) const;
   // Allow tests to enlarge the texture size of non-root render passes to
   // verify cases where the texture doesn't match the render pass size.
   void SetEnlargePassTextureAmountForTesting(const gfx::Size& amount) {
     enlarge_pass_texture_amount_ = amount;
-  }
-
-  gfx::Rect GetLastRootScissorRectForTesting() const {
-    return last_root_render_pass_scissor_rect_;
-  }
-
-  base::flat_set<AggregatedRenderPassId>*
-  GetLastSkippedRenderPassIdsForTesting() {
-    return &skipped_render_pass_ids_;
   }
 
   virtual DelegatedInkPointRendererBase* GetDelegatedInkPointRenderer(
@@ -201,9 +187,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
     RenderPassAlphaType alpha_type = RenderPassAlphaType::kPremul;
     // Render pass wants scanout
     bool is_scanout = false;
-    // Render pass wants to synchronize updates with other overlays, on Windows
-    // this means a DComp surface.
-    bool scanout_dcomp_surface = false;
   };
 
   // Returns a transform that maps the the draw rect (i.e. the render pass
@@ -265,13 +248,10 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
       const RenderPassRequirements& requirements) = 0;
   virtual bool IsRenderPassResourceAllocated(
       const AggregatedRenderPassId& render_pass_id) const = 0;
-  virtual gfx::Size GetRenderPassBackingPixelSize(
-      const AggregatedRenderPassId& render_pass_id) = 0;
 
   virtual void SetScissorTestRect(const gfx::Rect& scissor_rect) = 0;
   // |render_pass_update_rect| is in render pass backing buffer space.
   virtual void BeginDrawingRenderPass(const AggregatedRenderPass* render_pass,
-                                      bool needs_clear,
                                       const gfx::Rect& render_pass_update_rect,
                                       const gfx::Size& viewport_size) = 0;
   // |clip_region| is a (possibly null) pointer to a quad in the same
@@ -340,14 +320,11 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   base::flat_map<AggregatedRenderPassId,
                  raw_ptr<const DrawQuad, CtnExperimental>>
       render_pass_bypass_quads_;
-  base::flat_map<AggregatedRenderPassId, std::optional<SkPath>>
-      render_pass_backdrop_filter_bounds_;
 
   // Track skipped non-root render passes in DrawRenderPass.
   base::flat_set<AggregatedRenderPassId> skipped_render_pass_ids_;
 
   bool visible_ = false;
-  bool disable_color_checks_for_testing_ = false;
 
   DrawingFrame* current_frame() {
     DCHECK(current_frame_valid_);
@@ -384,7 +361,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // needs to be applied to the correct render pass.
   std::optional<AggregatedRenderPassId> last_pass_with_delegated_ink_;
 
-  gfx::Rect last_root_render_pass_scissor_rect_;
   gfx::Size enlarge_pass_texture_amount_;
 
   // The current drawing frame is valid only during the duration of the

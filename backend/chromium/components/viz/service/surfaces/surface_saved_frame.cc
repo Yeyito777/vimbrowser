@@ -35,8 +35,6 @@
 namespace viz {
 
 namespace {
-constexpr gfx::Size kDefaultTextureSizeForTesting = gfx::Size(20, 20);
-
 constexpr auto kResultFormat = CopyOutputRequest::ResultFormat::RGBA;
 constexpr auto kResultDestination =
     CopyOutputRequest::ResultDestination::kSharedImage;
@@ -271,12 +269,6 @@ std::unique_ptr<CopyOutputRequest> SurfaceSavedFrame::CreateCopyRequestIfNeeded(
   return request;
 }
 
-bool SurfaceSavedFrame::IsSharedElementRenderPass(
-    CompositorRenderPassId pass_id) const {
-  const auto& shared_elements = directive_.shared_elements();
-  return GetSharedPassIndex(shared_elements, pass_id) < shared_elements.size();
-}
-
 size_t SurfaceSavedFrame::ExpectedResultCount(
     const CompositorRenderPassList& render_pass_list) const {
   base::flat_set<CompositorRenderPassId> ids;
@@ -316,10 +308,7 @@ void SurfaceSavedFrame::NotifyCopyOfOutputComplete(
   if (output_copy->IsEmpty()) {
     LOG(ERROR) << "SurfaceSavedFrame copy output result for shared index "
                << shared_index << " is empty.";
-    return;
   }
-
-  ++valid_result_count_;
 }
 
 SurfaceSavedFrame::FrameResult SurfaceSavedFrame::TakeResult() {
@@ -327,38 +316,6 @@ SurfaceSavedFrame::FrameResult SurfaceSavedFrame::TakeResult() {
   auto result = std::move(*frame_result_);
   frame_result_.reset();
   return result;
-}
-
-void SurfaceSavedFrame::CompleteSavedFrameForTesting() {
-  frame_result_->shared_results.resize(directive_.shared_elements().size());
-  for (auto& result : frame_result_->shared_results) {
-    result.emplace();
-    result->shared_image =
-        shared_image_interface_->CreateSharedImageForSoftwareCompositor(
-            {SinglePlaneFormat::kBGRA_8888, kDefaultTextureSizeForTesting,
-             gfx::ColorSpace(), gpu::SHARED_IMAGE_USAGE_CPU_WRITE_ONLY,
-             "SurfaceSavedFrameForTesting"});
-    result->sync_token = shared_image_interface_->GenVerifiedSyncToken();
-    result->release_callback =
-        base::DoNothingWithBoundArgs(result->shared_image);
-  }
-
-  copy_request_count_ = 0;
-  // TODO(vmpstr): Note that we also count passes that have an empty
-  // `output_rect` here, but in testing situations this is not currently the
-  // case. If we need to unittest empty render pass cases, then this value needs
-  // to be changed.
-  valid_result_count_ = [this]() {
-    base::flat_set<CompositorRenderPassId> ids;
-    for (auto& shared_element : directive_.shared_elements()) {
-      if (!shared_element.render_pass_id.is_null()) {
-        ids.insert(shared_element.render_pass_id);
-      }
-    }
-    return ids.size();
-  }();
-  weak_factory_.InvalidateWeakPtrs();
-  DCHECK(IsValid());
 }
 
 SurfaceSavedFrame::OutputCopyResult::OutputCopyResult() = default;

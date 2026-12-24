@@ -536,8 +536,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
     skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
         gr_context_type_, format_, /*readonly=*/false, /*plane_index=*/0,
         /*is_yuv_plane=*/false,
-        /*mipmapped=*/false, /*scanout_dcomp_surface=*/false,
-        /*supports_multiplanar_rendering=*/false,
+        /*mipmapped=*/false, /*supports_multiplanar_rendering=*/false,
         /*supports_multiplanar_copy=*/false);
     CHECK(texture_info.isValid());
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
@@ -803,7 +802,6 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     SharedImageFormat format,
     RenderPassAlphaType alpha_type,
     skgpu::Mipmapped mipmap,
-    bool scanout_dcomp_surface,
     const gfx::ColorSpace& color_space,
     bool is_overlay,
     const gpu::Mailbox& mailbox) {
@@ -821,7 +819,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
         gr_context_type_, format, /*readonly=*/false, /*plane_index=*/0,
         /*is_yuv_plane=*/false, mipmap == skgpu::Mipmapped::kYes,
-        scanout_dcomp_surface, /*supports_multiplanar_rendering=*/false,
+        /*supports_multiplanar_rendering=*/false,
         /*supports_multiplanar_copy=*/false);
     if (!texture_info.isValid()) {
       DLOG(ERROR) << "BeginPaintRenderPass: invalid Graphite TextureInfo";
@@ -835,8 +833,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     GrSurfaceCharacterization characterization =
         CreateGrSurfaceCharacterizationRenderPass(
             surface_size, color_type, static_cast<SkAlphaType>(alpha_type),
-            mipmap, color_space.ToSkColorSpace(), is_overlay,
-            scanout_dcomp_surface);
+            mipmap, color_space.ToSkColorSpace(), is_overlay);
     if (!characterization.isValid()) {
       DLOG(ERROR) << "BeginPaintRenderPass: invalid GrSurfaceCharacterization";
       return nullptr;
@@ -874,8 +871,7 @@ SkCanvas* SkiaOutputSurfaceImpl::RecordOverdrawForCurrentPaint() {
   GrSurfaceCharacterization characterization =
       CreateGrSurfaceCharacterizationRenderPass(
           size_, color_type_with_alpha, alpha_type_, skgpu::Mipmapped::kNo,
-          sk_color_space_, /*is_overlay=*/false,
-          /*scanout_dcomp_surface=*/false);
+          sk_color_space_, /*is_overlay=*/false);
   if (characterization.isValid()) {
     overdraw_surface_ddl_recorder_.emplace(characterization);
     overdraw_canvas_.emplace((overdraw_surface_ddl_recorder_->getCanvas()));
@@ -1069,18 +1065,6 @@ void SkiaOutputSurfaceImpl::ScheduleOverlays(
 }
 
 
-void SkiaOutputSurfaceImpl::SetCapabilitiesForTesting(
-    gfx::SurfaceOrigin output_surface_origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(impl_on_gpu_);
-  capabilities_.output_surface_origin = output_surface_origin;
-  auto callback =
-      base::BindOnce(&SkiaOutputSurfaceImplOnGpu::SetCapabilitiesForTesting,
-                     base::Unretained(impl_on_gpu_.get()), capabilities_);
-  EnqueueGpuTask(std::move(callback), {}, /*make_current=*/true,
-                 /*need_framebuffer=*/false);
-}
-
 bool SkiaOutputSurfaceImpl::Initialize() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("viz", __PRETTY_FUNCTION__);
@@ -1134,8 +1118,6 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
       base::BindOnce(&SkiaOutputSurfaceImpl::ContextLost, weak_ptr_);
   auto schedule_gpu_task = base::BindRepeating(
       &SkiaOutputSurfaceImpl::ScheduleOrRetainGpuTask, weak_ptr_);
-  auto add_child_window_to_browser_callback = base::BindRepeating(
-      &SkiaOutputSurfaceImpl::AddChildWindowToBrowser, weak_ptr_);
   auto release_overlays_callback =
       base::BindRepeating(&SkiaOutputSurfaceImpl::ReleaseOverlays, weak_ptr_);
 
@@ -1148,9 +1130,7 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
       display_compositor_controller_->controller_on_gpu(),
       std::move(did_swap_buffer_complete_callback),
       std::move(buffer_presented_callback), std::move(context_lost_callback),
-      std::move(schedule_gpu_task),
-      std::move(add_child_window_to_browser_callback),
-      std::move(release_overlays_callback));
+      std::move(schedule_gpu_task), std::move(release_overlays_callback));
   if (!impl_on_gpu_) {
     *result = false;
     return;
@@ -1185,8 +1165,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationRenderPass(
     SkAlphaType alpha_type,
     skgpu::Mipmapped mipmap,
     sk_sp<SkColorSpace> color_space,
-    bool is_overlay,
-    bool scanout_dcomp_surface) const {
+    bool is_overlay) const {
   if (!gr_context_thread_safe_) {
     DLOG(ERROR) << "gr_context_thread_safe_ is null.";
     return GrSurfaceCharacterization();
@@ -1219,17 +1198,10 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationRenderPass(
       SkImageInfo::Make(surface_size.width(), surface_size.height(), color_type,
                         alpha_type, std::move(color_space));
 
-  // Skia draws to DComp surfaces by binding them to GLFB0, since the surfaces
-  // are write-only and cannot be wrapped as a GL texture.
-  if (scanout_dcomp_surface) {
-    DCHECK_EQ(backend_format.backend(), GrBackendApi::kOpenGL);
-  }
-
   auto characterization = gr_context_thread_safe_->createCharacterization(
       cache_max_resource_bytes, image_info, backend_format, sample_count,
       kTopLeft_GrSurfaceOrigin, surface_props, mipmap,
-      /*willUseGLFBO0=*/scanout_dcomp_surface,
-      /*isTextureable=*/!scanout_dcomp_surface, skgpu::Protected::kNo);
+      /*willUseGLFBO0=*/false, /*isTextureable=*/true, skgpu::Protected::kNo);
   DCHECK(characterization.isValid());
   return characterization;
 }
@@ -1355,30 +1327,6 @@ void SkiaOutputSurfaceImpl::BufferPresented(
     // Update |refresh_interval_|, so we only update when interval is changed.
     refresh_interval_ = feedback.interval;
   }
-}
-
-void SkiaOutputSurfaceImpl::AddChildWindowToBrowser(
-    gpu::SurfaceHandle child_window) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(client_);
-  client_->AddChildWindowToBrowser(child_window);
-}
-
-void SkiaOutputSurfaceImpl::ScheduleGpuTaskForTesting(
-    base::OnceClosure callback,
-    std::vector<gpu::SyncToken> sync_tokens) {
-  EnqueueGpuTask(std::move(callback), std::move(sync_tokens),
-                 /*make_current=*/false, /*need_framebuffer=*/false);
-  FlushGpuTasks(SyncMode::kNoWait);
-}
-
-void SkiaOutputSurfaceImpl::CheckAsyncWorkCompletionForTesting() {
-  auto task =
-      base::BindOnce(&SkiaOutputSurfaceImplOnGpu::CheckAsyncWorkCompletion,
-                     base::Unretained(impl_on_gpu_.get()));
-  EnqueueGpuTask(std::move(task), std::vector<gpu::SyncToken>(),
-                 /*make_current=*/false, /*need_framebuffer=*/false);
-  FlushGpuTasks(SyncMode::kNoWait);
 }
 
 void SkiaOutputSurfaceImpl::EnqueueGpuTask(

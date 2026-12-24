@@ -42,18 +42,6 @@ class VIZ_VULKAN_CONTEXT_PROVIDER_EXPORT VulkanContextProvider
   virtual gpu::VulkanDeviceQueue* GetDeviceQueue() = 0;
   virtual GrDirectContext* GetGrContext() = 0;
 
-  // Get the current SecondaryCBDrawContext for the default render target.
-  virtual GrVkSecondaryCBDrawContext* GetGrSecondaryCBDrawContext() = 0;
-
-  // Enqueue semaphores which will be submitted with GrSecondaryCB to device
-  // queue for signalling.
-  virtual void EnqueueSecondaryCBSemaphores(
-      std::vector<VkSemaphore> semaphores) = 0;
-
-  // Enqueue task which will be executed after the GrSecondaryCB and post submit
-  // semphores are submitted.
-  virtual void EnqueueSecondaryCBPostSubmitTask(base::OnceClosure closure) = 0;
-
   // Returns a valid limit in MB if there is a memory limit where GPU work
   // should be synchronized with the CPU in order to free previously released
   // memory immediately. In other words, the CPU will wait for GPU work to

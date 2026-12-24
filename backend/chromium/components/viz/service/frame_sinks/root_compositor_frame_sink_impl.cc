@@ -677,14 +677,6 @@ void RootCompositorFrameSinkImpl::DisplayDidCompleteSwapWithSize(
 #endif
 }
 
-void RootCompositorFrameSinkImpl::DisplayAddChildWindowToBrowser(
-    gpu::SurfaceHandle child_window) {
-  NOTREACHED();
-}
-
-void RootCompositorFrameSinkImpl::SetWideColorEnabled(bool enabled) {
-}
-
 void RootCompositorFrameSinkImpl::SetPreferredFrameInterval(
     base::TimeDelta interval) {
 

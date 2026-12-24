@@ -27,11 +27,6 @@ class VIZ_COMMON_EXPORT TransitionUtils {
       const CompositorRenderPass& source_pass,
       FilterCallback filter_callback);
 
-  static CompositorRenderPassId NextRenderPassId(
-      const CompositorRenderPassId& id) {
-    return CompositorRenderPassId(id.GetUnsafeValue() + 1);
-  }
-
   // If |full_data| is false, only essential information are included.
   static std::string CompositorFrameToString(
       const CompositorFrame& render_passes);

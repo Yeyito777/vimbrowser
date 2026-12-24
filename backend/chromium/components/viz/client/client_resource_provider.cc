@@ -295,13 +295,6 @@ void ClientResourceProvider::ValidateResource(ResourceId id) const {
   DCHECK(imported_resources_.find(id) != imported_resources_.end());
 }
 
-bool ClientResourceProvider::InUseByConsumer(ResourceId id) {
-  auto it = imported_resources_.find(id);
-  CHECK(it != imported_resources_.end());
-  ImportedResource& imported = it->second;
-  return imported.exported_count > 0 || imported.returned_lost;
-}
-
 void ClientResourceProvider::BatchMainReleaseCallbacks(
     std::vector<base::OnceClosure> release_callbacks) {
   if (threaded_release_callbacks_supported_) {
@@ -323,10 +316,6 @@ void ClientResourceProvider::BatchMainReleaseCallbacks(
       std::move(cb).Run();
     }
   }
-}
-
-size_t ClientResourceProvider::num_resources_for_testing() const {
-  return imported_resources_.size();
 }
 
 }  // namespace viz

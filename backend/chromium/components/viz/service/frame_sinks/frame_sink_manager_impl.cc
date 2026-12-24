@@ -81,7 +81,6 @@ operator=(FrameSinkData&& other) = default;
 
 FrameSinkManagerImpl::FrameSinkManagerImpl(const InitParams& params)
     : output_surface_provider_(params.output_surface_provider),
-      gpu_service_(params.gpu_service),
       gmb_context_provider_(params.gmb_context_provider),
       surface_manager_(this,
                        params.activation_deadline_in_frames,
@@ -205,10 +204,6 @@ void FrameSinkManagerImpl::CreateRootCompositorFrameSink(
 
   // We are transferring ownership of |params| so remember FrameSinkId here.
   FrameSinkId frame_sink_id = params->frame_sink_id;
-
-  if (root_sink_map_.empty()) {
-    root_frame_sink_id_ = frame_sink_id;
-  }
 
   // Creating RootCompositorFrameSinkImpl can fail and return null.
   auto root_compositor_frame_sink = RootCompositorFrameSinkImpl::Create(
@@ -615,10 +610,6 @@ void FrameSinkManagerImpl::RegisterBeginFrameSource(
 
   registered_sources_[source] = frame_sink_id;
   RecursivelyAttachBeginFrameSource(frame_sink_id, source);
-
-  if (frame_sink_id == root_frame_sink_id_) {
-    root_begin_frame_source_ = source;
-  }
 }
 
 void FrameSinkManagerImpl::UnregisterBeginFrameSource(
@@ -628,10 +619,6 @@ void FrameSinkManagerImpl::UnregisterBeginFrameSource(
 
   FrameSinkId frame_sink_id = registered_sources_[source];
   registered_sources_.erase(source);
-
-  if (frame_sink_id == root_frame_sink_id_) {
-    root_begin_frame_source_ = nullptr;
-  }
 
   if (frame_sink_source_map_.count(frame_sink_id) == 0u)
     return;
@@ -1125,20 +1112,6 @@ FrameSinkManagerImpl::GetViewTransitionResourcesCapturedCallback() {
 void FrameSinkManagerImpl::ClearUnclaimedViewTransitionResources(
     const blink::ViewTransitionToken& transition_token) {
   transition_token_to_animation_manager_.erase(transition_token);
-}
-
-void FrameSinkManagerImpl::RequestBeginFrameForGpuService(bool toggle) {
-  if (root_begin_frame_source_ && gpu_service_) {
-    if (toggle) {
-      root_begin_frame_source_->AddObserver(gpu_service_);
-    } else {
-      root_begin_frame_source_->RemoveObserver(gpu_service_);
-    }
-  }
-}
-
-GpuServiceImpl* FrameSinkManagerImpl::GetGpuService() {
-  return gpu_service_;
 }
 
 }  // namespace viz

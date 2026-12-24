@@ -55,9 +55,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void OnRootFrameMissing(bool missing) override;
   void OnPendingSurfacesChanged() override;
 
-  // DynamicBeginFrameDeadlineOffsetSource:
-  base::TimeDelta GetDeadlineOffset(base::TimeDelta interval) const override;
-
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
  protected:

@@ -97,16 +97,6 @@ void ContextCacheController::ClientBecameNotVisible(
   }
 }
 
-void ContextCacheController::ClientBecameNotVisibleDuringShutdown(
-    std::unique_ptr<ScopedVisibility> scoped_visibility) {
-  // We only need to hold on to one visibility token, so free any others that
-  // come in.
-  if (!held_visibility_)
-    held_visibility_ = std::move(scoped_visibility);
-  else
-    ClientBecameNotVisible(std::move(scoped_visibility));
-}
-
 std::unique_ptr<ContextCacheController::ScopedBusy>
 ContextCacheController::ClientBecameBusy() {
   if (context_lock_)
@@ -144,13 +134,6 @@ void ContextCacheController::ClientBecameNotBusy(
       callback_pending_ = true;
     }
   }
-}
-
-void ContextCacheController::SetNotifyAllClientsVisibilityChangedCb(
-    base::RepeatingCallback<void(bool)> on_clients_visibility_changed_cb) {
-  DCHECK(!on_clients_visibility_changed_cb_);
-  on_clients_visibility_changed_cb_ =
-      std::move(on_clients_visibility_changed_cb);
 }
 
 void ContextCacheController::PostIdleCallback(

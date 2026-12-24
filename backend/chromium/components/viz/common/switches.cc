@@ -53,10 +53,6 @@ const char kShowAggregatedDamage[] = "show-aggregated-damage";
 const char kTintCompositedContentModulate[] =
     "tint-composited-content-modulate";
 
-// Show debug borders for DC layers - red for overlays and blue for underlays.
-// The debug borders are offset from the layer rect by a few pixels for clarity.
-const char kShowDCLayerDebugBorders[] = "show-dc-layer-debug-borders";
-
 std::optional<uint32_t> GetDeadlineToSynchronizeSurfaces() {
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(switches::kRunAllCompositorStagesBeforeDraw)) {

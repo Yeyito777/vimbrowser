@@ -83,8 +83,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkPointRendererSkia
   // possible. Then converts those points into SkPoints and returns them.
   std::vector<SkPoint> GetPointsToDraw();
 
-  int GetPathPointCountForTest() const override;
-
   // The path that will be drawn in DrawDelegatedInkTrail(). See class comments
   // and FinalizePathForDraw() comment to understand when and why this is
   // updated.

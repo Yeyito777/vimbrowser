@@ -143,7 +143,6 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
                        did_swap_buffer_complete_callback,
                        release_overlays_callback),
       presenter_(std::move(presenter)),
-      workarounds_(deps->GetGpuDriverBugWorkarounds()),
       context_state_(deps->GetSharedContextState()),
       representation_factory_(representation_factory) {
 #if BUILDFLAG(IS_OZONE)
@@ -489,7 +488,6 @@ bool SkiaOutputDeviceBufferQueue::Reshape(const ReshapeParams& params) {
   }
 
   overlay_transform_ = params.transform;
-  color_space_ = params.color_space;
   image_size_ = params.GfxSize();
 
   return true;

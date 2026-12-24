@@ -176,11 +176,6 @@ void CopyOutputRequest::SendResult(std::unique_ptr<CopyOutputResult> result) {
   result_task_runner_ = nullptr;
 }
 
-bool CopyOutputRequest::SendsResultsInCurrentSequence() const {
-  return result_task_runner_ &&
-         result_task_runner_->RunsTasksInCurrentSequence();
-}
-
 // static
 std::unique_ptr<CopyOutputRequest> CopyOutputRequest::CreateStubForTesting() {
   return std::make_unique<CopyOutputRequest>(

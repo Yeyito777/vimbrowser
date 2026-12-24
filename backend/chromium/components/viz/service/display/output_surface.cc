@@ -50,18 +50,6 @@ gpu::SurfaceHandle OutputSurface::GetSurfaceHandle() const {
   return gpu::kNullSurfaceHandle;
 }
 
-void OutputSurface::UpdateLatencyInfoOnSwap(
-    const gfx::SwapResponse& response,
-    std::vector<ui::LatencyInfo>* latency_info) {
-  for (auto& latency : *latency_info) {
-    latency.AddLatencyNumberWithTimestamp(
-        ui::INPUT_EVENT_GPU_SWAP_BUFFER_COMPONENT, response.timings.swap_start);
-    latency.AddLatencyNumberWithTimestamp(
-        ui::INPUT_EVENT_LATENCY_FRAME_SWAP_COMPONENT,
-        response.timings.swap_end);
-  }
-}
-
 void OutputSurface::SetNeedsSwapSizeNotifications(
     bool needs_swap_size_notifications) {
   DCHECK(!needs_swap_size_notifications);

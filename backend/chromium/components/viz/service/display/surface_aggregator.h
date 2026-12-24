@@ -28,7 +28,6 @@
 #include "components/viz/service/surfaces/surface_observer.h"
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/delegated_ink_metadata.h"
-#include "ui/gfx/display_color_spaces.h"
 #include "ui/gfx/overlay_layer_id.h"
 #include "ui/gfx/overlay_transform.h"
 
@@ -76,11 +75,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
                             const gfx::Rect& target_damage = gfx::Rect(),
                             int64_t display_trace_id = -1);
 
-  // Returns latest frame data after previous Aggregate() call. This only valid
-  // until next CompositorFrame is processed, so should be called directly after
-  // Aggregate() to make sure no CompositorFrame did arrive between the calls.
-  const ResolvedFrameData* GetLatestFrameData(const SurfaceId& surface_id);
-
   const base::flat_set<SurfaceId>& previous_contained_surfaces() const {
     return previous_contained_surfaces_;
   }
@@ -93,7 +87,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   // Set the color spaces for the created RenderPasses, which is propagated
   // to the output surface.
-  void SetDisplayColorSpaces(const gfx::DisplayColorSpaces& color_spaces);
 
   void SetMaxRenderTargetSize(int max_size);
 
@@ -301,7 +294,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // The color space for the root render pass. If this is different from its
   // blending color space (e.g. for HDR), then a final render pass to convert
   // between the two will be added. This space must always be valid.
-  gfx::DisplayColorSpaces display_color_spaces_;
 
   // Maximum texture size which if larger than zero, will limit the size of
   // render passes.

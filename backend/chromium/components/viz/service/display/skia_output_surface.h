@@ -91,7 +91,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurface : public OutputSurface,
                                          SharedImageFormat format,
                                          RenderPassAlphaType alpha_type,
                                          skgpu::Mipmapped mipmap,
-                                         bool scanout_dcomp_surface,
                                          const gfx::ColorSpace& color_space,
                                          bool is_overlay,
                                          const gpu::Mailbox& mailbox) = 0;
@@ -160,14 +159,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurface : public OutputSurface,
 
   // Remove context lost observer.
   virtual void RemoveContextLostObserver(ContextLostObserver* observer) = 0;
-
-  // Only used for SkiaOutputSurfaceImpl unit tests.
-  virtual void ScheduleGpuTaskForTesting(
-      base::OnceClosure callback,
-      std::vector<gpu::SyncToken> sync_tokens) = 0;
-  // TODO(crbug.com/40279197): tests should not need to poll for async work
-  // completion.
-  virtual void CheckAsyncWorkCompletionForTesting() = 0;
 
   // Flush pending GPU tasks. This method returns a sync token which can be
   // waited on in a command buffer to ensure all pending tasks are executed on

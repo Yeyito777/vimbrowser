@@ -170,17 +170,6 @@ void FrameEvictionManager::CullOldUnlockedFrames() {
   }
 }
 
-void FrameEvictionManager::PurgeAllUnlockedFrames() {
-  CullUnlockedFrames(0);
-}
-
-void FrameEvictionManager::SetOverridesForTesting(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    const base::TickClock* clock) {
-  idle_frame_culling_timer_.SetTaskRunner(task_runner);
-  clock_ = clock;
-}
-
 void FrameEvictionManager::Pause() {
   ++pause_count_;
 }

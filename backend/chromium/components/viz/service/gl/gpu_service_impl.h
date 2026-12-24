@@ -22,7 +22,6 @@
 #include "base/threading/thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/service/gl/exit_code.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/shm_count.h"
@@ -74,10 +73,8 @@ class VulkanContextProvider;
 // This runs in the GPU process, and communicates with the gpu host (which is
 // the window server) over the mojom APIs. This is responsible for setting up
 // the connection to clients, allocating/free'ing gpu memory etc.
-class VIZ_SERVICE_EXPORT GpuServiceImpl
-    : public gpu::GpuChannelManagerDelegate,
-      public mojom::GpuService,
-      public BeginFrameObserverBase {
+class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
+                                          public mojom::GpuService {
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     InitParams();
@@ -201,17 +198,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   bool IsExiting() const override;
   gpu::Scheduler* GetGpuScheduler() override;
 
-  // BeginFrameObserverBase implementation, which called from
-  // VizCompositorThread.
-  bool OnBeginFrameDerivedImpl(const BeginFrameArgs& args) override;
-  void OnBeginFrameSourcePausedChanged(bool paused) override;
-
-  using RequestBeginFrameForGpuServiceCB =
-      base::RepeatingCallback<void(bool toggle)>;
-  void SetRequestBeginFrameForGpuServiceCB(RequestBeginFrameForGpuServiceCB cb);
-  void SetMjpegDecodeAcceleratorBeginFrameCB(
-      std::optional<base::RepeatingClosure> cb);
-
   bool is_initialized() const { return !!gpu_host_; }
 
   media::MediaGpuChannelManager* media_gpu_channel_manager() {
@@ -305,8 +291,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void OnBackgroundedOnMainThread();
   void OnForegroundedOnMainThread();
 
-  void OnBackgroundCleanupGpuMainThread();
-
 
   // Update overlay info and HDR status on the GPU process and send the updated
   // info back to the browser process if there is a change.
@@ -324,8 +308,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
     return nullptr;
 #endif
   }
-
-  void OnBeginFrameOnIO(const BeginFrameArgs& args);
 
 #if BUILDFLAG(IS_LINUX)
   bool IsGMBNV12Supported();
@@ -363,12 +345,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   std::unique_ptr<media::MediaGpuChannelManager> media_gpu_channel_manager_;
 
   // Display compositor gpu thread.
-
-  // Toggle gpu service on begin frame source which is used in main thread.
-  RequestBeginFrameForGpuServiceCB request_begin_frame_for_gpu_service_cb_;
-  // Used in GPU IO thread.
-  std::optional<base::RepeatingClosure>
-      mjpeg_decode_accelerator_begin_frame_cb_;
 
   // On some platforms (e.g. android webview), SyncPointManager,
   // SharedImageManager and Scheduler come from external sources.

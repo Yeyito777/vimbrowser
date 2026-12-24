@@ -119,12 +119,6 @@ class VIZ_COMMON_EXPORT DrawQuad {
     return rect.bottom() == shared_quad_state->quad_layer_rect.bottom();
   }
 
-  // Is any edge of this tile aligned with the originating layer's
-  // corresponding edge?
-  bool IsEdge() const {
-    return IsLeftEdge() || IsTopEdge() || IsRightEdge() || IsBottomEdge();
-  }
-
   void AsValueInto(base::trace_event::TracedValue* value,
                    const std::unordered_map<const SharedQuadState*, size_t>&
                        sqs_pointer_to_index_map,

@@ -795,13 +795,6 @@ gpu::Scheduler* GpuServiceImpl::GetGpuScheduler() {
   return scheduler_;
 }
 
-bool GpuServiceImpl::OnBeginFrameDerivedImpl(const BeginFrameArgs& args) {
-  io_runner_->PostTask(FROM_HERE,
-                       base::BindOnce(&GpuServiceImpl::OnBeginFrameOnIO,
-                                      base::Unretained(this), args));
-  return true;
-}
-
 #if BUILDFLAG(IS_LINUX)
 bool GpuServiceImpl::IsGMBNV12Supported() {
   CHECK(main_runner_->BelongsToCurrentThread());
@@ -833,31 +826,6 @@ bool GpuServiceImpl::IsGMBNV12Supported() {
   return true;
 }
 #endif
-
-void GpuServiceImpl::OnBeginFrameSourcePausedChanged(bool paused) {}
-
-void GpuServiceImpl::OnBeginFrameOnIO(const BeginFrameArgs& args) {
-  DCHECK(io_runner_->BelongsToCurrentThread());
-
-  if (mjpeg_decode_accelerator_begin_frame_cb_) {
-    mjpeg_decode_accelerator_begin_frame_cb_->Run();
-  }
-}
-
-void GpuServiceImpl::SetRequestBeginFrameForGpuServiceCB(
-    RequestBeginFrameForGpuServiceCB cb) {
-  request_begin_frame_for_gpu_service_cb_ = std::move(cb);
-}
-
-void GpuServiceImpl::SetMjpegDecodeAcceleratorBeginFrameCB(
-    std::optional<base::RepeatingClosure> cb) {
-  DCHECK(io_runner_->BelongsToCurrentThread());
-
-  main_runner_->PostTask(FROM_HERE,
-                         base::BindOnce(request_begin_frame_for_gpu_service_cb_,
-                                        cb ? true : false));
-  mjpeg_decode_accelerator_begin_frame_cb_ = std::move(cb);
-}
 
 gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
   owned_sync_point_manager_ = std::make_unique<gpu::SyncPointManager>();

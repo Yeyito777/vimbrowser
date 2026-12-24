@@ -50,13 +50,11 @@ class VizCompositorThreadRunnerImpl : public VizCompositorThreadRunner {
   base::SingleThreadTaskRunner* task_runner() override;
   void CreateFrameSinkManager(mojom::FrameSinkManagerParamsPtr params,
                               GpuServiceImpl* gpu_service) override;
-  void RequestBeginFrameForGpuService(bool toggle) override;
 
  private:
   void CreateFrameSinkManagerOnCompositorThread(
       mojom::FrameSinkManagerParamsPtr params,
       GpuServiceImpl* gpu_service);
-  void RequestBeginFrameForGpuServiceOnCompositorThread(bool toggle);
   void TearDownOnCompositorThread();
 
   std::unique_ptr<VizCompositorThreadType> thread_;

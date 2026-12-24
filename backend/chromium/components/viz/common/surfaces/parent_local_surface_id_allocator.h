@@ -49,8 +49,6 @@ class VIZ_COMMON_EXPORT ParentLocalSurfaceIdAllocator {
 
   static const LocalSurfaceId& InvalidLocalSurfaceId();
 
-  const base::UnguessableToken& GetEmbedToken() const;
-
   bool is_allocation_suppressed() const { return is_allocation_suppressed_; }
 
  private:

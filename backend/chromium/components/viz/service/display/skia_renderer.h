@@ -85,8 +85,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       const RenderPassRequirements& requirements) override;
   bool IsRenderPassResourceAllocated(
       const AggregatedRenderPassId& render_pass_id) const override;
-  gfx::Size GetRenderPassBackingPixelSize(
-      const AggregatedRenderPassId& render_pass_id) override;
 
   void SetRenderPassBackingDrawnRect(
       const AggregatedRenderPassId& render_pass_id,
@@ -96,7 +94,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       const AggregatedRenderPassId& render_pass_id) const override;
   void SetScissorTestRect(const gfx::Rect& scissor_rect) override;
   void BeginDrawingRenderPass(const AggregatedRenderPass* render_pass,
-                              bool needs_clear,
                               const gfx::Rect& render_pass_update_rect,
                               const gfx::Size& viewport_size) override;
   void DoDrawQuad(const DrawQuad* quad, const gfx::QuadF* draw_region) override;
@@ -265,8 +262,7 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
                       SharedImageFormat format,
                       gpu::Mailbox mailbox,
                       bool is_root,
-                      bool is_scanout,
-                      bool scanout_dcomp_surface);
+                      bool is_scanout);
     RenderPassBacking(const RenderPassBacking&);
     RenderPassBacking& operator=(const RenderPassBacking&);
 
@@ -278,7 +274,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
     gpu::Mailbox mailbox;
     bool is_root = false;
     bool is_scanout = false;
-    bool scanout_dcomp_surface = false;
     // This is the rect that has been drawn to this backing. It starts out as
     // empty and is expanded as drawing operations are made to this backing.
     gfx::Rect drawn_rect;
@@ -517,10 +512,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   // Returns true if we need to push a color conversion layer to correctly draw
   // |render_pass|'s contents.
   bool NeedsLayerForColorConversion(const AggregatedRenderPass* render_pass);
-
-  // Returns the color space of the current draw layer, which may differ from
-  // the render pass' color space.
-  gfx::ColorSpace CurrentDrawLayerColorSpace() const;
 
   // A layer that may be pushed at the start of |BeginDrawingRenderPass| that is
   // the size of the pass' update rect. Drawing done inside this layer is in a

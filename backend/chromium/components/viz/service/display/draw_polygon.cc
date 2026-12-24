@@ -129,36 +129,9 @@ float DrawPolygon::SignedPointDistance(const gfx::Point3F& point) const {
   return gfx::DotProduct(point - points_[0], normal_);
 }
 
-// This function is separate from ApplyTransform because it is often unnecessary
-// to transform the normal with the rest of the polygon.
-// When drawing these polygons, it is necessary to move them back into layer
-// space before sending them to OpenGL, which requires using ApplyTransform,
-// but normal information is no longer needed after sorting.
-void DrawPolygon::ApplyTransformToNormal(const gfx::Transform& transform) {
-  // Now we use the inverse transpose of |transform| to transform the normal.
-  gfx::Transform inverse_transform = transform.GetCheckedInverse();
-  inverse_transform.Transpose();
-  normal_ = inverse_transform.MapVector(normal_);
-
-  // Make sure our normal is still normalized.
-  float normal_magnitude = normal_.Length();
-  if (normal_magnitude != 0 && normal_magnitude != 1) {
-    normal_.InvScale(normal_magnitude);
-  }
-}
-
 void DrawPolygon::ApplyTransform(const gfx::Transform& transform) {
   for (auto& p : points_)
     p = transform.MapPoint(p);
-}
-
-// TransformToScreenSpace assumes we're moving a layer from its layer space
-// into 3D screen space, which for sorting purposes requires the normal to
-// be transformed along with the vertices.
-void DrawPolygon::TransformToScreenSpace(const gfx::Transform& transform) {
-  ApplyTransform(transform);
-  normal_ = transform.MapVector(normal_);
-  ConstructNormal();
 }
 
 // In the case of TransformToLayerSpace, we assume that we are giving the

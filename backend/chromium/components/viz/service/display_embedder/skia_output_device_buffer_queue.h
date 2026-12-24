@@ -62,13 +62,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
   // SkiaOutputDevice override
   void SetVSyncDisplayID(int64_t display_id) override;
 
-  base::OneShotTimer& OverlaysReclaimTimerForTesting() {
-    return reclaim_overlays_timer_;
-  }
-  void SetSwapTimeClockForTesting(base::TickClock* clock) {
-    swap_time_clock_ = clock;
-  }
-
  private:
   friend class SkiaOutputDeviceBufferQueueTest;
 
@@ -90,12 +83,9 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
                                             bool* is_existing = nullptr);
 
   std::unique_ptr<OutputPresenter> presenter_;
-  const gpu::GpuDriverBugWorkarounds workarounds_;
 
   scoped_refptr<gpu::SharedContextState> context_state_;
   const raw_ptr<gpu::SharedImageRepresentationFactory> representation_factory_;
-  // Format of images
-  gfx::ColorSpace color_space_;
   gfx::Size image_size_;
   gfx::OverlayTransform overlay_transform_ = gfx::OVERLAY_TRANSFORM_NONE;
 

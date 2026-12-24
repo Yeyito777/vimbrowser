@@ -56,14 +56,12 @@ void SoftwareOutputDeviceMac::UpdateAndCopyBufferDamage(
   current_paint_buffer_->accumulated_damage.swap(copy_region);
   bool copy_region_nonempty =
       copy_region.op(new_damage_region, SkRegion::kDifference_Op);
-  last_copy_region_for_testing_ = copy_region;
   if (!copy_region_nonempty)
     return;
 
   // If we have anything to copy, we had better have a buffer to copy it from.
   if (!previous_paint_buffer) {
     DLOG(ERROR) << "No previous paint buffer to copy accumulated damage from.";
-    last_copy_region_for_testing_.setEmpty();
     return;
   }
 

@@ -164,8 +164,4 @@ void DelegatedInkPointRendererSkia::SetDamageRect(gfx::RectF damage_rect) {
   new_trail_damage_rect_ = damage_rect;
 }
 
-int DelegatedInkPointRendererSkia::GetPathPointCountForTest() const {
-  return path_.countPoints();
-}
-
 }  // namespace viz

@@ -241,11 +241,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   // Notifies surface that we want to measure viz-gpu latency for next draw.
   virtual void SetNeedsMeasureNextDrawLatency() {}
 
-  // Updates timing info on the provided LatencyInfo when swap completes.
-  static void UpdateLatencyInfoOnSwap(
-      const gfx::SwapResponse& response,
-      std::vector<ui::LatencyInfo>* latency_info);
-
 
   // Sends the pending delegated ink renderer receiver to GPU Main to allow the
   // browser process to send points directly there.

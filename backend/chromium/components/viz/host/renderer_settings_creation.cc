@@ -47,7 +47,6 @@ RendererSettings CreateRendererSettings() {
       !command_line->HasSwitch(switches::kUIDisablePartialSwap);
 
 #if BUILDFLAG(IS_APPLE)
-  renderer_settings.release_overlay_resources_after_gpu_query = true;
   renderer_settings.auto_resize_output_surface = false;
 #endif
   renderer_settings.allow_antialiasing =
@@ -73,8 +72,6 @@ DebugRendererSettings CreateDefaultDebugRendererSettings() {
       command_line->HasSwitch(switches::kTintCompositedContentModulate);
   result.show_overdraw_feedback =
       command_line->HasSwitch(switches::kShowOverdrawFeedback);
-  result.show_dc_layer_debug_borders =
-      command_line->HasSwitch(switches::kShowDCLayerDebugBorders);
   result.show_aggregated_damage =
       command_line->HasSwitch(switches::kShowAggregatedDamage);
   return result;

@@ -99,11 +99,6 @@ class VIZ_CLIENT_EXPORT ClientResourceProvider {
   // checks.
   void ValidateResource(ResourceId id) const;
 
-  // Checks whether a resource is in use by a consumer.
-  bool InUseByConsumer(ResourceId id);
-
-  size_t num_resources_for_testing() const;
-
  private:
   struct ImportedResource;
 

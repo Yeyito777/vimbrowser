@@ -104,11 +104,6 @@ bool ParentLocalSurfaceIdAllocator::HasValidLocalSurfaceId() const {
   return !is_invalid_ && current_local_surface_id_.is_valid();
 }
 
-const base::UnguessableToken& ParentLocalSurfaceIdAllocator::GetEmbedToken()
-    const {
-  return current_local_surface_id_.embed_token();
-}
-
 // static
 const LocalSurfaceId& ParentLocalSurfaceIdAllocator::InvalidLocalSurfaceId() {
   return g_invalid_local_surface_id;

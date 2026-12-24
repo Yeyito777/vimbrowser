@@ -43,10 +43,6 @@ class VIZ_SERVICE_EXPORT SurfaceDependencyDeadline {
 
   bool has_deadline() const { return deadline_.has_value(); }
 
-  std::optional<base::TimeTicks> deadline_for_testing() const {
-    return deadline_;
-  }
-
   bool operator==(const SurfaceDependencyDeadline& other) const;
 
  private:

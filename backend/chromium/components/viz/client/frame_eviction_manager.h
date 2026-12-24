@@ -72,14 +72,6 @@ class VIZ_CLIENT_EXPORT FrameEvictionManager
 
   size_t GetMaxNumberOfSavedFrames() const;
 
-  // For testing only
-  void set_max_number_of_saved_frames(size_t max_number_of_saved_frames) {
-    max_number_of_saved_frames_ = max_number_of_saved_frames;
-  }
-
-  // Purges all unlocked frames, allowing us to reclaim resources.
-  void PurgeAllUnlockedFrames();
-
   // Chosen arbitrarily, didn't show regressions in metrics during a field trial
   // in 2023. Should ideally be higher than a common time to switch between
   // tabs. The reasoning is that if a tab isn't switched to in this delay, then
@@ -108,11 +100,6 @@ class VIZ_CLIENT_EXPORT FrameEvictionManager
   void Unpause();
 
   void RegisterUnlockedFrame(FrameEvictionManagerClient* frame);
-
-  // Inject mock versions for testing.
-  void SetOverridesForTesting(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      const base::TickClock* clock);
 
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;

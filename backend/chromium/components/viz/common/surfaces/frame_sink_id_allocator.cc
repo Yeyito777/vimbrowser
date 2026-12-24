@@ -8,9 +8,4 @@ namespace viz {
 
 constexpr FrameSinkId g_invalid_frame_sink_id;
 
-// static
-const FrameSinkId& FrameSinkIdAllocator::InvalidFrameSinkId() {
-  return g_invalid_frame_sink_id;
-}
-
 }  // namespace viz

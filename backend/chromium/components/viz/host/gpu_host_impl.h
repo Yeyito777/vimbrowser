@@ -156,13 +156,9 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   ~GpuHostImpl() override;
 
   static void InitFontRenderParams(const gfx::FontRenderParams& params);
-  static void ResetFontRenderParams();
 
   void SetProcessId(base::ProcessId pid);
   void OnProcessCrashed();
-
-  // Adds a connection error handler for the GpuService.
-  void AddConnectionErrorHandler(base::OnceClosure handler);
 
   void BlockLiveOffscreenContexts();
 
@@ -211,7 +207,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 
 
   void MaybeSendFontRenderParams();
-  gpu::GpuProcessHostShmCount* GetShaderCacheShmCountForTesting();
 
  private:
   friend class GpuHostImplTestApi;

@@ -121,8 +121,6 @@ class VIZ_COMMON_EXPORT BeginFrameObserverBase : public BeginFrameObserver {
 class VIZ_COMMON_EXPORT DynamicBeginFrameDeadlineOffsetSource {
  public:
   virtual ~DynamicBeginFrameDeadlineOffsetSource() = default;
-
-  virtual base::TimeDelta GetDeadlineOffset(base::TimeDelta interval) const = 0;
 };
 
 // Interface for a class which produces BeginFrame calls to a
@@ -203,8 +201,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // Sets whether the gpu is busy or not. See below the documentation for
   // RequestCallbackOnGpuAvailable() for more details.
   void SetIsGpuBusy(bool busy);
-
-  void SetInputClient(InputClient* input_client);
 
   // BeginFrameObservers use DidFinishFrame to provide back pressure to a frame
   // source about frame processing (rather than toggling SetNeedsBeginFrames
@@ -349,7 +345,6 @@ class VIZ_COMMON_EXPORT BackToBackBeginFrameSource
   uint64_t next_sequence_number_;
   base::TimeDelta vsync_interval_ = BeginFrameArgs::DefaultInterval();
   std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
-  base::WeakPtrFactory<BackToBackBeginFrameSource> weak_factory_{this};
 };
 
 // A frame source which is locked to an external parameters provides from a
@@ -390,7 +385,7 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
  private:
   // The created BeginFrameArgs' sequence_number is calculated based on what
   // interval |frame_time| is in. For example, if |last_frame_time_| is 100,
-  // |next_sequence_number_| is 5, |last_timebase_| is 110 and the interval
+  // |next_sequence_number_| is 5, the timebase is 110 and the interval
   // is 20, then a |frame_time| of 175 would result in the sequence number
   // being 8 (3 intervals since 110).
   BeginFrameArgs CreateBeginFrameArgs(base::TimeTicks frame_time);
@@ -400,7 +395,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
 
   std::unique_ptr<DelayBasedTimeSource> time_source_;
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers_;
-  base::TimeTicks last_timebase_;
   base::TimeDelta last_vsync_interval_;
   std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
   int vrr_tick_count_ = 0;
