@@ -579,31 +579,29 @@ base::TimeDelta LayoutTheme::CaretBlinkInterval() const {
 
 Color LayoutTheme::SystemColor(CSSValueID css_value_id,
                                mojom::blink::ColorScheme color_scheme,
-                               const ui::ColorProvider* color_provider,
-                               bool is_in_web_app_scope) const {
+                               const ui::ColorProvider* color_provider) const {
   if (color_provider && !WebTestSupport::IsRunningWebTest()) {
     return SystemColorFromColorProvider(css_value_id, color_scheme,
-                                        color_provider, is_in_web_app_scope);
+                                        color_provider);
   }
-  return DefaultSystemColor(css_value_id, color_scheme, color_provider,
-                            is_in_web_app_scope);
+  return DefaultSystemColor(css_value_id, color_scheme, color_provider);
 }
 
-Color LayoutTheme::DefaultSystemColor(CSSValueID css_value_id,
-                                      mojom::blink::ColorScheme color_scheme,
-                                      const ui::ColorProvider* color_provider,
-                                      bool is_in_web_app_scope) const {
+Color LayoutTheme::DefaultSystemColor(
+    CSSValueID css_value_id,
+    mojom::blink::ColorScheme color_scheme,
+    const ui::ColorProvider* color_provider) const {
   // The source for the deprecations commented on below is
   // https://www.w3.org/TR/css-color-4/#deprecated-system-colors.
 
   switch (css_value_id) {
     case CSSValueID::kAccentcolor:
       return RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()
-                 ? GetAccentColorOrDefault(color_scheme, is_in_web_app_scope)
+                 ? Color(0x00, 0x75, 0xFF)
                  : Color();
     case CSSValueID::kAccentcolortext:
       return RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()
-                 ? GetAccentColorText(color_scheme, is_in_web_app_scope)
+                 ? Color::kWhite
                  : Color();
     case CSSValueID::kActivetext:
       return Color::FromRGBA32(0xFFFF0000);
@@ -706,21 +704,19 @@ Color LayoutTheme::DefaultSystemColor(CSSValueID css_value_id,
     case CSSValueID::kInternalSearchColor:
       return PlatformTextSearchHighlightColor(/* active_match */ false,
                                               /* in_forced_colors */ false,
-                                              color_scheme, color_provider,
-                                              is_in_web_app_scope);
+                                              color_scheme, color_provider);
     case CSSValueID::kInternalSearchTextColor:
       return PlatformTextSearchColor(/* active_match */ false,
                                      /* in_forced_colors */ false, color_scheme,
-                                     color_provider, is_in_web_app_scope);
+                                     color_provider);
     case CSSValueID::kInternalCurrentSearchColor:
       return PlatformTextSearchHighlightColor(/* active_match */ true,
                                               /* in_forced_colors */ false,
-                                              color_scheme, color_provider,
-                                              is_in_web_app_scope);
+                                              color_scheme, color_provider);
     case CSSValueID::kInternalCurrentSearchTextColor:
       return PlatformTextSearchColor(/* active_match */ true,
                                      /* in_forced_colors */ false, color_scheme,
-                                     color_provider, is_in_web_app_scope);
+                                     color_provider);
     default:
       break;
   }
@@ -732,8 +728,7 @@ Color LayoutTheme::DefaultSystemColor(CSSValueID css_value_id,
 Color LayoutTheme::SystemColorFromColorProvider(
     CSSValueID css_value_id,
     mojom::blink::ColorScheme color_scheme,
-    const ui::ColorProvider* color_provider,
-    bool is_in_web_app_scope) const {
+    const ui::ColorProvider* color_provider) const {
   SkColor system_theme_color;
   switch (css_value_id) {
     case CSSValueID::kActivetext:
@@ -807,8 +802,7 @@ Color LayoutTheme::SystemColorFromColorProvider(
           color_provider->GetColor(ui::kColorCssSystemWindowText);
       break;
     default:
-      return DefaultSystemColor(css_value_id, color_scheme, color_provider,
-                                is_in_web_app_scope);
+      return DefaultSystemColor(css_value_id, color_scheme, color_provider);
   }
 
   return Color::FromSkColor(system_theme_color);
@@ -826,12 +820,11 @@ Color LayoutTheme::PlatformTextSearchHighlightColor(
     bool active_match,
     bool in_forced_colors,
     mojom::blink::ColorScheme color_scheme,
-    const ui::ColorProvider* color_provider,
-    bool is_in_web_app_scope) const {
+    const ui::ColorProvider* color_provider) const {
   if (active_match) {
     if (in_forced_colors) {
       return GetTheme().SystemColor(CSSValueID::kHighlight, color_scheme,
-                                    color_provider, is_in_web_app_scope);
+                                    color_provider);
     }
   }
   return Color(252, 224, 148);  // #fce094, vimbrowser find highlight.
@@ -841,11 +834,10 @@ Color LayoutTheme::PlatformTextSearchColor(
     bool active_match,
     bool in_forced_colors,
     mojom::blink::ColorScheme color_scheme,
-    const ui::ColorProvider* color_provider,
-    bool is_in_web_app_scope) const {
+    const ui::ColorProvider* color_provider) const {
   if (in_forced_colors && active_match) {
     return GetTheme().SystemColor(CSSValueID::kHighlighttext, color_scheme,
-                                  color_provider, is_in_web_app_scope);
+                                  color_provider);
   }
   return Color::kBlack;
 }
@@ -931,33 +923,6 @@ Color LayoutTheme::GetSystemAccentColor(
     return Color();
   }
   return Color::FromSkColor(accent_color.value());
-}
-
-Color LayoutTheme::GetAccentColorOrDefault(
-    mojom::blink::ColorScheme color_scheme,
-    bool is_in_web_app_scope) const {
-  // This is from the kAccent color from NativeThemeBase::GetControlColor
-  const Color kDefaultAccentColor = Color(0x00, 0x75, 0xFF);
-  Color accent_color = Color();
-  // Currently OS-defined accent color is exposed via System AccentColor keyword
-  // ONLY for installed WebApps where fingerprinting risk is not as large of a
-  // risk.
-  if (RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled() &&
-      is_in_web_app_scope) {
-    accent_color = GetSystemAccentColor(color_scheme);
-  }
-  return accent_color == Color() ? kDefaultAccentColor : accent_color;
-}
-
-Color LayoutTheme::GetAccentColorText(mojom::blink::ColorScheme color_scheme,
-                                      bool is_in_web_app_scope) const {
-  Color accent_color =
-      GetAccentColorOrDefault(color_scheme, is_in_web_app_scope);
-  // This logic matches AccentColorText in Firefox. If the accent color to draw
-  // text on is dark, then use white. If it's light, then use dark.
-  return color_utils::GetRelativeLuminance4f(accent_color.toSkColor4f()) <= 128
-             ? Color::kWhite
-             : Color::kBlack;
 }
 
 }  // namespace blink

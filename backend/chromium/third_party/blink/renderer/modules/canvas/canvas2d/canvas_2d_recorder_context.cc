@@ -976,9 +976,8 @@ void Canvas2DRecorderContext::setStrokeStyle(v8::Isolate* isolate,
 ColorParseResult Canvas2DRecorderContext::ParseColorOrCurrentColor(
     const String& color_string,
     Color& color) const {
-  const ColorParseResult parse_result =
-      ParseCanvasColorString(color_string, color_scheme_, color,
-                             GetColorProvider(), IsInWebAppScope());
+  const ColorParseResult parse_result = ParseCanvasColorString(
+      color_string, color_scheme_, color, GetColorProvider());
   if (parse_result == ColorParseResult::kCurrentColor) {
     color = GetCurrentColor();
   }
@@ -1001,8 +1000,7 @@ ColorParseResult Canvas2DRecorderContext::ParseColorOrCurrentColor(
         .length_resolver = CSSToLengthConversionData(/*element=*/nullptr),
         .text_link_colors = text_link_colors,
         .used_color_scheme = color_scheme_,
-        .color_provider = GetColorProvider(),
-        .is_in_web_app_scope = IsInWebAppScope()};
+        .color_provider = GetColorProvider()};
     const StyleColor style_color = ResolveColorValue(*color_value, context);
     color = style_color.Resolve(GetCurrentColor(), color_scheme_);
     return ColorParseResult::kColor;
@@ -1016,13 +1014,6 @@ const ui::ColorProvider* Canvas2DRecorderContext::GetColorProvider() const {
   }
 
   return nullptr;
-}
-
-bool Canvas2DRecorderContext::IsInWebAppScope() const {
-  if (HTMLCanvasElement* canvas = HostAsHTMLCanvasElement()) {
-    return canvas->GetDocument().IsInWebAppScope();
-  }
-  return false;
 }
 
 v8::Local<v8::Value> Canvas2DRecorderContext::fillStyle(

@@ -115,8 +115,7 @@ String ColorInputType::SanitizeValue(const String& proposed_value) const {
   if (CSSParser::ParseColor(color, proposed_value) ||
       CSSParser::ParseSystemColor(color, proposed_value,
                                   mojom::blink::ColorScheme::kLight,
-                                  /*color_provider=*/nullptr,
-                                  /*is_in_web_app_scope=*/false)) {
+                                  /*color_provider=*/nullptr)) {
     // If the input color has transparency, we drop the alpha channel (make
     // it opaque). Convert to sRGB and serialize as #rrggbb.
     return Color::FromRGBA32(color.MakeOpaque().Rgb())

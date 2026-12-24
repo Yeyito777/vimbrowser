@@ -152,8 +152,7 @@ class CORE_EXPORT CSSParser {
   static bool ParseSystemColor(Color&,
                                const String&,
                                mojom::blink::ColorScheme color_scheme,
-                               const ui::ColorProvider* color_provider,
-                               bool is_in_web_app_scope);
+                               const ui::ColorProvider* color_provider);
 
   static void ParseSheetForInspector(const CSSParserContext*,
                                      StyleSheetContents*,

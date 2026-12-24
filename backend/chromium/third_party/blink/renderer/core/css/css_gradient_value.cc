@@ -395,8 +395,7 @@ static Color ResolveStopColor(const CSSToLengthConversionData& conversion_data,
       .length_resolver = conversion_data,
       .text_link_colors = document.GetTextLinkColors(),
       .used_color_scheme = color_scheme,
-      .color_provider = document.GetColorProviderForPainting(color_scheme),
-      .is_in_web_app_scope = document.IsInWebAppScope()};
+      .color_provider = document.GetColorProviderForPainting(color_scheme)};
   const StyleColor style_stop_color = ResolveColorValue(stop_color, context);
   return style_stop_color.Resolve(
       style.VisitedDependentColor(GetCSSPropertyColor()), color_scheme);

@@ -408,19 +408,16 @@ Color StyleColor::Resolve(const Color& current_color,
     // are now resolved before used value time.
     CHECK(!IsSystemColorIncludingDeprecated());
     return ColorFromKeyword(color_keyword_, color_scheme,
-                            /*color_provider=*/nullptr,
-                            /*is_in_web_app_scope=*/false);
+                            /*color_provider=*/nullptr);
   }
   return GetColor();
 }
 
 StyleColor StyleColor::ResolveSystemColor(
     mojom::blink::ColorScheme color_scheme,
-    const ui::ColorProvider* color_provider,
-    bool is_in_web_app_scope) const {
+    const ui::ColorProvider* color_provider) const {
   CHECK(IsSystemColor());
-  Color color = ColorFromKeyword(color_keyword_, color_scheme, color_provider,
-                                 is_in_web_app_scope);
+  Color color = ColorFromKeyword(color_keyword_, color_scheme, color_provider);
   return StyleColor(color, color_keyword_);
 }
 
@@ -436,15 +433,14 @@ const CSSValue* StyleColor::ToCSSValue() const {
 
 Color StyleColor::ColorFromKeyword(CSSValueID keyword,
                                    mojom::blink::ColorScheme color_scheme,
-                                   const ui::ColorProvider* color_provider,
-                                   bool is_in_web_app_scope) {
+                                   const ui::ColorProvider* color_provider) {
   std::string_view value_name = GetCSSValueName(keyword);
   if (const NamedColor* named_color = FindColor(value_name)) {
     return Color::FromRGBA32(named_color->argb_value);
   }
 
-  return LayoutTheme::GetTheme().SystemColor(
-      keyword, color_scheme, color_provider, is_in_web_app_scope);
+  return LayoutTheme::GetTheme().SystemColor(keyword, color_scheme,
+                                             color_provider);
 }
 
 bool StyleColor::IsColorKeyword(CSSValueID id) {
