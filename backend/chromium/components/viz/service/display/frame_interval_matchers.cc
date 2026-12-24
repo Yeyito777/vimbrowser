@@ -23,13 +23,6 @@ FrameIntervalMatcher::FixedIntervalSettings::FixedIntervalSettings(
     const FixedIntervalSettings&) = default;
 FrameIntervalMatcher::FixedIntervalSettings::~FixedIntervalSettings() = default;
 
-FrameIntervalMatcher::ContinuousRangeSettings::ContinuousRangeSettings() =
-    default;
-FrameIntervalMatcher::ContinuousRangeSettings::ContinuousRangeSettings(
-    const ContinuousRangeSettings&) = default;
-FrameIntervalMatcher::ContinuousRangeSettings::~ContinuousRangeSettings() =
-    default;
-
 FrameIntervalMatcher::Settings::Settings() = default;
 FrameIntervalMatcher::Settings::~Settings() = default;
 FrameIntervalMatcher::Settings::Settings(const Settings& other) = default;
@@ -164,11 +157,6 @@ std::optional<FrameIntervalMatcher::Result> InputBoostMatcher::Match(
                 return ResultInterval{
                     *fixed_interval_settings.supported_intervals.begin(),
                     ResultIntervalType::kAtLeast};
-              },
-              [](const ContinuousRangeSettings& continuous_range_settings)
-                  -> Result {
-                return ResultInterval{continuous_range_settings.min_interval,
-                                      ResultIntervalType::kAtLeast};
               }),
           matcher_inputs.settings->interval_settings);
     }
@@ -232,12 +220,6 @@ std::optional<FrameIntervalMatcher::Result> VideoConferenceMatcher::Match(
               }
             }
             return closest_supported_interval;
-          },
-          [&](const ContinuousRangeSettings& continuous_range_settings) {
-            // Pick closest supported interval within continuous range.
-            return std::clamp(min_interval.value(),
-                              continuous_range_settings.min_interval,
-                              continuous_range_settings.max_interval);
           }),
       matcher_inputs.settings->interval_settings);
   return ResultInterval{interval};

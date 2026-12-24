@@ -2506,14 +2506,8 @@ SkColorMatrix ToColorMatrix(const SkM44& mat) {
 }  // namespace
 
 sk_sp<SkColorFilter> SkiaRenderer::GetContentColorFilter() {
-  sk_sp<SkColorFilter> color_transform = nullptr;
   bool is_root =
       current_frame()->current_render_pass == current_frame()->root_render_pass;
-
-  if (is_root && output_surface_->color_matrix() != SkM44()) {
-    color_transform =
-        SkColorFilters::Matrix(ToColorMatrix(output_surface_->color_matrix()));
-  }
 
   sk_sp<SkColorFilter> tint_transform = nullptr;
   if (is_root && debug_settings_->tint_composited_content) {
@@ -2534,12 +2528,7 @@ sk_sp<SkColorFilter> SkiaRenderer::GetContentColorFilter() {
     }
   }
 
-  if (color_transform) {
-    return tint_transform ? color_transform->makeComposed(tint_transform)
-                          : color_transform;
-  } else {
-    return tint_transform;
-  }
+  return tint_transform;
 }
 
 SkiaRenderer::DrawRPDQParams SkiaRenderer::CalculateRPDQParams(

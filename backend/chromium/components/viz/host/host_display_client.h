@@ -18,8 +18,6 @@
 
 namespace viz {
 
-class LayeredWindowUpdaterImpl;
-
 // mojom::DisplayClient implementation that relays calls to platform specific
 // functions.
 class VIZ_HOST_EXPORT HostDisplayClient : public mojom::DisplayClient {
@@ -35,7 +33,7 @@ class VIZ_HOST_EXPORT HostDisplayClient : public mojom::DisplayClient {
       scoped_refptr<base::SingleThreadTaskRunner> task_runner);
 
  protected:
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   gfx::AcceleratedWidget widget() const { return widget_; }
 #endif
 
@@ -46,16 +44,13 @@ class VIZ_HOST_EXPORT HostDisplayClient : public mojom::DisplayClient {
       const gfx::CALayerParams& ca_layer_params) override;
 #endif
 
-  void CreateLayeredWindowUpdater(
-      mojo::PendingReceiver<mojom::LayeredWindowUpdater> receiver) override;
-
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
   void DidCompleteSwapWithNewSize(const gfx::Size& size) override;
 #endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
 
 
   mojo::Receiver<mojom::DisplayClient> receiver_{this};
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   gfx::AcceleratedWidget widget_;
 #endif
 

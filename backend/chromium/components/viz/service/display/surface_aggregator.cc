@@ -1110,11 +1110,9 @@ void SurfaceAggregator::CopyQuadsToPass(
             resolved_pass_data.remapped_id());
       } else if (const auto* texture_quad =
                      quad->DynamicCast<TextureDrawQuad>()) {
-        if (texture_quad->secure_output_only &&
-            (!output_is_secure_ ||
-             resolved_pass.aggregation().in_copy_request_pass)) {
-          // If TextureDrawQuad requires secure output and the output is not
-          // secure then replace it with solid black.
+        if (texture_quad->secure_output_only) {
+          // The output is never secure, so a TextureDrawQuad that requires
+          // secure output is replaced with solid black.
           auto* solid_color_quad =
               dest_pass->CreateAndAppendDrawQuad<SolidColorDrawQuad>();
           solid_color_quad->SetNew(dest_pass->shared_quad_state_list.back(),
