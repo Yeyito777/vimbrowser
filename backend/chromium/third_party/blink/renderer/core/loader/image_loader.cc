@@ -928,17 +928,6 @@ ResourcePriority ImageLoader::ComputeResourcePriority() const {
   ResourcePriority priority = image_resource->ComputeResourcePriority();
   priority.source = ResourcePriority::Source::kImageLoader;
 
-  static const bool is_image_lcpp_enabled =
-      base::FeatureList::IsEnabled(features::kLCPCriticalPathPredictor) &&
-      features::
-          kLCPCriticalPathPredictorImageLoadPriorityEnabledForHTMLImageElement
-              .Get();
-  if (is_image_lcpp_enabled) {
-    if (auto* html_image_element =
-            DynamicTo<HTMLImageElement>(element_.Get())) {
-      priority.is_lcp_resource = html_image_element->IsPredictedLcpElement();
-    }
-  }
   return priority;
 }
 

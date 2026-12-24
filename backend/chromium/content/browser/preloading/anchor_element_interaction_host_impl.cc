@@ -24,38 +24,6 @@ bool IsOutermostMainFrame(const RenderFrameHost& render_frame_host) {
   return !render_frame_host.GetParentOrOuterDocument();
 }
 
-void MaybePrewarmHttpDiskCache(const GURL& url,
-                               RenderFrameHost& render_frame_host) {
-  static const bool enabled =
-      base::FeatureList::IsEnabled(blink::features::kHttpDiskCachePrewarming) &&
-      blink::features::kHttpDiskCachePrewarmingTriggerOnPointerDownOrHover
-          .Get();
-
-  if (!enabled) {
-    return;
-  }
-
-  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS()) {
-    return;
-  }
-
-  if (!IsOutermostMainFrame(render_frame_host)) {
-    return;
-  }
-
-  // Disallow PrewarmHttpDiskCache when there are other windows that
-  // might script with this frame to mitigate security and privacy
-  // concerns.
-  if (render_frame_host.GetSiteInstance()->GetRelatedActiveContentsCount() >
-      1u) {
-    return;
-  }
-
-  GetContentClient()->browser()->MaybePrewarmHttpDiskCache(
-      *render_frame_host.GetBrowserContext(),
-      render_frame_host.GetLastCommittedOrigin(), url);
-}
-
 void MaybeWarmUpServiceWorker(const GURL& url,
                               RenderFrameHost& render_frame_host) {
   if (!IsOutermostMainFrame(render_frame_host)) {
@@ -142,7 +110,6 @@ void AnchorElementInteractionHostImpl::OnPointerDown(const GURL& url) {
   auto* preloading_decider =
       PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
   preloading_decider->OnPointerDown(url);
-  MaybePrewarmHttpDiskCache(url, render_frame_host());
   MaybeWarmUpServiceWorkerOnPointerDown(url, render_frame_host());
 }
 
@@ -158,7 +125,6 @@ void AnchorElementInteractionHostImpl::OnPointerHoverModerate(const GURL& url) {
       PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
   preloading_decider->OnPointerHover(
       url, blink::mojom::SpeculationEagerness::kModerate);
-  MaybePrewarmHttpDiskCache(url, render_frame_host());
   MaybeWarmUpServiceWorkerOnPointerHover(url, render_frame_host());
 }
 

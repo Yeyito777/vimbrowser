@@ -83,7 +83,6 @@
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/inspector/inspector_audits_issue.h"
 #include "third_party/blink/renderer/core/inspector/inspector_trace_events.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/back_forward_cache_loader_helper_impl.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
@@ -344,23 +343,6 @@ scoped_refptr<const SecurityOrigin> FrameFetchContext::GetTopFrameOrigin()
     return frozen_state_->top_frame_origin;
   }
   return document_->TopFrameOrigin();
-}
-
-const Vector<KURL>& FrameFetchContext::GetPotentiallyUnusedPreloads() const {
-  if (LocalFrame* frame = GetFrame()) {
-    if (LCPCriticalPathPredictor* lcpp = frame->GetLCPP()) {
-      return lcpp->unused_preloads();
-    }
-  }
-  return empty_unused_preloads_;
-}
-
-void FrameFetchContext::AddLcpPredictedCallback(base::OnceClosure callback) {
-  if (LocalFrame* frame = FrameFetchContext::GetFrame()) {
-    if (LCPCriticalPathPredictor* lcpp = frame->GetLCPP()) {
-      lcpp->AddLCPPredictedCallback(std::move(callback));
-    }
-  }
 }
 
 SubresourceFilter* FrameFetchContext::GetSubresourceFilter() const {
@@ -1029,30 +1011,6 @@ bool FrameFetchContext::StartSpeculativeImageDecode(Resource* resource) {
     return true;
   }
   return false;
-}
-
-bool FrameFetchContext::DoesLCPPHaveAnyHintData() {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return false;
-  }
-
-  LCPCriticalPathPredictor* lcpp = GetFrame()->GetLCPP();
-  if (!lcpp) {
-    return false;
-  }
-  return lcpp->HasAnyHintData();
-}
-
-bool FrameFetchContext::DoesLCPPHaveLcpElementLocatorHintData() {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return false;
-  }
-
-  LCPCriticalPathPredictor* lcpp = GetFrame()->GetLCPP();
-  if (!lcpp) {
-    return false;
-  }
-  return !lcpp->lcp_element_locators().empty();
 }
 
 void FrameFetchContext::SetFirstPartyCookie(ResourceRequest& request) {

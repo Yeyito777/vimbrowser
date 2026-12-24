@@ -1105,7 +1105,6 @@ def run(release, profile, server):
     flags = []
     features = []
     if server.prediction:
-        features.append('LCPCriticalPathPredictor')
         flags.append('--host-resolver-rules=MAP *.test 127.0.0.1')
     if server.features:
         name = 'DedicatedWorkerAblationStudyEnabled'

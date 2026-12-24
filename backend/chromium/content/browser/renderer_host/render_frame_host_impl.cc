@@ -6649,11 +6649,7 @@ void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     const std::vector<GURL>& urls) {
   static const bool kWarmUpEnabled = base::FeatureList::IsEnabled(
       blink::features::kSpeculativeServiceWorkerWarmUp);
-  static const bool kHttpDiskCachePrewarmingEnabled =
-      base::FeatureList::IsEnabled(blink::features::kHttpDiskCachePrewarming) &&
-      !blink::features::kHttpDiskCachePrewarmingTriggerOnNavigation.Get();
-
-  if (!kWarmUpEnabled && !kHttpDiskCachePrewarmingEnabled) {
+  if (!kWarmUpEnabled) {
     return;
   }
 
@@ -6680,11 +6676,6 @@ void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     if (GetProcess()->FilterURL(/*empty_allowed=*/false, &filtered_url) ==
         RenderProcessHost::FilterURLResult::kBlocked) {
       continue;
-    }
-
-    if (filtered_url.SchemeIsHTTPOrHTTPS()) {
-      GetContentClient()->browser()->MaybePrewarmHttpDiskCache(
-          *GetBrowserContext(), GetLastCommittedOrigin(), filtered_url);
     }
 
     if (!OriginCanAccessServiceWorkers(filtered_url)) {

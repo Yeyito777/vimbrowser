@@ -59,7 +59,6 @@
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom-blink.h"
@@ -519,7 +518,6 @@ LocalFrame::~LocalFrame() {
 
 void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(ad_tracker_);
-  visitor->Trace(script_observer_);
   visitor->Trace(probe_sink_);
   visitor->Trace(performance_monitor_);
   visitor->Trace(idleness_detector_);
@@ -791,9 +789,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
       box_shadow_paint_image_generator_->Shutdown();
     if (clip_path_paint_image_generator_)
       clip_path_paint_image_generator_->Shutdown();
-    if (script_observer_) {
-      script_observer_->Shutdown();
-    }
   }
   idleness_detector_->Shutdown();
   if (inspector_issue_reporter_)
@@ -897,10 +892,6 @@ void LocalFrame::SetClipPathPaintImageGeneratorForTesting(
 }
 
 LCPCriticalPathPredictor* LocalFrame::GetLCPP() {
-  if (!LcppEnabled()) {
-    return nullptr;
-  }
-
   // For now, we only attach LCPP to the outermost main frames.
   if (!IsOutermostMainFrame()) {
     return nullptr;
@@ -1987,9 +1978,6 @@ LocalFrame::LocalFrame(
     if (RuntimeEnabledFeatures::AdTaggingEnabled()) {
       ad_tracker_ = MakeGarbageCollected<AdTracker>(this);
     }
-    if (blink::LcppScriptObserverEnabled()) {
-      script_observer_ = MakeGarbageCollected<LCPScriptObserver>(this);
-    }
   } else {
     // Inertness only needs to be updated if this frame might inherit the
     // inert state from a higher-level frame. If this is an OOPIF local root,
@@ -1998,7 +1986,6 @@ LocalFrame::LocalFrame(
     UpdateInheritedEffectiveTouchActionIfPossible();
     ad_tracker_ = LocalFrameRoot().ad_tracker_;
     performance_monitor_ = LocalFrameRoot().performance_monitor_;
-    script_observer_ = LocalFrameRoot().script_observer_;
   }
   idleness_detector_ = MakeGarbageCollected<IdlenessDetector>(this, clock);
   inspector_task_runner_->InitIsolate(isolate);

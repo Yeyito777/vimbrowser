@@ -121,10 +121,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
 
   bool StartSpeculativeImageDecode(Resource* resource) override;
 
-  bool DoesLCPPHaveAnyHintData() override;
-
-  bool DoesLCPPHaveLcpElementLocatorHintData() override;
-
   // Exposed for testing.
   void AddClientHintsIfNecessary(const std::optional<float> resource_width,
                                  ResourceRequest&);
@@ -152,10 +148,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
   ExecutionContext* GetExecutionContext() const override;
 
   scoped_refptr<const SecurityOrigin> GetTopFrameOrigin() const override;
-
-  const Vector<KURL>& GetPotentiallyUnusedPreloads() const override;
-
-  void AddLcpPredictedCallback(base::OnceClosure callback) override;
 
  private:
   friend class FrameFetchContextTestBase;

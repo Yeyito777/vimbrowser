@@ -5,12 +5,11 @@
 #ifndef CHROME_BROWSER_PREDICTORS_LOADING_PREDICTOR_TAB_HELPER_H_
 #define CHROME_BROWSER_PREDICTORS_LOADING_PREDICTOR_TAB_HELPER_H_
 
-#include <optional>
+#include <string>
 
 #include "base/memory/weak_ptr.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "url/origin.h"
 
 namespace content {
 class NavigationHandle;
@@ -53,32 +52,12 @@ class LoadingPredictorTabHelper
       network::mojom::RequestDestination request_destination) override;
   void DocumentOnLoadCompletedInPrimaryMainFrame() override;
 
-  void SetLoadingPredictorForTesting(
-      base::WeakPtr<LoadingPredictor> predictor) {
-    predictor_ = predictor;
-  }
-
-  bool IsPrepareForPageloadCalledForTesting() const {
-    return is_prepare_for_pageload_called_for_testing_;
-  }
-
  private:
   explicit LoadingPredictorTabHelper(content::WebContents* web_contents);
   friend class content::WebContentsUserData<LoadingPredictorTabHelper>;
 
-  // Calls LoadingPredictor::PrepareForPageLoad doing prefetch and/or
-  // preconnect. This is called asynchronously after main resource fetching if
-  // kLCPPPrefetchSubresourceAsync is enabled.
-  void PrepareForPageLoad(const std::optional<url::Origin>& initiator_origin,
-                          const GURL& main_frame_url);
-
-  bool is_prepare_for_pageload_called_for_testing_ = false;
-
   // Owned by profile.
   base::WeakPtr<LoadingPredictor> predictor_;
-
-  // Used to get a weak pointer to |this|.
-  base::WeakPtrFactory<LoadingPredictorTabHelper> weak_ptr_factory_{this};
 
   WEB_CONTENTS_USER_DATA_KEY_DECL();
 };

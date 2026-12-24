@@ -125,9 +125,7 @@ void NavigationPredictorPreconnectClient::MaybePreconnectNow(
   if (!loading_predictor)
     return;
 
-  loading_predictor->PrepareForPageLoad(
-      preconnect_origin, preconnect_url_serialized,
-      predictors::HintOrigin::NAVIGATION_PREDICTOR, true);
+  loading_predictor->PrepareForPageLoad(preconnect_url_serialized);
 
   // The delay beyond the idle socket timeout that net uses when
   // re-preconnecting. If negative, no retries occur.

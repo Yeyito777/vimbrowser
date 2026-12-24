@@ -10,11 +10,9 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
-#include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
@@ -30,19 +28,15 @@
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/sqlite_proto/key_value_data.h"
 #include "content/public/browser/preconnect_request.h"
-#include "net/base/network_anonymization_key.h"
-#include "services/network/public/mojom/fetch_api.mojom-forward.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
-class PredictorsHandler;
 class Profile;
 
 namespace predictors {
 
 struct OriginRequestSummary;
 struct PageRequestSummary;
-struct LcppDataInputs;
 
 namespace internal {
 struct LastVisitTimeCompare {
@@ -54,47 +48,13 @@ struct LastVisitTimeCompare {
 
 }  // namespace internal
 
-class TestObserver;
-class ResourcePrefetcherManager;
-
-struct PrefetchRequest {
-  PrefetchRequest(const GURL& url,
-                  network::mojom::RequestDestination destination);
-
-  PrefetchRequest(const PrefetchRequest&) = default;
-  PrefetchRequest(PrefetchRequest&&) = default;
-  PrefetchRequest& operator=(const PrefetchRequest&) = default;
-  PrefetchRequest& operator=(PrefetchRequest&&) = default;
-
-  GURL url;
-  network::mojom::RequestDestination destination;
-};
-
-// Stores a result of pre* prediction. The |requests| vector is the main
-// result for preconnects, while the |prefetch_requests| vector is the main
-// result for prefetches. Other fields are used for metrics reporting.
-struct PreconnectPrediction {
-  PreconnectPrediction();
-  PreconnectPrediction(const PreconnectPrediction& other);
-  PreconnectPrediction(PreconnectPrediction&& other);
-
-  PreconnectPrediction& operator=(const PreconnectPrediction& other);
-  PreconnectPrediction& operator=(PreconnectPrediction&& other);
-  ~PreconnectPrediction();
-
-  bool is_redirected = false;
-  std::string host;
-  std::vector<content::PreconnectRequest> requests;
-  std::vector<PrefetchRequest> prefetch_requests;
-};
-
-// Contains logic for learning what can be prefetched and for kicking off
-// speculative prefetching.
+// Contains logic for learning what a page needs and for predicting which
+// origins to connect to.
 // - The class is a profile keyed service owned by the profile.
 // - All the non-static methods of this class need to be called on the UI
 //   thread.
 //
-// The overall flow of the resource prefetching algorithm is as follows:
+// The overall flow is as follows:
 //
 // * LoadingPredictorTabHelper collects origins on the committed document
 //   and sends the summary to the predictor at the load event.
@@ -103,9 +63,8 @@ struct PreconnectPrediction {
 //   to the constructor of this class. Owned by the PredictorDatabase.
 // * ResourcePrefetchPredictor - Learns about resource requirements per URL in
 //   the UI thread through LoadingPredictorTabHelper and persists it to disk
-//   in the DB sequence through the ResourcePrefetchPredictorTables. It
-//   initiates resource prefetching using the ResourcePrefetcherManager. Owned
-//   by profile.
+//   in the DB sequence through the ResourcePrefetchPredictorTables. Owned by
+//   the LoadingPredictor.
 class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
  public:
   using RedirectDataMap =
@@ -123,35 +82,26 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   ~ResourcePrefetchPredictor() override;
 
   // Starts initialization by posting a task to the DB sequence of the
-  // ResourcePrefetchPredictorTables to read the predictor database. Virtual for
-  // testing.
-  virtual void StartInitialization();
-  virtual void Shutdown();
-
-  // Returns true if preconnect data exists for the |main_frame_url|.
-  virtual bool IsUrlPreconnectable(const GURL& main_frame_url) const;
+  // ResourcePrefetchPredictorTables to read the predictor database.
+  void StartInitialization();
+  void Shutdown();
 
   // Returns true iff there is OriginData that can be used for a |url| and fills
-  // |prediction| with origins and hosts that need to be preconnected and
-  // preresolved respectively. |prediction| pointer may be nullptr to get return
-  // value only.
-  virtual bool PredictPreconnectOrigins(const GURL& url,
-                                        PreconnectPrediction* prediction) const;
+  // |requests| with origins and hosts that need to be preconnected and
+  // preresolved respectively.
+  bool PredictPreconnectOrigins(
+      const GURL& url,
+      std::vector<content::PreconnectRequest>& requests) const;
 
   // Called by the tab helper after a page has finished loading resources and
   // assembled a PageRequestSummary.
-  virtual void RecordPageRequestSummary(const PageRequestSummary& summary);
+  void RecordPageRequestSummary(const PageRequestSummary& summary);
 
-  // Add/remove the |observer| to be notified when the resource prefetch
-  // predictor
-  void AddObserverForTesting(TestObserver* observer);
-  void RemoveObserverForTesting(TestObserver* observer);
-
-  // Record LCP element locators after a page has finished loading and LCP has
-  // been determined.
+  // Record the locator of the last LCP image after a page has finished loading
+  // and LCP has been determined.
   void LearnLcpp(const std::optional<url::Origin>& initiator_origin,
                  const GURL& url,
-                 const LcppDataInputs& inputs);
+                 const std::string& lcp_element_locator);
 
   // Deletes all URLs from the predictor database and caches.
   void DeleteAllUrls();
@@ -161,65 +111,7 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
       const std::optional<url::Origin>& initiator_origin,
       const GURL& url) const;
 
-  void OnLcpUpdatedForTesting(
-      const std::optional<std::string>& element_locator);
-  void OnLcpTimingPredictedForTesting(
-      const std::optional<std::string>& element_locator);
-
-  void GetPreconnectAndPrefetchRequest(
-      const std::optional<url::Origin>& initiator_origin,
-      const GURL& url,
-      PreconnectPrediction& prediction);
-
  private:
-  friend class LoadingPredictor;
-  friend class ::PredictorsHandler;
-  friend class ResourcePrefetchPredictorTest;
-  friend class PredictorInitializer;
-
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, DeleteUrls);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           DeleteAllUrlsUninitialized);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           LazilyInitializeEmpty);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           LazilyInitializeWithData);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           NavigationLowHistoryCount);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, NavigationUrlInDB);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, NavigationUrlNotInDB);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           NavigationUrlNotInDBAndDBFull);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           NavigationManyResourcesWithDifferentOrigins);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, RedirectUrlNotInDB);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, RedirectUrlInDB);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, OnMainFrameRequest);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, OnMainFrameRedirect);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           OnSubresourceResponse);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, GetCorrectPLT);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           PopulatePrefetcherRequest);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, GetRedirectOrigin);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, GetPrefetchData);
-  FRIEND_TEST_ALL_PREFIXES(
-      ResourcePrefetchPredictorPreconnectToRedirectTargetTest,
-      TestPredictPreconnectOrigins);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           TestPredictPreconnectOrigins_RedirectsToNewOrigin);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           TestPrecisionRecallHistograms);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           TestPrefetchingDurationHistogram);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           TestRecordFirstContentfulPaint);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, LearnLcpp);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, LearnFontUrls);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest, LearnSubresourceUrls);
-  FRIEND_TEST_ALL_PREFIXES(ResourcePrefetchPredictorTest,
-                           WhenLcppDataIsCorrupted_ResetData);
-
   enum InitializationState {
     NOT_INITIALIZED = 0,
     INITIALIZING = 1,
@@ -235,13 +127,6 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   static bool GetRedirectOrigin(const url::Origin& entry_origin,
                                 const RedirectDataMap& redirect_data,
                                 url::Origin* redirect_origin);
-
-  // Returns true if a redirect endpoint is available. Appends the redirect
-  // domains to |prediction->requests|. Sets |prediction->host| if it's empty.
-  bool GetRedirectEndpointsForPreconnect(
-      const url::Origin& entry_origin,
-      const RedirectDataMap& redirect_data,
-      PreconnectPrediction* prediction) const;
 
   // Callback for the task to read the predictor database. Takes ownership of
   // all arguments.
@@ -280,15 +165,7 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   // notificatioan.
   void ConnectToHistoryService();
 
-  // Used for testing to inject mock tables.
-  void set_mock_tables_for_testing(
-      scoped_refptr<ResourcePrefetchPredictorTables> tables) {
-    tables_ = tables;
-    use_lcpp_mock_table_for_testing_ = true;
-  }
-
   const raw_ptr<Profile, DanglingUntriaged> profile_;
-  std::set<raw_ptr<TestObserver>> test_observer_set_;
   const LoadingPredictorConfig config_;
   InitializationState initialization_state_;
   scoped_refptr<ResourcePrefetchPredictorTables> tables_;
@@ -297,7 +174,6 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   std::unique_ptr<RedirectDataMap> host_redirect_data_;
   std::unique_ptr<OriginDataMap> origin_data_;
   std::unique_ptr<LcppDataMap> lcpp_data_;
-  bool use_lcpp_mock_table_for_testing_ = false;
 
   base::ScopedObservation<history::HistoryService,
                           history::HistoryServiceObserver>
@@ -308,37 +184,6 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   bool delete_all_data_requested_ = false;
 
   base::WeakPtrFactory<ResourcePrefetchPredictor> weak_factory_{this};
-};
-
-// An interface used to notify that data in the ResourcePrefetchPredictor
-// has changed. All methods are invoked on the UI thread.
-class TestObserver {
- public:
-  TestObserver(const TestObserver&) = delete;
-  TestObserver& operator=(const TestObserver&) = delete;
-
-  // De-registers itself from |predictor_| on destruction.
-  virtual ~TestObserver();
-
-  virtual void OnPredictorInitialized() {}
-
-  virtual void OnNavigationLearned(const PageRequestSummary& summary) {}
-
-  virtual void OnLcppLearned() {}
-
-  virtual void OnLcpUpdated(const std::optional<std::string>& element_locator) {
-  }
-
-  virtual void OnLcpTimingPredicted(
-      const std::optional<std::string>& element_locator) {}
-
- protected:
-  // |predictor| must be non-NULL and has to outlive the TestObserver.
-  // Also the predictor must not have a TestObserver set.
-  explicit TestObserver(ResourcePrefetchPredictor* predictor);
-
- private:
-  raw_ptr<ResourcePrefetchPredictor> predictor_;
 };
 
 }  // namespace predictors

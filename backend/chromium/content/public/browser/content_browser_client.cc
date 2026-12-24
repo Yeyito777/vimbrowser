@@ -1520,11 +1520,6 @@ void ContentBrowserClient::PreferenceRankVideoDeviceInfos(
     BrowserContext* browser_context,
     blink::WebMediaDeviceInfoArray& infos) {}
 
-void ContentBrowserClient::MaybePrewarmHttpDiskCache(
-    BrowserContext& browser_context,
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& navigation_url) {}
-
 void ContentBrowserClient::NotifyMultiCaptureStateChanged(
     GlobalRenderFrameHostId capturer_rfh_id,
     const std::string& label,

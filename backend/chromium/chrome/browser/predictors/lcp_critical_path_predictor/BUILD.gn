@@ -13,7 +13,6 @@ proto_library("lcp_critical_path_predictor_proto") {
 source_set("headers") {
   sources = [
     "lcp_critical_path_predictor_util.h",
-    "prewarm_http_disk_cache_manager.h",
   ]
   public_deps = [
     ":lcp_critical_path_predictor_proto",
@@ -33,7 +32,6 @@ source_set("impl") {
     "lcp_critical_path_predictor_host.cc",
     "lcp_critical_path_predictor_host.h",
     "lcp_critical_path_predictor_util.cc",
-    "prewarm_http_disk_cache_manager.cc",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
   deps = [

@@ -10,7 +10,6 @@ import "mojo/public/mojom/base/time.mojom";
 // timestamp is still loading and can be superseded at presentation.
 struct PredictorPaintTiming {
   mojo_base.mojom.TimeDelta? first_contentful;
-  mojo_base.mojom.TimeDelta? first_meaningful;
   mojo_base.mojom.TimeDelta? first_input_or_scroll;
   mojo_base.mojom.TimeDelta largest_image;
   mojo_base.mojom.TimeDelta largest_text;

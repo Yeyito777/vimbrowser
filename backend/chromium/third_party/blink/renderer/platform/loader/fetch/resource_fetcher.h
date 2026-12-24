@@ -226,7 +226,7 @@ class PLATFORM_EXPORT ResourceFetcher
   // Usually, RequestResource() calls this method internally, but needs to
   // call this method explicitly on cases such as ResourceNeedsLoad() returning
   // false.
-  bool StartLoad(Resource*, bool is_potentially_unused_preload = false);
+  bool StartLoad(Resource*);
 
   void SetAutoLoadImages(bool);
 
@@ -249,8 +249,7 @@ class PLATFORM_EXPORT ResourceFetcher
 
   int CountPreloads() const { return preloads_.size(); }
   void ClearPreloads(ClearPreloadsPolicy = kClearAllPreloads);
-  void ScheduleWarnUnusedPreloads(
-      base::OnceCallback<void(Vector<KURL> unused_preloads)> callback);
+  void ScheduleWarnUnusedPreloads();
 
   MHTMLArchive* Archive() const { return archive_.Get(); }
 
@@ -341,14 +340,11 @@ class PLATFORM_EXPORT ResourceFetcher
       mojom::blink::ScriptType script_type,
       bool is_link_preload,
       const std::optional<float> resource_width = std::nullopt,
-      const std::optional<float> resource_height = std::nullopt,
-      bool is_potentially_lcp_element = false,
-      bool is_potentially_lcp_influencer = false) {
+      const std::optional<float> resource_height = std::nullopt) {
     return ComputeLoadPriority(
         type, request, visibility_statue, defer_option,
         speculative_preload_type, render_blocking_behavior, script_type,
-        is_link_preload, resource_width, resource_height,
-        is_potentially_lcp_element, is_potentially_lcp_influencer);
+        is_link_preload, resource_width, resource_height);
   }
 
   void SetThrottleOptionOverride(
@@ -370,8 +366,6 @@ class PLATFORM_EXPORT ResourceFetcher
   void CancelWebBundleSubresourceLoadersFor(
       const base::UnguessableToken& web_bundle_token);
 
-  void MaybeRecordLCPPSubresourceMetrics(const KURL& document_url);
-
   // For every image resource that was deferred, check to see if state has
   // changed such that the load should no longer be deferred.
   void ReloadImagesIfNotDeferred();
@@ -387,25 +381,6 @@ class PLATFORM_EXPORT ResourceFetcher
                                      Resource* resource,
                                      const ResourceResponse& response);
 
-  void EnableDeferUnusedPreloadForTesting() {
-    defer_unused_preload_enabled_for_testing_ = true;
-  }
-
-  using LcppDeferUnusedPreloadPreloadedReason =
-      features::LcppDeferUnusedPreloadPreloadedReason;
-  void SetDeferUnusedPreloadPreloadedReasonForTesting(
-      LcppDeferUnusedPreloadPreloadedReason reason) {
-    defer_unused_preload_preloaded_reason_for_testing_ = reason;
-  }
-
-  using LcppDeferUnusedPreloadExcludedResourceType =
-      features::LcppDeferUnusedPreloadExcludedResourceType;
-  void SetDeferUnusedPreloadExcludedResourceType(
-      LcppDeferUnusedPreloadExcludedResourceType excluded_resource_type) {
-    defer_unused_preload_excluded_resource_type_for_testing_ =
-        excluded_resource_type;
-  }
-
  private:
   friend class ResourceCacheValidationSuppressor;
   class ResourcePrepareHelper;
@@ -420,10 +395,6 @@ class PLATFORM_EXPORT ResourceFetcher
     // kDefer doesn't start loading in `ResourceRequest()`. This option is used
     // to defer a non-link preload font, or image loading is disabled.
     kDefer,
-    // kDeferAndSchedule doesn't start loading immediately in
-    // `ResourceRequest()`, but schedule the loading task instead. This option
-    // is used by the LCPP feature, DeferUnusedPreload.
-    kDeferAndSchedule,
   };
 
   bool StartLoad(Resource*,
@@ -448,9 +419,7 @@ class PLATFORM_EXPORT ResourceFetcher
       mojom::blink::ScriptType script_type = mojom::blink::ScriptType::kClassic,
       bool is_link_preload = false,
       const std::optional<float> resource_width = std::nullopt,
-      const std::optional<float> resource_height = std::nullopt,
-      bool is_potentially_lcp_element = false,
-      bool is_potentially_lcp_influencer = false);
+      const std::optional<float> resource_height = std::nullopt);
   ResourceLoadPriority AdjustImagePriority(
       const ResourceLoadPriority priority_so_far,
       const ResourceType type,
@@ -458,8 +427,7 @@ class PLATFORM_EXPORT ResourceFetcher
       const FetchParameters::SpeculativePreloadType speculative_preload_type,
       const bool is_link_preload,
       const std::optional<float> resource_width,
-      const std::optional<float> resource_height,
-      const bool is_potentially_lcp_element);
+      const std::optional<float> resource_height);
 
   std::optional<ResourceRequestBlockedReason>
   UpdateRequestForTransparentPlaceholderImage(FetchParameters& params);
@@ -562,8 +530,7 @@ class PLATFORM_EXPORT ResourceFetcher
   void ScheduleStaleRevalidate(Resource* stale_resource);
   void RevalidateStaleResource(Resource* stale_resource);
 
-  void WarnUnusedPreloads(
-      base::OnceCallback<void(Vector<KURL> unused_preloads)> callback);
+  void WarnUnusedPreloads();
 
   void RemoveResourceStrongReference(Resource* resource);
 
@@ -595,15 +562,6 @@ class PLATFORM_EXPORT ResourceFetcher
   void RecordResourceHistogram(std::string_view prefix,
                                ResourceType type,
                                RevalidationPolicyForMetrics policy) const;
-
-  void ScheduleLoadingPotentiallyUnusedPreload(Resource*);
-  void StartLoadAndFinishIfFailed(Resource*,
-                                  bool is_potentially_unused_preload);
-  void ScheduleStartLoadAndFinishIfFailed(Resource* resource,
-                                          bool is_potentially_unused_preload);
-
-  bool IsPotentiallyUnusedPreload(ResourceType type,
-                                  const FetchParameters& params) const;
 
   Member<DetachableResourceFetcherProperties> properties_;
   Member<ResourceLoadObserver> resource_load_observer_;
@@ -637,12 +595,6 @@ class PLATFORM_EXPORT ResourceFetcher
 
   HeapHashMap<PreloadKey, Member<Resource>> preloads_;
   HeapVector<Member<Resource>> matched_preloads_;
-
-  // Keeps preloads which are deferred to start loading based on the LCPP
-  // signal of potentially unused preloads, in order to prevent subsequent
-  // resource loading to the same resource from being scheduled, and record the
-  // total count of deferred preloads.
-  HeapHashMap<PreloadKey, Member<Resource>> deferred_preloads_;
 
   Member<MHTMLArchive> archive_;
 
@@ -693,16 +645,6 @@ class PLATFORM_EXPORT ResourceFetcher
 
   // Number of images that have had their priority boosted by heuristics.
   uint32_t boosted_image_count_ = 0;
-
-  // Number of resources that have had their priority boosted based on LCPP
-  // signals.
-  uint32_t potentially_lcp_resource_priority_boosts_ = 0;
-
-  bool defer_unused_preload_enabled_for_testing_ = false;
-  LcppDeferUnusedPreloadPreloadedReason
-      defer_unused_preload_preloaded_reason_for_testing_;
-  features::LcppDeferUnusedPreloadExcludedResourceType
-      defer_unused_preload_excluded_resource_type_for_testing_;
 };
 
 class ResourceCacheValidationSuppressor {

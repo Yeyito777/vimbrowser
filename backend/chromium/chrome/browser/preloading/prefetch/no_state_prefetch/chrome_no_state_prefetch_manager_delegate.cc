@@ -42,9 +42,7 @@ void ChromeNoStatePrefetchManagerDelegate::MaybePreconnect(const GURL& url) {
   auto* loading_predictor =
       predictors::LoadingPredictorFactory::GetForProfile(profile_);
   if (loading_predictor) {
-    loading_predictor->PrepareForPageLoad(
-        /*initiator_origin=*/std::nullopt, url,
-        predictors::HintOrigin::OMNIBOX_PRERENDER_FALLBACK, true);
+    loading_predictor->PrepareForPageLoad(url);
   }
 }
 

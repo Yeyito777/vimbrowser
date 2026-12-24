@@ -7,11 +7,7 @@
 #include <string>
 #include <utility>
 
-#include "base/check_is_test.h"
-#include "base/feature_list.h"
-#include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/task/single_thread_task_runner.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
@@ -27,8 +23,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "net/base/request_priority.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
-#include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 
@@ -138,7 +132,7 @@ void MaybeSetLCPPNavigationHint(content::NavigationHandle& navigation_handle,
                                 LoadingPredictor& predictor) {
   TRACE_EVENT("navigation", "MaybeSetLCPPNavigationHint");
   base::ElapsedTimer timer;
-  if (!blink::LcppEnabled() || !navigation_handle.IsInOutermostMainFrame() ||
+  if (!navigation_handle.IsInOutermostMainFrame() ||
       navigation_handle.IsSameDocument()) {
     return;
   }
@@ -149,14 +143,6 @@ void MaybeSetLCPPNavigationHint(content::NavigationHandle& navigation_handle,
 
   std::optional<blink::mojom::LCPCriticalPathPredictorNavigationTimeHint> hint =
       GetLCPPHint(navigation_handle, predictor);
-  if (predictor.IsLCPPTestingEnabled()) {
-    CHECK_IS_TEST();
-    if (!hint) {
-      hint = blink::mojom::LCPCriticalPathPredictorNavigationTimeHint(
-          {}, {}, {}, {}, {}, {}, /*for_testing=*/false);
-    }
-    hint->for_testing = true;
-  }
   if (hint) {
     navigation_handle.SetLCPPNavigationHint(*hint);
     base::UmaHistogramEnumeration(
@@ -169,22 +155,6 @@ void MaybeSetLCPPNavigationHint(content::NavigationHandle& navigation_handle,
         "LoadingPredictor.SetLCPPNavigationHint.Status",
         LcppHintStatus::kConversionFailure);
   }
-}
-
-void MaybePrewarmMainResourceAndSubresourcesOnNavigation(
-    content::NavigationHandle& navigation_handle,
-    LoadingPredictor& predictor) {
-  TRACE_EVENT("navigation",
-              "MaybePrewarmMainResourceAndSubresourcesOnNavigation");
-  static const bool enabled =
-      base::FeatureList::IsEnabled(blink::features::kHttpDiskCachePrewarming) &&
-      blink::features::kHttpDiskCachePrewarmingTriggerOnNavigation.Get();
-  if (!enabled || !navigation_handle.IsInOutermostMainFrame() ||
-      navigation_handle.IsSameDocument()) {
-    return;
-  }
-  predictor.MaybePrewarmResources(navigation_handle.GetInitiatorOrigin(),
-                                  navigation_handle.GetURL());
 }
 
 // Only the committed document can contribute to local origin learning.
@@ -231,9 +201,6 @@ void LoadingPredictorTabHelper::DidStartNavigation(
 
   MaybeSetLCPPNavigationHint(*navigation_handle, *predictor_);
 
-  MaybePrewarmMainResourceAndSubresourcesOnNavigation(*navigation_handle,
-                                                      *predictor_);
-
   if (!IsHandledNavigation(navigation_handle)) {
     return;
   }
@@ -242,30 +209,7 @@ void LoadingPredictorTabHelper::DidStartNavigation(
                                   navigation_handle->GetURL(),
                                   navigation_handle->NavigationStart());
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kLCPPPrefetchSubresourceAsync)) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&LoadingPredictorTabHelper::PrepareForPageLoad,
-                       weak_ptr_factory_.GetWeakPtr(),
-                       navigation_handle->GetInitiatorOrigin(),
-                       navigation_handle->GetURL()));
-  } else {
-    PrepareForPageLoad(navigation_handle->GetInitiatorOrigin(),
-                       navigation_handle->GetURL());
-  }
-}
-
-void LoadingPredictorTabHelper::PrepareForPageLoad(
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& main_frame_url) {
-  TRACE_EVENT("navigation", "LoadingPredictorTabHelper::PrepareForPageLoad.");
-  is_prepare_for_pageload_called_for_testing_ = true;
-  if (!predictor_ || predictor_->WasShutdown()) {
-    return;
-  }
-  predictor_->PrepareForPageLoad(initiator_origin, main_frame_url,
-                                 HintOrigin::NAVIGATION);
+  predictor_->PrepareForPageLoad(navigation_handle->GetURL());
 }
 
 void LoadingPredictorTabHelper::DidRedirectNavigation(
@@ -276,9 +220,6 @@ void LoadingPredictorTabHelper::DidRedirectNavigation(
   }
 
   MaybeSetLCPPNavigationHint(*navigation_handle, *predictor_);
-
-  MaybePrewarmMainResourceAndSubresourcesOnNavigation(*navigation_handle,
-                                                      *predictor_);
 }
 
 void LoadingPredictorTabHelper::DidFinishNavigation(

@@ -1595,11 +1595,7 @@ void WindowPerformance::OnLargestContentfulPaintUpdated(
   if (element) {
     if (LocalFrame* local_frame = element->GetDocument().GetFrame()) {
       if (LCPCriticalPathPredictor* lcpp = local_frame->GetLCPP()) {
-        std::optional<KURL> maybe_url = std::nullopt;
-        if (!url.empty()) {
-          maybe_url = KURL(url);
-        }
-        lcpp->OnLargestContentfulPaintUpdated(*element, maybe_url);
+        lcpp->OnLargestContentfulPaintUpdated(*element);
       }
     }
   }

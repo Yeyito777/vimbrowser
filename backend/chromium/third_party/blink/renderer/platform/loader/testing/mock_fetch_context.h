@@ -131,14 +131,6 @@ class MockFetchContext : public FetchContext {
     resource_load_info_notifier_ = resource_load_info_notifier;
   }
 
-  void SetPotentiallyUnusedPreload(const Vector<KURL>& urls) {
-    potentially_unused_preloads_ = urls;
-  }
-
-  const Vector<KURL>& GetPotentiallyUnusedPreloads() const override {
-    return potentially_unused_preloads_;
-  }
-
   void SetPermissionsPolicy(
       std::unique_ptr<network::PermissionsPolicy> policy) {
     permissions_policy_ = std::move(policy);
@@ -155,7 +147,6 @@ class MockFetchContext : public FetchContext {
       weak_wrapper_resource_load_info_notifier_;
   Vector<String> blocked_urls_;
   Vector<String> tagged_urls_;
-  Vector<KURL> potentially_unused_preloads_;
   std::unique_ptr<network::PermissionsPolicy> permissions_policy_;
 };
 

@@ -207,20 +207,6 @@ class PLATFORM_EXPORT FetchParameters {
     render_blocking_behavior_ = render_blocking_behavior;
   }
 
-  void SetIsPotentiallyLCPElement(bool flag) {
-    is_potentially_lcp_element_ = flag;
-  }
-
-  void SetIsPotentiallyLCPInfluencer(bool flag) {
-    is_potentially_lcp_influencer_ = flag;
-  }
-
-  bool IsPotentiallyLCPElement() const { return is_potentially_lcp_element_; }
-
-  bool IsPotentiallyLCPInfluencer() const {
-    return is_potentially_lcp_influencer_;
-  }
-
   void Trace(Visitor* visitor) const { visitor->Trace(options_); }
 
  private:
@@ -241,8 +227,6 @@ class PLATFORM_EXPORT FetchParameters {
   bool is_from_origin_dirty_style_sheet_ = false;
   RenderBlockingBehavior render_blocking_behavior_ =
       RenderBlockingBehavior::kUnset;
-  bool is_potentially_lcp_element_ = false;
-  bool is_potentially_lcp_influencer_ = false;
 };
 
 }  // namespace blink

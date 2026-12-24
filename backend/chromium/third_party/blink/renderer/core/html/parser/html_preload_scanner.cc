@@ -1111,7 +1111,6 @@ void TokenPreloadScanner::Scan(const HTMLToken& token,
       if (request) {
         request->SetInitiatorPosition(
             TextPosition(source.CurrentLine(), source.CurrentColumn()));
-        request->SetIsPotentiallyLCPElement(potentially_lcp_element);
         requests.push_back(std::move(request));
       }
       return;

@@ -50,7 +50,6 @@
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-blink.h"
@@ -315,86 +314,14 @@ std::unique_ptr<TracedValue> CreateTracedValueForUnusedEarlyHintsPreload(
   return value;
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class BoostImagePriorityReason {
-  kFirstN = 0,
-  kLcppForSmallImage = 1,
-  kLcppForNotSmallImage = 2,
-  kBoth = 3,
-  kMaxValue = kBoth,
-};
-
 // Number of not-small images that get a priority boost.
 constexpr int kBoostedImageTarget = 5;
 
 // Area (in pixels) below which an image is considered "small".
 constexpr int kSmallImageMaxSize = 10000;
 
-void MaybeRecordBoostImagePriorityReason(const bool is_first_n,
-                                         const bool is_potentially_lcp_element,
-                                         const bool is_small_image) {
-  std::optional<BoostImagePriorityReason> reason;
-
-  if (is_first_n && !is_potentially_lcp_element) {
-    reason = BoostImagePriorityReason::kFirstN;
-  } else if (!is_first_n && is_potentially_lcp_element) {
-    reason = is_small_image ? BoostImagePriorityReason::kLcppForSmallImage
-                            : BoostImagePriorityReason::kLcppForNotSmallImage;
-  } else if (is_first_n && is_potentially_lcp_element) {
-    reason = BoostImagePriorityReason::kBoth;
-  }
-
-  // We do not record `!is_first_n && !is_potentially_lcp_element` case since
-  // the image was not boosted in such cases.
-  if (reason) {
-    base::UmaHistogramEnumeration("Blink.LCPP.BoostImagePriorityReason",
-                                  *reason);
-  }
-}
-
-constexpr char kLCPPDeferUnusedPreloadHistogramPrefix[] =
-    "Blink.LCPP.DeferUnusedPreload.";
-
 std::string_view LinkPreloadStrForHistogram(bool link_preload) {
   return link_preload ? "LinkPreload" : "NoLinkPreload";
-}
-
-void RecordDeferUnusedPreloadHistograms(const Resource* resource) {
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {kLCPPDeferUnusedPreloadHistogramPrefix, "DeferredResource"}),
-      resource->GetType());
-  base::UmaHistogramEnumeration(
-      base::StrCat({kLCPPDeferUnusedPreloadHistogramPrefix, "DeferredResource.",
-                    LinkPreloadStrForHistogram(resource->IsLinkPreload())}),
-      resource->GetType());
-
-  // When `resource` still not need load, that means the resource load is not
-  // started yet because there are no subsequent resource requests or vice
-  // versa.
-  base::UmaHistogramBoolean(
-      base::StrCat({kLCPPDeferUnusedPreloadHistogramPrefix,
-                    "UnusedAtDeferredLoadTiming"}),
-      resource->StillNeedsLoad());
-  base::UmaHistogramBoolean(
-      base::StrCat({kLCPPDeferUnusedPreloadHistogramPrefix,
-                    "UnusedAtDeferredLoadTiming.",
-                    LinkPreloadStrForHistogram(resource->IsLinkPreload())}),
-      resource->StillNeedsLoad());
-  if (!resource->StillNeedsLoad()) {
-    // If the resource load is not needed anymore, that's a false positive case
-    // of the LCPP based deferring unused preloads.
-    base::UmaHistogramEnumeration(
-        base::StrCat(
-            {kLCPPDeferUnusedPreloadHistogramPrefix, "PredictionFailed"}),
-        resource->GetType());
-    base::UmaHistogramEnumeration(
-        base::StrCat({kLCPPDeferUnusedPreloadHistogramPrefix,
-                      "PredictionFailed.",
-                      LinkPreloadStrForHistogram(resource->IsLinkPreload())}),
-        resource->GetType());
-  }
 }
 
 }  // namespace
@@ -570,9 +497,7 @@ ResourceLoadPriority ResourceFetcher::ComputeLoadPriority(
     mojom::blink::ScriptType script_type,
     bool is_link_preload,
     const std::optional<float> resource_width,
-    const std::optional<float> resource_height,
-    bool is_potentially_lcp_element,
-    bool is_potentially_lcp_influencer) {
+    const std::optional<float> resource_height) {
   DCHECK(!resource_request.PriorityHasBeenSet() ||
          type == ResourceType::kImage);
   ResourceLoadPriority priority = TypeToPriority(type);
@@ -649,8 +574,7 @@ ResourceLoadPriority ResourceFetcher::ComputeLoadPriority(
 
   priority = AdjustImagePriority(priority, type, resource_request,
                                  speculative_preload_type, is_link_preload,
-                                 resource_width, resource_height,
-                                 is_potentially_lcp_element);
+                                 resource_width, resource_height);
 
   if (properties_->IsSubframeDeprioritizationEnabled()) {
     if (!properties_->IsOutermostMainFrame()) {
@@ -667,53 +591,6 @@ ResourceLoadPriority ResourceFetcher::ComputeLoadPriority(
     }
   }
 
-  // LCP Critical Path Predictor identified resources get a priority boost.
-  if (LcppEnabled()) {
-    bool should_modify_request_priority = false;
-    features::LcppResourceLoadPriority preferred_priority =
-        features::LcppResourceLoadPriority::kMedium;
-
-    if (is_potentially_lcp_element) {
-      // Adjust priority of LCP image request.
-      if (base::FeatureList::IsEnabled(features::kLCPCriticalPathPredictor) &&
-          features::kLCPCriticalPathAdjustImageLoadPriority.Get()) {
-        should_modify_request_priority = true;
-        preferred_priority =
-            features::kLCPCriticalPathPredictorImageLoadPriority.Get();
-      }
-
-      if (base::FeatureList::IsEnabled(features::kLCPScriptObserver) &&
-          features::kLCPScriptObserverAdjustImageLoadPriority.Get()) {
-        should_modify_request_priority = true;
-        preferred_priority =
-            features::kLCPScriptObserverImageLoadPriority.Get();
-      }
-    }
-
-    if (is_potentially_lcp_influencer &&
-        base::FeatureList::IsEnabled(features::kLCPScriptObserver)) {
-      // Adjust priority of LCP influencing script request.
-      should_modify_request_priority = true;
-      preferred_priority = features::kLCPScriptObserverScriptLoadPriority.Get();
-    }
-
-    if (should_modify_request_priority) {
-      ++potentially_lcp_resource_priority_boosts_;
-
-      switch (preferred_priority) {
-        case features::LcppResourceLoadPriority::kMedium:
-          priority = std::max(priority, ResourceLoadPriority::kMedium);
-          break;
-        case features::LcppResourceLoadPriority::kHigh:
-          priority = std::max(priority, ResourceLoadPriority::kHigh);
-          break;
-        case features::LcppResourceLoadPriority::kVeryHigh:
-          priority = std::max(priority, ResourceLoadPriority::kVeryHigh);
-          break;
-      }
-    }
-  }
-
   return priority;
 }
 
@@ -725,8 +602,7 @@ ResourceLoadPriority ResourceFetcher::AdjustImagePriority(
     const FetchParameters::SpeculativePreloadType speculative_preload_type,
     const bool is_link_preload,
     const std::optional<float> resource_width,
-    const std::optional<float> resource_height,
-    const bool is_potentially_lcp_element) {
+    const std::optional<float> resource_height) {
   if (type != ResourceType::kImage) {
     return priority_so_far;
   }
@@ -763,28 +639,6 @@ ResourceLoadPriority ResourceFetcher::AdjustImagePriority(
         new_priority = ResourceLoadPriority::kMedium;
       }
     }
-  }
-
-  // The following code disables AdjustImagePriority when there is LCPP
-  // LcpElementLocator hint data. The reason why not to early return from this
-  // function is that we want to record UMA with following
-  // MaybeRecordBoostImagePriorityReason() function even when we disables
-  // AdjustImagePriority.
-  static const bool kOverrideFirstNBoost =
-      base::FeatureList::IsEnabled(features::kLCPCriticalPathPredictor) &&
-      features::kLCPCriticalPathAdjustImageLoadPriority.Get() &&
-      features::kLCPCriticalPathAdjustImageLoadPriorityOverrideFirstNBoost
-          .Get();
-  if (kOverrideFirstNBoost &&
-      context_->DoesLCPPHaveLcpElementLocatorHintData()) {
-    new_priority = priority_so_far;
-  }
-
-  // Only records HTTP family URLs (e.g. Exclude data URLs).
-  if (resource_request.Url().ProtocolIsInHttpFamily()) {
-    MaybeRecordBoostImagePriorityReason(priority_so_far != new_priority,
-                                        is_potentially_lcp_element,
-                                        is_small_image);
   }
 
   return new_priority;
@@ -888,11 +742,6 @@ ResourceFetcher::DeferPolicy ResourceFetcher::GetDeferPolicy(
     return DeferPolicy::kDefer;
   }
 
-  // Check if the resource is marked as a potentially unused preload request.
-  if (IsPotentiallyUnusedPreload(type, params)) {
-    return DeferPolicy::kDeferAndSchedule;
-  }
-
   return DeferPolicy::kNoDefer;
 }
 
@@ -911,7 +760,6 @@ bool ResourceFetcher::ResourceNeedsLoad(Resource* resource,
       // requests should be fulfilled by the MHTML archive).
       return !archive_ && !ResourceAlreadyLoadStarted(resource, policy);
     case DeferPolicy::kDefer:
-    case DeferPolicy::kDeferAndSchedule:
       return false;
   }
 }
@@ -1176,7 +1024,6 @@ ResourceFetcher::MapToPolicyForMetrics(RevalidationPolicy policy,
     case DeferPolicy::kNoDefer:
       break;
     case DeferPolicy::kDefer:
-    case DeferPolicy::kDeferAndSchedule:
       if (!ResourceAlreadyLoadStarted(resource, policy)) {
         return RevalidationPolicyForMetrics::kDefer;
       }
@@ -1586,18 +1433,11 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
     }
   }
 
-  if (defer_policy == DeferPolicy::kDeferAndSchedule) {
-    // If |resource| is potentially unused preload based on the LCPP hint,
-    // schedule the loading instead of calling `StartLoad()`.
-    ScheduleLoadingPotentiallyUnusedPreload(resource);
-  }
-
   if (policy != RevalidationPolicy::kUse ||
       (RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled() && is_data_url &&
        defer_policy != DeferPolicy::kDefer && params.IsLinkPreload())) {
     // If `resource` needs to be loaded, or is a data URL preloaded via a link
-    // element, and not a potentially unused preload, store it in the preloads
-    // list.
+    // element, store it in the preloads list.
     // Note: params.IsLinkPreload() indicates that this request was initiated
     // from a `link rel=preload`, as opposed to resource->IsLinkPreload()
     // which is also true if the resource was originally from a
@@ -2354,8 +2194,7 @@ void ResourceFetcher::ClearPreloads(ClearPreloadsPolicy policy) {
   matched_preloads_.clear();
 }
 
-void ResourceFetcher::ScheduleWarnUnusedPreloads(
-    base::OnceCallback<void(Vector<KURL> unused_preloads)> callback) {
+void ResourceFetcher::ScheduleWarnUnusedPreloads() {
   // If preloads_ is not empty here, it's full of link
   // preloads, as speculative preloads should have already been cleared when
   // parsing finished.
@@ -2365,14 +2204,12 @@ void ResourceFetcher::ScheduleWarnUnusedPreloads(
   unused_preloads_timer_ = PostDelayedCancellableTask(
       *freezable_task_runner_, FROM_HERE,
       blink::BindOnce(&ResourceFetcher::WarnUnusedPreloads,
-                      WrapWeakPersistent(this), std::move(callback)),
+                      WrapWeakPersistent(this)),
       kUnusedPreloadTimeout);
 }
 
-void ResourceFetcher::WarnUnusedPreloads(
-    base::OnceCallback<void(Vector<KURL> unused_preloads)> callback) {
+void ResourceFetcher::WarnUnusedPreloads() {
   int unused_resource_count = 0;
-  Vector<KURL> unused_preloads;
   for (const auto& pair : preloads_) {
     Resource* resource = pair.value;
     if (!resource || !resource->IsUnusedPreload()) {
@@ -2380,7 +2217,6 @@ void ResourceFetcher::WarnUnusedPreloads(
     }
 
     ++unused_resource_count;
-    unused_preloads.push_back(resource->Url());
     if (resource->IsLinkPreload()) {
       String message = StrCat(
           {"The resource ", resource->Url().GetString(),
@@ -2408,11 +2244,6 @@ void ResourceFetcher::WarnUnusedPreloads(
   }
   base::UmaHistogramCounts100("Renderer.Preload.UnusedResourceCount",
                               unused_resource_count);
-  // Record the total count of deferred preloads based on the LCPP signal.
-  base::UmaHistogramCounts100(
-      base::StrCat(
-          {kLCPPDeferUnusedPreloadHistogramPrefix, "DeferredResourceCount"}),
-      deferred_preloads_.size());
 
   for (auto& pair : unused_early_hints_preloaded_resources_) {
     if (pair.value.state == EarlyHintsPreloadEntry::State::kWarnedUnused) {
@@ -2438,9 +2269,6 @@ void ResourceFetcher::WarnUnusedPreloads(
                  CreateTracedValueForUnusedEarlyHintsPreload(pair.key));
     pair.value.state = EarlyHintsPreloadEntry::State::kWarnedUnused;
   }
-
-  // Notify the unused preload list to the LCPP host.
-  std::move(callback).Run(std::move(unused_preloads));
 }
 
 void ResourceFetcher::HandleLoaderFinish(Resource* resource,
@@ -2581,11 +2409,9 @@ void ResourceFetcher::MoveResourceLoaderToNonBlocking(ResourceLoader* loader) {
   loaders_.erase(loader);
 }
 
-bool ResourceFetcher::StartLoad(Resource* resource,
-                                bool is_potentially_unused_preload) {
+bool ResourceFetcher::StartLoad(Resource* resource) {
   CHECK(resource->GetType() == ResourceType::kFont ||
-        resource->GetType() == ResourceType::kImage ||
-        is_potentially_unused_preload);
+        resource->GetType() == ResourceType::kImage);
   // Currently the metrics collection codes are duplicated here and in
   // UpdateMemoryCacheStats() because we have two calling paths for triggering a
   // load here and RequestResource().
@@ -2696,69 +2522,6 @@ bool ResourceFetcher::StartLoad(
   return true;
 }
 
-void ResourceFetcher::ScheduleLoadingPotentiallyUnusedPreload(
-    Resource* resource) {
-  // Check the resource is already scheduled to start load or not.
-  PreloadKey key(resource->Url(), resource->GetType());
-  auto it = deferred_preloads_.find(key);
-  if (it != deferred_preloads_.end() && it->value == resource) {
-    return;
-  }
-  deferred_preloads_.insert(key, resource);
-
-  switch (features::kLcppDeferUnusedPreloadTiming.Get()) {
-    case features::LcppDeferUnusedPreloadTiming::kPostTask:
-      ScheduleStartLoadAndFinishIfFailed(
-          resource, /*is_potentially_unused_preload=*/true);
-      break;
-    case features::LcppDeferUnusedPreloadTiming::kLcpTimingPredictor:
-      context_->AddLcpPredictedCallback(blink::BindOnce(
-          &ResourceFetcher::StartLoadAndFinishIfFailed,
-          WrapWeakPersistent(this), WrapWeakPersistent(resource),
-          /*is_potentially_unused_preload=*/true));
-      break;
-    case features::LcppDeferUnusedPreloadTiming::
-        kLcpTimingPredictorWithPostTask:
-      context_->AddLcpPredictedCallback(blink::BindOnce(
-          &ResourceFetcher::ScheduleStartLoadAndFinishIfFailed,
-          WrapWeakPersistent(this), WrapWeakPersistent(resource),
-          /*is_potentially_unused_preload=*/true));
-      break;
-  }
-}
-
-void ResourceFetcher::StartLoadAndFinishIfFailed(
-    Resource* resource,
-    bool is_potentially_unused_preload) {
-  if (!resource) {
-    return;
-  }
-
-  if (is_potentially_unused_preload) {
-    RecordDeferUnusedPreloadHistograms(resource);
-  }
-
-  if (!resource->StillNeedsLoad()) {
-    // When `resource` does not need load anymore, the resource load was already
-    // started by a subsequent resource request.
-    return;
-  }
-  if (!StartLoad(resource, is_potentially_unused_preload)) {
-    resource->FinishAsError(ResourceError::CancelledError(resource->Url()),
-                            freezable_task_runner_.get());
-  }
-}
-
-void ResourceFetcher::ScheduleStartLoadAndFinishIfFailed(
-    Resource* resource,
-    bool is_potentially_unused_preload) {
-  freezable_task_runner_->PostTask(
-      FROM_HERE,
-      blink::BindOnce(&ResourceFetcher::StartLoadAndFinishIfFailed,
-                      WrapWeakPersistent(this), WrapWeakPersistent(resource),
-                      is_potentially_unused_preload));
-}
-
 void ResourceFetcher::RemoveResourceLoader(ResourceLoader* loader) {
   DCHECK(loader);
 
@@ -2825,8 +2588,7 @@ void ResourceFetcher::UpdateImagePrioritiesAndSpeculativeDecodes() {
         resource_priority.visibility, FetchParameters::DeferOption::kNoDefer,
         FetchParameters::SpeculativePreloadType::kNotSpeculative,
         RenderBlockingBehavior::kNonBlocking,
-        mojom::blink::ScriptType::kClassic, false, std::nullopt, std::nullopt,
-        resource_priority.is_lcp_resource);
+        mojom::blink::ScriptType::kClassic, false, std::nullopt, std::nullopt);
 
     ResourcePriority resource_priority_excluding_image_loader =
         priorities.second.value_or(ResourcePriority());
@@ -2838,8 +2600,7 @@ void ResourceFetcher::UpdateImagePrioritiesAndSpeculativeDecodes() {
             FetchParameters::SpeculativePreloadType::kNotSpeculative,
             RenderBlockingBehavior::kNonBlocking,
             mojom::blink::ScriptType::kClassic, false, std::nullopt,
-            std::nullopt,
-            resource_priority_excluding_image_loader.is_lcp_resource);
+            std::nullopt);
 
     // When enabled, `priority` is used, which considers the resource priority
     // via ImageLoader, i.e. ImageResourceContent
@@ -3219,25 +2980,6 @@ void ResourceFetcher::StartSpeculativeImageDecodes() {
   }
 }
 
-void ResourceFetcher::MaybeRecordLCPPSubresourceMetrics(
-    const KURL& document_url) {
-  if (!document_url.IsValid() || !document_url.ProtocolIsInHttpFamily()) {
-    return;
-  }
-
-  if (!properties_->IsOutermostMainFrame()) {
-    return;
-  }
-
-  if (!context_->DoesLCPPHaveAnyHintData()) {
-    return;
-  }
-
-  base::UmaHistogramCounts100(
-      "Blink.LCPP.PotentiallyLCPResourcePriorityBoosts2",
-      potentially_lcp_resource_priority_boosts_);
-}
-
 void ResourceFetcher::MarkEarlyHintConsumedIfNeeded(
     uint64_t inspector_id,
     Resource* resource,
@@ -3259,75 +3001,6 @@ void ResourceFetcher::MarkEarlyHintConsumedIfNeeded(
   }
 }
 
-bool ResourceFetcher::IsPotentiallyUnusedPreload(
-    ResourceType type,
-    const FetchParameters& params) const {
-  static const bool kDeferUnusedPreload =
-      base::FeatureList::IsEnabled(features::kLCPPDeferUnusedPreload);
-  if (!kDeferUnusedPreload && !defer_unused_preload_enabled_for_testing_) {
-    return false;
-  }
-
-  LcppDeferUnusedPreloadPreloadedReason preloaded_reason;
-  if (defer_unused_preload_enabled_for_testing_) {
-    preloaded_reason = defer_unused_preload_preloaded_reason_for_testing_;
-  } else {
-    preloaded_reason = features::kLcppDeferUnusedPreloadPreloadedReason.Get();
-  }
-  bool reason_matched = false;
-  switch (preloaded_reason) {
-    case LcppDeferUnusedPreloadPreloadedReason::kAll:
-      reason_matched = params.IsLinkPreload() || params.IsSpeculativePreload();
-      break;
-    case LcppDeferUnusedPreloadPreloadedReason::kLinkPreloadOnly:
-      reason_matched = params.IsLinkPreload();
-      break;
-    case LcppDeferUnusedPreloadPreloadedReason::kBrowserSpeculativePreloadOnly:
-      // Check |is_link_preload| here because |is_link_preload| and
-      // |is_speculative_preload| are not mutually exclusive. When
-      // |is_speculative_preload| is true, it's possible that |is_link_preload|
-      // is also true. That is the case when the resource was made via preload
-      // scanner for <link rel=preload>.
-      reason_matched = params.IsSpeculativePreload() && !params.IsLinkPreload();
-      break;
-  }
-  if (!reason_matched) {
-    return false;
-  }
-
-  const LcppDeferUnusedPreloadExcludedResourceType kExcludedResourceType =
-      features::kLcppDeferUnusedPreloadExcludedResourceType.Get();
-  LcppDeferUnusedPreloadExcludedResourceType excluded_resource_type;
-  if (defer_unused_preload_enabled_for_testing_) {
-    excluded_resource_type =
-        defer_unused_preload_excluded_resource_type_for_testing_;
-  } else {
-    excluded_resource_type = kExcludedResourceType;
-  }
-  switch (excluded_resource_type) {
-    case LcppDeferUnusedPreloadExcludedResourceType::kNone:
-      break;
-    case LcppDeferUnusedPreloadExcludedResourceType::kStyleSheet:
-      if (type == ResourceType::kCSSStyleSheet) {
-        return false;
-      }
-      break;
-    case LcppDeferUnusedPreloadExcludedResourceType::kScript:
-      if (type == ResourceType::kScript) {
-        return false;
-      }
-      break;
-    case LcppDeferUnusedPreloadExcludedResourceType::kMock:
-      if (type == ResourceType::kMock) {
-        return false;
-      }
-      break;
-  }
-
-  return std::ranges::contains(context_->GetPotentiallyUnusedPreloads(),
-                               params.Url());
-}
-
 void ResourceFetcher::Trace(Visitor* visitor) const {
   visitor->Trace(context_);
   visitor->Trace(properties_);
@@ -3347,7 +3020,6 @@ void ResourceFetcher::Trace(Visitor* visitor) const {
   visitor->Trace(speculative_decode_candidate_images_);
   visitor->Trace(preloads_);
   visitor->Trace(matched_preloads_);
-  visitor->Trace(deferred_preloads_);
   visitor->Trace(resource_timing_info_map_);
   visitor->Trace(blob_registry_remote_);
   visitor->Trace(subresource_web_bundles_);
@@ -3439,8 +3111,7 @@ ResourceFetcher::ResourcePrepareHelper::ComputeLoadPriority(
       ResourcePriority::kNotVisible, params.Defer(),
       params.GetSpeculativePreloadType(), params.GetRenderBlockingBehavior(),
       params.GetScriptType(), params.IsLinkPreload(), params.GetResourceWidth(),
-      params.GetResourceHeight(), params.IsPotentiallyLCPElement(),
-      params.IsPotentiallyLCPInfluencer());
+      params.GetResourceHeight());
 }
 
 void ResourceFetcher::ResourcePrepareHelper::RecordTrace() {

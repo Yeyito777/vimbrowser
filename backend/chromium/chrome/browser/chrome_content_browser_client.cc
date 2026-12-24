@@ -99,8 +99,6 @@
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
-#include "chrome/browser/predictors/loading_predictor.h"
-#include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
@@ -4398,20 +4396,6 @@ void ChromeContentBrowserClient::PreferenceRankVideoDeviceInfos(
   auto* prefs = user_prefs::UserPrefs::Get(browser_context);
   CHECK(prefs);
   media_prefs::PreferenceRankVideoDeviceInfos(*prefs, infos);
-}
-
-void ChromeContentBrowserClient::MaybePrewarmHttpDiskCache(
-    content::BrowserContext& browser_context,
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& navigation_url) {
-  Profile* profile = Profile::FromBrowserContext(&browser_context);
-  CHECK(profile);
-
-  // `loading_predictor` can be nullptr if the profile `IsOffTheRecord`.
-  if (predictors::LoadingPredictor* loading_predictor =
-          predictors::LoadingPredictorFactory::GetForProfile(profile)) {
-    loading_predictor->MaybePrewarmResources(initiator_origin, navigation_url);
-  }
 }
 
 bool ChromeContentBrowserClient::ShouldEnableBtm(

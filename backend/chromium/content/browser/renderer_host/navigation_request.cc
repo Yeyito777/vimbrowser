@@ -984,24 +984,6 @@ GetRenderFrameHostForBackForwardCacheRestore(FrameTreeNode* frame_tree_node,
   return restored_rfh->GetSafeRef();
 }
 
-void MaybePrewarmHttpDiskCache(
-    BrowserContext& browser_context,
-    const GURL& url,
-    const std::optional<url::Origin>& initiator_origin) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kHttpDiskCachePrewarming) ||
-      !blink::features::kHttpDiskCachePrewarmingTriggerOnNavigation.Get()) {
-    return;
-  }
-
-  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS()) {
-    return;
-  }
-
-  GetContentClient()->browser()->MaybePrewarmHttpDiskCache(
-      browser_context, initiator_origin, url);
-}
-
 // Returns true in cases where an attempted download will end up replacing the
 // current document anyway, due to showing an error page.
 bool IsFailedDownload(bool is_download,
@@ -1959,11 +1941,6 @@ NavigationRequest::NavigationRequest(
           net::MutableNetworkTrafficAnnotationTag(),
           /*keepalive_config=*/std::nullopt, mojo::NullRemote());
     }
-  }
-
-  if (NeedsUrlLoader() && IsInOutermostMainFrame()) {
-    MaybePrewarmHttpDiskCache(*controller->GetBrowserContext(), GetURL(),
-                              GetInitiatorOrigin());
   }
 
   // Checking OriginCanAccessServiceWorkers() is needed before calling

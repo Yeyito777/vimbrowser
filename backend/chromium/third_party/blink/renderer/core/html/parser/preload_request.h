@@ -139,26 +139,12 @@ class CORE_EXPORT PreloadRequest {
     return render_blocking_behavior_;
   }
 
-  void SetIsPotentiallyLCPElement(bool flag) {
-    is_potentially_lcp_element_ = flag;
-  }
-
-  void SetIsPotentiallyLCPInfluencer(bool flag) {
-    is_potentially_lcp_influencer_ = flag;
-  }
-
   // Set whether the preload request is eligible for the Browsing Topics API.
   //
   // See https://github.com/patcg-individual-drafts/topics/blob/main/README.md
   // for the latest version of the Topics API explainer.
   void SetBrowsingTopicsEligible(bool flag) {
     browsing_topics_eligible_ = flag;
-  }
-
-  bool IsPotentiallyLCPElement() const { return is_potentially_lcp_element_; }
-
-  bool IsPotentiallyLCPInfluencer() const {
-    return is_potentially_lcp_influencer_;
   }
 
   std::optional<float> GetResourceWidth() const { return resource_width_; }
@@ -209,8 +195,6 @@ class CORE_EXPORT PreloadRequest {
   const ResourceFetcher::IsImageSet is_image_set_;
   bool is_lazy_load_image_enabled_ = false;
   base::TimeTicks creation_time_ = base::TimeTicks::Now();
-  bool is_potentially_lcp_element_ = false;
-  bool is_potentially_lcp_influencer_ = false;
   bool browsing_topics_eligible_ = false;
 };
 

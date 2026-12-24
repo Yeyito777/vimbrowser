@@ -787,10 +787,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void PreferenceRankVideoDeviceInfos(
       content::BrowserContext* browser_context,
       blink::WebMediaDeviceInfoArray& infos) override;
-  void MaybePrewarmHttpDiskCache(
-      content::BrowserContext& browser_context,
-      const std::optional<url::Origin>& initiator_origin,
-      const GURL& navigation_url) override;
 
   bool ShouldEnableBtm(content::BrowserContext* browser_context) override;
   uint64_t GetBtmRemoveMask() override;

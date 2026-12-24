@@ -167,8 +167,6 @@ class CORE_EXPORT HTMLImageElement
   // retained so use with caution.
   void SetIsLCPElement() { is_lcp_element_ = true; }
   bool IsLCPElement() const { return is_lcp_element_; }
-  void SetPredictedLcpElement() { is_predicted_lcp_element_ = true; }
-  bool IsPredictedLcpElement() const { return is_predicted_lcp_element_; }
 
   void InvalidateAttributeMapping();
 
@@ -184,10 +182,6 @@ class CORE_EXPORT HTMLImageElement
 
   // True if the `sizes` attribute is present.
   bool HasSizesAttribute() const;
-
-  // Returns script urls that were in execution while this element was being
-  // created, if LCPScriptObserver was active.
-  const HashSet<String>& creator_scripts() const { return creator_scripts_; }
 
  protected:
   // Controls how an image element appears in the layout. See:
@@ -272,9 +266,6 @@ class CORE_EXPORT HTMLImageElement
   bool is_ad_related_ : 1;
   bool is_lcp_element_ : 1;
   bool is_auto_sized_ : 1;
-  bool is_predicted_lcp_element_ : 1;
-
-  HashSet<String> creator_scripts_;
 };
 
 }  // namespace blink

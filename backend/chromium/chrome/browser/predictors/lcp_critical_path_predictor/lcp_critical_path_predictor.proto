@@ -39,13 +39,9 @@ message LcppStringFrequencyStatData {
 // accessed from a host.
 message LcppStat {
   optional LcpElementLocatorStat lcp_element_locator_stat = 1;
-  optional LcppStringFrequencyStatData lcp_script_url_stat = 2;
-  optional LcppStringFrequencyStatData fetched_font_url_stat = 3;
-  optional LcppStringFrequencyStatData fetched_subresource_url_stat = 4;
-  optional LcppStringFrequencyStatData preconnect_origin_stat = 5;
-  optional LcppStringFrequencyStatData unused_preload_stat = 6;
-  map<string, int32> fetched_subresource_url_destination = 7;
-  optional LcpElementLocatorStat lcp_element_locator_stat_all = 8;
+  // Scripts, fonts, subresources, origins and unused preloads of experiments
+  // that are gone, and the locators of LCP elements of every type.
+  reserved 2 to 8;
 }
 
 // `LcppKeyStat` contains `LcppStat` for each key in `lcpp_stat_map`, where

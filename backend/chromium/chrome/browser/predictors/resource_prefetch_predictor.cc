@@ -10,27 +10,18 @@
 
 #include "base/check_op.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 #include "chrome/browser/predictors/page_request_summary.h"
 #include "chrome/browser/predictors/predictor_database.h"
 #include "chrome/browser/predictors/predictor_database_factory.h"
-#include "chrome/browser/predictors/predictors_features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/history/core/browser/history_database.h"
 #include "components/history/core/browser/url_utils.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/web_contents.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/url_util.h"
-#include "services/network/public/mojom/fetch_api.mojom.h"
-#include "third_party/blink/public/common/features.h"
 #include "url/origin.h"
 
 using content::BrowserThread;
@@ -73,28 +64,6 @@ GURL CreateRedirectURL(const std::string& scheme,
 }
 
 }  // namespace
-
-PrefetchRequest::PrefetchRequest(
-    const GURL& url,
-    network::mojom::RequestDestination destination)
-    : url(url),
-      destination(destination) {
-  CHECK(
-      base::FeatureList::IsEnabled(features::kLoadingPredictorPrefetch) ||
-      base::FeatureList::IsEnabled(blink::features::kLCPPPrefetchSubresource));
-}
-
-PreconnectPrediction::PreconnectPrediction() = default;
-PreconnectPrediction::PreconnectPrediction(
-    const PreconnectPrediction& prediction) = default;
-PreconnectPrediction::PreconnectPrediction(PreconnectPrediction&& other) =
-    default;
-PreconnectPrediction::~PreconnectPrediction() = default;
-
-PreconnectPrediction& PreconnectPrediction::operator=(
-    const PreconnectPrediction& other) = default;
-PreconnectPrediction& PreconnectPrediction::operator=(
-    PreconnectPrediction&& other) = default;
 
 ////////////////////////////////////////////////////////////////////////////////
 // ResourcePrefetchPredictor static functions.
@@ -168,65 +137,6 @@ bool ResourcePrefetchPredictor::GetRedirectOrigin(
   return true;
 }
 
-bool ResourcePrefetchPredictor::GetRedirectEndpointsForPreconnect(
-    const url::Origin& entry_origin,
-    const RedirectDataMap& redirect_data,
-    PreconnectPrediction* prediction) const {
-  if (!base::FeatureList::IsEnabled(
-          features::kLoadingPreconnectToRedirectTarget)) {
-    return false;
-  }
-  DCHECK(!prediction || prediction->requests.empty());
-
-  RedirectData data;
-  if (!redirect_data.TryGetData(entry_origin.host(), &data))
-    return false;
-
-  // The thresholds here are lower than the thresholds used above in
-  // GetRedirectOrigin() method. Here the overhead of a negative prediction is
-  // that the browser preconnects to one incorrectly predicted origin. In
-  // GetRedirectOrigin(), the overhead of wrong prediction is much higher
-  // (multiple incorrect preconnects).
-  const float kMinRedirectConfidenceToTriggerPrefetch = 0.1f;
-
-  bool at_least_one_redirect_endpoint_added = false;
-  for (const auto& redirect : data.redirect_endpoints()) {
-    if (ComputeRedirectConfidence(redirect) <
-        kMinRedirectConfidenceToTriggerPrefetch) {
-      continue;
-    }
-
-    // Assume HTTPS and port 443 by default.
-    std::string redirect_scheme =
-        redirect.url_scheme().empty() ? "https" : redirect.url_scheme();
-    int redirect_port = redirect.has_url_port() ? redirect.url_port() : 443;
-
-    const url::Origin redirect_origin = url::Origin::CreateFromNormalizedTuple(
-        redirect_scheme, redirect.url(), redirect_port);
-
-    if (redirect_origin == entry_origin) {
-      continue;
-    }
-
-    // Add the endpoint to which the predictor has seen redirects to.
-    // Set network anonymization key same as the origin of the redirect target.
-    if (prediction) {
-      prediction->requests.emplace_back(
-          redirect_origin, 1 /* num_sockets */,
-          net::NetworkAnonymizationKey::CreateSameSite(
-              net::SchemefulSite(redirect_origin)));
-    }
-    at_least_one_redirect_endpoint_added = true;
-  }
-
-  if (prediction && prediction->host.empty() &&
-      at_least_one_redirect_endpoint_added) {
-    prediction->host = entry_origin.host();
-  }
-
-  return at_least_one_redirect_endpoint_added;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // ResourcePrefetchPredictor.
 
@@ -257,10 +167,7 @@ void ResourcePrefetchPredictor::StartInitialization() {
   auto origin_data = std::make_unique<OriginDataMap>(
       tables_, tables_->origin_table(), config_.max_hosts_to_track,
       base::Seconds(config_.flush_data_to_disk_delay_seconds));
-  auto lcpp_data =
-      use_lcpp_mock_table_for_testing_
-          ? LcppDataMap::CreateWithMockTableForTesting(tables_, config_)
-          : std::make_unique<LcppDataMap>(tables_, config_);
+  auto lcpp_data = std::make_unique<LcppDataMap>(tables_, config_);
 
   // Get raw pointers to pass to the first task. Ownership of the unique_ptrs
   // will be passed to the reply task.
@@ -273,19 +180,6 @@ void ResourcePrefetchPredictor::StartInitialization() {
 
   tables_->GetTaskRunner()->PostTaskAndReply(FROM_HERE, std::move(task),
                                              std::move(reply));
-}
-
-bool ResourcePrefetchPredictor::IsUrlPreconnectable(
-    const GURL& main_frame_url) const {
-  return PredictPreconnectOrigins(main_frame_url, nullptr);
-}
-
-void ResourcePrefetchPredictor::AddObserverForTesting(TestObserver* observer) {
-  test_observer_set_.insert(observer);
-}
-void ResourcePrefetchPredictor::RemoveObserverForTesting(
-    TestObserver* observer) {
-  test_observer_set_.erase(observer);
 }
 
 void ResourcePrefetchPredictor::Shutdown() {
@@ -322,41 +216,28 @@ void ResourcePrefetchPredictor::RecordPageRequestSummary(
   LearnOrigins(summary.main_frame_url.GetHost(),
                summary.main_frame_url.DeprecatedGetOriginAsURL(),
                summary.origins);
-
-  for (auto observer : test_observer_set_) {
-    observer->OnNavigationLearned(summary);
-  }
 }
 
 bool ResourcePrefetchPredictor::PredictPreconnectOrigins(
     const GURL& url,
-    PreconnectPrediction* prediction) const {
-  DCHECK(!prediction || prediction->requests.empty());
+    std::vector<content::PreconnectRequest>& requests) const {
+  DCHECK(requests.empty());
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (initialization_state_ != INITIALIZED)
     return false;
 
-  url::Origin url_origin = url::Origin::Create(url);
   url::Origin redirect_origin;
-  bool has_any_prediction = GetRedirectEndpointsForPreconnect(
-      url_origin, *host_redirect_data_, prediction);
-  if (!GetRedirectOrigin(url_origin, *host_redirect_data_, &redirect_origin)) {
-    // GetRedirectOrigin() may return false if it's not confident about the
-    // redirect target or the navigation target. Calling
-    // GetRedirectEndpointsForPreconnect() ensures we add all possible redirect
-    // targets to the preconnect prediction.
-    return has_any_prediction;
+  if (!GetRedirectOrigin(url::Origin::Create(url), *host_redirect_data_,
+                         &redirect_origin)) {
+    // Not confident about the redirect target or the navigation target.
+    return false;
   }
 
   OriginData data;
   if (!origin_data_->TryGetData(redirect_origin.host(), &data)) {
-    return has_any_prediction;
+    return false;
   }
 
-  if (prediction) {
-    prediction->host = redirect_origin.host();
-    prediction->is_redirected = (redirect_origin != url_origin);
-  }
   net::SchemefulSite redirect_site = net::SchemefulSite(redirect_origin);
   auto network_anonymization_key =
       net::NetworkAnonymizationKey::CreateSameSite(redirect_site);
@@ -367,21 +248,13 @@ bool ResourcePrefetchPredictor::PredictPreconnectOrigins(
     if (confidence < kMinOriginConfidenceToTriggerPreresolve)
       continue;
 
-    has_any_prediction = true;
-    if (prediction) {
-      if (confidence > kMinOriginConfidenceToTriggerPreconnect) {
-        prediction->requests.emplace_back(
-            url::Origin::Create(GURL(origin.origin())), 1,
-            network_anonymization_key);
-      } else {
-        prediction->requests.emplace_back(
-            url::Origin::Create(GURL(origin.origin())), 0,
-            network_anonymization_key);
-      }
-    }
+    const int num_sockets =
+        confidence > kMinOriginConfidenceToTriggerPreconnect ? 1 : 0;
+    requests.emplace_back(url::Origin::Create(GURL(origin.origin())),
+                          num_sockets, network_anonymization_key);
   }
 
-  return has_any_prediction;
+  return !requests.empty();
 }
 
 void ResourcePrefetchPredictor::CreateCaches(
@@ -411,9 +284,6 @@ void ResourcePrefetchPredictor::OnHistoryAndCacheLoaded() {
   if (delete_all_data_requested_) {
     DeleteAllUrls();
     delete_all_data_requested_ = false;
-  }
-  for (auto observer : test_observer_set_) {
-    observer->OnPredictorInitialized();
   }
 }
 
@@ -618,17 +488,11 @@ void ResourcePrefetchPredictor::LearnOrigins(
 void ResourcePrefetchPredictor::LearnLcpp(
     const std::optional<url::Origin>& initiator_origin,
     const GURL& url,
-    const LcppDataInputs& inputs) {
+    const std::string& lcp_element_locator) {
   if (!TryEnsureRecordingPrecondition()) {
     return;
   }
-  const bool data_updated =
-      lcpp_data_->LearnLcpp(initiator_origin, url, inputs);
-  if (data_updated) {
-    for (auto observer : test_observer_set_) {
-      observer->OnLcppLearned();
-    }
-  }
+  lcpp_data_->LearnLcpp(initiator_origin, url, lcp_element_locator);
 }
 
 std::optional<LcppStat> ResourcePrefetchPredictor::GetLcppStat(
@@ -642,36 +506,6 @@ std::optional<LcppStat> ResourcePrefetchPredictor::GetLcppStat(
     return std::nullopt;
   }
   return lcpp_data_->GetLcppStat(initiator_origin, url);
-}
-
-void ResourcePrefetchPredictor::OnLcpUpdatedForTesting(
-    const std::optional<std::string>& element_locator) {
-  for (auto observer : test_observer_set_) {
-    observer->OnLcpUpdated(element_locator);
-  }
-}
-
-void ResourcePrefetchPredictor::OnLcpTimingPredictedForTesting(
-    const std::optional<std::string>& element_locator) {
-  for (auto observer : test_observer_set_) {
-    observer->OnLcpTimingPredicted(element_locator);
-  }
-}
-
-void ResourcePrefetchPredictor::GetPreconnectAndPrefetchRequest(
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& url,
-    PreconnectPrediction& prediction) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // The `initialization_state_` can be not `INITIALIZED` in the very first
-  // navigation on browser startup. Because this object is initialized on the
-  // first navigation.
-  if (initialization_state_ != INITIALIZED) {
-    return;
-  }
-
-  lcpp_data_->GetPreconnectAndPrefetchRequest(initiator_origin, url,
-                                              prediction);
 }
 
 void ResourcePrefetchPredictor::OnHistoryDeletions(
@@ -709,18 +543,6 @@ void ResourcePrefetchPredictor::ConnectToHistoryService() {
     // HistoryService is already loaded. Continue with Initialization.
     OnHistoryAndCacheLoaded();
   }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// TestObserver.
-
-TestObserver::~TestObserver() {
-  predictor_->RemoveObserverForTesting(this);
-}
-
-TestObserver::TestObserver(ResourcePrefetchPredictor* predictor)
-    : predictor_(predictor) {
-  predictor_->AddObserverForTesting(this);
 }
 
 }  // namespace predictors

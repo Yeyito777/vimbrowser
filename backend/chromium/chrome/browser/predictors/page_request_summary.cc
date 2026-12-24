@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <string>
 
-#include "chrome/browser/predictors/predictors_features.h"
 #include "net/base/mime_util.h"
 #include "net/base/request_priority.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
@@ -92,9 +91,8 @@ void PageRequestSummary::UpdateOrAddResource(
                              resource.mime_type)) {
     return;
   }
-  if (base::FeatureList::IsEnabled(
-          features::kLoadingOnlyLearnHighPriorityResources) &&
-      resource.request_priority < net::MEDIUM) {
+  // Learn only from high priority resources.
+  if (resource.request_priority < net::MEDIUM) {
     return;
   }
 

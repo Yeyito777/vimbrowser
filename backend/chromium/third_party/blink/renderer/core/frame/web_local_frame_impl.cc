@@ -96,7 +96,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/check_is_test.h"
 #include "base/compiler_specific.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
@@ -3260,43 +3259,7 @@ void WebLocalFrameImpl::SetLCPPHint(
     return;
   }
 
-  lcpp->set_lcp_element_locators(hint->lcp_element_locators,
-                                 hint->lcp_element_locators_all);
-
-  HashSet<KURL> lcp_influencer_scripts;
-  for (auto& url : hint->lcp_influencer_scripts) {
-    lcp_influencer_scripts.insert(KURL(url));
-  }
-  lcpp->set_lcp_influencer_scripts(std::move(lcp_influencer_scripts));
-
-  Vector<KURL> fetched_fonts;
-  fetched_fonts.reserve(
-      base::checked_cast<wtf_size_t>(hint->fetched_fonts.size()));
-  for (const auto& url : hint->fetched_fonts) {
-    fetched_fonts.emplace_back(url);
-  }
-  lcpp->set_fetched_fonts(std::move(fetched_fonts));
-
-  Vector<url::Origin> preconnect_origins;
-  preconnect_origins.reserve(
-      base::checked_cast<wtf_size_t>(hint->preconnect_origins.size()));
-  for (const auto& origin : hint->preconnect_origins) {
-    preconnect_origins.emplace_back(origin);
-  }
-  lcpp->set_preconnected_origins(preconnect_origins);
-
-  Vector<KURL> unused_preloads;
-  unused_preloads.reserve(
-      base::checked_cast<wtf_size_t>(hint->unused_preloads.size()));
-  for (const auto& url : hint->unused_preloads) {
-    unused_preloads.emplace_back(url);
-  }
-  lcpp->set_unused_preloads(std::move(unused_preloads));
-
-  if (hint->for_testing) {
-    CHECK_IS_TEST();
-    lcpp->enable_testing();
-  }
+  lcpp->set_lcp_element_locators(hint->lcp_element_locators);
 }
 
 bool WebLocalFrameImpl::IsFeatureEnabled(

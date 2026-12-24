@@ -5,14 +5,19 @@
 #ifndef CHROME_BROWSER_PREDICTORS_LCP_CRITICAL_PATH_PREDICTOR_LCP_CRITICAL_PATH_PREDICTOR_UTIL_H_
 #define CHROME_BROWSER_PREDICTORS_LCP_CRITICAL_PATH_PREDICTOR_LCP_CRITICAL_PATH_PREDICTOR_UTIL_H_
 
+#include <map>
+#include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor.pb.h"
 #include "chrome/browser/predictors/loading_predictor_config.h"
 #include "components/sqlite_proto/key_value_data.h"
 #include "components/sqlite_proto/key_value_table.h"
-#include "services/network/public/mojom/fetch_api.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
+
+class GURL;
 
 namespace url {
 class Origin;
@@ -28,127 +33,13 @@ struct LastVisitTimeCompare {
 };
 
 }  // namespace lcpp
-struct PreconnectPrediction;
-
-bool RecordLcpElementLocatorHistogramForTesting(
-    int sliding_window_size,
-    int max_histogram_buckets,
-    const std::string& lcp_element_locator,
-    LcppStat& stat);
 
 // Converts LcppStat to LCPCriticalPathPredictorNavigationTimeHint
-// so that it can be passed to the renderer via the navigation handle.
+// so that it can be passed to the renderer via the navigation handle. The most
+// frequent locator comes first. Returns nullopt if there is none.
 std::optional<blink::mojom::LCPCriticalPathPredictorNavigationTimeHint>
 ConvertLcppStatToLCPCriticalPathPredictorNavigationTimeHint(
     const LcppStat& data);
-
-// Converts LcpElementLocatorStat to a list of (confidence, ElementLocator)
-// pairs. The result is ordered by confidence (the most confident one comes
-// first). If there is no data, it returns an empty vector.
-std::vector<std::pair<double, std::string>>
-ConvertLcpElementLocatorStatToConfidenceStringPairs(
-    const predictors::LcpElementLocatorStat& stat);
-
-// Converts LcppStringFrequencyStatData to a list of (confidence, element)
-// pairs. The result is ordered by confidence (the most confident one comes
-// first). If there is no data, it returns an empty vector.
-std::vector<std::pair<double, std::string>>
-ConvertLcppStringFrequencyStatDataToConfidenceStringPairs(
-    const LcppStringFrequencyStatData& data);
-
-// Returns LCP element locators in the past loads for a given `stat` that have
-// above `confidence_threshold`.  The returned LCP element locators are ordered
-// by descending confidence (the most confident one comes first). If there is no
-// data, it returns an empty vector.
-std::vector<std::string> PredictLcpElementLocators(
-    const predictors::LcpElementLocatorStat& stat,
-    const std::optional<double>& confidence_threshold = std::nullopt,
-    const std::optional<double>& total_frequency_threshold = std::nullopt);
-
-// Returns possible fonts from past loads for a given `stat`.
-// The returned urls are ordered by descending frequency (the most
-// frequent one comes first). If there is no data, it returns an empty
-// vector.
-std::vector<GURL> PredictFetchedFontUrls(const LcppStat& stat);
-
-// Returns possible preconnects based on past loads for a given `stat`.
-// The returned origins are ordered by descending frequency (the most
-// frequent one comes first). If there is no data, it returns an empty
-// vector.
-std::vector<url::Origin> PredictPreconnectableOrigins(const LcppStat& stat);
-
-// Returns possible subresource URLs from past loads for a given `stat`.
-// The returned URLs are ordered by descending frequency (the most
-// frequent one comes first). If there is no data, it returns an empty
-// vector.
-std::vector<GURL> PredictFetchedSubresourceUrls(const LcppStat& stat);
-
-std::vector<GURL> PredictFetchedSubresourceUrlsForTesting(
-    const LcppStat& stat,
-    const double confidence_threshold,
-    const double total_frequency_threshold);
-
-// Returns possible unused preload URLs from past loads for a given `stat`.
-// The returned URLs are ordered by descending frequency (the most
-// frequent one comes first). If there is no data, it returns an empty
-// vector.
-std::vector<GURL> PredictUnusedPreloads(const LcppStat& stat);
-
-// An input to update LcppData.
-struct LcppDataInputs {
-  LcppDataInputs();
-  ~LcppDataInputs();
-
-  // LCPP write path [1]: Staging area of the proto3 serialized element locator
-  // of the latest LCP candidate element. [1]
-  // https://docs.google.com/document/d/1waakt6bSvedWdaUQ2mC255NF4k8j7LybK2dQ7WptxiE/edit#heading=h.hy4g58pyf548
-  // We do not know the final data to be serialized from the beginning.
-  // They are updated on each LCP candidate. We record the data we had at the
-  // `FinalizeLCP` timing as the representative, since they should have the
-  // data of the LCP candidate that won.
-  //
-  // a locator of the LCP element.
-  std::optional<std::string> lcp_element_locator;
-  std::optional<std::string> lcp_element_locator_image;
-
-  // async script urls of the latest LCP candidate element.
-  std::vector<GURL> lcp_influencer_scripts;
-  std::set<url::Origin> preconnect_origins;
-
-  // Fetched font URLs.
-  // Unlike data above, the field will be updated per font fetch.
-  // The number of URLs in the vector is up to the size defined by
-  // `kLCPPFontURLPredictorMaxUrlCountPerOrigin`.
-  std::vector<GURL> font_urls;
-  // This field keeps the number of font URLs without omitting due to
-  // reaching `kLCPPFontURLPredictorMaxUrlCountPerOrigin` or deduplication.
-  size_t font_url_count = 0;
-  // This field keeps the number of preloaded font hit. i.e. it is incremented
-  // if the fetched font URL is listed in the list of predicted fonts.
-  size_t font_url_hit_count = 0;
-  // This field keeps the number of same-site font URLs.
-  size_t same_site_font_url_count = 0;
-  // This field keeps the number of cross-site font URLs.
-  size_t cross_site_font_url_count = 0;
-  // This field keeps the number of preloaded font that is going to be recorded
-  // to the database again.
-  size_t font_url_reenter_count = 0;
-  // This field keeps the subresource URLs as a key, and the TimeDelta and
-  // destination as a value. TimeDelta stores the duration from navigation
-  // start to resource loading start time.
-  std::map<GURL, std::pair<base::TimeDelta, network::mojom::RequestDestination>>
-      subresource_urls;
-
-  // URLs of preloaded but not actually used resources.
-  std::vector<GURL> unused_preload_resources;
-};
-
-const std::optional<std::string>& GetLcpElementLocatorForCriticalPathPredictor(
-    const LcppDataInputs& inputs);
-
-bool UpdateLcppStatWithLcppDataInputs(const LoadingPredictorConfig& config,
-                                      const LcppDataInputs& inputs,
-                                      LcppStat& stat);
 
 // Update `lcpp_stat_data` adding `new_entry` with `sliding_window_size` and
 // `max_histogram_buckets` parameters by the top-k algorithm.
@@ -245,9 +136,6 @@ bool IsURLValidForLcpp(const GURL& url);
 // the first level path or it length exceeds kLCPPMultipleKeyMaxPathLength.
 std::string GetFirstLevelPath(const GURL& url);
 
-// Returns true if `url1` and `url2` are the same site.
-bool IsSameSite(const GURL& url1, const GURL& url2);
-
 class LcppDataMap {
  public:
   using DataTable = sqlite_proto::KeyValueTable<LcppData>;
@@ -267,12 +155,12 @@ class LcppDataMap {
   void InitializeOnDBSequence();
   void InitializeAfterDBInitialization();
 
-  // Record LCP element locators after a page has finished loading and LCP has
-  // been determined.
+  // Record the locator of the last LCP image after a page has finished loading
+  // and LCP has been determined.
   // Returns true if it was updated.
   bool LearnLcpp(const std::optional<url::Origin>& initiator_origin,
                  const GURL& url,
-                 const LcppDataInputs& inputs);
+                 const std::string& lcp_element_locator);
 
   // Returns LcppStat for the `url`, or std::nullopt on failure.
   std::optional<LcppStat> GetLcppStat(
@@ -283,28 +171,7 @@ class LcppDataMap {
 
   void DeleteAllData();
 
-  void GetPreconnectAndPrefetchRequest(
-      const std::optional<url::Origin>& initiator_origin,
-      const GURL& url,
-      PreconnectPrediction& prediction);
-
-  static std::unique_ptr<LcppDataMap> CreateWithMockTableForTesting(
-
-      scoped_refptr<sqlite_proto::TableManager> manager,
-      const LoadingPredictorConfig& config);
-
  private:
-  friend class LcppDataMapTest;
-  friend class LcppInitiatorOriginTest;
-
-  LcppDataMap(scoped_refptr<sqlite_proto::TableManager> manager,
-              const LoadingPredictorConfig& config,
-              std::unique_ptr<DataTable> data_table,
-              std::unique_ptr<OriginTable> origin_table);
-
-  const std::map<std::string, LcppData>& GetAllCachedForTesting();
-  const std::map<std::string, LcppOrigin>& GetAllCachedOriginForTesting();
-
   scoped_refptr<sqlite_proto::TableManager> manager_;
   const LoadingPredictorConfig config_;
   std::unique_ptr<DataTable> data_table_;

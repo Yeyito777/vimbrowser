@@ -11,37 +11,22 @@
 #include <memory>
 #include <optional>
 #include <utility>
-#include <vector>
 
-#include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "chrome/browser/predictors/predictors_traffic_annotations.h"
-#include "chrome/browser/predictors/prefetch_manager.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/keyed_service/core/keyed_service.h"
 #include "content/public/browser/preconnect_manager.h"
-#include "third_party/blink/public/common/features.h"
 #include "url/gurl.h"
-#include "url/origin.h"
 
 class Profile;
-
-namespace features {
-
-BASE_DECLARE_FEATURE(kSuppressesLoadingPredictorOnSlowNetwork);
-
-extern const base::FeatureParam<base::TimeDelta>
-    kSuppressesLoadingPredictorOnSlowNetworkThreshold;
-
-}  // namespace features
 
 namespace predictors {
 
 class ResourcePrefetchPredictor;
-class PrewarmHttpDiskCacheManager;
 
 // Entry point for the Loading predictor.
 // From a high-level request (GURL and motivation) and a database of historical
@@ -55,8 +40,7 @@ class PrewarmHttpDiskCacheManager;
 //
 // All methods must be called from the UI thread.
 class LoadingPredictor : public KeyedService,
-                         public content::PreconnectManager::Delegate,
-                         public PrefetchManager::Delegate {
+                         public content::PreconnectManager::Delegate {
  public:
   LoadingPredictor(const LoadingPredictorConfig& config, Profile* profile);
 
@@ -65,13 +49,8 @@ class LoadingPredictor : public KeyedService,
 
   ~LoadingPredictor() override;
 
-  // Hints that a page load is expected for |url|, with the hint coming from a
-  // given |origin|. Returns whether this hint has a local prediction.
-  bool PrepareForPageLoad(
-      const std::optional<url::Origin>& initiator_origin,
-      const GURL& url,
-      HintOrigin origin,
-      bool preconnectable = false);
+  // Hints that a page load is expected for |url|.
+  void PrepareForPageLoad(const GURL& url);
 
   // Indicates that a page load hint is no longer active.
   void CancelPageLoadHint(const GURL& url);
@@ -82,7 +61,6 @@ class LoadingPredictor : public KeyedService,
   // Don't use, internal only.
   ResourcePrefetchPredictor* resource_prefetch_predictor();
   content::PreconnectManager* preconnect_manager();
-  PrefetchManager* prefetch_manager();
 
   // KeyedService:
   void Shutdown() override;
@@ -104,25 +82,11 @@ class LoadingPredictor : public KeyedService,
   void PreconnectFinished(const GURL& url) override;
   bool IsPreconnectEnabled() override;
 
-  // PrefetchManager::Delegate:
-  void PrefetchFinished(const GURL& url) override;
-
-  size_t GetActiveHintsSizeForTesting() { return active_hints_.size(); }
-  size_t GetTotalHintsActivatedForTesting() { return total_hints_activated_; }
-  size_t GetActiveNavigationsSizeForTesting() {
-    return active_navigations_.size();
-  }
-
-  const std::map<GURL, base::TimeTicks>& active_hints_for_testing() const {
-    return active_hints_;
-  }
-
   // May start a preconnect for `url`, if the current profile settings allow to
   // perform preresolve and preconnect actions. When `traffic_annotation` is
   // set, it will use the value over the default
   // `kLoadingPredictorPreconnectTrafficAnnotation`, later passed on to //net.
-  // Virtual for testing.
-  virtual void PreconnectURLIfAllowed(
+  void PreconnectURLIfAllowed(
       const GURL& url,
       bool allow_credentials,
       const net::NetworkAnonymizationKey& network_anonymization_key,
@@ -131,22 +95,11 @@ class LoadingPredictor : public KeyedService,
       const content::StoragePartitionConfig* storage_partition_config =
           nullptr);
 
-  void MaybePrewarmResources(const std::optional<url::Origin>& initiator_origin,
-                             const GURL& top_frame_main_resource_url);
-
-  bool IsLCPPTestingEnabled() const { return is_lcpp_testing_enabled_; }
-
  private:
   // Stores the information necessary to keep track of the active navigations.
   struct NavigationInfo {
     GURL main_frame_url;
     base::TimeTicks creation_time;
-  };
-
-  struct PreconnectData {
-    url::Origin last_origin_;
-    base::TimeTicks last_preconnect_time_;
-    base::TimeTicks last_preresolve_time_;
   };
 
   // Cancels an active hint, from its iterator inside |active_hints_|. If the
@@ -156,82 +109,16 @@ class LoadingPredictor : public KeyedService,
       std::map<GURL, base::TimeTicks>::iterator hint_it);
   void CleanupAbandonedHintsAndNavigations(int64_t navigation_id);
 
-  // May start preconnect and preresolve jobs according to `prediction` for
-  // `url`.
-  //
-  // When LoadingPredictorPrefetch is enabled, starts prefetch jobs if
-  // `prediction` has prefetch requests.
-  void MaybeAddPreconnect(const GURL& url, PreconnectPrediction prediction);
-  // If a preconnect or prefetch exists for `url`, stop it.
+  // If a preconnect exists for `url`, stop it.
   void MaybeRemovePreconnect(const GURL& url);
-
-  // May start a preconnect or a preresolve for `url`. `preconnectable`
-  // indicates if preconnect is possible, or only preresolve will be performed.
-  bool HandleHintByOrigin(const GURL& url,
-                          bool preconnectable,
-                          bool only_allow_https,
-                          PreconnectData& preconnect_data);
-
-  // For testing.
-  void set_mock_resource_prefetch_predictor(
-      std::unique_ptr<ResourcePrefetchPredictor> predictor) {
-    resource_prefetch_predictor_ = std::move(predictor);
-  }
-
-  // For testing.
-  void set_mock_preconnect_manager(
-      std::unique_ptr<content::PreconnectManager> preconnect_manager) {
-    preconnect_manager_ = std::move(preconnect_manager);
-  }
-
-  // For LCPP testing.
-  void EnableLCPPTesting() { is_lcpp_testing_enabled_ = true; }
 
   LoadingPredictorConfig config_;
   raw_ptr<Profile, DanglingUntriaged> profile_;
   std::unique_ptr<ResourcePrefetchPredictor> resource_prefetch_predictor_;
   std::unique_ptr<content::PreconnectManager> preconnect_manager_;
-  std::unique_ptr<PrefetchManager> prefetch_manager_;
-  std::unique_ptr<PrewarmHttpDiskCacheManager> prewarm_http_disk_cache_manager_;
   std::map<GURL, base::TimeTicks> active_hints_;
   std::map<int64_t, NavigationInfo> active_navigations_;
   bool shutdown_ = false;
-  size_t total_hints_activated_ = 0;
-
-  PreconnectData omnibox_preconnect_data_;
-
-  PreconnectData bookmark_bar_preconnect_data_;
-
-  PreconnectData new_tab_page_preconnect_data_;
-
-  bool is_lcpp_testing_enabled_ = false;
-
-  friend class LoadingPredictorTest;
-  friend class LoadingPredictorPreconnectTest;
-  friend class LoadingPredictorTabHelperTest;
-  friend class LoadingPredictorTabHelperTestCollectorTest;
-  friend class LCPPTimingPredictorTestBase;
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestMainFrameResponseCancelsHint);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestMainFrameRequestCancelsStaleNavigations);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestMainFrameResponseClearsNavigations);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestMainFrameRequestDoesntCancelExternalHint);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestDuplicateHintAfterPreconnectCompleteCalled);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestDuplicateHintAfterPreconnectCompleteNotCalled);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest,
-                           TestDontTrackNonPrefetchableUrls);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorTest, TestDontPredictOmniboxHints);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorPreconnectTest,
-                           TestHandleHintWithOpaqueOrigins);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorPreconnectTest,
-                           TestHandleHintWhenOnlyHttpsAllowed);
-  FRIEND_TEST_ALL_PREFIXES(LoadingPredictorPreconnectTest,
-                           TestHandleHintPreresolveWhenOnlyHttpsAllowed);
 
   base::WeakPtrFactory<LoadingPredictor> weak_factory_{this};
 };

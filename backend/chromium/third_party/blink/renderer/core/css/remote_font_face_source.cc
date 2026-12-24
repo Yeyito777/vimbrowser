@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
@@ -411,16 +410,6 @@ void RemoteFontFaceSource::BeginLoadIfNeeded() {
     }
     if (execution_context->Fetcher()->StartLoad(font)) {
       histograms_.LoadStarted();
-      if (LocalDOMWindow* window =
-              DynamicTo<LocalDOMWindow>(execution_context)) {
-        if (LocalFrame* frame = window->GetFrame()) {
-          if (frame->IsOutermostMainFrame()) {
-            if (LCPCriticalPathPredictor* lcpp = frame->GetLCPP()) {
-              lcpp->OnFontFetched(font->Url());
-            }
-          }
-        }
-      }
     }
   }
 

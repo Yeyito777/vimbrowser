@@ -4,20 +4,18 @@
 
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 
+#include <algorithm>
+#include <utility>
+
+#include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/no_destructor.h"
-#include "base/strings/string_split.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/trace_event.h"
-#include "chrome/browser/predictors/predictors_features.h"
-#include "chrome/browser/predictors/prefetch_manager.h"
-#include "chrome/browser/predictors/resource_prefetch_predictor.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor_tables.h"
-#include "net/base/network_anonymization_key.h"
-#include "net/base/network_change_notifier.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/url_util.h"
 #include "third_party/blink/public/common/features.h"
+#include "url/gurl.h"
 #include "url/origin.h"
 
 namespace predictors {
@@ -32,123 +30,11 @@ const char kCreateProtoTableStatementTemplate[] =
     "key TEXT, "
     "proto BLOB, "
     "PRIMARY KEY(key))";
-const char kPrefetchSubresourceDBBroken[] =
-    "Blink.LCPP.PrefetchSubresource.DBBroken";
 
-// Convert `LcppStringFrequencyStatData` to a vector of frequency and
-// std::string. The result is sorted with frequency (from high to low).
-std::vector<std::pair<double, std::string>> ConvertToFrequencyStringPair(
-    const LcppStringFrequencyStatData& data) {
-  const auto& buckets = data.main_buckets();
-  std::vector<std::pair<double, std::string>> frequency_and_string;
-  frequency_and_string.reserve(buckets.size());
-  for (const auto& [element, frequency] : buckets) {
-    frequency_and_string.emplace_back(frequency, element);
-  }
-
-  // Reverse sort `frequency_and_string`. i.e. higher frequency goes first.
-  // That is why `rbegin` and `rend` instead of `begin` and `end`.
-  std::sort(frequency_and_string.rbegin(), frequency_and_string.rend());
-  return frequency_and_string;
-}
-
-// Convert `LcpElementLocatorStat` to a vector of frequency and std::string.
-// The result is sorted with frequency (from high to low).
-std::vector<std::pair<double, std::string>> ConvertToFrequencyStringPair(
-    const predictors::LcpElementLocatorStat& stat) {
-  const auto& buckets = stat.lcp_element_locator_buckets();
-  std::vector<std::pair<double, std::string>> frequency_and_string;
-  frequency_and_string.reserve(buckets.size());
-  for (const auto& bucket : buckets) {
-    frequency_and_string.emplace_back(bucket.frequency(),
-                                      bucket.lcp_element_locator());
-  }
-
-  // Reverse sort `frequency_and_string`. i.e. higher frequency goes first.
-  // That is why `rbegin` and `rend` instead of `begin` and `end`.
-  std::sort(frequency_and_string.rbegin(), frequency_and_string.rend());
-  return frequency_and_string;
-}
-
-// Convert `frequency_element_pairs` to a vector of confidence and std::string.
-// The result is sorted with confidence (from high to low).
-// `frequency_element_pairs` must be sorted by frequency (from high to low).
-std::vector<std::pair<double, std::string>> ConvertToConfidenceStringPairs(
-    const std::vector<std::pair<double, std::string>>& frequency_element_pairs,
-    double other_bucket_frequency) {
-  double sum_of_frequency = 0.0;
-  for (const auto& [frequency, element] : frequency_element_pairs) {
-    sum_of_frequency += frequency;
-  }
-  sum_of_frequency += other_bucket_frequency;
-  std::vector<std::pair<double, std::string>> confidence_element_pairs;
-  confidence_element_pairs.reserve(frequency_element_pairs.size());
-  for (const auto& [frequency, element] : frequency_element_pairs) {
-    confidence_element_pairs.emplace_back(
-        /*confidence=*/frequency / sum_of_frequency, element);
-  }
-  // The following result is sorted by confidence. Higher confidence element
-  // comes first since frequency_element_pairs is ordered by frequency (see:
-  // `ConvertToFrequencyStringPair`).
-  return confidence_element_pairs;
-}
-
-// Returns true if the given `url` is a valid URL to be used as a key
-// of `LcppStringFrequencyStatData`.
-bool IsValidUrlInLcppStringFrequencyStatData(const std::string& url) {
-  if (url.empty()) {
-    return false;
-  }
-
-  if (url.size() > ResourcePrefetchPredictorTables::kMaxStringLength) {
-    return false;
-  }
-
-  GURL parsed_url(url);
-  if (!parsed_url.is_valid() || !parsed_url.SchemeIsHTTPOrHTTPS()) {
-    return false;
-  }
-  return true;
-}
-
-// Returns LCP influencer scripts from past loads for a given `stat`.
-// The returned script urls are ordered by descending frequency (the most
-// frequent one comes first). If there is no data, it returns an empty
-// vector.
-std::vector<GURL> PredictLcpInfluencerScripts(const LcppStat& stat) {
-  std::vector<std::pair<double, std::string>> lcp_script_urls_with_frequency =
-      ConvertToFrequencyStringPair(stat.lcp_script_url_stat());
-
-  std::vector<GURL> lcp_script_urls;
-  lcp_script_urls.reserve(lcp_script_urls_with_frequency.size());
-  for (const auto& [frequency, script_url] : lcp_script_urls_with_frequency) {
-    GURL parsed_url(script_url);
-    if (!parsed_url.is_valid() || !parsed_url.SchemeIsHTTPOrHTTPS()) {
-      continue;
-    }
-    lcp_script_urls.push_back(std::move(parsed_url));
-  }
-  return lcp_script_urls;
-}
-
-double SumOfFrequency(const predictors::LcpElementLocatorStat& stat) {
-  double sum = stat.other_bucket_frequency();
-  for (const auto& bucket : stat.lcp_element_locator_buckets()) {
-    sum += bucket.frequency();
-  }
-  return sum;
-}
-
-double SumOfFrequency(
-    const std::vector<std::pair<double, std::string>>& frequency_string_pairs,
-    double other_bucket_frequency) {
-  double sum = 0.0;
-  for (const auto& [frequency, element] : frequency_string_pairs) {
-    sum += frequency;
-  }
-  sum += other_bucket_frequency;
-  return sum;
-}
+// The histogram of the locators kept for one page. See
+// `LcppFrequencyStatDataUpdater` for what the two numbers mean.
+constexpr int kLocatorSlidingWindowSize = 1000;
+constexpr int kLocatorMaxHistogramBuckets = 10;
 
 double SumOfFrequency(const std::map<std::string, double>& histogram,
                       double other_bucket_frequency) {
@@ -172,11 +58,11 @@ double SumOfFrequency(const std::map<std::string, double>& histogram,
 // LcppFrequencyStatDataUpdater updater =
 // LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
 //    sliding_window_size, max_histogram_buckets,
-//    *stat.mutable_lcp_script_url_stat());
+//    *key_stat.mutable_key_frequency_stat());
 // // Update.
-// updater.Update(url);
+// updater.Update(key);
 // // Extract.
-// *stat.mutable_lcp_script_url_stat() =
+// *key_stat.mutable_key_frequency_stat() =
 //     updater.ToLcppStringFrequencyStatData();
 // ```
 //
@@ -337,7 +223,7 @@ class LcppFrequencyStatDataUpdater {
       }
     }
 
-    // Now we have one free space to store a new lcp_script_url.
+    // Now we have one free space to store a new entry.
     // (`SumOfFrequency()` takes time. Hence `DCHECK_LE` is used.)
     // Adds `1e-5` to avoid floating point errors.
     DCHECK_LE(1 + SumOfFrequency(histogram_, other_bucket_frequency_),
@@ -348,7 +234,6 @@ class LcppFrequencyStatDataUpdater {
       auto it = histogram_.emplace(new_entry, 1);
       if (!it.second) {
         ++it.first->second;
-        ++num_matched_;
       }
     }
 
@@ -367,7 +252,6 @@ class LcppFrequencyStatDataUpdater {
       dropped_entries_.push_back(least_frequent_bucket->first);
       histogram_.erase(least_frequent_bucket);
     }
-    has_updated_ = true;
   }
 
   LcppStringFrequencyStatData ToLcppStringFrequencyStatData() {
@@ -375,8 +259,8 @@ class LcppFrequencyStatDataUpdater {
     // Copy the results (histogram and other_bucket_frequency) into proto.
     out_data.set_other_bucket_frequency(other_bucket_frequency_);
 
-    for (const auto& [url, frequency] : histogram_) {
-      out_data.mutable_main_buckets()->insert({url, frequency});
+    for (const auto& [entry, frequency] : histogram_) {
+      out_data.mutable_main_buckets()->insert({entry, frequency});
     }
     return out_data;
   }
@@ -395,12 +279,9 @@ class LcppFrequencyStatDataUpdater {
     return lcp_element_locator_stat;
   }
 
-  bool has_updated() const { return has_updated_; }
   const std::vector<std::string>& dropped_entries() const {
     return dropped_entries_;
   }
-
-  size_t num_matched() const { return num_matched_; }
 
  private:
   LcppFrequencyStatDataUpdater(int sliding_window_size,
@@ -416,181 +297,24 @@ class LcppFrequencyStatDataUpdater {
   const int max_histogram_buckets_;
   std::map<std::string, double> histogram_;
   double other_bucket_frequency_;
-  bool has_updated_ = false;
-  size_t num_matched_ = 0;
   std::vector<std::string> dropped_entries_;
 };
 
-bool UpdateLcpElementLocatorStat(
-    int sliding_window_size,
-    int max_histogram_buckets,
-    const std::optional<std::string>& lcp_element_locator,
-    LcpElementLocatorStat* lcp_element_locator_stat) {
-  if (!lcp_element_locator ||
-      lcp_element_locator->size() >
-          ResourcePrefetchPredictorTables::kMaxStringLength ||
-      lcp_element_locator->empty()) {
+bool RecordLcpElementLocator(const std::string& lcp_element_locator,
+                             LcppStat& stat) {
+  if (lcp_element_locator.empty() ||
+      lcp_element_locator.size() >
+          ResourcePrefetchPredictorTables::kMaxStringLength) {
     return false;
   }
 
   LcppFrequencyStatDataUpdater updater =
       LcppFrequencyStatDataUpdater::FromLcpElementLocatorStat(
-          sliding_window_size, max_histogram_buckets,
-          *lcp_element_locator_stat);
-  updater.Update(*lcp_element_locator);
-  *lcp_element_locator_stat = updater.ToLcpElementLocatorStat();
+          kLocatorSlidingWindowSize, kLocatorMaxHistogramBuckets,
+          stat.lcp_element_locator_stat());
+  updater.Update(lcp_element_locator);
+  *stat.mutable_lcp_element_locator_stat() = updater.ToLcpElementLocatorStat();
   return true;
-}
-
-bool RecordLcpElementLocatorHistogram(const LcppDataInputs& inputs,
-                                      LcppStat& stat) {
-  bool updated = UpdateLcpElementLocatorStat(
-      blink::features::kLCPCriticalPathPredictorSlidingWindowSize.Get(),
-      blink::features::kLCPCriticalPathPredictorMaxHistogramBuckets.Get(),
-      GetLcpElementLocatorForCriticalPathPredictor(inputs),
-      stat.mutable_lcp_element_locator_stat());
-
-  updated |= UpdateLcpElementLocatorStat(
-      /*sliding_window_size=*/1000, /*max_histogram_buckets=*/10,
-      inputs.lcp_element_locator, stat.mutable_lcp_element_locator_stat_all());
-  return updated;
-}
-
-bool RecordLcpInfluencerScriptUrlsHistogram(
-    int sliding_window_size,
-    int max_histogram_buckets,
-    const std::vector<GURL>& lcp_influencer_scripts,
-    LcppStat& stat) {
-  // Contrasting to LCPP Element locator, there are multiple LCP dependency URLs
-  // for an origin. Record each in a separate histogram.
-  LcppFrequencyStatDataUpdater updater =
-      LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
-          sliding_window_size, max_histogram_buckets,
-          stat.lcp_script_url_stat());
-  for (auto& script_url : lcp_influencer_scripts) {
-    const auto& lcpp_script = script_url.spec();
-    if (!IsValidUrlInLcppStringFrequencyStatData(lcpp_script)) {
-      continue;
-    }
-    updater.Update(lcpp_script);
-  }
-  *stat.mutable_lcp_script_url_stat() = updater.ToLcppStringFrequencyStatData();
-  return updater.has_updated();
-}
-
-bool RecordPreconnectOriginsHistogram(int sliding_window_size,
-                                      int max_histogram_buckets,
-                                      const std::set<url::Origin>& origins,
-                                      LcppStat& stat) {
-  // There could be multiple preconnect origins. Record each in a separate
-  // histogram.
-  LcppFrequencyStatDataUpdater updater =
-      LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
-          sliding_window_size, max_histogram_buckets,
-          stat.preconnect_origin_stat());
-  for (auto& origin : origins) {
-    const auto origin_spec = origin.GetURL().spec();
-    if (!IsValidUrlInLcppStringFrequencyStatData(origin_spec)) {
-      continue;
-    }
-    updater.Update(origin_spec);
-  }
-  *stat.mutable_preconnect_origin_stat() =
-      updater.ToLcppStringFrequencyStatData();
-  return updater.has_updated();
-}
-
-bool RecordFetchedFontUrlsHistogram(int sliding_window_size,
-                                    int max_histogram_buckets,
-                                    const std::vector<GURL>& fetched_font_urls,
-                                    LcppStat& stat) {
-  // Due to LCPP data structure, histogram is saved per origin.
-  // Therefore, it sounds better to have this as a histogram instead of
-  // a static data.
-  LcppFrequencyStatDataUpdater updater =
-      LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
-          sliding_window_size, max_histogram_buckets,
-          stat.fetched_font_url_stat());
-  std::set<GURL> used_urls;
-  size_t max_url_length = 0;
-  for (const auto& url : fetched_font_urls) {
-    // Deduplicate the font URLs.
-    if (!used_urls.insert(url).second) {
-      continue;
-    }
-    const std::string& font_spec = url.spec();
-    max_url_length = std::max<size_t>(max_url_length, font_spec.length());
-    if (!IsValidUrlInLcppStringFrequencyStatData(font_spec)) {
-      continue;
-    }
-    updater.Update(font_spec);
-  }
-  *stat.mutable_fetched_font_url_stat() =
-      updater.ToLcppStringFrequencyStatData();
-
-  base::UmaHistogramCounts10000(
-      "Blink.LCPP.RecordedFontCount",
-      base::checked_cast<int>(fetched_font_urls.size()));
-  base::UmaHistogramCounts10000("Blink.LCPP.RecordedFontUrlsMaxLength",
-                                base::checked_cast<int>(max_url_length));
-  base::UmaHistogramCounts10000("Blink.LCPP.RecordedFontUrlMatchCount",
-                                base::checked_cast<int>(updater.num_matched()));
-  if (!fetched_font_urls.empty()) {
-    base::UmaHistogramCounts10000(
-        "Blink.LCPP.RecordedFontUrlMatchCountForPagesWithFonts",
-        base::checked_cast<int>(updater.num_matched()));
-    base::UmaHistogramPercentage(
-        "Blink.LCPP.RecordedFontUrlPredictionMatchPercent",
-        base::checked_cast<int>(100 * updater.num_matched() /
-                                fetched_font_urls.size()));
-  }
-
-  return updater.has_updated();
-}
-
-bool RecordFetchedSubresourceUrlsHistogram(
-    int sliding_window_size,
-    int max_histogram_buckets,
-    const std::map<
-        GURL,
-        std::pair<base::TimeDelta, network::mojom::RequestDestination>>&
-        fetched_subresource_urls,
-    LcppStat& stat) {
-  // `time_and_urls` keeps URLs (and its fetch timings) in a reversed
-  // event order. The URL count that can be stored in the database is
-  // limited. By processing recently fetched URLs first, we can keep the
-  // URLs that were fetched in the beginning of navigation.
-  std::vector<std::pair<base::TimeDelta, std::string>> time_and_urls;
-  time_and_urls.reserve(fetched_subresource_urls.size());
-  for (const auto& [subresource_url, time_and_request_destination] :
-       fetched_subresource_urls) {
-    time_and_urls.emplace_back(time_and_request_destination.first,
-                               subresource_url.spec());
-
-    stat.mutable_fetched_subresource_url_destination()->insert(
-        {subresource_url.spec(),
-         static_cast<int32_t>(time_and_request_destination.second)});
-  }
-  // Reverse sort `time_and_urls`. That is why `rbegin` and `rend`
-  // instead of `begin` and `end`.
-  std::sort(time_and_urls.rbegin(), time_and_urls.rend());
-
-  LcppFrequencyStatDataUpdater updater =
-      LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
-          sliding_window_size, max_histogram_buckets,
-          stat.fetched_subresource_url_stat());
-  for (const auto& [resource_load_start, subresource_url] : time_and_urls) {
-    if (!IsValidUrlInLcppStringFrequencyStatData(subresource_url)) {
-      continue;
-    }
-    updater.Update(subresource_url);
-  }
-  *stat.mutable_fetched_subresource_url_stat() =
-      updater.ToLcppStringFrequencyStatData();
-  for (const auto& dropped_url : updater.dropped_entries()) {
-    stat.mutable_fetched_subresource_url_destination()->erase(dropped_url);
-  }
-  return updater.has_updated();
 }
 
 bool IsValidLcpElementLocatorHistogram(
@@ -602,41 +326,6 @@ bool IsValidLcpElementLocatorHistogram(
        lcp_element_locator_stat.lcp_element_locator_buckets()) {
     if (!it.has_lcp_element_locator() || !it.has_frequency() ||
         it.frequency() < 0.0) {
-      return false;
-    }
-  }
-  return true;
-}
-
-bool RecordUnusedPreloadUrlsHistogram(int sliding_window_size,
-                                      int max_histogram_buckets,
-                                      const std::vector<GURL>& unused_preloads,
-                                      LcppStat& stat) {
-  LcppFrequencyStatDataUpdater updater =
-      LcppFrequencyStatDataUpdater::FromLcppStringFrequencyStatData(
-          sliding_window_size, max_histogram_buckets,
-          stat.unused_preload_stat());
-  for (auto& url : unused_preloads) {
-    if (!IsValidUrlInLcppStringFrequencyStatData(url.spec())) {
-      continue;
-    }
-    updater.Update(url.spec());
-  }
-  *stat.mutable_unused_preload_stat() = updater.ToLcppStringFrequencyStatData();
-
-  return updater.has_updated();
-}
-
-bool IsValidLcpUrlsHistogram(
-    const LcppStringFrequencyStatData& lcpp_stat_data) {
-  if (lcpp_stat_data.other_bucket_frequency() < 0.0) {
-    return false;
-  }
-  for (const auto& [entry, frequency] : lcpp_stat_data.main_buckets()) {
-    if (frequency < 0.0) {
-      return false;
-    }
-    if (!IsValidUrlInLcppStringFrequencyStatData(entry)) {
       return false;
     }
   }
@@ -705,39 +394,6 @@ LcppStat* TryToGetLcppStatForKeyStat(const LoadingPredictorConfig& config,
       *key_stat.mutable_lcpp_stat_map());
 }
 
-bool IsLCPPFontPrefetchExcludedHost(const GURL& url) {
-  static const base::NoDestructor<base::flat_set<std::string>> excluded_hosts(
-      base::SplitString(
-          blink::features::kLCPPFontURLPredictorExcludedHosts.Get(), ",",
-          base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY));
-  return excluded_hosts->contains(url.GetHost());
-}
-
-template <typename T>
-class FakeLoadingPredictorKeyValueTable
-    : public sqlite_proto::KeyValueTable<T> {
- public:
-  FakeLoadingPredictorKeyValueTable() : sqlite_proto::KeyValueTable<T>("") {}
-  void GetAllData(std::map<std::string, T>* data_map,
-                  sql::Database* db) const override {
-    *data_map = data_;
-  }
-  void UpdateData(const std::string& key,
-                  const T& data,
-                  sql::Database* db) override {
-    data_[key] = data;
-  }
-  void DeleteData(const std::vector<std::string>& keys,
-                  sql::Database* db) override {
-    for (const auto& key : keys) {
-      data_.erase(key);
-    }
-  }
-  void DeleteAllData(sql::Database* db) override { data_.clear(); }
-
-  std::map<std::string, T> data_;
-};
-
 bool EnsureTable(sql::Database* db, const std::string_view& table_name) {
   return (db->DoesTableExist(table_name) ||
           db->Execute(base::StringPrintf(kCreateProtoTableStatementTemplate,
@@ -756,327 +412,31 @@ void DeleteTables(std::unique_ptr<LcppDataMap::DataTable> data_table,
   data_table.reset();
 }
 
-std::vector<GURL> PredictFetchedSubresourceUrlsInternal(
-    const LcppStat& stat,
-    const double confidence_threshold,
-    const double total_frequency_threshold) {
-  const std::vector<std::pair<double, std::string>>& frequency_string_pairs =
-      ConvertToFrequencyStringPair(stat.fetched_subresource_url_stat());
-  if (SumOfFrequency(
-          frequency_string_pairs,
-          stat.fetched_subresource_url_stat().other_bucket_frequency()) <
-      total_frequency_threshold) {
-    return {};
-  }
-  std::vector<std::pair<double, std::string>> confidence_string_pairs =
-      ConvertToConfidenceStringPairs(
-          frequency_string_pairs,
-          stat.fetched_subresource_url_stat().other_bucket_frequency());
-  std::vector<GURL> subresource_urls;
-  for (const auto& [confidence, subresource_url] : confidence_string_pairs) {
-    GURL parsed_url(subresource_url);
-    if (!parsed_url.is_valid() || !parsed_url.SchemeIsHTTPOrHTTPS()) {
-      continue;
-    }
-    if (confidence < confidence_threshold) {
-      // Since `confidence_string_pairs` are sorted by confidence (from high to
-      // low), we can break here.
-      break;
-    }
-    subresource_urls.push_back(std::move(parsed_url));
-  }
-  return subresource_urls;
-}
-
 }  // namespace
-
-bool RecordLcpElementLocatorHistogramForTesting(  // IN-TEST
-    int sliding_window_size,
-    int max_histogram_buckets,
-    const std::string& lcp_element_locator,
-    LcppStat& stat) {
-  return UpdateLcpElementLocatorStat(sliding_window_size, max_histogram_buckets,
-                                     lcp_element_locator,
-                                     stat.mutable_lcp_element_locator_stat());
-}
 
 std::optional<blink::mojom::LCPCriticalPathPredictorNavigationTimeHint>
 ConvertLcppStatToLCPCriticalPathPredictorNavigationTimeHint(
     const LcppStat& lcpp_stat) {
-  static const double kConfidenceThreshold =
-      blink::features::kLcppAdjustImageLoadPriorityConfidenceThreshold.Get();
-  // The value must be greater or equal to 0. The prediction that is below
-  // this threshold will be ignored.
-  static const double kTotalFrequencyThreshold =
-      base::GetFieldTrialParamByFeatureAsDouble(
-          blink::features::kLCPCriticalPathPredictor,
-          "lcpp_adjust_image_load_priority_total_frequency_threshold", 0.0);
-  std::vector<std::string> lcp_element_locators =
-      PredictLcpElementLocators(lcpp_stat.lcp_element_locator_stat(),
-                                kConfidenceThreshold, kTotalFrequencyThreshold);
-  std::vector<std::string> lcp_element_locators_all =
-      PredictLcpElementLocators(lcpp_stat.lcp_element_locator_stat_all());
-  std::vector<GURL> lcp_influencer_scripts =
-      PredictLcpInfluencerScripts(lcpp_stat);
-  std::vector<GURL> fetched_fonts = PredictFetchedFontUrls(lcpp_stat);
-  std::vector<url::Origin> preconnect_origins =
-      PredictPreconnectableOrigins(lcpp_stat);
-  std::vector<GURL> unused_preloads = PredictUnusedPreloads(lcpp_stat);
-
-  if (!lcp_element_locators.empty() || !lcp_element_locators_all.empty() ||
-      !lcp_influencer_scripts.empty() || !fetched_fonts.empty() ||
-      !preconnect_origins.empty() || !unused_preloads.empty()) {
-    return blink::mojom::LCPCriticalPathPredictorNavigationTimeHint(
-        std::move(lcp_element_locators), std::move(lcp_element_locators_all),
-        std::move(lcp_influencer_scripts), std::move(fetched_fonts),
-        std::move(preconnect_origins), std::move(unused_preloads), false);
+  const auto& buckets =
+      lcpp_stat.lcp_element_locator_stat().lcp_element_locator_buckets();
+  if (buckets.empty()) {
+    return std::nullopt;
   }
-  return std::nullopt;
-}
-
-std::vector<std::pair<double, std::string>>
-ConvertLcpElementLocatorStatToConfidenceStringPairs(
-    const predictors::LcpElementLocatorStat& stat) {
-  return ConvertToConfidenceStringPairs(ConvertToFrequencyStringPair(stat),
-                                        stat.other_bucket_frequency());
-}
-
-std::vector<std::pair<double, std::string>>
-ConvertLcppStringFrequencyStatDataToConfidenceStringPairs(
-    const LcppStringFrequencyStatData& data) {
-  return ConvertToConfidenceStringPairs(ConvertToFrequencyStringPair(data),
-                                        data.other_bucket_frequency());
-}
-
-std::vector<std::string> PredictLcpElementLocators(
-    const predictors::LcpElementLocatorStat& stat,
-    const std::optional<double>& confidence_threshold,
-    const std::optional<double>& total_frequency_threshold) {
-  if (total_frequency_threshold &&
-      SumOfFrequency(stat) < *total_frequency_threshold) {
-    return {};
+  std::vector<std::pair<double, std::string>> by_frequency;
+  by_frequency.reserve(buckets.size());
+  for (const auto& bucket : buckets) {
+    by_frequency.emplace_back(bucket.frequency(), bucket.lcp_element_locator());
   }
-  std::vector<std::pair<double, std::string>>
-      lcp_element_locators_with_confidence =
-          ConvertLcpElementLocatorStatToConfidenceStringPairs(stat);
-  std::vector<std::string> lcp_element_locators;
-  lcp_element_locators.reserve(lcp_element_locators_with_confidence.size());
-  for (auto& [confidence, lcp_element_locator] :
-       lcp_element_locators_with_confidence) {
-    if (confidence_threshold && confidence < *confidence_threshold) {
-      break;
-    }
-    lcp_element_locators.push_back(std::move(lcp_element_locator));
+  // Higher frequency goes first.
+  std::sort(by_frequency.rbegin(), by_frequency.rend());
+
+  std::vector<std::string> locators;
+  locators.reserve(by_frequency.size());
+  for (auto& [frequency, locator] : by_frequency) {
+    locators.push_back(std::move(locator));
   }
-  return lcp_element_locators;
-}
-
-std::vector<GURL> PredictFetchedFontUrls(const LcppStat& stat) {
-  if (!base::FeatureList::IsEnabled(blink::features::kLCPPFontURLPredictor)) {
-    return std::vector<GURL>();
-  }
-  std::vector<std::pair<double, std::string>> font_urls_with_frequency =
-      ConvertToFrequencyStringPair(stat.fetched_font_url_stat());
-
-  const double threshold =
-      blink::features::kLCPPFontURLPredictorFrequencyThreshold.Get();
-  int num_open_spots =
-      blink::features::kLCPPFontURLPredictorMaxPreloadCount.Get();
-  if (num_open_spots <= 0) {
-    return std::vector<GURL>();
-  }
-
-  std::vector<GURL> font_urls;
-  for (const auto& [frequency, font_url] : font_urls_with_frequency) {
-    // The frequencies are reverse sorted by `ConvertToFrequencyStringPair`.
-    // No need to see later frequencies if the frequency is smaller than the
-    // threshold.
-    if (frequency < threshold) {
-      break;
-    }
-    GURL parsed_url(font_url);
-    if (!parsed_url.is_valid() || !parsed_url.SchemeIsHTTPOrHTTPS()) {
-      continue;
-    }
-    font_urls.emplace_back(std::move(parsed_url));
-    if (--num_open_spots <= 0) {
-      break;
-    }
-  }
-  if (font_urls.empty()) {
-    return font_urls;
-  }
-
-  // No need to record metrics for pages without web fonts to be prefetched
-  // or preloaded.
-  double max_bandwidth_mbps;
-  net::NetworkChangeNotifier::ConnectionType connection_type;
-  net::NetworkChangeNotifier::GetMaxBandwidthAndConnectionType(
-      &max_bandwidth_mbps, &connection_type);
-  if (blink::features::kLCPPFontURLPredictorThresholdInMbps.Get() > 0 &&
-      (connection_type ==
-           net::NetworkChangeNotifier::ConnectionType::CONNECTION_UNKNOWN ||
-       max_bandwidth_mbps <
-           blink::features::kLCPPFontURLPredictorThresholdInMbps.Get())) {
-    base::UmaHistogramEnumeration(
-        "Blink.LCPP.FontFetch.Disabled.ConnectionType", connection_type,
-        net::NetworkChangeNotifier::ConnectionType::CONNECTION_LAST);
-    return std::vector<GURL>();
-  }
-  // Workaround: we cannot use UmaHistogramEnumeration because
-  // connection_type is defined with old C enum, and setting kValue causes
-  // namespace conflict.
-  base::UmaHistogramEnumeration(
-      "Blink.LCPP.FontFetch.Enabled.ConnectionType", connection_type,
-      net::NetworkChangeNotifier::ConnectionType::CONNECTION_LAST);
-  return font_urls;
-}
-
-std::vector<url::Origin> PredictPreconnectableOrigins(const LcppStat& stat) {
-  std::vector<std::pair<double, std::string>>
-      preconnect_origins_with_frequency =
-          ConvertToFrequencyStringPair(stat.preconnect_origin_stat());
-
-  const double frequency_threshold =
-      blink::features::kLCPPAutoPreconnectFrequencyThreshold.Get();
-  int preconnects_allowed =
-      blink::features::kkLCPPAutoPreconnectMaxPreconnectOriginsCount.Get();
-  if (preconnects_allowed <= 0) {
-    return std::vector<url::Origin>();
-  }
-
-  std::vector<url::Origin> preconnect_origins;
-  for (const auto& [frequency, preconnect_origin] :
-       preconnect_origins_with_frequency) {
-    // The frequencies are reverse sorted by `ConvertToFrequencyStringPair`.
-    // No need to see later frequencies if the frequency is smaller than the
-    // frequency_threshold.
-    if (frequency < frequency_threshold) {
-      break;
-    }
-    GURL parsed_origin(preconnect_origin);
-    if (!parsed_origin.is_valid() || !parsed_origin.SchemeIsHTTPOrHTTPS()) {
-      continue;
-    }
-    preconnect_origins.emplace_back(url::Origin::Create(parsed_origin));
-    if (--preconnects_allowed <= 0) {
-      break;
-    }
-  }
-  return preconnect_origins;
-}
-
-std::vector<GURL> PredictFetchedSubresourceUrls(const LcppStat& stat) {
-  // The value must be between 0 and 1 inclusive. The prediction that is below
-  // this threshold will be ignored.
-  static const double kConfidenceThreshold =
-      base::GetFieldTrialParamByFeatureAsDouble(
-          blink::features::kHttpDiskCachePrewarming,
-          "http_disk_cache_prewarming_confidence_threshold", 0.0);
-  // The value must be greater or equal to 0. The prediction that is below
-  // this threshold will be ignored.
-  static const double kTotalFrequencyThreshold =
-      base::GetFieldTrialParamByFeatureAsDouble(
-          blink::features::kHttpDiskCachePrewarming,
-          "http_disk_cache_prewarming_total_frequency_threshold", 0.0);
-  return PredictFetchedSubresourceUrlsInternal(stat, kConfidenceThreshold,
-                                               kTotalFrequencyThreshold);
-}
-
-std::vector<GURL> PredictFetchedSubresourceUrlsForTesting(  // IN-TEST
-    const LcppStat& stat,
-    const double confidence_threshold,
-    const double total_frequency_threshold) {
-  return PredictFetchedSubresourceUrlsInternal(stat, confidence_threshold,
-                                               total_frequency_threshold);
-}
-
-std::vector<GURL> PredictUnusedPreloads(const LcppStat& stat) {
-  const double frequency_threshold =
-      blink::features::kLCPPDeferUnusedPreloadFrequencyThreshold.Get();
-  std::vector<GURL> unused_preloads;
-  if (!base::FeatureList::IsEnabled(blink::features::kLCPPDeferUnusedPreload)) {
-    return unused_preloads;
-  }
-
-  for (const auto& [frequency, url] :
-       ConvertToFrequencyStringPair(stat.unused_preload_stat())) {
-    // The frequencies are reverse sorted by `ConvertToFrequencyStringPair`.
-    if (frequency < frequency_threshold) {
-      break;
-    }
-    GURL parsed_url(url);
-    if (!parsed_url.is_valid() || !parsed_url.SchemeIsHTTPOrHTTPS()) {
-      continue;
-    }
-    unused_preloads.push_back(std::move(parsed_url));
-  }
-  return unused_preloads;
-}
-
-LcppDataInputs::LcppDataInputs() = default;
-LcppDataInputs::~LcppDataInputs() = default;
-
-bool UpdateLcppStatWithLcppDataInputs(const LcppDataInputs& inputs,
-                                      LcppStat& stat) {
-  bool data_updated = false;
-  data_updated |= RecordLcpElementLocatorHistogram(inputs, stat);
-  data_updated |= RecordLcpInfluencerScriptUrlsHistogram(
-      blink::features::kLCPScriptObserverSlidingWindowSize.Get(),
-      blink::features::kLCPScriptObserverMaxHistogramBuckets.Get(),
-      inputs.lcp_influencer_scripts, stat);
-  data_updated |= RecordFetchedFontUrlsHistogram(
-      blink::features::kLCPPFontURLPredictorSlidingWindowSize.Get(),
-      blink::features::kLCPPFontURLPredictorMaxHistogramBuckets.Get(),
-      inputs.font_urls, stat);
-  data_updated |= RecordFetchedSubresourceUrlsHistogram(
-      blink::features::kHttpDiskCachePrewarmingSlidingWindowSize.Get(),
-      blink::features::kHttpDiskCachePrewarmingMaxHistogramBuckets.Get(),
-      inputs.subresource_urls, stat);
-  data_updated |= RecordPreconnectOriginsHistogram(
-      blink::features::kLCPPAutoPreconnectSlidingWindowSize.Get(),
-      blink::features::kLCPPAutoPreconnectMaxHistogramBuckets.Get(),
-      inputs.preconnect_origins, stat);
-  data_updated |= RecordUnusedPreloadUrlsHistogram(
-      blink::features::kLCPPDeferUnusedPreloadSlidingWindowSize.Get(),
-      blink::features::kLCPPDeferUnusedPreloadMaxHistogramBuckets.Get(),
-      inputs.unused_preload_resources, stat);
-  base::UmaHistogramCounts10000("Blink.LCPP.ReportedFontCount",
-                                base::checked_cast<int>(inputs.font_url_count));
-  if (inputs.font_url_count > 0 && inputs.font_urls.size() > 0) {
-    base::UmaHistogramCounts10000(
-        "Blink.LCPP.RecordedFontUrlHitCountForPagesWithFonts",
-        base::checked_cast<int>(inputs.font_url_hit_count));
-    base::UmaHistogramPercentage(
-        "Blink.LCPP.RecordedFontUrlPredictionHitPercent",
-        base::checked_cast<int>(100 * inputs.font_url_hit_count /
-                                inputs.font_url_count));
-    base::UmaHistogramPercentage(
-        "Blink.LCPP.RecordedFontUrlPredictionHitPercentInRecordedFonts",
-        base::checked_cast<int>(100 * inputs.font_url_hit_count /
-                                inputs.font_urls.size()));
-    base::UmaHistogramCounts10000(
-        "Blink.LCPP.RecordedFontUrlReenterCountForPagesWithFonts",
-        base::checked_cast<int>(inputs.font_url_reenter_count));
-    base::UmaHistogramPercentage(
-        "Blink.LCPP.RecordedFontUrlReenterPercentInRecordedFonts",
-        base::checked_cast<int>(100 * inputs.font_url_reenter_count /
-                                inputs.font_urls.size()));
-    base::UmaHistogramCounts10000(
-        "Blink.LCPP.CrossSiteFontUrls",
-        base::checked_cast<int>(inputs.cross_site_font_url_count));
-    base::UmaHistogramCounts10000(
-        "Blink.LCPP.SameSiteFontUrls",
-        base::checked_cast<int>(inputs.same_site_font_url_count));
-    CHECK_GT(inputs.same_site_font_url_count + inputs.cross_site_font_url_count,
-             0UL);
-    base::UmaHistogramPercentage(
-        "Blink.LCPP.SameSiteFontUrlRatio",
-        base::checked_cast<int>(100 * inputs.same_site_font_url_count /
-                                (inputs.same_site_font_url_count +
-                                 inputs.cross_site_font_url_count)));
-  }
-  return data_updated;
+  return blink::mojom::LCPCriticalPathPredictorNavigationTimeHint(
+      std::move(locators));
 }
 
 void UpdateLcppStringFrequencyStatData(
@@ -1099,32 +459,8 @@ void UpdateLcppStringFrequencyStatData(
 }
 
 bool IsValidLcppStat(const LcppStat& lcpp_stat) {
-  if (lcpp_stat.has_lcp_element_locator_stat() &&
-      !IsValidLcpElementLocatorHistogram(
-          lcpp_stat.lcp_element_locator_stat())) {
-    return false;
-  }
-  if (lcpp_stat.has_lcp_script_url_stat() &&
-      !IsValidLcpUrlsHistogram(lcpp_stat.lcp_script_url_stat())) {
-    return false;
-  }
-  if (lcpp_stat.has_fetched_font_url_stat() &&
-      !IsValidLcpUrlsHistogram(lcpp_stat.fetched_font_url_stat())) {
-    return false;
-  }
-  if (lcpp_stat.has_fetched_subresource_url_stat() &&
-      !IsValidLcpUrlsHistogram(lcpp_stat.fetched_subresource_url_stat())) {
-    return false;
-  }
-  if (lcpp_stat.has_preconnect_origin_stat() &&
-      !IsValidLcpUrlsHistogram(lcpp_stat.preconnect_origin_stat())) {
-    return false;
-  }
-  if (lcpp_stat.has_unused_preload_stat() &&
-      !IsValidLcpUrlsHistogram(lcpp_stat.unused_preload_stat())) {
-    return false;
-  }
-  return true;
+  return IsValidLcpElementLocatorHistogram(
+      lcpp_stat.lcp_element_locator_stat());
 }
 
 bool IsURLValidForLcpp(const GURL& url) {
@@ -1186,61 +522,23 @@ std::string GetFirstLevelPath(const GURL& url) {
   return url.GetPath().substr(0, first_level_path_length);
 }
 
-bool IsSameSite(const GURL& url1, const GURL& url2) {
-  return url1.SchemeIs(url2.GetScheme()) &&
-         net::registry_controlled_domains::SameDomainOrHost(
-             url1, url2,
-             net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-}
-
-const std::optional<std::string>& GetLcpElementLocatorForCriticalPathPredictor(
-    const LcppDataInputs& inputs) {
-  static const bool kCriticalPathPredictorImageOnly =
-      (blink::features::kLCPCriticalPathPredictorRecordedLcpElementTypes
-           .Get() == blink::features::LcppRecordedLcpElementTypes::kImageOnly);
-  return kCriticalPathPredictorImageOnly ? inputs.lcp_element_locator_image
-                                         : inputs.lcp_element_locator;
-}
-
 LcppDataMap::LcppDataMap(scoped_refptr<sqlite_proto::TableManager> manager,
                          const LoadingPredictorConfig& config)
-    : LcppDataMap(std::move(manager),
-                  config,
-                  std::make_unique<DataTable>(std::string(kLcppTableName)),
-                  IsInitiatorOriginEnabled()
-                      ? std::make_unique<OriginTable>(
-                            std::string(kLcppTableNameInitiatorOrigin))
-                      : nullptr) {}
-
-LcppDataMap::LcppDataMap(scoped_refptr<sqlite_proto::TableManager> manager,
-                         const LoadingPredictorConfig& config,
-                         std::unique_ptr<DataTable> data_table,
-                         std::unique_ptr<OriginTable> origin_table)
     : manager_(manager),
       config_(config),
-      data_table_(std::move(data_table)),
+      data_table_(std::make_unique<DataTable>(std::string(kLcppTableName))),
       data_map_(std::make_unique<DataMap>(
           manager,
           data_table_.get(),
           config.max_hosts_to_track_for_lcpp,
           base::Seconds(config.flush_data_to_disk_delay_seconds))) {
   if (IsInitiatorOriginEnabled()) {
-    origin_table_ = std::move(origin_table);
+    origin_table_ = std::make_unique<OriginTable>(
+        std::string(kLcppTableNameInitiatorOrigin));
     origin_map_ = std::make_unique<OriginMap>(
         manager, origin_table_.get(), config.max_hosts_to_track_for_lcpp,
         base::Seconds(config.flush_data_to_disk_delay_seconds));
   }
-}
-
-std::unique_ptr<LcppDataMap> LcppDataMap::CreateWithMockTableForTesting(
-    scoped_refptr<sqlite_proto::TableManager> manager,
-    const LoadingPredictorConfig& config) {
-  return base::WrapUnique(new LcppDataMap(
-      manager, config,
-      /*data_table=*/
-      std::make_unique<FakeLoadingPredictorKeyValueTable<LcppData>>(),
-      /*origin_table=*/
-      std::make_unique<FakeLoadingPredictorKeyValueTable<LcppOrigin>>()));
 }
 
 LcppDataMap::~LcppDataMap() {
@@ -1282,7 +580,7 @@ void LcppDataMap::InitializeAfterDBInitialization() {
 // been determined.
 bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
                             const GURL& url,
-                            const LcppDataInputs& inputs) {
+                            const std::string& lcp_element_locator) {
   TRACE_EVENT("navigation", "LcppDataMap::LearnLcpp");
   CHECK(initialized_);
   if (!IsURLValidForLcpp(url)) {
@@ -1336,12 +634,7 @@ bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
       base::UmaHistogramBoolean("LoadingPredictor.LcppStatCorruptedAtLearnTime",
                                 true);
     }
-    data_updated |= UpdateLcppStatWithLcppDataInputs(inputs, *lcpp_stat);
-    if (IsLCPPFontPrefetchExcludedHost(url) &&
-        lcpp_stat->has_fetched_font_url_stat()) {
-      lcpp_stat->clear_fetched_font_url_stat();
-      data_updated = true;
-    }
+    data_updated |= RecordLcpElementLocator(lcp_element_locator, *lcpp_stat);
     DCHECK(IsValidLcppStat(*lcpp_stat));
   }
   if (use_origin_map) {
@@ -1466,15 +759,6 @@ void LcppDataMap::DeleteAllData() {
   }
 }
 
-const std::map<std::string, LcppData>& LcppDataMap::GetAllCachedForTesting() {
-  return data_map_->GetAllCached();
-}
-const std::map<std::string, LcppOrigin>&
-LcppDataMap::GetAllCachedOriginForTesting() {
-  CHECK(IsInitiatorOriginEnabled());
-  return origin_map_->GetAllCached();
-}
-
 bool LcppDataMap::CreateOrClearTablesIfNecessary(sql::Database* db) {
   const bool result = EnsureTable(db, kLcppTableName);
   if (IsInitiatorOriginEnabled()) {
@@ -1483,136 +767,6 @@ bool LcppDataMap::CreateOrClearTablesIfNecessary(sql::Database* db) {
   return result && db->Execute(base::StringPrintf(
                        "DROP TABLE IF EXISTS %s",
                        std::string(kLcppTableNameInitiatorOrigin).c_str()));
-}
-
-void LcppDataMap::GetPreconnectAndPrefetchRequest(
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& url,
-    PreconnectPrediction& prediction) {
-  const std::optional<LcppStat> lcpp_stat = GetLcppStat(initiator_origin, url);
-  if (!lcpp_stat) {
-    return;
-  }
-  // LCPP: AutoPreconnectLCPOrigins experiment (crbug.com/1518996)
-  // Preconnect to LCPP predicted LCP origins in all platforms including those
-  // without optimization guide.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kLCPPAutoPreconnectLcpOrigin)) {
-    size_t count = 0;
-    std::vector<content::PreconnectRequest> additional_preconnects;
-    auto anonymization_key =
-        net::NetworkAnonymizationKey::CreateSameSite(net::SchemefulSite(url));
-    for (const url::Origin& preconnect_origin :
-         PredictPreconnectableOrigins(*lcpp_stat)) {
-      additional_preconnects.emplace_back(preconnect_origin, 1,
-                                          anonymization_key);
-      ++count;
-    }
-
-    if (count) {
-      // The first preconnect record is usually to the url origin itself.
-      // We want to prioritize LCP preconnects just after the page origin
-      // preconnect, to minimize any performance regression. If no new
-      // requests were identified, leave the existing set as-is.
-      if (prediction.requests.empty()) {
-        prediction.requests = std::move(additional_preconnects);
-      } else {
-        prediction.requests.reserve(count + prediction.requests.size());
-        prediction.requests.insert(++prediction.requests.begin(),
-                                   additional_preconnects.begin(),
-                                   additional_preconnects.end());
-      }
-    }
-    base::UmaHistogramCounts10000("Blink.LCPP.PreconnectPredictionCount",
-                                  count);
-  }
-
-  // LCPP: set fonts to be prefetched to prefetch_requests.
-  // TODO(crbug.com/40285959): make prefetch work for platforms without the
-  // optimization guide.
-  static const bool kLCPPFontURLPredictorEnabled =
-      base::FeatureList::IsEnabled(blink::features::kLCPPFontURLPredictor) &&
-      blink::features::kLCPPFontURLPredictorEnablePrefetch.Get();
-  static const bool kLoadingPredictorPrefetchEnabled =
-      base::FeatureList::IsEnabled(features::kLoadingPredictorPrefetch) &&
-      features::kLoadingPredictorPrefetchSubresourceType.Get() ==
-          features::PrefetchSubresourceType::kAll;
-  if (kLCPPFontURLPredictorEnabled && kLoadingPredictorPrefetchEnabled) {
-    size_t count = 0;
-    for (const GURL& font_url : PredictFetchedFontUrls(*lcpp_stat)) {
-      prediction.prefetch_requests.emplace_back(
-          font_url, network::mojom::RequestDestination::kFont);
-      ++count;
-    }
-    base::UmaHistogramCounts1000("Blink.LCPP.PrefetchFontCount", count);
-  }
-
-  if (base::FeatureList::IsEnabled(blink::features::kLCPPPrefetchSubresource)) {
-    const std::vector<GURL>& subresource_urls =
-        PredictFetchedSubresourceUrls(*lcpp_stat);
-    if (!subresource_urls.empty()) {
-      const auto network_anonymization_key =
-          net::NetworkAnonymizationKey::CreateSameSite(
-              net::SchemefulSite(url::Origin::Create(url)));
-
-      size_t subresource_urls_same_site = 0;
-      size_t subresource_urls_cross_site = 0;
-      bool is_database_broken = false;
-      for (const GURL& subresource_url : subresource_urls) {
-        const auto destination_it =
-            lcpp_stat->fetched_subresource_url_destination().find(
-                subresource_url.spec());
-        // Check if the database is broken.
-        is_database_broken |=
-            (destination_it ==
-             lcpp_stat->fetched_subresource_url_destination().end()) ||
-            destination_it->second < 0 ||
-            destination_it->second >
-                static_cast<int32_t>(
-                    network::mojom::RequestDestination::kMaxValue);
-        if (is_database_broken) {
-          LOG(ERROR) << "fetched_subresource_url_destination is broken.";
-          DeleteAllData();
-          break;
-        }
-        const network::mojom::RequestDestination destination =
-            static_cast<network::mojom::RequestDestination>(
-                destination_it->second);
-        if (destination == network::mojom::RequestDestination::kFont) {
-          // This is done by kLCPPFontURLPredictor.
-          continue;
-        }
-        if (!PrefetchManager::IsAvailableForPrefetch(destination)) {
-          continue;
-        }
-        const bool is_same_site = IsSameSite(url, subresource_url);
-        if (is_same_site) {
-          subresource_urls_same_site++;
-        } else {
-          subresource_urls_cross_site++;
-          // TODO(crbug.com/40140806): Allow cross site.
-          // Once we support cross-site cases, remove the following continue;
-          continue;
-        }
-        prediction.prefetch_requests.emplace_back(subresource_url, destination);
-      }
-      base::UmaHistogramBoolean(kPrefetchSubresourceDBBroken,
-                                is_database_broken);
-      if (is_database_broken) {
-        return;
-      }
-      base::UmaHistogramCounts10000(
-          "Blink.LCPP.PrefetchSubresource.Count.SameSite",
-          base::checked_cast<int>(subresource_urls_same_site));
-      base::UmaHistogramCounts10000(
-          "Blink.LCPP.PrefetchSubresource.Count.CrossSite",
-          base::checked_cast<int>(subresource_urls_cross_site));
-      base::UmaHistogramPercentage(
-          "Blink.LCPP.PrefetchSubresource.Count.SameSiteRatio",
-          base::checked_cast<int>(100 * subresource_urls_same_site /
-                                  subresource_urls.size()));
-    }
-  }
 }
 
 }  // namespace predictors

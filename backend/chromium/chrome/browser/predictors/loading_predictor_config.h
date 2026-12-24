@@ -21,33 +21,6 @@ bool IsLoadingPredictorEnabled(Profile* profile);
 // value shouldn't be cached.
 bool IsPreconnectAllowed(Profile* profile);
 
-// Indicates what caused the page load hint.
-enum class HintOrigin {
-  // Triggered at the start of each navigation.
-  NAVIGATION,
-
-  // Used when a preconnect is triggered by an external Android app.
-  EXTERNAL,
-
-  // Triggered by omnibox.
-  OMNIBOX,
-
-  // Triggered by navigation predictor service.
-  NAVIGATION_PREDICTOR,
-
-  // Used when a prerender initiated by Omnibox is unsuccessful, and instead a
-  // preconnect is initiated. Preconnect triggered by
-  // OMNIBOX_PRERENDER_FALLBACK may be handled differently than preconnects
-  // triggered by OMNIBOX since the former are triggered at higher confidence.
-  OMNIBOX_PRERENDER_FALLBACK,
-
-  // Triggered by bookmark bar.
-  BOOKMARK_BAR,
-
-  // Triggered by New Tab Page.
-  NEW_TAB_PAGE,
-};
-
 // Represents the config for the Loading predictor.
 struct LoadingPredictorConfig {
   // Initializes the config with default values.

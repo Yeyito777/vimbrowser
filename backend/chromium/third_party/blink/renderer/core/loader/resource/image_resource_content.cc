@@ -242,12 +242,6 @@ void ImageResourceContent::ApplyPriorityAndSpeculativeDecodeParams(
     cached_info_.priority_excluding_image_loader_.emplace();
   }
 
-  if (new_priority.is_lcp_resource) {
-    // Mark the resource as predicted LCP despite its visibility.
-    cached_info_.priority_->is_lcp_resource = true;
-    cached_info_.priority_excluding_image_loader_->is_lcp_resource = true;
-  }
-
   if (new_priority.visibility == ResourcePriority::kNotVisible) {
     return;
   }

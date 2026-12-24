@@ -1388,15 +1388,6 @@ void HTMLDocumentParser::ProcessPreloadData(
             PreloadHelper::LoadLinksFromHeaderMode::
                 kDocumentAfterCommitWithViewport);
       }
-      if (base::FeatureList::IsEnabled(
-              blink::features::kLCPPFontURLPredictor)) {
-        TRACE_EVENT("blink", "HTMLDocumentParser::DispatchLcppFontPreloads",
-                    perfetto::Flow::FromPointer(this));
-        GetDocument()->Loader()->DispatchLcppFontPreloads(
-            base::OptionalToPtr(preload_data->viewport),
-            PreloadHelper::LoadLinksFromHeaderMode::
-                kSubresourceNotFromMemoryCache);
-      }
       if (GetDocument()->Loader()->GetPrefetchedSignedExchangeManager()) {
         TRACE_EVENT("blink",
                     "HTMLDocumentParser::DispatchSignedExchangeManager",

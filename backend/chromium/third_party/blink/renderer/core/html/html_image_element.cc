@@ -24,7 +24,6 @@
 #include "third_party/blink/renderer/core/html/html_image_element.h"
 
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_image_bitmap_options.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
@@ -57,8 +56,6 @@
 #include "third_party/blink/renderer/core/layout/adjust_for_absolute_zoom.h"
 #include "third_party/blink/renderer/core/layout/layout_block_flow.h"
 #include "third_party/blink/renderer/core/layout/layout_image.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/element_locator.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/resource/image_resource.h"
 #include "third_party/blink/renderer/core/loader/resource/image_resource_content.h"
 #include "third_party/blink/renderer/core/media_type_names.h"
@@ -112,17 +109,7 @@ HTMLImageElement::HTMLImageElement(Document& document, bool created_by_parser)
       is_fallback_image_(false),
       is_legacy_format_or_unoptimized_image_(false),
       is_lcp_element_(false),
-      is_auto_sized_(false),
-      is_predicted_lcp_element_(false) {
-  if (blink::LcppScriptObserverEnabled()) {
-    if (LocalFrame* frame = document.GetFrame()) {
-      if (LCPScriptObserver* script_observer = frame->GetScriptObserver()) {
-        // Record scripts that created this HTMLImageElement.
-        creator_scripts_ = script_observer->GetExecutingScriptUrls();
-      }
-    }
-  }
-}
+      is_auto_sized_(false) {}
 
 HTMLImageElement::~HTMLImageElement() = default;
 
@@ -530,34 +517,6 @@ Node::InsertionNotificationRequest HTMLImageElement::InsertedInto(
     // potentially available, fallback rendering needs to be triggered.
     if (!GetImageLoader().ImageIsPotentiallyAvailable()) {
       GetImageLoader().NoImageResourceToLoad();
-    }
-  }
-
-  static const bool is_lcp_script_observer_enabled =
-      blink::LcppScriptObserverEnabled();
-  if (is_lcp_script_observer_enabled) {
-    if (LocalFrame* frame = GetDocument().GetFrame()) {
-      if (LCPScriptObserver* script_observer = frame->GetScriptObserver()) {
-        // Record scripts that inserted this HTMLImageElement.
-        for (auto& url : script_observer->GetExecutingScriptUrls()) {
-          creator_scripts_.insert(url);
-        }
-      }
-    }
-  }
-
-  static const bool is_image_lcpp_enabled =
-      base::FeatureList::IsEnabled(features::kLCPCriticalPathPredictor) &&
-      features::
-          kLCPCriticalPathPredictorImageLoadPriorityEnabledForHTMLImageElement
-              .Get();
-  if (is_image_lcpp_enabled) {
-    if (LocalFrame* frame = GetDocument().GetFrame()) {
-      if (LCPCriticalPathPredictor* lcpp = frame->GetLCPP()) {
-        if (lcpp->IsElementMatchingLocator(*this)) {
-          this->SetPredictedLcpElement();
-        }
-      }
     }
   }
 

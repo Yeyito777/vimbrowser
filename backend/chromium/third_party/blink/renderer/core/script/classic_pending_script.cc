@@ -7,7 +7,6 @@
 #include "base/feature_list.h"
 #include "base/system/sys_info.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/public/mojom/script/script_type.mojom-blink-forward.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/referrer_script_info.h"
@@ -20,7 +19,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/inspector/inspector_trace_events.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/resource/script_resource.h"
 #include "third_party/blink/renderer/core/loader/url_matcher.h"
@@ -277,18 +275,6 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
   if (top_document.Loader() &&
       top_document.Loader()->IsReloadedOrFormSubmitted()) {
     return false;
-  }
-
-  // Check if LCP influencing scripts are to be excluded.
-  const bool exclude_lcp_influencers =
-      features::kLowPriorityAsyncScriptExecutionExcludeLcpInfluencersParam
-          .Get();
-  if (exclude_lcp_influencers && LcppScriptObserverEnabled()) {
-    if (LCPCriticalPathPredictor* lcpp = top_document.GetFrame()->GetLCPP()) {
-      if (lcpp->IsLcpInfluencerScript(GetResource()->Url())) {
-        return false;
-      }
-    }
   }
 
   const bool disable_when_lcp_not_in_html =

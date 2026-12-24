@@ -24,7 +24,6 @@
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
 #include "net/http/http_response_headers.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 
 namespace {
 
@@ -66,23 +65,12 @@ class PaintObserver final : public content::WebContentsObserver,
   }
 
  private:
-  PagePrediction::Visibility VisibilityAtStart(
-      content::NavigationHandle& navigation) {
-    PagePrediction::Visibility visibility;
-    visibility.foreground = foreground_;
-    visibility.preconnectable =
-        visibility.foreground && predictor_ && !predictor_->WasShutdown() &&
-        predictor_->resource_prefetch_predictor()->IsUrlPreconnectable(
-            navigation.GetURL());
-    return visibility;
-  }
-
   void DidStartNavigation(content::NavigationHandle* navigation) override {
     if (navigation->IsInOutermostMainFrame() && !navigation->IsSameDocument() &&
         !navigation->IsPageActivation() &&
         navigation->GetURL().SchemeIsHTTPOrHTTPS()) {
       pending_.emplace(navigation->GetNavigationId(),
-                       VisibilityAtStart(*navigation));
+                       PagePrediction::Visibility{.foreground = foreground_});
     }
   }
 
@@ -127,9 +115,6 @@ class PaintObserver final : public content::WebContentsObserver,
     if (mime != "text/html" && mime != "application/xhtml+xml") {
       return;
     }
-    if (!blink::LcppEnabled() && !pending.mapped().preconnectable) {
-      return;
-    }
 
     auto prediction = std::make_unique<PagePrediction>(*navigation, predictor_,
                                                        pending.mapped());
@@ -169,7 +154,6 @@ class PaintObserver final : public content::WebContentsObserver,
       return time && (time->is_negative() || time->is_inf());
     };
     if (invalid(timing->first_contentful) ||
-        invalid(timing->first_meaningful) ||
         invalid(timing->first_input_or_scroll) ||
         invalid(timing->largest_image) || invalid(timing->largest_text)) {
       return;

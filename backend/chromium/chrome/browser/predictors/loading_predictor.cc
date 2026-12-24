@@ -7,14 +7,8 @@
 #include <algorithm>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
-#include "chrome/browser/browser_process.h"
-#include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
-#include "chrome/browser/predictors/lcp_critical_path_predictor/prewarm_http_disk_cache_manager.h"
-#include "chrome/browser/predictors/predictors_features.h"
 #include "chrome/browser/predictors/predictors_traffic_annotations.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
 #include "content/public/browser/browser_thread.h"
@@ -22,36 +16,17 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/origin_util.h"
 #include "net/base/network_anonymization_key.h"
-#include "services/network/public/cpp/network_quality_tracker.h"
-#include "services/network/public/cpp/request_destination.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/origin.h"
-
-
-namespace features {
-
-// If enabled, suppresses LoadingPredictor (https://crbug.com/350519234)
-BASE_FEATURE(kSuppressesLoadingPredictorOnSlowNetwork,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<base::TimeDelta>
-    kSuppressesLoadingPredictorOnSlowNetworkThreshold{
-        &kSuppressesLoadingPredictorOnSlowNetwork, "slow_network_threshold",
-        base::Milliseconds(208)};
-
-}  // namespace features
 
 namespace predictors {
 
 namespace {
 
-const base::TimeDelta kMinDelayBetweenPreresolveRequests = base::Seconds(60);
-const base::TimeDelta kMinDelayBetweenPreconnectRequests = base::Seconds(10);
-
-// Returns true iff |prediction| is not empty.
-bool AddInitialUrlToPreconnectPrediction(const GURL& initial_url,
-                                         PreconnectPrediction* prediction) {
+void AddInitialUrlToPreconnectPrediction(
+    const GURL& initial_url,
+    std::vector<content::PreconnectRequest>& requests) {
   url::Origin initial_origin = url::Origin::Create(initial_url);
   // Open minimum 2 sockets to the main frame host to speed up the loading if a
   // main page has a redirect to the same host. This is because there can be a
@@ -59,20 +34,16 @@ bool AddInitialUrlToPreconnectPrediction(const GURL& initial_url,
   // while the connection is still in use.
   static const int kMinSockets = 2;
 
-  if (!prediction->requests.empty() &&
-      prediction->requests.front().origin == initial_origin) {
-    prediction->requests.front().num_sockets =
-        std::max(prediction->requests.front().num_sockets, kMinSockets);
+  if (!requests.empty() && requests.front().origin == initial_origin) {
+    requests.front().num_sockets =
+        std::max(requests.front().num_sockets, kMinSockets);
   } else if (!initial_origin.opaque() &&
              (initial_origin.scheme() == url::kHttpScheme ||
               initial_origin.scheme() == url::kHttpsScheme)) {
-    prediction->requests.emplace(prediction->requests.begin(), initial_origin,
-                                 kMinSockets,
-                                 net::NetworkAnonymizationKey::CreateSameSite(
-                                     net::SchemefulSite(initial_origin)));
+    requests.emplace(requests.begin(), initial_origin, kMinSockets,
+                     net::NetworkAnonymizationKey::CreateSameSite(
+                         net::SchemefulSite(initial_origin)));
   }
-
-  return !prediction->requests.empty();
 }
 
 void MaybeWarmUpServiceWorker(const GURL& url, Profile* profile) {
@@ -132,82 +103,29 @@ LoadingPredictor::~LoadingPredictor() {
   DCHECK(shutdown_);
 }
 
-bool LoadingPredictor::PrepareForPageLoad(
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& url,
-    HintOrigin origin,
-    bool preconnectable) {
+void LoadingPredictor::PrepareForPageLoad(const GURL& url) {
   CHECK(!shutdown_);
 
   TRACE_EVENT("loading", "LoadingPredictor::PrepareForPageLoad");
 
-  // Suppresses network activities.
-  static const bool kSuppressesLoadingPredictorOnSlowNetworkIsEnabled =
-      base::FeatureList::IsEnabled(
-          features::kSuppressesLoadingPredictorOnSlowNetwork);
-  static const base::TimeDelta kSlowNetworkThreshold =
-      features::kSuppressesLoadingPredictorOnSlowNetworkThreshold.Get();
-  if (kSuppressesLoadingPredictorOnSlowNetworkIsEnabled && g_browser_process &&
-      g_browser_process->network_quality_tracker()) {
-    const bool is_slow_network =
-        g_browser_process->network_quality_tracker()->GetHttpRTT() >
-        kSlowNetworkThreshold;
-    base::UmaHistogramBoolean("LoadingPredictor.IsSlowNetwork",
-                              is_slow_network);
-    if (is_slow_network) {
-      return true;
-    }
-  }
-
-  // Prewarm disk cache before preconnecting network.
-  MaybePrewarmResources(initiator_origin, url);
-
   MaybeWarmUpServiceWorker(url, profile_);
 
-  if (origin == HintOrigin::OMNIBOX) {
-    // Omnibox hints are lightweight and need a special treatment.
-    HandleHintByOrigin(url, preconnectable, /*only_allow_https=*/false,
-                       omnibox_preconnect_data_);
-    return true;
-  }
-
-  if (origin == HintOrigin::BOOKMARK_BAR) {
-    // Bookmark hints are lightweight and need a special treatment.
-    HandleHintByOrigin(url, /*preconnectable=*/true, /*only_allow_https=*/true,
-                       bookmark_bar_preconnect_data_);
-    return true;
-  }
-
-  if (origin == HintOrigin::NEW_TAB_PAGE) {
-    // New Tab Page hints are lightweight and need a special treatment.
-    HandleHintByOrigin(url, /*preconnectable=*/true, /*only_allow_https=*/true,
-                       new_tab_page_preconnect_data_);
-    return true;
-  }
-
-  PreconnectPrediction prediction;
-  const bool has_local_preconnect_prediction =
-      features::ShouldUseLocalPredictions() &&
-      resource_prefetch_predictor_->PredictPreconnectOrigins(url, &prediction);
-  if (has_local_preconnect_prediction && active_hints_.contains(url)) {
-    return true;
+  std::vector<content::PreconnectRequest> requests;
+  if (resource_prefetch_predictor_->PredictPreconnectOrigins(url, requests) &&
+      active_hints_.contains(url)) {
+    return;
   }
   // Preconnect to the navigation target even without a learned prediction.
-  AddInitialUrlToPreconnectPrediction(url, &prediction);
+  AddInitialUrlToPreconnectPrediction(url, requests);
+  if (requests.empty()) {
+    return;
+  }
 
-  resource_prefetch_predictor()->GetPreconnectAndPrefetchRequest(
-      initiator_origin, url, prediction);
-
-  // Return early if we do not have any requests.
-  if (prediction.requests.empty() && prediction.prefetch_requests.empty())
-    return false;
-
-  ++total_hints_activated_;
   active_hints_.emplace(url, base::TimeTicks::Now());
   if (IsPreconnectEnabled()) {
-    MaybeAddPreconnect(url, std::move(prediction));
+    preconnect_manager()->Start(url, std::move(requests),
+                                kLoadingPredictorPreconnectTrafficAnnotation);
   }
-  return has_local_preconnect_prediction;
 }
 
 void LoadingPredictor::CancelPageLoadHint(const GURL& url) {
@@ -236,20 +154,6 @@ content::PreconnectManager* LoadingPredictor::preconnect_manager() {
   }
 
   return preconnect_manager_.get();
-}
-
-PrefetchManager* LoadingPredictor::prefetch_manager() {
-  CHECK(
-      base::FeatureList::IsEnabled(features::kLoadingPredictorPrefetch) ||
-      base::FeatureList::IsEnabled(blink::features::kLCPPPrefetchSubresource));
-  CHECK(!shutdown_);
-
-  if (!prefetch_manager_) {
-    prefetch_manager_ =
-        std::make_unique<PrefetchManager>(GetWeakPtr(), profile_);
-  }
-
-  return prefetch_manager_.get();
 }
 
 void LoadingPredictor::Shutdown() {
@@ -321,85 +225,10 @@ void LoadingPredictor::CleanupAbandonedHintsAndNavigations(
   }
 }
 
-void LoadingPredictor::MaybeAddPreconnect(const GURL& url,
-                                          PreconnectPrediction prediction) {
-  CHECK(!shutdown_);
-  if (!prediction.prefetch_requests.empty()) {
-    CHECK(base::FeatureList::IsEnabled(features::kLoadingPredictorPrefetch) ||
-          base::FeatureList::IsEnabled(
-              blink::features::kLCPPPrefetchSubresource));
-    prefetch_manager()->Start(url, std::move(prediction.prefetch_requests));
-  }
-
-  if (!prediction.requests.empty())
-    preconnect_manager()->Start(url, std::move(prediction.requests),
-                                kLoadingPredictorPreconnectTrafficAnnotation);
-}
-
 void LoadingPredictor::MaybeRemovePreconnect(const GURL& url) {
   DCHECK(!shutdown_);
   if (preconnect_manager_)
     preconnect_manager_->Stop(url);
-  if (prefetch_manager_)
-    prefetch_manager_->Stop(url);
-}
-
-bool LoadingPredictor::HandleHintByOrigin(const GURL& url,
-                                          bool preconnectable,
-                                          bool only_allow_https,
-                                          PreconnectData& preconnect_data) {
-  if (!url.is_valid() || !url.has_host() || !IsPreconnectEnabled() ||
-      (only_allow_https && url.GetScheme() != url::kHttpsScheme)) {
-    return false;
-  }
-
-  const url::Origin origin = url::Origin::Create(url);
-  // When constructing an Origin from a GURL results in an opaque origin, the
-  // resulting origin is guaranteed to be unique; trying to create another
-  // origin from the same URL will result in a different unique opaque origin,
-  // so any preconnect attempt would never be used anyway.
-  if (origin.opaque()) {
-    return false;
-  }
-
-  // Tracking whether this is a new origin request. If so, then
-  // preconnect/presolve immediately. If the origins are the same, then
-  // preconnect/presolve after a given threshold.
-  const bool is_new_origin = origin != preconnect_data.last_origin_;
-  preconnect_data.last_origin_ = origin;
-  const net::SchemefulSite site = net::SchemefulSite(origin);
-  const auto network_anonymization_key =
-      net::NetworkAnonymizationKey::CreateSameSite(site);
-  base::TimeTicks now = base::TimeTicks::Now();
-  if (preconnectable) {
-    if (is_new_origin || now - preconnect_data.last_preconnect_time_ >=
-                             kMinDelayBetweenPreconnectRequests) {
-      preconnect_data.last_preconnect_time_ = now;
-
-      // TODO(crbug.com/447954811): pass the `network_restrictions_id` from the
-      // caller.
-      preconnect_manager()->StartPreconnectUrl(
-          url, true, network_anonymization_key,
-          kLoadingPredictorPreconnectTrafficAnnotation,
-          /*storage_partition_config=*/nullptr,
-          /*network_restrictions_id=*/std::nullopt,
-          /*keepalive_config=*/std::nullopt, mojo::NullRemote());
-    }
-    return true;
-  }
-
-  if (is_new_origin || now - preconnect_data.last_preresolve_time_ >=
-                           kMinDelayBetweenPreresolveRequests) {
-    preconnect_data.last_preresolve_time_ = now;
-    preconnect_manager()->StartPreresolveHost(
-        url, network_anonymization_key,
-        kLoadingPredictorPreconnectTrafficAnnotation,
-        /*storage_partition_config=*/nullptr,
-        /*network_restrictions_id=*/std::nullopt);
-    return true;
-  }
-
-  return false;
 }
 
 void LoadingPredictor::PreconnectFinished(const GURL& url) {
@@ -412,14 +241,6 @@ void LoadingPredictor::PreconnectFinished(const GURL& url) {
 
 bool LoadingPredictor::IsPreconnectEnabled() {
   return IsPreconnectAllowed(profile_);
-}
-
-void LoadingPredictor::PrefetchFinished(const GURL& url) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (shutdown_)
-    return;
-
-  active_hints_.erase(url);
 }
 
 void LoadingPredictor::PreconnectURLIfAllowed(
@@ -438,46 +259,6 @@ void LoadingPredictor::PreconnectURLIfAllowed(
       url, allow_credentials, network_anonymization_key, traffic_annotation,
       storage_partition_config, /*network_restrictions_id=*/std::nullopt,
       /*keepalive_config=*/std::nullopt, mojo::NullRemote());
-}
-
-void LoadingPredictor::MaybePrewarmResources(
-    const std::optional<url::Origin>& initiator_origin,
-    const GURL& top_frame_main_resource_url) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kHttpDiskCachePrewarming)) {
-    return;
-  }
-
-  if (shutdown_) {
-    return;
-  }
-
-  TRACE_EVENT("loading", "LoadingPredictor::MaybePrewarmResources");
-
-  if (!top_frame_main_resource_url.is_valid() ||
-      !top_frame_main_resource_url.SchemeIsHTTPOrHTTPS()) {
-    return;
-  }
-
-  std::optional<LcppStat> lcpp_stat =
-      resource_prefetch_predictor()->GetLcppStat(initiator_origin,
-                                                 top_frame_main_resource_url);
-
-  if (!lcpp_stat || !IsValidLcppStat(*lcpp_stat)) {
-    return;
-  }
-
-  if (!prewarm_http_disk_cache_manager_) {
-    // TODO(jbroman): Allow a non-default storage partition.
-    prewarm_http_disk_cache_manager_ =
-        std::make_unique<PrewarmHttpDiskCacheManager>(
-            profile_->GetDefaultStoragePartition()
-                ->GetURLLoaderFactoryForBrowserProcess());
-  }
-
-  prewarm_http_disk_cache_manager_->MaybePrewarmResources(
-      initiator_origin, top_frame_main_resource_url,
-      PredictFetchedSubresourceUrls(*lcpp_stat));
 }
 
 }  // namespace predictors

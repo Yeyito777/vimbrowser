@@ -3104,11 +3104,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<RenderFrameHostImpl::CookieChangeListener>
       cookie_change_listener_;
 
-  // LCP Critical Path Predictor managed hint data those were already available
-  // at the time of navigation. The hint is passed along to the renderer process
-  // on commit along with the other navigation params.
-  blink::mojom::LCPCriticalPathPredictorNavigationTimeHint lcpp_hint_;
-
   // The WebUI object to be used for this navigation. When a RenderFrameHost has
   // been picked for the navigation, the WebUI object will be moved to be owned
   // by the RenderFrameHost.

@@ -10,7 +10,6 @@
 #include "base/time/time.h"
 #include "content/public/renderer/render_frame.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
-#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_performance_metrics_for_reporting.h"
 
@@ -51,24 +50,17 @@ void PredictorPaintObserver::DidChangePerformanceTiming() {
   if (double fcp = perf.FirstContentfulPaint(); fcp > 0) {
     timing.first_contentful = relative(fcp);
   }
-  if (render_frame()->IsMainFrame()) {
-    if (double fmp = perf.FirstMeaningfulPaint(); fmp > 0) {
-      timing.first_meaningful = relative(fmp);
-    }
+  if (double input = perf.FirstInputOrScrollNotifiedTimestamp(); input > 0) {
+    timing.first_input_or_scroll = relative(input);
   }
-  if (blink::LcppEnabled()) {
-    if (double input = perf.FirstInputOrScrollNotifiedTimestamp(); input > 0) {
-      timing.first_input_or_scroll = relative(input);
-    }
-    const auto& lcp = perf.LargestContentfulDetailsForMetrics();
-    timing.image_size = lcp.image_paint_size;
-    timing.text_size = lcp.text_paint_size;
-    if (timing.image_size && lcp.image_paint_time > 0) {
-      timing.largest_image = relative(lcp.image_paint_time);
-    }
-    if (timing.text_size) {
-      timing.largest_text = relative(lcp.text_paint_time);
-    }
+  const auto& lcp = perf.LargestContentfulDetailsForMetrics();
+  timing.image_size = lcp.image_paint_size;
+  timing.text_size = lcp.text_paint_size;
+  if (timing.image_size && lcp.image_paint_time > 0) {
+    timing.largest_image = relative(lcp.image_paint_time);
+  }
+  if (timing.text_size) {
+    timing.largest_text = relative(lcp.text_paint_time);
   }
   if (last_.Equals(timing)) {
     return;

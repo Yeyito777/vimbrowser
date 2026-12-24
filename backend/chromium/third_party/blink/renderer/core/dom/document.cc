@@ -277,7 +277,6 @@
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
-#include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/cookie_jar.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
@@ -4238,15 +4237,13 @@ bool Document::CheckCompletedInternal() {
 
   // OK, completed. Fire load completion events as needed.
   SetReadyState(kComplete);
-  const bool load_event_needed = LoadEventStillNeeded();
-  if (load_event_needed) {
+  if (LoadEventStillNeeded()) {
     ImplicitClose();
   }
 
   DCHECK(fetcher_);
 
-  fetcher_->ScheduleWarnUnusedPreloads(
-      BindOnce(&Document::OnWarnUnusedPreloads, WrapWeakPersistent(this)));
+  fetcher_->ScheduleWarnUnusedPreloads();
 
   // The readystatechanged or load event may have disconnected this frame.
   if (!GetFrame() || !GetFrame()->IsAttached())
@@ -4294,13 +4291,6 @@ bool Document::CheckCompletedInternal() {
       // we must wait for the document to be loaded before invoking fragment
       // anchors.
       View()->ScheduleAnimation();
-    }
-  }
-
-  if (load_event_needed) {
-    if (LCPCriticalPathPredictor* lcpp = GetFrame()->GetLCPP()) {
-      lcpp->OnOutermostMainFrameDocumentLoad();
-      fetcher_->MaybeRecordLCPPSubresourceMetrics(Url());
     }
   }
 
@@ -9754,16 +9744,6 @@ void Document::SetOverrideSiteForCookiesForCSPMedia(bool value) {
     return;
   }
   override_site_for_cookies_for_csp_media_ = value;
-}
-
-void Document::OnWarnUnusedPreloads(Vector<KURL> unused_preloads) {
-  if (!GetFrame() || !GetFrame()->GetLCPP()) {
-    return;
-  }
-
-  if (LCPCriticalPathPredictor* lcpp = GetFrame()->GetLCPP()) {
-    lcpp->OnWarnedUnusedPreloads(unused_preloads);
-  }
 }
 
 VisitedLinkState& Document::GetVisitedLinkState() {

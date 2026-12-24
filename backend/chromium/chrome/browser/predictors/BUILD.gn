@@ -14,8 +14,6 @@ source_set("config") {
   sources = [
     "loading_predictor_config.cc",
     "loading_predictor_config.h",
-    "predictors_features.cc",
-    "predictors_features.h",
   ]
   public_deps = [ "//base" ]
   deps = [
@@ -36,11 +34,7 @@ source_set("predictors") {
     "paint_observer.h",
     "predictor_database.h",
     "predictor_database_factory.h",
-    "predictors_enums.h",
-    "predictors_switches.h",
     "predictors_traffic_annotations.h",
-    "prefetch_manager.h",
-    "prefetch_traffic_annotation.h",
     "resource_prefetch_predictor.h",
     "resource_prefetch_predictor_tables.h",
   ]
@@ -74,8 +68,6 @@ source_set("impl") {
     "paint_observer.cc",
     "predictor_database.cc",
     "predictor_database_factory.cc",
-    "predictors_switches.cc",
-    "prefetch_manager.cc",
     "resource_prefetch_predictor.cc",
     "resource_prefetch_predictor_tables.cc",
   ]
