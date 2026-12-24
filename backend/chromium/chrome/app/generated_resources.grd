@@ -210,15 +210,11 @@ are declared in tools/grit/grit_args.gni.
       <!-- Profiles specific strings -->
       <part file="profiles_strings.grdp" />
 
-      <!-- Chrome-OS-specific strings -->
-
       <!-- Settings specific strings -->
         <part file="settings_strings.grdp" />
 
       <!-- Nearby Share specific strings -->
         <part file="nearby_share_strings.grdp" />
-
-      <!-- Strings that are only used when VR devices are supported -->
 
       <message name="IDS_PERMISSIONS_BUBBLE_PROMPT" desc="The label that is used to introduce permission request details to the user in a popup.">
         <ph name="SITE_NAME">$1<ex>google.com</ex></ph> wants to
@@ -715,8 +711,6 @@ are declared in tools/grit/grit_args.gni.
           </message>
         </if>
 
-      <!-- Spelling submenu -->
-
         <if expr="not use_titlecase">
           <message name="IDS_NEW_TAB" desc="The text label of a menu item for opening a new tab">
             New &amp;tab
@@ -1003,14 +997,6 @@ are declared in tools/grit/grit_args.gni.
         More actions
       </message>
 
-      <!-- Download Context Menu Items -->
-
-      <!-- Touch Bar-->
-
-      <!-- Download Bubble -->
-
-      <!-- Bookmark app bubble -->
-
       <!-- Quit all apps confirmation dialog -->
       <if expr="is_macosx">
         <message name="IDS_QUIT_WITH_APPS_NOTIFICATION_DISPLAY_SOURCE" desc="Display source for the notification when quitting with apps open.">
@@ -1026,18 +1012,6 @@ are declared in tools/grit/grit_args.gni.
           Don't show this again
         </message>
       </if>
-
-      <!-- "Create application shortcuts" menu item -->
-
-      <!-- "Install web app" menu item -->
-
-      <!-- "Uninstall web app" menu item -->
-
-      <!-- "Application Information" dialog -->
-
-      <!-- "Create application shortcuts" dialog -->
-
-      <!-- Bluetooth Device Credentials (i.e. PIN/Passkey) dialog -->
 
       <!-- Content blocking strings -->
       <message name="IDS_MANAGE" desc="Text for a button on permission bubbles, which opens a more detailed content settings page where users can manage that particular setting.">
@@ -1952,20 +1926,6 @@ are declared in tools/grit/grit_args.gni.
           Profile Importer
         </message>
 
-      <!-- Extension requests sign in to Chrome through chrome.identity API -->
-
-      <!-- Extension installed bubble -->
-
-      <!-- External extension install alerts -->
-
-      <!-- End Extension Settings Overridden Dialog strings. -->
-      <!-- Force Installed Deprecated Apps Deletion Dialog strings. -->
-      <!-- End Force Installed Deprecated Apps Deletion Dialog strings. -->
-      <!-- End Force Installed Preinstalled Deprecated Apps Deletion Dialog strings. -->
-      <!-- End Deprecated Apps Deletion Dialog strings. -->
-
-      <!-- End of Sync Promo strings for Desktop Identity Consistency. -->
-
       <message name="IDS_PLUGIN_DEPRECATED" desc="The placeholder text for a deprecated plugin.">
         <ph name="PLUGIN_NAME">$1<ex>Adobe Flash Player</ex></ph> is no longer supported
       </message>
@@ -1988,8 +1948,6 @@ are declared in tools/grit/grit_args.gni.
         </message>
       </if>
 
-      <!-- chrome://browser-switch strings -->
-
       <!-- About box strings -->
       <if expr="is_win or is_macosx">
         <message name="IDS_ABOUT_BOX_ERROR_DURING_UPDATE_CHECK" desc="The error label for errors that occurred while checking for updates in the About box.">
@@ -1999,8 +1957,6 @@ are declared in tools/grit/grit_args.gni.
           <ph name="ERROR">$1<ex>An error message from Google Update.</ex></ph> (error code <ph name="ERROR_CODE">$2<ex>7: 0x80000005</ex></ph>).
         </message>
       </if>
-
-      <!-- Launch On Startup -->
 
       <!-- NTP -->
       <message name="IDS_NTP_COLORS_WARM_GREY" desc="A color option in the customization menu on the New Tab Page.">
@@ -2100,16 +2056,6 @@ are declared in tools/grit/grit_args.gni.
         Violet
       </message>
 
-      <!-- Star View menu -->
-
-      <!-- Read Later button and menu -->
-
-      <!-- Read Later context menu -->
-
-      <!-- Reading List submenu in App Menu -->
-
-      <!-- Reading mode strings -->
-
       <!--Tooltip strings -->
       <message name="IDS_TOOLTIP_BACK" desc="The tooltip for back button">
         Click to go back, hold to see history
@@ -2165,22 +2111,10 @@ are declared in tools/grit/grit_args.gni.
       </if>
       <!-- /Vertical Tab Strings -->
 
-      <!-- Projects Panel Strings -->
-      <!-- /Projects Panel Strings -->
-
       <!-- Strings for intent picker -->
         <message name="IDS_INTENT_PICKER_BUBBLE_VIEW_REMEMBER_SELECTION" desc="Message contained in a checkbox that must be marked in order for the intent picker to not be shown again for a similar URL.">
           Remember this choice
         </message>
-
-      <!--TODO(crbug.com/339262105): Clean up the old password promo methods after the generic promo launch.-->
-      <!--iOS password promo strings-->
-
-      <!--Desktop to iOS promo strings-->
-
-      <!--Desktop to iOS address promo strings-->
-
-      <!--Desktop to iOS payment promo strings-->
 
       <!--Accessible name/action strings-->
       <message name="IDS_ACCNAME_HOME" desc="The accessible name for the home button">
@@ -2222,10 +2156,6 @@ are declared in tools/grit/grit_args.gni.
         Continue blocking this site from seeing the clipboard
       </message>
 
-      <!-- Tab Group Tutorial Strings -->
-
-      <!-- Saved Tab Group Tutorial Strings -->
-
       <!-- Browser Hung Plugin Detector -->
       <message name="IDS_BROWSER_HANGMONITOR_RENDERER_TITLE" desc="The title of the 'A page has become unresponsive' dialog. NOTE: If having no explicit # makes the phrasing awkward, feel free to add a # as necessary. [ICU Syntax]">
         {NUM_PAGES, plural,
@@ -2266,8 +2196,6 @@ are declared in tools/grit/grit_args.gni.
         No
       </message>
 
-      <!-- Password Manager -->
-
       <!-- Android uses custom UI for Bookmark importing -->
         <!-- Import Settings Dialog -->
         <message name="IDS_IMPORT_FROM_FIREFOX" desc="browser combo box: Mozilla Firefox">
@@ -2291,7 +2219,6 @@ are declared in tools/grit/grit_args.gni.
             Import Bookmarks and Settings...
           </message>
         </if> <!-- is_macosx -->
-       <!-- not is_android -->
 
       <if expr="is_macosx">
         <!-- Confirm to quit panel -->
@@ -2406,54 +2333,6 @@ are declared in tools/grit/grit_args.gni.
         Previous track
       </message>
 
-      <!-- Tab Context Menu -->
-
-      <!-- WebUI Tab Strip -->
-
-      <!-- Strings for Window Titles in Menus -->
-
-    <!-- Data Sharing -->
-      <!-- Title Case Specific IDs -->
-      <!-- /Title Case Specific IDs -->
-
-      <!-- /Recent Activity -->
-
-      <!-- /Data Sharing Create Flow -->
-
-      <!-- !Data Sharing Owner Manage Flow -->
-
-      <!-- Stop Sharing Owner Stop Sharing Dialog -->
-
-      <!-- DataSharing Owner Remove Member Dialog -->
-
-      <!-- /Data Sharing Owner Delete Group -->
-
-      <!-- /Data Sharing Preview Dialog -->
-
-      <!-- /Data Sharing Leave Dialog -->
-
-      <!-- /Data Sharing Block Dialog -->
-
-      <!-- /Data Sharing Block and Leave Dialog -->
-
-      <!-- /Sign in Sync Flow -->
-
-      <!-- /History Sync Opt In Flows -->
-
-      <!-- /errors and warnings -->
-
-      <!-- /Delete Last Tab Dialog -->
-
-      <!-- /Recent Activity -->
-
-      <!-- /Page Action -->
-
-      <!-- /User Education -->
-
-      <!-- /Misc -->
-
-    <!-- /Data Sharing -->
-
       <!-- Application window menu -->
       <if expr="not use_titlecase">
         <message name="IDS_APP_MENU_RELOAD" desc="The reload menu in application windows">
@@ -2530,10 +2409,6 @@ are declared in tools/grit/grit_args.gni.
        Unlock
       </message>
 
-      <!-- Menus -->
-
-      <!-- Mac First-run dialog messages -->
-
       <!-- Sad Tab Strings -->
       <message name="IDS_CRASHED_TAB_FEEDBACK_MESSAGE" desc="The text to auto-populate the feedback page with. The triple single quotes are needed to preserve the line break.">
         Help our engineers investigate and fix this crash. List exact steps if you can. No detail is too small!
@@ -2547,11 +2422,6 @@ are declared in tools/grit/grit_args.gni.
         Tab killed feedback.
 '''
       </message>
-
-      <!-- chrome://help -->
-       <!-- not is_android -->
-
-       <!-- is_chromeos -->
 
       <!-- Share via QR Code strings -->
       <if expr="not use_titlecase">
@@ -2683,8 +2553,6 @@ are declared in tools/grit/grit_args.gni.
           Infobar
         </message>
       </if>
-
-      <!-- Enterprise sign-in profile linking -->
 
       <!-- Strings used for non-Android builds -->
         <message name="IDS_NEW_TAB_GUEST_SESSION_HEADING"
@@ -2843,12 +2711,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
         Opening in existing browser session.
       </message>
 
-      <!-- Upgrade recovery bubble -->
-
-      <!-- Sync strings -->
-
-      <!-- Translate Bubble -->
-
       <!-- Web and message center notifications -->
       <message name="IDS_NOTIFICATION_BUTTON_SETTINGS" desc="Short button label to go to the notification settings panel">
         Settings
@@ -2864,10 +2726,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
           Notifications are turned off in Mac System Settings
         </message>
       </if>
-
-      <!-- Mac AppleScript -->
-      <if expr="is_macosx">
-      </if> <!-- is_macosx -->
 
       <!-- Mac Menubar Menus -->
       <if expr="is_macosx">
@@ -3101,8 +2959,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
           <ph name="PRODUCT_NAME">$1<ex>Google Chrome</ex></ph> Help
         </message>
       </if> <!-- is_macosx -->
-
-      <!-- Linux Global Menubar Menus -->
 
       <!-- Geolocation messages -->
       <message name="IDS_ALLOWED_GEOLOCATION_TITLE" desc="Title of the info bubble shown when a site has been allowed access to the system geolocation.">
@@ -3346,12 +3202,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
         Always block <ph name="HOST">$1<ex>mail.google.com</ex></ph> from accessing sensors
       </message>
 
-      <!-- Shelf strings -->
-
-      <!-- Caret browsing. -->
-
-      <!-- App List. -->
-
       <!-- Translated apps strings -->
       <message name="IDS_WEBSTORE_NAME_STORE" desc="Name for the WebStore app in the app launcher.">
         Web Store
@@ -3475,8 +3325,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
         Unlock Profile and Relaunch
       </message>
 
-      <!-- Accessibility alerts -->
-
       <message name="IDS_DESKTOP_MEDIA_PICKER_SHARE" desc="Used for Share on buttons">
         Share
       </message>
@@ -3564,8 +3412,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
         Redirect blocked on this page.
     </message>
 
-    <!-- Consistent omnibox geolocation -->
-
     <!-- Automation infobar -->
     <message name="IDS_CONTROLLED_BY_AUTOMATION" desc="Message shown when the browser session is being controlled by an automated test.">
       Chrome is being controlled by automated test software
@@ -3582,10 +3428,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
     <message name="IDS_DOWNLOAD_CHROME" desc="Hyperlink call-out to download Chrome">
       Download Chrome
     </message>
-
-    <!-- Security Key permission -->
-
-    <!-- Download open confirmation dialog -->
 
     <message name="IDS_CONFIRM_FILE_UPLOAD_TITLE" desc="Title of dialog for confirming that many files are about to be uploaded / given to the site. [ICU Syntax]">
       {0, plural,
@@ -3773,12 +3615,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
       Choose a different file
     </message>
 
-    <!-- Relaunch notification bubble and dialog. -->
-
-    <!-- Idle timeout dialog. -->
-
-    <!-- Web-modal dialog shown during Web Authenticaton API requests. -->
-
     <!-- FedCM Account Selection strings -->
     <message name="IDS_ACCOUNT_SELECTION_SHEET_TITLE_EXPLICIT_SIGN_IN" desc="Header for sign-in sheet. Sheet is shown to prompt the user to sign-in to a website using an account from an identity provider.">
       Sign in to <ph name="SITE_ETLD_PLUS_ONE">$1<ex>rp.example</ex></ph> with <ph name="IDENTITY_PROVIDER_ETLD_PLUS_ONE">$2<ex>idp.example</ex></ph>
@@ -3919,15 +3755,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
       You can't sign in using this account
     </message>
 
-    <!-- Input overlay strings -->
-
-    <!-- High Efficiency Chip strings -->
-
-    <!-- Web App Protocol Handler Picker Dialog. -->
-
-    <!-- Safety Hub elements. -->
-    <!-- TODO(crbug.com/324562205): Make strings translateable once finalized. -->
-
     <!-- Select Audio Output dialog. -->
     <message name="IDS_SELECT_AUDIO_OUTPUT_DIALOG_TITLE" desc="Title of the dialog that allows the user to select an audio output device.">
       Select Audio Output
@@ -3935,14 +3762,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
     <message name="IDS_SELECT_AUDIO_OUTPUT_DIALOG_CHOOSE_DEVICE" desc="Text displayed above the list of audio output devices in the selection dialog.">
       Choose an audio output device
     </message>
-
-    <!-- Smart Card Readers -->
-
-    <!-- Chrome Apps Deprecation -->
-
-    <!-- Chrome-specific PDF strings -->
-
-    <!-- Protected content identifiers permission -->
 
     <!-- Save to Drive -->
     <message name="IDS_ACCOUNT_CHOOSER_SINGLE_ACCOUNT_TITLE" desc="Text to prompt a user to save a file to their account.">
@@ -3970,7 +3789,6 @@ Please help our engineers fix this problem. Tell us what happened right before y
       Choose Drive account
     </message>
 
-    <!-- chrome://updater -->
   </messages>
 </release>
 </grit>

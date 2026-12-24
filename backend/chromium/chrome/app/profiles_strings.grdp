@@ -9,8 +9,6 @@
     School
   </message>
 
-  <!-- Identity error message for passkey unlock experiment -->
-
   <!-- Multi-profile -->
   <message name="IDS_PROFILES_MENU_NAME" desc="The name of menu for profiles (Mac and linux) and name for the launcher menu section (Mac).">
     Profiles
@@ -28,8 +26,6 @@
       Add profile...
     </message>
   </if>
-
-   <!-- Signin Search AI Mode promo. -->
 
   <message name="IDS_PROFILES_GUEST_PROFILE_NAME" desc="Name of the guest profile.">
     Guest
@@ -298,7 +294,6 @@
     </message>
 
   <!-- Android does not support multiple profiles and supervised users -->
-    <!-- User manager web UI -->
 
   <if expr="not is_chromeos">
 
@@ -325,6 +320,5 @@
       Verify it's you
     </message>
 
-    <!-- Avatar Button Promos Desktop -->
   </if>
 </grit-part>

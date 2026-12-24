@@ -1,24 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <grit-part>
-  <!-- /Error Messages -->
-  <!-- /Collaboration -->
-
-  <!-- Data Sharing -->
-  <!-- Error Messages -->
-  <!-- Error Messages -->
-  <!-- /Data Sharing -->
-
-  <!-- Versioning -->
 
   <!-- Recent Activity -->
   <message name="DATA_SHARING_GROUP_LABEL_NEW_ACTIVITY" desc="Accessibility text for a shared group that states that it has updates from other members in the group.">
     new activity
   </message>
   <!-- Recent Activity -->
-
-  <!-- Instant Messages -->
-
-  <!-- Comments -->
-  <!-- Comments -->
-
 </grit-part>

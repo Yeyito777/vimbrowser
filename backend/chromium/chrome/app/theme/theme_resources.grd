@@ -32,18 +32,6 @@
 
       <structure type="chrome_scaled_image" name="IDR_INCOGNITO_WHITE_CIRCLE" file="common/incognito_white_circle.png" />
       <structure type="chrome_scaled_image" name="IDR_INPUT_ALERT_MENU" file="common/input_alert_menu.png" />
-        <if expr="_google_chrome">
-          <then>
-          </then>
-          <else> <!-- not _google_chrome -->
-            <if expr="_is_chrome_for_testing_branded">
-              <then>
-              </then>
-              <else> 
-              </else>
-            </if> <!-- _is_chrome_for_testing_branded -->
-          </else>
-        </if>
       <structure type="chrome_scaled_image" name="IDR_PRODUCT_LOGO_32" file="${branding_path_component}/product_logo_32.png" />
       <if expr="_google_chrome">
         <then>
@@ -72,12 +60,6 @@
               <structure type="chrome_scaled_image" name="IDR_PRODUCT_LOGO_16" file="${branding_path_component}/product_logo_16.png" />
             </else>
           </if> <!-- is_linux -->
-          <if expr="_is_chrome_for_testing_branded">
-            <then>
-            </then>
-            <else> 
-            </else>
-          </if> <!-- _is_chrome_for_testing_branded -->
         </else>
       </if> <!-- _google_chrome -->
         <structure type="chrome_scaled_image" name="IDR_PROFILE_AVATAR_0" file="common/profile_avatar_generic.png" />
@@ -143,14 +125,10 @@
         <structure type="chrome_scaled_image" name="IDR_SAFETY_TIP_ILLUSTRATION_LIGHT" file="common/safety_tip_illustration_light.png" />
       <structure type="chrome_scaled_image" name="IDR_SCREEN_CAPTURE_NOTIFICATION_GRIP" file="screen_capture_notification_grip.png" />
         <structure type="chrome_scaled_image" name="IDR_SETTINGS_FAVICON" file="common/favicon_settings.png" />
-        <if expr="_google_chrome">
-        </if> <!-- _google_chrome -->
-       <!-- not is_android -->
       <if expr="is_macosx">
         <structure type="chrome_scaled_image" name="IDR_SWIPE_BACK" file="mac/back_large.png" />
         <structure type="chrome_scaled_image" name="IDR_SWIPE_FORWARD" file="mac/forward_large.png" />
       </if>
-      <!-- Used by ChromeOS login page. -->
       <structure type="chrome_scaled_image" name="IDR_THEME_BUTTON_BACKGROUND" file="notused.png" />
       <structure type="chrome_scaled_image" name="IDR_THEME_FRAME" file="notused.png" />
       <structure type="chrome_scaled_image" name="IDR_THEME_FRAME_INACTIVE" file="notused.png" />

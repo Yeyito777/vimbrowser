@@ -11,12 +11,6 @@
     Version <ph name="PRODUCT_VERSION">$1<ex>15.0.865.0</ex></ph><ph name="PRODUCT_VERSION_SUFFIX">$2<ex>-r123456</ex></ph>  (<ph name="PRODUCT_CHANNEL">$3<ex>Developer Build</ex></ph>) <ph name="PRODUCT_MODIFIER">$4</ph> <ph name="PRODUCT_VERSION_BITS">$5</ph>
   </message>
 
-  <!-- Default Browser Page -->
-
-  <!-- Privacy Sandbox v4 - Topics Page -->
-
-  <!-- Reset card title and Chrome Cleanup item on Windows -->
-
   <!-- TODO(crbug.com/41338113): Consolidate these strings with those used in the Page Info bubble. -->
   <message name="IDS_SETTINGS_EXPIRES_AFTER_TIME_LABEL" desc="Text after a url (e.g. google.com) that explains that that a website permission is allowed or blocked until a set date in the future.">
     {COUNT, plural,
@@ -37,7 +31,4 @@
   <message name="IDS_SETTINGS_CHANGE_PICTURE_PROFILE_PHOTO" desc="The text on the Google profile photo of the user.">
     Google Profile photo
   </message>
-
-  <!-- System Page -->
-
 </grit-part>

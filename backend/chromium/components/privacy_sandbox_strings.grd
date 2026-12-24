@@ -197,8 +197,6 @@
       </message>
       <!-- Privacy UX WebUI -->
 
-      <!--Site suggested ads settings page - Ads API UX Enhancement-->
-
       <!-- NTP - Settings P1 -->
       <message name="IDS_INCOGNITO_NTP_BLOCK_THIRD_PARTY_COOKIES_HEADER" desc="This text is for the header of the emphasized detail, “Third-party cookies are blocked” section.">
         Third-party cookies are blocked

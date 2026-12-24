@@ -99,8 +99,6 @@
     Don't allow
   </message>
 
-  <!-- Bluetooth Scanning Prompt -->
-
   <message name="IDS_DEVICE_CHOOSER_CANCEL_BUTTON_TEXT" desc="Label on the button that closes the chooser popup without selecting an option.">
     Cancel
   </message>
