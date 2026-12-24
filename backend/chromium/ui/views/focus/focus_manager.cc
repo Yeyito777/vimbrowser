@@ -16,6 +16,7 @@
 #include "ui/base/accelerators/accelerator.h"
 #include "ui/base/ime/input_method.h"
 #include "ui/base/ime/text_input_client.h"
+#include "ui/base/mojom/ui_base_types.mojom-shared.h"
 #include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/views/bubble/bubble_dialog_delegate_view.h"
@@ -31,6 +32,28 @@
 #include "ui/views/widget/widget_delegate.h"
 
 namespace views {
+
+namespace {
+
+// Vimbrowser: a web-modal dialog is a child widget and shares the FocusManager,
+// and so the accelerators, of the window it covers. Plain Tab, Shift+Tab and
+// Space belong to the dialog while the focus is inside it.
+bool IsWebModalDialogKey(const View* focused_view,
+                         const Widget* window,
+                         const ui::KeyEvent& event) {
+  const bool is_tab = event.key_code() == ui::VKEY_TAB;
+  if ((!is_tab && event.key_code() != ui::VKEY_SPACE) ||
+      event.IsControlDown() || event.IsAltDown() || event.IsCommandDown() ||
+      event.IsAltGrDown() || (event.IsShiftDown() && !is_tab)) {
+    return false;
+  }
+  const Widget* dialog = focused_view ? focused_view->GetWidget() : nullptr;
+  return dialog && dialog != window && dialog->widget_delegate() &&
+         dialog->widget_delegate()->GetModalType() ==
+             ui::mojom::ModalType::kChild;
+}
+
+}  // namespace
 
 FocusManager::FocusManager(Widget* widget,
                            std::unique_ptr<FocusManagerDelegate> delegate)
@@ -61,18 +84,21 @@ bool FocusManager::OnKeyEvent(const ui::KeyEvent& event) {
   }
 
   ui::Accelerator accelerator(event);
+  const bool is_dialog_key =
+      IsWebModalDialogKey(focused_view_, widget_, event);
+  const bool has_priority_handler =
+      !is_dialog_key && accelerator_manager_.HasPriorityHandler(accelerator);
 
   // If the focused view wants to process the key event as is, let it be.
   if (focused_view_ && focused_view_->SkipDefaultKeyEventProcessing(event) &&
-      !accelerator_manager_.HasPriorityHandler(accelerator)) {
+      !has_priority_handler) {
     return true;
   }
 
   // Vimbrowser uses high-priority CEF window accelerators for command-line Tab
   // and Shift+Tab completion. Give those explicit accelerators a chance before
   // the default Views focus traversal consumes Tab.
-  if (accelerator_manager_.HasPriorityHandler(accelerator) &&
-      ProcessAccelerator(accelerator)) {
+  if (has_priority_handler && ProcessAccelerator(accelerator)) {
     return false;
   }
 
@@ -145,7 +171,7 @@ bool FocusManager::OnKeyEvent(const ui::KeyEvent& event) {
   // Process keyboard accelerators.
   // If the key combination matches an accelerator, the accelerator is
   // triggered, otherwise the key event is processed as usual.
-  if (ProcessAccelerator(accelerator)) {
+  if (!is_dialog_key && ProcessAccelerator(accelerator)) {
     // If a shortcut was activated for this keydown message, do not propagate
     // the event further.
     return false;
