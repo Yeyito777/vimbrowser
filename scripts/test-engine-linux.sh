@@ -142,6 +142,7 @@ shell_tests=(
   tokenizer
   svg_image
   mutation
+  teardown
   text_breaking
   text_fragment
   media
