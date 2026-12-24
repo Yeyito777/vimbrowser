@@ -113,19 +113,6 @@ PacFileFetcherImpl::~PacFileFetcherImpl() {
   // ensure that the delegate (this) is not called again.
 }
 
-base::TimeDelta PacFileFetcherImpl::SetTimeoutConstraint(
-    base::TimeDelta timeout) {
-  base::TimeDelta prev = max_duration_;
-  max_duration_ = timeout;
-  return prev;
-}
-
-size_t PacFileFetcherImpl::SetSizeConstraint(size_t size_bytes) {
-  size_t prev = max_response_bytes_;
-  max_response_bytes_ = size_bytes;
-  return prev;
-}
-
 void PacFileFetcherImpl::OnResponseCompleted(URLRequest* request,
                                              int net_error) {
   DCHECK_EQ(request, cur_request_.get());

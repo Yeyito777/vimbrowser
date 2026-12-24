@@ -415,21 +415,6 @@ class NET_EXPORT NetworkChangeNotifier {
   // Allows unit tests to trigger notifications.
   static void NotifyObserversOfIPAddressChangeForTests(
       IPAddressChangeType = IP_ADDRESS_CHANGE_NORMAL);
-  static void NotifyObserversOfConnectionTypeChangeForTests(
-      ConnectionType type);
-  static void NotifyObserversOfDNSChangeForTests();
-  static void NotifyObserversOfNetworkChangeForTests(ConnectionType type);
-  static void NotifyObserversOfMaxBandwidthChangeForTests(
-      double max_bandwidth_mbps,
-      ConnectionType type);
-  static void NotifyObserversOfConnectionCostChangeForTests(
-      ConnectionCost cost);
-
-  // Enables or disables notifications from the host. After setting to true, be
-  // sure to pump the RunLoop until idle to finish any preexisting
-  // notifications. To use this, it must must be called before a
-  // NetworkChangeNotifier is created.
-  static void SetTestNotificationsOnly(bool test_only);
 
   // Returns true if `test_notifications_only_` is set to true.
   static bool IsTestNotificationsOnly() { return test_notifications_only_; }
@@ -521,7 +506,6 @@ class NET_EXPORT NetworkChangeNotifier {
   static void NotifyObserversOfNetworkChange(ConnectionType type);
   static void NotifyObserversOfMaxBandwidthChange(double max_bandwidth_mbps,
                                                   ConnectionType type);
-  static void NotifyObserversOfConnectionCostChange();
 
   // Infer connection type from |GetNetworkList|. If all network interfaces
   // have the same type, return it, otherwise return CONNECTION_UNKNOWN.
@@ -554,7 +538,6 @@ class NET_EXPORT NetworkChangeNotifier {
   void NotifyObserversOfNetworkChangeImpl(ConnectionType type);
   void NotifyObserversOfMaxBandwidthChangeImpl(double max_bandwidth_mbps,
                                                ConnectionType type);
-  void NotifyObserversOfConnectionCostChangeImpl(ConnectionCost cost);
 
   const perfetto::NamedTrack track_;
 

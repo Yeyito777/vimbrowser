@@ -43,27 +43,12 @@ class NET_EXPORT AddressList {
   static AddressList CreateFromIPAddress(const IPAddress& address,
                                          uint16_t port);
 
-  static AddressList CreateFromIPAddressList(const IPAddressList& addresses,
-                                             std::vector<std::string> aliases);
-
-  // Copies the data from `head` and the chained list into an AddressList.
-  static AddressList CreateFromAddrinfo(const struct addrinfo* head);
-
-  // Returns a copy of `list` with port on each element set to |port|.
-  static AddressList CopyWithPort(const AddressList& list, uint16_t port);
-
   friend bool operator==(const AddressList&, const AddressList&) = default;
-
-  // Sets the first entry of `dns_aliases_` to the literal of the first IP
-  // address on the list. Assumes that `dns_aliases_` is empty.
-  void SetDefaultCanonicalName();
 
   // The alias chain in no particular order.
   const std::vector<std::string>& dns_aliases() const { return dns_aliases_; }
 
   void SetDnsAliases(std::vector<std::string> aliases);
-
-  void AppendDnsAliases(std::vector<std::string> aliases);
 
   // Creates a value representation of the address list, appropriate for
   // inclusion in a NetLog.

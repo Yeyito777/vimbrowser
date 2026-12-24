@@ -693,14 +693,6 @@ void HttpStreamFactory::JobController::MaybeSetWaitTimeForMainJob(
   }
 }
 
-bool HttpStreamFactory::JobController::HasPendingMainJob() const {
-  return main_job_.get() != nullptr;
-}
-
-bool HttpStreamFactory::JobController::HasPendingAltJob() const {
-  return alternative_job_.get() != nullptr;
-}
-
 WebSocketHandshakeStreamBase::CreateHelper*
 HttpStreamFactory::JobController::websocket_handshake_stream_create_helper() {
   DCHECK(request_);

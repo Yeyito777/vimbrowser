@@ -40,8 +40,4 @@ void URLSecurityManagerAllowlist::SetDelegateAllowlist(
   allowlist_delegate_ = std::move(allowlist_delegate);
 }
 
-bool URLSecurityManagerAllowlist::HasDefaultAllowlist() const {
-  return allowlist_default_.get() != nullptr;
-}
-
 }  //  namespace net

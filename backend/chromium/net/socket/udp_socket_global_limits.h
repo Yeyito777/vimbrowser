@@ -67,9 +67,6 @@ class NET_EXPORT OwnedUDPSocketCount {
 // should also be a good proxy for the number of consumed UDP ports.
 [[nodiscard]] NET_EXPORT OwnedUDPSocketCount TryAcquireGlobalUDPSocketCount();
 
-// Returns the current count of open UDP sockets (for testing only).
-NET_EXPORT int GetGlobalUDPSocketCountForTesting();
-
 }  // namespace net
 
 #endif  // NET_SOCKET_UDP_SOCKET_GLOBAL_LIMITS_H_

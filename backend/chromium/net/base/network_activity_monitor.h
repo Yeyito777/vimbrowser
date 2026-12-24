@@ -24,7 +24,6 @@ namespace net::activity_monitor {
 // associated with singleton initialization.
 void NET_EXPORT_PRIVATE IncrementBytesReceived(uint64_t bytes_received);
 uint64_t NET_EXPORT_PRIVATE GetBytesReceived();
-void NET_EXPORT_PRIVATE ResetBytesReceivedForTesting();
 
 }  // namespace net::activity_monitor
 

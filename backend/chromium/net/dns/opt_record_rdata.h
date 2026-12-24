@@ -163,13 +163,6 @@ class NET_EXPORT_PRIVATE OptRecordRdata : public RecordRdata {
 
   size_t OptCount() const { return opts_.size(); }
 
-  // Returns all options sorted by option code, using insertion order to break
-  // ties.
-  std::vector<const Opt*> GetOpts() const;
-
-  // Returns all Padding options in insertion order.
-  std::vector<const PaddingOpt*> GetPaddingOpts() const;
-
  private:
   // Opt objects are stored in a multimap; key is the opt code.
   std::multimap<uint16_t, const std::unique_ptr<const Opt>> opts_;

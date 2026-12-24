@@ -418,16 +418,6 @@ void URLRequestJob::NotifyFinalHeadersReceived() {
   // |this| may be destroyed at this point.
 }
 
-void URLRequestJob::ConvertResultToError(int result, Error* error, int* count) {
-  if (result >= 0) {
-    *error = OK;
-    *count = result;
-  } else {
-    *error = static_cast<Error>(result);
-    *count = 0;
-  }
-}
-
 void URLRequestJob::ReadRawDataComplete(int result) {
   DCHECK_EQ(ERR_IO_PENDING, request_->status());
   DCHECK_NE(ERR_IO_PENDING, result);

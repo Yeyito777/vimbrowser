@@ -194,10 +194,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
     SocketParams(const SocketParams&) = delete;
     SocketParams& operator=(const SocketParams&) = delete;
 
-    // Creates a SocketParams object with none of the fields populated. This
-    // works for the HTTP case only.
-    static scoped_refptr<SocketParams> CreateForHttpForTesting();
-
     const std::vector<SSLConfig::CertAndStatus>& allowed_bad_certs() const {
       return allowed_bad_certs_;
     }
@@ -358,7 +354,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
   static const int kMaxConnectRetryIntervalMs = 250;
 
   static base::TimeDelta used_idle_socket_timeout();
-  static void set_used_idle_socket_timeout(base::TimeDelta timeout);
 
   const SocketPoolAdditionalCapacity& AdditionalCapacityForTest() const {
     return AdditionalCapacity();

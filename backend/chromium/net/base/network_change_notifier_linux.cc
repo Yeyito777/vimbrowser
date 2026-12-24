@@ -95,19 +95,6 @@ void NetworkChangeNotifierLinux::BlockingThreadObjects::OnLinkChanged() {
   }
 }
 
-// static
-std::unique_ptr<NetworkChangeNotifierLinux>
-NetworkChangeNotifierLinux::CreateWithSocketForTesting(
-    const absl::flat_hash_set<std::string>& ignored_interfaces,
-    base::ScopedFD netlink_fd) {
-  auto ncn_linux = std::make_unique<NetworkChangeNotifierLinux>(
-      ignored_interfaces, /*initialize_blocking_thread_objects=*/false,
-      base::PassKey<NetworkChangeNotifierLinux>());
-  ncn_linux->InitBlockingThreadObjectsForTesting(  // IN-TEST
-      std::move(netlink_fd));
-  return ncn_linux;
-}
-
 NetworkChangeNotifierLinux::NetworkChangeNotifierLinux(
     const absl::flat_hash_set<std::string>& ignored_interfaces)
     : NetworkChangeNotifierLinux(ignored_interfaces,
@@ -154,19 +141,6 @@ NetworkChangeNotifierLinux::NetworkChangeCalculatorParamsLinux() {
   params.connection_type_offline_delay_ = base::Milliseconds(1500);
   params.connection_type_online_delay_ = base::Milliseconds(500);
   return params;
-}
-
-void NetworkChangeNotifierLinux::InitBlockingThreadObjectsForTesting(
-    base::ScopedFD netlink_fd) {
-  DCHECK(blocking_thread_objects_);
-  blocking_thread_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &NetworkChangeNotifierLinux::BlockingThreadObjects::InitForTesting,
-          // The Unretained pointer is safe here because it's
-          // posted before the deleter can post.
-          base::Unretained(blocking_thread_objects_.get()),
-          std::move(netlink_fd)));
 }
 
 NetworkChangeNotifier::ConnectionType

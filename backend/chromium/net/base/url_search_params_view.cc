@@ -112,14 +112,6 @@ std::string UrlSearchParamsView::SerializeAsUtf8() const {
   return output;
 }
 
-std::vector<std::pair<std::string, std::string>>
-UrlSearchParamsView::GetDecodedParamsForTesting() const {
-  return base::ToVector(params_, [](const KeyValue& key_value) {
-    return std::pair(key_value.unescaped_key,
-                     Unescape(key_value.escaped_value));
-  });
-}
-
 bool UrlSearchParamsView::KeyValue::operator==(const KeyValue& other) const {
   return unescaped_key == other.unescaped_key &&
          EqualsAfterUrlDecoding(escaped_value, other.escaped_value);

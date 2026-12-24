@@ -70,7 +70,6 @@ class NET_EXPORT_PRIVATE NoVarySearchCache {
 
     // For unit tests it is useful to be able to inspect this.
     bool EqualsForTesting(const EraseHandle& rhs) const;
-    bool IsGoneForTesting() const;
 
    private:
     friend class NoVarySearchCache;
@@ -220,10 +219,6 @@ class NET_EXPORT_PRIVATE NoVarySearchCache {
   // Return the maximum size for the cache. Attempting to add more than this
   // many entries will result in older entries being evicted.
   size_t max_size() const { return max_size_; }
-
-  // Returns true if the top-level map is empty. This should be equivalent to
-  // size() == 0 in the absence of bugs.
-  bool IsTopLevelMapEmptyForTesting() const;
 
  private:
   friend struct PickleTraits<NoVarySearchCache>;

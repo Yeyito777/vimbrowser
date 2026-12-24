@@ -105,12 +105,6 @@ NET_EXPORT base::FilePath GenerateFileName(
 // * do not end with ' ' or '.'
 NET_EXPORT bool IsSafePortablePathComponent(const base::FilePath& component);
 
-// Basenames of valid relative paths are IsSafePortableBasename(), and internal
-// path components of valid relative paths are valid path components as
-// described above IsSafePortableBasename(). Valid relative paths are not
-// absolute paths.
-NET_EXPORT bool IsSafePortableRelativePath(const base::FilePath& path);
-
 // Ensures that the filename and extension is safe to use in the filesystem.
 //
 // Assumes that |file_path| already contains a valid path or file name.  On

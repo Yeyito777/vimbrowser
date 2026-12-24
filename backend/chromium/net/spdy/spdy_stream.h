@@ -366,11 +366,6 @@ class NET_EXPORT_PRIVATE SpdyStream {
   // response headers are complete, and it is not in a half-closed state.
   bool IsOpen() const;
 
-  // Returns whether the stream is reserved by remote endpoint: server has sent
-  // intended request headers for a pushed stream, but haven't started response
-  // yet.
-  bool IsReservedRemote() const;
-
   void AddRawReceivedBytes(size_t received_bytes);
   void AddRawSentBytes(size_t sent_bytes);
 
@@ -540,7 +535,6 @@ class NET_EXPORT_PRIVATE SpdyStream {
   bool write_handler_guard_ = false;
 
   const NetworkTrafficAnnotationTag traffic_annotation_;
-
 
   base::WeakPtrFactory<SpdyStream> weak_ptr_factory_{this};
 };

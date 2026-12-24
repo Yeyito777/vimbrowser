@@ -60,22 +60,6 @@ bool CookiePartitionKeyCollection::Contains(
   return ContainsAllKeys() || state_.value().contains(key);
 }
 
-CookiePartitionKeyCollection CookiePartitionKeyCollection::MatchesSite(
-    const net::SchemefulSite& top_level_site) {
-  base::expected<net::CookiePartitionKey, std::string> same_site_key =
-      CookiePartitionKey::FromWire(
-          top_level_site, CookiePartitionKey::AncestorChainBit::kSameSite);
-  base::expected<net::CookiePartitionKey, std::string> cross_site_key =
-      CookiePartitionKey::FromWire(
-          top_level_site, CookiePartitionKey::AncestorChainBit::kCrossSite);
-
-  CHECK(cross_site_key.has_value());
-  CHECK(same_site_key.has_value());
-
-  return net::CookiePartitionKeyCollection(
-      {same_site_key.value(), cross_site_key.value()});
-}
-
 std::ostream& operator<<(std::ostream& os,
                          const CookiePartitionKeyCollection& keys) {
   if (keys.ContainsAllKeys()) {

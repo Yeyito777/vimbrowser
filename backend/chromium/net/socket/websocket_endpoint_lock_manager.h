@@ -91,10 +91,6 @@ class NET_EXPORT_PRIVATE WebSocketEndpointLockManager {
   // Checks that |lock_info_map_| is empty. For tests.
   bool IsEmpty() const;
 
-  // Changes the value of the unlock delay. Returns the previous value of the
-  // delay.
-  base::TimeDelta SetUnlockDelayForTesting(base::TimeDelta new_delay);
-
  private:
   struct LockInfo {
     typedef base::LinkedList<EndpointLock> WaiterQueue;

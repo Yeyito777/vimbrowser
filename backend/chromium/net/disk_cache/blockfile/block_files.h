@@ -59,15 +59,8 @@ class NET_EXPORT_PRIVATE BlockHeader {
   // more records. |block_count| is the number of blocks to allocate.
   bool NeedToGrowBlockFile(int block_count) const;
 
-  // Returns true if this block file can be used to store an extra record of
-  // size |block_count|.
-  bool CanAllocate(int block_count) const;
-
   // Returns the number of empty blocks for this file.
   int EmptyBlocks() const;
-
-  // Returns the minumum number of allocations that can be satisfied.
-  int MinimumAllocations() const;
 
   // Returns the number of blocks that this file can store.
   int Capacity() const;
@@ -77,7 +70,6 @@ class NET_EXPORT_PRIVATE BlockHeader {
 
   // Returns the identifiers of this and the next file (0 if there is none).
   int FileId() const;
-  int NextFileId() const;
 
   // Returns the size of the wrapped structure (BlockFileHeader).
   int Size() const;

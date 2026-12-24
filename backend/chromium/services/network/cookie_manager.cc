@@ -369,10 +369,6 @@ void CookieManager::ConfigureCookieSettings(
   }
 }
 
-void CookieManager::CrashOnGetCookieList() {
-  g_crash_on_get_cookie_list = true;
-}
-
 CookieDeletionInfo DeletionFilterToInfo(mojom::CookieDeletionFilterPtr filter) {
   CookieDeletionInfo delete_info;
 

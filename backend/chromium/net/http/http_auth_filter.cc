@@ -22,18 +22,6 @@ HttpAuthFilterAllowlist::HttpAuthFilterAllowlist(
 
 HttpAuthFilterAllowlist::~HttpAuthFilterAllowlist() = default;
 
-// Add a new domain |filter| to the allowlist, if it's not already there
-bool HttpAuthFilterAllowlist::AddFilter(const std::string& filter,
-                                        HttpAuth::Target target) {
-  if ((target != HttpAuth::AUTH_SERVER) && (target != HttpAuth::AUTH_PROXY))
-    return false;
-  // All proxies pass
-  if (target == HttpAuth::AUTH_PROXY)
-    return true;
-  rules_.AddRuleFromString(filter);
-  return true;
-}
-
 bool HttpAuthFilterAllowlist::IsValid(
     const url::SchemeHostPort& scheme_host_port,
     HttpAuth::Target target) const {

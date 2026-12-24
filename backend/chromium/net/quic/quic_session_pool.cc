@@ -36,7 +36,6 @@
 #include "net/base/address_list.h"
 #include "net/base/connection_endpoint_metadata.h"
 #include "net/base/features.h"
-#include "net/base/http_user_agent_settings.h"
 #include "net/base/ip_address.h"
 #include "net/base/net_errors.h"
 #include "net/base/network_anonymization_key.h"
@@ -47,7 +46,6 @@
 #include "net/cert/cert_verifier.h"
 #include "net/dns/host_resolver.h"
 #include "net/dns/public/secure_dns_policy.h"
-#include "net/http/http_proxy_connect_job.h"
 #include "net/log/net_log.h"
 #include "net/log/net_log_capture_mode.h"
 #include "net/log/net_log_event_type.h"
@@ -64,7 +62,6 @@
 #include "net/quic/quic_session_key.h"
 #include "net/quic/quic_session_pool_direct_job.h"
 #include "net/quic/quic_session_pool_job.h"
-#include "net/quic/quic_session_pool_proxy_job.h"
 #include "net/socket/client_socket_factory.h"
 #include "net/socket/next_proto.h"
 #include "net/socket/socket_performance_watcher.h"
@@ -334,9 +331,6 @@ int QuicSessionRequest::Request(
     url::SchemeHostPort destination,
     quic::ParsedQuicVersion quic_version,
     const ProxyChain& proxy_chain,
-    std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag,
-    const HttpUserAgentSettings* http_user_agent_settings,
-    SessionUsage session_usage,
     PrivacyMode privacy_mode,
     RequestPriority priority,
     const SocketTag& socket_tag,
@@ -357,24 +351,18 @@ int QuicSessionRequest::Request(
 
   net_error_details_ = net_error_details;
 
-  // Note that `disable_cert_verification_network_fetches` must be true for
-  // proxies to avoid deadlock. See comment on
-  // `SSLConfig::disable_cert_verification_network_fetches`.
   bool disable_cert_verification_network_fetches =
       !!(cert_verify_flags & CertVerifier::VERIFY_DISABLE_NETWORK_FETCHES);
-  CHECK(session_usage != SessionUsage::kProxy ||
-        disable_cert_verification_network_fetches);
-  session_key_ = QuicSessionKey(
-      HostPortPair::FromURL(url), privacy_mode, proxy_chain, session_usage,
-      socket_tag, network_anonymization_key, secure_dns_policy,
-      require_dns_https_alpn, disable_cert_verification_network_fetches);
-  bool use_dns_aliases = session_usage != SessionUsage::kProxy;
+  session_key_ = QuicSessionKey(HostPortPair::FromURL(url), privacy_mode,
+                                proxy_chain, SessionUsage::kDestination,
+                                socket_tag, network_anonymization_key,
+                                secure_dns_policy, require_dns_https_alpn,
+                                disable_cert_verification_network_fetches);
 
-  int rv = pool_->RequestSession(
-      session_key_, std::move(destination), quic_version,
-      std::move(proxy_annotation_tag), session_creation_initiator,
-      http_user_agent_settings, priority, use_dns_aliases, cert_verify_flags,
-      url, net_log, this);
+  int rv =
+      pool_->RequestSession(session_key_, std::move(destination), quic_version,
+                            session_creation_initiator, priority,
+                            cert_verify_flags, url, net_log, this);
   if (rv == ERR_IO_PENDING) {
     net_log_ = net_log;
     callback_ = std::move(callback);
@@ -685,11 +673,8 @@ int QuicSessionPool::RequestSession(
     const QuicSessionKey& session_key,
     url::SchemeHostPort destination,
     quic::ParsedQuicVersion quic_version,
-    std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag,
     MultiplexedSessionCreationInitiator session_creation_initiator,
-    const HttpUserAgentSettings* http_user_agent_settings,
     RequestPriority priority,
-    bool use_dns_aliases,
     int cert_verify_flags,
     const GURL& url,
     const NetLogWithSource& net_log,
@@ -728,35 +713,16 @@ int QuicSessionPool::RequestSession(
 
   CheckQuicSessionKeyMismatch(session_key, destination);
 
-  // If a proxy is in use, then a traffic annotation is required.
-  if (!session_key.proxy_chain().is_direct()) {
-    DCHECK(proxy_annotation_tag);
-  }
-
+  DCHECK(session_key.proxy_chain().is_direct());
   QuicSessionAliasKey key(destination, session_key);
-  std::unique_ptr<Job> job;
-  // Connect start time, but only for direct connections to a proxy.
-  std::optional<base::TimeTicks> proxy_connect_start_time = std::nullopt;
-  if (session_key.proxy_chain().is_direct()) {
-    if (session_key.session_usage() == SessionUsage::kProxy) {
-      proxy_connect_start_time = base::TimeTicks::Now();
-    }
-    job = std::make_unique<DirectJob>(
-        this, quic_version, host_resolver_, std::move(key),
-        CreateCryptoConfigHandle(QuicCryptoClientConfigKey(session_key)),
-        priority, use_dns_aliases, session_key.require_dns_https_alpn(),
-        cert_verify_flags, session_creation_initiator, net_log);
-  } else {
-    job = std::make_unique<ProxyJob>(
-        this, quic_version, std::move(key), *proxy_annotation_tag,
-        session_creation_initiator, http_user_agent_settings,
-        CreateCryptoConfigHandle(QuicCryptoClientConfigKey(session_key)),
-        priority, cert_verify_flags, net_log);
-  }
+  auto job = std::make_unique<DirectJob>(
+      this, quic_version, host_resolver_, std::move(key),
+      CreateCryptoConfigHandle(QuicCryptoClientConfigKey(session_key)),
+      priority, session_key.require_dns_https_alpn(), cert_verify_flags,
+      session_creation_initiator, net_log);
   job->AssociateWithNetLogSource(net_log);
   int rv = job->Run(base::BindOnce(&QuicSessionPool::OnJobComplete,
-                                   weak_factory_.GetWeakPtr(), job.get(),
-                                   proxy_connect_start_time));
+                                   weak_factory_.GetWeakPtr(), job.get()));
   if (rv == ERR_IO_PENDING) {
     job->AddRequest(request);
     active_jobs_[session_key] = std::move(job);
@@ -957,10 +923,6 @@ void QuicSessionPool::FinishConnectAndConfigureSocket(
     return;
   }
 
-  if (params_.ios_network_service_type > 0) {
-    socket->SetIOSNetworkServiceType(params_.ios_network_service_type);
-  }
-
   socket->GetLocalAddress(&local_address_);
   if (need_to_check_persisted_supports_quic_) {
     need_to_check_persisted_supports_quic_ = false;
@@ -1049,10 +1011,6 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
     return rv;
   }
 
-  if (params_.ios_network_service_type > 0) {
-    socket->SetIOSNetworkServiceType(params_.ios_network_service_type);
-  }
-
   socket->GetLocalAddress(&local_address_);
   if (need_to_check_persisted_supports_quic_) {
     need_to_check_persisted_supports_quic_ = false;
@@ -1072,12 +1030,8 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
 std::unique_ptr<DatagramClientSocket> QuicSessionPool::CreateSocket(
     NetLog* net_log,
     const NetLogSource& source) {
-  auto socket = client_socket_factory_->CreateDatagramClientSocket(
+  return client_socket_factory_->CreateDatagramClientSocket(
       DatagramSocket::DEFAULT_BIND, net_log, source);
-  if (params_.enable_socket_recv_optimization) {
-    socket->EnableRecvOptimization();
-  }
-  return socket;
 }
 
 void QuicSessionPool::OnTrustStoreChanged() {
@@ -1165,27 +1119,6 @@ const std::set<std::string>& QuicSessionPool::GetDnsAliasesForSessionKey(
   return it->second;
 }
 
-void QuicSessionPool::ActivateSessionForTesting(
-    std::unique_ptr<QuicChromiumClientSession> new_session) {
-  QuicChromiumClientSession* session = new_session.get();
-  all_sessions_.insert(std::move(new_session));
-  ActivateSession(session->session_alias_key(), session,
-                  std::set<std::string>());
-}
-
-void QuicSessionPool::DeactivateSessionForTesting(
-    QuicChromiumClientSession* session) {
-  OnSessionGoingAway(session);
-  auto it = all_sessions_.find(session);
-  CHECK(it != all_sessions_.end());
-  all_sessions_.erase(it);
-}
-
-void QuicSessionPool::SetTimeDelayForWaitingJobForTesting(
-    base::TimeDelta delay) {
-  time_delay_for_waiting_job_for_testing_ = delay;
-}
-
 quic::ParsedQuicVersion QuicSessionPool::SelectQuicVersion(
     const quic::ParsedQuicVersion& known_quic_version,
     const ConnectionEndpointMetadata& metadata,
@@ -1231,8 +1164,7 @@ void QuicSessionPool::LogConnectionIpPooling(bool pooled) {
 QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
     const QuicSessionAliasKey& key,
     const std::vector<IPEndPoint>& ip_endpoints,
-    const std::set<std::string>& aliases,
-    bool use_dns_aliases) {
+    const std::set<std::string>& aliases) {
   const quic::QuicServerId& server_id(key.server_id());
 
   DCHECK(!HasActiveSession(key.session_key()));
@@ -1247,11 +1179,7 @@ QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
       if (!session->CanPool(server_id.host(), key.session_key())) {
         continue;
       }
-      std::set<std::string> dns_aliases;
-      if (use_dns_aliases) {
-        dns_aliases = aliases;
-      }
-      ActivateAndMapSessionToAliasKey(session, key, std::move(dns_aliases));
+      ActivateAndMapSessionToAliasKey(session, key, aliases);
       LogFindMatchingIpSessionResult(net_log_, MATCHING_IP_SESSION_FOUND,
                                      session, key.destination());
       return session;
@@ -1273,11 +1201,7 @@ QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
     can_pool = true;
     // TODO(fayang): consider to use CanWaiveIpMatching().
     if (session->received_origins().contains(key.destination())) {
-      std::set<std::string> dns_aliases;
-      if (use_dns_aliases) {
-        dns_aliases = aliases;
-      }
-      ActivateAndMapSessionToAliasKey(session, key, std::move(dns_aliases));
+      ActivateAndMapSessionToAliasKey(session, key, aliases);
       LogFindMatchingIpSessionResult(net_log_, POOLED_WITH_DIFFERENT_IP_SESSION,
                                      session, key.destination());
       return session;
@@ -1293,18 +1217,7 @@ QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
   return nullptr;
 }
 
-void QuicSessionPool::OnJobComplete(
-    Job* job,
-    std::optional<base::TimeTicks> proxy_connect_start_time,
-    int rv) {
-  if (proxy_connect_start_time) {
-    HttpProxyConnectJob::EmitConnectLatency(
-        NextProto::kProtoQUIC, ProxyServer::Scheme::SCHEME_QUIC,
-        rv == 0 ? HttpProxyConnectJob::HttpConnectResult::kSuccess
-                : HttpProxyConnectJob::HttpConnectResult::kError,
-        base::TimeTicks::Now() - *proxy_connect_start_time);
-  }
-
+void QuicSessionPool::OnJobComplete(Job* job, int rv) {
   auto job_iter = active_jobs_.find(job->key().session_key());
   CHECK(job_iter != active_jobs_.end());
   CHECK_EQ(job_iter->second.get(), job);
@@ -1372,123 +1285,17 @@ int QuicSessionPool::CreateSessionSync(
   if (rv != OK) {
     return rv;
   }
-  base::expected<QuicChromiumClientSession*, int> result =
-      CreateSessionHelper(
-          std::move(key), quic_version, cert_verify_flags, require_confirmation,
-          std::move(peer_address), std::move(metadata),
-          dns_resolution_start_time, dns_resolution_end_time,
-          /*session_max_packet_length=*/0, net_log, std::move(socket),
-          session_creation_initiator);
+  base::expected<QuicChromiumClientSession*, int> result = CreateSessionHelper(
+      std::move(key), quic_version, cert_verify_flags, require_confirmation,
+      std::move(peer_address), std::move(metadata), dns_resolution_start_time,
+      dns_resolution_end_time, net_log, std::move(socket),
+      session_creation_initiator);
   if (!result.has_value()) {
     return result.error();
   }
 
   *session = result.value();
   return OK;
-}
-
-int QuicSessionPool::CreateSessionOnProxyStream(
-    CreateSessionCallback callback,
-    QuicSessionAliasKey key,
-    quic::ParsedQuicVersion quic_version,
-    int cert_verify_flags,
-    bool require_confirmation,
-    IPEndPoint local_address,
-    IPEndPoint proxy_peer_address,
-    std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
-    std::string user_agent,
-    const NetLogWithSource& net_log) {
-  // Use the host and port from the proxy server along with the example URI
-  // template in https://datatracker.ietf.org/doc/html/rfc9298#section-2.
-  const ProxyChain& proxy_chain = key.session_key().proxy_chain();
-  const ProxyServer& last_proxy = proxy_chain.Last();
-  const quic::QuicServerId& server_id = key.server_id();
-  const std::string encocded_host =
-      base::EscapeQueryParamValue(last_proxy.GetHost().c_str(), false);
-  GURL url(base::StringPrintf("https://%s:%d/.well-known/masque/udp/%s/%d/",
-                              last_proxy.GetHost().c_str(),
-                              last_proxy.GetPort(), server_id.host().c_str(),
-                              server_id.port()));
-
-  auto socket = std::make_unique<QuicProxyDatagramClientSocket>(
-      url, key.session_key().proxy_chain(), user_agent, net_log,
-      proxy_delegate_);
-  QuicProxyDatagramClientSocket* socket_ptr = socket.get();
-
-  socket->ApplySocketTag(key.session_key().socket_tag());
-
-  // No host resolution took place, so pass an empty metadata, and
-  // pretend resolution started and ended right now.
-  ConnectionEndpointMetadata metadata;
-  auto dns_resolution_time = base::TimeTicks::Now();
-
-  // Maximum packet length for the session inside this stream is limited
-  // by the largest message payload allowed, accounting for the quarter-stream
-  // ID (up to 8 bytes) and the context ID (1 byte). If we cannot determine the
-  // max payload size for the stream, or there is no room for the overhead, use
-  // 0 as a sentinel value to use the default packet size.
-  quic::QuicPacketLength quarter_stream_id_length =
-      quiche::QuicheDataWriter::GetVarInt62Len(proxy_stream->id() / 4);
-  constexpr quic::QuicPacketLength context_id_length = 1;
-  quic::QuicPacketLength guaranteed_largest_message_payload =
-      proxy_stream->GetGuaranteedLargestMessagePayload();
-  quic::QuicPacketLength overhead =
-      quarter_stream_id_length + context_id_length;
-  quic::QuicPacketLength session_max_packet_length =
-      guaranteed_largest_message_payload > overhead
-          ? guaranteed_largest_message_payload - overhead
-          : 0;
-
-  auto [on_connected_via_stream_async, on_connected_via_stream_sync] =
-      base::SplitOnceCallback(base::BindOnce(
-          &QuicSessionPool::FinishCreateSession, weak_factory_.GetWeakPtr(),
-          std::move(callback), std::move(key), quic_version, cert_verify_flags,
-          require_confirmation, proxy_peer_address, std::move(metadata),
-          dns_resolution_time, dns_resolution_time, session_max_packet_length,
-          net_log, std::move(socket),
-          MultiplexedSessionCreationInitiator::kUnknown));
-
-  int rv = socket_ptr->ConnectViaStream(
-      std::move(local_address), std::move(proxy_peer_address),
-      std::move(proxy_stream), std::move(on_connected_via_stream_async));
-  if (rv != ERR_IO_PENDING) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce([](CompletionOnceCallback callback,
-                                     int rv) { std::move(callback).Run(rv); },
-                                  std::move(on_connected_via_stream_sync), rv));
-  }
-
-  return ERR_IO_PENDING;
-}
-
-void QuicSessionPool::FinishCreateSession(
-    CreateSessionCallback callback,
-    QuicSessionAliasKey key,
-    quic::ParsedQuicVersion quic_version,
-    int cert_verify_flags,
-    bool require_confirmation,
-    IPEndPoint peer_address,
-    ConnectionEndpointMetadata metadata,
-    base::TimeTicks dns_resolution_start_time,
-    base::TimeTicks dns_resolution_end_time,
-    quic::QuicPacketLength session_max_packet_length,
-    const NetLogWithSource& net_log,
-    std::unique_ptr<DatagramClientSocket> socket,
-    MultiplexedSessionCreationInitiator session_creation_initiator,
-    int rv) {
-  if (rv != OK) {
-    CHECK_NE(rv, ERR_IO_PENDING);
-    std::move(callback).Run(base::unexpected(rv));
-    return;
-  }
-  base::expected<QuicChromiumClientSession*, int> result =
-      CreateSessionHelper(
-          std::move(key), quic_version, cert_verify_flags, require_confirmation,
-          std::move(peer_address), std::move(metadata),
-          dns_resolution_start_time, dns_resolution_end_time,
-          session_max_packet_length, net_log, std::move(socket),
-          session_creation_initiator);
-  std::move(callback).Run(std::move(result));
 }
 
 base::expected<QuicChromiumClientSession*, int>
@@ -1501,7 +1308,6 @@ QuicSessionPool::CreateSessionHelper(
     ConnectionEndpointMetadata metadata,
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
-    quic::QuicPacketLength session_max_packet_length,
     const NetLogWithSource& net_log,
     std::unique_ptr<DatagramClientSocket> socket,
     MultiplexedSessionCreationInitiator session_creation_initiator) {
@@ -1530,17 +1336,7 @@ QuicSessionPool::CreateSessionHelper(
       writer, true /* owns_writer */, quic::Perspective::IS_CLIENT,
       {quic_version});
 
-  // Calculate the max packet length for this connection. If the session is
-  // carrying proxy traffic, add the `additional_proxy_packet_length`.
-  size_t max_packet_length = params_.max_packet_length;
-  if (key.session_key().session_usage() == SessionUsage::kProxy) {
-    max_packet_length += params_.additional_proxy_packet_length;
-  }
-  // Restrict that length by the session maximum, if given.
-  if (session_max_packet_length > 0) {
-    max_packet_length = std::min(static_cast<size_t>(session_max_packet_length),
-                                 max_packet_length);
-  }
+  const size_t max_packet_length = params_.max_packet_length;
   DVLOG(1) << "Session to " << key.destination().Serialize()
            << " has max packet length " << max_packet_length;
   connection->SetMaxPacketLength(max_packet_length);

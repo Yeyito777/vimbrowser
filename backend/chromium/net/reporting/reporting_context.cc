@@ -92,10 +92,6 @@ void ReportingContext::NotifyEndpointsUpdatedForOrigin(
     observer.OnEndpointsUpdatedForOrigin(endpoints);
 }
 
-bool ReportingContext::IsReportDataPersisted() const {
-  return store_ && policy_.persist_reports_across_restarts;
-}
-
 bool ReportingContext::IsClientDataPersisted() const {
   return store_ && policy_.persist_clients_across_restarts;
 }

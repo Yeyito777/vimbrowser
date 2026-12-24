@@ -127,10 +127,6 @@ bool IsPortValid(int port) {
   return port >= 0 && port <= std::numeric_limits<uint16_t>::max();
 }
 
-bool IsWellKnownPort(int port) {
-  return port >= 0 && port < 1024;
-}
-
 bool IsPortAllowedForScheme(int port, std::string_view url_scheme) {
   // Reject invalid ports.
   if (!IsPortValid(port))
@@ -149,10 +145,6 @@ bool IsPortAllowedForScheme(int port, std::string_view url_scheme) {
   }
 
   return true;
-}
-
-size_t GetCountOfExplicitlyAllowedPorts() {
-  return GetExplicitlyAllowedPorts().size();
 }
 
 // Specifies a comma separated list of port numbers that should be accepted

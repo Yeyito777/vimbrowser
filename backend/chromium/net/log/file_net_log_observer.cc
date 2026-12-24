@@ -384,16 +384,6 @@ FileNetLogObserver::CreateUnboundedPreExisting(
                         std::move(constants));
 }
 
-std::unique_ptr<FileNetLogObserver> FileNetLogObserver::CreateBoundedFile(
-    base::File output_file,
-    uint64_t max_total_size,
-    NetLogCaptureMode capture_mode,
-    std::unique_ptr<base::DictValue> constants) {
-  return CreateInternal(base::FilePath(), base::FilePath(),
-                        std::make_optional<base::File>(std::move(output_file)),
-                        max_total_size, 1, capture_mode, std::move(constants));
-}
-
 FileNetLogObserver::~FileNetLogObserver() {
   if (net_log()) {
     // StopObserving was not called.
@@ -446,17 +436,6 @@ void FileNetLogObserver::OnAddEntry(const NetLogEntry& entry) {
         base::BindOnce(&FileNetLogObserver::FileWriter::Flush,
                        base::Unretained(file_writer_.get()), write_queue_));
   }
-}
-
-std::unique_ptr<FileNetLogObserver> FileNetLogObserver::CreateBoundedForTests(
-    const base::FilePath& log_path,
-    uint64_t max_total_size,
-    size_t total_num_event_files,
-    NetLogCaptureMode capture_mode,
-    std::unique_ptr<base::DictValue> constants) {
-  return CreateInternal(log_path, SiblingInprogressDirectory(log_path),
-                        std::nullopt, max_total_size, total_num_event_files,
-                        capture_mode, std::move(constants));
 }
 
 std::unique_ptr<FileNetLogObserver> FileNetLogObserver::CreateInternal(

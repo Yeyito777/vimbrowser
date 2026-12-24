@@ -104,15 +104,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   void Initialize(mojom::NetworkServiceParamsPtr params,
                   bool mock_network_change_notifier = false);
 
-  // Pretends that the system DNS configuration just changed to a basic,
-  // single-server, localhost-only configuration. This method also effectively
-  // unsubscribes the singleton `net::SystemDnsConfigChangeNotifier` owned by
-  // `net::NetworkChangeNotifier` from future changes to the real configuration,
-  // ensuring that our fake configuration will not be clobbered by network
-  // changes that occur while tests run.
-  // Once this is finished, `replace_cb` will run.
-  void ReplaceSystemDnsConfigForTesting(base::OnceClosure replace_cb);
-
   void SetTestDohConfigForTesting(net::SecureDnsMode secure_dns_mode,
                                   const net::DnsOverHttpsConfig& doh_config);
 
@@ -298,8 +289,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   bool exclusive_cookie_database_locking() const {
     return exclusive_cookie_database_locking_;
   }
-
-  static NetworkService* GetNetworkServiceForTesting();
 
   std::unique_ptr<DevtoolsDurableMessageWriter> MaybeCreateDurableMessageWriter(
       const base::UnguessableToken& throttling_profile_id,

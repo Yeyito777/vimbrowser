@@ -236,27 +236,6 @@ class NET_EXPORT CanonicalCookie : public CookieBase {
       CookieSourceType source_type,
       CanonicalCookieFromStorageCallSite call_site);
 
-  // Create a CanonicalCookie that is not guaranteed to actually be Canonical
-  // for tests. Use this only if you want to bypass parameter validation to
-  // create a cookie that otherwise shouldn't be possible to store.
-  static std::unique_ptr<CanonicalCookie> CreateUnsafeCookieForTesting(
-      const std::string& name,
-      const std::string& value,
-      const std::string& domain,
-      const std::string& path,
-      base::Time creation,
-      base::Time expiration,
-      base::Time last_access,
-      base::Time last_update,
-      bool secure,
-      bool httponly,
-      CookieSameSite same_site,
-      CookiePriority priority,
-      std::optional<CookiePartitionKey> partition_key = std::nullopt,
-      CookieSourceScheme scheme_secure = CookieSourceScheme::kUnset,
-      int source_port = url::PORT_UNSPECIFIED,
-      CookieSourceType source_type = CookieSourceType::kUnknown);
-
   // Like Create but with some more friendly defaults for use in tests.
   static std::unique_ptr<CanonicalCookie> CreateForTesting(
       const GURL& url,
@@ -354,10 +333,6 @@ class NET_EXPORT CanonicalCookie : public CookieBase {
   // is likely different.
   bool IsProbablyEquivalentTo(const CanonicalCookie& other) const;
 
-  // Returns true if the |other| cookie's data members (instance variables)
-  // match, for comparing cookies in collections.
-  bool HasEquivalentDataMembers(const CanonicalCookie& other) const;
-
   // Checks if a another cookie is equivalent to this one with respect to what
   // information about cookies is revealed to the web platform.
   //
@@ -418,10 +393,6 @@ class NET_EXPORT CanonicalCookie : public CookieBase {
   bool IsEffectivelySameSiteNone(CookieAccessSemantics access_semantics =
                                      CookieAccessSemantics::UNKNOWN) const;
 
-  CookieEffectiveSameSite GetEffectiveSameSiteForTesting(
-      CookieAccessSemantics access_semantics =
-          CookieAccessSemantics::UNKNOWN) const;
-
   // Returns the cookie line (e.g. "cookie1=value1; cookie2=value2") represented
   // by |cookies|. The string is built in the same order as the given list.
   static std::string BuildCookieLine(const CookieList& cookies);
@@ -429,11 +400,6 @@ class NET_EXPORT CanonicalCookie : public CookieBase {
   // Same as above but takes a CookieAccessResultList
   // (ignores the access result).
   static std::string BuildCookieLine(const CookieAccessResultList& cookies);
-
-  // Takes a single CanonicalCookie and returns a cookie line containing the
-  // attributes of |cookie| formatted like a http set cookie header.
-  // (e.g. "cookie1=value1; domain=abc.com; path=/; secure").
-  static std::string BuildCookieAttributesLine(const CanonicalCookie& cookie);
 
  private:
   FRIEND_TEST_ALL_PREFIXES(CanonicalCookieTest,

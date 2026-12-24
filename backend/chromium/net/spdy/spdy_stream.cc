@@ -685,10 +685,6 @@ bool SpdyStream::IsOpen() const {
   return io_state_ == STATE_OPEN;
 }
 
-bool SpdyStream::IsReservedRemote() const {
-  return io_state_ == STATE_RESERVED_REMOTE;
-}
-
 void SpdyStream::AddRawReceivedBytes(size_t received_bytes) {
   raw_received_bytes_ += received_bytes;
 }

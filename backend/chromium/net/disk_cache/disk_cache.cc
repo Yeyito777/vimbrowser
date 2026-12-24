@@ -443,17 +443,6 @@ void FlushCacheThreadForTesting() {
   BackendImpl::FlushForTesting();
 }
 
-void FlushCacheThreadAsynchronouslyForTesting(base::OnceClosure callback) {
-  auto repeating_callback = base::BarrierClosure(2, std::move(callback));
-
-  // For simple backend.
-  base::ThreadPoolInstance::Get()->FlushAsyncForTesting(  // IN-TEST
-      base::BindPostTaskToCurrentDefault(repeating_callback));
-
-  // Block backend.
-  BackendImpl::FlushAsynchronouslyForTesting(repeating_callback);
-}
-
 int64_t Backend::CalculateSizeOfEntriesBetween(
     base::Time initial_time,
     base::Time end_time,

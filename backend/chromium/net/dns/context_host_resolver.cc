@@ -152,21 +152,9 @@ const URLRequestContext* ContextHostResolver::GetContextForTesting() const {
   return resolve_context_ ? resolve_context_->url_request_context() : nullptr;
 }
 
-size_t ContextHostResolver::LastRestoredCacheSize() const {
-  return resolve_context_->host_cache()
-             ? resolve_context_->host_cache()->last_restore_size()
-             : 0;
-}
-
 size_t ContextHostResolver::CacheSize() const {
   return resolve_context_->host_cache() ? resolve_context_->host_cache()->size()
                                         : 0;
-}
-
-void ContextHostResolver::SetHostResolverSystemParamsForTest(
-    const HostResolverSystemTask::Params& host_resolver_system_params) {
-  manager_->set_host_resolver_system_params_for_test(  // IN-TEST
-      host_resolver_system_params);
 }
 
 void ContextHostResolver::SetTickClockForTesting(

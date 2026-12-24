@@ -28,7 +28,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PMessageThrottler {
   virtual ~P2PMessageThrottler();
 
   bool DropNextPacket(size_t packet_len);
-  void SetSendIceBandwidth(int bandwith_kbps);
 
  private:
   std::unique_ptr<webrtc::DataRateLimiter> rate_limiter_;

@@ -312,13 +312,6 @@ PermissiveGetHostRegistryLength(std::u16string_view host,
 
 typedef const struct DomainRule* (*FindDomainPtr)(const char*, unsigned int);
 
-// Used for unit tests. Uses default domains.
-NET_EXPORT_PRIVATE void ResetFindDomainGraphForTesting();
-
-// Used for unit tests, so that a frozen list of domains is used.
-NET_EXPORT_PRIVATE void SetFindDomainGraphForTesting(
-    base::span<const uint8_t> domains);
-
 }  // namespace net::registry_controlled_domains
 
 #endif  // NET_BASE_REGISTRY_CONTROLLED_DOMAINS_REGISTRY_CONTROLLED_DOMAIN_H_

@@ -414,11 +414,6 @@ ComputeFirstPartySetMetadataMaybeAsync(
     base::OnceCallback<void(FirstPartySetMetadata,
                             FirstPartySetsCacheFilter::MatchInfo)> callback);
 
-// Converts a string representing the http request method to its enum
-// representation.
-NET_EXPORT CookieOptions::SameSiteCookieContext::ContextMetadata::HttpMethod
-HttpMethodStringToEnum(std::string_view in);
-
 // Takes a CookieAccessResult and returns a bool, returning true if the
 // CookieInclusionStatus in CookieAccessResult was set to "include", else
 // returning false.
@@ -432,9 +427,6 @@ NET_EXPORT bool IsCookieAccessResultInclude(
 // results (for callers who only care about cookies).
 NET_EXPORT CookieList
 StripAccessResults(const CookieAccessResultList& cookie_access_result_list);
-
-// Records port related metrics from Omnibox navigations.
-NET_EXPORT void RecordCookiePortOmniboxHistograms(const GURL& url);
 
 // Checks invariants that should be upheld w.r.t. the included and excluded
 // cookies. Namely: the included cookies should be elements of

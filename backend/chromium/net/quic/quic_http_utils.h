@@ -21,9 +21,6 @@ namespace net {
 NET_EXPORT_PRIVATE spdy::SpdyPriority ConvertRequestPriorityToQuicPriority(
     RequestPriority priority);
 
-NET_EXPORT_PRIVATE RequestPriority
-ConvertQuicPriorityToRequestPriority(spdy::SpdyPriority priority);
-
 // Converts a quiche::HttpHeaderBlock, stream_id and priority into NetLog event
 // parameters.
 NET_EXPORT base::DictValue QuicRequestNetLogParams(

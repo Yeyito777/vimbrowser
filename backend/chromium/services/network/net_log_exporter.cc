@@ -107,11 +107,6 @@ base::FilePath NetLogExporter::CreateScratchDirForNetworkService(
   return CreateScratchDir(base::RepeatingCallback<base::FilePath()>());
 }
 
-void NetLogExporter::SetCreateScratchDirHandlerForTesting(
-    const base::RepeatingCallback<base::FilePath()>& handler) {
-  scratch_dir_create_handler_for_tests_ = handler;
-}
-
 void NetLogExporter::CloseFileOffThread(base::File file) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 

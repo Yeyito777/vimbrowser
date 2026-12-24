@@ -36,9 +36,6 @@ struct NET_EXPORT NetLogEntry {
   // unittests.
   NetLogEntry Clone() const;
 
-  // Returns true if the entry has value for |params|.
-  bool HasParams() const;
-
   NetLogEventType type;
   NetLogSource source;
   NetLogEventPhase phase;

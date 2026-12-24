@@ -77,8 +77,4 @@ OwnedUDPSocketCount TryAcquireGlobalUDPSocketCount() {
   return OwnedUDPSocketCount(!success);
 }
 
-int GetGlobalUDPSocketCountForTesting() {
-  return GlobalUDPSocketCounts::Get().GetCountForTesting();
-}
-
 }  // namespace net

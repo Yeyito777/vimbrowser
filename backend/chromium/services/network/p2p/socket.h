@@ -87,9 +87,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PSocket : public mojom::P2PSocket {
       const P2PHostAndIPEndPoint& remote_address,
       const net::NetworkAnonymizationKey& network_anonymization_key) = 0;
 
-  mojo::PendingRemote<mojom::P2PSocketClient> ReleaseClientForTesting();
-  mojo::PendingReceiver<mojom::P2PSocket> ReleaseReceiverForTesting();
-
  protected:
   friend class P2PSocketTcpTestBase;
 
@@ -138,8 +135,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PSocket : public mojom::P2PSocket {
   static bool GetStunPacketType(base::span<const uint8_t> data,
                                 StunMessageType* type);
   static bool IsRequestOrResponse(StunMessageType type);
-
-  static void ReportSocketError(int result, const char* histogram_name);
 
   // Should be called by subclasses on protocol errors. Closes P2PSocket and
   // P2PSocketClient channels and calls delegate_->DestroySocket() to

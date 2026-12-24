@@ -180,12 +180,6 @@ void ParseHostsWithCommaMode(const std::string& contents,
 
 }  // namespace
 
-void ParseHostsWithCommaModeForTesting(const std::string& contents,
-                                       DnsHosts* dns_hosts,
-                                       ParseHostsCommaMode comma_mode) {
-  ParseHostsWithCommaMode(contents, dns_hosts, comma_mode);
-}
-
 void ParseHosts(const std::string& contents, DnsHosts* dns_hosts) {
   ParseHostsCommaMode comma_mode;
 #if BUILDFLAG(IS_APPLE)

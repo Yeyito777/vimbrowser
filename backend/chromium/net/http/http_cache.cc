@@ -614,15 +614,6 @@ HttpNetworkSession* HttpCache::GetSession() {
   return network_layer_->GetSession();
 }
 
-std::unique_ptr<HttpTransactionFactory>
-HttpCache::SetHttpNetworkTransactionFactoryForTesting(
-    std::unique_ptr<HttpTransactionFactory> new_network_layer) {
-  std::unique_ptr<HttpTransactionFactory> old_network_layer(
-      std::move(network_layer_));
-  network_layer_ = std::move(new_network_layer);
-  return old_network_layer;
-}
-
 // static
 std::string HttpCache::GetResourceURLFromHttpCacheKey(const std::string& key) {
   // The key format is:

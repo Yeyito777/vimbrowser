@@ -337,9 +337,6 @@ class MDnsTransactionImpl final : public MDnsTransaction,
   void TriggerCallback(MDnsTransaction::Result result,
                        const RecordParsed* record);
 
-  // Internal callback for when a cache record is found.
-  void CacheRecordFound(const RecordParsed* record);
-
   // Signal the transactionis over and release all related resources.
   void SignalTransactionOver();
 

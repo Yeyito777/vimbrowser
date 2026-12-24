@@ -105,14 +105,6 @@ HttpAuthHandlerRegistryFactory::HttpAuthHandlerRegistryFactory(
 
 HttpAuthHandlerRegistryFactory::~HttpAuthHandlerRegistryFactory() = default;
 
-void HttpAuthHandlerRegistryFactory::SetHttpAuthPreferences(
-    const std::string& scheme,
-    const HttpAuthPreferences* prefs) {
-  HttpAuthHandlerFactory* factory = GetSchemeFactory(scheme);
-  if (factory)
-    factory->set_http_auth_preferences(prefs);
-}
-
 void HttpAuthHandlerRegistryFactory::RegisterSchemeFactory(
     const std::string& scheme,
     std::unique_ptr<HttpAuthHandlerFactory> factory) {
@@ -245,11 +237,6 @@ int HttpAuthHandlerRegistryFactory::CreateAuthHandler(
   return net_error;
 }
 
-bool HttpAuthHandlerRegistryFactory::IsSchemeAllowedForTesting(
-    const std::string& scheme) const {
-  return IsSchemeAllowed(scheme);
-}
-
 bool HttpAuthHandlerRegistryFactory::IsSchemeAllowed(
     const std::string& scheme) const {
   if (http_auth_preferences() && http_auth_preferences()->allowed_schemes()) {
@@ -259,15 +246,6 @@ bool HttpAuthHandlerRegistryFactory::IsSchemeAllowed(
 }
 
 #if BUILDFLAG(USE_KERBEROS)
-std::optional<std::string>
-HttpAuthHandlerRegistryFactory::GetNegotiateLibraryNameForTesting() const {
-  if (!IsSchemeAllowed(kNegotiateAuthScheme))
-    return std::nullopt;
-
-  return reinterpret_cast<HttpAuthHandlerNegotiate::Factory*>(
-             GetSchemeFactory(kNegotiateAuthScheme))
-      ->GetLibraryNameForTesting();  // IN-TEST
-}
 #endif
 
 HttpAuthHandlerFactory* HttpAuthHandlerRegistryFactory::GetSchemeFactory(

@@ -173,12 +173,6 @@ const url::SchemeHostPort& HostResolver::Host::AsSchemeHostPort() const {
   return *scheme_host_port;
 }
 
-const HostPortPair& HostResolver::Host::AsHostPortPair() const {
-  const HostPortPair* host_port_pair = std::get_if<HostPortPair>(&host_);
-  DCHECK(host_port_pair);
-  return *host_port_pair;
-}
-
 HostResolver::ManagerOptions::ManagerOptions() = default;
 
 HostResolver::ManagerOptions::ManagerOptions(const ManagerOptions& other) =

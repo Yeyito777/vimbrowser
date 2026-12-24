@@ -20,17 +20,10 @@ namespace net {
 // reserved).  Should be used before casting a port to a uint16_t.
 NET_EXPORT bool IsPortValid(int port);
 
-// Returns true if the port is in the range [0, 1023]. These ports are
-// registered by IANA and typically need root access to listen on.
-NET_EXPORT bool IsWellKnownPort(int port);
-
 // Checks if the port is allowed for the specified scheme.  Ports set as allowed
 // with SetExplicitlyAllowedPorts() or by using ScopedPortException() will be
 // considered allowed for any scheme.
 NET_EXPORT bool IsPortAllowedForScheme(int port, std::string_view url_scheme);
-
-// Returns the number of explicitly allowed ports; for testing.
-NET_EXPORT_PRIVATE size_t GetCountOfExplicitlyAllowedPorts();
 
 // Set the list of ports to be allowed that otherwise would not be. This
 // replaces the list of allowed ports with the list passed to this function. An

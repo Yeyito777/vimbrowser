@@ -129,8 +129,4 @@ std::string GetParentDirectoryLink() {
   return std::string("<script>onHasParentDirectory();</script>\n");
 }
 
-std::string GetSizeStringForTesting(base::ByteCount size) {
-  return GetSizeString(size);
-}
-
 }  // namespace net

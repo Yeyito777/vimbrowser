@@ -73,16 +73,6 @@ TCPClientSocket::~TCPClientSocket() {
 #endif  // defined(TCP_CLIENT_SOCKET_OBSERVES_SUSPEND)
 }
 
-std::unique_ptr<TCPClientSocket> TCPClientSocket::CreateFromBoundSocket(
-    std::unique_ptr<TCPSocket> bound_socket,
-    const AddressList& addresses,
-    const IPEndPoint& bound_address,
-    NetworkQualityEstimator* network_quality_estimator) {
-  return base::WrapUnique(new TCPClientSocket(
-      std::move(bound_socket), addresses, -1 /* current_address_index */,
-      std::make_unique<IPEndPoint>(bound_address), network_quality_estimator));
-}
-
 int TCPClientSocket::Bind(const IPEndPoint& address) {
   if (current_address_index_ >= 0 || bind_address_) {
     // Cannot bind the socket if we are already connected or connecting.

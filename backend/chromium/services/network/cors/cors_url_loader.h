@@ -122,22 +122,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override;
   void OnComplete(const URLLoaderCompletionStatus& status) override;
 
-  static network::mojom::FetchResponseType CalculateResponseTaintingForTesting(
-      const GURL& url,
-      mojom::RequestMode request_mode,
-      const std::optional<url::Origin>& origin,
-      const std::optional<url::Origin>& isolated_world_origin,
-      bool cors_flag,
-      bool tainted_origin,
-      const OriginAccessList& origin_access_list);
-
-  static std::optional<CorsErrorStatus> CheckRedirectLocationForTesting(
-      const GURL& url,
-      mojom::RequestMode request_mode,
-      const std::optional<url::Origin>& origin,
-      bool cors_flag,
-      bool tainted);
-
  private:
   // Helper function to get the `StorageAccessStatus` for the current `request_`
   // and `isolation_info_`.

@@ -19,12 +19,6 @@ constexpr uint64_t kDictionaryMaxCountPerNetworkContext = 1000u;
 // The size limit of a shared dictionary.
 size_t GetDictionarySizeLimit();
 
-// Changes the size limit of a shared dictionary, and returns a
-// ScopedClosureRunner which will reset the size limit in the destructor.
-COMPONENT_EXPORT(NETWORK_SERVICE)
-base::ScopedClosureRunner SetDictionarySizeLimitForTesting(
-    size_t dictionary_size_limit);
-
 // The header name of "use-as-dictionary".
 COMPONENT_EXPORT(NETWORK_SERVICE)
 extern const char kUseAsDictionaryHeaderName[];

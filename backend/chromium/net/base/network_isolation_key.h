@@ -69,16 +69,6 @@ class NET_EXPORT NetworkIsolationKey {
       const NetworkIsolationKey& network_isolation_key);
   NetworkIsolationKey& operator=(NetworkIsolationKey&& network_isolation_key);
 
-  // Creates a transient non-empty NetworkIsolationKey by creating an opaque
-  // origin. This prevents the NetworkIsolationKey from sharing data with other
-  // NetworkIsolationKeys. Data for transient NetworkIsolationKeys is not
-  // persisted to disk.
-  static NetworkIsolationKey CreateTransientForTesting();
-
-  // Creates a new key using |top_frame_site_| and |new_frame_site|.
-  NetworkIsolationKey CreateWithNewFrameSite(
-      const SchemefulSite& new_frame_site) const;
-
   // Returns the string representation of the key for use in string-keyed disk
   // cache. This is the string representation of each piece of the key separated
   // by spaces. Returns nullopt if the network isolation key is transient, in

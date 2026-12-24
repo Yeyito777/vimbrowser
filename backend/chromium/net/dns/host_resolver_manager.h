@@ -196,13 +196,8 @@ class NET_EXPORT HostResolverManager
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
-  // Configures maximum number of Jobs in the queue. Exposed for testing.
-  // Only allowed when the queue is empty.
-  void SetMaxQueuedJobsForTesting(size_t value);
-
   void SetMdnsSocketFactoryForTesting(
       std::unique_ptr<MDnsSocketFactory> socket_factory);
-  void SetMdnsClientForTesting(std::unique_ptr<MDnsClient> client);
 
   // To simulate modifications it would have received if |dns_client| had been
   // in place before calling this, DnsConfig will be set with the configuration
@@ -217,11 +212,6 @@ class NET_EXPORT HostResolverManager
   void DisableSystemResolverForTesting() {
     system_resolver_disabled_for_testing_ = true;
   }
-
-  // Sets the last IPv6 probe result for testing. Uses the standard timeout
-  // duration, so it's up to the test fixture to ensure it doesn't expire by
-  // mocking time, if expiration would pose a problem.
-  void SetLastIPv6ProbeResultForTesting(bool last_ipv6_probe_result);
 
   void ResetIPv6ProbeTimeForTesting() {
     last_ipv6_probe_time_ = base::TimeTicks();

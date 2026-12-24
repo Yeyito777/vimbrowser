@@ -226,7 +226,6 @@ class NET_EXPORT HostCache {
     Source source() const { return source_; }
     bool has_ttl() const { return ttl_ >= base::TimeDelta(); }
     base::TimeDelta ttl() const { return ttl_; }
-    std::optional<base::TimeDelta> GetOptionalTtl() const;
     void set_ttl(base::TimeDelta ttl) { ttl_ = ttl; }
 
     base::TimeTicks expires() const { return expires_; }
@@ -396,18 +395,6 @@ class NET_EXPORT HostCache {
            const Entry& entry,
            base::TimeTicks now,
            base::TimeDelta ttl);
-
-  // Checks whether an entry exists for `hostname`.
-  // If so, returns the matching key and writes the source (e.g. DNS, HOSTS
-  // file, etc.) to `source_out` and the staleness to `stale_out` (if they are
-  // not null). If no entry exists, returns nullptr.
-  //
-  // For testing use only and not very performant. Production code should only
-  // do lookups by precise Key.
-  const HostCache::Key* GetMatchingKeyForTesting(
-      std::string_view hostname,
-      HostCache::Entry::Source* source_out = nullptr,
-      HostCache::EntryStaleness* stale_out = nullptr) const;
 
   // Marks all entries as stale on account of a network change.
   void Invalidate();

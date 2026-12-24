@@ -575,13 +575,6 @@ bool SimpleIndex::InsertInEntrySet(
   return result.second;
 }
 
-void SimpleIndex::InsertEntryForTesting(uint64_t entry_hash,
-                                        const EntryMetadata& entry_metadata) {
-  DCHECK(entries_set_.find(entry_hash) == entries_set_.end());
-  if (InsertInEntrySet(entry_hash, entry_metadata, &entries_set_))
-    cache_size_ += entry_metadata.GetEntrySize();
-}
-
 void SimpleIndex::PostponeWritingToDisk() {
   if (!initialized_)
     return;

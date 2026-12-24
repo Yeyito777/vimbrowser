@@ -241,22 +241,9 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   const NetworkQualityEstimatorParams* params() { return params_.get(); }
 
 
-  // Forces the effective connection type to be recomputed as `type`. Once
-  // called, effective connection type would always be computed as `type`.
-  // Calling this also notifies all the observers of the effective connection
-  // type as `type`.
-  void SimulateNetworkQualityChangeForTesting(
-      net::EffectiveConnectionType type);
-
   // Notifies `this` of round trip ping latency reported by H2 connections.
   virtual void RecordSpdyPingLatency(const HostPortPair& host_port_pair,
                                      base::TimeDelta rtt);
-
-  // Forces NetworkQualityEstimator reports
-  // NetworkChangeNotifier::CONNECTION_WIFI(2) as
-  // EFFECTIVE_CONNECTION_TYPE_SLOW_2G(2) since EffectiveConnectionType and the
-  // production receivers doesn't notice Wifi.
-  void ForceReportWifiAsSlow2GForTesting();
 
   typedef nqe::internal::Observation Observation;
   typedef nqe::internal::ObservationBuffer ObservationBuffer;

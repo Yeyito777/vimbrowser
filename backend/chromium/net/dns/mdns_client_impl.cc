@@ -706,11 +706,6 @@ uint16_t MDnsTransactionImpl::GetType() const {
   return rrtype_;
 }
 
-void MDnsTransactionImpl::CacheRecordFound(const RecordParsed* record) {
-  DCHECK(started_);
-  OnRecordUpdate(MDnsListener::RECORD_ADDED, record);
-}
-
 void MDnsTransactionImpl::TriggerCallback(MDnsTransaction::Result result,
                                           const RecordParsed* record) {
   DCHECK(started_);

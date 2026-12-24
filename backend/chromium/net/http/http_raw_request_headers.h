@@ -46,7 +46,6 @@ class NET_EXPORT HttpRawRequestHeaders {
 
   const HeaderVector& headers() const { return headers_; }
   const std::string& request_line() const { return request_line_; }
-  bool FindHeaderForTest(std::string_view key, std::string* value) const;
 
  private:
   HeaderVector headers_;

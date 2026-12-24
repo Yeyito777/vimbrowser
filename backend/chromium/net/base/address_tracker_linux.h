@@ -224,14 +224,6 @@ class NET_EXPORT_PRIVATE AddressTrackerLinux : public AddressMapOwnerLinux {
   // arguments, and then clears them.
   void RunDiffCallback();
 
-  // Used by AddressTrackerLinuxTest, returns the number of threads waiting
-  // for |connection_type_initialized_cv_|.
-  int GetThreadsWaitingForConnectionTypeInitForTesting();
-
-  // Used by AddressTrackerLinuxNetlinkTest, returns true iff `Init` succeeded.
-  // Undefined for non-tracking mode.
-  bool DidTrackingInitSucceedForTesting() const;
-
   AddressMapDiff& address_map_diff_for_testing() {
     AddressTrackerAutoLock lock(*this, address_map_lock_);
     return address_map_diff_.value();

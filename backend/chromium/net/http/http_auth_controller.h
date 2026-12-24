@@ -127,7 +127,6 @@ class NET_EXPORT_PRIVATE HttpAuthController
   // Swaps the authentication challenge info into |other|.
   void TakeAuthInfo(std::optional<AuthChallengeInfo>* other);
 
-  bool IsAuthSchemeDisabled(HttpAuth::Scheme scheme) const;
   void DisableAuthScheme(HttpAuth::Scheme scheme);
   void DisableEmbeddedIdentity();
 

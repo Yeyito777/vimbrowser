@@ -451,17 +451,6 @@ mojom::IPAddressSpace CalculateClientAddressSpace(
   return IPEndPointToIPAddressSpace(*params->remote_endpoint);
 }
 
-mojom::IPAddressSpace CalculateResourceAddressSpace(
-    const GURL& url,
-    const net::IPEndPoint& endpoint) {
-  if (url.SchemeIsFile()) {
-    // See: https://wicg.github.io/cors-rfc1918/#file-url.
-    return mojom::IPAddressSpace::kLoopback;
-  }
-
-  return IPEndPointToIPAddressSpace(endpoint);
-}
-
 std::optional<net::IPAddress> ParsePrivateIpFromUrl(const GURL& url) {
   net::IPAddress address;
   if (!address.AssignFromIPLiteral(url.HostNoBracketsPiece())) {

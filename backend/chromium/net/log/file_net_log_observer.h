@@ -86,15 +86,6 @@ class NET_EXPORT FileNetLogObserver : public NetLog::ThreadSafeObserver {
       NetLogCaptureMode capture_mode,
       std::unique_ptr<base::DictValue> constants);
 
-  // Creates a bounded log that writes to a pre-existing. Instead of stitching
-  // multiple log files together, once the maximum capacity has been reached the
-  // logging stops.
-  static std::unique_ptr<FileNetLogObserver> CreateBoundedFile(
-      base::File output_file,
-      uint64_t max_total_size,
-      NetLogCaptureMode capture_mode,
-      std::unique_ptr<base::DictValue> constants);
-
   FileNetLogObserver(const FileNetLogObserver&) = delete;
   FileNetLogObserver& operator=(const FileNetLogObserver&) = delete;
 
@@ -129,15 +120,6 @@ class NET_EXPORT FileNetLogObserver : public NetLog::ThreadSafeObserver {
 
   // NetLog::ThreadSafeObserver
   void OnAddEntry(const NetLogEntry& entry) override;
-
-  // Same as CreateBounded() but you can additionally specify
-  // |total_num_event_files|.
-  static std::unique_ptr<FileNetLogObserver> CreateBoundedForTests(
-      const base::FilePath& log_path,
-      uint64_t max_total_size,
-      size_t total_num_event_files,
-      NetLogCaptureMode capture_mode,
-      std::unique_ptr<base::DictValue> constants);
 
  private:
   // The default number of events in the write queue.

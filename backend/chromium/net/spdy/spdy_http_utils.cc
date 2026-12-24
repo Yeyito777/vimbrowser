@@ -212,14 +212,4 @@ spdy::SpdyPriority ConvertRequestPriorityToSpdyPriority(
                                          spdy::kV3HighestPriority);
 }
 
-NET_EXPORT_PRIVATE RequestPriority
-ConvertSpdyPriorityToRequestPriority(spdy::SpdyPriority priority) {
-  // Handle invalid values gracefully.
-  return ((priority - spdy::kV3HighestPriority) >
-          (MAXIMUM_PRIORITY - MINIMUM_PRIORITY))
-             ? IDLE
-             : static_cast<RequestPriority>(
-                   MAXIMUM_PRIORITY - (priority - spdy::kV3HighestPriority));
-}
-
 }  // namespace net

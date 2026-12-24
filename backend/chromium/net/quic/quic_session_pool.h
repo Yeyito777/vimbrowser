@@ -49,7 +49,6 @@
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_crypto_client_config_handle.h"
 #include "net/quic/quic_endpoint.h"
-#include "net/quic/quic_proxy_datagram_client_socket.h"
 #include "net/quic/quic_session_alias_key.h"
 #include "net/quic/quic_session_attempt.h"
 #include "net/quic/quic_session_key.h"
@@ -145,9 +144,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
   int Request(url::SchemeHostPort destination,
               quic::ParsedQuicVersion quic_version,
               const ProxyChain& proxy_chain,
-              std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag,
-              const HttpUserAgentSettings* http_user_agent_settings,
-              SessionUsage session_usage,
               PrivacyMode privacy_mode,
               RequestPriority priority,
               const SocketTag& socket_tag,
@@ -323,21 +319,15 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // If a matching session already exists, this method will return OK.  If no
   // matching session exists, this will return ERR_IO_PENDING and will invoke
   // OnRequestComplete asynchronously.
-  // When |use_dns_aliases| is true, any DNS aliases found in host resolution
-  // are stored in the |dns_aliases_by_session_key_| map. |use_dns_aliases|
-  // should be false in the case of a proxy.
-  // When the `proxy_chain` in the session key is not direct,
-  // `proxy_annotation_tag` must be set.
+  // Any DNS aliases found in host resolution are stored in the
+  // |dns_aliases_by_session_key_| map.
   // This method is virtual to facilitate mocking for tests.
   virtual int RequestSession(
       const QuicSessionKey& session_key,
       url::SchemeHostPort destination,
       quic::ParsedQuicVersion quic_version,
-      std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag,
       MultiplexedSessionCreationInitiator session_creation_initiator,
-      const HttpUserAgentSettings* http_user_agent_settings,
       RequestPriority priority,
-      bool use_dns_aliases,
       int cert_verify_flags,
       const GURL& url,
       const NetLogWithSource& net_log,
@@ -431,15 +421,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   int CountActiveSessions() { return active_sessions_.size(); }
 
-  // Inject a QUIC session for testing various edge cases.
-  void ActivateSessionForTesting(
-      std::unique_ptr<QuicChromiumClientSession> new_session);
-
-  void DeactivateSessionForTesting(QuicChromiumClientSession* session);
-
-  // Set a time delay for waiting job for testing.
-  void SetTimeDelayForWaitingJobForTesting(base::TimeDelta delay);
-
   // Returns the QUIC version that would be used with an endpoint associated
   // with `metadata`, or `quic::ParsedQuicVersion::Unsupported()` if the
   // endpoint cannot be used with QUIC.
@@ -453,7 +434,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
  private:
   class Job;
   class DirectJob;
-  class ProxyJob;
   class QuicCryptoClientConfigOwner;
   class CryptoClientConfigHandle;
   friend class QuicSessionAttempt;
@@ -485,14 +465,12 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   QuicChromiumClientSession* HasMatchingIpSession(
       const QuicSessionAliasKey& key,
       const std::vector<IPEndPoint>& ip_endpoints,
-      const std::set<std::string>& aliases,
-      bool use_dns_aliases);
+      const std::set<std::string>& aliases);
   // Returns true if IP matching can be waived when trying to send requests to
   // |destination| on |session|.
   bool CanWaiveIpMatching(const url::SchemeHostPort& destination,
                           QuicChromiumClientSession* session) const;
   void OnJobComplete(Job* job,
-                     std::optional<base::TimeTicks> proxy_connect_start_time,
                      int rv);
   bool HasActiveSession(const QuicSessionKey& session_key) const;
   bool HasActiveJob(const QuicSessionKey& session_key) const;
@@ -525,34 +503,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // pass raw pointers as parameters because we can't guarantee that these raw
   // pointers outlive `this` since we use nested callbacks in these methods. See
   // the commit description of crrev.com/c/5858326.
-  using CreateSessionCallback = base::OnceCallback<void(
-      base::expected<QuicChromiumClientSession*, int>)>;
-  int CreateSessionOnProxyStream(
-      CreateSessionCallback callback,
-      QuicSessionAliasKey key,
-      quic::ParsedQuicVersion quic_version,
-      int cert_verify_flags,
-      bool require_confirmation,
-      IPEndPoint local_address,
-      IPEndPoint proxy_peer_address,
-      std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
-      std::string user_agent,
-      const NetLogWithSource& net_log);
-  void FinishCreateSession(
-      CreateSessionCallback callback,
-      QuicSessionAliasKey key,
-      quic::ParsedQuicVersion quic_version,
-      int cert_verify_flags,
-      bool require_confirmation,
-      IPEndPoint peer_address,
-      ConnectionEndpointMetadata metadata,
-      base::TimeTicks dns_resolution_start_time,
-      base::TimeTicks dns_resolution_end_time,
-      quic::QuicPacketLength session_max_packet_length,
-      const NetLogWithSource& net_log,
-      std::unique_ptr<DatagramClientSocket> socket,
-      MultiplexedSessionCreationInitiator session_creation_initiator,
-      int rv);
   base::expected<QuicChromiumClientSession*, int> CreateSessionHelper(
       QuicSessionAliasKey key,
       quic::ParsedQuicVersion quic_version,
@@ -562,7 +512,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       ConnectionEndpointMetadata metadata,
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
-      quic::QuicPacketLength session_max_packet_length,
       const NetLogWithSource& net_log,
       std::unique_ptr<DatagramClientSocket> socket,
       MultiplexedSessionCreationInitiator session_creation_initiator);

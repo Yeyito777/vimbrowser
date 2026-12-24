@@ -632,49 +632,6 @@ void NetworkChangeNotifier::NotifyObserversOfIPAddressChangeForTests(
         change_type);
 }
 
-// static
-void NetworkChangeNotifier::NotifyObserversOfConnectionTypeChangeForTests(
-    ConnectionType type) {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfConnectionTypeChangeImpl(type);
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfDNSChangeForTests() {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfDNSChangeImpl();
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfNetworkChangeForTests(
-    ConnectionType type) {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfNetworkChangeImpl(type);
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfMaxBandwidthChangeForTests(
-    double max_bandwidth_mbps,
-    ConnectionType type) {
-  if (g_network_change_notifier) {
-    g_network_change_notifier->NotifyObserversOfMaxBandwidthChangeImpl(
-        max_bandwidth_mbps, type);
-  }
-}
-
-// static
-void NetworkChangeNotifier::NotifyObserversOfConnectionCostChangeForTests(
-    ConnectionCost cost) {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfConnectionCostChangeImpl(cost);
-}
-
-// static
-void NetworkChangeNotifier::SetTestNotificationsOnly(bool test_only) {
-  DCHECK(!g_network_change_notifier);
-  NetworkChangeNotifier::test_notifications_only_ = test_only;
-}
-
 NetworkChangeNotifier::NetworkChangeNotifier(
     const NetworkChangeCalculatorParams& params
     /*= NetworkChangeCalculatorParams()*/,
@@ -789,15 +746,6 @@ void NetworkChangeNotifier::NotifyObserversOfDNSChange() {
   }
 }
 
-// static
-void NetworkChangeNotifier::NotifyObserversOfConnectionCostChange() {
-  if (g_network_change_notifier &&
-      !NetworkChangeNotifier::test_notifications_only_) {
-    g_network_change_notifier->NotifyObserversOfConnectionCostChangeImpl(
-        GetConnectionCost());
-  }
-}
-
 void NetworkChangeNotifier::StopSystemDnsConfigNotifier() {
   if (!system_dns_config_notifier_)
     return;
@@ -845,14 +793,6 @@ void NetworkChangeNotifier::NotifyObserversOfMaxBandwidthChangeImpl(
   GetObserverList().max_bandwidth_observer_list_->Notify(
       FROM_HERE, &MaxBandwidthObserver::OnMaxBandwidthChanged,
       max_bandwidth_mbps, type);
-}
-
-void NetworkChangeNotifier::NotifyObserversOfConnectionCostChangeImpl(
-    ConnectionCost cost) {
-  TRACE_EVENT_INSTANT("net", "NetworkChangeNotifier::ConnectionCostChange",
-                      track_, "cost", cost);
-  GetObserverList().connection_cost_observer_list_->Notify(
-      FROM_HERE, &ConnectionCostObserver::OnConnectionCostChanged, cost);
 }
 
 NetworkChangeNotifier::DisableForTest::DisableForTest()

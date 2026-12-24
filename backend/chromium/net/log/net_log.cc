@@ -233,19 +233,6 @@ base::Value NetLog::GetSourceTypesAsValue() {
   return base::Value(std::move(dict));
 }
 
-// static
-const char* NetLog::EventPhaseToString(NetLogEventPhase phase) {
-  switch (phase) {
-    case NetLogEventPhase::BEGIN:
-      return "PHASE_BEGIN";
-    case NetLogEventPhase::END:
-      return "PHASE_END";
-    case NetLogEventPhase::NONE:
-      return "PHASE_NONE";
-  }
-  NOTREACHED();
-}
-
 void NetLog::InitializeSourceIdPartition() {
   int32_t old_value = last_id_.exchange(std::numeric_limits<int32_t>::min(),
                                         std::memory_order_relaxed);

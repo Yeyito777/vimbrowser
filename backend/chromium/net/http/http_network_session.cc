@@ -297,14 +297,6 @@ bool HttpNetworkSession::ShouldForceQuic(const url::SchemeHostPort& destination,
          GURL::SchemeIsCryptographic(destination.scheme());
 }
 
-void HttpNetworkSession::IgnoreCertificateErrorsForTesting() {
-  params_.ignore_certificate_errors = true;
-}
-
-void HttpNetworkSession::ClearSSLSessionCache() {
-  ssl_client_session_cache_.Flush();
-}
-
 CommonConnectJobParams HttpNetworkSession::CreateCommonConnectJobParams(
     bool for_websockets) {
   // Use null websocket_endpoint_lock_manager, which is only set for WebSockets,

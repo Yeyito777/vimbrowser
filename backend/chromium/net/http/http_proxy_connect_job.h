@@ -157,13 +157,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
       const HttpProxySocketParams& params,
       const NetworkQualityEstimator* network_quality_estimator);
 
-  // Returns the timeout for establishing a tunnel after a connection has been
-  // established.
-  static base::TimeDelta TunnelTimeoutForTesting();
-
-  // Updates the field trial parameters used in calculating timeouts.
-  static void UpdateFieldTrialParametersForTesting();
-
   enum class HttpConnectResult {
     kSuccess,
     kError,

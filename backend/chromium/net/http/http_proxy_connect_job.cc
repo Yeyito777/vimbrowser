@@ -239,14 +239,6 @@ base::TimeDelta HttpProxyConnectJob::AlternateNestedConnectionTimeout(
                     kMinProxyConnectionTimeout, kMaxProxyConnectionTimeout);
 }
 
-base::TimeDelta HttpProxyConnectJob::TunnelTimeoutForTesting() {
-  return kHttpProxyConnectJobTunnelTimeout;
-}
-
-void HttpProxyConnectJob::UpdateFieldTrialParametersForTesting() {
-  GetProxyTimeoutExperiments()->Init();
-}
-
 int HttpProxyConnectJob::ConnectInternal() {
   DCHECK_EQ(next_state_, STATE_NONE);
   next_state_ = STATE_BEGIN_CONNECT;

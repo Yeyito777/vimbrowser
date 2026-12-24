@@ -98,12 +98,6 @@ std::optional<DnsOverHttpsConfig> DnsOverHttpsConfig::FromTemplates(
 }
 
 // static
-std::optional<DnsOverHttpsConfig> DnsOverHttpsConfig::FromTemplatesForTesting(
-    std::vector<std::string> server_templates) {
-  return FromTemplates(std::move(server_templates));
-}
-
-// static
 std::optional<DnsOverHttpsConfig> DnsOverHttpsConfig::FromString(
     std::string_view doh_config) {
   std::optional<DnsOverHttpsConfig> parsed = FromJson(doh_config);

@@ -537,48 +537,6 @@ class PreflightController::PreflightLoader final {
       url_loader_network_service_observer_;
 };
 
-// static
-std::unique_ptr<ResourceRequest>
-PreflightController::CreatePreflightRequestForTesting(
-    const ResourceRequest& request,
-    bool tainted) {
-  return CreatePreflightRequest(
-      request, tainted,
-      net::NetLogWithSource::Make(net::NetLog::Get(),
-                                  net::NetLogSourceType::URL_REQUEST),
-      /*devtools_request_id=*/std::nullopt);
-}
-
-// static
-std::unique_ptr<PreflightResult>
-PreflightController::CreatePreflightResultForTesting(
-    const GURL& final_url,
-    const mojom::URLResponseHead& head,
-    const ResourceRequest& original_request,
-    bool tainted,
-    std::optional<CorsErrorStatus>* detected_error_status) {
-  return CreatePreflightResult(
-      final_url, head, original_request, tainted,
-      /*client_security_state=*/nullptr,
-      /*devtools_observer=*/
-      base::WeakPtr<mojo::Remote<mojom::DevToolsObserver>>(),
-      detected_error_status);
-}
-
-// static
-base::expected<void, CorsErrorStatus>
-PreflightController::CheckPreflightAccessForTesting(
-    const GURL& response_url,
-    const int response_status_code,
-    const std::optional<std::string>& allow_origin_header,
-    const std::optional<std::string>& allow_credentials_header,
-    mojom::CredentialsMode actual_credentials_mode,
-    const url::Origin& origin) {
-  return CheckPreflightAccess(response_url, response_status_code,
-                              allow_origin_header, allow_credentials_header,
-                              actual_credentials_mode, origin);
-}
-
 PreflightController::PreflightController(NetworkService* network_service)
     : network_service_(network_service) {}
 

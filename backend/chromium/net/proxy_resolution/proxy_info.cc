@@ -39,11 +39,6 @@ void ProxyInfo::UseDirectWithBypassedProxy() {
   did_bypass_proxy_ = true;
 }
 
-void ProxyInfo::UseNamedProxy(const std::string& proxy_uri_list) {
-  Reset();
-  proxy_list_.Set(proxy_uri_list);
-}
-
 void ProxyInfo::UseProxyChain(const ProxyChain& proxy_chain) {
   Reset();
   proxy_list_.SetSingleProxyChain(proxy_chain);
@@ -61,14 +56,6 @@ void ProxyInfo::UseProxyList(const ProxyList& proxy_list) {
 
 void ProxyInfo::OverrideProxyList(const ProxyList& proxy_list) {
   proxy_list_ = proxy_list;
-}
-
-bool ProxyInfo::ContainsMultiProxyChain() const {
-  auto& proxy_chains = proxy_list_.AllChains();
-  return std::any_of(proxy_chains.begin(), proxy_chains.end(),
-                     [](const ProxyChain& proxy_chain) {
-                       return proxy_chain.is_multi_proxy();
-                     });
 }
 
 std::string ProxyInfo::ToPacString() const {
@@ -96,13 +83,6 @@ void ProxyInfo::Reset() {
   proxy_list_.Clear();
   proxy_retry_info_.clear();
   did_bypass_proxy_ = false;
-}
-
-bool ProxyInfo::AllChainProxiesAreHttps() const {
-  const std::vector<ProxyServer>& proxy_servers = proxy_chain().proxy_servers();
-  return std::all_of(
-      proxy_servers.begin(), proxy_servers.end(),
-      [](const ProxyServer& proxy_server) { return proxy_server.is_https(); });
 }
 
 }  // namespace net

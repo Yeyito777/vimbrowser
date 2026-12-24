@@ -303,18 +303,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
       const IsolationInfo& isolation_info,
       std::optional<GURL> redirect_info_new_url = std::nullopt);
 
-  // This will convert the passed NetworkAnonymizationKey to an IsolationInfo.
-  // This IsolationInfo may be assigned an inaccurate frame origin because the
-  // NetworkAnonymizationKey might not contain all the information to populate
-  // it. Additionally the NetworkAnonymizationKey uses sites which will be
-  // converted to origins when set on the IsolationInfo. If using this method it
-  // is required to skip the cache and not use credentials. Before starting the
-  // request, it must have the LoadFlag LOAD_DISABLE_CACHE set, and must be set
-  // to not allow credentials, to ensure that the inaccurate frame origin has no
-  // impact. The request will DCHECK otherwise.
-  void set_isolation_info_from_network_anonymization_key(
-      const NetworkAnonymizationKey& network_anonymization_key);
-
   const IsolationInfo& isolation_info() const { return isolation_info_; }
 
   const std::optional<CookiePartitionKey>& cookie_partition_key() const {
@@ -498,11 +486,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // can be called multiple times in a row either with or without calling
   // LogUnblocked between calls. |blocked_by| must not be empty.
   void LogBlockedBy(std::string_view blocked_by);
-
-  // Just like LogBlockedBy, but also makes GetLoadState return source as the
-  // |param| in the value returned by GetLoadState. Calling LogUnblocked or
-  // LogBlockedBy will clear the load param. |blocked_by| must not be empty.
-  void LogAndReportBlockedBy(std::string_view blocked_by);
 
   // Logs that the request is no longer blocked by the last caller to
   // LogBlockedBy.
@@ -1013,11 +996,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // takes this fact as a boolean parameter rather than dynamically
   // checking.
   void RecordReferrerGranularityMetrics(bool request_is_same_origin) const;
-
-  // Creates a partial IsolationInfo with the information accessible from the
-  // NetworkAnonymizationKey.
-  net::IsolationInfo CreateIsolationInfoFromNetworkAnonymizationKey(
-      const NetworkAnonymizationKey& network_anonymization_key);
 
   // Contextual information used for this request. Cannot be NULL. This contains
   // most of the dependencies which are shared between requests (disk cache,

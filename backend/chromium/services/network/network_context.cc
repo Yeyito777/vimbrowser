@@ -693,12 +693,6 @@ std::unique_ptr<NetworkContext> NetworkContext::CreateForTesting(
       std::move(on_url_request_context_builder_configured));
 }
 
-// static
-void NetworkContext::SetCertVerifierForTesting(
-    net::CertVerifier* cert_verifier) {
-  g_cert_verifier_for_testing = cert_verifier;
-}
-
 void NetworkContext::CreateURLLoaderFactory(
     mojo::PendingReceiver<mojom::URLLoaderFactory> receiver,
     mojom::URLLoaderFactoryParamsPtr params,
@@ -869,17 +863,6 @@ bool NetworkContext::CanCreateLoader(const OriginatingProcessId& process_id) {
   auto it = loader_count_per_process_.find(process_id);
   uint32_t count = (it == loader_count_per_process_.end() ? 0 : it->second);
   return count < max_loaders_per_process_;
-}
-
-size_t NetworkContext::GetNumOutstandingResolveHostRequestsForTesting() const {
-  size_t sum = 0;
-  if (internal_host_resolver_) {
-    sum += internal_host_resolver_->GetNumOutstandingRequestsForTesting();
-  }
-  for (const auto& host_resolver : host_resolvers_) {
-    sum += host_resolver->GetNumOutstandingRequestsForTesting();  // IN-TEST
-  }
-  return sum;
 }
 
 bool NetworkContext::SkipReportingPermissionCheck() const {
@@ -1761,10 +1744,6 @@ const net::HttpAuthPreferences* NetworkContext::GetHttpAuthPreferences() const {
   return &http_auth_merged_preferences_;
 }
 
-size_t NetworkContext::NumOpenWebTransports() const {
-  return std::ranges::count(web_transports_, false, &WebTransport::torn_down);
-}
-
 void NetworkContext::OnHttpAuthDynamicParamsChanged(
     const mojom::HttpAuthDynamicParams*
         http_auth_dynamic_network_service_params) {
@@ -2366,16 +2345,6 @@ bool NetworkContext::IsAllowedToUseAllHttpAuthSchemes(
     const url::SchemeHostPort& scheme_host_port) {
   DCHECK(url_matcher_);
   return !url_matcher_->MatchURL(scheme_host_port.GetURL()).empty();
-}
-
-void NetworkContext::CreateTrustedUrlLoaderFactoryForNetworkService(
-    mojo::PendingReceiver<mojom::URLLoaderFactory>
-        url_loader_factory_pending_receiver) {
-  auto url_loader_factory_params = mojom::URLLoaderFactoryParams::New();
-  url_loader_factory_params->is_trusted = true;
-  url_loader_factory_params->process_id = OriginatingProcessId::browser();
-  CreateURLLoaderFactory(std::move(url_loader_factory_pending_receiver),
-                         std::move(url_loader_factory_params));
 }
 
 void NetworkContext::SetSharedDictionaryCacheMaxSize(uint64_t cache_max_size) {

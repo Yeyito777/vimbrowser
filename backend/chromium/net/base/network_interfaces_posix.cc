@@ -56,8 +56,4 @@ bool IsLoopbackOrUnspecifiedAddress(const sockaddr* addr) {
 
 }  // namespace internal
 
-std::unique_ptr<ScopedWifiOptions> SetWifiOptions(int options) {
-  return nullptr;
-}
-
 }  // namespace net

@@ -524,38 +524,6 @@ void HttpResponseHeaders::RemoveHeaders(
   MergeWithHeaders(std::move(new_raw_headers), to_remove);
 }
 
-void HttpResponseHeaders::RemoveHeaderLine(const std::string& name,
-                                           const std::string& value) {
-  std::string name_lowercase = base::ToLowerASCII(name);
-
-  std::string new_raw_headers(GetStatusLine());
-  new_raw_headers.push_back('\0');
-
-  new_raw_headers.reserve(raw_headers_.size());
-
-  size_t iter = 0;
-  std::string old_header_name;
-  std::string old_header_value;
-  while (EnumerateHeaderLines(&iter, &old_header_name, &old_header_value)) {
-    std::string old_header_name_lowercase = base::ToLowerASCII(old_header_name);
-    if (name_lowercase == old_header_name_lowercase &&
-        value == old_header_value)
-      continue;
-
-    new_raw_headers.append(old_header_name);
-    new_raw_headers.push_back(':');
-    new_raw_headers.push_back(' ');
-    new_raw_headers.append(old_header_value);
-    new_raw_headers.push_back('\0');
-  }
-  new_raw_headers.push_back('\0');
-
-  // Make this object hold the new data.
-  raw_headers_.clear();
-  parsed_.clear();
-  Parse(new_raw_headers);
-}
-
 void HttpResponseHeaders::AddHeader(std::string_view name,
                                     std::string_view value) {
   DCHECK(HttpUtil::IsValidHeaderName(name));

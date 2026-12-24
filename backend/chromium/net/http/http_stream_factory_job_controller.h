@@ -147,12 +147,6 @@ class HttpStreamFactory::JobController
   // Returns true if |this| has a pending request that is not completed.
   bool HasPendingRequest() const { return request_ != nullptr; }
 
-  // Returns true if |this| has a pending main job that is not completed.
-  bool HasPendingMainJob() const;
-
-  // Returns true if |this| has a pending alternative job that is not completed.
-  bool HasPendingAltJob() const;
-
   base::TimeDelta get_main_job_wait_time_for_tests() {
     return main_job_wait_time_;
   }

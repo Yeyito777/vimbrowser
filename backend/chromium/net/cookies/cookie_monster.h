@@ -198,14 +198,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
 
   ~CookieMonster() override;
 
-  // Writes all the cookies in |list| into the store, replacing all cookies
-  // currently present in store.
-  // This method does not flush the backend.
-  // TODO(rdsmith, mmenke): Do not use this function; it is deprecated
-  // and should be removed.
-  // See https://codereview.chromium.org/2882063002/#msg64.
-  void SetAllCookiesAsync(const CookieList& list, SetCookiesCallback callback);
-
   // CookieStore implementation.
   void SetCanonicalCookieAsync(
       std::unique_ptr<CanonicalCookie> cookie,
@@ -628,11 +620,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   // Returns true if the cookie should be (or is already) synced to the store.
   // Used for cookies during insertion and deletion into the in-memory store.
   bool ShouldUpdatePersistentStore(CanonicalCookie& cc);
-
-  // Sets all cookies from |list| after deleting any equivalent cookie.
-  // For data gathering purposes, this routine is treated as if it is
-  // restoring saved cookies; some statistics are not gathered in this case.
-  void SetAllCookies(CookieList list, SetCookiesCallback callback);
 
   void InternalUpdateCookieAccessTime(CanonicalCookie& cc,
                                       base::Time current_time);

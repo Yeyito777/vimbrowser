@@ -173,8 +173,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       mojom::NetworkContextParamsPtr params,
       OnURLRequestContextBuilderConfiguredCallback
           on_url_request_context_builder_configured);
-  // Sets a global CertVerifier to use when initializing all profiles.
-  static void SetCertVerifierForTesting(net::CertVerifier* cert_verifier);
 
   net::URLRequestContext* url_request_context() { return url_request_context_; }
 
@@ -455,8 +453,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
     max_loaders_per_process_ = count;
   }
 
-  size_t GetNumOutstandingResolveHostRequestsForTesting() const;
-
   size_t pending_proxy_lookup_requests_for_testing() const {
     return proxy_lookup_requests_.size();
   }
@@ -476,12 +472,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // consulting NetworkContextClient.OnCanSendReportingReports()
   bool SkipReportingPermissionCheck() const;
 
-  // Creates a new url loader factory bound to this network context. For use
-  // inside the network service.
-  void CreateTrustedUrlLoaderFactoryForNetworkService(
-      mojo::PendingReceiver<mojom::URLLoaderFactory>
-          url_loader_factory_pending_receiver);
-
 
   // The http_auth_dynamic_params_ would be used to populate
   // the |http_auth_merged_preferences| of the given NetworkContext.
@@ -490,8 +480,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
           http_auth_dynamic_network_service_params);
 
   const net::HttpAuthPreferences* GetHttpAuthPreferences() const;
-
-  size_t NumOpenWebTransports() const;
 
   size_t num_url_loader_factories_for_testing() const {
     return url_loader_factories_.size();

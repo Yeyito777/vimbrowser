@@ -267,11 +267,6 @@ bool IPAddress::IsLinkLocal() const {
   return false;
 }
 
-bool IPAddress::IsUniqueLocalIPv6() const {
-  // [fc00::]/7
-  return IsIPv6() && ((ip_address_[0] & 0xFE) == 0xFC);
-}
-
 std::vector<uint8_t> IPAddress::CopyBytesToVector() const {
   return std::vector<uint8_t>(ip_address_.begin(), ip_address_.end());
 }

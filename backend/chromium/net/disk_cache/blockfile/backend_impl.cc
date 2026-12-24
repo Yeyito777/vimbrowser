@@ -1034,11 +1034,6 @@ void BackendImpl::SetUnitTestMode() {
   unit_test_ = true;
 }
 
-void BackendImpl::SetUpgradeMode() {
-  user_flags_ |= kUpgradeMode;
-  read_only_ = true;
-}
-
 void BackendImpl::SetNewEviction() {
   user_flags_ |= kNewEviction;
   new_eviction_ = true;
@@ -1873,17 +1868,6 @@ void BackendImpl::FlushForTesting() {
   }
 
   g_internal_cache_thread.Get().FlushForTesting();
-}
-
-void BackendImpl::FlushAsynchronouslyForTesting(base::OnceClosure callback) {
-  if (!g_internal_cache_thread.IsCreated()) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, std::move(callback));
-    return;
-  }
-
-  InternalCacheThread()->PostTaskAndReply(FROM_HERE, base::BindOnce([]() {}),
-                                          std::move(callback));
 }
 
 }  // namespace disk_cache

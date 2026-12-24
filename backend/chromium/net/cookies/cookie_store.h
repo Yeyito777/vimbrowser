@@ -129,9 +129,6 @@ class NET_EXPORT CookieStore {
   virtual void DeleteMatchingCookiesAsync(DeletePredicate predicate,
                                           DeleteCallback callback) = 0;
 
-  // Deletes all cookies in the store.
-  void DeleteAllAsync(DeleteCallback callback);
-
   // Flush the backing store (if any) to disk and post the given callback when
   // done.
   virtual void FlushStore(base::OnceClosure callback) = 0;

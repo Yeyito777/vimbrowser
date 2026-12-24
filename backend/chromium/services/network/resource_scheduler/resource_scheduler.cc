@@ -1079,9 +1079,4 @@ bool ResourceScheduler::IsLongQueuedRequestsDispatchTimerRunning() const {
   return long_queued_requests_dispatch_timer_.IsRunning();
 }
 
-void ResourceScheduler::DispatchLongQueuedRequestsForTesting() {
-  long_queued_requests_dispatch_timer_.Stop();
-  OnLongQueuedRequestsDispatchTimerFired();
-}
-
 }  // namespace network

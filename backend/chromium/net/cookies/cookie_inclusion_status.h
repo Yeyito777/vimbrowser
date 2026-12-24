@@ -375,9 +375,6 @@ class NET_EXPORT CookieInclusionStatus {
 
   WarningReasonBitset warning_reasons() const { return warning_reasons_; }
 
-  ContextDowngradeMetricValues GetBreakingDowngradeMetricsEnumValue(
-      const GURL& url) const;
-
   // Get exclusion reason(s) and warning in string format.
   std::string GetDebugString() const;
 

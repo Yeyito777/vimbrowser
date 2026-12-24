@@ -147,9 +147,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
       net::CookieAccessResultList& maybe_included_cookies,
       net::CookieAccessResultList& excluded_cookies) const;
 
-  bool ShouldAlwaysAllowCookiesForTesting(const GURL& url,
-                                          const GURL& first_party_url) const;
-
  private:
   // content_settings::CookieSettingsBase:
   bool ShouldAlwaysAllowCookies(const GURL& url,

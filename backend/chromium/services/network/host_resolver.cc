@@ -135,15 +135,6 @@ void HostResolver::ResolveHost(
   DCHECK(insertion_result);
 }
 
-size_t HostResolver::GetNumOutstandingRequestsForTesting() const {
-  return requests_.size();
-}
-
-void HostResolver::SetResolveHostCallbackForTesting(
-    ResolveHostCallback callback) {
-  GetResolveHostCallback() = std::move(callback);
-}
-
 void HostResolver::AsyncSetUp() {
   receiver_.Bind(std::move(pending_receiver_));
   receiver_.set_disconnect_handler(

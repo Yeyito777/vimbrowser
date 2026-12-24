@@ -115,12 +115,6 @@ bool WebSocketDeflater::Finish() {
   return true;
 }
 
-void WebSocketDeflater::PushSyncMark() {
-  DCHECK(!are_bytes_added_);
-  auto span = base::byte_span_from_cstring("\x00\x00\xff\xff");
-  buffer_.insert(buffer_.end(), span.begin(), span.end());
-}
-
 scoped_refptr<IOBufferWithSize> WebSocketDeflater::GetOutput(size_t size) {
   size_t length_to_copy = std::min(size, buffer_.size());
   base::circular_deque<uint8_t>::iterator begin = buffer_.begin();

@@ -102,13 +102,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) CrossOriginResourcePolicy {
   static ParsedHeader ParseHeaderForTesting(
       const net::HttpResponseHeaders* headers);
 
-  // Determines if the response with "CORP: same-site" header should be allowed
-  // for the given |initiator| and |target_origin|.  Note that responses might
-  // be allowed even if schemes of |initiator| and |target_origin| differ - this
-  // logic is distinct from site-related code in content::SiteInstance and/or
-  // GURL::DomainIs.
-  static bool ShouldAllowSameSiteForTesting(const url::Origin& initiator,
-                                            const url::Origin& target_origin);
 };
 
 }  // namespace network

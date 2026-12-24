@@ -122,13 +122,6 @@ bool ParseInt32(std::string_view input,
   return ParseIntHelper(input, format, output, optional_error);
 }
 
-bool ParseInt64(std::string_view input,
-                ParseIntFormat format,
-                int64_t* output,
-                ParseIntError* optional_error) {
-  return ParseIntHelper(input, format, output, optional_error);
-}
-
 bool ParseUint32(std::string_view input,
                  ParseIntFormat format,
                  uint32_t* output,

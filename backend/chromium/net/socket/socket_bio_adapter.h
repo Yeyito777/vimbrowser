@@ -86,9 +86,6 @@ class NET_EXPORT_PRIVATE SocketBIOAdapter {
   // but not yet consumed by the BIO.
   bool HasPendingReadData();
 
-  // Returns the allocation size estimate in bytes.
-  size_t GetAllocationSize() const;
-
  private:
   int BIORead(base::span<uint8_t> out);
   void HandleSocketReadResult(int result);

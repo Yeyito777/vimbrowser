@@ -485,11 +485,6 @@ QuicChromiumClientSession::Handle::CreatePacketBundler() {
       session_->connection());
 }
 
-bool QuicChromiumClientSession::Handle::SharesSameSession(
-    const Handle& other) const {
-  return session_.get() == other.session_.get();
-}
-
 int QuicChromiumClientSession::Handle::RequestStream(
     bool requires_confirmation,
     CompletionOnceCallback callback,
@@ -2732,14 +2727,6 @@ QuicChromiumClientSession::GetDnsAliasesForSessionKey(
   static const base::NoDestructor<std::set<std::string>> emptyset_result;
   return session_pool_ ? session_pool_->GetDnsAliasesForSessionKey(key)
                        : *emptyset_result;
-}
-
-quic::QuicPacketLength
-QuicChromiumClientSession::Handle::GetGuaranteedLargestMessagePayload() const {
-  if (!session_) {
-    return 0;
-  }
-  return session_->GetGuaranteedLargestDatagramPayload();
 }
 
 #if BUILDFLAG(ENABLE_WEBSOCKETS)

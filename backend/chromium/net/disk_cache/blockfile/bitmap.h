@@ -70,14 +70,6 @@ class NET_EXPORT_PRIVATE Bitmap {
   bool Get(int index) const;
   void Toggle(int index);
 
-  // Directly sets an element of the internal map. Requires |array_index| <
-  // ArraySize();
-  void SetMapElement(int array_index, uint32_t value);
-
-  // Gets an entry of the internal map. Requires array_index <
-  // ArraySize()
-  uint32_t GetMapElement(int array_index) const;
-
   // Directly sets the internal map by copying values from `map`.
   // If `map.size() > array_size()`, it ignores the end of `map`.
   void SetMap(base::span<const uint32_t> map);
@@ -87,10 +79,6 @@ class NET_EXPORT_PRIVATE Bitmap {
 
   // Sets a range of bits to |value|.
   void SetRange(int begin, int end, bool value);
-
-  // Returns true if any bit between begin inclusive and end exclusive is set.
-  // 0 <= |begin| <= |end| <= Size() is required.
-  bool TestRange(int begin, int end, bool value) const;
 
   // Scans bits starting at bit *|index|, looking for a bit set to |value|. If
   // it finds that bit before reaching bit index |limit|, sets *|index| to the

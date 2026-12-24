@@ -394,10 +394,6 @@ bool HttpAuthCache::EntryMapKey::operator<(const EntryMapKey& other) const {
                   other.network_anonymization_key);
 }
 
-size_t HttpAuthCache::GetEntriesSizeForTesting() {
-  return entries_.size();
-}
-
 HttpAuthCache::EntryMap::iterator HttpAuthCache::LookupEntryIt(
     const url::SchemeHostPort& scheme_host_port,
     HttpAuth::Target target,

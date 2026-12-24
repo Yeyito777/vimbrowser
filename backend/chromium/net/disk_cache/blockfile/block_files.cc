@@ -198,16 +198,6 @@ bool BlockHeader::NeedToGrowBlockFile(int block_count) const {
   return !have_space;
 }
 
-bool BlockHeader::CanAllocate(int block_count) const {
-  DCHECK_GT(block_count, 0);
-  for (int i = block_count - 1; i < kMaxNumBlocks; i++) {
-    if (header_->empty[i])
-      return true;
-  }
-
-  return false;
-}
-
 int BlockHeader::EmptyBlocks() const {
   int empty_blocks = 0;
   for (int i = 0; i < kMaxNumBlocks; i++) {
@@ -216,10 +206,6 @@ int BlockHeader::EmptyBlocks() const {
       return 0;
   }
   return empty_blocks;
-}
-
-int BlockHeader::MinimumAllocations() const {
-  return header_->empty[kMaxNumBlocks - 1];
 }
 
 int BlockHeader::Capacity() const {
@@ -240,10 +226,6 @@ bool BlockHeader::ValidateCounters() const {
 
 int BlockHeader::FileId() const {
   return header_->this_file;
-}
-
-int BlockHeader::NextFileId() const {
-  return header_->next_file;
 }
 
 int BlockHeader::Size() const {

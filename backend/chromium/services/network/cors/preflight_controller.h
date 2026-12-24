@@ -67,29 +67,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightController final {
   using WithTrustedHeaderClient =
       base::StrongAlias<class WithTrustedHeaderClientTag, bool>;
 
-  // Creates a CORS-preflight ResourceRequest for a specified `request` for a
-  // URL that is originally requested.
-  static std::unique_ptr<ResourceRequest> CreatePreflightRequestForTesting(
-      const ResourceRequest& request,
-      bool tainted = false);
-
-  // Creates a PreflightResult for a specified response parameters for testing.
-  static std::unique_ptr<PreflightResult> CreatePreflightResultForTesting(
-      const GURL& final_url,
-      const mojom::URLResponseHead& head,
-      const ResourceRequest& original_request,
-      bool tainted,
-      std::optional<CorsErrorStatus>* detected_error_status);
-
-  // Checks CORS aceess on the CORS-preflight response parameters for testing.
-  static base::expected<void, CorsErrorStatus> CheckPreflightAccessForTesting(
-      const GURL& response_url,
-      const int response_status_code,
-      const std::optional<std::string>& allow_origin_header,
-      const std::optional<std::string>& allow_credentials_header,
-      mojom::CredentialsMode actual_credentials_mode,
-      const url::Origin& origin);
-
   explicit PreflightController(NetworkService* network_service);
 
   PreflightController(const PreflightController&) = delete;

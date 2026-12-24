@@ -214,23 +214,4 @@ bool OptRecordRdata::ContainsOptCode(uint16_t opt_code) const {
   return opts_.contains(opt_code);
 }
 
-std::vector<const OptRecordRdata::Opt*> OptRecordRdata::GetOpts() const {
-  std::vector<const OptRecordRdata::Opt*> opts;
-  opts.reserve(OptCount());
-  for (const auto& elem : opts_) {
-    opts.push_back(elem.second.get());
-  }
-  return opts;
-}
-
-std::vector<const OptRecordRdata::PaddingOpt*> OptRecordRdata::GetPaddingOpts()
-    const {
-  std::vector<const OptRecordRdata::PaddingOpt*> opts;
-  auto range = opts_.equal_range(dns_protocol::kEdnsPadding);
-  for (auto it = range.first; it != range.second; ++it) {
-    opts.push_back(static_cast<const PaddingOpt*>(it->second.get()));
-  }
-  return opts;
-}
-
 }  // namespace net

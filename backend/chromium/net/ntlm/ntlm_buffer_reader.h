@@ -144,11 +144,6 @@ class NET_EXPORT_PRIVATE NtlmBufferReader {
   // should be discarded.
   [[nodiscard]] bool ReadTargetInfoPayload(std::vector<AvPair>* av_pairs);
 
-  // Skips over a security buffer field without reading the fields. This is
-  // the equivalent of advancing the cursor 8 bytes. Returns false if there
-  // are less than 8 bytes left in the buffer.
-  [[nodiscard]] bool SkipSecurityBuffer();
-
   // Skips over the security buffer without returning the values, but fails if
   // the values would cause a read outside the buffer if the payload was
   // actually read.
@@ -170,15 +165,6 @@ class NET_EXPORT_PRIVATE NtlmBufferReader {
 
   // Performs |MatchSignature| then |MatchMessageType|.
   [[nodiscard]] bool MatchMessageHeader(MessageType message_type);
-
-  // Performs |ReadBytes(count)| and returns true if the contents is all
-  // zero.
-  [[nodiscard]] bool MatchZeros(size_t count);
-
-  // Reads the security buffer and returns true if the length is 0 and
-  // the offset is within the message. On failure, the buffer is invalid
-  // and MUST be discarded.
-  [[nodiscard]] bool MatchEmptySecurityBuffer();
 
  private:
   // Reads |sizeof(T)| bytes of an integer type from a little-endian buffer.

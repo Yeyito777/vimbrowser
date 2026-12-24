@@ -110,12 +110,8 @@ class NET_EXPORT ParsedCookie {
   bool SetPath(std::string_view path);
   bool SetDomain(std::string_view domain);
   bool SetExpires(std::string_view expires);
-  bool SetMaxAge(std::string_view maxage);
-  bool SetIsSecure(bool is_secure);
-  bool SetIsHttpOnly(bool is_http_only);
   bool SetSameSite(std::string_view same_site);
   bool SetPriority(std::string_view priority);
-  bool SetIsPartitioned(bool is_partitioned);
 
   // Returns the cookie description as it appears in a HTML response header.
   std::string ToCookieLine() const;
@@ -172,14 +168,6 @@ class NET_EXPORT ParsedCookie {
       std::string_view name,
       std::string_view value,
       CookieInclusionStatus* status_out = nullptr);
-
-  // Synchronously calls `functor` with each attribute and value in the
-  // parsed cookie. `functor` may return `true` to continue the
-  // iteration or `false` to terminate. This function will return `true`
-  // if iteration was completed, or `false` if it was terminated.
-  bool ForEachAttribute(
-      base::FunctionRef<bool(std::string_view, std::string_view)> functor)
-      const;
 
  private:
   void ParseTokenValuePairs(std::string_view cookie_line,

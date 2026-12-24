@@ -263,7 +263,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
   }
 
   static bool connect_backup_jobs_enabled();
-  static bool set_connect_backup_jobs_enabled(bool enabled);
 
   // NetworkChangeNotifier::IPAddressObserver methods:
   void OnIPAddressChanged(

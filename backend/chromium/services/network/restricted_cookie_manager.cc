@@ -477,37 +477,6 @@ void RestrictedCookieManager::IncrementSharedVersion() {
   shared_memory_version_controller_.Increment();
 }
 
-void RestrictedCookieManager::OverrideIsolationInfoForTesting(
-    const net::IsolationInfo& new_isolation_info) {
-  base::RunLoop run_loop;
-  isolation_info_ = new_isolation_info;
-
-  cookie_partition_key_ = net::CookiePartitionKey::FromNetworkIsolationKey(
-      isolation_info_.network_isolation_key(),
-      isolation_info_.site_for_cookies(), net::SchemefulSite(origin_),
-      isolation_info_.IsMainFrameRequest());
-
-  ComputeFirstPartySetMetadata(
-      origin_, cookie_store_, isolation_info_,
-      base::BindOnce(
-          &RestrictedCookieManager::OnGotFirstPartySetMetadataForTesting,
-          weak_ptr_factory_.GetWeakPtr(), run_loop.QuitClosure()));
-  run_loop.Run();
-}
-
-void RestrictedCookieManager::OnGotFirstPartySetMetadataForTesting(
-    base::OnceClosure done_closure,
-    net::FirstPartySetMetadata first_party_set_metadata) {
-  first_party_set_metadata_ = std::move(first_party_set_metadata);
-  cookie_partition_key_ = net::CookiePartitionKey::FromNetworkIsolationKey(
-      isolation_info_.network_isolation_key(),
-      isolation_info_.site_for_cookies(), net::SchemefulSite(origin_),
-      isolation_info_.IsMainFrameRequest());
-  cookie_partition_key_collection_ =
-      net::CookiePartitionKeyCollection(cookie_partition_key_);
-  std::move(done_closure).Run();
-}
-
 bool RestrictedCookieManager::IsPartitionedCookiesEnabled() const {
   return cookie_partition_key_.has_value();
 }

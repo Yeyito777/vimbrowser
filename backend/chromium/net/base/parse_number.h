@@ -97,12 +97,6 @@ enum class ParseIntError {
     int32_t* output,
     ParseIntError* optional_error = nullptr);
 
-[[nodiscard]] NET_EXPORT bool ParseInt64(
-    std::string_view input,
-    ParseIntFormat format,
-    int64_t* output,
-    ParseIntError* optional_error = nullptr);
-
 // The ParseUint*() functions parse a string representing a number.
 //
 // These are equivalent to calling ParseInt*(), except with unsigned output

@@ -47,8 +47,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) UploadProgressTracker {
   void OnAckReceived();
   void OnUploadCompleted();
 
-  static base::TimeDelta GetUploadProgressIntervalForTesting();
-
  private:
   // Overridden by tests to use a fake time and progress.
   virtual base::TimeTicks GetCurrentTime() const;

@@ -261,15 +261,6 @@ class NET_EXPORT HttpServerProperties
       const url::SchemeHostPort& origin,
       const NetworkAnonymizationKey& network_anonymization_key);
 
-  // Set a single HTTP/2 alternative service for |origin|.  Previous
-  // alternative services for |origin| are discarded.
-  // |alternative_service.host| may be empty.
-  void SetHttp2AlternativeService(
-      const url::SchemeHostPort& origin,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const AlternativeService& alternative_service,
-      base::Time expiration);
-
   // Set alternative services for |origin|, learned in the context of
   // |network_anonymization_key|.  Previous alternative services for |origin|
   // are discarded. Hostnames in |alternative_service_info_vector| may be empty.
@@ -347,8 +338,6 @@ class NET_EXPORT HttpServerProperties
   void OnExpireBrokenAlternativeService(
       const AlternativeService& expired_alternative_service,
       const NetworkAnonymizationKey& network_anonymization_key) override;
-
-  static base::TimeDelta GetUpdatePrefsDelayForTesting();
 
   // Test-only routines that call the methods used to load the specified
   // field(s) from a prefs file. Unlike OnPrefsLoaded(), these may be invoked

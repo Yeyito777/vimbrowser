@@ -47,52 +47,6 @@ AddressList AddressList::CreateFromIPAddress(const IPAddress& address,
   return AddressList(IPEndPoint(address, port));
 }
 
-// static
-AddressList AddressList::CreateFromIPAddressList(
-    const IPAddressList& addresses,
-    std::vector<std::string> aliases) {
-  AddressList list;
-  for (const auto& address : addresses) {
-    list.push_back(IPEndPoint(address, 0));
-  }
-  list.SetDnsAliases(std::move(aliases));
-  return list;
-}
-
-// static
-AddressList AddressList::CreateFromAddrinfo(const struct addrinfo* head) {
-  DCHECK(head);
-  AddressList list;
-  if (head->ai_canonname) {
-    std::vector<std::string> aliases({std::string(head->ai_canonname)});
-    list.SetDnsAliases(std::move(aliases));
-  }
-  for (const struct addrinfo* ai = head; ai; ai = ai->ai_next) {
-    IPEndPoint ipe;
-    // NOTE: Ignoring non-INET* families.
-    if (ipe.FromSockAddr(ai->ai_addr, static_cast<socklen_t>(ai->ai_addrlen)))
-      list.push_back(ipe);
-    else
-      DLOG(WARNING) << "Unknown family found in addrinfo: " << ai->ai_family;
-  }
-  return list;
-}
-
-// static
-AddressList AddressList::CopyWithPort(const AddressList& list, uint16_t port) {
-  AddressList out;
-  out.SetDnsAliases(list.dns_aliases());
-  for (const auto& i : list)
-    out.push_back(IPEndPoint(i.address(), port));
-  return out;
-}
-
-void AddressList::SetDefaultCanonicalName() {
-  DCHECK(!empty());
-  DCHECK(dns_aliases_.empty());
-  SetDnsAliases({front().ToStringWithoutPort()});
-}
-
 void AddressList::SetDnsAliases(std::vector<std::string> aliases) {
   // TODO(cammie): Track down the callers who use {""} for `aliases` and
   // update so that we can enforce by DCHECK below.
@@ -104,15 +58,6 @@ void AddressList::SetDnsAliases(std::vector<std::string> aliases) {
   }
 
   dns_aliases_ = std::move(aliases);
-}
-
-void AddressList::AppendDnsAliases(std::vector<std::string> aliases) {
-  DCHECK(aliases != std::vector<std::string>({""}));
-  using iter_t = std::vector<std::string>::iterator;
-
-  dns_aliases_.insert(dns_aliases_.end(),
-                      std::move_iterator<iter_t>(aliases.begin()),
-                      std::move_iterator<iter_t>(aliases.end()));
 }
 
 base::DictValue AddressList::NetLogParams() const {

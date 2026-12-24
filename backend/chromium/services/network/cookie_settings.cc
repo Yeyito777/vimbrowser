@@ -471,10 +471,4 @@ void CookieSettings::AugmentInclusionStatus(
       net::CookieInclusionStatus::ExclusionReason::EXCLUDE_USER_PREFERENCES);
 }
 
-bool CookieSettings::ShouldAlwaysAllowCookiesForTesting(
-    const GURL& url,
-    const GURL& first_party_url) const {
-  return ShouldAlwaysAllowCookies(url, first_party_url);
-}
-
 }  // namespace network

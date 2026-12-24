@@ -75,11 +75,6 @@ class NET_EXPORT UrlSearchParamsView final {
   // as a hash key.
   std::string SerializeAsUtf8() const;
 
-  // Return a vector of name, value pairs. Not at all efficient; only for
-  // testing purposes.
-  std::vector<std::pair<std::string, std::string>> GetDecodedParamsForTesting()
-      const;
-
  private:
   // The number of params to store inline in this object before allocating heap
   // memory.

@@ -49,16 +49,6 @@ void MyIpAddressImpl::AddRequest(
   DoLoop();
 }
 
-void MyIpAddressImpl::SetSocketFactoryForTest(
-    net::ClientSocketFactory* socket_factory) {
-  override_socket_factory_ = socket_factory;
-}
-
-void MyIpAddressImpl::SetHostResolverProcForTest(
-    scoped_refptr<net::HostResolverProc> host_resolver_proc) {
-  host_resolver_proc_ = std::move(host_resolver_proc);
-}
-
 void MyIpAddressImpl::DoLoop() {
   DCHECK_NE(next_state_, State::kNone);
   int rv = net::OK;

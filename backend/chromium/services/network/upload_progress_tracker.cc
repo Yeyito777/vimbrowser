@@ -40,11 +40,6 @@ void UploadProgressTracker::OnUploadCompleted() {
   progress_timer_.Stop();
 }
 
-// static
-base::TimeDelta UploadProgressTracker::GetUploadProgressIntervalForTesting() {
-  return kUploadProgressInterval;
-}
-
 base::TimeTicks UploadProgressTracker::GetCurrentTime() const {
   return base::TimeTicks::Now();
 }

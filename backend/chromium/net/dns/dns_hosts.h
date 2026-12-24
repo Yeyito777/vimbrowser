@@ -52,15 +52,6 @@ using DnsHosts = std::unordered_map<DnsHostsKey, IPAddress, DnsHostsKeyHash>;
 
 // Parses |contents| (as read from /etc/hosts or equivalent) and stores results
 // in |dns_hosts|. Invalid lines are ignored (as in most implementations).
-// Overrides the OS-specific default handling of commas, so unittests can test
-// both modes.
-void NET_EXPORT_PRIVATE ParseHostsWithCommaModeForTesting(
-    const std::string& contents,
-    DnsHosts* dns_hosts,
-    ParseHostsCommaMode comma_mode);
-
-// Parses |contents| (as read from /etc/hosts or equivalent) and stores results
-// in |dns_hosts|. Invalid lines are ignored (as in most implementations).
 void NET_EXPORT_PRIVATE ParseHosts(const std::string& contents,
                                    DnsHosts* dns_hosts);
 

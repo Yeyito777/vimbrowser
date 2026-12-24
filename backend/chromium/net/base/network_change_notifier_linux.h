@@ -25,11 +25,6 @@ namespace net {
 class NET_EXPORT_PRIVATE NetworkChangeNotifierLinux
     : public NetworkChangeNotifier {
  public:
-  // Creates the object mostly like normal, but the AddressTrackerLinux will use
-  // |netlink_fd| instead of creating and binding its own netlink socket.
-  static std::unique_ptr<NetworkChangeNotifierLinux> CreateWithSocketForTesting(
-      const absl::flat_hash_set<std::string>& ignored_interfaces,
-      base::ScopedFD netlink_fd);
 
   // Creates NetworkChangeNotifierLinux with a list of ignored interfaces.
   // |ignored_interfaces| is the list of interfaces to ignore. An ignored
@@ -59,10 +54,6 @@ class NET_EXPORT_PRIVATE NetworkChangeNotifierLinux
 
  private:
   class BlockingThreadObjects;
-
-  // Initializes BlockingThreadObjects, but AddressTrackerLinux will listen to
-  // |netlink_fd| rather than the kernel.
-  void InitBlockingThreadObjectsForTesting(base::ScopedFD netlink_fd);
 
   // NetworkChangeNotifier:
   ConnectionType GetCurrentConnectionType() const override;

@@ -63,14 +63,6 @@ bool IsRequestForPrivateHost(const URLRequest& request,
       request.isolation_info().network_anonymization_key(), net_log);
 }
 
-bool IsPrivateHostForTesting(
-    HostResolver* host_resolver,
-    url::SchemeHostPort scheme_host_port,
-    const NetworkAnonymizationKey& network_anonymization_key) {
-  return IsPrivateHost(host_resolver, std::move(scheme_host_port),
-                       network_anonymization_key, NetLogWithSource());
-}
-
 }  // namespace internal
 
 }  // namespace net::nqe

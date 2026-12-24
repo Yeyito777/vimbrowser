@@ -181,10 +181,6 @@ class NET_EXPORT HttpResponseHeaders
   // Removes all instances of particular headers.
   void RemoveHeaders(const std::vector<std::string>& header_names);
 
-  // Removes a particular header line. The header name is compared
-  // case-insensitively.
-  void RemoveHeaderLine(const std::string& name, const std::string& value);
-
   // Adds the specified response header. If a header with the same name is
   // already stored, the two headers are not merged together by this method; the
   // one provided is simply put at the end of the list.

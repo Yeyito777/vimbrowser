@@ -180,23 +180,6 @@ void PreflightCache::ClearCache(mojom::ClearDataFilterPtr url_filter) {
   }
 }
 
-size_t PreflightCache::CountEntriesForTesting() const {
-  return cache_.size();
-}
-
-bool PreflightCache::DoesEntryExistForTesting(
-    const url::Origin& origin,
-    const std::string& url,
-    const net::NetworkIsolationKey& network_isolation_key) {
-  std::tuple<url::Origin, std::string, net::NetworkIsolationKey> entry_key =
-      std::make_tuple(origin, url, network_isolation_key);
-  return cache_.find(entry_key) != cache_.end();
-}
-
-void PreflightCache::MayPurgeForTesting(size_t max_entries, size_t purge_unit) {
-  MayPurge(max_entries, purge_unit);
-}
-
 void PreflightCache::MayPurge(size_t max_entries, size_t purge_unit) {
   if (cache_.size() <= max_entries) {
     return;

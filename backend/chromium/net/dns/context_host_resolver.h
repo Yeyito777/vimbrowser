@@ -69,14 +69,9 @@ class NET_EXPORT ContextHostResolver : public HostResolver {
   HostResolverManager* GetManagerForTesting() override;
   const URLRequestContext* GetContextForTesting() const override;
 
-  // Returns the number of host cache entries that were restored, or 0 if there
-  // is no cache.
-  size_t LastRestoredCacheSize() const;
   // Returns the number of entries in the host cache, or 0 if there is no cache.
   size_t CacheSize() const;
 
-  void SetHostResolverSystemParamsForTest(
-      const HostResolverSystemTask::Params& host_resolver_system_params);
   void SetTickClockForTesting(const base::TickClock* tick_clock);
   ResolveContext* resolve_context_for_testing() {
     return resolve_context_.get();
