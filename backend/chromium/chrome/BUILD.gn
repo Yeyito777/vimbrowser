@@ -118,7 +118,6 @@ if (!is_mac) {
     public_deps = []
     deps = [
       "//build:chromeos_buildflags",
-      "//printing/buildflags",
     ]
     data = [ "$root_out_dir/resources.pak" ]
     data_deps = []
@@ -801,7 +800,6 @@ if (is_mac) {
     }
   }
 
-
   tweak_info_plist("chrome_framework_plist") {
     info_plist = "app/framework-Info.plist"
     args = [
@@ -1154,10 +1152,6 @@ group("dependencies") {
     "//third_party/blink/public:blink_devtools_inspector_resources",
     "//v8:v8_headers",
   ]
-
-  if (enable_printing) {
-    public_deps += [ "//printing" ]
-  }
 }
 
 copy("visual_elements_resources") {

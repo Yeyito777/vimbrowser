@@ -15,7 +15,6 @@ import("//components/offline_pages/buildflags/features.gni")
 import("//content/browser/devtools/features.gni")
 import("//crypto/features.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
 import("//third_party/protobuf/proto_library.gni")
@@ -340,7 +339,6 @@ static_library("ui") {
     "//media",
     "//media:media_buildflags",
     "//net",
-    "//printing/buildflags",
     "//rlz/buildflags",
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/bluetooth",

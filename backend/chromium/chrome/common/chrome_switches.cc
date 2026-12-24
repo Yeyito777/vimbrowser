@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "printing/buildflags/buildflags.h"
 
 namespace switches {
 
@@ -663,11 +662,6 @@ const char kRelauncherProcess[] = "relauncher";
 const char kMakeChromeDefault[] = "make-chrome-default";
 #endif  // BUILDFLAG(IS_MAC)
 
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) && !defined(OFFICIAL_BUILD)
-// Enables support to debug printing subsystem.
-const char kDebugPrint[] = "debug-print";
-#endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)

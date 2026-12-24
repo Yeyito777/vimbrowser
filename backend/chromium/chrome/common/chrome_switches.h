@@ -10,7 +10,6 @@
 
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 #include "ui/base/buildflags.h"
 
 // Don't add more switch files here. This is linked into some places like the
@@ -198,10 +197,6 @@ extern const char kRelauncherProcess[];
 extern const char kMakeChromeDefault[];
 #endif  // BUILDFLAG(IS_MAC)
 
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) && !defined(OFFICIAL_BUILD)
-extern const char kDebugPrint[];
-#endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)

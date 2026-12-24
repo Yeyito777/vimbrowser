@@ -9,7 +9,6 @@
 
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "printing/buildflags/buildflags.h"
 
 namespace gfx {
 struct VectorIcon;
@@ -65,9 +64,6 @@ enum class RequestType {
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kWebAppInstallation,
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-  kWebPrinting,
-#endif
   kWindowManagement,
   kMaxValue = kWindowManagement
 };

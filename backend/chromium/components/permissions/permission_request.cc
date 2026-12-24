@@ -444,11 +444,6 @@ std::u16string PermissionRequest::GetMessageTextFragment() const {
     case RequestType::kWebAppInstallation:
       message_id = IDS_WEB_APP_INSTALLATION_PERMISSION_FRAGMENT;
       break;
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-    case RequestType::kWebPrinting:
-      message_id = IDS_WEB_PRINTING_PERMISSION_FRAGMENT;
-      break;
-#endif
     case RequestType::kWindowManagement:
       message_id = IDS_WINDOW_MANAGEMENT_PERMISSION_FRAGMENT;
       break;

@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/features.gni")
-import("//printing/buildflags/buildflags.gni")
 
 declare_args() {
   # Enable experimental Skia Graphite Dawn backend. Enabled on platforms where
@@ -22,7 +21,7 @@ skia_support_gpu = use_blink
 # GPU rasterization is enabled.
 skia_use_gl = true
 
-skia_support_pdf = use_blink && (enable_printing || enable_printing_tests)
+skia_support_pdf = false
 
 # The Lottie player. Only the macOS screen recording permission pane shows an
 # animation. Without it, cc::SkottieWrapper is a stub that must not be reached.

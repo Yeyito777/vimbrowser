@@ -7,7 +7,6 @@ import("//device/vr/buildflags/buildflags.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//services/accessibility/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
 
@@ -50,7 +49,6 @@ source_set("utility") {
     "//media:media_buildflags",
     "//mojo/public/cpp/bindings",
     "//net",
-    "//printing/buildflags",
     "//sandbox",
     "//services/accessibility:buildflags",
     "//services/audio",
@@ -87,9 +85,6 @@ source_set("utility") {
       "//media/mojo/services",
       "//services/network:network_sandbox_hook",
     ]
-    if (enable_oop_printing) {
-      deps += [ "//printing:printing_sandbox_hook" ]
-    }
   }
 
   # PAC execution is done in process on Android.

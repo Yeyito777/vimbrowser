@@ -43,7 +43,6 @@ source_set("configs") {
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//components/security_interstitials/content:security_interstitial_page",
     "//content/public/browser",
-    "//printing/buildflags",
     "//skia",
     "//third_party/abseil-cpp:absl",
   ]
@@ -51,7 +50,6 @@ source_set("configs") {
   deps += [
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
   ]
-
 
   if (enable_session_service) {
     deps += []

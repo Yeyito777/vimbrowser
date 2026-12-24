@@ -28,7 +28,6 @@
 #include "content/public/common/main_function_params.h"
 #include "content/public/utility/content_utility_client.h"
 #include "content/utility/utility_thread_impl.h"
-#include "printing/buildflags/buildflags.h"
 #include "sandbox/policy/mojom/sandbox.mojom.h"
 #include "sandbox/policy/sandbox.h"
 #include "sandbox/policy/sandbox_type.h"
@@ -49,10 +48,6 @@
 #include "services/screen_ai/buildflags/buildflags.h"
 
 
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "printing/sandbox/print_backend_sandbox_hook_linux.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
 #include "services/screen_ai/public/cpp/utilities.h"  // nogncheck
@@ -183,12 +178,7 @@ int UtilityMain(MainFunctionParams parameters) {
                                         GetNetworkContextsParentDirectories());
       break;
     case sandbox::mojom::Sandbox::kPrintBackend:
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-      pre_sandbox_hook = base::BindOnce(&printing::PrintBackendPreSandboxHook);
-      break;
-#else
       NOTREACHED();
-#endif  // BUILDFLAG(ENABLE_OOP_PRINTING)
     case sandbox::mojom::Sandbox::kAudio:
       pre_sandbox_hook = base::BindOnce(&audio::AudioPreSandboxHook);
       break;

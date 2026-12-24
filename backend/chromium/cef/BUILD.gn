@@ -105,7 +105,6 @@ import("//components/crash/core/app/vimbrowser.gni")
 import("//content/public/app/mac_helpers.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
 import("//testing/test.gni")
 import("//third_party/icu/config.gni")
@@ -138,10 +137,6 @@ if (is_mac) {
 # Verify required global arguments configured via `gn args`.
 # Set by GetRequiredArgs() in //cef/tools/gn_args.py.
 #
-
-# Printing is intentionally excluded from vimbrowser. PDF viewing is controlled
-# separately by enable_pdf and remains enabled.
-assert(!enable_printing)
 
 # Enable support for Widevine CDM.
 assert(enable_widevine)
@@ -546,7 +541,6 @@ source_set("libcef_static") {
     "//ipc",
     "//media",
     "//net",
-    "//printing/buildflags",
     "//services/network:network_service",
     "//services/network/public/cpp",
     "//services/service_manager/public/cpp",

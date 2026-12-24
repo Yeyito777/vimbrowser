@@ -141,19 +141,6 @@
 #include "pdf/pdf_features.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/common/printing/printing_init.h"
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-#include "chrome/browser/printing/oop_features.h"
-#include "chrome/browser/printing/printing_init.h"
-#endif
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) && !defined(OFFICIAL_BUILD)
-#include "printing/printed_document.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 #include "chrome/browser/chrome_process_singleton.h"
 #endif  // BUILDFLAG(ENABLE_PROCESS_SINGLETON)
@@ -611,28 +598,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // Configure modules that need access to resources.
   net::NetModule::SetResourceProvider(ChromeNetResourceProvider);
   media::SetLocalizedStringProvider(ChromeMediaLocalizedStringProvider);
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) && !defined(OFFICIAL_BUILD)
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDebugPrint)) {
-    base::FilePath path =
-        base::CommandLine::ForCurrentProcess()->GetSwitchValuePath(
-            switches::kDebugPrint);
-    if (!path.empty()) {
-      printing::PrintedDocument::SetDebugDumpPath(path);
-    }
-  }
-#endif
-
-#if BUILDFLAG(ENABLE_PRINTING)
-  printing::InitializeProcessForPrinting();
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-  if (printing::ShouldEarlyStartPrintBackendService()) {
-    printing::EarlyStartPrintBackendService();
-  }
-#endif
-#endif  // BUILDFLAG(ENABLE_PRINTING)
 
   HandleTestParameters(*base::CommandLine::ForCurrentProcess());
 

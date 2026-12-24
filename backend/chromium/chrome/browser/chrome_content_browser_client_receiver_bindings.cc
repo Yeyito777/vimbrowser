@@ -38,7 +38,6 @@
 #include "media/mojo/buildflags.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/widevine/cdm/buildflags.h"
 
@@ -63,14 +62,6 @@
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 #include "components/pdf/browser/pdf_document_helper.h"
 #endif
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/browser/printing/print_view_manager_basic.h"
-#include "components/printing/browser/headless/headless_print_manager.h"
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#include "chrome/browser/printing/print_view_manager.h"
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#endif  // BUILDFLAG(ENABLE_PRINTING)
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/plugins/pdf_placeholder_host.h"
@@ -248,28 +239,6 @@ void ChromeContentBrowserClient::
       },
       &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_PDF)
-#if BUILDFLAG(ENABLE_PRINTING)
-  associated_registry.AddInterface<printing::mojom::PrintManagerHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<printing::mojom::PrintManagerHost>
-                 receiver) {
-            if (headless::IsHeadlessMode()) {
-              headless::HeadlessPrintManager::BindPrintManagerHost(
-                  std::move(receiver), render_frame_host);
-            } else {
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-              printing::PrintViewManager::BindPrintManagerHost(
-                  std::move(receiver), render_frame_host);
-#else
-              printing::PrintViewManagerBasic::BindPrintManagerHost(
-                  std::move(receiver), render_frame_host);
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
-            }
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_PRINTING)
   associated_registry.AddInterface<
       security_interstitials::mojom::InterstitialCommands>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,

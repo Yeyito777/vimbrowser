@@ -12,13 +12,7 @@
 #include "components/webapps/browser/installable/installable_manager.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/common/manifest/manifest.h"
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "components/printing/browser/headless/headless_print_manager.h"
-#include "components/printing/browser/print_to_pdf/pdf_print_result.h"
-#endif  // BUILDFLAG(ENABLE_PRINTING)
 
 namespace content {
 struct InstallabilityError;
@@ -85,13 +79,6 @@ class PageHandler : public protocol::Page::Backend {
 
   void OnDidGetManifest(std::unique_ptr<GetAppIdCallback> callback,
                         const webapps::InstallableData& data);
-
-#if BUILDFLAG(ENABLE_PRINTING)
-  void OnPDFCreated(bool return_as_stream,
-                    std::unique_ptr<PrintToPDFCallback> callback,
-                    print_to_pdf::PdfPrintResult print_result,
-                    scoped_refptr<base::RefCountedMemory> data);
-#endif
 
   scoped_refptr<content::DevToolsAgentHost> agent_host_;
   base::WeakPtr<content::WebContents> web_contents_;

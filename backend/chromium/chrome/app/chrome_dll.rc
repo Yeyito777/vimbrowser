@@ -3,7 +3,6 @@
 #include "build/branding_buildflags.h"
 #include "chrome_dll_resource.h"
 #include "chrome_command_ids.h"
-#include "printing/buildflags/buildflags.h"
 
 #define APSTUDIO_READONLY_SYMBOLS
 /////////////////////////////////////////////////////////////////////////////
@@ -37,9 +36,6 @@ IDR_MAINFRAME ACCELERATORS
 BEGIN
     VK_BACK,        IDC_BACK,                   VIRTKEY
     VK_LEFT,        IDC_BACK,                   VIRTKEY, ALT
-#if BUILDFLAG(ENABLE_PRINTING)
-    "P",            IDC_BASIC_PRINT,            VIRTKEY, CONTROL, SHIFT
-#endif
     "D",            IDC_BOOKMARK_ALL_TABS,      VIRTKEY, CONTROL, SHIFT
     "D",            IDC_BOOKMARK_THIS_TAB,      VIRTKEY, CONTROL
     VK_F7,          IDC_CARET_BROWSING_TOGGLE,  VIRTKEY

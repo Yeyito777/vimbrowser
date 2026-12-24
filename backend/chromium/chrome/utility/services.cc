@@ -16,7 +16,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
 #include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 #include "ui/accessibility/accessibility_features.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -26,22 +25,6 @@
 
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
-    (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
-#include "chrome/services/printing/printing_service.h"
-#include "chrome/services/printing/public/mojom/printing_service.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-#include "chrome/services/printing/print_backend_service_impl.h"
-#include "chrome/services/printing/public/mojom/print_backend_service.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "components/services/print_compositor/print_compositor_impl.h"  // nogncheck
-#include "components/services/print_compositor/public/mojom/print_compositor.mojom.h"  // nogncheck
-#endif  // BUILDFLAG(ENABLE_PRINTING)
 
 namespace {
 
@@ -65,38 +48,6 @@ auto RunProxyResolver(
       std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
-    (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
-auto RunPrintingService(
-    mojo::PendingReceiver<printing::mojom::PrintingService> receiver) {
-  return std::make_unique<printing::PrintingService>(std::move(receiver));
-}
-#endif
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-auto RunPrintingSandboxedPrintBackendHost(
-    mojo::PendingReceiver<printing::mojom::SandboxedPrintBackendHost>
-        receiver) {
-  return std::make_unique<printing::SandboxedPrintBackendHostImpl>(
-      std::move(receiver));
-}
-auto RunPrintingUnsandboxedPrintBackendHost(
-    mojo::PendingReceiver<printing::mojom::UnsandboxedPrintBackendHost>
-        receiver) {
-  return std::make_unique<printing::UnsandboxedPrintBackendHostImpl>(
-      std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_OOP_PRINTING)
-
-#if BUILDFLAG(ENABLE_PRINTING)
-auto RunPrintCompositor(
-    mojo::PendingReceiver<printing::mojom::PrintCompositor> receiver) {
-  return std::make_unique<printing::PrintCompositorImpl>(
-      std::move(receiver), true /* initialize_environment */,
-      content::UtilityThread::Get()->GetIOTaskRunner());
-}
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-
 }  // namespace
 
 void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
@@ -106,20 +57,6 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunUnzipper);
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
-    (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
-  services.Add(RunPrintingService);
-#endif
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-  services.Add(RunPrintingSandboxedPrintBackendHost);
-  services.Add(RunPrintingUnsandboxedPrintBackendHost);
-#endif
-
-#if BUILDFLAG(ENABLE_PRINTING)
-  services.Add(RunPrintCompositor);
-#endif
 
 }
 
