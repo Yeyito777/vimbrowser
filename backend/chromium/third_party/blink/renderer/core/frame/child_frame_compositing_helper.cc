@@ -14,7 +14,6 @@
 #include "skia/ext/image_operations.h"
 #include "third_party/blink/public/common/widget/constants.h"
 #include "third_party/blink/renderer/core/frame/child_frame_compositor.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkImage.h"
