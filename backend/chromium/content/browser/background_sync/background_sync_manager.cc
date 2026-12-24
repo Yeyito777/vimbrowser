@@ -38,8 +38,6 @@
 #include "third_party/blink/public/mojom/service_worker/service_worker_registration.mojom.h"
 
 using blink::mojom::PermissionStatus;
-using SyncAndNotificationPermissions =
-    std::pair<PermissionStatus, PermissionStatus>;
 
 namespace content {
 
@@ -69,6 +67,21 @@ namespace {
 
 // The key used to index the background sync data in ServiceWorkerStorage.
 const char kBackgroundSyncUserDataKey[] = "BackgroundSyncUserData";
+
+// The number of attempts to fire an event before giving up.
+constexpr int kMaxSyncAttempts = 3;
+
+// The time before the first retry, and the factor by which it grows for each
+// further one.
+constexpr base::TimeDelta kInitialRetryDelay = base::Minutes(5);
+constexpr int kRetryDelayFactor = 3;
+
+// The minimum time to wait before waking the browser in case it closes in the
+// middle of a sync.
+constexpr base::TimeDelta kMinSyncRecoveryTime = base::Minutes(6);
+
+// The maximum time that a sync event can run for.
+constexpr base::TimeDelta kMaxSyncEventDuration = base::Minutes(3);
 
 void PostError(BackgroundSyncStatus status,
                BackgroundSyncManager::StatusAndRegistrationCallback callback) {
@@ -107,7 +120,7 @@ BackgroundSyncController* GetBackgroundSyncController(
   return browser_context->GetBackgroundSyncController();
 }
 
-SyncAndNotificationPermissions GetBackgroundSyncPermission(
+PermissionStatus GetBackgroundSyncPermission(
     scoped_refptr<ServiceWorkerContextWrapper> service_worker_context,
     const url::Origin& origin,
     RenderProcessHost* render_process_host) {
@@ -116,7 +129,7 @@ SyncAndNotificationPermissions GetBackgroundSyncPermission(
   BrowserContext* browser_context =
       GetBrowserContext(std::move(service_worker_context));
   if (!browser_context) {
-    return {PermissionStatus::DENIED, PermissionStatus::DENIED};
+    return PermissionStatus::DENIED;
   }
 
   PermissionController* permission_controller =
@@ -124,18 +137,11 @@ SyncAndNotificationPermissions GetBackgroundSyncPermission(
   DCHECK(permission_controller);
 
   // The requesting origin always matches the embedding origin.
-  auto sync_permission = permission_controller->GetPermissionStatusForWorker(
+  return permission_controller->GetPermissionStatusForWorker(
       content::PermissionDescriptorUtil::
           CreatePermissionDescriptorForPermissionType(
               blink::PermissionType::BACKGROUND_SYNC),
       render_process_host, origin);
-  auto notification_permission =
-      permission_controller->GetPermissionStatusForWorker(
-          content::PermissionDescriptorUtil::
-              CreatePermissionDescriptorForPermissionType(
-                  blink::PermissionType::NOTIFICATIONS),
-          render_process_host, origin);
-  return {sync_permission, notification_permission};
 }
 
 void OnSyncEventFinished(scoped_refptr<ServiceWorkerVersion> active_version,
@@ -384,11 +390,7 @@ void BackgroundSyncManager::InitImpl(base::OnceClosure callback) {
     return;
   }
 
-  auto* controller = GetBackgroundSyncController(service_worker_context_);
-  if (controller) {
-    controller->GetParameterOverrides(&parameters_);
-  }
-  if (!controller || parameters_.disable) {
+  if (!GetBackgroundSyncController(service_worker_context_)) {
     disabled_ = true;
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE, std::move(callback));
@@ -446,7 +448,7 @@ void BackgroundSyncManager::InitDidGetDataFromBackend(
         if (registration_proto.has_max_attempts()) {
           registration->set_max_attempts(registration_proto.max_attempts());
         } else {
-          registration->set_max_attempts(parameters_.max_sync_attempts);
+          registration->set_max_attempts(kMaxSyncAttempts);
         }
       }
       if (needs_cleanup) {
@@ -551,7 +553,7 @@ void BackgroundSyncManager::RegisterImpl(
     return;
   }
 
-  SyncAndNotificationPermissions permission = GetBackgroundSyncPermission(
+  PermissionStatus permission = GetBackgroundSyncPermission(
       service_worker_context_, sw_registration->key().origin(),
       render_process_host);
   RegisterDidAskForPermission(sw_registration_id, std::move(options),
@@ -562,10 +564,10 @@ void BackgroundSyncManager::RegisterDidAskForPermission(
     int64_t sw_registration_id,
     blink::mojom::SyncRegistrationOptions options,
     StatusAndRegistrationCallback callback,
-    SyncAndNotificationPermissions permission_statuses) {
+    PermissionStatus permission) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (permission_statuses.first != PermissionStatus::GRANTED) {
+  if (permission != PermissionStatus::GRANTED) {
     PostError(BACKGROUND_SYNC_STATUS_PERMISSION_DENIED, std::move(callback));
     return;
   }
@@ -604,11 +606,7 @@ void BackgroundSyncManager::RegisterDidAskForPermission(
   registration.set_origin(origin);
   *registration.options() = std::move(options);
 
-  // Sites with notification permission can have a separate retry limit.
-  registration.set_max_attempts(
-      permission_statuses.second == PermissionStatus::GRANTED
-          ? parameters_.max_sync_attempts_with_notification_permission
-          : parameters_.max_sync_attempts);
+  registration.set_max_attempts(kMaxSyncAttempts);
 
   AddOrUpdateActiveRegistration(sw_registration_id,
                                 sw_registration->key().origin(), registration);
@@ -859,11 +857,10 @@ void BackgroundSyncManager::DispatchSyncEvent(
 
   int request_id = active_version->StartRequestWithCustomTimeout(
       ServiceWorkerMetrics::EventType::SYNC, std::move(split_callback.first),
-      parameters_.max_sync_event_duration,
-      ServiceWorkerVersion::CONTINUE_ON_TIMEOUT);
+      kMaxSyncEventDuration, ServiceWorkerVersion::CONTINUE_ON_TIMEOUT);
 
   active_version->endpoint()->DispatchSyncEvent(
-      tag, last_chance, parameters_.max_sync_event_duration,
+      tag, last_chance, kMaxSyncEventDuration,
       base::BindOnce(&OnSyncEventFinished, active_version, request_id,
                      std::move(split_callback.second)));
 
@@ -982,7 +979,7 @@ void BackgroundSyncManager::FireReadyEventsImpl(
     for (auto& [id, registrations] : active_registrations_) {
       for (auto& [tag, registration] : registrations.registration_map) {
         if (registration.IsFiring()) {
-          delay = std::min(delay, parameters_.min_sync_recovery_time);
+          delay = std::min(delay, kMinSyncRecoveryTime);
           continue;
         }
         if (!AllConditionsExceptConnectivitySatisfied(registration, id)) {
@@ -996,7 +993,7 @@ void BackgroundSyncManager::FireReadyEventsImpl(
             blink::mojom::BackgroundSyncRegistrationInfo::New(id, tag));
         // Never persist FIRING. An interrupted event must run again on restart.
         registration.set_sync_state(blink::mojom::BackgroundSyncState::FIRING);
-        delay = std::min(delay, parameters_.min_sync_recovery_time);
+        delay = std::min(delay, kMinSyncRecoveryTime);
       }
     }
   }
@@ -1148,9 +1145,9 @@ void BackgroundSyncManager::EventCompleteImpl(
           /* event_metadata= */ {});
     }
   } else if (!succeeded && can_retry) {
-    const auto delay = parameters_.initial_retry_delay *
-                       std::pow(parameters_.retry_delay_factor,
-                                registration->num_attempts() - 1);
+    const auto delay =
+        kInitialRetryDelay *
+        std::pow(kRetryDelayFactor, registration->num_attempts() - 1);
     registration->set_sync_state(blink::mojom::BackgroundSyncState::PENDING);
     registration_completed = false;
     registration->set_delay_until(clock_->Now() + delay);

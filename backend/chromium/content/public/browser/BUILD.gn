@@ -33,8 +33,6 @@ source_set("browser_sources") {
     "audio_stream_broker.h",
     "back_forward_cache.h",
     "background_sync_controller.h",
-    "background_sync_parameters.cc",
-    "background_sync_parameters.h",
     "background_sync_registration.cc",
     "background_sync_registration.h",
     "blob_handle.h",

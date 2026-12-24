@@ -19,30 +19,23 @@ namespace content {
 
 namespace {
 
-size_t GetActiveSetSizeLimitForBase() {
-  // TODO(crbug.com/406403063): Update the limit for base.
+// The number of prefetches that load at the same time.
+constexpr size_t kActiveSetSizeLimit = 1;
 
-  return 1;
-}
-
-size_t GetActiveSetSizeLimitForBurst() {
-  // No additional room for burst.
-  return GetActiveSetSizeLimitForBase();
-}
-
-bool IsReadyToStartPrefetch(const PrefetchQueue::Item& item) {
+bool IsReadyToStartPrefetch(
+    const base::WeakPtr<PrefetchContainer>& prefetch_container) {
   // `prefetch_container` must be valid. It will be ensured by `PrefetchService`
   // in the future.
   //
   // Return true and let it handle `PrefetchScheduler::Progress()`.
   //
   // TODO(crbug.com/400761083): Use `CHECK`.
-  if (!item.prefetch_container) {
+  if (!prefetch_container) {
     return true;
   }
 
   auto* renderer_initiator_info =
-      item.prefetch_container->request().GetRendererInitiatorInfo();
+      prefetch_container->request().GetRendererInitiatorInfo();
   if (!renderer_initiator_info) {
     // TODO(crbug.com/40946257): Revisit the resource limits and
     // conditions for starting browser-initiated prefetch.
@@ -60,51 +53,27 @@ bool IsReadyToStartPrefetch(const PrefetchQueue::Item& item) {
 
   // Eviction wil be handled in `PrefetchScheduler::ProgressOne()`.
   return std::get<0>(
-      prefetch_document_manager->CanPrefetchNow(item.prefetch_container.get()));
+      prefetch_document_manager->CanPrefetchNow(prefetch_container.get()));
 }
 
 }  // namespace
-
-PrefetchQueue::Item::Item(base::WeakPtr<PrefetchContainer> prefetch_container,
-                          PrefetchSchedulerPriority priority)
-    : prefetch_container(std::move(prefetch_container)), priority(priority) {}
-
-PrefetchQueue::Item::Item(const PrefetchQueue::Item&& other)
-    : prefetch_container(std::move(other.prefetch_container)),
-      priority(other.priority) {}
-
-PrefetchQueue::Item& PrefetchQueue::Item::operator=(
-    const PrefetchQueue::Item&& other) {
-  prefetch_container = std::move(other.prefetch_container);
-  priority = other.priority;
-
-  return *this;
-}
-
-PrefetchQueue::Item::~Item() = default;
 
 PrefetchQueue::PrefetchQueue() = default;
 
 PrefetchQueue::~PrefetchQueue() = default;
 
-void PrefetchQueue::Push(base::WeakPtr<PrefetchContainer> prefetch_container,
-                         PrefetchSchedulerPriority priority) {
+void PrefetchQueue::Push(base::WeakPtr<PrefetchContainer> prefetch_container) {
   CHECK(prefetch_container);
   // Postcondition: Pushing registered one is not allowed.
   CHECK(!Remove(prefetch_container));
 
-  auto mid = std::partition_point(queue_.begin(), queue_.end(),
-                                  [priority](PrefetchQueue::Item& item) {
-                                    return item.priority >= priority;
-                                  });
-  queue_.insert(mid,
-                PrefetchQueue::Item(std::move(prefetch_container), priority));
+  queue_.push_back(std::move(prefetch_container));
 }
 
 bool PrefetchQueue::Remove(
     base::WeakPtr<const PrefetchContainer> prefetch_container) {
   for (auto it = queue_.cbegin(); it != queue_.cend(); ++it) {
-    if (it->prefetch_container.get() == prefetch_container.get()) {
+    if (it->get() == prefetch_container.get()) {
       queue_.erase(it);
       return true;
     }
@@ -129,11 +98,6 @@ bool PrefetchScheduler::IsInActiveSet(
   return false;
 }
 
-PrefetchSchedulerPriority PrefetchScheduler::CalculatePriority(
-    const PrefetchContainer& prefetch_container) {
-  return PrefetchSchedulerPriority::kBase;
-}
-
 void PrefetchScheduler::PushAndProgress(PrefetchContainer& prefetch_container) {
   TRACE_EVENT("loading", "PrefetchScheduler::PushAndProgress",
               prefetch_container.request().preload_pipeline_info().GetFlow());
@@ -145,8 +109,7 @@ void PrefetchScheduler::PushAndProgress(PrefetchContainer& prefetch_container) {
     }
   }
 
-  PrefetchSchedulerPriority priority = CalculatePriority(prefetch_container);
-  queue_.Push(prefetch_container.GetWeakPtr(), priority);
+  queue_.Push(prefetch_container.GetWeakPtr());
 
   Progress();
 }
@@ -164,8 +127,7 @@ void PrefetchScheduler::PushAndProgressAsync(
     }
   }
 
-  PrefetchSchedulerPriority priority = CalculatePriority(prefetch_container);
-  queue_.Push(prefetch_container.GetWeakPtr(), priority);
+  queue_.Push(prefetch_container.GetWeakPtr());
 
   ProgressAsync();
 }
@@ -231,57 +193,30 @@ void PrefetchScheduler::Progress() {
   // TODO(crbug.com/443681583)): Remove it if possible.
   prefetch_service_->PrepareProgress(base::PassKey<PrefetchScheduler>());
 
-  // #algorithm
+  // Start prefetches that can be started, first in first out, until the active
+  // set is full or none is left.
   //
-  // 1. Start prefetches with burst priority with limit for burst.
-  //
-  //    If the size of active set is < `GetActiveSetSizeLimitForBurst()`, pop
-  //    `PrefetchContainer` with priority >= `kBurstThreshold` that can be
-  //    started and start it. Continue it until active set size reaches the
-  //    limit or queue becomes empty.
-  //
-  // 2. Start prefetches with limit.
-  //
-  //    If the size of active set is < `GetActiveSetSizeLimitForBase()`, pop
-  //    `PrefetchContainer` (with no priority condition) that can be
-  //    started and start it. Continue it until active set size reaches the
-  //    limit or queue becomes empty.
-  //
-  // TODO(crbug.com/406403063): Consider not to limit prefetches with burst
-  // priority. See
-  // https://chromium-review.googlesource.com/c/chromium/src/+/6402914/comment/8b5c845f_0b7f6f7e/
-
-  auto internal = [&](PrefetchSchedulerPriority threshold_priority,
-                      size_t active_limit) {
-    // Invariant: `active_set_.size() == 0 && there is a ready prefetch` is
-    // false. I.e. doesn't stuck.
-    while (active_set_.size() < active_limit) {
-      std::optional<PrefetchQueue::Item> item =
-          queue_.Pop(IsReadyToStartPrefetch, threshold_priority);
-      if (!item.has_value()) {
-        break;
-      }
-
-      base::WeakPtr<PrefetchContainer> prefetch_container =
-          item.value().prefetch_container;
-      // `prefetch_container` must be valid. It will be ensured by
-      // `PrefetchService` in the future.
-      //
-      // TODO(crbug.com/400761083): Use `CHECK`.
-      if (!prefetch_container) {
-        continue;
-      }
-
-      // This call calls a method of `PrefetchService` and can incur methods of
-      // `PrefetchScheduler`. It is safe as we don't hold iterators at this
-      // timing.
-      ProgressOne(std::move(prefetch_container));
+  // Invariant: `active_set_.size() == 0 && there is a ready prefetch` is false.
+  // I.e. doesn't stuck.
+  while (active_set_.size() < kActiveSetSizeLimit) {
+    std::optional<base::WeakPtr<PrefetchContainer>> prefetch_container =
+        queue_.Pop(IsReadyToStartPrefetch);
+    if (!prefetch_container.has_value()) {
+      break;
     }
-  };
 
-  internal(PrefetchSchedulerPriority::kBurstThreshold,
-           GetActiveSetSizeLimitForBurst());
-  internal(PrefetchSchedulerPriority::kBase, GetActiveSetSizeLimitForBase());
+    // It must be valid. It will be ensured by `PrefetchService` in the future.
+    //
+    // TODO(crbug.com/400761083): Use `CHECK`.
+    if (!prefetch_container.value()) {
+      continue;
+    }
+
+    // This call calls a method of `PrefetchService` and can incur methods of
+    // `PrefetchScheduler`. It is safe as we don't hold iterators at this
+    // timing.
+    ProgressOne(std::move(prefetch_container).value());
+  }
 }
 
 void PrefetchScheduler::ProgressOne(

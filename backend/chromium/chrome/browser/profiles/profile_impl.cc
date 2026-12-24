@@ -424,11 +424,6 @@ ProfileImpl::~ProfileImpl() {
   ClearAllUserData();
 }
 
-std::string ProfileImpl::GetProfileUserName() const {
-  // vimbrowser: a profile never has a signed-in Google account.
-  return std::string();
-}
-
 std::unique_ptr<content::ZoomLevelDelegate>
 ProfileImpl::CreateZoomLevelDelegate(const base::FilePath& partition_path) {
   return std::make_unique<ChromeZoomLevelPrefs>(

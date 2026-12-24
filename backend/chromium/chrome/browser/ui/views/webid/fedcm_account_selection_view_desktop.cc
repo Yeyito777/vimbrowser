@@ -432,14 +432,6 @@ bool FedCmAccountSelectionView::ShowLoadingDialog(
   return true;
 }
 
-void FedCmAccountSelectionView::SetCanShowWidget(bool can_show_widget) {
-  if (can_show_widget == can_show_widget_) {
-    return;
-  }
-  can_show_widget_ = can_show_widget;
-  UpdateDialogVisibilityAndPosition();
-}
-
 bool FedCmAccountSelectionView::ShowVerifyingDialog(
     const content::RelyingPartyData& rp_data,
     const IdentityProviderDataPtr& idp_data,
@@ -1352,10 +1344,6 @@ gfx::Rect FedCmAccountSelectionView::GetModalBounds() {
 }
 
 bool FedCmAccountSelectionView::ShouldShowDialog() {
-  if (!can_show_widget_) {
-    return false;
-  }
-
   // Only the active tab of a window on screen may show the dialog.
   views::View* page_view = GetAnchorView();
   if (!page_view || !IsActivePageView(page_view) ||

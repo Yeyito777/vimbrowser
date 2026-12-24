@@ -30,7 +30,6 @@
 #include "content/browser/service_worker/service_worker_registry.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/background_sync_controller.h"
-#include "content/public/browser/background_sync_parameters.h"
 #include "content/public/browser/background_sync_registration.h"
 #include "content/public/browser/browser_thread.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
@@ -228,8 +227,7 @@ class CONTENT_EXPORT BackgroundSyncManager
       int64_t sw_registration_id,
       blink::mojom::SyncRegistrationOptions options,
       StatusAndRegistrationCallback callback,
-      std::pair<blink::mojom::PermissionStatus, blink::mojom::PermissionStatus>
-          permission_statuses);
+      blink::mojom::PermissionStatus permission);
   void RegisterDidStore(int64_t sw_registration_id,
                         const BackgroundSyncRegistration& new_registration,
                         StatusAndRegistrationCallback callback,
@@ -308,8 +306,6 @@ class CONTENT_EXPORT BackgroundSyncManager
   // BackgroundSyncContextImpl shutdown, as part of StoragePartitionImpl
   // shutdown.
   raw_ptr<DevToolsBackgroundServicesContextImpl> devtools_context_;
-
-  BackgroundSyncParameters parameters_;
 
   // True if the manager is disabled and registrations should fail.
   bool disabled_;

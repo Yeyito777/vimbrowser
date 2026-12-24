@@ -76,7 +76,7 @@ bool IdentityDialogController::ShowAccountsDialog(
   // because the caller may have destroyed this object.
   if (account_view_->Show(rp_data, identity_provider_data, accounts, rp_mode,
                           new_accounts)) {
-    DidInvokeShowUi();
+    did_show_ui_ = true;
     return true;
   }
   return false;
@@ -106,7 +106,7 @@ bool IdentityDialogController::ShowFailureDialog(
   // because the caller may have destroyed this object.
   if (account_view_->ShowFailureDialog(rp_data, idp_for_display, rp_context,
                                        rp_mode, idp_metadata)) {
-    DidInvokeShowUi();
+    did_show_ui_ = true;
     return true;
   }
   return false;
@@ -132,7 +132,7 @@ bool IdentityDialogController::ShowErrorDialog(
   // because the caller may have destroyed this object.
   if (account_view_->ShowErrorDialog(rp_data, idp_for_display, rp_context,
                                      rp_mode, idp_metadata, error)) {
-    DidInvokeShowUi();
+    did_show_ui_ = true;
     return true;
   }
   return false;
@@ -172,7 +172,7 @@ bool IdentityDialogController::ShowVerifyingDialog(
   // because the caller may have destroyed this object.
   if (account_view_->ShowVerifyingDialog(rp_data, idp_data, account,
                                          sign_in_mode, rp_mode)) {
-    DidInvokeShowUi();
+    did_show_ui_ = true;
     return true;
   }
   return false;
@@ -252,8 +252,6 @@ void IdentityDialogController::ShowUrl(LinkType type, const GURL& url) {
   if (!account_view_) {
     return;
   }
-  // Cannot be invoked if FedCM UI is being shown.
-  DCHECK(ShouldShowFedCmUi());
   account_view_->ShowUrl(type, url);
 }
 
@@ -309,16 +307,7 @@ bool IdentityDialogController::TrySetAccountView() {
     return false;
   }
   account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this);
-  account_view_->SetCanShowWidget(ShouldShowFedCmUi());
 #endif
   return true;
 }
 
-bool IdentityDialogController::ShouldShowFedCmUi() {
-  // vimbrowser: the actor is removed; no actor task ever hides the UI.
-  return true;
-}
-
-void IdentityDialogController::DidInvokeShowUi() {
-  did_show_ui_ |= ShouldShowFedCmUi();
-}
