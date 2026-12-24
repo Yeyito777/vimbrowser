@@ -294,6 +294,8 @@ async function recorder(mimeType, video) {
       return player.ended;
     }, "playback of the recording", 20000);
     expect(player.currentTime > active * .5, "played " + player.currentTime);
+    // The sound has to come out of the file too, not only its length or picture.
+    expect(player.webkitAudioDecodedByteCount > 0, "played sound");
     if (video) {
       expect(player.videoWidth === 320 && player.videoHeight === 240, "recorded size");
       frames = player.getVideoPlaybackQuality().totalVideoFrames;
@@ -446,6 +448,17 @@ async function audioCodec(name) {
   return decodeAudio(decoderConfig, chunks, SIZE * COUNT / RATE);
 }
 
+// The segments are missing, so both end in an error.
+async function playlistFails(url) {
+  const video = document.createElement("video");
+  const failed = new Promise(resolve => { video.onerror = resolve; });
+  video.src = url;
+  video.play().catch(() => {});
+  await Promise.race([failed, sleep(15000).then(() => { throw Error("no error"); })]);
+  video.removeAttribute("src");
+  return true;
+}
+
 async function aacSample(text) {
   const data = bytes(text), chunks = [];
   for (let at = 0; at < data.length;) {
@@ -461,16 +474,30 @@ async function aacSample(text) {
 </script>""".encode()
 
 
+# Neither address says what it is: only the text tells an HLS playlist from others.
+PLAYLISTS = {
+    "/live": b"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n"
+             b"#EXTINF:2.0,\n/live-segment\n#EXT-X-ENDLIST\n",
+    "/songs": b"#EXTM3U\n#EXTINF:2,A song\n/songs-segment\n",
+}
+
+
 class Page(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
     def do_GET(self):
+        self.server.requests.append(self.path)
+        body = PLAYLISTS.get(self.path, PAGE)
+        if self.path.endswith("-segment"):
+            self.send_error(404)
+            return
         self.send_response(200)
-        self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(PAGE)))
+        self.send_header("Content-Type",
+                         "text/html" if body is PAGE else "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(body)
 
 
 def start(b, tab, expression):
@@ -564,6 +591,13 @@ def check_frames(b, tab, port):
         assert got == answer, (allow, got)
 
 
+def check_playlists(b, tab, server):
+    for name in ("live", "songs"):
+        result(b, tab, f"playlistFails('/{name}')")
+    assert "/live-segment" in server.requests, server.requests
+    assert "/songs-segment" not in server.requests, server.requests
+
+
 def run(binary):
     failures = []
 
@@ -578,6 +612,7 @@ def run(binary):
     switches = ["--use-fake-device-for-media-stream", "--disable-audio-input",
                 "--disable-audio-output", "--autoplay-policy=no-user-gesture-required"]
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
+        server.requests = []
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_port
         url = f"http://127.0.0.1:{port}/"
@@ -608,6 +643,8 @@ def run(binary):
                 for name in ("opus", "mp4a.40.2") if MAC else ("opus",):
                     page(f"encode and decode {name}", f"audioCodec({json.dumps(name)})")
                 page("decode AAC", f"aacSample({json.dumps(AAC_TONE)})")
+                check("HLS playlist found by its text",
+                      lambda: check_playlists(b, tab, server))
                 check("permission prompts", lambda: check_permissions(b, tab, port))
                 check("permissions in frames", lambda: check_frames(b, tab, port))
         finally:
