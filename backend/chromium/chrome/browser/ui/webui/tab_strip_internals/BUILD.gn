@@ -7,41 +7,6 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 assert(enable_session_service)
 
-source_set("tab_strip_internals") {
-  sources = [
-  ]
-
-  deps = [
-    ":mojo_bindings",
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui/tabs:tab_strip_model_observer",
-    "//chrome/common",
-    "//components/sessions",
-    "//content/public/browser",
-    "//ui/webui",
-  ]
-}
-
-source_set("impl") {
-  sources = [
-  ]
-
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-
-  deps = [
-    ":tab_strip_internals",
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/resources/tab_strip_internals:resources",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs/alert:tab_alert",
-    "//components/sessions:session_id",
-    "//components/tabs:public",
-    "//content/public/browser",
-    "//ui/webui",
-  ]
-}
 
 mojom("mojo_bindings") {
   sources = [ "tab_strip_internals.mojom" ]

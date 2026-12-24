@@ -12,7 +12,6 @@ source_set("tab_contents") {
     "page_content_restrictions.h",
   ]
 
-  sources += [ "tab_contents_iterator.h" ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
@@ -33,7 +32,6 @@ source_set("tab_contents") {
 source_set("impl") {
   sources = [ "page_content_restrictions.cc" ]
 
-  sources += [ "tab_contents_iterator.cc" ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
@@ -63,8 +61,6 @@ source_set("impl") {
   ]
 
   deps += [
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/views/side_panel",
     "//components/tabs:public",
   ]
 

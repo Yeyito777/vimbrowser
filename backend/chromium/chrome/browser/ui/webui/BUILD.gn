@@ -34,7 +34,7 @@ source_set("configs") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
-  public_deps = [ "//chrome/browser/ui/tabs/tab_group_home" ]
+  public_deps = []
 
   deps = [
     ":webui",
@@ -53,16 +53,11 @@ source_set("configs") {
   }
 
   deps += [
-    "//chrome/browser/ui/webui/app_service_internals",
-    "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
-    "//chrome/browser/ui/webui/webui_toolbar",
-    "//chrome/browser/ui/webui_browser",
   ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [
-      "//chrome/browser/ui/views/side_panel",
       "//chrome/browser/ui/webui/signin",
     ]
 
@@ -71,7 +66,7 @@ source_set("configs") {
 
 
   if (enable_session_service) {
-    deps += [ "//chrome/browser/ui/webui/tab_strip_internals" ]
+    deps += []
   }
 
   if (is_mac) {
@@ -99,16 +94,4 @@ source_set("webui") {
   ]
 
   deps += [ "//ui/web_dialogs" ]
-}
-
-source_set("webui_util") {
-  sources = [
-    "webui_embedding_context.cc",
-    "webui_embedding_context.h",
-  ]
-
-  deps = [
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs:tabs_public",
-  ]
 }

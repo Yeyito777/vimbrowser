@@ -194,9 +194,6 @@ static_library("browser") {
     "chrome_resource_bundle_helper.cc",
     "chrome_resource_bundle_helper.h",
     "command_observer.h",
-    "command_updater_delegate.h",
-    "command_updater_impl.cc",
-    "command_updater_impl.h",
     "component_updater/chrome_component_updater_configurator.cc",
     "component_updater/chrome_component_updater_configurator.h",
     "component_updater/chrome_origin_trials_component_installer.cc",
@@ -701,10 +698,8 @@ static_library("browser") {
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
     "//chrome/browser/ui/javascript_dialogs:impl",
-    "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/prefs:impl",
-    "//chrome/browser/ui/toolbar:impl",
 
     # Circular dependency due to SystemNetworkContextManager.
     "//chrome/browser/image_fetcher",
@@ -722,7 +717,6 @@ static_library("browser") {
     # gets modularized.
     "//chrome/browser/ui/blocked_content:impl",
 
-    "//chrome/browser/ui/exclusive_access",
 
     # TODO(crbug.com/373646571): Remove this circular dependency when the following
     # directories get modularized:
@@ -921,8 +915,6 @@ static_library("browser") {
     "//chrome/browser/obsolete_system:impl",
     "//chrome/browser/offline_items_collection",
     "//chrome/browser/origin_trials",
-    "//chrome/browser/page_info",
-    "//chrome/browser/page_info:impl",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/picture_in_picture:impl",
@@ -984,19 +976,13 @@ static_library("browser") {
     "//chrome/browser/ui/actions:actions_headers",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/color:mixers",
-    "//chrome/browser/ui/cookie_controls",
-    "//chrome/browser/ui/cookie_controls:impl",
-    "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/javascript_dialogs",
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/login",
     "//chrome/browser/ui/login:impl",
-    "//chrome/browser/ui/page_info",
-    "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
@@ -1029,8 +1015,6 @@ static_library("browser") {
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
     "//chrome/browser/ui/tabs:tabs_public",
-    "//chrome/browser/ui/tabs/tab_group_home:constants",
-    "//chrome/browser/ui/toolbar:impl",
     "//chrome/browser/ui/webui",
     "//chrome/browser/ui/webui:configs",
     "//chrome/browser/ui/webui/about",
@@ -1430,8 +1414,6 @@ static_library("browser") {
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
     "new_tab_page/modules/modules_switches.h",
-    "page_info/web_view_side_panel_throttle.cc",
-    "page_info/web_view_side_panel_throttle.h",
     "performance_manager/execution_context_priority/side_panel_loading_voter.cc",
     "performance_manager/execution_context_priority/side_panel_loading_voter.h",
     "performance_manager/mechanisms/page_loader.cc",
@@ -1451,8 +1433,6 @@ static_library("browser") {
     "preloading/preview/preview_zoom_controller.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "profiles/profile_window.cc",
-    "profiles/profile_window.h",
     "resources_integrity.cc",
     "resources_integrity.h",
     "sessions/restore_on_startup_policy_handler.cc",
@@ -1493,60 +1473,21 @@ static_library("browser") {
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/actions:actions_headers",
-    "//chrome/browser/ui/bookmarks",
-    "//chrome/browser/ui/bookmarks:impl",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/browser_window/internal",
     "//chrome/browser/ui/color:color_headers",
-    "//chrome/browser/ui/content_settings:impl",
-    "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/signin",
-    "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/tab_sharing",
-    "//chrome/browser/ui/tabs",
-    "//chrome/browser/ui/tabs:impl",
-    "//chrome/browser/ui/tabs:tab_group",
-    "//chrome/browser/ui/tabs:tab_group_impl",
-    "//chrome/browser/ui/tabs:tab_menu",
-    "//chrome/browser/ui/tabs:tab_menu_impl",
-    "//chrome/browser/ui/tabs:tab_model",
-    "//chrome/browser/ui/tabs:tab_model_impl",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs:tab_strip_impl",
-    "//chrome/browser/ui/tabs/tab_group_home",
-    "//chrome/browser/ui/tabs/tab_strip_api",
-    "//chrome/browser/ui/tabs/tab_strip_api:impl",
     "//chrome/browser/ui/views/infobars",
     "//chrome/browser/ui/views/infobars:impl",
-    "//chrome/browser/ui/views/location_bar",
-    "//chrome/browser/ui/views/location_bar:impl",
-    "//chrome/browser/ui/views/location_bar/cookie_controls:impl",
-    "//chrome/browser/ui/views/page_action:impl",
-    "//chrome/browser/ui/views/side_panel",
-    "//chrome/browser/ui/views/toolbar",
-    "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/views/zoom:impl",
-    "//chrome/browser/ui/web_applications:impl",
-    "//chrome/browser/ui/webui:webui_util",
-    "//chrome/browser/ui/webui/app_service_internals",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
-    "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
     "//chrome/browser/ui/webui/signin",
-    "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
-    "//chrome/browser/ui/webui/webui_toolbar",
-    "//chrome/browser/ui/webui_browser",
-    "//chrome/browser/ui/webui_browser:impl",
     "//chrome/browser/upgrade_detector",
     "//chrome/browser/upgrade_detector:build_state_observer",
     "//chrome/browser/upgrade_detector:impl",
@@ -1611,7 +1552,6 @@ static_library("browser") {
 
     # TODO(crbug.com/345487716): Remove this circular dependency.
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/views/side_panel",
 
     # TODO(crbug.com/359593415): //c/b/ui/apps/chrome_app_delegate.cc includes
     # - //c/b/app_mode/app_mode_utils.h,
@@ -1622,29 +1562,14 @@ static_library("browser") {
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
 
-    "//chrome/browser/ui/browser_window/internal",
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following files get
     # componentized:
     # - c/b/command_observer.h
-    "//chrome/browser/ui/views/toolbar",
 
-    "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/picture_in_picture:impl",
-    "//chrome/browser/ui/signin:impl",
-    "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/importer:impl",
-    "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
-    "//chrome/browser/ui/webui_browser:impl",
-    "//chrome/browser/ui/tabs:impl",
-    "//chrome/browser/ui/tabs:tab_menu_impl",
-    "//chrome/browser/ui/tabs:tab_group_impl",
-    "//chrome/browser/ui/tabs:tab_model_impl",
-    "//chrome/browser/ui/tabs:tab_strip_impl",
-    "//chrome/browser/ui/tabs/tab_strip_api:impl",
-    "//chrome/browser/ui/bookmarks:impl",
 
     # TODO(crbug.com/437811373): Remove this circular dependency when
     # c/b/password_manager/password_store_utils.h gets componentized.
@@ -1652,19 +1577,16 @@ static_library("browser") {
     # TODO(crbug.com/438226511): Remove this circular dependency when:
     # - c/b/after_startup_task_utils.h
     # ... get componentized.
-    "//chrome/browser/ui/web_applications:impl",
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following headers get
     # componentized:
     # - c/b/defaults.h"
     # - c/b/translate/translate_service.h
-    "//chrome/browser/ui/views/location_bar:impl",
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following headers get
     # componentized:
     # - c/b/sharing/click_to_call/click_to_call_ui_controller.h
     # - c/b/sharing/sms/sms_remote_fetcher_ui_controller.h
-    "//chrome/browser/ui/views/page_action:impl",
 
     # TODO(crbug.com/441020158): Remove this circular dependency when the following headers get
     # componentized:
@@ -1710,7 +1632,6 @@ static_library("browser") {
     # TODO(crbug.com/369883710): Remove this dependency when profiles/profile_manager.h
     # gets componentized.
     "//chrome/browser/ui/webui/signin:profile",
-    "//chrome/browser/ui/webui/signin:profile_impl",
   ]
 
   if (is_linux) {
@@ -1726,7 +1647,6 @@ static_library("browser") {
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from += [
-    "//chrome/browser/ui/webui/signin:profile_impl",
 
     # TODO(crbug.com/369883710): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
@@ -1970,7 +1890,6 @@ static_library("browser") {
       "profiles/guest_mode_policy_handler.h",
     ]
     deps += [
-      "//chrome/browser/ui/views/session_restore_infobar",
       "//chrome/browser/ui/webui/updater:mojo_bindings",
       "//chrome/browser/updates:update_metrics",
       "//chrome/updater:browser_sources",
@@ -2388,7 +2307,6 @@ static_library("browser") {
       "sessions/session_data_service_factory.h",
     ]
     deps += [
-      "//chrome/browser/ui/webui/tab_strip_internals",
       "//components/tab_groups",
     ]
   }
@@ -2536,7 +2454,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/media:mojo_bindings",
     "//chrome/browser/net:key_pinning_proto",
     "//chrome/browser/net:probe_message_proto",
-    "//chrome/browser/page_info:page_info_buildflags",
     "//chrome/browser/predictors:resource_prefetch_predictor_proto",
     "//chrome/browser/predictors/lcp_critical_path_predictor:lcp_critical_path_predictor_proto",
     "//chrome/browser/regional_capabilities",
@@ -2559,7 +2476,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/side_panel/comments:mojo_bindings",
     "//chrome/browser/ui/webui/tab_search:mojo_bindings",
     "//chrome/browser/ui/webui/web_app_internals:mojo_bindings",
-    "//chrome/browser/ui/webui_browser:browser_mojo_bindings",
     "//components/browser_apis/tab_strip:mojom",
   ]
 
@@ -2595,9 +2511,7 @@ static_library("browser_generated_files") {
 # there are no dependencies on //chrome/browser.
 source_set("primitives") {
   sources = [
-    "command_updater.h",
     "platform_util.h",
-    "ui/browser_actions.h",
   ]
   public_deps = [
     "//base",

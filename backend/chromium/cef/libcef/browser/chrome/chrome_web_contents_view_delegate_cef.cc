@@ -5,6 +5,7 @@
 #include "cef/libcef/browser/chrome/chrome_web_contents_view_delegate_cef.h"
 
 #include "cef/libcef/browser/browser_host_base.h"
+#include "content/public/browser/context_menu_params.h"
 
 ChromeWebContentsViewDelegateCef::ChromeWebContentsViewDelegateCef(
     content::WebContents* web_contents)

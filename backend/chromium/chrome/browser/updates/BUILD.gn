@@ -14,7 +14,6 @@ source_set("update_metrics") {
   deps = [
     "//base",
     "//chrome/browser/ui",
-    "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/upgrade_detector",
     "//chrome/common",
     "//components/keep_alive_registry",

@@ -76,11 +76,6 @@ static_library("safe_browsing") {
     "//services/preferences/public/cpp",
   ]
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/ui/browser_window",
-    ]
-  }
 }
 
 source_set("metrics_collector") {

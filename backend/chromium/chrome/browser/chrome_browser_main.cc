@@ -128,7 +128,6 @@
 #include <Security/Security.h>
 
 #include "ui/display/screen.h"
-#include "chrome/browser/ui/cocoa/keystone_infobar_delegate.h"
 #include "chrome/browser/ui/ui_features.h"
 
 #if defined(ARCH_CPU_X86_64)
@@ -334,13 +333,7 @@ void ChromeBrowserMainParts::ToolkitInitialized() {
 void ChromeBrowserMainParts::PreCreateMainMessageLoop() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreCreateMainMessageLoop");
 
-  updater::SchedulePeriodicTasks(
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_UPDATER)
-      base::BindRepeating(&ShowUpdaterPromotionInfoBar)
-#else
-      base::DoNothing()
-#endif
-  );
+  updater::SchedulePeriodicTasks(base::DoNothing());
 }
 
 void ChromeBrowserMainParts::PostCreateMainMessageLoop() {

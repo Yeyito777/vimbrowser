@@ -4,7 +4,6 @@
 
 source_set("projects") {
   sources = [
-    "projects_panel_state_controller.h",
     "projects_prefs.h",
   ]
 
@@ -27,8 +26,6 @@ source_set("impl") {
     "//chrome/browser:primitives",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/actions:actions_headers",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs:features",
     "//chrome/common:constants",
     "//components/feature_engagement/public",
     "//components/feature_engagement/public:feature_constants",

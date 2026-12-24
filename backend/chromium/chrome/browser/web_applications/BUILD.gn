@@ -296,7 +296,6 @@ source_set("web_applications") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/shortcuts",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/web_applications/locks:partitioned_lock_manager",
     "//chrome/common",
     "//chrome/common:chrome_features",
@@ -380,8 +379,6 @@ source_set("web_applications_metrics") {
   deps = [
     ":web_applications",
     "//chrome/browser/apps/app_service",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/web_applications",
   ]
   public_deps = [ "//base" ]
 }

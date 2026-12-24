@@ -21,9 +21,6 @@ class NotificationCommon {
 
     NotificationHandler::Type type;
   };
-
-  // Open the Notification settings screen when clicking the right button.
-  static void OpenNotificationSettings(Profile* profile, const GURL& origin);
 };
 
 // Metadata for PERSISTENT notifications.

@@ -54,7 +54,6 @@ source_set("webrtc") {
     "rtp_dump_type.h",
     "same_origin_observer.cc",
     "same_origin_observer.h",
-    "select_audio_output_picker.h",
     "thumbnail_capturer.cc",
     "thumbnail_capturer.h",
     "webrtc_event_log_history.cc",
@@ -113,6 +112,7 @@ source_set("webrtc") {
     "//services/network/public/mojom",
     "//third_party/blink/public/common",
     "//ui/base:types",
+    "//ui/base/mojom:ui_base_types",
     "//ui/gfx",
     "//ui/gfx/geometry",
     "//url",
@@ -182,12 +182,8 @@ source_set("webrtc") {
     "tab_desktop_media_list.h",
   ]
   public_deps += [
-    "//chrome/browser/ui/tabs:tab_strip_model_observer",
   ]
   deps += [
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/web_applications",
   ]
 
   if (enable_screen_capture) {

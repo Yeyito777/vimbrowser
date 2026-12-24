@@ -13,7 +13,6 @@ source_set("lookalikes") {
     "lookalike_url_service_factory.h",
     "lookalike_url_tab_storage.h",
     "safety_tip_ui.h",
-    "safety_tip_ui_helper.h",
     "safety_tip_web_contents_observer.h",
   ]
   public_deps = [
@@ -42,7 +41,6 @@ source_set("impl") {
     "lookalike_url_service.cc",
     "lookalike_url_service_factory.cc",
     "lookalike_url_tab_storage.cc",
-    "safety_tip_ui_helper.cc",
     "safety_tip_web_contents_observer.cc",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

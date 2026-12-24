@@ -41,37 +41,22 @@ generate_allowlist_from_histograms_file("webui_name_variants") {
 # circular includes from each other.
 static_library("ui") {
   sources = [
-    "accelerator_utils.h",
-    "browser_navigator.h",
     "browser_navigator_params.cc",
-    "browser_navigator_params_utils.cc",
-    "browser_navigator_params_utils.h",
     "browser_ui_prefs.cc",
     "browser_ui_prefs.h",
     "chrome_select_file_policy.cc",
     "chrome_select_file_policy.h",
     "crypto_module_password_dialog.h",
     "enterprise_startup_dialog.h",
-    "idle_bubble.h",
-    "incognito_allowed_url.cc",
-    "incognito_allowed_url.h",
-    "managed_ui.h",
     "recently_audible_helper.cc",
     "recently_audible_helper.h",
     "screen_capture_notification_ui.h",
-    "session_crashed_bubble.h",
     "simple_message_box.h",
     "simple_message_box_internal.cc",
     "simple_message_box_internal.h",
-    "status_bubble.h",
-    "tab_dialogs.cc",
-    "tab_dialogs.h",
     "tab_helpers.cc",
     "tab_helpers.h",
     "tab_modal_confirm_dialog.h",
-    "tab_ui_helper.cc",
-    "tab_ui_helper.h",
-    "uninstall_browser_prompt.h",
     "view_ids.h",
     "webui/chrome_urls/chrome_urls_handler.cc",
     "webui/chrome_urls/chrome_urls_handler.h",
@@ -135,7 +120,6 @@ static_library("ui") {
     "//chrome/browser/headless",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/search",
-    "//chrome/browser/ui/dialogs",
     "//chrome/browser/ui/tabs:tab_enums",
   ]
 
@@ -192,7 +176,6 @@ static_library("ui") {
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
     "//chrome/browser/obsolete_system",
-    "//chrome/browser/page_info",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/picture_in_picture:impl",
@@ -221,21 +204,14 @@ static_library("ui") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/browser_window:create_browser_window",
-    "//chrome/browser/ui/browser_window/internal",
-    "//chrome/browser/ui/cookie_controls",
     "//chrome/browser/ui/file_system_access",
     "//chrome/browser/ui/file_system_access:impl",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/find_bar:impl",
-    "//chrome/browser/ui/interventions",
     "//chrome/browser/ui/javascript_dialogs",
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/login",
     "//chrome/browser/ui/page_action:icon_type",
-    "//chrome/browser/ui/page_info",
-    "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
@@ -245,7 +221,6 @@ static_library("ui") {
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
     "//chrome/browser/ui/toolbar",
-    "//chrome/browser/ui/toolbar:impl",
     "//chrome/browser/ui/toolbar/chrome_labs",
     "//chrome/browser/ui/webid",
     "//chrome/browser/ui/webui",
@@ -482,12 +457,10 @@ static_library("ui") {
     "//chrome/browser/ui/profiles:impl",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/tab_contents:impl",
-    "//chrome/browser/ui/toolbar:impl",
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/profiles:profile_util_impl",
     "//chrome/browser/signin:impl",
     "//chrome/browser/ui/javascript_dialogs:impl",
-    "//chrome/browser/ui/page_info:impl",
 
     # TODO(crbug.com/366272539): It includes //c/b/ui/browser_dialogs.h.
     "//chrome/browser/ui/file_system_access:impl",
@@ -524,56 +497,11 @@ static_library("ui") {
   sources += [
     "accelerator_table.cc",
     "accelerator_table.h",
-    "browser.cc",
-    "browser.h",
-    "browser_action_prefs_listener.h",
-    "browser_actions.cc",
-    "browser_command_controller.cc",
-    "browser_command_controller.h",
-    "browser_commands.cc",
-    "browser_commands.h",
-    "browser_content_setting_bubble_model_delegate.h",
-    "browser_finder.cc",
-    "browser_finder.h",
-    "browser_location_bar_model_delegate.h",
-    "browser_manager_service.cc",
-    "browser_manager_service.h",
-    "browser_manager_service_factory.cc",
-    "browser_manager_service_factory.h",
-    "browser_navigator.cc",
-    "browser_otr_state.cc",
-    "browser_otr_state.h",
-    "browser_select_file_dialog_controller.h",
-    "browser_tab_menu_model_delegate.h",
-    "browser_tab_strip_tracker.cc",
-    "browser_tabstrip.cc",
-    "browser_tabstrip.h",
     "browser_view_prefs.cc",
     "browser_view_prefs.h",
-    "browser_window.h",
-    "browser_window_deleter.h",
-    "browser_window_state.cc",
-    "browser_window_state.h",
-    "chrome_pages.cc",
-    "chrome_pages.h",
-    "collected_cookies_infobar_delegate.cc",
-    "collected_cookies_infobar_delegate.h",
-    "intent_picker_tab_helper.h",
     "read_anything/read_anything_prefs.h",
-    "sad_tab.cc",
-    "sad_tab.h",
-    "sad_tab_controller.cc",
-    "sad_tab_controller.h",
-    "sad_tab_helper.cc",
-    "sad_tab_helper.h",
-    "sad_tab_types.h",
-    "scoped_tabbed_browser_displayer.cc",
-    "scoped_tabbed_browser_displayer.h",
-    "singleton_tabs.cc",
-    "singleton_tabs.h",
     "tab_modal_confirm_dialog_delegate.cc",
     "tab_modal_confirm_dialog_delegate.h",
-    "unload_controller.h",
     "views/eye_dropper/eye_dropper.h",
     "webui/chrome_content_browser_client_webui_part.cc",
     "webui/chrome_content_browser_client_webui_part.h",
@@ -596,10 +524,6 @@ static_library("ui") {
     "webui/privacy_sandbox/related_website_sets/related_website_sets_handler.h",
     "webui/settings/settings_utils.cc",
     "webui/settings/settings_utils.h",
-    "webui/settings/site_settings_helper.cc",
-    "webui/settings/site_settings_helper.h",
-    "webui/side_panel/bookmarks/bookmarks_page_handler.h",
-    "webui/side_panel/comments/comments_page_handler.h",
     "webui/tab_search/tab_search_prefs.cc",
     "webui/tab_search/tab_search_prefs.h",
     "webui/theme_colors_source_manager.cc",
@@ -619,7 +543,6 @@ static_library("ui") {
 
   # Non-android deps for "ui" target.
   deps += [
-    ":browser_tab_strip",
     ":layout_constants",
     "//base",
     "//chrome/app/vector_icons",
@@ -636,14 +559,8 @@ static_library("ui") {
     "//chrome/browser/privacy_sandbox:countries",
     "//chrome/browser/privacy_sandbox/notice:notice_mojom",
     "//chrome/browser/signin:signin_promo",
-    "//chrome/browser/ui/browser_window:create_browser_window",
-    "//chrome/browser/ui/interaction",
-    "//chrome/browser/ui/location_bar",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/tab_sharing:impl",
-    "//chrome/browser/ui/web_applications",
-    "//chrome/browser/ui/web_applications:impl",
-    "//chrome/browser/ui/web_applications:launch_utils",
     "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
 
     # No reason for this dependencies be out of alphabetical order.
@@ -659,63 +576,22 @@ static_library("ui") {
     "//chrome/browser/safe_browsing",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
-    "//chrome/browser/ui/bookmarks",
-    "//chrome/browser/ui/bookmarks:impl",
-    "//chrome/browser/ui/call_to_action",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/color:mixers",
-    "//chrome/browser/ui/content_settings",
-    "//chrome/browser/ui/content_settings:impl",
-    "//chrome/browser/ui/customize_chrome",
-    "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/global_error",
-    "//chrome/browser/ui/hung_renderer",
     "//chrome/browser/ui/permission_bubble",
-    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
-    "//chrome/browser/ui/signin",
-    "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/startup:startup_tab",
-    "//chrome/browser/ui/tabs",
-    "//chrome/browser/ui/tabs:impl",
-    "//chrome/browser/ui/tabs:tab_group",
-    "//chrome/browser/ui/tabs:tab_group_impl",
-    "//chrome/browser/ui/tabs:tab_menu",
-    "//chrome/browser/ui/tabs:tab_menu_impl",
-    "//chrome/browser/ui/tabs:tab_model",
-    "//chrome/browser/ui/tabs:tab_model_impl",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs:tab_strip_impl",
-    "//chrome/browser/ui/tabs:tab_strip_model_observer",
-    "//chrome/browser/ui/tabs:tab_strip_model_observer_impl",
     "//chrome/browser/ui/tabs:tabs_public",
-    "//chrome/browser/ui/tabs/alert:impl",
-    "//chrome/browser/ui/tabs/alert:tab_alert",
-    "//chrome/browser/ui/tabs/back_to_opener",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar:impl",
-    "//chrome/browser/ui/views/js_optimization",
-    "//chrome/browser/ui/views/location_bar",
-    "//chrome/browser/ui/views/toolbar",
-    "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/views/zoom",
-    "//chrome/browser/ui/webui:webui_util",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
-    "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/signin",
-    "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
     "//chrome/browser/ui/webui/util",
-    "//chrome/browser/ui/webui/webui_toolbar",
-    "//chrome/browser/ui/webui/webui_toolbar:impl",
-    "//chrome/browser/ui/webui/webui_toolbar/adapters:impl",
-    "//chrome/browser/ui/webui_browser",
-    "//chrome/browser/ui/webui_browser:impl",
-    "//chrome/browser/ui/window_sizer",
-    "//chrome/browser/ui/window_sizer:impl",
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications:features",
     "//chrome/common:buildflags",
@@ -781,14 +657,11 @@ static_library("ui") {
   public_deps += [
     "//chrome/browser/importer",
     "//chrome/browser/importer:impl",
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tabs:tab_enums",
-    "//chrome/browser/ui/views/side_panel",
   ]
   if (use_aura) {
-    public_deps += [ "//chrome/browser/ui:overscroll_pref_manager" ]
+    public_deps += []
   }
 
   # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
@@ -800,7 +673,6 @@ static_library("ui") {
 
     # TODO(crbug.com/345487716): Remove circular dependencies.
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/views/side_panel",
 
     # TODO(crbug/com/387527798): Remove circular dependencies.
 
@@ -810,31 +682,11 @@ static_library("ui") {
     # TODO(crbug.com/359593415): Remove allow_circular_includes_from.
     # //c/b/ui/apps/directory_access_confirmation_dialog.cc includes
     # //c/b/ui/tab_modal_confirm_dialog_delegate.h.
-    "//chrome/browser/ui/browser_window/internal",
-    "//chrome/browser/ui/content_settings:impl",
-    "//chrome/browser/ui/exclusive_access",
-    "//chrome/browser/ui/tabs/alert:impl",
-    "//chrome/browser/ui/views/toolbar",
-    "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/webui_browser",
-    "//chrome/browser/ui/webui_browser:impl",
 
 
-    "//chrome/browser/ui/signin:impl",
-    "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
-    "//chrome/browser/ui/webui/webui_toolbar:impl",
-    "//chrome/browser/ui/webui/webui_toolbar/adapters:impl",
 
-    "//chrome/browser/ui:browser_list_impl",
-    "//chrome/browser/ui/window_sizer:impl",
-    "//chrome/browser/ui/tabs:impl",
-    "//chrome/browser/ui/tabs:tab_menu_impl",
-    "//chrome/browser/ui/tabs:tab_group_impl",
-    "//chrome/browser/ui/tabs:tab_model_impl",
-    "//chrome/browser/ui/tabs:tab_strip_impl",
     "//chrome/browser/ui/toolbar/pinned_toolbar:impl",
-    "//chrome/browser/ui/bookmarks:impl",
 
     # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
     # subdirectories such as views and webui which are not modularized yet.
@@ -857,14 +709,11 @@ static_library("ui") {
     # - c/b/ui/browser.h, browser_finder.h, browser_window.h, browser_window_state.h,
     #   browser_commands.h, chrome_pages.h, browser_navigator.h, intent_picker_tab_helper.h,
     #   browser_tabstrip.h, intent_picker_tab_helper.h.
-    "//chrome/browser/ui/web_applications:impl",
 
     # TODO(crbug.com/438226511): Remove this circular dependency when c/b/ui/browser.h gets
     # componentized.
-    "//chrome/browser/ui/web_applications:launch_utils",
 
     #TODO(crbug.com/486967014): Remove once views dep is removed for side panel.
-    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
   ]
 
   if (is_win || is_chromeos) {
@@ -909,18 +758,12 @@ static_library("ui") {
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
       "frame/window_frame_util.h",
-      "incognito_clear_browsing_data_dialog_interface.h",
-      "views/close_bubble_on_tab_activation_helper.h",
       "views/external_protocol_dialog.cc",
       "views/external_protocol_dialog.h",
-      "views/profiles/incognito_menu_view.h",
-      "views/profiles/profile_menu_coordinator.h",
-      "views/profiles/profile_menu_view_base.h",
     ]
     deps += [
       "//chrome/browser/lifetime:termination_notification",
       "//chrome/browser/themes",
-      "//chrome/browser/ui/context_highlight",
       "//third_party/omnibox_proto",
     ]
   }
@@ -931,46 +774,6 @@ static_library("ui") {
 
   if (is_win || is_mac || is_linux) {
     sources += [
-      "views/media_preview/active_devices_media_coordinator.cc",
-      "views/media_preview/active_devices_media_coordinator.h",
-      "views/media_preview/camera_preview/camera_coordinator.cc",
-      "views/media_preview/camera_preview/camera_coordinator.h",
-      "views/media_preview/camera_preview/camera_mediator.cc",
-      "views/media_preview/camera_preview/camera_mediator.h",
-      "views/media_preview/camera_preview/camera_view_controller.cc",
-      "views/media_preview/camera_preview/camera_view_controller.h",
-      "views/media_preview/camera_preview/preview_badge.cc",
-      "views/media_preview/camera_preview/preview_badge.h",
-      "views/media_preview/camera_preview/video_format_comparison.cc",
-      "views/media_preview/camera_preview/video_format_comparison.h",
-      "views/media_preview/camera_preview/video_stream_coordinator.cc",
-      "views/media_preview/camera_preview/video_stream_coordinator.h",
-      "views/media_preview/camera_preview/video_stream_view.cc",
-      "views/media_preview/camera_preview/video_stream_view.h",
-      "views/media_preview/media_coordinator.cc",
-      "views/media_preview/media_coordinator.h",
-      "views/media_preview/media_preview_metrics.cc",
-      "views/media_preview/media_preview_metrics.h",
-      "views/media_preview/media_view.cc",
-      "views/media_preview/media_view.h",
-      "views/media_preview/media_view_controller_base.cc",
-      "views/media_preview/media_view_controller_base.h",
-      "views/media_preview/mic_preview/audio_stream_coordinator.cc",
-      "views/media_preview/mic_preview/audio_stream_coordinator.h",
-      "views/media_preview/mic_preview/audio_stream_view.cc",
-      "views/media_preview/mic_preview/audio_stream_view.h",
-      "views/media_preview/mic_preview/mic_coordinator.cc",
-      "views/media_preview/mic_preview/mic_coordinator.h",
-      "views/media_preview/mic_preview/mic_mediator.cc",
-      "views/media_preview/mic_preview/mic_mediator.h",
-      "views/media_preview/mic_preview/mic_view_controller.cc",
-      "views/media_preview/mic_preview/mic_view_controller.h",
-      "views/media_preview/page_info_previews_coordinator.cc",
-      "views/media_preview/page_info_previews_coordinator.h",
-      "views/media_preview/scroll_media_preview.cc",
-      "views/media_preview/scroll_media_preview.h",
-      "views/profiles/badged_profile_photo.cc",
-      "views/profiles/badged_profile_photo.h",
       "views/profiles/profile_picker_view_stubs.cc",
     ]
 
@@ -980,9 +783,7 @@ static_library("ui") {
       "//chrome/browser/default_browser",
       "//chrome/browser/profiles",
       "//chrome/browser/shortcuts",
-      "//chrome/browser/ui/shortcuts",
       "//chrome/browser/ui/webui/signin:profile",
-      "//chrome/browser/ui/webui/signin:profile_impl",
       "//chrome/browser/ui/webui/updater:mojo_bindings",
       "//chrome/browser/updater",
       "//chrome/enterprise_companion:constants_prod",
@@ -997,7 +798,6 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     # Non-android and non-chromeos-ash circular deps.
     allow_circular_includes_from += [
-      "//chrome/browser/ui/webui/signin:profile_impl",
 
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
       # subdirectories such as views and webui which are not modularized yet.
@@ -1016,8 +816,6 @@ static_library("ui") {
 
   if (is_mac) {
     sources += [
-      "browser_commands_mac.h",
-      "browser_commands_mac.mm",
       "cocoa/accelerators_cocoa.h",
       "cocoa/accelerators_cocoa.mm",
       "cocoa/browser_window_command_handler.h",
@@ -1036,26 +834,15 @@ static_library("ui") {
       "cocoa/renderer_context_menu/chrome_swizzle_services_menu_updater.mm",
       "cocoa/simple_message_box_cocoa.h",
       "cocoa/simple_message_box_cocoa.mm",
-      "fullscreen_util_mac.cc",
-      "fullscreen_util_mac.h",
       "views/certificate_viewer_mac_views.mm",
       "views/eye_dropper/eye_dropper_view_mac.h",
       "views/eye_dropper/eye_dropper_view_mac.mm",
-      "views/frame/browser_frame_view_mac.h",
-      "views/frame/immersive_mode_controller_mac.h",
-      "views/frame/immersive_mode_overlay_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.mm",
       "webui/help/version_updater_mac.mm",
       "webui/settings/settings_utils_mac.mm",
     ]
 
-    if (enable_updater) {
-      sources += [
-        "cocoa/keystone_infobar_delegate.cc",
-        "cocoa/keystone_infobar_delegate.h",
-      ]
-    }
 
     deps += [
       "//chrome/browser/updater",
@@ -1090,12 +877,6 @@ static_library("ui") {
 
   if (is_linux) {
     sources += [
-      "views/frame/browser_desktop_window_tree_host.h",
-      "views/frame/browser_desktop_window_tree_host_linux.h",
-      "views/frame/browser_native_widget_aura_linux.h",
-      "views/frame/picture_in_picture_browser_frame_view_linux.h",
-      "views/window_sizer_linux.cc",
-      "views/window_sizer_linux.h",
       "webui/settings/settings_utils_linux.cc",
     ]
 
@@ -1114,12 +895,6 @@ static_library("ui") {
   # Device signals sharing currently only supports win, mac, linux and
   # chromeos, so the corresponding consent functionality are
   # limited to the same set of platforms.
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-      "views/device_signals_consent/consent_dialog_coordinator.cc",
-      "views/device_signals_consent/consent_dialog_coordinator.h",
-    ]
-  }
 
   # vimbrowser: page info, DevTools and the certificate manager call the
   # certificate viewer unconditionally; keep it built.
@@ -1147,28 +922,8 @@ static_library("ui") {
 
   if (toolkit_views) {
     sources += [
-      "bubble_anchor_util.h",
-      "toolbar_controller_util.h",
-      "views/accessibility/caret_browsing_dialog_delegate.h",
-      "views/accessibility/non_accessible_image_view.cc",
-      "views/accessibility/non_accessible_image_view.h",
       "views/accessibility/theme_tracking_non_accessible_image_view.cc",
       "views/accessibility/theme_tracking_non_accessible_image_view.h",
-      "views/bookmarks/bookmark_bar_view.h",
-      "views/bookmarks/bookmark_bar_view_observer.h",
-      "views/bookmarks/bookmark_bubble_view.h",
-      "views/bookmarks/bookmark_button.h",
-      "views/bookmarks/bookmark_button_util.h",
-      "views/bookmarks/bookmark_context_menu.h",
-      "views/bookmarks/bookmark_menu_button_base.h",
-      "views/bookmarks/bookmark_menu_controller_observer.h",
-      "views/bookmarks/bookmark_menu_controller_views.h",
-      "views/bookmarks/bookmark_menu_delegate.h",
-      "views/bookmarks/bookmark_page_action_controller.h",
-      "views/browser_dialogs_views.cc",
-      "views/bubble_anchor_util_views.cc",
-      "views/bubble_anchor_util_views.h",
-      "views/bubble_menu_item_factory.h",
       "views/certificate_selector.cc",
       "views/certificate_selector.h",
       "views/chrome_browser_main_extra_parts_views.cc",
@@ -1183,23 +938,9 @@ static_library("ui") {
       "views/chrome_typography_provider.h",
       "views/chrome_views_delegate.cc",
       "views/chrome_views_delegate.h",
-      "views/chrome_web_dialog_view.h",
-      "views/color_provider_browser_helper.h",
       "views/constrained_web_dialog_delegate_views.cc",
-      "views/content_setting_bubble_contents.cc",
-      "views/content_setting_bubble_contents.h",
-      "views/content_setting_site_row_view.cc",
-      "views/content_setting_site_row_view.h",
       "views/controls/hover_button.cc",
       "views/controls/hover_button.h",
-      "views/controls/page_switcher_view.cc",
-      "views/controls/page_switcher_view.h",
-      "views/controls/rich_controls_container_view.cc",
-      "views/controls/rich_controls_container_view.h",
-      "views/controls/rich_hover_button.cc",
-      "views/controls/rich_hover_button.h",
-      "views/controls/site_icon_text_and_origin_view.h",
-      "views/controls/subpage_view.h",
       "views/desktop_capture/audio_capture_permission_checker.h",
       "views/desktop_capture/desktop_media_content_pane_view.cc",
       "views/desktop_capture/desktop_media_content_pane_view.h",
@@ -1227,76 +968,8 @@ static_library("ui") {
       "views/device_chooser_content_view.h",
       "views/dotted_icon.cc",
       "views/dotted_icon.h",
-      "views/exclusive_access_bubble_views.h",
-      "views/exclusive_access_bubble_views_context.h",
-      "views/find_bar_host.h",
-      "views/find_bar_owner.h",
-      "views/find_bar_view.h",
-      "views/flying_indicator.h",
-      "views/frame/app_menu_button.h",
-      "views/frame/app_menu_button_observer.h",
-      "views/frame/browser_frame_view.h",
-      "views/frame/browser_native_widget.h",
-      "views/frame/browser_native_widget_factory.h",
-      "views/frame/browser_view.cc",
-      "views/frame/browser_view.h",
-      "views/frame/browser_widget.cc",
-      "views/frame/browser_widget.h",
-      "views/frame/caption_button_placeholder_container.h",
-      "views/frame/contents_border_controller.h",
-      "views/frame/contents_capture_border_view.h",
-      "views/frame/contents_container_outline.h",
-      "views/frame/contents_container_view.h",
-      "views/frame/contents_layout_manager.h",
-      "views/frame/contents_separator.h",
-      "views/frame/contents_web_view.cc",
-      "views/frame/contents_web_view.h",
-      "views/frame/custom_corners.h",
-      "views/frame/custom_corners_background.h",
-      "views/frame/custom_floating_corner.h",
-      "views/frame/find_bar_owner_views.h",
-      "views/frame/horizontal_tab_strip_region_view.h",
-      "views/frame/immersive_mode_controller.cc",
-      "views/frame/immersive_mode_controller_stub.h",
-      "views/frame/layout/browser_view_app_layout_impl.h",
-      "views/frame/layout/browser_view_layout.h",
-      "views/frame/layout/browser_view_layout_delegate.h",
-      "views/frame/layout/browser_view_layout_delegate_impl.h",
-      "views/frame/layout/browser_view_layout_impl.h",
-      "views/frame/layout/browser_view_layout_params.h",
-      "views/frame/layout/browser_view_popup_layout_impl.h",
-      "views/frame/layout/browser_view_tabbed_layout_impl.h",
-      "views/frame/main_background_region_view.h",
-      "views/frame/multi_contents_background_view.h",
-      "views/frame/multi_contents_drop_target_view.h",
-      "views/frame/multi_contents_resize_area.h",
-      "views/frame/multi_contents_view.h",
-      "views/frame/multi_contents_view_delegate.h",
-      "views/frame/multi_contents_view_drop_target_controller.h",
-      "views/frame/multi_contents_view_mini_toolbar.h",
-      "views/frame/picture_in_picture_browser_frame_view.cc",
-      "views/frame/picture_in_picture_browser_frame_view.h",
-      "views/frame/scrim_view.h",
-      "views/frame/scrim_view_controller.h",
-      "views/frame/shadow_overlay_view.h",
-      "views/frame/system_menu_model_builder.h",
-      "views/frame/system_menu_model_delegate.h",
-      "views/frame/tab_modal_dialog_host.h",
-      "views/frame/themed_background.h",
-      "views/frame/top_container_loading_bar.h",
-      "views/frame/top_container_view.h",
-      "views/frame/top_controls_slide_controller.h",
-      "views/frame/vertical_tab_strip_region_view.h",
-      "views/frame/web_contents_close_handler.h",
-      "views/frame/web_contents_close_handler_delegate.h",
-      "views/fullscreen_control/fullscreen_control_host.h",
       "views/hover_button_controller.cc",
       "views/hover_button_controller.h",
-      "views/hung_renderer_view.cc",
-      "views/hung_renderer_view.h",
-      "views/incognito_clear_browsing_data_dialog.h",
-      "views/incognito_clear_browsing_data_dialog_coordinator.h",
-      "views/intent_picker_bubble_view.h",
       "views/javascript_tab_modal_dialog_view_views.cc",
       "views/javascript_tab_modal_dialog_view_views.h",
       "views/login_handler_views.cc",
@@ -1336,139 +1009,24 @@ static_library("ui") {
       "views/overlay/toggle_microphone_button.h",
       "views/overlay/video_overlay_window_views.cc",
       "views/overlay/video_overlay_window_views.h",
-      "views/page_info/chosen_object_view.cc",
-      "views/page_info/chosen_object_view.h",
-      "views/page_info/chosen_object_view_observer.h",
-      "views/page_info/page_info_ad_personalization_content_view.cc",
-      "views/page_info/page_info_ad_personalization_content_view.h",
-      "views/page_info/page_info_bubble_specification.cc",
-      "views/page_info/page_info_bubble_specification.h",
-      "views/page_info/page_info_cookies_content_view.cc",
-      "views/page_info/page_info_cookies_content_view.h",
-      "views/page_info/page_info_main_view.cc",
-      "views/page_info/page_info_main_view.h",
-      "views/page_info/page_info_permission_content_view.cc",
-      "views/page_info/page_info_permission_content_view.h",
-      "views/page_info/page_info_security_content_view.cc",
-      "views/page_info/page_info_security_content_view.h",
-      "views/page_info/page_info_view_factory.cc",
-      "views/page_info/page_info_view_factory.h",
-      "views/page_info/permission_toggle_row_view.cc",
-      "views/page_info/permission_toggle_row_view.h",
-      "views/page_info/permission_toggle_row_view_observer.h",
-      "views/page_info/safety_tip_page_info_bubble_view.cc",
-      "views/page_info/safety_tip_page_info_bubble_view.h",
-      "views/page_info/security_information_view.cc",
-      "views/page_info/security_information_view.h",
-      "views/page_info/star_rating_view.cc",
-      "views/page_info/star_rating_view.h",
       "views/permissions/permission_prompt_factory.cc",
       "views/picture_in_picture/picture_in_picture_bounds_change_animation.cc",
       "views/picture_in_picture/picture_in_picture_bounds_change_animation.h",
       "views/picture_in_picture/picture_in_picture_tucker.cc",
       "views/picture_in_picture/picture_in_picture_tucker.h",
-      "views/profiles/avatar_toolbar_button.cc",
-      "views/profiles/avatar_toolbar_button.h",
-      "views/profiles/avatar_toolbar_button_state_manager.cc",
-      "views/profiles/avatar_toolbar_button_state_manager.h",
-      "views/relaunch_notification/relaunch_notification_controller.h",
-      "views/relaunch_notification/relaunch_required_timer.h",
-      "views/relaunch_notification/relaunch_required_timer_internal.h",
-      "views/sad_tab_view.cc",
-      "views/sad_tab_view.h",
       "views/safe_browsing/tailored_security_desktop_dialog_manager.h",
       "views/screen_sharing_util.cc",
       "views/screen_sharing_util.h",
-      "views/select_audio_output/select_audio_output_dialog.cc",
-      "views/select_audio_output/select_audio_output_dialog.h",
-      "views/select_audio_output/select_audio_output_views.cc",
-      "views/select_audio_output/select_audio_output_views.h",
-      "views/site_data/page_specific_site_data_dialog.cc",
-      "views/site_data/page_specific_site_data_dialog.h",
-      "views/site_data/page_specific_site_data_dialog_controller.cc",
-      "views/site_data/page_specific_site_data_dialog_controller.h",
-      "views/site_data/related_app_row_view.cc",
-      "views/site_data/related_app_row_view.h",
-      "views/site_data/site_data_row_view.cc",
-      "views/site_data/site_data_row_view.h",
       "views/ssl_client_certificate_selector.cc",
       "views/ssl_client_certificate_selector.h",
-      "views/status_bubble_views.h",
-      "views/sub_apps_permission_explanation.cc",
-      "views/sub_apps_permission_explanation.h",
       "views/tab_contents/chrome_web_contents_view_focus_helper.cc",
       "views/tab_contents/chrome_web_contents_view_focus_helper.h",
-      "views/tab_dialogs_views.cc",
-      "views/tab_dialogs_views.h",
-      "views/tab_icon_view.h",
       "views/tab_modal_confirm_dialog_views.cc",
       "views/tab_modal_confirm_dialog_views.h",
-      "views/tabs/browser_tab_strip_controller.h",
-      "views/tabs/color_picker_view.h",
-      "views/tabs/dragging/drag_session_data.h",
-      "views/tabs/dragging/dragging_tabs_session.h",
-      "views/tabs/dragging/tab_drag_context.h",
-      "views/tabs/dragging/tab_drag_controller.h",
-      "views/tabs/fade_footer_view.h",
-      "views/tabs/fade_view.h",
-      "views/tabs/filename_elider.h",
-      "views/tabs/groups/manage_sharing_row.h",
-      "views/tabs/hover_card_anchor_target.h",
-      "views/tabs/new_tab_button.h",
-      "views/tabs/tab.h",
-      "views/tabs/tab/alert_indicator_button.h",
-      "views/tabs/tab/glow_hover_controller.h",
-      "views/tabs/tab/tab_accessibility.h",
-      "views/tabs/tab/tab_close_button.h",
-      "views/tabs/tab/tab_context_menu_controller.h",
-      "views/tabs/tab_container.h",
-      "views/tabs/tab_container_controller.h",
-      "views/tabs/tab_container_impl.h",
-      "views/tabs/tab_group_accessibility.h",
-      "views/tabs/tab_group_editor_bubble_tracker.h",
-      "views/tabs/tab_group_editor_bubble_view.h",
-      "views/tabs/tab_group_header.h",
-      "views/tabs/tab_group_highlight.h",
-      "views/tabs/tab_group_style.h",
-      "views/tabs/tab_group_underline.h",
-      "views/tabs/tab_group_views.h",
-      "views/tabs/tab_hover_card_bubble_view.h",
-      "views/tabs/tab_hover_card_controller.h",
-      "views/tabs/tab_layout_state.h",
-      "views/tabs/tab_search_button.h",
-      "views/tabs/tab_slot_animation_delegate.h",
-      "views/tabs/tab_slot_controller.h",
-      "views/tabs/tab_slot_view.h",
-      "views/tabs/tab_strip.h",
-      "views/tabs/tab_strip_control_button.h",
-      "views/tabs/tab_strip_controller.h",
-      "views/tabs/tab_strip_layout.h",
-      "views/tabs/tab_strip_layout_helper.h",
-      "views/tabs/tab_strip_layout_types.h",
-      "views/tabs/tab_strip_nudge_button.h",
-      "views/tabs/tab_style_views.h",
-      "views/tabs/tab_width_constraints.h",
-      "views/tabs/vertical/vertical_tab_strip_controller.h",
-      "views/tabs/window_finder.h",
-      "views/tabs/z_orderable_tab_container_element.h",
       "views/theme_copying_widget.cc",
       "views/theme_copying_widget.h",
       "views/title_origin_label.cc",
       "views/title_origin_label.h",
-      "views/update_recommended_message_box.h",
-      "views/upgrade_notification_controller.h",
-      "views/web_apps/frame_toolbar/web_app_content_settings_container.h",
-      "views/web_apps/frame_toolbar/web_app_frame_toolbar_utils.h",
-      "views/web_apps/frame_toolbar/web_app_frame_toolbar_view.h",
-      "views/web_apps/frame_toolbar/web_app_menu_button.h",
-      "views/web_apps/frame_toolbar/web_app_navigation_button_container.h",
-      "views/web_apps/frame_toolbar/web_app_origin_text.h",
-      "views/web_apps/frame_toolbar/web_app_toolbar_button_container.h",
-      "views/web_apps/frame_toolbar/window_controls_overlay_toggle_button.h",
-      "views/web_apps/web_app_install_dialog_delegate.h",
-      "views/web_apps/web_app_modal_dialog_delegate.h",
-      "views/web_apps/web_app_views_utils.cc",
-      "views/web_apps/web_app_views_utils.h",
       "views/webid/account_selection_bubble_view.cc",
       "views/webid/account_selection_bubble_view.h",
       "views/webid/account_selection_modal_view.cc",
@@ -1510,41 +1068,16 @@ static_library("ui") {
       "//chrome/browser/profiles/keep_alive",
       "//chrome/browser/ui/actions",
       "//chrome/browser/ui/actions:actions_headers",
-      "//chrome/browser/ui/dialogs",
-      "//chrome/browser/ui/dialogs:impl",
       "//chrome/browser/ui/side_search",
       "//chrome/browser/ui/tabs/projects:impl",
-      "//chrome/browser/ui/tabs/tab_strip_api",
-      "//chrome/browser/ui/tabs/tab_strip_api/converters",
       "//chrome/browser/ui/views",
-      "//chrome/browser/ui/views/frame",
-      "//chrome/browser/ui/views/frame:immersive_mode_controller",
-      "//chrome/browser/ui/views/frame:toolbar_button_provider",
       "//chrome/browser/ui/views/infobars",
-      "//chrome/browser/ui/views/intent_picker:intent_picker_page_action",
-      "//chrome/browser/ui/views/interaction",
-      "//chrome/browser/ui/views/location_bar:impl",
-      "//chrome/browser/ui/views/location_bar/cookie_controls",
-      "//chrome/browser/ui/views/location_bar/cookie_controls:impl",
-      "//chrome/browser/ui/views/page_action",
-      "//chrome/browser/ui/views/page_action:impl",
-      "//chrome/browser/ui/views/page_info",
-      "//chrome/browser/ui/views/page_info:impl",
-      "//chrome/browser/ui/views/tabs/dragging:tab_drag_target",
-      "//chrome/browser/ui/views/tabs/shared",
-      "//chrome/browser/ui/views/tabs/shared:impl",
-      "//chrome/browser/ui/views/tabs/vertical",
-      "//chrome/browser/ui/views/tabs/vertical:impl",
 
       # TODO(crbug.com/432061436) Remove this dependency when the following headers get
       # componentized:
       # c/b/ui/browser.h, browser_finder.h, browser_window.h.
       # c/b/ui/passwords/passwords_model_delegate.h, passwords_client_ui_delegate.h.
       "//chrome/browser/ui:tab_search_feature",
-      "//chrome/browser/ui/views/zoom",
-      "//chrome/browser/ui/webui/app_service_internals",
-      "//chrome/browser/ui/webui/side_panel/customize_chrome",
-      "//chrome/browser/ui/window_name_prompt",
       "//components/commerce/core:pref_names",
       "//components/constrained_window",
       "//components/content_settings/browser/ui",
@@ -1581,12 +1114,8 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
       # Remove this circular dependency once tab_ui_helpers are modularized.
-      "//chrome/browser/ui/tabs/tab_strip_api/converters",
 
-      "//chrome/browser/ui/dialogs:impl",
       "//chrome/browser/ui/views",
-      "//chrome/browser/ui/views/page_info:impl",
-      "//chrome/browser/ui/window_name_prompt",
 
       # TODO(crbug.com/408801109): Remove this circular dependency when the following
       # headers get componentized:
@@ -1595,13 +1124,11 @@ static_library("ui") {
       # c/b/ui/views/accessibility/non_accessible_image_view.h
       # c/b/ui/views/controls/rich_controls_container_view.h, rich_hover_button.h
       # c/b/ui/views/frame/browser_view.h
-      "//chrome/browser/ui/views/location_bar/cookie_controls:impl",
 
       # TODO(crbug.com/434882143): Remove this circular dependency when the following
       # headers get componentized:
       # c/b/ui/browser.h
       # c/b/ui/views/web_apps/frame_toolbar/web_app_menu_button.h
-      "//chrome/browser/ui/views/location_bar",
 
       # TODO(crbug.com/434882143): Remove this circular dependency when the following
       # headers get componentized:
@@ -1609,7 +1136,6 @@ static_library("ui") {
       # c/b/ui/views/chrome_layout_provider.h
       # c/b/ui/views/frame/browser_view.h
       # c/b/ui/views/page_info/page_info_bubble_specification.h
-      "//chrome/browser/ui/views/location_bar:impl",
 
       # TODO(crbug.com/413572035): Remove circular dependency once/if
       # chrome_{typography,layout_provider} get modularized.
@@ -1624,12 +1150,9 @@ static_library("ui") {
       # c/b/ui/webui/new_tab_page/new_tab_page_ui.h
       # c/b/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.h
       # c/b/ui/webui/ntp/new_tab_ui.h
-      "//chrome/browser/ui/views/page_action:impl",
 
       # TODO(crbug.com/451609048): Remove these circular dependencies when the following
       # header gets componentized:
-      "//chrome/browser/ui/views/tabs/shared:impl",
-      "//chrome/browser/ui/views/tabs/vertical:impl",
 
       # TODO(crbug.com/434882143): Remove this circular dependency when the following
       # headers get componentized:
@@ -1647,12 +1170,6 @@ static_library("ui") {
     if (is_linux) {
       sources += [
         "views/chrome_views_delegate_linux.cc",
-        "views/frame/browser_frame_view_layout_linux.h",
-        "views/frame/browser_frame_view_layout_linux_native.h",
-        "views/frame/browser_frame_view_linux.cc",
-        "views/frame/browser_frame_view_linux.h",
-        "views/frame/browser_frame_view_linux_native.h",
-        "views/frame/browser_frame_view_paint_utils_linux.h",
       ]
     }
 
@@ -1715,19 +1232,9 @@ static_library("ui") {
 
     sources += [
       "idle_dialog.h",
-      "views/accessibility/accessibility_focus_highlight.h",
-      "views/frame/opaque_browser_frame_view.h",
-      "views/frame/opaque_browser_frame_view_layout.h",
-      "views/frame/opaque_browser_frame_view_layout_delegate.h",
       "views/policy/enterprise_startup_dialog_view.cc",
       "views/policy/enterprise_startup_dialog_view.h",
-      "views/relaunch_notification/relaunch_notification_controller_platform_impl_desktop.h",
-      "views/relaunch_notification/relaunch_recommended_bubble_view.h",
-      "views/relaunch_notification/relaunch_recommended_timer.h",
-      "views/relaunch_notification/relaunch_required_dialog_view.h",
       "views/screen_capture_notification_ui_views.cc",
-      "views/shortcuts/create_desktop_shortcut.h",
-      "views/shortcuts/create_desktop_shortcut_delegate.h",
     ]
     deps += [
       "//chrome/browser/shortcuts",
@@ -1739,7 +1246,6 @@ static_library("ui") {
 
   if (use_aura) {
     sources += [
-      "views/accelerator_utils_aura.cc",
       "views/tab_contents/chrome_web_contents_view_delegate_views.cc",
       "views/tab_contents/chrome_web_contents_view_delegate_views.h",
       "views/theme_profile_key.cc",
@@ -1749,20 +1255,16 @@ static_library("ui") {
     public_deps += [ "//ui/base/mojom:ui_base_types" ]
 
     deps += [
-      "//chrome/browser/ui/aura/tab_contents",
-      "//chrome/browser/ui/aura/tab_contents:impl",
       "//components/eye_dropper",
       "//ui/aura",
       "//ui/wm",
     ]
 
-    sources += [ "views/frame/browser_native_widget_aura.h" ]
 
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
       # TODO(361027501): //c/b/u/v/t/chrome_web_contents_view_delegate_views.cc
       # includes //c/b/u/a/t/web_drag_bookmark_handler_aura.cc
-      "//chrome/browser/ui/aura/tab_contents:impl",
     ]
   }
 
@@ -1770,17 +1272,9 @@ static_library("ui") {
     "webui/favicon_source.cc",
     "webui/favicon_source.h",
     "views/chrome_javascript_app_modal_view_factory_views.cc",
-    "views/javascript_app_modal_event_blocker.h",
   ]
-  if (is_mac) {
-    sources += [ "views/javascript_app_modal_event_blocker_mac.h" ]
-  }
 
   if (use_aura) {
-    sources += [
-      "views/javascript_app_modal_event_blocker_aura.cc",
-      "views/javascript_app_modal_event_blocker_aura.h",
-    ]
     deps += [ "//ui/wm/public" ]
   }
 
@@ -1852,14 +1346,14 @@ static_library("ui") {
   }
 
   if (enable_session_service) {
-    deps += [ "//chrome/browser/ui/webui/tab_strip_internals:impl" ]
+    deps += []
 
     # TODO(crbug.com/427204855): Remove this circular include once
     # "chrome/browser/ui/browser.h" and
     # "chrome/browser/ui/browser_list.h"
     # are fully componentized.
     allow_circular_includes_from +=
-        [ "//chrome/browser/ui/webui/tab_strip_internals:impl" ]
+        []
   }
 }
 
@@ -1909,7 +1403,7 @@ source_set("layout_constants") {
     "//ui/base:features",
   ]
 
-  deps += [ "//chrome/browser/ui/tabs:features" ]
+  deps += []
 }
 
 source_set("url_identity") {
@@ -1985,41 +1479,6 @@ source_set("browser_navigator_params_headers") {
   deps = []
 }
 
-source_set("browser_list") {
-  sources = [
-    "browser_list.h",
-    "browser_list_observer.h",
-  ]
-  public_deps = [ "//base" ]
-}
-
-source_set("browser_list_impl") {
-  sources = [ "browser_list.cc" ]
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-  deps = [
-    "//base",
-    "//chrome/browser:browser_process",
-    "//chrome/browser:buildflags",
-    "//chrome/browser/lifetime:termination_notification",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui/browser_window",
-    "//components/keep_alive_registry",
-  ]
-}
-
-source_set("browser_tab_strip") {
-  sources = [
-    "browser_tab_strip_model_delegate.h",
-    "browser_tab_strip_tracker.h",
-    "browser_tab_strip_tracker_delegate.h",
-  ]
-  public_deps = [
-    ":browser_list",
-    "//base",
-    "//chrome/browser/ui/tabs:tab_strip",
-  ]
-}
 
 static_library("browser_element_identifiers") {
   sources = [
@@ -2031,16 +1490,5 @@ static_library("browser_element_identifiers") {
 }
 
 if (use_aura) {
-  source_set("overscroll_pref_manager") {
-    sources = [ "overscroll_pref_manager.h" ]
-    deps = [ "//base" ]
-    public_deps = [
-      "//chrome/browser:browser_process",
-      "//chrome/browser/ui/tabs",
-      "//chrome/browser/ui/tabs:tab_strip",
-      "//chrome/common",
-      "//components/prefs",
-      "//content/public/browser",
-    ]
-  }
+
 }
