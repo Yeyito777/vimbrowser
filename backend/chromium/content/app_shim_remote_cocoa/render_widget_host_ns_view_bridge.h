@@ -14,8 +14,6 @@
 #include "components/remote_cocoa/app_shim/ns_view_ids.h"
 #import "content/app_shim_remote_cocoa/popup_window_mac.h"
 #import "content/app_shim_remote_cocoa/render_widget_host_view_cocoa.h"
-#import "content/app_shim_remote_cocoa/sharing_service_picker.h"
-#include "content/app_shim_remote_cocoa/sharing_service_picker.h"
 #include "content/common/render_widget_host_ns_view.mojom.h"
 #include "content/public/common/widget_type.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
@@ -82,12 +80,6 @@ class RenderWidgetHostNSViewBridge : public mojom::RenderWidgetHostNSView,
   void LockKeyboard(
       const std::optional<std::vector<uint32_t>>& uint_dom_codes) override;
   void UnlockKeyboard() override;
-  void ShowSharingServicePicker(
-      const std::string& title,
-      const std::string& text,
-      const GURL& url,
-      const std::vector<std::string>& file_paths,
-      ShowSharingServicePickerCallback callback) override;
   void Destroy() override;
   void GestureScrollEventAck(
       std::unique_ptr<blink::WebCoalescedInputEvent> event,
@@ -104,14 +96,8 @@ class RenderWidgetHostNSViewBridge : public mojom::RenderWidgetHostNSView,
   void OnDisplaysRemoved(const display::Displays&) override;
   void OnDisplayMetricsChanged(const display::Display&, uint32_t) override;
 
-  void OnSharingServiceInvoked(ShowSharingServicePickerCallback callback,
-                               blink::mojom::ShareError error);
-
   // The NSView used for input and display.
   RenderWidgetHostViewCocoa* __strong cocoa_view_;
-
-  // NSSharingServicePicker for the navigator.share API.
-  SharingServicePicker* __strong sharing_service_picker_;
 
   // Once set, all calls to set the background color or CALayer content will
   // be ignored.

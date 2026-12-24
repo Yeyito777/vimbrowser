@@ -21,7 +21,6 @@
 #include "content/common/mac/attributed_string_type_converters.h"
 #import "content/public/browser/render_widget_host_view_mac_delegate.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "net/base/apple/url_conversions.h"
 #import "skia/ext/skia_utils_mac.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
@@ -314,56 +313,6 @@ void RenderWidgetHostNSViewBridge::LockKeyboard(
 
 void RenderWidgetHostNSViewBridge::UnlockKeyboard() {
   [cocoa_view_ unlockKeyboard];
-}
-
-void RenderWidgetHostNSViewBridge::ShowSharingServicePicker(
-    const std::string& title,
-    const std::string& text,
-    const GURL& url,
-    const std::vector<std::string>& file_paths,
-    ShowSharingServicePickerCallback callback) {
-  NSMutableArray* items = [[NSMutableArray alloc] init];
-  if (url.is_valid()) {
-    if (@available(macOS 13.0, *)) {
-      NSString* ns_title =
-          base::SysUTF8ToNSString(title.empty() ? url.spec() : title);
-      NSURL* ns_url = net::NSURLWithGURL(url);
-      [items addObject:[[NSPreviewRepresentingActivityItem alloc]
-                           initWithItem:ns_url
-                                  title:ns_title
-                                  image:nil
-                                   icon:nil]];
-    } else {
-      [items addObject:base::SysUTF8ToNSString(url.spec())];
-      [items addObject:base::SysUTF8ToNSString(title)];
-    }
-  } else if (!title.empty()) {
-    [items addObject:base::SysUTF8ToNSString(title)];
-  }
-  if (!text.empty()) {
-    [items addObject:base::SysUTF8ToNSString(text)];
-  }
-
-  for (const auto& file_path : file_paths) {
-    NSString* ns_file_path = base::SysUTF8ToNSString(file_path);
-    NSURL* file_url = [NSURL fileURLWithPath:ns_file_path];
-    [items addObject:file_url];
-  }
-
-  sharing_service_picker_ = [[SharingServicePicker alloc]
-      initWithItems:items
-           callback:base::BindOnce(
-                        &RenderWidgetHostNSViewBridge::OnSharingServiceInvoked,
-                        weak_factory_.GetWeakPtr(), std::move(callback))
-               view:cocoa_view_];
-  [sharing_service_picker_ show];
-}
-
-void RenderWidgetHostNSViewBridge::OnSharingServiceInvoked(
-    ShowSharingServicePickerCallback callback,
-    blink::mojom::ShareError error) {
-  std::move(callback).Run(error);
-  sharing_service_picker_ = nil;
 }
 
 void RenderWidgetHostNSViewBridge::Destroy() {

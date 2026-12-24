@@ -22,10 +22,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gfx/range/range.h"
 
-#if BUILDFLAG(IS_MAC)
-#include "third_party/blink/public/mojom/webshare/webshare.mojom.h"
-#endif
-
 namespace gfx {
 class Insets;
 class Point;
@@ -308,22 +304,6 @@ class CONTENT_EXPORT RenderWidgetHostView {
   // Allows to update the widget's screen rects when it is not attached to
   // a window (e.g. in headless mode).
   virtual void SetWindowFrameInScreen(const gfx::Rect& rect) = 0;
-
-  // Invoked by browser implementation of the navigator.share() to trigger the
-  // NSSharingServicePicker.
-  //
-  // |title|, |text|, |url| makes up the requested data that is passed to the
-  // picker after being converted to NSString.
-  // |file_paths| is the set of paths to files to be shared passed onto the
-  // picker after being converted to NSURL.
-  // |callback| returns the result from the NSSharingServicePicker depending
-  // upon the user's action.
-  virtual void ShowSharePicker(
-      const std::string& title,
-      const std::string& text,
-      const GURL& url,
-      const std::vector<std::string>& file_paths,
-      blink::mojom::ShareService::ShareCallback callback) = 0;
 
   virtual uint64_t GetNSViewId() const = 0;
 #endif  // BUILDFLAG(IS_MAC)
