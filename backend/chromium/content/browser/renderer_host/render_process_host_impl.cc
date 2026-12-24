@@ -466,15 +466,8 @@ bool HasEnoughMemoryForAnotherMainFrame(RenderProcessHost* host,
   uint64_t size_per_top_level_frame =
       private_memory_footprint /
       std::max(main_frame_count, static_cast<size_t>(1));
-  uint64_t process_memory_limit = base::saturated_cast<uint64_t>(
-      features::kProcessPerSiteMainFrameTotalMemoryLimit.Get());
-
-  double frame_size_factor =
-      features::kProcessPerSiteMainFrameSiteScalingFactor.Get();
-  // Check that we have a factor of at least 1.
-  if (frame_size_factor < 1.0f) {
-    frame_size_factor = 1.0f;
-  }
+  constexpr uint64_t process_memory_limit = 2ull * 1024 * 1024 * 1024;
+  constexpr double frame_size_factor = 1.5;
 
   // estimated_size = PMF + (size_per_top_level_frame * factor)
   base::ClampedNumeric<uint64_t> estimated_size = size_per_top_level_frame;
@@ -532,8 +525,7 @@ bool IsBelowReuseResourceThresholds(RenderProcessHost* host,
       ProcessReusePolicy::kReusePendingOrCommittedSiteWithMainFrameThreshold) {
     // If a threshold is specified, don't reuse `host` if it already hosts more
     // main frames (including BFCached) than the threshold.
-    size_t main_frame_threshold = base::checked_cast<size_t>(
-        features::kProcessPerSiteMainFrameThreshold.Get());
+    constexpr size_t main_frame_threshold = 2;
     if (main_frame_count >= main_frame_threshold) {
       return false;
     }
@@ -636,8 +628,7 @@ bool IsEmptyRendererProcessesReuseAllowed() {
   if (RenderProcessHost::run_renderer_in_process()) {
     return false;
   }
-  return base::FeatureList::IsEnabled(
-      features::kTrackEmptyRendererProcessesForReuse);
+  return true;
 }
 
 class SiteProcessCountTracker : public base::SupportsUserData::Data,
@@ -2708,16 +2699,6 @@ void RenderProcessHostImpl::RemoveObserver(
   observers_.RemoveObserver(observer);
 }
 
-void RenderProcessHostImpl::AddInternalObserver(
-    RenderProcessHostInternalObserver* observer) {
-  internal_observers_.AddObserver(observer);
-}
-
-void RenderProcessHostImpl::RemoveInternalObserver(
-    RenderProcessHostInternalObserver* observer) {
-  internal_observers_.RemoveObserver(observer);
-}
-
 void RenderProcessHostImpl::ShutdownForBadMessage(
     CrashReportMode crash_report_mode) {
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
@@ -2745,8 +2726,6 @@ void RenderProcessHostImpl::ShutdownForBadMessage(
       site_isolation_mode += "spp ";
     if (SiteIsolationPolicy::AreIsolatedOriginsEnabled())
       site_isolation_mode += "io ";
-    if (SiteIsolationPolicy::IsStrictOriginIsolationEnabled())
-      site_isolation_mode += "soi ";
     if (site_isolation_mode.empty())
       site_isolation_mode = "(none)";
 
@@ -2953,8 +2932,7 @@ bool RenderProcessHostImpl::IsSpareProcessKeptAtAllTimes() {
     return false;
   }
 
-  return base::FeatureList::IsEnabled(
-      features::kSpareRendererForSitePerProcess);
+  return true;
 }
 
 // static
@@ -4403,19 +4381,16 @@ bool RenderProcessHost::IsProcessLimitReached() {
     // This ensures that the experiment only measures the impact on affected
     // users, as the experiment is configured with "starts_active" set to false
     // (meaning it only collects data from users who reach this code).
-    if (base::FeatureList::IsEnabled(features::kRemoveRendererProcessLimit)) {
-      // This is used for tests. To avoid changing test behaviors, don't
-      // change the behavior when it is set.
-      if (g_max_renderer_count_override) {
-        return process_count >= g_max_renderer_count_override;
-      }
-      size_t sys_limit = GetPlatformProcessLimit();
-      if (sys_limit == kUnknownPlatformProcessLimit) {
-        return false;
-      }
-      return process_count >= sys_limit;
+    // This is used for tests. To avoid changing test behaviors, don't
+    // change the behavior when it is set.
+    if (g_max_renderer_count_override) {
+      return process_count >= g_max_renderer_count_override;
     }
-    return true;
+    size_t sys_limit = GetPlatformProcessLimit();
+    if (sys_limit == kUnknownPlatformProcessLimit) {
+      return false;
+    }
+    return process_count >= sys_limit;
   }
 
   return false;
@@ -4526,8 +4501,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     }
     case ProcessReusePolicy::
         kReusePendingOrCommittedSiteWithMainFrameThreshold: {
-      CHECK(base::FeatureList::IsEnabled(
-          features::kProcessPerSiteUpToMainFrameThreshold));
       render_process_host = FindReusableProcessHostForSiteInstance(
           site_instance, process_reuse_policy);
       if (render_process_host) {
@@ -5037,10 +5010,7 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
       process_priority = base::Process::Priority::kUserBlocking;
     }
 #if BUILDFLAG(IS_MAC)
-    if (base::FeatureList::IsEnabled(
-            features::kMacAllowBackgroundingRenderProcesses)) {
-      child_process_launcher_->SetProcessPriority(process_priority);
-    }
+    child_process_launcher_->SetProcessPriority(process_priority);
 #else   // !BUILDFLAG(IS_MAC)
     child_process_launcher_->SetProcessPriority(process_priority);
 #endif  // BUILDFLAG(IS_MAC)
@@ -5050,8 +5020,6 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
   if (priority_state_changed || visibility_state_changed) {
     SendProcessStateToRenderer();
   }
-  for (auto& observer : internal_observers_)
-    observer.RenderProcessPriorityChanged(this);
 
   // Update the priority of the process running the controller service worker
   // when client's background state changed. We can make the service worker

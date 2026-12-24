@@ -68,7 +68,7 @@ ViewTransitionCommitDeferringCondition::MaybeCreate(
   }
 
   const url::Origin& current_request_origin = old_rfh->GetLastCommittedOrigin();
-  const url::Origin& new_request_origin =
+  const url::Origin new_request_origin =
       *navigation_request.GetOriginToCommit();
   if (current_request_origin != new_request_origin) {
     return nullptr;

@@ -237,12 +237,6 @@ static_assert(static_cast<v8::MemoryPressureLevel>(
                   v8::MemoryPressureLevel::kCritical,
               "critical level not align");
 
-// Feature to migrate the Media thread to a SequencedTaskRunner backed from
-// the base::ThreadPool. Does not currently work on Fuchsia due to FIDL
-// requiring thread affinity.
-BASE_FEATURE(kUseThreadPoolForMediaTaskRunner,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Updates the crash key for whether this renderer is foregrounded.
 void UpdateForegroundCrashKey(bool foreground) {
   static auto* const crash_key = base::debug::AllocateCrashKeyString(
@@ -556,11 +550,7 @@ void RenderThreadImpl::Init() {
   UpdateForegroundCrashKey(
       /*foreground=*/!blink::kLaunchingProcessIsBackgrounded);
 
-  use_cached_routing_table_ =
-      base::FeatureList::IsEnabled(features::kFrameRoutingCache);
-  if (use_cached_routing_table_) {
-    RequestNewItemsForFrameRoutingCache();
-  }
+  RequestNewItemsForFrameRoutingCache();
 
   blink::WebV8Features::InitializeMojoJSAllowedProtectedMemory();
 }
@@ -642,20 +632,6 @@ bool RenderThreadImpl::GenerateFrameRoutingID(
     base::UnguessableToken& devtools_frame_token,
     blink::DocumentToken& document_token,
     std::unique_ptr<base::UnguessableToken>& sandbox_origin_token) {
-  if (!use_cached_routing_table_) {
-    mojom::FrameRoutingInfoPtr info;
-    if (!render_message_filter()->GenerateSingleFrameRoutingInfo(&info)) {
-      return false;
-    }
-    routing_id = info->routing_id;
-    frame_token = info->frame_token;
-    devtools_frame_token = info->devtools_frame_token;
-    document_token = info->document_token;
-    sandbox_origin_token =
-        std::make_unique<base::UnguessableToken>(info->sandbox_origin_token);
-    return true;
-  }
-
   // If table is empty force a synchronous fetch.
   if (cached_frame_routing_.empty()) {
     std::vector<mojom::FrameRoutingInfoPtr> infos;
@@ -796,34 +772,15 @@ void RenderThreadImpl::RegisterSchemes() {
       chrome_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsWebUI(chrome_scheme);
 
-  // Service workers for chrome://
-  if (base::FeatureList::IsEnabled(
-          features::kEnableServiceWorkersForChromeScheme)) {
-    WebSecurityPolicy::RegisterURLSchemeAsAllowingServiceWorkers(chrome_scheme);
-  }
-
   WebString chrome_untrusted_scheme(
       WebString::FromASCII(kChromeUIUntrustedScheme));
 
-  // chrome-untrusted:
-  // Service workers for chrome-untrusted://
-  if (base::FeatureList::IsEnabled(
-          features::kEnableServiceWorkersForChromeUntrusted)) {
-    WebSecurityPolicy::RegisterURLSchemeAsAllowingServiceWorkers(
-        chrome_untrusted_scheme);
-  }
   WebSecurityPolicy::RegisterURLSchemeAsNotAllowingJavascriptURLs(
       chrome_untrusted_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsSupportingFetchAPI(
       chrome_untrusted_scheme);
   WebSecurityPolicy::RegisterURLSchemeAsAllowingWasmEvalCSP(
       chrome_untrusted_scheme);
-
-  if (base::FeatureList::IsEnabled(features::kWebUICodeCache)) {
-    WebSecurityPolicy::RegisterURLSchemeAsCodeCacheWithHashing(chrome_scheme);
-    WebSecurityPolicy::RegisterURLSchemeAsCodeCacheWithHashing(
-        chrome_untrusted_scheme);
-  }
 
   // devtools:
   WebString devtools_scheme(WebString::FromASCII(kChromeDevToolsScheme));
@@ -1133,28 +1090,6 @@ void RenderThreadImpl::SetProcessState(
   bool was_backgrounded = IsBackgrounded(process_priority_);
   bool is_backgrounded = IsBackgrounded(process_priority);
 
-  if (base::FeatureList::IsEnabled(features::kRestrictThreadPoolInBackground)) {
-    if (process_priority == base::Process::Priority::kUserBlocking) {
-      restrict_thread_pool_.reset();
-    } else if (!restrict_thread_pool_) {
-      restrict_thread_pool_.emplace();
-    }
-  }
-  if (base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    if (visible_state == mojom::RenderProcessVisibleState::kHidden &&
-        base::FeatureList::IsEnabled(
-            features::kIsolatesPriorityBestEffortWhenHidden)) {
-      blink::WebV8Features::SetIsolatePriority(
-          base::Process::Priority::kBestEffort);
-    } else if (!process_priority_.has_value() ||
-               *process_priority_ != process_priority ||
-               base::FeatureList::IsEnabled(
-                   features::kIsolatesPriorityBestEffortWhenHidden)) {
-      blink::WebV8Features::SetIsolatePriority(process_priority);
-    }
-  }
-
   if (!process_priority_.has_value() || is_backgrounded != was_backgrounded) {
     if (is_backgrounded) {
       OnRendererBackgrounded();
@@ -1369,16 +1304,6 @@ void RenderThreadImpl::PurgeResourceCache(PurgeResourceCacheCallback callback) {
 scoped_refptr<base::SequencedTaskRunner>
 RenderThreadImpl::GetMediaSequencedTaskRunner() {
   DCHECK(main_thread_runner()->BelongsToCurrentThread());
-  if (base::FeatureList::IsEnabled(kUseThreadPoolForMediaTaskRunner)) {
-    if (!media_task_runner_) {
-      media_task_runner_ =
-          base::ThreadPool::CreateSequencedTaskRunner(base::TaskTraits{
-              base::WithBaseSyncPrimitives(), base::MayBlock(),
-              base::InheritThreadType(),
-              base::MaxThreadType(base::ThreadType::kPresentation)});
-    }
-    return media_task_runner_;
-  }
   if (!media_thread_) {
     media_thread_ = std::make_unique<base::Thread>("Media");
     base::Thread::Options options;
@@ -1446,21 +1371,15 @@ bool RenderThreadImpl::RendererIsHidden() const {
 }
 
 void RenderThreadImpl::OnRendererHidden() {
-  if (!base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    blink::WebV8Features::SetIsolatePriority(
-        base::Process::Priority::kBestEffort);
-  }
+  blink::WebV8Features::SetIsolatePriority(
+      base::Process::Priority::kBestEffort);
 
   blink_isolates_pressure_listener_.OnRendererHidden();
 }
 
 void RenderThreadImpl::OnRendererVisible() {
-  if (!base::FeatureList::IsEnabled(
-          features::kIsolatesPriorityUseProcessPriority)) {
-    blink::WebV8Features::SetIsolatePriority(
-        base::Process::Priority::kUserBlocking);
-  }
+  blink::WebV8Features::SetIsolatePriority(
+      base::Process::Priority::kUserBlocking);
   blink_isolates_pressure_listener_.OnRendererVisible();
 }
 

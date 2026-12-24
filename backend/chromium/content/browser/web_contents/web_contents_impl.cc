@@ -1776,30 +1776,6 @@ WebUI* WebContentsImpl::GetWebUI() {
   return primary_frame_tree_.root()->current_frame_host()->web_ui();
 }
 
-void WebContentsImpl::SetAlwaysSendSubresourceNotifications() {
-  if (!base::FeatureList::IsEnabled(
-          features::kReduceSubresourceResponseStartedIPC)) {
-    return;
-  }
-
-  if (GetSendSubresourceNotification()) {
-    return;
-  }
-
-  // Updates all the renderers if the user allows certificate error or HTTP
-  // exception, but doesn't update renderers when all exceptions are revoked
-  // from all hosts since this causes superfluous IPCs.
-  for (WebContentsImpl* web_contents : GetAllWebContents()) {
-    DCHECK(!web_contents->GetSendSubresourceNotification());
-    web_contents->renderer_preferences_.send_subresource_notification = true;
-    web_contents->SyncRendererPrefs();
-  }
-}
-
-bool WebContentsImpl::GetSendSubresourceNotification() {
-  return GetRendererPrefs(GetRenderViewHost()).send_subresource_notification;
-}
-
 void WebContentsImpl::SetUserAgentOverride(
     const blink::UserAgentOverride& ua_override,
     bool override_in_new_tabs) {
@@ -2500,8 +2476,7 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   prefs.accelerated_2d_canvas_enabled =
       !command_line.HasSwitch(switches::kDisableAccelerated2dCanvas);
   prefs.canvas_2d_layers_enabled =
-      command_line.HasSwitch(switches::kEnableCanvas2DLayers) ||
-      base::FeatureList::IsEnabled(features::kEnableCanvas2DLayers);
+      command_line.HasSwitch(switches::kEnableCanvas2DLayers);
   prefs.antialiased_2d_canvas_disabled =
       command_line.HasSwitch(switches::kDisable2dCanvasAntialiasing);
   prefs.antialiased_clips_2d_canvas_enabled =
@@ -2827,15 +2802,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   // happens after RenderFrameHostManager::Init.
   NotifySwappedFromRenderManager(nullptr,
                                  GetRenderManager()->current_frame_host());
-
-  // Checks whether the associated ssl_manager has any certificate error or HTTP
-  // exceptions for any host and updates the renderer preferences.
-  if (base::FeatureList::IsEnabled(
-          features::kReduceSubresourceResponseStartedIPC) &&
-      GetController().ssl_manager()->HasAllowExceptionForAnyHost()) {
-    renderer_preferences_.send_subresource_notification = true;
-    SyncRendererPrefs();
-  }
 }
 
 void WebContentsImpl::OnWebContentsDestroyed(WebContentsImpl* web_contents) {
@@ -3875,23 +3841,18 @@ FrameTree* WebContentsImpl::CreateNewWindow(
         this, std::move(new_contents), params.target_url, params.disposition,
         *params.features, has_user_gesture, &was_blocked);
 
-    if (base::FeatureList::IsEnabled(features::kPwaNavigationCapturing)) {
-      // The delegate may delete |new_contents_impl| during AddNewContents().
-      // If that occurs and there isn't a replacement contents returned, exit.
-      // Otherwise, use the replacement web contents that was navigated in.
-      if (web_contents_navigated != nullptr && weak_new_contents) {
-        CHECK(web_contents_navigated == weak_new_contents.get());
-      }
+    // The delegate may delete |new_contents_impl| during AddNewContents().
+    // If that occurs and there isn't a replacement contents returned, exit.
+    // Otherwise, use the replacement web contents that was navigated in.
+    if (web_contents_navigated != nullptr && weak_new_contents) {
+      CHECK(web_contents_navigated == weak_new_contents.get());
+    }
 
-      if (!weak_new_contents) {
-        if (web_contents_navigated == nullptr) {
-          return nullptr;
-        }
-        contents_to_load =
-            static_cast<WebContentsImpl*>(web_contents_navigated);
+    if (!weak_new_contents) {
+      if (web_contents_navigated == nullptr) {
+        return nullptr;
       }
-    } else if (!weak_new_contents) {
-      return nullptr;
+      contents_to_load = static_cast<WebContentsImpl*>(web_contents_navigated);
     }
   }
 
@@ -7817,10 +7778,6 @@ bool WebContentsImpl::DidAddMessageToConsole(
     const std::optional<std::u16string>& untrusted_stack_trace) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DidAddMessageToConsole",
                         "message", message);
-
-  observers_.NotifyObservers(&WebContentsObserver::OnDidAddMessageToConsole,
-                             source_frame, log_level, message, line_no,
-                             source_id, untrusted_stack_trace);
 
   if (!delegate_) {
     return false;

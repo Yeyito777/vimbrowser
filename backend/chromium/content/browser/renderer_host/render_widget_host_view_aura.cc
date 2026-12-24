@@ -132,15 +132,6 @@ using blink::WebTouchEvent;
 
 namespace content {
 
-namespace {
-// Guards CHECKing that the UI compositor LSI is only ever invalid when
-// `RenderWidgetHost` is hidden.
-// TODO(crbug.com/330301468): Remove this once we determine the cause of failure
-// to reallocate an LSI for the UI compositor.
-BASE_FEATURE(kRenderWidgetHostHiddenCheck, base::FEATURE_ENABLED_BY_DEFAULT);
-
-}  // namespace
-
 
 // We need to watch for mouse events outside a Web Popup or its parent
 // and dismiss the popup for certain events.
@@ -532,8 +523,7 @@ void RenderWidgetHostViewAura::EnsurePlatformVisibility(
   // TODO(crbug.com/330301468): Remove this once we determine the cause of
   // failure to reallocate an LSI for the UI compositor.
   auto* wth = window()->GetHost();
-  if (wth && !wth->window()->GetLocalSurfaceId().is_valid() &&
-      base::FeatureList::IsEnabled(kRenderWidgetHostHiddenCheck)) {
+  if (wth && !wth->window()->GetLocalSurfaceId().is_valid()) {
     CHECK(host()->IsHidden());
   }
 }

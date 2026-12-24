@@ -103,11 +103,6 @@ using perfetto::protos::pbzero::ChromeTrackEvent;
 
 namespace {
 
-// Enables swapping BrowsingInstances when a navigation requires different
-// process-level flags (e.g., V8 optimizers, jitless) than the current process.
-BASE_FEATURE(kSwapBrowsingInstancesForDifferentProcessFlags,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const char kBackForwardCachePageWithFormStorableHistogramName[] =
     "BackForwardCache.PageWithForm.Storable";
 
@@ -177,11 +172,6 @@ bool ShouldSwapBrowsingInstancesForDynamicIsolation(
 bool ShouldSwapBrowsingInstancesForDifferentProcessFlags(
     RenderFrameHostImpl* current_rfh,
     const UrlInfo& destination_effective_url_info) {
-  if (!base::FeatureList::IsEnabled(
-          kSwapBrowsingInstancesForDifferentProcessFlags)) {
-    return false;
-  }
-
   // Only main frames are eligible to swap BrowsingInstances. We expect this to
   // be true because this is currently guaranteed by
   // `RenderFrameHostManager::ShouldSwapBrowsingInstancesForNavigation`.
@@ -426,9 +416,7 @@ void RecordMainFrameProcessReuseBlockReason(
 void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
                                           FrameTreeNode* frame_tree_node,
                                           bool is_new_site_instance) {
-  if (!base::FeatureList::IsEnabled(
-          features::kProcessPerSiteUpToMainFrameThreshold) ||
-      !GetContentClient()
+  if (!GetContentClient()
            ->browser()
            ->ShouldAllowProcessPerSiteForMultipleMainFrames(
                site_instance->GetBrowserContext())) {
@@ -861,38 +849,28 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
                   allow_paint_holding, view_transition_commit_info,
                   is_backward_navigation);
 
-    if (GetNavigationQueueingFeatureLevel() >=
-        NavigationQueueingFeatureLevel::kAvoidRedundantCancellations) {
-      // When avoiding redundant navigation cancellations, if there are other
-      // navigation requests that are ongoing, set their "associated
-      // RenderFrameHost type" NONE, as the old type may no longer be accurate:
-      // - If it was previously set to CURRENT, the current RenderFrameHost
-      // had already changed to the previously-speculative RenderFrameHost. It
-      // most likely will commit to a new speculative RenderFrameHost, but that
-      // doesn't exist yet and so we shouldn't change the type to SPECULATIVE.
-      // - If it was previously set to SPECULATIVE, the previously-speculative
-      // RenderFrameHost is no longer speculative. However we can't just set the
-      // type to CURRENT, as the navigation might actually want to create a new
-      // speculative RenderFrameHost too and not reuse the now-current RFH
-      // (e.g., with RenderDocument).
-      // A new "associated RenderFrameHost" type value will be recalculated when
-      // the navigation recalculates its RenderFrameHost either at
-      // StartNavigation (if it hasn't reached that stage yet) or ReadyToCommit
-      // time. Note that we don't update this value for pending commit
-      // navigations (and hence we only check the FrameTreeNode's
-      // NavigationRequest), as the value is only used until before the
-      // navigation gets to the "pending commit" stage.
-      if (frame_tree_node_->navigation_request()) {
-        frame_tree_node_->navigation_request()->SetAssociatedRFHType(
-            NavigationRequest::AssociatedRenderFrameHostType::NONE);
-      }
-    } else {
-      // Otherwise, if not attempting to avoid redundant cancellations, cancel
-      // any other navigations that are ongoing if they're not pending commit.
-      // Note that the pending commit navigations that are in the old RFH will
-      // get deleted when the old RFH gets unloaded.
-      frame_tree_node_->ResetNavigationRequest(
-          NavigationDiscardReason::kCommittedNavigation);
+    // When avoiding redundant navigation cancellations, if there are other
+    // navigation requests that are ongoing, set their "associated
+    // RenderFrameHost type" NONE, as the old type may no longer be accurate:
+    // - If it was previously set to CURRENT, the current RenderFrameHost
+    // had already changed to the previously-speculative RenderFrameHost. It
+    // most likely will commit to a new speculative RenderFrameHost, but that
+    // doesn't exist yet and so we shouldn't change the type to SPECULATIVE.
+    // - If it was previously set to SPECULATIVE, the previously-speculative
+    // RenderFrameHost is no longer speculative. However we can't just set the
+    // type to CURRENT, as the navigation might actually want to create a new
+    // speculative RenderFrameHost too and not reuse the now-current RFH
+    // (e.g., with RenderDocument).
+    // A new "associated RenderFrameHost" type value will be recalculated when
+    // the navigation recalculates its RenderFrameHost either at
+    // StartNavigation (if it hasn't reached that stage yet) or ReadyToCommit
+    // time. Note that we don't update this value for pending commit
+    // navigations (and hence we only check the FrameTreeNode's
+    // NavigationRequest), as the value is only used until before the
+    // navigation gets to the "pending commit" stage.
+    if (frame_tree_node_->navigation_request()) {
+      frame_tree_node_->navigation_request()->SetAssociatedRFHType(
+          NavigationRequest::AssociatedRenderFrameHostType::NONE);
     }
     return;
   }
@@ -1386,18 +1364,11 @@ void RenderFrameHostManager::DidCreateNavigationRequest(
     // what is done inside GetFrameHostForNavigation(request), but we avoid
     // calling that method for navigations which will be forced into the current
     // document.
-    if (ShouldAvoidRedundantNavigationCancellations()) {
-      // When avoiding redundant navigation cancellations, only delete the
-      // speculative RFH if it is unused. In particular, this means that a
-      // speculative RFH with a pending-commit navigation won't be deleted
-      // anymore.
-      DiscardSpeculativeRFHIfUnused(
-          request->GetTypeForNavigationDiscardReason());
-    } else {
-      // When the flag is disabled, always delete the speculative RFH, even if
-      // it means cancelling a pending commit navigation in that RFH.
-      DiscardSpeculativeRFH(request->GetTypeForNavigationDiscardReason());
-    }
+    // When avoiding redundant navigation cancellations, only delete the
+    // speculative RFH if it is unused. In particular, this means that a
+    // speculative RFH with a pending-commit navigation won't be deleted
+    // anymore.
+    DiscardSpeculativeRFHIfUnused(request->GetTypeForNavigationDiscardReason());
   } else {
     base::ElapsedTimer timer;
     BrowsingContextGroupSwap ignored_bcg_swap_info =
@@ -1464,13 +1435,11 @@ void RenderFrameHostManager::PerformEarlyRenderFrameHostSwapIfNeeded(
     // possible in cases like WebUI, <webview> tags, and dynamic isolation on
     // Android.
     if (render_frame_host_->must_be_replaced_for_crash()) {
-      if (!ShouldSkipEarlyCommitPendingForCrashedFrame()) {
-        // Note that we're being slightly imprecise here by using
-        // kCrashedFrame for must_be_replaced(), which includes all cases
-        // where a RenderFrameHost has had a process in the past but then lost
-        // it via RenderProcessGone, which also includes cases like OOM.
-        early_swap_type = EarlySwapType::kCrashedFrame;
-      }
+      // Note that we're being slightly imprecise here by using
+      // kCrashedFrame for must_be_replaced(), which includes all cases
+      // where a RenderFrameHost has had a process in the past but then lost
+      // it via RenderProcessGone, which also includes cases like OOM.
+      early_swap_type = EarlySwapType::kCrashedFrame;
     } else {
       early_swap_type = EarlySwapType::kInitialFrame;
     }
@@ -1693,16 +1662,10 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   // navigation.
   // TODO: crbug.com/345382623 Verify if deferring the creation for WebUI pages
   // is safe.
-  if (ShouldQueueNavigationsWhenPendingCommitRFHExists() &&
-      request->ShouldQueueDueToExistingPendingCommitRFH()) {
+  if (request->ShouldQueueDueToExistingPendingCommitRFH()) {
     return base::unexpected(
         GetFrameHostForNavigationFailed::kBlockedByPendingCommit);
   }
-
-  // We only do this if the policy allows it and are recovering a crashed frame.
-  bool recovering_without_early_commit =
-      ShouldSkipEarlyCommitPendingForCrashedFrame() &&
-      render_frame_host_->must_be_replaced_for_crash();
 
   bool from_ad_click =
       request->StartedWithTransientActivation() && request->StartedByAd();
@@ -1785,16 +1748,9 @@ RenderFrameHostManager::GetFrameHostForNavigation(
     // `DiscardSpeculativeRFHIfUnused()` can work correctly.
     request->SetAssociatedRFHType(
         NavigationRequest::AssociatedRenderFrameHostType::CURRENT);
-    if (ShouldAvoidRedundantNavigationCancellations()) {
-      // When avoiding redundant navigation cancellations, only delete the
-      // speculative RFH if it is unused.
-      DiscardSpeculativeRFHIfUnused(
-          request->GetTypeForNavigationDiscardReason());
-    } else {
-      // When the flag is disabled, always delete the speculative RFH, even if
-      // it means cancelling a pending commit navigation in that RFH.
-      DiscardSpeculativeRFH(request->GetTypeForNavigationDiscardReason());
-    }
+    // When avoiding redundant navigation cancellations, only delete the
+    // speculative RFH if it is unused.
+    DiscardSpeculativeRFHIfUnused(request->GetTypeForNavigationDiscardReason());
   } else {
     // If the current RenderFrameHost cannot be used a speculative one is
     // created with the SiteInstance for the current URL. If a speculative
@@ -1822,7 +1778,7 @@ RenderFrameHostManager::GetFrameHostForNavigation(
 
       bool success = CreateSpeculativeRenderFrameHost(
           current_site_instance, dest_site_instance.get(),
-          recovering_without_early_commit, process_allocation_context);
+          process_allocation_context);
       DCHECK(success);
 
       if (should_keep_target_process_alive) {
@@ -1869,8 +1825,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
     SCOPED_CRASH_KEY_BOOL(
         "Bug1404162", "process_live",
         navigation_rfh->GetProcess()->IsInitializedAndNotDead());
-    SCOPED_CRASH_KEY_BOOL("Bug1404162", "without_early_commit",
-                          recovering_without_early_commit);
     SCOPED_CRASH_KEY_STRING64("Bug1404162", "nav_rfh_lifecycle",
                               RenderFrameHostImpl::LifecycleStateImplToString(
                                   navigation_rfh->lifecycle_state()));
@@ -2081,9 +2035,6 @@ void RenderFrameHostManager::DiscardSpeculativeRFH(
     SCOPED_CRASH_KEY_BOOL("Bug1450023", "is_main_frame",
                           frame_tree_node_->IsMainFrame());
     SCOPED_CRASH_KEY_NUMBER(
-        "Bug1450023", "queueing_level",
-        static_cast<int>(GetNavigationQueueingFeatureLevel()));
-    SCOPED_CRASH_KEY_NUMBER(
         "Bug1450023", "current_rfh_si",
         static_cast<int>(current_frame_host()->GetSiteInstance()->GetId()));
     SCOPED_CRASH_KEY_NUMBER(
@@ -2109,16 +2060,6 @@ void RenderFrameHostManager::DiscardSpeculativeRFH(
       }
     }
     DiscardUnusedFrame(UnsetSpeculativeRenderFrameHost(reason));
-    // If we were navigating away from a crashed main frame then we will have
-    // set the RVH's main frame routing ID to IPC::mojom::kRoutingIdNone. We
-    // need to set it back to the crashed frame to avoid having a situation
-    // where it's pointing to nothing even though there is no pending commit.
-    if (ShouldSkipEarlyCommitPendingForCrashedFrame() &&
-        frame_tree_node_->IsMainFrame() &&
-        !render_frame_host_->IsRenderFrameLive()) {
-      render_frame_host_->render_view_host()->SetMainFrameRoutingId(
-          render_frame_host_->GetRoutingID());
-    }
     if (was_loading)
       frame_tree_node_->DidStopLoading();
   }
@@ -2144,90 +2085,63 @@ RenderFrameHostManager::UnsetSpeculativeRenderFrameHost(
     DCHECK_EQ(speculative_render_frame_host_->lifecycle_state(),
               LifecycleStateImpl::kPendingCommit);
 
-    if (!ShouldQueueNavigationsWhenPendingCommitRFHExists()) {
-      // The browser process already asked the renderer to commit the
-      // navigation. The renderer is guaranteed to commit the navigation and
-      // swap in the provisional `RenderFrame` to replace the current
-      // `blink::RemoteFrame` unless the frame is detached: see
-      // `AssertNavigationCommits` in `RenderFrameImpl` for more details about
-      // this enforcement.
-      //
-      // Instead of simply deleting the `RenderFrame`, the browser process must
-      // unwind the renderer's state by sending it another IPC to "undo" the
-      // commit by immediately swapping it out for a proxy again.
+    // A reasonable person might wonder: shouldn't a RenderFrameHostImpl in
+    // kPendingCommit always have a... pending commit?
+    //
+    // The surprising answer is no! When the browser process handles the
+    // renderer's commit navigation ack:
+    // - the NavigationRequest is unconditionally removed from
+    //   `RenderFrameHostImpl::navigation_requests_`.
+    // - but if the IPC fails validation, the browser process reports a bad
+    //   message (which kills the renderer process) and returns immediately.
+    //
+    // However, the kill is async and observing process termination (which is
+    // what cleans up the speculative RenderFrameHostImpl) is also async.
+    // Between reporting the bad message and the actual cleanup, the user can
+    // begin a new navigation, which will discard any speculative RFHs rather
+    // than blocking (since `HasPendingCommitForCrossDocumentNavigation()` now
+    // returns `false`!) for a reason other than `kRenderProcessGone` or
+    // `kWillRemoveFrame`.
+    //
+    // TODO(crbug.com/335790757): it might help make state easier to reason
+    // about if the speculative RFH is proactively discarded rather than just
+    // leaving it around to be asynchronously cleaned up.
+    if (speculative_render_frame_host_
+            ->HasPendingCommitForCrossDocumentNavigation()) {
+      // With navigation queueing, pending commit navigations in speculative
+      // RenderFrameHosts shouldn't get deleted, unless the FrameTreeNode or
+      // renderer process is gone/will be gone soon.
+      CHECK(reason == NavigationDiscardReason::kRenderProcessGone ||
+            reason == NavigationDiscardReason::kWillRemoveFrame);
+    }
 
-      // The renderer hasn't acknowledged the `CommitNavigation()` yet so the
-      // `RenderFrameProxyHost` should still be alive. Reuse it.
-      RenderFrameProxyHost* proxy =
-          speculative_render_frame_host_->browsing_context_state()
-              ->GetRenderFrameProxyHost(
-                  speculative_render_frame_host_->GetSiteInstance()->group());
+    // TODO(dcheng): `CHECK(render_frame_host_->IsPendingDeletion())` would be
+    // a nice precondition to enforce here. However, this turns out to be
+    // Hard: `StartPendingDeletionOnSubtree()` performs its work in two
+    // phases: it resets all navigation requests first (which might delete
+    // speculative RFHs—even ones in pending commit), before doing a complex
+    // dance to invoke `DeleteRenderFrame()` a minimal number of times. In the
+    // future, it would be nice to refactor the code so this precondition can
+    // be enforced.
 
-      SCOPED_CRASH_KEY_BOOL("Bug1450023", "proxy_exists", !!proxy);
-      DCHECK(proxy);
-      // Note: this advances the RenderFrameHost's lifecycle state to
-      // kReadyToBeDeleted.
-      speculative_render_frame_host_->UndoCommitNavigation(
-          *proxy, frame_tree_node_->IsLoading());
+    // A pending commit RFH is assumed/expected to have committed already in
+    // the renderer process. If the FrameTreeNode is going away, explicitly
+    // tear down the RenderFrame in the renderer process to keep the frame
+    // tree in sync.
+    if (frame_tree_node_->parent()) {
+      speculative_render_frame_host_->DeleteRenderFrame(
+          mojom::FrameDeleteIntention::kNotMainFrame);
     } else {
-      // A reasonable person might wonder: shouldn't a RenderFrameHostImpl in
-      // kPendingCommit always have a... pending commit?
+      // But for main frames, just advance the lifecycle state instead. In
+      // Blink, a live WebView must always have a live main frame; violating
+      // this invariant by destroying the already-committed (from the
+      // perspective of the renderer process) frame with `DeleteRenderFrame()`
+      // results in bugs like crbug.com/40091257.
       //
-      // The surprising answer is no! When the browser process handles the
-      // renderer's commit navigation ack:
-      // - the NavigationRequest is unconditionally removed from
-      //   `RenderFrameHostImpl::navigation_requests_`.
-      // - but if the IPC fails validation, the browser process reports a bad
-      //   message (which kills the renderer process) and returns immediately.
-      //
-      // However, the kill is async and observing process termination (which is
-      // what cleans up the speculative RenderFrameHostImpl) is also async.
-      // Between reporting the bad message and the actual cleanup, the user can
-      // begin a new navigation, which will discard any speculative RFHs rather
-      // than blocking (since `HasPendingCommitForCrossDocumentNavigation()` now
-      // returns `false`!) for a reason other than `kRenderProcessGone` or
-      // `kWillRemoveFrame`.
-      //
-      // TODO(crbug.com/335790757): it might help make state easier to reason
-      // about if the speculative RFH is proactively discarded rather than just
-      // leaving it around to be asynchronously cleaned up.
-      if (speculative_render_frame_host_
-              ->HasPendingCommitForCrossDocumentNavigation()) {
-        // With navigation queueing, pending commit navigations in speculative
-        // RenderFrameHosts shouldn't get deleted, unless the FrameTreeNode or
-        // renderer process is gone/will be gone soon.
-        CHECK(reason == NavigationDiscardReason::kRenderProcessGone ||
-              reason == NavigationDiscardReason::kWillRemoveFrame);
-      }
-
-      // TODO(dcheng): `CHECK(render_frame_host_->IsPendingDeletion())` would be
-      // a nice precondition to enforce here. However, this turns out to be
-      // Hard: `StartPendingDeletionOnSubtree()` performs its work in two
-      // phases: it resets all navigation requests first (which might delete
-      // speculative RFHs—even ones in pending commit), before doing a complex
-      // dance to invoke `DeleteRenderFrame()` a minimal number of times. In the
-      // future, it would be nice to refactor the code so this precondition can
-      // be enforced.
-
-      // A pending commit RFH is assumed/expected to have committed already in
-      // the renderer process. If the FrameTreeNode is going away, explicitly
-      // tear down the RenderFrame in the renderer process to keep the frame
-      // tree in sync.
-      if (frame_tree_node_->parent()) {
-        speculative_render_frame_host_->DeleteRenderFrame(
-            mojom::FrameDeleteIntention::kNotMainFrame);
-      } else {
-        // But for main frames, just advance the lifecycle state instead. In
-        // Blink, a live WebView must always have a live main frame; violating
-        // this invariant by destroying the already-committed (from the
-        // perspective of the renderer process) frame with `DeleteRenderFrame()`
-        // results in bugs like crbug.com/40091257.
-        //
-        // The main RenderFrame will be implicitly torn down later when the
-        // corresponding RenderViewHost/WebView are torn down.
-        speculative_render_frame_host_->SetLifecycleState(
-            LifecycleStateImpl::kReadyToBeDeleted);
-      }
+      // The main RenderFrame will be implicitly torn down later when the
+      // corresponding RenderViewHost/WebView are torn down.
+      speculative_render_frame_host_->SetLifecycleState(
+          LifecycleStateImpl::kReadyToBeDeleted);
     }
   }
 
@@ -2537,11 +2451,7 @@ RenderFrameHostManager::ShouldSwapBrowsingInstancesForNavigation(
         base::saturated_cast<base::HistogramBase::Sample32>(
             current_instance->GetRelatedActiveContentsCount()),
         51);
-    if (base::FeatureList::IsEnabled(
-            features::kPrefetchStateContaminationMitigation) &&
-        features::kPrefetchStateContaminationSwapsBrowsingContextGroup.Get()) {
-      return BrowsingContextGroupSwap::CreateSecuritySwap();
-    }
+    return BrowsingContextGroupSwap::CreateSecuritySwap();
   }
 
   // When doing a history navigation, we cannot assume that the page will behave
@@ -3193,8 +3103,7 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
   // initiator_origin.
   if (can_use_source_instance) {
     return SiteInstanceDescriptor(source_instance);
-  } else if (ShouldCreateSiteInstanceForDataUrls() &&
-             dest_url_info.url.SchemeIs(url::kDataScheme) &&
+  } else if (dest_url_info.url.SchemeIs(url::kDataScheme) &&
              !was_server_redirect && !frame_tree_node_->IsMainFrame() &&
              source_instance && !dest_url_info.is_sandboxed &&
              !dest_url_info.is_pdf) {
@@ -3569,10 +3478,7 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
   // data: URLs (which can only have a source SiteInstance in subframe cases)
   // are treated the same way, unless the kSiteInstanceGroupsForDataUrls feature
   // is enabled.
-  bool use_source_site_instance_for_data_url =
-      dest_url_info.url.SchemeIs(url::kDataScheme) &&
-      !ShouldCreateSiteInstanceForDataUrls();
-  if (!use_source_site_instance_for_data_url && !IsAbout(dest_url_info.url)) {
+  if (!IsAbout(dest_url_info.url)) {
     return false;
   }
 
@@ -3665,7 +3571,6 @@ bool RenderFrameHostManager::IsCandidateSameSite(RenderFrameHostImpl* candidate,
 void RenderFrameHostManager::CreateProxiesForNewRenderFrameHost(
     SiteInstanceGroup* old_group,
     SiteInstanceGroup* new_group,
-    bool recovering_without_early_commit,
     const scoped_refptr<BrowsingContextState>& browsing_context_state) {
   // Only create opener proxies if they are in the same BrowsingInstance.
   if (new_group->IsRelatedSiteInstanceGroup(old_group)) {
@@ -3680,26 +3585,6 @@ void RenderFrameHostManager::CreateProxiesForNewRenderFrameHost(
     // BrowsingInstance before we allow them to interact (e.g., postMessage).
     frame_tree_node_->frame_tree().CreateProxiesForSiteInstanceGroup(
         frame_tree_node_, new_group, browsing_context_state);
-  }
-
-  // When navigating same-site and recovering from a crash, create a proxy
-  // in the new process. This will be swapped for a frame if we commit.
-  // TODO(https://crbug.com/40052076): Consider handling this case in
-  // FrameTree::CreateProxiesForSiteInstanceGroup.
-  if (recovering_without_early_commit &&
-      render_frame_host_->GetSiteInstance()->group() == new_group) {
-    if (frame_tree_node_->IsMainFrame()) {
-      frame_tree_node_->frame_tree()
-          .GetRenderViewHost(new_group)
-          ->SetMainFrameRoutingId(IPC::mojom::kRoutingIdNone);
-    }
-
-    // As there is an explicit check for |render_frame_host_|'s SiteInstance
-    // being the same as the "new" RenderFrameHost,
-    // |render_frame_host_->browsing_context_state()| is the right
-    // BrowsingContextState to use.
-    CreateRenderFrameProxy(new_group,
-                           render_frame_host_->browsing_context_state());
   }
 }
 
@@ -3851,7 +3736,6 @@ RenderFrameHostManager::CreateRenderFrameHost(
 bool RenderFrameHostManager::CreateSpeculativeRenderFrameHost(
     SiteInstanceImpl* old_instance,
     SiteInstanceImpl* new_instance,
-    bool recovering_without_early_commit,
     const ProcessAllocationContext& process_allocation_context) {
   TRACE_EVENT("navigation",
               "RenderFrameHostManager::CreateSpeculativeRenderFrameHost",
@@ -3886,18 +3770,16 @@ bool RenderFrameHostManager::CreateSpeculativeRenderFrameHost(
   scoped_refptr<BrowsingContextState> browsing_context_state =
       render_frame_host_->browsing_context_state();
   CreateProxiesForNewRenderFrameHost(
-      old_instance->group(), new_instance->group(),
-      recovering_without_early_commit, browsing_context_state);
+      old_instance->group(), new_instance->group(), browsing_context_state);
 
-  speculative_render_frame_host_ = CreateSpeculativeRenderFrame(
-      new_instance, recovering_without_early_commit, browsing_context_state);
+  speculative_render_frame_host_ =
+      CreateSpeculativeRenderFrame(new_instance, browsing_context_state);
   return !!speculative_render_frame_host_;
 }
 
 std::unique_ptr<RenderFrameHostImpl>
 RenderFrameHostManager::CreateSpeculativeRenderFrame(
     SiteInstanceImpl* instance,
-    bool recovering_without_early_commit,
     const scoped_refptr<BrowsingContextState>& browsing_context_state) {
   TRACE_EVENT("navigation",
               "RenderFrameHostManager::CreateSpeculativeRenderFrame",
@@ -4007,18 +3889,9 @@ void RenderFrameHostManager::CreateRenderFrameProxy(
   // If we are creating a proxy to recover from a crash and skipping the early
   // CommitPending then it could be in the same SiteInstanceGroup. In all other
   // cases we should be creating it in a different one.
-  if (ShouldSkipEarlyCommitPendingForCrashedFrame()) {
-    // TODO(fergal): We cannot put a CHECK in the else of this if because we do
-    // not have enough information about who is calling this. If we knew it was
-    // navigating then we could CHECK_EQ and CHECK_NE otherwise.
-    if (!render_frame_host_->must_be_replaced_for_crash()) {
-      CHECK_NE(group, render_frame_host_->GetSiteInstance()->group());
-    }
-  } else {
-    // If policy allows early commit, a RenderFrameProxyHost should never be
-    // created in the same SiteInstanceGroup as the current RFH.
-    CHECK_NE(group, render_frame_host_->GetSiteInstance()->group());
-  }
+  // If policy allows early commit, a RenderFrameProxyHost should never be
+  // created in the same SiteInstanceGroup as the current RFH.
+  CHECK_NE(group, render_frame_host_->GetSiteInstance()->group());
 
   // If a proxy already exists and is alive, nothing needs to be done.
   RenderFrameProxyHost* proxy =

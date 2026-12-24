@@ -178,11 +178,8 @@ void RenderWidgetHostViewBase::CopyMainAndPopupFromSurface(
     base::TimeDelta timeout,
     base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback) {
   if (!main_host || !main_frame_host) {
-    if (base::FeatureList::IsEnabled(
-            features::kCopyFromSurfaceAlwaysCallCallback)) {
-      std::move(callback).Run(base::unexpected<content::CopyFromSurfaceError>(
-          content::CopyFromSurfaceError::kFrameGone));
-    }
+    std::move(callback).Run(base::unexpected<content::CopyFromSurfaceError>(
+        content::CopyFromSurfaceError::kFrameGone));
     return;
   }
 
@@ -229,12 +226,9 @@ void RenderWidgetHostViewBase::CopyMainAndPopupFromSurface(
          base::TimeDelta timeout,
          const content::CopyFromSurfaceResult& main_result) {
         if (!popup_frame_host) {
-          if (base::FeatureList::IsEnabled(
-                  features::kCopyFromSurfaceAlwaysCallCallback)) {
-            // There was a popup but it went away before we could capture it, so
-            // there's no need to capture more images.
-            std::move(final_callback).Run(main_result);
-          }
+          // There was a popup but it went away before we could capture it, so
+          // there's no need to capture more images.
+          std::move(final_callback).Run(main_result);
           return;
         }
 

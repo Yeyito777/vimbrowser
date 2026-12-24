@@ -161,21 +161,6 @@ void CrossProcessFrameConnector::RenderProcessGone() {
     // exits. We only mark the tab for reload for active subframes to exclude
     // cases like crashed frames in the back/forward cache.
     bool did_mark_for_reload = false;
-    if (current_child_rfh->delegate()->GetVisibility() != Visibility::VISIBLE &&
-        visibility_ != blink::mojom::FrameVisibility::kNotRendered &&
-        base::FeatureList::IsEnabled(
-            features::kReloadHiddenTabsWithCrashedSubframes) &&
-        current_child_rfh->IsActive()) {
-      frame_proxy_in_parent_renderer_->frame_tree_node()
-          ->frame_tree()
-          .controller()
-          .SetNeedsReload(
-              NavigationControllerImpl::NeedsReloadType::kCrashedSubframe);
-      did_mark_for_reload = true;
-      UMA_HISTOGRAM_ENUMERATION(
-          "Stability.ChildFrameCrash.TabMarkedForReload.Visibility",
-          visibility_);
-    }
 
     UMA_HISTOGRAM_BOOLEAN("Stability.ChildFrameCrash.TabMarkedForReload",
                           did_mark_for_reload);

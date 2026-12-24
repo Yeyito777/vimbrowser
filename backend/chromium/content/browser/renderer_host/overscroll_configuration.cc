@@ -6,7 +6,6 @@
 
 #include "base/command_line.h"
 #include "base/strings/string_number_conversions.h"
-#include "content/common/features.h"
 #include "content/public/common/content_switches.h"
 
 namespace {
@@ -14,9 +13,6 @@ namespace {
 bool g_is_ptr_mode_initialized = false;
 content::OverscrollConfig::PullToRefreshMode g_ptr_mode =
     content::OverscrollConfig::PullToRefreshMode::kDisabled;
-
-bool g_is_touchpad_overscroll_history_navigation_enabled_initialized = false;
-bool g_touchpad_overscroll_history_navigation_enabled = false;
 
 // On Windows, we only process 0.3 second inertial events then cancel the
 // overscroll if it is not completed yet.
@@ -60,23 +56,6 @@ void OverscrollConfig::SetPullToRefreshMode(PullToRefreshMode mode) {
 void OverscrollConfig::ResetPullToRefreshMode() {
   g_is_ptr_mode_initialized = false;
   g_ptr_mode = OverscrollConfig::PullToRefreshMode::kDisabled;
-}
-
-// static
-bool OverscrollConfig::TouchpadOverscrollHistoryNavigationEnabled() {
-  if (!g_is_touchpad_overscroll_history_navigation_enabled_initialized) {
-    g_is_touchpad_overscroll_history_navigation_enabled_initialized = true;
-    g_touchpad_overscroll_history_navigation_enabled =
-        base::FeatureList::IsEnabled(
-            features::kTouchpadOverscrollHistoryNavigation);
-  }
-
-  return g_touchpad_overscroll_history_navigation_enabled;
-}
-
-// static
-void OverscrollConfig::ResetTouchpadOverscrollHistoryNavigationEnabled() {
-  g_is_touchpad_overscroll_history_navigation_enabled_initialized = false;
 }
 
 // static

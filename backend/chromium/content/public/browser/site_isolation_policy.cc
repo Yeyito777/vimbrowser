@@ -115,7 +115,7 @@ bool SiteIsolationPolicy::IsSitePerProcessOrStricter() {
   // return). If UseDedicatedProcessesForAllSites() is true, this function will
   // early return true, so AreOriginKeyedProcessesEnabledByDefault() doesn't
   // need to be checked here.
-  return UseDedicatedProcessesForAllSites() || IsStrictOriginIsolationEnabled();
+  return UseDedicatedProcessesForAllSites();
 }
 
 // static
@@ -167,34 +167,7 @@ bool SiteIsolationPolicy::AreIsolatedOriginsEnabled() {
   // The feature needs to be checked last, because checking the feature
   // activates the field trial and assigns the client either to a control or an
   // experiment group - such assignment should be final.
-  return base::FeatureList::IsEnabled(features::kIsolateOrigins);
-}
-
-// static
-bool SiteIsolationPolicy::IsStrictOriginIsolationEnabled() {
-  // If the feature is explicitly enabled by the user (e.g., from
-  // chrome://flags), honor this regardless of checks to disable site isolation
-  // below.  This means this takes precedence over memory thresholds or
-  // switches to disable site isolation.
-  if (base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kStrictOriginIsolation.name,
-          base::FeatureList::OVERRIDE_ENABLE_FEATURE)) {
-    return true;
-  }
-
-  // TODO(wjmaclean): Figure out what should happen when this feature is
-  // combined with --isolate-origins.
-  //
-  // TODO(alexmos): For now, use the same memory threshold for strict origin
-  // isolation and strict site isolation.  In the future, strict origin
-  // isolation may need its own memory threshold.
-  if (IsSiteIsolationDisabled(SiteIsolationMode::kStrictSiteIsolation))
-    return false;
-
-  // The feature needs to be checked last, because checking the feature
-  // activates the field trial and assigns the client either to a control or an
-  // experiment group - such assignment should be final.
-  return base::FeatureList::IsEnabled(features::kStrictOriginIsolation);
+  return false;
 }
 
 // static
@@ -233,12 +206,7 @@ bool SiteIsolationPolicy::IsProcessIsolationForOriginAgentClusterEnabled() {
   if (IsSiteIsolationDisabled(SiteIsolationMode::kPartialSiteIsolation))
     return false;
 
-  return IsOriginAgentClusterEnabled();
-}
-
-// static
-bool SiteIsolationPolicy::IsOriginAgentClusterEnabled() {
-  return base::FeatureList::IsEnabled(features::kOriginIsolationHeader);
+  return true;
 }
 
 // static
@@ -266,9 +234,7 @@ bool SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
   // Note: This function and GetOverrideValueForOriginKeyedProcesses() are
   // expected to be the only places features::kOriginKeyedProcessesByDefault is
   // checked outside of tests.
-  return base::FeatureList::IsEnabled(
-             features::kOriginKeyedProcessesByDefault) &&
-         !GetContentClient()->browser()->ShouldDisableOriginIsolation();
+  return false;
 }
 
 // static
@@ -281,8 +247,7 @@ bool SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
   // because it depends on having OriginAgentClusters by default. This can be
   // handled here because this function is the only place that
   // kOriginAgentClusterDefaultEnabled is directly checked.
-  return IsOriginAgentClusterEnabled() &&
-         (base::FeatureList::IsEnabled(
+  return (base::FeatureList::IsEnabled(
               blink::features::kOriginAgentClusterDefaultEnabled) ||
           AreOriginKeyedProcessesEnabledByDefault(browser_context)) &&
          !GetContentClient()->browser()->ShouldDisableOriginAgentClusterDefault(
@@ -290,40 +255,8 @@ bool SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
 }
 
 // static
-bool SiteIsolationPolicy::IsSiteIsolationForCOOPEnabled() {
-  // If the user has explicitly enabled site isolation for COOP sites from the
-  // command line, honor this regardless of policies that may disable site
-  // isolation.
-  if (base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kSiteIsolationForCrossOriginOpenerPolicy.name,
-          base::FeatureList::OVERRIDE_ENABLE_FEATURE)) {
-    return true;
-  }
-
-  // Don't apply COOP isolation if site isolation has been disabled (e.g., due
-  // to memory thresholds).
-  if (!SiteIsolationPolicy::AreDynamicIsolatedOriginsEnabled())
-    return false;
-
-  // COOP isolation is only needed on platforms where strict site isolation is
-  // not used.
-  if (UseDedicatedProcessesForAllSites())
-    return false;
-
-  // The feature needs to be checked last, because checking the feature
-  // activates the field trial and assigns the client either to a control or an
-  // experiment group - such assignment should be final.
-  return base::FeatureList::IsEnabled(
-      features::kSiteIsolationForCrossOriginOpenerPolicy);
-}
-
-// static
 bool SiteIsolationPolicy::ShouldPersistIsolatedCOOPSites() {
-  if (!IsSiteIsolationForCOOPEnabled())
-    return false;
-
-  return features::kSiteIsolationForCrossOriginOpenerPolicyShouldPersistParam
-      .Get();
+  return false;
 }
 
 // static
@@ -342,15 +275,6 @@ std::string SiteIsolationPolicy::GetIsolatedOriginsFromFieldTrial() {
   // flag).
   if (IsSiteIsolationDisabled(SiteIsolationMode::kPartialSiteIsolation))
     return origins;
-
-  // The feature needs to be checked after the opt-out, because checking the
-  // feature activates the field trial and assigns the client either to a
-  // control or an experiment group - such assignment should be final.
-  if (base::FeatureList::IsEnabled(features::kIsolateOrigins)) {
-    origins = base::GetFieldTrialParamValueByFeature(
-        features::kIsolateOrigins,
-        features::kIsolateOriginsFieldTrialParamName);
-  }
 
   return origins;
 }
@@ -393,20 +317,6 @@ void SiteIsolationPolicy::DisableFlagCachingForTesting() {
 // static
 void SiteIsolationPolicy::IgnoreOriginKeyedProcessOverridesForTesting() {
   g_ignore_origin_keyed_process_overrides_for_testing = true;
-}
-
-// static
-bool SiteIsolationPolicy::IsProcessIsolationForFencedFramesEnabled() {
-  // If the user has explicitly enabled process isolation for fenced frames from
-  // the command line, honor this regardless of policies that may disable site
-  // isolation.
-  if (base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kIsolateFencedFrames.name,
-          base::FeatureList::OVERRIDE_ENABLE_FEATURE)) {
-    return true;
-  }
-  return UseDedicatedProcessesForAllSites() &&
-         base::FeatureList::IsEnabled(features::kIsolateFencedFrames);
 }
 
 }  // namespace content

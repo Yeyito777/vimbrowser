@@ -27,11 +27,7 @@ constexpr base::TimeDelta kBackForwardCacheTimeout = base::Seconds(12);
 constexpr base::TimeDelta kBackForwardCacheTimeout = base::Seconds(3);
 #endif
 base::TimeDelta GetBackForwardCacheEntryTimeout() {
-  if (base::FeatureList::IsEnabled(features::kBackForwardCacheEntryTimeout)) {
-    return kBackForwardCacheTimeout;
-  } else {
-    return base::TimeDelta::Max();
-  }
+  return kBackForwardCacheTimeout;
 }
 }
 

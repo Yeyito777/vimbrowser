@@ -35,16 +35,6 @@
 
 namespace content {
 
-// When enabled, we check that DSNs have a value other than -1.
-// This is enforced at several points in the navigation flow.
-BASE_FEATURE(kCheckDocumentSequenceNumber, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, we reset the browsing instance swap result on same-document
-// navigations. This prevents stale "no swap" reasons from persisting and
-// causing inconsistencies on future BFCache restores.
-BASE_FEATURE(kResetBrowsingInstanceSwapResultOnSameDocument,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 namespace {
 
 // Overridden time for unit tests. Should be accessed only from the main thread.
@@ -93,9 +83,7 @@ BackForwardCacheMetrics::CreateOrReuseBackForwardCacheMetricsForNavigation(
     int64_t committing_document_sequence_number) {
   // TODO(https://crbug.com/445585641): Make this enforceable on Android.
 #if !BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(kCheckDocumentSequenceNumber)) {
-    CHECK_NE(committing_document_sequence_number, -1);
-  }
+  CHECK_NE(committing_document_sequence_number, -1);
 #endif
   if (!previous_entry) {
     // There is no previous NavigationEntry, so we must create a new metrics
@@ -158,9 +146,7 @@ void BackForwardCacheMetrics::DidCommitNavigation(
   // To ensure that the metrics object is in a clean state for the next time
   // the page is navigated away from, we proceed to the cleanup logic below
   // when the feature is enabled.
-  if (navigation->IsSameDocument() &&
-      !base::FeatureList::IsEnabled(
-          kResetBrowsingInstanceSwapResultOnSameDocument)) {
+  if (navigation->IsSameDocument()) {
     return;
   }
 

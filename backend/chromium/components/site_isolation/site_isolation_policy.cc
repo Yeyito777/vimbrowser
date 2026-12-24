@@ -193,8 +193,7 @@ bool SiteIsolationPolicy::IsIsolationForOAuthSitesEnabled() {
 // static
 bool SiteIsolationPolicy::IsOriginIsolationForJsOptExceptionsEnabled(
     content::BrowserContext* browser_context) {
-  if (content::SiteIsolationPolicy::IsStrictOriginIsolationEnabled() ||
-      content::SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
+  if (content::SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
           browser_context)) {
     // Origin isolation for JavaScript optimizer exceptions isn't needed if
     // origin isolation is enabled for everything because an origin gets passed

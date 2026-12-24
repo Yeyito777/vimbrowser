@@ -18,7 +18,7 @@ RenderMessageFilter::RenderMessageFilter(
     RenderWidgetHelper* render_widget_helper)
     : render_widget_helper_(render_widget_helper),
       render_process_id_(render_process_id),
-      cache_response_size_(features::kFrameRoutingCacheResponseSize.Get()) {
+      cache_response_size_(4) {
   if (render_widget_helper) {
     render_widget_helper_->Init(render_process_id_);
   }
@@ -44,11 +44,6 @@ mojom::FrameRoutingInfoPtr RenderMessageFilter::AllocateNewRoutingInfo() {
       result->document_token,
       std::make_unique<base::UnguessableToken>(result->sandbox_origin_token));
   return result;
-}
-
-void RenderMessageFilter::GenerateSingleFrameRoutingInfo(
-    GenerateSingleFrameRoutingInfoCallback callback) {
-  std::move(callback).Run(AllocateNewRoutingInfo());
 }
 
 void RenderMessageFilter::GenerateFrameRoutingInfos(

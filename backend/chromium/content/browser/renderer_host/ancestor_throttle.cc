@@ -201,7 +201,7 @@ void AncestorThrottle::ParseXFrameOptionsError(
 }
 
 void AncestorThrottle::ConsoleErrorEmbeddingRequiresOptIn() {
-  DCHECK(base::FeatureList::IsEnabled(features::kEmbeddingRequiresOptIn));
+  DCHECK(false);
   std::string message = base::StringPrintf(
       "Refused to display '%s' in a frame: It did not opt-into cross-origin "
       "embedding by setting either an 'X-Frame-Options' header, or a "
@@ -319,13 +319,7 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateEmbeddingOptIn(
     while (parent) {
       if (!parent->GetLastCommittedOrigin().IsSameOriginWith(
               navigation_handle()->GetURL())) {
-        if (!base::FeatureList::IsEnabled(features::kEmbeddingRequiresOptIn))
-          return CheckResult::PROCEED;
-
-        if (logging == LoggingDisposition::LOG_TO_CONSOLE)
-          ConsoleErrorEmbeddingRequiresOptIn();
-
-        return CheckResult::BLOCK;
+        return CheckResult::PROCEED;
       }
       parent = GetParentForFrameAncestors(nullptr, parent);
     }

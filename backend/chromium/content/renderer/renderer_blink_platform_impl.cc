@@ -52,7 +52,6 @@
 #include "content/renderer/media/inspector_media_event_handler.h"
 #include "content/renderer/media/render_media_event_handler.h"
 #include "content/renderer/media/renderer_webaudiodevice_impl.h"
-#include "content/renderer/memory_coordinator/renderer_memory_coordinator_policy.h"
 #include "content/renderer/render_frame_impl.h"
 #include "content/renderer/render_thread_impl.h"
 #include "content/renderer/service_worker/controller_service_worker_connector.h"
@@ -614,11 +613,11 @@ void RendererBlinkPlatformImpl::GetWebRTCRendererPreferences(
 }
 
 bool RendererBlinkPlatformImpl::IsWebRtcHWEncodingEnabled() {
-  return base::FeatureList::IsEnabled(::features::kWebRtcHWEncoding);
+  return true;
 }
 
 bool RendererBlinkPlatformImpl::IsWebRtcHWDecodingEnabled() {
-  return base::FeatureList::IsEnabled(::features::kWebRtcHWDecoding);
+  return true;
 }
 
 bool RendererBlinkPlatformImpl::AllowsLoopbackInPeerConnection() {
@@ -1060,16 +1059,6 @@ RendererBlinkPlatformImpl::VideoFrameCompositorTaskRunner() {
         base::Thread::Options(base::ThreadType::kPresentation));
   }
   return video_frame_compositor_thread_->task_runner();
-}
-
-
-void RendererBlinkPlatformImpl::OnV8HeapLastResortGC() {
-  // In --single-process mode, the RendererMemoryCoordinatorPolicy does not run.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSingleProcess)) {
-    return;
-  }
-  RendererMemoryCoordinatorPolicy::Get().OnV8HeapLastResortGC();
 }
 
 }  // namespace content
