@@ -867,8 +867,6 @@ static_library("ui") {
 
   if (toolkit_views) {
     sources += [
-      "views/accessibility/theme_tracking_non_accessible_image_view.cc",
-      "views/accessibility/theme_tracking_non_accessible_image_view.h",
       "views/certificate_selector.cc",
       "views/certificate_selector.h",
       "views/chrome_browser_main_extra_parts_views.cc",

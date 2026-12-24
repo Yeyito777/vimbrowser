@@ -154,10 +154,6 @@ class PaymentsWindowUserConsentDialogView;
 }
 }  // namespace autofill
 
-namespace constrained_window {
-class BrowserModalHelper;
-}
-
 namespace content {
 class ShellPlatformDelegate;
 }
@@ -422,7 +418,6 @@ class VIEWS_EXPORT WidgetDelegate {
     friend class ::ash::SystemUIComponentsStyleViewerView;
     friend class ::ash::VirtualTrackpadView;
     friend class ::ash::hud_display::HUDDisplayView;
-    friend class ::constrained_window::BrowserModalHelper;
     friend class ::content::ShellPlatformDelegate;
     friend class ::crostini::AppRestartDialog;
     friend class ::exo::ShellSurfaceBase;

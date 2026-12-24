@@ -12,7 +12,6 @@
 #include "content/public/browser/web_contents.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/models/dialog_model.h"
-#include "ui/base/models/dialog_model_field.h"
 
 namespace {
 

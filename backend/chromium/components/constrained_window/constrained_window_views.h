@@ -93,11 +93,6 @@ views::Widget* CreateBrowserModalDialogViews(
 views::Widget* CreateBrowserModalDialogViews(views::DialogDelegate* dialog,
                                              gfx::NativeWindow parent);
 
-// Shows a browser-modal dialog based on `dialog_model`, returns pointer
-// to the created widget.
-views::Widget* ShowBrowserModal(std::unique_ptr<ui::DialogModel> dialog_model,
-                                gfx::NativeWindow parent);
-
 // -- Other utility functions.
 
 // Sets the ConstrainedWindowClient impl.
