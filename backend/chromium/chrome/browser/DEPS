@@ -518,7 +518,6 @@ specific_include_rules = {
   ],
   r"about_flags\.cc" : [
     "+components/stylus_handwriting/win/features.h",
-    "+mojo/core/embedder/features.h",
     "+sandbox/policy/features.h",
   ],
   "permission_element_browsertest.cc": [

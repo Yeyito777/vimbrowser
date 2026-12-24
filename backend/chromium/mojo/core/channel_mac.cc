@@ -22,7 +22,6 @@
 #include "base/containers/buffer_iterator.h"
 #include "base/containers/circular_deque.h"
 #include "base/containers/span.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/mac/scoped_mach_msg_destroy.h"
@@ -38,14 +37,6 @@ namespace mojo::core {
 
 namespace {
 
-// Kill switch.
-BASE_FEATURE(kUseMachVouchers, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool ShouldUseVouchers() {
-  static bool enabled = base::FeatureList::IsEnabled(kUseMachVouchers);
-  return enabled;
-}
-
 constexpr mach_msg_id_t kChannelMacHandshakeMsgId = 'mjhs';
 constexpr mach_msg_id_t kChannelMacInlineMsgId = 'MOJO';
 constexpr mach_msg_id_t kChannelMacOOLMsgId = 'MOJ+';
@@ -55,15 +46,13 @@ class ChannelMac : public Channel,
                    public base::MessagePumpKqueue::MachPortWatcher {
  public:
   ChannelMac(Delegate* delegate,
-             ConnectionParams connection_params,
-             HandlePolicy handle_policy,
+             PlatformChannelEndpoint endpoint,
              scoped_refptr<base::SingleThreadTaskRunner> io_task_runner)
-      : Channel(delegate, handle_policy, DispatchBufferPolicy::kUnmanaged),
+      : Channel(delegate, DispatchBufferPolicy::kUnmanaged),
         self_(this),
         io_task_runner_(io_task_runner),
         watch_controller_(FROM_HERE) {
-    PlatformHandle channel_handle =
-        connection_params.TakeEndpoint().TakePlatformHandle();
+    PlatformHandle channel_handle = endpoint.TakePlatformHandle();
     if (channel_handle.is_mach_send()) {
       send_port_ = channel_handle.TakeMachSendRight();
     } else if (channel_handle.is_mach_receive()) {
@@ -116,54 +105,9 @@ class ChannelMac : public Channel,
     leak_handles_ = true;
   }
 
-  bool GetReadPlatformHandles(const void* payload,
-                              size_t payload_size,
-                              size_t num_handles,
-                              const void* extra_header,
-                              size_t extra_header_size,
-                              std::vector<PlatformHandle>* handles) override {
-    // Validate the incoming handles. If validation fails, ensure they are
-    // destroyed.
-    std::vector<PlatformHandle> incoming_handles;
-    std::swap(incoming_handles, incoming_handles_);
-
-    if (extra_header_size <
-        sizeof(Message::MachPortsExtraHeader) +
-            (incoming_handles.size() * sizeof(Message::MachPortsEntry))) {
-      return false;
-    }
-
-    const auto* mach_ports_header =
-        reinterpret_cast<const Message::MachPortsExtraHeader*>(extra_header);
-    if (mach_ports_header->num_ports != incoming_handles.size()) {
-      return false;
-    }
-
-    for (uint16_t i = 0; i < mach_ports_header->num_ports; ++i) {
-      auto type = static_cast<PlatformHandle::Type>(
-          UNSAFE_TODO(mach_ports_header->entries[i]).type);
-      if (type == PlatformHandle::Type::kNone) {
-        return false;
-      } else if (type == PlatformHandle::Type::kFd &&
-                 incoming_handles[i].is_mach_send()) {
-        int fd = fileport_makefd(incoming_handles[i].GetMachSendRight().get());
-        if (fd < 0) {
-          return false;
-        }
-        incoming_handles[i] = PlatformHandle(base::ScopedFD(fd));
-      } else if (type != incoming_handles[i].type()) {
-        return false;
-      }
-    }
-
-    *handles = std::move(incoming_handles);
-    return true;
-  }
-
-  // Unlike GetReadPlatformHandles(), this does not validate the underlying
-  // PlatformHandle type here. Instead, ipcz does this in
-  // ipcz::Message::DeserializeFromTransport(), which is called by
-  // the AcceptParcel message deserializer (OnAcceptParcel).
+  // This does not validate the underlying PlatformHandle type here. Instead,
+  // ipcz does this in ipcz::Message::DeserializeFromTransport(), which is called
+  // by the AcceptParcel message deserializer (OnAcceptParcel).
   bool GetReadPlatformHandlesForIpcz(
       size_t num_handles,
       std::vector<PlatformHandle>& handles) override {
@@ -222,12 +166,10 @@ class ChannelMac : public Channel,
       NOTREACHED();
     }
 
-    if (ShouldUseVouchers()) {
-      kr = mach_port_set_attributes(mach_task_self(), receive_port_.get(),
-                                    MACH_PORT_IMPORTANCE_RECEIVER, nullptr, 0);
-      MACH_LOG_IF(ERROR, kr != KERN_SUCCESS, kr)
-          << "mach_port_set_attributes MACH_PORT_IMPORTANCE_RECEIVER";
-    }
+    kr = mach_port_set_attributes(mach_task_self(), receive_port_.get(),
+                                  MACH_PORT_IMPORTANCE_RECEIVER, nullptr, 0);
+    MACH_LOG_IF(ERROR, kr != KERN_SUCCESS, kr)
+        << "mach_port_set_attributes MACH_PORT_IMPORTANCE_RECEIVER";
 
     base::CurrentThread::Get()->AddDestructionObserver(this);
     base::CurrentIOThread::Get()->WatchMachReceivePort(
@@ -383,7 +325,7 @@ class ChannelMac : public Channel,
     auto* header = buffer.MutableObject<mach_msg_header_t>();
     *header = mach_msg_header_t{};
 
-    std::vector<PlatformHandleInTransit> handles = message->TakeHandles();
+    std::vector<PlatformHandle> handles = message->TakeHandles();
 
     // Compute the total size of the message. If the message data are larger
     // than the allocated receive buffer, the data will be transferred out-of-
@@ -417,7 +359,7 @@ class ChannelMac : public Channel,
       descriptor->pad2 = 0;
       descriptor->type = MACH_MSG_PORT_DESCRIPTOR;
 
-      PlatformHandle handle = handles[i].TakeHandle();
+      PlatformHandle handle = std::move(handles[i]);
 
       switch (handle.type()) {
         case PlatformHandle::Type::kMachSend:
@@ -548,7 +490,7 @@ class ChannelMac : public Channel,
         MACH_RCV_MSG | MACH_RCV_TIMEOUT |
         MACH_RCV_TRAILER_TYPE(MACH_MSG_TRAILER_FORMAT_0) |
         MACH_RCV_TRAILER_ELEMENTS(MACH_RCV_TRAILER_AUDIT) |
-        (ShouldUseVouchers() ? MACH_RCV_VOUCHER : 0);
+        MACH_RCV_VOUCHER;
     kern_return_t kr =
         mach_msg(header, rcv_options, 0, header->msgh_size, receive_port_.get(),
                  /*timeout=*/0, MACH_PORT_NULL);
@@ -561,13 +503,10 @@ class ChannelMac : public Channel,
       return;
     }
 
-    scoped_refptr<ipcz_driver::Envelope> envelope;
-    if (ShouldUseVouchers()) {
-      envelope = base::MakeRefCounted<ipcz_driver::Envelope>(
-          base::apple::ScopedMachSendRight(header->msgh_voucher_port));
-      header->msgh_voucher_port = MACH_PORT_NULL;
-      header->msgh_bits &= ~MACH_MSGH_BITS_VOUCHER_MASK;
-    }
+    auto envelope = base::MakeRefCounted<ipcz_driver::Envelope>(
+        base::apple::ScopedMachSendRight(header->msgh_voucher_port));
+    header->msgh_voucher_port = MACH_PORT_NULL;
+    header->msgh_bits &= ~MACH_MSGH_BITS_VOUCHER_MASK;
 
     base::ScopedMachMsgDestroy scoped_message(header);
 
@@ -653,7 +592,7 @@ class ChannelMac : public Channel,
     incoming_handles_.reserve(mojo_handle_count);
 
     // Accept the descriptors into |incoming_handles_|. They will be validated
-    // in GetReadPlatformHandles(). If the handle is accepted, the name in the
+    // in GetReadPlatformHandlesForIpcz(). If the handle is accepted, the name in the
     // descriptor is cleared, so that it is not double-unrefed if the
     // |scoped_message| destroys the message on error.
     auto descriptors =
@@ -719,8 +658,8 @@ class ChannelMac : public Channel,
 
     size_t ignored;
     // The envelope wrapping the voucher is attached to the message.
-    DispatchResult result = TryDispatchMessage(payload, std::nullopt,
-                                               std::move(envelope), &ignored);
+    DispatchResult result = TryDispatchMessage(payload, std::move(envelope),
+                                               &ignored);
     if (result != DispatchResult::kOK) {
       OnError(Error::kReceivedMalformedData);
       return;
@@ -760,7 +699,7 @@ class ChannelMac : public Channel,
   base::apple::ScopedMachVM receive_buffer_;
 
   // Handles that were received with a message that are validated and returned
-  // in GetReadPlatformHandles(). Only accessed on |io_task_runner_|.
+  // in GetReadPlatformHandlesForIpcz(). Only accessed on |io_task_runner_|.
   std::vector<PlatformHandle> incoming_handles_;
 
   // Watch controller for |receive_port_|, calls OnMachMessageReceived() when
@@ -793,11 +732,9 @@ class ChannelMac : public Channel,
 MOJO_SYSTEM_IMPL_EXPORT
 scoped_refptr<Channel> Channel::Create(
     Channel::Delegate* delegate,
-    ConnectionParams connection_params,
-    Channel::HandlePolicy handle_policy,
+    PlatformChannelEndpoint endpoint,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner) {
-  return new ChannelMac(delegate, std::move(connection_params), handle_policy,
-                        io_task_runner);
+  return new ChannelMac(delegate, std::move(endpoint), io_task_runner);
 }
 
 }  // namespace mojo::core

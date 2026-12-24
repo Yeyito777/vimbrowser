@@ -11,7 +11,6 @@
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/memory/ref_counted.h"
 #include "base/notreached.h"
 #include "base/threading/platform_thread.h"
@@ -27,8 +26,6 @@ namespace {
 // A feature which enables a tentative fix for https://crbug.com/1468933, which
 // is caused by overly aggressive trap event suppression. Gated by a feature so
 // we can evaluate performance impact.
-BASE_FEATURE(kFixDataPipeTrapBug, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Translates Mojo signal conditions to equivalent IpczTrapConditions for any
 // portal used as a message pipe endpoint.
 void GetConditionsForMessagePipeSignals(MojoHandleSignals signals,
@@ -428,30 +425,10 @@ void MojoTrap::HandleEvent(const IpczTrapEvent& event) {
       .trigger_context = trigger->trigger_context,
   };
   if (trigger->data_pipe) {
-    if (!PopulateEventForDataPipe(*trigger->data_pipe, trigger->signals,
-                                  mojo_event) &&
-        !base::FeatureList::IsEnabled(kFixDataPipeTrapBug)) {
-      // Default behavior was at some point to return early here any time
-      // PopulateEventForDataPipe returned false, effectively suppressing what
-      // was deemed to be a spurious event. This rested on the incorrect
-      // assumption that we only reach this point for a DataPipe that's been
-      // recently closed; but in fact another thread may also race to flush data
-      // out of the pipe and make the event appear to be spurious by the time we
-      // get here.
-      //
-      // Suppressing such events can have bad (and subtle) consequences: for a
-      // brief window of time the trap is still armed, so another thread trying
-      // trying to arm it will fail to do so while appearing to succeed. And
-      // since this event doesn't fire either, the application may therefore
-      // never see another reason to attempt reading the pipe; effectively
-      // stalling all progress.
-      //
-      // kFixDataPipeTrapBug was added to eliminate this incorrect suppression
-      // behavior (when it's enabled we NEVER return early here). It's behind a
-      // feature flag so we can evaluate the performance impact of allowing any
-      // actually-redundant events to fire.
-      return;
-    }
+    // The event fires even if it now looks spurious: another thread may have
+    // flushed data out of the pipe since, and dropping the event would leave the
+    // trap armed for a moment, so that a thread trying to arm it fails to.
+    PopulateEventForDataPipe(*trigger->data_pipe, trigger->signals, mojo_event);
   } else {
     PopulateEventForMessagePipe(trigger->signals, *event.status, mojo_event);
   }

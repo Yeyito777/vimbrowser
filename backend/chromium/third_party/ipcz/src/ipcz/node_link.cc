@@ -85,7 +85,6 @@ NodeLink::NodeLink(Ref<Node> node,
       remote_node_type_(remote_node_type),
       remote_protocol_version_(remote_protocol_version),
       remote_features_(remote_features),
-      available_features_(node_->features().Intersect(remote_features_)),
       transport_(std::move(transport)),
       memory_(std::move(memory)),
       activation_state_(initial_activation_state) {
@@ -451,7 +450,7 @@ bool NodeLink::OnNonBrokerReferralAccepted(
       node_, LinkSide::kA, local_node_name_, accepted.v0()->name,
       Node::Type::kNormal, protocol_version, remote_features,
       std::move(transport),
-      NodeLinkMemory::Create(node_, LinkSide::kA, remote_features,
+      NodeLinkMemory::Create(node_, LinkSide::kA,
                              std::move(mapping)));
   callback(link_to_referree, accepted.v0()->num_initial_portals);
   link_to_referree->Activate();
@@ -513,7 +512,7 @@ bool NodeLink::OnAcceptIntroduction(msg::AcceptIntroduction& accept) {
       *this, accept.v0()->name, accept.v0()->link_side,
       accept.v0()->remote_node_type, accept.v0()->remote_protocol_version,
       remote_features, std::move(transport),
-      NodeLinkMemory::Create(node(), accept.v0()->link_side, remote_features,
+      NodeLinkMemory::Create(node(), accept.v0()->link_side,
                              std::move(mapping)));
   return true;
 }

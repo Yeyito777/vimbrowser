@@ -19,7 +19,6 @@
 #include "build/build_config.h"
 #include "mojo/core/broker.h"
 #include "mojo/core/broker_host.h"
-#include "mojo/core/connection_params.h"
 #include "mojo/core/ipcz_api.h"
 #include "mojo/core/ipcz_driver/transport.h"
 #include "mojo/core/scoped_ipcz_handle.h"
@@ -37,12 +36,8 @@ namespace {
 #if SHARED_MEMORY_SERVICE_REQUIRED()
 
 void CreateBrokerHostOnIOThread(PlatformChannelEndpoint endpoint) {
-  // Self-owned. Note that a valid remote process handle is only needed by
-  // BrokerHost on Windows, but MojoIpcz doesn't yet support any version of
-  // Windows which requires use of the shared memory service (i.e., Windows
-  // versions older than 8.1).
-  new BrokerHost(base::Process(), ConnectionParams(std::move(endpoint)),
-                 base::NullCallback());
+  // Self-owned.
+  new BrokerHost(std::move(endpoint));
 }
 
 void CreateServiceFromNextParcel(ScopedIpczHandle portal) {
@@ -160,8 +155,7 @@ void BaseSharedMemoryService::CreateClient(ScopedIpczHandle portal) {
   if (result == IPCZ_RESULT_OK) {
     // On success, ownership of the box is passed into the portal.
     std::ignore = box.release();
-    g_client = new Broker(channel.TakeLocalEndpoint().TakePlatformHandle(),
-                          /*wait_for_channel_handle=*/false);
+    g_client = new Broker(channel.TakeLocalEndpoint().TakePlatformHandle());
   }
 #endif
 }

@@ -93,7 +93,6 @@ class NodeLink : public msg::NodeMessageListener {
   Node::Type remote_node_type() const { return remote_node_type_; }
   uint32_t remote_protocol_version() const { return remote_protocol_version_; }
   const Features& remote_features() const { return remote_features_; }
-  const Features& available_features() const { return available_features_; }
 
   const Ref<DriverTransport>& transport() const { return transport_; }
 
@@ -303,7 +302,6 @@ class NodeLink : public msg::NodeMessageListener {
   const Node::Type remote_node_type_;
   const uint32_t remote_protocol_version_;
   const Features remote_features_;
-  const Features available_features_;
   const Ref<DriverTransport> transport_;
   const Ref<NodeLinkMemory> memory_;
 

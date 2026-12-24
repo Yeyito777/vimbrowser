@@ -88,7 +88,6 @@ thread_local ThreadLocalNode* g_thread_local_node;
 }  // namespace
 
 ThreadLocalNode::ThreadLocalNode(base::PassKey<ThreadLocalNode>) {
-  CHECK(IsDirectReceiverSupported());
   CHECK(!g_thread_local_node);
   g_thread_local_node = this;
 
@@ -312,10 +311,6 @@ void ThreadLocalNode::OnTransferredPortalAvailable() {
 }  // namespace mojo::internal
 
 namespace mojo {
-
-bool IsDirectReceiverSupported() {
-  return core::IsMojoIpczEnabled();
-}
 
 bool IsAsyncIOSupported() {
   if (!base::CurrentThread::IsSet()) {

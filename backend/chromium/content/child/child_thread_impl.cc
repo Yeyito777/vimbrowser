@@ -487,8 +487,7 @@ void ChildThreadImpl::Init(const Options& options) {
     scoped_refptr<base::SingleThreadTaskRunner> mojo_ipc_task_runner =
         GetIOTaskRunner();
     mojo_ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
-        mojo_ipc_task_runner,
-        mojo::core::ScopedIPCSupport::ShutdownPolicy::FAST);
+        std::move(mojo_ipc_task_runner));
 
     mojo::IncomingInvitation invitation = InitializeMojoIPCChannel();
     if (!invitation.is_valid()) {
