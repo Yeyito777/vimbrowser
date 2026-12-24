@@ -1556,7 +1556,6 @@ bool SourceBuffer::InitializationSegmentReceived(
     for (const MediaTrackInfo& track_info : new_audio_tracks) {
       // 5.2.1 Let audio byte stream track ID be the Track ID for the current
       //       track being processed.
-      const auto& byte_stream_track_id = track_info.byte_stream_track_id;
       // 5.2.2 Let audio language be a BCP 47 language tag for the language
       //       specified in the initialization segment for this track or an
       //       empty string if no language info is present.
@@ -1617,7 +1616,6 @@ bool SourceBuffer::InitializationSegmentReceived(
     for (const MediaTrackInfo& track_info : new_video_tracks) {
       // 5.3.1 Let video byte stream track ID be the Track ID for the current
       //       track being processed.
-      const auto& byte_stream_track_id = track_info.byte_stream_track_id;
       // 5.3.2 Let video language be a BCP 47 language tag for the language
       //       specified in the initialization segment for this track or an
       //       empty string if no language info is present.
