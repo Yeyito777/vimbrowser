@@ -5,10 +5,7 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HTML_TRACK_AUTOMATIC_TRACK_SELECTION_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_HTML_TRACK_AUTOMATIC_TRACK_SELECTION_H_
 
-#include "third_party/blink/renderer/bindings/core/v8/v8_text_track_kind.h"
-#include "third_party/blink/renderer/core/html/track/text_track_kind_user_preference.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
-#include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 
 namespace blink {
 
@@ -19,29 +16,15 @@ class AutomaticTrackSelection {
   STACK_ALLOCATED();
 
  public:
-  struct Configuration {
-    DISALLOW_NEW();
-    Configuration()
-        : disable_currently_enabled_tracks(false),
-          force_enable_subtitle_or_caption_track(false),
-          text_track_kind_user_preference(
-              TextTrackKindUserPreference::kDefault) {}
-
-    bool disable_currently_enabled_tracks;
-    bool force_enable_subtitle_or_caption_track;
-    TextTrackKindUserPreference text_track_kind_user_preference;
-  };
-
-  AutomaticTrackSelection(const Configuration&);
+  explicit AutomaticTrackSelection(bool force_enable_subtitle_or_caption_track);
 
   void Perform(TextTrackList&);
 
  private:
   void PerformAutomaticTextTrackSelection(const TrackGroup&);
   void EnableDefaultMetadataTextTracks(const TrackGroup&);
-  std::optional<V8TextTrackKind::Enum> PreferredTrackKind() const;
 
-  const Configuration configuration_;
+  const bool force_enable_subtitle_or_caption_track_;
 };
 
 }  // namespace blink

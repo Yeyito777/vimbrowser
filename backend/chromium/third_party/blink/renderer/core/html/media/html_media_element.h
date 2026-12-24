@@ -327,9 +327,6 @@ class CORE_EXPORT HTMLMediaElement
   bool HasClosedCaptions() const;
   bool TextTracksVisible() const;
 
-  static void SetTextTrackKindUserPreferenceForAllMediaElements(Document*);
-  void AutomaticTrackSelectionForUpdatedUserPreference();
-
   // Returns the MediaControls, or null if they have not been added yet.
   // Note that this can be non-null even if there is no controls attribute.
   MediaControls* GetMediaControls() const;
@@ -673,8 +670,6 @@ class CORE_EXPORT HTMLMediaElement
   void ExecuteDeferredLoad();
   void DeferredLoadTimerFired(TimerBase*);
 
-  void MarkCaptionAndSubtitleTracksAsUnconfigured();
-
   // This does not check user gesture restrictions.
   void PlayInternal();
 
@@ -872,7 +867,6 @@ class CORE_EXPORT HTMLMediaElement
   bool should_perform_automatic_track_selection_ : 1;
 
   bool tracks_are_ready_ : 1;
-  bool processing_preference_change_ : 1;
 
   bool was_always_muted_ : 1;
 
