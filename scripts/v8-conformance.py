@@ -26,6 +26,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -123,6 +124,98 @@ GROUPS = {
     "test262": (["test262"], ["default"], []),
     "native": (["unittests", "cctest"], ["default"], []),
 }
+
+# Native test files that reach into internals we changed, adapted in our copy
+# of the tests: (file, pattern, replacement). What the test checks stays the
+# same. Files that still don't compile are left out, see drop_uncompilable().
+UNITTESTS = "test/unittests/"
+TRACE_TURBO = (r"\bv8_flags\.trace_turbo\b", "false")
+NODE_ORIGINS = (r",\s*node_origins\(\)", "")
+TRACE_GRAPH = (r"    if \(v8_flags\.trace_turbo\) \{.*?\n    \}\n", "")
+ORIGIN_RECORDER = """
+inline std::map<OpIndex, OpIndex>* recorded_origins = nullptr;
+
+template <class Next>
+class OriginRecorder : public Next {
+ public:
+  TURBOSHAFT_REDUCER_BOILERPLATE(OriginRecorder)
+#define RECORD(Name)                                                 \\
+  template <class... Args>                                           \\
+  OpIndex Reduce##Name(Args... args) {                               \\
+    OpIndex result = Next::Reduce##Name(args...);                    \\
+    (*recorded_origins)[result] = Asm().current_operation_origin();     \\
+    return result;                                                   \\
+  }
+  TURBOSHAFT_OPERATION_LIST(RECORD)
+#undef RECORD
+};
+"""
+ADAPTATIONS = [
+    (UNITTESTS + "compiler/graph-unittest.h",
+     r'#include "src/compiler/node-origin-table.h"\n', ""),
+    (UNITTESTS + "compiler/graph-unittest.h",
+     r"  NodeOriginTable\* node_origins\(\) [^\n]*\n", ""),
+    (UNITTESTS + "compiler/graph-unittest.h",
+     r"    NodeOriginTable node_origins_;\n", ""),
+    (UNITTESTS + "compiler/graph-unittest.cc",
+     r"      node_origins_\(&graph_\),\n", ""),
+    (UNITTESTS + "compiler/loop-peeling-unittest.cc", *NODE_ORIGINS),
+    (UNITTESTS + "compiler/simplified-lowering-unittest.cc", *NODE_ORIGINS),
+    *((UNITTESTS + f"compiler/{name}-unittest.cc", pattern, "")
+      for name in ("scheduler", "control-equivalence")
+      for pattern in (r'#include "src/compiler/node-origin-table.h"\n',
+                      TRACE_GRAPH[0])),
+    (UNITTESTS + "compiler/regalloc/move-optimizer-unittest.cc",
+     *TRACE_TURBO),
+    (UNITTESTS + "compiler/regalloc/register-allocator-unittest.cc",
+     r"    if \(info\.trace_turbo_json\(\)\) \{.*?\n    \}\n", ""),
+    (UNITTESTS + "compiler/regalloc/live-range-unittest.cc",
+     r"(New<TopLevelLiveRange>\([^;]*?kTagged), (?:zone_|zone\(\))\)",
+     r"\1)"),
+    (UNITTESTS + "compiler/backend/turboshaft-instruction-selector-unittest.h",
+     r"LazyDeoptOnThrow::kNo,\s*", ""),
+    (UNITTESTS +
+     "compiler/backend/turboshaft-instruction-selector-unittest.cc",
+     *TRACE_TURBO),
+    (UNITTESTS +
+     "compiler/backend/turboshaft-instruction-selector-unittest.cc",
+     r"      InstructionSelector::kDisableTraceTurboJson,\n", ""),
+    # Our graphs don't keep the origin of each operation, so the tests record
+    # it themselves with a reducer below the ones under test.
+    (UNITTESTS + "compiler/turboshaft/reducer-test.h",
+     r"(namespace v8::internal::compiler::turboshaft \{\n)",
+     lambda match: match[1] + ORIGIN_RECORDER),
+    (UNITTESTS + "compiler/turboshaft/reducer-test.h",
+     r"    Assembler<GraphVisitor, Reducers\.\.\.> phase\(",
+     "    std::map<OpIndex, OpIndex> origins;\n"
+     "    recorded_origins = &origins;\n"
+     "    Assembler<GraphVisitor, Reducers..., OriginRecorder> phase("),
+    (UNITTESTS + "compiler/turboshaft/reducer-test.h",
+     r"OpIndex origin = graph_->operation_origins\(\)\[index\];",
+     "auto it = origins.find(index);\n"
+     "        if (it == origins.end()) continue;\n"
+     "        OpIndex origin = it->second;"),
+    (UNITTESTS + "compiler/turboshaft/reducer-test.h",
+     r"(void PrintGraphForTurbolizer\(const char\* phase_name\) \{\n)"
+     r".*?\n  \}\n", r"\1  }\n"),
+    # Deoptimization data is added once all safepoints are defined.
+    (UNITTESTS + "codegen/safepoint-table-unittest.cc",
+     r"    if \(data\.deopt != kNoDeopt\) \{\n"
+     r"      last_updated = builder\.UpdateDeoptimizationInfo\(.*?\);\n",
+     "  }\n  auto update_deopt = builder.GetDeoptUpdater();\n"
+     "  for (const Data& data : test_data) {\n"
+     "    if (data.deopt != kNoDeopt) {\n"
+     "      update_deopt(data.pc, data.trampoline, data.deopt);\n"),
+    (UNITTESTS + "codegen/safepoint-table-unittest.cc",
+     r"  int last_updated = 0;\n", ""),
+    # Our startup serializer is finished in a step of its own.
+    ("test/cctest/test-serialize.cc",
+     r"(\w+)\.SerializeWeakReferencesAndDeferred\(\);",
+     r"\1.SerializeWeakReferencesAndEmbedderData();\n"
+     r"  \1.FinalizeSerialization();"),
+    # Our histograms record nothing, so there is no event to observe.
+    ("test/cctest/test-api.cc", r"TEST\(EventLogging\) \{.*?\n\}\n", ""),
+]
 
 # Top-level targets this repository deleted from BUILD.gn that tests need.
 RESTORED_BLOCKS = [
@@ -342,6 +435,14 @@ def overlay(work, options):
   # drop_uncompilable() edits these.
   for name in ("test/unittests/BUILD.gn", "test/cctest/BUILD.gn"):
     write_if_changed(ours / name, (up / name).read_bytes())
+  adapted = {}
+  for name, pattern, replacement in ADAPTATIONS:
+    text = adapted.get(name) or (up / name).read_text()
+    adapted[name], count = re.subn(pattern, replacement, text, flags=re.S)
+    if not count:
+      sys.exit(f"{name} has no {pattern!r}")
+  for name, text in adapted.items():
+    write_if_changed(ours / name, text.encode())
   excluded_file(work).unlink(missing_ok=True)
   write_if_changed(ours / "OUR_COMMIT", (commit + "\n").encode())
   say(f"overlay of {commit}: {changed} files written, {removed} removed")
@@ -350,7 +451,9 @@ def overlay(work, options):
 # --- build -----------------------------------------------------------------
 
 
-def native_sources(work, tree, out, label):
+def native_sources(work, out, label):
+  # The same list as ours, which gn can't describe without the fuzzer targets.
+  tree = work.v8("up")
   sources = json.loads(
       subprocess.check_output(
           [gn(work, tree), "desc", out, label, "sources", "--format=json"],
@@ -384,11 +487,12 @@ def drop_uncompilable(work, tree, out):
     name = label.split(":")[1]
     path = tree / build_file
     text = path.read_text()
-    for source in native_sources(work, tree, out, label):
+    for source in native_sources(work, out, label):
       relative = Path(source[2:])
       if relative.suffix != ".cc" or not (tree / relative).is_file():
         continue
-      obj = tree / out / "obj" / relative.parent / name / f"{relative.stem}.o"
+      obj = tree / out / "obj" / path.parent.relative_to(tree) / name
+      obj /= f"{relative.stem}.o"
       if obj.exists():
         continue
       entry = os.path.relpath(tree / relative, path.parent)
@@ -579,6 +683,30 @@ def run_tests(work, options):
       report_group(work, options, config, name, base, data, extra, gone)
 
 
+def fails_without(work, command, flags):
+  """Whether a test fails in each V8 when run without the removed flags.
+
+  Our V8 ignores them, so a fair comparison is upstream without them. Suites
+  that compare output (message and others) are not judged here.
+  """
+  words = shlex.split(command)
+  keep = [
+      w for w in words
+      if re.sub("^no_?", "", w.split("=")[0].lstrip("-").replace("-", "_"))
+      not in flags
+  ]
+  result = {}
+  for side in SIDES:
+    try:
+      code = subprocess.run(keep, cwd=work.v8(side), timeout=300,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL).returncode
+    except subprocess.TimeoutExpired:
+      code = "timeout"
+    result[side] = code
+  return result
+
+
 def report_group(work, options, config, name, base, data, extra, gone):
   if data["up"]["total"] != data["ours"]["total"]:
     say(f"{config}/{name}: different number of runs, upstream "
@@ -626,11 +754,15 @@ def report_group(work, options, config, name, base, data, extra, gone):
     for flag in re.findall(r"--([\w-]+)", command):
       flag = flag.replace("-", "_")
       used |= {flag, re.sub("^no_?", "", flag)}
+    # Some flags exist in upstream's release build but only in our DCHECK one.
+    text = (record.get("stderr") or "") + (record.get("stdout") or "")
+    unknown = re.findall(r"unknown flag --(?:no-?)?([\w-]+)", text)
+    removed = used & (gone | {flag.replace("-", "_") for flag in unknown})
     ours_bad = sum(v for k, v in ours.items() if k != "PASS")
     up_bad = sum(v for k, v in up.items() if k != "PASS")
     if not ours_bad:
       kind = "once"  # Failed in the main run only.
-    elif used & gone:
+    elif removed:
       kind = "removed-flag"
     elif ours_bad >= repeats and not up_bad:
       kind = "always"
@@ -638,10 +770,16 @@ def report_group(work, options, config, name, base, data, extra, gone):
       kind = "sometimes"
     else:
       kind = "both"
+    exit_codes = {}
+    if kind == "removed-flag":
+      exit_codes = fails_without(work, command, removed)
+      if exit_codes["ours"] != exit_codes["up"]:
+        kind = "always"
     differences.append({
+        "exit_codes_without_removed_flags": exit_codes,
         "config": config, "group": name, "kind": kind, "test": test,
         "variant": variant, "ours": describe(ours), "up": describe(up),
-        "removed_flags": sorted(used & gone), "error": first_error(record),
+        "removed_flags": sorted(removed), "error": first_error(record),
         "command": command, "stderr": (record.get("stderr") or "")[-6000:],
         "stdout": (record.get("stdout") or "")[-3000:],
     })
