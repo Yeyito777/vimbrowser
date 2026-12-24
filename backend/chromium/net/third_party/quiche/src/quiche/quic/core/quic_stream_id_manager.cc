@@ -19,8 +19,7 @@
 
 namespace quic {
 
-#define ENDPOINT \
-  (perspective_ == Perspective::IS_SERVER ? " Server: " : " Client: ")
+#define ENDPOINT (" Client: ")
 
 QuicStreamIdManager::QuicStreamIdManager(
     DelegateInterface* delegate, bool unidirectional, Perspective perspective,
@@ -155,7 +154,6 @@ QuicStreamId QuicStreamIdManager::GetNextOutgoingStreamId() {
 }
 
 bool QuicStreamIdManager::CanOpenNextOutgoingStream() const {
-  QUICHE_DCHECK(VersionIsIetfQuic(version_.transport_version));
   return outgoing_stream_count_ < outgoing_max_streams_;
 }
 
@@ -166,7 +164,7 @@ bool QuicStreamIdManager::MaybeIncreaseLargestPeerStreamId(
                    unidirectional_);
   QUICHE_DCHECK_NE(QuicUtils::IsServerInitiatedStreamId(
                        version_.transport_version, stream_id),
-                   perspective_ == Perspective::IS_SERVER);
+                   false);
   if (available_streams_.erase(stream_id) == 1) {
     // stream_id is available.
     return true;
@@ -237,10 +235,6 @@ QuicStreamId QuicStreamIdManager::GetFirstIncomingStreamId() const {
                            : QuicUtils::GetFirstBidirectionalStreamId(
                                  version_.transport_version,
                                  QuicUtils::InvertPerspective(perspective_));
-}
-
-QuicStreamCount QuicStreamIdManager::available_incoming_streams() const {
-  return incoming_advertised_max_streams_ - incoming_stream_count_;
 }
 
 }  // namespace quic

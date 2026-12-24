@@ -42,13 +42,7 @@ bool NullEncrypter::EncryptPacket(uint64_t /*packet_number*/,
     return false;
   }
   absl::uint128 hash;
-  if (perspective_ == Perspective::IS_SERVER) {
-    hash =
-        QuicUtils::FNV1a_128_Hash_Three(associated_data, plaintext, "Server");
-  } else {
-    hash =
-        QuicUtils::FNV1a_128_Hash_Three(associated_data, plaintext, "Client");
-  }
+  hash = QuicUtils::FNV1a_128_Hash_Three(associated_data, plaintext, "Client");
   // TODO(ianswett): memmove required for in place encryption.  Placing the
   // hash at the end would allow use of memcpy, doing nothing for in place.
   memmove(output + GetHashLength(), plaintext.data(), plaintext.length());

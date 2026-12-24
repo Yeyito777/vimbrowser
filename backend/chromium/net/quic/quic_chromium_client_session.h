@@ -67,7 +67,6 @@ class CertVerifyResult;
 class DatagramClientSocket;
 struct ConnectionEndpointMetadata;
 class QuicCryptoClientStreamFactory;
-class QuicServerInfo;
 class QuicSessionPool;
 class SSLConfigService;
 class SSLInfo;
@@ -488,7 +487,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       const quic::QuicClock* clock,
       TransportSecurityState* transport_security_state,
       SSLConfigService* ssl_config_service,
-      std::unique_ptr<QuicServerInfo> server_info,
       QuicSessionAliasKey session_alias_key,
       bool require_confirmation,
       int yield_after_packets,
@@ -561,13 +559,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   void OnProbeFailed(const quic::QuicSocketAddress& peer_address);
 
   // quic::QuicSpdySession methods:
-  size_t WriteHeadersOnHeadersStream(
-      quic::QuicStreamId id,
-      quiche::HttpHeaderBlock headers,
-      bool fin,
-      const spdy::SpdyStreamPrecedence& precedence,
-      quiche::QuicheReferenceCountedPointer<quic::QuicAckListenerInterface>
-          ack_listener) override;
   void OnHttp3GoAway(uint64_t id) override;
   void OnAcceptChFrameReceivedViaAlps(
       const quic::AcceptChFrame& frame) override;
@@ -583,18 +574,12 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   void OnNewEncryptionKeyAvailable(
       quic::EncryptionLevel level,
       std::unique_ptr<quic::QuicEncrypter> encrypter) override;
-  void OnCryptoHandshakeMessageSent(
-      const quic::CryptoHandshakeMessage& message) override;
-  void OnCryptoHandshakeMessageReceived(
-      const quic::CryptoHandshakeMessage& message) override;
   void OnGoAway(const quic::QuicGoAwayFrame& frame) override;
   void OnCanCreateNewOutgoingStream(bool unidirectional) override;
   quic::QuicSSLConfig GetSSLConfig() const override;
   void OnConfigNegotiated() override;
 
   // QuicSpdyClientSessionBase methods:
-  void OnProofValid(
-      const quic::QuicCryptoClientConfig::CachedState& cached) override;
   void OnProofVerifyDetailsAvailable(
       const quic::ProofVerifyDetails& verify_details) override;
 
@@ -663,11 +648,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   virtual std::unique_ptr<QuicChromiumClientSession::Handle> CreateHandle(
       url::SchemeHostPort destination);
 
-  // Returns the number of client hello messages that have been sent on the
-  // crypto stream. If the handshake has completed then this is one greater
-  // than the number of round-trips needed for the handshake.
-  int GetNumSentClientHellos() const;
-
   // Returns true if |hostname| may be pooled onto this session.
   // |other_session_key| specifies the seession key associated with |hostname|
   // (its own hostname and port fields are ignored). If this is a secure QUIC
@@ -735,10 +715,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   }
 
   void SetGoingAwayForTesting(bool going_away) { going_away_ = going_away; }
-
-  quic::QuicTagVector& received_connection_options() {
-    return received_connection_options_;
-  }
 
  protected:
   // quic::QuicSession methods:
@@ -860,7 +836,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   std::vector<std::unique_ptr<QuicChromiumPacketReader>> packet_readers_;
   raw_ptr<TransportSecurityState> transport_security_state_;
   raw_ptr<SSLConfigService> ssl_config_service_;
-  std::unique_ptr<QuicServerInfo> server_info_;
   std::unique_ptr<CertVerifyResult> cert_verify_result_;
   bool pkp_bypassed_ = false;
   bool is_fatal_cert_error_ = false;
@@ -911,8 +886,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   std::vector<std::vector<uint8_t>> trust_anchor_ids_;
 
   const MultiplexedSessionCreationInitiator session_creation_initiator_;
-
-  quic::QuicTagVector received_connection_options_;
 
   bool connection_migration_disabled_ = false;
 

@@ -57,7 +57,6 @@
 #include "net/quic/quic_chromium_connection_helper.h"
 #include "net/quic/quic_chromium_packet_writer.h"
 #include "net/quic/quic_crypto_client_stream_factory.h"
-#include "net/quic/quic_server_info.h"
 #include "net/quic/quic_session_pool.h"
 #include "net/socket/datagram_client_socket.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
@@ -70,7 +69,6 @@
 #include "net/third_party/quiche/src/quiche/quic/core/quic_stream_priority.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_types.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
-#include "net/third_party/quiche/src/quiche/quic/platform/api/quic_flags.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/websockets/websocket_quic_spdy_stream.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
@@ -874,7 +872,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     const quic::QuicClock* clock,
     TransportSecurityState* transport_security_state,
     SSLConfigService* ssl_config_service,
-    std::unique_ptr<QuicServerInfo> server_info,
     QuicSessionAliasKey session_alias_key,
     bool require_confirmation,
     int yield_after_packets,
@@ -906,7 +903,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
       session_pool_(session_pool),
       transport_security_state_(transport_security_state),
       ssl_config_service_(ssl_config_service),
-      server_info_(std::move(server_info)),
       task_runner_(task_runner),
       net_log_(NetLogWithSource::Make(net_log.net_log(),
                                       NetLogSourceType::QUIC_SESSION)),
@@ -1035,21 +1031,6 @@ QuicChromiumClientSession::~QuicChromiumClientSession() {
 void QuicChromiumClientSession::Initialize() {
   set_max_inbound_header_list_size(kQuicMaxHeaderListSize);
   quic::QuicSpdyClientSessionBase::Initialize();
-}
-
-size_t QuicChromiumClientSession::WriteHeadersOnHeadersStream(
-    quic::QuicStreamId id,
-    quiche::HttpHeaderBlock headers,
-    bool fin,
-    const spdy::SpdyStreamPrecedence& precedence,
-    quiche::QuicheReferenceCountedPointer<quic::QuicAckListenerInterface>
-        ack_listener) {
-  const int weight =
-      spdy::Spdy3PriorityToHttp2Weight(precedence.spdy3_priority());
-  return WriteHeadersOnHeadersStreamImpl(id, std::move(headers), fin,
-                                         /* parent_stream_id = */ 0, weight,
-                                         /* exclusive = */ false,
-                                         std::move(ack_listener));
 }
 
 void QuicChromiumClientSession::OnHttp3GoAway(uint64_t id) {
@@ -1274,7 +1255,6 @@ bool QuicChromiumClientSession::GetSSLInfo(SSLInfo* ssl_info) const {
   ssl_info->signed_certificate_timestamps = cert_verify_result_->scts;
   ssl_info->ct_policy_compliance = cert_verify_result_->policy_compliance;
 
-  DCHECK(connection()->version().IsIetfQuic());
   const auto& crypto_params = crypto_stream_->crypto_negotiated_params();
   uint16_t cipher_suite = crypto_params.cipher_suite;
   int ssl_connection_status = 0;
@@ -1325,10 +1305,6 @@ int QuicChromiumClientSession::CryptoConnect(CompletionOnceCallback callback) {
 
   callback_ = std::move(callback);
   return ERR_IO_PENDING;
-}
-
-int QuicChromiumClientSession::GetNumSentClientHellos() const {
-  return crypto_stream_->num_sent_client_hellos();
 }
 
 bool QuicChromiumClientSession::CanPool(
@@ -1516,9 +1492,6 @@ quic::QuicSSLConfig QuicChromiumClientSession::GetSSLConfig() const {
 
 void QuicChromiumClientSession::OnConfigNegotiated() {
   connection_migration_disabled_ = config()->DisableConnectionMigration();
-  if (config()->HasReceivedConnectionOptions()) {
-    received_connection_options_ = config()->ReceivedConnectionOptions();
-  }
   QuicSession::OnConfigNegotiated();
 }
 
@@ -1656,24 +1629,6 @@ void QuicChromiumClientSession::LogZeroRttStats() {
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_ZERO_RTT_STATE, [&] {
     return base::DictValue().Set("state", ZeroRttStateToString(state));
   });
-}
-
-void QuicChromiumClientSession::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  logger_->OnCryptoHandshakeMessageSent(message);
-}
-
-void QuicChromiumClientSession::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  logger_->OnCryptoHandshakeMessageReceived(message);
-  if (message.tag() == quic::kREJ) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Net.QuicSession.RejectLength",
-                                message.GetSerialized().length(), 1000, 10000,
-                                50);
-    std::string_view proof;
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.RejectHasProof",
-                          message.GetStringPiece(quic::kPROF, &proof));
-  }
 }
 
 void QuicChromiumClientSession::OnGoAway(const quic::QuicGoAwayFrame& frame) {
@@ -1908,7 +1863,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
         session_creation_initiator_);
 
     // KeyUpdates are used in TLS, but we no longer support pre-TLS QUIC.
-    DCHECK(connection()->version().IsIetfQuic());
     base::UmaHistogramCounts100("Net.QuicSession.KeyUpdate.PerConnection2",
                                 connection()->GetStats().key_update_count);
     base::UmaHistogramCounts100(
@@ -2192,26 +2146,6 @@ void QuicChromiumClientSession::OnKeyUpdate(quic::KeyUpdateReason reason) {
   base::UmaHistogramEnumeration("Net.QuicSession.KeyUpdate.Reason", reason);
 
   last_key_update_reason_ = reason;
-}
-
-void QuicChromiumClientSession::OnProofValid(
-    const quic::QuicCryptoClientConfig::CachedState& cached) {
-  DCHECK(cached.proof_valid());
-
-  if (!server_info_) {
-    return;
-  }
-
-  QuicServerInfo::State* state = server_info_->mutable_state();
-
-  state->server_config = cached.server_config();
-  state->source_address_token = cached.source_address_token();
-  state->cert_sct = cached.cert_sct();
-  state->chlo_hash = cached.chlo_hash();
-  state->server_config_sig = cached.signature();
-  state->certs = cached.certs();
-
-  server_info_->Persist();
 }
 
 static std::vector<std::vector<uint8_t>> ServerTrustAnchorIDs(SSL* ssl) {

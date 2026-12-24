@@ -445,17 +445,6 @@ QuicTime QuicUnackedPacketMap::GetLastCryptoPacketSentTime() const {
   return last_crypto_packet_sent_time_;
 }
 
-size_t QuicUnackedPacketMap::GetNumUnackedPacketsDebugOnly() const {
-  size_t unacked_packet_count = 0;
-  QuicPacketNumber packet_number = least_unacked_;
-  for (auto it = begin(); it != end(); ++it, ++packet_number) {
-    if (!IsPacketUseless(packet_number, *it)) {
-      ++unacked_packet_count;
-    }
-  }
-  return unacked_packet_count;
-}
-
 bool QuicUnackedPacketMap::HasMultipleInFlightPackets() const {
   if (bytes_in_flight_ > kDefaultTCPMSS) {
     return true;
@@ -474,15 +463,6 @@ bool QuicUnackedPacketMap::HasMultipleInFlightPackets() const {
 
 bool QuicUnackedPacketMap::HasPendingCryptoPackets() const {
   return session_notifier_->HasUnackedCryptoData();
-}
-
-bool QuicUnackedPacketMap::HasUnackedRetransmittableFrames() const {
-  for (auto it = rbegin(); it != rend(); ++it) {
-    if (it->in_flight && HasRetransmittableFrames(*it)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 QuicPacketNumber QuicUnackedPacketMap::GetLeastUnacked() const {
@@ -636,12 +616,8 @@ PacketNumberSpace QuicUnackedPacketMap::GetPacketNumberSpace(
   if (supports_multiple_packet_number_spaces_) {
     return QuicUtils::GetPacketNumberSpace(encryption_level);
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    return encryption_level == ENCRYPTION_INITIAL ? HANDSHAKE_DATA
-                                                  : APPLICATION_DATA;
-  }
-  return encryption_level == ENCRYPTION_FORWARD_SECURE ? APPLICATION_DATA
-                                                       : HANDSHAKE_DATA;
+  return encryption_level == ENCRYPTION_INITIAL ? HANDSHAKE_DATA
+                                                : APPLICATION_DATA;
 }
 
 QuicPacketNumber QuicUnackedPacketMap::GetLargestAckedOfPacketNumberSpace(
@@ -662,17 +638,6 @@ QuicTime QuicUnackedPacketMap::GetLastInFlightPacketSentTime(
     return QuicTime::Zero();
   }
   return last_inflight_packets_sent_time_[packet_number_space];
-}
-
-QuicPacketNumber
-QuicUnackedPacketMap::GetLargestSentRetransmittableOfPacketNumberSpace(
-    PacketNumberSpace packet_number_space) const {
-  if (packet_number_space >= NUM_PACKET_NUMBER_SPACES) {
-    QUIC_BUG(quic_bug_10518_6)
-        << "Invalid packet number space: " << packet_number_space;
-    return QuicPacketNumber();
-  }
-  return largest_sent_retransmittable_packets_[packet_number_space];
 }
 
 const QuicTransmissionInfo*

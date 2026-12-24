@@ -140,10 +140,6 @@ class QUICHE_EXPORT QuicSelfIssuedConnectionIdManager {
       const QuicRetireConnectionIdFrame& frame, QuicTime::Delta pto_delay,
       std::string* error_detail);
 
-  std::vector<QuicConnectionId> GetUnretiredConnectionIds() const;
-
-  QuicConnectionId GetOneActiveConnectionId() const;
-
   // Called when the retire_connection_id alarm_ fires. Removes the to be
   // retired connection ID locally.
   void RetireConnectionId();

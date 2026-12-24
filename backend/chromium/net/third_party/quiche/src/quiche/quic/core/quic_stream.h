@@ -186,12 +186,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // interface.
   void Reset(QuicRstStreamErrorCode error);
 
-  // Record the current offset as the reliable size to be delivered if a partial
-  // reset is called. Returns false if a RST_STREAM or RESET_STREAM_AT has
-  // already been sent, the stream is receive-only, or the connection does not
-  // support RESET_STREAM_AT.
-  bool SetReliableSize();
-
   // Send a RESET_STREAM_AT with a reliable size that had earlier been set by
   // SetReliableSize(). Does not send STOP_SENDING and does not close the read
   // side. Will trigger QUIC_BUG if reliable_size_ is zero.
@@ -349,9 +343,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
       quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
           ack_listener);
 
-  // Adds random padding after the fin is consumed for this stream.
-  void AddRandomPaddingAfterFin();
-
   // Write |data_length| of data starts at |offset| from send buffer.
   bool WriteStreamData(QuicStreamOffset offset, QuicByteCount data_length,
                        QuicDataWriter* writer);
@@ -384,10 +375,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
                                     QuicByteCount data_length, bool fin,
                                     TransmissionType type);
 
-  // Sets deadline of this stream to be now + |ttl|, returns true if the setting
-  // succeeds.
-  bool MaybeSetTtl(QuicTime::Delta ttl);
-
   // Commits data into the stream write buffer, and potentially sends it over
   // the wire.  This method has all-or-nothing semantics: if the write buffer is
   // not full, all of the memslices in |span| are moved into it; otherwise,
@@ -395,7 +382,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // similar to `WriteOrBufferData()` in terms of buffering.
   QuicConsumedData WriteMemSlices(absl::Span<quiche::QuicheMemSlice> span,
                                   bool fin, bool buffer_uncondtionally = false);
-  QuicConsumedData WriteMemSlice(quiche::QuicheMemSlice span, bool fin);
 
   // Returns true if any stream data is lost (including fin) and needs to be
   // retransmitted.
@@ -478,10 +464,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // this virtual so that subclasses can implement their own logics.
   virtual void OnDeadlinePassed();
 
-  // Called to set fin_sent_. This is only used by Google QUIC while body is
-  // empty.
-  void SetFinSent();
-
   // Send STOP_SENDING if it hasn't been sent yet.
   void MaybeSendStopSending(QuicResetStreamError error);
 
@@ -536,13 +518,7 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // RFC 9000.
   virtual void OnWriteSideInDataRecvdState() {}
 
-  // Return the current stream-level flow control send window in bytes.
-  std::optional<QuicByteCount> GetSendWindow() const;
-  std::optional<QuicByteCount> GetReceiveWindow() const;
-
-  bool notify_ack_listener_earlier() const {
-    return notify_ack_listener_earlier_;
-  }
+  bool notify_ack_listener_earlier() const { return true; }
 
  private:
   friend class test::QuicStreamPeer;
@@ -641,9 +617,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   bool write_side_closed_ : 1;
   // True if OnWriteSideInDataRecvdState() has already been called.
   bool write_side_data_recvd_state_notified_ : 1;
-
-  const bool notify_ack_listener_earlier_ : 1 =
-      GetQuicReloadableFlag(quic_notify_ack_listener_earlier);
 
   // True if the subclass has written a FIN with WriteOrBufferData, but it was
   // buffered in queued_data_ rather than being sent to the session.

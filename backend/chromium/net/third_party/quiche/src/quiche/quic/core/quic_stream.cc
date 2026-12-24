@@ -48,28 +48,20 @@ using spdy::SpdyPriority;
 
 namespace quic {
 
-#define ENDPOINT \
-  (perspective_ == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 namespace {
 
 QuicByteCount DefaultFlowControlWindow(ParsedQuicVersion version) {
-  if (!version.IsIetfQuic()) {
-    return kDefaultFlowControlSendWindow;
-  }
   return 0;
 }
 
 QuicByteCount GetInitialStreamFlowControlWindowToSend(QuicSession* session,
                                                       QuicStreamId stream_id) {
   ParsedQuicVersion version = session->connection()->version();
-  if (!version.IsIetfQuic()) {
-    return session->GetSavedConfig().GetInitialStreamFlowControlWindowToSend();
-  }
 
   // Unidirectional streams (v99 only).
-  if (VersionIsIetfQuic(version.transport_version) &&
-      !QuicUtils::IsBidirectionalStreamId(stream_id, version)) {
+  if (!QuicUtils::IsBidirectionalStreamId(stream_id, version)) {
     return session->GetSavedConfig()
         .GetInitialMaxStreamDataBytesUnidirectionalToSend();
   }
@@ -87,19 +79,9 @@ QuicByteCount GetInitialStreamFlowControlWindowToSend(QuicSession* session,
 QuicByteCount GetReceivedFlowControlWindow(QuicSession* session,
                                            QuicStreamId stream_id) {
   ParsedQuicVersion version = session->connection()->version();
-  if (!version.IsIetfQuic()) {
-    if (session->GetSavedConfig()
-            .HasReceivedInitialStreamFlowControlWindowBytes()) {
-      return session->GetSavedConfig()
-          .ReceivedInitialStreamFlowControlWindowBytes();
-    }
-
-    return DefaultFlowControlWindow(version);
-  }
 
   // Unidirectional streams (v99 only).
-  if (VersionIsIetfQuic(version.transport_version) &&
-      !QuicUtils::IsBidirectionalStreamId(stream_id, version)) {
+  if (!QuicUtils::IsBidirectionalStreamId(stream_id, version)) {
     if (session->GetSavedConfig()
             .HasReceivedInitialMaxStreamDataBytesUnidirectional()) {
       return session->GetSavedConfig()
@@ -341,7 +323,6 @@ QuicStream::QuicStream(PendingStream* pending, QuicSession* session,
           std::move(pending->flow_controller_),
           pending->connection_flow_controller_,
           (session->GetClock()->ApproximateNow() - pending->creation_time())) {
-  QUICHE_DCHECK(session->version().IsIetfQuic());
   sequencer_.set_stream(this);
   buffered_reset_stream_at_ = pending->buffered_reset_stream_at();
 }
@@ -376,9 +357,12 @@ QuicStream::QuicStream(QuicStreamId id, QuicSession* session, bool is_static,
                  false, FlowController(id, session, type),
                  session->flow_controller(), QuicTime::Delta::Zero()) {}
 
-QuicStream::QuicStream(QuicStreamId id, QuicSession* session,
-                       QuicStreamSequencer sequencer, bool is_static,
-                       StreamType type, uint64_t stream_bytes_read,
+QuicStream::QuicStream(QuicStreamId id,
+                       QuicSession* session,
+                       QuicStreamSequencer sequencer,
+                       bool is_static,
+                       StreamType type,
+                       uint64_t stream_bytes_read,
                        bool fin_received,
                        std::optional<QuicFlowController> flow_controller,
                        QuicFlowController* connection_flow_controller,
@@ -400,8 +384,9 @@ QuicStream::QuicStream(QuicStreamId id, QuicSession* session,
       creation_time_(session->connection()->clock()->ApproximateNow()),
       pending_duration_(pending_duration),
       reliable_size_(0),
-      type_(VersionIsIetfQuic(session->transport_version()) && type != CRYPTO
-                ? QuicUtils::GetStreamType(id_, session->perspective(),
+      type_(type != CRYPTO
+                ? QuicUtils::GetStreamType(id_,
+                                           session->perspective(),
                                            session->IsIncomingStream(id_),
                                            session->version())
                 : type),
@@ -565,8 +550,6 @@ bool QuicStream::OnStopSending(QuicResetStreamError error) {
   }
   if (session()->enable_stop_sending_for_zombie_streams() &&
       read_side_closed_ && write_side_closed_ && !IsWaitingForAcks()) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_deliver_stop_sending_to_zombie_streams, 3,
-                                 3);
     session()->MaybeCloseZombieStream(id_);
   }
   return true;
@@ -618,11 +601,6 @@ void QuicStream::OnStreamReset(const QuicRstStreamFrame& frame) {
   }
 
   stream_error_ = frame.error();
-  // Google QUIC closes both sides of the stream in response to a
-  // RESET_STREAM, IETF QUIC closes only the read side.
-  if (!VersionIsIetfQuic(transport_version())) {
-    CloseWriteSide();
-  }
   CloseReadSide();
 }
 
@@ -663,12 +641,9 @@ void QuicStream::OnConnectionClosed(const QuicConnectionCloseFrame& frame,
     CloseReadSide();
   }
 
-  if (session_->notify_stream_soon_to_destroy()) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_notify_stream_soon_to_destroy, 2, 2);
-    // The stream may still be waiting for ACKs, but no ACK will be received any
-    // more. So move it into the closed stream list.
-    session_->MaybeCloseZombieStream(id_);
-  }
+  // The stream may still be waiting for ACKs, but no ACK will be received any
+  // more. So move it into the closed stream list.
+  session_->MaybeCloseZombieStream(id_);
 }
 
 void QuicStream::OnFinRead() {
@@ -682,25 +657,8 @@ void QuicStream::OnFinRead() {
   CloseReadSide();
 }
 
-void QuicStream::SetFinSent() {
-  QUICHE_DCHECK(!VersionIsIetfQuic(transport_version()));
-  fin_sent_ = true;
-}
-
 void QuicStream::Reset(QuicRstStreamErrorCode error) {
   ResetWithError(QuicResetStreamError::FromInternal(error));
-}
-
-bool QuicStream::SetReliableSize() {
-  if (rst_sent_ || rst_stream_at_sent_) {
-    return false;
-  }
-  if (!session_->connection()->reliable_stream_reset_enabled() ||
-      !VersionIsIetfQuic(transport_version()) || type_ == READ_UNIDIRECTIONAL) {
-    return false;
-  }
-  reliable_size_ = send_buffer_.stream_offset();
-  return true;
 }
 
 void QuicStream::ResetWithError(QuicResetStreamError error) {
@@ -904,11 +862,6 @@ void QuicStream::MaybeSendBlocked() {
   }
 }
 
-QuicConsumedData QuicStream::WriteMemSlice(quiche::QuicheMemSlice span,
-                                           bool fin) {
-  return WriteMemSlices(absl::MakeSpan(&span, 1), fin);
-}
-
 QuicConsumedData QuicStream::WriteMemSlices(
     absl::Span<quiche::QuicheMemSlice> span, bool fin,
     bool buffer_unconditionally) {
@@ -1008,18 +961,7 @@ void QuicStream::MaybeSendStopSending(QuicResetStreamError error) {
     return;
   }
 
-  if (!session()->version().IsIetfQuic() && !error.ok()) {
-    // In gQUIC, RST with error closes both read and write side.
-    return;
-  }
-
-  if (session()->version().IsIetfQuic()) {
-    session()->MaybeSendStopSendingFrame(id(), error);
-  } else {
-    QUICHE_DCHECK_EQ(QUIC_STREAM_NO_ERROR, error.internal_code());
-    session()->MaybeSendRstStreamFrame(id(), QuicResetStreamError::NoError(),
-                                       stream_bytes_written());
-  }
+  session()->MaybeSendStopSendingFrame(id(), error);
   stop_sending_sent_ = true;
   CloseReadSide();
 }
@@ -1031,22 +973,13 @@ void QuicStream::MaybeSendRstStream(QuicResetStreamError error) {
     return;
   }
 
-  if (!session()->version().IsIetfQuic()) {
-    QUIC_BUG_IF(quic_bug_12570_5, error.ok());
-    stop_sending_sent_ = true;
-    CloseReadSide();
-  }
   session()->MaybeSendRstStreamFrame(id(), error, stream_bytes_written());
   rst_sent_ = true;
   CloseWriteSide();
 }
 
 void QuicStream::MaybeSendResetStreamAt(QuicResetStreamError error) {
-  if (!session_->connection()->reliable_stream_reset_enabled() ||
-      !VersionIsIetfQuic(transport_version())) {
-    QUIC_BUG_IF(quic_bug_gquic_calling_reset_stream_at,
-                !VersionIsIetfQuic(transport_version()))
-        << "gQUIC is calling MaybeSendResetStreamAt";
+  if (!session_->connection()->reliable_stream_reset_enabled()) {
     MaybeSendRstStream(error);
     return;
   }
@@ -1083,8 +1016,7 @@ void QuicStream::OnClose() {
   QUICHE_DCHECK(read_side_closed_ && write_side_closed_);
 
   if (!fin_sent_ && !rst_sent_ && !rst_stream_at_sent_) {
-    QUIC_BUG_IF(quic_bug_12570_6, session()->connection()->connected() &&
-                                      session()->version().IsIetfQuic())
+    QUIC_BUG_IF(quic_bug_12570_6, session()->connection()->connected())
         << "The stream should've already sent RESET_STREAM or RESET_STREAM_AT "
            "in response to STOP_SENDING";
     // For flow control accounting, tell the peer how many bytes have been
@@ -1203,12 +1135,9 @@ bool QuicStream::MaybeConfigSendWindowOffset(QuicStreamOffset new_offset,
 
   // The validation code below is for QUIC with TLS only.
   if (new_offset < flow_controller_->send_window_offset()) {
-    QUICHE_DCHECK(session()->version().IsIetfQuic());
     if (was_zero_rtt_rejected && new_offset < flow_controller_->bytes_sent()) {
       // The client is given flow control window lower than what's written in
       // 0-RTT. This QUIC implementation is unable to retransmit them.
-      QUIC_BUG_IF(quic_bug_12570_8, perspective_ == Perspective::IS_SERVER)
-          << "Server streams' flow control should never be configured twice.";
       OnUnrecoverableError(
           QUIC_ZERO_RTT_UNRETRANSMITTABLE,
           absl::StrCat(
@@ -1216,12 +1145,10 @@ bool QuicStream::MaybeConfigSendWindowOffset(QuicStreamOffset new_offset,
               new_offset, " for stream ", id_, " is less than currently used: ",
               flow_controller_->bytes_sent()));
       return false;
-    } else if (session()->version().IsIetfQuic()) {
+    } else {
       // In IETF QUIC, if the client receives flow control limit lower than what
       // was resumed from 0-RTT, depending on 0-RTT status, it's either the
       // peer's fault or our implementation's fault.
-      QUIC_BUG_IF(quic_bug_12570_9, perspective_ == Perspective::IS_SERVER)
-          << "Server streams' flow control should never be configured twice.";
       OnUnrecoverableError(
           was_zero_rtt_rejected ? QUIC_ZERO_RTT_REJECTION_LIMIT_REDUCED
                                 : QUIC_ZERO_RTT_RESUMPTION_LIMIT_REDUCED,
@@ -1239,10 +1166,6 @@ bool QuicStream::MaybeConfigSendWindowOffset(QuicStreamOffset new_offset,
     session_->MarkConnectionLevelWriteBlocked(id_);
   }
   return true;
-}
-
-void QuicStream::AddRandomPaddingAfterFin() {
-  add_random_padding_after_fin_ = true;
 }
 
 bool QuicStream::OnStreamFrameAcked(QuicStreamOffset offset,
@@ -1279,8 +1202,7 @@ bool QuicStream::OnStreamFrameAcked(QuicStreamOffset offset,
       session_->connection()->OnStreamReset(id_, stream_error_.internal_code());
     }
   }
-  if (notify_ack_listener_earlier_ && new_data_acked) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_notify_ack_listener_earlier, 1, 3);
+  if (new_data_acked) {
     OnNewDataAcked(offset, data_length, *newly_acked_length, receive_timestamp,
                    ack_delay_time, is_retransmission);
   }
@@ -1296,7 +1218,6 @@ void QuicStream::OnNewDataAcked(QuicStreamOffset /*offset*/,
                                 QuicTime /*receive_timestamp*/,
                                 QuicTime::Delta /*ack_delay_time*/,
                                 bool /*is_retransmission*/) {
-  QUICHE_DCHECK(notify_ack_listener_earlier_);
 }
 
 void QuicStream::OnStreamFrameRetransmitted(QuicStreamOffset offset,
@@ -1563,20 +1484,6 @@ void QuicStream::WritePendingRetransmission() {
   }
 }
 
-bool QuicStream::MaybeSetTtl(QuicTime::Delta ttl) {
-  if (is_static_) {
-    QUIC_BUG(quic_bug_10586_14) << "Cannot set TTL of a static stream.";
-    return false;
-  }
-  if (deadline_.IsInitialized()) {
-    QUIC_DLOG(WARNING) << "Deadline has already been set.";
-    return false;
-  }
-  QuicTime now = session()->connection()->clock()->ApproximateNow();
-  deadline_ = now + ttl;
-  return true;
-}
-
 bool QuicStream::HasDeadlinePassed() const {
   if (!deadline_.IsInitialized()) {
     // No deadline has been set.
@@ -1626,19 +1533,6 @@ void QuicStream::UpdateReceiveWindowSize(QuicStreamOffset size) {
     return;
   }
   flow_controller_->UpdateReceiveWindowSize(size);
-}
-
-std::optional<QuicByteCount> QuicStream::GetSendWindow() const {
-  return flow_controller_.has_value()
-             ? std::optional<QuicByteCount>(flow_controller_->SendWindowSize())
-             : std::nullopt;
-}
-
-std::optional<QuicByteCount> QuicStream::GetReceiveWindow() const {
-  return flow_controller_.has_value()
-             ? std::optional<QuicByteCount>(
-                   flow_controller_->receive_window_size())
-             : std::nullopt;
 }
 
 void QuicStream::OnStreamCreatedFromPendingStream() {

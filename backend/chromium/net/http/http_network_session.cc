@@ -195,9 +195,6 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
   }
 
   next_protos_.push_back(NextProto::kProtoHTTP11);
-
-  http_server_properties_->SetMaxServerConfigsStoredInProperties(
-      context.quic_context->params()->max_server_configs_stored_in_properties);
 }
 
 HttpNetworkSession::~HttpNetworkSession() {
@@ -245,12 +242,6 @@ base::Value HttpNetworkSession::QuicInfoToValue() const {
 
   const QuicParams* quic_params = context_.quic_context->params();
 
-  base::ListValue connection_options;
-  for (const auto& option : quic_params->connection_options) {
-    connection_options.Append(quic::QuicTagToString(option));
-  }
-  dict.Set("connection_options", std::move(connection_options));
-
   base::ListValue supported_versions;
   for (const auto& version : quic_params->supported_versions) {
     supported_versions.Append(ParsedQuicVersionToString(version));
@@ -269,9 +260,6 @@ base::Value HttpNetworkSession::QuicInfoToValue() const {
 
   dict.Set("max_packet_length",
            static_cast<int>(quic_params->max_packet_length));
-  dict.Set(
-      "max_server_configs_stored_in_properties",
-      static_cast<int>(quic_params->max_server_configs_stored_in_properties));
   dict.Set("idle_connection_timeout_seconds",
            static_cast<int>(quic_params->idle_connection_timeout.InSeconds()));
   return base::Value(std::move(dict));

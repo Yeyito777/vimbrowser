@@ -89,9 +89,6 @@ class QUICHE_EXPORT QuicSpdyClientSessionWithMigration
   bool MigrateToNewPath(
       std::unique_ptr<QuicClientPathValidationContext> path_context);
 
-  void SetMigrationDebugVisitor(
-      quic::QuicConnectionMigrationDebugVisitor* visitor);
-
   const QuicConnectionMigrationConfig& GetConnectionMigrationConfig() const;
 
   QuicConnectionMigrationManager& migration_manager() {

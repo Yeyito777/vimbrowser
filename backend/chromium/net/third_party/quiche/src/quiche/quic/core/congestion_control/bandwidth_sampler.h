@@ -442,7 +442,6 @@ class QUICHE_EXPORT BandwidthSampler : public BandwidthSamplerInterface {
     AckPoint ack_points_[2];
   };
 
-  void EnableOverestimateAvoidance();
   bool IsOverestimateAvoidanceEnabled() const {
     return overestimate_avoidance_;
   }

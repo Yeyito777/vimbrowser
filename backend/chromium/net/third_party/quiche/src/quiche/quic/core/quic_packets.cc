@@ -27,50 +27,32 @@ namespace quic {
 
 QuicConnectionId GetServerConnectionIdAsRecipient(
     const QuicPacketHeader& header, Perspective perspective) {
-  if (perspective == Perspective::IS_SERVER) {
-    return header.destination_connection_id;
-  }
   return header.source_connection_id;
 }
 
 QuicConnectionId GetClientConnectionIdAsRecipient(
     const QuicPacketHeader& header, Perspective perspective) {
-  if (perspective == Perspective::IS_CLIENT) {
-    return header.destination_connection_id;
-  }
-  return header.source_connection_id;
+  return header.destination_connection_id;
 }
 
 QuicConnectionId GetServerConnectionIdAsSender(const QuicPacketHeader& header,
                                                Perspective perspective) {
-  if (perspective == Perspective::IS_CLIENT) {
-    return header.destination_connection_id;
-  }
-  return header.source_connection_id;
+  return header.destination_connection_id;
 }
 
 QuicConnectionIdIncluded GetServerConnectionIdIncludedAsSender(
     const QuicPacketHeader& header, Perspective perspective) {
-  if (perspective == Perspective::IS_CLIENT) {
-    return header.destination_connection_id_included;
-  }
-  return header.source_connection_id_included;
+  return header.destination_connection_id_included;
 }
 
 QuicConnectionId GetClientConnectionIdAsSender(const QuicPacketHeader& header,
                                                Perspective perspective) {
-  if (perspective == Perspective::IS_CLIENT) {
-    return header.source_connection_id;
-  }
-  return header.destination_connection_id;
+  return header.source_connection_id;
 }
 
 QuicConnectionIdIncluded GetClientConnectionIdIncludedAsSender(
     const QuicPacketHeader& header, Perspective perspective) {
-  if (perspective == Perspective::IS_CLIENT) {
-    return header.source_connection_id_included;
-  }
-  return header.destination_connection_id_included;
+  return header.source_connection_id_included;
 }
 
 uint8_t GetIncludedConnectionIdLength(
@@ -122,15 +104,9 @@ size_t GetPacketHeaderSize(
     if (include_diversification_nonce) {
       size += kDiversificationNonceSize;
     }
-    if (VersionIsIetfQuic(version)) {
-      size += kConnectionIdLengthSize;
-    }
-    QUICHE_DCHECK(
-        VersionIsIetfQuic(version) ||
-        retry_token_length_length + retry_token_length + length_length == 0);
-    if (VersionIsIetfQuic(version)) {
-      size += retry_token_length_length + retry_token_length + length_length;
-    }
+    size += kConnectionIdLengthSize;
+    QUICHE_DCHECK(true);
+    size += retry_token_length_length + retry_token_length + length_length;
     return size;
   }
   // Short header.
@@ -409,26 +385,6 @@ std::unique_ptr<QuicReceivedPacket> QuicReceivedPacket::Clone() const {
 std::ostream& operator<<(std::ostream& os, const QuicReceivedPacket& s) {
   os << s.length() << "-byte data";
   return os;
-}
-
-absl::string_view QuicPacket::AssociatedData(
-    QuicTransportVersion version) const {
-  return absl::string_view(
-      data(),
-      GetStartOfEncryptedData(version, destination_connection_id_length_,
-                              source_connection_id_length_, includes_version_,
-                              includes_diversification_nonce_,
-                              packet_number_length_, retry_token_length_length_,
-                              retry_token_length_, length_length_));
-}
-
-absl::string_view QuicPacket::Plaintext(QuicTransportVersion version) const {
-  const size_t start_of_encrypted_data = GetStartOfEncryptedData(
-      version, destination_connection_id_length_, source_connection_id_length_,
-      includes_version_, includes_diversification_nonce_, packet_number_length_,
-      retry_token_length_length_, retry_token_length_, length_length_);
-  return absl::string_view(data() + start_of_encrypted_data,
-                           length() - start_of_encrypted_data);
 }
 
 SerializedPacket::SerializedPacket(QuicPacketNumber packet_number,

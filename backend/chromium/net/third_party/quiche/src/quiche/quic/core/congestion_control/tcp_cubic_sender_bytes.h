@@ -42,12 +42,6 @@ class QUICHE_EXPORT TcpCubicSenderBytes : public SendAlgorithmInterface {
   ~TcpCubicSenderBytes() override;
 
   // Start implementation of SendAlgorithmInterface.
-  void SetFromConfig(const QuicConfig& config,
-                     Perspective perspective) override;
-  void ApplyConnectionOptions(
-      const QuicTagVector& /*connection_options*/) override {}
-  void AdjustNetworkParameters(const NetworkParams& params) override;
-  void SetNumEmulatedConnections(int num_connections);
   void SetInitialCongestionWindowInPackets(
       QuicPacketCount congestion_window) override;
   void SetApplicationDrivenPacingRate(
@@ -92,9 +86,6 @@ class QUICHE_EXPORT TcpCubicSenderBytes : public SendAlgorithmInterface {
   void OnPacketAcked(QuicPacketNumber acked_packet_number,
                      QuicByteCount acked_bytes, QuicByteCount prior_in_flight,
                      QuicTime event_time);
-  void SetCongestionWindowFromBandwidthAndRtt(QuicBandwidth bandwidth,
-                                              QuicTime::Delta rtt);
-  void SetMinCongestionWindowInPackets(QuicPacketCount congestion_window);
   void ExitSlowstart();
   void OnPacketLost(QuicPacketNumber packet_number, QuicByteCount lost_bytes,
                     QuicByteCount prior_in_flight);

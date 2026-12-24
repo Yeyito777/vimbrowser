@@ -16,26 +16,6 @@ QuicConnectionMtuDiscoverer::QuicConnectionMtuDiscoverer(
     : packets_between_probes_(packets_between_probes_base),
       next_probe_at_(next_probe_at) {}
 
-void QuicConnectionMtuDiscoverer::Enable(
-    QuicByteCount max_packet_length, QuicByteCount target_max_packet_length) {
-  QUICHE_DCHECK(!IsEnabled());
-
-  if (target_max_packet_length <= max_packet_length) {
-    QUIC_DVLOG(1) << "MtuDiscoverer not enabled. target_max_packet_length:"
-                  << target_max_packet_length
-                  << " <= max_packet_length:" << max_packet_length;
-    return;
-  }
-
-  min_probe_length_ = max_packet_length;
-  max_probe_length_ = target_max_packet_length;
-  QUICHE_DCHECK(IsEnabled());
-
-  QUIC_DVLOG(1) << "MtuDiscoverer enabled. min:" << min_probe_length_
-                << ", max:" << max_probe_length_
-                << ", next:" << next_probe_packet_length();
-}
-
 void QuicConnectionMtuDiscoverer::Disable() {
   *this = QuicConnectionMtuDiscoverer(packets_between_probes_, next_probe_at_);
 }

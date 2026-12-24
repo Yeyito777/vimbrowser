@@ -107,10 +107,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
 
   // Events that are not received via the visitor and have to be called manually
   // from the session.
-  void OnCryptoHandshakeMessageReceived(
-      const quic::CryptoHandshakeMessage& message);
-  void OnCryptoHandshakeMessageSent(
-      const quic::CryptoHandshakeMessage& message);
   void OnCertificateVerified(
       const CertVerifyResult& result,
       const std::vector<std::vector<uint8_t>>& server_tais);
@@ -119,8 +115,6 @@ class NET_EXPORT_PRIVATE QuicEventLogger
   raw_ptr<quic::QuicSession> session_;  // Unowned.
   NetLogWithSource net_log_;
 
-  // The quic::kCADR value provided by the server in ServerHello.
-  IPEndPoint local_address_from_shlo_;
 };
 
 }  // namespace net

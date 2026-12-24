@@ -49,11 +49,6 @@ class QUICHE_EXPORT SpdyUtils {
                                       size_t* final_byte_offset,
                                       quiche::HttpHeaderBlock* trailers);
 
-  // Populates the fields of |headers| to make a GET request of |url|,
-  // which must be fully-qualified.
-  static bool PopulateHeaderBlockFromUrl(const std::string url,
-                                         quiche::HttpHeaderBlock* headers);
-
   // Returns the advertised QUIC version from the specified alternative service
   // advertisement, or ParsedQuicVersion::Unsupported() if no supported version
   // is advertised.

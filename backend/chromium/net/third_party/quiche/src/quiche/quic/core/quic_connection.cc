@@ -134,9 +134,8 @@ class ScopedCoalescedPacketClearer {
 // Whether this incoming packet is allowed to replace our connection ID.
 bool PacketCanReplaceServerConnectionId(const QuicPacketHeader& header,
                                         Perspective perspective) {
-  return perspective == Perspective::IS_CLIENT &&
-         header.form == IETF_QUIC_LONG_HEADER_PACKET &&
-         header.version.IsKnown() && header.version.IsIetfQuic() &&
+  return header.form == IETF_QUIC_LONG_HEADER_PACKET &&
+         header.version.IsKnown() &&
          (header.long_packet_type == INITIAL ||
           header.long_packet_type == RETRY);
 }
@@ -147,22 +146,12 @@ bool PacketCanReplaceServerConnectionId(const QuicPacketHeader& header,
 bool NewServerConnectionIdMightBeValid(const QuicPacketHeader& header,
                                        Perspective perspective,
                                        bool connection_id_already_replaced) {
-  return perspective == Perspective::IS_CLIENT &&
-         header.form == IETF_QUIC_LONG_HEADER_PACKET &&
-         header.version.IsKnown() && header.version.IsIetfQuic() &&
-         header.long_packet_type == HANDSHAKE &&
+  return header.form == IETF_QUIC_LONG_HEADER_PACKET &&
+         header.version.IsKnown() && header.long_packet_type == HANDSHAKE &&
          !connection_id_already_replaced;
 }
 
 CongestionControlType GetDefaultCongestionControlType() {
-  if (GetQuicReloadableFlag(quic_default_to_bbr_v2)) {
-    return kBBRv2;
-  }
-
-  if (GetQuicReloadableFlag(quic_default_to_bbr)) {
-    return kBBR;
-  }
-
   return kCubicBytes;
 }
 
@@ -182,26 +171,31 @@ bool ContainsNonProbingFrame(const SerializedPacket& packet) {
 
 }  // namespace
 
-#define ENDPOINT \
-  (perspective_ == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 QuicConnection::QuicConnection(
     QuicConnectionId server_connection_id,
     QuicSocketAddress initial_self_address,
     QuicSocketAddress initial_peer_address,
-    QuicConnectionHelperInterface* helper, QuicAlarmFactory* alarm_factory,
-    QuicPacketWriter* writer, bool owns_writer, Perspective perspective,
+    QuicConnectionHelperInterface* helper,
+    QuicAlarmFactory* alarm_factory,
+    QuicPacketWriter* writer,
+    bool owns_writer,
+    Perspective perspective,
     const ParsedQuicVersionVector& supported_versions,
     ConnectionIdGeneratorInterface& generator)
-    : framer_(supported_versions, helper->GetClock()->ApproximateNow(),
-              perspective, server_connection_id.length()),
+    : framer_(supported_versions,
+              helper->GetClock()->ApproximateNow(),
+              perspective,
+              server_connection_id.length()),
       helper_(helper),
       alarm_factory_(alarm_factory),
       writer_(writer),
       clock_(helper->GetClock()),
       random_generator_(helper->GetRandomGenerator()),
       direct_peer_address_(initial_peer_address),
-      default_path_(initial_self_address, QuicSocketAddress(),
+      default_path_(initial_self_address,
+                    QuicSocketAddress(),
                     /*client_connection_id=*/EmptyQuicConnectionId(),
                     server_connection_id,
                     /*stateless_reset_token=*/std::nullopt),
@@ -210,29 +204,34 @@ QuicConnection::QuicConnection(
       alarms_(this, arena_, *alarm_factory_),
       packet_creator_(server_connection_id, &framer_, random_generator_, this),
       last_received_packet_info_(clock_->ApproximateNow()),
-      sent_packet_manager_(perspective, clock_, random_generator_, &stats_,
+      sent_packet_manager_(perspective,
+                           clock_,
+                           random_generator_,
+                           &stats_,
                            GetDefaultCongestionControlType()),
       release_time_into_future_(QuicTime::Delta::Zero()),
       blackhole_detector_(
           this,
           QuicAlarmProxy(&alarms_, QuicAlarmSlot::kNetworkBlackholeDetector)),
       idle_network_detector_(
-          this, clock_->ApproximateNow(),
+          this,
+          clock_->ApproximateNow(),
           QuicAlarmProxy(&alarms_, QuicAlarmSlot::kIdleNetworkDetector)),
-      path_validator_(alarm_factory_, &arena_, this, random_generator_, clock_,
+      path_validator_(alarm_factory_,
+                      &arena_,
+                      this,
+                      random_generator_,
+                      clock_,
                       &context_),
-      ping_manager_(perspective, this,
+      ping_manager_(perspective,
+                    this,
                     QuicAlarmProxy(&alarms_, QuicAlarmSlot::kPing)),
       multi_port_probing_interval_(kDefaultMultiPortProbingInterval),
       connection_id_generator_(generator),
       received_client_addresses_cache_(kMaxReceivedClientAddressSize),
       perspective_(perspective),
       owns_writer_(owns_writer),
-      can_truncate_connection_ids_(perspective == Perspective::IS_SERVER),
-      store_one_dcid_(GetQuicReloadableFlag(quic_one_dcid)) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT ||
-                default_path_.self_address.IsInitialized());
-
+      can_truncate_connection_ids_(false) {
   QUIC_DLOG(INFO) << ENDPOINT << "Created connection with server connection ID "
                   << server_connection_id
                   << " and version: " << ParsedQuicVersionToString(version());
@@ -248,31 +247,13 @@ QuicConnection::QuicConnection(
   sent_packet_manager_.SetNetworkChangeVisitor(this);
   // Allow the packet writer to potentially reduce the packet size to a value
   // even smaller than kDefaultMaxPacketSize.
-  SetMaxPacketLength(perspective_ == Perspective::IS_SERVER
-                         ? kDefaultServerMaxPacketSize
-                         : kDefaultMaxPacketSize);
+  SetMaxPacketLength(kDefaultMaxPacketSize);
   uber_received_packet_manager_.set_max_ack_ranges(255);
   MaybeEnableMultiplePacketNumberSpacesSupport();
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT ||
-                supported_versions.size() == 1);
   InstallInitialCrypters(default_path_.server_connection_id);
 
-  // On the server side, version negotiation has been done by the dispatcher,
-  // and the server connection is created with the right version.
-  if (perspective_ == Perspective::IS_SERVER) {
-    version_negotiated_ = true;
-  }
-  if (default_enable_5rto_blackhole_detection_) {
-    num_rtos_for_blackhole_detection_ = 5;
-    if (GetQuicReloadableFlag(quic_disable_server_blackhole_detection) &&
-        perspective_ == Perspective::IS_SERVER) {
-      QUIC_RELOADABLE_FLAG_COUNT(quic_disable_server_blackhole_detection);
-      blackhole_detection_disabled_ = true;
-    }
-  }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    AddKnownServerAddress(initial_peer_address);
-  }
+  num_rtos_for_blackhole_detection_ = 5;
+  AddKnownServerAddress(initial_peer_address);
   packet_creator_.SetDefaultPeerAddress(initial_peer_address);
 }
 
@@ -281,11 +262,7 @@ void QuicConnection::InstallInitialCrypters(QuicConnectionId connection_id) {
   CryptoUtils::CreateInitialObfuscators(perspective_, version(), connection_id,
                                         &crypters);
   SetEncrypter(ENCRYPTION_INITIAL, std::move(crypters.encrypter));
-  if (version().IsIetfQuic()) {
-    InstallDecrypter(ENCRYPTION_INITIAL, std::move(crypters.decrypter));
-  } else {
-    SetDecrypter(ENCRYPTION_INITIAL, std::move(crypters.decrypter));
-  }
+  InstallDecrypter(ENCRYPTION_INITIAL, std::move(crypters.decrypter));
 }
 
 QuicConnection::~QuicConnection() {
@@ -311,20 +288,12 @@ void QuicConnection::ClearQueuedPackets() { buffered_packets_.clear(); }
 
 bool QuicConnection::ValidateConfigConnectionIds(const QuicConfig& config) {
   QUICHE_DCHECK(config.negotiated());
-  if (!version().IsIetfQuic()) {
-    // QUIC+TLS is required to transmit connection ID transport parameters.
-    return true;
-  }
   // This function validates connection IDs as defined in IETF draft-28 and
   // later.
 
   // Validate initial_source_connection_id.
   QuicConnectionId expected_initial_source_connection_id;
-  if (perspective_ == Perspective::IS_CLIENT) {
-    expected_initial_source_connection_id = default_path_.server_connection_id;
-  } else {
-    expected_initial_source_connection_id = default_path_.client_connection_id;
-  }
+  expected_initial_source_connection_id = default_path_.server_connection_id;
   if (!config.HasReceivedInitialSourceConnectionId() ||
       config.ReceivedInitialSourceConnectionId() !=
           expected_initial_source_connection_id) {
@@ -342,58 +311,56 @@ bool QuicConnection::ValidateConfigConnectionIds(const QuicConfig& config) {
                     ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
     return false;
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    // Validate original_destination_connection_id.
-    if (!config.HasReceivedOriginalConnectionId() ||
-        config.ReceivedOriginalConnectionId() !=
-            GetOriginalDestinationConnectionId()) {
+  // Validate original_destination_connection_id.
+  if (!config.HasReceivedOriginalConnectionId() ||
+      config.ReceivedOriginalConnectionId() !=
+          GetOriginalDestinationConnectionId()) {
+    std::string received_value;
+    if (config.HasReceivedOriginalConnectionId()) {
+      received_value = config.ReceivedOriginalConnectionId().ToString();
+    } else {
+      received_value = "none";
+    }
+    std::string error_details =
+        absl::StrCat("Bad original_destination_connection_id: expected ",
+                     GetOriginalDestinationConnectionId().ToString(),
+                     ", received ", received_value);
+    CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION, error_details,
+                    ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+    return false;
+  }
+  // Validate retry_source_connection_id.
+  if (retry_source_connection_id_.has_value()) {
+    // We received a RETRY packet, validate that the retry source
+    // connection ID from the config matches the one from the RETRY.
+    if (!config.HasReceivedRetrySourceConnectionId() ||
+        config.ReceivedRetrySourceConnectionId() !=
+            *retry_source_connection_id_) {
       std::string received_value;
-      if (config.HasReceivedOriginalConnectionId()) {
-        received_value = config.ReceivedOriginalConnectionId().ToString();
+      if (config.HasReceivedRetrySourceConnectionId()) {
+        received_value = config.ReceivedRetrySourceConnectionId().ToString();
       } else {
         received_value = "none";
       }
       std::string error_details =
-          absl::StrCat("Bad original_destination_connection_id: expected ",
-                       GetOriginalDestinationConnectionId().ToString(),
-                       ", received ", received_value);
+          absl::StrCat("Bad retry_source_connection_id: expected ",
+                       retry_source_connection_id_->ToString(), ", received ",
+                       received_value);
       CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION, error_details,
                       ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
       return false;
     }
-    // Validate retry_source_connection_id.
-    if (retry_source_connection_id_.has_value()) {
-      // We received a RETRY packet, validate that the retry source
-      // connection ID from the config matches the one from the RETRY.
-      if (!config.HasReceivedRetrySourceConnectionId() ||
-          config.ReceivedRetrySourceConnectionId() !=
-              *retry_source_connection_id_) {
-        std::string received_value;
-        if (config.HasReceivedRetrySourceConnectionId()) {
-          received_value = config.ReceivedRetrySourceConnectionId().ToString();
-        } else {
-          received_value = "none";
-        }
-        std::string error_details =
-            absl::StrCat("Bad retry_source_connection_id: expected ",
-                         retry_source_connection_id_->ToString(), ", received ",
-                         received_value);
-        CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION, error_details,
-                        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-        return false;
-      }
-    } else {
-      // We did not receive a RETRY packet, make sure we did not receive the
-      // retry_source_connection_id transport parameter.
-      if (config.HasReceivedRetrySourceConnectionId()) {
-        std::string error_details = absl::StrCat(
-            "Bad retry_source_connection_id: did not receive RETRY but "
-            "received ",
-            config.ReceivedRetrySourceConnectionId().ToString());
-        CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION, error_details,
-                        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-        return false;
-      }
+  } else {
+    // We did not receive a RETRY packet, make sure we did not receive the
+    // retry_source_connection_id transport parameter.
+    if (config.HasReceivedRetrySourceConnectionId()) {
+      std::string error_details = absl::StrCat(
+          "Bad retry_source_connection_id: did not receive RETRY but "
+          "received ",
+          config.ReceivedRetrySourceConnectionId().ToString());
+      CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION, error_details,
+                      ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
+      return false;
     }
   }
   return true;
@@ -403,7 +370,6 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
   if (config.negotiated()) {
     if (ShouldFixTimeouts(config)) {
       if (!IsHandshakeComplete()) {
-        QUIC_RELOADABLE_FLAG_COUNT_N(quic_fix_timeouts, 1, 2);
         SetNetworkTimeouts(config.max_time_before_crypto_handshake(),
                            config.max_idle_time_before_crypto_handshake());
       } else {
@@ -418,21 +384,10 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
     }
     idle_timeout_connection_close_behavior_ =
         ConnectionCloseBehavior::SILENT_CLOSE;
-    if (perspective_ == Perspective::IS_SERVER) {
-      idle_timeout_connection_close_behavior_ = ConnectionCloseBehavior::
-          SILENT_CLOSE_WITH_CONNECTION_CLOSE_PACKET_SERIALIZED;
-    }
-    if (config.HasClientRequestedIndependentOption(kNSLC, perspective_)) {
-      idle_timeout_connection_close_behavior_ =
-          ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET;
-    }
-    if (config.HasClientRequestedIndependentOption(kCIDT, perspective_)) {
-      quic_close_on_idle_timeout_ = true;
-    }
     if (!ValidateConfigConnectionIds(config)) {
       return;
     }
-    support_key_update_for_connection_ = version().IsIetfQuic();
+    support_key_update_for_connection_ = true;
     framer_.SetKeyUpdateSupportForConnection(
         support_key_update_for_connection_);
   } else {
@@ -440,8 +395,7 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
                        config.max_idle_time_before_crypto_handshake());
   }
 
-  if (version().IsIetfQuic() &&
-      config.HasReceivedPreferredAddressConnectionIdAndToken()) {
+  if (config.HasReceivedPreferredAddressConnectionIdAndToken()) {
     QuicNewConnectionIdFrame frame;
     std::tie(frame.connection_id, frame.stateless_reset_token) =
         config.ReceivedPreferredAddressConnectionIdAndToken();
@@ -469,117 +423,20 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
     set_ecn_codepoint(ECN_ECT0);
   }
 
-  if (perspective_ == Perspective::IS_SERVER &&
-      config.HasClientSentConnectionOption(kAFF2, perspective_)) {
-    send_ack_frequency_on_handshake_completion_ = true;
-  }
-  if (config.HasReceivedBytesForConnectionId() &&
-      can_truncate_connection_ids_) {
-    packet_creator_.SetServerConnectionIdLength(
-        config.ReceivedBytesForConnectionId());
-  }
   max_undecryptable_packets_ = config.max_undecryptable_packets();
-
-  if (!GetQuicReloadableFlag(quic_enable_mtu_discovery_at_server)) {
-    if (config.HasClientRequestedIndependentOption(kMTUH, perspective_)) {
-      SetMtuDiscoveryTarget(kMtuDiscoveryTargetPacketSizeHigh);
-    }
-  }
-  if (config.HasClientRequestedIndependentOption(kMTUL, perspective_)) {
-    SetMtuDiscoveryTarget(kMtuDiscoveryTargetPacketSizeLow);
-  }
-  if (default_enable_5rto_blackhole_detection_) {
-    if (config.HasClientRequestedIndependentOption(kCBHD, perspective_)) {
-      QUIC_CODE_COUNT(quic_client_only_blackhole_detection);
-      blackhole_detection_disabled_ = true;
-    }
-    if (config.HasClientSentConnectionOption(kNBHD, perspective_)) {
-      QUIC_CODE_COUNT(quic_no_blackhole_detection);
-      blackhole_detection_disabled_ = true;
-    }
-  }
-
-  if (config.HasClientRequestedIndependentOption(kFIDT, perspective_)) {
-    idle_network_detector_.enable_shorter_idle_timeout_on_sent_packet();
-  }
-  if (perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic()) {
-    // Only conduct those experiments in IETF QUIC because random packets may
-    // elicit reset and gQUIC PUBLIC_RESET will cause connection close.
-    if (config.HasClientRequestedIndependentOption(kROWF, perspective_)) {
-      retransmittable_on_wire_behavior_ = SEND_FIRST_FORWARD_SECURE_PACKET;
-    }
-    if (config.HasClientRequestedIndependentOption(kROWR, perspective_)) {
-      retransmittable_on_wire_behavior_ = SEND_RANDOM_BYTES;
-    }
-  }
-
-  // Set retransmittable-on-wire timeout to different PTO based values.
-  if (perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic()) {
-    if (config.HasClientRequestedIndependentOption(kROW1, perspective_)) {
-      ping_manager_.set_num_ptos_for_retransmittable_on_wire_timeout(1);
-    }
-    if (config.HasClientRequestedIndependentOption(kROW2, perspective_)) {
-      ping_manager_.set_num_ptos_for_retransmittable_on_wire_timeout(2);
-    }
-    if (config.HasClientRequestedIndependentOption(kROW3, perspective_)) {
-      ping_manager_.set_num_ptos_for_retransmittable_on_wire_timeout(3);
-    }
-  }
-
-  if (config.HasClientRequestedIndependentOption(k3AFF, perspective_)) {
-    anti_amplification_factor_ = 3;
-  }
-  if (config.HasClientRequestedIndependentOption(k5AFF, perspective_)) {
-    anti_amplification_factor_ = 5;
-  }
-  if (config.HasClientRequestedIndependentOption(k10AF, perspective_)) {
-    anti_amplification_factor_ = 10;
-  }
-
-  if (GetQuicReloadableFlag(quic_enable_server_on_wire_ping) &&
-      perspective_ == Perspective::IS_SERVER &&
-      config.HasClientSentConnectionOption(kSRWP, perspective_)) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_enable_server_on_wire_ping);
-    set_initial_retransmittable_on_wire_timeout(
-        QuicTime::Delta::FromMilliseconds(200));
-  }
 
   if (debug_visitor_ != nullptr) {
     debug_visitor_->OnSetFromConfig(config);
   }
   uber_received_packet_manager_.SetFromConfig(config, perspective_);
-  if (config.HasClientSentConnectionOption(k5RTO, perspective_)) {
-    num_rtos_for_blackhole_detection_ = 5;
-  }
-  if (config.HasClientSentConnectionOption(k6PTO, perspective_) ||
-      config.HasClientSentConnectionOption(k7PTO, perspective_) ||
-      config.HasClientSentConnectionOption(k8PTO, perspective_)) {
-    num_rtos_for_blackhole_detection_ = 5;
-  }
   if (config.HasReceivedStatelessResetToken()) {
     default_path_.stateless_reset_token = config.ReceivedStatelessResetToken();
   }
   if (config.HasReceivedAckDelayExponent()) {
     framer_.set_peer_ack_delay_exponent(config.ReceivedAckDelayExponent());
   }
-  if (config.HasClientSentConnectionOption(kEACK, perspective_)) {
-    bundle_retransmittable_with_pto_ack_ = true;
-  }
-  if (config.HasClientSentConnectionOption(kDFER, perspective_)) {
-    defer_send_in_response_to_packets_ = false;
-  }
-  if (perspective_ == Perspective::IS_CLIENT &&
-      config.HasClientSentConnectionOption(kCDFR, perspective_)) {
-    defer_send_in_response_to_packets_ = true;
-  }
 
-  if (config.HasClientRequestedIndependentOption(kINVC, perspective_)) {
-    send_connection_close_for_invalid_version_ = true;
-  }
-
-  if (version().IsIetfQuic() &&
-      config.HasReceivedPreferredAddressConnectionIdAndToken() &&
-      config.SupportsServerPreferredAddress(perspective_)) {
+  if (config.HasReceivedPreferredAddressConnectionIdAndToken()) {
     if (self_address().host().IsIPv4() &&
         config.HasReceivedIPv4AlternateServerAddress()) {
       received_server_preferred_address_ =
@@ -592,11 +449,6 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
     if (received_server_preferred_address_.IsInitialized()) {
       QUICHE_DLOG(INFO) << ENDPOINT << "Received server preferred address: "
                         << received_server_preferred_address_;
-      if (config.HasClientRequestedIndependentOption(kSPA2, perspective_)) {
-        accelerated_server_preferred_address_ = true;
-        visitor_->OnServerPreferredAddressAvailable(
-            received_server_preferred_address_);
-      }
     }
   }
 
@@ -610,28 +462,10 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
         config.ReceivedMaxDatagramFrameSize());
   }
 
-  supports_release_time_ =
-      writer_ != nullptr && writer_->SupportsReleaseTime() &&
-      !config.HasClientSentConnectionOption(kNPCO, perspective_);
+  supports_release_time_ = writer_ != nullptr && writer_->SupportsReleaseTime();
 
   if (supports_release_time_) {
     UpdateReleaseTimeIntoFuture();
-  }
-
-  if (perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic() &&
-      config.HasClientRequestedIndependentOption(kMPQC, perspective_)) {
-    multi_port_stats_ = std::make_unique<MultiPortStats>();
-    if (config.HasClientRequestedIndependentOption(kMPQM, perspective_)) {
-      multi_port_migration_enabled_ = true;
-    }
-    if (config.HasClientRequestedIndependentOption(kMPR1, perspective_)) {
-      multi_port_probing_on_rto_ = true;
-    }
-  }
-
-  if (perspective_ == Perspective::IS_SERVER && version().IsIetfQuic() &&
-      config.HasClientSentConnectionOption(kCFLS, perspective_)) {
-    EnableBlackholeAvoidanceViaFlowLabel();
   }
 
   if (config.HasMinAckDelayDraft10ToSend()) {
@@ -649,39 +483,11 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
   framer_.set_process_reset_stream_at(config.SupportsReliableStreamReset());
 
   if (config.peer_reordering_threshold() != 1 &&
-      perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic() &&
       !config.HasMinAckDelayDraft10ToSend()) {
     QuicAckFrequencyFrame frame;
     frame.reordering_threshold = config.peer_reordering_threshold();
     uber_received_packet_manager_.OnAckFrequencyFrame(frame);
   }
-}
-
-void QuicConnection::AddDispatcherSentPackets(
-    absl::Span<const DispatcherSentPacket> dispatcher_sent_packets) {
-  QUICHE_DCHECK_EQ(stats_.packets_sent, 0u);
-  QUICHE_DCHECK_EQ(stats_.packets_sent_by_dispatcher, 0u);
-  QUICHE_DCHECK(!sent_packet_manager_.GetLargestSentPacket().IsInitialized());
-  if (dispatcher_sent_packets.empty()) {
-    return;
-  }
-  stats_.packets_sent_by_dispatcher = dispatcher_sent_packets.size();
-
-  for (const DispatcherSentPacket& packet : dispatcher_sent_packets) {
-    const QuicTransmissionInfo& info =
-        sent_packet_manager_.AddDispatcherSentPacket(packet);
-    if (debug_visitor_ != nullptr) {
-      debug_visitor_->OnPacketSent(
-          packet.packet_number, info.bytes_sent, info.has_crypto_handshake,
-          info.transmission_type, info.encryption_level,
-          info.retransmittable_frames,
-          /*nonretransmittable_frames=*/{}, info.sent_time,
-          /*batch_id=*/0);
-    }
-  }
-
-  packet_creator_.set_packet_number(
-      dispatcher_sent_packets.back().packet_number);
 }
 
 bool QuicConnection::MaybeTestLiveness() {
@@ -699,12 +505,6 @@ bool QuicConnection::MaybeTestLiveness() {
   const QuicTime now = clock_->ApproximateNow();
   if (now > idle_network_deadline) {
     QUIC_DLOG(WARNING) << "Idle network deadline has passed";
-    if (quic_close_on_idle_timeout_) {
-      QUIC_RELOADABLE_FLAG_COUNT(quic_close_on_idle_timeout);
-      CloseConnection(QUIC_NETWORK_IDLE_TIMEOUT,
-                      "Idle network deadline has already passed",
-                      ConnectionCloseBehavior::SILENT_CLOSE);
-    }
     return false;
   }
   const QuicTime::Delta timeout = idle_network_deadline - now;
@@ -729,32 +529,6 @@ bool QuicConnection::MaybeTestLiveness() {
   return true;
 }
 
-void QuicConnection::ApplyConnectionOptions(
-    const QuicTagVector& connection_options) {
-  sent_packet_manager_.ApplyConnectionOptions(connection_options);
-}
-
-void QuicConnection::OnSendConnectionState(
-    const CachedNetworkParameters& cached_network_params) {
-  if (debug_visitor_ != nullptr) {
-    debug_visitor_->OnSendConnectionState(cached_network_params);
-  }
-}
-
-void QuicConnection::OnReceiveConnectionState(
-    const CachedNetworkParameters& cached_network_params) {
-  if (debug_visitor_ != nullptr) {
-    debug_visitor_->OnReceiveConnectionState(cached_network_params);
-  }
-}
-
-void QuicConnection::ResumeConnectionState(
-    const CachedNetworkParameters& cached_network_params,
-    bool max_bandwidth_resumption) {
-  sent_packet_manager_.ResumeConnectionState(cached_network_params,
-                                             max_bandwidth_resumption);
-}
-
 void QuicConnection::SetMaxPacingRate(QuicBandwidth max_pacing_rate) {
   sent_packet_manager_.SetMaxPacingRate(max_pacing_rate);
 }
@@ -766,11 +540,6 @@ void QuicConnection::SetApplicationDrivenPacingRate(
       application_driven_pacing_rate);
 }
 
-void QuicConnection::AdjustNetworkParameters(
-    const SendAlgorithmInterface::NetworkParams& params) {
-  sent_packet_manager_.AdjustNetworkParameters(params);
-}
-
 void QuicConnection::SetLossDetectionTuner(
     std::unique_ptr<LossDetectionTunerInterface> tuner) {
   sent_packet_manager_.SetLossDetectionTuner(std::move(tuner));
@@ -779,11 +548,6 @@ void QuicConnection::SetLossDetectionTuner(
 void QuicConnection::OnConfigNegotiated() {
   sent_packet_manager_.OnConfigNegotiated();
 
-  if (GetQuicReloadableFlag(quic_enable_mtu_discovery_at_server) &&
-      perspective_ == Perspective::IS_SERVER) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_enable_mtu_discovery_at_server);
-    SetMtuDiscoveryTarget(kMtuDiscoveryTargetPacketSizeHigh);
-  }
 }
 
 QuicBandwidth QuicConnection::MaxPacingRate() const {
@@ -812,12 +576,10 @@ bool QuicConnection::OnProtocolVersionMismatch(
     ParsedQuicVersion received_version) {
   QUIC_DLOG(INFO) << ENDPOINT << "Received packet with mismatched version "
                   << ParsedQuicVersionToString(received_version);
-  if (perspective_ == Perspective::IS_CLIENT) {
-    const std::string error_details = "Protocol version mismatch.";
-    QUIC_BUG(quic_bug_10511_3) << ENDPOINT << error_details;
-    CloseConnection(QUIC_INTERNAL_ERROR, error_details,
-                    ConnectionCloseBehavior::SILENT_CLOSE);
-  }
+  const std::string error_details = "Protocol version mismatch.";
+  QUIC_BUG(quic_bug_10511_3) << ENDPOINT << error_details;
+  CloseConnection(QUIC_INTERNAL_ERROR, error_details,
+                  ConnectionCloseBehavior::SILENT_CLOSE);
 
   // Server drops old packets that were sent by the client before the version
   // was negotiated.
@@ -831,15 +593,6 @@ void QuicConnection::OnVersionNegotiationPacket(
   // routed to this QuicConnection has been redirected before control reaches
   // here.  (Check for a bug regression.)
   QUICHE_DCHECK_EQ(default_path_.server_connection_id, packet.connection_id);
-  if (perspective_ == Perspective::IS_SERVER) {
-    const std::string error_details =
-        "Server received version negotiation packet.";
-    QUIC_BUG(quic_bug_10511_4) << error_details;
-    QUIC_CODE_COUNT(quic_tear_down_local_connection_on_version_negotiation);
-    CloseConnection(QUIC_INTERNAL_ERROR, error_details,
-                    ConnectionCloseBehavior::SILENT_CLOSE);
-    return;
-  }
   if (debug_visitor_ != nullptr) {
     debug_visitor_->OnVersionNegotiationPacket(packet);
   }
@@ -883,21 +636,11 @@ void QuicConnection::OnRetryPacket(QuicConnectionId original_connection_id,
                                    absl::string_view retry_integrity_tag,
                                    absl::string_view retry_without_tag) {
   QUICHE_DCHECK_EQ(Perspective::IS_CLIENT, perspective_);
-  if (version().IsIetfQuic()) {
-    if (!CryptoUtils::ValidateRetryIntegrityTag(
-            version(), default_path_.server_connection_id, retry_without_tag,
-            retry_integrity_tag)) {
-      QUIC_DLOG(ERROR) << "Ignoring RETRY with invalid integrity tag";
-      return;
-    }
-  } else {
-    if (original_connection_id != default_path_.server_connection_id) {
-      QUIC_DLOG(ERROR) << "Ignoring RETRY with original connection ID "
-                       << original_connection_id << " not matching expected "
-                       << default_path_.server_connection_id << " token "
-                       << absl::BytesToHexString(retry_token);
-      return;
-    }
+  if (!CryptoUtils::ValidateRetryIntegrityTag(
+          version(), default_path_.server_connection_id, retry_without_tag,
+          retry_integrity_tag)) {
+    QUIC_DLOG(ERROR) << "Ignoring RETRY with invalid integrity tag";
+    return;
   }
   framer_.set_drop_incoming_retry_packets(true);
   stats_.retry_packet_processed = true;
@@ -926,22 +669,6 @@ void QuicConnection::SetMultiPacketClientHello() {
   }
 }
 
-void QuicConnection::SetOriginalDestinationConnectionId(
-    const QuicConnectionId& original_destination_connection_id) {
-  QUIC_DLOG(INFO) << "Setting original_destination_connection_id to "
-                  << original_destination_connection_id
-                  << " on connection with server_connection_id "
-                  << default_path_.server_connection_id;
-  QUICHE_DCHECK_NE(original_destination_connection_id,
-                   default_path_.server_connection_id);
-  InstallInitialCrypters(original_destination_connection_id);
-  QUICHE_DCHECK(!original_destination_connection_id_.has_value())
-      << *original_destination_connection_id_;
-  original_destination_connection_id_ = original_destination_connection_id;
-  original_destination_connection_id_replacement_ =
-      default_path_.server_connection_id;
-}
-
 QuicConnectionId QuicConnection::GetOriginalDestinationConnectionId() const {
   if (original_destination_connection_id_.has_value()) {
     return *original_destination_connection_id_;
@@ -965,8 +692,7 @@ void QuicConnection::OnDiscardZeroRttDecryptionKeysAlarm() {
 
 bool QuicConnection::ValidateServerConnectionId(
     const QuicPacketHeader& header) const {
-  if (perspective_ == Perspective::IS_CLIENT &&
-      header.form == IETF_QUIC_SHORT_HEADER_PACKET) {
+  if (header.form == IETF_QUIC_SHORT_HEADER_PACKET) {
     return true;
   }
 
@@ -985,12 +711,6 @@ bool QuicConnection::ValidateServerConnectionId(
     return true;
   }
 
-  if (version().IsIetfQuic() && perspective_ == Perspective::IS_SERVER &&
-      self_issued_cid_manager_ != nullptr &&
-      self_issued_cid_manager_->IsConnectionIdInUse(server_connection_id)) {
-    return true;
-  }
-
   if (NewServerConnectionIdMightBeValid(
           header, perspective_, server_connection_id_replaced_by_initial_)) {
     return true;
@@ -1001,34 +721,8 @@ bool QuicConnection::ValidateServerConnectionId(
 
 bool QuicConnection::OnUnauthenticatedPublicHeader(
     const QuicPacketHeader& header) {
-  if (store_one_dcid_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_one_dcid, 2, 3);
-    last_received_packet_info_.header.destination_connection_id =
-        header.destination_connection_id;
-    // If last packet destination connection ID is the original server
-    // connection ID chosen by client, replaces it with the connection ID chosen
-    // by server.
-    if (perspective_ == Perspective::IS_SERVER &&
-        original_destination_connection_id_.has_value() &&
-        last_received_packet_info_.header.destination_connection_id ==
-            *original_destination_connection_id_) {
-      last_received_packet_info_.header.destination_connection_id =
-          original_destination_connection_id_replacement_;
-    }
-  } else {
-    last_received_packet_info_.destination_connection_id =
-        header.destination_connection_id;
-    // If last packet destination connection ID is the original server
-    // connection ID chosen by client, replaces it with the connection ID chosen
-    // by server.
-    if (perspective_ == Perspective::IS_SERVER &&
-        original_destination_connection_id_.has_value() &&
-        last_received_packet_info_.destination_connection_id ==
-            *original_destination_connection_id_) {
-      last_received_packet_info_.destination_connection_id =
-          original_destination_connection_id_replacement_;
-    }
-  }
+  last_received_packet_info_.destination_connection_id =
+      header.destination_connection_id;
 
   // As soon as we receive an initial we start ignoring subsequent retries.
   if (header.version_flag && header.long_packet_type == INITIAL) {
@@ -1050,15 +744,6 @@ bool QuicConnection::OnUnauthenticatedPublicHeader(
     return false;
   }
 
-  if (!version().IsIetfQuic()) {
-    return true;
-  }
-
-  if (perspective_ == Perspective::IS_SERVER &&
-      header.form == IETF_QUIC_SHORT_HEADER_PACKET) {
-    return true;
-  }
-
   QuicConnectionId client_connection_id =
       GetClientConnectionIdAsRecipient(header, perspective_);
 
@@ -1066,16 +751,7 @@ bool QuicConnection::OnUnauthenticatedPublicHeader(
     return true;
   }
 
-  if (!client_connection_id_is_set_ && perspective_ == Perspective::IS_SERVER) {
-    QUIC_DLOG(INFO) << ENDPOINT
-                    << "Setting client connection ID from first packet to "
-                    << client_connection_id;
-    set_client_connection_id(client_connection_id);
-    return true;
-  }
-
-  if (version().IsIetfQuic() && perspective_ == Perspective::IS_CLIENT &&
-      self_issued_cid_manager_ != nullptr &&
+  if (self_issued_cid_manager_ != nullptr &&
       self_issued_cid_manager_->IsConnectionIdInUse(client_connection_id)) {
     return true;
   }
@@ -1133,7 +809,7 @@ void QuicConnection::OnSuccessfulMigration(bool is_port_change) {
     alternative_path_.Clear();
   }
   // TODO(b/159074035): notify SentPacketManger with RTT sample from probing.
-  if (version().IsIetfQuic() && !is_port_change) {
+  if (!is_port_change) {
     sent_packet_manager_.OnConnectionMigration(/*reset_send_algorithm=*/true);
   }
 }
@@ -1180,14 +856,6 @@ void QuicConnection::OnParsedClientHelloInfo(
   }
 }
 
-bool QuicConnection::HasPendingAcks() const {
-  return alarms_.IsSet(QuicAlarmSlot::kAck);
-}
-
-void QuicConnection::OnUserAgentIdKnown(const std::string& /*user_agent_id*/) {
-  sent_packet_manager_.OnUserAgentIdKnown();
-}
-
 void QuicConnection::OnDecryptedPacket(size_t /*length*/,
                                        EncryptionLevel level) {
   last_received_packet_info_.decrypted_level = level;
@@ -1195,16 +863,6 @@ void QuicConnection::OnDecryptedPacket(size_t /*length*/,
   if (level == ENCRYPTION_FORWARD_SECURE &&
       !have_decrypted_first_one_rtt_packet_) {
     have_decrypted_first_one_rtt_packet_ = true;
-    if (version().IsIetfQuic() && perspective_ == Perspective::IS_SERVER) {
-      // Servers MAY temporarily retain 0-RTT keys to allow decrypting reordered
-      // packets without requiring their contents to be retransmitted with 1-RTT
-      // keys. After receiving a 1-RTT packet, servers MUST discard 0-RTT keys
-      // within a short time; the RECOMMENDED time period is three times the
-      // Probe Timeout.
-      // https://quicwg.org/base-drafts/draft-ietf-quic-tls.html#name-discarding-0-rtt-keys
-      discard_zero_rtt_decryption_keys_alarm().Set(
-          clock_->ApproximateNow() + sent_packet_manager_.GetPtoDelay() * 3);
-    }
   }
   if (EnforceAntiAmplificationLimit() && !IsHandshakeConfirmed() &&
       (level == ENCRYPTION_HANDSHAKE || level == ENCRYPTION_FORWARD_SECURE)) {
@@ -1263,108 +921,16 @@ bool QuicConnection::OnPacketHeader(const QuicPacketHeader& header) {
     }
   }
 
-  if (store_one_dcid_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_one_dcid, 3, 3);
-    // Save the stored destination connection ID, in case it was substituted.
-    QuicConnectionId destination_connection_id =
-        last_received_packet_info_.header.destination_connection_id;
-    last_received_packet_info_.header = header;
-    last_received_packet_info_.header.destination_connection_id =
-        destination_connection_id;
-  }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    if (!GetLargestReceivedPacket().IsInitialized() ||
-        header.packet_number > GetLargestReceivedPacket()) {
-      if (version().IsIetfQuic()) {
-        // Client processes packets from any known server address, but only
-        // updates peer address on initialization and/or to validated server
-        // preferred address.
-      } else {
-        // Update direct_peer_address_ and default path peer_address immediately
-        // for client connections.
-        // TODO(fayang): only change peer addresses in application data packet
-        // number space.
-        UpdatePeerAddress(last_received_packet_info_.source_address);
-        default_path_.peer_address = GetEffectivePeerAddressFromCurrentPacket();
-      }
-    }
-  } else {
-    // At server, remember the address change type of effective_peer_address
-    // in current_effective_peer_migration_type_. But this variable alone
-    // doesn't necessarily starts a migration. A migration will be started
-    // later, once the current packet is confirmed to meet the following
-    // conditions:
-    // 1) current_effective_peer_migration_type_ is not NO_CHANGE.
-    // 2) The current packet is not a connectivity probing.
-    // 3) The current packet is not reordered, i.e. its packet number is the
-    //    largest of this connection so far.
-    // Once the above conditions are confirmed, a new migration will start
-    // even if there is an active migration underway.
-    current_effective_peer_migration_type_ =
-        QuicUtils::DetermineAddressChangeType(
-            default_path_.peer_address,
-            GetEffectivePeerAddressFromCurrentPacket());
-
-    if (version().IsIetfQuic()) {
-      auto effective_peer_address = GetEffectivePeerAddressFromCurrentPacket();
-      // Since server does not send new connection ID to client before handshake
-      // completion and source connection ID is omitted in short header packet,
-      // the server_connection_id on PathState on the server side does not
-      // affect the packets server writes after handshake completion. On the
-      // other hand, it is still desirable to have the "correct" server
-      // connection ID set on path.
-      // 1) If client uses 1 unique server connection ID per path and the packet
-      // is received from an existing path, then
-      // last_received_packet_info_.header.destination_connection_id will always
-      // be the same as the server connection ID on path. Server side will
-      // maintain the 1-to-1 mapping from server connection ID to path. 2) If
-      // client uses multiple server connection IDs on the same path, compared
-      // to the server_connection_id on path,
-      // last_received_packet_info_.header.destination_connection_id has the
-      // advantage that it is still present in the session map since the packet
-      // can be routed here regardless of packet reordering.
-      if (IsDefaultPath(last_received_packet_info_.destination_address,
-                        effective_peer_address)) {
-        default_path_.server_connection_id =
-            GetDestinationConnectionId(last_received_packet_info_);
-      } else if (IsAlternativePath(
-                     last_received_packet_info_.destination_address,
-                     effective_peer_address)) {
-        alternative_path_.server_connection_id =
-            GetDestinationConnectionId(last_received_packet_info_);
-      }
-    }
-
-    if (GetDestinationConnectionId(last_received_packet_info_) !=
-            default_path_.server_connection_id &&
-        (!original_destination_connection_id_.has_value() ||
-         GetDestinationConnectionId(last_received_packet_info_) !=
-             *original_destination_connection_id_)) {
-      QUIC_CODE_COUNT(quic_connection_id_change);
-    }
-    QUIC_DLOG_IF(INFO, current_effective_peer_migration_type_ != NO_CHANGE)
-        << ENDPOINT << "Effective peer's ip:port changed from "
-        << default_path_.peer_address.ToString() << " to "
-        << GetEffectivePeerAddressFromCurrentPacket().ToString()
-        << ", active_effective_peer_migration_type is "
-        << active_effective_peer_migration_type_;
+  if (!GetLargestReceivedPacket().IsInitialized() ||
+      header.packet_number > GetLargestReceivedPacket()) {
+    // Client processes packets from any known server address, but only
+    // updates peer address on initialization and/or to validated server
+    // preferred address.
   }
 
   --stats_.packets_dropped;
   QUIC_DVLOG(1) << ENDPOINT << "Received packet header: " << header;
-  if (store_one_dcid_) {
-    // last_received_packet_info_.header.destination_connection_id will often
-    // be different from header.destination_connection_id, so we can't simply
-    // compare the two headers.
-    QUIC_BUG_IF(
-        quic_bug_header_mismatch,
-        last_received_packet_info_.header.packet_number !=
-                header.packet_number ||
-            last_received_packet_info_.header.type_byte != header.type_byte)
-        << "last_received_packet_info.header not assigned";
-  } else {
-    last_received_packet_info_.header = header;
-  }
+  last_received_packet_info_.header = header;
   if (!stats_.first_decrypted_packet.IsInitialized()) {
     stats_.first_decrypted_packet =
         last_received_packet_info_.header.packet_number;
@@ -1394,20 +960,6 @@ bool QuicConnection::OnPacketHeader(const QuicPacketHeader& header) {
       last_received_packet_info_.decrypted_level,
       last_received_packet_info_.header, receipt_time,
       last_received_packet_info_.ecn_codepoint);
-  if (EnforceAntiAmplificationLimit() && !IsHandshakeConfirmed() &&
-      !header.retry_token.empty() &&
-      visitor_->ValidateToken(header.retry_token)) {
-    QUIC_DLOG(INFO) << ENDPOINT << "Address validated via token.";
-    QUIC_CODE_COUNT(quic_address_validated_via_token);
-    default_path_.validated = true;
-    stats_.address_validated_via_token = true;
-  }
-
-  if (!GetQuicReloadableFlag(quic_on_packet_header_return_connected)) {
-    QUICHE_DCHECK(connected_);
-    return true;
-  }
-
   // TODO(b/389384603): Remove this when deprecating the flag.
   if (!connected_) {
     QUIC_CODE_COUNT(quic_connection_closed_on_packet_header);
@@ -1603,8 +1155,7 @@ bool QuicConnection::OnAckFrameEnd(
       sent_packet_manager_.one_rtt_packet_acked()) {
     visitor_->OnOneRttPacketAcknowledged();
   }
-  if (debug_visitor_ != nullptr && version().IsIetfQuic() &&
-      !zero_rtt_packet_was_acked &&
+  if (debug_visitor_ != nullptr && !zero_rtt_packet_was_acked &&
       sent_packet_manager_.zero_rtt_packet_acked()) {
     debug_visitor_->OnZeroRttPacketAcked();
   }
@@ -1769,13 +1320,8 @@ bool QuicConnection::OnPathChallengeFrame(const QuicPathChallengeFrame& frame) {
   // On the client side, send response to the default peer address which
   // should be on an existing path with a pre-assigned a destination CID.
   const QuicSocketAddress effective_peer_address_to_respond =
-      perspective_ == Perspective::IS_CLIENT
-          ? effective_peer_address()
-          : GetEffectivePeerAddressFromCurrentPacket();
-  const QuicSocketAddress direct_peer_address_to_respond =
-      perspective_ == Perspective::IS_CLIENT
-          ? direct_peer_address_
-          : last_received_packet_info_.source_address;
+      effective_peer_address();
+  const QuicSocketAddress direct_peer_address_to_respond = direct_peer_address_;
   QuicConnectionId client_cid, server_cid;
   FindOnPathConnectionIds(last_received_packet_info_.destination_address,
                           effective_peer_address_to_respond, &client_cid,
@@ -1970,36 +1516,6 @@ bool QuicConnection::OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame) {
   return connected_;
 }
 
-void QuicConnection::OnClientConnectionIdAvailable() {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_SERVER);
-  if (!peer_issued_cid_manager_->HasUnusedConnectionId()) {
-    return;
-  }
-  if (default_path_.client_connection_id.IsEmpty()) {
-    const QuicConnectionIdData* unused_cid_data =
-        peer_issued_cid_manager_->ConsumeOneUnusedConnectionId();
-    QUIC_DVLOG(1) << ENDPOINT << "Patch connection ID "
-                  << unused_cid_data->connection_id << " to default path";
-    default_path_.client_connection_id = unused_cid_data->connection_id;
-    default_path_.stateless_reset_token =
-        unused_cid_data->stateless_reset_token;
-    QUICHE_DCHECK(!packet_creator_.HasPendingFrames());
-    QUICHE_DCHECK(packet_creator_.GetDestinationConnectionId().IsEmpty());
-    packet_creator_.SetClientConnectionId(default_path_.client_connection_id);
-    return;
-  }
-  if (alternative_path_.peer_address.IsInitialized() &&
-      alternative_path_.client_connection_id.IsEmpty()) {
-    const QuicConnectionIdData* unused_cid_data =
-        peer_issued_cid_manager_->ConsumeOneUnusedConnectionId();
-    QUIC_DVLOG(1) << ENDPOINT << "Patch connection ID "
-                  << unused_cid_data->connection_id << " to alternative path";
-    alternative_path_.client_connection_id = unused_cid_data->connection_id;
-    alternative_path_.stateless_reset_token =
-        unused_cid_data->stateless_reset_token;
-  }
-}
-
 NewConnectionIdResult QuicConnection::OnNewConnectionIdFrameInner(
     const QuicNewConnectionIdFrame& frame) {
   if (peer_issued_cid_manager_ == nullptr) {
@@ -2021,16 +1537,12 @@ NewConnectionIdResult QuicConnection::OnNewConnectionIdFrameInner(
   if (duplicate_new_connection_id) {
     return NewConnectionIdResult::kDuplicateFrame;
   }
-  if (perspective_ == Perspective::IS_SERVER) {
-    OnClientConnectionIdAvailable();
-  }
   MaybeUpdateAckTimeout();
   return NewConnectionIdResult::kOk;
 }
 
 bool QuicConnection::OnNewConnectionIdFrame(
     const QuicNewConnectionIdFrame& frame) {
-  QUICHE_DCHECK(version().IsIetfQuic());
   QUIC_BUG_IF(quic_bug_10511_13, !connected_)
       << "Processing NEW_CONNECTION_ID frame when connection is closed. "
          "Received packet info: "
@@ -2060,7 +1572,6 @@ bool QuicConnection::OnNewConnectionIdFrame(
 
 bool QuicConnection::OnRetireConnectionIdFrame(
     const QuicRetireConnectionIdFrame& frame) {
-  QUICHE_DCHECK(version().IsIetfQuic());
   QUIC_BUG_IF(quic_bug_10511_14, !connected_)
       << "Processing RETIRE_CONNECTION_ID frame when connection is closed. "
          "Received packet info: "
@@ -2104,11 +1615,6 @@ bool QuicConnection::OnNewTokenFrame(const QuicNewTokenFrame& frame) {
   if (debug_visitor_ != nullptr) {
     debug_visitor_->OnNewTokenFrame(frame);
   }
-  if (perspective_ == Perspective::IS_SERVER) {
-    CloseConnection(QUIC_INVALID_NEW_TOKEN, "Server received new token frame.",
-                    ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return false;
-  }
   // NEW_TOKEN frame should insitgate ACKs.
   MaybeUpdateAckTimeout();
   visitor_->OnNewTokenReceived(frame.token);
@@ -2142,19 +1648,6 @@ bool QuicConnection::OnHandshakeDoneFrame(const QuicHandshakeDoneFrame& frame) {
          "is closed. Received packet "
          "info: "
       << last_received_packet_info_;
-  if (!version().IsIetfQuic()) {
-    CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION,
-                    "Handshake done frame is unsupported",
-                    ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return false;
-  }
-
-  if (perspective_ == Perspective::IS_SERVER) {
-    CloseConnection(IETF_QUIC_PROTOCOL_VIOLATION,
-                    "Server received handshake done frame.",
-                    ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return false;
-  }
 
   // Since a handshake done frame was received, this is not a connectivity
   // probe. A probe only contains a PING and full padding.
@@ -2196,7 +1689,6 @@ bool QuicConnection::OnAckFrequencyFrame(const QuicAckFrequencyFrame& frame) {
                     ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
     return false;
   }
-  QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 3, 7);
   if (auto packet_number_space =
           QuicUtils::GetPacketNumberSpace(
               last_received_packet_info_.decrypted_level) == APPLICATION_DATA) {
@@ -2225,7 +1717,6 @@ bool QuicConnection::OnImmediateAckFrame(const QuicImmediateAckFrame& frame) {
     QUIC_LOG_EVERY_N_SEC(ERROR, 120) << "Got unexpected ImmediateAck Frame.";
     return false;
   }
-  QUIC_RELOADABLE_FLAG_COUNT_N(quic_receive_ack_frequency, 1, 7);
   if (last_received_packet_info_.decrypted_level == ENCRYPTION_FORWARD_SECURE) {
     uber_received_packet_manager_.OnImmediateAckFrame();
   } else {
@@ -2535,22 +2026,6 @@ QuicConsumedData QuicConnection::SendStreamData(QuicStreamId id,
     return QuicConsumedData(0, false);
   }
 
-  if (perspective_ == Perspective::IS_SERVER && version().IsIetfQuic() &&
-      !IsHandshakeConfirmed()) {
-    if (in_probe_time_out_ && coalesced_packet_.NumberOfPackets() == 0u) {
-      // PTO fires while handshake is not confirmed. Do not preempt handshake
-      // data with stream data.
-      QUIC_CODE_COUNT(quic_try_to_send_half_rtt_data_when_pto_fires);
-      return QuicConsumedData(0, false);
-    }
-    if (coalesced_packet_.ContainsPacketOfEncryptionLevel(ENCRYPTION_INITIAL) &&
-        coalesced_packet_.NumberOfPackets() == 1u) {
-      // Handshake is not confirmed yet, if there is only an initial packet in
-      // the coalescer, try to bundle an ENCRYPTION_HANDSHAKE packet before
-      // sending stream data.
-      sent_packet_manager_.RetransmitDataOfSpaceIfAny(HANDSHAKE_DATA);
-    }
-  }
   // Opportunistically bundle an ack with every outgoing packet.
   // Particularly, we want to bundle with handshake packets since we don't
   // know which decrypter will be used on an ack packet following a handshake
@@ -2662,37 +2137,25 @@ void QuicConnection::OnUndecryptablePacket(const QuicEncryptedPacket& packet,
 
   if (has_decryption_key) {
     stats_.num_failed_authentication_packets_received++;
-    if (version().IsIetfQuic()) {
-      // Should always be non-null if has_decryption_key is true.
-      QUICHE_DCHECK(framer_.GetDecrypter(decryption_level));
-      const QuicPacketCount integrity_limit =
-          framer_.GetDecrypter(decryption_level)->GetIntegrityLimit();
-      QUIC_DVLOG(2) << ENDPOINT << "Checking AEAD integrity limits:"
-                    << " num_failed_authentication_packets_received="
-                    << stats_.num_failed_authentication_packets_received
-                    << " integrity_limit=" << integrity_limit;
-      if (stats_.num_failed_authentication_packets_received >=
-          integrity_limit) {
-        const std::string error_details = absl::StrCat(
-            "decrypter integrity limit reached:"
-            " num_failed_authentication_packets_received=",
-            stats_.num_failed_authentication_packets_received,
-            " integrity_limit=", integrity_limit);
-        CloseConnection(QUIC_AEAD_LIMIT_REACHED, error_details,
-                        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-      }
+    // Should always be non-null if has_decryption_key is true.
+    QUICHE_DCHECK(framer_.GetDecrypter(decryption_level));
+    const QuicPacketCount integrity_limit =
+        framer_.GetDecrypter(decryption_level)->GetIntegrityLimit();
+    QUIC_DVLOG(2) << ENDPOINT << "Checking AEAD integrity limits:"
+                  << " num_failed_authentication_packets_received="
+                  << stats_.num_failed_authentication_packets_received
+                  << " integrity_limit=" << integrity_limit;
+    if (stats_.num_failed_authentication_packets_received >= integrity_limit) {
+      const std::string error_details = absl::StrCat(
+          "decrypter integrity limit reached:"
+          " num_failed_authentication_packets_received=",
+          stats_.num_failed_authentication_packets_received,
+          " integrity_limit=", integrity_limit);
+      CloseConnection(QUIC_AEAD_LIMIT_REACHED, error_details,
+                      ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
     }
   }
 
-  if (version().IsIetfQuic() && perspective_ == Perspective::IS_SERVER &&
-      decryption_level == ENCRYPTION_ZERO_RTT && !has_decryption_key &&
-      had_zero_rtt_decrypter_) {
-    QUIC_CODE_COUNT_N(
-        quic_server_received_tls_zero_rtt_packet_after_discarding_decrypter, 1,
-        3);
-    stats_
-        .num_tls_server_zero_rtt_packets_received_after_discarding_decrypter++;
-  }
 }
 
 bool QuicConnection::ShouldEnqueueUnDecryptablePacket(
@@ -2710,13 +2173,12 @@ bool QuicConnection::ShouldEnqueueUnDecryptablePacket(
     // We do not queue more than max_undecryptable_packets_ packets.
     return false;
   }
-  if (version().IsIetfQuic() && decryption_level == ENCRYPTION_INITIAL) {
+  if (decryption_level == ENCRYPTION_INITIAL) {
     // When the corresponding decryption key is not available, all
     // non-Initial packets should be buffered until the handshake is complete.
     return false;
   }
-  if (perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic() &&
-      decryption_level == ENCRYPTION_ZERO_RTT) {
+  if (decryption_level == ENCRYPTION_ZERO_RTT) {
     // Only clients send Zero RTT packets in IETF QUIC.
     QUIC_PEER_BUG(quic_peer_bug_client_received_zero_rtt)
         << "Client received a Zero RTT packet, not buffering.";
@@ -2770,9 +2232,7 @@ void QuicConnection::ProcessUdpPacket(const QuicSocketAddress& self_address,
   }
 
   if (!direct_peer_address_.IsInitialized()) {
-    if (perspective_ == Perspective::IS_CLIENT) {
-      AddKnownServerAddress(last_received_packet_info_.source_address);
-    }
+    AddKnownServerAddress(last_received_packet_info_.source_address);
     UpdatePeerAddress(last_received_packet_info_.source_address);
   }
 
@@ -2831,16 +2291,6 @@ void QuicConnection::ProcessUdpPacket(const QuicSocketAddress& self_address,
       << sent_packet_manager_.GetLargestObserved()
       << ", highest_packet_sent_before_effective_peer_migration_ = "
       << highest_packet_sent_before_effective_peer_migration_;
-  if (!framer_.version().IsIetfQuic() &&
-      active_effective_peer_migration_type_ != NO_CHANGE &&
-      sent_packet_manager_.GetLargestObserved().IsInitialized() &&
-      (!highest_packet_sent_before_effective_peer_migration_.IsInitialized() ||
-       sent_packet_manager_.GetLargestObserved() >
-           highest_packet_sent_before_effective_peer_migration_)) {
-    if (perspective_ == Perspective::IS_SERVER) {
-      OnEffectivePeerMigrationValidated(/*is_migration_linkable=*/true);
-    }
-  }
 
   if (!MaybeProcessCoalescedPackets()) {
     MaybeProcessUndecryptablePackets();
@@ -2920,8 +2370,7 @@ void QuicConnection::WriteIfNotBlocked() {
 }
 
 void QuicConnection::MaybeClearQueuedPacketsOnPathChange() {
-  if (version().IsIetfQuic() && peer_issued_cid_manager_ != nullptr &&
-      HasQueuedPackets()) {
+  if (peer_issued_cid_manager_ != nullptr && HasQueuedPackets()) {
     // Discard packets serialized with the connection ID on the old code path.
     // It is possible to clear queued packets only if connection ID changes.
     // However, the case where connection ID is unchanged and queued packets are
@@ -2932,57 +2381,27 @@ void QuicConnection::MaybeClearQueuedPacketsOnPathChange() {
 
 void QuicConnection::ReplaceInitialServerConnectionId(
     const QuicConnectionId& new_server_connection_id) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT);
-  if (version().IsIetfQuic()) {
-    if (new_server_connection_id.IsEmpty()) {
-      peer_issued_cid_manager_ = nullptr;
+  if (new_server_connection_id.IsEmpty()) {
+    peer_issued_cid_manager_ = nullptr;
+  } else {
+    if (peer_issued_cid_manager_ != nullptr) {
+      QUIC_BUG_IF(quic_bug_12714_22,
+                  !peer_issued_cid_manager_->IsConnectionIdActive(
+                      default_path_.server_connection_id))
+          << "Connection ID replaced header is no longer active. old id: "
+          << default_path_.server_connection_id
+          << " new_id: " << new_server_connection_id;
+      peer_issued_cid_manager_->ReplaceConnectionId(
+          default_path_.server_connection_id, new_server_connection_id);
     } else {
-      if (peer_issued_cid_manager_ != nullptr) {
-        QUIC_BUG_IF(quic_bug_12714_22,
-                    !peer_issued_cid_manager_->IsConnectionIdActive(
-                        default_path_.server_connection_id))
-            << "Connection ID replaced header is no longer active. old id: "
-            << default_path_.server_connection_id
-            << " new_id: " << new_server_connection_id;
-        peer_issued_cid_manager_->ReplaceConnectionId(
-            default_path_.server_connection_id, new_server_connection_id);
-      } else {
-        peer_issued_cid_manager_ =
-            std::make_unique<QuicPeerIssuedConnectionIdManager>(
-                kMinNumOfActiveConnectionIds, new_server_connection_id, clock_,
-                alarm_factory_, this, context());
-      }
+      peer_issued_cid_manager_ =
+          std::make_unique<QuicPeerIssuedConnectionIdManager>(
+              kMinNumOfActiveConnectionIds, new_server_connection_id, clock_,
+              alarm_factory_, this, context());
     }
   }
   default_path_.server_connection_id = new_server_connection_id;
   packet_creator_.SetServerConnectionId(default_path_.server_connection_id);
-}
-
-void QuicConnection::FindMatchingOrNewClientConnectionIdOrToken(
-    const PathState& default_path, const PathState& alternative_path,
-    const QuicConnectionId& server_connection_id,
-    QuicConnectionId* client_connection_id,
-    std::optional<StatelessResetToken>* stateless_reset_token) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_SERVER &&
-                version().IsIetfQuic());
-  if (peer_issued_cid_manager_ == nullptr ||
-      server_connection_id == default_path.server_connection_id) {
-    *client_connection_id = default_path.client_connection_id;
-    *stateless_reset_token = default_path.stateless_reset_token;
-    return;
-  }
-  if (server_connection_id == alternative_path_.server_connection_id) {
-    *client_connection_id = alternative_path.client_connection_id;
-    *stateless_reset_token = alternative_path.stateless_reset_token;
-    return;
-  }
-  auto* connection_id_data =
-      peer_issued_cid_manager_->ConsumeOneUnusedConnectionId();
-  if (connection_id_data == nullptr) {
-    return;
-  }
-  *client_connection_id = connection_id_data->connection_id;
-  *stateless_reset_token = connection_id_data->stateless_reset_token;
 }
 
 bool QuicConnection::FindOnPathConnectionIds(
@@ -3011,7 +2430,6 @@ bool QuicConnection::FindOnPathConnectionIds(
 }
 
 void QuicConnection::SetDefaultPathState(PathState new_path_state) {
-  QUICHE_DCHECK(version().IsIetfQuic());
   default_path_ = std::move(new_path_state);
   packet_creator_.SetClientConnectionId(default_path_.client_connection_id);
   packet_creator_.SetServerConnectionId(default_path_.server_connection_id);
@@ -3035,70 +2453,12 @@ void QuicConnection::GenerateNewOutgoingFlowLabel() {
 }
 
 bool QuicConnection::ProcessValidatedPacket(const QuicPacketHeader& header) {
-  if (perspective_ == Perspective::IS_CLIENT && version().IsIetfQuic() &&
-      direct_peer_address_.IsInitialized() &&
+  if (direct_peer_address_.IsInitialized() &&
       last_received_packet_info_.source_address.IsInitialized() &&
       PeerAddressChanged() &&
       !IsKnownServerAddress(last_received_packet_info_.source_address)) {
     // Discard packets received from unseen server addresses.
     return false;
-  }
-
-  if (perspective_ == Perspective::IS_SERVER &&
-      default_path_.self_address.IsInitialized() &&
-      last_received_packet_info_.destination_address.IsInitialized() &&
-      default_path_.self_address !=
-          last_received_packet_info_.destination_address) {
-    // Allow change between pure IPv4 and equivalent mapped IPv4 address.
-    if (default_path_.self_address.port() !=
-            last_received_packet_info_.destination_address.port() ||
-        default_path_.self_address.host().Normalized() !=
-            last_received_packet_info_.destination_address.host()
-                .Normalized()) {
-      if (!visitor_->AllowSelfAddressChange()) {
-        const std::string error_details = absl::StrCat(
-            "Self address migration is not supported at the server, current "
-            "address: ",
-            default_path_.self_address.ToString(),
-            ", expected server preferred address: ",
-            expected_server_preferred_address_.ToString(),
-            ", received packet address: ",
-            last_received_packet_info_.destination_address.ToString(),
-            ", size: ", last_received_packet_info_.length,
-            ", packet number: ", header.packet_number.ToString(),
-            ", encryption level: ",
-            EncryptionLevelToString(
-                last_received_packet_info_.decrypted_level));
-        QUIC_LOG_EVERY_N_SEC(INFO, 100) << error_details;
-        QUIC_CODE_COUNT(quic_dropped_packets_with_changed_server_address);
-        return false;
-      }
-    }
-    default_path_.self_address = last_received_packet_info_.destination_address;
-  }
-
-  if (GetQuicReloadableFlag(quic_use_received_client_addresses_cache) &&
-      perspective_ == Perspective::IS_SERVER &&
-      !last_received_packet_info_.actual_destination_address.IsInitialized() &&
-      last_received_packet_info_.source_address.IsInitialized()) {
-    QUIC_RELOADABLE_FLAG_COUNT(quic_use_received_client_addresses_cache);
-    // Record client address of packets received on server original address.
-    received_client_addresses_cache_.Insert(
-        last_received_packet_info_.source_address,
-        std::make_unique<bool>(true));
-  }
-
-  if (perspective_ == Perspective::IS_SERVER &&
-      last_received_packet_info_.actual_destination_address.IsInitialized() &&
-      !IsHandshakeConfirmed() &&
-      GetEffectivePeerAddressFromCurrentPacket() !=
-          default_path_.peer_address) {
-    // Our client implementation has an optimization to spray packets from
-    // different sockets to the server's preferred address before handshake
-    // gets confirmed. In this case, do not kick off client address migration
-    // detection.
-    QUICHE_DCHECK(expected_server_preferred_address_.IsInitialized());
-    last_received_packet_info_.source_address = direct_peer_address_;
   }
 
   if (PacketCanReplaceServerConnectionId(header, perspective_) &&
@@ -3125,28 +2485,16 @@ bool QuicConnection::ProcessValidatedPacket(const QuicPacketHeader& header) {
   }
 
   if (!version_negotiated_) {
-    if (perspective_ == Perspective::IS_CLIENT) {
-      QUICHE_DCHECK(!header.version_flag ||
-                    header.form != GOOGLE_QUIC_Q043_PACKET);
-      version_negotiated_ = true;
-      OnSuccessfulVersionNegotiation();
-    }
+    QUICHE_DCHECK(!header.version_flag ||
+                  header.form != GOOGLE_QUIC_Q043_PACKET);
+    version_negotiated_ = true;
+    OnSuccessfulVersionNegotiation();
   }
 
   if (last_received_packet_info_.length > largest_received_packet_size_) {
     largest_received_packet_size_ = last_received_packet_info_.length;
   }
 
-  if (perspective_ == Perspective::IS_SERVER &&
-      encryption_level_ == ENCRYPTION_INITIAL &&
-      last_received_packet_info_.length > packet_creator_.max_packet_length()) {
-    if (GetQuicFlag(quic_use_lower_server_response_mtu_for_test)) {
-      SetMaxPacketLength(
-          std::min(last_received_packet_info_.length, QuicByteCount(1250)));
-    } else {
-      SetMaxPacketLength(last_received_packet_info_.length);
-    }
-  }
   return true;
 }
 
@@ -3194,8 +2542,7 @@ void QuicConnection::WriteQueuedPackets() {
       continue;
     }
     if (IsWriteError(result.status)) {
-      if (perspective_ == Perspective::IS_CLIENT &&
-          visitor_->MaybeMitigateWriteError(result)) {
+      if (visitor_->MaybeMitigateWriteError(result)) {
         result.status = WRITE_STATUS_BLOCKED;
       } else {
         OnWriteError(result.error_code);
@@ -3216,7 +2563,7 @@ void QuicConnection::WriteQueuedPackets() {
 
 void QuicConnection::MarkZeroRttPacketsForRetransmission(int reject_reason) {
   sent_packet_manager_.MarkZeroRttPacketsForRetransmission();
-  if (debug_visitor_ != nullptr && version().IsIetfQuic()) {
+  if (debug_visitor_ != nullptr) {
     debug_visitor_->OnZeroRttRejected(reject_reason);
   }
 }
@@ -3225,13 +2572,9 @@ void QuicConnection::NeuterUnencryptedPackets() {
   sent_packet_manager_.NeuterUnencryptedPackets();
   // This may have changed the retransmission timer, so re-arm it.
   SetRetransmissionAlarm();
-  if (default_enable_5rto_blackhole_detection_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_default_enable_5rto_blackhole_detection2,
-                                 1, 3);
-    // Consider this as forward progress since this is called when initial key
-    // gets discarded (or previous unencrypted data is not needed anymore).
-    OnForwardProgressMade();
-  }
+  // Consider this as forward progress since this is called when initial key
+  // gets discarded (or previous unencrypted data is not needed anymore).
+  OnForwardProgressMade();
   if (SupportsMultiplePacketNumberSpaces()) {
     // Stop sending ack of initial packet number space.
     uber_received_packet_manager_.ResetAckStates(ENCRYPTION_INITIAL);
@@ -3248,14 +2591,9 @@ bool QuicConnection::IsMissingDestinationConnectionID() const {
 
 bool QuicConnection::ShouldGeneratePacket(
     HasRetransmittableData retransmittable, IsHandshake handshake) {
-  QUICHE_DCHECK(handshake != IS_HANDSHAKE ||
-                VersionIsIetfQuic(transport_version()))
-      << ENDPOINT
-      << "Handshake in STREAM frames should not check ShouldGeneratePacket";
   if (IsMissingDestinationConnectionID()) {
-    QUICHE_DCHECK(version().IsIetfQuic());
     QUIC_CODE_COUNT(quic_generate_packet_blocked_by_no_connection_id);
-    QUIC_BUG_IF(quic_bug_90265_1, perspective_ == Perspective::IS_CLIENT);
+    QUIC_BUG(quic_bug_90265_1);
     QUIC_DLOG(INFO) << ENDPOINT
                     << "There is no destination connection ID available to "
                        "generate packet.";
@@ -3327,8 +2665,7 @@ bool QuicConnection::CanWrite(HasRetransmittableData retransmittable) {
     return false;
   }
 
-  if (version().IsIetfQuic() &&
-      framer_.HasEncrypterOfEncryptionLevel(ENCRYPTION_INITIAL) &&
+  if (framer_.HasEncrypterOfEncryptionLevel(ENCRYPTION_INITIAL) &&
       framer_.is_processing_packet()) {
     // While we still have initial keys, suppress sending in mid of packet
     // processing.
@@ -3492,18 +2829,6 @@ bool QuicConnection::WritePacket(SerializedPacket* packet) {
   WriteResult result(WRITE_STATUS_OK, encrypted_length);
   QuicSocketAddress send_to_address = packet->peer_address;
   QuicSocketAddress send_from_address = self_address();
-  if (perspective_ == Perspective::IS_SERVER &&
-      expected_server_preferred_address_.IsInitialized() &&
-      received_client_addresses_cache_.Lookup(send_to_address) ==
-          received_client_addresses_cache_.end()) {
-    // Given server has not received packets from send_to_address to
-    // self_address(), most NATs do not allow packets from self_address() to
-    // send_to_address to go through. Override packet's self address to
-    // expected_server_preferred_address_.
-    // TODO(b/262386897): server should validate reverse path before changing
-    // self address of packets to send.
-    send_from_address = expected_server_preferred_address_;
-  }
   // Self address is always the default self address on this code path.
   const bool send_on_current_path = send_to_address == peer_address();
   if (!send_on_current_path) {
@@ -3524,8 +2849,7 @@ bool QuicConnection::WritePacket(SerializedPacket* packet) {
       }
       return true;
     case COALESCE:
-      QUIC_BUG_IF(quic_bug_12714_24,
-                  !version().IsIetfQuic() || coalescing_done_);
+      QUIC_BUG_IF(quic_bug_12714_24, coalescing_done_);
       if (!coalesced_packet_.MaybeCoalescePacket(
               *packet, send_from_address, send_to_address,
               helper_->GetStreamSendBufferAllocator(),
@@ -3606,7 +2930,7 @@ bool QuicConnection::WritePacket(SerializedPacket* packet) {
       WRITE_STATUS_NUM_VALUES,
       "Status code returned by writer_->WritePacket() in QuicConnection.");
 
-  if (IsWriteError(result.status) && perspective_ == Perspective::IS_CLIENT &&
+  if (IsWriteError(result.status) &&
       visitor_->MaybeMitigateWriteError(result)) {
     QUIC_DLOG(INFO) << "Write error mitigated. Treat it as write blocked.";
     result.status = WRITE_STATUS_BLOCKED;
@@ -3714,13 +3038,6 @@ bool QuicConnection::WritePacket(SerializedPacket* packet) {
       packet, packet_send_time, packet->transmission_type,
       IsRetransmittable(*packet), /*measure_rtt=*/send_on_current_path,
       last_ecn_codepoint_sent_);
-  QUIC_BUG_IF(quic_bug_12714_25,
-              perspective_ == Perspective::IS_SERVER &&
-                  default_enable_5rto_blackhole_detection_ &&
-                  blackhole_detector_.IsDetectionInProgress() &&
-                  !sent_packet_manager_.HasInFlightPackets())
-      << ENDPOINT
-      << "Trying to start blackhole detection without no bytes in flight";
 
   if (debug_visitor_ != nullptr) {
     if (sent_packet_manager_.unacked_packets().empty()) {
@@ -3794,10 +3111,6 @@ bool QuicConnection::WritePacket(SerializedPacket* packet) {
 
 bool QuicConnection::MaybeHandleAeadConfidentialityLimits(
     const SerializedPacket& packet) {
-  if (!version().IsIetfQuic()) {
-    return false;
-  }
-
   if (packet.encryption_level != ENCRYPTION_FORWARD_SECURE) {
     QUIC_BUG(quic_bug_12714_26)
         << "MaybeHandleAeadConfidentialityLimits called on non 1-RTT packet";
@@ -4007,7 +3320,7 @@ void QuicConnection::OnWriteError(int error_code) {
 }
 
 QuicPacketBuffer QuicConnection::GetPacketBuffer() {
-  if (version().IsIetfQuic() && !coalescing_done_) {
+  if (!coalescing_done_) {
     // Do not use writer's packet buffer for coalesced packets which may
     // contain multiple QUIC packets.
     return {nullptr, nullptr};
@@ -4095,34 +3408,8 @@ void QuicConnection::OnInvalidEcnFeedback() {
   packet_writer_params_.ecn_codepoint = ECN_NOT_ECT;
 }
 
-std::unique_ptr<QuicSelfIssuedConnectionIdManager>
-QuicConnection::MakeSelfIssuedConnectionIdManager() {
-  QUICHE_DCHECK((perspective_ == Perspective::IS_CLIENT &&
-                 !default_path_.client_connection_id.IsEmpty()) ||
-                (perspective_ == Perspective::IS_SERVER &&
-                 !default_path_.server_connection_id.IsEmpty()));
-  return std::make_unique<QuicSelfIssuedConnectionIdManager>(
-      kMinNumOfActiveConnectionIds,
-      perspective_ == Perspective::IS_CLIENT
-          ? default_path_.client_connection_id
-          : default_path_.server_connection_id,
-      clock_, alarm_factory_, this, context(), connection_id_generator_);
-}
-
-void QuicConnection::MaybeSendConnectionIdToClient() {
-  if (perspective_ == Perspective::IS_CLIENT) {
-    return;
-  }
-  QUICHE_DCHECK(self_issued_cid_manager_ != nullptr);
-  self_issued_cid_manager_->MaybeSendNewConnectionIds();
-}
-
 void QuicConnection::OnHandshakeComplete() {
   sent_packet_manager_.SetHandshakeConfirmed();
-  if (version().IsIetfQuic() && perspective_ == Perspective::IS_SERVER &&
-      self_issued_cid_manager_ != nullptr) {
-    self_issued_cid_manager_->MaybeSendNewConnectionIds();
-  }
   if (send_ack_frequency_on_handshake_completion_ &&
       sent_packet_manager_.CanSendAckFrequency()) {
     auto ack_frequency_frame =
@@ -4139,15 +3426,11 @@ void QuicConnection::OnHandshakeComplete() {
   }
   // This may have changed the retransmission timer, so re-arm it.
   SetRetransmissionAlarm();
-  if (default_enable_5rto_blackhole_detection_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_default_enable_5rto_blackhole_detection2,
-                                 2, 3);
-    OnForwardProgressMade();
-  }
+  OnForwardProgressMade();
   if (!SupportsMultiplePacketNumberSpaces()) {
     // The client should immediately ack the SHLO to confirm the handshake is
     // complete with the server.
-    if (perspective_ == Perspective::IS_CLIENT && ack_frame_updated()) {
+    if (ack_frame_updated()) {
       ack_alarm().Update(clock_->ApproximateNow(), QuicTime::Delta::Zero());
     }
     return;
@@ -4325,8 +3608,7 @@ void QuicConnection::OnRetransmissionAlarm() {
       QUIC_CODE_COUNT(quic_generated_new_flow_label_on_pto);
     }
   }
-  if (default_enable_5rto_blackhole_detection_ &&
-      !sent_packet_manager_.HasInFlightPackets() &&
+  if (!sent_packet_manager_.HasInFlightPackets() &&
       blackhole_detector_.IsDetectionInProgress()) {
     // Stop detection in quiescence.
     QUICHE_DCHECK_EQ(QuicSentPacketManager::LOSS_MODE, retransmission_mode);
@@ -4393,7 +3675,7 @@ void QuicConnection::OnRetransmissionAlarm() {
         << sent_packet_manager_.pending_timer_transmission_count();
     if (multi_port_probing_on_rto_ && IsHandshakeConfirmed() &&
         HasUnusedConnectionId()) {
-      QUICHE_DCHECK(multi_port_stats_ != nullptr && version().IsIetfQuic());
+      QUICHE_DCHECK(multi_port_stats_ != nullptr);
 
       QUIC_VLOG(1) << "Maybe creating multiport path on PTO.";
       MaybeCreateMultiPortPath();
@@ -4555,9 +3837,7 @@ void QuicConnection::QueueUndecryptablePacket(
   QUIC_DVLOG(1) << ENDPOINT << "Queueing undecryptable packet.";
   undecryptable_packets_.emplace_back(packet, decryption_level,
                                       last_received_packet_info_);
-  if (perspective_ == Perspective::IS_CLIENT) {
-    SetRetransmissionAlarm();
-  }
+  SetRetransmissionAlarm();
 }
 
 void QuicConnection::OnProcessUndecryptablePacketsAlarm() {
@@ -4599,9 +3879,8 @@ void QuicConnection::MaybeProcessUndecryptablePackets() {
       ++stats_.packets_processed;
       continue;
     }
-    const bool has_decryption_key =
-        version().IsIetfQuic() && framer_.HasDecrypterOfEncryptionLevel(
-                                      undecryptable_packet->encryption_level);
+    const bool has_decryption_key = framer_.HasDecrypterOfEncryptionLevel(
+        undecryptable_packet->encryption_level);
     if (framer_.error() == QUIC_DECRYPTION_FAILURE &&
         ShouldEnqueueUnDecryptablePacket(undecryptable_packet->encryption_level,
                                          has_decryption_key)) {
@@ -4625,9 +3904,7 @@ void QuicConnection::MaybeProcessUndecryptablePackets() {
     }
     std::deque<UndecryptablePacket>().swap(undecryptable_packets_);
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    SetRetransmissionAlarm();
-  }
+  SetRetransmissionAlarm();
 }
 
 void QuicConnection::QueueCoalescedPacket(const QuicEncryptedPacket& packet) {
@@ -4721,9 +3998,7 @@ void QuicConnection::SendConnectionClosePacket(
     QUIC_DLOG(INFO) << ENDPOINT << "Sending connection close packet.";
     ScopedEncryptionLevelContext encryption_level_context(
         this, GetConnectionCloseEncryptionLevel());
-    if (version().IsIetfQuic()) {
-      coalesced_packet_.Clear();
-    }
+    coalesced_packet_.Clear();
     ClearQueuedPackets();
     // If there was a packet write error, write the smallest close possible.
     ScopedPacketFlusher flusher(this);
@@ -4739,9 +4014,7 @@ void QuicConnection::SendConnectionClosePacket(
         framer_.current_received_frame_type());
     packet_creator_.ConsumeRetransmittableControlFrame(QuicFrame(frame));
     packet_creator_.FlushCurrentPacket();
-    if (version().IsIetfQuic()) {
-      FlushCoalescedPacket();
-    }
+    FlushCoalescedPacket();
     ClearQueuedPackets();
     return;
   }
@@ -4749,9 +4022,7 @@ void QuicConnection::SendConnectionClosePacket(
 
   // Now that the connection is being closed, discard any unsent packets
   // so the only packets to be sent will be connection close packets.
-  if (version().IsIetfQuic()) {
-    coalesced_packet_.Clear();
-  }
+  coalesced_packet_.Clear();
   ClearQueuedPackets();
 
   for (EncryptionLevel level :
@@ -4774,20 +4045,13 @@ void QuicConnection::SendConnectionClosePacket(
       packet_creator_.FlushAckFrame(frames);
     }
 
-    if (level == ENCRYPTION_FORWARD_SECURE &&
-        perspective_ == Perspective::IS_SERVER) {
-      visitor_->BeforeConnectionCloseSent();
-    }
-
     auto* frame = new QuicConnectionCloseFrame(
         transport_version(), error, ietf_error, details,
         framer_.current_received_frame_type());
     packet_creator_.ConsumeRetransmittableControlFrame(QuicFrame(frame));
     packet_creator_.FlushCurrentPacket();
   }
-  if (version().IsIetfQuic()) {
-    FlushCoalescedPacket();
-  }
+  FlushCoalescedPacket();
   // Since the connection is closing, if the connection close packets were not
   // sent, then they should be discarded.
   ClearQueuedPackets();
@@ -4874,9 +4138,7 @@ void QuicConnection::SetNetworkTimeouts(QuicTime::Delta handshake_timeout,
                 << " idle_timeout:" << idle_timeout.ToMilliseconds();
   // Adjust the idle timeout on client and server to prevent clients from
   // sending requests to servers which have already closed the connection.
-  if (perspective_ == Perspective::IS_SERVER) {
-    idle_timeout = idle_timeout + QuicTime::Delta::FromSeconds(3);
-  } else if (idle_timeout > QuicTime::Delta::FromSeconds(1)) {
+  if (idle_timeout > QuicTime::Delta::FromSeconds(1)) {
     idle_timeout = idle_timeout - QuicTime::Delta::FromSeconds(1);
   }
   idle_network_detector_.SetTimeouts(handshake_timeout, idle_timeout);
@@ -4916,14 +4178,6 @@ void QuicConnection::SetRetransmissionAlarm() {
       !sent_packet_manager_
            .GetEarliestPacketSentTimeForPto(&packet_number_space)
            .IsInitialized()) {
-    // Before handshake gets confirmed, GetEarliestPacketSentTimeForPto
-    // returning 0 indicates no packets are in flight or only application data
-    // is in flight.
-    if (perspective_ == Perspective::IS_SERVER) {
-      // No need to arm PTO on server side.
-      retransmission_alarm().Cancel();
-      return;
-    }
     if (retransmission_alarm().IsSet() &&
         GetRetransmissionDeadline() > retransmission_alarm().deadline()) {
       // Do not postpone armed PTO on the client side.
@@ -5001,13 +4255,9 @@ QuicConnection::ScopedPacketFlusher::~ScopedPacketFlusher() {
     // many higher space packets as possible (via for loop inside
     // MaybeCoalescePacketOfHigherSpace) to fill the remaining space in the
     // coalescer.
-    if (connection_->version().IsIetfQuic()) {
-      connection_->MaybeCoalescePacketOfHigherSpace();
-    }
+    connection_->MaybeCoalescePacketOfHigherSpace();
     connection_->packet_creator_.Flush();
-    if (connection_->version().IsIetfQuic()) {
-      connection_->FlushCoalescedPacket();
-    }
+    connection_->FlushCoalescedPacket();
     connection_->FlushPackets();
 
     if (!connection_->connected()) {
@@ -5163,12 +4413,6 @@ bool QuicConnection::IsTerminationPacket(const SerializedPacket& packet,
   return false;
 }
 
-void QuicConnection::SetMtuDiscoveryTarget(QuicByteCount target) {
-  QUIC_DVLOG(2) << ENDPOINT << "SetMtuDiscoveryTarget: " << target;
-  mtu_discoverer_.Disable();
-  mtu_discoverer_.Enable(max_packet_length(), GetLimitedMaxPacketSize(target));
-}
-
 QuicByteCount QuicConnection::GetLimitedMaxPacketSize(
     QuicByteCount suggested_max_packet_size) {
   if (!peer_address().IsInitialized()) {
@@ -5212,10 +4456,6 @@ bool QuicConnection::SendConnectivityProbingPacket(
         << "disconnected.";
     return false;
   }
-  if (perspective_ == Perspective::IS_SERVER && probing_writer == nullptr) {
-    // Server can use default packet writer to write packet.
-    probing_writer = writer_;
-  }
   QUICHE_DCHECK(probing_writer);
 
   if (probing_writer->IsWriteBlocked()) {
@@ -5235,20 +4475,14 @@ bool QuicConnection::SendConnectivityProbingPacket(
                   << default_path_.server_connection_id;
 
   std::unique_ptr<SerializedPacket> probing_packet;
-  if (!version().IsIetfQuic()) {
-    // For gQUIC, generate a padded ping regardless of whether this is a
-    // request or a response.
-    probing_packet = packet_creator_.SerializeGQuicConnectivityProbingPacket();
-  } else {
-    // IETF QUIC path challenge.
-    // Send a path probe request using IETF QUIC PATH_CHALLENGE frame.
-    QuicPathFrameBuffer transmitted_connectivity_probe_payload;
-    random_generator_->RandBytes(&transmitted_connectivity_probe_payload,
-                                 sizeof(QuicPathFrameBuffer));
-    probing_packet =
-        packet_creator_.SerializePathChallengeConnectivityProbingPacket(
-            transmitted_connectivity_probe_payload);
-  }
+  // IETF QUIC path challenge.
+  // Send a path probe request using IETF QUIC PATH_CHALLENGE frame.
+  QuicPathFrameBuffer transmitted_connectivity_probe_payload;
+  random_generator_->RandBytes(&transmitted_connectivity_probe_payload,
+                               sizeof(QuicPathFrameBuffer));
+  probing_packet =
+      packet_creator_.SerializePathChallengeConnectivityProbingPacket(
+          transmitted_connectivity_probe_payload);
   QUICHE_DCHECK_EQ(IsRetransmittable(*probing_packet), NO_RETRANSMITTABLE_DATA);
   return WritePacketUsingWriter(std::move(probing_packet), probing_writer,
                                 self_address(), peer_address,
@@ -5322,11 +4556,6 @@ bool QuicConnection::WritePacketUsingWriter(
   return true;
 }
 
-void QuicConnection::DisableMtuDiscovery() {
-  mtu_discoverer_.Disable();
-  mtu_discovery_alarm().Cancel();
-}
-
 void QuicConnection::OnMtuDiscoveryAlarm() {
   QUICHE_DCHECK(connected());
   QUICHE_DCHECK(!mtu_discovery_alarm().IsSet());
@@ -5348,13 +4577,8 @@ void QuicConnection::OnEffectivePeerMigrationValidated(
     return;
   }
   highest_packet_sent_before_effective_peer_migration_.Clear();
-  const bool send_address_token =
-      active_effective_peer_migration_type_ != PORT_CHANGE;
   active_effective_peer_migration_type_ = NO_CHANGE;
   ++stats_.num_validated_peer_migration;
-  if (!framer_.version().IsIetfQuic()) {
-    return;
-  }
   if (debug_visitor_ != nullptr) {
     const QuicTime now = clock_->ApproximateNow();
     if (now >= stats_.handshake_completion_time) {
@@ -5369,212 +4593,6 @@ void QuicConnection::OnEffectivePeerMigrationValidated(
   // Lift anti-amplification limit.
   default_path_.validated = true;
   alternative_path_.Clear();
-  if (send_address_token) {
-    visitor_->MaybeSendAddressToken();
-  }
-}
-
-void QuicConnection::StartEffectivePeerMigration(AddressChangeType type) {
-  // TODO(fayang): Currently, all peer address change type are allowed. Need to
-  // add a method ShouldAllowPeerAddressChange(PeerAddressChangeType type) to
-  // determine whether |type| is allowed.
-  if (!framer_.version().IsIetfQuic()) {
-    if (type == NO_CHANGE) {
-      QUIC_BUG(quic_bug_10511_35)
-          << "EffectivePeerMigration started without address change.";
-      return;
-    }
-    QUIC_DLOG(INFO)
-        << ENDPOINT << "Effective peer's ip:port changed from "
-        << default_path_.peer_address.ToString() << " to "
-        << GetEffectivePeerAddressFromCurrentPacket().ToString()
-        << ", address change type is " << type
-        << ", migrating connection without validating new client address.";
-
-    highest_packet_sent_before_effective_peer_migration_ =
-        sent_packet_manager_.GetLargestSentPacket();
-    default_path_.peer_address = GetEffectivePeerAddressFromCurrentPacket();
-    active_effective_peer_migration_type_ = type;
-
-    OnConnectionMigration();
-    return;
-  }
-
-  if (type == NO_CHANGE) {
-    UpdatePeerAddress(last_received_packet_info_.source_address);
-    QUIC_BUG(quic_bug_10511_36)
-        << "EffectivePeerMigration started without address change.";
-    return;
-  }
-  // There could be pending NEW_TOKEN_FRAME triggered by non-probing
-  // PATH_RESPONSE_FRAME in the same packet or pending padding bytes in the
-  // packet creator.
-  packet_creator_.FlushCurrentPacket();
-  packet_creator_.SendRemainingPendingPadding();
-  if (!connected_) {
-    return;
-  }
-
-  // Action items:
-  //   1. Switch congestion controller;
-  //   2. Update default_path_ (addresses, validation and bytes accounting);
-  //   3. Save previous default path if needed;
-  //   4. Kick off reverse path validation if needed.
-  // Items 1 and 2 are must-to-do. Items 3 and 4 depends on if the new address
-  // is validated or not and which path the incoming packet is on.
-
-  const QuicSocketAddress current_effective_peer_address =
-      GetEffectivePeerAddressFromCurrentPacket();
-  QUIC_DLOG(INFO) << ENDPOINT << "Effective peer's ip:port changed from "
-                  << default_path_.peer_address.ToString() << " to "
-                  << current_effective_peer_address.ToString()
-                  << ", address change type is " << type
-                  << ", migrating connection.";
-
-  const QuicSocketAddress previous_direct_peer_address = direct_peer_address_;
-  PathState previous_default_path = std::move(default_path_);
-  active_effective_peer_migration_type_ = type;
-  MaybeClearQueuedPacketsOnPathChange();
-  OnConnectionMigration();
-
-  // Update congestion controller if the address change type is not PORT_CHANGE.
-  if (type == PORT_CHANGE) {
-    QUICHE_DCHECK(previous_default_path.validated ||
-                  (alternative_path_.validated &&
-                   alternative_path_.send_algorithm != nullptr));
-    // No need to store previous congestion controller because either the new
-    // default path is validated or the alternative path is validated and
-    // already has associated congestion controller.
-  } else {
-    previous_default_path.rtt_stats.emplace();
-    previous_default_path.rtt_stats->CloneFrom(
-        *sent_packet_manager_.GetRttStats());
-    // If the new peer address share the same IP with the alternative path, the
-    // connection should switch to the congestion controller of the alternative
-    // path. Otherwise, the connection should use a brand new one.
-    // In order to re-use existing code in sent_packet_manager_, reset
-    // congestion controller to initial state first and then change to the one
-    // on alternative path.
-    // TODO(danzh) combine these two steps into one after deprecating gQUIC.
-    previous_default_path.send_algorithm = OnPeerIpAddressChanged();
-
-    if (alternative_path_.peer_address.host() ==
-            current_effective_peer_address.host() &&
-        alternative_path_.send_algorithm != nullptr &&
-        alternative_path_.rtt_stats.has_value()) {
-      // Update the default path with the congestion controller of the
-      // alternative path.
-      sent_packet_manager_.SetSendAlgorithm(
-          alternative_path_.send_algorithm.release());
-      sent_packet_manager_.SetRttStats(*alternative_path_.rtt_stats);
-
-      // Explicitly clear alternative_path_.rtt_stats
-      alternative_path_.rtt_stats = std::nullopt;
-    }
-  }
-  // Update to the new peer address.
-  UpdatePeerAddress(last_received_packet_info_.source_address);
-  // Update the default path.
-  if (IsAlternativePath(last_received_packet_info_.destination_address,
-                        current_effective_peer_address)) {
-    SetDefaultPathState(std::move(alternative_path_));
-  } else {
-    QuicConnectionId client_connection_id;
-    std::optional<StatelessResetToken> stateless_reset_token;
-    FindMatchingOrNewClientConnectionIdOrToken(
-        previous_default_path, alternative_path_,
-        GetDestinationConnectionId(last_received_packet_info_),
-        &client_connection_id, &stateless_reset_token);
-    SetDefaultPathState(
-        PathState(last_received_packet_info_.destination_address,
-                  current_effective_peer_address, client_connection_id,
-                  GetDestinationConnectionId(last_received_packet_info_),
-                  stateless_reset_token));
-    // The path is considered validated if its peer IP address matches any
-    // validated path's peer IP address.
-    default_path_.validated =
-        (alternative_path_.peer_address.host() ==
-             current_effective_peer_address.host() &&
-         alternative_path_.validated) ||
-        (previous_default_path.validated && type == PORT_CHANGE);
-  }
-  if (!last_received_packet_info_.received_bytes_counted) {
-    // Increment bytes counting on the new default path.
-    default_path_.bytes_received_before_address_validation +=
-        last_received_packet_info_.length;
-    last_received_packet_info_.received_bytes_counted = true;
-  }
-
-  if (!previous_default_path.validated) {
-    // If the old address is under validation, cancel and fail it. Failing to
-    // validate the old path shouldn't take any effect.
-    QUIC_DVLOG(1) << "Cancel validation of previous peer address change to "
-                  << previous_default_path.peer_address
-                  << " upon peer migration to " << default_path_.peer_address;
-    path_validator_.CancelPathValidation();
-    ++stats_.num_peer_migration_while_validating_default_path;
-  }
-
-  // Clear alternative path if the new default path shares the same IP as the
-  // alternative path.
-  if (alternative_path_.peer_address.host() ==
-      default_path_.peer_address.host()) {
-    alternative_path_.Clear();
-  }
-
-  if (default_path_.validated) {
-    QUIC_DVLOG(1) << "Peer migrated to a validated address.";
-    // No need to save previous default path, validate new peer address or
-    // update bytes sent/received.
-    if (!(previous_default_path.validated && type == PORT_CHANGE)) {
-      // The alternative path was validated because of proactive reverse path
-      // validation.
-      ++stats_.num_peer_migration_to_proactively_validated_address;
-    }
-    OnEffectivePeerMigrationValidated(
-        default_path_.server_connection_id ==
-        previous_default_path.server_connection_id);
-    return;
-  }
-
-  // The new default address is not validated yet. Anti-amplification limit is
-  // enforced.
-  QUICHE_DCHECK(EnforceAntiAmplificationLimit());
-  QUIC_DVLOG(1) << "Apply anti-amplification limit to effective peer address "
-                << default_path_.peer_address << " with "
-                << default_path_.bytes_sent_before_address_validation
-                << " bytes sent and "
-                << default_path_.bytes_received_before_address_validation
-                << " bytes received.";
-
-  QUICHE_DCHECK(!alternative_path_.peer_address.IsInitialized() ||
-                alternative_path_.peer_address.host() !=
-                    default_path_.peer_address.host());
-
-  // Save previous default path to the altenative path.
-  if (previous_default_path.validated) {
-    // The old path is a validated path which the connection might revert back
-    // to later. Store it as the alternative path.
-    alternative_path_ = std::move(previous_default_path);
-    QUICHE_DCHECK(alternative_path_.send_algorithm != nullptr);
-  }
-
-  // If the new address is not validated and the connection is not already
-  // validating that address, a new reverse path validation is needed.
-  if (!path_validator_.IsValidatingPeerAddress(
-          current_effective_peer_address)) {
-    ++stats_.num_reverse_path_validtion_upon_migration;
-    ValidatePath(std::make_unique<ReversePathValidationContext>(
-                     default_path_.self_address, peer_address(),
-                     default_path_.peer_address, this),
-                 std::make_unique<ReversePathValidationResultDelegate>(
-                     this, previous_direct_peer_address),
-                 PathValidationReason::kReversePathValidation);
-  } else {
-    QUIC_DVLOG(1) << "Peer address " << default_path_.peer_address
-                  << " is already under validation, wait for result.";
-    ++stats_.num_peer_migration_to_proactively_validated_address;
-  }
 }
 
 void QuicConnection::OnConnectionMigration() {
@@ -5587,23 +4605,10 @@ void QuicConnection::OnConnectionMigration() {
     }
   }
   visitor_->OnConnectionMigration(active_effective_peer_migration_type_);
-  if (active_effective_peer_migration_type_ != PORT_CHANGE &&
-      active_effective_peer_migration_type_ != IPV4_SUBNET_CHANGE &&
-      !framer_.version().IsIetfQuic()) {
-    sent_packet_manager_.OnConnectionMigration(/*reset_send_algorithm=*/false);
-  }
 }
 
 bool QuicConnection::ack_frame_updated() const {
   return uber_received_packet_manager_.IsAckFrameUpdated();
-}
-
-absl::string_view QuicConnection::GetCurrentPacket() {
-  if (current_packet_data_ == nullptr) {
-    return absl::string_view();
-  }
-  return absl::string_view(current_packet_data_,
-                           last_received_packet_info_.length);
 }
 
 bool QuicConnection::MaybeConsiderAsMemoryCorruption(
@@ -5613,15 +4618,7 @@ bool QuicConnection::MaybeConsiderAsMemoryCorruption(
     return false;
   }
 
-  if (perspective_ == Perspective::IS_SERVER &&
-      frame.data_length >= sizeof(kCHLO) &&
-      strncmp(frame.data_buffer, reinterpret_cast<const char*>(&kCHLO),
-              sizeof(kCHLO)) == 0) {
-    return true;
-  }
-
-  if (perspective_ == Perspective::IS_CLIENT &&
-      frame.data_length >= sizeof(kREJ) &&
+  if (frame.data_length >= sizeof(kREJ) &&
       strncmp(frame.data_buffer, reinterpret_cast<const char*>(&kREJ),
               sizeof(kREJ)) == 0) {
     return true;
@@ -5647,115 +4644,7 @@ void QuicConnection::CheckIfApplicationLimited() {
 
 bool QuicConnection::UpdatePacketContent(QuicFrameType type) {
   last_received_packet_info_.frames.push_back(type);
-  if (version().IsIetfQuic()) {
-    if (perspective_ == Perspective::IS_CLIENT) {
-      return connected_;
-    }
-    if (!QuicUtils::IsProbingFrame(type)) {
-      MaybeStartIetfPeerMigration();
-      return connected_;
-    }
-    QuicSocketAddress current_effective_peer_address =
-        GetEffectivePeerAddressFromCurrentPacket();
-    if (IsDefaultPath(last_received_packet_info_.destination_address,
-                      last_received_packet_info_.source_address)) {
-      return connected_;
-    }
-    if (type == PATH_CHALLENGE_FRAME &&
-        !IsAlternativePath(last_received_packet_info_.destination_address,
-                           current_effective_peer_address)) {
-      QUIC_DVLOG(1)
-          << "The peer is probing a new path with effective peer address "
-          << current_effective_peer_address << ",  self address "
-          << last_received_packet_info_.destination_address;
-      if (!default_path_.validated) {
-        // Skip reverse path validation because either handshake hasn't
-        // completed or the connection is validating the default path. Using
-        // PATH_CHALLENGE to validate alternative client address before
-        // handshake gets comfirmed is meaningless because anyone can respond to
-        // it. If the connection is validating the default path, this
-        // alternative path is currently the only validated path which shouldn't
-        // be overridden.
-        QUIC_DVLOG(1) << "The connection hasn't finished handshake or is "
-                         "validating a recent peer address change.";
-        QUIC_BUG_IF(quic_bug_12714_30,
-                    IsHandshakeConfirmed() && !alternative_path_.validated)
-            << "No validated peer address to send after handshake comfirmed.";
-      } else if (!IsReceivedPeerAddressValidated()) {
-        QuicConnectionId client_connection_id;
-        std::optional<StatelessResetToken> stateless_reset_token;
-        FindMatchingOrNewClientConnectionIdOrToken(
-            default_path_, alternative_path_,
-            GetDestinationConnectionId(last_received_packet_info_),
-            &client_connection_id, &stateless_reset_token);
-        // Only override alternative path state upon receiving a
-        // PATH_CHALLENGE from an unvalidated peer address, and the connection
-        // isn't validating a recent peer migration.
-        alternative_path_ =
-            PathState(last_received_packet_info_.destination_address,
-                      current_effective_peer_address, client_connection_id,
-                      GetDestinationConnectionId(last_received_packet_info_),
-                      stateless_reset_token);
-        should_proactively_validate_peer_address_on_path_challenge_ = true;
-      }
-    }
-    MaybeUpdateBytesReceivedFromAlternativeAddress(
-        last_received_packet_info_.length);
-    return connected_;
-  }
-
-  if (GetLargestReceivedPacket().IsInitialized() &&
-      last_received_packet_info_.header.packet_number ==
-          GetLargestReceivedPacket()) {
-    UpdatePeerAddress(last_received_packet_info_.source_address);
-    if (current_effective_peer_migration_type_ != NO_CHANGE) {
-      // Start effective peer migration immediately when the current packet is
-      // confirmed not a connectivity probing packet.
-      StartEffectivePeerMigration(current_effective_peer_migration_type_);
-    }
-  }
-  current_effective_peer_migration_type_ = NO_CHANGE;
   return connected_;
-}
-
-void QuicConnection::MaybeStartIetfPeerMigration() {
-  QUICHE_DCHECK(version().IsIetfQuic());
-  if (current_effective_peer_migration_type_ != NO_CHANGE &&
-      !IsHandshakeConfirmed()) {
-    QUIC_LOG_EVERY_N_SEC(INFO, 60)
-        << ENDPOINT << "Effective peer's ip:port changed from "
-        << default_path_.peer_address.ToString() << " to "
-        << GetEffectivePeerAddressFromCurrentPacket().ToString()
-        << " before handshake confirmed, "
-           "current_effective_peer_migration_type_: "
-        << current_effective_peer_migration_type_;
-    // Peer migrated before handshake gets confirmed.
-    CloseConnection(
-        (current_effective_peer_migration_type_ == PORT_CHANGE
-             ? QUIC_PEER_PORT_CHANGE_HANDSHAKE_UNCONFIRMED
-             : QUIC_CONNECTION_MIGRATION_HANDSHAKE_UNCONFIRMED),
-        absl::StrFormat(
-            "Peer address changed from %s to %s before handshake is confirmed.",
-            default_path_.peer_address.ToString(),
-            GetEffectivePeerAddressFromCurrentPacket().ToString()),
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  if (GetLargestReceivedPacket().IsInitialized() &&
-      last_received_packet_info_.header.packet_number ==
-          GetLargestReceivedPacket()) {
-    if (current_effective_peer_migration_type_ != NO_CHANGE) {
-      // Start effective peer migration when the current packet contains a
-      // non-probing frame.
-      // TODO(fayang): When multiple packet number spaces is supported, only
-      // start peer migration for the application data.
-      StartEffectivePeerMigration(current_effective_peer_migration_type_);
-    } else {
-      UpdatePeerAddress(last_received_packet_info_.source_address);
-    }
-  }
-  current_effective_peer_migration_type_ = NO_CHANGE;
 }
 
 void QuicConnection::PostProcessAfterAckFrame(bool acked_new_packet) {
@@ -5796,8 +4685,7 @@ void QuicConnection::PostProcessAfterAckFrame(bool acked_new_packet) {
   SetRetransmissionAlarm();
   if (acked_new_packet) {
     OnForwardProgressMade();
-  } else if (default_enable_5rto_blackhole_detection_ &&
-             !sent_packet_manager_.HasInFlightPackets() &&
+  } else if (!sent_packet_manager_.HasInFlightPackets() &&
              blackhole_detector_.IsDetectionInProgress()) {
     // In case no new packets get acknowledged, it is possible packets are
     // detected lost because of time based loss detection. Cancel blackhole
@@ -5862,41 +4750,20 @@ QuicPacketLength QuicConnection::GetGuaranteedLargestDatagramPayload() const {
 }
 
 uint32_t QuicConnection::cipher_id() const {
-  if (version().IsIetfQuic()) {
-    for (auto decryption_level :
-         {ENCRYPTION_FORWARD_SECURE, ENCRYPTION_HANDSHAKE, ENCRYPTION_ZERO_RTT,
-          ENCRYPTION_INITIAL}) {
-      const QuicDecrypter* decrypter = framer_.GetDecrypter(decryption_level);
-      if (decrypter != nullptr) {
-        return decrypter->cipher_id();
-      }
+  for (auto decryption_level : {ENCRYPTION_FORWARD_SECURE, ENCRYPTION_HANDSHAKE,
+                                ENCRYPTION_ZERO_RTT, ENCRYPTION_INITIAL}) {
+    const QuicDecrypter* decrypter = framer_.GetDecrypter(decryption_level);
+    if (decrypter != nullptr) {
+      return decrypter->cipher_id();
     }
-    QUICHE_BUG(no_decrypter_found)
-        << ENDPOINT << "No decrypter found at all encryption levels";
-    return 0;
   }
-  return framer_.decrypter()->cipher_id();
+  QUICHE_BUG(no_decrypter_found)
+      << ENDPOINT << "No decrypter found at all encryption levels";
+  return 0;
 }
 
 EncryptionLevel QuicConnection::GetConnectionCloseEncryptionLevel() const {
-  if (perspective_ == Perspective::IS_CLIENT) {
-    return encryption_level_;
-  }
-  if (IsHandshakeComplete()) {
-    // A forward secure packet has been received.
-    QUIC_BUG_IF(quic_bug_12714_31,
-                encryption_level_ != ENCRYPTION_FORWARD_SECURE)
-        << ENDPOINT << "Unexpected connection close encryption level "
-        << encryption_level_;
-    return ENCRYPTION_FORWARD_SECURE;
-  }
-  if (framer_.HasEncrypterOfEncryptionLevel(ENCRYPTION_ZERO_RTT)) {
-    if (encryption_level_ != ENCRYPTION_ZERO_RTT) {
-      QUIC_CODE_COUNT(quic_wrong_encryption_level_connection_close_ietf);
-    }
-    return ENCRYPTION_ZERO_RTT;
-  }
-  return ENCRYPTION_INITIAL;
+  return encryption_level_;
 }
 
 void QuicConnection::MaybeBundleCryptoDataWithAcks() {
@@ -5905,12 +4772,6 @@ void QuicConnection::MaybeBundleCryptoDataWithAcks() {
     return;
   }
   PacketNumberSpace space = HANDSHAKE_DATA;
-  if (perspective() == Perspective::IS_SERVER &&
-      framer_.HasEncrypterOfEncryptionLevel(ENCRYPTION_INITIAL)) {
-    // On the server side, sends INITIAL data with INITIAL ACK if initial key is
-    // available.
-    space = INITIAL_DATA;
-  }
   const QuicTime ack_timeout =
       uber_received_packet_manager_.GetAckTimeout(space);
   if (!ack_timeout.IsInitialized() ||
@@ -6002,14 +4863,11 @@ void QuicConnection::SendAllPendingAcks() {
     }
     ResetAckStates();
   }
-  if (GetQuicReloadableFlag(quic_disconnect_early_exit)) {
-    // FlushAckFrame can result in a closed connection. If so, avoid updating
-    // ack state that could trigger QUICHE_BUGs.
-    QUIC_RELOADABLE_FLAG_COUNT(quic_disconnect_early_exit);
-    if (!connected_) {
-      QUIC_CODE_COUNT(quic_flush_ack_frame_result_in_disconnect);
-      return;
-    }
+  // FlushAckFrame can result in a closed connection. If so, avoid updating
+  // ack state that could trigger QUICHE_BUGs.
+  if (!connected_) {
+    QUIC_CODE_COUNT(quic_flush_ack_frame_result_in_disconnect);
+    return;
   }
 
   const QuicTime timeout =
@@ -6086,10 +4944,6 @@ bool QuicConnection::FlushCoalescedPacket() {
   if (!connected_) {
     return false;
   }
-  if (!version().IsIetfQuic()) {
-    QUIC_BUG_IF(quic_bug_12714_34, coalesced_packet_.length() > 0);
-    return true;
-  }
   if (coalesced_packet_.ContainsPacketOfEncryptionLevel(ENCRYPTION_INITIAL) &&
       !framer_.HasEncrypterOfEncryptionLevel(ENCRYPTION_INITIAL)) {
     // Initial packet will be re-serialized. Neuter it in case initial key has
@@ -6138,8 +4992,7 @@ bool QuicConnection::FlushCoalescedPacket() {
         coalesced_packet_.peer_address(), writer_,
         coalesced_packet_.ecn_codepoint(), coalesced_packet_.flow_label());
     if (IsWriteError(result.status)) {
-      if (perspective_ == Perspective::IS_CLIENT &&
-          visitor_->MaybeMitigateWriteError(result)) {
+      if (visitor_->MaybeMitigateWriteError(result)) {
         result.status = WRITE_STATUS_BLOCKED;
       } else {
         OnWriteError(result.error_code);
@@ -6192,9 +5045,6 @@ bool QuicConnection::FlushCoalescedPacket() {
 }
 
 void QuicConnection::MaybeEnableMultiplePacketNumberSpacesSupport() {
-  if (!version().IsIetfQuic()) {
-    return;
-  }
   QUIC_DVLOG(1) << ENDPOINT << "connection " << connection_id()
                 << " supports multiple packet number spaces";
   framer_.EnableMultiplePacketNumberSpacesSupport();
@@ -6240,13 +5090,6 @@ void QuicConnection::OnForwardProgressMade() {
     // Stop detections in quiecense.
     blackhole_detector_.StopDetection(/*permanent=*/false);
   }
-  QUIC_BUG_IF(quic_bug_12714_35,
-              perspective_ == Perspective::IS_SERVER &&
-                  default_enable_5rto_blackhole_detection_ &&
-                  blackhole_detector_.IsDetectionInProgress() &&
-                  !sent_packet_manager_.HasInFlightPackets())
-      << ENDPOINT
-      << "Trying to start blackhole detection without no bytes in flight";
 }
 
 QuicPacketNumber QuicConnection::GetLargestReceivedPacketWithAck() const {
@@ -6271,13 +5114,11 @@ QuicPacketNumber QuicConnection::GetLargestReceivedPacket() const {
 }
 
 bool QuicConnection::EnforceAntiAmplificationLimit() const {
-  return version().IsIetfQuic() && perspective_ == Perspective::IS_SERVER &&
-         !default_path_.validated;
+  return false;
 }
 
 bool QuicConnection::ShouldFixTimeouts(const QuicConfig& config) const {
-  return quic_fix_timeouts_ && version().IsIetfQuic() &&
-         config.HasClientSentConnectionOption(kFTOE, perspective_);
+  return false;
 }
 
 // TODO(danzh) Pass in path object or its reference of some sort to use this
@@ -6295,7 +5136,7 @@ SerializedPacketFate QuicConnection::GetSerializedPacketFate(
   if (ShouldDiscardPacket(encryption_level)) {
     return DISCARD;
   }
-  if (version().IsIetfQuic() && !coalescing_done_ && !is_mtu_discovery) {
+  if (!coalescing_done_ && !is_mtu_discovery) {
     if (!IsHandshakeConfirmed()) {
       // Before receiving ACK for any 1-RTT packets, always try to coalesce
       // packet (except MTU discovery packet).
@@ -6318,7 +5159,6 @@ bool QuicConnection::IsHandshakeComplete() const {
 }
 
 bool QuicConnection::IsHandshakeConfirmed() const {
-  QUICHE_DCHECK(version().IsIetfQuic());
   return visitor_->GetHandshakeState() == HANDSHAKE_CONFIRMED;
 }
 
@@ -6338,45 +5178,6 @@ const QuicAckFrame& QuicConnection::ack_frame() const {
             last_received_packet_info_.decrypted_level));
   }
   return uber_received_packet_manager_.ack_frame();
-}
-
-void QuicConnection::set_client_connection_id(
-    QuicConnectionId client_connection_id) {
-  if (!version().IsIetfQuic()) {
-    QUIC_BUG_IF(quic_bug_12714_36, !client_connection_id.IsEmpty())
-        << ENDPOINT << "Attempted to use client connection ID "
-        << client_connection_id << " with unsupported version " << version();
-    return;
-  }
-  default_path_.client_connection_id = client_connection_id;
-
-  client_connection_id_is_set_ = true;
-  if (version().IsIetfQuic() && !client_connection_id.IsEmpty()) {
-    if (perspective_ == Perspective::IS_SERVER) {
-      QUICHE_DCHECK(peer_issued_cid_manager_ == nullptr);
-      peer_issued_cid_manager_ =
-          std::make_unique<QuicPeerIssuedConnectionIdManager>(
-              kMinNumOfActiveConnectionIds, client_connection_id, clock_,
-              alarm_factory_, this, context());
-    } else {
-      bool create_client_self_issued_cid_manager = true;
-      quiche::AdjustTestValue(
-          "quic::QuicConnection::create_cid_manager_when_set_client_cid",
-          &create_client_self_issued_cid_manager);
-      // Note in Chromium client, set_client_connection_id is not called and
-      // thus self_issued_cid_manager_ should be null.
-      if (create_client_self_issued_cid_manager) {
-        self_issued_cid_manager_ = MakeSelfIssuedConnectionIdManager();
-      }
-    }
-  }
-  QUIC_DLOG(INFO) << ENDPOINT << "setting client connection ID to "
-                  << default_path_.client_connection_id
-                  << " for connection with server connection ID "
-                  << default_path_.server_connection_id;
-  packet_creator_.SetClientConnectionId(default_path_.client_connection_id);
-  framer_.SetExpectedClientConnectionIdLength(
-      default_path_.client_connection_id.length());
 }
 
 void QuicConnection::OnPathDegradingDetected() {
@@ -6427,8 +5228,7 @@ void QuicConnection::MaybeMigrateToMultiPortPath() {
 }
 
 void QuicConnection::OnBlackholeDetected() {
-  if (default_enable_5rto_blackhole_detection_ &&
-      !sent_packet_manager_.HasInFlightPackets()) {
+  if (!sent_packet_manager_.HasInFlightPackets()) {
     QUIC_BUG(quic_bug_10511_41)
         << ENDPOINT
         << "Blackhole detected, but there is no bytes in flight, version: "
@@ -6451,9 +5251,7 @@ void QuicConnection::OnHandshakeTimeout() {
       "Handshake timeout expired after ", duration.ToDebuggingValue(),
       ". Timeout:",
       idle_network_detector_.handshake_timeout().ToDebuggingValue());
-  if (perspective() == Perspective::IS_CLIENT && version().IsIetfQuic()) {
-    absl::StrAppend(&error_details, " ", UndecryptablePacketsInfo());
-  }
+  absl::StrAppend(&error_details, " ", UndecryptablePacketsInfo());
   QUIC_DVLOG(1) << ENDPOINT << error_details;
   CloseConnection(QUIC_HANDSHAKE_TIMEOUT, error_details,
                   ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
@@ -6467,18 +5265,15 @@ void QuicConnection::OnIdleNetworkDetected() {
       "No recent network activity after ", duration.ToDebuggingValue(),
       ". Timeout:",
       idle_network_detector_.idle_network_timeout().ToDebuggingValue());
-  if (perspective() == Perspective::IS_CLIENT && version().IsIetfQuic() &&
-      !IsHandshakeComplete()) {
+  if (!IsHandshakeComplete()) {
     absl::StrAppend(&error_details, " ", UndecryptablePacketsInfo());
   }
   QUIC_DVLOG(1) << ENDPOINT << error_details;
   const bool has_consecutive_pto =
       sent_packet_manager_.GetConsecutivePtoCount() > 0;
   if (has_consecutive_pto || visitor_->ShouldKeepConnectionAlive()) {
-    if (GetQuicReloadableFlag(quic_add_stream_info_to_idle_close_detail) &&
-        !has_consecutive_pto) {
+    if (!has_consecutive_pto) {
       // Include stream information in error detail if there are open streams.
-      QUIC_RELOADABLE_FLAG_COUNT(quic_add_stream_info_to_idle_close_detail);
       absl::StrAppend(&error_details, ", ",
                       visitor_->GetStreamsInfoForLogging());
     }
@@ -6557,14 +5352,9 @@ void QuicConnection::OnRetransmittableOnWireTimeout() {
 
 void QuicConnection::OnPeerIssuedConnectionIdRetired() {
   QUICHE_DCHECK(peer_issued_cid_manager_ != nullptr);
-  QuicConnectionId* default_path_cid =
-      perspective_ == Perspective::IS_CLIENT
-          ? &default_path_.server_connection_id
-          : &default_path_.client_connection_id;
+  QuicConnectionId* default_path_cid = &default_path_.server_connection_id;
   QuicConnectionId* alternative_path_cid =
-      perspective_ == Perspective::IS_CLIENT
-          ? &alternative_path_.server_connection_id
-          : &alternative_path_.client_connection_id;
+      &alternative_path_.server_connection_id;
   bool default_path_and_alternative_path_use_the_same_peer_connection_id =
       *default_path_cid == *alternative_path_cid;
   if (!default_path_cid->IsEmpty() &&
@@ -6582,13 +5372,8 @@ void QuicConnection::OnPeerIssuedConnectionIdRetired() {
       *default_path_cid = unused_connection_id_data->connection_id;
       default_path_.stateless_reset_token =
           unused_connection_id_data->stateless_reset_token;
-      if (perspective_ == Perspective::IS_CLIENT) {
-        packet_creator_.SetServerConnectionId(
-            unused_connection_id_data->connection_id);
-      } else {
-        packet_creator_.SetClientConnectionId(
-            unused_connection_id_data->connection_id);
-      }
+      packet_creator_.SetServerConnectionId(
+          unused_connection_id_data->connection_id);
     }
   }
   if (default_path_and_alternative_path_use_the_same_peer_connection_id) {
@@ -6626,17 +5411,11 @@ bool QuicConnection::SendNewConnectionId(
 
 bool QuicConnection::MaybeReserveConnectionId(
     const QuicConnectionId& connection_id) {
-  if (perspective_ == Perspective::IS_SERVER) {
-    return visitor_->MaybeReserveConnectionId(connection_id);
-  }
   return true;
 }
 
 void QuicConnection::OnSelfIssuedConnectionIdRetired(
     const QuicConnectionId& connection_id) {
-  if (perspective_ == Perspective::IS_SERVER) {
-    visitor_->OnServerConnectionIdRetired(connection_id);
-  }
 }
 
 void QuicConnection::MaybeUpdateAckTimeout() {
@@ -6664,20 +5443,15 @@ bool QuicConnection::ShouldDetectPathDegrading() const {
   if (!connected_) {
     return false;
   }
-  if (GetQuicReloadableFlag(
-          quic_no_path_degrading_before_handshake_confirmed) &&
-      SupportsMultiplePacketNumberSpaces()) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(
-        quic_no_path_degrading_before_handshake_confirmed, 1, 2);
+  if (SupportsMultiplePacketNumberSpaces()) {
     // No path degrading detection before handshake confirmed.
-    return perspective_ == Perspective::IS_CLIENT && IsHandshakeConfirmed() &&
-           !is_path_degrading_;
+    return IsHandshakeConfirmed() && !is_path_degrading_;
   }
   // No path degrading detection before handshake completes.
   if (!idle_network_detector_.handshake_timeout().IsInfinite()) {
     return false;
   }
-  return perspective_ == Perspective::IS_CLIENT && !is_path_degrading_;
+  return !is_path_degrading_;
 }
 
 QuicTime QuicConnection::GetNetworkBlackholeDeadline() const {
@@ -6710,7 +5484,6 @@ QuicTime::Delta QuicConnection::CalculateNetworkBlackholeDelay(
 }
 
 void QuicConnection::AddKnownServerAddress(const QuicSocketAddress& address) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT);
   if (!address.IsInitialized() || IsKnownServerAddress(address)) {
     return;
   }
@@ -6730,29 +5503,15 @@ bool QuicConnection::ShouldDetectBlackhole() const {
   if (!connected_ || blackhole_detection_disabled_) {
     return false;
   }
-  if (GetQuicReloadableFlag(
-          quic_no_path_degrading_before_handshake_confirmed) &&
-      SupportsMultiplePacketNumberSpaces() && !IsHandshakeConfirmed()) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(
-        quic_no_path_degrading_before_handshake_confirmed, 2, 2);
+  if (SupportsMultiplePacketNumberSpaces() && !IsHandshakeConfirmed()) {
     return false;
   }
   // No blackhole detection before handshake completes.
-  if (default_enable_5rto_blackhole_detection_) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_default_enable_5rto_blackhole_detection2,
-                                 3, 3);
-    return IsHandshakeComplete();
-  }
-
-  if (!idle_network_detector_.handshake_timeout().IsInfinite()) {
-    return false;
-  }
-  return num_rtos_for_blackhole_detection_ > 0;
+  return IsHandshakeComplete();
 }
 
 QuicTime QuicConnection::GetRetransmissionDeadline() const {
-  if (perspective_ == Perspective::IS_CLIENT &&
-      SupportsMultiplePacketNumberSpaces() && !IsHandshakeConfirmed() &&
+  if (SupportsMultiplePacketNumberSpaces() && !IsHandshakeConfirmed() &&
       stats_.pto_count == 0 &&
       !framer_.HasDecrypterOfEncryptionLevel(ENCRYPTION_HANDSHAKE) &&
       !undecryptable_packets_.empty()) {
@@ -6823,10 +5582,8 @@ void QuicConnection::ValidatePath(
     std::unique_ptr<QuicPathValidationContext> context,
     std::unique_ptr<QuicPathValidator::ResultDelegate> result_delegate,
     PathValidationReason reason) {
-  QUICHE_DCHECK(version().IsIetfQuic());
   if (path_validator_.HasPendingPathValidation()) {
-    if (perspective_ == Perspective::IS_CLIENT &&
-        IsValidatingServerPreferredAddress()) {
+    if (IsValidatingServerPreferredAddress()) {
       QUIC_CLIENT_HISTOGRAM_BOOL(
           "QuicSession.ServerPreferredAddressValidationCancelled", true,
           "How often the caller kicked off another validation while there is "
@@ -6835,8 +5592,7 @@ void QuicConnection::ValidatePath(
     // Cancel and fail any earlier validation.
     path_validator_.CancelPathValidation();
   }
-  if (perspective_ == Perspective::IS_CLIENT &&
-      !IsDefaultPath(context->self_address(), context->peer_address())) {
+  if (!IsDefaultPath(context->self_address(), context->peer_address())) {
     if (self_issued_cid_manager_ != nullptr) {
       self_issued_cid_manager_->MaybeSendNewConnectionIds();
       if (!connected_) {
@@ -6869,14 +5625,11 @@ void QuicConnection::ValidatePath(
       reason == PathValidationReason::kMultiPort) {
     multi_port_stats_->num_client_probing_attempts++;
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    stats_.num_client_probing_attempts++;
-  }
+  stats_.num_client_probing_attempts++;
 
   path_validator_.StartPathValidation(std::move(context),
                                       std::move(result_delegate), reason);
-  if (perspective_ == Perspective::IS_CLIENT &&
-      IsValidatingServerPreferredAddress()) {
+  if (IsValidatingServerPreferredAddress()) {
     AddKnownServerAddress(received_server_preferred_address_);
   }
 }
@@ -6962,7 +5715,6 @@ void QuicConnection::CancelPathValidation() {
 bool QuicConnection::UpdateConnectionIdsOnMigration(
     const QuicSocketAddress& self_address,
     const QuicSocketAddress& peer_address) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT);
   if (IsAlternativePath(self_address, peer_address)) {
     // Client migration is after path validation.
     default_path_.client_connection_id = alternative_path_.client_connection_id;
@@ -6999,47 +5751,38 @@ bool QuicConnection::UpdateConnectionIdsOnMigration(
 }
 
 void QuicConnection::RetirePeerIssuedConnectionIdsNoLongerOnPath() {
-  if (!version().IsIetfQuic() || peer_issued_cid_manager_ == nullptr) {
+  if (peer_issued_cid_manager_ == nullptr) {
     return;
   }
-  if (perspective_ == Perspective::IS_CLIENT) {
-    peer_issued_cid_manager_->MaybeRetireUnusedConnectionIds(
-        {default_path_.server_connection_id,
-         alternative_path_.server_connection_id});
-  } else {
-    peer_issued_cid_manager_->MaybeRetireUnusedConnectionIds(
-        {default_path_.client_connection_id,
-         alternative_path_.client_connection_id});
-  }
+  peer_issued_cid_manager_->MaybeRetireUnusedConnectionIds(
+      {default_path_.server_connection_id,
+       alternative_path_.server_connection_id});
 }
 
 bool QuicConnection::MigratePath(const QuicSocketAddress& self_address,
                                  const QuicSocketAddress& peer_address,
                                  QuicPacketWriter* writer, bool owns_writer) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT);
   if (!connected_) {
     if (owns_writer) {
       delete writer;
     }
     return false;
   }
-  QUICHE_DCHECK(!version().IsIetfQuic() || IsHandshakeConfirmed() ||
+  QUICHE_DCHECK(IsHandshakeConfirmed() ||
                 accelerated_server_preferred_address_);
 
-  if (version().IsIetfQuic()) {
-    if (!UpdateConnectionIdsOnMigration(self_address, peer_address)) {
-      if (owns_writer) {
-        delete writer;
-      }
-      return false;
+  if (!UpdateConnectionIdsOnMigration(self_address, peer_address)) {
+    if (owns_writer) {
+      delete writer;
     }
-    if (packet_creator_.GetServerConnectionId().length() !=
-        default_path_.server_connection_id.length()) {
-      packet_creator_.FlushCurrentPacket();
-    }
-    packet_creator_.SetClientConnectionId(default_path_.client_connection_id);
-    packet_creator_.SetServerConnectionId(default_path_.server_connection_id);
+    return false;
   }
+  if (packet_creator_.GetServerConnectionId().length() !=
+      default_path_.server_connection_id.length()) {
+    packet_creator_.FlushCurrentPacket();
+  }
+  packet_creator_.SetClientConnectionId(default_path_.client_connection_id);
+  packet_creator_.SetServerConnectionId(default_path_.server_connection_id);
 
   const auto self_address_change_type = QuicUtils::DetermineAddressChangeType(
       default_path_.self_address, self_address);
@@ -7064,8 +5807,6 @@ bool QuicConnection::MigratePath(const QuicSocketAddress& self_address,
 
 void QuicConnection::OnPathValidationFailureAtClient(
     bool is_multi_port, const QuicPathValidationContext& context) {
-  QUICHE_DCHECK(perspective_ == Perspective::IS_CLIENT &&
-                version().IsIetfQuic());
   alternative_path_.Clear();
 
   if (is_multi_port && multi_port_stats_ != nullptr) {
@@ -7088,65 +5829,15 @@ void QuicConnection::OnPathValidationFailureAtClient(
 }
 
 QuicConnectionId QuicConnection::GetOneActiveServerConnectionId() const {
-  if (perspective_ == Perspective::IS_CLIENT ||
-      self_issued_cid_manager_ == nullptr) {
-    return connection_id();
-  }
-  auto active_connection_ids = GetActiveServerConnectionIds();
-  QUIC_BUG_IF(quic_bug_6944, active_connection_ids.empty());
-  if (active_connection_ids.empty() ||
-      std::find(active_connection_ids.begin(), active_connection_ids.end(),
-                connection_id()) != active_connection_ids.end()) {
-    return connection_id();
-  }
-  QUICHE_CODE_COUNT(connection_id_on_default_path_has_been_retired);
-  auto active_connection_id =
-      self_issued_cid_manager_->GetOneActiveConnectionId();
-  return active_connection_id;
-}
-
-std::vector<QuicConnectionId> QuicConnection::GetActiveServerConnectionIds()
-    const {
-  QUICHE_DCHECK_EQ(Perspective::IS_SERVER, perspective_);
-  std::vector<QuicConnectionId> result;
-  if (self_issued_cid_manager_ == nullptr) {
-    result.push_back(default_path_.server_connection_id);
-  } else {
-    QUICHE_DCHECK(version().IsIetfQuic());
-    result = self_issued_cid_manager_->GetUnretiredConnectionIds();
-  }
-  if (!original_destination_connection_id_.has_value()) {
-    return result;
-  }
-  // Add the original connection ID
-  if (std::find(result.begin(), result.end(),
-                *original_destination_connection_id_) != result.end()) {
-    QUIC_BUG(quic_unexpected_original_destination_connection_id)
-        << "original_destination_connection_id: "
-        << *original_destination_connection_id_
-        << " is unexpectedly in active list";
-  } else {
-    result.insert(result.end(), *original_destination_connection_id_);
-  }
-  return result;
+  return connection_id();
 }
 
 void QuicConnection::CreateConnectionIdManager() {
-  if (!version().IsIetfQuic()) {
-    return;
-  }
-
-  if (perspective_ == Perspective::IS_CLIENT) {
-    if (!default_path_.server_connection_id.IsEmpty()) {
-      peer_issued_cid_manager_ =
-          std::make_unique<QuicPeerIssuedConnectionIdManager>(
-              kMinNumOfActiveConnectionIds, default_path_.server_connection_id,
-              clock_, alarm_factory_, this, context());
-    }
-  } else {
-    if (!default_path_.server_connection_id.IsEmpty()) {
-      self_issued_cid_manager_ = MakeSelfIssuedConnectionIdManager();
-    }
+  if (!default_path_.server_connection_id.IsEmpty()) {
+    peer_issued_cid_manager_ =
+        std::make_unique<QuicPeerIssuedConnectionIdManager>(
+            kMinNumOfActiveConnectionIds, default_path_.server_connection_id,
+            clock_, alarm_factory_, this, context());
   }
 }
 
@@ -7174,51 +5865,7 @@ void QuicConnection::SetSourceAddressTokenToSend(absl::string_view token) {
 
 void QuicConnection::MaybeUpdateBytesSentToAlternativeAddress(
     const QuicSocketAddress& peer_address, QuicByteCount sent_packet_size) {
-  if (!version().IsIetfQuic() || perspective_ != Perspective::IS_SERVER) {
-    return;
-  }
-  QUICHE_DCHECK(!IsDefaultPath(default_path_.self_address, peer_address));
-  if (!IsAlternativePath(default_path_.self_address, peer_address)) {
-    QUIC_DLOG(INFO) << "Wrote to uninteresting peer address: " << peer_address
-                    << " default direct_peer_address_ " << direct_peer_address_
-                    << " alternative path peer address "
-                    << alternative_path_.peer_address;
-    return;
-  }
-  if (alternative_path_.validated) {
-    return;
-  }
-  if (alternative_path_.bytes_sent_before_address_validation >=
-      anti_amplification_factor_ *
-          alternative_path_.bytes_received_before_address_validation) {
-    QUIC_LOG_FIRST_N(WARNING, 100)
-        << "Server sent more data than allowed to unverified alternative "
-           "peer address "
-        << peer_address << " bytes sent "
-        << alternative_path_.bytes_sent_before_address_validation
-        << ", bytes received "
-        << alternative_path_.bytes_received_before_address_validation;
-  }
-  alternative_path_.bytes_sent_before_address_validation += sent_packet_size;
-}
-
-void QuicConnection::MaybeUpdateBytesReceivedFromAlternativeAddress(
-    QuicByteCount received_packet_size) {
-  if (!version().IsIetfQuic() || perspective_ != Perspective::IS_SERVER ||
-      !IsAlternativePath(last_received_packet_info_.destination_address,
-                         GetEffectivePeerAddressFromCurrentPacket()) ||
-      last_received_packet_info_.received_bytes_counted) {
-    return;
-  }
-  // Only update bytes received if this probing frame is received on the most
-  // recent alternative path.
-  QUICHE_DCHECK(!IsDefaultPath(last_received_packet_info_.destination_address,
-                               GetEffectivePeerAddressFromCurrentPacket()));
-  if (!alternative_path_.validated) {
-    alternative_path_.bytes_received_before_address_validation +=
-        received_packet_size;
-  }
-  last_received_packet_info_.received_bytes_counted = true;
+  return;
 }
 
 bool QuicConnection::IsDefaultPath(
@@ -7277,17 +5924,6 @@ QuicConnection::PathState& QuicConnection::PathState::operator=(
     other.Clear();
   }
   return *this;
-}
-
-bool QuicConnection::IsReceivedPeerAddressValidated() const {
-  QuicSocketAddress current_effective_peer_address =
-      GetEffectivePeerAddressFromCurrentPacket();
-  QUICHE_DCHECK(current_effective_peer_address.IsInitialized());
-  return (alternative_path_.peer_address.host() ==
-              current_effective_peer_address.host() &&
-          alternative_path_.validated) ||
-         (default_path_.validated && default_path_.peer_address.host() ==
-                                         current_effective_peer_address.host());
 }
 
 void QuicConnection::OnMultiPortPathProbingSuccess(
@@ -7498,7 +6134,6 @@ void QuicConnection::RestoreToLastValidatedPath(
 
 std::unique_ptr<SendAlgorithmInterface>
 QuicConnection::OnPeerIpAddressChanged() {
-  QUICHE_DCHECK(framer_.version().IsIetfQuic());
   std::unique_ptr<SendAlgorithmInterface> old_send_algorithm =
       sent_packet_manager_.OnConnectionMigration(
           /*reset_send_algorithm=*/true);
@@ -7531,21 +6166,6 @@ bool QuicConnection::IsValidatingServerPreferredAddress() const {
          path_validator_.HasPendingPathValidation() &&
          path_validator_.GetContext()->peer_address() ==
              received_server_preferred_address_;
-}
-
-void QuicConnection::OnServerPreferredAddressValidated(
-    QuicPathValidationContext& context, bool owns_writer) {
-  QUIC_DLOG(INFO) << "Server preferred address: " << context.peer_address()
-                  << " validated. Migrating path, self_address: "
-                  << context.self_address()
-                  << ", peer_address: " << context.peer_address();
-  mutable_stats().server_preferred_address_validated = true;
-  const bool success =
-      MigratePath(context.self_address(), context.peer_address(),
-                  context.WriterToUse(), owns_writer);
-  QUIC_BUG_IF(failed to migrate to server preferred address, !success)
-      << "Failed to migrate to server preferred address: "
-      << context.peer_address() << " after successful validation";
 }
 
 void QuicConnection::set_outgoing_flow_label(uint32_t flow_label) {

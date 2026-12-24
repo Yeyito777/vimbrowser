@@ -48,9 +48,7 @@ bool QuicPacketReader::ReadAndDispatchPackets(
   // Use clock.Now() as the packet receipt time, the time between packet
   // arriving at the host and now is considered part of the network delay.
   QuicTime now = QuicTime::Zero();
-  if (!GetQuicReloadableFlag(quic_move_clock_now)) {
-    now = clock.Now();
-  }
+  now = clock.Now();
 
   QuicUdpPacketInfoBitMask info_bits(
       {QuicUdpPacketInfoBit::DROPPED_PACKETS,
@@ -63,10 +61,6 @@ bool QuicPacketReader::ReadAndDispatchPackets(
   info_bits.Set(QuicUdpPacketInfoBit::TOS);
   size_t packets_read =
       socket_api_.ReadMultiplePackets(fd, info_bits, &read_results_);
-  if (GetQuicReloadableFlag(quic_move_clock_now)) {
-    QUIC_CODE_COUNT(quic_move_clock_now);
-    now = clock.Now();
-  }
   for (size_t i = 0; i < packets_read; ++i) {
     auto& result = read_results_[i];
     if (!result.ok) {

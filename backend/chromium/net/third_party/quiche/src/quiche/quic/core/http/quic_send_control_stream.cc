@@ -61,15 +61,11 @@ void QuicSendControlStream::MaybeSendSettingsFrame() {
   // https://tools.ietf.org/html/draft-ietf-quic-http-25#section-7.2.4.1
   // specifies that setting identifiers of 0x1f * N + 0x21 are reserved and
   // greasing should be attempted.
-  if (!GetQuicFlag(quic_enable_http3_grease_randomness)) {
-    settings.values[0x40] = 20;
-  } else {
-    uint32_t result;
-    QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
-    uint64_t setting_id = 0x1fULL * static_cast<uint64_t>(result) + 0x21ULL;
-    QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
-    settings.values[setting_id] = result;
-  }
+  uint32_t result;
+  QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
+  uint64_t setting_id = 0x1fULL * static_cast<uint64_t>(result) + 0x21ULL;
+  QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
+  settings.values[setting_id] = result;
 
   std::string settings_frame = HttpEncoder::SerializeSettingsFrame(settings);
   QUIC_DVLOG(1) << "Control stream " << id() << " is writing settings frame "
@@ -85,20 +81,6 @@ void QuicSendControlStream::MaybeSendSettingsFrame() {
   // discarded. A greasing frame is added here.
   WriteOrBufferData(HttpEncoder::SerializeGreasingFrame(), /*fin = */ false,
                     nullptr);
-}
-
-void QuicSendControlStream::MaybeSendOriginFrame(
-    std::vector<std::string> origins) {
-  if (origins.empty() || origin_frame_sent_) {
-    return;
-  }
-  OriginFrame frame;
-  frame.origins = std::move(origins);
-  QUIC_DVLOG(1) << "Control stream " << id() << " is writing origin frame "
-                << frame;
-  WriteOrBufferData(HttpEncoder::SerializeOriginFrame(frame), /*fin =*/false,
-                    nullptr);
-  origin_frame_sent_ = true;
 }
 
 void QuicSendControlStream::WritePriorityUpdate(QuicStreamId stream_id,

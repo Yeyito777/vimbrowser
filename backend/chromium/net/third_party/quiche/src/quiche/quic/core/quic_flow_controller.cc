@@ -20,8 +20,7 @@
 
 namespace quic {
 
-#define ENDPOINT \
-  (perspective_ == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 std::string QuicFlowController::LogLabel() {
   if (is_connection_flow_controller_) {

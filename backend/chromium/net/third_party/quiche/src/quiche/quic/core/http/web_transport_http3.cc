@@ -31,8 +31,7 @@
 #include "quiche/web_transport/web_transport.h"
 #include "quiche/web_transport/web_transport_headers.h"
 
-#define ENDPOINT \
-  (session_->perspective() == Perspective::IS_SERVER ? "Server: " : "Client: ")
+#define ENDPOINT ("Client: ")
 
 namespace quic {
 
@@ -158,38 +157,26 @@ void WebTransportHttp3::OnConnectStreamFinReceived() {
   MaybeNotifyClose();
 }
 
-void WebTransportHttp3::CloseSessionWithFinOnlyForTests() {
-  QUICHE_DCHECK(!close_sent_);
-  close_sent_ = true;
-  if (close_received_) {
-    return;
-  }
-
-  connect_stream_->WriteOrBufferBody("", /*fin=*/true);
-}
-
 void WebTransportHttp3::HeadersReceived(
     const quiche::HttpHeaderBlock& headers) {
-  if (session_->perspective() == Perspective::IS_CLIENT) {
-    int status_code;
-    if (!QuicSpdyStream::ParseHeaderStatusCode(headers, &status_code)) {
-      QUIC_DVLOG(1) << ENDPOINT
-                    << "Received WebTransport headers from server without "
-                       "a valid status code, rejecting.";
-      rejection_reason_ = WebTransportHttp3RejectionReason::kNoStatusCode;
-      return;
-    }
-    bool valid_status = status_code >= 200 && status_code <= 299;
-    if (!valid_status) {
-      QUIC_DVLOG(1) << ENDPOINT
-                    << "Received WebTransport headers from server with "
-                       "status code "
-                    << status_code << ", rejecting.";
-      rejection_reason_ = WebTransportHttp3RejectionReason::kWrongStatusCode;
-      return;
-    }
-    MaybeSetSubprotocolFromResponseHeaders(headers);
+  int status_code;
+  if (!QuicSpdyStream::ParseHeaderStatusCode(headers, &status_code)) {
+    QUIC_DVLOG(1) << ENDPOINT
+                  << "Received WebTransport headers from server without "
+                     "a valid status code, rejecting.";
+    rejection_reason_ = WebTransportHttp3RejectionReason::kNoStatusCode;
+    return;
   }
+  bool valid_status = status_code >= 200 && status_code <= 299;
+  if (!valid_status) {
+    QUIC_DVLOG(1) << ENDPOINT
+                  << "Received WebTransport headers from server with "
+                     "status code "
+                  << status_code << ", rejecting.";
+    rejection_reason_ = WebTransportHttp3RejectionReason::kWrongStatusCode;
+    return;
+  }
+  MaybeSetSubprotocolFromResponseHeaders(headers);
 
   QUIC_DVLOG(1) << ENDPOINT << "WebTransport session " << id_ << " ready.";
   ready_ = true;
@@ -494,8 +481,7 @@ void WebTransportHttp3::MaybeSetSubprotocolFromResponseHeaders(
     return;
   }
 
-  if (session_->perspective() == Perspective::IS_CLIENT &&
-      !absl::c_linear_search(subprotocols_offered_, *subprotocol)) {
+  if (!absl::c_linear_search(subprotocols_offered_, *subprotocol)) {
     QUIC_DVLOG(1) << ENDPOINT
                   << "WebTransport server has offered a subprotocol value \""
                   << *subprotocol

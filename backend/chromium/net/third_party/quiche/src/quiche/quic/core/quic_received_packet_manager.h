@@ -146,9 +146,6 @@ class QUICHE_EXPORT QuicReceivedPacketManager {
   friend class test::QuicReceivedPacketManagerPeer;
   friend class test::UberReceivedPacketManagerPeer;
 
-  // Sets ack_timeout_ to |time| if ack_timeout_ is not initialized or > time.
-  void MaybeUpdateAckTimeoutTo(QuicTime time);
-
   // Sets ack_frequency_ when enough packets have been received.
   void MaybeEnableAckDecimation(QuicPacketNumber last_received_packet_number);
 

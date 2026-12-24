@@ -161,91 +161,20 @@ std::string HttpEncoder::SerializePriorityUpdateFrame(
   return {};
 }
 
-std::string HttpEncoder::SerializeAcceptChFrame(
-    const AcceptChFrame& accept_ch) {
-  QuicByteCount payload_length = 0;
-  for (const auto& entry : accept_ch.entries) {
-    payload_length += QuicDataWriter::GetVarInt62Len(entry.origin.size());
-    payload_length += entry.origin.size();
-    payload_length += QuicDataWriter::GetVarInt62Len(entry.value.size());
-    payload_length += entry.value.size();
-  }
-
-  QuicByteCount total_length =
-      GetTotalLength(payload_length, HttpFrameType::ACCEPT_CH);
-
-  std::string frame;
-  frame.resize(total_length);
-  QuicDataWriter writer(total_length, frame.data());
-
-  if (!WriteFrameHeader(payload_length, HttpFrameType::ACCEPT_CH, &writer)) {
-    QUIC_DLOG(ERROR)
-        << "Http encoder failed to serialize ACCEPT_CH frame header.";
-    return {};
-  }
-
-  for (const auto& entry : accept_ch.entries) {
-    if (!writer.WriteStringPieceVarInt62(entry.origin) ||
-        !writer.WriteStringPieceVarInt62(entry.value)) {
-      QUIC_DLOG(ERROR)
-          << "Http encoder failed to serialize ACCEPT_CH frame payload.";
-      return {};
-    }
-  }
-
-  return frame;
-}
-
-std::string HttpEncoder::SerializeOriginFrame(const OriginFrame& origin) {
-  QuicByteCount payload_length = 0;
-  for (const std::string& entry : origin.origins) {
-    constexpr QuicByteCount kLengthFieldOverhead = 2;
-    payload_length += kLengthFieldOverhead + entry.size();
-  }
-
-  QuicByteCount total_length =
-      GetTotalLength(payload_length, HttpFrameType::ORIGIN);
-
-  std::string frame;
-  frame.resize(total_length);
-  QuicDataWriter writer(total_length, frame.data());
-
-  if (!WriteFrameHeader(payload_length, HttpFrameType::ORIGIN, &writer)) {
-    QUIC_DLOG(ERROR) << "Http encoder failed to serialize ORIGIN frame header.";
-    return {};
-  }
-
-  for (const std::string& entry : origin.origins) {
-    if (!writer.WriteStringPiece16(entry)) {
-      QUIC_DLOG(ERROR)
-          << "Http encoder failed to serialize ACCEPT_CH frame payload.";
-      return {};
-    }
-  }
-
-  return frame;
-}
-
 std::string HttpEncoder::SerializeGreasingFrame() {
   uint64_t frame_type;
   QuicByteCount payload_length;
   std::string payload;
-  if (!GetQuicFlag(quic_enable_http3_grease_randomness)) {
-    frame_type = 0x40;
-    payload_length = 1;
-    payload = "a";
-  } else {
-    uint32_t result;
-    QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
-    frame_type = 0x1fULL * static_cast<uint64_t>(result) + 0x21ULL;
+  uint32_t result;
+  QuicRandom::GetInstance()->RandBytes(&result, sizeof(result));
+  frame_type = 0x1fULL * static_cast<uint64_t>(result) + 0x21ULL;
 
-    // The payload length is random but within [0, 3];
-    payload_length = result % 4;
+  // The payload length is random but within [0, 3];
+  payload_length = result % 4;
 
-    if (payload_length > 0) {
-      payload.resize(payload_length);
-      QuicRandom::GetInstance()->RandBytes(payload.data(), payload_length);
-    }
+  if (payload_length > 0) {
+    payload.resize(payload_length);
+    QuicRandom::GetInstance()->RandBytes(payload.data(), payload_length);
   }
   QuicByteCount total_length = QuicDataWriter::GetVarInt62Len(frame_type) +
                                QuicDataWriter::GetVarInt62Len(payload_length) +
@@ -290,27 +219,6 @@ std::string HttpEncoder::SerializeWebTransportStreamFrameHeader(
 
   QUIC_DLOG(ERROR) << "Http encoder failed when attempting to serialize "
                       "WEBTRANSPORT_STREAM frame header.";
-  return {};
-}
-
-std::string HttpEncoder::SerializeMetadataFrameHeader(
-    QuicByteCount payload_length) {
-  QUICHE_DCHECK_NE(0u, payload_length);
-  QuicByteCount header_length =
-      QuicDataWriter::GetVarInt62Len(payload_length) +
-      QuicDataWriter::GetVarInt62Len(
-          static_cast<uint64_t>(HttpFrameType::METADATA));
-
-  std::string frame;
-  frame.resize(header_length);
-  QuicDataWriter writer(header_length, frame.data());
-
-  if (WriteFrameHeader(payload_length, HttpFrameType::METADATA, &writer)) {
-    return frame;
-  }
-  QUIC_DLOG(ERROR)
-      << "Http encoder failed when attempting to serialize METADATA "
-         "frame header.";
   return {};
 }
 

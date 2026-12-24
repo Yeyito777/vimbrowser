@@ -12,20 +12,6 @@ namespace {
 std::atomic<QuicSyscallWrapper*> global_syscall_wrapper(new QuicSyscallWrapper);
 }  // namespace
 
-ssize_t QuicSyscallWrapper::Sendmsg(int sockfd, const msghdr* msg, int flags) {
-  return ::sendmsg(sockfd, msg, flags);
-}
-
-int QuicSyscallWrapper::Sendmmsg(int sockfd, mmsghdr* msgvec, unsigned int vlen,
-                                 int flags) {
-#if defined(__linux__) && !defined(__ANDROID__)
-  return ::sendmmsg(sockfd, msgvec, vlen, flags);
-#else
-  errno = ENOSYS;
-  return -1;
-#endif
-}
-
 QuicSyscallWrapper* GetGlobalSyscallWrapper() {
   return global_syscall_wrapper.load();
 }

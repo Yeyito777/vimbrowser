@@ -17,46 +17,6 @@
 
 namespace quic {
 
-// static
-std::optional<QuicServerId> QuicServerId::ParseFromHostPortString(
-    absl::string_view host_port_string) {
-  url::Component username_component;
-  url::Component password_component;
-  url::Component host_component;
-  url::Component port_component;
-
-  url::ParseAuthority(host_port_string.data(),
-                      url::Component(0, host_port_string.size()),
-                      &username_component, &password_component, &host_component,
-                      &port_component);
-
-  // Only support "host:port" and nothing more or less.
-  if (username_component.is_valid() || password_component.is_valid() ||
-      !host_component.is_nonempty() || !port_component.is_nonempty()) {
-    QUICHE_DVLOG(1) << "QuicServerId could not be parsed: " << host_port_string;
-    return std::nullopt;
-  }
-
-  std::string hostname(host_port_string.data() + host_component.begin,
-                       host_component.len);
-
-  int parsed_port_number =
-      url::ParsePort(host_port_string.data(), port_component);
-  // Negative result is either invalid or unspecified, either of which is
-  // disallowed for this parse. Port 0 is technically valid but reserved and not
-  // really usable in practice, so easiest to just disallow it here.
-  if (parsed_port_number <= 0) {
-    QUICHE_DVLOG(1)
-        << "Port could not be parsed while parsing QuicServerId from: "
-        << host_port_string;
-    return std::nullopt;
-  }
-  QUICHE_DCHECK_LE(parsed_port_number, std::numeric_limits<uint16_t>::max());
-
-  return QuicServerId(std::move(hostname),
-                      static_cast<uint16_t>(parsed_port_number));
-}
-
 QuicServerId::QuicServerId() : QuicServerId("", 0) {}
 
 QuicServerId::QuicServerId(std::string host, uint16_t port)
@@ -84,14 +44,6 @@ bool QuicServerId::operator!=(const QuicServerId& other) const {
 
 std::string QuicServerId::ToHostPortString() const {
   return absl::StrCat(GetHostWithIpv6Brackets(), ":", port_);
-}
-
-absl::string_view QuicServerId::GetHostWithoutIpv6Brackets() const {
-  if (host_.length() > 2 && host_.front() == '[' && host_.back() == ']') {
-    return absl::string_view(host_.data() + 1, host_.length() - 2);
-  } else {
-    return host_;
-  }
 }
 
 std::string QuicServerId::GetHostWithIpv6Brackets() const {

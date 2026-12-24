@@ -29,15 +29,6 @@ UberLossAlgorithm::UberLossAlgorithm() {
   }
 }
 
-void UberLossAlgorithm::SetFromConfig(const QuicConfig& config,
-                                      Perspective perspective) {
-  if (config.HasClientRequestedIndependentOption(kELDT, perspective) &&
-      tuner_ != nullptr) {
-    tuning_configured_ = true;
-    MaybeStartTuning();
-  }
-}
-
 LossDetectionInterface::DetectionStats UberLossAlgorithm::DetectLosses(
     const QuicUnackedPacketMap& unacked_packets, QuicTime time,
     const RttStats& rtt_stats, QuicPacketNumber /*largest_newly_acked*/,
@@ -175,38 +166,6 @@ void UberLossAlgorithm::SetReorderingThreshold(
     QuicPacketCount reordering_threshold) {
   for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
     general_loss_algorithms_[i].set_reordering_threshold(reordering_threshold);
-  }
-}
-
-void UberLossAlgorithm::EnableAdaptiveReorderingThreshold() {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].set_use_adaptive_reordering_threshold(true);
-  }
-}
-
-void UberLossAlgorithm::DisableAdaptiveReorderingThreshold() {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].set_use_adaptive_reordering_threshold(false);
-  }
-}
-
-void UberLossAlgorithm::EnableAdaptiveTimeThreshold() {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].enable_adaptive_time_threshold();
-  }
-}
-
-QuicPacketCount UberLossAlgorithm::GetPacketReorderingThreshold() const {
-  return general_loss_algorithms_[APPLICATION_DATA].reordering_threshold();
-}
-
-int UberLossAlgorithm::GetPacketReorderingShift() const {
-  return general_loss_algorithms_[APPLICATION_DATA].reordering_shift();
-}
-
-void UberLossAlgorithm::DisablePacketThresholdForRuntPackets() {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].disable_packet_threshold_for_runt_packets();
   }
 }
 

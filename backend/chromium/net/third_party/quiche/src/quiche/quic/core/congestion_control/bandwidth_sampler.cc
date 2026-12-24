@@ -153,17 +153,6 @@ BandwidthSampler::BandwidthSampler(
 
 BandwidthSampler::BandwidthSampler(const BandwidthSampler& other) = default;
 
-void BandwidthSampler::EnableOverestimateAvoidance() {
-  if (overestimate_avoidance_) {
-    return;
-  }
-
-  overestimate_avoidance_ = true;
-  // TODO(wub): Change the default value of
-  // --quic_ack_aggregation_bandwidth_threshold to 2.0.
-  max_ack_height_tracker_.SetAckAggregationBandwidthThreshold(2.0);
-}
-
 void BandwidthSampler::OnPacketSent(
     QuicTime sent_time, QuicPacketNumber packet_number, QuicByteCount bytes,
     QuicByteCount bytes_in_flight,
@@ -481,17 +470,6 @@ BandwidthSample BandwidthSampler::OnPacketAcknowledgedInner(
     sample.bandwidth = std::min(sample.bandwidth, recv_rate);
   }
 
-  if (GetQuicReloadableFlag(quic_bandwidth_sampler_guard_rtt_subtraction)) {
-    // It's possible for the ACK time to precede the send time when the sender
-    // and receiver run concurrently.  Suppose that (1) the receiver gets the
-    // time, (2) the sender gets the time, (3) the receiver reads packets, and
-    // (4) the sender sends packets.  In this scenario, a packet's send time
-    // could be greater than its ACK time.  See b/461578611 for context.
-    if (ack_time < sent_packet.sent_time()) {
-      QUIC_BUG(quic_bandwidth_sampler_ack_time_before_sent_time);
-      return BandwidthSample();
-    }
-  }
   // Note: this sample does not account for delayed acknowledgement time.  This
   // means that the RTT measurements here can be artificially high, especially
   // on low bandwidth connections.

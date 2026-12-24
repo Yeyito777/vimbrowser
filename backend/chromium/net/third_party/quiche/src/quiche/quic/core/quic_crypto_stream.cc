@@ -41,20 +41,15 @@ void ReportCryptoSubStreamResetBug() {
 
 }  // namespace
 
-#define ENDPOINT                                                   \
-  (session()->perspective() == Perspective::IS_SERVER ? "Server: " \
-                                                      : "Client:"  \
-                                                        " ")
+#define ENDPOINT \
+  ("Client:"     \
+   " ")
 
 QuicCryptoStream::QuicCryptoStream(QuicSession* session)
-    : QuicStream(
-          VersionIsIetfQuic(session->transport_version())
-              ? QuicUtils::GetInvalidStreamId(session->transport_version())
-              : QuicUtils::GetCryptoStreamId(session->transport_version()),
-          session,
-          /*is_static=*/true,
-          VersionIsIetfQuic(session->transport_version()) ? CRYPTO
-                                                          : BIDIRECTIONAL),
+    : QuicStream(QuicUtils::GetInvalidStreamId(session->transport_version()),
+                 session,
+                 /*is_static=*/true,
+                 CRYPTO),
       bytes_consumed_(NUM_ENCRYPTION_LEVELS) {
   substreams_.reserve(NUM_PACKET_NUMBER_SPACES);
   for (int i = 0; i < NUM_PACKET_NUMBER_SPACES; ++i) {
@@ -66,30 +61,7 @@ QuicCryptoStream::QuicCryptoStream(QuicSession* session)
 
 QuicCryptoStream::~QuicCryptoStream() {}
 
-// static
-QuicByteCount QuicCryptoStream::CryptoMessageFramingOverhead(
-    QuicTransportVersion version, QuicConnectionId connection_id) {
-  QUICHE_DCHECK(
-      QuicUtils::IsConnectionIdValidForVersion(connection_id, version));
-  quiche::QuicheVariableLengthIntegerLength retry_token_length_length =
-      quiche::VARIABLE_LENGTH_INTEGER_LENGTH_1;
-  quiche::QuicheVariableLengthIntegerLength length_length =
-      quiche::VARIABLE_LENGTH_INTEGER_LENGTH_2;
-  if (!VersionIsIetfQuic(version)) {
-    retry_token_length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
-    length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
-  }
-  return QuicPacketCreator::StreamFramePacketOverhead(
-      version, connection_id.length(), 0, /*include_version=*/true,
-      /*include_diversification_nonce=*/true, PACKET_4BYTE_PACKET_NUMBER,
-      retry_token_length_length, length_length,
-      /*offset=*/0);
-}
-
 void QuicCryptoStream::OnCryptoFrame(const QuicCryptoFrame& frame) {
-  QUIC_BUG_IF(quic_bug_12573_1,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 shouldn't receive CRYPTO frames";
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
     return;
@@ -113,23 +85,14 @@ void QuicCryptoStream::OnCryptoFrame(const QuicCryptoFrame& frame) {
 }
 
 void QuicCryptoStream::OnStreamFrame(const QuicStreamFrame& frame) {
-  if (VersionIsIetfQuic(session()->transport_version())) {
-    QUIC_PEER_BUG(quic_peer_bug_12573_2)
-        << "Crypto data received in stream frame instead of crypto frame";
-    OnUnrecoverableError(QUIC_INVALID_STREAM_DATA, "Unexpected stream frame");
-  }
+  QUIC_PEER_BUG(quic_peer_bug_12573_2)
+      << "Crypto data received in stream frame instead of crypto frame";
+  OnUnrecoverableError(QUIC_INVALID_STREAM_DATA, "Unexpected stream frame");
   QuicStream::OnStreamFrame(frame);
 }
 
 void QuicCryptoStream::OnDataAvailable() {
   EncryptionLevel level = session()->connection()->last_decrypted_level();
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    // Versions less than 47 only support QUIC crypto, which ignores the
-    // EncryptionLevel passed into CryptoMessageParser::ProcessInput (and
-    // OnDataAvailableInSequencer).
-    OnDataAvailableInSequencer(sequencer(), level);
-    return;
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
     return;
@@ -161,11 +124,6 @@ void QuicCryptoStream::OnDataAvailableInSequencer(
 
 void QuicCryptoStream::WriteCryptoData(EncryptionLevel level,
                                        absl::string_view data) {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    WriteOrBufferDataAtLevel(data, /*fin=*/false, level,
-                             /*ack_listener=*/nullptr);
-    return;
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
     return;
@@ -178,30 +136,6 @@ void QuicCryptoStream::WriteCryptoData(EncryptionLevel level,
   QuicStreamSendBufferBase* send_buffer =
       substreams_[QuicUtils::GetPacketNumberSpace(level)].send_buffer.get();
   QuicStreamOffset offset = send_buffer->stream_offset();
-
-  // Ensure this data does not cause the send buffer for this encryption level
-  // to exceed its size limit.
-  if (GetQuicFlag(quic_bounded_crypto_send_buffer)) {
-    QUIC_BUG_IF(quic_crypto_stream_offset_lt_bytes_written,
-                offset < send_buffer->stream_bytes_written());
-    uint64_t current_buffer_size =
-        offset - std::min(offset, send_buffer->stream_bytes_written());
-    if (current_buffer_size > 0) {
-      QUIC_CODE_COUNT(quic_received_crypto_data_with_non_empty_send_buffer);
-      if (BufferSizeLimitForLevel(level) <
-          (current_buffer_size + data.length())) {
-        QUIC_BUG(quic_crypto_send_buffer_overflow)
-            << absl::StrCat("Too much data for crypto send buffer with level: ",
-                            EncryptionLevelToString(level),
-                            ", current_buffer_size: ", current_buffer_size,
-                            ", data length: ", data.length(),
-                            ", SNI: ", crypto_negotiated_params().sni);
-        OnUnrecoverableError(QUIC_INTERNAL_ERROR,
-                             "Too much data for crypto send buffer");
-        return;
-      }
-    }
-  }
 
   // Append |data| to the send buffer for this encryption level.
   send_buffer->SaveStreamData(data);
@@ -257,14 +191,6 @@ void QuicCryptoStream::NeuterUnencryptedStreamData() {
 
 void QuicCryptoStream::NeuterStreamDataOfEncryptionLevel(
     EncryptionLevel level) {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    for (const auto& interval : bytes_consumed_[level]) {
-      QuicByteCount newly_acked_length = 0;
-      send_buffer().OnStreamDataAcked(
-          interval.min(), interval.max() - interval.min(), &newly_acked_length);
-    }
-    return;
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
     return;
@@ -283,12 +209,10 @@ void QuicCryptoStream::NeuterStreamDataOfEncryptionLevel(
 }
 
 void QuicCryptoStream::OnStreamDataConsumed(QuicByteCount bytes_consumed) {
-  if (VersionIsIetfQuic(session()->transport_version())) {
-    QUIC_BUG(quic_bug_10322_3)
-        << "Stream data consumed when CRYPTO frames should be in use";
-    if (substreams_.empty()) {
-      return;
-    }
+  QUIC_BUG(quic_bug_10322_3)
+      << "Stream data consumed when CRYPTO frames should be in use";
+  if (substreams_.empty()) {
+    return;
   }
   if (bytes_consumed > 0) {
     bytes_consumed_[session()->connection()->encryption_level()].Add(
@@ -298,9 +222,6 @@ void QuicCryptoStream::OnStreamDataConsumed(QuicByteCount bytes_consumed) {
 }
 
 bool QuicCryptoStream::HasPendingCryptoRetransmission() const {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    return false;
-  }
   for (const auto& substream : substreams_) {
     if (substream.send_buffer->HasPendingRetransmission()) {
       return true;
@@ -314,9 +235,6 @@ void QuicCryptoStream::WritePendingCryptoRetransmission() {
     ReportCryptoSubStreamResetBug();
     return;
   }
-  QUIC_BUG_IF(quic_bug_12573_3,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't write CRYPTO frames";
   for (uint8_t i = INITIAL_DATA; i <= APPLICATION_DATA; ++i) {
     auto packet_number_space = static_cast<PacketNumberSpace>(i);
     QuicStreamSendBufferBase* send_buffer =
@@ -425,9 +343,6 @@ QuicConsumedData QuicCryptoStream::RetransmitStreamDataAtLevel(
 }
 
 uint64_t QuicCryptoStream::crypto_bytes_read() const {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    return stream_bytes_read();
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
   }
@@ -439,9 +354,6 @@ uint64_t QuicCryptoStream::crypto_bytes_read() const {
 }
 
 uint64_t QuicCryptoStream::crypto_bytes_written() const {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    return stream_bytes_written();
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
   }
@@ -460,9 +372,6 @@ bool QuicCryptoStream::WriteCryptoFrame(EncryptionLevel level,
     ReportCryptoSubStreamResetBug();
     return false;
   }
-  QUIC_BUG_IF(quic_bug_12573_4,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't write CRYPTO frames (2)";
   return substreams_[QuicUtils::GetPacketNumberSpace(level)]
       .send_buffer->WriteStreamData(offset, data_length, writer);
 }
@@ -476,9 +385,6 @@ void QuicCryptoStream::OnCryptoFrameLost(QuicCryptoFrame* crypto_frame) {
     QUICHE_CODE_COUNT(quic_crypto_frame_lost_after_substream_reset);
     return;
   }
-  QUIC_BUG_IF(quic_bug_12573_5,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't lose CRYPTO frames";
   substreams_[QuicUtils::GetPacketNumberSpace(crypto_frame->level)]
       .send_buffer->OnStreamDataLost(crypto_frame->offset,
                                      crypto_frame->data_length);
@@ -490,9 +396,6 @@ bool QuicCryptoStream::RetransmitData(QuicCryptoFrame* crypto_frame,
     ReportCryptoSubStreamResetBug();
     return false;
   }
-  QUIC_BUG_IF(quic_bug_12573_6,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't retransmit CRYPTO frames";
   QuicIntervalSet<QuicStreamOffset> retransmission(
       crypto_frame->offset, crypto_frame->offset + crypto_frame->data_length);
   QuicStreamSendBufferBase* send_buffer =
@@ -525,9 +428,6 @@ void QuicCryptoStream::WriteBufferedCryptoFrames() {
     ReportCryptoSubStreamResetBug();
     return;
   }
-  QUIC_BUG_IF(quic_bug_12573_7,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't use CRYPTO frames";
   for (uint8_t i = INITIAL_DATA; i <= APPLICATION_DATA; ++i) {
     auto packet_number_space = static_cast<PacketNumberSpace>(i);
     QuicStreamSendBufferBase* send_buffer =
@@ -550,9 +450,6 @@ void QuicCryptoStream::WriteBufferedCryptoFrames() {
 }
 
 bool QuicCryptoStream::HasBufferedCryptoFrames() const {
-  QUIC_BUG_IF(quic_bug_12573_8,
-              !VersionIsIetfQuic(session()->transport_version()))
-      << "Versions less than 47 don't use CRYPTO frames";
   for (const CryptoSubstream& substream : substreams_) {
     const QuicStreamSendBufferBase& send_buffer = *substream.send_buffer;
     QUICHE_DCHECK_GE(send_buffer.stream_offset(),
@@ -566,15 +463,6 @@ bool QuicCryptoStream::HasBufferedCryptoFrames() const {
 
 bool QuicCryptoStream::IsFrameOutstanding(EncryptionLevel level, size_t offset,
                                           size_t length) const {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    // This only happens if a client was originally configured for a version
-    // greater than 45, but received a version negotiation packet and is
-    // attempting to retransmit for a version less than 47. Outside of tests,
-    // this is a misconfiguration of the client, and this connection will be
-    // doomed. Return false here to avoid trying to retransmit CRYPTO frames on
-    // the wrong transport version.
-    return false;
-  }
   if (substreams_.empty()) {
     ReportCryptoSubStreamResetBug();
     return false;
@@ -584,9 +472,6 @@ bool QuicCryptoStream::IsFrameOutstanding(EncryptionLevel level, size_t offset,
 }
 
 bool QuicCryptoStream::IsWaitingForAcks() const {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    return QuicStream::IsWaitingForAcks();
-  }
   for (const CryptoSubstream& substream : substreams_) {
     if (substream.send_buffer->stream_bytes_outstanding()) {
       return true;
@@ -599,30 +484,13 @@ static std::unique_ptr<QuicStreamSendBufferBase> CreateSendBuffer(
     QuicSession* session) {
   quiche::QuicheBufferAllocator* allocator =
       session->connection()->helper()->GetStreamSendBufferAllocator();
-  if (GetQuicReloadableFlag(quic_use_inlining_send_buffer_everywhere)) {
-    QUIC_RELOADABLE_FLAG_COUNT_N(quic_use_inlining_send_buffer_everywhere, 1,
-                                 2);
-    return std::make_unique<QuicStreamSendBufferInlining>(allocator);
-  }
-  return std::make_unique<QuicStreamSendBufferOld>(allocator);
+  return std::make_unique<QuicStreamSendBufferInlining>(allocator);
 }
 
 QuicCryptoStream::CryptoSubstream::CryptoSubstream(
     QuicCryptoStream* crypto_stream)
     : sequencer(crypto_stream),
       send_buffer(CreateSendBuffer(crypto_stream->session())) {}
-
-void QuicCryptoStream::ResetCryptoSubstreams() {
-  if (!VersionIsIetfQuic(session()->transport_version())) {
-    return;
-  }
-  NeuterStreamDataOfEncryptionLevel(ENCRYPTION_FORWARD_SECURE);
-  bytes_consumed_.clear();
-  std::vector<QuicIntervalSet<QuicStreamOffset>>().swap(bytes_consumed_);
-  substreams_.clear();
-  std::vector<CryptoSubstream>().swap(substreams_);
-  QUICHE_CODE_COUNT(quic_crypto_stream_reset_crypto_substreams);
-}
 
 #undef ENDPOINT  // undef for jumbo builds
 }  // namespace quic

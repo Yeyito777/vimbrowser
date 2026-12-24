@@ -133,20 +133,11 @@ class QUICHE_EXPORT QuicSpdyStream
   // Override to maybe close the write side after writing.
   void OnCanWrite() override;
 
-  // Called by the session when headers with a priority have been received
-  // for this stream.  This method will only be called for server streams.
-  virtual void OnStreamHeadersPriority(
-      const spdy::SpdyStreamPrecedence& precedence);
-
   // Called by the session when decompressed headers have been completely
   // delivered to this stream.  If |fin| is true, then this stream
   // should be closed; no more data will be sent by the peer.
   virtual void OnStreamHeaderList(bool fin, size_t frame_len,
                                   const QuicHeaderList& header_list);
-
-  // Called by the session when a PRIORITY frame has been been received for this
-  // stream. This method will only be called for server streams.
-  void OnPriorityFrame(const spdy::SpdyStreamPrecedence& precedence);
 
   // Override the base class to not discard response when receiving
   // QUIC_STREAM_NO_ERROR.
@@ -162,7 +153,7 @@ class QUICHE_EXPORT QuicSpdyStream
   virtual void OnBodyAvailable() = 0;
 
   // Writes the headers contained in |header_block| on the dedicated headers
-  // stream or on this stream, depending on VersionIsIetfQuic().  Returns the
+  // stream or on this stream, depending on true.  Returns the
   // number of bytes sent, including data sent on the encoder stream when using
   // QPACK.
   virtual size_t WriteHeaders(
@@ -172,15 +163,6 @@ class QUICHE_EXPORT QuicSpdyStream
 
   // Sends |data| to the peer, or buffers if it can't be sent immediately.
   virtual void WriteOrBufferBody(absl::string_view data, bool fin);
-
-  // Writes the trailers contained in |trailer_block| on the dedicated headers
-  // stream or on this stream, depending on VersionIsIetfQuic().  Trailers will
-  // always have the FIN flag set.  Returns the number of bytes sent, including
-  // data sent on the encoder stream when using QPACK.
-  virtual size_t WriteTrailers(
-      quiche::HttpHeaderBlock trailer_block,
-      quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
-          ack_listener);
 
   // Override to report newly acked bytes via ack_listener_.
   bool OnStreamFrameAcked(QuicStreamOffset offset, QuicByteCount data_length,
@@ -193,15 +175,6 @@ class QUICHE_EXPORT QuicSpdyStream
   void OnStreamFrameRetransmitted(QuicStreamOffset offset,
                                   QuicByteCount data_length,
                                   bool fin_retransmitted) override;
-
-  // Does the same thing as WriteOrBufferBody except this method takes iovec
-  // as the data input. Right now it only calls WritevData.
-  QuicConsumedData WritevBody(const struct iovec* iov, int count, bool fin);
-
-  // Does the same thing as WriteOrBufferBody except this method takes
-  // memslicespan as the data input. Right now it only calls WriteMemSlices.
-  QuicConsumedData WriteBodySlices(absl::Span<quiche::QuicheMemSlice> slices,
-                                   bool fin);
 
   // Marks the trailers as consumed. This applies to the case where this object
   // receives headers and trailers as QuicHeaderLists via calls to
@@ -238,9 +211,6 @@ class QUICHE_EXPORT QuicSpdyStream
   void set_visitor(Visitor* visitor) { visitor_ = visitor; }
 
   bool headers_decompressed() const { return headers_decompressed_; }
-
-  // Returns total amount of body bytes that have been read.
-  uint64_t total_body_bytes_read() const;
 
   const QuicHeaderList& header_list() const { return header_list_; }
 
@@ -295,10 +265,6 @@ class QUICHE_EXPORT QuicSpdyStream
   // error, and returns false.
   bool AssertNotWebTransportDataStream(absl::string_view operation);
 
-  // Indicates whether a call to WriteBodySlices will be successful and not
-  // rejected due to buffer being full.  |write_size| must be non-zero.
-  bool CanWriteNewBodyData(QuicByteCount write_size) const;
-
   // From CapsuleParser::Visitor.
   bool OnCapsule(const quiche::Capsule& capsule) override;
   void OnCapsuleParseFailure(absl::string_view error_message) override;
@@ -316,34 +282,6 @@ class QUICHE_EXPORT QuicSpdyStream
   // RegisterHttp3DatagramVisitor.
   void UnregisterHttp3DatagramVisitor();
 
-  // Registers |visitor| to receive CONNECT-UDP-BIND capsules. |visitor| must be
-  // valid until a corresponding call to UnregisterConnectUdpBindVisitor.
-  void RegisterConnectUdpBindVisitor(ConnectUdpBindVisitor* visitor);
-
-  // Unregisters a CONNECT-UDP-BIND visitor. Must only be called after a call to
-  // RegisterConnectUdpBindVisitor.
-  void UnregisterConnectUdpBindVisitor();
-
-  // Replaces the current CONNECT-UDP-BIND visitor with a different visitor.
-  // Mainly meant to be used by the visitors' move operators.
-  void ReplaceConnectUdpBindVisitor(ConnectUdpBindVisitor* visitor);
-
-  // Replaces the current HTTP/3 datagram visitor with a different visitor.
-  // Mainly meant to be used by the visitors' move operators.
-  void ReplaceHttp3DatagramVisitor(Http3DatagramVisitor* visitor);
-
-  // Registers |visitor| to receive CONNECT-IP capsules. |visitor| must be
-  // valid until a corresponding call to UnregisterConnectIpVisitor.
-  void RegisterConnectIpVisitor(ConnectIpVisitor* visitor);
-
-  // Unregisters a CONNECT-IP visitor. Must only be called after a call to
-  // RegisterConnectIpVisitor.
-  void UnregisterConnectIpVisitor();
-
-  // Replaces the current CONNECT-IP visitor with a different visitor.
-  // Mainly meant to be used by the visitors' move operators.
-  void ReplaceConnectIpVisitor(ConnectIpVisitor* visitor);
-
   // Sets max datagram time in queue.
   void SetMaxDatagramTimeInQueue(QuicTime::Delta max_time_in_queue);
 
@@ -359,11 +297,6 @@ class QUICHE_EXPORT QuicSpdyStream
   const std::string& invalid_request_details() const {
     return invalid_request_details_;
   }
-
-  // Registers |visitor| to receive HTTP/3 METADATA. |visitor| must be valid
-  // until a corresponding call to UnregisterRegisterMetadataVisitor.
-  void RegisterMetadataVisitor(MetadataVisitor* visitor);
-  void UnregisterMetadataVisitor();
 
   // Returns how long header decoding was delayed due to waiting for data to
   // arrive on the QPACK encoder stream.

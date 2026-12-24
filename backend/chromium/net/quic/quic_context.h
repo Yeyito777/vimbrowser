@@ -39,31 +39,6 @@ SupportedQuicVersionForProxying() {
   return quic::ParsedQuicVersion::RFCv1();
 }
 
-// Obsolete QUIC supported versions are versions that are supported by the
-// QUIC shared code but that Chrome refuses to use because modern clients
-// should only use versions at least as recent as the oldest default version.
-inline NET_EXPORT_PRIVATE quic::ParsedQuicVersionVector ObsoleteQuicVersions() {
-  return quic::ParsedQuicVersionVector{quic::ParsedQuicVersion::Q046(),
-                                       quic::ParsedQuicVersion::Draft29()};
-}
-
-// All of the QUIC versions that Chrome can support. This is the subset of
-// QUIC versions that the QUIC shared code supports that are not on the list
-// of versions that Chrome considers obsolete.
-inline NET_EXPORT_PRIVATE quic::ParsedQuicVersionVector
-AllSupportedQuicVersions() {
-  quic::ParsedQuicVersionVector obsolete_versions = ObsoleteQuicVersions();
-  quic::ParsedQuicVersionVector all_supported_versions =
-      quic::AllSupportedVersions();
-  quic::ParsedQuicVersionVector filtered_versions;
-  for (const auto& version : all_supported_versions) {
-    if (!std::ranges::contains(obsolete_versions, version)) {
-      filtered_versions.push_back(version);
-    }
-  }
-  return filtered_versions;
-}
-
 // The idle connection timeout. Defaults to 30 seconds, but can be overridden
 // by a field trial.
 inline base::TimeDelta GetIdleConnectionTimeout() {
@@ -99,10 +74,6 @@ struct NET_EXPORT QuicParams {
   // datagram frames of the tunnel connection, and all QUIC connections require
   // an MTU of 1200. See https://crbug.com/331221745.
   size_t additional_proxy_packet_length = 100;
-  // Maximum number of server configs that are to be stored in
-  // HttpServerProperties, instead of the disk cache.
-  size_t max_server_configs_stored_in_properties = 0u;
-
   // If trust, QUIC will be forced on all origins.
   bool force_quic_everywhere = false;
   // QUIC will be used for all connections in this set.
@@ -112,11 +83,6 @@ struct NET_EXPORT QuicParams {
   // connections are anchored to a system certificate root, but only for
   // WebTransport connections.
   bool webtransport_developer_mode = false;
-  // Set of QUIC tags to send in the handshake's connection options.
-  quic::QuicTagVector connection_options;
-  // Set of QUIC tags to send in the handshake's connection options that only
-  // affect the client.
-  quic::QuicTagVector client_connection_options;
   // Enables experimental optimization for receiving data in UDPSocket.
   bool enable_socket_recv_optimization = false;
 

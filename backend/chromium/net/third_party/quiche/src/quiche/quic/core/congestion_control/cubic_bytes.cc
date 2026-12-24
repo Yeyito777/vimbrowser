@@ -44,10 +44,6 @@ CubicBytes::CubicBytes(const QuicClock* clock)
   ResetCubicState();
 }
 
-void CubicBytes::SetNumConnections(int num_connections) {
-  num_connections_ = num_connections;
-}
-
 float CubicBytes::Alpha() const {
   // TCPFriendly alpha is described in Section 3.3 of the CUBIC paper. Note that
   // beta here is a cwnd multiplier, and is equal to 1-beta from the paper.

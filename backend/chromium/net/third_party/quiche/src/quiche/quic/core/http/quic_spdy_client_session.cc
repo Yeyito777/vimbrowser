@@ -70,9 +70,6 @@ void QuicSpdyClientSession::Initialize() {
   QuicSpdyClientSessionWithMigration::Initialize();
 }
 
-void QuicSpdyClientSession::OnProofValid(
-    const QuicCryptoClientConfig::CachedState& /*cached*/) {}
-
 void QuicSpdyClientSession::OnProofVerifyDetailsAvailable(
     const ProofVerifyDetails& /*verify_details*/) {}
 
@@ -123,10 +120,6 @@ void QuicSpdyClientSession::CryptoConnect() {
   crypto_stream_->CryptoConnect();
 }
 
-int QuicSpdyClientSession::GetNumSentClientHellos() const {
-  return crypto_stream_->num_sent_client_hellos();
-}
-
 bool QuicSpdyClientSession::ResumptionAttempted() const {
   return crypto_stream_->ResumptionAttempted();
 }
@@ -137,14 +130,6 @@ bool QuicSpdyClientSession::IsResumption() const {
 
 bool QuicSpdyClientSession::EarlyDataAccepted() const {
   return crypto_stream_->EarlyDataAccepted();
-}
-
-bool QuicSpdyClientSession::ReceivedInchoateReject() const {
-  return crypto_stream_->ReceivedInchoateReject();
-}
-
-int QuicSpdyClientSession::GetNumReceivedServerConfigUpdates() const {
-  return crypto_stream_->num_scup_messages_received();
 }
 
 bool QuicSpdyClientSession::ShouldCreateIncomingStream(QuicStreamId id) {
@@ -175,8 +160,7 @@ bool QuicSpdyClientSession::ShouldCreateIncomingStream(QuicStreamId id) {
     return false;
   }
 
-  if (VersionIsIetfQuic(transport_version()) &&
-      QuicUtils::IsBidirectionalStreamId(id, version()) &&
+  if (QuicUtils::IsBidirectionalStreamId(id, version()) &&
       !WillNegotiateWebTransport()) {
     connection()->CloseConnection(
         QUIC_HTTP_SERVER_INITIATED_BIDIRECTIONAL_STREAM,
@@ -200,8 +184,7 @@ QuicSpdyStream* QuicSpdyClientSession::CreateIncomingStream(QuicStreamId id) {
     return nullptr;
   }
   QuicSpdyStream* stream;
-  if (version().IsIetfQuic() &&
-      QuicUtils::IsBidirectionalStreamId(id, version())) {
+  if (QuicUtils::IsBidirectionalStreamId(id, version())) {
     QUIC_BUG_IF(QuicServerInitiatedSpdyStream but no WebTransport support,
                 !WillNegotiateWebTransport())
         << "QuicServerInitiatedSpdyStream created but no WebTransport support";
@@ -218,7 +201,7 @@ QuicSpdyClientSession::CreateQuicCryptoStream() {
   return std::make_unique<QuicCryptoClientStream>(
       server_id_, this,
       crypto_config_->proof_verifier()->CreateDefaultContext(), crypto_config_,
-      this, /*has_application_state = */ version().IsIetfQuic());
+      this, /*has_application_state = */ true);
 }
 
 QuicNetworkHandle QuicSpdyClientSession::FindAlternateNetwork(

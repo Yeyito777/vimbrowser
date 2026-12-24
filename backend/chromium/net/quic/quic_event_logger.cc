@@ -11,7 +11,6 @@
 #include "net/log/net_log_values.h"
 #include "net/quic/address_utils.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/crypto_protocol.h"
-#include "net/third_party/quiche/src/quiche/quic/core/quic_socket_address_coder.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
 
 namespace net {
@@ -239,12 +238,6 @@ base::DictValue NetLogQuicVersionNegotiationPacketParams(
 
 base::DictValue NetLogQuicPathData(const quic::QuicPathFrameBuffer& buffer) {
   return base::DictValue().Set("data", NetLogBinaryValue(buffer));
-}
-
-base::DictValue NetLogQuicCryptoHandshakeMessageParams(
-    const quic::CryptoHandshakeMessage* message) {
-  return base::DictValue().Set("quic_crypto_handshake_message",
-                               message->DebugString());
 }
 
 base::DictValue NetLogQuicTransportParametersParams(
@@ -722,30 +715,6 @@ void QuicEventLogger::OnVersionNegotiationPacket(
   net_log_.AddEvent(
       NetLogEventType::QUIC_SESSION_VERSION_NEGOTIATION_PACKET_RECEIVED,
       [&] { return NetLogQuicVersionNegotiationPacketParams(&packet); });
-}
-
-void QuicEventLogger::OnCryptoHandshakeMessageReceived(
-    const quic::CryptoHandshakeMessage& message) {
-  if (message.tag() == quic::kSHLO) {
-    std::string_view address;
-    quic::QuicSocketAddressCoder decoder;
-    if (message.GetStringPiece(quic::kCADR, &address) &&
-        decoder.Decode(address.data(), address.size())) {
-      local_address_from_shlo_ =
-          IPEndPoint(ToIPAddress(decoder.ip()), decoder.port());
-    }
-  }
-
-  net_log_.AddEvent(
-      NetLogEventType::QUIC_SESSION_CRYPTO_HANDSHAKE_MESSAGE_RECEIVED,
-      [&] { return NetLogQuicCryptoHandshakeMessageParams(&message); });
-}
-
-void QuicEventLogger::OnCryptoHandshakeMessageSent(
-    const quic::CryptoHandshakeMessage& message) {
-  net_log_.AddEvent(
-      NetLogEventType::QUIC_SESSION_CRYPTO_HANDSHAKE_MESSAGE_SENT,
-      [&] { return NetLogQuicCryptoHandshakeMessageParams(&message); });
 }
 
 void QuicEventLogger::OnConnectionClosed(

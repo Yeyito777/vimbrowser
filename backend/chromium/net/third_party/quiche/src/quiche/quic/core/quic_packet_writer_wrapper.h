@@ -44,12 +44,6 @@ class QUICHE_EXPORT QuicPacketWriterWrapper : public QuicPacketWriter {
       const QuicSocketAddress& peer_address) override;
   WriteResult Flush() override;
 
-  // Takes ownership of |writer|.
-  void set_writer(QuicPacketWriter* writer);
-
-  // Does not take ownership of |writer|.
-  void set_non_owning_writer(QuicPacketWriter* writer);
-
   virtual void set_peer_address(const QuicSocketAddress& /*peer_address*/) {}
 
   QuicPacketWriter* writer() { return writer_; }

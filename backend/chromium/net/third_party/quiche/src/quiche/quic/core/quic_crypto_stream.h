@@ -14,9 +14,8 @@
 
 #include "absl/strings/string_view.h"
 #include "openssl/ssl.h"
-#include "quiche/quic/core/crypto/crypto_framer.h"
+#include "quiche/quic/core/crypto/crypto_message_parser.h"
 #include "quiche/quic/core/crypto/crypto_utils.h"
-#include "quiche/quic/core/proto/cached_network_parameters_proto.h"
 #include "quiche/quic/core/quic_config.h"
 #include "quiche/quic/core/quic_interval_set.h"
 #include "quiche/quic/core/quic_packets.h"
@@ -31,7 +30,6 @@ namespace test {
 class QuicCryptoStreamPeer;
 }  // namespace test
 
-class CachedNetworkParameters;
 class QuicSession;
 
 // Crypto handshake messages in QUIC take place over a reserved stream with the
@@ -51,11 +49,6 @@ class QUICHE_EXPORT QuicCryptoStream : public QuicStream {
   QuicCryptoStream& operator=(const QuicCryptoStream&) = delete;
 
   ~QuicCryptoStream() override;
-
-  // Returns the per-packet framing overhead associated with sending a
-  // handshake message for |version|.
-  static QuicByteCount CryptoMessageFramingOverhead(
-      QuicTransportVersion version, QuicConnectionId connection_id);
 
   // QuicStream implementation
   void OnStreamFrame(const QuicStreamFrame& frame) override;
@@ -117,23 +110,6 @@ class QUICHE_EXPORT QuicCryptoStream : public QuicStream {
 
   // Called when a new token frame has been received.
   virtual void OnNewTokenReceived(absl::string_view token) = 0;
-
-  // Called to get an address token.
-  virtual std::string GetAddressToken(
-      const CachedNetworkParameters* cached_network_params) const = 0;
-
-  // Called to validate |token|.
-  virtual bool ValidateAddressToken(absl::string_view token) const = 0;
-
-  // Get the last CachedNetworkParameters received from a valid address token.
-  virtual const CachedNetworkParameters* PreviousCachedNetworkParams()
-      const = 0;
-
-  // Set the CachedNetworkParameters that will be returned by
-  // PreviousCachedNetworkParams.
-  // TODO(wub): This function is test only, move it to a test only library.
-  virtual void SetPreviousCachedNetworkParams(
-      CachedNetworkParameters cached_network_params) = 0;
 
   // Returns current handshake state.
   virtual HandshakeState GetHandshakeState() const = 0;
@@ -260,9 +236,6 @@ class QUICHE_EXPORT QuicCryptoStream : public QuicStream {
       PacketNumberSpace space) const = 0;
 
  protected:
-  // Can be called to free up memory associated with the crypto substreams. Only
-  // works for IETF QUIC.
-  void ResetCryptoSubstreams();
 
  private:
   friend class test::QuicCryptoStreamPeer;

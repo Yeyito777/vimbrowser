@@ -220,9 +220,6 @@ QuicConnectionMigrationManager::QuicConnectionMigrationManager(
           new WaitForMigrationDelegate(this, connection_->context()))),
       run_pending_callbacks_alarm_(connection_->alarm_factory()->CreateAlarm(
           new RunPendingCallbackDelegate(this, connection_->context()))) {
-  QUICHE_BUG_IF(gquic_session_created_on_non_default_network,
-                default_network_ != current_network_ &&
-                    !session_->version().IsIetfQuic());
   QUICHE_BUG_IF(inconsistent_migrate_session_config,
                 config_.migrate_session_early &&
                     !config_.migrate_session_on_network_change)
@@ -238,9 +235,6 @@ QuicConnectionMigrationManager::~QuicConnectionMigrationManager() {
 
 void QuicConnectionMigrationManager::OnNetworkConnected(
     QuicNetworkHandle network) {
-  if (!session_->version().IsIetfQuic()) {
-    return;
-  }
   if (connection_->IsPathDegrading()) {
     quic::QuicTimeDelta duration =
         clock_->Now() - most_recent_path_degrading_timestamp_;
@@ -291,9 +285,6 @@ void QuicConnectionMigrationManager::OnNetworkDisconnected(
   RecordMetricsOnNetworkDisconnected();
   if (debug_visitor_) {
     debug_visitor_->OnNetworkDisconnected(disconnected_network);
-  }
-  if (!session_->version().IsIetfQuic()) {
-    return;
   }
   if (!config_.migrate_session_on_network_change) {
     return;
@@ -615,9 +606,6 @@ void QuicConnectionMigrationManager::CancelMigrateBackToDefaultNetworkTimer() {
 
 bool QuicConnectionMigrationManager::MaybeStartMigrateSessionOnWriteError(
     int error_code) {
-  if (!session_->version().IsIetfQuic()) {
-    return false;
-  }
   QuicClientSparseHistogram("QuicSession.WriteError", -error_code);
   if (session_->OneRttKeysAvailable()) {
     QuicClientSparseHistogram("QuicSession.WriteError.HandshakeConfirmed",
@@ -751,9 +739,6 @@ void QuicConnectionMigrationManager::RunPendingCallbacks() {
 }
 
 void QuicConnectionMigrationManager::OnPathDegrading() {
-  if (!session_->version().IsIetfQuic()) {
-    return;
-  }
   if (!most_recent_path_degrading_timestamp_.IsInitialized()) {
     most_recent_path_degrading_timestamp_ = clock_->ApproximateNow();
   }
@@ -1149,9 +1134,6 @@ void QuicConnectionMigrationManager::
 
 void QuicConnectionMigrationManager::OnNetworkMadeDefault(
     QuicNetworkHandle new_network) {
-  if (!session_->version().IsIetfQuic()) {
-    return;
-  }
   RecordMetricsOnNetworkMadeDefault();
   if (debug_visitor_) {
     debug_visitor_->OnNetworkMadeDefault(new_network);
@@ -1295,7 +1277,6 @@ void QuicConnectionMigrationManager::OnHandshakeCompleted(
   if (config_.migrate_session_on_network_change &&
       default_network_ != kInvalidNetworkHandle &&
       current_network() != default_network_) {
-    QUICHE_DCHECK(session_->version().IsIetfQuic());
     current_migration_cause_ =
         MigrationCause::ON_MIGRATE_BACK_TO_DEFAULT_NETWORK;
     StartMigrateBackToDefaultNetworkTimer(

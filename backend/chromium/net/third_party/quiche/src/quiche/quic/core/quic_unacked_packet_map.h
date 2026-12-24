@@ -93,10 +93,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // acked.
   bool HasRetransmittableFrames(const QuicTransmissionInfo& info) const;
 
-  // Returns true if there are any unacked packets which have retransmittable
-  // frames.
-  bool HasUnackedRetransmittableFrames() const;
-
   // Returns true if there are no packets present in the unacked packet map.
   bool empty() const { return unacked_packets_.empty(); }
 
@@ -149,9 +145,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
 
   // Returns the time that the last unacked crypto packet was sent.
   QuicTime GetLastCryptoPacketSentTime() const;
-
-  // Returns the number of unacked packets.
-  size_t GetNumUnackedPacketsDebugOnly() const;
 
   // Returns true if there are multiple packets in flight.
   // TODO(fayang): Remove this method and use packets_in_flight_ instead.
@@ -219,15 +212,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // Returns largest acked packet number of |packet_number_space|.
   QuicPacketNumber GetLargestAckedOfPacketNumberSpace(
       PacketNumberSpace packet_number_space) const;
-
-  // Returns largest sent retransmittable packet number of
-  // |packet_number_space|.
-  QuicPacketNumber GetLargestSentRetransmittableOfPacketNumberSpace(
-      PacketNumberSpace packet_number_space) const;
-
-  // Returns largest sent packet number of |encryption_level|.
-  QuicPacketNumber GetLargestSentPacketOfPacketNumberSpace(
-      EncryptionLevel encryption_level) const;
 
   // Returns last in flight packet sent time of |packet_number_space|.
   QuicTime GetLastInFlightPacketSentTime(

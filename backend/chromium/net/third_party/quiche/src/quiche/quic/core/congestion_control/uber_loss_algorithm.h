@@ -49,9 +49,6 @@ class QUICHE_EXPORT UberLossAlgorithm : public LossDetectionInterface {
   UberLossAlgorithm& operator=(const UberLossAlgorithm&) = delete;
   ~UberLossAlgorithm() override {}
 
-  void SetFromConfig(const QuicConfig& config,
-                     Perspective perspective) override;
-
   // Detects lost packets.
   DetectionStats DetectLosses(const QuicUnackedPacketMap& unacked_packets,
                               QuicTime time, const RttStats& rtt_stats,
@@ -82,25 +79,6 @@ class QUICHE_EXPORT UberLossAlgorithm : public LossDetectionInterface {
 
   // Sets reordering_threshold for all packet number spaces.
   void SetReorderingThreshold(QuicPacketCount reordering_threshold);
-
-  // Enable adaptive reordering threshold of all packet number spaces.
-  void EnableAdaptiveReorderingThreshold();
-
-  // Disable adaptive reordering threshold of all packet number spaces.
-  void DisableAdaptiveReorderingThreshold();
-
-  // Enable adaptive time threshold of all packet number spaces.
-  void EnableAdaptiveTimeThreshold();
-
-  // Get the packet reordering threshold from the APPLICATION_DATA PN space.
-  // Always 3 when adaptive reordering is not enabled.
-  QuicPacketCount GetPacketReorderingThreshold() const;
-
-  // Get the packet reordering shift from the APPLICATION_DATA PN space.
-  int GetPacketReorderingShift() const;
-
-  // Disable packet threshold loss detection for *runt* packets.
-  void DisablePacketThresholdForRuntPackets();
 
   // Called to reset loss detection of |space|.
   void ResetLossDetection(PacketNumberSpace space);

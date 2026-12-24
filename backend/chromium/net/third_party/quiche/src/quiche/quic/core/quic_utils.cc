@@ -108,12 +108,6 @@ absl::uint128 QuicUtils::FNV1a_128_Hash(absl::string_view data) {
 }
 
 // static
-absl::uint128 QuicUtils::FNV1a_128_Hash_Two(absl::string_view data1,
-                                            absl::string_view data2) {
-  return FNV1a_128_Hash_Three(data1, data2, absl::string_view());
-}
-
-// static
 absl::uint128 QuicUtils::FNV1a_128_Hash_Three(absl::string_view data1,
                                               absl::string_view data2,
                                               absl::string_view data3) {
@@ -258,12 +252,7 @@ bool QuicUtils::IsRetransmittableFrame(QuicFrameType type) {
 // static
 bool QuicUtils::IsHandshakeFrame(const QuicFrame& frame,
                                  QuicTransportVersion transport_version) {
-  if (!VersionIsIetfQuic(transport_version)) {
-    return frame.type == STREAM_FRAME &&
-           frame.stream_frame.stream_id == GetCryptoStreamId(transport_version);
-  } else {
-    return frame.type == CRYPTO_FRAME;
-  }
+  return frame.type == CRYPTO_FRAME;
 }
 
 // static
@@ -301,42 +290,21 @@ SentPacketState QuicUtils::RetransmissionTypeToPacketState(
 }
 
 // static
-bool QuicUtils::IsIetfPacketHeader(uint8_t first_byte) {
-  return (first_byte & FLAGS_LONG_HEADER) || (first_byte & FLAGS_FIXED_BIT) ||
-         !(first_byte & FLAGS_DEMULTIPLEXING_BIT);
-}
-
-// static
-bool QuicUtils::IsIetfPacketShortHeader(uint8_t first_byte) {
-  return IsIetfPacketHeader(first_byte) && !(first_byte & FLAGS_LONG_HEADER);
-}
-
-// static
 QuicStreamId QuicUtils::GetInvalidStreamId(QuicTransportVersion version) {
-  return VersionIsIetfQuic(version) ? std::numeric_limits<QuicStreamId>::max()
-                                    : 0;
+  return std::numeric_limits<QuicStreamId>::max();
 }
 
 // static
 QuicStreamId QuicUtils::GetCryptoStreamId(QuicTransportVersion version) {
-  QUIC_BUG_IF(quic_bug_12982_1, VersionIsIetfQuic(version))
+  QUIC_BUG_IF(quic_bug_12982_1, true)
       << "CRYPTO data aren't in stream frames; they have no stream ID.";
-  return VersionIsIetfQuic(version) ? GetInvalidStreamId(version) : 1;
+  return GetInvalidStreamId(version);
 }
 
 // static
 bool QuicUtils::IsCryptoStreamId(QuicTransportVersion version,
                                  QuicStreamId stream_id) {
-  if (VersionIsIetfQuic(version)) {
-    return false;
-  }
-  return stream_id == GetCryptoStreamId(version);
-}
-
-// static
-QuicStreamId QuicUtils::GetHeadersStreamId(QuicTransportVersion version) {
-  QUICHE_DCHECK(!VersionIsIetfQuic(version));
-  return GetFirstBidirectionalStreamId(version, Perspective::IS_CLIENT);
+  return false;
 }
 
 // static
@@ -345,7 +313,7 @@ bool QuicUtils::IsClientInitiatedStreamId(QuicTransportVersion version,
   if (id == GetInvalidStreamId(version)) {
     return false;
   }
-  return VersionIsIetfQuic(version) ? id % 2 == 0 : id % 2 != 0;
+  return id % 2 == 0;
 }
 
 // static
@@ -354,7 +322,7 @@ bool QuicUtils::IsServerInitiatedStreamId(QuicTransportVersion version,
   if (id == GetInvalidStreamId(version)) {
     return false;
   }
-  return VersionIsIetfQuic(version) ? id % 2 != 0 : id % 2 == 0;
+  return id % 2 != 0;
 }
 
 // static
@@ -372,7 +340,6 @@ bool QuicUtils::IsOutgoingStreamId(ParsedQuicVersion version, QuicStreamId id,
 // static
 bool QuicUtils::IsBidirectionalStreamId(QuicStreamId id,
                                         ParsedQuicVersion version) {
-  QUICHE_DCHECK(version.IsIetfQuic());
   return id % 4 < 2;
 }
 
@@ -380,7 +347,6 @@ bool QuicUtils::IsBidirectionalStreamId(QuicStreamId id,
 StreamType QuicUtils::GetStreamType(QuicStreamId id, Perspective perspective,
                                     bool peer_initiated,
                                     ParsedQuicVersion version) {
-  QUICHE_DCHECK(version.IsIetfQuic());
   if (IsBidirectionalStreamId(id, version)) {
     return BIDIRECTIONAL;
   }
@@ -406,37 +372,26 @@ StreamType QuicUtils::GetStreamType(QuicStreamId id, Perspective perspective,
 
 // static
 QuicStreamId QuicUtils::StreamIdDelta(QuicTransportVersion version) {
-  return VersionIsIetfQuic(version) ? 4 : 2;
+  return 4;
 }
 
 // static
 QuicStreamId QuicUtils::GetFirstBidirectionalStreamId(
     QuicTransportVersion version, Perspective perspective) {
-  if (VersionIsIetfQuic(version)) {
-    return perspective == Perspective::IS_CLIENT ? 0 : 1;
-  }
-  return perspective == Perspective::IS_CLIENT ? 3 : 2;
+  return perspective == Perspective::IS_CLIENT ? 0 : 1;
 }
 
 // static
 QuicStreamId QuicUtils::GetFirstUnidirectionalStreamId(
     QuicTransportVersion version, Perspective perspective) {
-  if (VersionIsIetfQuic(version)) {
-    return perspective == Perspective::IS_CLIENT ? 2 : 3;
-  }
-  return perspective == Perspective::IS_CLIENT ? 3 : 2;
+  return perspective == Perspective::IS_CLIENT ? 2 : 3;
 }
 
 // static
 QuicStreamId QuicUtils::GetMaxClientInitiatedBidirectionalStreamId(
     QuicTransportVersion version) {
-  if (VersionIsIetfQuic(version)) {
-    // Client initiated bidirectional streams have stream IDs divisible by 4.
-    return std::numeric_limits<QuicStreamId>::max() - 3;
-  }
-
-  // Client initiated bidirectional streams have odd stream IDs.
-  return std::numeric_limits<QuicStreamId>::max();
+  // Client initiated bidirectional streams have stream IDs divisible by 4.
+  return std::numeric_limits<QuicStreamId>::max() - 3;
 }
 
 // static
@@ -468,17 +423,6 @@ QuicConnectionId QuicUtils::CreateRandomConnectionId(
 }
 
 // static
-QuicConnectionId QuicUtils::CreateZeroConnectionId(
-    QuicTransportVersion version) {
-  if (!VersionIsIetfQuic(version)) {
-    char connection_id_bytes[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    return QuicConnectionId(static_cast<char*>(connection_id_bytes),
-                            ABSL_ARRAYSIZE(connection_id_bytes));
-  }
-  return EmptyQuicConnectionId();
-}
-
-// static
 bool QuicUtils::IsConnectionIdLengthValidForVersion(
     size_t connection_id_length, QuicTransportVersion transport_version) {
   // No version of QUIC can support lengths that do not fit in an uint8_t.
@@ -495,10 +439,6 @@ bool QuicUtils::IsConnectionIdLengthValidForVersion(
 
   const uint8_t connection_id_length8 =
       static_cast<uint8_t>(connection_id_length);
-  // Versions that do not support variable lengths only support length 8.
-  if (!VersionIsIetfQuic(transport_version)) {
-    return connection_id_length8 == kQuicDefaultConnectionIdLength;
-  }
   return connection_id_length8 <= kQuicMaxConnectionIdWithLengthPrefixLength;
 }
 
@@ -575,19 +515,6 @@ bool QuicUtils::IsProbingFrame(QuicFrameType type) {
 }
 
 // static
-bool QuicUtils::IsAckElicitingFrame(QuicFrameType type) {
-  switch (type) {
-    case PADDING_FRAME:
-    case STOP_WAITING_FRAME:
-    case ACK_FRAME:
-    case CONNECTION_CLOSE_FRAME:
-      return false;
-    default:
-      return true;
-  }
-}
-
-// static
 bool QuicUtils::AreStatelessResetTokensEqual(
     const StatelessResetToken& token1, const StatelessResetToken& token2) {
   char byte = 0;
@@ -601,7 +528,6 @@ bool QuicUtils::AreStatelessResetTokensEqual(
 
 bool IsValidWebTransportSessionId(WebTransportSessionId id,
                                   ParsedQuicVersion version) {
-  QUICHE_DCHECK(version.IsIetfQuic());
   return (id <= std::numeric_limits<QuicStreamId>::max()) &&
          QuicUtils::IsBidirectionalStreamId(id, version) &&
          QuicUtils::IsClientInitiatedStreamId(version.transport_version, id);

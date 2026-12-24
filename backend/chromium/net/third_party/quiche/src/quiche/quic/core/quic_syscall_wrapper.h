@@ -18,10 +18,6 @@ class QUICHE_EXPORT QuicSyscallWrapper {
  public:
   virtual ~QuicSyscallWrapper() = default;
 
-  virtual ssize_t Sendmsg(int sockfd, const msghdr* msg, int flags);
-
-  virtual int Sendmmsg(int sockfd, mmsghdr* msgvec, unsigned int vlen,
-                       int flags);
 };
 
 // A global instance of QuicSyscallWrapper, used by some socket util functions.
