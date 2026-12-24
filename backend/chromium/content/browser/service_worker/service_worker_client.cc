@@ -1239,27 +1239,6 @@ void ServiceWorkerClient::SetNetworkURLLoaderFactoryForTesting(
   network_url_loader_factory_override_for_testing_ = url_loader_factory;
 }
 
-std::optional<ContentBrowserClient::URLLoaderRequestHandler>
-ServiceWorkerClient::TakeInterceptingPreloadHandler(
-    const network::ResourceRequest& resource_request) {
-  CHECK(!is_response_committed());
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (is_initiated_by_prefetch_) {
-    return std::nullopt;
-  }
-
-  if (ContentBrowserClient::URLLoaderRequestHandler embedder_url_loader_handler =
-          GetContentClient()
-              ->browser()
-              ->CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-                  ongoing_navigation_frame_tree_node_id_, resource_request)) {
-    return std::move(embedder_url_loader_handler);
-  }
-
-  return std::nullopt;
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 ServiceWorkerClient::CreateNetworkURLLoaderFactory(
     CreateNetworkURLLoaderFactoryType type,
@@ -1303,7 +1282,6 @@ ServiceWorkerClient::CreateNetworkURLLoaderFactory(
       }
       break;
     case CreateNetworkURLLoaderFactoryType::kRaceNetworkRequest:
-    case CreateNetworkURLLoaderFactoryType::kSyntheticNetworkRequest:
       break;
   }
 
@@ -1351,8 +1329,6 @@ ServiceWorkerClient::CreateNetworkURLLoaderFactory(
       /*disable_secure_dns=*/nullptr, /*factory_override=*/nullptr,
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
 
-  // Record the number of interceptors for metrics.
-  factory_interceptor_count_ = factory_builder.num_interceptors();
   base::UmaHistogramCounts100(
       "ServiceWorker.URLLoaderFactoryInterceptorCountForMainResource",
       factory_builder.num_interceptors());

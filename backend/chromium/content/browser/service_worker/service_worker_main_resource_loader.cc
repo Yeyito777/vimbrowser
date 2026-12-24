@@ -30,7 +30,6 @@
 #include "content/browser/service_worker/service_worker_context_wrapper.h"
 #include "content/browser/service_worker/service_worker_loader_helpers.h"
 #include "content/browser/service_worker/service_worker_metrics.h"
-#include "content/browser/service_worker/service_worker_synthetic_response_manager.h"
 #include "content/browser/service_worker/service_worker_version.h"
 #include "content/common/features.h"
 #include "content/common/fetch/fetch_request_type_converters.h"
@@ -40,7 +39,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
-#include "net/base/load_flags.h"
 #include "net/base/load_timing_info.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_status_code.h"
@@ -57,11 +55,6 @@
 namespace content {
 
 namespace {
-
-using SyntheticResponseStatus =
-    ServiceWorkerSyntheticResponseManager::SyntheticResponseStatus;
-using SyntheticResponseEligibility =
-    ServiceWorkerMetrics::SyntheticResponseEligibility;
 
 const char kHistogramLoadTiming[] =
     "ServiceWorker.LoadTiming.MainFrame.MainResource";
@@ -90,31 +83,6 @@ void MaybeSetHeaderReceivedTiming(net::LoadTimingInfo& timing) {
   if (timing.receive_headers_start.is_null()) {
     timing.receive_headers_start = base::TimeTicks::Now();
     timing.receive_headers_end = timing.receive_headers_start;
-  }
-}
-
-constexpr char kHistogramSyntheticResponseEligibility[] =
-    "ServiceWorker.SyntheticResponse.Eligibility";
-constexpr char kHistogramHasSearchPrefetchCache[] =
-    "ServiceWorker.SyntheticResponse.HasSearchPrefetchCache";
-
-void RecordSyntheticResponseEligibility(
-    SyntheticResponseEligibility eligibility) {
-  base::UmaHistogramEnumeration(kHistogramSyntheticResponseEligibility,
-                                eligibility);
-}
-
-void RecordHasSearchPrefetchCache(bool has_cache) {
-  base::UmaHistogramBoolean(kHistogramHasSearchPrefetchCache, has_cache);
-}
-
-void MaybeSetFetchHandlerBypassOptionForsyntheticResponse(
-    scoped_refptr<ServiceWorkerVersion> version,
-    blink::mojom::ServiceWorkerFetchHandlerBypassOption option) {
-  static const bool bypass_subresource(
-      blink::features::kServiceWorkerSyntheticResponseBypassSubresource.Get());
-  if (bypass_subresource) {
-    version->set_fetch_handler_bypass_option(option);
   }
 }
 
@@ -269,10 +237,6 @@ void ServiceWorkerMainResourceLoader::StartRequest(
   scoped_refptr<ServiceWorkerContextWrapper> context = core->wrapper();
   DCHECK(context);
 
-  if (MaybeStartSyntheticNetworkRequest(context, active_worker)) {
-    return;
-  }
-
   RaceNetworkRequestMode race_network_request_mode =
       RaceNetworkRequestMode::kDefault;
   std::optional<network::mojom::ServiceWorkerRouterSourceType> source_type;
@@ -325,8 +289,6 @@ void ServiceWorkerMainResourceLoader::StartRequest(
           head_update_params.load_timing_info = response_head_->load_timing;
           head_update_params.initial_service_worker_status =
               initial_service_worker_status_.value();
-          head_update_params.is_synthetic_response_dry_run_mode =
-              is_synthetic_response_used_;
           Fallback(std::move(head_update_params));
 
           // If the kServiceWorkerStaticRouterStartServiceWorker feature is
@@ -923,7 +885,7 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
   // with `fetch-event` or `race`. This is used for
   // PerformanceResourceTiming#fetchStart and
   // PerformanceResourceTiming#requestStart.
-  if (ShouldRecordServiceWorkerFetchStart() || is_synthetic_response_used_) {
+  if (ShouldRecordServiceWorkerFetchStart()) {
     response_head_->load_timing.service_worker_ready_time =
         fetch_event_timing_->dispatch_event_time;
     // Exposed as PerformanceResourceTiming#requestStart.
@@ -993,22 +955,6 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
                 std::move(body_as_stream));
 }
 
-void ServiceWorkerMainResourceLoader::DidDispatchFetchEventForSyntheticResponse(
-    blink::ServiceWorkerStatusCode status,
-    ServiceWorkerFetchDispatcher::FetchEventResult fetch_result,
-    blink::mojom::FetchAPIResponsePtr response,
-    blink::mojom::ServiceWorkerStreamHandlePtr body_as_stream,
-    blink::mojom::ServiceWorkerFetchEventTimingPtr timing,
-    scoped_refptr<ServiceWorkerVersion> version) {
-  // When it's ready, the header which the service worker locally storead is
-  // passed to the client. To let this information to the renderer, set
-  // `from_synthetic_response` to `response_head_`.
-  response_head_->from_synthetic_response = true;
-  DidDispatchFetchEvent(status, fetch_result, std::move(response),
-                        std::move(body_as_stream), std::move(timing),
-                        std::move(version));
-}
-
 void ServiceWorkerMainResourceLoader::Fallback(
     ResponseHeadUpdateParams response_header_params) {
   CHECK(url_loader_client_.is_bound());
@@ -1033,193 +979,6 @@ void ServiceWorkerMainResourceLoader::Fallback(
 
   // The fallback factory isn't available. The pending remote/receiver are
   // destroyed here and the loading is terminated.
-}
-
-bool ServiceWorkerMainResourceLoader::MaybeStartSyntheticNetworkRequest(
-    scoped_refptr<ServiceWorkerContextWrapper> context_wrapper,
-    scoped_refptr<ServiceWorkerVersion> version) {
-  if (!service_worker_client_ || !resource_request_.is_outermost_main_frame ||
-      !service_worker_loader_helpers::IsEligibleForSyntheticResponse(
-          context_wrapper->browser_context(),
-          context_wrapper->storage_partition(), resource_request_.url)) {
-    return false;
-  }
-  const int kReloadFlags = net::LOAD_VALIDATE_CACHE | net::LOAD_BYPASS_CACHE;
-  if (resource_request_.load_flags & kReloadFlags) {
-    // Synthetic response is not enabled in reloading the page.
-    RecordSyntheticResponseEligibility(
-        SyntheticResponseEligibility::kNotEligibleByReload);
-    return false;
-  }
-
-  // Check if an embedder-level interceptor (like Search Prefetch) wants to
-  // handle this request.
-  //
-  // NOTE: We must take the handler here rather than just checking if it
-  // exists. Some interceptors (specifically Search Prefetch) destructively
-  // remove the cached response from memory when queried. If we only checked
-  // for existence and then let the request fall back to the default network
-  // stack, the cache would be empty when the network stack tries to claim it.
-  // Instead, we take ownership of the callback and execute it directly during
-  // Fallback().
-  //
-  // This is a temporary workaround to fix the Search Prefetch case. After the
-  // Search Prefetch migration to DSEv2, we will remove this as the unified
-  // prefetch cache used by DSEv2 supports responses from service workers.
-  std::optional<ContentBrowserClient::URLLoaderRequestHandler> handler =
-      service_worker_client_->TakeInterceptingPreloadHandler(resource_request_);
-  RecordHasSearchPrefetchCache(handler.has_value());
-  if (handler.has_value()) {
-    RecordSyntheticResponseEligibility(
-        SyntheticResponseEligibility::kNotEligibleByIntercepted);
-    CHECK(url_loader_client_.is_bound());
-    CHECK(receiver_.is_bound());
-    std::move(handler.value())
-        .Run(resource_request_, receiver_.Unbind(),
-             url_loader_client_.Unbind());
-    return true;
-  }
-
-  if (service_worker_loader_helpers::IsSyntheticResponseDryRunModeEnabled()) {
-    if (version->GetResponseHeadForSyntheticResponse()) {
-      // With dry-run mode, update `is_synthetic_response_used_` here. This will
-      // update the actual response head through `ResponseHeadUpdateParams` and
-      // pass the information to the renderer.
-      //
-      // TODO(crbug.com/456965135): This is experiment only restriction. Remove
-      // this after the experiment. In the OTR mode, don't set this flag since
-      // it let the renderer expects CSPs are inserted via <meta> tag, not from
-      // the header. The OTR profile doesn't send the signal of synthetic
-      // response feature to the server.
-      if (!context_wrapper->browser_context()->IsOffTheRecord()) {
-        is_synthetic_response_used_ = true;
-      }
-      RecordSyntheticResponseEligibility(
-          SyntheticResponseEligibility::kEligible);
-    } else {
-      // If dry-run mode, do not dispatch a network request for the synthetic
-      // response. Instead, set a fake response headers to
-      // `ServiceWorkerVersion` if it doesn't exist in order to simulate the
-      // next navigation is eligible for the synthetic response.
-      network::mojom::URLResponseHeadPtr fake_response_head =
-          network::mojom::URLResponseHead::New();
-      version->SetResponseHeadForSyntheticResponse(
-          std::move(fake_response_head));
-      RecordSyntheticResponseEligibility(
-          SyntheticResponseEligibility::kNotEligibleByNoHeaderStored);
-    }
-    MaybeSetFetchHandlerBypassOptionForsyntheticResponse(
-        version, blink::mojom::ServiceWorkerFetchHandlerBypassOption::
-                     kSyntheticResponseDryRunMode);
-
-    return false;
-  }
-
-  is_synthetic_response_used_ = true;
-
-  // Always decode on the network service side, since the renderer is not
-  // involved with processing the synthetic response.
-  //
-  // TODO(crbug.com/352578800): When the renderer side decoding is enabled, we
-  // need to plumb `client_side_content_decoding_types` in `URLResponseHead`
-  // from `response_head` in `OnReceiveResponse()` to `response_head_` in
-  // `ServiceWorkerMainResourceLoader`. To achieve that,
-  // `ServiceWorkerSyntheticResponseManager` should be updated not to use
-  // `blink::mojom::FetchAPIResponse` to handle the response, because
-  // `blink::mojom::FetchAPIResponse` doesn't have a corresponding field of
-  // `client_side_content_decoding_types`. The necessary field for decoding will
-  // be lost under the current implementation.
-  //
-  // Note that `ServiceWorkerMainResourceLoader` doesn't dispatch a fetch event
-  // if `ServiceWorkerSyntheticResponseManager::StartRequest()` is called. This
-  // means `resource_request_` is used by
-  // `ServiceWorkerSyntheticResponseManager` only, not used for sending other
-  // network request purpose anymore.
-  resource_request_.client_side_content_decoding_enabled = false;
-
-  // Initiate the network request. If the request URL is eligible for the
-  // SyntheticResponse feature, the request is always expected to be called.
-  //
-  // Here is how the response is used:
-  // - In the initial navigation, there is no local response header to be
-  //   returned early to the client. The response of this request will be used
-  //   to store the header clone and pass through to the client.
-  // - The response header is kept on memory by ServiceWorkerVersion. Subsequent
-  //   navigations use it as a initial response locally and pass it to the
-  //   client with an empty body.
-  // - In subsequent navigations, append the response body to the response.
-  synthetic_response_manager_.emplace(version);
-  synthetic_response_manager_->InitiateRequest(
-      service_worker_client_.get(), context_wrapper->storage_partition(),
-      resource_request_,
-      base::BindRepeating(&ServiceWorkerMainResourceLoader::
-                              OnReceiveResponseFromSyntheticNetworkRequest,
-                          weak_factory_.GetWeakPtr()),
-      base::BindOnce(&ServiceWorkerMainResourceLoader::
-                         OnReceiveRedirectFromSyntheticNetworkRequest,
-                     weak_factory_.GetWeakPtr()),
-      base::BindOnce(
-          &ServiceWorkerMainResourceLoader::OnCompleteSyntheticNetworkRequest,
-          weak_factory_.GetWeakPtr()));
-
-  if (synthetic_response_manager_->MaybeStartSyntheticResponse(
-          base::BindOnce(&ServiceWorkerMainResourceLoader::
-                             DidDispatchFetchEventForSyntheticResponse,
-                         weak_factory_.GetWeakPtr()))) {
-    RecordSyntheticResponseEligibility(SyntheticResponseEligibility::kEligible);
-  } else {
-    // When it's not ready, the header is not stored yet. That means we don't
-    // create a synthetic response locally, and wait for the response from the
-    // network.
-    RecordSyntheticResponseEligibility(
-        SyntheticResponseEligibility::kNotEligibleByNoHeaderStored);
-  }
-
-  MaybeSetFetchHandlerBypassOptionForsyntheticResponse(
-      version,
-      blink::mojom::ServiceWorkerFetchHandlerBypassOption::kSyntheticResponse);
-
-  return true;
-}
-
-void ServiceWorkerMainResourceLoader::
-    OnReceiveResponseFromSyntheticNetworkRequest(
-        network::mojom::URLResponseHeadPtr response_head,
-        mojo::ScopedDataPipeConsumerHandle body) {
-  CHECK(synthetic_response_manager_);
-  // When `kNotReady`, the response is not returned with the local response
-  // yet. Return the response from the network to the client here.
-  CHECK_EQ(synthetic_response_manager_->Status(),
-           SyntheticResponseStatus::kNotReady);
-  // TODO(crbug.com/442270046): Make a centerized method to set required fields
-  // in `load_timing`.
-  response_head->load_timing.request_start =
-      response_head_->load_timing.request_start;
-  response_head->load_timing.request_start_time =
-      response_head_->load_timing.request_start_time;
-  MaybeSetHeaderReceivedTiming(response_head->load_timing);
-  SetCommitResponsibility(FetchResponseFrom::kWithoutServiceWorker);
-  CHECK(url_loader_client_.is_bound());
-  CommitResponseBody(response_head, std::move(body), std::nullopt);
-}
-
-void ServiceWorkerMainResourceLoader::
-    OnReceiveRedirectFromSyntheticNetworkRequest(
-        const net::RedirectInfo& redirect_info,
-        network::mojom::URLResponseHeadPtr response_head) {
-  CHECK(url_loader_client_.is_bound());
-  url_loader_client_->OnReceiveRedirect(redirect_info,
-                                        std::move(response_head));
-}
-
-void ServiceWorkerMainResourceLoader::OnCompleteSyntheticNetworkRequest(
-    const network::URLLoaderCompletionStatus& status) {
-  CHECK(synthetic_response_manager_);
-  if (status_ == Status::kCompleted) {
-    // Already completed by the stream response for the fallback.
-    return;
-  }
-  CommitCompleted(status.error_code, "Synthetic response");
 }
 
 void ServiceWorkerMainResourceLoader::StartResponse(
@@ -1583,15 +1342,6 @@ bool ServiceWorkerMainResourceLoader::IsEligibleForRecordingTimingMetrics() {
   // Don't record metrics when DevTools specify force_update_on_page_load to
   // reduce noise.
   if (find_registration_start_time_.is_null()) {
-    return false;
-  }
-
-  // When the synthetic response is used, do not record metrics since it neither
-  // starts a service worker nor dispatches a fetch event.
-  //
-  // TODO(crbug.com/448235805): Revisit this to ensure if all metrics are really
-  // not needed for the synthetic response.
-  if (is_synthetic_response_used_) {
     return false;
   }
 

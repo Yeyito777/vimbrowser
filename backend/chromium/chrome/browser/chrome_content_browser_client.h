@@ -373,9 +373,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
   bool IsServiceWorkerAutoPreloadAllowed(
       content::BrowserContext* browser_context) override;
-  bool IsServiceWorkerSyntheticResponseAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
   void GrantCookieAccessDueToHeuristic(content::BrowserContext* browser_context,
                                        const net::SchemefulSite& top_frame_site,
                                        const net::SchemefulSite& accessing_site,

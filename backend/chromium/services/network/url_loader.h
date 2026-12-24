@@ -176,8 +176,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
       mojo::PendingRemote<mojom::AcceptCHFrameObserver>
           accept_ch_frame_observer,
       std::unique_ptr<DevtoolsDurableMessageWriter>
-          maybe_durable_message_writer,
-      mojo::ScopedDataPipeProducerHandle response_body_stream = {});
+          maybe_durable_message_writer);
 
   URLLoader(const URLLoader&) = delete;
   URLLoader& operator=(const URLLoader&) = delete;
@@ -383,9 +382,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   void MaybeNotifyEarlyResponseToDevtools(const net::HttpResponseHeaders&);
   void SetRawRequestHeadersAndNotify(net::HttpRawRequestHeaders);
   bool IsSharedDictionaryReadAllowed();
-  // TODO(crbug.com/447039330): This is temporary for the SyntheticResponse
-  // experiment and will be removed after standardization.
-  void PerformSyntheticResponseFallback();
   void DispatchOnRawRequest(
       std::vector<network::mojom::HttpRawHeaderPairPtr> headers);
   void DispatchOnRawResponse();
@@ -687,9 +683,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
 
   // Permissions policy of the request.
   const std::optional<network::PermissionsPolicy> permissions_policy_;
-
-  const scoped_refptr<net::HttpResponseHeaders>
-      expected_response_headers_for_synthetic_response;
 
   // DevTools Durable Message instances, if enabled.
   std::unique_ptr<DevtoolsDurableMessageWriter> durable_message_writer_;

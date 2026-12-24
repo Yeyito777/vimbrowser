@@ -229,19 +229,11 @@ void ServiceWorkerMainResourceLoaderInterceptor::MaybeCreateLoader(
 
   // If we know there's no service worker for the storage key, let's skip asking
   // the storage to check the existence.
-  //
-  // crbug.com/352578800: `MaybeHasRegistrationForStorageKey()` doesn't reflect
-  // the fake registration initially. If the URL is eligible for
-  // SyntheticResponse, do not skip service worker.
   bool skip_service_worker =
       tentative_resource_request.skip_service_worker ||
       !OriginCanAccessServiceWorkers(tentative_resource_request.url) ||
-      !(handle_->context_wrapper()->MaybeHasRegistrationForStorageKey(
-            handle_->service_worker_client()->key()) ||
-        service_worker_loader_helpers::IsEligibleForSyntheticResponse(
-            handle_->context_wrapper()->browser_context(),
-            handle_->context_wrapper()->storage_partition(),
-            tentative_resource_request.url));
+      !handle_->context_wrapper()->MaybeHasRegistrationForStorageKey(
+          handle_->service_worker_client()->key());
 
   // Create and start the handler for this request. It will invoke the loader
   // callback or fallback callback.

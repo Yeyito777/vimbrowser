@@ -2223,18 +2223,6 @@ bool ChromeContentBrowserClient::IsServiceWorkerAutoPreloadAllowed(
       prefs::kServiceWorkerAutoPreloadEnabled);
 }
 
-bool ChromeContentBrowserClient::IsServiceWorkerSyntheticResponseAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  if (!profile || profile->IsSystemProfile()) {
-    // Exclude if the profile is a system profile.
-    return false;
-  }
-
-  return IsDefaultSearchEngine(profile, url);
-}
-
 void ChromeContentBrowserClient::GrantCookieAccessDueToHeuristic(
     content::BrowserContext* browser_context,
     const net::SchemefulSite& top_frame_site,

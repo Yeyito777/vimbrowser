@@ -746,20 +746,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // handler.
   blink::mojom::ControllerServiceWorkerMode GetControllerMode() const;
 
-  void ResetResponseHeadForSyntheticResponse() {
-    synthetic_response_head_.reset();
-  }
-
-  void SetResponseHeadForSyntheticResponse(
-      network::mojom::URLResponseHeadPtr response_head) {
-    synthetic_response_head_ = std::move(response_head);
-  }
-
-  const network::mojom::URLResponseHeadPtr&
-  GetResponseHeadForSyntheticResponse() const {
-    return synthetic_response_head_;
-  }
-
   // Timeout for a request to be handled.
   static constexpr base::TimeDelta kRequestTimeout = base::Minutes(5);
 
@@ -1337,11 +1323,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
   std::unique_ptr<blink::AssociatedInterfaceProvider>
       associated_interface_provider_;
-
-  // (crbug.com/352578800): Keep the response header which is provided by the
-  // browser initiated network response for SyntheticResponse. In subsequent
-  // navigations, this will be used as the locally returned response header.
-  network::mojom::URLResponseHeadPtr synthetic_response_head_;
 
   base::WeakPtrFactory<ServiceWorkerVersion> weak_factory_{this};
 };

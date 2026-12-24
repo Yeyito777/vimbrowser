@@ -1579,42 +1579,6 @@ BLINK_COMMON_EXPORT extern const base::FeatureParam<bool>
 BLINK_COMMON_EXPORT extern const base::FeatureParam<bool>
     kSpeculativeServiceWorkerWarmUpOnPointerdown;
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kServiceWorkerSyntheticResponse);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kServiceWorkerSyntheticResponseUseCacheStorageParam);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    std::string,
-    kServiceWorkerSyntheticResponseAllowedUrl);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    std::string,
-    kServiceWorkerSyntheticResponseDeniedUrlParams);
-
-enum class ServiceWorkerSyntheticResponseProcessingMode {
-  kDefault,
-  kBackgroundThread,
-  kNetworkService,
-};
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    ServiceWorkerSyntheticResponseProcessingMode,
-    kServiceWorkerSyntheticResponseOffMainThread);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kServiceWorkerSyntheticResponseSkipUnnecessaryBuffering);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kServiceWorkerSyntheticResponseDryRun);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kServiceWorkerSyntheticResponseBypassSubresource);
-
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBoostRenderProcessForLoading);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(

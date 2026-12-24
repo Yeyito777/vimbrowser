@@ -425,31 +425,6 @@ void ServiceWorkerRegistry::FindRegistrationForClientUrl(
 
   FindRegistrationForClientUrlTraceEventBegin(trace_event_id, client_url);
 
-  if (service_worker_loader_helpers::IsEligibleForSyntheticResponse(
-          context_->wrapper()->browser_context(),
-          context_->wrapper()->storage_partition(), client_url)) {
-    // If `client_url` is eligible for SyntheticResponse, create a fake
-    // ServiceWorker registration so that the navigation is handled by
-    // ServiceWorker main resource loader.
-    //
-    // NOTE: Unlike the regular SW registration lookup, this lookup is processed
-    // without IPC. This is OK because eventually the feature will be
-    // implemented as a part of ServiceWorker API, and the registration will be
-    // registered by the web developer side. For the regular SW registration,
-    // some internal optimizations (e.g.
-    // `ServiceWorkerBackgroundUpdateForServiceWorkerScopeCache`,
-    // `ServiceWorkerBackgroundUpdateForFindRegistrationForClientUrl`) will
-    // eliminate this IPC overhead.
-    storage::mojom::ServiceWorkerFindRegistrationResultPtr result =
-        service_worker_loader_helpers::CreateSyntheticRegistration(client_url,
-                                                                   key);
-    DidFindRegistrationForClientUrl(
-        client_url, key, trace_event_id, std::move(callback),
-        storage::mojom::ServiceWorkerDatabaseStatus::kOk, std::move(result),
-        scopes);
-    return;
-  }
-
   if (no_registration) {
     DidFindRegistrationForClientUrl(
         client_url, key, trace_event_id, std::move(callback),

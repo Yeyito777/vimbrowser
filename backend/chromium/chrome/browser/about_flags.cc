@@ -4890,11 +4890,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(content_settings::features::
                             kBlockV8OptimizerOnUnfamiliarSitesSetting)},
 
-    {"service-worker-synthetic-response",
-     flag_descriptions::kServiceWorkerSyntheticResponseName,
-     flag_descriptions::kServiceWorkerSyntheticResponseDescription, kOsAll,
-     FEATURE_VALUE_TYPE(blink::features::kServiceWorkerSyntheticResponse)},
-
     {"user-value-default-browser-strings",
      flag_descriptions::kUserValueDefaultBrowserStringsName,
      flag_descriptions::kUserValueDefaultBrowserStringsDescription, kOsDesktop,

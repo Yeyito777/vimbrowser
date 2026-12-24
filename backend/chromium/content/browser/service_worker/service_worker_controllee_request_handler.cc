@@ -34,7 +34,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
-#include "net/base/load_flags.h"
 #include "net/base/url_util.h"
 #include "services/network/public/cpp/resource_request_body.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
@@ -167,35 +166,6 @@ void ServiceWorkerControlleeRequestHandler::MaybeCreateLoader(
     return;
   }
   ServiceWorkerMetrics::RecordSkipServiceWorkerOnNavigation(false);
-
-  // TODO(crbug.com/352578800): Revisit this to ensure the correct reload
-  // handling. Also, these check should be handled inside
-  // `service_worker_loader_helpers::IsEligibleForSyntheticResponse()` or merge
-  // the code into
-  // `ServiceWorkerMainResourceLoaderInterceptor::MaybeCreateLoader()` to use
-  // `skip_service_worker` flag.
-  if (service_worker_loader_helpers::IsEligibleForSyntheticResponse(
-          browser_context, context_->wrapper()->storage_partition(),
-          tentative_resource_request.url)) {
-    const int kReloadFlags = net::LOAD_VALIDATE_CACHE | net::LOAD_BYPASS_CACHE;
-    // If the navigation is from reloading, do not inject the service worker
-    // registration.
-    if (tentative_resource_request.load_flags & kReloadFlags) {
-      CompleteWithoutLoader();
-      return;
-    }
-    // Only accepts GET.
-    if (tentative_resource_request.method !=
-        net::HttpRequestHeaders::kGetMethod) {
-      CompleteWithoutLoader();
-      return;
-    }
-    // Limit the storage key is in the first party context.
-    if (!service_worker_client_->key().IsFirstPartyContext()) {
-      CompleteWithoutLoader();
-      return;
-    }
-  }
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   // Fall back for the subsequent offline page interceptor to load the offline

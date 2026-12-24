@@ -105,7 +105,6 @@
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/sri_message_signatures.h"
-#include "services/network/public/cpp/synthetic_response_util.h"
 #include "services/network/public/cpp/tracker_list.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
@@ -333,8 +332,7 @@ URLLoader::URLLoader(
         url_loader_network_observer,
     ObserverWrapper<mojom::DevToolsObserver> devtools_observer,
     mojo::PendingRemote<mojom::AcceptCHFrameObserver> accept_ch_frame_observer,
-    std::unique_ptr<DevtoolsDurableMessageWriter> maybe_durable_message_writer,
-    mojo::ScopedDataPipeProducerHandle response_body_stream)
+    std::unique_ptr<DevtoolsDurableMessageWriter> maybe_durable_message_writer)
     : url_request_context_(context.GetUrlRequestContext()),
       network_context_client_(context.GetNetworkContextClient()),
       delete_callback_(std::move(delete_callback)),
@@ -354,7 +352,6 @@ URLLoader::URLLoader(
       receiver_(this, std::move(url_loader_receiver)),
       url_loader_client_(std::move(url_loader_client),
                          std::move(sync_url_loader_client)),
-      response_body_stream_(std::move(response_body_stream)),
       writable_handle_watcher_(FROM_HERE,
                                mojo::SimpleWatcher::ArmingPolicy::MANUAL,
                                TaskRunner(request.priority)),
@@ -408,11 +405,6 @@ URLLoader::URLLoader(
       provide_data_use_updates_(context.DataUseUpdatesEnabled()),
       partial_decoder_decoding_buffer_size_(net::kMaxBytesToSniff),
       permissions_policy_(request.permissions_policy),
-      expected_response_headers_for_synthetic_response(
-          request.trusted_params
-              ? request.trusted_params
-                    ->expected_response_headers_for_synthetic_response
-              : nullptr),
       durable_message_writer_(std::move(maybe_durable_message_writer)) {
   DCHECK(delete_callback_);
 
@@ -1000,14 +992,6 @@ void URLLoader::OnReceivedRedirect(net::URLRequest* url_request,
   DCHECK_EQ(emitted_devtools_raw_request_, emitted_devtools_raw_response_);
   response->emitted_extra_info = emitted_devtools_raw_request_;
 
-  if (expected_response_headers_for_synthetic_response) {
-    // If `expected_response_headers_for_synthetic_response` is set, the client
-    // is expecting non-redirect response. So receiving `OnReceivedRedirect`
-    // indicates that the response is not as expected, and we should fallback.
-    PerformSyntheticResponseFallback();
-    return;
-  }
-
   RemoveSharedStorageWriteHeader(*url_request_);
   DCHECK(response);
   url_loader_client_.Get()->OnReceiveRedirect(redirect_info,
@@ -1105,16 +1089,6 @@ void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
   response_ = BuildResponseHead();
   DispatchOnRawResponse();
 
-  if (expected_response_headers_for_synthetic_response &&
-      !CheckHeaderConsistencyForSyntheticResponse(
-          *response_->headers,
-          *expected_response_headers_for_synthetic_response)) {
-    // If `expected_response_headers_for_synthetic_response` is set, check the
-    // headers are expected ones. If not, returns a fallback response.
-    PerformSyntheticResponseFallback();
-    return;
-  }
-
   // Parse and remove the Trust Tokens response headers, if any are expected,
   // potentially failing the request if an error occurs.
   if (response_ && response_->headers && trust_token_interceptor_) {
@@ -1151,22 +1125,20 @@ void URLLoader::ContinueOnResponseStarted() {
   }
 
   if (!(options_ & mojom::kURLLoadOptionReadAndDiscardBody)) {
-    if (!response_body_stream_.is_valid()) {
-      MojoCreateDataPipeOptions options;
-      options.struct_size = sizeof(MojoCreateDataPipeOptions);
-      options.flags = MOJO_CREATE_DATA_PIPE_FLAG_NONE;
-      options.element_num_bytes = 1;
-      options.capacity_num_bytes = GetDataPipeDefaultAllocationSize(
-          DataPipeAllocationSize::kLargerSizeIfPossible);
-      MojoResult result = mojo::CreateDataPipe(&options, response_body_stream_,
-                                               consumer_handle_);
-      if (result != MOJO_RESULT_OK) {
-        NotifyCompleted(net::ERR_INSUFFICIENT_RESOURCES);
-        return;
-      }
-      CHECK(consumer_handle_.is_valid());
+    MojoCreateDataPipeOptions options;
+    options.struct_size = sizeof(MojoCreateDataPipeOptions);
+    options.flags = MOJO_CREATE_DATA_PIPE_FLAG_NONE;
+    options.element_num_bytes = 1;
+    options.capacity_num_bytes = GetDataPipeDefaultAllocationSize(
+        DataPipeAllocationSize::kLargerSizeIfPossible);
+    MojoResult result = mojo::CreateDataPipe(&options, response_body_stream_,
+                                             consumer_handle_);
+    if (result != MOJO_RESULT_OK) {
+      NotifyCompleted(net::ERR_INSUFFICIENT_RESOURCES);
+      return;
     }
     CHECK(response_body_stream_.is_valid());
+    CHECK(consumer_handle_.is_valid());
     peer_closed_handle_watcher_.Watch(
         response_body_stream_.get(), MOJO_HANDLE_SIGNAL_PEER_CLOSED,
         base::BindRepeating(&URLLoader::OnResponseBodyStreamConsumerClosed,
@@ -2510,36 +2482,6 @@ void URLLoader::MaybeCollectDurableMessage(size_t new_data_offset,
   durable_message_writer_->AddBytes(base::as_byte_span(
       base::span(*pending_write_)
           .subspan(new_data_offset, static_cast<size_t>(num_bytes))));
-}
-
-void URLLoader::PerformSyntheticResponseFallback() {
-  TRACE_EVENT("loading", "URLLoader::PerformSyntheticResponseFallback");
-  if (url_request_) {
-    url_request_->Cancel();
-  }
-  if (upload_progress_tracker_) {
-    upload_progress_tracker_ = nullptr;
-  }
-
-  // Always use a synthetic response head for fallback. This ensures that the
-  // client receives consistent headers (HTTP/1.1 200 OK) and, crucially,
-  // that the `Service-Worker-Synthetic-Response` opt-in header is ABSENT.
-  // The absence of this header is used by the browser process to detect
-  // that a fallback has occurred and to clear its cache.
-  response_ = mojom::URLResponseHead::New();
-  response_->headers = base::MakeRefCounted<net::HttpResponseHeaders>(
-      "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n");
-
-  auto [result, written_bytes] =
-      WriteSyntheticResponseFallbackBody(response_body_stream_);
-  if (result == MOJO_RESULT_OK) {
-    CHECK_GT(written_bytes, 0u);
-    total_written_bytes_ += written_bytes;
-    SendResponseToClient();
-    NotifyCompleted(net::OK);
-  } else {
-    NotifyCompleted(net::ERR_INSUFFICIENT_RESOURCES);
-  }
 }
 
 }  // namespace network

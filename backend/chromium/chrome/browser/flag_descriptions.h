@@ -3433,11 +3433,6 @@ inline constexpr char kSegmentationSurveyPageName[] =
 inline constexpr char kSegmentationSurveyPageDescription[] =
     "Enable internals page for survey and fetching model";
 
-inline constexpr char kServiceWorkerSyntheticResponseName[] =
-    "ServiceWorkerSyntheticResponse";
-inline constexpr char kServiceWorkerSyntheticResponseDescription[] =
-    "Enable service worker synthetic response feature.";
-
 inline constexpr char kSharingDesktopScreenshotsName[] = "Desktop Screenshots";
 inline constexpr char kSharingDesktopScreenshotsDescription[] =
     "Enables taking"

@@ -93,28 +93,6 @@ CONTENT_EXPORT bool IsPathRestrictionSatisfiedWithoutHeader(
 // Returns the set of hash strings of fetch handlers which can be bypassed.
 const base::flat_set<std::string> FetchHandlerBypassedHashStrings();
 
-// Check if `client_url` is eligible for Synsthtic Response.
-// Exposes one method which accepts `allowed_url` for testing.
-bool IsEligibleForSyntheticResponse(BrowserContext* browser_context,
-                                    StoragePartitionImpl* storage_partition,
-                                    const GURL& client_url);
-CONTENT_EXPORT bool IsEligibleForSyntheticResponseForTesting(  // IN-TEST
-    BrowserContext* browser_context,
-    StoragePartitionImpl* storage_partition,
-    const GURL& client_url,
-    const std::string& allowed_url,
-    const std::string& denied_url_params);
-bool IsEligibleForSyntheticResponseInternal(
-    BrowserContext* browser_context,
-    StoragePartitionImpl* storage_partition,
-    const GURL& client_url,
-    const std::string& allowed_url,
-    const base::flat_set<std::string>& denied_url_params);
-bool IsSyntheticResponseDryRunModeEnabled();
-
-storage::mojom::ServiceWorkerFindRegistrationResultPtr
-CreateSyntheticRegistration(const GURL& client_url,
-                            const blink::StorageKey& key);
 }  // namespace service_worker_loader_helpers
 
 }  // namespace content

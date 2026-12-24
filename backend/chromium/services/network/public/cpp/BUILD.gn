@@ -154,8 +154,6 @@ component("cpp") {
     "sri_message_signatures.h",
     "supports_loading_mode/supports_loading_mode_parser.cc",
     "supports_loading_mode/supports_loading_mode_parser.h",
-    "synthetic_response_util.cc",
-    "synthetic_response_util.h",
     "timing_allow_origin_parser.cc",
     "timing_allow_origin_parser.h",
     "tracker_list.cc",

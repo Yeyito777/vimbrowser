@@ -179,20 +179,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
             .shared_dictionary_observer);
   }
 
-  static mojo::ScopedDataPipeProducerHandle response_body_stream(
-      const network::ResourceRequest::TrustedParams& trusted_params) {
-    if (!trusted_params.response_body_stream) {
-      return mojo::ScopedDataPipeProducerHandle();
-    }
-    return std::move(trusted_params.response_body_stream->pipe);
-  }
-
-  static const scoped_refptr<net::HttpResponseHeaders>&
-  expected_response_headers_for_synthetic_response(
-      const network::ResourceRequest::TrustedParams& trusted_params) {
-    return trusted_params.expected_response_headers_for_synthetic_response;
-  }
-
   static bool Read(network::mojom::TrustedUrlRequestParamsDataView data,
                    network::ResourceRequest::TrustedParams* out);
 };
