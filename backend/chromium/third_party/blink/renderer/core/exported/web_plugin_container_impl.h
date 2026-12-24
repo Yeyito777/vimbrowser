@@ -200,7 +200,6 @@ class CORE_EXPORT WebPluginContainerImpl final
                          gfx::Rect& clip_rect,
                          gfx::Rect& unobscured_rect);
 
-  friend class WebPluginContainerTest;
   class MouseLockLostListener;
 
   Member<HTMLPlugInElement> element_;

@@ -213,7 +213,6 @@ class PLATFORM_EXPORT ClipPaintPropertyNode final
   // For access to GetClipCache();
   friend class GeometryMapper;
   friend class GeometryMapperClipCache;
-  friend class GeometryMapperTest;
 
   GeometryMapperClipCache& GetClipCache() const {
     if (!clip_cache_) {

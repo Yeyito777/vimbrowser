@@ -207,9 +207,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   void UnregisterFrameSinkHierarchy() override;
 
  private:
-  friend class WebMediaPlayerMSTest;
-
-
   void ReplaceCurrentFrameWithACopy();
 
   bool IsInPictureInPicture() const;

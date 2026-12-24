@@ -69,7 +69,6 @@ class CORE_EXPORT MemoryInfo final : public ScriptWrappable {
  private:
   FRIEND_TEST_ALL_PREFIXES(MemoryInfoTest, Bucketized);
   FRIEND_TEST_ALL_PREFIXES(MemoryInfoTest, Precise);
-  friend struct MemoryInfoTestScopedMockTime;
 
   HeapInfo info_;
 };

@@ -222,7 +222,6 @@ class MODULES_EXPORT UserMediaRequest final
   bool exclude_monitor_type_surfaces_ = false;
   bool suppress_local_audio_playback_ = false;
   bool restrict_own_audio_ = false;
-  const bool auto_select_all_screens_ = false;
   bool has_transient_user_activation_ = false;
   int32_t request_id_ = -1;
 

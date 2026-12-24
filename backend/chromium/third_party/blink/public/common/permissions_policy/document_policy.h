@@ -129,8 +129,6 @@ class BLINK_COMMON_EXPORT DocumentPolicy {
       const DocumentPolicyFeatureState& override_policy);
 
  private:
-  friend class DocumentPolicyTest;
-
   DocumentPolicy(const DocumentPolicyFeatureState& header_policy,
                  const FeatureEndpointMap& endpoint_map,
                  const DocumentPolicyFeatureState& defaults);

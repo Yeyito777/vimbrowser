@@ -123,8 +123,6 @@ class CORE_EXPORT InteractiveDetector
   void OnRestoredFromBackForwardCache();
 
  private:
-  friend class InteractiveDetectorTest;
-
   const base::TickClock* clock_;
 
   base::TimeTicks interactive_time_;

@@ -47,8 +47,6 @@ enum class SecureContextMode;
 
 class CORE_EXPORT CSSPropertyValueSet
     : public GarbageCollected<CSSPropertyValueSet> {
-  friend class PropertyReference;
-
  public:
   CSSPropertyValueSet(const CSSPropertyValueSet&) = delete;
   CSSPropertyValueSet& operator=(const CSSPropertyValueSet&) = delete;

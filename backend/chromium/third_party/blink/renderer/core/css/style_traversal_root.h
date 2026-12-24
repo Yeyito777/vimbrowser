@@ -68,8 +68,6 @@ class CORE_EXPORT StyleTraversalRoot {
   bool IsSingleRoot() const { return root_type_ == RootType::kSingleRoot; }
 
  private:
-  friend class StyleTraversalRootTestImpl;
-
 #if DCHECK_IS_ON()
   bool IsModifyingFlatTree() const;
 #endif

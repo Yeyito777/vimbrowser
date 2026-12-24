@@ -110,9 +110,6 @@ class CORE_EXPORT DevToolsEmulator final
   };
   std::optional<ViewportOverride> viewport_override_;
 
-  bool is_overlay_scrollbars_enabled_;
-  bool is_orientation_event_enabled_;
-  bool is_mobile_layout_theme_enabled_;
   float embedder_device_scale_adjustment_;
   LCDTextPreference embedder_lcd_text_preference_;
   int embedder_available_pointer_types_;

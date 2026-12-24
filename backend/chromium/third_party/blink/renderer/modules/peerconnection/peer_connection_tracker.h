@@ -327,7 +327,6 @@ class MODULES_EXPORT PeerConnectionTracker
   PeerConnectionLocalIdMap peer_connection_local_id_map_;
   mojom::blink::DeviceThermalState current_thermal_state_ =
       mojom::blink::DeviceThermalState::kUnknown;
-  int32_t current_speed_limit_ = mojom::blink::kSpeedLimitMax;
 
   THREAD_CHECKER(main_thread_);
   HeapMojoRemote<blink::mojom::blink::PeerConnectionTrackerHost>

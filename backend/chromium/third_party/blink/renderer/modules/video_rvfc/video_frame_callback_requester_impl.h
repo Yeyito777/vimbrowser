@@ -52,8 +52,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
   void OnExecution(double high_res_now_ms);
 
  private:
-  friend class VideoFrameCallbackRequesterImplTest;
-
   // Utility functions to limit the clock resolution of fields, for security
   // reasons.
   static double GetClampedTimeInMillis(base::TimeDelta time,

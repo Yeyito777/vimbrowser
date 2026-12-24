@@ -257,9 +257,6 @@ class CORE_EXPORT ScrollbarTheme {
                                               const gfx::Rect&);
 
  protected:
-  // For GetTheme().
-  friend class MockScrollableArea;
-  friend class MockScrollableAreaForAnimatorTest;
   friend class Page;
   // For MockScrollbarsEnabled().
   friend class WebViewImpl;

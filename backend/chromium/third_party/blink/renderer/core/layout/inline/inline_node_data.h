@@ -62,10 +62,7 @@ struct CORE_EXPORT InlineNodeData final : InlineItemsData {
     base_direction_ = static_cast<unsigned>(direction);
   }
 
-  friend class InlineItemsBuilderTest;
   friend class InlineNode;
-  friend class InlineNodeForTest;
-  friend class OffsetMappingTest;
 
   template <typename OffsetMappingBuilder>
   friend class InlineItemsBuilderTemplate;

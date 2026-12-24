@@ -21,8 +21,6 @@ class ScriptState;
 class MODULES_EXPORT HTMLCanvasElementModule {
   STATIC_ONLY(HTMLCanvasElementModule);
 
-  friend class HTMLCanvasElementModuleTest;
-
  public:
   static V8RenderingContext* getContext(
       ScriptState* script_state,

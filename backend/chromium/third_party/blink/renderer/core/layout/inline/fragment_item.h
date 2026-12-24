@@ -565,7 +565,6 @@ class CORE_EXPORT FragmentItem final {
   FRIEND_TEST_ALL_PREFIXES(FragmentItemTest, CopyMove);
   FRIEND_TEST_ALL_PREFIXES(FragmentItemTest, SelfPaintingInlineBox);
   FRIEND_TEST_ALL_PREFIXES(StyleChangeTest, NeedsCollectInlinesOnStyle);
-  friend class LayoutTextCombineTest;
 
   // Create a text item.
   FragmentItem(const InlineItem& inline_item,

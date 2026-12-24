@@ -33,7 +33,6 @@ namespace blink {
 namespace scheduler {
 
 class FrameSchedulerImpl;
-class FrameTaskQueueControllerTest;
 class MainThreadSchedulerImpl;
 
 // FrameTaskQueueController creates and manages and FrameSchedulerImpl's task
@@ -92,8 +91,6 @@ class PLATFORM_EXPORT FrameTaskQueueController {
   void WriteIntoTrace(perfetto::TracedValue context) const;
 
  private:
-  friend class FrameTaskQueueControllerTest;
-
   void CreateTaskQueue(MainThreadTaskQueue::QueueTraits);
 
   void TaskQueueCreated(const scoped_refptr<MainThreadTaskQueue>&);

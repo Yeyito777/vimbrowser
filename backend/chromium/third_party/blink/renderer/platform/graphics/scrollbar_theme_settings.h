@@ -25,11 +25,7 @@ class PLATFORM_EXPORT ScrollbarThemeSettings {
   friend class Element;
   friend class Internals;
   friend class ScopedMockOverlayScrollbars;
-  friend class ScrollbarsTest;
   friend class ScrollbarTheme;
-  friend class OverlayScrollbarThemeFluentTest;
-  friend class ScrollbarThemeFluentTest;
-  friend class ScrollbarThemeMacTest;
   friend class WebRuntimeFeatures;
   friend class WebThemeEngineDefault;
   friend class WebThemeEngineHelper;

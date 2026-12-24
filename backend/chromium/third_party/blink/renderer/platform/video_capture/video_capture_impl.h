@@ -129,9 +129,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
   static constexpr base::TimeDelta kCaptureStartTimeout = base::Seconds(10);
 
  private:
-  friend class VideoCaptureImplTest;
-  friend class MockVideoCaptureImpl;
-
   struct BufferContext;
   struct VideoFrameInitData;
 
@@ -210,13 +207,10 @@ class PLATFORM_EXPORT VideoCaptureImpl
   const base::UnguessableToken session_id_;
 
   // |video_capture_host_| is an IO-thread mojo::Remote to a remote service
-  // implementation and is created by binding |pending_video_capture_host_|,
-  // unless a |video_capture_host_for_testing_| has been injected.
+  // implementation and is created by binding |pending_video_capture_host_|.
   mojo::PendingRemote<media::mojom::blink::VideoCaptureHost>
       pending_video_capture_host_;
   mojo::Remote<media::mojom::blink::VideoCaptureHost> video_capture_host_;
-  raw_ptr<media::mojom::blink::VideoCaptureHost>
-      video_capture_host_for_testing_;
 
   mojo::Receiver<media::mojom::blink::VideoCaptureObserver> observer_receiver_{
       this};

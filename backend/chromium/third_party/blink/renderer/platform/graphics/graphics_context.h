@@ -500,7 +500,6 @@ class PLATFORM_EXPORT GraphicsContext {
 
 #if DCHECK_IS_ON()
   int layer_count_ = 0;
-  bool disable_destruction_checks_ = false;
 #endif
 
   std::unique_ptr<DarkModeFilter> dark_mode_filter_;

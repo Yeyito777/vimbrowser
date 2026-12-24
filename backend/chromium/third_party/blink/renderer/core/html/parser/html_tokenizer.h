@@ -289,7 +289,6 @@ class CORE_EXPORT HTMLTokenizer {
   State state_;
   bool force_null_character_replacement_;
   bool should_allow_cdata_;
-  bool should_allow_dom_parts_{false};
   // This value is also stored in `options_`, but it's kept as a member as doing
   // so gives a slight performance boost.
   const bool track_attributes_ranges_;

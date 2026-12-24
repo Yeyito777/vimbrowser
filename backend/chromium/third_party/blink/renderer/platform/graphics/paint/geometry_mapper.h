@@ -258,8 +258,6 @@ class PLATFORM_EXPORT GeometryMapper {
       const TransformPaintPropertyNode& scroll_translation,
       gfx::RectF& rect,
       PropertyTreeState& state);
-
-  friend class GeometryMapperTest;
 };
 
 }  // namespace blink

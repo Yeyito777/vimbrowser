@@ -325,8 +325,6 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
   // scrolling (including raster-inducing and main-thread repainted).
   HeapHashMap<Member<const TransformPaintPropertyNode>, ScrollTranslationInfo>
       painted_scroll_translations_;
-
-  friend class PaintArtifactCompositorTest;
 };
 
 }  // namespace blink

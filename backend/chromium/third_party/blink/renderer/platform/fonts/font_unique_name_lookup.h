@@ -57,9 +57,6 @@ class FontUniqueNameLookup {
 
  protected:
   FontUniqueNameLookup();
-
-  // Windows and Android share the concept of connecting to a Mojo service for
-  // retrieving a ReadOnlySharedMemoryRegion with the lookup table in it.
 };
 
 }  // namespace blink

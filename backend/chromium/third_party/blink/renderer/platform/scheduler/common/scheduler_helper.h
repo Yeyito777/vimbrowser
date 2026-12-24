@@ -124,8 +124,6 @@ class PLATFORM_EXPORT SchedulerHelper
       sequence_manager_;  // NOT OWNED
 
  private:
-  friend class SchedulerHelperTest;
-
   scoped_refptr<base::SingleThreadTaskRunner> default_task_runner_;
 
   raw_ptr<Observer> observer_;  // NOT OWNED

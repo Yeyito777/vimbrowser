@@ -161,8 +161,6 @@ class CORE_EXPORT AdTracker : public GarbageCollected<AdTracker> {
 
  private:
   friend class FrameFetchContextSubresourceFilterTest;
-  friend class AdTrackerSimTest;
-  friend class AdTrackerTest;
 
   struct AdScriptData {
     AdScriptIdentifier id;

@@ -375,7 +375,6 @@ class CORE_EXPORT SerializedScriptValue
   DataBufferPtr ConsumeAndTakeBuffer() &&;
 
  private:
-  friend class ScriptValueSerializer;
   friend class V8ScriptValueSerializer;
   friend class UnpackedSerializedScriptValue;
 
@@ -415,7 +414,6 @@ class CORE_EXPORT SerializedScriptValue
   void CloneSharedArrayBuffers(SharedArrayBufferArray&);
 
   DataBufferPtr data_buffer_;
-  size_t data_buffer_size_ = 0;
 
   // These two have one-use transferred contents, and are stored in
   // UnpackedSerializedScriptValue thereafter.

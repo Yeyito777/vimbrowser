@@ -220,7 +220,6 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 
-  friend class MemoryCacheTest;
   FRIEND_TEST_ALL_PREFIXES(MemoryCacheStrongReferenceTest, ResourceTimeout);
   FRIEND_TEST_ALL_PREFIXES(MemoryCacheStrongReferenceTest, LRU);
   FRIEND_TEST_ALL_PREFIXES(MemoryCacheStrongReferenceTest,

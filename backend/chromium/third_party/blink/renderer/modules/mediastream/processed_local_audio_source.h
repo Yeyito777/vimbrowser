@@ -148,8 +148,6 @@ class MODULES_EXPORT ProcessedLocalAudioSource final
   // Is only accessed on the audio capture thread.
   bool force_report_nonzero_energy_ = false;
 
-  bool allow_invalid_render_frame_id_for_testing_;
-
   media::AudioGlitchInfo::Accumulator glitch_info_accumulator_;
 
   // Provides weak pointers for tasks posted by this instance.

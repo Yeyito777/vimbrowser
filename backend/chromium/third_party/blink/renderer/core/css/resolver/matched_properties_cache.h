@@ -122,7 +122,6 @@ class CORE_EXPORT MatchedPropertiesCache {
 
    private:
     friend class MatchedPropertiesCache;
-    friend class MatchedPropertiesCacheTestKey;
     friend std::ostream& operator<<(std::ostream&,
                                     MatchedPropertiesCache::Key&);
 

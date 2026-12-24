@@ -185,15 +185,13 @@ class CORE_EXPORT Animation : public EventTarget,
   ScriptPromise<Animation> ready(ScriptState*);
 
   bool Paused() const {
-    return CalculateAnimationPlayState() ==
-               V8AnimationPlayState::Enum::kPaused &&
-           !is_paused_for_testing_;
+    return CalculateAnimationPlayState() == V8AnimationPlayState::Enum::kPaused;
   }
 
   bool Playing() const override {
     return CalculateAnimationPlayState() ==
                V8AnimationPlayState::Enum::kRunning &&
-           !Limited() && !is_paused_for_testing_;
+           !Limited();
   }
 
   // Differs from Playing() in the case of a non-monotonic timeline outside the
@@ -590,7 +588,6 @@ class CORE_EXPORT Animation : public EventTarget,
   // Timeline duration is non-null when using a scroll timeline. The value is
   // tracked in order to update a hold time if the timeline duration changes.
   std::optional<AnimationTimeDelta> timeline_duration_;
-  bool reset_current_time_on_resume_ = false;
 
   // Indicates if the animation should auto-align it's start time to the
   // animation range if attached to a ScrollTimeline.  Explicit calls to
@@ -619,8 +616,6 @@ class CORE_EXPORT Animation : public EventTarget,
   V8ReplaceState::Enum replace_state_ = V8ReplaceState::Enum::kActive;
 
   // Testing flags.
-  bool is_paused_for_testing_;
-  bool is_composited_animation_disabled_for_testing_;
 
   // Pending micro-tasks. These flags are used for tracking purposes only for
   // the Animation.pending attribute, and do not otherwise affect internal flow
@@ -750,7 +745,6 @@ class CORE_EXPORT Animation : public EventTarget,
                            NoCompositeWithoutCompositedElementId);
   FRIEND_TEST_ALL_PREFIXES(AnimationAnimationTestNoCompositing,
                            PendingActivityWithFinishedEventListener);
-  friend class ScriptedTimelineTriggerTest;
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest, ChangeTriggerName);
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest, ChangeTriggerAttachments);
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest,

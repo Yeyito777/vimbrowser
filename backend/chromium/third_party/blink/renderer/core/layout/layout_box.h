@@ -1393,8 +1393,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
     return base::span(rare_data_->fragmented_results_);
   }
 
-  friend class LayoutBoxTest;
-
  private:
   // The index of the first fragment item associated with this object in
   // |FragmentItems::Items()|. Zero means there are no such item.

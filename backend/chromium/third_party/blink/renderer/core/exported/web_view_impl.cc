@@ -594,14 +594,8 @@ bool WebViewImpl::StartPageScaleAnimation(const gfx::Point& target_position,
   if (use_anchor && new_scale == PageScaleFactor())
     return false;
 
-  if (enable_fake_page_scale_animation_for_testing_) {
-    fake_page_scale_animation_target_position_ = target_position;
-    fake_page_scale_animation_use_anchor_ = use_anchor;
-    fake_page_scale_animation_page_scale_factor_ = new_scale;
-  } else {
-    MainFrameImpl()->FrameWidgetImpl()->StartPageScaleAnimation(
-        target_position, use_anchor, new_scale, duration);
-  }
+  MainFrameImpl()->FrameWidgetImpl()->StartPageScaleAnimation(
+      target_position, use_anchor, new_scale, duration);
   return true;
 }
 

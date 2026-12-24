@@ -199,7 +199,6 @@ class PLATFORM_EXPORT PaintPropertyNode
   int ChangedSequenceNumber() const { return changed_sequence_number_; }
 
  private:
-  friend class PaintPropertyNodeTest;
   friend class PropertyTreePrinter;
 
   // Returns -1 if `maybe_ancestor` is found in the ancestor chain, or returns

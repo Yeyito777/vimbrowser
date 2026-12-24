@@ -307,9 +307,6 @@ class CORE_EXPORT ViewTransition : public GarbageCollected<ViewTransition>,
   void OnCapturePhaseComplete();
 
  private:
-  friend class ViewTransitionTest;
-  friend class AXViewTransitionTest;
-
   // Tracks how the ViewTransition object was created.
   enum class CreationType {
     // Created via the document.startViewTransition() script API.
@@ -467,7 +464,6 @@ class CORE_EXPORT ViewTransition : public GarbageCollected<ViewTransition>,
   bool pending_dom_callback_ = false;
 
   bool in_main_lifecycle_update_ = false;
-  bool dom_callback_succeeded_ = false;
   bool first_animating_frame_ = true;
   bool context_destroyed_ = false;
   bool pending_skip_view_transitions_ = false;

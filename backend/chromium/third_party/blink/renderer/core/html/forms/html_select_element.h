@@ -433,7 +433,6 @@ class CORE_EXPORT HTMLSelectElement final
   friend class ListBoxSelectType;
   friend class MenuListSelectType;
   friend class SelectType;
-  friend class HTMLSelectElementTest;
 };
 
 }  // namespace blink

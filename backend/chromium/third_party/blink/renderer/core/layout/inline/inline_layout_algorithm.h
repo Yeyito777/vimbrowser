@@ -69,8 +69,6 @@ class CORE_EXPORT InlineLayoutAlgorithm final
                           LogicalLineItems* line_box);
 
  private:
-  friend class LineWidthsTest;
-
   void PositionLeadingFloats(ExclusionSpace&, LeadingFloats&);
   PositionedFloat PositionFloat(LayoutUnit origin_block_bfc_offset,
                                 LayoutObject* floating_object,

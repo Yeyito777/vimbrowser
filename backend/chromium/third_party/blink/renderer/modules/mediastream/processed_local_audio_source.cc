@@ -98,8 +98,7 @@ ProcessedLocalAudioSource::ProcessedLocalAudioSource(
       dependency_factory_(
           PeerConnectionDependencyFactory::From(*frame.DomWindow())),
       processing_layout_(processing_layout),
-      started_callback_(std::move(started_callback)),
-      allow_invalid_render_frame_id_for_testing_(false) {
+      started_callback_(std::move(started_callback)) {
   DCHECK(frame.DomWindow());
   SetDevice(device);
   SendLogMessage(StringPrintf(
@@ -146,7 +145,7 @@ bool ProcessedLocalAudioSource::EnsureSourceIsStarted() {
 
   // Sanity-check that the consuming RenderFrame still exists. This is required
   // to initialize the audio source.
-  if (!allow_invalid_render_frame_id_for_testing_ && !consumer_frame_) {
+  if (!consumer_frame_) {
     SendLogMessageWithSessionId(
         "EnsureSourceIsStarted() => (ERROR: "
         " render frame does not exist)");

@@ -92,10 +92,6 @@ class CORE_EXPORT FrameCaret final : public GarbageCollected<FrameCaret> {
   void Trace(Visitor*) const;
 
  private:
-  friend class FrameCaretTest;
-  friend class FrameSelectionTest;
-  friend class CaretDisplayItemClientTest;
-
   using BitField = SingleThreadedBitField<uint8_t>;
   using CaretEnabledFlag = BitField::DefineFirstValue<bool, 1>;
   using ShouldShowCaretFlag = CaretEnabledFlag::DefineNextValue<bool, 1>;

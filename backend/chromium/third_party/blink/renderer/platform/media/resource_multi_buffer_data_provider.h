@@ -65,9 +65,6 @@ class PLATFORM_EXPORT ResourceMultiBufferDataProvider
 
   // Use protected instead of private for testing purposes.
  protected:
-  friend class MultiBufferDataSourceTest;
-  friend class ResourceMultiBufferDataProviderTest;
-
   // Callback used when we're asked to fetch data after the end of the file.
   void Terminate();
 

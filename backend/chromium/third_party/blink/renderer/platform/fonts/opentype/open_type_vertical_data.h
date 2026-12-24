@@ -61,7 +61,6 @@ class PLATFORM_EXPORT OpenTypeVerticalData
   void LoadMetrics(sk_sp<SkTypeface>);
   bool HasVORG() const { return !vert_origin_y_.empty(); }
 
-  HashMap<Glyph, Glyph> vertical_glyph_map_;
   Vector<uint16_t> advance_widths_;
   Vector<uint16_t> advance_heights_;
   Vector<int16_t> top_side_bearings_;

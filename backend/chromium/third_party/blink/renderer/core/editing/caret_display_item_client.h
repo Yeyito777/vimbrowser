@@ -88,9 +88,6 @@ class CORE_EXPORT CaretDisplayItemClient final
   String DebugName() const final;
 
  private:
-  friend class CaretDisplayItemClientTest;
-  friend class ComputeCaretRectTest;
-
   struct CaretRectAndPainterBlock {
     STACK_ALLOCATED();
 

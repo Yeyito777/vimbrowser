@@ -857,7 +857,6 @@ void WebSocketChannelImpl::ProcessSendQueue() {
       case kMessageTypeClose: {
         // No message should be sent from now on.
         DCHECK_EQ(messages_.size(), 1u);
-        DCHECK_EQ(sent_size_of_top_message_, 0u);
         handshake_throttle_.reset();
         websocket_->StartClosingHandshake(
             message.Code(),

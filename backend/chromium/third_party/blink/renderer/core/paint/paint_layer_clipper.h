@@ -189,8 +189,6 @@ class CORE_EXPORT PaintLayerClipper {
   ALWAYS_INLINE PhysicalRect LocalVisualRect(const ClipRectsContext&) const;
 
   const PaintLayer* layer_;
-
-  friend class PaintLayerClipperTest;
 };
 
 }  // namespace blink

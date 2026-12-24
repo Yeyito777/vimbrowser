@@ -425,8 +425,6 @@ Animation::Animation(ExecutionContext* execution_context,
       sequence_number_(NextSequenceNumber()),
       content_(content),
       timeline_(timeline),
-      is_paused_for_testing_(false),
-      is_composited_animation_disabled_for_testing_(false),
       pending_pause_(false),
       pending_play_(false),
       pending_finish_notification_(false),
@@ -2378,9 +2376,6 @@ Animation::CheckCanStartAnimationOnCompositorInternal() const {
   CompositorAnimations::FailureReasons reasons =
       CompositorAnimations::kNoFailure;
 
-  if (is_composited_animation_disabled_for_testing_)
-    reasons |= CompositorAnimations::kAcceleratedAnimationsDisabled;
-
   if (EffectSuppressed())
     reasons |= CompositorAnimations::kEffectSuppressedByDevtools;
 
@@ -2626,17 +2621,6 @@ void Animation::SetCompositorPending(CompositorPendingReason reason) {
   }
 
   if (compositor_pending_) {
-    return;
-  }
-
-  if (is_paused_for_testing_) {
-    // Since the pause for testing API does not add the animation to the
-    // list of pending animations, we must deal with any cancellations
-    // immediately.
-    // TODO(kevers): Fully deprecated the pause for testing API.
-    if (CompositorPendingCancel()) {
-      CancelAnimationOnCompositor();
-    }
     return;
   }
 

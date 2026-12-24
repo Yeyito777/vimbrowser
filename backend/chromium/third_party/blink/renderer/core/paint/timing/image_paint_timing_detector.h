@@ -257,7 +257,6 @@ class CORE_EXPORT ImagePaintTimingDetector final
   void Trace(Visitor*) const;
 
  private:
-  friend class LargestContentfulPaintCalculatorTest;
   friend class ImagePaintTimingDetectorTest;
   FRIEND_TEST_ALL_PREFIXES(ImagePaintTimingDetectorTest,
                            LargestImagePaint_Detached_Frame);

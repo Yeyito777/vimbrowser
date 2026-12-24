@@ -313,9 +313,6 @@ class PLATFORM_EXPORT MultiBuffer {
   virtual void OnEmpty();
 
  private:
-  // For testing.
-  friend class TestMultiBuffer;
-
   enum ProviderState {
     ProviderStateDead,
     ProviderStateDefer,

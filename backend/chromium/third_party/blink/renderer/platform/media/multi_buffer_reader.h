@@ -108,8 +108,6 @@ class PLATFORM_EXPORT MultiBufferReader : public MultiBuffer::Reader {
   int64_t preload_low() const { return preload_low_; }
 
  private:
-  friend class MultiBufferDataSourceTest;
-
   // Returns the block for a particular byte position.
   MultiBufferBlockId block(int64_t byte_pos) const {
     return static_cast<MultiBufferBlockId>(byte_pos >>

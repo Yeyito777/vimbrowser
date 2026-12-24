@@ -45,8 +45,6 @@ class MODULES_EXPORT CodecPressureManager
   void Trace(Visitor*) const;
 
  private:
-  friend class CodecPressureManagerTest;
-
   using CodecSet = HeapHashSet<WeakMember<ReclaimableCodec>>;
 
   // Returns the right CodecPressureGauge based off of |codec_type_|.

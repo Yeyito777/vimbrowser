@@ -88,8 +88,6 @@ class CORE_EXPORT DedicatedWorkerObjectProxy : public ThreadedObjectProxyBase {
       final;
 
  private:
-  friend class DedicatedWorkerObjectProxyForTest;
-
   const DedicatedWorkerToken token_;
 
   // No guarantees about the lifetimes of tasks posted by this proxy wrt the

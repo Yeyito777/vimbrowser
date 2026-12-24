@@ -32,8 +32,6 @@ class CORE_EXPORT CrossThreadUnsupportedValue final
   bool operator==(const CrossThreadStyleValue&) const override;
 
  private:
-  friend class CrossThreadStyleValueTest;
-
   String value_;
 };
 

@@ -82,8 +82,6 @@ class BloomFilter {
   std::array<BitArrayUnit, kBitArraySize> bit_array_;
 
   static_assert(keyBits <= kMaxKeyBits, "bloom filter key size check");
-
-  friend class BloomFilterTest;
 };
 
 template <unsigned keyBits>

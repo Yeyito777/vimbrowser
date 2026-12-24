@@ -39,9 +39,6 @@ class CORE_EXPORT MediaCustomControlsFullscreenDetector final
   void TriggerObservation();
 
  private:
-  friend class MediaCustomControlsFullscreenDetectorTest;
-  friend class HTMLMediaElementEventListenersTest;
-
   HTMLVideoElement& VideoElement() { return *video_element_; }
 
   void OnIntersectionChanged(

@@ -39,8 +39,6 @@ class MODULES_EXPORT MediaRecorderEncoderWrapper final
       delete;
 
  private:
-  friend class MediaRecorderEncoderWrapperTest;
-
   struct EncodeTask {
     EncodeTask(scoped_refptr<media::VideoFrame> frame,
                base::TimeTicks capture_timestamp,

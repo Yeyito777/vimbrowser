@@ -31,8 +31,6 @@ class CORE_EXPORT CrossThreadColorValue final : public CrossThreadStyleValue {
   Color GetValue() const { return value_; }
 
  private:
-  friend class CrossThreadStyleValueTest;
-
   Color value_;
 };
 

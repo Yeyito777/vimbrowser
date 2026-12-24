@@ -159,7 +159,6 @@ class MODULES_EXPORT MediaStreamTrackImpl : public MediaStreamTrack,
 
  private:
   friend class CanvasCaptureMediaStreamTrack;
-  friend class InternalsMediaStream;
 
   // MediaStreamTrack
   void applyConstraints(ScriptPromiseResolver<IDLUndefined>*,
