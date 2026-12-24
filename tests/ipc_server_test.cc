@@ -242,7 +242,11 @@ int main() {
     held("all clear");
     assert(slow.Read() == "all clear\n");
     for (int i = 0; i < 15; i += 2) {
-      ui.Next()();
+      // A client that hung up before the server read its command still gets a
+      // UI task, which then does nothing.
+      const int before = executed;
+      do ui.Next()();
+      while (executed == before);
       assert(burst[i]->Read() == "burst " + std::to_string(i) + "\n");
     }
     ui.CheckEmpty();
