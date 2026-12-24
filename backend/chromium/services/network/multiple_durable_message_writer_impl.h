@@ -10,7 +10,6 @@
 #include "base/component_export.h"
 #include "base/containers/span.h"
 #include "base/memory/weak_ptr.h"
-#include "net/filter/source_stream_type.h"
 #include "services/network/devtools_durable_msg_writer.h"
 
 namespace network {
@@ -31,8 +30,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) MultipleDurableMessageWriterImpl
   // DevtoolsDurableMessageWriter implementation:
   void AddBytes(base::span<const uint8_t> bytes) override;
   void MarkComplete() override;
-  void SetClientDecodingTypes(
-      std::vector<net::SourceStreamType> types) override;
 
  private:
   std::vector<base::WeakPtr<DevtoolsDurableMessage>> messages_;

@@ -3227,13 +3227,6 @@ inline constexpr char kRenderDocumentName[] = "Enable RenderDocument";
 inline constexpr char kRenderDocumentDescription[] =
     "Enable swapping RenderFrameHosts on same-site navigations";
 
-inline constexpr char kRendererSideContentDecodingName[] =
-    "Renderer-side content decoding";
-inline constexpr char kRendererSideContentDecodingDescription[] =
-    "Enables renderer-side content decoding (decompression). When enabled, the "
-    "network service sends compressed HTTP response bodies to the renderer "
-    "process.";
-
 inline constexpr char kBackgroundCompactMessageName[] =
     "Enable Background Compaction";
 inline constexpr char kBackgroundCompactDescription[] =

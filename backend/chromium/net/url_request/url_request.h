@@ -593,14 +593,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // the delegate's OnResponseStarted method has been called.
   void GetCharset(std::string* charset) const;
 
-  // Gets the content encoding types (e.g., gzip, deflate) that were specified
-  // in the Content-Encoding response header but not decoded by the net stack,
-  // indicating how the response body needs to be decoded on the client side.
-  // This method may only be called once the delegate's OnResponseStarted
-  // method has been called.
-  void GetClientSideContentDecodingTypes(
-      std::vector<net::SourceStreamType>* types) const;
-
   // Returns the HTTP response code (e.g., 200, 404, and so on). This method
   // may only be called once the delegate's OnResponseStarted method has been
   // called. For non-HTTP requests, this method returns -1.
@@ -857,18 +849,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // to advertising.
   void set_ad_tagged(bool ad_tagged) { ad_tagged_ = ad_tagged; }
   bool ad_tagged() const { return ad_tagged_; }
-
-  // If true, disables content decoding (e.g., gzip, brotli) within the net
-  // stack for this request. The client becomes responsible for decoding the
-  // response body.
-  void set_client_side_content_decoding_enabled(
-      bool client_side_content_decoding_enabled) {
-    client_side_content_decoding_enabled_ =
-        client_side_content_decoding_enabled;
-  }
-  bool client_side_content_decoding_enabled() const {
-    return client_side_content_decoding_enabled_;
-  }
 
   // By default, client certs will be sent (provided via
   // Delegate::OnCertificateRequested) when cookies are disabled
@@ -1205,8 +1185,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   bool upgrade_if_insecure_ = false;
 
   bool ad_tagged_ = false;
-
-  bool client_side_content_decoding_enabled_ = false;
 
   bool send_client_certs_ = true;
 

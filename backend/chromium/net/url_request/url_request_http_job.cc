@@ -1388,12 +1388,6 @@ bool URLRequestHttpJob::GetCharset(std::string* charset) {
   return GetResponseHeaders()->GetCharset(charset);
 }
 
-void URLRequestHttpJob::GetClientSideContentDecodingTypes(
-    std::vector<SourceStreamType>* types) const {
-  CHECK(types);
-  *types = client_side_content_decoding_types_;
-}
-
 void URLRequestHttpJob::GetResponseInfo(HttpResponseInfo* info) {
   if (override_response_info_) {
     DCHECK(!transaction_.get());
@@ -1470,20 +1464,6 @@ std::unique_ptr<SourceStream> URLRequestHttpJob::SetUpSourceStream() {
       FilterSourceStream::GetContentEncodingTypes(
           request_->accepted_stream_types(), *headers);
 
-  if (request()->client_side_content_decoding_enabled() &&
-      !headers->HasHeader("use-as-dictionary")) {
-    // When client side content encoding is enabled, the client will decode the
-    // body. So returns the original stream.
-    //
-    // Currently, the write logic for SharedDictionary assumes that the
-    // dictionary itself is not compressed when it reaches
-    // network::CorsURLLoader::OnReceiveResponse. Therefore, if there is a
-    // possibility that the response will be used as a dictionary, meaning the
-    // use-as-dictionary header is set, we will decode it within
-    // URLRequestHttpJob.
-    client_side_content_decoding_types_ = std::move(types);
-    return upstream;
-  }
   // Note: If multiple encoding types were specified, this only records the last
   // encoding type.
   UMA_HISTOGRAM_ENUMERATION(

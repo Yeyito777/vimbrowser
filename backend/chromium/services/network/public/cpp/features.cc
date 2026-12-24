@@ -314,35 +314,6 @@ BASE_FEATURE(kIntegrityPolicyScript, base::FEATURE_ENABLED_BY_DEFAULT);
 // attached or the request is for an ad request.
 BASE_FEATURE(kReduceTransferSizeUpdatedIPC, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables content decoding in the renderer process.
-// See https://crbug.com/391950057 and this doc for more details.
-// https://docs.google.com/document/d/1LwgPlrtQtUhGz_ilTsRun-7o4TuHo9jbXll6FRq-dKk/edit?usp=sharing
-BASE_FEATURE(kRendererSideContentDecoding, base::FEATURE_DISABLED_BY_DEFAULT);
-// When non-zero, a Mojo data pipe of this size will be used between the
-// decoding thread and the data receiving thread.
-BASE_FEATURE_PARAM(int,
-                   kRendererSideContentDecodingPipeSize,
-                   &kRendererSideContentDecoding,
-                   /*name=*/"RendererSideContentDecodingPipeSize",
-                   /*default_value=*/0);
-// Enables renderer-side content decoding for navigations. This is a sub-feature
-// of `kRendererSideContentDecoding` and has no effect if that feature is
-// disabled.
-BASE_FEATURE_PARAM(bool,
-                   kRendererSideContentDecodingForNavigation,
-                   &kRendererSideContentDecoding,
-                   /*name=*/"RendererSideContentDecodingForNavigation",
-                   /*default_value=*/true);
-// For testing purposes only. If set to true, the creation of the Mojo data pipe
-// for the RendererSideContentDecoding feature will be forced to fail,
-// simulating an insufficient resources error (net::ERR_INSUFFICIENT_RESOURCES).
-BASE_FEATURE_PARAM(
-    bool,
-    kRendererSideContentDecodingForceMojoFailureForTesting,
-    &kRendererSideContentDecoding,
-    /*name=*/"RendererSideContentDecodingForceMojoFailureForTesting",
-    /*default_value=*/false);
-
 // This feature allows skipping TPCD mitigation checks when the cookie access
 // is tagged as being used for advertising purposes. This means that cookies
 // will continue to be blocked for cookie accesses on ad requests even if the

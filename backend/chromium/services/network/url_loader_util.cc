@@ -491,8 +491,6 @@ void ConfigureUrlRequest(const ResourceRequest& request,
   url_request.set_referrer_policy(request.referrer_policy);
   url_request.set_upgrade_if_insecure(request.upgrade_if_insecure);
   url_request.set_ad_tagged(request.is_ad_tagged);
-  url_request.set_client_side_content_decoding_enabled(
-      request.client_side_content_decoding_enabled);
 
   auto isolation_info = GetIsolationInfo(
       factory_params.isolation_info,
@@ -725,9 +723,6 @@ mojom::URLResponseHeadPtr BuildResponseHead(
   response->client_address_space = client_address_space;
   response->response_address_space = response_address_space;
   response->load_with_storage_access = load_with_storage_access;
-
-  url_request.GetClientSideContentDecodingTypes(
-      &response->client_side_content_decoding_types);
 
   if (response->headers) {
     response->unencoded_digests =

@@ -8343,11 +8343,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "renderer-side-content-decoding",
-    "owners": ["horo@chromium.org", "net-dev@chromium.org" ],
-    "expiry_milestone": 160
-  },
-  {
     "name": "replace-sync-promos-with-sign-in-promos-desktop",
     "owners": [ "amelies@google.com", "chrome-signin-team@google.com" ],
     "expiry_milestone": 148

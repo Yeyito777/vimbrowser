@@ -157,9 +157,8 @@ ChromeContentBrowserClient::HandlePdfResponse(
   }
   loader->head->intercepted_by_plugin = true;
 
-  // Only the original body needs decoding. The new endpoints deliver a
-  // single successful completion for the unencoded embedder.
-  head.client_side_content_decoding_types.clear();
+  // The new endpoints deliver a single successful completion for the generated
+  // embedder.
   body = std::move(consumer_handle);
   std::ignore = endpoints.url_loader.InitWithNewPipeAndPassReceiver();
   mojo::Remote<network::mojom::URLLoaderClient> client;

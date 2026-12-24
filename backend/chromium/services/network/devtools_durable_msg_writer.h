@@ -9,7 +9,6 @@
 
 #include "base/component_export.h"
 #include "base/containers/span.h"
-#include "net/filter/source_stream_type.h"
 
 namespace network {
 
@@ -22,20 +21,12 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) DevtoolsDurableMessageWriter {
  public:
   virtual ~DevtoolsDurableMessageWriter() = default;
 
-  // Adds bytes to the message. Durable Messages are collected and stored
-  // as they are seen by URLLoader, which may or may not be decoded.
+  // Adds decoded bytes to the message.
   virtual void AddBytes(base::span<const uint8_t> bytes) = 0;
 
   // Mark that this message has completed writing. This usually means the
-  // message will be available for decoding and retrieval by the Durable
-  // Message collector.
+  // message will be available for retrieval by the Durable Message collector.
   virtual void MarkComplete() = 0;
-
-  // Set the client decoding types, if URLLoader has identified any.
-  // Since we are storing encoded bytes, we need to know the decoding types
-  // in order to decode the bytes on retrieval.
-  virtual void SetClientDecodingTypes(
-      std::vector<net::SourceStreamType> types) = 0;
 };
 
 }  // namespace network

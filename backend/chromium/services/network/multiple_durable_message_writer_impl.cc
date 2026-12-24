@@ -31,13 +31,4 @@ void MultipleDurableMessageWriterImpl::MarkComplete() {
   }
 }
 
-void MultipleDurableMessageWriterImpl::SetClientDecodingTypes(
-    std::vector<net::SourceStreamType> types) {
-  for (const auto& durable_message : messages_) {
-    if (durable_message) {
-      durable_message->set_client_decoding_types(types);
-    }
-  }
-}
-
 }  // namespace network

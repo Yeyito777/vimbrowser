@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/code_cache_host.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_utils.h"
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/code_cache_fetcher.h"
-#include "third_party/blink/renderer/platform/loader/fetch/url_loader/content_decoding_url_loader_throttle.h"
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/mojo_url_loader_client.h"
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/resource_request_client.h"
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/sync_load_context.h"
@@ -231,19 +230,6 @@ int ResourceRequestSender::SendAsync(
   loading_task_runner_ = loading_task_runner;
   CheckSchemeForReferrerPolicy(*request);
 
-  if (base::FeatureList::IsEnabled(
-          network::features::kRendererSideContentDecoding)) {
-    // When RendererSideContentDecoding is enabled, set the
-    // `client_side_content_decoding_enabled` flag on the ResourceRequest to
-    // prevent the network service from performing decoding, and add a
-    // ContentDecodingURLLoaderThrottle to the beginning of the throttle chain
-    // to handle decoding of the response before other throttles process it.
-    // The cost of inserting entry in the top of vector is O(n). But size of
-    // `throttles` is not so large. So the cost should be acceptable.
-    request->client_side_content_decoding_enabled = true;
-    throttles.insert(throttles.begin(),
-                     std::make_unique<ContentDecodingURLLoaderThrottle>());
-  }
   code_cache_fetcher_ = CodeCacheFetcher::TryCreateAndStart(
       *request, code_cache_host, loading_task_runner_,
       blink::BindOnce(&ResourceRequestSender::DidReceiveCachedCode,

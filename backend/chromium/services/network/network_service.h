@@ -234,26 +234,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
           gssapi_library_load_observer) override;
 #endif  // BUILDFLAG(IS_LINUX)
 
-  // Set up a content decoding interceptor for an existing URLLoader connection.
-  // See comments in services/network/public/mojom/network_service.mojom for
-  // more details.
-  void InterceptUrlLoaderForBodyDecoding(
-      const std::vector<net::SourceStreamType>& content_encoding_types,
-      mojo::ScopedDataPipeConsumerHandle source_body,
-      mojo::ScopedDataPipeProducerHandle dest_body,
-      mojo::PendingRemote<network::mojom::URLLoader> source_url_loader,
-      mojo::PendingReceiver<network::mojom::URLLoaderClient>
-          source_url_loader_client,
-      mojo::PendingReceiver<network::mojom::URLLoader> dest_url_loader,
-      mojo::PendingRemote<network::mojom::URLLoaderClient>
-          dest_url_loader_client) override;
-
-  void DecodeContentEncoding(
-      const std::vector<net::SourceStreamType>& content_encoding_types,
-      mojo::ScopedDataPipeConsumerHandle source_body,
-      mojo::ScopedDataPipeProducerHandle dest_body,
-      DecodeContentEncodingCallback callback) override;
-
   void SetTLS13EarlyDataEnabled(bool enabled) override;
 
   // Adds a Durable Message collector to NetworkService, with its lifetime tied

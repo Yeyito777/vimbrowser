@@ -67,8 +67,6 @@ component("cpp") {
     "connection_allowlist_parser.h",
     "constants.cc",
     "constants.h",
-    "content_decoding_interceptor.cc",
-    "content_decoding_interceptor.h",
     "content_language_parser.cc",
     "content_language_parser.h",
     "cookie_encryption_provider_impl.cc",
