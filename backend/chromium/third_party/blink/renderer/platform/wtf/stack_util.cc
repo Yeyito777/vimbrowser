@@ -94,17 +94,18 @@ void* GetStackStartImpl() {
     BUILDFLAG(IS_FREEBSD) || BUILDFLAG(IS_FUCHSIA)
 #if defined(__GLIBC__)
   // For the main thread glibc reads all of /proc/self/maps. Every frame of that
-  // thread is below __libc_stack_end, and no other stack is this close to it:
-  // the kernel keeps at least 128 MB below the main thread's stack free of
-  // mappings it places itself.
-  constexpr size_t kMainThreadStackSize = 8 * 1024 * 1024;
+  // thread is below __libc_stack_end, and no other stack is this close below
+  // it: the kernel places mappings no nearer than the stack limit plus a guard
+  // gap of 1 MB. Deeper frames are looked up.
+  constexpr size_t kStackGuardGap = 1024 * 1024;
+  constexpr size_t kMaxMainThreadStackSize = 8 * 1024 * 1024;
   if (reinterpret_cast<uintptr_t>(__libc_stack_end) -
           GetCurrentStackPosition() <
-      kMainThreadStackSize) {
+      kStackGuardGap) {
     struct rlimit limit;
     if (!getrlimit(RLIMIT_STACK, &limit)) {
       thread_stack_size = static_cast<size_t>(
-          std::min<rlim_t>(limit.rlim_cur, kMainThreadStackSize));
+          std::min<rlim_t>(limit.rlim_cur, kMaxMainThreadStackSize));
     }
     return __libc_stack_end;
   }

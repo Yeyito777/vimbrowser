@@ -1456,12 +1456,12 @@ Stack::StackSlot Stack::ObtainCurrentThreadStackStart() {
 #if defined(V8_LIBC_GLIBC)
   // The answer for the main thread is __libc_stack_end (see below), but glibc
   // reads all of /proc/self/maps to describe that thread's stack. No other
-  // stack can be this close to it: the kernel keeps at least 128 MB below the
-  // main thread's stack free of mappings it places itself.
-  constexpr uintptr_t kMainThreadStackSize = 8 * 1024 * 1024;
+  // stack is this close below it: the kernel places mappings no nearer than
+  // the stack limit plus a guard gap of 1 MB. Deeper frames are looked up.
+  constexpr uintptr_t kStackGuardGap = 1024 * 1024;
   if (reinterpret_cast<uintptr_t>(__libc_stack_end) -
           reinterpret_cast<uintptr_t>(__builtin_frame_address(0)) <
-      kMainThreadStackSize) {
+      kStackGuardGap) {
     DCHECK(MainThreadIsCurrentThread());
     return __libc_stack_end;
   }
