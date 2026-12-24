@@ -203,7 +203,7 @@ namespace cc {
 class CategorizedWorkerPoolJob;
 class CategorizedWorkerPool;
 class CompletionEvent;
-class TileTaskManagerImpl;
+class TileTaskManager;
 }  // namespace cc
 namespace chrome {
 bool PathProvider(int, base::FilePath*);
@@ -826,7 +826,7 @@ class BASE_EXPORT
   friend class blink::WebRtcVideoFrameAdapter;
   friend class cc::CategorizedWorkerPoolJob;
   friend class cc::CategorizedWorkerPool;
-  friend class cc::TileTaskManagerImpl;
+  friend class cc::TileTaskManager;
   friend class content::DesktopCaptureDevice;
   friend class content::EmergencyTraceFinalisationCoordinator;
   friend class content::InProcessUtilityThread;
