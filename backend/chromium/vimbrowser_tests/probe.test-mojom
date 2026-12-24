@@ -24,3 +24,28 @@ interface Sparse {
   [Sync, NoInterrupt] Join@40(array<string> parts)
       => (string text, uint32 count);
 };
+
+enum Kind {
+  kFirst = 1,
+  kSecond = 2,
+};
+
+struct Node {
+  uint32 id;
+  Node? next;
+};
+
+union Value {
+  uint32 number;
+  Node node;
+};
+
+// One of each kind of parameter which refers to other data.
+interface Shapes {
+  Visit(uint32 id, string name, Node? node, Value value, bool last, Kind kind);
+  Collect(array<string> names, map<string, uint32> counts, array<Node> nodes,
+          array<Value?> values, array<Kind, 2> kinds,
+          pending_remote<OneWay> peer, pending_remote<OneWay>? other);
+  Ping();
+  Finish() => ();
+};
