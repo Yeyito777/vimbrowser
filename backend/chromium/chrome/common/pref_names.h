@@ -69,15 +69,6 @@ inline constexpr char kHttpsFirstModeIncognito[] =
 inline constexpr char kHttpsOnlyModeAutoEnabled[] =
     "https_only_mode_auto_enabled";
 
-// A dictionary containing information about HTTPS Upgrade failures in the
-// recent days. Failure entries are stored in a list with a timestamp. Old
-// entries are evicted from the list and new entries are added when a new HTTPS
-// Upgrade fallback happens.
-inline constexpr char kHttpsUpgradeFallbacks[] = "https_upgrade_fallbacks";
-
-// A dictionary containing information about HTTPS Upgrade related navigations.
-inline constexpr char kHttpsUpgradeNavigations[] = "https_upgrade_navigations";
-
 // A boolean specifying whether Related Website Sets are used. Set by the
 // RelatedWebsiteSetsEnabled policy.
 inline constexpr char kPrivacySandboxRelatedWebsiteSetsEnabled[] =

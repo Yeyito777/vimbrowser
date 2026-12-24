@@ -320,14 +320,6 @@ std::vector<network::mojom::CTLogInfoPtr> GetStaticCtLogListMojo() {
 }  // namespace
 
 namespace features {
-// If enabled, then failed launch state persisted to prefs. Disabling this
-// feature can be used to 'reset' clients back to a state where they are once
-// again attempting to launch sandboxed network services e.g. if a bug fix lands
-// and it is not desirable to wait until the next milestone. Note that even if
-// this feature is disabled any failed launches in the current browser session
-// will still result in sandbox being disabled for the lifetime of the running
-// browser.
-BASE_FEATURE(kPersistFailedLaunchState, base::FEATURE_ENABLED_BY_DEFAULT);
 }  // namespace features
 
 class SystemNetworkContextManager::NetworkProcessLaunchWatcher
@@ -335,9 +327,6 @@ class SystemNetworkContextManager::NetworkProcessLaunchWatcher
       public content::ServiceProcessHost::Observer {
  public:
   explicit NetworkProcessLaunchWatcher(PrefService* prefs) : prefs_(prefs) {
-    if (!base::FeatureList::IsEnabled(features::kPersistFailedLaunchState)) {
-      prefs->ClearPref(prefs::kNetworkServiceFailedLaunchMajorVersion);
-    }
     content::ServiceProcessHost::AddObserver(this);
     BrowserChildProcessObserver::Add(this);
   }
@@ -630,9 +619,7 @@ SystemNetworkContextManager::SystemNetworkContextManager(
   pref_change_registrar_.Add(kGssapiDesiredPref, auth_pref_callback);
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
 
-  local_state_->SetDefaultPrefValue(
-      prefs::kEnableReferrers,
-      base::Value(!base::FeatureList::IsEnabled(features::kNoReferrers)));
+  local_state_->SetDefaultPrefValue(prefs::kEnableReferrers, base::Value(true));
   enable_referrers_.Init(
       prefs::kEnableReferrers, local_state_,
       base::BindRepeating(&SystemNetworkContextManager::UpdateReferrersEnabled,
@@ -826,8 +813,7 @@ void SystemNetworkContextManager::OnNetworkServiceCreated(
   // be recreated every time the network service is restarted (and should not,
   // since it expects to outlive the NetworkTimeTracker).
   // g_browser_process can be null in some tests.
-  if (base::FeatureList::IsEnabled(features::kCertVerificationNetworkTime) &&
-      !cert_verifier_time_updater_ && g_browser_process) {
+  if (!cert_verifier_time_updater_ && g_browser_process) {
     cert_verifier_time_updater_ =
         std::make_unique<CertVerifierServiceTimeUpdater>(
             g_browser_process->network_time_tracker());

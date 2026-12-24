@@ -1086,8 +1086,7 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
     network_context_params->file_paths->data_directory =
         path.Append(chrome::kNetworkDataDirname);
     network_context_params->file_paths->unsandboxed_data_path = path;
-    network_context_params->file_paths->trigger_migration =
-        base::FeatureList::IsEnabled(features::kTriggerNetworkDataMigration);
+    network_context_params->file_paths->trigger_migration = false;
 
     // Currently this just contains HttpServerProperties, but that will likely
     // change.

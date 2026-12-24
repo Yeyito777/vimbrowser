@@ -44,8 +44,6 @@ bool CanEnableBlockingJavascriptOptimizersForUnfamiliarSites(Profile* profile) {
   }
 
   if (!(base::FeatureList::IsEnabled(
-            features::kProcessSelectionDeferringConditions) &&
-        base::FeatureList::IsEnabled(
             content_settings::features::
                 kBlockV8OptimizerOnUnfamiliarSitesSetting))) {
     // Blocking js-opt on unfamiliar sites needs to be available to the user.

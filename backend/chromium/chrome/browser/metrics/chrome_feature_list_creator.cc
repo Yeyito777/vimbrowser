@@ -21,7 +21,6 @@
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "chrome/browser/devtools/features.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/prefs/browser_prefs.h"
@@ -46,44 +45,6 @@
 #include "base/nix/xdg_util.h"
 #include "ui/base/ui_base_features.h"
 #endif
-
-namespace {
-
-// Returns a list of extra switch-dependent feature overrides to be applied
-// during FeatureList initialization. Combines the overrides defined at the
-// content layer with additional chrome layer overrides. The overrides
-// specified in this list each cause a feature's state to be overridden based on
-// the presence of a command line switch.
-std::vector<base::FeatureList::FeatureOverrideInfo>
-GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
-  std::vector<base::FeatureList::FeatureOverrideInfo> overrides =
-      content::GetSwitchDependentFeatureOverrides(command_line);
-
-  // Describes a switch-dependent override. See also content layer overrides.
-  struct SwitchDependentFeatureOverrideInfo {
-    // Switch that the override depends upon. The override will be registered if
-    // this switch is present.
-    const char* switch_name;
-    // Feature to override.
-    const std::reference_wrapper<const base::Feature> feature;
-    // State to override the feature with.
-    base::FeatureList::OverrideState override_state;
-  } chrome_layer_override_info[] = {
-      // Override for --devtools-greendev-ui.
-      {switches::kEnableDevToolsGreenDevUi,
-       std::cref(features::kDevToolsGreenDevUi),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-  };
-
-  for (const auto& info : chrome_layer_override_info) {
-    if (command_line.HasSwitch(info.switch_name)) {
-      overrides.emplace_back(info.feature, info.override_state);
-    }
-  }
-  return overrides;
-}
-
-}  // namespace
 
 // static
 ChromeFeatureListCreator* ChromeFeatureListCreator::GetInstance() {
@@ -208,7 +169,7 @@ void ChromeFeatureListCreator::InstallFeatureList() {
       command.GetSwitchValueASCII(switches::kEnableFeatures),
       command.GetSwitchValueASCII(switches::kDisableFeatures));
   feature_list->RegisterExtraFeatureOverrides(
-      GetSwitchDependentFeatureOverrides(command));
+      content::GetSwitchDependentFeatureOverrides(command));
 #if BUILDFLAG(IS_LINUX)
   if (base::Environment::Create()->GetVar(base::nix::kXdgSessionTypeEnvVar) ==
       "wayland") {

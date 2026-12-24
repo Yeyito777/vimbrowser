@@ -10,24 +10,6 @@
 
 namespace platform_experience::features {
 
-// Allows Chrome to load PEH features gated on "low engagement" into
-// preferences, for later use by PEH.
-BASE_DECLARE_FEATURE(kLoadLowEngagementPEHFeaturesToPrefs);
-
-// Forces the PEH to never show notifications.
-BASE_DECLARE_FEATURE(kDisablePEHNotifications);
-
-// By default, a random notification text is chosen when a notification shows.
-// This feature allows for a specific notification text to be used.
-// kUseNotificationTextIndex specifies which text will be used if a notification
-// will show.
-BASE_DECLARE_FEATURE(kShouldUseSpecificPEHNotificationText);
-
-// Defines which notification text will be used if
-// kShouldUseSpecificNotificationText is enabled.
-inline constexpr base::FeatureParam<int> kUseNotificationTextIndex{
-    &kShouldUseSpecificPEHNotificationText, "UseNotificationTextIndex", 0};
-
 }  // namespace platform_experience::features
 
 #endif  // CHROME_BROWSER_PLATFORM_EXPERIENCE_FEATURES_H_

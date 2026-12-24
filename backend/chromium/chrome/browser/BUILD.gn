@@ -455,8 +455,6 @@ static_library("browser") {
     "ssl/chrome_security_blocking_page_factory.h",
     "ssl/chrome_security_state_tab_helper.cc",
     "ssl/chrome_security_state_tab_helper.h",
-    "ssl/daily_navigation_counter.cc",
-    "ssl/daily_navigation_counter.h",
     "ssl/https_defaulted_callbacks.cc",
     "ssl/https_defaulted_callbacks.h",
     "ssl/https_first_mode_settings_tracker.cc",
@@ -1547,8 +1545,6 @@ static_library("browser") {
 
     if (use_dbus) {
       sources += [
-        "dbus_memory_pressure_evaluator_linux.cc",
-        "dbus_memory_pressure_evaluator_linux.h",
         "platform_util_linux.cc",
       ]
       deps += [

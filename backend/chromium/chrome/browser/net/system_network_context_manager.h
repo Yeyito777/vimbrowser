@@ -46,7 +46,6 @@ class NetLogProxySource;
 }
 
 namespace features {
-BASE_DECLARE_FEATURE(kPersistFailedLaunchState);
 }  // namespace features
 
 // Responsible for creating and managing access to the system NetworkContext.

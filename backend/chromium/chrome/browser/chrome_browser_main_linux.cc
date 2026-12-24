@@ -28,11 +28,6 @@
 #endif  // BUILDFLAG(USE_DBUS)
 #endif  // BUILDFLAG(IS_LINUX)
 
-
-#if BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/dbus_memory_pressure_evaluator_linux.h"
-#endif
-
 #include "base/linux_util.h"
 #include "chrome/common/chrome_paths_internal.h"
 #include "chrome/common/chrome_switches.h"
@@ -86,19 +81,6 @@ void ChromeBrowserMainPartsLinux::PreProfileInit() {
 
   ChromeBrowserMainPartsPosix::PreProfileInit();
 }
-
-#if BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
-void ChromeBrowserMainPartsLinux::PostBrowserStart() {
-  auto* monitor = memory_pressure::MultiSourceMemoryPressureMonitor::Get();
-  if (monitor &&
-      base::FeatureList::IsEnabled(features::kLinuxLowMemoryMonitor)) {
-    monitor->SetSystemEvaluator(
-        std::make_unique<DbusMemoryPressureEvaluatorLinux>(
-            monitor->CreateVoter()));
-  }
-  ChromeBrowserMainPartsPosix::PostBrowserStart();
-}
-#endif  // BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
 
 void ChromeBrowserMainPartsLinux::PostDestroyThreads() {
   ChromeBrowserMainPartsPosix::PostDestroyThreads();
