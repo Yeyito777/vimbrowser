@@ -51,10 +51,6 @@ class CONTENT_EXPORT WebUIConfig {
   // WebUIs should be created for all requests to their host. Defaults to true.
   virtual bool ShouldHandleURL(const GURL& url);
 
-  // Returns whether the browser should crash on javascript errors. Development
-  // builds only. Defaults to false.
-  virtual bool ShouldCrashOnJavascriptErrorInDevelopmentBuild() const;
-
   // Returns whether the WebUI should be kept marked as visible until the
   // first visually non-empty paint has occurred. Defaults to false.
   // The occlusion calculation can be expensive and block the first visually

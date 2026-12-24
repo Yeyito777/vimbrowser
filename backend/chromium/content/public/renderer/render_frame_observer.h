@@ -152,19 +152,6 @@ class CONTENT_EXPORT RenderFrameObserver {
   // more details.
   virtual void WillDetach(blink::DetachReason detach_reason) {}
 
-  // Called when we receive a console message from Blink for which we requested
-  // extra details (like the stack trace). |message| is the error message,
-  // |source| is the Blink-reported source of the error (either external or
-  // internal), and |stack_trace| is the stack trace of the error in a
-  // human-readable format (each frame is formatted as
-  // "\n    at function_name (source:line_number:column_number)").
-  virtual void DetailedConsoleMessageAdded(
-      const std::u16string& message,
-      const std::u16string& source,
-      const std::u16string& stack_trace,
-      uint32_t line_number,
-      blink::mojom::ConsoleMessageLevel level) {}
-
   // Notifications when |PerformanceTiming| data becomes available
   virtual void DidChangePerformanceTiming() {}
 

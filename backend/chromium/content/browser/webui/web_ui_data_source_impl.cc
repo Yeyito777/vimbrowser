@@ -50,9 +50,6 @@
 
 namespace content {
 
-// The path to the generated strings.m.js file.
-constexpr char kStringsJsPath[] = "strings.m.js";
-
 // static
 WebUIDataSource* WebUIDataSource::CreateAndAdd(BrowserContext* browser_context,
                                                const std::string& source_name) {
