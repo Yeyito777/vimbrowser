@@ -114,6 +114,9 @@ class BASE_EXPORT WorkQueue {
 
   size_t Size() const { return tasks_.size(); }
 
+  // Frees the blocks kept for tasks to come.
+  void ReleaseUnusedMemory() { tasks_.shrink_to_fit(); }
+
   // Pulls a task off the |tasks_| and informs the WorkQueueSets.  If the
   // task removed had an enqueue order >= the current fence then WorkQueue
   // pretends to be empty as far as the WorkQueueSets is concerned.

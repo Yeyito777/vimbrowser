@@ -1166,6 +1166,15 @@ void TaskQueueImpl::UpdateCrossThreadQueueStateLocked() {
 }
 
 void TaskQueueImpl::ReclaimMemory(TimeTicks now) {
+  // A deque keeps a spare block or two of 4 KB after its last task, and there
+  // are dozens of queues for every page.
+  main_thread_only().delayed_work_queue->ReleaseUnusedMemory();
+  main_thread_only().immediate_work_queue->ReleaseUnusedMemory();
+  {
+    base::internal::CheckedAutoLock lock(any_thread_lock_);
+    any_thread_.immediate_incoming_queue.shrink_to_fit();
+  }
+
   if (main_thread_only().delayed_incoming_queue.empty()) {
     return;
   }
