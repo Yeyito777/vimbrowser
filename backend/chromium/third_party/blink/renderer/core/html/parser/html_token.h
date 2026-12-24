@@ -126,6 +126,7 @@ class HTMLToken {
     String Value() const { return value_.AsString(); }
 
     void AppendToValue(UChar c) { value_.AddChar(c); }
+    UCharLiteralBuffer<32>& MutableValueBuffer() { return value_; }
     void ClearValue() { value_.clear(); }
 
    private:
@@ -332,6 +333,11 @@ class HTMLToken {
     current_attribute_->AppendToValue(character);
   }
 
+  ALWAYS_INLINE UCharLiteralBuffer<32>& MutableAttributeValueBuffer() {
+    DCHECK(type_ == kStartTag || type_ == kEndTag);
+    return current_attribute_->MutableValueBuffer();
+  }
+
   const AttributeList& Attributes() const {
     DCHECK(type_ == kStartTag || type_ == kEndTag);
     return attributes_;
@@ -355,6 +361,11 @@ class HTMLToken {
   }
 
   const DataVector& Characters() const {
+    DCHECK_EQ(type_, kCharacter);
+    return data_;
+  }
+
+  ALWAYS_INLINE DataVector& MutableCharacterBuffer() {
     DCHECK_EQ(type_, kCharacter);
     return data_;
   }

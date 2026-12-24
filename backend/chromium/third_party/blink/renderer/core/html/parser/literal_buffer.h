@@ -6,6 +6,7 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_HTML_PARSER_LITERAL_BUFFER_H_
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <memory>
 #include <type_traits>
@@ -90,6 +91,29 @@ class LiteralBufferBase {
     // `end_of_storage_` at this point. Therefore, it is safe to write to
     // `*end_` and increment it.
     UNSAFE_BUFFERS(*end_++) = val;
+  }
+
+  // Appends the first `count` characters of `block`. Copies the whole block
+  // when there is room, since a fixed size is much faster.
+  template <typename OtherT, size_t kBlockSize>
+  ALWAYS_INLINE void AddBlockImpl(const std::array<OtherT, kBlockSize>& block,
+                                  blink::wtf_size_t count) {
+    DCHECK_LE(count, kBlockSize);
+    if (static_cast<size_t>(end_of_storage_ - end_) >= kBlockSize) [[likely]] {
+      // SAFETY: there is room for the whole block.
+      UNSAFE_BUFFERS(std::copy_n(block.data(), kBlockSize, end_));
+    } else {
+      const blink::wtf_size_t new_size =
+          (base::CheckedNumeric<blink::wtf_size_t>(size()) + count)
+              .ValueOrDie();
+      if (capacity() < new_size) {
+        Grow(new_size);
+      }
+      // SAFETY: the check above makes room for `count` characters.
+      UNSAFE_BUFFERS(std::copy_n(block.data(), count, end_));
+    }
+    // SAFETY: both branches have room for `count` characters.
+    UNSAFE_BUFFERS(end_ += count);
   }
 
   template <typename OtherT, blink::wtf_size_t kOtherSize>
@@ -290,6 +314,20 @@ class UCharLiteralBuffer : public LiteralBufferBase<UChar, kInlineSize> {
   ALWAYS_INLINE void AddChar(UChar val) {
     this->AddCharImpl(val);
     bitwise_or_all_chars_ |= val;
+  }
+
+  // Appends the first `count` characters of `block`.
+  template <typename OtherT, size_t kBlockSize>
+  ALWAYS_INLINE void AddBlock(const std::array<OtherT, kBlockSize>& block,
+                              blink::wtf_size_t count) {
+    this->AddBlockImpl(block, count);
+    // 8-bit characters have no high bits to remember.
+    if constexpr (sizeof(OtherT) > 1) {
+      for (blink::wtf_size_t i = 0; i < count; ++i) {
+        // SAFETY: `count` is at most `kBlockSize`.
+        bitwise_or_all_chars_ |= UNSAFE_BUFFERS(block.data()[i]);
+      }
+    }
   }
 
   template <blink::wtf_size_t kOtherSize>
