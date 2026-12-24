@@ -367,9 +367,6 @@ class TouchSelectionControllerImpl::EditingHandleView : public View {
 };
 
 BEGIN_METADATA(TouchSelectionControllerImpl, EditingHandleView)
-ADD_READONLY_PROPERTY_METADATA(gfx::SelectionBound::Type, SelectionBoundType)
-ADD_READONLY_PROPERTY_METADATA(bool, IsDragging)
-ADD_READONLY_PROPERTY_METADATA(gfx::Size, HandleImageSize)
 END_METADATA
 
 TouchSelectionControllerImpl::TouchSelectionControllerImpl(
@@ -811,8 +808,3 @@ View* TouchSelectionControllerImpl::GetHandle2View() {
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(gfx::SelectionBound::Type,
-                       {gfx::SelectionBound::Type::LEFT, u"LEFT"},
-                       {gfx::SelectionBound::Type::RIGHT, u"RIGHT"},
-                       {gfx::SelectionBound::Type::CENTER, u"CENTER"},
-                       {gfx::SelectionBound::Type::EMPTY, u"EMPTY"})

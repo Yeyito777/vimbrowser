@@ -4,10 +4,7 @@
 
 #include "ui/views/view_utils.h"
 
-#include <memory>
 #include <string>
-#include <string_view>
-#include <vector>
 
 #include "base/command_line.h"
 #include "base/debug/stack_trace.h"
@@ -33,64 +30,6 @@ std::string GetViewTreeAsString(View* view) {
 }
 
 }  // namespace
-
-ViewDebugWrapperImpl::ViewDebugWrapperImpl(View* view) : view_(view) {}
-
-ViewDebugWrapperImpl::~ViewDebugWrapperImpl() = default;
-
-std::string ViewDebugWrapperImpl::GetViewClassName() {
-  return std::string(view_->GetClassName());
-}
-
-int ViewDebugWrapperImpl::GetID() {
-  return view_->GetID();
-}
-
-debug::ViewDebugWrapper::BoundsTuple ViewDebugWrapperImpl::GetBounds() {
-  const auto& bounds = view_->bounds();
-  return BoundsTuple(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-}
-
-bool ViewDebugWrapperImpl::GetVisible() {
-  return view_->GetVisible();
-}
-
-bool ViewDebugWrapperImpl::GetNeedsLayout() {
-  return view_->needs_layout();
-}
-
-bool ViewDebugWrapperImpl::GetEnabled() {
-  return view_->GetEnabled();
-}
-
-std::vector<debug::ViewDebugWrapper*> ViewDebugWrapperImpl::GetChildren() {
-  children_.clear();
-  for (views::View* child : view_->children()) {
-    children_.push_back(std::make_unique<ViewDebugWrapperImpl>(child));
-  }
-
-  std::vector<debug::ViewDebugWrapper*> child_ptrs;
-  for (auto& child : children_) {
-    child_ptrs.push_back(child.get());
-  }
-  return child_ptrs;
-}
-
-void ViewDebugWrapperImpl::ForAllProperties(PropCallback callback) {
-  views::View* view = const_cast<views::View*>(view_.get());
-  for (auto* member : *(view->GetClassMetaData())) {
-    auto flags = member->GetPropertyFlags();
-    if (!!(flags & ui::metadata::PropertyFlags::kSerializable)) {
-      callback.Run(member->member_name(),
-                   base::UTF16ToUTF8(member->GetValueAsString(view)));
-    }
-  }
-}
-
-std::string PrintViewHierarchy(View* view, bool verbose) {
-  ViewDebugWrapperImpl debug_view(view);
-  return debug::PrintViewHierarchy(&debug_view, verbose);
-}
 
 std::string GetViewDebugInfo(View* view) {
   std::string debug_string =

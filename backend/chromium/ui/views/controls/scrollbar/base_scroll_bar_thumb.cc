@@ -154,7 +154,6 @@ ui::NativeTheme::PreferredColorScheme BaseScrollBarThumb::GetColorScheme() const
 }
 
 BEGIN_METADATA(BaseScrollBarThumb)
-ADD_PROPERTY_METADATA(bool, SnapBackOnDragOutside);
 END_METADATA
 
 }  // namespace views

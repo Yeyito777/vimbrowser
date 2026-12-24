@@ -202,9 +202,7 @@ enum class ViewLayer {
 //
 //   Properties ------------------
 //
-//   Properties which are intended to be dynamically visible through metadata to
-//   other subsystems, such as dev-tools must adhere to a naming convention,
-//   usage and implementation patterns.
+//   Properties adhere to a naming convention, usage and implementation patterns.
 //
 //   Properties start with their base name, such as "Frobble" (note the
 //   capitalization). The method to set the property must be called SetXXXX and
@@ -262,17 +260,10 @@ enum class ViewLayer {
 //     LOG() << frobble_changed ? "Frobble changed" : "Frobble NOT changed!";
 //   }
 //
-//   Property metadata -----------
+//   Class metadata --------------
 //
-//   For Views that expose properties which are intended to be dynamically
-//   discoverable by other subsystems, each View and its descendants must
-//   include metadata. These other subsystems, such as dev tools or a
-//   declarative layout system, can then enumerate the properties on any given
-//   instance or class. Using the enumerated information, the actual values of
-//   the properties can be read or written. This will be done by getting and
-//   setting the values using string representations. The metadata can also be
-//   used to instantiate and initialize a View (or descendant) class from a
-//   declarative "script".
+//   Each View class has a metadata record with its class name and its parent
+//   class, used by GetClassName(), IsViewClass<> and AsViewClass<>.
 //
 //   For each View class in their respective header declaration, place the macro
 //   METADATA_HEADER(<classname>, <view ancestor class>) in the initial private
@@ -282,14 +273,6 @@ enum class ViewLayer {
 //   namespace in which the class resides.
 //
 //   BEGIN_METADATA(View)
-//   ADD_PROPERTY_METADATA(bool, Frobble)
-//   END_METADATA
-//
-//   For each property, add a definition using ADD_PROPERTY_METADATA() between
-//   the begin and end macros.
-//
-//   BEGIN_METADATA(MyView)
-//   ADD_PROPERTY_METADATA(int, Bobble)
 //   END_METADATA
 /////////////////////////////////////////////////////////////////////////////
 class VIEWS_EXPORT View : public ui::LayerDelegate,
@@ -1994,7 +1977,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   friend class internal::RootView;
   friend class internal::ScopedChildrenLock;
   friend class FocusManager;
-  friend class ViewDebugWrapperImpl;
   friend class ViewLayerTest;
   friend class ViewLayerPixelCanvasTest;
   friend class ViewTestApi;

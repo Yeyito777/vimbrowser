@@ -46,7 +46,6 @@
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/layout/box_layout_view.h"
 #include "ui/views/layout/layout_provider.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/paint_info.h"
 #include "ui/views/property_effects.h"
 #include "ui/views/resources/grit/views_resources.h"
@@ -1325,15 +1324,6 @@ SkColor BubbleFrameView::GetBackgroundColor() const {
 }
 
 BEGIN_METADATA(BubbleFrameView)
-ADD_PROPERTY_METADATA(std::optional<double>, Progress)
-ADD_PROPERTY_METADATA(gfx::Insets, ContentMargins)
-ADD_PROPERTY_METADATA(gfx::Insets, FootnoteMargins)
-ADD_PROPERTY_METADATA(BubbleFrameView::PreferredArrowAdjustment,
-                      PreferredArrowAdjustment)
-ADD_PROPERTY_METADATA(gfx::RoundedCornersF, RoundedCorners)
-ADD_PROPERTY_METADATA(BubbleBorder::Arrow, Arrow)
-ADD_PROPERTY_METADATA(bool, DisplayVisibleArrow)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
 END_METADATA
 
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(BubbleFrameView,
@@ -1344,7 +1334,3 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(BubbleFrameView,
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::BubbleFrameView::PreferredArrowAdjustment,
-    {views::BubbleFrameView::PreferredArrowAdjustment::kMirror, u"kMirror"},
-    {views::BubbleFrameView::PreferredArrowAdjustment::kOffset, u"kOffset"})

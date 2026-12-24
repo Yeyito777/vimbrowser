@@ -181,7 +181,6 @@ void InkDropContainerView::OnViewBoundsChanged(View* observed_view) {
 }
 
 BEGIN_METADATA(InkDropContainerView)
-ADD_PROPERTY_METADATA(bool, AutoMatchParentBounds)
 END_METADATA
 
 }  // namespace views

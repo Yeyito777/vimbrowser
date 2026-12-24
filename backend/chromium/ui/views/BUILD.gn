@@ -211,7 +211,6 @@ component("views") {
     "controls/tree/tree_view_drawing_provider.h",
     "controls/views_text_services_context_menu.h",
     "controls/views_text_services_context_menu_base.h",
-    "debug_utils.h",
     "drag_controller.h",
     "drag_utils.h",
     "event_monitor.h",
@@ -242,7 +241,6 @@ component("views") {
     "layout/table_layout.h",
     "layout/table_layout_view.h",
     "masked_targeter_delegate.h",
-    "metadata/type_conversion.h",
     "metadata/view_factory.h",
     "metadata/view_factory_internal.h",
     "metrics.h",
@@ -518,7 +516,6 @@ component("views") {
     "//ui/resources",
     "//ui/strings",
     "//ui/touch_selection",
-    "//ui/views/debug:views_debug",
     "//ui/views/resources",
     "//url",
   ]

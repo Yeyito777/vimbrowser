@@ -222,10 +222,6 @@ class AURA_EXPORT WindowOcclusionTracker : public ui::LayerAnimationObserver,
  private:
   friend class test::WindowOcclusionTrackerTestApi;
   friend class Env;
-  friend void Window::GetDebugInfo(const aura::Window* active_window,
-                                   const aura::Window* focused_window,
-                                   const aura::Window* capture_window,
-                                   std::ostringstream* out) const;
 
   struct RootWindowState {
     // Number of Windows whose occlusion state is tracked under this root

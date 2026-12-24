@@ -106,7 +106,6 @@ bool Throbber::IsRunning() const {
 }
 
 BEGIN_METADATA(Throbber)
-ADD_PROPERTY_METADATA(bool, Checked)
 END_METADATA
 
 // Smoothed throbber ---------------------------------------------------------
@@ -170,8 +169,6 @@ void SmoothedThrobber::StopDelayOver() {
 }
 
 BEGIN_METADATA(SmoothedThrobber)
-ADD_PROPERTY_METADATA(base::TimeDelta, StartDelay)
-ADD_PROPERTY_METADATA(base::TimeDelta, StopDelay)
 END_METADATA
 
 }  // namespace views

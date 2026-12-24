@@ -851,21 +851,7 @@ void ButtonActionViewInterface::LinkActionInvocationToView(
 }
 
 BEGIN_METADATA(Button)
-ADD_PROPERTY_METADATA(PressedCallback, Callback)
-ADD_PROPERTY_METADATA(bool, AnimateOnStateChange)
-ADD_PROPERTY_METADATA(bool, HasInkDropActionOnClick)
-ADD_PROPERTY_METADATA(bool, HideInkDropWhenShowingContextMenu)
-ADD_PROPERTY_METADATA(bool, InstallFocusRingOnFocus)
-ADD_PROPERTY_METADATA(bool, RequestFocusOnPress)
-ADD_PROPERTY_METADATA(ButtonState, State)
-ADD_PROPERTY_METADATA(int, Tag)
-ADD_PROPERTY_METADATA(int, TriggerableEventFlags)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::Button::ButtonState,
-                       {views::Button::STATE_NORMAL, u"STATE_NORMAL"},
-                       {views::Button::STATE_HOVERED, u"STATE_HOVERED"},
-                       {views::Button::STATE_PRESSED, u"STATE_PRESSED"},
-                       {views::Button::STATE_DISABLED, u"STATE_DISABLED"})

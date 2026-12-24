@@ -833,9 +833,6 @@ void TabbedPaneTabStrip::OnPaintBorder(gfx::Canvas* canvas) {
 }
 
 BEGIN_METADATA(TabbedPaneTabStrip)
-ADD_READONLY_PROPERTY_METADATA(size_t, SelectedTabIndex)
-ADD_READONLY_PROPERTY_METADATA(TabbedPane::Orientation, Orientation)
-ADD_READONLY_PROPERTY_METADATA(TabbedPane::TabStripStyle, Style)
 END_METADATA
 
 TabbedPane::TabbedPane(TabbedPane::Orientation orientation,
@@ -1000,12 +997,3 @@ END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::TabbedPane::Orientation,
-                       {views::TabbedPane::Orientation::kHorizontal,
-                        u"HORIZONTAL"},
-                       {views::TabbedPane::Orientation::kVertical, u"VERTICAL"})
-
-DEFINE_ENUM_CONVERTERS(views::TabbedPane::TabStripStyle,
-                       {views::TabbedPane::TabStripStyle::kBorder, u"BORDER"},
-                       {views::TabbedPane::TabStripStyle::kHighlight,
-                        u"HIGHLIGHT"})

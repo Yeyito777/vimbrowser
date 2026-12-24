@@ -198,7 +198,6 @@ SubtleNotificationView::InstructionView::AddTextChangedCallback(
 }
 
 BEGIN_METADATA(SubtleNotificationView, InstructionView)
-ADD_PROPERTY_METADATA(std::u16string, Text)
 END_METADATA
 
 SubtleNotificationView::SubtleNotificationView() : instruction_view_(nullptr) {

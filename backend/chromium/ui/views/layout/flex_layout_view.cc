@@ -9,7 +9,6 @@
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/views/layout/flex_layout_types.h"
 #include "ui/views/layout/layout_types.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/property_effects.h"
 
 namespace views {
@@ -156,19 +155,7 @@ FlexRule FlexLayoutView::GetDefaultFlexRule() const {
 }
 
 BEGIN_METADATA(FlexLayoutView)
-ADD_PROPERTY_METADATA(LayoutOrientation, Orientation)
-ADD_PROPERTY_METADATA(LayoutAlignment, MainAxisAlignment)
-ADD_PROPERTY_METADATA(LayoutAlignment, CrossAxisAlignment)
-ADD_PROPERTY_METADATA(const gfx::Insets, InteriorMargin)
-ADD_PROPERTY_METADATA(int, MinimumCrossAxisSize)
-ADD_PROPERTY_METADATA(bool, CollapseMargins)
-ADD_PROPERTY_METADATA(bool, IncludeHostInsetsInLayout)
-ADD_PROPERTY_METADATA(bool, IgnoreDefaultMainAxisMargins)
-ADD_PROPERTY_METADATA(FlexAllocationOrder, FlexAllocationOrder)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::FlexAllocationOrder,
-                       {views::FlexAllocationOrder::kNormal, u"kNormal"},
-                       {views::FlexAllocationOrder::kReverse, u"kReverse"})

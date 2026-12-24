@@ -11,7 +11,6 @@
 #include "ui/color/color_provider.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/scoped_canvas.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/property_effects.h"
 
 namespace views {
@@ -126,15 +125,7 @@ void Separator::OnPaint(gfx::Canvas* canvas) {
 }
 
 BEGIN_METADATA(Separator)
-ADD_PROPERTY_METADATA(ui::ColorId, ColorId)
-ADD_PROPERTY_METADATA(int, PreferredLength)
-ADD_PROPERTY_METADATA(Separator::Orientation, Orientation)
-ADD_PROPERTY_METADATA(int, BorderRadius)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::Separator::Orientation,
-                       {views::Separator::Orientation::kHorizontal,
-                        u"kHorizontal"},
-                       {views::Separator::Orientation::kVertical, u"kVertical"})

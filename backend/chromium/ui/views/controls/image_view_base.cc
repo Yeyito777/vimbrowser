@@ -147,14 +147,7 @@ void ImageViewBase::PreferredSizeChanged() {
 }
 
 BEGIN_METADATA(ImageViewBase)
-ADD_PROPERTY_METADATA(Alignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(Alignment, VerticalAlignment)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::ImageViewBase::Alignment,
-                       {views::ImageViewBase::Alignment::kLeading, u"kLeading"},
-                       {views::ImageViewBase::Alignment::kCenter, u"kCenter"},
-                       {views::ImageViewBase::Alignment::kTrailing,
-                        u"kTrailing"})

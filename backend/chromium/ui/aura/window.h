@@ -32,7 +32,6 @@
 #include "ui/aura/scoped_window_capture_request.h"
 #include "ui/aura/window_observer.h"
 #include "ui/base/class_property.h"
-#include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/compositor/layer_delegate.h"
 #include "ui/compositor/layer_owner.h"
 #include "ui/compositor/layer_type.h"
@@ -109,11 +108,9 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
                            public ui::EventTarget,
                            public ui::GestureConsumer,
                            public ui::PropertyHandler,
-                           public ui::metadata::MetaDataProvider,
                            public viz::HostFrameSinkClient {
 
  public:
-  METADATA_HEADER_BASE(Window);
 
   // Initial value of id() for newly created windows.
   static constexpr int kInitialId = -1;
@@ -479,14 +476,7 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   std::unique_ptr<ui::Layer> RecreateLayer() override;
   void SetLayer(std::unique_ptr<ui::Layer> layer) override;
 
-  void GetDebugInfo(const aura::Window* active_window,
-                    const aura::Window* focused_window,
-                    const aura::Window* capture_window,
-                    std::ostringstream* out) const;
 #if DCHECK_IS_ON()
-  // These methods are useful when debugging.
-  std::string GetWindowHierarchy(int depth) const;
-  void PrintWindowHierarchy(int depth) const;
 #endif
 
   // Returns true if there was state needing to be cleaned up.
@@ -541,11 +531,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
 
   // ui::GestureConsumer:
   bool RequiresDoubleTapGestureEvents() const override;
-
-  // Returns |state| as a string. This is generally only useful for debugging.
-  static const std::u16string OcclusionStateToString(OcclusionState state);
-  // Returns |type| as a string. This is generally only useful for debugging.
-  static std::string_view WindowTypeToString(client::WindowType type);
 
   // Sets the regions of this window to consider opaque when computing the
   // occlusion of underneath windows. Opaque regions can only be set for a
@@ -719,10 +704,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Called by the destructor of ScopedWindowCaptureRequest to remove a request
   // to make this non-root window capturable by the FrameSinkVideoCapturer.
   void OnScopedWindowCaptureRequestRemoved();
-
-  // The following are intended for use by the metadata to access the internals
-  // of instances of this class. At some point they should be moved to the
-  // public section and code refactored to use them.
 
   // Break out the separate elements of the Window bounds.
   int GetHeight() const;
