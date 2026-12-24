@@ -144,8 +144,6 @@ component("network_service") {
     "resource_scheduler/resource_scheduler.h",
     "resource_scheduler/resource_scheduler_client.cc",
     "resource_scheduler/resource_scheduler_client.h",
-    "resource_scheduler/resource_scheduler_params_manager.cc",
-    "resource_scheduler/resource_scheduler_params_manager.h",
     "restricted_cookie_manager.cc",
     "restricted_cookie_manager.h",
     "scheduler/network_service_task_queues.cc",

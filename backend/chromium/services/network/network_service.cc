@@ -678,11 +678,6 @@ void NetworkService::SetEncryptionKey(const std::string& encryption_key) {
   OSCrypt::SetRawEncryptionKey(encryption_key);
 }
 
-void NetworkService::OnPeerToPeerConnectionsCountChange(uint32_t count) {
-  network_quality_estimator_manager_->GetNetworkQualityEstimator()
-      ->OnPeerToPeerConnectionsCountChange(count);
-}
-
 
 void NetworkService::SetEnvironment(
     std::vector<mojom::EnvironmentVariablePtr> environment) {

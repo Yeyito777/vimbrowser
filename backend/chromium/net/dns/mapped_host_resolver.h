@@ -70,7 +70,6 @@ class NET_EXPORT MappedHostResolver : public HostResolver {
   base::DictValue GetDnsConfigAsValue() const override;
   void SetRequestContext(URLRequestContext* request_context) override;
   HostResolverManager* GetManagerForTesting() override;
-  std::unique_ptr<CanaryDomainService> CreateCanaryDomainService() override;
 
  private:
   std::unique_ptr<HostResolver> impl_;

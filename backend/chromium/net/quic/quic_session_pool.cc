@@ -171,8 +171,6 @@ const char* AllActiveSessionsGoingAwayReasonToString(
   switch (reason) {
     case kClockSkewDetected:
       return "ClockSkewDetected";
-    case kIPAddressChanged:
-      return "IPAddressChanged";
     case kCertDBChanged:
       return "CertDBChanged";
     case kCertVerifierChanged:
@@ -613,11 +611,6 @@ QuicSessionPool::QuicSessionPool(
       recent_crypto_config_map_(kMaxRecentCryptoConfigs),
       config_(InitializeQuicConfig(*quic_context->params())),
       ping_timeout_(quic::QuicTime::Delta::FromSeconds(quic::kPingTimeoutSecs)),
-      reduced_ping_timeout_(quic::QuicTime::Delta::FromMicroseconds(
-          quic_context->params()->reduced_ping_timeout.InMicroseconds())),
-      retransmittable_on_wire_timeout_(quic::QuicTime::Delta::FromMicroseconds(
-          quic_context->params()
-              ->retransmittable_on_wire_timeout.InMicroseconds())),
       yield_after_packets_(kQuicYieldAfterPacketsRead),
       yield_after_duration_(quic::QuicTime::Delta::FromMilliseconds(
           kQuicYieldAfterDurationMilliseconds)),
@@ -625,24 +618,9 @@ QuicSessionPool::QuicSessionPool(
       tick_clock_(base::DefaultTickClock::GetInstance()),
       ssl_config_service_(ssl_config_service),
       use_network_anonymization_key_for_crypto_configs_(
-          NetworkAnonymizationKey::IsPartitioningEnabled()),
-      skip_dns_with_origin_frame_(
-          quic_context->params()->skip_dns_with_origin_frame),
-      ignore_ip_matching_when_finding_existing_sessions_(
-          quic_context->params()
-              ->ignore_ip_matching_when_finding_existing_sessions) {
+          NetworkAnonymizationKey::IsPartitioningEnabled()) {
   DCHECK(transport_security_state_);
   DCHECK(http_server_properties_);
-  if (params_.disable_tls_zero_rtt) {
-    SetQuicFlag(quic_disable_client_tls_zero_rtt, true);
-  }
-  // At most one of these two may be set.
-  DCHECK(!(params_.close_sessions_on_ip_change &&
-           params_.goaway_sessions_on_ip_change));
-  if (params_.close_sessions_on_ip_change ||
-      params_.goaway_sessions_on_ip_change) {
-    NetworkChangeNotifier::AddIPAddressObserver(this);
-  }
   cert_verifier_->AddObserver(this);
   CertDatabase::GetInstance()->AddObserver(this);
 }
@@ -666,10 +644,6 @@ QuicSessionPool::~QuicSessionPool() {
 
   CertDatabase::GetInstance()->RemoveObserver(this);
   cert_verifier_->RemoveObserver(this);
-  if (params_.close_sessions_on_ip_change ||
-      params_.goaway_sessions_on_ip_change) {
-    NetworkChangeNotifier::RemoveIPAddressObserver(this);
-  }
 }
 
 bool QuicSessionPool::CanUseExistingSession(
@@ -871,14 +845,6 @@ void QuicSessionPool::OnSessionClosed(QuicChromiumClientSession* session) {
   all_sessions_.erase(it);
 }
 
-void QuicSessionPool::OnBlackholeAfterHandshakeConfirmed(
-    QuicChromiumClientSession* session) {
-  // Reduce PING timeout when connection blackholes after the handshake.
-  if (ping_timeout_ > reduced_ping_timeout_) {
-    ping_timeout_ = reduced_ping_timeout_;
-  }
-}
-
 void QuicSessionPool::CancelRequest(QuicSessionRequest* request) {
   auto job_iter = active_jobs_.find(request->session_key());
   // If an error (or network context shutdown) happens early in a
@@ -1067,18 +1033,8 @@ bool QuicSessionPool::CanWaiveIpMatching(
     return true;
   }
 
-  if (ignore_ip_matching_when_finding_existing_sessions_ &&
-      quic::ContainsQuicTag(session->received_connection_options(),
-                            quic::kNOIP)) {
-    return true;
-  }
-
   // Check received origins.
-  if (skip_dns_with_origin_frame_ &&
-      session->received_origins().contains(destination)) {
-    return true;
-  }
-  return false;
+  return session->received_origins().contains(destination);
 }
 
 void QuicSessionPool::OnFinishConnectAndConfigureSocketError(
@@ -1167,25 +1123,6 @@ std::unique_ptr<DatagramClientSocket> QuicSessionPool::CreateSocket(
     socket->EnableRecvOptimization();
   }
   return socket;
-}
-
-void QuicSessionPool::OnIPAddressChanged(
-    NetworkChangeNotifier::IPAddressChangeType change_type) {
-  net_log_.AddEvent(NetLogEventType::QUIC_SESSION_POOL_ON_IP_ADDRESS_CHANGED);
-  // Ignore changes to randomly generated IPv6 temporary addresses.
-  if (!base::FeatureList::IsEnabled(
-          net::features::kMaintainConnectionsOnIpv6TempAddrChange) &&
-      change_type == NetworkChangeNotifier::IP_ADDRESS_CHANGE_IPV6_TEMPADDR) {
-    return;
-  }
-
-  set_has_quic_ever_worked_on_current_network(false);
-  if (params_.close_sessions_on_ip_change) {
-    CloseAllSessions(ERR_NETWORK_CHANGED, quic::QUIC_IP_ADDRESS_CHANGED);
-  } else {
-    DCHECK(params_.goaway_sessions_on_ip_change);
-    MarkAllActiveSessionsGoingAway(kIPAddressChanged);
-  }
 }
 
 void QuicSessionPool::OnTrustStoreChanged() {
@@ -1380,11 +1317,7 @@ QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
     }
     can_pool = true;
     // TODO(fayang): consider to use CanWaiveIpMatching().
-    if (session->received_origins().contains(key.destination()) ||
-        (ignore_ip_matching_when_finding_existing_sessions_ &&
-         session->config()->HasReceivedConnectionOptions() &&
-         quic::ContainsQuicTag(session->config()->ReceivedConnectionOptions(),
-                               quic::kNOIP))) {
+    if (session->received_origins().contains(key.destination())) {
       std::set<std::string> dns_aliases;
       if (use_dns_aliases) {
         dns_aliases = aliases;
@@ -1700,13 +1633,6 @@ QuicSessionPool::CreateSessionHelper(
   ConfigureInitialRttEstimate(
       server_id, key.session_key().network_anonymization_key(), &config);
 
-  if (params_.enable_debugging_sni_in_transport_param &&
-      IsGoogleHost(server_id.host())) {
-    config.SetDebuggingSniToSend(server_id.host());
-    // Send debugging SNI even when ECH GREASE is enabled.
-    config.AddConnectionOptionsToSend({quic::kDSNI});
-  }
-
   if (base::FeatureList::IsEnabled(features::kTryQuicByDefault)) {
     config.AddConnectionOptionsToSend(
         quic::ParseQuicTagVector(features::kQuicOptions.Get()));
@@ -1734,13 +1660,11 @@ QuicSessionPool::CreateSessionHelper(
       connection, std::move(socket), this, quic_crypto_client_stream_factory_,
       clock_, transport_security_state_, ssl_config_service_,
       std::move(server_info), std::move(key), require_confirmation,
-      retransmittable_on_wire_timeout_, params_.multi_port_probing_interval,
       yield_after_packets_, yield_after_duration_, cert_verify_flags, config,
       std::move(crypto_config_handle),
       network_connection_.connection_description(), dns_resolution_start_time,
       dns_resolution_end_time, tick_clock_, task_runner_.get(),
       std::move(socket_performance_watcher), metadata,
-      params_.enable_origin_frame, params_.allow_server_migration,
       session_creation_initiator, net_log);
   QuicChromiumClientSession* session = new_session.get();
 
@@ -1815,13 +1739,6 @@ void QuicSessionPool::ConfigureInitialRttEstimate(
 
   if (type == NetworkChangeNotifier::CONNECTION_3G) {
     SetInitialRttEstimate(base::Milliseconds(400), INITIAL_RTT_CACHED, config);
-    return;
-  }
-
-  if (params_.initial_rtt_for_handshake.is_positive()) {
-    SetInitialRttEstimate(
-        base::Microseconds(params_.initial_rtt_for_handshake.InMicroseconds()),
-        INITIAL_RTT_DEFAULT, config);
     return;
   }
 

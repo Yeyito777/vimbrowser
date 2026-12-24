@@ -769,12 +769,6 @@ void NetworkContext::ActivateDohProbes() {
   doh_probes_request_ =
       url_request_context_->host_resolver()->CreateDohProbeRequest();
   doh_probes_request_->Start();
-
-  net::HostResolver* primary_resolver = url_request_context_->host_resolver();
-  canary_domain_service_ = primary_resolver->CreateCanaryDomainService();
-  if (canary_domain_service_) {
-    canary_domain_service_->Start();
-  }
 }
 
 void NetworkContext::SetClient(
@@ -2207,7 +2201,7 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
     quic_context->params()->idle_connection_timeout =
         base::Seconds(params_->quic_idle_connection_timeout_seconds.value());
   }
-  network_session_configurator::ParseCommandLineAndFieldTrials(
+  network_session_configurator::ParseCommandLine(
       *base::CommandLine::ForCurrentProcess(), is_quic_force_disabled,
       &session_params, quic_context->params());
 

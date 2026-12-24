@@ -36,7 +36,6 @@
 #include "net/nqe/network_quality_observation_source.h"
 #include "net/nqe/network_quality_store.h"
 #include "net/nqe/observation_buffer.h"
-#include "net/nqe/peer_to_peer_connections_count_observer.h"
 #include "net/nqe/rtt_throughput_estimates_observer.h"
 #include "net/nqe/socket_watcher_factory.h"
 
@@ -131,16 +130,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Removes `observer` from a list of effective connection type observers.
   void RemoveEffectiveConnectionTypeObserver(
       EffectiveConnectionTypeObserver* observer);
-
-  // Adds/Removes `observer` from the list of peer to peer connections count
-  // observers. The observer must register and unregister itself on the same
-  // thread. `observer` would be notified on the thread on which it registered.
-  // `observer` would be notified of the current count of peer to peer
-  // connections in the next message pump.
-  void AddPeerToPeerConnectionsCountObserver(
-      PeerToPeerConnectionsCountObserver* observer);
-  void RemovePeerToPeerConnectionsCountObserver(
-      PeerToPeerConnectionsCountObserver* observer);
 
   // Returns the current HTTP RTT estimate. If the estimate is unavailable,
   // the returned optional value is null. The RTT at the HTTP layer measures the
@@ -262,13 +251,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Notifies `this` of round trip ping latency reported by H2 connections.
   virtual void RecordSpdyPingLatency(const HostPortPair& host_port_pair,
                                      base::TimeDelta rtt);
-
-  // Sets the current count of media connections that require low latency.
-  void OnPeerToPeerConnectionsCountChange(uint32_t count);
-
-  // Returns the current count of peer to peer connections that may require low
-  // latency.
-  uint32_t GetPeerToPeerConnectionsCountChange() const;
 
   // Forces NetworkQualityEstimator reports
   // NetworkChangeNotifier::CONNECTION_WIFI(2) as
@@ -394,18 +376,11 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   base::ObserverList<EffectiveConnectionTypeObserver>::Unchecked
       effective_connection_type_observer_list_;
 
-  // Observer list for changes in peer to peer connections count.
-  base::ObserverList<PeerToPeerConnectionsCountObserver>::Unchecked
-      peer_to_peer_type_observer_list_;
-
   // Params to configure the network quality estimator.
   const std::unique_ptr<NetworkQualityEstimatorParams> params_;
 
   // Number of end to end RTT samples available when the ECT was last computed.
   size_t end_to_end_rtt_observation_count_at_last_ect_computation_ = 0;
-
-  // Current count of active peer to peer connections.
-  uint32_t p2p_connections_count_ = 0u;
 
  private:
   FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
@@ -499,10 +474,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // is still registered as an observer.
   void NotifyEffectiveConnectionTypeObserverIfPresent(
       MayBeDangling<EffectiveConnectionTypeObserver> observer) const;
-
-  // Notifies `observer` of the current count of peer to peer connections.
-  void NotifyPeerToPeerConnectionsCountObserverIfPresent(
-      MayBeDangling<PeerToPeerConnectionsCountObserver> observer) const;
 
   // Records NQE accuracy metrics. `measuring_duration` should belong to the
   // vector returned by AccuracyRecordingIntervals().
