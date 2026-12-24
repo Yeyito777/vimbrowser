@@ -4,6 +4,8 @@
 
 #include "content/browser/service_worker/service_worker_metrics.h"
 
+#include <ostream>
+
 #include "base/notreached.h"
 
 namespace content {
