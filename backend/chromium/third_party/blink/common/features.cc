@@ -145,31 +145,6 @@ BASE_FEATURE(kBoostRenderBlockingStyleLoadingTaskPriority,
 BASE_FEATURE(kBoostNonRenderBlockingStyleLoadingTaskPriority,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Decoupled with the main `kBrowsingTopics` feature, so it allows us to
-// decouple the server side configs.
-BASE_FEATURE(kBrowsingTopicsParameters, base::FEATURE_ENABLED_BY_DEFAULT);
-// The taxonomy version. This only affects the topics classification that occurs
-// during this browser session, and doesn't affect the pre-existing epochs.
-BASE_FEATURE_PARAM(int,
-                   kBrowsingTopicsTaxonomyVersion,
-                   &kBrowsingTopicsParameters,
-                   "taxonomy_version",
-                   kBrowsingTopicsTaxonomyVersionDefault);
-// Comma separated Topic IDs to be blocked. Descendant topics of each blocked
-// topic will be blocked as well.
-BASE_FEATURE_PARAM(std::string,
-                   kBrowsingTopicsDisabledTopicsList,
-                   &kBrowsingTopicsParameters,
-                   "disabled_topics_list",
-                   "");
-// Comma separated list of Topic IDs. Prioritize these topics and their
-// descendants during top topic selection.
-BASE_FEATURE_PARAM(std::string,
-                   kBrowsingTopicsPrioritizedTopicsList,
-                   &kBrowsingTopicsParameters,
-                   "prioritized_topics_list",
-                   "57,86,126,149,172,180,196,207,239,254,263,272,289,299,332");
-
 // When enabled allows the header name used in the blink
 // CacheStorageCodeCacheHint runtime feature to be modified.  This runtime
 // feature disables generating full code cache for responses stored in

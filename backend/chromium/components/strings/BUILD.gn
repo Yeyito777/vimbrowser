@@ -14,7 +14,6 @@ group("strings") {
     ":components_branded_strings",
     ":components_locale_settings",
     ":components_strings",
-    ":privacy_sandbox_strings",
   ]
 }
 
@@ -47,7 +46,3 @@ grit_strings("components_locale_settings") {
   outputs = [ "grit/components_locale_settings.h" ]
 }
 
-grit_strings("privacy_sandbox_strings") {
-  source = "../privacy_sandbox_strings.grd"
-  outputs = [ "grit/privacy_sandbox_strings.h" ]
-}

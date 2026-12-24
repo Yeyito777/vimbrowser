@@ -51,7 +51,6 @@
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
@@ -84,7 +83,6 @@
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/prefs/pref_service.h"
-#include "components/privacy_sandbox/privacy_sandbox_settings.h"
 #include "components/search_engines/default_search_engine.h"
 #include "components/tpcd/metadata/browser/manager.h"
 #include "components/web_cache/browser/web_cache_manager.h"
@@ -415,12 +413,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     }
 
     if (filter_builder->MatchesMostOriginsAndDomains()) {
-      auto* privacy_sandbox_settings =
-          PrivacySandboxSettingsFactory::GetForProfile(profile_);
-      if (privacy_sandbox_settings) {
-        privacy_sandbox_settings->OnCookiesCleared();
-      }
-
       if (tpcd::metadata::Manager* manager =
               tpcd::metadata::ManagerFactory::GetForProfile(profile_)) {
         manager->ResetCohorts();
@@ -483,13 +475,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     host_content_settings_map_->ClearSettingsForOneTypeWithPredicate(
         ContentSettingsType::PERMISSION_ACTIONS_HISTORY, delete_begin,
         delete_end, website_settings_filter);
-
-    if (auto* privacy_sandbox_settings =
-            PrivacySandboxSettingsFactory::GetForProfile(profile_)) {
-      privacy_sandbox_settings->ClearFledgeJoiningAllowedSettings(delete_begin_,
-                                                                  delete_end_);
-      privacy_sandbox_settings->ClearTopicSettings(delete_begin_, delete_end_);
-    }
 
     // Cleared for both DATA_TYPE_HISTORY and DATA_TYPE_CONTENT_SETTINGS.
     host_content_settings_map_->ClearSettingsForOneTypeWithPredicate(

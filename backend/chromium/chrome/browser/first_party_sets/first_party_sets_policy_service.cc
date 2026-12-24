@@ -7,19 +7,18 @@
 #include <utility>
 
 #include "base/feature_list.h"
+#include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/types/optional_ref.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/first_party_sets/first_party_sets_pref_names.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/pref_names.h"
 #include "components/content_settings/core/browser/content_settings_utils.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/prefs/pref_service.h"
-#include "components/privacy_sandbox/privacy_sandbox_prefs.h"
-#include "components/privacy_sandbox/privacy_sandbox_settings.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/first_party_sets_handler.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -73,13 +72,19 @@ ServiceState GetServiceState(Profile* profile, bool pref_enabled) {
 FirstPartySetsPolicyService::FirstPartySetsPolicyService(
     content::BrowserContext* browser_context)
     : browser_context_(
-          raw_ref<content::BrowserContext>::from_ptr(browser_context)),
-      privacy_sandbox_settings_(
-          raw_ref<privacy_sandbox::PrivacySandboxSettings>::from_ptr(
-              PrivacySandboxSettingsFactory::GetForProfile(
-                  Profile::FromBrowserContext(browser_context)))) {
+          raw_ref<content::BrowserContext>::from_ptr(browser_context)) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  privacy_sandbox_settings_observer_.Observe(&*privacy_sandbox_settings_);
+  PrefService* prefs = Profile::FromBrowserContext(browser_context)->GetPrefs();
+  pref_change_registrar_.Init(prefs);
+  // Unretained is safe: this owns the registrar.
+  pref_change_registrar_.Add(
+      prefs::kPrivacySandboxRelatedWebsiteSetsEnabled,
+      base::BindRepeating(
+          [](FirstPartySetsPolicyService* service, PrefService* prefs) {
+            service->OnRelatedWebsiteSetsEnabledChanged(prefs->GetBoolean(
+                prefs::kPrivacySandboxRelatedWebsiteSetsEnabled));
+          },
+          base::Unretained(this), base::Unretained(prefs)));
   Init();
 }
 
@@ -99,7 +104,8 @@ void FirstPartySetsPolicyService::Init() {
   CHECK(profile);
 
   service_state_ = GetServiceState(
-      profile, privacy_sandbox_settings_->AreRelatedWebsiteSetsEnabled());
+      profile, profile->GetPrefs()->GetBoolean(
+                   prefs::kPrivacySandboxRelatedWebsiteSetsEnabled));
 
   if (service_state_ == ServiceState::kPermanentlyDisabled) {
     OnReadyToNotifyDelegates(net::FirstPartySetsContextConfig(),
@@ -227,7 +233,7 @@ void FirstPartySetsPolicyService::Shutdown() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   access_delegates_.Clear();
   on_ready_callbacks_.clear();
-  privacy_sandbox_settings_observer_.Reset();
+  pref_change_registrar_.Reset();
   weak_factory_.InvalidateWeakPtrs();
 }
 

@@ -31,7 +31,6 @@ specific_include_rules = {
     "+components/payments",
     "+components/plus_addresses/core/browser",
     "+components/plus_addresses/core/common",
-    "+components/privacy_sandbox",
     "+components/safe_browsing",
     "+components/saved_tab_groups/public",
     "+components/search_engines",

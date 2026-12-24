@@ -12,7 +12,6 @@ include_rules = [
   "+testing",
   "+third_party/icu/fuzzers/fuzzer_utils.h",
   "+url",
-  "+components/privacy_sandbox/privacy_sandbox_features.h",
   "+services/network/public/cpp/permissions_policy",
 
   # TODO(crbug.com/382291442): Remove once launched.

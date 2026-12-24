@@ -36,7 +36,6 @@
 #include "chrome/browser/policy/javascript_policy_handler.h"
 #include "chrome/browser/policy/power_battery_charging_optimization_policy_handler.h"
 #include "chrome/browser/prefetch/pref_names.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_policy_handler.h"
 #include "chrome/browser/profiles/chrome_incognito_mode_policy_handler.h"
 #include "chrome/browser/profiles/force_safe_search_policy_handler.h"
 #include "chrome/browser/profiles/force_youtube_safety_mode_policy_handler.h"
@@ -91,7 +90,6 @@
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/policy/core/common/schema.h"
 #include "components/policy/policy_constants.h"
-#include "components/privacy_sandbox/privacy_sandbox_prefs.h"
 #include "components/proxy_config/proxy_override_rules_policy_handler.h"
 #include "components/proxy_config/proxy_policy_handler.h"
 #include "components/safe_browsing/buildflags.h"
@@ -1564,7 +1562,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
       /*new_policy_handler=*/std::make_unique<
           first_party_sets::FirstPartySetsOverridesPolicyHandler>(
           key::kRelatedWebsiteSetsOverrides, chrome_schema)));
-  handlers->AddHandler(std::make_unique<PrivacySandboxPolicyHandler>());
 
 
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(

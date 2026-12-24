@@ -86,7 +86,6 @@
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "components/privacy_sandbox/privacy_sandbox_prefs.h"
 #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
@@ -233,6 +232,12 @@ inline constexpr char kSharingVapidKey[] = "sharing.vapid_key";
 
 
 // Deprecated 05/2025.
+inline constexpr char kPrivacySandboxTopicsDataAccessibleSince[] =
+    "privacy_sandbox.topics_data_accessible_since";
+inline constexpr char kPrivacySandboxBlockedTopics[] =
+    "privacy_sandbox.blocked_topics";
+inline constexpr char kPrivacySandboxFledgeJoinBlocked[] =
+    "privacy_sandbox.fledge_join_blocked";
 inline constexpr char kPrivacySandboxFakeNoticePromptShownTimeSync[] =
     "privacy_sandbox.fake_notice.prompt_shown_time_sync";
 inline constexpr char kPrivacySandboxFakeNoticePromptShownTime[] =
@@ -534,6 +539,12 @@ void RegisterProfilePrefsForMigration(
   // Deprecated 04/2025.
   registry->RegisterDictionaryPref(kSuggestionGroupVisibility);
 
+  // Deprecated 12/2026.
+  registry->RegisterTimePref(kPrivacySandboxTopicsDataAccessibleSince,
+                             base::Time());
+  registry->RegisterListPref(kPrivacySandboxBlockedTopics);
+  registry->RegisterDictionaryPref(kPrivacySandboxFledgeJoinBlocked);
+
   // Deprecated 05/2025.
   registry->RegisterTimePref(kPrivacySandboxFakeNoticePromptShownTimeSync,
                              base::Time());
@@ -787,7 +798,9 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   PrefetchOriginDecider::RegisterPrefs(registry);
   PrefsTabHelper::RegisterProfilePrefs(registry, locale);
   QuietNotificationPermissionUiState::RegisterProfilePrefs(registry);
-  privacy_sandbox::RegisterProfilePrefs(registry);
+  registry->RegisterBooleanPref(
+      prefs::kPrivacySandboxRelatedWebsiteSetsEnabled, true,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   Profile::RegisterProfilePrefs(registry);
   ProfileImpl::RegisterProfilePrefs(registry);
   ProfileNetworkContextService::RegisterProfilePrefs(registry);
@@ -997,6 +1010,12 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
   // BEGIN_MIGRATE_OBSOLETE_PROFILE_PREFS
   // Please don't delete the preceding line. It is used by PRESUBMIT.py.
+
+  // Added 12/2026. These can name sites the user visited, and clearing browsing
+  // data no longer reaches them.
+  profile_prefs->ClearPref(kPrivacySandboxTopicsDataAccessibleSince);
+  profile_prefs->ClearPref(kPrivacySandboxBlockedTopics);
+  profile_prefs->ClearPref(kPrivacySandboxFledgeJoinBlocked);
 
   // Added 10/2025.
   profile_prefs->ClearPref(kSessionRestoreTurnOffFromRestartInfoBarTimesShown);
