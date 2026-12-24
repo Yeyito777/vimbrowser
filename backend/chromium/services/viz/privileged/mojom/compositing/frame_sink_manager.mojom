@@ -7,7 +7,6 @@ module viz.mojom;
 import "gpu/ipc/common/surface_handle.mojom";
 import "mojo/public/mojom/base/time.mojom";
 import "services/viz/privileged/mojom/compositing/display_private.mojom";
-import "services/viz/privileged/mojom/compositing/external_begin_frame_controller.mojom";
 import "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom";
 import "services/viz/privileged/mojom/compositing/renderer_settings.mojom";
 import "services/viz/public/mojom/compositing/compositor_frame_sink.mojom";
@@ -19,7 +18,6 @@ import "services/viz/public/mojom/compositing/frame_sink_id.mojom";
 import "services/viz/public/mojom/compositing/local_surface_id.mojom";
 import "services/viz/public/mojom/compositing/surface_id.mojom";
 import "services/viz/public/mojom/compositing/surface_info.mojom";
-import "services/viz/public/mojom/compositing/video_detector_observer.mojom";
 import "services/viz/public/mojom/hit_test/aggregated_hit_test_region.mojom";
 import "third_party/blink/public/mojom/tokens/tokens.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
@@ -42,16 +40,6 @@ struct RootCompositorFrameSinkParams {
 
   pending_associated_receiver<DisplayPrivate> display_private;
   pending_remote<DisplayClient> display_client;
-
-  pending_associated_receiver<ExternalBeginFrameController>?
-      external_begin_frame_controller;
-
-  // If this value is set, `external_begin_frame_controller` must be set as
-  // well. This field is not required to be set if
-  // `external_begin_frame_controller` is set.
-  pending_associated_remote<ExternalBeginFrameControllerClient>?
-      external_begin_frame_controller_client;
-
 };
 
 // The FrameSinkManager interface is a privileged interface that allows the
@@ -91,20 +79,8 @@ interface FrameSinkManager {
   // talks to the Display (e.g. ResizeDisplay(), SetDisplayVisible(), etc).
   // If |force_software_compositing| is true, then the resulting display
   // compositor will not use Gpu acceleration even if it would by default.
-  // If |external_begin_frames_controller| and
-  // |external_begin_frames_controller_client| are set, the resulting display
-  // will be driven by a BeginFrameSource controlled by the client via the
-  // ExternalBeginFrameController.
   CreateRootCompositorFrameSink(RootCompositorFrameSinkParams params);
 
-
-  // Create a DisplayLinkMac instance for the privileged client
-  // (e.g. CoreAnimation CADisplayLink). The client can call a method to signal
-  // a VSync event to Viz. |external_begin_frames_controller_client| needs to be
-  // set, so the VSync can be driven by ExternalBeginFrameSourceMojoMac via
-  // ExternalBeginFrameController.
-  [EnableIf=is_mac]
-  CreateCompositorDisplayLink(CompositorDisplayLinkParams params);
 
   // Used by unprivileged clients to create a new FrameSinkBundle in the
   // service. Each bundle can be used to communicate aggregate notifications and
@@ -145,10 +121,6 @@ interface FrameSinkManager {
   // Removes a BeginFrame relationship between two FrameSinkIds.
   UnregisterFrameSinkHierarchy(
       FrameSinkId parent_frame_sink_id, FrameSinkId child_frame_sink_id);
-
-  // Requests viz to notify |observer| whenever video activity is detected in
-  // one of the clients. See viz::VideoDetector.
-  AddVideoDetectorObserver(pending_remote<VideoDetectorObserver> observer);
 
   // Creates a FrameSinkVideoCapturer instance.
   CreateVideoCapturer(pending_receiver<FrameSinkVideoCapturer> receiver,
@@ -247,14 +219,4 @@ interface FrameSinkManagerClient {
   // shutdown the old renderer process.
   OnViewTransitionResourcesCaptured(
       blink.mojom.ViewTransitionToken transition_token);
-};
-
-// Initialization parameters for CreateCompositorDisplayLink.
-  [EnableIf=is_mac]
-struct CompositorDisplayLinkParams {
-  pending_receiver<ExternalBeginFrameController>?
-      external_begin_frame_controller;
-
-  pending_remote<ExternalBeginFrameControllerClient>?
-      external_begin_frame_controller_client;
 };

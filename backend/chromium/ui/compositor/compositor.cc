@@ -46,7 +46,6 @@
 #include "components/viz/host/host_frame_sink_manager.h"
 #include "components/viz/host/renderer_settings_creation.h"
 #include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
-#include "services/viz/privileged/mojom/compositing/external_begin_frame_controller.mojom.h"
 #include "services/viz/privileged/mojom/compositing/vsync_parameter_observer.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/base/ozone_buildflags.h"
@@ -68,24 +67,14 @@
 
 namespace ui {
 
-Compositor::PendingBeginFrameArgs::PendingBeginFrameArgs(
-    const viz::BeginFrameArgs& args,
-    bool force,
-    base::OnceCallback<void(const viz::BeginFrameAck&)> callback)
-    : args(args), force(force), callback(std::move(callback)) {}
-
-Compositor::PendingBeginFrameArgs::~PendingBeginFrameArgs() = default;
-
 Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
                        ui::ContextFactory* context_factory,
                        scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-                       bool use_external_begin_frame_control,
                        bool force_software_compositor,
                        size_t memory_limit_when_visible_mb)
     : context_factory_(context_factory),
       frame_sink_id_(frame_sink_id),
       task_runner_(task_runner),
-      use_external_begin_frame_control_(use_external_begin_frame_control),
       force_software_compositor_(force_software_compositor),
       layer_animator_collection_(this),
       lock_manager_(task_runner) {
@@ -341,19 +330,6 @@ void Compositor::SetLayerTreeFrameSink(
   MaybeUpdateObserveBeginFrame();
 }
 
-void Compositor::SetExternalBeginFrameController(
-    mojo::AssociatedRemote<viz::mojom::ExternalBeginFrameController>
-        external_begin_frame_controller) {
-  DCHECK(use_external_begin_frame_control());
-  external_begin_frame_controller_ = std::move(external_begin_frame_controller);
-  if (pending_begin_frame_args_) {
-    external_begin_frame_controller_->IssueExternalBeginFrame(
-        pending_begin_frame_args_->args, pending_begin_frame_args_->force,
-        std::move(pending_begin_frame_args_->callback));
-    pending_begin_frame_args_.reset();
-  }
-}
-
 void Compositor::OnChildResizing() {
   observer_list_.Notify(&CompositorObserver::OnCompositingChildResizing, this);
 }
@@ -601,7 +577,6 @@ gfx::AcceleratedWidget Compositor::ReleaseAcceleratedWidget() {
   DCHECK(!IsVisible());
   host_->ReleaseLayerTreeFrameSink();
   display_private_.reset();
-  external_begin_frame_controller_.reset();
   context_factory_->RemoveCompositor(this);
   context_creation_weak_ptr_factory_.InvalidateWeakPtrs();
   widget_valid_ = false;
@@ -657,21 +632,6 @@ void Compositor::RemoveAnimationObserver(
 bool Compositor::HasAnimationObserver(
     const CompositorAnimationObserver* observer) const {
   return animation_observer_list_.HasObserver(observer);
-}
-
-void Compositor::IssueExternalBeginFrame(
-    const viz::BeginFrameArgs& args,
-    bool force,
-    base::OnceCallback<void(const viz::BeginFrameAck&)> callback) {
-  if (!external_begin_frame_controller_) {
-    // IssueExternalBeginFrame() shouldn't be called again before the previous
-    // begin frame is acknowledged.
-    DCHECK(!pending_begin_frame_args_);
-    pending_begin_frame_args_.emplace(args, force, std::move(callback));
-    return;
-  }
-  external_begin_frame_controller_->IssueExternalBeginFrame(
-      args, force, std::move(callback));
 }
 
 double Compositor::GetAverageThroughput() const {

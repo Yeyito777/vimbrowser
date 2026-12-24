@@ -266,12 +266,9 @@ int DisplayScheduler::MaxPendingSwaps() const {
   return pending_swap_params_.max_pending_swaps;
 }
 
-void DisplayScheduler::SetNeedsOneBeginFrame(bool needs_draw) {
-  // If we are not currently observing BeginFrames because needs_draw_ is false,
-  // we will stop observing again after one BeginFrame in AttemptDrawAndSwap().
+void DisplayScheduler::SetNeedsOneBeginFrame() {
   StartObservingBeginFrames();
-  if (needs_draw)
-    needs_draw_ = true;
+  needs_draw_ = true;
 }
 
 void DisplayScheduler::MaybeStartObservingBeginFrames() {

@@ -120,7 +120,7 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
 
   // Creates a connection from a display root to viz. Provides the same
   // interfaces as CreateCompositorFramesink() plus the priviledged
-  // DisplayPrivate and (if requested) ExternalBeginFrameController interfaces.
+  // DisplayPrivate interface.
   // When no longer needed, call InvalidateFrameSinkId().
   //
   // If there is already a CompositorFrameSink for |frame_sink_id| then calling
@@ -132,18 +132,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   void CreateRootCompositorFrameSink(
       mojom::RootCompositorFrameSinkParamsPtr params,
       bool maybe_wait_on_destruction = true);
-
-#if BUILDFLAG(IS_MAC)
-  // Creates a connection between Browser DisplayLinkMacMojoto and Viz
-  // ExternalBeginFrameSourceMojoMac. Provides the interface
-  // ExternalBeginFrameController and ExternalBeginFrameControllerClient that
-  // forwards the VSync event to Viz/Gpu and requests VSync from Browser. Only
-  // one channel is created for the whole GPU process and is shared among Viz
-  // RootCompositorFrameSinks and GPU ImageTransportSurfaceOverlayMacEGLs. The
-  // channel will be reconnected if the context is lost.
-  void CreateCompositorDisplayLink(
-      mojom::CompositorDisplayLinkParamsPtr params);
-#endif
 
   // Creates a connection from a client to viz, using |request| and |client|,
   // that allows the client to submit CompositorFrames. When no longer needed,
@@ -193,10 +181,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   // hierarchy before unregistering.
   void UnregisterFrameSinkHierarchy(const FrameSinkId& parent_frame_sink_id,
                                     const FrameSinkId& child_frame_sink_id);
-
-  // Asks viz to send updates regarding video activity to |observer|.
-  void AddVideoDetectorObserver(
-      mojo::PendingRemote<mojom::VideoDetectorObserver> observer);
 
   // Creates a FrameSinkVideoCapturer instance in viz.
   void CreateVideoCapturer(
