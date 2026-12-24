@@ -55,7 +55,6 @@ import "services/network/public/mojom/shared_dictionary_usage_info.mojom";
 import "services/network/public/mojom/site_for_cookies.mojom";
 import "services/network/public/mojom/ssl_config.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
-import "services/network/public/mojom/tcp_socket.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
@@ -885,34 +884,6 @@ interface NetworkContext {
   // of the network service.
   [EnableIf=is_ct_supported]
   SetCTPolicy(CTPolicy ct_policy);
-
-  // Creates a TCP socket connected to |remote_addr|. |observer| if non-null
-  // will be used to listen for any network connection error on the newly
-  // established connection. The socket created can only be used for the purpose
-  // specified in |traffic_annotation|, and cannot be re-used for other
-  // purposes. |local_addr| should be set to null unless the caller wants to
-  // bind the socket to a specific address and port. On success, |result| is
-  // net::OK. Caller is to use |send_stream| to send data and |receive_stream|
-  // to receive data over the connection. On failure, |result| is a network
-  // error code.
-  //
-  // If the client closes |socket| before this completes, the callback will be
-  // invoked with net::ERR_ABORTED.
-  //
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateTCPConnectedSocket(
-      IPEndPoint? local_addr,
-      AddressList remote_addr_list,
-      TCPConnectedSocketOptions? tcp_connected_socket_options,
-      MutableNetworkTrafficAnnotationTag traffic_annotation,
-      pending_receiver<TCPConnectedSocket> socket,
-      pending_remote<SocketObserver>? observer)
-      => (int32 result,
-          IPEndPoint? local_addr,
-          IPEndPoint? peer_addr,
-          handle<data_pipe_consumer>? receive_stream,
-          handle<data_pipe_producer>? send_stream);
 
   // Looks up what proxy to use for a particular URL.
   // `network_anonymization_key` is used to partition the DNS cache in the case

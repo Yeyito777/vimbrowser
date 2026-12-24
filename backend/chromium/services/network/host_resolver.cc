@@ -11,13 +11,11 @@
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
-#include "mojo/public/cpp/bindings/enum_traits.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/net_errors.h"
 #include "net/dns/host_resolver.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/secure_dns_policy.h"
 #include "net/log/net_log.h"
 #include "net/net_buildflags.h"
 #include "services/network/public/cpp/host_resolver_mojom_traits.h"
@@ -52,11 +50,7 @@ ConvertOptionalParameters(
           net::HostResolver::ResolveHostParameters::CacheUsage::DISALLOWED;
       break;
   }
-  parameters.include_canonical_name = mojo_parameters->include_canonical_name;
-  parameters.loopback_only = mojo_parameters->loopback_only;
   parameters.is_speculative = mojo_parameters->is_speculative;
-  mojo::EnumTraits<mojom::SecureDnsPolicy, net::SecureDnsPolicy>::FromMojom(
-      mojo_parameters->secure_dns_policy, &parameters.secure_dns_policy);
   return parameters;
 }
 }  // namespace
@@ -114,14 +108,10 @@ void HostResolver::ResolveHost(
       internal_resolver_, std::move(host), network_anonymization_key,
       ConvertOptionalParameters(optional_parameters), net_log_);
 
-  mojo::PendingReceiver<mojom::ResolveHostHandle> control_handle_receiver;
-  if (optional_parameters)
-    control_handle_receiver = std::move(optional_parameters->control_handle);
-
-  int rv = request->Start(
-      std::move(control_handle_receiver), std::move(response_client),
-      base::BindOnce(&HostResolver::OnResolveHostComplete,
-                     base::Unretained(this), request.get()));
+  int rv =
+      request->Start(std::move(response_client),
+                     base::BindOnce(&HostResolver::OnResolveHostComplete,
+                                    base::Unretained(this), request.get()));
   if (rv != net::ERR_IO_PENDING)
     return;
 

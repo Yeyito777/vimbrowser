@@ -12,8 +12,8 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/dns/public/host_resolver_results.h"
 #include "services/network/public/cpp/network_context_getter.h"
-#include "services/network/public/cpp/resolve_host_client_base.h"
 #include "services/network/public/mojom/host_resolver.mojom-forward.h"
+#include "services/network/public/mojom/host_resolver.mojom.h"
 
 namespace network {
 namespace mojom {
@@ -27,7 +27,7 @@ namespace chrome_browser_net {
 // (Currently requests A records for google.com and expects at least one IP
 // address in the response.)
 // Used by DnsProbeService to probe the system and public DNS configurations.
-class DnsProbeRunner : public network::ResolveHostClientBase {
+class DnsProbeRunner : public network::mojom::ResolveHostClient {
  public:
   static const char kKnownGoodHostname[];
 
@@ -68,7 +68,7 @@ class DnsProbeRunner : public network::ResolveHostClientBase {
     return result_;
   }
 
-  // network::ResolveHostClientBase impl:
+  // network::mojom::ResolveHostClient impl:
   void OnComplete(
       int32_t result,
       const net::ResolveErrorInfo& resolve_error_info,

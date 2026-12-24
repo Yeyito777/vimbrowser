@@ -8,9 +8,7 @@
 #include <memory>
 #include <optional>
 
-#include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/completion_once_callback.h"
 #include "net/dns/host_resolver.h"
@@ -25,10 +23,9 @@ class NetworkAnonymizationKey;
 
 namespace network {
 
-// Manager of a single Mojo request to NetworkContext::ResolveHost(). Binds
-// itself as the implementation of the control handle, and manages request
-// lifetime and cancellation.
-class ResolveHostRequest : public mojom::ResolveHostHandle {
+// Manager of a single Mojo request to NetworkContext::ResolveHost(): its
+// lifetime, and its cancellation when the client goes away.
+class ResolveHostRequest {
  public:
   ResolveHostRequest(
       net::HostResolver* resolver,
@@ -41,26 +38,21 @@ class ResolveHostRequest : public mojom::ResolveHostHandle {
   ResolveHostRequest(const ResolveHostRequest&) = delete;
   ResolveHostRequest& operator=(const ResolveHostRequest&) = delete;
 
-  ~ResolveHostRequest() override;
+  ~ResolveHostRequest();
 
   int Start(
-      mojo::PendingReceiver<mojom::ResolveHostHandle> control_handle_request,
       mojo::PendingRemote<mojom::ResolveHostClient> pending_response_client,
       net::CompletionOnceCallback callback);
 
-  // ResolveHostHandle overrides.
-  void Cancel(int error) override;
-
  private:
+  void Cancel(int error);
   void OnComplete(int error);
   net::ResolveErrorInfo GetResolveErrorInfo() const;
   net::AddressList GetAddressResults() const;
   net::HostResolverEndpointResults GetAlternativeEndpoints() const;
-  void SignalNonAddressResults();
 
   std::unique_ptr<net::HostResolver::ResolveHostRequest> internal_request_;
 
-  mojo::Receiver<mojom::ResolveHostHandle> control_handle_receiver_{this};
   mojo::Remote<mojom::ResolveHostClient> response_client_;
   net::CompletionOnceCallback callback_;
   bool cancelled_ = false;

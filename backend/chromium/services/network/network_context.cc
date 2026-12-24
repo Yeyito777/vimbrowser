@@ -572,8 +572,6 @@ NetworkContext::NetworkContext(
   receiver_.set_disconnect_handler(base::BindOnce(
       &NetworkContext::OnConnectionError, base::Unretained(this)));
 
-  socket_factory_ = std::make_unique<SocketFactory>(
-      url_request_context_->net_log(), url_request_context_);
   resource_scheduler_ = std::make_unique<ResourceScheduler>();
 
   if (params_->http_auth_static_network_context_params) {
@@ -616,9 +614,6 @@ NetworkContext::NetworkContext(
           /*first_party_sets_access_delegate=*/nullptr,
           /*params=*/nullptr,
           /*tpcd_metadata_manager=*/nullptr)),
-      socket_factory_(
-          std::make_unique<SocketFactory>(url_request_context_->net_log(),
-                                          url_request_context)),
       cors_preflight_controller_(network_service),
       http_auth_merged_preferences_(network_service) {
   // May be nullptr in tests.
@@ -1240,20 +1235,6 @@ void NetworkContext::SetCTPolicy(mojom::CTPolicyPtr ct_policy) {
                                          ct_policy->excluded_spkis);
 }
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
-
-void NetworkContext::CreateTCPConnectedSocket(
-    const std::optional<net::IPEndPoint>& local_addr,
-    const net::AddressList& remote_addr_list,
-    mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    mojo::PendingReceiver<mojom::TCPConnectedSocket> receiver,
-    mojo::PendingRemote<mojom::SocketObserver> observer,
-    CreateTCPConnectedSocketCallback callback) {
-  socket_factory_->CreateTCPConnectedSocket(
-      local_addr, remote_addr_list, std::move(tcp_connected_socket_options),
-      static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
-      std::move(receiver), std::move(observer), std::move(callback));
-}
 
 void NetworkContext::LookUpProxyForURL(
     const GURL& url,

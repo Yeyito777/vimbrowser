@@ -143,12 +143,6 @@ class NetInternalsResolveHostClient : public network::mojom::ResolveHostClient {
     std::move(callback_).Run(resolve_error_info, resolved_addresses,
                              alternative_endpoints, this);
   }
-  void OnTextResults(const std::vector<std::string>& text_results) override {
-    NOTREACHED();
-  }
-  void OnHostnameResults(const std::vector<net::HostPortPair>& hosts) override {
-    NOTREACHED();
-  }
 
  private:
   mojo::Receiver<network::mojom::ResolveHostClient> receiver_;
