@@ -463,10 +463,45 @@ def verify_unloadable(b, tab, root, net):
     net("capture", "on", root + "/echo")
 
 
-def verify_lifecycle(b, tab, server, root):
-    """Requests that outlive their page, and a network process that dies."""
+def restart_network_process(b, tab):
     import psutil
 
+    def network_process():
+        for p in psutil.Process(b.process.pid).children(recursive=True):
+            try:
+                if any("NetworkService" in arg for arg in p.cmdline()):
+                    return p
+            except psutil.Error:
+                continue
+
+    old = network_process()
+    assert old, "no network process"
+    old.kill()
+    until(lambda: resolve(b, tab, "fetch('/plain?restarted').then(r => r.text())")
+          == {"value": "seen:"}, "network process restart")
+    assert network_process().pid != old.pid
+
+
+def verify_written_cookies(b, tab, url):
+    """A request carries the cookie its page has just written, even when the
+    write is the first thing the page asks of a new network process. Such a
+    write goes through the browser, and the request used to overtake it in
+    about one of three rounds."""
+    for number in range(12):
+        restart_network_process(b, tab)
+        with Pages(b) as pages:
+            page = pages.attach(url)
+            pages.call("Network.enable", page)
+            sent = pages.call("Runtime.evaluate", page, awaitPromise=True,
+                              returnByValue=True, expression=f"""
+                document.cookie = 'written{number}=1; max-age=60';
+                fetch('/headers?written').then(r => r.json())
+                    .then(headers => headers.cookie || '')""")["result"]["value"]
+            assert f"written{number}=1" in sent.split("; "), (number, sent)
+
+
+def verify_lifecycle(b, tab, server, root):
+    """Requests that outlive their page, and a network process that dies."""
     def fetched(url):
         return resolve(b, tab, f"fetch({json.dumps(url)}).then(r => r.text())")
 
@@ -506,24 +541,11 @@ def verify_lifecycle(b, tab, server, root):
               f"tracker reached, {phase}")
         assert fetched("/plain?left") == {"value": "seen:"}
 
-    def network_process():
-        for p in psutil.Process(b.process.pid).children(recursive=True):
-            try:
-                if any("NetworkService" in arg for arg in p.cmdline()):
-                    return p
-            except psutil.Error:
-                continue
-
     # Make both prefetch factories before the process they lead to goes away.
     cross = f"http://localhost:{server.server_port}/plain?prefetch-"
     assert prefetch(b, tab, root + "/plain?prefetch-old") == "load"
     assert prefetch(b, tab, cross + "old", "document") == "load"
-    old = network_process()
-    assert old, "no network process"
-    old.kill()
-    until(lambda: fetched("/plain?restarted") == {"value": "seen:"},
-          "network process restart")
-    assert network_process().pid != old.pid
+    restart_network_process(b, tab)
     assert prefetch(b, tab, root + "/plain?prefetch-new") == "load"
     assert prefetch(b, tab, cross + "new", "document") == "load"
     b.js(tab, "fetchLater('/later', {activateAfter: 0}); 1")
@@ -656,6 +678,7 @@ def run(binary, wrap):
                     raise AssertionError("evicted record still present")
             net("capture", "off")
             verify_lifecycle(b, tab, server, root)
+            verify_written_cookies(b, tab, url)
             verify_devtools(b, url)
         with launch(binary, url=url, switches=(*flags, "--disable-vimbrowser-content-blocking",
                                                "--enable-vimbrowser-network-capture")) as b:

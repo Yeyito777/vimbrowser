@@ -90,8 +90,11 @@ void CookieJar::SetCookie(const String& value) {
   const bool get_version_shared_memory =
       !shared_memory_version_client_.has_value();
   const bool apply_devtools_overrides = ShouldApplyDevtoolsOverrides();
-  if (RuntimeEnabledFeatures::AsyncSetCookieEnabled()) {
-    required_committed_writes_++;
+  required_committed_writes_++;
+  // A new pipe reaches the network service by way of the browser, so a request
+  // the page sends right after this write could overtake it and go out without
+  // the cookie. Wait for the first answer; later writes keep their order.
+  if (RuntimeEnabledFeatures::AsyncSetCookieEnabled() && backend_answered_) {
     backend_->SetCookieFromString(
         cookie_url, document_->SiteForCookies(), document_->TopFrameOrigin(),
         document_->GetExecutionContext()->GetStorageAccessApiStatus(),
@@ -112,6 +115,7 @@ void CookieJar::SetCookie(const String& value) {
       InvalidateCache();
       return;
     }
+    backend_answered_ = true;
     OnSetCookieResponse(cookie_url, apply_devtools_overrides,
                         std::move(response));
   }
@@ -157,6 +161,9 @@ void CookieJar::OnSetCookieResponse(const KURL& cookie_url,
 
 void CookieJar::OnBackendDisconnect() {
   shared_memory_version_client_.reset();
+  // The other end counts the writes of its own pipe.
+  required_committed_writes_ = 0;
+  backend_answered_ = false;
   InvalidateCache();
 }
 
@@ -204,6 +211,7 @@ String CookieJar::Cookies() {
       InvalidateCache();
       return g_empty_string;
     }
+    backend_answered_ = true;
     last_cookies_ = value;
     if (new_mapped_region.IsValid()) {
       shared_memory_version_client_.emplace(std::move(new_mapped_region));
@@ -283,6 +291,7 @@ void CookieJar::SetCookieManager(
     mojo::PendingRemote<network::mojom::blink::RestrictedCookieManager>
         cookie_manager) {
   backend_.reset();
+  OnBackendDisconnect();
   backend_.Bind(std::move(cookie_manager),
                 document_->GetTaskRunner(TaskType::kInternalDefault));
 }
@@ -313,8 +322,6 @@ bool CookieJar::IPCNeeded(bool should_apply_devtools_overrides) {
   }
 
   // Pending write commits.
-  // When AsyncSetCookie is disabled, required_committed_writes_ always equals
-  // 0, then this check is never true.
   if (shared_memory_version_client_->CommittedWritesIsLessThan(
           required_committed_writes_)) {
     return true;

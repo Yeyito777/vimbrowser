@@ -138,9 +138,12 @@ class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
 
   // The number of required writes (via SetCookieFomString) that should be
   // observed by the network service in order to skip an IPC in Cookies().
-  // This number increments when calling SetCookieFromString asynchronously
-  // and it is compared with the committed_writes_count in shared memory.
+  // This number increments when calling SetCookieFromString and it is compared
+  // with the committed_writes_count in shared memory.
   mojo::CountType required_committed_writes_ = 0;
+
+  // Whether the network service has answered on the current pipe.
+  bool backend_answered_ = false;
 };
 
 }  // namespace blink
