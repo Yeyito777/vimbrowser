@@ -18,6 +18,7 @@
 #include "base/containers/to_vector.h"
 #include "base/feature_list.h"
 #include "base/files/file_path.h"
+#include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
@@ -54,7 +55,6 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/strike_database/strike_database_factory.h"
 #include "chrome/browser/tpcd/metadata/manager_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
@@ -87,7 +87,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
 #include "components/search_engines/default_search_engine.h"
-#include "components/strike_database/strike_database.h"
 #include "components/tpcd/metadata/browser/manager.h"
 #include "components/web_cache/browser/web_cache_manager.h"
 #include "components/webrtc_logging/browser/log_cleanup.h"
@@ -656,10 +655,16 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   // DATA_TYPE_FORM_DATA
   if (remove_mask & constants::DATA_TYPE_FORM_DATA) {
     base::RecordAction(UserMetricsAction("ClearBrowsingData_Autofill"));
-    // vimbrowser: there is no autofill data; only the strike database remains.
-    if (strike_database::StrikeDatabase* strike_database =
-            StrikeDatabaseFactory::GetForProfile(profile_)) {
-      strike_database->ClearAllStrikes();
+    // vimbrowser: there is no autofill data. Older builds could leave a
+    // database of dismissed autofill offers; what they kept of it in the
+    // shared database is removed there as an obsolete client.
+    if (!profile_->IsOffTheRecord()) {
+      base::ThreadPool::PostTaskAndReply(
+          FROM_HERE, {base::TaskPriority::USER_VISIBLE, base::MayBlock()},
+          base::GetDeletePathRecursivelyCallback(
+              profile_->GetPath().Append(
+                  FILE_PATH_LITERAL("AutofillStrikeDatabase"))),
+          CreateTaskCompletionClosure(TracingDataType::kAutofillData));
     }
   }
 
