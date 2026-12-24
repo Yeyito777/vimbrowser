@@ -1209,9 +1209,7 @@ void Textfield::WriteDragDataForView(View* sender,
                       ? SK_ColorTRANSPARENT
                       : GetBackgroundColor();
   label.Paint(PaintInfo::CreateRootPaintInfo(
-      ui::CanvasPainter(&bitmap, label.size(), raster_scale, color,
-                        GetWidget()->GetCompositor()->is_pixel_canvas())
-          .context(),
+      ui::CanvasPainter(&bitmap, label.size(), raster_scale, color).context(),
       label.size()));
   constexpr gfx::Vector2d kOffset(-15, 0);
   gfx::ImageSkia image = gfx::ImageSkia::CreateFromBitmap(bitmap, raster_scale);

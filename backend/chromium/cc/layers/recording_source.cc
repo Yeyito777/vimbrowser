@@ -65,7 +65,6 @@ void RecordingSource::SetNeedsDisplayRect(const gfx::Rect& layer_rect) {
 }
 
 bool RecordingSource::Update(const gfx::Size& layer_size,
-                             float recording_scale_factor,
                              ContentLayerClient& client,
                              Region& invalidation) {
   invalidation_.Swap(&invalidation);
@@ -76,7 +75,6 @@ bool RecordingSource::Update(const gfx::Size& layer_size,
   }
 
   size_ = layer_size;
-  recording_scale_factor_ = recording_scale_factor;
 
   scoped_refptr<DisplayItemList> display_list =
       client.PaintContentsToDisplayList();
@@ -88,9 +86,7 @@ bool RecordingSource::Update(const gfx::Size& layer_size,
 
   force_update_ = false;
 
-  // Do the following only if the display list changes. Though we use
-  // recording_scale_factor in DetermineIfSolidColor(), change of it doesn't
-  // affect whether the same display list is solid or not.
+  // Do the following only if the display list changes.
 
   gfx::Rect layer_rect(size_);
   gfx::Rect new_recorded_bounds = layer_rect;
@@ -159,8 +155,7 @@ void RecordingSource::DetermineIfSolidColor() {
   TRACE_EVENT1("cc", "RecordingSource::DetermineIfSolidColor", "opcount",
                display_list_->TotalOpCount());
   is_solid_color_ = display_list_->GetColorIfSolidInRect(
-      gfx::ScaleToRoundedRect(gfx::Rect(size_), recording_scale_factor_),
-      &solid_color_, kMaxOpsToAnalyzeForLayer);
+      gfx::Rect(size_), &solid_color_, kMaxOpsToAnalyzeForLayer);
 }
 
 }  // namespace cc

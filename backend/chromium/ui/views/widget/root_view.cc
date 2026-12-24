@@ -808,7 +808,7 @@ void RootView::OnPaint(gfx::Canvas* canvas) {
   View::OnPaint(canvas);
 }
 
-View::LayerOffsetData RootView::CalculateOffsetToAncestorWithLayer(
+gfx::Vector2d RootView::CalculateOffsetToAncestorWithLayer(
     ui::Layer** layer_parent) {
   if (layer() || !widget_->GetLayer()) {
     return View::CalculateOffsetToAncestorWithLayer(layer_parent);
@@ -816,7 +816,7 @@ View::LayerOffsetData RootView::CalculateOffsetToAncestorWithLayer(
   if (layer_parent) {
     *layer_parent = widget_->GetLayer();
   }
-  return LayerOffsetData(widget_->GetLayer()->device_scale_factor());
+  return gfx::Vector2d();
 }
 
 View::DragInfo* RootView::GetDragInfo() {

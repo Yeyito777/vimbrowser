@@ -564,8 +564,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     return pending_commit_state()->painted_device_scale_factor;
   }
 
-  void SetRecordingScaleFactor(float recording_scale_factor);
-
   // If this LayerTreeHost needs a valid viz::LocalSurfaceId then commits will
   // be deferred until a valid viz::LocalSurfaceId is provided.
   void SetLocalSurfaceIdFromParent(
@@ -858,11 +856,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   void RequestBeginMainFrameNotExpected(bool new_state);
 
-  float recording_scale_factor() const {
-    DCHECK(IsMainThread());
-    return recording_scale_factor_;
-  }
-
   const ViewportPropertyIds& viewport_property_ids() const {
     return pending_commit_state()->viewport_property_ids;
   }
@@ -1046,7 +1039,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // State cached until impl side is initialized.
   raw_ptr<TaskGraphRunner> task_graph_runner_;
 
-  float recording_scale_factor_ = 1.f;
   // Used to track the out-bound state for ApplyViewportChanges.
   bool is_pinch_gesture_active_from_impl_ = false;
 

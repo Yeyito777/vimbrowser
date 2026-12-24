@@ -156,7 +156,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Compositor(const viz::FrameSinkId& frame_sink_id,
              ui::ContextFactory* context_factory,
              scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-             bool enable_pixel_canvas,
              bool use_external_begin_frame_control = false,
              bool force_software_compositor = false,
              size_t memory_limit_when_visible_mb = 0);
@@ -451,9 +450,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
     lock_manager_.set_allow_locks_to_extend_timeout(allowed);
   }
 
-  // If true, all paint commands are recorded at pixel size instead of DIP.
-  bool is_pixel_canvas() const { return is_pixel_canvas_; }
-
   ScrollInputHandler* scroll_input_handler() const {
     return scroll_input_handler_.get();
   }
@@ -615,9 +611,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   gfx::DisplayColorSpaces display_color_spaces_;
 
   bool output_is_secure_ = false;
-
-  // If true, all paint commands are recorded at pixel size instead of DIP.
-  const bool is_pixel_canvas_;
 
   CompositorLockManager lock_manager_;
 

@@ -130,8 +130,6 @@ class CC_EXPORT RasterSource : public base::RefCountedThreadSafe<RasterSource> {
     return display_list_;
   }
 
-  float recording_scale_factor() const { return recording_scale_factor_; }
-
   SkColor4f background_color() const { return background_color_; }
 
   bool requires_clear() const { return requires_clear_; }
@@ -184,7 +182,6 @@ class CC_EXPORT RasterSource : public base::RefCountedThreadSafe<RasterSource> {
   const gfx::Rect recorded_bounds_;
   const gfx::Size size_;
   const int slow_down_raster_scale_factor_for_debug_;
-  const float recording_scale_factor_;
   std::optional<DirectlyCompositedImageInfo> directly_composited_image_info_;
   // Used for debugging and tracing.
   std::string debug_name_;
