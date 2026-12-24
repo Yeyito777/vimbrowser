@@ -17,6 +17,10 @@
 #include <utility>
 #include <vector>
 
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
 #include "base/base_switches.h"
 #include "base/clang_profiling_buildflags.h"
 #include "base/command_line.h"
@@ -59,6 +63,7 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
+#include "base/timer/timer.h"
 #include "base/threading/thread.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
@@ -1281,6 +1286,26 @@ size_t GetOutermostMainFrameCountForFastShutdown(RenderProcessHost* process) {
   return outermost_main_frames.size();
 }
 
+#if defined(__GLIBC__)
+// glibc keeps the pages of freed blocks unless they are at the end of a heap.
+// The browser holds about 0.3 MB per renderer, and many renderers can go at
+// once: when cached pages expire, or when the user closes a group of tabs.
+// Give the pages back then, at most once a minute.
+void TrimHeapSoon() {
+  static base::NoDestructor<base::OneShotTimer> timer;
+  if (timer->IsRunning()) {
+    return;
+  }
+  timer->Start(FROM_HERE, base::Minutes(1), base::BindOnce([] {
+                 base::ThreadPool::PostTask(
+                     FROM_HERE,
+                     {base::TaskPriority::BEST_EFFORT,
+                      base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
+                     base::BindOnce([] { malloc_trim(/*pad=*/0); }));
+               }));
+}
+#endif
+
 }  // namespace
 
 RenderProcessHostImpl::IOThreadHostImpl::IOThreadHostImpl(
@@ -1620,6 +1645,10 @@ RenderProcessHostImpl::~RenderProcessHostImpl() {
   is_dead_ = true;
 
   UnregisterHost(GetID());
+
+#if defined(__GLIBC__)
+  TrimHeapSoon();
+#endif
 
   // Remove the cache handles for the client at teardown if relevant.
   if (features::IsShaderDiskCacheEnabled(
