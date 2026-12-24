@@ -210,7 +210,6 @@ class FileSystemBackend;
 
 namespace content {
 enum class SiteIsolationMode;
-enum class SmsFetchFailureType;
 class AnchorElementPreconnectDelegate;
 class BluetoothDelegate;
 class BrowserChildProcessHost;
@@ -2323,21 +2322,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const net::SiteForCookies& site_for_cookies,
       const blink::StorageKey& storage_key,
       base::OnceCallback<void(bool, const std::string&)> callback);
-
-  // Requests an SMS from |origin_list| from a remote device with telephony
-  // capabilities, for example the user's mobile phone. Callbacks |callback|
-  // with the origins and one-time-code from the SMS upon success or a failure
-  // type on error. The returned callback cancels receiving of the response.
-  // Calling it will run |callback| if it hasn't been executed yet, otherwise it
-  // will be a no-op. Returns a null callback if fetching from a remote device
-  // is disabled.
-  virtual base::OnceClosure FetchRemoteSms(
-      content::WebContents* web_contents,
-      const std::vector<url::Origin>& origin_list,
-      base::OnceCallback<void(std::optional<std::vector<url::Origin>>,
-                              std::optional<std::string>,
-                              std::optional<content::SmsFetchFailureType>)>
-          callback);
 
   // Uploads an enterprise legacy tech event to the enterprise management server
   // if the `url` or `frame_url` that triggers the event is matched to any

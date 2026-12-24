@@ -3827,19 +3827,6 @@ void ChromeContentBrowserClient::GetMediaDeviceIDSalt(
                         base::BindOnce(std::move(callback), allowed));
 }
 
-base::OnceClosure ChromeContentBrowserClient::FetchRemoteSms(
-    content::WebContents* web_contents,
-    const std::vector<url::Origin>& origin_list,
-    base::OnceCallback<void(std::optional<std::vector<url::Origin>>,
-                            std::optional<std::string>,
-                            std::optional<content::SmsFetchFailureType>)>
-        callback) {
-  // vimbrowser: no Sharing service, so no cross-device WebOTP fetch.
-  std::move(callback).Run(std::nullopt, std::nullopt,
-                          content::SmsFetchFailureType::kCrossDeviceFailure);
-  return base::NullCallback();
-}
-
 std::optional<GURL>
 ChromeContentBrowserClient::MaybeOverrideSourceURLForClipboardAccess(
     content::RenderFrameHost* render_frame_host,

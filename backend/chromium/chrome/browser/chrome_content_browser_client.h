@@ -76,7 +76,6 @@ namespace content {
 class BrowserContext;
 class NavigationHandle;
 class RenderFrameHost;
-enum class SmsFetchFailureType;
 struct ServiceWorkerVersionBaseInfo;
 }  // namespace content
 
@@ -658,14 +657,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const net::SiteForCookies& site_for_cookies,
       const blink::StorageKey& storage_key,
       base::OnceCallback<void(bool, const std::string&)> callback) override;
-
-  base::OnceClosure FetchRemoteSms(
-      content::WebContents* web_contents,
-      const std::vector<url::Origin>& origin_list,
-      base::OnceCallback<void(std::optional<std::vector<url::Origin>>,
-                              std::optional<std::string>,
-                              std::optional<content::SmsFetchFailureType>)>
-          callback) override;
 
   bool IsClipboardPasteAllowed(
       content::RenderFrameHost* render_frame_host) override;
