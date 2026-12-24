@@ -54,8 +54,6 @@
 namespace cc {
 namespace {
 
-BASE_FEATURE(kUseLitePaintOps, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // In a future CL, convert DrawImage to explicitly take sampling instead of
 // quality
 PaintFlags::FilterQuality sampling_to_quality(
@@ -2606,10 +2604,5 @@ SaveLayerFiltersOp::SaveLayerFiltersOp()
     : PaintOpWithFlagsBaseInternal(kType), bounds(kUnsetRect) {}
 
 SaveLayerFiltersOp::~SaveLayerFiltersOp() = default;
-
-bool AreLiteOpsEnabled() {
-  static const bool enabled = base::FeatureList::IsEnabled(kUseLitePaintOps);
-  return enabled;
-}
 
 }  // namespace cc

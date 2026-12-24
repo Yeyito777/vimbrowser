@@ -241,8 +241,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
 
   // Overscroll effect on non-root scrollers.
   settings.enable_elastic_overscroll_for_subscroll =
-      base::FeatureList::IsEnabled(
-          ::features::kOverscrollEffectOnNonRootScrollers) &&
       platform->IsElasticOverscrollSupported();
 
   settings.use_gpu_memory_buffer_resources =
@@ -386,7 +384,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
     // appropriate shared image capability and check for its support.
     if (!cmd.HasSwitch(switches::kDisableRGBA4444Textures) &&
         base::SysInfo::AmountOfPhysicalMemory().InMiB() <= 512 &&
-        !::features::IsUsingVulkan() &&
         !::features::IsSkiaGraphiteEnabled(
             base::CommandLine::ForCurrentProcess())) {
       settings.use_rgba_4444 = true;

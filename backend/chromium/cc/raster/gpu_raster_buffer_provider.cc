@@ -106,25 +106,10 @@ GpuRasterBufferProvider::GpuRasterBufferProvider(
       max_tile_size_(max_tile_size),
       pending_raster_queries_(pending_raster_queries),
       raster_metric_probability_(raster_metric_probability),
-      is_using_dmsaa_(
-          base::FeatureList::IsEnabled(features::kUseDMSAAForTiles)) {
+      is_using_dmsaa_(BUILDFLAG(IS_LINUX)) {
   DCHECK(pending_raster_queries);
   DCHECK(compositor_context_provider);
   CHECK(worker_context_provider);
-
-#if BUILDFLAG(IS_ANDROID)
-  {
-    std::optional<viz::RasterContextProvider::ScopedRasterContextLock> lock;
-    lock.emplace(worker_context_provider);
-    auto is_using_vulkan =
-        worker_context_provider->ContextCapabilities().using_vulkan_context;
-
-    // On Android, DMSAA on vulkan backend launch is controlled by
-    // kUseDMSAAForTiles.
-    is_using_dmsaa_ = !is_using_vulkan ||
-                      base::FeatureList::IsEnabled(features::kUseDMSAAForTiles);
-  }
-#endif
 }
 
 GpuRasterBufferProvider::~GpuRasterBufferProvider() = default;
