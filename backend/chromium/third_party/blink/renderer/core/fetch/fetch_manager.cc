@@ -103,7 +103,6 @@
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_associated_remote.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/network_utils.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
@@ -179,24 +178,6 @@ void LogFetchLaterMetric(const FetchLaterRendererMetricType& type) {
 void RecordBlobFetchNetErrorCode(int net_error_code) {
   base::UmaHistogramSparse("Net.BlobFetch.ResponseNetErrorCode",
                            net_error_code);
-}
-
-// Tells whether the FetchLater request should use BackgroundSync permission to
-// decide whether it should send out deferred requests on entering
-// BackForwardCache.
-bool IsFetchLaterUseBackgroundSyncPermissionEnabled() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kFetchLaterAPI, "use_background_sync_permission", true);
-}
-
-// Allows manually overriding the "send-on-enter-bfcache" behavior without
-// considering BackgroundSync permission.
-// Defaults to true to flush on entering BackForwardCache.
-// See also
-// https://github.com/WICG/pending-beacon/issues/30#issuecomment-1333869614
-bool IsFetchLaterSendOnEnterBackForwardCacheEnabled() {
-  return base::GetFieldTrialParamByFeatureAsBool(features::kFetchLaterAPI,
-                                                 "send_on_enter_bfcache", true);
 }
 
 bool HasNonEmptyLocationHeader(const FetchHeaderList* headers) {
@@ -1710,33 +1691,10 @@ void FetchManager::Trace(Visitor* visitor) const {
 }
 
 FetchLaterManager::FetchLaterManager(ExecutionContext* ec)
-    : ExecutionContextLifecycleObserver(ec),
-      permission_observer_receiver_(this, ec) {
+    : ExecutionContextLifecycleObserver(ec) {
   // TODO(crbug.com/1356128): FetchLater API is only supported in Document.
   // Supporting it in workers is blocked by keepalive in browser migration.
   CHECK(ec->IsWindow());
-
-  if (IsFetchLaterUseBackgroundSyncPermissionEnabled()) {
-    auto* permission_service =
-        DomWindow()->document()->GetPermissionService(ec);
-    CHECK(permission_service);
-
-    mojo::PendingRemote<mojom::blink::PermissionObserver> observer;
-    permission_observer_receiver_.Bind(
-        observer.InitWithNewPipeAndPassReceiver(),
-        // Same as `permission_service`'s task type.
-        ec->GetTaskRunner(TaskType::kPermission));
-    CHECK(permission_observer_receiver_.is_bound());
-    // Registers an observer for BackgroundSync permission.
-    // Cannot use `HasPermission()` as it's asynchronous. At the time the
-    // permission status is needed, e.g. on entering BackForwardCache, it may
-    // not have enough time to wait for response.
-    auto descriptor = mojom::blink::PermissionDescriptor::New();
-    descriptor->name = mojom::blink::PermissionName::BACKGROUND_SYNC;
-    permission_service->AddPermissionObserver(std::move(descriptor),
-                                              background_sync_permission_,
-                                              std::move(observer));
-  }
 }
 
 blink::ChildURLLoaderFactoryBundle* FetchLaterManager::GetFactory() {
@@ -1766,35 +1724,19 @@ void FetchLaterManager::ContextDestroyed() {
 
 void FetchLaterManager::ContextEnteredBackForwardCache() {
   // TODO(crbug.com/1465781): Replace with spec once it's finalized.
-  // https://github.com/WICG/pending-beacon/issues/3#issuecomment-1286397825
-  // Sending any requests "after" the context goes into BackForwardCache
-  // requires BackgroundSync permission. If not granted, we should force sending
-  // all of them now instead of waiting until `ContextDestroyed()`.
-  if (IsFetchLaterSendOnEnterBackForwardCacheEnabled() ||
-      (IsFetchLaterUseBackgroundSyncPermissionEnabled() &&
-       !IsBackgroundSyncGranted())) {
-    for (auto& deferred_loader : deferred_loaders_) {
-      deferred_loader->Process(
-          FetchLaterRendererMetricType::kActivatedOnEnteredBackForwardCache);
-      deferred_loader->Dispose();
-    }
-    deferred_loaders_.clear();
+  // https://github.com/WICG/pending-beacon/issues/30#issuecomment-1333869614
+  for (auto& deferred_loader : deferred_loaders_) {
+    deferred_loader->Process(
+        FetchLaterRendererMetricType::kActivatedOnEnteredBackForwardCache);
+    deferred_loader->Dispose();
   }
+  deferred_loaders_.clear();
 }
 
 void FetchLaterManager::OnDeferredLoaderFinished(
     DeferredLoader* deferred_loader) {
   deferred_loaders_.erase(deferred_loader);
   deferred_loader->Dispose();
-}
-
-bool FetchLaterManager::IsBackgroundSyncGranted() const {
-  return background_sync_permission_ == mojom::blink::PermissionStatus::GRANTED;
-}
-
-void FetchLaterManager::OnPermissionStatusChange(
-    mojom::blink::PermissionStatus status) {
-  background_sync_permission_ = status;
 }
 
 size_t FetchLaterManager::NumLoadersForTesting() const {
@@ -1880,7 +1822,6 @@ void FetchLaterManager::UpdateDeferredBytesQuota(const KURL& url,
 
 void FetchLaterManager::Trace(Visitor* visitor) const {
   visitor->Trace(deferred_loaders_);
-  visitor->Trace(permission_observer_receiver_);
   ExecutionContextLifecycleObserver::Trace(visitor);
 }
 

@@ -6,7 +6,6 @@
 
 [
     ImplementedAs=FetchLaterResult,
-    RuntimeEnabled=FetchLaterAPI,
     Exposed=Window,
     SecureContext
 ]
@@ -16,7 +15,6 @@ interface FetchLaterResult {
 
 [
     ImplementedAs=GlobalFetch,
-    RuntimeEnabled=FetchLaterAPI,
     SecureContext
 ] partial interface Window {
     [

@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "base/check_is_test.h"
-#include "base/feature_list.h"
 #include "base/features.h"
 #include "base/functional/bind.h"
 #include "base/memory/scoped_refptr.h"
@@ -1323,8 +1322,7 @@ void KeepAliveURLLoader::Shutdown() {
 }
 
 bool KeepAliveURLLoader::IsFetchLater() const {
-  return base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI) &&
-         resource_request_.is_fetch_later_api;
+  return resource_request_.is_fetch_later_api;
 }
 
 void KeepAliveURLLoader::SendNow() {

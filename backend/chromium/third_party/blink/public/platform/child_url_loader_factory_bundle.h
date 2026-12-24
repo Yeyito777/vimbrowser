@@ -30,11 +30,11 @@ namespace blink {
 // safe to pass across sequences.
 //
 // |pending_subresource_proxying_loader_factory| is used only by the frames who
-// may send prefetch requests by <link rel="prefetch"> tags. It allows prefetch loading to be done by the browser process (therefore less
-// memory pressure), and also adds special handling for Signed Exchanges (SXG)
-// when the flag is enabled. TODO(crbug/803776): deprecate this once SXG
-// specific code is moved into Network Service unless we see huge memory benefit
-// for doing this.
+// may send prefetch requests by <link rel="prefetch"> tags. It allows prefetch
+// loading to be done by the browser process (therefore less memory pressure),
+// and also adds special handling for Signed Exchanges (SXG) when the flag is
+// enabled. TODO(crbug/803776): deprecate this once SXG specific code is moved
+// into Network Service unless we see huge memory benefit for doing this.
 //
 // |pending_keep_alive_loader_factory| is used only by the frames who may send
 // fetch requests with {keepalive: true} flag. The loader factory allows
@@ -47,7 +47,6 @@ namespace blink {
 // |pending_fetch_later_loader_factory| is used only by the frames who may send
 // fetchLater() requests. The loader factory allows such requests to be proxied
 // via the browser process.
-// It is only set if `blink::features::kFetchLaterAPI` is true.
 // See also crbug.com/1465781 and
 // https://docs.google.com/document/d/1U8XSnICPY3j-fjzG35UVm6zjwL6LvX6ETU3T8WrzLyQ
 class BLINK_PLATFORM_EXPORT ChildPendingURLLoaderFactoryBundle

@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/core/fetch/global_fetch.h"
 
-#include "base/feature_list.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_deferred_request_init.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_request_init.h"
 #include "third_party/blink/renderer/core/fetch/fetch_later_result.h"
@@ -45,10 +43,8 @@ GlobalFetch::ScopedFetcher::ScopedFetcher(ExecutionContext& context)
       fetch_manager_(MakeGarbageCollected<FetchManager>(&context)),
       // TODO(crbug.com/1356128): FetchLater is only supported in Document.
       fetch_later_manager_(
-          base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI) &&
-                  context.IsWindow()
-              ? MakeGarbageCollected<FetchLaterManager>(&context)
-              : nullptr) {}
+          context.IsWindow() ? MakeGarbageCollected<FetchLaterManager>(&context)
+                             : nullptr) {}
 
 // static
 GlobalFetch::ScopedFetcher* GlobalFetch::ScopedFetcher::From(
@@ -110,8 +106,7 @@ FetchLaterResult* GlobalFetch::ScopedFetcher::FetchLater(
     const V8RequestInfo* input,
     const DeferredRequestInit* init,
     ExceptionState& exception_state) {
-  if (!base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI) ||
-      !fetch_later_manager_) {
+  if (!fetch_later_manager_) {
     exception_state.ThrowTypeError(
         "FetchLater is not supported in this scope.");
     return nullptr;
@@ -157,7 +152,6 @@ void GlobalFetch::ScopedFetcher::UpdateDeferredBytesQuota(
     const KURL& url,
     uint64_t& quota_for_url_origin,
     uint64_t& total_quota) const {
-  DCHECK(base::FeatureList::IsEnabled(blink::features::kFetchLaterAPI));
   CHECK(fetch_later_manager_);
   return fetch_later_manager_->UpdateDeferredBytesQuota(
       url, quota_for_url_origin, total_quota);

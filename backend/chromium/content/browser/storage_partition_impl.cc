@@ -1176,10 +1176,8 @@ void StoragePartitionImpl::Initialize(
   subresource_proxying_url_loader_service_ =
       std::make_unique<SubresourceProxyingURLLoaderService>(browser_context_);
 
-  if (blink::features::IsKeepAliveURLLoaderServiceEnabled()) {
-    keep_alive_url_loader_service_ =
-        std::make_unique<KeepAliveURLLoaderService>(this);
-  }
+  keep_alive_url_loader_service_ =
+      std::make_unique<KeepAliveURLLoaderService>(this);
 
   cookie_store_manager_ =
       std::make_unique<CookieStoreManager>(service_worker_context_);
@@ -2979,9 +2977,7 @@ void StoragePartitionImpl::IncrementActiveDocumentCount(
     CHECK_GT(it->second, 1);
   } else {
     active_document_per_nik_count_.emplace(nik, 1);
-    if (keep_alive_url_loader_service_) {
-      keep_alive_url_loader_service_->DidObserveNewlyActiveDocumentWithNIK(nik);
-    }
+    keep_alive_url_loader_service_->DidObserveNewlyActiveDocumentWithNIK(nik);
   }
 }
 
