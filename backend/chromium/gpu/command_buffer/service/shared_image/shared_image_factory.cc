@@ -179,18 +179,6 @@ SharedImageFactory::SharedImageFactory(
   }
 
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  // If Chrome and ANGLE are sharing the same vulkan device queue, AngleVulkan
-  // backing will be used for interop.
-  if ((gr_context_type_ == GrContextType::kVulkan) &&
-      (base::FeatureList::IsEnabled(features::kVulkanFromANGLE))) {
-    auto factory = std::make_unique<AngleVulkanImageBackingFactory>(
-        gpu_preferences_, workarounds_, context_state_);
-    factories_.push_back(std::move(factory));
-  }
-
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
   // Create EGLImageBackingFactory if egl images are supported. Note that the
   // factory creation is kept here to preserve the current preference of factory
   // to be used.
@@ -287,10 +275,8 @@ bool SharedImageFactory::CreateSharedImage(
       IsSharedBetweenThreads(usage));
 
   std::unique_ptr<SharedImageBacking> backing =
-      base::FeatureList::IsEnabled(features::kUseCompoundImageBackingAsDefault)
-          ? CompoundImageBacking::WrapExternalBacking(this, copy_manager(),
-                                                      std::move(temp_backing))
-          : std::move(temp_backing);
+      CompoundImageBacking::WrapExternalBacking(this, copy_manager(),
+                                                std::move(temp_backing));
 
   DVLOG_IF(1, !!backing) << "CreateSharedImage[" << backing->GetName()
                          << "] size=" << size.ToString()
@@ -354,8 +340,6 @@ bool SharedImageFactory::CreateSharedImage(const Mailbox& mailbox,
   auto native_buffer_supported =
       IsNativeBufferSupported(format, buffer_usage);
   std::unique_ptr<SharedImageBacking> backing;
-  const bool force_compound_backing =
-      base::FeatureList::IsEnabled(features::kUseCompoundImageBackingAsDefault);
 
   if (native_buffer_supported) {
     auto* factory = GetFactoryByUsage(usage, format, size,
@@ -371,10 +355,8 @@ bool SharedImageFactory::CreateSharedImage(const Mailbox& mailbox,
         alpha_type, SharedImageUsageSet(usage), debug_label,
         IsSharedBetweenThreads(usage), buffer_usage);
 
-    backing = force_compound_backing
-                  ? CompoundImageBacking::WrapExternalBacking(
-                        this, copy_manager(), std::move(temp_backing))
-                  : std::move(temp_backing);
+    backing = CompoundImageBacking::WrapExternalBacking(
+        this, copy_manager(), std::move(temp_backing));
 
     DVLOG_IF(1, !!backing) << "CreateSharedImageBackedByBuffer["
                            << backing->GetName() << "] size=" << size.ToString()
@@ -412,10 +394,8 @@ bool SharedImageFactory::CreateSharedImage(const Mailbox& mailbox,
               mailbox, format, surface_handle, size, color_space,
               surface_origin, alpha_type, SharedImageUsageSet(usage),
               debug_label, IsSharedBetweenThreads(usage), buffer_usage);
-          backing = force_compound_backing
-                        ? CompoundImageBacking::WrapExternalBacking(
-                              this, copy_manager(), std::move(temp_backing))
-                        : std::move(temp_backing);
+          backing = CompoundImageBacking::WrapExternalBacking(
+              this, copy_manager(), std::move(temp_backing));
           DVLOG_IF(1, !!backing)
               << "CreateSharedImageBackedByBuffer[" << backing->GetName()
               << "] size=" << size.ToString()
@@ -460,10 +440,8 @@ bool SharedImageFactory::CreateSharedImage(const Mailbox& mailbox,
       IsSharedBetweenThreads(usage), data);
 
   std::unique_ptr<SharedImageBacking> backing =
-      base::FeatureList::IsEnabled(features::kUseCompoundImageBackingAsDefault)
-          ? CompoundImageBacking::WrapExternalBacking(this, copy_manager(),
-                                                      std::move(temp_backing))
-          : std::move(temp_backing);
+      CompoundImageBacking::WrapExternalBacking(this, copy_manager(),
+                                                std::move(temp_backing));
 
   DVLOG_IF(1, !!backing) << "CreateSharedImagePixels[" << backing->GetName()
                          << "] with pixels size=" << size.ToString()
@@ -514,11 +492,8 @@ bool SharedImageFactory::CreateSharedImage(
         std::move(debug_label), IsSharedBetweenThreads(usage),
         std::move(buffer_handle));
 
-    backing = base::FeatureList::IsEnabled(
-                  features::kUseCompoundImageBackingAsDefault)
-                  ? CompoundImageBacking::WrapExternalBacking(
-                        this, copy_manager(), std::move(temp_backing))
-                  : std::move(temp_backing);
+    backing = CompoundImageBacking::WrapExternalBacking(
+        this, copy_manager(), std::move(temp_backing));
   }
 
   DVLOG_IF(1, !!backing) << "CreateSharedImageWithBuffer[" << backing->GetName()
@@ -685,23 +660,6 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
             kA16_float_SkColorType);
   }
 
-  const bool display_compositor_on_another_thread =
-      shared_image_manager_->display_context_on_another_thread();
-  if (!context_state_) {
-    shared_image_caps.disable_one_component_textures = false;
-  } else if (context_state_->GrContextIsGL()) {
-    shared_image_caps.disable_one_component_textures =
-        display_compositor_on_another_thread &&
-        workarounds_.avoid_one_component_egl_images;
-  } else if (context_state_->GrContextIsVulkan() ||
-             context_state_->IsGraphiteDawnVulkan()) {
-    // Vulkan currently doesn't support single-component cross-thread shared
-    // images for WebView.
-    shared_image_caps.disable_one_component_textures =
-        display_compositor_on_another_thread &&
-        !context_state_->is_drdc_enabled();
-  }
-
 #if BUILDFLAG(IS_MAC)
   shared_image_caps.texture_target_for_io_surfaces =
       texture_target_for_io_surfaces_;
@@ -721,29 +679,8 @@ base::WeakPtr<SharedImageFactory> SharedImageFactory::GetWeakPtr() {
 
 bool SharedImageFactory::IsSharedBetweenThreads(
     gpu::SharedImageUsageSet usage) {
-  // Ignore for mipmap usage.
-  usage.RemoveAll(SHARED_IMAGE_USAGE_MIPMAP);
-
-  // DISPLAY is for gpu composition and SCANOUT for overlays.
-  constexpr gpu::SharedImageUsageSet kDisplayCompositorUsage =
-      SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE |
-      SHARED_IMAGE_USAGE_SCANOUT;
-
-  // Image is used on display compositor gpu thread if it's used by display
-  // compositor and if display compositor runs on a separate thread. Image is
-  // used by display compositor if it has kDisplayCompositorUsage or is being
-  // created by display compositor.
-  const bool used_by_display_compositor_gpu_thread =
-      (usage.HasAny(kDisplayCompositorUsage) || is_for_display_compositor_) &&
-      shared_image_manager_->display_context_on_another_thread();
-
-  // If it has usage other than kDisplayCompositorUsage OR if it is not created
-  // by display compositor, it means that it is used by the gpu main thread.
-  const bool used_by_main_gpu_thread =
-      !kDisplayCompositorUsage.HasAll(usage) || !is_for_display_compositor_;
-  return used_by_display_compositor_gpu_thread && used_by_main_gpu_thread;
+  return false;
 }
-
 SharedImageBackingFactory* SharedImageFactory::GetFactoryByUsage(
     gpu::SharedImageUsageSet usage,
     viz::SharedImageFormat format,

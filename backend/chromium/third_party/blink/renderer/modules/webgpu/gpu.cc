@@ -389,10 +389,9 @@ void GPU::RequestAdapterImpl(
 ScriptPromise<IDLNullable<GPUAdapter>> GPU::requestAdapter(
     ScriptState* script_state,
     const GPURequestAdapterOptions* options) {
+#if !BUILDFLAG(IS_MAC)
   // Remind developers when they are using WebGPU on unsupported platforms.
-  ExecutionContext* execution_context = GetExecutionContext();
-  if (execution_context &&
-      !base::FeatureList::IsEnabled(features::kWebGPUService)) {
+  if (ExecutionContext* execution_context = GetExecutionContext()) {
     execution_context->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kJavaScript,
         mojom::blink::ConsoleMessageLevel::kInfo,
@@ -400,6 +399,7 @@ ScriptPromise<IDLNullable<GPUAdapter>> GPU::requestAdapter(
         "https://github.com/gpuweb/gpuweb/wiki/"
         "Implementation-Status#implementation-status"));
   }
+#endif
 
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<IDLNullable<GPUAdapter>>>(

@@ -32,9 +32,6 @@ namespace {
 // unbounded handle growth with tiny entries.
 static size_t kMaxCacheEntries = 2000;
 
-constexpr base::TimeDelta kOldEntryCutoffTimeDelta = base::Seconds(25);
-constexpr base::TimeDelta kOldEntryPruneInterval = base::Seconds(30);
-
 size_t DiscardableCacheSizeLimit() {
 // Cache size values are designed to roughly correspond to existing image cache
 // sizes for 1-1.5 renderers. These will be updated as more types of data are
@@ -198,11 +195,8 @@ ServiceTransferCache::CacheEntryInternal&
 ServiceTransferCache::CacheEntryInternal::operator=(
     CacheEntryInternal&& other) = default;
 
-ServiceTransferCache::ServiceTransferCache(
-    const GpuPreferences& preferences,
-    base::RepeatingClosure flush_callback)
-    : flush_callback_(std::move(flush_callback)),
-      entries_(EntryCache::NO_AUTO_EVICT),
+ServiceTransferCache::ServiceTransferCache(const GpuPreferences& preferences)
+    : entries_(EntryCache::NO_AUTO_EVICT),
       cache_size_limit_(preferences.force_gpu_mem_discardable_limit_bytes
                             ? preferences.force_gpu_mem_discardable_limit_bytes
                             : DiscardableCacheSizeLimit()),
@@ -249,7 +243,6 @@ bool ServiceTransferCache::CreateLockedEntry(
   }
   entries_.Put(key, CacheEntryInternal(handle, std::move(entry)));
   EnforceLimits();
-  MaybePostPruneOldEntries();
   return true;
 }
 
@@ -270,7 +263,6 @@ void ServiceTransferCache::CreateLocalEntry(
 
   entries_.Put(key, CacheEntryInternal(std::nullopt, std::move(entry)));
   EnforceLimits();
-  MaybePostPruneOldEntries();
 }
 
 bool ServiceTransferCache::UnlockEntry(const EntryKey& key) {
@@ -281,7 +273,6 @@ bool ServiceTransferCache::UnlockEntry(const EntryKey& key) {
   if (!found->second.handle)
     return false;
   found->second.handle->Unlock();
-  MaybePostPruneOldEntries();
   return true;
 }
 
@@ -331,51 +322,9 @@ cc::ServiceTransferCacheEntry* ServiceTransferCache::GetEntry(
 }
 
 void ServiceTransferCache::EnforceLimits() {
-  RemoveOldEntriesUntil([&](EntryCache::reverse_iterator it) {
-    return total_size_ <= cache_size_limit_ &&
-           entries_.size() <= max_cache_entries_;
-  });
-}
-
-void ServiceTransferCache::MaybePostPruneOldEntries() {
-  if (!features::EnablePruneOldTransferCacheEntries()) {
-    return;
-  }
-  if (!base::SingleThreadTaskRunner::HasCurrentDefault()) {
-    // No task runner in unit tests.
-    return;
-  }
-
-  if (prune_old_entries_timer_.IsRunning()) {
-    request_post_prune_old_entries_while_pending_ = true;
-    return;
-  }
-  prune_old_entries_timer_.Start(FROM_HERE, kOldEntryPruneInterval, this,
-                                 &ServiceTransferCache::PruneOldEntries);
-}
-
-void ServiceTransferCache::PruneOldEntries() {
-  base::TimeTicks now = base::TimeTicks::Now();
-
-  int removed_count =
-      RemoveOldEntriesUntil([&](EntryCache::reverse_iterator it) {
-        return now - it->second.last_use < kOldEntryCutoffTimeDelta;
-      });
-  if (removed_count && flush_callback_) {
-    flush_callback_.Run();
-  }
-
-  if (request_post_prune_old_entries_while_pending_) {
-    request_post_prune_old_entries_while_pending_ = false;
-    MaybePostPruneOldEntries();
-  }
-}
-
-int ServiceTransferCache::RemoveOldEntriesUntil(
-    base::FunctionRef<bool(EntryCache::reverse_iterator)> should_stop) {
-  int removed_count = 0;
   for (auto it = entries_.rbegin(); it != entries_.rend();) {
-    if (should_stop(it)) {
+    if (total_size_ <= cache_size_limit_ &&
+        entries_.size() <= max_cache_entries_) {
       break;
     }
     if (it->second.handle && !it->second.handle->Delete()) {
@@ -388,9 +337,7 @@ int ServiceTransferCache::RemoveOldEntriesUntil(
       total_image_size_ -= it->second.entry->CachedSize();
     }
     it = entries_.Erase(it);
-    removed_count++;
   }
-  return removed_count;
 }
 
 void ServiceTransferCache::PurgeMemory(

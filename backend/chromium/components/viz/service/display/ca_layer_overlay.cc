@@ -271,24 +271,10 @@ class CALayerOverlayProcessorInternal {
   bool video_with_odd_y_ = false;
 };
 
-// Control using the CoreAnimation renderer, which is the path that replaces
-// all quads with CALayers.
-BASE_FEATURE(kCARenderer,
-             "CoreAnimationRenderer",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Control using the CoreAnimation renderer, which is the path that replaces
-// all quads with CALayers.
-BASE_FEATURE(kHDRUnderlays,
-             "CoreAnimationHDRUnderlays",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 CALayerOverlayProcessor::CALayerOverlayProcessor()
-    : overlays_allowed_(ui::RemoteLayerAPISupported()),
-      enable_ca_renderer_(base::FeatureList::IsEnabled(kCARenderer)),
-      enable_hdr_underlays_(base::FeatureList::IsEnabled(kHDRUnderlays)) {}
+    : overlays_allowed_(ui::RemoteLayerAPISupported()) {}
 
 bool CALayerOverlayProcessor::AreClipSettingsValid(
     const OverlayCandidate& ca_layer_overlay,
@@ -334,11 +320,8 @@ void CALayerOverlayProcessor::PutForcedOverlayContentIntoUnderlays(
       }
 
       // Put HDR videos into an underlay.
-      if (enable_hdr_underlays_) {
-        if (resource_provider->GetColorSpace(texture_quad->resource_id)
-                .IsHDR()) {
-          force_quad_to_overlay = true;
-        }
+      if (resource_provider->GetColorSpace(texture_quad->resource_id).IsHDR()) {
+        force_quad_to_overlay = true;
       }
     }
 
@@ -365,7 +348,7 @@ bool CALayerOverlayProcessor::ProcessForCALayerOverlays(
   size_t num_visible_quads = quad_list.size();
 
   // Skip overlay processing
-  if (!overlays_allowed_ || !enable_ca_renderer_) {
+  if (!overlays_allowed_) {
     result = gfx::kCALayerFailedOverlayDisabled;
   } else if (render_pass->video_capture_enabled) {
     // The CARenderer is disabled when video capture is enabled.

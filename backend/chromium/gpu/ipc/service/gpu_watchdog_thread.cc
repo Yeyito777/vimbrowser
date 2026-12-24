@@ -40,15 +40,6 @@
 namespace gpu {
 
 base::TimeDelta GetGpuWatchdogTimeout(bool software_rendering) {
-  if (base::FeatureList::IsEnabled(features::kConfigurableGPUWatchdogTimeout)) {
-    int seconds = features::kConfigurableGPUWatchdogTimeoutSeconds.Get();
-    if (seconds > 0) {
-      return base::Seconds(seconds);
-    }
-    LOG(WARNING) << "Invalid GPU watchdog timeout seconds: " << seconds
-                 << ". Using default timeout.";
-  }
-
   std::string timeout_str =
       base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
           switches::kGpuWatchdogTimeoutSeconds);

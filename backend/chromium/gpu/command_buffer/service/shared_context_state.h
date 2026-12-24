@@ -24,7 +24,6 @@
 #include "gpu/command_buffer/common/gl2_types.h"
 #include "gpu/command_buffer/common/skia_utils.h"
 #include "gpu/command_buffer/service/gl_context_virtual_delegate.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
@@ -51,7 +50,6 @@ class VulkanContextProvider;
 }  // namespace viz
 
 namespace skgpu::graphite {
-class PrecompileContext;
 class Recorder;
 }  // namespace skgpu::graphite
 
@@ -106,8 +104,6 @@ class GPU_GLES2_EXPORT SharedContextState
       GrContextType gr_context_type,
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
-      bool direct_rendering_display_compositor_enabled = false,
-      bool created_on_compositor_gpu_thread = false,
       const gpu::SharedContextState::GrContextOptionsProvider*
           gr_context_options_provider = nullptr);
 
@@ -118,7 +114,6 @@ class GPU_GLES2_EXPORT SharedContextState
       const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
-      scoped_refptr<GpuPersistentCache> persistent_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
   bool GrContextIsGL() const {
@@ -234,7 +229,6 @@ class GPU_GLES2_EXPORT SharedContextState
   bool support_gl_external_object_flags() const {
     return support_gl_external_object_flags_;
   }
-  bool is_drdc_enabled() const { return is_drdc_enabled_; }
 
   gpu::MemoryTracker* memory_tracker() { return memory_tracker_.get(); }
   gpu::MemoryTypeTracker* memory_type_tracker() {
@@ -315,7 +309,6 @@ class GPU_GLES2_EXPORT SharedContextState
       const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
-      scoped_refptr<GpuPersistentCache> persistent_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
 
@@ -360,16 +353,10 @@ class GPU_GLES2_EXPORT SharedContextState
   const raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
   raw_ptr<const GrContextOptionsProvider> gr_context_options_provider_ =
       nullptr;
-  bool created_on_compositor_gpu_thread_ = false;
-  bool is_drdc_enabled_ = false;
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<skgpu::graphite::Recorder> gpu_main_graphite_recorder_;
   std::unique_ptr<skgpu::graphite::Recorder> viz_compositor_graphite_recorder_;
-
-  // These two are only used if Precompilation is enabled
-  std::unique_ptr<skgpu::graphite::PrecompileContext> precompile_context_;
-  base::RepeatingTimer pipeline_cache_stats_timer_;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   scoped_refptr<gl::GLShareGroup> share_group_;
@@ -392,7 +379,6 @@ class GPU_GLES2_EXPORT SharedContextState
   std::vector<uint8_t> scratch_deserialization_buffer_;
   raw_ptr<gpu::raster::GrShaderCache, DanglingUntriaged> gr_shader_cache_ =
       nullptr;
-  scoped_refptr<GpuPersistentCache> persistent_cache_ = nullptr;
   raw_ptr<GpuProcessShmCount, DanglingUntriaged> use_shader_cache_shm_count_ =
       nullptr;
 

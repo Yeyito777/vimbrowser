@@ -147,11 +147,8 @@ skgpu::graphite::ContextOptions GetDefaultGraphiteContextOptions(
 
   // `msaa_is_slow` is true for all Intel GPUs, while `msaa_is_slow_2` is
   // true only for Intel GPUs older than Gen 11. This logic disables MSAA on
-  // older Intel GPUs, and on newer ones (Gen 11+) if the
-  // kSkiaGraphiteEnableMSAAOnNewerIntel feature is disabled.
-  if (workarounds.msaa_is_slow_2 ||
-      (workarounds.msaa_is_slow &&
-       !features::kSkiaGraphiteEnableMSAAOnNewerIntel.Get())) {
+  // older Intel GPUs.
+  if (workarounds.msaa_is_slow_2) {
     // For single-sampling, currently Graphite falls back to the CPU-based
     // RasterPathAtlas, which is still a little slow and buggy now.
     options.fInternalMultisampleCount = skgpu::graphite::SampleCount::k1;
@@ -165,11 +162,6 @@ skgpu::graphite::ContextOptions GetDefaultGraphiteContextOptions(
   // will lead to playback of out-of-order Recordings being skipped and an
   // error flagged.
   options.fRequireOrderedRecordings = true;
-
-  if (base::FeatureList::IsEnabled(features::kSkiaGraphiteSmallPathAtlas)) {
-    options.fMinimumPathSizeForMSAA =
-        features::kSkiaGraphiteMinPathSizeForMsaa.Get();
-  }
 
   // Always emit labels in Skia. For Dawn, we have a toggle that controls
   // whether labels are emitted to the underlying backend, which is currently

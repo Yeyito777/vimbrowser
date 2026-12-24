@@ -195,28 +195,10 @@ std::vector<wgpu::WGSLLanguageFeatureName> GatherWGSLLanguageFeatures() {
       wgsl_control.enableUnsafe ||
       RuntimeEnabledFeatures::WebGPUExperimentalFeaturesEnabled();
 
-  // Additionally populate the WGSL blocklist based on the Finch feature.
-  std::vector<std::string> wgsl_unsafe_features_owned;
-  std::vector<const char*> wgsl_unsafe_features;
-
-  if (!wgsl_control.enableUnsafe) {
-    wgsl_unsafe_features_owned =
-        base::SplitString(features::kWGSLUnsafeFeatures.Get(), ",",
-                          base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-    wgsl_unsafe_features.reserve(wgsl_unsafe_features_owned.size());
-    for (const auto& f : wgsl_unsafe_features_owned) {
-      wgsl_unsafe_features.push_back(f.c_str());
-    }
-  }
-  wgpu::DawnWGSLBlocklist wgsl_blocklist = {{
-      .nextInChain = &wgsl_control,
-      .blocklistedFeatureCount = wgsl_unsafe_features.size(),
-      .blocklistedFeatures = wgsl_unsafe_features.data(),
-  }};
   // Create the instance from all the chained structures and gather features
   // from it.
   wgpu::InstanceDescriptor instance_desc = {
-      .nextInChain = &wgsl_blocklist,
+      .nextInChain = &wgsl_control,
   };
   wgpu::Instance instance = wgpu::Instance::Acquire(
       client

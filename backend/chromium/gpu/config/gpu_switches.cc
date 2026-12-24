@@ -146,13 +146,6 @@ const char kSkiaGraphiteDawnBackendVulkan[] = "vulkan";
 const char kDisableSkiaGraphite[] = "disable-skia-graphite";
 const char kEnableSkiaGraphite[] = "enable-skia-graphite";
 
-// Force disabling/enabling Skia Graphite's Pipeline Precompilation. Disabling
-// will take precedence over enabling if both are specified.
-const char kDisableSkiaGraphitePrecompilation[] =
-    "disable-skia-graphite-precompilation";
-const char kEnableSkiaGraphitePrecompilation[] =
-    "enable-skia-graphite-precompilation";
-
 // Enables ThreadControllerWithMessagePumpImpl's TimeKeeper UMA metrics using
 // CrGpuMain as suffix.
 const char kEnableGpuMainTimeKeeperMetrics[] =

@@ -4,7 +4,6 @@
 
 module viz.mojom;
 
-import "components/persistent_cache/mojom/persistent_cache.mojom";
 import "gpu/ipc/common/device_perf_info.mojom";
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
@@ -73,12 +72,6 @@ interface GpuService {
   // handle per client only one unique handle is expected.
   SetChannelDiskCacheHandle(
       int32 client_id, gpu.mojom.GpuDiskCacheHandle cache_handle);
-
-  // Sets the persistent cache pending backend for the given channel.
-  SetChannelPersistentCachePendingBackend(
-      int32 client_id,
-      gpu.mojom.GpuDiskCacheHandle cache_handle,
-      persistent_cache.mojom.PendingReadWriteBackend pending_backend);
 
   // Called by the browser when the last reference to a GPU disk cache handle
   // is gone. Results in the GPU process purging the in memory copy.

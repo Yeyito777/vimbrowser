@@ -851,8 +851,6 @@ IOSurfaceImageBacking::IOSurfaceImageBacking(
       framebuffer_attachment_angle_(framebuffer_attachment_angle),
       weak_factory_(this) {
   CHECK(io_surface_);
-  CHECK(!is_thread_safe ||
-        base::FeatureList::IsEnabled(features::kIOSurfaceMultiThreading));
 
   // Set the color space for the underlying IOSurface when it's used as overlay.
   gfx::IOSurfaceSetColorSpace(io_surface_.get(), color_space);

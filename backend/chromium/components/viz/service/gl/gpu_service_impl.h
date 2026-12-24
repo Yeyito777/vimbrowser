@@ -23,11 +23,9 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
-#include "components/viz/service/display_embedder/compositor_gpu_thread.h"
 #include "components/viz/service/gl/exit_code.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/shm_count.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/sequence_id.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_preferences.h"
@@ -140,10 +138,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void SetChannelDiskCacheHandle(
       int32_t client_id,
       const gpu::GpuDiskCacheHandle& handle) override;
-  void SetChannelPersistentCachePendingBackend(
-      int32_t client_id,
-      const gpu::GpuDiskCacheHandle& handle,
-      persistent_cache::PendingBackend pending_backend) override;
   void OnDiskCacheHandleDestoyed(
       const gpu::GpuDiskCacheHandle& handle) override;
   void CloseChannel(int32_t client_id) override;
@@ -231,10 +225,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
     return gpu_channel_manager_.get();
   }
 
-  CompositorGpuThread* compositor_gpu_thread() {
-    return compositor_gpu_thread_.get();
-  }
-
   gpu::SharedImageManager* shared_image_manager() {
     return gpu_channel_manager_->shared_image_manager();
   }
@@ -255,11 +245,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   scoped_refptr<base::SingleThreadTaskRunner>& main_runner() {
     return main_runner_;
-  }
-
-  scoped_refptr<base::SingleThreadTaskRunner> compositor_gpu_task_runner() {
-    return compositor_gpu_thread() ? compositor_gpu_thread()->task_runner()
-                                   : main_runner_;
   }
 
   gpu::GpuWatchdogThread* watchdog_thread() { return watchdog_thread_.get(); }
@@ -330,7 +315,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void OnForegroundedOnMainThread();
 
   void OnBackgroundCleanupGpuMainThread();
-  void OnBackgroundCleanupCompositorGpuThread();
 
   void WakeUpGpuOnMainThread();
 
@@ -391,7 +375,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   std::unique_ptr<media::MediaGpuChannelManager> media_gpu_channel_manager_;
 
   // Display compositor gpu thread.
-  std::unique_ptr<CompositorGpuThread> compositor_gpu_thread_;
 
   // Toggle gpu service on begin frame source which is used in main thread.
   RequestBeginFrameForGpuServiceCB request_begin_frame_for_gpu_service_cb_;
@@ -422,8 +405,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;
 #endif
 
-  gpu::GpuPersistentCacheCollection persistent_caches_;
-
   // An event that will be signalled when we shutdown. On some platforms it
   // comes from external sources.
   std::unique_ptr<base::WaitableEvent> owned_shutdown_event_;
@@ -444,13 +425,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   PriorityChangedCallback priority_changed_callback_;
 
   std::string shader_prefix_key_;
-
-  // This is flag is controlled by the finch experiment
-  // ClearGrShaderDiskCacheOnInvalidPrefix. Earlier this flag was assigned in
-  // ::LoadedBlob() instead of the constructor which was causing users to fall
-  // out of the finch experiment as ::LoadedBlob() is not called in the next
-  // browser start after the disk cache is cleared.
-  const bool clear_shader_cache_;
 
   base::WeakPtr<GpuServiceImpl> weak_ptr_;
   base::WeakPtrFactory<GpuServiceImpl> weak_ptr_factory_{this};

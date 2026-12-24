@@ -39,7 +39,6 @@
 #include "components/tracing/common/tracing_switches.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
-#include "components/viz/host/persistent_cache_sandboxed_file_factory.h"
 #include "content/browser/browser_child_process_host_impl.h"
 #include "content/browser/child_process_host_impl.h"
 #include "content/browser/child_process_launcher.h"
@@ -113,7 +112,6 @@
 #endif
 
 #if BUILDFLAG(IS_MAC)
-#include "content/browser/gpu/browser_child_process_backgrounded_bridge.h"
 #include "content/browser/gpu/ca_transaction_gpu_coordinator.h"
 #endif
 
@@ -240,12 +238,10 @@ static const char* const kSwitchNames[] = {
     switches::kEnableGpuMainTimeKeeperMetrics,
     switches::kEnableGpuRasterization,
     switches::kEnableSkiaGraphite,
-    switches::kEnableSkiaGraphitePrecompilation,
     switches::kDoubleBufferCompositing,
     switches::kHeadless,
     switches::kEnableLowEndDeviceMode,
     switches::kDisableSkiaGraphite,
-    switches::kDisableSkiaGraphitePrecompilation,
     switches::kDisableLowEndDeviceMode,
     switches::kProfilingAtStart,
     switches::kProfilingFile,
@@ -387,26 +383,6 @@ void BindDiscardableMemoryReceiverOnUI(
           discardable_memory::DiscardableSharedMemoryManager::Get()));
 }
 
-// Initialize PersistentCacheSandboxedFileFactory instance.
-// TODO(crbug.com/399642827): Consider moving this to
-// src/content/browser/browser_main_loop.cc once the persistent cache is used
-// for all cache types.
-void InitGpuPersistentCacheFileFactoryOnce() {
-  if ((features::kSkiaGraphiteDawnUsePersistentCache.Get() ||
-       base::FeatureList::IsEnabled(features::kGpuPersistentCache)) &&
-      !viz::PersistentCacheSandboxedFileFactory::GetInstance()) {
-    base::FilePath cache_root_dir =
-        GetContentClient()->browser()->GetGPUPersistentCacheDirectory();
-    if (cache_root_dir.empty()) {
-      // GetGPUPersistentCacheDirectory() can return empty string in tests.
-      // Disable caching in this case since PersistentCacheSandboxedFileFactory
-      // doesn't support relative paths.
-      return;
-    }
-    viz::PersistentCacheSandboxedFileFactory::CreateInstance(cache_root_dir);
-  }
-}
-
 }  // anonymous namespace
 
 // static
@@ -452,10 +428,6 @@ GpuProcessHost* GpuProcessHost::Get(GpuProcessKind kind, bool force_create) {
   if (BrowserMainRunner::ExitedMainMessageLoop()) {
     DLOG(ERROR) << "BrowserMainRunner::ExitedMainMessageLoop()";
     return nullptr;
-  }
-
-  if (kind != GPU_PROCESS_KIND_INFO_COLLECTION) {
-    InitGpuPersistentCacheFileFactoryOnce();
   }
 
   static int last_host_id = 0;
@@ -792,14 +764,6 @@ void GpuProcessHost::OnProcessLaunched() {
     process_id_ = process_->GetProcess().Pid();
     DCHECK_NE(base::kNullProcessId, process_id_);
     gpu_host_->SetProcessId(process_id_);
-
-#if BUILDFLAG(IS_MAC)
-    if (base::FeatureList::IsEnabled(features::kAdjustGpuProcessPriority)) {
-      browser_child_process_backgrounded_bridge_ =
-          std::make_unique<BrowserChildProcessBackgroundedBridge>(
-              process_.get());
-    }
-#endif
   }
 }
 

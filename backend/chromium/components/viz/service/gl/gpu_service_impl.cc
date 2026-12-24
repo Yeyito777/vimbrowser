@@ -29,7 +29,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "components/persistent_cache/pending_backend.h"
 #include "components/startup_metric_utils/gpu/startup_metric_utils.h"
 #include "components/version_info/version_info.h"
 #include "components/viz/common/features.h"
@@ -79,9 +78,6 @@
 #include "ui/gl/init/gl_factory.h"
 #include "url/gurl.h"
 
-
-
-
 #if BUILDFLAG(IS_APPLE)
 #include "ui/base/cocoa/quartz_util.h"
 #endif
@@ -92,7 +88,6 @@
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #endif
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
@@ -123,22 +118,6 @@ bool IsAcceleratedJpegDecodeSupported() {
   return false;
 }
 
-gpu::GpuPersistentCache::AsyncDiskWriteOpts
-GetPersistentCacheAsyncDiskWriteOpts() {
-  gpu::GpuPersistentCache::AsyncDiskWriteOpts async_opts;
-  // The GpuPersistentCache uses a task runner for doing disk writes in the
-  // background. These are low priority tasks but once the task starts running,
-  // we do not want it to be interrupted because it holds locks on the database.
-  // This behaviour is achieved with the BEST_EFFORT priority and
-  // MUST_USE_FOREGROUND policy.
-  async_opts.task_runner = base::ThreadPool::CreateSequencedTaskRunner(
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::ThreadPolicy::MUST_USE_FOREGROUND,
-       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN});
-  async_opts.max_pending_bytes_to_write = gpu::GetDefaultGpuDiskCacheSize();
-  return async_opts;
-}
-
 }  // namespace
 
 GpuServiceImpl::GpuServiceImpl(
@@ -159,15 +138,10 @@ GpuServiceImpl::GpuServiceImpl(
           gpu_feature_info_.enabled_gpu_driver_bug_workarounds),
       gpu_info_for_hardware_gpu_(gpu_info_for_hardware_gpu),
       gpu_feature_info_for_hardware_gpu_(gpu_feature_info_for_hardware_gpu),
-      gpu_extra_info_(gpu_extra_info),
 #if BUILDFLAG(ENABLE_VULKAN)
       vulkan_implementation_(init_params.vulkan_implementation),
 #endif
-      persistent_caches_(
-          /*max_in_memory_cache_size=*/gpu::GetDefaultGpuDiskCacheSize(),
-          /*async_write_options=*/GetPersistentCacheAsyncDiskWriteOpts()),
-      clear_shader_cache_(base::FeatureList::IsEnabled(
-          features::kClearGrShaderDiskCacheOnInvalidPrefix)) {
+      gpu_extra_info_(gpu_extra_info) {
   DCHECK(!io_runner_->BelongsToCurrentThread());
 
 #if BUILDFLAG(ENABLE_VULKAN)
@@ -181,13 +155,12 @@ GpuServiceImpl::GpuServiceImpl(
     bool is_native_gl =
         gpu_info_.gpu.vendor_id != 0xffff && gpu_info_.gpu.vendor_id != 0;
 
-    const bool is_thread_safe = features::IsDrDcEnabled(gpu_feature_info);
-
     // If GL is using a real GPU, the gpu_info will be passed in and vulkan will
     // use the same GPU.
     vulkan_context_provider_ = VulkanInProcessContextProvider::Create(
         vulkan_implementation_, gpu_preferences_.vulkan_heap_memory_limit,
-        gpu_preferences_.vulkan_sync_cpu_memory_limit, is_thread_safe,
+        gpu_preferences_.vulkan_sync_cpu_memory_limit,
+        /*is_thread_safe=*/false,
         (is_native_vulkan && is_native_gl) ? &gpu_info_ : nullptr);
     if (!vulkan_context_provider_) {
       DLOG(ERROR) << "Failed to create Vulkan context provider.";
@@ -207,26 +180,19 @@ GpuServiceImpl::GpuServiceImpl(
     if (dawn_context_provider_) {
       // GpuServiceImpl holds the instance of DawnContextProvider, so it
       // outlives the DawnContextProvider.
-      if (features::kSkiaGraphiteDawnUsePersistentCache.Get()) {
-        auto persistent_cache =
-            persistent_caches_.GetCache(gpu::kGraphiteDawnGpuDiskCacheHandle);
-        dawn_context_provider_->SetCachingInterface(
-            std::move(persistent_cache));
-      } else {
-        auto cache_blob_callback = base::BindRepeating(
-            [](GpuServiceImpl* self, const std::string& key,
-               const std::string& blob) {
-              self->StoreBlobToDisk(gpu::kGraphiteDawnGpuDiskCacheHandle, key,
-                                    blob);
-            },
-            base::Unretained(this));
-        auto dawn_caching_interface =
-            dawn_caching_interface_factory_->CreateInstance(
-                gpu::kGraphiteDawnGpuDiskCacheHandle,
-                std::move(cache_blob_callback));
-        dawn_context_provider_->SetCachingInterface(
-            std::move(dawn_caching_interface));
-      }
+      auto cache_blob_callback = base::BindRepeating(
+          [](GpuServiceImpl* self, const std::string& key,
+             const std::string& blob) {
+            self->StoreBlobToDisk(gpu::kGraphiteDawnGpuDiskCacheHandle, key,
+                                  blob);
+          },
+          base::Unretained(this));
+      auto dawn_caching_interface =
+          dawn_caching_interface_factory_->CreateInstance(
+              gpu::kGraphiteDawnGpuDiskCacheHandle,
+              std::move(cache_blob_callback));
+      dawn_context_provider_->SetCachingInterface(
+          std::move(dawn_caching_interface));
     }
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
@@ -234,12 +200,7 @@ GpuServiceImpl::GpuServiceImpl(
   weak_ptr_ = weak_ptr_factory_.GetWeakPtr();
 }
 
-GpuServiceImpl::GpuServiceImpl()
-    : persistent_caches_(
-          /*max_in_memory_cache_size=*/gpu::GetDefaultGpuDiskCacheSize(),
-          /*async_write_options=*/GetPersistentCacheAsyncDiskWriteOpts()),
-      clear_shader_cache_(base::FeatureList::IsEnabled(
-          features::kClearGrShaderDiskCacheOnInvalidPrefix)) {}
+GpuServiceImpl::GpuServiceImpl() = default;
 
 GpuServiceImpl::~GpuServiceImpl() {
   if (main_runner_) {
@@ -250,7 +211,6 @@ GpuServiceImpl::~GpuServiceImpl() {
   is_exiting_.Set();
 
   bind_task_tracker_.TryCancelAll();
-
 
   // Destroy the receiver on the IO thread.
   {
@@ -271,7 +231,6 @@ GpuServiceImpl::~GpuServiceImpl() {
   if (watchdog_thread_)
     watchdog_thread_->OnGpuProcessTearDown();
 
-  compositor_gpu_thread_.reset();
   media_gpu_channel_manager_.reset();
   gpu_channel_manager_.reset();
 
@@ -386,49 +345,10 @@ void GpuServiceImpl::InitializeWithHostInternal(
       scheduler_, sync_point_manager, shared_image_manager, gpu_feature_info_,
       &use_shader_cache_shm_count_->data, std::move(default_offscreen_surface),
       vulkan_context_provider(), dawn_context_provider(),
-      dawn_caching_interface_factory(), gr_context_options_provider_,
-      &persistent_caches_);
+      dawn_caching_interface_factory(), gr_context_options_provider_);
 
   media_gpu_channel_manager_ = std::make_unique<media::MediaGpuChannelManager>(
       gpu_channel_manager_.get());
-
-  // Create and Initialize compositor gpu thread.
-  if (features::IsDrDcEnabled(gpu_feature_info_)) {
-    // Add a crash key for DrDC.
-    static auto* drdc_crash_key = base::debug::AllocateCrashKeyString(
-        "is-drdc-enabled", base::debug::CrashKeySize::Size32);
-    base::debug::SetCrashKeyString(drdc_crash_key, "1");
-
-    CompositorGpuThread::CreateParams params;
-    params.gpu_channel_manager = gpu_channel_manager_.get();
-    params.display =
-        gpu_channel_manager_->default_offscreen_surface()
-            ? gpu_channel_manager_->default_offscreen_surface()->GetGLDisplay()
-            : nullptr;
-    params.enable_watchdog = !!watchdog_thread_;
-
-#if BUILDFLAG(ENABLE_VULKAN)
-    params.vulkan_implementation = vulkan_implementation_;
-    params.device_queue = vulkan_context_provider_
-                              ? vulkan_context_provider_->GetDeviceQueue()
-                              : nullptr;
-#endif
-#if BUILDFLAG(SKIA_USE_DAWN)
-    // Initialize the thread-safe GraphiteSharedContext before starting the DrDC
-    // thread to prevent a race on accessing it via SharedContextState.
-    if (dawn_context_provider_ &&
-        dawn_context_provider_->use_thread_safe_shared_context()) {
-      dawn_context_provider_->InitializeThreadSafeGraphiteContext(
-          gpu::GetDefaultGraphiteContextOptions(gpu_driver_bug_workarounds_),
-          &use_shader_cache_shm_count_->data);
-    }
-    params.dawn_context_provider = dawn_context_provider_.get();
-#endif
-
-    compositor_gpu_thread_ = CompositorGpuThread::Create(params);
-  }
-
-  UMA_HISTOGRAM_BOOLEAN("GPU.DrDcEnabled", !!compositor_gpu_thread_);
 
 }
 
@@ -461,8 +381,6 @@ void GpuServiceImpl::SetPriorityChangedCallback(
   DCHECK(main_runner_->BelongsToCurrentThread());
   priority_changed_callback_ = std::move(callback);
 }
-
-
 
 void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
     mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
@@ -500,23 +418,13 @@ void GpuServiceImpl::GetVideoMemoryUsageStats(
   gpu::VideoMemoryUsageStats video_memory_usage_stats;
   gpu_channel_manager_->GetVideoMemoryUsageStats(&video_memory_usage_stats);
 
-  if (compositor_gpu_thread()) {
-    // when DrDC is enabled, add SKIA and SHARED_CONTEXT_STATE memory from
-    // CompositorGpuThread.
-    compositor_gpu_thread()->AddVideoMemoryUsageStatsOnCompositorGpu(
-        std::move(callback), video_memory_usage_stats);
-  } else {
-    std::move(callback).Run(video_memory_usage_stats);
-  }
+  std::move(callback).Run(video_memory_usage_stats);
 }
-
 
 void GpuServiceImpl::LoseAllContexts() {
   if (IsExiting())
     return;
   gpu_channel_manager_->LoseAllContexts();
-  if (compositor_gpu_thread_)
-    compositor_gpu_thread_->LoseContext();
 }
 
 void GpuServiceImpl::DidCreateContextSuccessfully() {
@@ -594,13 +502,6 @@ void GpuServiceImpl::LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
       // Remove the prefix from the key before load.
       no_prefix_key = key.substr(prefix.length() + 1);
     } else {
-      // If the prefix is not ok, its likely that all the other entries in the
-      // cache will have prefix that does not matches. Clear the whole disk
-      // cache in that case to remove all stale entries and make room for newer
-      // entries.
-      if (clear_shader_cache_) {
-        gpu_host_->ClearGrShaderDiskCache();
-      }
       return;
     }
   }
@@ -680,11 +581,7 @@ void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
     return;
   }
   mojo::MessagePipe pipe;
-  if (features::IsLegacyIpcDisabled()) {
-    gpu_channel->Start(std::move(pipe.handle0));
-  } else {
-    gpu_channel->Init(pipe.handle0.release(), shutdown_event_);
-  }
+  gpu_channel->Init(pipe.handle0.release(), shutdown_event_);
 
   media_gpu_channel_manager_->AddChannel(client_id, channel_token);
 
@@ -706,27 +603,6 @@ void GpuServiceImpl::SetChannelClientPid(int32_t client_id,
   // this condition is reasonable.
   DCHECK_NE(client_pid, base::kNullProcessId);
   gpu_channel_manager_->SetChannelClientPid(client_id, client_pid);
-}
-
-void GpuServiceImpl::SetChannelPersistentCachePendingBackend(
-    int32_t client_id,
-    const gpu::GpuDiskCacheHandle& handle,
-    persistent_cache::PendingBackend pending_backend) {
-  TRACE_EVENT2("gpu", "GpuServiceImpl::SetChannelPersistentCachePendingBackend",
-               "client_id", client_id, "handle_type", GetHandleType(handle));
-
-  // TODO(399642827): Support persistent cache for non-reserved clients (WebGPU,
-  // WebGL)
-  CHECK(gpu::IsReservedGpuDiskCacheHandle(handle));
-  // The persistent cache does not use a separate cache for the display
-  // compositor.
-  CHECK_NE(client_id, gpu::kDisplayCompositorClientId);
-
-  scoped_refptr<gpu::GpuPersistentCache> cache =
-      persistent_caches_.GetCache(handle);
-  CHECK(cache);
-  cache->InitializeCache(std::move(pending_backend),
-                         use_shader_cache_shm_count_);
 }
 
 void GpuServiceImpl::SetChannelDiskCacheHandle(
@@ -844,16 +720,6 @@ void GpuServiceImpl::DestroyAllChannels() {
 }
 
 void GpuServiceImpl::OnBackgroundCleanup() {
-  OnBackgroundCleanupGpuMainThread();
-  OnBackgroundCleanupCompositorGpuThread();
-}
-
-void GpuServiceImpl::OnBackgroundCleanupGpuMainThread() {
-  // Currently only called on Android.
-  NOTREACHED();
-}
-
-void GpuServiceImpl::OnBackgroundCleanupCompositorGpuThread() {
   // Currently only called on Android.
   NOTREACHED();
 }
@@ -862,8 +728,6 @@ void GpuServiceImpl::OnBackgrounded() {
   DCHECK(io_runner_->BelongsToCurrentThread());
   if (watchdog_thread_)
     watchdog_thread_->OnBackgrounded();
-  if (compositor_gpu_thread_)
-    compositor_gpu_thread_->OnBackgrounded();
 
   main_runner_->PostTask(
       FROM_HERE,
@@ -888,8 +752,6 @@ void GpuServiceImpl::OnForegrounded() {
   DCHECK(io_runner_->BelongsToCurrentThread());
   if (watchdog_thread_)
     watchdog_thread_->OnForegrounded();
-  if (compositor_gpu_thread_)
-    compositor_gpu_thread_->OnForegrounded();
 
   main_runner_->PostTask(
       FROM_HERE,
@@ -1013,7 +875,6 @@ void GpuServiceImpl::SetMjpegDecodeAcceleratorBeginFrameCB(
   mjpeg_decode_accelerator_begin_frame_cb_ = std::move(cb);
 }
 
-
 gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
   owned_sync_point_manager_ = std::make_unique<gpu::SyncPointManager>();
   return owned_sync_point_manager_.get();
@@ -1021,19 +882,9 @@ gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
 
 gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager(
     bool supports_overlays) {
-  // When using real buffers for testing overlay configurations, we need
-  // access to SharedImageManager on the viz thread to obtain the buffer
-  // corresponding to a mailbox.
-  const bool display_context_on_another_thread =
-      features::IsDrDcEnabled(gpu_feature_info_);
-
-  // |display_context_on_another_thread|,
-  // kAlwaysUseRealBufferTestingOnOzone, and kSharedBitmapToSharedImage
-  // requires |thread_safe_manager| to be true.
-  bool thread_safe_manager = true;
+  // The viz thread reads shared bitmaps through the manager.
   owned_shared_image_manager_ = std::make_unique<gpu::SharedImageManager>(
-      thread_safe_manager, display_context_on_another_thread,
-      vulkan_context_provider(), io_runner_);
+      /*thread_safe=*/true, vulkan_context_provider(), io_runner_);
 #if BUILDFLAG(IS_OZONE)
   owned_shared_image_manager_->SetSupportsOverlays(supports_overlays);
 #endif

@@ -109,45 +109,7 @@ VideoDecoderType GetActualPlatformDecoderImplementation(
           return VideoDecoderType::kUnknown;
         }
       }
-#if BUILDFLAG(ENABLE_VULKAN)
-      if (gpu_preferences.gr_context_type != gpu::GrContextType::kVulkan) {
-        return VideoDecoderType::kUnknown;
-      }
-      if (!base::FeatureList::IsEnabled(features::kVulkanFromANGLE)) {
-        return VideoDecoderType::kUnknown;
-      }
-      if (!base::FeatureList::IsEnabled(features::kDefaultANGLEVulkan)) {
-        return VideoDecoderType::kUnknown;
-      }
-      // If Vulkan is active, check Vulkan info if VaapiVideoDecoder is allowed.
-      if (!gpu_info.vulkan_info.has_value()) {
-        return VideoDecoderType::kUnknown;
-      }
-      if (gpu_info.vulkan_info->physical_devices.empty()) {
-        return VideoDecoderType::kUnknown;
-      }
-      constexpr int kIntel = 0x8086;
-      const auto& device = gpu_info.vulkan_info->physical_devices[0];
-      switch (device.properties.vendorID) {
-        case kIntel: {
-          if (device.properties.driverVersion < VK_MAKE_VERSION(21, 1, 5)) {
-            return VideoDecoderType::kUnknown;
-          }
-          return VideoDecoderType::kVaapi;
-        }
-        default: {
-          // NVIDIA drivers have a broken implementation of most va_* methods,
-          // ARM & AMD aren't tested yet, and ImgTec/Qualcomm don't have a vaapi
-          // driver.
-          if (base::FeatureList::IsEnabled(kVaapiIgnoreDriverChecks)) {
-            return VideoDecoderType::kVaapi;
-          }
-          return VideoDecoderType::kUnknown;
-        }
-      }
-#else
       return VideoDecoderType::kUnknown;
-#endif  // BUILDFLAG(ENABLE_VULKAN)
     }
     default:
       return VideoDecoderType::kUnknown;

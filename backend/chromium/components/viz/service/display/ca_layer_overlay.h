@@ -70,11 +70,9 @@ class VIZ_SERVICE_EXPORT CALayerOverlayProcessor {
   const bool overlays_allowed_;
 
   // Controls the feature of replacying all quads with overlays is enabled.
-  const bool enable_ca_renderer_;
 
   // Controls the feature of putting HDR videos into underlays if the
   // CARenderer fails (so that we can use the tone mapping provided by macOS).
-  const bool enable_hdr_underlays_;
 
   // The error code in ProcessForCALayerOverlays()
   gfx::CALayerResult ca_layer_result_ = gfx::kCALayerSuccess;

@@ -36,15 +36,6 @@ void GetEGLInitDisplays(bool supports_angle_d3d,
                         const base::CommandLine* command_line,
                         std::vector<DisplayType>* init_displays) {
   TRACE_EVENT("gpu,startup", "gl_display_initializer::GetEGLInitDisplays");
-  // Check which experiment groups we're in. Check these early in the function
-  // so that finch assigns a group before the final decision to use the API is
-  // made. If we check too late, it will appear that some users are missing from
-  // the group if they are falling back to another path due to crashes or
-  // missing support.
-  bool default_angle_metal =
-      base::FeatureList::IsEnabled(features::kDefaultANGLEMetal);
-  bool default_angle_vulkan = features::IsDefaultANGLEVulkan();
-
   // If we're already requesting software GL, make sure we don't fallback to the
   // GPU
   bool force_software_gl =
@@ -68,13 +59,9 @@ void GetEGLInitDisplays(bool supports_angle_d3d,
     return;
   }
 
-  if (supports_angle_metal && use_angle_default && default_angle_metal &&
+  if (supports_angle_metal && use_angle_default &&
       !GetGlWorkarounds().disable_metal) {
     AddInitDisplay(init_displays, ANGLE_METAL);
-  }
-
-  if (supports_angle_vulkan && use_angle_default && default_angle_vulkan) {
-    AddInitDisplay(init_displays, ANGLE_VULKAN);
   }
 
   if (supports_angle_d3d) {

@@ -266,7 +266,7 @@ bool SoftwareGLAllowed() {
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
   return !command_line->HasSwitch(switches::kDisableSoftwareRasterizer) &&
-         features::IsAnySoftwareGLAllowed(command_line);
+         features::IsSwiftShaderAllowed(command_line);
 }
 
 // These values are logged to UMA. Entries should not be renumbered and numeric
@@ -354,10 +354,6 @@ void GpuDataManagerImplPrivate::InitializeGpuModes() {
     // On Fuchsia Vulkan must be used when it's enabled by the WebEngine
     // embedder. Falling back to SW compositing in that case is not supported.
     fallback_modes_.push_back(gpu::GpuMode::HARDWARE_GL);
-    // Prefer Vulkan over GL if enabled.
-    if (features::IsUsingVulkan()) {
-      fallback_modes_.push_back(gpu::GpuMode::HARDWARE_VULKAN);
-    }
   }
 
   FallBackToNextGpuMode();
@@ -1121,11 +1117,8 @@ void GpuDataManagerImplPrivate::FallBackToNextGpuMode() {
 void GpuDataManagerImplPrivate::FallBackToNextGpuModeDueToCrash() {
   FallBackToNextGpuMode();
 
-  // If we fell back to sofware GL due to crashes and it is disabled with a
-  // feature. Fall back again.
-  if (gpu_mode_ == gpu::GpuMode::SOFTWARE_GL &&
-      !features::IsSoftwareGLFallbackDueToCrashesAllowed(
-          base::CommandLine::ForCurrentProcess())) {
+  // Never use software GL because of a crash. Fall back again.
+  if (gpu_mode_ == gpu::GpuMode::SOFTWARE_GL) {
     FallBackToNextGpuMode();
     DCHECK_NE(gpu_mode_, gpu::GpuMode::SOFTWARE_GL);
   }

@@ -221,29 +221,6 @@ void GL_APIENTRY PassthroughGLDebugMessageCallback(GLenum source,
                     command_decoder->GetLogger());
 }
 
-GLsizeiptr GL_APIENTRY
-PassthroughGLBlobCacheGetCallback(const void* key,
-                                  GLsizeiptr key_size,
-                                  void* value,
-                                  GLsizeiptr value_size,
-                                  const void* user_param) {
-  DCHECK(user_param != nullptr);
-  GLES2DecoderPassthroughImpl* command_decoder =
-      static_cast<GLES2DecoderPassthroughImpl*>(const_cast<void*>(user_param));
-  return command_decoder->BlobCacheGet(key, key_size, value, value_size);
-}
-
-void GL_APIENTRY PassthroughGLBlobCacheSetCallback(const void* key,
-                                                   GLsizeiptr key_size,
-                                                   const void* value,
-                                                   GLsizeiptr value_size,
-                                                   const void* user_param) {
-  DCHECK(user_param != nullptr);
-  GLES2DecoderPassthroughImpl* command_decoder =
-      static_cast<GLES2DecoderPassthroughImpl*>(const_cast<void*>(user_param));
-  command_decoder->BlobCacheSet(key, key_size, value, value_size);
-}
-
 void RunCallbacks(std::vector<base::OnceClosure> callbacks) {
   for (base::OnceClosure& callback : callbacks) {
     std::move(callback).Run();
@@ -938,11 +915,6 @@ gpu::ContextResult GLES2DecoderPassthroughImpl::Initialize(
 
 #undef FAIL_INIT_IF_NOT
 
-  if (feature_info_->feature_flags().angle_blob_cache) {
-    api()->glBlobCacheCallbacksANGLEFn(PassthroughGLBlobCacheSetCallback,
-                                       PassthroughGLBlobCacheGetCallback, this);
-  }
-
   resources_ = group_->passthrough_resources();
 
   // Query information about the texture units
@@ -1066,9 +1038,6 @@ gpu::ContextResult GLES2DecoderPassthroughImpl::Initialize(
 }
 
 void GLES2DecoderPassthroughImpl::Destroy(bool have_context) {
-  if (have_context && feature_info_->feature_flags().angle_blob_cache) {
-    api()->glBlobCacheCallbacksANGLEFn(nullptr, nullptr, nullptr);
-  }
 
   if (have_context) {
     FlushErrors();
@@ -1531,52 +1500,6 @@ void GLES2DecoderPassthroughImpl::OnDebugMessage(GLenum source,
   if (type == GL_DEBUG_TYPE_ERROR && source == GL_DEBUG_SOURCE_API) {
     had_error_callback_ = true;
   }
-}
-
-GLsizeiptr GLES2DecoderPassthroughImpl::BlobCacheGet(const void* key,
-                                                     GLsizeiptr key_size,
-                                                     void* value,
-                                                     GLsizeiptr value_size) {
-  PassthroughProgramCache* cache = get_passthrough_program_cache();
-  if (!cache) {
-    return 0;
-  }
-
-  if (key_size < 0) {
-    return 0;
-  }
-
-  const uint8_t* key_begin = reinterpret_cast<const uint8_t*>(key);
-  PassthroughProgramCache::Key entry_key(key_begin,
-                                         UNSAFE_TODO(key_begin + key_size));
-  return cache->Get(entry_key, value, value_size);
-}
-
-void GLES2DecoderPassthroughImpl::BlobCacheSet(const void* key,
-                                               GLsizeiptr key_size,
-                                               const void* value,
-                                               GLsizeiptr value_size) {
-  PassthroughProgramCache* cache = get_passthrough_program_cache();
-  if (!cache) {
-    return;
-  }
-
-  if (key_size < 0 || value_size < 0) {
-    return;
-  }
-
-  const uint8_t* key_begin = reinterpret_cast<const uint8_t*>(key);
-  PassthroughProgramCache::Key entry_key(key_begin,
-                                         UNSAFE_TODO(key_begin + key_size));
-
-  const uint8_t* value_begin = reinterpret_cast<const uint8_t*>(value);
-  PassthroughProgramCache::Value entry_value(
-      value_begin, UNSAFE_TODO(value_begin + value_size));
-
-  cache->Set(
-      std::move(entry_key), std::move(entry_value),
-      base::BindRepeating(&DecoderClient::CacheBlob, base::Unretained(client()),
-                          gpu::GpuDiskCacheType::kGlShaders));
 }
 
 const char* GLES2DecoderPassthroughImpl::GetCommandName(

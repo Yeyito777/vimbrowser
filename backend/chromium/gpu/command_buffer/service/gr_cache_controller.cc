@@ -114,15 +114,6 @@ void GrCacheController::PurgeGrCache(uint64_t idle_id) {
     context_state_->gr_context()->freeGpuResources();
   }
 
-  // Skia may have released resources, but the driver may not process that
-  // without a flush.
-  if (features::EnablePruneOldTransferCacheEntries()) {
-    GrFlushInfo flush_info;
-    gpu::AddVulkanCleanupTaskForSkiaFlush(context_state_->vk_context_provider(),
-                                          &flush_info);
-    context_state_->gr_context()->flush(flush_info);
-    context_state_->gr_context()->submit();
-  }
   if (context_state_->GrContextIsGL()) {
     auto* api = gl::g_current_gl_context;
     api->glFlushFn();

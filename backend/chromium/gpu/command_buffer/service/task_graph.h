@@ -5,7 +5,6 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_TASK_GRAPH_H_
 #define GPU_COMMAND_BUFFER_SERVICE_TASK_GRAPH_H_
 
-#include <map>
 #include <vector>
 
 #include "base/containers/circular_deque.h"
@@ -19,7 +18,6 @@
 #include "base/time/time.h"
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/gpu_command_buffer_service_export.h"
-#include "gpu/command_buffer/service/retaining_one_shot_timer_holder.h"
 #include "gpu/command_buffer/service/sequence_id.h"
 #include "gpu/command_buffer/service/sync_point_manager.h"
 
@@ -108,9 +106,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
 
   ~TaskGraph();
 
-  static constexpr base::TimeDelta kMaxValidationDelay = base::Seconds(6);
-  static constexpr base::TimeDelta kMinValidationDelay = base::Seconds(3);
-
   void AddSequence(std::unique_ptr<Sequence> sequence) LOCKS_EXCLUDED(lock_);
 
   // Creates a SyncPointClientState object associated with the sequence.
@@ -122,10 +117,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
   void DestroySequence(SequenceId sequence_id) LOCKS_EXCLUDED(lock_);
 
   SyncPointManager* sync_point_manager() { return sync_point_manager_; }
-
-  bool graph_validation_enabled() const {
-    return sync_point_manager_->graph_validation_enabled();
-  }
 
   // Returns the lock that must be held when accessing Sequence instances
   // directly. Please also see comments of GetSequence().
@@ -139,22 +130,12 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
   // one calls DestroySequence() to destroy this sequence.
   Sequence* GetSequence(SequenceId sequence_id) EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
-  // Validates task dependencies, starting from `root_sequence`.
-  void ValidateSequenceTaskFenceDeps(Sequence* root_sequence)
-      LOCKS_EXCLUDED(lock_);
-
   class GPU_COMMAND_BUFFER_SERVICE_EXPORT Sequence {
    public:
-    // `validation_runner` is used for task dependency validation when
-    // graph-based validation is enabled. If not provided, validation is not
-    // automatically run and it is the sequence owner's responsibility to call
-    // ValidateSequenceTaskFenceDeps().
-    //
     // If `namespace_id` is valid, also creates a SyncPointClientState that
     // lasts as long as the sequence itself.
-    Sequence(
+    explicit Sequence(
         TaskGraph* task_graph,
-        scoped_refptr<base::SingleThreadTaskRunner> validation_runner,
         CommandBufferNamespace namespace_id = CommandBufferNamespace::INVALID,
         CommandBufferId command_buffer_id = {});
 
@@ -284,7 +265,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
     };
 
     using WaitFenceSet = base::flat_set<WaitFence>;
-    using WaitFenceConstIter = typename WaitFenceSet::const_iterator;
 
     struct Task {
       Task(Task&& other);
@@ -306,14 +286,7 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
       // as it is updated for all fences.
       base::TimeTicks running_ready = base::TimeTicks::Now();
       base::TimeTicks first_dependency_added;
-      base::TimeTicks registration = base::TimeTicks::Now();
-
-      // Records whether this task has been validated. Used if graph validation
-      // is enabled.
-      bool validated = false;
     };
-
-    using TaskIter = typename base::circular_deque<Task>::iterator;
 
     // Must NOT be accessed under `&TaskGraph::lock_`.
     void Destroy() LOCKS_EXCLUDED(&TaskGraph::lock_);
@@ -321,15 +294,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
     scoped_refptr<SyncPointClientState> TakeSyncPointClientState(
         CommandBufferNamespace namespace_id,
         CommandBufferId command_buffer_id)
-        EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
-
-    void UpdateValidationTimer() EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
-
-    // Returns the range of wait fences for `task`.
-    std::pair<WaitFenceConstIter, WaitFenceConstIter> GetTaskWaitFences(
-        const Task& task) const EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
-
-    const Task* FindReleaseTask(const SyncToken& sync_token) const
         EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
 
     base::OnceClosure CreateTaskClosure(TaskCallback task_callback);
@@ -342,10 +306,8 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
         GUARDED_BY(&TaskGraph::lock_);
 
     // While processing a task, the task is removed from `tasks_`. This field is
-    // used to preserve `release` of the task. So that it can be used in task
-    // dependency validation; or if the task is later continued. In task
-    // dependency validation, `current_task_release_` is treated as if it has
-    // been released, because it no long has any precondition.
+    // used to preserve `release` of the task, in case the task is later
+    // continued.
     SyncToken current_task_release_ GUARDED_BY(&TaskGraph::lock_);
 
     // Deque of tasks. Tasks are inserted at the back with increasing order
@@ -362,19 +324,10 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
     // Not supposed to be accessed from multiple thread simultaneously. It is
     // updated by BeginTask() and called by user task callback.
     FenceSyncReleaseDelegate release_delegate_;
-
-    scoped_refptr<RetainingOneShotTimerHolder> validation_timer_;
   };
 
  private:
   friend class ScopedSyncPointClientState;
-
-  // Records the validation state for a sequence.
-  struct ValidateState {
-    // Next task in the sequence to validate.
-    Sequence::TaskIter next_to_validate;
-    bool validating = false;
-  };
 
   void SyncTokenFenceReleased(const SyncToken& sync_token,
                               uint32_t order_num,
@@ -387,36 +340,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
                                    CommandBufferNamespace namespace_id,
                                    CommandBufferId command_buffer_id)
       LOCKS_EXCLUDED(lock_);
-
-  using ReleaseMap = base::flat_map<SyncPointClientId, uint64_t>;
-
-  // Note: GetSequenceValidateState() implementation requires a container that
-  // doesn't invalidate references to existing elements on insertion. Therefore,
-  // base::flat_map cannot be used.
-  using ValidateStateMap = std::map<SequenceId, ValidateState>;
-
-  // Validates dependencies for the task of `task_iter` on `sequence`.
-  //
-  // `pending_releases`: releases that are supposed to happen once the validated
-  // tasks are executed.
-  // `force_releases`: releases that need to be forcefully done to avoid invalid
-  // waits.
-  // `validate_states`: validation state of all the sequences.
-  void ValidateTaskFenceDeps(Sequence* sequence,
-                             Sequence::TaskIter task_iter,
-                             ReleaseMap* pending_releases,
-                             ReleaseMap* force_releases,
-                             ValidateStateMap* validate_states)
-      EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Gets ValidateState for given `sequence`. It does necessary initialization
-  // if the object hasn't been created yet, including updating
-  // `pending_releases` with release of the currently ongoing task and validated
-  // tasks.
-  ValidateState& GetSequenceValidateState(ValidateStateMap* validate_states,
-                                          ReleaseMap* pending_releases,
-                                          Sequence* sequence)
-      EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
   mutable base::Lock lock_;
 

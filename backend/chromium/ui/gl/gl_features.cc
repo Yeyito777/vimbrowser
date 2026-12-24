@@ -5,29 +5,12 @@
 #include "ui/gl/gl_features.h"
 
 #include "base/command_line.h"
-#include "base/feature_list.h"
 #include "base/strings/string_split.h"
-#include "base/system/sys_info.h"
 #include "build/build_config.h"
 #include "ui/gl/gl_switches.h"
 
-
-#if BUILDFLAG(IS_MAC)
-#include "base/mac/mac_util.h"
-#endif
-
-
-
 namespace features {
 namespace {
-
-
-BASE_FEATURE(kForceANGLEFeatures, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<std::string> kForcedANGLEEnabledFeaturesFP{
-    &kForceANGLEFeatures, "EnabledFeatures", ""};
-const base::FeatureParam<std::string> kForcedANGLEDisabledFeaturesFP{
-    &kForceANGLEFeatures, "DisabledFeatures", ""};
 
 void SplitAndAppendANGLEFeatureList(const std::string& list,
                                     std::vector<std::string>& out_features) {
@@ -39,80 +22,17 @@ void SplitAndAppendANGLEFeatureList(const std::string& list,
 
 }  // namespace
 
-#if BUILDFLAG(IS_APPLE)
-BASE_FEATURE(kGpuVsync, base::FEATURE_DISABLED_BY_DEFAULT);
-#else
-BASE_FEATURE(kGpuVsync, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-
-#if BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
-// Use the passthrough command decoder by default.  This can be overridden with
-// the --use-cmd-decoder=passthrough or --use-cmd-decoder=validating flags.
-// Feature lives in ui/gl because it affects the GL binding initialization on
-// platforms that would otherwise not default to using EGL bindings.
-BASE_FEATURE(kDefaultPassthroughCommandDecoder,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Add a small delay in shader compiling if validating command decoder is used.
-// This is to verify if passthrough command decoder impacting negatively top
-// level metrics could be due to slower shader compiling.
-BASE_FEATURE(kAddDelayToGLCompileShader, base::FEATURE_DISABLED_BY_DEFAULT);
-// Histogram |GrCompileShaderUs| mean is 1.8ms (native) vs 3.1ms (ANGLE).
-// Therefore, we add a 1.3ms delay to shader compiling.
-constexpr base::FeatureParam<base::TimeDelta> kGLCompileShaderDelay = {
-    &kAddDelayToGLCompileShader, /*name=*/"interval",
-    /*default_value=*/base::Microseconds(1300)};
-#endif  // !defined(PASSTHROUGH_COMMAND_DECODER_LAUNCHED)
-
-// Controls whether the GPU process falls back to software if GLES3 is not
-// supported.
-BASE_FEATURE(kFallbackToSWIfGLES3NotSupported,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-
 bool UseGpuVsync() {
-  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kDisableGpuVsync) &&
-         base::FeatureList::IsEnabled(features::kGpuVsync);
-}
-
-bool IsAndroidFrameDeadlineEnabled() {
+#if BUILDFLAG(IS_APPLE)
   return false;
-}
-
-bool UsePassthroughCommandDecoder() {
-#if !BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
-  return true;
 #else
-
-  if (!base::FeatureList::IsEnabled(kDefaultPassthroughCommandDecoder))
-    return false;
-
-
-  return true;
-#endif  // defined(PASSTHROUGH_COMMAND_DECODER_LAUNCHED)
-}
-
-#if DCHECK_IS_ON()
-bool IsANGLEValidationEnabled() {
-  return true;
-}
-#else
-// Enables the use of ANGLE validation for EGL and GL (non-WebGL) contexts.
-BASE_FEATURE(kDefaultEnableANGLEValidation, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsANGLEValidationEnabled() {
-  return base::FeatureList::IsEnabled(kDefaultEnableANGLEValidation) &&
-         UsePassthroughCommandDecoder();
-}
+  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
+      switches::kDisableGpuVsync);
 #endif
+}
 
-// Killswitch feature for allowing ANGLE to pass untranslated shaders to the
-// driver.
-BASE_FEATURE(kAllowANGLEPassthroughShaders, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsANGLEPassthroughShadersAllowed() {
-  return base::FeatureList::IsEnabled(kAllowANGLEPassthroughShaders);
+bool IsANGLEValidationEnabled() {
+  return DCHECK_IS_ON();
 }
 
 void GetANGLEFeaturesFromCommandLineAndFinch(
@@ -125,21 +45,10 @@ void GetANGLEFeaturesFromCommandLineAndFinch(
   SplitAndAppendANGLEFeatureList(
       command_line->GetSwitchValueASCII(switches::kDisableANGLEFeatures),
       disabled_angle_features);
-
-  if (base::FeatureList::IsEnabled(kForceANGLEFeatures)) {
-    SplitAndAppendANGLEFeatureList(kForcedANGLEEnabledFeaturesFP.Get(),
-                                   enabled_angle_features);
-    SplitAndAppendANGLEFeatureList(kForcedANGLEDisabledFeaturesFP.Get(),
-                                   disabled_angle_features);
-  }
-}
-
-bool ShouldFallbackToSWIfGLES3NotSupported() {
-  return base::FeatureList::IsEnabled(kFallbackToSWIfGLES3NotSupported);
 }
 
 #if BUILDFLAG(ENABLE_SWIFTSHADER)
-bool IsSwiftShaderAllowedByCommandLine(const base::CommandLine* command_line) {
+bool IsSwiftShaderAllowed(const base::CommandLine* command_line) {
   // If the switch to opt-into unsafe SwiftShader is present, always allow
   // SwiftShader.
   if (command_line->HasSwitch(switches::kEnableUnsafeSwiftShader)) {
@@ -156,62 +65,10 @@ bool IsSwiftShaderAllowedByCommandLine(const base::CommandLine* command_line) {
 
   return false;
 }
-
-// Allow fallback to SwfitShader without command line flags during the
-// deprecation period.
-BASE_FEATURE(kAllowSwiftShaderFallback, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsSwiftShaderAllowedByFeature() {
-  return base::FeatureList::IsEnabled(kAllowSwiftShaderFallback);
-}
 #else
-bool IsSwiftShaderAllowedByCommandLine(const base::CommandLine*) {
-  return false;
-}
-
-bool IsSwiftShaderAllowedByFeature() {
+bool IsSwiftShaderAllowed(const base::CommandLine*) {
   return false;
 }
 #endif
-
-bool IsSwiftShaderAllowed(const base::CommandLine* command_line) {
-  return IsSwiftShaderAllowedByCommandLine(command_line) ||
-         IsSwiftShaderAllowedByFeature();
-}
-
-bool IsWARPAllowed(const base::CommandLine*) {
-  return false;
-}
-
-bool IsAnySoftwareGLAllowed(const base::CommandLine* command_line) {
-  return IsWARPAllowed(command_line) || IsSwiftShaderAllowed(command_line);
-}
-
-BASE_FEATURE(kAllowSoftwareGLFallbackDueToCrashes,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsSoftwareGLFallbackDueToCrashesAllowed(
-    const base::CommandLine* command_line) {
-  if (!IsAnySoftwareGLAllowed(command_line)) {
-    return false;
-  }
-
-  return base::FeatureList::IsEnabled(kAllowSoftwareGLFallbackDueToCrashes);
-}
-
-base::TimeDelta GetGLCompileShaderDelay() {
-#if BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
-  if (UsePassthroughCommandDecoder()) {
-    return base::TimeDelta();
-  }
-  if (!base::FeatureList::IsEnabled(kAddDelayToGLCompileShader)) {
-    return base::TimeDelta();
-  }
-  return kGLCompileShaderDelay.Get();
-#else
-  return base::TimeDelta();
-#endif  // BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
-}
-
 
 }  // namespace features

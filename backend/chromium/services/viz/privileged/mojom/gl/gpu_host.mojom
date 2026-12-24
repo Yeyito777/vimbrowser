@@ -75,7 +75,4 @@ interface GpuHost {
   StoreBlobToDisk(gpu.mojom.GpuDiskCacheHandle cache_handle,
                   mojo_base.mojom.ByteString key,
                   mojo_base.mojom.ByteString blob);
-
-  // Tells the GPU host to clear the shader disk cache.
-  ClearGrShaderDiskCache();
 };

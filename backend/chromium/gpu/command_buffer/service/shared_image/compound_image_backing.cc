@@ -75,35 +75,6 @@ gpu::SharedImageUsageSet GetShmSharedImageUsage(SharedImageUsageSet usage) {
   return new_usage;
 }
 
-// This might need further tweaking in order to be able to choose appropriate
-// backing. Note that the backing usually doesnt know at this point if the
-// access stream will be used for read or write.
-SharedImageUsageSet GetUsageFromAccessStream(SharedImageAccessStream stream) {
-  switch (stream) {
-    case SharedImageAccessStream::kGL:
-      return SHARED_IMAGE_USAGE_GLES2_READ | SHARED_IMAGE_USAGE_GLES2_WRITE;
-    case SharedImageAccessStream::kSkia:
-      return SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
-             SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE;
-    case SharedImageAccessStream::kDawn:
-      return SHARED_IMAGE_USAGE_WEBGPU_READ | SHARED_IMAGE_USAGE_WEBGPU_WRITE;
-    case SharedImageAccessStream::kOverlay:
-      return SHARED_IMAGE_USAGE_SCANOUT;
-    case SharedImageAccessStream::kVaapi:
-      return SHARED_IMAGE_USAGE_VIDEO_DECODE;
-    case SharedImageAccessStream::kVulkan:
-      return SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
-             SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE;
-    case SharedImageAccessStream::kMemory:
-      // Below usage set ensures that only SharedMemoryImageBacking will be able
-      // to support this stream.
-      return SHARED_IMAGE_USAGE_CPU_WRITE_ONLY | SHARED_IMAGE_USAGE_CPU_READ |
-             SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE;
-    default:
-      NOTREACHED();
-  }
-}
-
 }  // namespace
 
 // Wrapped representation types are not in the anonymous namespace because they
@@ -1390,41 +1361,6 @@ SharedImageBacking* CompoundImageBacking::GetOrAllocateBacking(
   ElementHolder* target_element = best_match ? best_match : any_match;
   if (target_element) {
     return target_element->GetBacking();
-  }
-
-  // If no backing is found, we will try to create a new one. This feature is
-  // disabled by default currently until SharedImageCopyManager is fully ready
-  // to support all the existing gpu-gpu copy usages.
-  if (base::FeatureList::IsEnabled(features::kUseDynamicBackingAllocations) &&
-      shared_image_factory_) {
-    SharedImageUsageSet usage = GetUsageFromAccessStream(stream);
-    auto* gpu_backing_factory = shared_image_factory_->GetFactoryByUsage(
-        usage, format(), size(),
-        /*pixel_data=*/{}, gfx::EMPTY_BUFFER);
-
-    if (gpu_backing_factory) {
-      ElementHolder element;
-      element.access_streams.Put(stream);
-      CreateBackingFromBackingFactory(gpu_backing_factory->GetWeakPtr(),
-                                      debug_label(), usage, element.backing);
-      if (element.backing) {
-        UMA_HISTOGRAM_ENUMERATION(
-            "GPU.CompoundImageBacking.DynamicAllocation.BackingType",
-            element.backing->GetType());
-        UMA_HISTOGRAM_ENUMERATION(
-            "GPU.CompoundImageBacking.DynamicAllocation.AccessStream", stream);
-        UMA_HISTOGRAM_SPARSE(
-            "GPU.CompoundImageBacking.DynamicAllocation."
-            "InitialSharedImageUsage",
-            static_cast<int32_t>(static_cast<uint32_t>(this->usage())));
-
-        elements_.push_back(std::move(element));
-        if (elements_.size() > max_elements_allocated_) {
-          max_elements_allocated_ = elements_.size();
-        }
-        return elements_.back().GetBacking();
-      }
-    }
   }
 
   LOG(ERROR) << "Could not find or create a backing for stream " << stream;

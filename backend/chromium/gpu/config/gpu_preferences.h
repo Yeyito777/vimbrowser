@@ -202,13 +202,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   bool gl_shader_interm_output = false;
 
   // ===================================
-  // Settings from //gpu/config/gpu_switches.h
-
-  // An additional Graphite Precompilation control that only enables
-  // precompilation when not testing.
-  bool perform_graphite_precompilation = false;
-
-  // ===================================
   // Settings from //ui/gl/gl_switches.h
 
   // Turns on GPU logging (debug build only).

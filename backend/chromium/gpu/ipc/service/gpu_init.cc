@@ -283,8 +283,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
                                         const GpuPreferences& gpu_preferences) {
   TRACE_EVENT("gpu,startup", "gpu::GpuInit::InitializeAndStartSandbox");
   gpu_preferences_ = gpu_preferences;
-  gpu_preferences_.perform_graphite_precompilation =
-      features::IsSkiaGraphitePrecompilationEnabled(command_line);
   // Blocklist decisions based on basic GPUInfo may not be final. It might
   // need more context based GPUInfo. In such situations, switching to
   // SwiftShader needs to wait until creating a context.
@@ -1060,20 +1058,9 @@ bool GpuInit::InitializeDawn() {
 
   auto validate_adapter_fn = DawnContextProvider::DefaultValidateAdapterFn;
 
-  static BASE_FEATURE(kGraphiteDawnReportWorkerTaskProgressToWatchdog,
-                      "GraphiteDawnReportWorkerTaskProgressToWatchdog",
-                      base::FEATURE_ENABLED_BY_DEFAULT);
-
-  gl::ProgressReporter* progress_reporter = nullptr;
-  if (base::FeatureList::IsEnabled(
-          kGraphiteDawnReportWorkerTaskProgressToWatchdog)) {
-    // TODO(crbug.com/439913491): Wire this up for the DrDC thread watchdog.
-    progress_reporter = watchdog_thread_.get();
-  }
-
   dawn_context_provider_ =
       DawnContextProvider::Create(gpu_preferences_, gpu_feature_info_,
-                                  progress_reporter, validate_adapter_fn);
+                                  watchdog_thread_.get(), validate_adapter_fn);
   if (dawn_context_provider_) {
     return true;
   }
@@ -1097,16 +1084,6 @@ bool GpuInit::InitializeVulkan() {
   bool forced_native =
       gpu_preferences_.use_vulkan == VulkanImplementationName::kForcedNative;
   bool use_swiftshader = gl_use_swiftshader_ || vulkan_use_swiftshader;
-
-  if (!use_swiftshader && !forced_native) {
-    // This can be used as a finch kill switch in case Vulkan is accidentally
-    // enabled on a device that it doesn't work properly with.
-    const base::FeatureParam<std::string> disable_by_renderer(
-        &features::kVulkan, "disable_by_gl_renderer", "");
-    if (MatchGLInfo(gpu_info_.gl_renderer, disable_by_renderer.Get())) {
-      return false;
-    }
-  }
 
   vulkan_implementation_ = CreateVulkanImplementation(
       vulkan_use_swiftshader, gpu_preferences_.enable_vulkan_protected_memory);

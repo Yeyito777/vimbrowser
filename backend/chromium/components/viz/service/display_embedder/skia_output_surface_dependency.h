@@ -83,12 +83,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependency {
 #endif
   virtual scoped_refptr<gl::GLSurface> CreateGLSurface(
       gl::GLSurfaceFormat format) = 0;
-#if BUILDFLAG(IS_ANDROID)
-  // Hold a ref of the given surface until the returned closure is fired.
-  virtual base::ScopedClosureRunner CacheGLSurface(gl::GLSurface* surface) = 0;
-  virtual base::ScopedClosureRunner CachePresenter(
-      gl::Presenter* presenter) = 0;
-#endif
   virtual void ScheduleGrContextCleanup() = 0;
 
   void PostTaskToClientThread(base::OnceClosure closure) {
@@ -102,9 +96,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependency {
 
   virtual void DidLoseContext(gpu::error::ContextLostReason reason,
                               const GURL& active_url) = 0;
-
-  // This returns true if CompositorGpuThread(aka DrDc thread) is enabled.
-  virtual bool IsUsingCompositorGpuThread() = 0;
 };
 
 }  // namespace viz

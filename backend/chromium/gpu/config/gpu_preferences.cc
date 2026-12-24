@@ -53,9 +53,6 @@ size_t GetDefaultGpuDiskCacheSize() {
                    : kDefaultMaxProgramCacheMemoryBytes;
 #endif  // !BUILDFLAG(IS_ANDROID)
 
-  if (base::FeatureList::IsEnabled(::features::kAggressiveShaderCacheLimits)) {
-    cache_size *= 2;
-  }
   return cache_size;
 }
 

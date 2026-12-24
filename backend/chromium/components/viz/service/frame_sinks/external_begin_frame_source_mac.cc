@@ -27,9 +27,6 @@ bool AlmostEqual(base::TimeDelta a, base::TimeDelta b) {
   return (a - b).magnitude() < kDeltaAlmostEqual;
 }
 
-BASE_FEATURE(kForceMacVSyncTimerForDebugging,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // These values are logged to UMA. Entries should not be renumbered and
 // numeric values should never be reused. Please keep in sync with
 // "DisplayLinkResult" in src/tools/metrics/histograms/enums.xml.
@@ -139,11 +136,6 @@ void ExternalBeginFrameSourceMac::SetVSyncDisplayID(int64_t display_id,
 
   // Get DisplayLinkMac with the new CGDirectDisplayID.
   display_link_mac_ = ui::DisplayLinkMac::GetForDisplay(display_id);
-
-  // For debugging only. Use the timer for BeginFrameSource.
-  if (base::FeatureList::IsEnabled(kForceMacVSyncTimerForDebugging)) {
-    display_link_mac_.reset();
-  }
 
   if (display_link_mac_) {
     preferred_interval_ = min_refresh_interval_ = GetMinimumFrameInterval();

@@ -27,24 +27,6 @@ std::unique_ptr<DawnInstance> DawnInstance::Create(
     const GpuPreferences& gpu_preferences,
     SafetyLevel safety,
     dawn::native::DawnInstanceDescriptor* dawn_instance_descriptor) {
-  // Populate the WGSL blocklist based on the Finch feature.
-  std::vector<std::string> wgsl_unsafe_features_owned;
-  std::vector<const char*> wgsl_unsafe_features;
-
-  if (safety != SafetyLevel::kUnsafe) {
-    wgsl_unsafe_features_owned =
-        base::SplitString(features::kWGSLUnsafeFeatures.Get(), ",",
-                          base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-    wgsl_unsafe_features.reserve(wgsl_unsafe_features_owned.size());
-    for (const auto& f : wgsl_unsafe_features_owned) {
-      wgsl_unsafe_features.push_back(f.c_str());
-    }
-  }
-  wgpu::DawnWGSLBlocklist wgsl_blocklist;
-  wgsl_blocklist.nextInChain = nullptr;
-  wgsl_blocklist.blocklistedFeatureCount = wgsl_unsafe_features.size();
-  wgsl_blocklist.blocklistedFeatures = wgsl_unsafe_features.data();
-
   // Populate the instance toggles becaused on command line parameters and
   // safety levels. Toggles which are not instance toggles will be ignored by
   // the instance.
@@ -68,7 +50,6 @@ std::unique_ptr<DawnInstance> DawnInstance::Create(
   }
 
   wgpu::DawnTogglesDescriptor dawn_toggle_desc;
-  dawn_toggle_desc.nextInChain = &wgsl_blocklist;
   dawn_toggle_desc.enabledToggleCount = require_instance_enabled_toggles.size();
   dawn_toggle_desc.enabledToggles = require_instance_enabled_toggles.data();
   dawn_toggle_desc.disabledToggleCount =

@@ -61,7 +61,7 @@ GLImplementationParts GetRequestedGLImplementation() {
         iter = allowed_impls.erase(iter);
         continue;
       }
-      if (IsWARPGLImplementation(*iter) && !features::IsWARPAllowed(cmd)) {
+      if (IsWARPGLImplementation(*iter)) {
         iter = allowed_impls.erase(iter);
         continue;
       }

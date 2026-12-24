@@ -130,8 +130,6 @@ viz_component("service") {
     "display/software_renderer.h",
     "display/surface_aggregator.cc",
     "display/surface_aggregator.h",
-    "display_embedder/compositor_gpu_thread.cc",
-    "display_embedder/compositor_gpu_thread.h",
     "display_embedder/image_context_impl.cc",
     "display_embedder/image_context_impl.h",
     "display_embedder/output_surface_provider.h",

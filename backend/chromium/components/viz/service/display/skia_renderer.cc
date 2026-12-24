@@ -108,13 +108,6 @@ namespace viz {
 
 namespace {
 
-// Feature to temporarily create a dump in the case where we try and sample from
-// a render pass that has never been drawn to.
-// See: crbug.com/344458294, crbug.com/345673794
-// TODO(crbug.com/347909405): Remove this
-BASE_FEATURE(kDumpWithoutCrashingOnMissingRenderPassBacking,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Smallest unit that impacts anti-aliasing output. We use this to determine
 // when an exterior edge (with AA) has been clipped (no AA). The specific value
 // was chosen to match that used by gl_renderer.
@@ -2821,20 +2814,16 @@ SkiaRenderer::DrawRPDQParams SkiaRenderer::CalculateRPDQParams(
     }
     // TODO(crbug.com/471150365): Although the mirroring behavior is not without
     // some issues (particularly with flickering) it's much better tolerated by
-    // users and has the support of WebKit and Gecko. This FF should probably be
-    // removed.
+    // users and has the support of WebKit and Gecko.
     SkIRect sk_crop_rect = backdrop_rect.roundOut();
     SkIRect sk_src_rect = rpdq_params.backdrop_filter->filterBounds(
         sk_crop_rect, SkMatrix::I(), SkImageFilter::kReverse_MapDirection,
         /*inputRect=*/nullptr);
     if (!sk_crop_rect.contains(sk_src_rect)) {
-      SkTileMode sk_tile_mode =
-          base::FeatureList::IsEnabled(features::kBackdropFilterMirrorEdgeMode)
-              ? SkTileMode::kMirror
-              : SkTileMode::kClamp;
       rpdq_params.backdrop_filter = SkImageFilters::Compose(
           /*outer=*/std::move(rpdq_params.backdrop_filter),
-          /*inner=*/SkImageFilters::Crop(backdrop_rect, sk_tile_mode, nullptr));
+          /*inner=*/SkImageFilters::Crop(backdrop_rect, SkTileMode::kMirror,
+                                         nullptr));
     }
 
     SkRect bd_filter_extra_bounds = gfx::RectFToSkRect(params->visible_rect);
@@ -2890,99 +2879,94 @@ void SkiaRenderer::DrawRenderPassQuad(
   // A real render pass that was turned into an image
   auto iter = render_pass_backings_.find(quad->render_pass_id);
   if (iter == render_pass_backings_.end()) {
-    if (base::FeatureList::IsEnabled(
-            kDumpWithoutCrashingOnMissingRenderPassBacking)) {
-      // This can happen if we previously skipped drawing a render pass (and
-      // allocating its backing) due to an empty update rect.
-      LOG(ERROR) << "Could not find render pass id # " << quad->render_pass_id
-                 << " in the render pass overlay backings";
+    // This can happen if we previously skipped drawing a render pass (and
+    // allocating its backing) due to an empty update rect.
+    LOG(ERROR) << "Could not find render pass id # " << quad->render_pass_id
+               << " in the render pass overlay backings";
 
-      SCOPED_CRASH_KEY_STRING32(
-          "missing rp backing", "0-seen before?",
-          base::NumberToString(
-              seen_render_pass_ids_.contains(quad->render_pass_id)));
+    SCOPED_CRASH_KEY_STRING32(
+        "missing rp backing", "0-seen before?",
+        base::NumberToString(
+            seen_render_pass_ids_.contains(quad->render_pass_id)));
 
-      // This is derived from |DirectRenderer::ShouldSkipQuad|.
-      gfx::Rect visible_rect = quad->visible_rect;
-      SCOPED_CRASH_KEY_STRING32("missing rp backing", "1-visible rect",
-                                visible_rect.ToString());
-      if (!quad->filters.IsEmpty()) {
-        visible_rect = GetExpandedRectForPixelMovingFilters(*quad);
-      }
-      SCOPED_CRASH_KEY_STRING32("missing rp backing", "2-filter expansion",
-                                !quad->filters.IsEmpty()
-                                    ? visible_rect.ToString()
-                                    : "no filter expansion");
-
-      const gfx::QuadF target_quad =
-          quad->shared_quad_state->quad_to_target_transform.MapQuad(
-              gfx::QuadF(gfx::RectF(visible_rect)));
-      SCOPED_CRASH_KEY_STRING256("missing rp backing", "3-rpdq in draw",
-                                 target_quad.IsRectilinear()
-                                     ? target_quad.BoundingBox().ToString()
-                                     : target_quad.ToString());
-
-      gfx::Rect draw_rect_in_draw_space = OutputSurfaceRectInDrawSpace();
-      SCOPED_CRASH_KEY_STRING32("missing rp backing", "4-output surface",
-                                draw_rect_in_draw_space.ToString());
-      if (scissor_rect_) {
-        draw_rect_in_draw_space = scissor_rect_.value();
-        draw_rect_in_draw_space.Offset(
-            current_frame()
-                ->current_render_pass->output_rect.OffsetFromOrigin());
-      }
-      SCOPED_CRASH_KEY_STRING32(
-          "missing rp backing", "5-with scissor?",
-          scissor_rect_ ? draw_rect_in_draw_space.ToString() : "no scissor");
-
-      if (quad->shared_quad_state->clip_rect) {
-        draw_rect_in_draw_space.Intersect(*quad->shared_quad_state->clip_rect);
-      }
-      SCOPED_CRASH_KEY_STRING32("missing rp backing", "6-with quad clip?",
-                                quad->shared_quad_state->clip_rect
-                                    ? draw_rect_in_draw_space.ToString()
-                                    : "no quad clip");
-
-      const bool intersects =
-          target_quad.IntersectsRect(gfx::RectF(draw_rect_in_draw_space));
-      SCOPED_CRASH_KEY_STRING32("missing rp backing", "7-intersects?",
-                                base::NumberToString(intersects));
-
-      SCOPED_CRASH_KEY_STRING32(
-          "missing rp backing", "8-quad-pass-id",
-          base::NumberToString(quad->render_pass_id.value()));
-
-      std::vector<std::string> pass_ids;
-      for (const auto& pass : *current_frame()->render_passes_in_draw_order) {
-        pass_ids.push_back(base::NumberToString(pass->id.value()));
-      }
-      SCOPED_CRASH_KEY_STRING256("missing rp backing", "9-frame-pass-ids",
-                                 base::JoinString(pass_ids, ","));
-
-      pass_ids.clear();
-      for (const auto& [id, pass] : render_pass_backings_) {
-        pass_ids.push_back(base::NumberToString(id.value()));
-      }
-      SCOPED_CRASH_KEY_STRING256("missing rp backing", "10-backing-pass-ids",
-                                 base::JoinString(pass_ids, ","));
-
-      auto it =
-          std::ranges::find(*current_frame()->render_passes_in_draw_order,
-                            quad->render_pass_id, &AggregatedRenderPass::id);
-      SCOPED_CRASH_KEY_STRING256(
-          "missing rp backing", "11-rp transform",
-          it != current_frame()->render_passes_in_draw_order->end()
-              ? it->get()->transform_to_root_target.ToString()
-              : "missing pass in frame");
-
-      SCOPED_CRASH_KEY_STRING256(
-          "missing rp backing", "12-rpdq transform",
-          quad->shared_quad_state->quad_to_target_transform.ToString());
-
-      // Collect a dump so we can investigate the root cause, but fallback to a
-      // solid color to avoid disrupting the user.
-      base::debug::DumpWithoutCrashing();
+    // This is derived from |DirectRenderer::ShouldSkipQuad|.
+    gfx::Rect visible_rect = quad->visible_rect;
+    SCOPED_CRASH_KEY_STRING32("missing rp backing", "1-visible rect",
+                              visible_rect.ToString());
+    if (!quad->filters.IsEmpty()) {
+      visible_rect = GetExpandedRectForPixelMovingFilters(*quad);
     }
+    SCOPED_CRASH_KEY_STRING32("missing rp backing", "2-filter expansion",
+                              !quad->filters.IsEmpty() ? visible_rect.ToString()
+                                                       : "no filter expansion");
+
+    const gfx::QuadF target_quad =
+        quad->shared_quad_state->quad_to_target_transform.MapQuad(
+            gfx::QuadF(gfx::RectF(visible_rect)));
+    SCOPED_CRASH_KEY_STRING256("missing rp backing", "3-rpdq in draw",
+                               target_quad.IsRectilinear()
+                                   ? target_quad.BoundingBox().ToString()
+                                   : target_quad.ToString());
+
+    gfx::Rect draw_rect_in_draw_space = OutputSurfaceRectInDrawSpace();
+    SCOPED_CRASH_KEY_STRING32("missing rp backing", "4-output surface",
+                              draw_rect_in_draw_space.ToString());
+    if (scissor_rect_) {
+      draw_rect_in_draw_space = scissor_rect_.value();
+      draw_rect_in_draw_space.Offset(
+          current_frame()->current_render_pass->output_rect.OffsetFromOrigin());
+    }
+    SCOPED_CRASH_KEY_STRING32(
+        "missing rp backing", "5-with scissor?",
+        scissor_rect_ ? draw_rect_in_draw_space.ToString() : "no scissor");
+
+    if (quad->shared_quad_state->clip_rect) {
+      draw_rect_in_draw_space.Intersect(*quad->shared_quad_state->clip_rect);
+    }
+    SCOPED_CRASH_KEY_STRING32("missing rp backing", "6-with quad clip?",
+                              quad->shared_quad_state->clip_rect
+                                  ? draw_rect_in_draw_space.ToString()
+                                  : "no quad clip");
+
+    const bool intersects =
+        target_quad.IntersectsRect(gfx::RectF(draw_rect_in_draw_space));
+    SCOPED_CRASH_KEY_STRING32("missing rp backing", "7-intersects?",
+                              base::NumberToString(intersects));
+
+    SCOPED_CRASH_KEY_STRING32(
+        "missing rp backing", "8-quad-pass-id",
+        base::NumberToString(quad->render_pass_id.value()));
+
+    std::vector<std::string> pass_ids;
+    for (const auto& pass : *current_frame()->render_passes_in_draw_order) {
+      pass_ids.push_back(base::NumberToString(pass->id.value()));
+    }
+    SCOPED_CRASH_KEY_STRING256("missing rp backing", "9-frame-pass-ids",
+                               base::JoinString(pass_ids, ","));
+
+    pass_ids.clear();
+    for (const auto& [id, pass] : render_pass_backings_) {
+      pass_ids.push_back(base::NumberToString(id.value()));
+    }
+    SCOPED_CRASH_KEY_STRING256("missing rp backing", "10-backing-pass-ids",
+                               base::JoinString(pass_ids, ","));
+
+    auto it =
+        std::ranges::find(*current_frame()->render_passes_in_draw_order,
+                          quad->render_pass_id, &AggregatedRenderPass::id);
+    SCOPED_CRASH_KEY_STRING256(
+        "missing rp backing", "11-rp transform",
+        it != current_frame()->render_passes_in_draw_order->end()
+            ? it->get()->transform_to_root_target.ToString()
+            : "missing pass in frame");
+
+    SCOPED_CRASH_KEY_STRING256(
+        "missing rp backing", "12-rpdq transform",
+        quad->shared_quad_state->quad_to_target_transform.ToString());
+
+    // Collect a dump so we can investigate the root cause, but fallback to a
+    // solid color to avoid disrupting the user.
+    base::debug::DumpWithoutCrashing();
 
     // The fallback is a solid color quad, which do not support batching.
     if (!batched_quads_.empty()) {
@@ -3270,10 +3254,7 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
                         requirements.format, mailbox, is_root,
                         requirements.is_scanout,
                         requirements.scanout_dcomp_surface));
-  if (base::FeatureList::IsEnabled(
-          kDumpWithoutCrashingOnMissingRenderPassBacking)) {
-    seen_render_pass_ids_.insert(render_pass_id);
-  }
+  seen_render_pass_ids_.insert(render_pass_id);
 }
 
 void SkiaRenderer::FlushOutputSurface() {
