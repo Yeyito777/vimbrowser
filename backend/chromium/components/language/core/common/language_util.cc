@@ -9,10 +9,7 @@
 #include <algorithm>
 #include <string_view>
 
-#include "base/feature_list.h"
 #include "base/strings/strcat.h"
-#include "components/country_codes/country_codes.h"
-#include "components/language/core/common/language_experiments.h"
 #include "components/language/core/common/locale_util.h"
 
 namespace language {
@@ -61,28 +58,6 @@ const LanguageCodePair kLanguageCodeChineseCompatiblePairs[] = {
 };
 
 }  // namespace
-
-bool OverrideTranslateTriggerInIndia() {
-#if BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(language::kDisableGeoLanguageModel)) {
-    return false;
-  }
-  return country_codes::GetCurrentCountryID().CountryCode() == "IN";
-#else
-  return false;
-#endif
-}
-
-OverrideLanguageModel GetOverrideLanguageModel() {
-  // Note: when there are multiple possible override models, the overrides
-  // ordering is important as it allows us to have concurrent overrides in
-  // experiment without having to partition them explicitly.
-  if (OverrideTranslateTriggerInIndia()) {
-    return OverrideLanguageModel::GEO;
-  }
-
-  return OverrideLanguageModel::DEFAULT;
-}
 
 void ToTranslateLanguageSynonym(std::string* language) {
   // Get the base language (e.g. "es" for "es-MX")
