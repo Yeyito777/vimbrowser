@@ -1063,21 +1063,9 @@ void ServiceWorkerVersion::SetPolicyContainerHost(
 void ServiceWorkerVersion::InitializeGlobalScope() {
   TRACE_EVENT0("ServiceWorker", "ServiceWorkerVersion::InitializeGlobalScope");
   receiver_.reset();
-  associated_interface_receiver_.reset();
   mojo::PendingAssociatedRemote<blink::mojom::ServiceWorkerHost>
       service_worker_host;
   receiver_.Bind(service_worker_host.InitWithNewEndpointAndPassReceiver());
-
-  mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
-      associated_remote_from_browser;
-  associated_interface_receiver_.Bind(
-      associated_remote_from_browser.InitWithNewEndpointAndPassReceiver());
-
-  mojo::PendingAssociatedReceiver<blink::mojom::AssociatedInterfaceProvider>
-      associated_receiver_to_renderer;
-  associated_interface_provider_ =
-      std::make_unique<blink::AssociatedInterfaceProvider>(
-          associated_receiver_to_renderer.InitWithNewEndpointAndPassRemote());
 
   scoped_refptr<ServiceWorkerRegistration> registration =
       context_->GetLiveRegistration(registration_id_);
@@ -1088,8 +1076,7 @@ void ServiceWorkerVersion::InitializeGlobalScope() {
   CHECK(worker_host_->container_host());
   DCHECK(service_worker_remote_);
   service_worker_remote_->InitializeGlobalScope(
-      std::move(service_worker_host), std::move(associated_remote_from_browser),
-      std::move(associated_receiver_to_renderer),
+      std::move(service_worker_host),
       worker_host_->container_host()->registration_object_manager().CreateInfo(
           std::move(registration)),
       worker_host_->container_host()->version_object_manager().CreateInfoToSend(
@@ -1097,16 +1084,6 @@ void ServiceWorkerVersion::InitializeGlobalScope() {
       fetch_handler_existence(), ancestor_frame_type_, key_);
 
   is_endpoint_ready_ = true;
-  associated_registry_ = std::make_unique<blink::AssociatedInterfaceRegistry>();
-
-  // If we have allocated the process we can tell the client to register
-  // services.
-  if (embedded_worker()->process_id() != ChildProcessHost::kInvalidUniqueID) {
-    GetContentClient()
-        ->browser()
-        ->RegisterAssociatedInterfaceBindersForServiceWorker(
-            GetInfo(), *associated_registry_);
-  }
 }
 
 bool ServiceWorkerVersion::IsControlleeProcessID(int process_id) const {
@@ -1303,17 +1280,6 @@ void ServiceWorkerVersion::OnScriptLoaded() {
   for (auto& callback : callbacks) {
     std::move(callback).Run(blink::ServiceWorkerStatusCode::kOk);
   }
-}
-
-void ServiceWorkerVersion::OnProcessAllocated() {
-  // If we have not initialized the global scope yet, return early.
-  if (!is_endpoint_ready_) {
-    return;
-  }
-  GetContentClient()
-      ->browser()
-      ->RegisterAssociatedInterfaceBindersForServiceWorker(
-          GetInfo(), *associated_registry_);
 }
 
 void ServiceWorkerVersion::OnStarting() {
@@ -2725,8 +2691,6 @@ void ServiceWorkerVersion::OnStoppedInternal(
   DCHECK(!controller_receiver_.is_valid());
   installed_scripts_sender_.reset();
   receiver_.reset();
-  associated_interface_receiver_.reset();
-  associated_interface_provider_.reset();
   pending_external_requests_.clear();
   worker_is_idle_on_renderer_ = true;
   worker_host_.reset();
@@ -3032,19 +2996,6 @@ bool ServiceWorkerVersion::NeedRouterEvaluate() const {
     case FetchHandlerType::kNotSkippable:
       return true;
   }
-}
-
-void ServiceWorkerVersion::GetAssociatedInterface(
-    const std::string& name,
-    mojo::PendingAssociatedReceiver<blink::mojom::AssociatedInterface>
-        receiver) {
-  // `associated_interface_provider_receiver_` and `associated_registry_` are
-  // both reset at the same time, so we should never get a request for an
-  // associated interface when `associated_registry_` is not valid.
-  DCHECK(associated_registry_);
-
-  mojo::ScopedInterfaceEndpointHandle handle = receiver.PassHandle();
-  associated_registry_->TryBindInterface(name, &handle);
 }
 
 bool ServiceWorkerVersion::BFCacheContainsControllee(

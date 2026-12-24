@@ -35,7 +35,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/observer_list.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/download/public/common/download_item.h"
@@ -281,9 +280,6 @@ void DownloadHistory::HistoryAdapter::RemoveDownloads(
   history_->RemoveDownloads(ids);
 }
 
-DownloadHistory::Observer::Observer() = default;
-DownloadHistory::Observer::~Observer() = default;
-
 // static
 bool DownloadHistory::IsPersisted(const download::DownloadItem* item) {
   const DownloadHistoryData* data = DownloadHistoryData::Get(item);
@@ -294,8 +290,7 @@ DownloadHistory::DownloadHistory(content::DownloadManager* manager,
                                  std::unique_ptr<HistoryAdapter> history)
     : notifier_(manager, this),
       history_(std::move(history)),
-      loading_id_(download::DownloadItem::kInvalidId),
-      initial_history_query_complete_(false) {
+      loading_id_(download::DownloadItem::kInvalidId) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   download::SimpleDownloadManager::DownloadVector items;
   notifier_.GetManager()->GetAllDownloads(&items);
@@ -308,22 +303,6 @@ DownloadHistory::DownloadHistory(content::DownloadManager* manager,
 
 DownloadHistory::~DownloadHistory() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  for (Observer& observer : observers_)
-    observer.OnDownloadHistoryDestroyed();
-  observers_.Clear();
-}
-
-void DownloadHistory::AddObserver(DownloadHistory::Observer* observer) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  observers_.AddObserver(observer);
-
-  if (initial_history_query_complete_)
-    observer->OnHistoryQueryComplete();
-}
-
-void DownloadHistory::RemoveObserver(DownloadHistory::Observer* observer) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  observers_.RemoveObserver(observer);
 }
 
 void DownloadHistory::QueryCallback(std::vector<history::DownloadRow> rows) {
@@ -410,11 +389,6 @@ void DownloadHistory::LoadHistoryDownloads(
   // Indicate that the history db is initialized.
   notifier_.GetManager()->PostInitialization(
       content::DownloadManager::DOWNLOAD_INITIALIZATION_DEPENDENCY_HISTORY_DB);
-
-  initial_history_query_complete_ = true;
-  for (Observer& observer : observers_) {
-    observer.OnHistoryQueryComplete();
-  }
 }
 
 void DownloadHistory::MaybeAddToHistory(download::DownloadItem* item) {
@@ -472,7 +446,6 @@ void DownloadHistory::ItemAdded(uint32_t download_id,
   }
 
   DownloadHistoryData* data = DownloadHistoryData::Get(item);
-  bool was_persisted = IsPersisted(item);
 
   // The sql INSERT statement failed. Avoid an infinite loop: don't
   // automatically retry. Retry adding the next time the item is updated by
@@ -483,12 +456,6 @@ void DownloadHistory::ItemAdded(uint32_t download_id,
     return;
   }
   data->SetState(DownloadHistoryData::PERSISTED);
-
-  // Notify the observer about the change in the persistence state.
-  if (was_persisted != IsPersisted(item)) {
-    for (Observer& observer : observers_)
-      observer.OnDownloadStored(item, download_row);
-  }
 }
 
 void DownloadHistory::OnDownloadCreated(content::DownloadManager* manager,
@@ -531,8 +498,6 @@ void DownloadHistory::OnDownloadUpdated(content::DownloadManager* manager,
     history_->UpdateDownload(
         current_info,
         should_update_result == ShouldUpdateHistoryResult::UPDATE_IMMEDIATELY);
-    for (Observer& observer : observers_)
-      observer.OnDownloadStored(item, current_info);
   }
   if (item->GetState() == download::DownloadItem::IN_PROGRESS) {
     data->set_info(current_info);
@@ -582,8 +547,6 @@ void DownloadHistory::RemoveDownloadsBatch() {
   IdSet remove_ids;
   removing_ids_.swap(remove_ids);
   history_->RemoveDownloads(remove_ids);
-  for (Observer& observer : observers_)
-    observer.OnDownloadsRemoved(remove_ids);
 }
 
 void DownloadHistory::OnDownloadRestoredFromHistory(

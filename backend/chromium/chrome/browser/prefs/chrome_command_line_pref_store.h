@@ -40,9 +40,6 @@ class ChromeCommandLinePrefStore : public CommandLinePrefStore {
   // Apply the SSL/TLS preferences from the given switches.
   void ApplySSLSwitches();
 
-  // Determines whether the background mode is force-disabled.
-  void ApplyBackgroundModeSwitches();
-
   // Re-enables some ports that may have been disallowed for security reasons.
   void ApplyExplicitlyAllowedPortSwitch();
 

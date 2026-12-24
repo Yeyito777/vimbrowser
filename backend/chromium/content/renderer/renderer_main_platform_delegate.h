@@ -28,7 +28,6 @@ class CONTENT_EXPORT RendererMainPlatformDelegate {
   // Called first thing and last thing in the process' lifecycle, i.e. before
   // the sandbox is enabled.
   void PlatformInitialize();
-  void PlatformUninitialize();
 
   // Initiate Lockdown, returns true on success.
   bool EnableSandbox();

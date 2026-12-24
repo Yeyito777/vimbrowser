@@ -61,13 +61,6 @@ InProcessGpuThread::~InProcessGpuThread() {
 void InProcessGpuThread::Init() {
   base::ThreadType io_thread_type = base::ThreadType::kDefault;
 
-  // In single-process mode, we never enter the sandbox, so run the post-sandbox
-  // code now.
-  content::ContentGpuClient* client = GetContentClient()->gpu();
-  if (client) {
-    client->PostSandboxInitialized();
-  }
-
 #if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
   be_layer_transport_ =
       std::make_unique<InProcessGpuThread::BELayerHierarchyTransportImpl>();

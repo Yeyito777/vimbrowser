@@ -79,7 +79,6 @@ ChromeCommandLinePrefStore::ChromeCommandLinePrefStore(
   ApplyProxyMode();
   ValidateProxySwitches();
   ApplySSLSwitches();
-  ApplyBackgroundModeSwitches();
   ApplyExplicitlyAllowedPortSwitch();
 }
 
@@ -146,9 +145,6 @@ void ChromeCommandLinePrefStore::ApplySSLSwitches() {
     SetValue(prefs::kCipherSuiteBlacklist, base::Value(std::move(list_value)),
              WriteablePrefStore::DEFAULT_PREF_WRITE_FLAGS);
   }
-}
-
-void ChromeCommandLinePrefStore::ApplyBackgroundModeSwitches() {
 }
 
 void ChromeCommandLinePrefStore::ApplyExplicitlyAllowedPortSwitch() {

@@ -60,8 +60,6 @@ interface ChildProcess {
   // Requests that the process bind a receiving pipe targeting the interface
   // named by |receiver|. Unlike |BindServiceInterface()| this may be used to
   // bind arbitrary interfaces on many different types of child processes.
-  // Calls to this method generally end up in
-  // |ChildThreadImpl::OnBindReceiver()|.
   //
   // Whether or not the interface type encapsulated by |receiver| is supported
   // depends on the process type and potentially on the Content embedder.
@@ -85,9 +83,4 @@ interface ChildProcess {
 
   // Forwards the memory pressure level to the child process.
   OnMemoryPressure(mojo_base.mojom.MemoryPressureLevel memory_pressure_level);
-
-  // Asks the child process to modify its internal settings to bias towards
-  // energy efficiency because the embedder is in battery saver mode. The
-  // default is `false`.
-  SetBatterySaverMode(bool battery_saver_mode_enabled);
 };

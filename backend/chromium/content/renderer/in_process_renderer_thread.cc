@@ -28,13 +28,6 @@ InProcessRendererThread::~InProcessRendererThread() {
 }
 
 void InProcessRendererThread::Init() {
-  // In single-process mode, we never enter the sandbox, so run the post-sandbox
-  // code now.
-  content::ContentRendererClient* client = GetContentClient()->renderer();
-  if (client) {
-    client->PostSandboxInitialized();
-  }
-
   // Call AttachCurrentThreadWithName, before any other AttachCurrentThread()
   // calls. The latter causes Java VM to assign Thread-??? to the thread name.
   // Please note calls to AttachCurrentThreadWithName after AttachCurrentThread

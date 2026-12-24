@@ -290,7 +290,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void ShowDirectoryPermissionDialog(
       const std::string& directory_path,
       base::OnceCallback<void(bool)> callback);
-  void MaybeStartLogging();
 
   static DevToolsUIBindingsList& GetDevToolsUIBindings();
 

@@ -39,9 +39,7 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/network/public/cpp/data_element.h"
 #include "services/network/public/mojom/network_context.mojom-blink-forward.h"
-#include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
-#include "third_party/blink/public/mojom/associated_interfaces/associated_interfaces.mojom-blink.h"
 #include "third_party/blink/public/mojom/cache_storage/cache_storage.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/service_worker/controller_service_worker.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker.mojom-blink.h"
@@ -56,7 +54,6 @@
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
 #include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/mojo/heap_mojo_associated_receiver.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_associated_remote.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_receiver.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_receiver_set.h"
@@ -88,8 +85,7 @@ struct WebServiceWorkerObjectInfo;
 class MODULES_EXPORT ServiceWorkerGlobalScope final
     : public WorkerGlobalScope,
       public mojom::blink::ControllerServiceWorker,
-      public mojom::blink::ServiceWorker,
-      public mojom::blink::AssociatedInterfaceProvider {
+      public mojom::blink::ServiceWorker {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
@@ -151,16 +147,8 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void Dispose() override;
   InstalledScriptsManager* GetInstalledScriptsManager() override;
 
-  // Implements blink::mojom::AssociatedInterfaceProvider.
-  void GetAssociatedInterface(
-      const String& name,
-      mojo::PendingAssociatedReceiver<mojom::blink::AssociatedInterface>
-          receiver) override;
-
   // Called when the main worker script is evaluated.
   void DidEvaluateScript();
-
-  AssociatedInterfaceRegistry& GetAssociatedInterfaceRegistry();
 
   // ServiceWorkerGlobalScope.idl
   ServiceWorkerClients* clients();
@@ -313,9 +301,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
 
   bool HasUsbEventHandlers();
 
-  void GetRemoteAssociatedInterface(const String& name,
-                                    mojo::ScopedInterfaceEndpointHandle handle);
-
   // EventTarget
   bool SetAttributeEventListener(const AtomicString& event_type,
                                  EventListener* listener) override;
@@ -422,10 +407,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void InitializeGlobalScope(
       mojo::PendingAssociatedRemote<mojom::blink::ServiceWorkerHost>
           service_worker_host,
-      mojo::PendingAssociatedRemote<mojom::blink::AssociatedInterfaceProvider>
-          associated_interfaces_from_browser,
-      mojo::PendingAssociatedReceiver<mojom::blink::AssociatedInterfaceProvider>
-          associated_interfaces_to_browser,
       mojom::blink::ServiceWorkerRegistrationObjectInfoPtr registration_info,
       mojom::blink::ServiceWorkerObjectInfoPtr service_worker_info,
       mojom::blink::FetchHandlerExistence fetch_handler_existence,
@@ -645,14 +626,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   HashMap<String, std::unique_ptr<RaceNetworkRequestInfo>>
       race_network_requests_;
   HashMap<int, RaceNetworkRequestInfo*> race_network_request_fetch_event_ids_;
-
-  HeapMojoAssociatedRemote<mojom::blink::AssociatedInterfaceProvider>
-      remote_associated_interfaces_{this};
-
-  HeapMojoAssociatedReceiver<mojom::blink::AssociatedInterfaceProvider,
-                             ServiceWorkerGlobalScope>
-      associated_interfaces_receiver_{this, this};
-  AssociatedInterfaceRegistry associated_inteface_registy_;
 };
 
 template <>

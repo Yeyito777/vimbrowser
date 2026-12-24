@@ -294,12 +294,8 @@ class ChildThreadImpl::IOThreadState
       return;
     }
 
-    if (interface_binders_.TryBind(&receiver))
-      return;
-
-    main_thread_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&ChildThreadImpl::OnBindReceiver,
-                                  weak_main_thread_, std::move(receiver)));
+    // A receiver nobody binds is dropped.
+    std::ignore = interface_binders_.TryBind(&receiver);
   }
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
@@ -336,13 +332,6 @@ class ChildThreadImpl::IOThreadState
         FROM_HERE,
         base::BindOnce(&ChildThreadImpl::OnMemoryPressureFromBrowserReceived,
                        weak_main_thread_, level));
-  }
-
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override {
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ChildThreadImpl::SetBatterySaverMode, weak_main_thread_,
-                       battery_saver_mode_enabled));
   }
 
   const scoped_refptr<base::SequencedTaskRunner> main_thread_task_runner_;
@@ -683,8 +672,6 @@ void ChildThreadImpl::BindServiceInterface(
               << *receiver.interface_name();
 }
 
-void ChildThreadImpl::OnBindReceiver(mojo::GenericPendingReceiver receiver) {}
-
 ChildThreadImpl* ChildThreadImpl::current() {
   return child_thread_impl;
 }
@@ -695,8 +682,6 @@ void ChildThreadImpl::OnProcessFinalRelease() {
 
   quit_closure_.Run();
 }
-
-void ChildThreadImpl::SetBatterySaverMode(bool battery_saver_mode_enabled) {}
 
 void ChildThreadImpl::EnsureConnected(int connection_timeout) {
   VLOG(0) << "Terminating current process after " << connection_timeout

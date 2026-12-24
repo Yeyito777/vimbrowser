@@ -149,35 +149,9 @@ void ChromeContentBrowserClient::RegisterUntrustedWebUIInterfaceBrokers(
 }
 
 void ChromeContentBrowserClient::
-    RegisterBrowserInterfaceBindersForServiceWorker(
-        content::BrowserContext* browser_context,
-        const content::ServiceWorkerVersionBaseInfo&
-            service_worker_version_info,
-        mojo::BinderMapWithContext<
-            const content::ServiceWorkerVersionBaseInfo&>* map) {
-
-}
-
-void ChromeContentBrowserClient::
-    RegisterAssociatedInterfaceBindersForServiceWorker(
-        const content::ServiceWorkerVersionBaseInfo&
-            service_worker_version_info,
-        blink::AssociatedInterfaceRegistry& associated_registry) {
-  for (auto& ep : extra_parts_) {
-    ep->ExposeInterfacesToRendererForServiceWorker(service_worker_version_info,
-                                                   associated_registry);
-  }
-}
-
-void ChromeContentBrowserClient::
     RegisterAssociatedInterfaceBindersForRenderFrameHost(
         content::RenderFrameHost& render_frame_host,
         blink::AssociatedInterfaceRegistry& associated_registry) {
-  for (auto& ep : extra_parts_) {
-    ep->ExposeInterfacesToRendererForRenderFrameHost(render_frame_host,
-                                                     associated_registry);
-  }
-
   associated_registry.AddInterface<chrome::mojom::NetworkDiagnostics>(
       base::BindRepeating(
           [](content::RenderFrameHost* render_frame_host,

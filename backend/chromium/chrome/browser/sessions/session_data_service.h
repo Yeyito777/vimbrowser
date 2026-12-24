@@ -55,7 +55,6 @@ class SessionDataService : public KeyedService {
   void MaybeContinueDeletionFromLastSesssion(Status last_status);
 
   void SetStatusPref(Status status);
-  void OnCleanupAtStartupFinished();
   void OnCleanupAtSessionEndFinished();
 
   raw_ptr<Profile> profile_;

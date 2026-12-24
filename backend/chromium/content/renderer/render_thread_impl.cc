@@ -728,7 +728,6 @@ void RenderThreadImpl::InitializeRenderer(
   DCHECK(user_agent_.IsNull());
 
   user_agent_ = WebString::FromUTF8(user_agent);
-  GetContentClient()->renderer()->DidSetUserAgent(user_agent);
   user_agent_metadata_ = user_agent_metadata;
   cors_exempt_header_list_ = cors_exempt_header_list;
   cpu_performance_tier_ = cpu_performance_tier;
@@ -1096,10 +1095,6 @@ void RenderThreadImpl::SetProcessState(
 
   process_priority_ = process_priority;
   visible_state_ = visible_state;
-}
-
-void RenderThreadImpl::SetBatterySaverMode(bool battery_saver_mode_enabled) {
-  blink::SetBatterySaverModeForAllIsolates(battery_saver_mode_enabled);
 }
 
 void RenderThreadImpl::SetIsLockedToSite() {

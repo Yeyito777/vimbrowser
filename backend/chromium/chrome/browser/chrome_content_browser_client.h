@@ -182,12 +182,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::string GetSiteDisplayNameForCdmProcess(
       content::BrowserContext* browser_context,
       const GURL& site_url) override;
-  void OverrideURLLoaderFactoryParams(
-      content::BrowserContext* browser_context,
-      const url::Origin& origin,
-      bool is_for_isolated_world,
-      bool is_for_service_worker,
-      network::mojom::URLLoaderFactoryParams* factory_params) override;
   void GetAdditionalWebUISchemes(
       std::vector<std::string>* additional_schemes) override;
   void GetAdditionalViewSourceSchemes(
@@ -418,14 +412,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::WebUIBrowserInterfaceBrokerRegistry& registry) override;
   void RegisterUntrustedWebUIInterfaceBrokers(
       content::WebUIBrowserInterfaceBrokerRegistry& registry) override;
-  void RegisterBrowserInterfaceBindersForServiceWorker(
-      content::BrowserContext* browser_context,
-      const content::ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      mojo::BinderMapWithContext<const content::ServiceWorkerVersionBaseInfo&>*
-          map) override;
-  void RegisterAssociatedInterfaceBindersForServiceWorker(
-      const content::ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      blink::AssociatedInterfaceRegistry& associated_registry) override;
   void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       content::RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry) override;

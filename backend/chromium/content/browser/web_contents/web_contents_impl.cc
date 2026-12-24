@@ -2949,8 +2949,6 @@ void WebContentsImpl::FullscreenStateChanged(
                         "render_frame_host", rfh, "is_fullscreen",
                         is_fullscreen);
 
-  GetView()->FullscreenStateChanged(is_fullscreen);
-
   if (is_fullscreen) {
     if (options.is_null()) {
       ReceivedBadMessage(rfh->GetProcess(),
@@ -5095,10 +5093,6 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
 
 }
 
-void WebContentsImpl::DidCancelNavigationBeforeStart(
-    NavigationHandle* navigation_handle) {
-}
-
 void WebContentsImpl::DidFailLoadWithError(
     RenderFrameHostImpl* render_frame_host,
     const GURL& url,
@@ -5923,7 +5917,6 @@ void WebContentsImpl::NotifyViewSwapped(RenderViewHost* old_view,
   notify_disconnection_ = true;
   observers_.NotifyObservers(&WebContentsObserver::RenderViewHostChanged,
                              old_view, new_view);
-  view_->RenderViewHostChanged(old_view, new_view);
 }
 
 void WebContentsImpl::NotifyFrameSwapped(RenderFrameHostImpl* old_frame,
@@ -6423,7 +6416,6 @@ void WebContentsImpl::RenderViewReady(RenderViewHost* rvh) {
     SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.RenderViewReady");
     observers_.NotifyObservers(&WebContentsObserver::RenderViewReady);
   }
-  view_->RenderViewReady();
 }
 
 void WebContentsImpl::RenderViewTerminated(RenderViewHost* rvh,
@@ -8118,9 +8110,6 @@ gfx::mojom::DelegatedInkPointRenderer* WebContentsImpl::GetDelegatedInkRenderer(
     delegated_ink_point_renderer_.reset_on_disconnect();
   }
   return delegated_ink_point_renderer_.get();
-}
-
-void WebContentsImpl::OnInputIgnored(const blink::WebInputEvent& event) {
 }
 
 void WebContentsImpl::SetOwnerLocationForDebug(

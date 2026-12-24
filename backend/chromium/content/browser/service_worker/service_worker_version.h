@@ -55,13 +55,10 @@
 #include "services/network/public/cpp/document_isolation_policy.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom-forward.h"
-#include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
-#include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/origin_trials/trial_token_validator.h"
 #include "third_party/blink/public/common/service_worker/embedded_worker_status.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/associated_interfaces/associated_interfaces.mojom.h"
 #include "third_party/blink/public/mojom/loader/fetch_client_settings_object.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/controller_service_worker.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker.mojom.h"
@@ -131,7 +128,6 @@ class ServiceWorkerMainResourceLoaderTest;
 // Unless otherwise noted, all methods of this class run on the UI thread.
 class CONTENT_EXPORT ServiceWorkerVersion
     : public blink::mojom::ServiceWorkerHost,
-      public blink::mojom::AssociatedInterfaceProvider,
       public base::RefCounted<ServiceWorkerVersion>,
       public EmbeddedWorkerInstance::Listener {
   // TODO(crbug.com/40864997): Remove this macro once we identified the cause of
@@ -671,10 +667,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
       const std::vector<storage::mojom::ServiceWorkerResourceRecordPtr>&
           resources);
 
-  blink::AssociatedInterfaceProvider* associated_interface_provider() {
-    return associated_interface_provider_.get();
-  }
-
   // Check if the static router should be evaluated.
   bool NeedRouterEvaluate() const;
 
@@ -838,7 +830,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // EmbeddedWorkerInstance::Listener overrides:
   void OnScriptEvaluationStart() override;
   void OnScriptLoaded() override;
-  void OnProcessAllocated() override;
   void OnStarting() override;
   void OnStarted(blink::mojom::ServiceWorkerStartStatus status,
                  FetchHandlerType new_fetch_handler_type,
@@ -882,12 +873,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   void SkipWaiting(SkipWaitingCallback callback) override;
   void AddRoutes(const blink::ServiceWorkerRouterRules& rules,
                  AddRoutesCallback callback) override;
-
-  // Implements blink::mojom::AssociatedInterfaceProvider.
-  void GetAssociatedInterface(
-      const std::string& name,
-      mojo::PendingAssociatedReceiver<blink::mojom::AssociatedInterface>
-          receiver) override;
 
   void OnSetCachedMetadataFinished(int64_t callback_id,
                                    size_t size,
@@ -1096,8 +1081,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   base::TimeTicks no_controllees_time_;
 
   mojo::AssociatedReceiver<blink::mojom::ServiceWorkerHost> receiver_{this};
-  mojo::AssociatedReceiver<blink::mojom::AssociatedInterfaceProvider>
-      associated_interface_receiver_{this};
 
   // Set to true if the worker has no inflight events and the idle timer has
   // been triggered. Set back to false if another event starts since the worker
@@ -1229,10 +1212,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   base::UnguessableToken reporting_source_;
 
   std::unique_ptr<content::ServiceWorkerRouterEvaluator> router_evaluator_;
-
-  std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
-  std::unique_ptr<blink::AssociatedInterfaceProvider>
-      associated_interface_provider_;
 
   base::WeakPtrFactory<ServiceWorkerVersion> weak_factory_{this};
 };

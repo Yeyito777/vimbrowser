@@ -294,9 +294,6 @@ void NetErrorHelper::DiagnoseError(const GURL& page_url) {
   GetRemoteNetworkDiagnostics()->RunNetworkDiagnostics(page_url);
 }
 
-void NetErrorHelper::PortalSignin() {
-}
-
 void NetErrorHelper::DownloadPageLater() {
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   GetRemoteNetErrorPageSupport()->DownloadPageLater();

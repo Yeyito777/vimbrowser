@@ -27,9 +27,7 @@ class RenderFrameHostImpl;
 class RenderProcessHost;
 
 // URLLoaderFactoryParamsHelper encapsulates details of how to create
-// network::mojom::URLLoaderFactoryParams (taking //content-focused parameters,
-// calling into ContentBrowserClient's OverrideURLLoaderFactoryParams method,
-// etc.)
+// network::mojom::URLLoaderFactoryParams.
 class URLLoaderFactoryParamsHelper {
  public:
   // Creates URLLoaderFactoryParams for a factory to be used from |process|,
@@ -94,8 +92,7 @@ class URLLoaderFactoryParamsHelper {
       mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
       network::mojom::ClientSecurityStatePtr client_security_state,
       std::string_view debug_tag,
-      bool require_cross_site_request_for_cookies,
-      bool is_for_service_worker);
+      bool require_cross_site_request_for_cookies);
 
   // Creates URLLoaderFactoryParams for Early Hints preload.
   // When a redirect happens, a URLLoaderFactory created from the

@@ -86,22 +86,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
       public blink::mojom::RemoteFrameHost,
       public blink::mojom::RemoteMainFrameHost {
  public:
-  // A test observer to monitor RenderFrameProxyHosts.
-  class TestObserver {
-   public:
-    virtual ~TestObserver() = default;
-    // Called when a RenderFrameProxyHost is created.
-    virtual void OnCreated(RenderFrameProxyHost* host) {}
-    // Called when a RenderFrameProxyHost is deleted.
-    virtual void OnDeleted(RenderFrameProxyHost* host) {}
-    // Called when Remote/RemoteMainFrame mojo channels are bound to a
-    // RenderFrameProxyHost.
-    virtual void OnRemoteFrameBound(RenderFrameProxyHost* host) {}
-    virtual void OnRemoteMainFrameBound(RenderFrameProxyHost* host) {}
-  };
-
-  static void SetObserverForTesting(TestObserver* observer);
-
   static RenderFrameProxyHost* FromID(int process_id, int routing_id);
   static RenderFrameProxyHost* FromFrameToken(
       int process_id,

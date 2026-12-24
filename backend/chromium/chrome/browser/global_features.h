@@ -46,15 +46,8 @@ class GlobalFeatures {
   using GlobalFeaturesFactory =
       base::RepeatingCallback<std::unique_ptr<GlobalFeatures>()>;
 
-  // Each of these is called exactly once to initialize features.
-  // `PreBrowserProcessInit()` happens very early in
-  // `BrowserProcessImpl::Init()` - in particular, it must happen before a
-  // `ProfileManager` is created. `PostBrowserProcessInit()` happens further
-  // down near the very end of `BrowserProcessImpl::Init()` after a
-  // `ProfileManager` is allowed to exist. As with anything in
-  // `BrowserProcessImpl::Init()`, both of these functions are called before
-  // threads are created.
-  void PreBrowserProcessInit();
+  // Called exactly once near the end of `BrowserProcessImpl::Init()`, after a
+  // `ProfileManager` is allowed to exist and before threads are created.
   void PostBrowserProcessInit();
 
   // Only initializes core features. Used in unittests to create partial

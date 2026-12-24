@@ -129,7 +129,6 @@ class ChromeContentRendererClient
       const GURL& from_url,
       const GURL& to_url,
       const std::optional<url::Origin>& request_initiator) override;
-  void DidSetUserAgent(const std::string& user_agent) override;
   void AppendContentSecurityPolicy(
       const blink::WebURL& url,
       std::vector<blink::WebContentSecurityPolicyHeader>* csp) override;

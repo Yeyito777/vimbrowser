@@ -92,7 +92,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
     virtual ~Listener() {}
 
     virtual void OnStarting() {}
-    virtual void OnProcessAllocated() {}
     virtual void OnRegisteredToDevToolsManager() {}
     virtual void OnScriptLoaded() {}
     virtual void OnScriptEvaluationStart() {}

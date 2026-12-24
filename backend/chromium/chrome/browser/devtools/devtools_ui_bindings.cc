@@ -1651,10 +1651,6 @@ void DevToolsUIBindings::RequestRestart() {
   chrome::AttemptRestart();
 }
 
-// vimbrowser: DevTools usage events were only recorded as structured metrics,
-// which are not built; the recording hooks are no-ops.
-void DevToolsUIBindings::MaybeStartLogging() {}
-
 void DevToolsUIBindings::RecordImpression(const ImpressionEvent& event) {}
 void DevToolsUIBindings::RecordResize(const ResizeEvent& event) {}
 void DevToolsUIBindings::RecordClick(const ClickEvent& event) {}
@@ -1840,7 +1836,6 @@ void DevToolsUIBindings::CanShowSurvey(DispatchCallback callback,
 
 void DevToolsUIBindings::SetDelegate(Delegate* delegate) {
   delegate_.reset(delegate);
-  MaybeStartLogging();
 }
 
 void DevToolsUIBindings::AttachTo(

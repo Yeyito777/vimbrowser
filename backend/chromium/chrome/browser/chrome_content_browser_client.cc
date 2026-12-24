@@ -926,14 +926,6 @@ std::string ChromeContentBrowserClient::GetSiteDisplayNameForCdmProcess(
   return name;
 }
 
-void ChromeContentBrowserClient::OverrideURLLoaderFactoryParams(
-    content::BrowserContext* browser_context,
-    const url::Origin& origin,
-    bool is_for_isolated_world,
-    bool is_for_service_worker,
-    network::mojom::URLLoaderFactoryParams* factory_params) {
-}
-
 // These are treated as WebUI schemes but do not get WebUI bindings. Also,
 // view-source is allowed for these schemes.
 void ChromeContentBrowserClient::GetAdditionalWebUISchemes(
@@ -1288,9 +1280,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     if (process) {
       if (IsViewerProcess(process)) {
         command_line->AppendSwitch(pdf::kViewerProcess);
-      }
-      for (auto& part : extra_parts_) {
-        part->AppendExtraRendererCommandLineSwitches(command_line, *process);
       }
     }
 

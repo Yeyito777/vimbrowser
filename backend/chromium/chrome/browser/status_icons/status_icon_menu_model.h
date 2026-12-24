@@ -8,7 +8,6 @@
 #include <map>
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/base/models/image_model.h"
 #include "ui/menus/simple_menu_model.h"
 
@@ -17,10 +16,7 @@ class Image;
 }
 
 // StatusIconMenuModel contains the state of the SimpleMenuModel as well as that
-// of its delegate. This is done so that we can easily identify when the menu
-// model state has changed and can tell the status icon to update the menu. This
-// is necessary some platforms which do not notify us before showing the menu
-// (like Ubuntu Unity).
+// of its delegate.
 class StatusIconMenuModel : public ui::SimpleMenuModel,
                             public ui::SimpleMenuModel::Delegate {
  public:
@@ -35,15 +31,6 @@ class StatusIconMenuModel : public ui::SimpleMenuModel,
     virtual ~Delegate() = default;
   };
 
-  class Observer {
-   public:
-    // Invoked when the menu model has changed.
-    virtual void OnMenuStateChanged() {}
-
-   protected:
-    virtual ~Observer() = default;
-  };
-
   // The Delegate can be NULL.
   explicit StatusIconMenuModel(Delegate* delegate);
 
@@ -54,9 +41,6 @@ class StatusIconMenuModel : public ui::SimpleMenuModel,
 
   // Methods for seting the state of specific command ids.
   void SetCommandIdEnabled(int command_id, bool enabled);
-
-  void AddObserver(Observer* observer);
-  void RemoveObserver(Observer* observer);
 
   // Overridden from ui::SimpleMenuModel::Delegate:
   bool IsCommandIdChecked(int command_id) const override;
@@ -70,11 +54,6 @@ class StatusIconMenuModel : public ui::SimpleMenuModel,
   void ExecuteCommand(int command_id, int event_flags) override;
 
  protected:
-  // Overriden from ui::SimpleMenuModel:
-  void MenuItemsChanged() override;
-
-  void NotifyMenuStateChanged();
-
   void set_delegate(Delegate* delegate) { delegate_ = delegate; }
   Delegate* delegate() { return delegate_; }
 
@@ -85,8 +64,6 @@ class StatusIconMenuModel : public ui::SimpleMenuModel,
   typedef std::map<int, ItemState> ItemStateMap;
 
   ItemStateMap item_states_;
-
-  base::ObserverList<Observer>::Unchecked observer_list_;
 
   raw_ptr<Delegate, DanglingUntriaged> delegate_;
 };

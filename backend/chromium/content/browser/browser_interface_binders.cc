@@ -1078,20 +1078,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::FileBackedBlobFactory>(
       BindServiceWorkerReceiverForOrigin(
           &RenderProcessHostImpl::BindFileBackedBlobFactory, host));
-
-  // This is called when `host` is constructed. ServiceWorkerVersion, which
-  // constructs `host`, checks that context() is not null and also uses
-  // BrowserContext right after constructing `host`, so this is safe.
-  BrowserContext* browser_context =
-      host->version()->context()->wrapper()->browser_context();
-
-  const auto service_worker_version_info = host->version()->GetInfo();
-
-  // Give the embedder a chance to register binders.
-  GetContentClient()
-      ->browser()
-      ->RegisterBrowserInterfaceBindersForServiceWorker(
-          browser_context, service_worker_version_info, map);
 }
 
 void PopulateBinderMap(ServiceWorkerHost* host, mojo::BinderMap* map) {

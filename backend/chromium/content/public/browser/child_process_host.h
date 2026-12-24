@@ -156,13 +156,6 @@ class CONTENT_EXPORT ChildProcessHost {
   //   3. Main thread, ChildThreadImpl::BindReceiver (virtual).
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
-  // Asks the child process to prioritize energy efficiency because the
-  // embedder is in battery saver mode. The default state is `false`, meaning
-  // the power/speed tuning is left up to the different components to figure
-  // out.
-  virtual void SetBatterySaverMode(bool battery_saver_mode_enabled) = 0;
-
-
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
   // Write out the accumulated code profiling profile to the configured file.
   // The callback is invoked once the profile has been flushed to disk.
