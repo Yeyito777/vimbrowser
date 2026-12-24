@@ -947,9 +947,7 @@ class CORE_EXPORT Element : public ContainerNode {
     RebuildPseudoElementLayoutTree(kPseudoIdMarker, whitespace_attacher);
     HandleSubtreeModifications();
   }
-  void RebuildLayoutTreeForSizeContainerAncestor() {
-    RebuildFirstLetterLayoutTree();
-  }
+  void RebuildLayoutTreeForSizeContainerAncestor(const Element& container);
   bool NeedsRebuildChildLayoutTrees(
       const WhitespaceAttacher& whitespace_attacher) const {
     return ChildNeedsReattachLayoutTree() || NeedsWhitespaceChildrenUpdate() ||
