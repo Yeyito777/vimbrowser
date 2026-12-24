@@ -504,9 +504,8 @@ int UDPSocketPosix::SendToOrWrite(IOBuffer* buf,
 
 int UDPSocketPosix::Connect(const IPEndPoint& address) {
   DCHECK_NE(socket_, kInvalidSocket);
-  net_log_.BeginEvent(NetLogEventType::UDP_CONNECT, [&] {
-    return CreateNetLogUDPConnectParams(address);
-  });
+  net_log_.BeginEvent(NetLogEventType::UDP_CONNECT,
+                      [&] { return CreateNetLogUDPConnectParams(address); });
   int rv = SetMulticastOptions();
   if (rv != OK)
     return rv;
@@ -1078,63 +1077,6 @@ int UDPSocketPosix::LeaveGroup(const IPAddress& group_address) const {
     default:
       NOTREACHED() << "Invalid address family";
   }
-}
-
-int UDPSocketPosix::SetSourceGroupMembership(const IPAddress& group_address,
-                                             const IPAddress& source_address,
-                                             int option) const {
-  uint32_t interface_index = multicast_interface_;
-#if BUILDFLAG(IS_MAC)
-  // macOS currently requires explicit interface index for IGMPv3/MLDv2.
-  // Try to determine the interface; if it fails, pass 0 and let the kernel
-  // handle it (in case macOS adds automatic interface selection in the future).
-  if (interface_index == 0) {
-    interface_index = GetInterfaceForDestination(source_address);
-  }
-#endif
-
-  int expected_family = group_address.IsIPv4() ? AF_INET : AF_INET6;
-  if (addr_family_ != expected_family) {
-    return ERR_ADDRESS_INVALID;
-  }
-
-  group_source_req mreq =
-      CreateSourceGroupRequest(group_address, source_address, interface_index);
-  int proto = group_address.IsIPv4() ? IPPROTO_IP : IPPROTO_IPV6;
-  int rv = setsockopt(socket_, proto, option, &mreq, sizeof(mreq));
-  return rv < 0 ? MapSystemError(errno) : OK;
-}
-
-int UDPSocketPosix::JoinSourceGroup(const IPAddress& group_address,
-                                    const IPAddress& source_address) const {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  if (!is_connected()) {
-    return ERR_SOCKET_NOT_CONNECTED;
-  }
-  // Validate that both addresses are the same IP version.
-  if (group_address.size() != source_address.size()) {
-    return ERR_INVALID_ARGUMENT;
-  }
-
-  return SetSourceGroupMembership(group_address, source_address,
-                                  MCAST_JOIN_SOURCE_GROUP);
-}
-
-int UDPSocketPosix::LeaveSourceGroup(const IPAddress& group_address,
-                                     const IPAddress& source_address) const {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  if (!is_connected()) {
-    return ERR_SOCKET_NOT_CONNECTED;
-  }
-  // Validate that both addresses are the same IP version.
-  if (group_address.size() != source_address.size()) {
-    return ERR_INVALID_ARGUMENT;
-  }
-
-  return SetSourceGroupMembership(group_address, source_address,
-                                  MCAST_LEAVE_SOURCE_GROUP);
 }
 
 int UDPSocketPosix::SetMulticastInterface(uint32_t interface_index) {

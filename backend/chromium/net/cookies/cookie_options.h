@@ -189,11 +189,6 @@ class NET_EXPORT CookieOptions {
     }
     ContextMetadata& schemeful_metadata() { return schemeful_metadata_; }
 
-    // Returns whether the context types and all fields of the metadata structs
-    // are the same.
-    bool CompleteEquivalenceForTesting(
-        const SameSiteCookieContext& other) const;
-
     // Equality operators disregard any metadata! (Only the context types are
     // compared, not how they were computed.)
     NET_EXPORT friend bool operator==(

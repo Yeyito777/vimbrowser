@@ -113,9 +113,6 @@ class NET_EXPORT ParsedCookie {
   bool SetSameSite(std::string_view same_site);
   bool SetPriority(std::string_view priority);
 
-  // Returns the cookie description as it appears in a HTML response header.
-  std::string ToCookieLine() const;
-
   // Returns an iterator pointing to the first terminator character found in
   // the given string.
   static std::string_view::iterator FindFirstTerminator(std::string_view s);

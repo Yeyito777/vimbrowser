@@ -36,12 +36,6 @@ CookieOptions::SameSiteCookieContext::GetMetadataForCurrentSchemefulMode()
   return schemeful_metadata();
 }
 
-bool CookieOptions::SameSiteCookieContext::CompleteEquivalenceForTesting(
-    const SameSiteCookieContext& other) const {
-  return (*this == other) && (metadata() == other.metadata()) &&
-         (schemeful_metadata() == other.schemeful_metadata());
-}
-
 bool operator==(const CookieOptions::SameSiteCookieContext& lhs,
                 const CookieOptions::SameSiteCookieContext& rhs) {
   return std::tie(lhs.context_, lhs.schemeful_context_) ==
