@@ -23,7 +23,6 @@
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
 #include "net/base/proxy_chain.h"
-#include "net/base/proxy_delegate.h"
 #include "net/http/http_auth_cache.h"
 #include "net/http/http_auth_handler_factory.h"
 #include "net/http/http_log_util.h"
@@ -39,17 +38,13 @@ namespace net {
 
 SpdyProxyClientSocket::SpdyProxyClientSocket(
     const base::WeakPtr<SpdyStream>& spdy_stream,
-    const ProxyChain& proxy_chain,
     const std::string& user_agent,
     const HostPortPair& endpoint,
     const NetLogWithSource& source_net_log,
-    scoped_refptr<HttpAuthController> auth_controller,
-    ProxyDelegate* proxy_delegate)
+    scoped_refptr<HttpAuthController> auth_controller)
     : spdy_stream_(spdy_stream),
       endpoint_(endpoint),
       auth_(std::move(auth_controller)),
-      proxy_chain_(proxy_chain),
-      proxy_delegate_(proxy_delegate),
       user_agent_(user_agent),
       net_log_(NetLogWithSource::Make(spdy_stream->net_log().net_log(),
                                       NetLogSourceType::PROXY_CLIENT_SOCKET)),
@@ -291,22 +286,6 @@ void SpdyProxyClientSocket::OnIOComplete(int result) {
   }
 }
 
-void SpdyProxyClientSocket::OnBeforeTunnelRequestComplete(
-    base::expected<HttpRequestHeaders, Error> result) {
-  if (result.has_value()) {
-    proxy_delegate_headers_ = std::move(result.value());
-    OnIOComplete(OK);
-  } else {
-    // OnBeforeTunnelRequestComplete should never report ERR_IO_PENDING since
-    // it's used to signal that IO has completed.
-    CHECK_NE(ERR_IO_PENDING, result.error());
-    // Success should always be reported via a base::expected containing an
-    // HttpRequestHeaders, see ProxyDelegate::OnBeforeTunnelRequest.
-    CHECK_NE(OK, result.error());
-    OnIOComplete(result.error());
-  }
-}
-
 int SpdyProxyClientSocket::DoLoop(int last_io_result) {
   DCHECK_NE(next_state_, STATE_DISCONNECTED);
   int rv = last_io_result;
@@ -320,13 +299,6 @@ int SpdyProxyClientSocket::DoLoop(int last_io_result) {
         break;
       case STATE_GENERATE_AUTH_TOKEN_COMPLETE:
         rv = DoGenerateAuthTokenComplete(rv);
-        break;
-      case STATE_CALCULATE_HEADERS:
-        DCHECK_EQ(OK, rv);
-        rv = DoCalculateHeaders();
-        break;
-      case STATE_CALCULATE_HEADERS_COMPLETE:
-        rv = DoCalculateHeadersComplete(rv);
         break;
       case STATE_SEND_REQUEST:
         DCHECK_EQ(OK, rv);
@@ -349,13 +321,6 @@ int SpdyProxyClientSocket::DoLoop(int last_io_result) {
         rv = DoReadReplyComplete(rv);
         net_log_.EndEventWithNetErrorCode(
             NetLogEventType::HTTP_TRANSACTION_TUNNEL_READ_HEADERS, rv);
-        break;
-      case STATE_PROCESS_RESPONSE_HEADERS:
-        DCHECK_EQ(OK, rv);
-        rv = DoProcessResponseHeaders();
-        break;
-      case STATE_PROCESS_RESPONSE_HEADERS_COMPLETE:
-        rv = DoProcessResponseHeadersComplete(rv);
         break;
       case STATE_PROCESS_RESPONSE_CODE:
         DCHECK_EQ(OK, rv);
@@ -381,55 +346,20 @@ int SpdyProxyClientSocket::DoGenerateAuthToken() {
 int SpdyProxyClientSocket::DoGenerateAuthTokenComplete(int result) {
   DCHECK_NE(ERR_IO_PENDING, result);
   if (result == OK) {
-    next_state_ = STATE_CALCULATE_HEADERS;
+    next_state_ = STATE_SEND_REQUEST;
   }
-  return result;
-}
-
-int SpdyProxyClientSocket::DoCalculateHeaders() {
-  next_state_ = STATE_CALCULATE_HEADERS_COMPLETE;
-
-  authorization_headers_.Clear();
-  proxy_delegate_headers_.Clear();
-
-  // Add Proxy-Authentication header if necessary.
-  if (auth_->HaveAuth()) {
-    auth_->AddAuthorizationHeader(&authorization_headers_);
-  }
-
-  if (proxy_delegate_) {
-    ASSIGN_OR_RETURN(
-        proxy_delegate_headers_,
-        proxy_delegate_->OnBeforeTunnelRequest(
-            proxy_chain_, /*proxy_index=*/0,
-            base::BindOnce(
-                &SpdyProxyClientSocket::OnBeforeTunnelRequestComplete,
-                weak_factory_.GetWeakPtr())),
-        [](const auto& e) {
-          // Success should always be reported via a base::expected containing
-          // an HttpRequestHeaders, see ProxyDelegate::OnBeforeTunnelRequest.
-          CHECK_NE(OK, e);
-          return e;
-        });
-  }
-  return OK;
-}
-
-int SpdyProxyClientSocket::DoCalculateHeadersComplete(int result) {
-  DCHECK_NE(ERR_IO_PENDING, result);
-  if (result != OK) {
-    return result;
-  }
-  next_state_ = STATE_SEND_REQUEST;
-  request_.extra_headers.MergeFrom(proxy_delegate_headers_);
   return result;
 }
 
 int SpdyProxyClientSocket::DoSendRequest() {
   next_state_ = STATE_SEND_REQUEST_COMPLETE;
 
+  HttpRequestHeaders authorization_headers;
+  if (auth_->HaveAuth()) {
+    auth_->AddAuthorizationHeader(&authorization_headers);
+  }
   std::string request_line;
-  BuildTunnelRequest(endpoint_, authorization_headers_, user_agent_,
+  BuildTunnelRequest(endpoint_, authorization_headers, user_agent_,
                      &request_line, &request_.extra_headers);
 
   NetLogRequestHeaders(net_log_,
@@ -464,35 +394,12 @@ int SpdyProxyClientSocket::DoReadReplyComplete(int result) {
   if (response_.headers->GetHttpVersion() < HttpVersion(1, 0))
     return ERR_TUNNEL_CONNECTION_FAILED;
 
-  next_state_ = STATE_PROCESS_RESPONSE_HEADERS;
+  next_state_ = STATE_PROCESS_RESPONSE_CODE;
 
   NetLogResponseHeaders(
       net_log_, NetLogEventType::HTTP_TRANSACTION_READ_TUNNEL_RESPONSE_HEADERS,
       response_.headers.get());
 
-  return OK;
-}
-
-int SpdyProxyClientSocket::DoProcessResponseHeaders() {
-  next_state_ = STATE_PROCESS_RESPONSE_HEADERS_COMPLETE;
-
-  if (proxy_delegate_) {
-    return proxy_delegate_->OnTunnelHeadersReceived(
-        proxy_chain_, /*proxy_index=*/0, *response_.headers,
-        base::BindOnce(&SpdyProxyClientSocket::OnIOComplete,
-                       weak_factory_.GetWeakPtr()));
-  }
-
-  return OK;
-}
-
-int SpdyProxyClientSocket::DoProcessResponseHeadersComplete(int result) {
-  DCHECK_NE(ERR_IO_PENDING, result);
-  if (result != OK) {
-    return result;
-  }
-
-  next_state_ = STATE_PROCESS_RESPONSE_CODE;
   return OK;
 }
 

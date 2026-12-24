@@ -82,7 +82,6 @@ class HttpServerProperties;
 class NetLog;
 class NetworkAnonymizationKey;
 struct NetworkTrafficAnnotationTag;
-class ProxyDelegate;
 class QuicChromiumConnectionHelper;
 class QuicCryptoClientStreamFactory;
 class QuicSessionPool;
@@ -256,7 +255,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       HttpServerProperties* http_server_properties,
       CertVerifier* cert_verifier,
       TransportSecurityState* transport_security_state,
-      ProxyDelegate* proxy_delegate,
       SocketPerformanceWatcherFactory* socket_performance_watcher_factory,
       QuicCryptoClientStreamFactory* quic_crypto_client_stream_factory,
       QuicContext* context);
@@ -566,7 +564,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   const raw_ptr<HttpServerProperties> http_server_properties_;
   const raw_ptr<CertVerifier> cert_verifier_;
   const raw_ptr<TransportSecurityState> transport_security_state_;
-  const raw_ptr<ProxyDelegate> proxy_delegate_;
   const raw_ptr<QuicCryptoClientStreamFactory>
       quic_crypto_client_stream_factory_;
   const raw_ptr<quic::QuicRandom> random_generator_;  // Unowned.

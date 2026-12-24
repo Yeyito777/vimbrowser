@@ -32,7 +32,6 @@ namespace net {
 class GrowableIOBuffer;
 class HttpStreamParser;
 class IOBuffer;
-class ProxyDelegate;
 class StreamSocket;
 
 // Tunnels a stream socket over an HTTP/1.1 connection.
@@ -47,9 +46,7 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
   HttpProxyClientSocket(std::unique_ptr<StreamSocket> socket,
                         const std::string& user_agent,
                         const HostPortPair& endpoint,
-                        const ProxyChain& proxy_chain,
                         scoped_refptr<HttpAuthController> http_auth_controller,
-                        ProxyDelegate* proxy_delegate,
                         const NetworkTrafficAnnotationTag& traffic_annotation);
 
   HttpProxyClientSocket(const HttpProxyClientSocket&) = delete;
@@ -96,14 +93,10 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
     STATE_NONE,
     STATE_GENERATE_AUTH_TOKEN,
     STATE_GENERATE_AUTH_TOKEN_COMPLETE,
-    STATE_CALCULATE_HEADERS,
-    STATE_CALCULATE_HEADERS_COMPLETE,
     STATE_SEND_REQUEST,
     STATE_SEND_REQUEST_COMPLETE,
     STATE_READ_HEADERS,
     STATE_READ_HEADERS_COMPLETE,
-    STATE_PROCESS_RESPONSE_HEADERS,
-    STATE_PROCESS_RESPONSE_HEADERS_COMPLETE,
     STATE_PROCESS_RESPONSE_CODE,
     STATE_DRAIN_BODY,
     STATE_DRAIN_BODY_COMPLETE,
@@ -121,21 +114,13 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
   void DoCallback(int result);
   void OnIOComplete(int result);
 
-  // Callback for proxy_delegate_->OnBeforeTunnelRequest().
-  void OnBeforeTunnelRequestComplete(
-      base::expected<HttpRequestHeaders, Error> result);
-
   int DoLoop(int last_io_result);
   int DoGenerateAuthToken();
   int DoGenerateAuthTokenComplete(int result);
-  int DoCalculateHeaders();
-  int DoCalculateHeadersComplete(int result);
   int DoSendRequest();
   int DoSendRequestComplete(int result);
   int DoReadHeaders();
   int DoReadHeadersComplete(int result);
-  int DoProcessResponseHeaders();
-  int DoProcessResponseHeadersComplete(int result);
   int DoProcessResponseCode();
   int DoDrainBody();
   int DoDrainBodyComplete(int result);
@@ -170,14 +155,6 @@ class NET_EXPORT_PRIVATE HttpProxyClientSocket : public ProxyClientSocket {
 
   std::string request_line_;
   HttpRequestHeaders request_headers_;
-
-  HttpRequestHeaders authorization_headers_;
-  HttpRequestHeaders proxy_delegate_headers_;
-
-  const ProxyChain proxy_chain_;
-
-  // This delegate must outlive this proxy client socket.
-  raw_ptr<ProxyDelegate> proxy_delegate_;
 
   // Network traffic annotation for handshaking and setup.
   const NetworkTrafficAnnotationTag traffic_annotation_;

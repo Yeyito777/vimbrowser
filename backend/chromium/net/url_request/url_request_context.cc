@@ -18,7 +18,6 @@
 #include "build/build_config.h"
 #include "net/base/http_user_agent_settings.h"
 #include "net/base/network_delegate.h"
-#include "net/base/proxy_delegate.h"
 #include "net/cert/cert_verifier.h"
 #include "net/cookies/cookie_store.h"
 #include "net/dns/host_resolver.h"
@@ -76,15 +75,6 @@ URLRequestContext::~URLRequestContext() {
   // subclass this, as some parts of the URLRequestContext may then be torn
   // down before this cancels the ProxyResolutionService's URLRequests.
   proxy_resolution_service()->OnShutdown();
-
-  // If a ProxyDelegate is set then the builder gave it a pointer to the
-  // ProxyResolutionService, so clear that here to avoid having a dangling
-  // pointer. There's no need to clear the ProxyResolutionService's pointer to
-  // ProxyDelegate because the member destruction order ensures that
-  // ProxyResolutionService is destroyed first.
-  if (proxy_delegate()) {
-    proxy_delegate()->SetProxyResolutionService(nullptr);
-  }
 
   DCHECK(host_resolver());
   host_resolver()->OnShutdown();
@@ -167,10 +157,6 @@ void URLRequestContext::set_cert_verifier(
 void URLRequestContext::set_proxy_resolution_service(
     std::unique_ptr<ProxyResolutionService> proxy_resolution_service) {
   proxy_resolution_service_ = std::move(proxy_resolution_service);
-}
-void URLRequestContext::set_proxy_delegate(
-    std::unique_ptr<ProxyDelegate> proxy_delegate) {
-  proxy_delegate_ = std::move(proxy_delegate);
 }
 void URLRequestContext::set_ssl_config_service(
     std::unique_ptr<SSLConfigService> service) {

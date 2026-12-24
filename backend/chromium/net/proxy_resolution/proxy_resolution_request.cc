@@ -47,7 +47,6 @@ base::DictValue CreateEndHostResolutionNetLogParams(
 ProxyResolutionRequest::ProxyResolutionRequest(
     ProxyResolutionService* service,
     const GURL& url,
-    const std::string& method,
     const NetworkAnonymizationKey& network_anonymization_key,
     ProxyInfo* results,
     CompletionOnceCallback user_callback,
@@ -57,7 +56,6 @@ ProxyResolutionRequest::ProxyResolutionRequest(
       user_callback_(std::move(user_callback)),
       results_(results),
       url_(url),
-      method_(method),
       network_anonymization_key_(network_anonymization_key),
       net_log_(net_log),
       priority_(priority),
@@ -168,9 +166,7 @@ int ProxyResolutionRequest::QueryDidComplete(int result_code) {
   }
 
   // Note that DidFinishResolvingProxy might modify `results_`.
-  int rv = service_->DidFinishResolvingProxy(url_, network_anonymization_key_,
-                                             method_, results_, result_code,
-                                             net_log_);
+  int rv = service_->DidFinishResolvingProxy(results_, result_code, net_log_);
 
   // Make a note in the results which configuration was in use at the
   // time of the resolve.
