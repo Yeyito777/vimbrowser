@@ -55,8 +55,6 @@ class FrameQueueUnderlyingSource : public UnderlyingSourceBase {
   // ExecutionLifecycleObserver
   void ContextDestroyed() override;
 
-  wtf_size_t MaxQueueSize() const;
-
   // Clears all internal state and closes the UnderlyingSource's Controller.
   // Must be called on |realm_task_runner_|.
   void Close();

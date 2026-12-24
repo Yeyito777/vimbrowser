@@ -30,13 +30,6 @@ float BrowserControls::ContentOffset() {
   return top_shown_ratio_ * TopHeight();
 }
 
-// Even though this is called *ContentOffset, the value from here isn't used to
-// offset the content because only the top controls should do that. For now, the
-// BottomContentOffset is the baseline offset when we don't have top controls.
-float BrowserControls::BottomContentOffset() {
-  return bottom_shown_ratio_ * BottomHeight();
-}
-
 void BrowserControls::SetShownRatio(float top_ratio, float bottom_ratio) {
   // The ratios can be > 1 during height change animations, so we shouldn't
   // clamp the values.

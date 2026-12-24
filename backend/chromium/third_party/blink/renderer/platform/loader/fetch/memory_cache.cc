@@ -166,26 +166,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    "strong_reference_prune_delay",
                    kDefaultStrongReferencePruneDelay);
 
-ScopedMemoryCacheForTesting::ScopedMemoryCacheForTesting(
-    Persistent<MemoryCache> cache) {
-  if (!g_memory_cache) {
-    g_memory_cache = new Persistent<MemoryCache>(std::move(cache));
-    return;
-  }
-
-  stored_cache_ = std::exchange(*g_memory_cache, std::move(cache));
-}
-
-ScopedMemoryCacheForTesting::~ScopedMemoryCacheForTesting() {
-  if (stored_cache_) {
-    *g_memory_cache = std::move(stored_cache_);
-  } else {
-    delete g_memory_cache;
-    g_memory_cache = nullptr;
-  }
-  blink::ThreadState::Current()->CollectAllGarbageForTesting();
-}
-
 void MemoryCacheEntry::Trace(Visitor* visitor) const {
   visitor->template RegisterWeakCallbackMethod<
       MemoryCacheEntry, &MemoryCacheEntry::ClearResourceWeak>(this);
