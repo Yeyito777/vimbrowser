@@ -128,8 +128,6 @@ inline constexpr char kChromeUIEDUCoexistenceLoginURLV2[] =
 inline constexpr char kChromeUIExtensionIconHost[] = "extension-icon";
 inline constexpr char kChromeUIExtensionIconURL[] = "chrome://extension-icon/";
 inline constexpr char kChromeUIExtensionsHost[] = "extensions";
-inline constexpr char kChromeUIExtensionsInternalsHost[] =
-    "extensions-internals";
 inline constexpr char kChromeUIExtensionsURL[] = "chrome://extensions/";
 inline constexpr char kChromeUIExtensionsZeroStatePromoHost[] =
     "extensions-zero-state";
@@ -381,8 +379,6 @@ inline constexpr char kChromeUIUntrustedReadAnythingSidePanelURL[] =
 inline constexpr char kChromeUIWebAppInternalsHost[] = "web-app-internals";
 inline constexpr char kChromeUIWebuiBrowserHost[] = "webui-browser";
 inline constexpr char kChromeUIWebuiBrowserURL[] = "chrome://webui-browser/";
-inline constexpr char kChromeUIWebUIJsErrorHost[] = "webuijserror";
-inline constexpr char kChromeUIWebUIJsErrorURL[] = "chrome://webuijserror/";
 inline constexpr char kChromeUIYourSavedInfoPath[] = "/yourSavedInfo";
 inline constexpr char kCookiesSubPagePath[] = "/cookies";
 

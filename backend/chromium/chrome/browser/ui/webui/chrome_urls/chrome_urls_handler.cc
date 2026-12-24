@@ -30,10 +30,8 @@ namespace {
 base::span<const base::cstring_view> WebUIHostsWithoutConfigs() {
   static constexpr auto kHostsWithoutConfigs =
       std::to_array<base::cstring_view>({
-          chrome::kChromeUIProfileInternalsHost,
           content::kChromeUIBlobInternalsHost,
           content::kChromeUIDinoHost,
-          chrome::kChromeUIExtensionsInternalsHost,
           chrome::kChromeUIPrefsInternalsHost,
       });
   return base::span(kHostsWithoutConfigs);
