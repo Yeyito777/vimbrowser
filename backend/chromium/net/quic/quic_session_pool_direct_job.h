@@ -9,7 +9,6 @@
 #include "base/time/time.h"
 #include "net/base/completion_once_callback.h"
 #include "net/base/net_error_details.h"
-#include "net/base/reconnect_notifier.h"
 #include "net/base/request_priority.h"
 #include "net/dns/host_resolver.h"
 #include "net/dns/public/host_resolver_results.h"
@@ -41,7 +40,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
       bool require_dns_https_alpn,
       int cert_verify_flags,
       MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> connection_management_config,
       const NetLogWithSource& net_log);
 
   ~DirectJob() override;
@@ -91,7 +89,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
   base::TimeTicks dns_resolution_end_time_;
   std::unique_ptr<QuicSessionAttempt> session_attempt_;
   const MultiplexedSessionCreationInitiator session_creation_initiator_;
-  std::optional<ConnectionManagementConfig> connection_management_config_;
   base::WeakPtrFactory<DirectJob> weak_factory_{this};
 };
 

@@ -25,8 +25,6 @@ component("network_service") {
     "chunked_data_pipe_upload_data_stream.h",
     "conditional_cache_deletion_helper.cc",
     "conditional_cache_deletion_helper.h",
-    "connection_change_observer.cc",
-    "connection_change_observer.h",
     "cookie_access_delegate_impl.cc",
     "cookie_access_delegate_impl.h",
     "cookie_manager.cc",

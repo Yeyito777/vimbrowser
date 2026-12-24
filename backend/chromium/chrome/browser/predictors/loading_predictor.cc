@@ -257,8 +257,7 @@ void LoadingPredictor::PreconnectURLIfAllowed(
   // caller.
   preconnect_manager()->StartPreconnectUrl(
       url, allow_credentials, network_anonymization_key, traffic_annotation,
-      storage_partition_config, /*network_restrictions_id=*/std::nullopt,
-      /*keepalive_config=*/std::nullopt, mojo::NullRemote());
+      storage_partition_config, /*network_restrictions_id=*/std::nullopt);
 }
 
 }  // namespace predictors

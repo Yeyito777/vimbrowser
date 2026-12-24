@@ -771,7 +771,6 @@ int HttpProxyConnectJob::DoQuicProxyCreateSession() {
       /*require_dns_https_alpn=*/false, ssl_config.GetCertVerifyFlags(),
       GURL("https://" + proxy_server.ToString()), net_log(),
       &quic_net_error_details_, MultiplexedSessionCreationInitiator::kUnknown,
-      /*management_config=*/std::nullopt,
       base::BindOnce(&HttpProxyConnectJob::OnIOComplete,
                      base::Unretained(this)));
 }

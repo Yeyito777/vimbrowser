@@ -67,7 +67,6 @@
 #include "net/base/network_delegate.h"
 #include "net/base/network_isolation_key.h"
 #include "net/base/port_util.h"
-#include "net/base/reconnect_notifier.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/cert/caching_cert_verifier.h"
 #include "net/cert/cert_verifier.h"
@@ -104,7 +103,6 @@
 #include "net/url_request/url_request.h"
 #include "net/url_request/url_request_context.h"
 #include "net/url_request/url_request_context_builder.h"
-#include "services/network/connection_change_observer.h"
 #include "services/network/cookie_manager.h"
 #include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/data_remover_util.h"
@@ -128,7 +126,6 @@
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom-forward.h"
 #include "services/network/public/mojom/cookie_encryption_provider.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/reporting_service.mojom.h"
@@ -843,15 +840,6 @@ void NetworkContext::OnRCMDisconnect(
   auto it = restricted_cookie_managers_.find(rcm);
   CHECK(it != restricted_cookie_managers_.end());
   restricted_cookie_managers_.erase(it);
-}
-
-void NetworkContext::RemoveConnectionChangeObserver(
-    const net::ConnectionChangeNotifier::Observer* observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto it = connection_change_observers_.find(observer);
-  if (it != connection_change_observers_.end()) {
-    connection_change_observers_.erase(it);
-  }
 }
 
 void NetworkContext::OnComputedFirstPartySetMetadata(
@@ -1792,10 +1780,7 @@ void NetworkContext::PreconnectSockets(
     mojom::CredentialsMode credentials_mode,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     const std::optional<base::UnguessableToken>& network_restrictions_id,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    const std::optional<net::ConnectionKeepAliveConfig>& keepalive_config,
-    mojo::PendingRemote<mojom::ConnectionChangeObserverClient>
-        connection_change_observer_client) {
+    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation) {
   DCHECK(!require_network_anonymization_key_ ||
          !network_anonymization_key.IsEmpty());
 
@@ -1829,22 +1814,6 @@ void NetworkContext::PreconnectSockets(
   request_info.extra_headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
                                        user_agent);
   request_info.traffic_annotation = traffic_annotation;
-
-  if (keepalive_config.has_value() ||
-      connection_change_observer_client.is_valid()) {
-    request_info.connection_management_config =
-        net::ConnectionManagementConfig();
-    request_info.connection_management_config->keep_alive_config =
-        keepalive_config;
-    if (connection_change_observer_client.is_valid()) {
-      auto change_observer = std::make_unique<ConnectionChangeObserver>(
-          std::move(connection_change_observer_client), this);
-
-      request_info.connection_management_config->connection_change_observer =
-          change_observer->GetWeakPtr();
-      connection_change_observers_.insert(std::move(change_observer));
-    }
-  }
 
   switch (credentials_mode) {
     case mojom::CredentialsMode::kOmit:

@@ -25,7 +25,6 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "services/network/public/mojom/content_security_policy.mojom-shared.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
@@ -488,8 +487,7 @@ void NavigationEarlyHintsManager::MaybePreconnect(
       isolation_info_.network_anonymization_key(),
       /*network_restrictions_id=*/std::nullopt,
       net::MutableNetworkTrafficAnnotationTag(
-          kEarlyHintsPreloadTrafficAnnotation),
-      /*keepalive_config=*/std::nullopt, mojo::NullRemote());
+          kEarlyHintsPreloadTrafficAnnotation));
   preconnect_entries_.insert(std::move(entry));
 }
 

@@ -20,7 +20,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_features.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 
 namespace content {
@@ -46,9 +45,6 @@ PreresolveJob::PreresolveJob(
     net::NetworkAnonymizationKey network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation_tag,
     std::optional<content::StoragePartitionConfig> storage_partition_config,
-    std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-    mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-        connection_change_observer_client,
     PreresolveInfo* info,
     base::optional_ref<base::UnguessableToken> network_restrictions_id)
     : url(url),
@@ -57,9 +53,6 @@ PreresolveJob::PreresolveJob(
       network_anonymization_key(std::move(network_anonymization_key)),
       traffic_annotation_tag(std::move(traffic_annotation_tag)),
       storage_partition_config(std::move(storage_partition_config)),
-      keepalive_config(std::move(keepalive_config)),
-      connection_change_observer_client(
-          std::move(connection_change_observer_client)),
       info(info),
       creation_time(base::TimeTicks::Now()),
       network_restrictions_id(network_restrictions_id.CopyAsOptional()) {
@@ -79,8 +72,6 @@ PreresolveJob::PreresolveJob(
                     std::move(preconnect_request.network_anonymization_key),
                     traffic_annotation_tag,
                     /*storage_partition_config=*/std::nullopt,
-                    std::nullopt,
-                    mojo::NullRemote(),
                     info,
                     preconnect_request.network_restrictions_id) {}
 
@@ -159,8 +150,8 @@ void PreconnectManagerImpl::StartPreresolveHost(
   PreresolveJobId job_id = preresolve_jobs_.Add(std::make_unique<PreresolveJob>(
       url.DeprecatedGetOriginAsURL(), 0, kAllowCredentialsOnPreconnectByDefault,
       network_anonymization_key, traffic_annotation,
-      base::OptionalFromPtr(storage_partition_config), std::nullopt,
-      mojo::NullRemote(), nullptr, network_restrictions_id));
+      base::OptionalFromPtr(storage_partition_config), nullptr,
+      network_restrictions_id));
   queued_jobs_.push_front(job_id);
 
   TryToLaunchPreresolveJobs();
@@ -186,8 +177,7 @@ void PreconnectManagerImpl::StartPreresolveHosts(
             url.DeprecatedGetOriginAsURL(), 0,
             kAllowCredentialsOnPreconnectByDefault, network_anonymization_key,
             traffic_annotation, base::OptionalFromPtr(storage_partition_config),
-            std::nullopt, mojo::NullRemote(), nullptr,
-            network_restrictions_id));
+            nullptr, network_restrictions_id));
     queued_jobs_.push_front(job_id);
   }
 
@@ -200,10 +190,7 @@ void PreconnectManagerImpl::StartPreconnectUrl(
     net::NetworkAnonymizationKey network_anonymization_key,
     net::NetworkTrafficAnnotationTag traffic_annotation,
     const content::StoragePartitionConfig* storage_partition_config,
-    base::optional_ref<base::UnguessableToken> network_restrictions_id,
-    std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-    mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-        connection_change_observer_client) {
+    base::optional_ref<base::UnguessableToken> network_restrictions_id) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (!delegate_ || !delegate_->IsPreconnectEnabled()) {
     return;
@@ -215,9 +202,8 @@ void PreconnectManagerImpl::StartPreconnectUrl(
   PreresolveJobId job_id = preresolve_jobs_.Add(std::make_unique<PreresolveJob>(
       url.DeprecatedGetOriginAsURL(), 1, allow_credentials,
       std::move(network_anonymization_key), traffic_annotation,
-      base::OptionalFromPtr(storage_partition_config),
-      std::move(keepalive_config), std::move(connection_change_observer_client),
-      nullptr, network_restrictions_id));
+      base::OptionalFromPtr(storage_partition_config), nullptr,
+      network_restrictions_id));
   queued_jobs_.push_front(job_id);
 
   TryToLaunchPreresolveJobs();
@@ -239,10 +225,7 @@ void PreconnectManagerImpl::PreconnectUrl(
     bool allow_credentials,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     const net::NetworkTrafficAnnotationTag& traffic_annotation,
-    const content::StoragePartitionConfig* storage_partition_config,
-    std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-    mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-        connection_change_observer_client) const {
+    const content::StoragePartitionConfig* storage_partition_config) const {
   DCHECK(url.DeprecatedGetOriginAsURL() == url);
   DCHECK(url.SchemeIsHTTPOrHTTPS());
   if (observer_) {
@@ -259,8 +242,6 @@ void PreconnectManagerImpl::PreconnectUrl(
     num_sockets = 1;
   }
 
-  // TODO(crbug.com/406022435): pass the actual `keepalive_config` from the
-  // caller.
   // TODO(crbug.com/447954811): pass the `network_restrictions_id` from the
   // caller.
   network_context->PreconnectSockets(
@@ -268,9 +249,7 @@ void PreconnectManagerImpl::PreconnectUrl(
       allow_credentials ? network::mojom::CredentialsMode::kInclude
                         : network::mojom::CredentialsMode::kOmit,
       network_anonymization_key, /*network_restrictions_id=*/std::nullopt,
-      net::MutableNetworkTrafficAnnotationTag(traffic_annotation),
-      std::move(keepalive_config),
-      std::move(connection_change_observer_client));
+      net::MutableNetworkTrafficAnnotationTag(traffic_annotation));
 }
 
 std::unique_ptr<ResolveHostClientImpl> PreconnectManagerImpl::PreresolveUrl(
@@ -360,7 +339,6 @@ void PreconnectManagerImpl::OnPreresolveFinished(PreresolveJobId job_id,
 
   if (observer_) {
     observer_->OnPreresolveFinished(job->url, job->network_anonymization_key,
-                                    job->connection_change_observer_client,
                                     success);
   }
 
@@ -401,9 +379,7 @@ void PreconnectManagerImpl::FinishPreresolveJob(PreresolveJobId job_id,
   if (need_preconnect) {
     PreconnectUrl(job->url, job->num_sockets, job->allow_credentials,
                   job->network_anonymization_key, job->traffic_annotation_tag,
-                  base::OptionalToPtr(job->storage_partition_config),
-                  std::move(job->keepalive_config),
-                  std::move(job->connection_change_observer_client));
+                  base::OptionalToPtr(job->storage_partition_config));
   }
 
   PreresolveInfo* info = job->info;

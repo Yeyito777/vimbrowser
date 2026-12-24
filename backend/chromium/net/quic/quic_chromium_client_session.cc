@@ -1488,15 +1488,6 @@ void QuicChromiumClientSession::OnStreamClosed(quic::QuicStreamId stream_id) {
   quic::QuicSpdyClientSessionBase::OnStreamClosed(stream_id);
 }
 
-bool QuicChromiumClientSession::ShouldKeepConnectionAlive() const {
-  // `quic::QuicSpdyClientSessionBase::ShouldKeepConnectionAlive` returns true
-  // when we have an outstanding request in flight. We want to send PINGs when
-  // there is an outstanding request or if `enable_periodic_ping_` has been
-  // set to keep the connection alive when idle.
-  return (enable_periodic_ping_ && crypto_handshake_complete_) ||
-         quic::QuicSpdyClientSessionBase::ShouldKeepConnectionAlive();
-}
-
 void QuicChromiumClientSession::OnCanCreateNewOutgoingStream(
     bool unidirectional) {
   while (CanOpenNextOutgoingBidirectionalStream() &&
@@ -2878,15 +2869,6 @@ void QuicChromiumClientSession::OnCryptoHandshakeComplete() {
         handshake_bytes, /*min=*/1, /*exclusive_max=*/8000, /*buckets=*/100);
   }
 
-  // Indicate that the handshake is complete so that we can safely send pings
-  // to the peer.
-  crypto_handshake_complete_ = true;
-  // We explicitly kick off pings here, since we do not want to ping when there
-  // are no available encrypters available.
-  if (enable_periodic_ping_) {
-    connection()->SendPing();
-  }
-
   // Also record the handshake time when ECH was advertised in DNS. The ECH
   // experiment does not change DNS behavior, so this measures the same servers
   // in both experiment and control groups.
@@ -3027,10 +3009,6 @@ QuicChromiumClientSession::GetConnectTiming() {
 
 quic::ParsedQuicVersion QuicChromiumClientSession::GetQuicVersion() const {
   return connection()->version();
-}
-
-void QuicChromiumClientSession::SendPing() {
-  return connection()->SendPing();
 }
 
 const std::set<std::string>&

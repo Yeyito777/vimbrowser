@@ -14,7 +14,6 @@
 #include "content/public/browser/storage_partition_config.h"
 #include "net/base/network_anonymization_key.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "url/gurl.h"
 
 namespace network::mojom {
@@ -58,8 +57,6 @@ class CONTENT_EXPORT PreconnectManager {
     virtual void OnPreresolveFinished(
         const GURL& url,
         const net::NetworkAnonymizationKey& network_anonymization_key,
-        mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>&
-            observer,
         bool success) {}
     virtual void OnProxyLookupFinished(
         const GURL& url,
@@ -102,10 +99,7 @@ class CONTENT_EXPORT PreconnectManager {
       net::NetworkAnonymizationKey network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation,
       const StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id,
-      std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-      mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-          connection_change_observer_client) = 0;
+      base::optional_ref<base::UnguessableToken> network_restrictions_id) = 0;
 
   // No additional jobs associated with the |url| will be queued after this.
   virtual void Stop(const GURL& url) = 0;
