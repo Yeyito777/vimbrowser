@@ -554,7 +554,7 @@ def restart_network_process(b, tab):
     def network_process():
         for p in psutil.Process(b.process.pid).children(recursive=True):
             try:
-                if any("NetworkService" in arg for arg in p.cmdline()):
+                if "--utility-sub-type=network.mojom.NetworkService" in p.cmdline():
                     return p
             except psutil.Error:
                 continue
