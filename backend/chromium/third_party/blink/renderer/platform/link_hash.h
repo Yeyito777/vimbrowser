@@ -45,13 +45,6 @@ struct LinkHashHashTraits : GenericHashTraits<LinkHash> {
   static unsigned GetHash(LinkHash key) { return static_cast<unsigned>(key); }
 };
 
-// Resolves the potentially relative URL "attributeURL" relative to the given
-// base URL, and returns the hash of the string that will be used for visited
-// link coloring. It will return the special value of 0 if attributeURL does not
-// look like a relative URL.
-PLATFORM_EXPORT LinkHash VisitedLinkHash(const KURL& base,
-                                         const AtomicString& attribute_url);
-
 // Returns the fingerprint representing this triple-partition key that will be
 // used for visited link coloring. It will return the special value of 0 ("the
 // null fingerprint") if the key has invalid elements or a fingerprint could not

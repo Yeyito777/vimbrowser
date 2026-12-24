@@ -149,11 +149,6 @@ class VisitedLinkUpdater {
 };
 
 VisitedLinkEventListener::VisitedLinkEventListener(
-    content::BrowserContext* browser_context)
-    : coalesce_timer_(&default_coalesce_timer_),
-      browser_context_(browser_context) {}
-
-VisitedLinkEventListener::VisitedLinkEventListener(
     content::BrowserContext* browser_context,
     PartitionedVisitedLinkWriter* partitioned_writer)
     : coalesce_timer_(&default_coalesce_timer_),
@@ -184,7 +179,7 @@ void VisitedLinkEventListener::NewTable(
   }
 }
 
-void VisitedLinkEventListener::Add(VisitedLinkWriter::Fingerprint fingerprint) {
+void VisitedLinkEventListener::Add(VisitedLinkCommon::Fingerprint fingerprint) {
   pending_visited_links_.push_back(fingerprint);
 
   if (!coalesce_timer_->IsRunning()) {

@@ -23,16 +23,12 @@ namespace url {
 class Origin;
 }
 
-namespace visitedlink {
-class VisitedLinkWriter;
-}
-
 using VisitedLink = visitedlink::VisitedLink;
 
 namespace history {
 
 // ContentVisitDelegate bridge VisitDelegate events to
-// visitedlink::VisitedLinkWriter.
+// visitedlink::PartitionedVisitedLinkWriter.
 class ContentVisitDelegate : public VisitDelegate,
                              public visitedlink::VisitedLinkDelegate {
  public:
@@ -46,10 +42,6 @@ class ContentVisitDelegate : public VisitDelegate,
  private:
   // Implementation of VisitDelegate.
   bool Init(HistoryService* history_service) override;
-  void AddURL(const GURL& url) override;
-  void AddURLs(const std::vector<GURL>& urls) override;
-  void DeleteURLs(const std::vector<GURL>& urls) override;
-  void DeleteAllURLs() override;
   void AddVisitedLink(const VisitedLink& link) override;
   void DeleteVisitedLinks(const std::vector<VisitedLink>& links) override;
   void DeleteAllVisitedLinks() override;
@@ -57,8 +49,6 @@ class ContentVisitDelegate : public VisitDelegate,
       const url::Origin& origin) override;
 
   // Implementation of visitedlink::VisitedLinkDelegate.
-  void RebuildTable(const scoped_refptr<
-      visitedlink::VisitedLinkDelegate::URLEnumerator>& enumerator) override;
   void BuildVisitedLinkTable(
       const scoped_refptr<
           visitedlink::VisitedLinkDelegate::VisitedLinkEnumerator>& enumerator)
@@ -66,25 +56,8 @@ class ContentVisitDelegate : public VisitDelegate,
 
   raw_ptr<HistoryService> history_service_;
 
-  // Visited Links -----------------------------------------------------------
-  // To keep the partitioned visited links experiments performant, we want to
-  // ensure that only one writer (partitioned or unpartitioned) is constructed
-  // and initialized at a time.
-  //
-  // If neither `kPartitionVisitedLinkDatabase` nor
-  // `kPartitionVisitedLinkDatabaseWithSelfLinks` is enabled,
-  // `visitedlink_writer_` is constructed and initialized, while
-  // `partitioned_writer_` is nullopt. This state is referred to as
-  // "unpartitioned".
-  //
-  // If either `kPartitionVisitedLinkDatabase` or
-  // `kPartitionVisitedLinkDatabaseWithSelfLinks` is enabled,
-  // `visitedlink_writer_` is nullopt, while `partitioned_writer_` is
-  // constructed and initialized. This state is referred to as "partitioned".
   std::unique_ptr<visitedlink::PartitionedVisitedLinkWriter>
       partitioned_writer_;
-  std::unique_ptr<visitedlink::VisitedLinkWriter> visitedlink_writer_;
-  // -------------------------------------------------------------------------
 
   base::CancelableTaskTracker task_tracker_;
   base::WeakPtrFactory<ContentVisitDelegate> weak_factory_{this};

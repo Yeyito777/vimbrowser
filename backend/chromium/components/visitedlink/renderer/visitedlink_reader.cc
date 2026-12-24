@@ -11,7 +11,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/web/web_view.h"
 
 using blink::WebView;
@@ -60,50 +59,10 @@ void VisitedLinkReader::UpdateVisitedLinks(
   // to free old objects.
   FreeTable();
   DCHECK(hash_table_ == nullptr);
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)) {
-    return UpdatePartitionedVisitedLinks(std::move(table_region));
-  }
-  return UpdateUnpartitionedVisitedLinks(std::move(table_region));
-}
 
-void VisitedLinkReader::UpdateUnpartitionedVisitedLinks(
-    base::ReadOnlySharedMemoryRegion table_region) {
   int32_t table_len = 0;
   {
-    // Map the header into our process so we can see how long the rest is,
-    // and set the salt.
-    base::ReadOnlySharedMemoryMapping header_mapping =
-        table_region.MapAt(0, sizeof(SharedHeader));
-    if (!header_mapping.IsValid())
-      return;
-
-    const SharedHeader* header =
-        static_cast<const SharedHeader*>(header_mapping.memory());
-    table_len = header->length;
-    salt_ = header->salt;
-  }
-
-  // Now we know the length, so map the table contents.
-  table_mapping_ = table_region.Map();
-  if (!table_mapping_.IsValid())
-    return;
-
-  // Commit the data.
-  hash_table_ =
-      const_cast<Fingerprint*>(reinterpret_cast<const Fingerprint*>(UNSAFE_TODO(
-          static_cast<const SharedHeader*>(table_mapping_.memory()) + 1)));
-  table_length_ = table_len;
-  base::UmaHistogramCounts10M(
-      "History.VisitedLinks.HashTableLengthOnReaderInit", table_length_);
-}
-
-void VisitedLinkReader::UpdatePartitionedVisitedLinks(
-    base::ReadOnlySharedMemoryRegion table_region) {
-  int32_t table_len = 0;
-  {
-    // Map the header into our process so we can see how long the rest is,
-    // and set the salt.
+    // Map the header into our process so we can see how long the rest is.
     base::ReadOnlySharedMemoryMapping header_mapping =
         table_region.MapAt(0, sizeof(PartitionedSharedHeader));
     if (!header_mapping.IsValid()) {

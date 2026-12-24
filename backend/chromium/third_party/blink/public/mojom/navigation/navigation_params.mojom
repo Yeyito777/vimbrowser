@@ -646,9 +646,9 @@ struct CommitNavigationParams {
   // Here we store the salt corresponding to this navigation's origin to
   // be committed. It will allow the renderer process that commits this
   // navigation to learn about visits hashed with this salt. Setting a salt
-  // value is optional. In these cases, VisitedLinkWriter is responsible for
-  // sending salt values to the renderer after the :visited link hashtable has
-  // been initialized.
+  // value is optional. In these cases, PartitionedVisitedLinkWriter is
+  // responsible for sending salt values to the renderer after the :visited link
+  // hashtable has been initialized.
   uint64? visited_link_salt;
 
   // Provides the LocalSurfaceId to assign to the new Document when this

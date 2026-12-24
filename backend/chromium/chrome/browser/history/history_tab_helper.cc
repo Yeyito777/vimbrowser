@@ -27,7 +27,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "net/http/http_response_headers.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "ui/base/page_transition_types.h"
 
@@ -146,25 +145,9 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
   // This member represents whether our navigation came from a credentialless
   // iframe (which is an ephemeral context). Our goal is to use this
   // information to avoid storing ephemeral navigations from
-  // credentialless iframes in the history backend. Currently, this is
-  // behavior which will be tested behind the partitioned :visited links
-  // experiments flag (
-  // PartitionVisitedLinkDatabaseWithSelfLinks). HOWEVER, due to layering
-  // constraints, we do not have the ability to check these blink::feature
-  // flags in any code found in components/history/core/ (which is where
-  // most history DB code lives).
-
-  // Instead, we check the values of these flags here - setting
-  // `visit_context_ephemerality` to `kNotEphemeral` if neither of these
-  // experimental flags are enabled. Once the experiments have completed,
-  // `visit_context_ephemerality` will go back to being a pure check of whether
-  // the navigation is from a credentialless iframe.
-  const bool are_partitioned_visited_links_enabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks);
+  // credentialless iframes in the history backend.
   const history::VisitContextEphemerality visit_context_ephemerality =
-      are_partitioned_visited_links_enabled &&
-              navigation_handle->GetRenderFrameHost() &&
+      navigation_handle->GetRenderFrameHost() &&
               navigation_handle->GetRenderFrameHost()
                   ->GetStorageKey()
                   .nonce()

@@ -38,21 +38,7 @@ VisitedLinkCommon::VisitedLinkCommon() = default;
 VisitedLinkCommon::~VisitedLinkCommon() = default;
 
 // FIXME: this uses linear probing, it should be replaced with quadratic
-// probing or something better. See VisitedLinkWriter::AddFingerprint
-bool VisitedLinkCommon::IsVisited(std::string_view canonical_url) const {
-  if (canonical_url.size() == 0) {
-    return false;
-  }
-  if (!hash_table_ || table_length_ == 0) {
-    return false;
-  }
-  return IsVisited(ComputeURLFingerprint(canonical_url));
-}
-
-bool VisitedLinkCommon::IsVisited(const GURL& url) const {
-  return IsVisited(url.spec());
-}
-
+// probing or something better. See PartitionedVisitedLinkWriter::AddFingerprint
 bool VisitedLinkCommon::IsVisited(const VisitedLink& link, uint64_t salt) {
   if (!hash_table_ || table_length_ == 0) {
     return false;
@@ -100,18 +86,6 @@ bool VisitedLinkCommon::IsVisited(Fingerprint fingerprint) const {
 
 // Uses the top 64 bits of the MD5 sum of the canonical URL as the fingerprint,
 // this is as random as any other subset of the MD5SUM.
-
-// static
-VisitedLinkCommon::Fingerprint VisitedLinkCommon::ComputeURLFingerprint(
-    std::string_view canonical_url,
-    LinkSalt salt) {
-  DCHECK(canonical_url.size() > 0) << "Canonical URLs should not be empty";
-
-  auto md5 = MakeMd5HasherForVisitedLink();
-  md5.Update(salt);
-  md5.Update(canonical_url);
-  return ConvertDigestToFingerprint(md5.Finish());
-}
 
 // static
 VisitedLinkCommon::Fingerprint VisitedLinkCommon::ComputePartitionedFingerprint(

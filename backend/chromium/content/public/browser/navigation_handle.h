@@ -607,9 +607,9 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // be committed. It will allow the renderer process that commits this
   // navigation to learn about visits hashed with this salt. Setting a salt
   // value is optional - `commit_params` is constructed with a std::nullopt
-  // default value. In these cases, VisitedLinkWriter is responsible for
-  // sending salt values to the renderer after the :visited link hashtable has
-  // been initialized.
+  // default value. In these cases, PartitionedVisitedLinkWriter is responsible
+  // for sending salt values to the renderer after the :visited link hashtable
+  // has been initialized.
   virtual void SetVisitedLinkSalt(uint64_t salt) = 0;
 
   // The sandbox flags of the initiator of the navigation, if any.

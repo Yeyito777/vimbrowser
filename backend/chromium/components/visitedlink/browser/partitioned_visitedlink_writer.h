@@ -32,9 +32,7 @@ class VisitedLinkDelegate;
 // :visited links hashtable. There should only be one instance of
 // PartitionedVisitedLinkWriter, and it must be initialized before use.
 //
-// Much of this code is similar to or identical to the (unpartitioned)
-// VisitedLinkWriter class. PartitionedVisitedLinkWriter does not persist to
-// disk, the code has been "forked" into a separate class that relies on the
+// PartitionedVisitedLinkWriter does not persist to disk, it relies on the
 // HistoryService's VisitedLinkDatabase to persist partitioned :visited link
 // browsing history across sessions. Once constructed from the
 // VisitedLinkDatabase, the partitioned hashtable is stored in a shared memory
@@ -268,7 +266,8 @@ class PartitionedVisitedLinkWriter : public VisitedLinkCommon {
   // Contains every per-origin salt used in creating the hashtable. Callers
   // should only access on the main (UI) thread.
   //
-  // NOTE: When VisitedLinkWriter is created, `salts_` is initially empty.
+  // NOTE: When PartitionedVisitedLinkWriter is created, `salts_` is initially
+  // empty.
   // The <origin, salt> pairs populating the map are calculated on a background
   // thread and assigned on the main thread. When this is happening,
   // `table_builder_` is non-null, and `salts_` CANNOT be added to or accessed

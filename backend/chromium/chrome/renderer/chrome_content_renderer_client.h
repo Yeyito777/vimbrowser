@@ -106,7 +106,6 @@ class ChromeContentRendererClient
                        const url::Origin* initiator_origin,
                        GURL* new_url) override;
   bool IsPrefetchOnly(content::RenderFrame* render_frame) override;
-  uint64_t VisitedLinkHash(std::string_view canonical_url) override;
   uint64_t PartitionedVisitedLinkFingerprint(
       std::string_view canonical_link_url,
       const net::SchemefulSite& top_level_site,

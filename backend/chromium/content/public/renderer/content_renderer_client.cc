@@ -157,11 +157,6 @@ bool ContentRendererClient::IsPrefetchOnly(RenderFrame* render_frame) {
   return false;
 }
 
-uint64_t ContentRendererClient::VisitedLinkHash(
-    std::string_view canonical_url) {
-  return 0;
-}
-
 uint64_t ContentRendererClient::PartitionedVisitedLinkFingerprint(
     std::string_view canonical_link_url,
     const net::SchemefulSite& top_level_site,
