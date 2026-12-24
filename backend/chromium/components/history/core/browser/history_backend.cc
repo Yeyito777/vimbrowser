@@ -54,7 +54,6 @@
 #include "components/url_formatter/url_formatter.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "sql/error_delegate_util.h"
-#include "sql/sqlite_result_code.h"
 #include "sql/sqlite_result_code_values.h"
 #include "sql/transaction.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -1589,9 +1588,6 @@ void HistoryBackend::DatabaseErrorCallback(int error, sql::Statement* stmt) {
     task_runner_->PostTask(
         FROM_HERE, base::BindOnce(&HistoryBackend::KillHistoryDatabase, this));
   }
-
-  // Record UMA at the end because we want to use PREEMPTIVE_TRACING_MODE.
-  sql::UmaHistogramSqliteResult("History.DatabaseSqliteError", error);
 }
 
 void HistoryBackend::KillHistoryDatabase() {

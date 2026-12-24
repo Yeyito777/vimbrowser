@@ -77,25 +77,6 @@ inline SqliteErrorCode ToSqliteErrorCode(SqliteResultCode sqlite_error_code) {
 COMPONENT_EXPORT(SQL)
 bool IsSqliteSuccessCode(SqliteResultCode sqlite_result_code);
 
-// Helper for logging a SQLite result code to a UMA histogram.
-//
-// The histogram should be declared as enum="SqliteLoggedResultCode".
-//
-// Works for all result codes, including success codes and extended error codes.
-// DCHECKs if provided result code should not occur in Chrome's usage of SQLite.
-COMPONENT_EXPORT(SQL)
-void UmaHistogramSqliteResult(const std::string& histogram_name,
-                              int sqlite_result_code);
-
-// Converts a SQLite result code into a UMA logging-friendly form.
-//
-// Works for all result codes, including success codes and extended error codes.
-// DCHECKs if provided result code should not occur in Chrome's usage of SQLite.
-//
-// UmaHistogramSqliteResult() should be preferred for logging results to UMA.
-COMPONENT_EXPORT(SQL)
-SqliteLoggedResultCode ToSqliteLoggedResultCode(int sqlite_result_code);
-
 // Logging support.
 COMPONENT_EXPORT(SQL)
 std::ostream& operator<<(std::ostream& os, SqliteResultCode sqlite_result_code);

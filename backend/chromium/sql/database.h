@@ -36,7 +36,6 @@
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
 #include "sql/internal_api_token.h"
-#include "sql/sql_name_variants.h"
 #include "sql/sqlite_result_code.h"
 #include "sql/sqlite_result_code_values.h"
 #include "sql/statement_id.h"
@@ -428,11 +427,8 @@ class COMPONENT_EXPORT(SQL) Database {
   class StatementRef;  // Forward declaration, see real one below.
 
  public:
-  // A convenience struct to
-  // 1. Convert (often implicitly) a static const char* string to a database tag
-  // to pass to the Database constructors
-  // 2. Check that the tag is in the DatabaseTag histogram variant list, at
-  // compile time.
+  // A convenience struct to convert (often implicitly) a static const char*
+  // string to a database tag to pass to the Database constructors.
   //
   // There is nothing special to do to use this struct. For example, the
   // following works out of the box:
@@ -448,15 +444,7 @@ class COMPONENT_EXPORT(SQL) Database {
   struct Tag {
     // Purposely not explicit to avoid requiring callers to wrap their tag
     // string.
-    consteval Tag(const char* tag_value) : value(tag_value) {
-      if (!sql_metrics::IsValidDatabaseTag(tag_value)) {
-        // This will never actually invoke what's under NOTREACHED(), but
-        // NOTREACHED() is invalid in a consteval context so compilation will
-        // fail iff the string is invalid.
-        NOTREACHED() << "Invalid database tag. Did you add it to the "
-                        "DatabaseTag variant in sql/histograms.xml?";
-      }
-    }
+    consteval Tag(const char* tag_value) : value(tag_value) {}
 
     std::string_view value;
   };
@@ -468,11 +456,8 @@ class COMPONENT_EXPORT(SQL) Database {
   // Most operations on the new instance will fail until Open() / OpenInMemory()
   // is called.
   //
-  // `tag` is a string uniquely identifying this database for metrics. This
-  // class automatically uses `tag` to determine which histogram to record to
-  // for timing and error histograms. Tests that don't care about those
-  // histograms values can use `sql::test::kTestTag` from
-  // sql/test/test_helpers.h.
+  // `tag` is a string uniquely identifying this database in traces and memory
+  // dumps.
   Database(DatabaseOptions options, Tag tag);
 
   // Convenience constructor for callers that use default options.
@@ -518,8 +503,6 @@ class COMPONENT_EXPORT(SQL) Database {
   }
   void reset_error_callback() { error_callback_.Reset(); }
   bool has_error_callback() const { return !error_callback_.is_null(); }
-
-  const std::string& histogram_tag() const { return histogram_tag_; }
 
   // Asks SQLite to perform a full integrity check on the database.
   //
@@ -888,27 +871,6 @@ class COMPONENT_EXPORT(SQL) Database {
   FRIEND_TEST_ALL_PREFIXES(SQLiteFeaturesTest, WALNoClose);
   FRIEND_TEST_ALL_PREFIXES(SQLEmptyPathDatabaseTest, EmptyPathTest);
 
-  // A scoped utility to setup error reporting during the `Open()` operation
-  class ScopedOpenErrorReporter {
-   public:
-    // db: the database to instrument. Must outlive `this`
-    // histogram: the histogram to record the error code into. Will
-    // automatically be suffixed with `Database::histogram_tag()` if it's
-    // specified, "NoTag" otherwise.
-    ScopedOpenErrorReporter(Database* db, std::string_view histogram);
-    ~ScopedOpenErrorReporter();
-
-   private:
-    // The callback that will be invoked by the database in case of an error.
-    void OnErrorDuringOpen(SqliteResultCode code);
-
-    raw_ptr<Database> db_;
-    std::string_view histogram_;
-  };
-
-  // Invoke `open_error_reporting_callback_` if it's set.
-  void MaybeReportErrorDuringOpen(SqliteResultCode code);
-
   // Implements Open(), OpenInMemory().
   //
   // `db_file_path` is a UTF-8 path to the file storing the database pages. If
@@ -1143,16 +1105,8 @@ class COMPONENT_EXPORT(SQL) Database {
   // This method must only be called while the database is successfully opened.
   sqlite3_file* GetSqliteVfsFile();
 
-  // Records a histogram named `name_prefix` suffixed with this database's
-  // histogram tag. For instance, `RecordTimingHistogram("Foo.", ...)` called on
-  // a database with the tag "Bar" will record into "Foo.Bar". This function
-  // chooses reasonable bucketing parameters for typical database operations
-  // timing and reports in microseconds.
-  void RecordTimingHistogram(std::string_view name_prefix,
-                             base::TimeDelta timing) const;
-
   // Returns the name of the track in which to record this database's events
-  // based on its histogram tag.
+  // based on its tag.
   perfetto::NamedTrack GetTracingNamedTrack() const;
 
   // Will eventually be checked on all methods. See https://crbug.com/1306694
@@ -1224,7 +1178,7 @@ class COMPONENT_EXPORT(SQL) Database {
   ErrorCallback error_callback_;
 
   // Developer-friendly database ID used in logging output and memory dumps.
-  std::string histogram_tag_;
+  std::string tag_;
 
   // Persist the track name as a member since perfetto needs the original string
   // for the name to remain alive (without taking ownership of it).
@@ -1232,11 +1186,6 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Stores the dump provider object when db is open.
   std::unique_ptr<DatabaseMemoryDumpProvider> memory_dump_provider_;
-
-  // If set, this callback will be invoked when an sqlite error is triggered
-  // during `OpenInternal` or `Execute`s triggered from `Open`.
-  base::RepeatingCallback<void(SqliteResultCode)>
-      open_error_reporting_callback_;
 
   // Weak factory for tracking lifetime of `this` (as opposed to
   // `weak_factory_`, which will also invalidate pointers if the database is

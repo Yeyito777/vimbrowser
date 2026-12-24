@@ -235,12 +235,6 @@ void SQLitePersistentStoreBackendBase::DatabaseErrorCallback(
 
   corruption_detected_ = true;
 
-  if (!initialized_) {
-    sql::UmaHistogramSqliteResult(
-        base::StrCat({histogram_tag_.value, ".ErrorInitializeDB"}), error);
-
-  }
-
   // Don't just do the close/delete here, as we are being called by |db| and
   // that seems dangerous.
   // TODO(shess): Consider just calling RazeAndPoison() immediately.

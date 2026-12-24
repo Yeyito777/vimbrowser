@@ -16,11 +16,12 @@
 #include "base/check_op.h"
 #include "base/dcheck_is_on.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "sql/sqlite_result_code_values.h"
 #include "third_party/sqlite/sqlite3.h"
 
 namespace sql {
+
+#if DCHECK_IS_ON()
 
 namespace {
 
@@ -362,8 +363,6 @@ SqliteResultCodeMappingEntry FindResultCode(int sqlite_result_code) {
 
 }  // namespace
 
-#if DCHECK_IS_ON()
-
 SqliteResultCode ToSqliteResultCode(int sqlite_result_code) {
   SqliteLoggedResultCode logged_code = static_cast<SqliteLoggedResultCode>(
       FindResultCode(sqlite_result_code).logged_code);
@@ -420,24 +419,6 @@ bool IsSqliteSuccessCode(SqliteResultCode sqlite_result_code) {
 #endif  // DCHECK_IS_ON()
 
   return is_success;
-}
-
-SqliteLoggedResultCode ToSqliteLoggedResultCode(int sqlite_result_code) {
-  SqliteLoggedResultCode logged_code = static_cast<SqliteLoggedResultCode>(
-      FindResultCode(sqlite_result_code).logged_code);
-
-  DCHECK_NE(logged_code, SqliteLoggedResultCode::kUnusedSqlite)
-      << "SQLite reported code marked for internal use: " << sqlite_result_code;
-  DCHECK_NE(logged_code, SqliteLoggedResultCode::kUnusedChrome)
-      << "SQLite reported code that should never show up in Chrome: "
-      << sqlite_result_code;
-  return logged_code;
-}
-
-void UmaHistogramSqliteResult(const std::string& histogram_name,
-                              int sqlite_result_code) {
-  auto logged_code = ToSqliteLoggedResultCode(sqlite_result_code);
-  base::UmaHistogramEnumeration(histogram_name, logged_code);
 }
 
 std::ostream& operator<<(std::ostream& os,

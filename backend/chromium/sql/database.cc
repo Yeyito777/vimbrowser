@@ -39,7 +39,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
@@ -54,7 +53,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"  // IWYU pragma: keep
@@ -190,57 +188,6 @@ std::string AsUTF8ForSQL(const base::FilePath& path) {
 #endif
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(OpenDatabaseFailedReason)
-enum class OpenDatabaseFailedReason {
-  kAlreadyOpened = 0,
-  kIncorrectPath = 1,
-  kSqliteOpenFailed = 2,
-  kLockingModeFailed = 3,
-  kMetadataLoadingFailed = 4,
-  kPageSizeFailed = 5,
-  kPragmaSynchronousFailed = 6,
-  kPragmaJournalFailed = 7,
-  kMaxValue = kPragmaJournalFailed
-};
-
-// LINT.ThenChange(//tools/metrics/histograms/metadata/sql/enums.xml)
-// Reports the reason for a failure in Database::Open(...).
-void RecordOpenDatabaseFailureReason(const std::string& histogram_tag,
-                                     OpenDatabaseFailedReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sql.Database.Open.FailureReason.", histogram_tag}),
-      reason);
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(RazeDatabaseFailedReason)
-enum class RazeDatabaseFailedReason {
-  kPoisoned = 0,
-  kPendingTransaction = 1,
-  kCantOpenInMemory = 2,
-  kAutoVacuumFailed = 3,
-  kSchemaFailed = 4,
-  kLocked = 5,
-  kTruncateFailed = 6,
-  kBackupFailed = 7,
-  kPageSizeFailed = 8,
-  kUnknownError = 9,
-  kCheckpointFailed = 10,
-  kMaxValue = kCheckpointFailed
-};
-
-// LINT.ThenChange(//tools/metrics/histograms/metadata/sql/enums.xml)
-// Reports the reason for a failure in Database::Raze(...).
-void RecordRazeDatabaseFailureReason(const std::string& histogram_tag,
-                                     RazeDatabaseFailedReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sql.Database.Raze.FailureReason.", histogram_tag}),
-      reason);
-}
-
 }  // namespace
 
 DatabaseOptions::DatabaseOptions() = default;
@@ -337,37 +284,13 @@ int Database::WalCheckpointImpl(base::cstring_view db_name,
   std::optional<base::ScopedBlockingCall> scoped_blocking_call;
   InitScopedBlockingCall(FROM_HERE, &scoped_blocking_call);
 
-  base::ElapsedTimer timer;
   const int result = sqlite3_wal_checkpoint_v2(
       db_, db_name.c_str(),
       truncate ? SQLITE_CHECKPOINT_TRUNCATE : SQLITE_CHECKPOINT_PASSIVE,
       /*pnLog=*/&log_frame_count,
       /*pnCkpt=*/&checkpointed_frame_count);
-  RecordTimingHistogram(is_auto_checkpoint
-                            ? "Sql.Database.AutoCheckpoint.Time."
-                            : "Sql.Database.ManualCheckpoint.Time.",
-                        timer.Elapsed());
   TRACE_EVENT_END("sql", "result", result, "log_frame_count", log_frame_count,
                   "checkpointed_frame_count", checkpointed_frame_count);
-  scoped_blocking_call.reset();
-
-  // Expected result codes, among others:
-  // - SQLITE_BUSY if the lock could not be acquired. Not possible if the
-  //   database is in exclusive mode.
-  // - SQLITE_LOCKED if a transaction is open.
-  // - SQLITE_READONLY if the db is in read-only mode.
-  UmaHistogramSqliteResult(
-      base::StrCat({"Sql.Database.", (is_auto_checkpoint ? "Auto" : "Manual"),
-                    "Checkpoint.Result.", histogram_tag()}),
-      result);
-
-  if (checkpointed_frame_count > 0) {
-    base::UmaHistogramCounts10000(
-        base::StrCat({"Sql.Database.", (is_auto_checkpoint ? "Auto" : "Manual"),
-                      "Checkpoint.FrameCount.", histogram_tag()}),
-        checkpointed_frame_count);
-  }
-
   return result;
 }
 
@@ -483,8 +406,8 @@ Database::Database(Database::Tag tag) : Database(DatabaseOptions{}, tag) {}
 Database::Database(DatabaseOptions options, Database::Tag tag)
     : options_(options),
       mmap_disabled_(!options.mmap_enabled_),
-      histogram_tag_(tag.value),
-      tracing_track_name_(base::StrCat({"Database: ", histogram_tag_})) {
+      tag_(tag.value),
+      tracing_track_name_(base::StrCat({"Database: ", tag_})) {
   DCHECK_GE(options.page_size_, 512);
   DCHECK_LE(options.page_size_, 65536);
   DCHECK(!(options.page_size_ & (options.page_size_ - 1)))
@@ -517,23 +440,15 @@ bool Database::Open(const base::FilePath& path) {
     PreloadInternal(path);
   }
 
-  {
-    ScopedOpenErrorReporter reporter(this,
-                                     "Sql.Database.Open.FirstAttempt.Error");
-    if (OpenInternal(path_string)) {
-      return true;
-    }
+  if (OpenInternal(path_string)) {
+    return true;
   }
   // OpenInternal() may have run the error callback before returning false. If
   // the error callback poisoned `this`, the database may have been recovered or
   // razed, so a second attempt may succeed.
   if (poisoned_) {
     Close();
-    {
-      ScopedOpenErrorReporter reporter(this,
-                                       "Sql.Database.Open.SecondAttempt.Error");
-      return OpenInternal(path_string);
-    }
+    return OpenInternal(path_string);
   }
   // Otherwise, do not attempt to reopen.
   return false;
@@ -970,13 +885,6 @@ sqlite3_file* Database::GetSqliteVfsFile() {
   return result;
 }
 
-void Database::RecordTimingHistogram(std::string_view name_prefix,
-                                     base::TimeDelta timing) const {
-  base::UmaHistogramCustomMicrosecondsTimes(
-      base::StrCat({name_prefix, histogram_tag()}), timing,
-      base::Microseconds(0), base::Minutes(1), 100);
-}
-
 perfetto::NamedTrack Database::GetTracingNamedTrack() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return perfetto::NamedTrack(perfetto::DynamicString(tracing_track_name_),
@@ -1017,15 +925,11 @@ bool Database::RazeInternal() {
 
   if (!db_) {
     DCHECK(poisoned_) << "Cannot raze null db";
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kPoisoned);
     return false;
   }
 
   DCHECK_GE(transaction_nesting_, 0);
   if (transaction_nesting_ > 0) {
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kPendingTransaction);
     return false;
   }
 
@@ -1036,8 +940,6 @@ bool Database::RazeInternal() {
       "RazeNullDB");
   if (!null_db.OpenInMemory()) {
     DLOG(FATAL) << "Unable to open in-memory database.";
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kCantOpenInMemory);
     return false;
   }
 
@@ -1049,8 +951,6 @@ bool Database::RazeInternal() {
   // database to the new version of the database, incremented by one
   // so that other readers see the schema change and act accordingly.
   if (!null_db.Execute("PRAGMA schema_version = 1")) {
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kSchemaFailed);
     return false;
   }
 
@@ -1069,8 +969,6 @@ bool Database::RazeInternal() {
 
   // The destination database was locked.
   if (sqlite_result_code == SqliteResultCode::kBusy) {
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kLocked);
     return false;
   }
 
@@ -1085,15 +983,11 @@ bool Database::RazeInternal() {
     sqlite3_file* file = GetSqliteVfsFile();
     if (!file || file->pMethods->xTruncate(file, 0) != SQLITE_OK) {
       DLOG(FATAL) << "Failed to truncate file.";
-      RecordRazeDatabaseFailureReason(
-          histogram_tag_, RazeDatabaseFailedReason::kTruncateFailed);
       return false;
     }
 
     sqlite_result_code = BackupDatabaseForRaze(null_db.db_, db_);
     if (sqlite_result_code != SqliteResultCode::kDone) {
-      RecordRazeDatabaseFailureReason(histogram_tag_,
-                                      RazeDatabaseFailedReason::kBackupFailed);
       return false;
     }
   }
@@ -1107,8 +1001,6 @@ bool Database::RazeInternal() {
     const std::string page_size_sql = base::StrCat(
         {"PRAGMA page_size=", base::NumberToString(options_.page_size_)});
     if (!Execute(page_size_sql)) {
-      RecordRazeDatabaseFailureReason(
-          histogram_tag_, RazeDatabaseFailedReason::kPageSizeFailed);
       return false;
     }
     // Page size isn't changed until the database is vacuumed.
@@ -1120,9 +1012,6 @@ bool Database::RazeInternal() {
 
     sqlite_result_code = BackupDatabaseForRaze(null_db.db_, db_);
     if (sqlite_result_code != SqliteResultCode::kDone) {
-      RecordRazeDatabaseFailureReason(histogram_tag_,
-                                      RazeDatabaseFailedReason::kBackupFailed);
-
       return false;
     }
   }
@@ -1130,12 +1019,6 @@ bool Database::RazeInternal() {
   if (sqlite_result_code != SqliteResultCode::kDone) {
     NOTIMPLEMENTED() << "Unhandled sqlite3_backup_step() error: "
                      << sqlite_result_code;
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kUnknownError);
-    base::UmaHistogramSparse(
-        base::StrCat(
-            {"Sql.Database.Raze.UnhandledErrorCode.", histogram_tag()}),
-        static_cast<int>(sqlite_result_code));
     return false;
   }
 
@@ -1144,8 +1027,6 @@ bool Database::RazeInternal() {
   // The database can still contain old data if the Checkpoint fails so fail the
   // Raze.
   if (!CheckpointDatabase()) {
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kCheckpointFailed);
     return false;
   }
 
@@ -1155,11 +1036,7 @@ bool Database::RazeInternal() {
 bool Database::Raze() {
   TRACE_EVENT0("sql", "Database::Raze");
 
-  base::ElapsedTimer raze_timer;
-  bool result = RazeInternal();
-  RecordTimingHistogram("Sql.Database.RazeTime.", raze_timer.Elapsed());
-
-  return result;
+  return RazeInternal();
 }
 
 bool Database::RazeAndPoison() {
@@ -1519,7 +1396,6 @@ bool Database::ExecuteWithTimeout(base::cstring_view sql,
   SqliteResultCode sqlite_result_code = ExecuteAndReturnResultCode(sql);
   sqlite3_busy_timeout(db_, 0);
   if (sqlite_result_code != SqliteResultCode::kOk) {
-    MaybeReportErrorDuringOpen(sqlite_result_code);
     OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr, sql.c_str());
     // At this point, `this` may have been modified or even deleted as a result
     // of the caller-provided error callback.
@@ -1879,49 +1755,12 @@ const char* Database::GetErrorMessage() const {
   return sqlite3_errmsg(db_);
 }
 
-Database::ScopedOpenErrorReporter::ScopedOpenErrorReporter(
-    Database* db,
-    std::string_view histogram)
-    : db_(db), histogram_(histogram) {
-  db_->open_error_reporting_callback_ =
-      base::BindRepeating(&Database::ScopedOpenErrorReporter::OnErrorDuringOpen,
-                          base::Unretained(this));
-}
-
-Database::ScopedOpenErrorReporter::~ScopedOpenErrorReporter() {
-  db_->open_error_reporting_callback_.Reset();
-}
-
-void Database::ScopedOpenErrorReporter::OnErrorDuringOpen(
-    SqliteResultCode code) {
-  // Use `base::UmaHistogramSparse` because sqlite result codes aren't
-  // sequential. The large integers they represent make it so that the
-  // non-sparse histograms end up with too many buckets.
-  if (db_->histogram_tag().empty()) {
-    base::UmaHistogramSparse(base::StrCat({histogram_, ".NoTag"}),
-                             static_cast<int>(code));
-  } else {
-    base::UmaHistogramSparse(
-        base::StrCat({histogram_, ".", db_->histogram_tag()}),
-        static_cast<int>(code));
-  }
-}
-
-void Database::MaybeReportErrorDuringOpen(SqliteResultCode code) {
-  if (open_error_reporting_callback_) {
-    open_error_reporting_callback_.Run(code);
-  }
-}
-
 bool Database::OpenInternal(const std::string& db_file_path) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT1("sql", "Database::OpenInternal", "path", db_file_path);
-  base::ElapsedTimer timer;
 
   if (is_open()) {
     DLOG(FATAL) << "sql::Database is already open.";
-    RecordOpenDatabaseFailureReason(histogram_tag_,
-                                    OpenDatabaseFailedReason::kAlreadyOpened);
     return false;
   }
 
@@ -1965,8 +1804,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
   {
     TRACE_EVENT1("sql", "Database::OpenInternal sqlite3_open_v2", "path",
                  db_file_path);
-    base::ElapsedTimer library_call_timer;
-
     sqlite_result_code = ToSqliteResultCode(
         sqlite3_open_v2(uri_file_path.c_str(), &db, open_flags,
                         options_.vfs_name_discouraged_));
@@ -1988,9 +1825,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
         sqlite_result_code = SqliteResultCode::kReadOnly;
       }
     }
-
-    RecordTimingHistogram("Sql.Database.Success.SqliteOpenTime.",
-                          library_call_timer.Elapsed());
   }
 
   if (sqlite_result_code == SqliteResultCode::kOk) {
@@ -2004,9 +1838,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       sqlite3_close(db);
     }
 
-    RecordOpenDatabaseFailureReason(
-        histogram_tag_, OpenDatabaseFailedReason::kSqliteOpenFailed);
-    MaybeReportErrorDuringOpen(sqlite_result_code);
     OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr,
                   "-- sqlite3_open_v2()");
     return false;
@@ -2024,8 +1855,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       "Chrome assumes SQLite is configured to default to EXCLUSIVE locking");
   if (!options_.exclusive_locking_) {
     if (!Execute("PRAGMA locking_mode=NORMAL")) {
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kLockingModeFailed);
       return false;
     }
   }
@@ -2056,11 +1885,8 @@ bool Database::OpenInternal(const std::string& db_file_path) {
         /*pzDataType=*/nullptr, /*pzCollSeq=*/nullptr, /*pNotNull=*/nullptr,
         /*pPrimaryKey=*/nullptr, /*pAutoinc=*/nullptr));
     if (sqlite_result_code != SqliteResultCode::kOk) {
-      MaybeReportErrorDuringOpen(sqlite_result_code);
       OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr,
                     "-- sqlite3_table_column_metadata()");
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kMetadataLoadingFailed);
       return false;
     }
   }
@@ -2076,8 +1902,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
     const std::string page_size_sql =
         base::StringPrintf("PRAGMA page_size=%d", options_.page_size_);
     if (!ExecuteWithTimeout(page_size_sql, kBusyTimeout)) {
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kPageSizeFailed);
       return false;
     }
 
@@ -2115,16 +1939,12 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       if (!Execute(options_.no_sync_on_wal_mode_
                        ? base::cstring_view("PRAGMA synchronous=OFF")
                        : base::cstring_view("PRAGMA synchronous=NORMAL"))) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaSynchronousFailed);
         return false;
       }
 
       // Opening the db in WAL mode can fail (eg if the underlying VFS doesn't
       // support shared memory and we are not in exclusive locking mode).
       if (!Execute("PRAGMA journal_mode=WAL")) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaJournalFailed);
         return false;
       }
 
@@ -2151,8 +1971,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       // [1]: https://crbug.com/493008
       // [2]: https://www.sqlite.org/pragma.html#pragma_journal_mode
       if (!Execute("PRAGMA journal_mode=TRUNCATE")) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaJournalFailed);
         return false;
       }
     }
@@ -2236,12 +2054,9 @@ bool Database::OpenInternal(const std::string& db_file_path) {
 
   DCHECK(!memory_dump_provider_);
   memory_dump_provider_ =
-      std::make_unique<DatabaseMemoryDumpProvider>(db_, histogram_tag_);
+      std::make_unique<DatabaseMemoryDumpProvider>(db_, tag_);
   base::trace_event::MemoryDumpManager::GetInstance()->RegisterDumpProvider(
       memory_dump_provider_.get(), "sql::Database", /*task_runner=*/nullptr);
-
-  RecordTimingHistogram("Sql.Database.Success.OpenInternalTime.",
-                        timer.Elapsed());
 
   return is_open();
 }
@@ -2327,15 +2142,6 @@ void Database::OnSqliteError(SqliteErrorCode sqlite_error_code,
 
   ++handling_error_nesting_;
 
-  // Use `base::UmaHistogramSparse` because sqlite result codes aren't
-  // sequential. The large integers they represent make it so that the
-  // non-sparse histograms end up with too many buckets.
-  if (!histogram_tag().empty()) {
-    base::UmaHistogramSparse(
-        base::StrCat({"Sql.Database.Statement.Error.", histogram_tag()}),
-        static_cast<int>(sqlite_error_code));
-  }
-
   // Log errors for developers.
   //
   // This block is wrapped around a DCHECK_IS_ON() check so we don't waste CPU
@@ -2348,7 +2154,7 @@ void Database::OnSqliteError(SqliteErrorCode sqlite_error_code,
     logged_statement = sql_statement;
   }
 
-  std::string database_id = histogram_tag_;
+  std::string database_id = tag_;
   if (database_id.empty()) {
     database_id = DbPath().BaseName().AsUTF8Unsafe();
   }

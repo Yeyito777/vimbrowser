@@ -106,9 +106,6 @@ class COMPONENT_EXPORT(SQL) Recovery {
   // recovered according to `strategy`. After attempting recovery, the database
   // can be re-opened and assumed to be free of corruption.
   //
-  // Use Database::set_histogram_tag() to log UMA for recovery results specific
-  // to the given feature database.
-  //
   // It is not considered an error if some or all of the data cannot be
   // recovered due to database corruption, so it is possible that some records
   // could not be salvaged from the corrupted database.
@@ -171,18 +168,13 @@ class COMPONENT_EXPORT(SQL) Recovery {
   SqliteResultCode ReplaceOriginalWithRecoveredDb();
 
   void SetRecoverySucceeded();
-  void SetRecoveryFailed(Result failure_result, SqliteResultCode result_code);
+  void SetRecoveryFailed(Result failure_result);
 
   const Strategy strategy_;
-
-  // If non-empty, UMA will be logged with the result of the recovery for this
-  // specific database.
-  std::string database_uma_name_;
 
   // Result of the recovery. This value must be set to something other than
   // `kUnknown` before this object is destroyed.
   Result result_ = Result::kUnknown;
-  SqliteResultCode sqlite_result_code_ = SqliteResultCode::kOk;
 
   raw_ptr<Database> db_;  // Original Database connection.
   Database recover_db_;   // Recovery Database connection.

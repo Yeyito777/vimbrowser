@@ -13,7 +13,6 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/debug/leak_annotations.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "third_party/sqlite/sqlite3.h"
 
@@ -94,9 +93,7 @@ int Truncate(sqlite3_file* sqlite_file, sqlite3_int64 size)
   return wrapped_file->pMethods->xTruncate(wrapped_file, size);
 }
 
-int Sync(sqlite3_file* sqlite_file, int flags)
-{
-  SCOPED_UMA_HISTOGRAM_TIMER("Sql.vfs.SyncTime");
+int Sync(sqlite3_file* sqlite_file, int flags) {
   sqlite3_file* wrapped_file = GetWrappedFile(sqlite_file);
   return wrapped_file->pMethods->xSync(wrapped_file, flags);
 }

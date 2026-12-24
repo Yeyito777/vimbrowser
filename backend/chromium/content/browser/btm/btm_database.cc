@@ -137,8 +137,6 @@ BtmDatabase::~BtmDatabase() {
 void BtmDatabase::DatabaseErrorCallback(int extended_error,
                                         sql::Statement* stmt) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  sql::UmaHistogramSqliteResult("Privacy.DIPS.DatabaseErrors", extended_error);
-
   if (sql::IsErrorCatastrophic(extended_error) && db_->is_open()) {
     // Normally this will poison the database, causing any subsequent operations
     // to silently fail without any side effects. However, if RazeAndPoison() is
