@@ -36,13 +36,13 @@
 
 namespace blink {
 
-class AgentGroupScheduler;
 struct ColorProviderColorMaps;
 class IsolatedSVGChromeClient;
 class LocalFrame;
 class Page;
 class SVGSVGElement;
 class Settings;
+class WindowAgentFactory;
 
 // Encapsulation of an (SVG)Document that is isolated/independent from other
 // documents. Does not run scripts. Used by SVGImage.
@@ -55,7 +55,7 @@ class IsolatedSVGDocumentHost final
     kAnimated,  // Corresponds to "secure animated mode".
   };
   IsolatedSVGDocumentHost(IsolatedSVGChromeClient&,
-                          AgentGroupScheduler&,
+                          WindowAgentFactory&,
                           scoped_refptr<const SharedBuffer>,
                           base::OnceClosure async_load_callback,
                           const Settings* inherited_settings,

@@ -32,6 +32,7 @@
 #include "third_party/blink/renderer/core/animation/document_timeline.h"
 #include "third_party/blink/renderer/core/dom/flat_tree_traversal.h"
 #include "third_party/blink/renderer/core/dom/node_traversal.h"
+#include "third_party/blink/renderer/core/execution_context/window_agent_factory.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
@@ -77,6 +78,22 @@ bool HasSmilAnimations(const Document& document) {
   return extensions && extensions->HasSmilAnimations();
 }
 
+// All SVG images share one agent and its scheduler. After every task the main
+// thread visits each agent for its microtasks, and scripts don't run in images,
+// so an agent for each would be nothing but cost.
+//
+// It isn't the agent of a page: MemoryCache shares images between pages, and
+// freezing the task queues of one must not stop its images in the others.
+WindowAgentFactory& ImageAgentFactory() {
+  DEFINE_STATIC_LOCAL(Persistent<WindowAgentFactory>, factory,
+                      (MakeGarbageCollected<WindowAgentFactory>(
+                          *Thread::MainThread()
+                               ->Scheduler()
+                               ->ToMainThreadScheduler()
+                               ->CreateAgentGroupScheduler())));
+  return *factory;
+}
+
 }  // namespace
 
 void SVGImageViewInfo::Trace(Visitor* visitor) const {
@@ -85,22 +102,7 @@ void SVGImageViewInfo::Trace(Visitor* visitor) const {
 }
 
 SVGImage::SVGImage(ImageObserver* observer, bool is_multipart)
-    : Image(observer, is_multipart),
-      // TODO(chikamune): use an existing AgentGroupScheduler
-      // SVG will be shared via MemoryCache (which is renderer process
-      // global cache) across multiple AgentSchedulingGroups. That's
-      // why we can't use an existing AgentSchedulingGroup for now. If
-      // we incorrectly use the existing ASG/AGS and if we freeze task
-      // queues on a AGS, it will affect SVGs on other AGS. To
-      // mitigate this problem, we need to split the MemoryCache into
-      // smaller granularity. There is an active effort to mitigate
-      // this which is called "Memory Cache Per Context"
-      // (https://crbug.com/1127971).
-      agent_group_scheduler_(Thread::MainThread()
-                                 ->Scheduler()
-                                 ->ToMainThreadScheduler()
-                                 ->CreateAgentGroupScheduler()),
-      has_pending_timeline_rewind_(false) {}
+    : Image(observer, is_multipart), has_pending_timeline_rewind_(false) {}
 
 SVGImage::~SVGImage() {
   if (document_host_) {
@@ -691,7 +693,7 @@ Image::SizeAvailability SVGImage::DataChanged(bool all_data_received) {
   CHECK(!document_host_);
   chrome_client_ = MakeGarbageCollected<SVGImageChromeClient>(this);
   chrome_client_->InitAnimationTimer(
-      agent_group_scheduler_->CompositorTaskRunner());
+      ImageAgentFactory().GetAgentGroupScheduler().CompositorTaskRunner());
 
   // Because an SVGImage has no relation to a normal Page, it can't get default
   // font settings from the embedder. Copy settings for fonts and other things
@@ -710,7 +712,7 @@ Image::SizeAvailability SVGImage::DataChanged(bool all_data_received) {
   // SVGImage objects, but we're safe now, because SVGImage can only be
   // loaded by a top-level document.
   document_host_ = MakeGarbageCollected<IsolatedSVGDocumentHost>(
-      *chrome_client_, *agent_group_scheduler_, Data(),
+      *chrome_client_, ImageAgentFactory(), Data(),
       blink::BindOnce(&SVGImage::NotifyAsyncLoadCompleted,
                       weak_ptr_factory_.GetWeakPtr()),
       settings_to_use, color_maps,
