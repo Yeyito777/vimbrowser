@@ -9,14 +9,9 @@
 
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider_key.h"
-#include "ui/gfx/color_utils.h"
 
 // Converts ColorId if |color_id| is in CHROME_COLOR_IDS.
 std::string ChromeColorIdName(ui::ColorId color_id);
-
-// Returns the tint associated with the given ID either from the custom theme or
-// the default from ThemeProperties::GetDefaultTint().
-color_utils::HSL GetThemeTint(int id, const ui::ColorProviderKey& key);
 
 // Returns true if we should apply chrome high contrast colors for the `key`.
 bool ShouldApplyHighContrastColors(const ui::ColorProviderKey& key);

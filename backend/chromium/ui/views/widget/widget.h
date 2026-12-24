@@ -66,7 +66,6 @@ class GestureRecognizer;
 class InputMethod;
 class Layer;
 class OSExchangeData;
-class ThemeProvider;
 class AXPlatform;
 }  // namespace ui
 
@@ -1072,9 +1071,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // On some platforms (e.g., macOS), this is asynchronously updated, i.e.
   // calling Show() or Hide() will not synchronously update this.
   bool IsVisibleOnScreen() const;
-
-  // Returns the ThemeProvider that provides theme resources for this Widget.
-  virtual const ui::ThemeProvider* GetThemeProvider() const;
 
   // Returns a custom theme object suitable for use in a
   // ColorProviderKey. If this is null, the window has no custom theme.

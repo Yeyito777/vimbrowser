@@ -1524,11 +1524,6 @@ Border* View::GetBorder() const {
   return border_.get();
 }
 
-const ui::ThemeProvider* View::GetThemeProvider() const {
-  const auto* widget = GetWidget();
-  return widget ? widget->GetThemeProvider() : nullptr;
-}
-
 const LayoutProvider* View::GetLayoutProvider() const {
   if (!GetWidget()) {
     return nullptr;

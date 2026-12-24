@@ -42,12 +42,6 @@ const char* const kPersistentPrefNames[] = {
     prefs::kDevToolsDiscoverTCPTargetsEnabled,
     prefs::kDevToolsTCPDiscoveryConfig,
 
-#if BUILDFLAG(IS_LINUX)
-    // Toggleing custom frames affects all open windows in the profile, hence
-    // should be written to the regular profile when changed in incognito mode.
-    prefs::kUseCustomChromeFrame,
-#endif
-
     // Cookie controls preference is, as in an initial release, surfaced only in
     // the incognito mode and therefore should be persisted between incognito
     // sessions.

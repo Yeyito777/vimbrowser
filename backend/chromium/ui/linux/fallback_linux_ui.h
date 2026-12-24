@@ -55,8 +55,6 @@ class FallbackLinuxUi : public LinuxUiAndTheme {
 
   // ui::LinuxUiTheme:
   ui::NativeTheme* GetNativeTheme() const override;
-  bool GetColor(int id, SkColor* color, bool use_custom_frame) const override;
-  bool GetDisplayProperty(int id, int* result) const override;
   void GetFocusRingColor(SkColor* color) const override;
   void GetActiveSelectionBgColor(SkColor* color) const override;
   void GetActiveSelectionFgColor(SkColor* color) const override;

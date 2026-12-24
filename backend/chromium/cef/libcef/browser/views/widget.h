@@ -34,9 +34,8 @@ class Profile;
 //   other NativeTheme reset the global ColorProviderManager cache then this
 //   Widget did not get an OnNativeThemeUpdated call after the reset, and must
 //   reapply global color overrides here.
-// - OnThemeChanged is called when the client changes the Chrome theme
-//   explicitly by calling CefRequestContext::SetChromeColorScheme.
-// - GetThemeProvider, GetCustomTheme and GetColorProviderKey return objects
+// - OnThemeChanged is called when the BrowserThemeColor policy changes.
+// - GetCustomTheme and GetColorProviderKey return objects
 //   that are used internally to apply the current theme.
 //
 // Callers should use view_util methods (e.g. GetColor, ShouldUseDarkTheme, etc)
@@ -74,7 +73,6 @@ class CefWidget : public views::Widget,
   Profile* GetThemeProfile() const;
 
   // views::Widget methods:
-  const ui::ThemeProvider* GetThemeProvider() const override;
   ui::ColorProviderKey::ThemeInitializerSupplier* GetCustomTheme()
       const override;
 

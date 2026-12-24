@@ -4,28 +4,11 @@
 
 #include "chrome/browser/themes/theme_service_factory.h"
 
-#include "base/feature_list.h"
 #include "base/no_destructor.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "components/keyed_service/content/browser_context_keyed_service_factory.h"
-#include "ui/base/mojom/themes.mojom.h"
-
-#if BUILDFLAG(IS_LINUX)
-#include "chrome/browser/themes/theme_service_aura_linux.h"
-#endif
-
-namespace {
-
-const ThemeHelper& GetThemeHelper() {
-  static base::NoDestructor<std::unique_ptr<ThemeHelper>> theme_helper(
-      std::make_unique<ThemeHelper>());
-  return **theme_helper;
-}
-
-}  // namespace
 
 // static
 ThemeService* ThemeServiceFactory::GetForProfile(Profile* profile) {
@@ -33,12 +16,6 @@ ThemeService* ThemeServiceFactory::GetForProfile(Profile* profile) {
               "ThemeServiceFactory::GetForProfile");
   return static_cast<ThemeService*>(
       GetInstance()->GetServiceForBrowserContext(profile, /*create=*/true));
-}
-
-// static
-ThemeService* ThemeServiceFactory::GetForProfileIfExists(Profile* profile) {
-  return static_cast<ThemeService*>(
-      GetInstance()->GetServiceForBrowserContext(profile, /*create=*/false));
 }
 
 // static
@@ -65,22 +42,9 @@ ThemeServiceFactory::~ThemeServiceFactory() = default;
 std::unique_ptr<KeyedService>
 ThemeServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* profile) const {
-#if BUILDFLAG(IS_LINUX)
-  using ThemeService = ThemeServiceAuraLinux;
-#endif
-
-  auto provider = std::make_unique<ThemeService>(static_cast<Profile*>(profile),
-                                                 GetThemeHelper());
-  provider->Init();
-  return provider;
+  return std::make_unique<ThemeService>(Profile::FromBrowserContext(profile));
 }
 
 bool ThemeServiceFactory::ServiceIsCreatedWithBrowserContext() const {
   return true;
-}
-
-void ThemeServiceFactory::BrowserContextDestroyed(
-    content::BrowserContext* browser_context) {
-  Profile::FromBrowserContext(browser_context)->set_theme_service(nullptr);
-  BrowserContextKeyedServiceFactory::BrowserContextDestroyed(browser_context);
 }

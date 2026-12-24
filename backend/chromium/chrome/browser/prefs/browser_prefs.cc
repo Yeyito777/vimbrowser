@@ -123,7 +123,6 @@
 #include "chrome/browser/media/unified_autoplay_config.h"
 
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
-#include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/live_caption/pref_names.h"
@@ -151,10 +150,6 @@
 
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
 #include "chrome/browser/downgrade/downgrade_prefs.h"
-#endif
-
-#if defined(TOOLKIT_VIEWS)
-#include "chrome/browser/ui/browser_view_prefs.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -813,12 +808,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // Still cleared by browsing-data removal for existing profiles.
   registry->RegisterStringPref(omnibox::kZeroSuggestCachedResults, "");
   registry->RegisterDictionaryPref(omnibox::kZeroSuggestCachedResultsWithURL);
-  // Keep the previous theme migration and the managed background preference.
-  // Vimbrowser has no new-tab wallpaper service or image cache.
-  registry->RegisterDictionaryPref(
-      prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  registry->RegisterDictionaryPref(prefs::kNtpCustomBackgroundDict);
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   SessionDataService::RegisterProfilePrefs(registry);
@@ -864,10 +853,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   enterprise_signin::RegisterProfilePrefs(registry);
-#endif
-
-#if defined(TOOLKIT_VIEWS)
-  RegisterBrowserViewProfilePrefs(registry);
 #endif
 
   RegisterProfilePrefsForMigration(registry);
@@ -1012,11 +997,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
   // BEGIN_MIGRATE_OBSOLETE_PROFILE_PREFS
   // Please don't delete the preceding line. It is used by PRESUBMIT.py.
-
-  // Added 08/2024, but DO NOT REMOVE after the usual year.
-  // TODO(crbug.com/356148174): Remove once kMoveThemePrefsToSpecifics has been
-  // enabled for an year.
-  MigrateSyncingThemePrefsToNonSyncingIfNeeded(profile_prefs);
 
   // Added 10/2025.
   profile_prefs->ClearPref(kSessionRestoreTurnOffFromRestartInfoBarTimesShown);

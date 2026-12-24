@@ -11,11 +11,6 @@ ThemeCopyingWidget::ThemeCopyingWidget(views::Widget* role_model)
 
 ThemeCopyingWidget::~ThemeCopyingWidget() = default;
 
-const ui::ThemeProvider* ThemeCopyingWidget::GetThemeProvider() const {
-  return observed_widget_.IsObserving() ? role_model_->GetThemeProvider()
-                                        : Widget::GetThemeProvider();
-}
-
 ui::ColorProviderKey::ThemeInitializerSupplier*
 ThemeCopyingWidget::GetCustomTheme() const {
   return observed_widget_.IsObserving() ? role_model_->GetCustomTheme()

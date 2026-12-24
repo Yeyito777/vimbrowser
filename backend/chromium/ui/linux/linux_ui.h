@@ -308,11 +308,6 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUiTheme {
   // Returns the native theme for this toolkit.
   virtual ui::NativeTheme* GetNativeTheme() const = 0;
 
-  virtual bool GetColor(int id,
-                        SkColor* color,
-                        bool use_custom_frame) const = 0;
-  virtual bool GetDisplayProperty(int id, int* result) const = 0;
-
   // Returns the preferences that we pass to Blink.
   virtual void GetFocusRingColor(SkColor* color) const = 0;
   virtual void GetActiveSelectionBgColor(SkColor* color) const = 0;

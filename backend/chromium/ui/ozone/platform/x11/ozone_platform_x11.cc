@@ -177,8 +177,6 @@ class OzonePlatformX11 : public OzonePlatform,
     static base::NoDestructor<OzonePlatform::PlatformProperties> properties;
     static bool initialised = false;
     if (!initialised) {
-      properties->custom_frame_pref_default = ui::GetCustomFramePrefDefault();
-
       // When the Ozone X11 backend is running, use a UI loop to grab Expose
       // events. See GLSurfaceGLX and https://crbug.com/326995.
       properties->message_pump_type_for_gpu = base::MessagePumpType::UI;
