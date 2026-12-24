@@ -123,22 +123,20 @@ ListItemOrdinal::NodeAndOrdinal ListItemOrdinal::NextListItem(
 
   const Node* current = item ? item : list_node;
   DCHECK(current);
-  current = LayoutTreeBuilderTraversal::Next(*current, list_node);
 
-  while (current) {
-    if (IsListOwner(*current)) {
-      // We've found a nested, independent list: nothing to do here.
-      current =
-          LayoutTreeBuilderTraversal::NextSkippingChildren(*current, list_node);
-      continue;
-    }
-
-    if (ListItemOrdinal* ordinal = Get(*current))
-      return {current, ordinal};
-
+  // A list owner can itself be an item of this list, such as an item with style
+  // containment. What is inside it belongs to another list.
+  auto Advance = [list_node](const Node& node) {
     // FIXME: Can this be optimized to skip the children of the elements without
     // a layoutObject?
-    current = LayoutTreeBuilderTraversal::Next(*current, list_node);
+    return &node != list_node && IsListOwner(node)
+               ? LayoutTreeBuilderTraversal::NextSkippingChildren(node,
+                                                                  list_node)
+               : LayoutTreeBuilderTraversal::Next(node, list_node);
+  };
+  for (current = Advance(*current); current; current = Advance(*current)) {
+    if (ListItemOrdinal* ordinal = Get(*current))
+      return {current, ordinal};
   }
 
   return {};
@@ -188,16 +186,6 @@ ListItemOrdinal::PreviousListItem(const Node* list_node, const Node* item) {
     }
   }
   return {/*NodeAndOrdinal=*/{}, intermediate_sum, counter_set_seen};
-}
-
-// Returns the item for the next ordinal value. It is usually the next list
-// item, except when the <ol> element has the 'reversed' attribute.
-ListItemOrdinal::NodeAndOrdinal ListItemOrdinal::NextOrdinalItem(
-    bool is_list_reversed,
-    const Node* list,
-    const Node* item) {
-  return is_list_reversed ? PreviousListItem(list, item)
-                          : NextListItem(list, item);
 }
 
 std::optional<int> ListItemOrdinal::ExplicitValue() const {
@@ -279,6 +267,15 @@ int ListItemOrdinal::Value(const Node& item_node) const {
 }
 
 bool ListItemOrdinal::Refresh(const Node& item_node) {
+  if (Type() == kExplicit &&
+      !RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
+    // `counter-set` overrides the `value` attribute, see SetExplicitValue().
+    const auto* style = To<Element>(item_node).GetComputedStyle();
+    if (!style ||
+        !style->GetCounterDirectives(AtomicString("list-item")).HasSet()) {
+      return false;
+    }
+  }
   const bool is_known = Type() == kUpdated;
   const int old_value = value_;
   SetType(kNeedsUpdate);
@@ -314,12 +311,11 @@ void ListItemOrdinal::InvalidateAfter(const Node* list_node,
   }
 }
 
-// Invalidate items after |item_node| in the ordinal order.
-void ListItemOrdinal::InvalidateOrdinalsAfter(bool is_reversed,
-                                              const Node* list_node,
+// Invalidate the items after |item_node| whose value is counted from it.
+void ListItemOrdinal::InvalidateOrdinalsAfter(const Node* list_node,
                                               const Node* item_node) {
-  for (NodeAndOrdinal item = NextOrdinalItem(is_reversed, list_node, item_node);
-       item; item = NextOrdinalItem(is_reversed, list_node, item.node)) {
+  for (NodeAndOrdinal item = NextListItem(list_node, item_node); item;
+       item = NextListItem(list_node, item.node)) {
     DCHECK(item.ordinal);
     if (item.ordinal->Type() != kUpdated) {
       // If an item has been marked for update before, we can safely
@@ -360,10 +356,11 @@ void ListItemOrdinal::SetExplicitValue(int value, const Element& element) {
 
 void ListItemOrdinal::ClearExplicitValue(const Node& item_node) {
   DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled());
-  explicit_value_.reset();
-  if (!UseExplicitValue()) {
+  // The type isn't always kExplicit, see SetExplicitValue().
+  if (!explicit_value_.has_value()) {
     return;
   }
+  explicit_value_.reset();
   InvalidateSelf(item_node);
   InvalidateAfter(EnclosingList(&item_node), &item_node);
 }
@@ -440,17 +437,15 @@ void ListItemOrdinal::InvalidateAllItemsForOrderedList(
     const HTMLOListElement* list_node) {
   DCHECK(list_node);
 
-  if (NodeAndOrdinal list_item = NextListItem(list_node)) {
-    list_item.ordinal->InvalidateSelf(*list_item.node);
-    InvalidateAfter(list_node, list_item.node);
-  }
+  // Explicit values stay as they are.
+  InvalidateAfter(list_node, /*item_node=*/nullptr);
 }
 
 // TODO(layout-dev): We should use layout tree traversal instead of flat tree
 // traversal to invalidate ordinal number cache since lite items in unassigned
 // slots don't have cached value. See http://crbug.com/844277 for details.
-void ListItemOrdinal::ItemUpdated(const LayoutObject* layout_list_item,
-                                  UpdateType type) {
+void ListItemOrdinal::ItemInsertedOrRemoved(
+    const LayoutObject* layout_list_item) {
   const Node* item_node = layout_list_item->GetNode();
   if (item_node->GetDocument().IsSlotAssignmentDirty())
     return;
@@ -460,12 +455,9 @@ void ListItemOrdinal::ItemUpdated(const LayoutObject* layout_list_item,
   Node* list_node = EnclosingList(item_node);
   CHECK(list_node);
 
-  bool is_list_reversed = false;
-  if (auto* o_list_element = DynamicTo<HTMLOListElement>(list_node)) {
-    if (type == kInsertedOrRemoved)
-      o_list_element->ItemCountChanged();
-    is_list_reversed = o_list_element->IsReversed();
-  }
+  auto* o_list_element = DynamicTo<HTMLOListElement>(list_node);
+  const bool initial_counter_changed =
+      o_list_element && o_list_element->ItemCountChanged();
 
   // FIXME: The n^2 protection below doesn't help if the elements were inserted
   // after the the list had already been displayed.
@@ -475,22 +467,13 @@ void ListItemOrdinal::ItemUpdated(const LayoutObject* layout_list_item,
   if (list_node->NeedsReattachLayoutTree())
     return;
 
-  if (type == kCounterStyle) {
-    ListItemOrdinal* ordinal = Get(*item_node);
-    DCHECK(ordinal);
-    ordinal->InvalidateSelf(*item_node);
+  if (initial_counter_changed) {
+    // The list counts down from the number of items. This happens once, until
+    // a value is asked for again.
+    InvalidateAllItemsForOrderedList(o_list_element);
+  } else {
+    InvalidateOrdinalsAfter(list_node, item_node);
   }
-  InvalidateOrdinalsAfter(is_list_reversed, list_node, item_node);
-}
-
-void ListItemOrdinal::ItemInsertedOrRemoved(
-    const LayoutObject* layout_list_item) {
-  ItemUpdated(layout_list_item, kInsertedOrRemoved);
-}
-
-void ListItemOrdinal::ItemCounterStyleUpdated(
-    const LayoutObject& layout_list_item) {
-  ItemUpdated(&layout_list_item, kCounterStyle);
 }
 
 }  // namespace blink

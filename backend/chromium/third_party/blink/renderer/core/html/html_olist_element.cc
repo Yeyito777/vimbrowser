@@ -150,8 +150,10 @@ void HTMLOListElement::setStart(int start) {
 }
 
 void HTMLOListElement::InvalidateItemValues() {
-  if (!GetLayoutObject())
+  // The list needs no box: it may have `display: contents`.
+  if (!GetComputedStyle()) {
     return;
+  }
   ListItemOrdinal::InvalidateAllItemsForOrderedList(this);
 }
 
