@@ -435,7 +435,6 @@ struct SameSizeAsDocumentLoader
   mojo::PendingRemote<mojom::blink::CodeCacheHost>
       pending_code_cache_host_for_background;
   HashMap<KURL, EarlyHintsPreloadEntry> early_hints_preloaded_resources;
-  std::optional<Vector<KURL>> ad_auction_components;
   std::unique_ptr<ExtraData> extra_data;
   AtomicString reduced_accept_language;
   network::mojom::NavigationDeliveryType navigation_delivery_type;
@@ -679,13 +678,6 @@ DocumentLoader::DocumentLoader(
 
   CHECK_EQ(IsBackForwardOrRestore(params_->frame_load_type), !!history_item_);
 
-  if (params_->ad_auction_components) {
-    ad_auction_components_.emplace();
-    for (const WebURL& url : *params_->ad_auction_components) {
-      ad_auction_components_->emplace_back(KURL(url));
-    }
-  }
-
   if (service_worker_network_provider_) {
     service_worker_initial_controller_mode_ =
         service_worker_network_provider_->GetControllerServiceWorkerMode();
@@ -771,12 +763,6 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
       CopyForceEnabledOriginTrials(force_enabled_origin_trials_);
   for (const auto& pair : early_hints_preloaded_resources_)
     params->early_hints_preloaded_resources.push_back(pair.key);
-  if (ad_auction_components_) {
-    params->ad_auction_components.emplace();
-    for (const KURL& url : *ad_auction_components_) {
-      params->ad_auction_components->emplace_back(KURL(url));
-    }
-  }
   params->reduced_accept_language = reduced_accept_language_;
   params->navigation_delivery_type = navigation_delivery_type_;
   params->load_with_storage_access = storage_access_api_status_;

@@ -153,7 +153,6 @@
 #include "third_party/blink/public/common/context_menu_data/untrustworthy_context_menu_params.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_keyboard_event.h"
-#include "third_party/blink/public/common/interest_group/ad_auction_constants.h"
 #include "third_party/blink/public/common/loader/loader_constants.h"
 #include "third_party/blink/public/common/loader/record_load_histograms.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
@@ -1044,22 +1043,6 @@ void FillMiscNavigationParams(
   if (commit_params.fenced_frame_properties) {
     navigation_params->fenced_frame_properties =
         commit_params.fenced_frame_properties;
-
-    if (commit_params.fenced_frame_properties->nested_urn_config_pairs() &&
-        commit_params.fenced_frame_properties->nested_urn_config_pairs()
-            ->potentially_opaque_value.has_value()) {
-      const auto& nested_urn_config_pairs_value =
-          commit_params.fenced_frame_properties->nested_urn_config_pairs()
-              ->potentially_opaque_value.value();
-      DCHECK_EQ(blink::MaxAdAuctionAdComponents(),
-                nested_urn_config_pairs_value.size());
-      navigation_params->ad_auction_components.emplace();
-      for (const auto& nested_urn_config_pair : nested_urn_config_pairs_value) {
-        const GURL& urn = nested_urn_config_pair.first;
-        DCHECK(urn.SchemeIs(url::kUrnScheme));
-        navigation_params->ad_auction_components->push_back(blink::WebURL(urn));
-      }
-    }
   }
 
   navigation_params->ancestor_or_self_has_cspee =
