@@ -163,21 +163,6 @@ if (rtc_enable_protobuf) {
   }
 }
 
-rtc_library("echo_detector_creator") {
-  visibility = [ "*" ]
-  allow_poison = [ "default_echo_detector" ]
-  sources = [
-    "echo_detector_creator.cc",
-    "echo_detector_creator.h",
-  ]
-  deps = [
-    ":audio_processing",
-    "..:make_ref_counted",
-    "../../api:scoped_refptr",
-    "../../modules/audio_processing:residual_echo_detector",
-  ]
-}
-
 if (rtc_include_tests) {
   rtc_library("audio_api_unittests") {
     testonly = true

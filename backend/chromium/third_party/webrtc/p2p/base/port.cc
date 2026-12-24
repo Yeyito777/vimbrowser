@@ -101,8 +101,6 @@ Port::Port(const PortParametersRef& args,
       generation_(0),
       ice_username_fragment_(args.ice_username_fragment),
       password_(args.ice_password),
-      timeout_delay_(kPortTimeoutDelay),
-      enable_port_packets_(false),
       ice_role_(ICEROLE_UNKNOWN),
       tiebreaker_(0),
       shared_socket_(shared_socket),
@@ -375,12 +373,6 @@ void Port::OnReadPacket(const ReceivedIpPacket& packet, ProtocolType proto) {
   const char* data = reinterpret_cast<const char*>(packet.payload().data());
   size_t size = packet.payload().size();
   const SocketAddress& addr = packet.source_address();
-  // If the user has enabled port packets, just hand this over.
-  if (enable_port_packets_) {
-    NotifyReadPacket(this, data, size, addr);
-    return;
-  }
-
   // If this is an authenticated STUN request, then signal unknown address and
   // send back a proper binding response.
   std::unique_ptr<IceMessage> msg;
@@ -857,7 +849,7 @@ void Port::PostDestroyIfDead(bool delayed) {
   };
   if (delayed) {
     thread_->PostDelayedTask(std::move(task),
-                             TimeDelta::Millis(timeout_delay_));
+                             TimeDelta::Millis(kPortTimeoutDelay));
   } else {
     thread_->PostTask(std::move(task));
   }
@@ -869,7 +861,7 @@ void Port::DestroyIfDead() {
       (state_ == State::INIT || state_ == State::PRUNED) &&
       connections_.empty() &&
       env_.clock().TimeInMilliseconds() - last_time_all_connections_removed_ >=
-          timeout_delay_;
+          kPortTimeoutDelay;
   if (dead) {
     Destroy();
   }
@@ -1076,13 +1068,6 @@ void Port::NotifyUnknownAddress(PortInterface* port,
                                 const std::string& rf,
                                 bool port_muxed) {
   unknown_address_callbacks_.Send(port, address, proto, msg, rf, port_muxed);
-}
-
-void Port::NotifyReadPacket(PortInterface* port,
-                            const char* data,
-                            size_t size,
-                            const SocketAddress& remote_address) {
-  read_packet_callbacks_.Send(port, data, size, remote_address);
 }
 
 [[deprecated]] void Port::SubscribeSentPacket(

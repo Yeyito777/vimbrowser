@@ -180,11 +180,6 @@ bool LibvpxVp9Decoder::Configure(const Settings& settings) {
   inited_ = true;
   // Always start with a complete key frame.
   key_frame_required_ = true;
-  if (std::optional<int> buffer_pool_size = settings.buffer_pool_size()) {
-    if (!libvpx_buffer_pool_.Resize(*buffer_pool_size)) {
-      return false;
-    }
-  }
 
   vpx_codec_err_t status =
       vpx_codec_control(decoder_, VP9D_SET_LOOP_FILTER_OPT, 1);

@@ -1278,13 +1278,6 @@ bool WebRtcVoiceSendChannel::AddSendStream(const StreamParams& sp) {
       audio_config_.rtcp_report_interval_ms, call_, transport(),
       engine()->encoder_factory_, crypto_options_);
   send_streams_.insert(std::make_pair(ssrc, stream));
-  if (ssrc_list_changed_callback_) {
-    std::set<uint32_t> ssrcs_in_use;
-    for (auto it : send_streams_) {
-      ssrcs_in_use.insert(it.first);
-    }
-    ssrc_list_changed_callback_(ssrcs_in_use);
-  }
 
   send_streams_[ssrc]->SetSend(send_);
   return true;

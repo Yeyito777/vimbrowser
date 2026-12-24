@@ -72,9 +72,6 @@ class AecDumpImpl : public AecDump {
 
   void WriteConfig(const InternalAPMConfig& config) override;
 
-  void WriteRuntimeSetting(
-      const AudioProcessing::RuntimeSetting& runtime_setting) override;
-
  private:
   void PostWriteToFileTask(std::unique_ptr<audioproc::Event> event);
 

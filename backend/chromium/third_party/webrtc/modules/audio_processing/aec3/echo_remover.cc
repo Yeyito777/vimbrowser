@@ -176,10 +176,6 @@ class EchoRemoverImpl final : public EchoRemover {
     echo_leakage_detected_ = leakage_detected;
   }
 
-  void SetCaptureOutputUsage(bool capture_output_used) override {
-    capture_output_used_ = capture_output_used;
-  }
-
  private:
   static std::atomic<int> instance_count_;
   const EchoCanceller3Config config_;
@@ -197,7 +193,6 @@ class EchoRemoverImpl final : public EchoRemover {
   RenderSignalAnalyzer render_signal_analyzer_;
   ResidualEchoEstimator residual_echo_estimator_;
   bool echo_leakage_detected_ = false;
-  bool capture_output_used_ = true;
   AecState aec_state_;
   std::vector<std::array<float, kFftLengthBy2>> e_old_;
   std::vector<std::array<float, kFftLengthBy2>> y_old_;
@@ -468,45 +463,38 @@ void EchoRemoverImpl::ProcessCapture(
   cng_.Compute(aec_state_.SaturatedCapture(), nearend_spectrum, comfort_noise,
                high_band_comfort_noise);
 
-  // Only do the below processing if the output of the audio processing module
-  // is used.
   std::array<float, kFftLengthBy2Plus1> G;
-  if (capture_output_used_) {
-    // Estimate the residual echo power.
-    residual_echo_estimator_.Estimate(
-        aec_state_, *render_buffer, y_current, e_current, S2_linear, Y2, E2,
-        suppression_gain_.IsDominantNearend(), R2, R2_unbounded);
+  // Estimate the residual echo power.
+  residual_echo_estimator_.Estimate(
+      aec_state_, *render_buffer, y_current, e_current, S2_linear, Y2, E2,
+      suppression_gain_.IsDominantNearend(), R2, R2_unbounded);
 
-    // Suppressor nearend estimate.
-    if (aec_state_.UsableLinearEstimate()) {
-      // E2 is bound by Y2.
-      for (size_t ch = 0; ch < num_capture_channels_; ++ch) {
-        std::transform(E2[ch].begin(), E2[ch].end(), Y2[ch].begin(),
-                       E2[ch].begin(),
-                       [](float a, float b) { return std::min(a, b); });
-      }
+  // Suppressor nearend estimate.
+  if (aec_state_.UsableLinearEstimate()) {
+    // E2 is bound by Y2.
+    for (size_t ch = 0; ch < num_capture_channels_; ++ch) {
+      std::transform(E2[ch].begin(), E2[ch].end(), Y2[ch].begin(),
+                     E2[ch].begin(),
+                     [](float a, float b) { return std::min(a, b); });
     }
-
-    // Suppressor echo estimate.
-    const auto& echo_spectrum =
-        aec_state_.UsableLinearEstimate() ? S2_linear : R2;
-
-    // Determine if the suppressor should assume clock drift.
-    const bool clock_drift = config_.echo_removal_control.has_clock_drift ||
-                             echo_path_variability.clock_drift;
-
-    // Compute preferred gains.
-    float high_bands_gain;
-    suppression_gain_.GetGain(nearend_spectrum, echo_spectrum, R2, R2_unbounded,
-                              cng_.NoiseSpectrum(), render_signal_analyzer_,
-                              aec_state_, x, clock_drift, &high_bands_gain, &G);
-
-    suppression_filter_.ApplyGain(comfort_noise, high_band_comfort_noise, G,
-                                  high_bands_gain, Y_fft, y);
-
-  } else {
-    G.fill(0.f);
   }
+
+  // Suppressor echo estimate.
+  const auto& echo_spectrum =
+      aec_state_.UsableLinearEstimate() ? S2_linear : R2;
+
+  // Determine if the suppressor should assume clock drift.
+  const bool clock_drift = config_.echo_removal_control.has_clock_drift ||
+                           echo_path_variability.clock_drift;
+
+  // Compute preferred gains.
+  float high_bands_gain;
+  suppression_gain_.GetGain(nearend_spectrum, echo_spectrum, R2, R2_unbounded,
+                            cng_.NoiseSpectrum(), render_signal_analyzer_,
+                            aec_state_, x, clock_drift, &high_bands_gain, &G);
+
+  suppression_filter_.ApplyGain(comfort_noise, high_band_comfort_noise, G,
+                                high_bands_gain, Y_fft, y);
 
   // Debug outputs for the purpose of development and analysis.
   data_dumper_->DumpWav("aec3_echo_estimate", kBlockSize,

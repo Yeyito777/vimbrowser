@@ -241,8 +241,7 @@ TCPConnection::TCPConnection(const Environment& env,
     : Connection(env, std::move(tcp_port), 0, candidate),
       error_(0),
       connection_pending_(false),
-      pretending_to_be_writable_(false),
-      reconnection_timeout_(kConnectionWriteConnectTimeout.ms()) {
+      pretending_to_be_writable_(false) {
   RTC_DCHECK_RUN_ON(network_thread());
   RTC_DCHECK_EQ(port()->GetProtocol(),
                 PROTO_TCP);  // Needs to be TCPPort.
@@ -415,7 +414,7 @@ void TCPConnection::OnClose(AsyncPacketSocket* socket, int error) {
                      Destroy();
                    }
                  }),
-        TimeDelta::Millis(reconnection_timeout()));
+        kConnectionWriteConnectTimeout);
   } else if (!pretending_to_be_writable_) {
     // OnClose could be called when the underneath socket times out during the
     // initial connect() (i.e. `pretending_to_be_writable_` is false) . We have

@@ -131,11 +131,6 @@ bool LibvpxVp8Decoder::Configure(const Settings& settings) {
 
   // Always start with a complete key frame.
   key_frame_required_ = true;
-  if (std::optional<int> buffer_pool_size = settings.buffer_pool_size()) {
-    if (!buffer_pool_.Resize(*buffer_pool_size)) {
-      return false;
-    }
-  }
   return true;
 }
 

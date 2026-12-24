@@ -131,24 +131,6 @@ GainController2::GainController2(
 
 GainController2::~GainController2() = default;
 
-// TODO(webrtc:7494): Pass the flag also to the other components.
-void GainController2::SetCaptureOutputUsed(bool capture_output_used) {
-  if (input_volume_controller_) {
-    input_volume_controller_->HandleCaptureOutputUsedChange(
-        capture_output_used);
-  }
-}
-
-void GainController2::SetFixedGainDb(float gain_db) {
-  const float gain_factor = DbToRatio(gain_db);
-  if (fixed_gain_applier_.GetGainFactor() != gain_factor) {
-    // Reset the limiter to quickly react on abrupt level changes caused by
-    // large changes of the fixed gain.
-    limiter_.Reset();
-  }
-  fixed_gain_applier_.SetGainFactor(gain_factor);
-}
-
 void GainController2::Analyze(int applied_input_volume,
                               const AudioBuffer& audio_buffer) {
   recommended_input_volume_ = std::nullopt;

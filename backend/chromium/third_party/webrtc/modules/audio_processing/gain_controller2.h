@@ -49,13 +49,6 @@ class GainController2 {
   GainController2& operator=(const GainController2&) = delete;
   ~GainController2();
 
-  // Sets the fixed digital gain.
-  void SetFixedGainDb(float gain_db);
-
-  // Updates the input volume controller about whether the capture output is
-  // used or not.
-  void SetCaptureOutputUsed(bool capture_output_used);
-
   // Analyzes `audio_buffer` before `Process()` is called so that the analysis
   // can be performed before digital processing operations take place (e.g.,
   // echo cancellation). The analysis consists of input clipping detection and

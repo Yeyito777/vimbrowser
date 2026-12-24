@@ -99,9 +99,6 @@ class TCPConnection : public Connection {
 
   AsyncPacketSocket* socket() { return socket_.get(); }
 
-  // Allow test cases to overwrite the default timeout period.
-  int reconnection_timeout() const { return reconnection_timeout_; }
-
  protected:
   // Set waiting_for_stun_binding_complete_ to false to allow data packets in
   // addition to what Port::OnConnectionRequestResponse does.
@@ -149,9 +146,6 @@ class TCPConnection : public Connection {
   // socket, when receiving data packets before that, will trigger OnError which
   // will terminate the newly created connection.
   bool pretending_to_be_writable_;
-
-  // Allow test case to overwrite the default timeout period.
-  int reconnection_timeout_;
 
   ScopedTaskSafety network_safety_;
 };

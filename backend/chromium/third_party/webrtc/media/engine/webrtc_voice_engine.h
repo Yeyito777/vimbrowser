@@ -249,7 +249,6 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   AudioOptions options_ RTC_GUARDED_BY(worker_thread_);
   std::optional<int> dtmf_payload_type_ RTC_GUARDED_BY(worker_thread_);
   int dtmf_payload_freq_ RTC_GUARDED_BY(worker_thread_) = -1;
-  bool enable_non_sender_rtt_ RTC_GUARDED_BY(worker_thread_) = false;
   bool send_ RTC_GUARDED_BY(worker_thread_) = false;
   Call* const call_ = nullptr;
 
@@ -272,10 +271,6 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   const CryptoOptions crypto_options_;
   scoped_refptr<FrameTransformerInterface> unsignaled_frame_transformer_
       RTC_GUARDED_BY(worker_thread_);
-
-  // Callback invoked whenever the list of SSRCs changes.
-  absl::AnyInvocable<void(const std::set<uint32_t>&)>
-      ssrc_list_changed_callback_ RTC_GUARDED_BY(worker_thread_);
 };
 
 class WebRtcVoiceReceiveChannel final

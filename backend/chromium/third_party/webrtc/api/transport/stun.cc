@@ -654,7 +654,7 @@ bool StunMessage::Write(ByteBufferWriter* buf) const {
   buf->WriteUInt16(type_);
   buf->WriteUInt16(length_);
   if (!IsLegacy())
-    buf->WriteUInt32(stun_magic_cookie_);
+    buf->WriteUInt32(kStunMagicCookie);
   buf->WriteString(transaction_id_);
 
   for (const auto& attr : attrs_) {

@@ -89,11 +89,6 @@ class FullScreenWindowDetector
   // the feature has been rolled out to Stable for some milestones.
   bool use_heuristic_for_finding_editor_ = false;
 
-  // This bool records if an editor window was found for the selected slide show
-  // window. This bool is then used when we create a new application handler for
-  // the editor window to tell it to start sharing the slide show immediately.
-  bool found_editor_for_chosen_slide_show_ = false;
-
   int64_t last_update_time_ms_;
   DesktopCapturer::SourceId previous_source_id_;
 

@@ -751,7 +751,6 @@ int NetEqImpl::GetAudioInternal(AudioFrame* audio_frame,
       return kInvalidOperation;
     }
   }  // End of switch.
-  last_operation_ = operation;
   if (return_value < 0) {
     return return_value;
   }

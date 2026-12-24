@@ -92,24 +92,15 @@ class InputVolumeController final {
   // is expected to be in the range [0, 1] and `speech_level_dbfs` in the range
   // [-90, 30] and both should be estimated after echo cancellation and noise
   // suppression are applied. Returns a non-empty input volume recommendation if
-  // available. If `capture_output_used_` is true, returns the applied input
-  // volume.
+  // available.
   std::optional<int> RecommendInputVolume(
       float speech_probability,
       std::optional<float> speech_level_dbfs);
-
-  // Stores whether the capture output will be used or not. Call when the
-  // capture stream output has been flagged to be used/not-used. If unused, the
-  // controller disregards all incoming audio.
-  void HandleCaptureOutputUsedChange(bool capture_output_used);
 
   // Only use for testing: Use `RecommendInputVolume()` elsewhere.
   // Returns the value of a member variable, needed for testing
   // `AnalyzeInputAudio()`.
   int recommended_input_volume() const { return recommended_input_volume_; }
-
-  // Only use for testing.
-  bool capture_output_used() const { return capture_output_used_; }
 
  private:
   friend class InputVolumeControllerTestHelper;
@@ -145,8 +136,6 @@ class InputVolumeController final {
   // Applied input volume. After `SetAppliedInputVolume()` is called it holds
   // the current applied volume.
   std::optional<int> applied_input_volume_;
-
-  bool capture_output_used_;
 
   // Clipping detection and prediction.
   const int clipped_level_step_;
@@ -185,7 +174,6 @@ class MonoInputVolumeController {
       delete;
 
   void Initialize();
-  void HandleCaptureOutputUsedChange(bool capture_output_used);
 
   // Sets the current input volume.
   void set_stream_analog_level(int input_volume) {
@@ -238,7 +226,6 @@ class MonoInputVolumeController {
 
   int last_recommended_input_volume_ = 0;
 
-  bool capture_output_used_ = true;
   bool check_volume_on_next_process_ = true;
   bool startup_ = true;
 

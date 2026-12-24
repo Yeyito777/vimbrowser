@@ -174,11 +174,6 @@ const int kRtcpCnameLength = 16;
 // The maximum length of the MID attribute.
 constexpr size_t kMidMaxSize = 16;
 
-const char kDefaultStreamId[] = "default";
-// NOTE: Duplicated in peer_connection.cc:
-const char kDefaultAudioSenderId[] = "defaulta0";
-const char kDefaultVideoSenderId[] = "defaultv0";
-
 void NoteAddIceCandidateResult(int result) {
   RTC_HISTOGRAM_ENUMERATION("WebRTC.PeerConnection.AddIceCandidate", result,
                             kAddIceCandidateMax);

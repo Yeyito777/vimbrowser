@@ -40,8 +40,6 @@ class AudioBuffer;
 class StreamConfig;
 class ProcessingConfig;
 
-class EchoDetector;
-
 // The Audio Processing Module (APM) provides a collection of voice processing
 // components designed for real-time communications software.
 //
@@ -131,8 +129,7 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   //
   // This config is intended to be used during setup, and to enable/disable
   // top-level processing effects. Use during processing may cause undesired
-  // submodule resets, affecting the audio quality. Use the RuntimeSetting
-  // construct for runtime configuration.
+  // submodule resets, affecting the audio quality.
   struct RTC_EXPORT Config {
     // Sets the properties of the audio processing pipeline.
     struct RTC_EXPORT Pipeline {
@@ -263,7 +260,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
       // Sets the maximum gain the digital compression stage may apply, in dB. A
       // higher number corresponds to greater compression, while a value of 0
       // will leave the signal uncompressed. Limited to [0, 90].
-      // For updates after APM setup, use a RuntimeSetting instead.
       int compression_gain_db = 9;
       // When enabled, the compression stage will hard limit the signal to the
       // target level. Otherwise, the signal will be compressed but not limited
@@ -375,69 +371,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
     std::string ToString() const;
   };
 
-  // Specifies the properties of a setting to be passed to AudioProcessing at
-  // runtime.
-  class RuntimeSetting {
-   public:
-    enum class Type {
-      kNotSpecified,
-      kCapturePreGain,
-      kCaptureCompressionGain,
-      kCaptureFixedPostGain,
-      kPlayoutVolumeChange,
-      kCustomRenderProcessingRuntimeSetting,
-      kPlayoutAudioDeviceChange,
-      kCapturePostGain,
-      kCaptureOutputUsed
-    };
-
-    // Play-out audio device properties.
-    struct PlayoutAudioDeviceInfo {
-      int id = 0;          // Identifies the audio device.
-      int max_volume = 0;  // Maximum play-out volume.
-    };
-
-    RuntimeSetting() : type_(Type::kNotSpecified), value_(0.0f) {}
-    ~RuntimeSetting() = default;
-
-    Type type() const { return type_; }
-    // Getters do not return a value but instead modify the argument to protect
-    // from implicit casting.
-    void GetFloat(float* value) const {
-      RTC_DCHECK(value);
-      *value = value_.float_value;
-    }
-    void GetInt(int* value) const {
-      RTC_DCHECK(value);
-      *value = value_.int_value;
-    }
-    void GetBool(bool* value) const {
-      RTC_DCHECK(value);
-      *value = value_.bool_value;
-    }
-    void GetPlayoutAudioDeviceInfo(PlayoutAudioDeviceInfo* value) const {
-      RTC_DCHECK(value);
-      *value = value_.playout_audio_device_info;
-    }
-
-   private:
-    RuntimeSetting(Type id, float value) : type_(id), value_(value) {}
-    RuntimeSetting(Type id, int value) : type_(id), value_(value) {}
-    RuntimeSetting(Type id, PlayoutAudioDeviceInfo value)
-        : type_(id), value_(value) {}
-    Type type_;
-    union U {
-      U() {}
-      U(int value) : int_value(value) {}
-      U(float value) : float_value(value) {}
-      U(PlayoutAudioDeviceInfo value) : playout_audio_device_info(value) {}
-      float float_value;
-      int int_value;
-      bool bool_value;
-      PlayoutAudioDeviceInfo playout_audio_device_info;
-    } value_;
-  };
-
   ~AudioProcessing() override {}
 
   // Initializes internal states, while retaining all user settings. This
@@ -475,13 +408,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   virtual size_t num_proc_channels() const = 0;
   virtual size_t num_output_channels() const = 0;
   virtual size_t num_reverse_channels() const = 0;
-
-  // Enqueues a runtime setting.
-  virtual void SetRuntimeSetting(RuntimeSetting setting) = 0;
-
-  // Enqueues a runtime setting. Returns a bool indicating whether the
-  // enqueueing was successfull.
-  virtual bool PostRuntimeSetting(RuntimeSetting setting) = 0;
 
   // Accepts and produces a ~10 ms frame of interleaved 16 bit integer audio as
   // specified in `input_config` and `output_config`. `src` and `dest` may use
@@ -649,35 +575,6 @@ absl_nonnull std::unique_ptr<AudioProcessingBuilderInterface>
 CustomAudioProcessing(
     absl_nonnull scoped_refptr<AudioProcessing> audio_processing);
 
-// Experimental interface for a custom analysis submodule.
-class CustomAudioAnalyzer {
- public:
-  // (Re-) Initializes the submodule.
-  virtual void Initialize(int sample_rate_hz, int num_channels) = 0;
-  // Analyzes the given capture or render signal.
-  virtual void Analyze(const AudioBuffer* audio) = 0;
-  // Returns a string representation of the module state.
-  virtual std::string ToString() const = 0;
-
-  virtual ~CustomAudioAnalyzer() {}
-};
-
-// Interface for a custom processing submodule.
-class CustomProcessing {
- public:
-  // (Re-)Initializes the submodule.
-  virtual void Initialize(int sample_rate_hz, int num_channels) = 0;
-  // Processes the given capture or render signal.
-  virtual void Process(AudioBuffer* audio) = 0;
-  // Returns a string representation of the module state.
-  virtual std::string ToString() const = 0;
-  // Handles RuntimeSettings. TODO(webrtc:9262): make pure virtual
-  // after updating dependencies.
-  virtual void SetRuntimeSetting(AudioProcessing::RuntimeSetting setting);
-
-  virtual ~CustomProcessing() {}
-};
-
 class StreamConfig {
  public:
   // sample_rate_hz: The sampling rate of the stream.
@@ -761,30 +658,6 @@ class ProcessingConfig {
   }
 
   StreamConfig streams[StreamName::kNumStreamNames];
-};
-
-// Interface for an echo detector submodule.
-class EchoDetector : public RefCountInterface {
- public:
-  // (Re-)Initializes the submodule.
-  virtual void Initialize(int capture_sample_rate_hz,
-                          int num_capture_channels,
-                          int render_sample_rate_hz,
-                          int num_render_channels) = 0;
-
-  // Analysis (not changing) of the first channel of the render signal.
-  virtual void AnalyzeRenderAudio(ArrayView<const float> render_audio) = 0;
-
-  // Analysis (not changing) of the capture signal.
-  virtual void AnalyzeCaptureAudio(ArrayView<const float> capture_audio) = 0;
-
-  struct Metrics {
-    std::optional<double> echo_likelihood;
-    std::optional<double> echo_likelihood_recent_max;
-  };
-
-  // Collect current metrics from the echo detector.
-  virtual Metrics GetMetrics() const = 0;
 };
 
 }  // namespace webrtc

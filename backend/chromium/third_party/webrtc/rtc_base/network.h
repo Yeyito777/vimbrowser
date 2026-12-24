@@ -149,11 +149,9 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
   void SubscribeNetworksChanged(void* tag, absl::AnyInvocable<void()> callback);
   void UnsubscribeNetworksChanged(void* tag);
   void NotifyNetworksChanged() { networks_changed_callbacks_.Send(); }
-  void NotifyError() { error_callbacks_.Send(); }
 
  private:
   CallbackList<> networks_changed_callbacks_;
-  CallbackList<> error_callbacks_;
 };
 
 // Represents a Unix-type network interface, with a name and single address.

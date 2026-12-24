@@ -307,7 +307,6 @@ class StunMessage {
   uint16_t length_ = 0;
   std::string transaction_id_;
   uint32_t reduced_transaction_id_ = 0;
-  uint32_t stun_magic_cookie_ = kStunMagicCookie;
   // The original buffer for messages created by Read().
   std::string buffer_;
   IntegrityStatus integrity_ = IntegrityStatus::kNotSet;

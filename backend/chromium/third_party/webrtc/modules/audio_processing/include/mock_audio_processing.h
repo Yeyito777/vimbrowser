@@ -33,32 +33,6 @@
 namespace webrtc {
 
 namespace test {
-class MockCustomProcessing : public CustomProcessing {
- public:
-  ~MockCustomProcessing() override {}
-  MOCK_METHOD(void,
-              Initialize,
-              (int sample_rate_hz, int num_channels),
-              (override));
-  MOCK_METHOD(void, Process, (AudioBuffer * audio), (override));
-  MOCK_METHOD(void,
-              SetRuntimeSetting,
-              (AudioProcessing::RuntimeSetting setting),
-              (override));
-  MOCK_METHOD(std::string, ToString, (), (const, override));
-};
-
-class MockCustomAudioAnalyzer : public CustomAudioAnalyzer {
- public:
-  ~MockCustomAudioAnalyzer() override {}
-  MOCK_METHOD(void,
-              Initialize,
-              (int sample_rate_hz, int num_channels),
-              (override));
-  MOCK_METHOD(void, Analyze, (const AudioBuffer* audio), (override));
-  MOCK_METHOD(std::string, ToString, (), (const, override));
-};
-
 class MockEchoControl : public EchoControl {
  public:
   ~MockEchoControl() override {}
@@ -77,27 +51,6 @@ class MockEchoControl : public EchoControl {
   MOCK_METHOD(Metrics, GetMetrics, (), (const, override));
   MOCK_METHOD(void, SetAudioBufferDelay, (int delay_ms), (override));
   MOCK_METHOD(bool, ActiveProcessing, (), (const, override));
-};
-
-class MockEchoDetector : public EchoDetector {
- public:
-  ~MockEchoDetector() override {}
-  MOCK_METHOD(void,
-              Initialize,
-              (int capture_sample_rate_hz,
-               int num_capture_channels,
-               int render_sample_rate_hz,
-               int num_render_channels),
-              (override));
-  MOCK_METHOD(void,
-              AnalyzeRenderAudio,
-              (webrtc::ArrayView<const float> render_audio),
-              (override));
-  MOCK_METHOD(void,
-              AnalyzeCaptureAudio,
-              (webrtc::ArrayView<const float> capture_audio),
-              (override));
-  MOCK_METHOD(Metrics, GetMetrics, (), (const, override));
 };
 
 class MockAudioProcessing : public AudioProcessing {
@@ -119,8 +72,6 @@ class MockAudioProcessing : public AudioProcessing {
   MOCK_METHOD(size_t, num_output_channels, (), (const, override));
   MOCK_METHOD(size_t, num_reverse_channels, (), (const, override));
   MOCK_METHOD(void, set_output_will_be_muted, (bool muted), (override));
-  MOCK_METHOD(void, SetRuntimeSetting, (RuntimeSetting setting), (override));
-  MOCK_METHOD(bool, PostRuntimeSetting, (RuntimeSetting setting), (override));
   MOCK_METHOD(int,
               ProcessStream,
               (const int16_t* const src,

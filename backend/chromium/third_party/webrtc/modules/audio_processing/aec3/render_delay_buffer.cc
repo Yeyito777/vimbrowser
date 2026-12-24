@@ -93,8 +93,6 @@ class RenderDelayBufferImpl final : public RenderDelayBuffer {
   int max_observed_jitter_ = 1;
   int64_t capture_call_counter_ = 0;
   int64_t render_call_counter_ = 0;
-  bool render_activity_ = false;
-  size_t render_activity_counter_ = 0;
   std::optional<int> external_audio_buffer_delay_;
   bool external_audio_buffer_delay_verified_after_reset_ = false;
   size_t min_latency_blocks_ = 0;
@@ -104,7 +102,6 @@ class RenderDelayBufferImpl final : public RenderDelayBuffer {
   int ComputeDelay() const;
   void ApplyTotalDelay(int delay);
   void InsertBlock(const Block& block, int previous_write);
-  bool DetectActiveRender(ArrayView<const float> x) const;
   bool DetectExcessRenderBlocks();
   void IncrementWriteIndices();
   void IncrementLowRateReadIndices();
@@ -224,13 +221,6 @@ RenderDelayBuffer::BufferingEvent RenderDelayBufferImpl::Insert(
   BufferingEvent event =
       RenderOverrun() ? BufferingEvent::kRenderOverrun : BufferingEvent::kNone;
 
-  // Detect and update render activity.
-  if (!render_activity_) {
-    render_activity_counter_ +=
-        DetectActiveRender(block.View(/*band=*/0, /*channel=*/0)) ? 1 : 0;
-    render_activity_ = render_activity_counter_ >= 20;
-  }
-
   // Insert the new render block into the specified position.
   InsertBlock(block, previous_write);
 
@@ -289,12 +279,6 @@ RenderDelayBufferImpl::PrepareCaptureProcessing() {
     // recent block to use in the capture processing.
     IncrementLowRateReadIndices();
     IncrementReadIndices();
-  }
-
-  echo_remover_buffer_.SetRenderActivity(render_activity_);
-  if (render_activity_) {
-    render_activity_counter_ = 0;
-    render_activity_ = false;
   }
 
   return event;
@@ -426,13 +410,6 @@ void RenderDelayBufferImpl::InsertBlock(const Block& block,
     f.buffer[f.write][channel].Spectrum(optimization_,
                                         s.buffer[s.write][channel]);
   }
-}
-
-bool RenderDelayBufferImpl::DetectActiveRender(ArrayView<const float> x) const {
-  const float x_energy = std::inner_product(x.begin(), x.end(), x.begin(), 0.f);
-  return x_energy > (config_.render_levels.active_render_limit *
-                     config_.render_levels.active_render_limit) *
-                        kFftLengthBy2;
 }
 
 bool RenderDelayBufferImpl::DetectExcessRenderBlocks() {

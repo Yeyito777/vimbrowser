@@ -169,10 +169,6 @@ VideoSinkWants VideoSourceSinkController::CurrentSettingsToSinkWants() const {
           ? static_cast<int>(restrictions_.max_frame_rate().value())
           : std::numeric_limits<int>::max();
   wants.resolution_alignment = resolution_alignment_;
-  wants.max_pixel_count =
-      std::min(wants.max_pixel_count,
-               dchecked_cast<int>(pixels_per_frame_upper_limit_.value_or(
-                   std::numeric_limits<int>::max())));
   wants.max_framerate_fps =
       std::min(wants.max_framerate_fps,
                frame_rate_upper_limit_.has_value()

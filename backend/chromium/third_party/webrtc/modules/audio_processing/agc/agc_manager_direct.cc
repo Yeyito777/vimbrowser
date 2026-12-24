@@ -167,7 +167,6 @@ void MonoAgc::Initialize() {
   target_compression_ = disable_digital_adaptive_ ? 0 : kDefaultCompressionGain;
   compression_ = disable_digital_adaptive_ ? 0 : target_compression_;
   compression_accumulator_ = compression_;
-  capture_output_used_ = true;
   check_volume_on_next_process_ = true;
   frames_since_update_gain_ = 0;
   is_first_frame_ = true;
@@ -295,18 +294,6 @@ void MonoAgc::SetMaxLevel(int level) {
                                        0.5f);
   RTC_DLOG(LS_INFO) << "[agc] max_level_=" << max_level_
                     << ", max_compression_gain_=" << max_compression_gain_;
-}
-
-void MonoAgc::HandleCaptureOutputUsedChange(bool capture_output_used) {
-  if (capture_output_used_ == capture_output_used) {
-    return;
-  }
-  capture_output_used_ = capture_output_used;
-
-  if (capture_output_used) {
-    // When we start using the output, we should reset things to be safe.
-    check_volume_on_next_process_ = true;
-  }
 }
 
 int MonoAgc::CheckVolumeAndReset() {
@@ -450,7 +437,6 @@ AgcManagerDirect::AgcManagerDirect(const Environment& env,
       num_capture_channels_(num_capture_channels),
       disable_digital_adaptive_(!analog_config.enable_digital_adaptive),
       frames_since_clipped_(analog_config.clipped_wait_frames),
-      capture_output_used_(true),
       clipped_level_step_(analog_config.clipped_level_step),
       clipped_ratio_threshold_(analog_config.clipped_ratio_threshold),
       clipped_wait_frames_(analog_config.clipped_wait_frames),
@@ -489,7 +475,6 @@ void AgcManagerDirect::Initialize() {
   for (size_t ch = 0; ch < channel_agcs_.size(); ++ch) {
     channel_agcs_[ch]->Initialize();
   }
-  capture_output_used_ = true;
 
   AggregateChannelLevels();
   clipping_rate_log_ = 0.0f;
@@ -522,10 +507,6 @@ void AgcManagerDirect::AnalyzePreProcess(const AudioBuffer& audio_buffer) {
   RTC_DCHECK(audio);
 
   AggregateChannelLevels();
-  if (!capture_output_used_) {
-    return;
-  }
-
   if (!!clipping_predictor_) {
     AudioFrameView<const float> frame = AudioFrameView<const float>(
         audio, num_capture_channels_, static_cast<int>(samples_per_channel));
@@ -606,10 +587,6 @@ void AgcManagerDirect::Process(const AudioBuffer& audio_buffer,
                                std::optional<float> speech_level_dbfs) {
   AggregateChannelLevels();
 
-  if (!capture_output_used_) {
-    return;
-  }
-
   const size_t num_frames_per_band = audio_buffer.num_frames_per_band();
   std::optional<int> rms_error_override = std::nullopt;
   if (speech_probability.has_value() && speech_level_dbfs.has_value()) {
@@ -631,13 +608,6 @@ void AgcManagerDirect::Process(const AudioBuffer& audio_buffer,
 
 std::optional<int> AgcManagerDirect::GetDigitalCompressionGain() {
   return new_compressions_to_set_[channel_controlling_gain_];
-}
-
-void AgcManagerDirect::HandleCaptureOutputUsedChange(bool capture_output_used) {
-  for (size_t ch = 0; ch < channel_agcs_.size(); ++ch) {
-    channel_agcs_[ch]->HandleCaptureOutputUsedChange(capture_output_used);
-  }
-  capture_output_used_ = capture_output_used;
 }
 
 float AgcManagerDirect::voice_probability() const {

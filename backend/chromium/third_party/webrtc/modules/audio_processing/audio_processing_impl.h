@@ -50,11 +50,6 @@
 namespace webrtc {
 
 class ApmDataDumper;
-class AudioConverter;
-
-constexpr int RuntimeSettingQueueSize() {
-  return 100;
-}
 
 class AudioProcessingImpl : public AudioProcessing {
  public:
@@ -66,11 +61,6 @@ class AudioProcessingImpl : public AudioProcessing {
       const AudioProcessing::Config& config,
       std::optional<EchoCanceller3Config> echo_canceller_config,
       std::optional<EchoCanceller3Config> echo_canceller_multichannel_config,
-      std::unique_ptr<CustomProcessing> capture_post_processor,
-      std::unique_ptr<CustomProcessing> render_pre_processor,
-      std::unique_ptr<EchoControlFactory> echo_control_factory,
-      scoped_refptr<EchoDetector> echo_detector,
-      std::unique_ptr<CustomAudioAnalyzer> capture_analyzer,
       std::unique_ptr<NeuralResidualEchoEstimator>
           neural_residual_echo_estimator);
   ~AudioProcessingImpl() override;
@@ -80,8 +70,6 @@ class AudioProcessingImpl : public AudioProcessing {
   // TODO(webrtc:5298) Deprecated variant.
   void AttachAecDump(std::unique_ptr<AecDump> aec_dump) override;
   void DetachAecDump() override;
-  void SetRuntimeSetting(RuntimeSetting setting) override;
-  bool PostRuntimeSetting(RuntimeSetting setting) override;
 
   // Capture-side exclusive methods possibly running APM in a
   // multi-threaded manner. Acquire the capture lock.
@@ -93,8 +81,6 @@ class AudioProcessingImpl : public AudioProcessing {
                     const StreamConfig& input_config,
                     const StreamConfig& output_config,
                     float* const* dest) override;
-  void HandleCaptureOutputUsedSetting(bool capture_output_used)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
   int set_stream_delay_ms(int delay) override;
   void set_stream_analog_level(int level) override;
   int recommended_stream_analog_level() const
@@ -142,39 +128,12 @@ class AudioProcessingImpl : public AudioProcessing {
   void UpdateRecommendedInputVolumeLocked()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
-  // Class providing thread-safe message pipe functionality for
-  // `runtime_settings_`.
-  class RuntimeSettingEnqueuer {
-   public:
-    explicit RuntimeSettingEnqueuer(
-        SwapQueue<RuntimeSetting>* runtime_settings);
-    ~RuntimeSettingEnqueuer();
-
-    // Enqueue setting and return whether the setting was successfully enqueued.
-    bool Enqueue(RuntimeSetting setting);
-
-   private:
-    SwapQueue<RuntimeSetting>& runtime_settings_;
-  };
-
   const Environment env_;
   const std::unique_ptr<ApmDataDumper> data_dumper_;
   static std::atomic<int> instance_count_;
 
-  SwapQueue<RuntimeSetting> capture_runtime_settings_;
-  SwapQueue<RuntimeSetting> render_runtime_settings_;
-
-  RuntimeSettingEnqueuer capture_runtime_settings_enqueuer_;
-  RuntimeSettingEnqueuer render_runtime_settings_enqueuer_;
-
-  // EchoControl factory.
-  const std::unique_ptr<EchoControlFactory> echo_control_factory_;
-
   class SubmoduleStates {
    public:
-    SubmoduleStates(bool capture_post_processor_enabled,
-                    bool render_pre_processor_enabled,
-                    bool capture_analyzer_enabled);
     // Updates the submodule state and returns true if it has changed.
     bool Update(bool high_pass_filter_enabled,
                 bool noise_suppressor_enabled,
@@ -187,16 +146,11 @@ class AudioProcessingImpl : public AudioProcessing {
     bool CaptureMultiBandProcessingActive(bool ec_processing_active) const;
     bool CaptureFullBandProcessingActive() const;
     bool RenderMultiBandSubModulesActive() const;
-    bool RenderMultiBandProcessingActive() const;
     bool HighPassFilteringRequired() const;
     bool EchoControllerEnabled() const;
 
    private:
-    const bool capture_post_processor_enabled_ = false;
-    const bool render_pre_processor_enabled_ = false;
-    const bool capture_analyzer_enabled_ = false;
     bool high_pass_filter_enabled_ = false;
-    bool mobile_echo_controller_enabled_ = false;
     bool noise_suppressor_enabled_ = false;
     bool adaptive_gain_controller_enabled_ = false;
     bool gain_controller2_enabled_ = false;
@@ -228,8 +182,6 @@ class AudioProcessingImpl : public AudioProcessing {
   // the render and capture lock to be acquired.
   void InitializeLocked(const ProcessingConfig& config)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
-  void InitializeResidualEchoDetector()
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
   void InitializeEchoController()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
 
@@ -244,22 +196,10 @@ class AudioProcessingImpl : public AudioProcessing {
   void InitializeNoiseSuppressor() RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
   void InitializeCaptureLevelsAdjuster()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-  void InitializePostProcessor() RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-  void InitializeAnalyzer() RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-
-  // Initializations of render-only submodules, requiring the render lock
-  // already acquired.
-  void InitializePreProcessor() RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
 
   // Sample rate used for the fullband processing.
   int proc_fullband_sample_rate_hz() const
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-
-  // Empties and handles the respective RuntimeSetting queues.
-  void HandleCaptureRuntimeSettings()
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-  void HandleRenderRuntimeSettings()
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
 
   void EmptyQueuedRenderAudio() RTC_LOCKS_EXCLUDED(mutex_capture_);
   void EmptyQueuedRenderAudioLocked()
@@ -267,8 +207,6 @@ class AudioProcessingImpl : public AudioProcessing {
   void AllocateRenderQueue()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
   void QueueBandedRenderAudio(AudioBuffer* audio)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
-  void QueueNonbandedRenderAudio(AudioBuffer* audio)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_);
 
   // Capture-side exclusive methods possibly running APM in a multi-threaded
@@ -314,12 +252,6 @@ class AudioProcessingImpl : public AudioProcessing {
   void RecordAudioProcessingState()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
 
-  // Ensures that overruns in the capture runtime settings queue is properly
-  // handled by the code, providing safe-fallbacks to mitigate the implications
-  // of any settings being missed.
-  void HandleOverrunInCaptureRuntimeSettingsQueue()
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
-
   // AecDump instance used for optionally logging APM config, input
   // and output to file in the AEC-dump format defined in debug.proto.
   std::unique_ptr<AecDump> aec_dump_;
@@ -335,7 +267,7 @@ class AudioProcessingImpl : public AudioProcessing {
   // Struct containing the Config specifying the behavior of APM.
   AudioProcessing::Config config_;
 
-  // AEC3 settings used when an EchoControlFactory is not present.
+  // AEC3 settings.
   const std::optional<EchoCanceller3Config> echo_canceller_config_;
   const std::optional<EchoCanceller3Config> echo_canceller_multichannel_config_;
 
@@ -344,23 +276,11 @@ class AudioProcessingImpl : public AudioProcessing {
 
   // Struct containing the pointers to the submodules.
   struct Submodules {
-    Submodules(std::unique_ptr<CustomProcessing> capture_post_processor,
-               std::unique_ptr<CustomProcessing> render_pre_processor,
-               scoped_refptr<EchoDetector> echo_detector,
-               std::unique_ptr<CustomAudioAnalyzer> capture_analyzer,
-               std::unique_ptr<NeuralResidualEchoEstimator>
-                   neural_residual_echo_estimator)
-        : echo_detector(std::move(echo_detector)),
-          capture_post_processor(std::move(capture_post_processor)),
-          render_pre_processor(std::move(render_pre_processor)),
-          capture_analyzer(std::move(capture_analyzer)),
-          neural_residual_echo_estimator(
+    explicit Submodules(std::unique_ptr<NeuralResidualEchoEstimator>
+                            neural_residual_echo_estimator)
+        : neural_residual_echo_estimator(
               std::move(neural_residual_echo_estimator)) {}
     // Accessed internally from capture or during initialization.
-    const scoped_refptr<EchoDetector> echo_detector;
-    const std::unique_ptr<CustomProcessing> capture_post_processor;
-    const std::unique_ptr<CustomProcessing> render_pre_processor;
-    const std::unique_ptr<CustomAudioAnalyzer> capture_analyzer;
     std::unique_ptr<AgcManagerDirect> agc_manager;
     std::unique_ptr<GainControlImpl> gain_control;
     std::unique_ptr<GainController2> gain_controller2;
@@ -393,9 +313,6 @@ class AudioProcessingImpl : public AudioProcessing {
     ApmCaptureState();
     ~ApmCaptureState();
     bool was_stream_delay_set;
-    bool capture_output_used;
-    bool capture_output_used_last_frame;
-    bool key_pressed;
     std::unique_ptr<AudioBuffer> capture_audio;
     std::unique_ptr<AudioBuffer> capture_fullband_audio;
     std::unique_ptr<AudioBuffer> linear_aec_output;
@@ -405,8 +322,6 @@ class AudioProcessingImpl : public AudioProcessing {
     StreamConfig capture_processing_format;
     bool echo_path_gain_change;
     float prev_pre_adjustment_gain;
-    int playout_volume;
-    int prev_playout_volume;
     AudioProcessingStats stats;
     // Input volume applied on the audio input device when the audio is
     // acquired. Unspecified when unknown.
@@ -432,7 +347,6 @@ class AudioProcessingImpl : public AudioProcessing {
   struct ApmRenderState {
     ApmRenderState();
     ~ApmRenderState();
-    std::unique_ptr<AudioConverter> render_converter;
     std::unique_ptr<AudioBuffer> render_audio;
   } render_ RTC_GUARDED_BY(mutex_render_);
 
@@ -460,17 +374,10 @@ class AudioProcessingImpl : public AudioProcessing {
   std::vector<int16_t> agc_render_queue_buffer_ RTC_GUARDED_BY(mutex_render_);
   std::vector<int16_t> agc_capture_queue_buffer_ RTC_GUARDED_BY(mutex_capture_);
 
-  size_t red_render_queue_element_max_size_ RTC_GUARDED_BY(mutex_render_)
-      RTC_GUARDED_BY(mutex_capture_) = 0;
-  std::vector<float> red_render_queue_buffer_ RTC_GUARDED_BY(mutex_render_);
-  std::vector<float> red_capture_queue_buffer_ RTC_GUARDED_BY(mutex_capture_);
-
   // Lock protection not needed.
   std::unique_ptr<
       SwapQueue<std::vector<int16_t>, RenderQueueItemVerifier<int16_t>>>
       agc_render_signal_queue_;
-  std::unique_ptr<SwapQueue<std::vector<float>, RenderQueueItemVerifier<float>>>
-      red_render_signal_queue_;
 };
 
 }  // namespace webrtc

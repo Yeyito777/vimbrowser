@@ -50,39 +50,10 @@ class EchoControl {
   // Provides an optional external estimate of the audio buffer delay.
   virtual void SetAudioBufferDelay(int delay_ms) = 0;
 
-  // Specifies whether the capture output will be used. The purpose of this is
-  // to allow the echo controller to deactivate some of the processing when the
-  // resulting output is anyway not used, for instance when the endpoint is
-  // muted.
-  // TODO(b/177830919): Make pure virtual.
-  virtual void SetCaptureOutputUsage(bool /* capture_output_used */) {}
-
   // Returns wheter the signal is altered.
   virtual bool ActiveProcessing() const = 0;
 
   virtual ~EchoControl() {}
-};
-
-// Interface for a factory that creates EchoControllers.
-class EchoControlFactory {
- public:
-  virtual ~EchoControlFactory() = default;
-
-  virtual absl_nonnull std::unique_ptr<EchoControl> Create(
-      const Environment& env,
-      int sample_rate_hz,
-      int num_render_channels,
-      int num_capture_channels) = 0;
-
-  virtual absl_nonnull std::unique_ptr<EchoControl> Create(
-      const Environment& env,
-      int sample_rate_hz,
-      int num_render_channels,
-      int num_capture_channels,
-      NeuralResidualEchoEstimator* neural_residual_echo_estimator) {
-    return Create(env, sample_rate_hz, num_render_channels,
-                  num_capture_channels);
-  }
 };
 
 }  // namespace webrtc

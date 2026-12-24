@@ -58,8 +58,6 @@ class FullScreenApplicationHandler {
   virtual void SetSlideShowCreationStateForTest(
       bool fullscreen_slide_show_started_after_capture_start) {}
 
-  virtual void SetEditorWasFound() {}
-
  private:
   const DesktopCapturer::SourceId source_id_;
   // `use_heuristic_fullscreen_powerpoint_windows_` is used to implement a

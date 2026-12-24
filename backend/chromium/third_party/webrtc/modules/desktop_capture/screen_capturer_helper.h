@@ -19,9 +19,8 @@
 namespace webrtc {
 
 // ScreenCapturerHelper is intended to be used by an implementation of the
-// ScreenCapturer interface. It maintains a thread-safe invalid region, and
-// the size of the most recently captured screen, on behalf of the
-// ScreenCapturer that owns it.
+// ScreenCapturer interface. It maintains a thread-safe invalid region on
+// behalf of the ScreenCapturer that owns it.
 class ScreenCapturerHelper {
  public:
   ScreenCapturerHelper() = default;
@@ -43,15 +42,6 @@ class ScreenCapturerHelper {
   // storage for the next frame.
   void TakeInvalidRegion(DesktopRegion* invalid_region);
 
-  // Access the size of the most recently captured screen.
-  void set_size_most_recent(const DesktopSize& size);
-
-  // Expands a region so that its vertices all lie on a grid.
-  // The grid size must be >= 2, so `log_grid_size` must be >= 1.
-  static void ExpandToGrid(const DesktopRegion& region,
-                           int log_grid_size,
-                           DesktopRegion* result);
-
  private:
   // A region that has been manually invalidated (through InvalidateRegion).
   // These will be returned as dirty_region in the capture data during the next
@@ -60,14 +50,6 @@ class ScreenCapturerHelper {
 
   // A lock protecting `invalid_region_` across threads.
   Mutex invalid_region_mutex_;
-
-  // The size of the most recently captured screen.
-  DesktopSize size_most_recent_;
-
-  // The log (base 2) of the size of the grid to which the invalid region is
-  // expanded.
-  // If the value is <= 0, then the invalid region is not expanded to a grid.
-  int log_grid_size_ = 0;
 };
 
 }  // namespace webrtc

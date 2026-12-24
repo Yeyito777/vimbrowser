@@ -139,14 +139,6 @@ class PortInterface {
   virtual void SubscribeRoleConflict(absl::AnyInvocable<void()> callback) = 0;
   virtual void NotifyRoleConflict() = 0;
 
-  // Normally, packets arrive through a connection (or they result signaling of
-  // unknown address).  Calling this method turns off delivery of packets
-  // through this port.
-  virtual void NotifyReadPacket(PortInterface* port_interface,
-                                const char*,
-                                size_t,
-                                const SocketAddress&) = 0;
-
   // Emitted each time a packet is sent on this port.
   [[deprecated("Use SubscribeSentPacket(const void* tag, ...)")]]
   virtual void SubscribeSentPacket(
