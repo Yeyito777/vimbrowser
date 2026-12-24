@@ -187,16 +187,12 @@ void DevToolsRendererChannel::ChildTargetCreated(
     case blink::mojom::DevToolsExecutionContextType::kDedicatedWorker: {
       // WorkerDevToolsAgentHost for dedicated workers is already created in the
       // browser process.
-      CHECK(content::DevToolsAgentHost::GetForId(
-          devtools_worker_token.ToString()));
       DedicatedWorkerDevToolsAgentHost* dedicated_worker_agent_host =
           WorkerDevToolsManager::GetInstance().GetDevToolsHostFromToken(
               devtools_worker_token);
       if (!dedicated_worker_agent_host) {
-        // If `dedicated_worker_agent_host` is nullptr, we can assume that
-        // `DedicatedWorkerHost` has been destructed while handling
-        // `DedicatedWorker::ContinueStart`. We do not need to continue in that
-        // case.
+        // The worker has ended: its `DedicatedWorkerHost` is destroyed over
+        // another pipe, which can be faster than this message.
         return;
       }
       if (dedicated_worker_agent_host->child_worker_created()) {
