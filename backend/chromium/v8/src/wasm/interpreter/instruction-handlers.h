@@ -1359,7 +1359,6 @@
 #ifdef V8_ENABLE_DRUMBRAKE_TRACING
 #define FOREACH_TRACE_INSTR_HANDLER(V) \
   /* Tracing instruction handlers. */  \
-  V(s2s_TraceInstruction)              \
   V(trace_UpdateStack)                 \
   V(trace_PushConstI32Slot)            \
   V(trace_PushConstI64Slot)            \

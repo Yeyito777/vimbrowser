@@ -1057,9 +1057,7 @@ struct MemoryAccessImmediate {
 
   template <typename ValidationTag>
   V8_INLINE MemoryAccessImmediate(Decoder* decoder, const uint8_t* pc,
-                                  uint32_t max_alignment,
-                                  bool acquire_release_enabled, bool is_rmw,
-                                  ValidationTag = {}) {
+                                  uint32_t max_alignment, ValidationTag = {}) {
     // Check for the fast path (two single-byte LEBs, mem index 0).
     const bool two_bytes = !ValidationTag::validate || decoder->end() - pc >= 2;
     const bool use_fast_path = two_bytes && !(pc[0] & 0xe0) && !(pc[1] & 0x80);
@@ -1070,8 +1068,7 @@ struct MemoryAccessImmediate {
       offset = pc[1];
       length = 2;
     } else {
-      ConstructSlow<ValidationTag>(decoder, pc, max_alignment,
-                                   acquire_release_enabled, is_rmw);
+      ConstructSlow<ValidationTag>(decoder, pc);
     }
     if (!VALIDATE(alignment <= max_alignment)) {
       DecodeError<ValidationTag>(
@@ -1085,12 +1082,7 @@ struct MemoryAccessImmediate {
  private:
   template <typename ValidationTag>
   V8_NOINLINE V8_PRESERVE_MOST void ConstructSlow(Decoder* decoder,
-                                                  const uint8_t* pc,
-                                                  uint32_t max_alignment,
-                                                  bool acquire_release_enabled,
-                                                  bool is_rmw) {
-    // Default to sequential consistency. This will be overwritten if the
-    // acquire_release bit is set.
+                                                  const uint8_t* pc) {
     memory_order = AtomicMemoryOrder::kSeqCst;
 
     uint32_t alignment_length;
@@ -1105,50 +1097,6 @@ struct MemoryAccessImmediate {
       length += mem_index_length;
     } else {
       mem_index = 0;
-    }
-
-    if (alignment & 0x20) {
-      if (acquire_release_enabled) {
-        alignment &= ~0x20;
-        uint8_t order_imm =
-            decoder->read_u8<ValidationTag>(pc + length, "memory order");
-        length++;
-        if (is_rmw) {
-          uint8_t read_order = order_imm & 0x0F;
-          uint8_t write_order = order_imm >> 4;
-          if (!VALIDATE(read_order == write_order)) {
-            DecodeError<ValidationTag>(decoder, pc + length - 1,
-                                       "mismatched read and write memory "
-                                       "ordering: %u != %u",
-                                       read_order, write_order);
-          }
-          if (!VALIDATE(read_order <=
-                        static_cast<uint8_t>(AtomicMemoryOrder::kAcqRel))) {
-            DecodeError<ValidationTag>(decoder, pc + length - 1,
-                                       "invalid memory ordering %u",
-                                       read_order);
-          }
-          memory_order = static_cast<AtomicMemoryOrder>(read_order);
-        } else {
-          if (!VALIDATE((order_imm & 0xF0) == 0)) {
-            DecodeError<ValidationTag>(decoder, pc + length - 1,
-                                       "invalid memory ordering immediate %#x",
-                                       order_imm);
-          }
-          uint8_t order = order_imm & 0x0F;
-          if (!VALIDATE(order <=
-                        static_cast<uint8_t>(AtomicMemoryOrder::kAcqRel))) {
-            DecodeError<ValidationTag>(decoder, pc + length - 1,
-                                       "invalid memory ordering %u", order);
-          }
-          memory_order = static_cast<AtomicMemoryOrder>(order);
-        }
-      } else {
-        DecodeError<ValidationTag>(
-            decoder, pc,
-            "invalid memory ordering: acquire-release requires "
-            "--experimental-wasm-acquire-release flag");
-      }
     }
 
     uint32_t offset_length;
@@ -1397,7 +1345,6 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
   INTERFACE_NON_CONSTANT_FUNCTIONS(F)
 
 #define INTERFACE_META_FUNCTIONS(F)    \
-  F(TraceInstruction, uint32_t value)  \
   F(StartFunction)                     \
   F(StartFunctionBody, Control* block) \
   F(FinishFunction)                    \
@@ -1671,7 +1618,6 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
 
 // This is a global constant invalid instruction trace, to be pointed at by
 // the current instruction trace pointer in the default case
-const std::pair<uint32_t, uint32_t> invalid_instruction_trace = {0, 0};
 
 // A fast vector implementation, without implicit bounds checks (see
 // https://crbug.com/1358853).
@@ -1798,22 +1744,7 @@ class WasmDecoder : public Decoder {
         enabled_(enabled),
         detected_(detected),
         sig_(sig),
-        is_shared_(is_shared) {
-    current_inst_trace_ = &invalid_instruction_trace;
-    if (V8_UNLIKELY(module_ && !module_->inst_traces.empty())) {
-      auto last_trace = module_->inst_traces.end() - 1;
-      auto first_inst_trace =
-          std::lower_bound(module_->inst_traces.begin(), last_trace,
-                           std::make_pair(buffer_offset, 0),
-                           [](const std::pair<uint32_t, uint32_t>& a,
-                              const std::pair<uint32_t, uint32_t>& b) {
-                             return a.first < b.first;
-                           });
-      if (V8_UNLIKELY(first_inst_trace != last_trace)) {
-        current_inst_trace_ = &*first_inst_trace;
-      }
-    }
-  }
+        is_shared_(is_shared) {}
 
   Zone* zone() const { return zone_; }
 
@@ -2417,8 +2348,6 @@ class WasmDecoder : public Decoder {
   static uint32_t OpcodeLength(WasmDecoder* decoder, const uint8_t* pc,
                                ImmediateObservers&... ios) {
     WasmOpcode opcode = static_cast<WasmOpcode>(*pc);
-    bool kAcquireReleaseAtomicEnabled = true;
-    bool kIsRMWAtomicOp = false;
     switch (opcode) {
       /********** Control opcodes **********/
       case kExprUnreachable:
@@ -2639,9 +2568,7 @@ class WasmDecoder : public Decoder {
         return 1;
       FOREACH_LOAD_MEM_OPCODE(DECLARE_OPCODE_CASE)
       FOREACH_STORE_MEM_OPCODE(DECLARE_OPCODE_CASE) {
-        MemoryAccessImmediate imm(decoder, pc + 1, UINT32_MAX,
-                                  kAcquireReleaseAtomicEnabled, kIsRMWAtomicOp,
-                                  validate);
+        MemoryAccessImmediate imm(decoder, pc + 1, UINT32_MAX, validate);
         (ios.MemoryAccess(imm), ...);
         return 1 + imm.length;
       }
@@ -2748,16 +2675,13 @@ class WasmDecoder : public Decoder {
             }
             return length + 1;
           FOREACH_SIMD_MEM_OPCODE(DECLARE_OPCODE_CASE) {
-            MemoryAccessImmediate imm(decoder, pc + length, UINT32_MAX,
-                                      kAcquireReleaseAtomicEnabled,
-                                      kIsRMWAtomicOp, validate);
+            MemoryAccessImmediate imm(decoder, pc + length, UINT32_MAX, validate);
             (ios.MemoryAccess(imm), ...);
             return length + imm.length;
           }
           FOREACH_SIMD_MEM_1_OPERAND_OPCODE(DECLARE_OPCODE_CASE) {
             MemoryAccessImmediate imm(
-                decoder, pc + length, UINT32_MAX, kAcquireReleaseAtomicEnabled,
-                kIsRMWAtomicOp, validate);
+                decoder, pc + length, UINT32_MAX, validate);
         if (sizeof...(ios) > 0) {
               SimdLaneImmediate lane_imm(decoder,
                                          pc + length + imm.length, validate);
@@ -2790,8 +2714,7 @@ class WasmDecoder : public Decoder {
         switch (opcode) {
           FOREACH_ATOMIC_OPCODE(DECLARE_OPCODE_CASE) {
             MemoryAccessImmediate imm(decoder, pc + length, UINT32_MAX,
-                                      kAcquireReleaseAtomicEnabled,
-                                      kIsRMWAtomicOp, validate);
+                                      validate);
             (ios.MemoryAccess(imm), ...);
             return length + imm.length;
           }
@@ -3065,7 +2988,6 @@ class WasmDecoder : public Decoder {
   WasmDetectedFeatures* detected_;
   const FunctionSig* sig_;
   bool is_shared_;
-  const std::pair<uint32_t, uint32_t>* current_inst_trace_;
 };
 
 // Only call this in contexts where {current_code_reachable_and_ok_} is known to
@@ -3323,59 +3245,30 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       CALL_INTERFACE_IF_OK_AND_REACHABLE(StartFunctionBody, c);
     }
 
-    if (V8_LIKELY(this->current_inst_trace_->first == 0)) {
-      // Decode the function body.
-      while (this->pc_ < this->end_) {
-        // Most operations only grow the stack by at least one element (unary
-        // and binary operations, local.get, constants, ...). Thus check that
-        // there is enough space for those operations centrally, and avoid any
-        // bounds checks in those operations.
-        stack_.EnsureMoreCapacity(1, this->zone_);
-        uint8_t first_byte = *this->pc_;
-        WasmOpcode opcode = static_cast<WasmOpcode>(first_byte);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(NextInstruction, opcode);
-        int len;
-        // Allowing two of the most common decoding functions to get inlined
-        // appears to be the sweet spot.
-        // Handling _all_ opcodes via a giant switch-statement has been tried
-        // and found to be slower than calling through the handler table.
-        if (opcode == kExprLocalGet) {
-          len = WasmFullDecoder::DecodeLocalGet(this, opcode);
-        } else if (opcode == kExprI32Const) {
-          len = WasmFullDecoder::DecodeI32Const(this, opcode);
-        } else {
-          OpcodeHandler handler = GetOpcodeHandler(first_byte);
-          len = (*handler)(this, opcode);
-        }
-        this->pc_ += len;
-      }
-
-    } else {
-      // Decode the function body.
-      while (this->pc_ < this->end_) {
-        DCHECK(this->current_inst_trace_->first == 0 ||
-               this->current_inst_trace_->first >= this->pc_offset());
-        if (V8_UNLIKELY(this->current_inst_trace_->first ==
-                        this->pc_offset())) {
-          TRACE("Emit trace at 0x%x with ID[0x%x]\n", this->pc_offset(),
-                this->current_inst_trace_->second);
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(TraceInstruction,
-                                             this->current_inst_trace_->second);
-          this->current_inst_trace_++;
-        }
-
-        // Most operations only grow the stack by at least one element (unary
-        // and binary operations, local.get, constants, ...). Thus check that
-        // there is enough space for those operations centrally, and avoid any
-        // bounds checks in those operations.
-        stack_.EnsureMoreCapacity(1, this->zone_);
-        uint8_t first_byte = *this->pc_;
-        WasmOpcode opcode = static_cast<WasmOpcode>(first_byte);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(NextInstruction, opcode);
+    // Decode the function body.
+    while (this->pc_ < this->end_) {
+      // Most operations only grow the stack by at least one element (unary
+      // and binary operations, local.get, constants, ...). Thus check that
+      // there is enough space for those operations centrally, and avoid any
+      // bounds checks in those operations.
+      stack_.EnsureMoreCapacity(1, this->zone_);
+      uint8_t first_byte = *this->pc_;
+      WasmOpcode opcode = static_cast<WasmOpcode>(first_byte);
+      CALL_INTERFACE_IF_OK_AND_REACHABLE(NextInstruction, opcode);
+      int len;
+      // Allowing two of the most common decoding functions to get inlined
+      // appears to be the sweet spot.
+      // Handling _all_ opcodes via a giant switch-statement has been tried
+      // and found to be slower than calling through the handler table.
+      if (opcode == kExprLocalGet) {
+        len = WasmFullDecoder::DecodeLocalGet(this, opcode);
+      } else if (opcode == kExprI32Const) {
+        len = WasmFullDecoder::DecodeI32Const(this, opcode);
+      } else {
         OpcodeHandler handler = GetOpcodeHandler(first_byte);
-        int len = (*handler)(this, opcode);
-        this->pc_ += len;
+        len = (*handler)(this, opcode);
       }
+      this->pc_ += len;
     }
 
     // Even without validation, compilation could fail because of bailouts,
@@ -3457,10 +3350,9 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     return memory->is_memory64() ? kWasmI64 : kWasmI32;
   }
 
-  V8_INLINE MemoryAccessImmediate MakeMemoryAccessImmediate(
-      uint32_t pc_offset, uint32_t max_alignment, bool is_rmw = false) {
+  V8_INLINE MemoryAccessImmediate
+  MakeMemoryAccessImmediate(uint32_t pc_offset, uint32_t max_alignment) {
     return MemoryAccessImmediate(this, this->pc_ + pc_offset, max_alignment,
-                                 this->enabled_.has_acquire_release(), is_rmw,
                                  validate);
   }
 
@@ -7528,9 +7420,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
 
     const uint32_t element_size_log2 =
         ElementSizeLog2Of(memtype.representation());
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);
     MemoryAccessImmediate imm =
-        MakeMemoryAccessImmediate(opcode_length, element_size_log2, is_rmw);
+        MakeMemoryAccessImmediate(opcode_length, element_size_log2);
     if (!this->Validate(this->pc_ + opcode_length, imm)) return false;
     if (!VALIDATE(imm.alignment == element_size_log2)) {
       this->DecodeError(this->pc_,

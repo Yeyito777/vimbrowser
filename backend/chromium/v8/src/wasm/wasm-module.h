@@ -657,30 +657,6 @@ struct WasmTable {
   bool is_table64() const { return address_type == AddressType::kI64; }
 };
 
-struct CompilationPriority {
-  uint32_t compilation_priority;
-  int optimization_priority;
-};
-using CompilationPriorities = std::map<uint32_t, CompilationPriority>;
-// Maps from function index to a vector of byte offset in the function and
-// frequency.
-using InstructionFrequencies =
-    std::map<uint32_t, std::vector<std::pair<uint32_t, uint8_t>>>;
-struct CallTarget {
-  uint32_t function_index;
-  uint32_t call_frequency_percent;
-
-  bool operator==(const CallTarget& other) const {
-    return function_index == other.function_index &&
-           call_frequency_percent == other.call_frequency_percent;
-  }
-};
-using CallTargetVector = base::SmallVector<CallTarget, 4>;
-// Maps from function index to a vector of byte offset and a SmallVector of call
-// targets.
-using CallTargets =
-    std::map<uint32_t, std::vector<std::pair<uint32_t, CallTargetVector>>>;
-
 // WasmModuleSignatureStorage provides a minimal allocator interface.
 // Allocations never move, i.e. pointers stay stable.
 // This is similar to a Zone, but tuned for long-time storage (less memory
@@ -818,26 +794,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
   std::vector<WasmStringRefLiteral> stringref_literals;
   std::vector<WasmElemSegment> elem_segments;
   BranchHintInfo branch_hints;
-  CompilationPriorities compilation_priorities;
-  InstructionFrequencies instruction_frequencies;
-  CallTargets call_targets;
-  // Protects the two fields below. Always lock this mutex before
-  // `type_feedback.mutex` to avoid deadlocks.
-  mutable base::Mutex compilation_hints_mutex;
-  // When --wasm-generate-compilation-hints, we do not trigger tierup, so we
-  // need to know which functions would have been tiered up to mark them for
-  // optimization in the generated compilation hints.
-  mutable std::unordered_set<uint32_t> marked_for_tierup;
-  // When --wasm-generate-compilation-hints, we need to map feedback slots to
-  // offsets in the wire bytes to generate compilation hints. The key in the map
-  // is the function index. The index into the vector is the feedback slot
-  // index.
-  mutable std::unordered_map<uint32_t, std::vector<uint32_t>>
-      feedback_slots_to_wire_byte_offsets;
-
-  // Pairs of module offsets and mark id.
-  std::vector<std::pair<uint32_t, uint32_t>> inst_traces;
-
   // TODO(jkummerow): Rename.
   mutable TypeFeedbackStorage type_feedback;
 
@@ -1052,13 +1008,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
     return base::VectorOf(functions) + num_imported_functions;
   }
 
-  std::optional<CompilationPriority> GetCompilationPriority(
-      uint32_t func_index) const {
-    auto iterator = compilation_priorities.find(func_index);
-    if (iterator == compilation_priorities.end()) return {};
-    return iterator->second;
-  }
-
 #if V8_ENABLE_DRUMBRAKE
   void SetWasmInterpreter(
       std::shared_ptr<WasmInterpreterRuntime> interpreter) const {
@@ -1160,18 +1109,6 @@ V8_EXPORT_PRIVATE bool IsWasmCodegenAllowed(
 V8_EXPORT_PRIVATE DirectHandle<String> ErrorStringForCodegen(
     Isolate* isolate, DirectHandle<Context> context);
 
-DirectHandle<JSObject> GetTypeForFunction(Isolate* isolate,
-                                          const FunctionSig* sig,
-                                          bool for_exception = false);
-DirectHandle<JSObject> GetTypeForGlobal(Isolate* isolate, bool is_mutable,
-                                        ValueType type);
-DirectHandle<JSObject> GetTypeForMemory(Isolate* isolate, uint32_t min_size,
-                                        std::optional<uint64_t> max_size,
-                                        bool shared, AddressType address_type);
-DirectHandle<JSObject> GetTypeForTable(Isolate* isolate, ValueType type,
-                                       uint32_t min_size,
-                                       std::optional<uint64_t> max_size,
-                                       AddressType address_type);
 DirectHandle<JSArray> GetImports(Isolate* isolate,
                                  DirectHandle<WasmModuleObject> module);
 DirectHandle<JSArray> GetExports(Isolate* isolate,

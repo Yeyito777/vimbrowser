@@ -129,13 +129,7 @@ inline SectionCode IdentifyUnknownSectionInternal(Decoder* decoder,
       {base::StaticCharVector(kNameString), kNameSectionCode},
       {base::StaticCharVector(kSourceMappingURLString),
        kSourceMappingURLSectionCode},
-      {base::StaticCharVector(kInstTraceString), kInstTraceSectionCode},
       {base::StaticCharVector(kBranchHintsString), kBranchHintsSectionCode},
-      {base::StaticCharVector(kCompilationPriorityString),
-       kCompilationPrioritySectionCode},
-      {base::StaticCharVector(kInstructionFrequenciesString),
-       kInstFrequenciesSectionCode},
-      {base::StaticCharVector(kCallTargetsString), kCallTargetsSectionCode},
       {base::StaticCharVector(kDebugInfoString), kDebugInfoSectionCode},
       {base::StaticCharVector(kExternalDebugInfoString),
        kExternalDebugInfoSectionCode},
@@ -401,13 +395,6 @@ class ModuleDecoderImpl : public Decoder {
         // TODO(12868): If there's a tag section, assert that we're after the
         // tag section.
         return check_order(kMemorySectionCode, kGlobalSectionCode);
-      case kInstTraceSectionCode:
-        // Custom section following code.metadata tool convention containing
-        // offsets specifying where trace marks should be emitted.
-        // Be lenient with placement of instruction trace section. All except
-        // first occurrence after function section and before code section are
-        // ignored.
-        return true;
       default:
         return true;
     }
@@ -475,44 +462,8 @@ class ModuleDecoderImpl : public Decoder {
       case kBuildIdSectionCode:
         DecodeBuildIdSection();
         break;
-      case kInstTraceSectionCode:
-        if (enabled_features_.has_instruction_tracing()) {
-          DecodeInstTraceSection();
-        } else {
-          // Ignore this section when feature is disabled. It is an optional
-          // custom section anyways.
-          consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-        }
-        break;
       case kBranchHintsSectionCode:
         DecodeBranchHintsSection();
-        break;
-      case kCompilationPrioritySectionCode:
-        if (enabled_features_.has_compilation_hints()) {
-          DecodeCompilationPrioritySection();
-        } else {
-          // Ignore this section when feature was disabled. It is an optional
-          // custom section anyways.
-          consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-        }
-        break;
-      case kInstFrequenciesSectionCode:
-        if (enabled_features_.has_compilation_hints()) {
-          DecodeInstructionFrequenciesSection();
-        } else {
-          // Ignore this section when feature was disabled. It is an optional
-          // custom section anyways.
-          consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-        }
-        break;
-      case kCallTargetsSectionCode:
-        if (enabled_features_.has_compilation_hints()) {
-          DecodeCallTargetsSection();
-        } else {
-          // Ignore this section when feature was disabled. It is an optional
-          // custom section anyways.
-          consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-        }
         break;
       case kDataCountSectionCode:
         DecodeDataCountSection();
@@ -1421,9 +1372,6 @@ class ModuleDecoderImpl : public Decoder {
     }
     CheckFunctionsCount(functions_count, code_section_start);
 
-    auto inst_traces_it = this->inst_traces_.begin();
-    std::vector<std::pair<uint32_t, uint32_t>> inst_traces;
-
     for (uint32_t i = 0; ok() && i < functions_count; ++i) {
       int function_index = module_->num_imported_functions + i;
       if (tracer_) {
@@ -1446,26 +1394,6 @@ class ModuleDecoderImpl : public Decoder {
       consume_bytes(size, "function body");
       if (failed()) break;
       DecodeFunctionBody(function_index, size, offset);
-
-      // Now that the function has been decoded, we can compute module offsets.
-      for (; inst_traces_it != this->inst_traces_.end() &&
-             std::get<0>(*inst_traces_it) == i;
-           ++inst_traces_it) {
-        uint32_t trace_offset = offset + std::get<1>(*inst_traces_it);
-        uint32_t mark_id = std::get<2>(*inst_traces_it);
-        std::pair<uint32_t, uint32_t> trace_mark = {trace_offset, mark_id};
-        inst_traces.push_back(trace_mark);
-      }
-    }
-    // If we have actually decoded traces and they were all decoded without
-    // error, then we can move them to the module. If any errors are found, it
-    // is safe to throw away all traces.
-    if (V8_UNLIKELY(!inst_traces.empty() &&
-                    inst_traces_it == this->inst_traces_.end())) {
-      // This adds an invalid entry at the end of the traces. An invalid entry
-      // is defined as having an module offset of 0 and a markid of 0.
-      inst_traces.push_back({0, 0});
-      this->module_->inst_traces = std::move(inst_traces);
     }
     DCHECK_GE(pc_offset(), code_section_start);
     module_->code = {code_section_start, pc_offset() - code_section_start};
@@ -1629,71 +1557,6 @@ class ModuleDecoderImpl : public Decoder {
     consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
   }
 
-  void DecodeInstTraceSection() {
-    TRACE("DecodeInstTrace module+%d\n", static_cast<int>(pc_ - start_));
-    if (!has_seen_unordered_section(kInstTraceSectionCode)) {
-      set_seen_unordered_section(kInstTraceSectionCode);
-
-      // Use an inner decoder so that errors don't fail the outer decoder.
-      Decoder inner(start_, pc_, end_, buffer_offset_);
-
-      std::vector<std::tuple<uint32_t, uint32_t, uint32_t>> inst_traces;
-
-      uint32_t func_count = inner.consume_u32v("number of functions");
-      // Keep track of the previous function index to validate the ordering.
-      int64_t last_func_idx = -1;
-      for (uint32_t i = 0; i < func_count; i++) {
-        uint32_t func_idx = inner.consume_u32v("function index");
-        if (int64_t{func_idx} <= last_func_idx) {
-          inner.errorf("Invalid function index: %d", func_idx);
-          break;
-        }
-        last_func_idx = func_idx;
-
-        uint32_t num_traces = inner.consume_u32v("number of trace marks");
-        TRACE("DecodeInstTrace[%d] module+%d\n", func_idx,
-              static_cast<int>(inner.pc() - inner.start()));
-        // Keep track of the previous offset to validate the ordering.
-        int64_t last_func_off = -1;
-        for (uint32_t j = 0; j < num_traces; ++j) {
-          uint32_t func_off = inner.consume_u32v("function offset");
-
-          uint32_t mark_size = inner.consume_u32v("mark size");
-          uint32_t trace_mark_id = 0;
-          // Build the mark id from the individual bytes.
-          for (uint32_t k = 0; k < mark_size; k++) {
-            trace_mark_id |= inner.consume_u8("trace mark id") << k * 8;
-          }
-          if (int64_t{func_off} <= last_func_off) {
-            inner.errorf("Invalid branch offset: %d", func_off);
-            break;
-          }
-          last_func_off = func_off;
-          TRACE("DecodeInstTrace[%d][%d] module+%d\n", func_idx, func_off,
-                static_cast<int>(inner.pc() - inner.start()));
-          // Store the function index, function offset, and mark id into a
-          // temporary 3-tuple. This will later be translated to a module
-          // offset and  mark id.
-          std::tuple<uint32_t, uint32_t, uint32_t> mark_tuple = {
-              func_idx, func_off, trace_mark_id};
-          inst_traces.push_back(mark_tuple);
-        }
-      }
-      // Extra unexpected bytes are an error.
-      if (inner.more()) {
-        inner.errorf("Unexpected extra bytes: %d\n",
-                     static_cast<int>(inner.pc() - inner.start()));
-      }
-      // If everything went well, accept the traces for the module.
-      if (inner.ok()) {
-        this->inst_traces_ = std::move(inst_traces);
-      }
-    }
-
-    // Skip the whole instruction trace section in the outer decoder.
-    consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-  }
-
   void DecodeBranchHintsSection() {
     TRACE("DecodeBranchHints module+%d\n", static_cast<int>(pc_ - start_));
     detected_features_->add_branch_hinting();
@@ -1770,274 +1633,6 @@ class ModuleDecoderImpl : public Decoder {
       }
     }
     // Skip the whole branch hints section in the outer decoder.
-    consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-  }
-
-  void DecodeCompilationPrioritySection() {
-    TRACE("DecodeCompilationPriority module+%d\n",
-          static_cast<int>(pc_ - start_));
-    detected_features_->add_compilation_hints();
-    if (!has_seen_unordered_section(kCompilationPrioritySectionCode)) {
-      set_seen_unordered_section(kCompilationPrioritySectionCode);
-      // Use an inner decoder so that errors don't fail the outer decoder.
-      Decoder inner(start_, pc_, end_, buffer_offset_);
-      CompilationPriorities compilation_priorities;
-
-      uint32_t func_count = inner.consume_u32v("number of functions");
-
-      int64_t last_func_index = -1;
-
-      for (uint32_t i = 0; i < func_count; i++) {
-        uint32_t func_index = inner.consume_u32v("function index");
-        if (static_cast<int64_t>(func_index) <= last_func_index) {
-          inner.error("out of order functions");
-          break;
-        }
-        last_func_index = func_index;
-        uint32_t byte_offset = inner.consume_u32v("byte offset");
-        if (byte_offset != 0) {
-          inner.error("byte offset has to be 0 (function level only)");
-          break;
-        }
-        uint32_t hint_length = inner.consume_u32v("hint length");
-        const uint8_t* pc_after_hint_length = inner.pc();
-        uint32_t compilation_priority =
-            inner.consume_u32v("compilation priority");
-        if (static_cast<int64_t>(hint_length) <
-            inner.pc() - pc_after_hint_length) {
-          inner.error("Compilation priority longer than declared hint length");
-          break;
-        }
-        int optimization_priority = kOptimizationPriorityNotSpecifiedSentinel;
-
-        // If we exhausted the declared hint length, do not parse optimization
-        // priority.
-        if (static_cast<int64_t>(hint_length) >
-            inner.pc() - pc_after_hint_length) {
-          uint32_t parsed_priority =
-              inner.consume_u32v("optimization priority");
-          if (static_cast<int>(parsed_priority) >
-              kOptimizationPriorityExecutedOnceSentinel) {
-            inner.error("Optimization priority too large");
-            break;
-          }
-          optimization_priority = static_cast<int>(parsed_priority);
-          if (static_cast<int64_t>(hint_length) <
-              inner.pc() - pc_after_hint_length) {
-            inner.error("Optimization priority overflows declared hint length");
-            break;
-          }
-        }
-
-        // Ignore remaining hint bytes.
-        inner.consume_bytes(
-            hint_length -
-            static_cast<uint32_t>(inner.pc() - pc_after_hint_length));
-
-        if (!inner.ok()) break;
-
-        compilation_priorities.emplace(
-            func_index,
-            CompilationPriority{compilation_priority, optimization_priority});
-      }
-
-      // Extra unexpected bytes are an error.
-      if (inner.more()) {
-        inner.errorf("Unexpected extra bytes: %d\n",
-                     static_cast<int>(inner.pc() - inner.start()));
-      }
-      // If everything went well, accept the compilation priority hints for the
-      // module.
-      if (inner.ok()) {
-        module_->compilation_priorities = std::move(compilation_priorities);
-      } else if (v8_flags.trace_wasm_decoder ||
-                 v8_flags.trace_wasm_compilation_hints) {
-        PrintF("DecodeCompilationPriority error, offset %d: %s\n",
-               inner.error().offset(), inner.error().message().c_str());
-      }
-    }
-    // Skip the whole compilation priority section in the outer decoder.
-    consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-  }
-
-  void DecodeInstructionFrequenciesSection() {
-    TRACE("DecodeInstructionFrequencies module+%d\n",
-          static_cast<int>(pc_ - start_));
-    detected_features_->add_compilation_hints();
-    if (!has_seen_unordered_section(kInstFrequenciesSectionCode)) {
-      set_seen_unordered_section(kInstFrequenciesSectionCode);
-      // Use an inner decoder so that errors don't fail the outer decoder.
-      Decoder inner(start_, pc_, end_, buffer_offset_);
-
-      InstructionFrequencies frequencies;
-
-      uint32_t func_count = inner.consume_u32v("number of functions");
-
-      int64_t last_func_index = -1;
-
-      for (uint32_t i = 0; i < func_count; i++) {
-        uint32_t func_index = inner.consume_u32v("function index");
-        if (static_cast<int64_t>(func_index) <= last_func_index) {
-          inner.error("out of order functions");
-          break;
-        }
-        last_func_index = func_index;
-
-        int64_t last_byte_offset = -1;
-        uint32_t hints_count = inner.consume_u32v("hints count");
-
-        for (uint32_t hint = 0; hint < hints_count; hint++) {
-          uint32_t byte_offset = inner.consume_u32v("byte offset");
-          if (static_cast<int64_t>(byte_offset) <= last_byte_offset) {
-            inner.error("out of order hints");
-            break;
-          }
-          last_byte_offset = byte_offset;
-
-          uint32_t hint_length = inner.consume_u32v("hint length");
-          if (hint_length == 0) {
-            inner.error("hint length must be larger than 0");
-            break;
-          }
-
-          uint8_t frequency = inner.consume_u8("frequency");
-
-          if (!(frequency <= 64 || frequency == 127)) {
-            inner.error("invalid frequency");
-            break;
-          }
-
-          // Skip remaining hint bytes.
-          if (hint_length > 1) {
-            inner.consume_bytes(hint_length - 1);
-          }
-
-          frequencies[func_index].emplace_back(byte_offset, frequency);
-        }
-      }
-
-      // Extra unexpected bytes are an error.
-      if (inner.more()) {
-        inner.errorf("Unexpected extra bytes: %d\n",
-                     static_cast<int>(inner.pc() - inner.start()));
-      }
-      // If everything went well, accept the instruction-frequency hints for the
-      // module.
-      if (inner.ok()) {
-        module_->instruction_frequencies = std::move(frequencies);
-      } else if (v8_flags.trace_wasm_decoder ||
-                 v8_flags.trace_wasm_compilation_hints) {
-        PrintF("DecodeInstructionFrequencies error, offset %d: %s\n",
-               inner.error().offset(), inner.error().message().c_str());
-      }
-    }
-    // Skip the whole instruction frequencies section in the outer decoder.
-    consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
-  }
-
-  void DecodeCallTargetsSection() {
-    TRACE("DecodeCallTargets module+%d\n", static_cast<int>(pc_ - start_));
-    detected_features_->add_compilation_hints();
-    if (!has_seen_unordered_section(kCallTargetsSectionCode)) {
-      set_seen_unordered_section(kCallTargetsSectionCode);
-      // Use an inner decoder so that errors don't fail the outer decoder.
-      Decoder inner(start_, pc_, end_, buffer_offset_);
-
-      CallTargets call_targets;
-
-      uint32_t func_count = inner.consume_u32v("number of functions");
-
-      int64_t last_func_index = -1;
-
-      for (uint32_t i = 0; i < func_count; i++) {
-        uint32_t func_index = inner.consume_u32v("function index");
-        if (static_cast<int64_t>(func_index) <= last_func_index) {
-          inner.error("out of order functions");
-          break;
-        }
-        last_func_index = func_index;
-
-        int64_t last_byte_offset = -1;
-        uint32_t hints_count = inner.consume_u32v("hints count");
-
-        for (uint32_t hint = 0; hint < hints_count; hint++) {
-          uint32_t byte_offset = inner.consume_u32v("byte offset");
-          if (static_cast<int64_t>(byte_offset) <= last_byte_offset) {
-            inner.error("out of order hints");
-            break;
-          }
-          last_byte_offset = byte_offset;
-          uint32_t hint_length = inner.consume_u32v("hint length");
-          if (hint_length == 0) {
-            inner.error("hint length must be greater than 0");
-            break;
-          }
-          CallTargetVector call_targets_for_offset;
-          while (hint_length > 0) {
-            auto [function_index, function_index_length] =
-                inner.read_u32v<FullValidationTag>(inner.pc(),
-                                                   "function index");
-            if (inner.failed()) break;
-            if (function_index_length > hint_length) {
-              inner.error("function length overflows declared hint length");
-              break;
-            }
-            hint_length -= function_index_length;
-            inner.consume_bytes(function_index_length);
-
-            auto [call_frequency, call_frequency_length] =
-                inner.read_u32v<FullValidationTag>(inner.pc(),
-                                                   "call frequency");
-            if (inner.failed()) break;
-            if (call_frequency_length > hint_length) {
-              inner.error("call frequency overflows declared hint length");
-              break;
-            }
-            if (call_frequency > 100U) {
-              inner.error("invalid call frequency percentage");
-              break;
-            }
-            hint_length -= call_frequency_length;
-            inner.consume_bytes(call_frequency_length);
-
-            call_targets_for_offset.emplace_back(function_index,
-                                                 call_frequency);
-          }
-          if (inner.failed()) break;
-
-          DCHECK_EQ(hint_length, 0);
-
-          uint32_t sum_of_percentages = 0;
-          for (CallTarget& call_target : call_targets_for_offset) {
-            sum_of_percentages += call_target.call_frequency_percent;
-          }
-
-          if (sum_of_percentages > 100U) {
-            inner.error("percentages must sum to at most 100");
-            break;
-          }
-
-          call_targets[func_index].emplace_back(byte_offset,
-                                                call_targets_for_offset);
-        }
-        if (inner.failed()) break;
-      }
-
-      // Extra unexpected bytes are an error.
-      if (inner.more()) {
-        inner.errorf("Unexpected extra bytes: %d\n",
-                     static_cast<int>(inner.pc() - inner.start()));
-      }
-      // If everything went well, accept the call-target hints for the module.
-      if (inner.ok()) {
-        module_->call_targets = std::move(call_targets);
-      } else if (v8_flags.trace_wasm_decoder ||
-                 v8_flags.trace_wasm_compilation_hints) {
-        PrintF("DecodeCallTargets error, offset %d: %s\n",
-               inner.error().offset(), inner.error().message().c_str());
-      }
-    }
-    // Skip the whole call-targets section in the outer decoder.
     consume_bytes(static_cast<uint32_t>(end_ - start_), nullptr);
   }
 
@@ -3059,12 +2654,6 @@ class ModuleDecoderImpl : public Decoder {
   // has been found to improve performance a bit over allocating a new {Zone}
   // each time.
   Zone init_expr_zone_{&allocator_, "constant expr. zone"};
-
-  // Instruction traces are decoded in DecodeInstTraceSection as a 3-tuple
-  // of the function index, function offset, and mark_id. In DecodeCodeSection,
-  // after the functions have been decoded this is translated to pairs of module
-  // offsets and mark ids.
-  std::vector<std::tuple<uint32_t, uint32_t, uint32_t>> inst_traces_;
 };
 
 }  // namespace v8::internal::wasm

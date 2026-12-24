@@ -1213,8 +1213,6 @@ class V8_EXPORT_PRIVATE MachineOperatorBuilder final
 
 #endif  // V8_ENABLE_WEBASSEMBLY
 
-  const Operator* TraceInstruction(uint32_t markid);
-
   // load [base + index]
   const Operator* Load(LoadRepresentation rep);
   const Operator* LoadImmutable(LoadRepresentation rep);

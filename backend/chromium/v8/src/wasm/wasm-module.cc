@@ -275,150 +275,6 @@ DirectHandle<String> ErrorStringForCodegen(Isolate* isolate,
   return Object::NoSideEffectsToString(isolate, error);
 }
 
-namespace {
-
-// Converts the given {type} into a string representation that can be used in
-// reflective functions. Should be kept in sync with the {GetValueType} helper.
-DirectHandle<String> ToValueTypeString(Isolate* isolate, ValueType type) {
-  return isolate->factory()->InternalizeUtf8String(base::VectorOf(type.name()));
-}
-}  // namespace
-
-DirectHandle<JSObject> GetTypeForFunction(Isolate* isolate,
-                                          const FunctionSig* sig,
-                                          bool for_exception) {
-  Factory* factory = isolate->factory();
-
-  // Extract values for the {ValueType[]} arrays.
-  int param_index = 0;
-  int param_count = static_cast<int>(sig->parameter_count());
-  DirectHandle<FixedArray> param_values = factory->NewFixedArray(param_count);
-  for (ValueType type : sig->parameters()) {
-    DirectHandle<String> type_value = ToValueTypeString(isolate, type);
-    param_values->set(param_index++, *type_value);
-  }
-
-  // Create the resulting {FunctionType} object.
-  DirectHandle<JSFunction> object_function = isolate->object_function();
-  DirectHandle<JSObject> object = factory->NewJSObject(object_function);
-  DirectHandle<JSArray> params = factory->NewJSArrayWithElements(param_values);
-  DirectHandle<String> params_string =
-      factory->InternalizeUtf8String("parameters");
-  DirectHandle<String> results_string =
-      factory->InternalizeUtf8String("results");
-  JSObject::AddProperty(isolate, object, params_string, params, NONE);
-
-  // Now add the result types if needed.
-  if (for_exception) {
-    DCHECK_EQ(sig->returns().size(), 0);
-  } else {
-    int result_index = 0;
-    int result_count = static_cast<int>(sig->return_count());
-    DirectHandle<FixedArray> result_values =
-        factory->NewFixedArray(result_count);
-    for (ValueType type : sig->returns()) {
-      DirectHandle<String> type_value = ToValueTypeString(isolate, type);
-      result_values->set(result_index++, *type_value);
-    }
-    DirectHandle<JSArray> results =
-        factory->NewJSArrayWithElements(result_values);
-    JSObject::AddProperty(isolate, object, results_string, results, NONE);
-  }
-
-  return object;
-}
-
-DirectHandle<JSObject> GetTypeForGlobal(Isolate* isolate, bool is_mutable,
-                                        ValueType unsafe_type) {
-  Factory* factory = isolate->factory();
-
-  DirectHandle<JSFunction> object_function = isolate->object_function();
-  DirectHandle<JSObject> object = factory->NewJSObject(object_function);
-  DirectHandle<String> mutable_string =
-      factory->InternalizeUtf8String("mutable");
-  DirectHandle<String> value_string = factory->value_string();
-  JSObject::AddProperty(isolate, object, mutable_string,
-                        factory->ToBoolean(is_mutable), NONE);
-  JSObject::AddProperty(isolate, object, value_string,
-                        ToValueTypeString(isolate, unsafe_type), NONE);
-
-  return object;
-}
-
-DirectHandle<JSObject> GetTypeForMemory(Isolate* isolate, uint32_t min_size,
-                                        std::optional<uint64_t> max_size,
-                                        bool shared, AddressType address_type) {
-  Factory* factory = isolate->factory();
-
-  DirectHandle<JSFunction> object_function = isolate->object_function();
-  DirectHandle<JSObject> object = factory->NewJSObject(object_function);
-  DirectHandle<String> minimum_string =
-      factory->InternalizeUtf8String("minimum");
-  DirectHandle<String> maximum_string =
-      factory->InternalizeUtf8String("maximum");
-  DirectHandle<String> shared_string = factory->InternalizeUtf8String("shared");
-  DirectHandle<String> address_string =
-      factory->InternalizeUtf8String("address");
-  JSObject::AddProperty(isolate, object, minimum_string,
-                        factory->NewNumberFromUint(min_size), NONE);
-  if (max_size.has_value()) {
-    DirectHandle<UnionOf<Smi, HeapNumber, BigInt>> max;
-    if (address_type == AddressType::kI32) {
-      DCHECK_GE(kMaxUInt32, *max_size);
-      max = factory->NewNumberFromUint(static_cast<uint32_t>(*max_size));
-    } else {
-      max = BigInt::FromUint64(isolate, *max_size);
-    }
-    JSObject::AddProperty(isolate, object, maximum_string, max, NONE);
-  }
-  JSObject::AddProperty(isolate, object, shared_string,
-                        factory->ToBoolean(shared), NONE);
-
-  JSObject::AddProperty(
-      isolate, object, address_string,
-      factory->InternalizeUtf8String(AddressTypeToStr(address_type)), NONE);
-
-  return object;
-}
-
-DirectHandle<JSObject> GetTypeForTable(Isolate* isolate, ValueType type,
-                                       uint32_t min_size,
-                                       std::optional<uint64_t> max_size,
-                                       AddressType address_type) {
-  Factory* factory = isolate->factory();
-
-  DirectHandle<String> element =
-      factory->InternalizeUtf8String(base::VectorOf(type.name()));
-
-  DirectHandle<JSFunction> object_function = isolate->object_function();
-  DirectHandle<JSObject> object = factory->NewJSObject(object_function);
-  DirectHandle<String> element_string = factory->element_string();
-  DirectHandle<String> minimum_string =
-      factory->InternalizeUtf8String("minimum");
-  DirectHandle<String> maximum_string =
-      factory->InternalizeUtf8String("maximum");
-  DirectHandle<String> address_string =
-      factory->InternalizeUtf8String("address");
-  JSObject::AddProperty(isolate, object, element_string, element, NONE);
-  JSObject::AddProperty(isolate, object, minimum_string,
-                        factory->NewNumberFromUint(min_size), NONE);
-  if (max_size.has_value()) {
-    DirectHandle<UnionOf<Smi, HeapNumber, BigInt>> max;
-    if (address_type == AddressType::kI32) {
-      DCHECK_GE(kMaxUInt32, *max_size);
-      max = factory->NewNumberFromUint(static_cast<uint32_t>(*max_size));
-    } else {
-      max = BigInt::FromUint64(isolate, *max_size);
-    }
-    JSObject::AddProperty(isolate, object, maximum_string, max, NONE);
-  }
-  JSObject::AddProperty(
-      isolate, object, address_string,
-      factory->InternalizeUtf8String(AddressTypeToStr(address_type)), NONE);
-
-  return object;
-}
-
 DirectHandle<JSArray> GetImports(Isolate* isolate,
                                  DirectHandle<WasmModuleObject> module_object) {
   auto enabled_features = i::wasm::WasmEnabledFeatures::FromIsolate(isolate);
@@ -471,35 +327,14 @@ DirectHandle<JSArray> GetImports(Isolate* isolate,
         if (IsCompileTimeImport(well_known_imports.get(import.index))) {
           continue;
         }
-        if (enabled_features.has_type_reflection()) {
-          auto& func = module->functions[import.index];
-          type_value = GetTypeForFunction(isolate, func.sig);
-        }
         // Since {kExternalExactFunction} is still a function import, it
         // uses the string "function" here.
         import_kind = function_string;
         break;
       case kExternalTable:
-        if (enabled_features.has_type_reflection()) {
-          auto& table = module->tables[import.index];
-          std::optional<uint32_t> maximum_size;
-          if (table.has_maximum_size) maximum_size.emplace(table.maximum_size);
-          type_value = GetTypeForTable(isolate, table.type, table.initial_size,
-                                       maximum_size, table.address_type);
-        }
         import_kind = table_string;
         break;
       case kExternalMemory:
-        if (enabled_features.has_type_reflection()) {
-          auto& memory = module->memories[import.index];
-          std::optional<uint32_t> maximum_size;
-          if (memory.has_maximum_pages) {
-            maximum_size.emplace(memory.maximum_pages);
-          }
-          type_value =
-              GetTypeForMemory(isolate, memory.initial_pages, maximum_size,
-                               memory.is_shared, memory.address_type);
-        }
         import_kind = memory_string;
         break;
       case kExternalGlobal:
@@ -509,11 +344,6 @@ DirectHandle<JSArray> GetImports(Isolate* isolate,
                        magic_string_constants.end(),
                        wire_bytes.begin() + import.module_name.offset())) {
           continue;
-        }
-        if (enabled_features.has_type_reflection()) {
-          auto& global = module->globals[import.index];
-          type_value =
-              GetTypeForGlobal(isolate, global.mutability, global.type);
         }
         import_kind = global_string;
         break;
@@ -586,41 +416,15 @@ DirectHandle<JSArray> GetExports(Isolate* isolate,
     DirectHandle<JSObject> type_value;
     switch (exp.kind) {
       case kExternalFunction:
-        if (enabled_features.has_type_reflection()) {
-          auto& func = module->functions[exp.index];
-          type_value = GetTypeForFunction(isolate, func.sig);
-        }
         export_kind = function_string;
         break;
       case kExternalTable:
-        if (enabled_features.has_type_reflection()) {
-          auto& table = module->tables[exp.index];
-          std::optional<uint32_t> maximum_size;
-          if (table.has_maximum_size) maximum_size.emplace(table.maximum_size);
-          type_value = GetTypeForTable(isolate, table.type, table.initial_size,
-                                       maximum_size, table.address_type);
-        }
         export_kind = table_string;
         break;
       case kExternalMemory:
-        if (enabled_features.has_type_reflection()) {
-          auto& memory = module->memories[exp.index];
-          std::optional<uint32_t> maximum_size;
-          if (memory.has_maximum_pages) {
-            maximum_size.emplace(memory.maximum_pages);
-          }
-          type_value =
-              GetTypeForMemory(isolate, memory.initial_pages, maximum_size,
-                               memory.is_shared, memory.address_type);
-        }
         export_kind = memory_string;
         break;
       case kExternalGlobal:
-        if (enabled_features.has_type_reflection()) {
-          auto& global = module->globals[exp.index];
-          type_value =
-              GetTypeForGlobal(isolate, global.mutability, global.type);
-        }
         export_kind = global_string;
         break;
       case kExternalTag:
@@ -743,10 +547,6 @@ size_t WasmModule::EstimateStoredSize() const {
          ContentSize(stringref_literals) +               // --
          ContentSize(elem_segments) +                    // --
          ContentSize(branch_hints) +                     // --
-         ContentSize(compilation_priorities) +           // --
-         ContentSize(instruction_frequencies) +          // --
-         ContentSize(call_targets) +                     // --
-         ContentSize(inst_traces) +                      // --
          (num_declared_functions + 7) / 8;               // validated_functions
 }
 
@@ -821,12 +621,6 @@ size_t WasmModule::EstimateCurrentMemoryConsumption() const {
   result += num_imported_functions * sizeof(WellKnownImport);
 
   result += lazily_generated_names.EstimateCurrentMemoryConsumption();
-
-  {
-    base::MutexGuard compilation_hints_mutex_guard(&compilation_hints_mutex);
-    result += ContentSize(marked_for_tierup);
-    result += ContentSize(feedback_slots_to_wire_byte_offsets);
-  }
 
   if (v8_flags.trace_wasm_offheap_memory) {
     PrintF("WasmModule: %zu\n", result);

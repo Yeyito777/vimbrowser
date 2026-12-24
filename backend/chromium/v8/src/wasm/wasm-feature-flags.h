@@ -24,41 +24,15 @@
 
 // Experimental features (disabled by default).
 #define FOREACH_WASM_EXPERIMENTAL_FEATURE_FLAG(V) /*     (force 80 columns) */ \
-  /* Type reflection proposal. */                                              \
-  /* https://github.com/webassembly/js-types */                                \
-  /* V8 side owner: ahaas */                                                   \
-  /* Staged in v7.8, unstaged in v13.6 (see https://crbug.com/402340845) */    \
-  V(type_reflection, "wasm type reflection in JS", false)                      \
-                                                                               \
-  /* Instruction Tracing tool convention (early prototype, might change) */    \
-  /* Tool convention: https://github.com/WebAssembly/tool-conventions */       \
-  /* V8 side owner: jabraham */                                                \
-  V(instruction_tracing, "instruction tracing section", false)                 \
-                                                                               \
   /* Shared-Everything Threads proposal. */                                    \
   /* https://github.com/WebAssembly/shared-everything-threads */               \
   /* V8 side owner: manoskouk */                                               \
   V(shared, "shared-everything threads", false)                                \
                                                                                \
-  /* Acq-Rel memory ordering from Shared-Everything Threads proposal. */       \
-  /* Part of https://github.com/WebAssembly/shared-everything-threads */       \
-  /* V8 side owner: rezvan */                                                  \
-  V(acquire_release, "acquire_release memory ordering", false)                 \
-                                                                               \
-  /* Memory Control proposal */                                                \
-  /* https://github.com/WebAssembly/memory-control */                          \
-  /* V8 side owner: ahaas */                                                   \
-  V(memory_control, "memory control", false)                                   \
-                                                                               \
   /* Core stack switching, main proposal */                                    \
   /* https://github.com/WebAssembly/stack-switching */                         \
   /* V8 side owner: fgm */                                                     \
   V(wasmfx, "core stack switching", false)                                     \
-                                                                               \
-  /* Compilation hints */                                                      \
-  /* https://github.com/WebAssembly/compilation-hints */                       \
-  /* V8 side owner: ecmziegler, manoskouk */                                   \
-  V(compilation_hints, "compilation hints", false)                             \
                                                                                \
   /* V8 side owner: thibaudm */                                                \
   V(growable_stacks, "growable stacks for jspi", false)

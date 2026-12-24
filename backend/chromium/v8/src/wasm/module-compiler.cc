@@ -588,11 +588,6 @@ class CompilationStateImpl {
   // internal fields accordingly.
   void ApplyEagerTierUpToInitialProgress(size_t hint_idx);
 
-  // Apply a compilation priority hint to initial compilation progress,
-  // updating all internal fields accordingly.
-  void ApplyCompilationPriorityToInitialProgress(size_t hint_idx,
-                                                 CompilationPriority priority);
-
   // Use PGO information to choose a better initial compilation progress
   // (tiering decisions).
   void ApplyPgoInfoToInitialProgress(ProfileInformation* pgo_info);
@@ -1011,20 +1006,6 @@ ExecutionTierPair GetLazyCompilationTiers(NativeModule* native_module,
       GetDefaultTiersPerModule(native_module, is_in_debug_state, kNotLazy);
   // If we are in debug mode, we ignore the tier-up filter.
   if (is_in_debug_state) return tiers;
-
-  if (native_module->enabled_features().has_compilation_hints()) {
-    if (auto priority =
-            native_module->module()->GetCompilationPriority(func_index)) {
-      DCHECK_LE(priority->optimization_priority,
-                kOptimizationPriorityExecutedOnceSentinel);
-      if (priority->optimization_priority ==
-          kOptimizationPriorityExecutedOnceSentinel) {
-        // In this case, the function is only executed once. We do not want to
-        // tier it up to Turbofan.
-        tiers.top_tier = ExecutionTier::kNone;
-      }
-    }
-  }
 
   if (V8_UNLIKELY(v8_flags.wasm_tier_up_filter >= 0 &&
                   func_index !=
@@ -1663,7 +1644,6 @@ void PublishDetectedFeatures(WasmDetectedFeatures detected_features,
       {WasmDetectedFeature::return_call, Feature::kWasmReturnCall},
       {WasmDetectedFeature::extended_const, Feature::kWasmExtendedConst},
       {WasmDetectedFeature::relaxed_simd, Feature::kWasmRelaxedSimd},
-      {WasmDetectedFeature::type_reflection, Feature::kWasmTypeReflection},
       {WasmDetectedFeature::exnref, Feature::kWasmExnRef},
       {WasmDetectedFeature::typed_funcref, Feature::kWasmTypedFuncRef},
       {WasmDetectedFeature::jspi, Feature::kWasmJavaScriptPromiseIntegration},
@@ -2048,12 +2028,6 @@ WasmError ValidateFunctions(const WasmModule* module,
   }
 
   std::function<bool(int)> filter;  // Initially empty for "all functions".
-  if (only_lazy_functions && enabled_features.has_compilation_hints()) {
-    DCHECK(IsLazyModule(module));
-    filter = [module](int func_index) {
-      return !module->compilation_priorities.contains(func_index);
-    };
-  }
   // Call {ValidateFunctions} in the module decoder.
   return ValidateFunctions(module, enabled_features, wire_bytes, filter,
                            detected_features);
@@ -3191,10 +3165,7 @@ bool AsyncStreamingProcessor::ProcessFunctionBody(
   const bool lazy_module = v8_flags.wasm_lazy_compilation;
   CHECK_IMPLIES(v8_flags.wasm_jitless, !v8_flags.wasm_lazy_validation);
   bool validate_lazily_compiled_function =
-      v8_flags.wasm_jitless ||
-      (!v8_flags.wasm_lazy_validation && lazy_module &&
-       !(v8_flags.experimental_wasm_compilation_hints &&
-         module->compilation_priorities.contains(func_index)));
+      v8_flags.wasm_jitless || (!v8_flags.wasm_lazy_validation && lazy_module);
   if (validate_lazily_compiled_function) {
     // {bytes} is part of a section buffer owned by the streaming decoder. The
     // streaming decoder is held alive by the {AsyncCompileJob}, so we can just
@@ -3487,36 +3458,6 @@ void CompilationStateImpl::ApplyEagerTierUpToInitialProgress(size_t hint_idx) {
       1 - (old_baseline_tier != ExecutionTier::kNone);
 }
 
-void CompilationStateImpl::ApplyCompilationPriorityToInitialProgress(
-    size_t hint_idx, CompilationPriority priority) {
-  // Get old information.
-  uint8_t& progress = compilation_progress_[hint_idx];
-  ExecutionTier old_baseline_tier = RequiredBaselineTierField::decode(progress);
-
-  // Compute new information.
-  // Always compile eagerly (blockingly) with Liftoff if a compilation-priority
-  // hint is present. Then, if optimization_priority is present and the function
-  // is not only executed once, compile with Turbofan in the background.
-  bool optimization_priority_not_finite =
-      priority.optimization_priority >=
-          kOptimizationPriorityExecutedOnceSentinel ||
-      priority.optimization_priority ==
-          kOptimizationPriorityNotSpecifiedSentinel;
-  ExecutionTier new_baseline_tier =
-      v8_flags.liftoff ? ExecutionTier::kLiftoff : ExecutionTier::kTurbofan;
-  ExecutionTier new_top_tier = (optimization_priority_not_finite ||
-                                !v8_flags.liftoff || v8_flags.liftoff_only)
-                                   ? ExecutionTier::kNone
-                                   : ExecutionTier::kTurbofan;
-
-  progress = RequiredBaselineTierField::update(progress, new_baseline_tier);
-  progress = RequiredTopTierField::update(progress, new_top_tier);
-
-  // Update counter for outstanding baseline units.
-  outstanding_baseline_units_ +=
-      1 - (old_baseline_tier != ExecutionTier::kNone);
-}
-
 void CompilationStateImpl::ApplyPgoInfoToInitialProgress(
     ProfileInformation* pgo_info) {
   // Functions that were executed in the profiling run are eagerly compiled to
@@ -3635,22 +3576,6 @@ void CompilationStateImpl::InitializeCompilationProgress(
         module->num_declared_functions, default_progress);
     if (default_tiers.baseline_tier != ExecutionTier::kNone) {
       outstanding_baseline_units_ += module->num_declared_functions;
-    }
-
-    if (native_module_->enabled_features().has_compilation_hints()) {
-      for (auto [function_index, compilation_priority] :
-           module->compilation_priorities) {
-        // If an imported function has a compilation hint, ignore it.
-        if (function_index < module->num_imported_functions) continue;
-        uint32_t declared_function_index =
-            function_index - module->num_imported_functions;
-        // If a function index is out of bounds, ignore it.
-        if (declared_function_index >= module->num_declared_functions) {
-          continue;
-        }
-        ApplyCompilationPriorityToInitialProgress(declared_function_index,
-                                                  compilation_priority);
-      }
     }
 
     // Apply --wasm-eager-tier-up-function, if given.
@@ -4103,8 +4028,6 @@ void CompilationStateImpl::OnCompilationStopped(
   // The exceptions are currently stringref and imported strings, which are only
   // detected on top-tier compilation.
   DCHECK(!v8_flags.wasm_lazy_compilation || v8_flags.wasm_lazy_validation ||
-         (v8_flags.experimental_wasm_compilation_hints &&
-          !native_module_->module()->compilation_priorities.empty()) ||
          (new_detected_features -
           WasmDetectedFeatures{{WasmDetectedFeature::stringref,
                                 WasmDetectedFeature::imported_strings_utf8,

@@ -132,11 +132,7 @@ enum SectionCode : int8_t {
   kDebugInfoSectionCode,            // DWARF section .debug_info
   kExternalDebugInfoSectionCode,    // Section encoding the external symbol path
   kBuildIdSectionCode,              // Unique build id to match the symbol file
-  kInstTraceSectionCode,            // Instruction trace section
   kBranchHintsSectionCode,          // Branch hints section
-  kCompilationPrioritySectionCode,  // Compilation priority section
-  kInstFrequenciesSectionCode,      // Instruction frequencies section
-  kCallTargetsSectionCode,          // Call targets section
   kDescriptorsSectionCode,          // Descriptors section
 
   // Helper values
@@ -148,16 +144,7 @@ enum SectionCode : int8_t {
 // Names of custom sections.
 constexpr char kNameString[] = "name";
 constexpr char kSourceMappingURLString[] = "sourceMappingURL";
-constexpr char kInstTraceString[] = "metadata.code.trace_inst";
 constexpr char kBranchHintsString[] = "metadata.code.branch_hint";
-#if V8_CC_GNU
-// TODO(miladfarca): remove once switched to using Clang.
-__attribute__((used))
-#endif
-constexpr char kCompilationPriorityString[] =
-    "metadata.code.compilation_priority";
-constexpr char kInstructionFrequenciesString[] = "metadata.code.instr_freq";
-constexpr char kCallTargetsString[] = "metadata.code.call_targets";
 constexpr char kDebugInfoString[] = ".debug_info";
 constexpr char kExternalDebugInfoString[] = "external_debug_info";
 constexpr char kBuildIdString[] = "build_id";
@@ -242,13 +229,6 @@ constexpr int kMaxPolymorphism = 4;
 // access not guaranteed to behave properly).
 constexpr int kMaxStructFieldIndexForImplicitNullCheck = 4000;
 
-// Compilation-hints proposal: This optimization-priority value signifies that
-// the function is only executed once, thus we only compile it eagerly with the
-// baseline tier. Greater values are not supported.
-constexpr int kOptimizationPriorityExecutedOnceSentinel = 127;
-// Compilation-hints proposal: This value signifies that an optimization
-// priority was not specified.
-constexpr int kOptimizationPriorityNotSpecifiedSentinel = -1;
 
 #if V8_TARGET_ARCH_X64
 constexpr int32_t kOSRTargetOffset = 4 * kSystemPointerSize;

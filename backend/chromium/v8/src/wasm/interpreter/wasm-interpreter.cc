@@ -7001,23 +7001,6 @@ class Handlers : public HandlersBase {
 
 #ifdef V8_ENABLE_DRUMBRAKE_TRACING
 
-  INSTRUCTION_HANDLER_FUNC s2s_TraceInstruction(
-      const uint8_t* code, uint32_t* sp, WasmInterpreterRuntime* wasm_runtime,
-      int64_t r0, double fp0) {
-    uint32_t pc = Read<int32_t>(code);
-    uint32_t opcode = Read<int32_t>(code);
-    uint32_t reg_mode = Read<int32_t>(code);
-
-    if (v8_flags.trace_drumbrake_execution) {
-      wasm_runtime->Trace(
-          "@%-3u:         %-24s: ", pc,
-          wasm::WasmOpcodes::OpcodeName(static_cast<WasmOpcode>(opcode)));
-      wasm_runtime->PrintStack(sp, static_cast<RegMode>(reg_mode), r0, fp0);
-    }
-
-    NextOp();
-  }
-
   INSTRUCTION_HANDLER_FUNC trace_UpdateStack(
       const uint8_t* code, uint32_t* sp, WasmInterpreterRuntime* wasm_runtime,
       int64_t r0, double fp0) {
@@ -8303,9 +8286,8 @@ WasmInstruction WasmBytecodeGenerator::DecodeInstruction(pc_t pc,
 
 #define LOAD_CASE(name, ctype, mtype, rep, type, opcode)                       \
   case kExpr##name: {                                                          \
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);                      \
     MemoryAccessImmediate imm(&decoder, wasm_code_->at(pc + 1), sizeof(ctype), \
-                              false, is_rmw, Decoder::kNoValidation);          \
+                              Decoder::kNoValidation);\
     len = 1 + imm.length;                                                      \
     optional.memory_access.offset = imm.offset;                                \
     optional.memory_access.memory_index = imm.mem_index;                       \
@@ -8329,9 +8311,8 @@ WasmInstruction WasmBytecodeGenerator::DecodeInstruction(pc_t pc,
 
 #define STORE_CASE(name, ctype, mtype, rep, type, opcode)                      \
   case kExpr##name: {                                                          \
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);                      \
     MemoryAccessImmediate imm(&decoder, wasm_code_->at(pc + 1), sizeof(ctype), \
-                              false, is_rmw, Decoder::kNoValidation);          \
+                              Decoder::kNoValidation);\
     len = 1 + imm.length;                                                      \
     optional.memory_access.offset = imm.offset;                                \
     optional.memory_access.memory_index = imm.mem_index;                       \
@@ -8731,10 +8712,9 @@ void WasmBytecodeGenerator::DecodeAtomicOp(WasmOpcode opcode,
     case kExprAtomicNotify:
     case kExprI32AtomicWait: {
       MachineType memtype = MachineType::Uint32();
-      bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);
       MemoryAccessImmediate imm(decoder, code->at(pc + *len),
                                 ElementSizeLog2Of(memtype.representation()),
-                                false, is_rmw, Decoder::kNoValidation);
+                                Decoder::kNoValidation);
       optional->memory_access.offset = imm.offset;
       optional->memory_access.memory_index = imm.mem_index;
       *len += imm.length;
@@ -8742,10 +8722,9 @@ void WasmBytecodeGenerator::DecodeAtomicOp(WasmOpcode opcode,
     }
     case kExprI64AtomicWait: {
       MachineType memtype = MachineType::Uint64();
-      bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);
       MemoryAccessImmediate imm(decoder, code->at(pc + *len),
                                 ElementSizeLog2Of(memtype.representation()),
-                                false, is_rmw, Decoder::kNoValidation);
+                                Decoder::kNoValidation);
       optional->memory_access.offset = imm.offset;
       optional->memory_access.memory_index = imm.mem_index;
       *len += imm.length;
@@ -8758,10 +8737,9 @@ void WasmBytecodeGenerator::DecodeAtomicOp(WasmOpcode opcode,
 #define ATOMIC_BINOP(name, Type, ctype, type, op_ctype, op_type, operation) \
   case kExpr##name: {                                                       \
     MachineType memtype = MachineType::Type();                              \
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);                   \
     MemoryAccessImmediate imm(decoder, code->at(pc + *len),                 \
                               ElementSizeLog2Of(memtype.representation()),  \
-                              false, is_rmw, Decoder::kNoValidation);       \
+                              Decoder::kNoValidation);\
     optional->memory_access.offset = imm.offset;                            \
     optional->memory_access.memory_index = imm.mem_index;                   \
     *len += imm.length;                                                     \
@@ -8773,10 +8751,9 @@ void WasmBytecodeGenerator::DecodeAtomicOp(WasmOpcode opcode,
 #define ATOMIC_OP(name, Type, ctype, type, op_ctype, op_type)              \
   case kExpr##name: {                                                      \
     MachineType memtype = MachineType::Type();                             \
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);                  \
     MemoryAccessImmediate imm(decoder, code->at(pc + *len),                \
                               ElementSizeLog2Of(memtype.representation()), \
-                              false, is_rmw, Decoder::kNoValidation);      \
+                              Decoder::kNoValidation);\
     optional->memory_access.offset = imm.offset;                           \
     optional->memory_access.memory_index = imm.mem_index;                  \
     *len += imm.length;                                                    \
@@ -9549,7 +9526,6 @@ RegMode WasmBytecodeGenerator::DoEncodeInstruction(const WasmInstruction& instr,
   }
 
   if (v8_flags.trace_drumbrake_execution) {
-    EMIT_INSTR_HANDLER(s2s_TraceInstruction);
     EmitI32Const(instr.pc);
     EmitI32Const(instr.opcode);
     EmitI32Const(static_cast<int>(curr_reg_mode));

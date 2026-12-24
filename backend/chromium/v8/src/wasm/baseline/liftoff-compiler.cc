@@ -1293,12 +1293,6 @@ class LiftoffCompiler {
     StackCheck(decoder, 0);
 
     if (V8_UNLIKELY(v8_flags.trace_wasm)) TraceFunctionEntry(decoder);
-
-    if (EnableCompilationHintsInfrastructure()) {
-      base::MutexGuard mutex(&decoder->module_->compilation_hints_mutex);
-      decoder->module_->feedback_slots_to_wire_byte_offsets.emplace(
-          func_index_, std::vector<uint32_t>());
-    }
   }
 
   void GenerateOutOfLineCode(OutOfLineCode* ool) {
@@ -2985,12 +2979,6 @@ class LiftoffCompiler {
       default:
         UNREACHABLE();
     }
-  }
-
-  void TraceInstruction(FullDecoder* decoder, uint32_t markid) {
-#if V8_TARGET_ARCH_X64
-    __ emit_trace_instruction(markid);
-#endif
   }
 
   void I32Const(FullDecoder* decoder, Value* result, int32_t value) {
@@ -10500,12 +10488,6 @@ class LiftoffCompiler {
                       FeedbackConstants::kHeaderSlots <
                   static_cast<size_t>(std::numeric_limits<int>::max()));
 
-    if (EnableCompilationHintsInfrastructure()) {
-      base::MutexGuard mutex(&decoder->module_->compilation_hints_mutex);
-      decoder->module_->feedback_slots_to_wire_byte_offsets[func_index_]
-          .push_back(decoder->pc_relative_offset());
-    }
-
     return static_cast<int>(encountered_call_instructions_.size() *
                                 FeedbackConstants::kSlotsPerInstruction +
                             FeedbackConstants::kHeaderSlots);
@@ -10575,11 +10557,6 @@ class LiftoffCompiler {
     if (instance == no_reg) instance = fallback;
     __ LoadInstanceDataFromFrame(instance);
     return instance;
-  }
-
-  bool EnableCompilationHintsInfrastructure() {
-    return v8_flags.wasm_generate_compilation_hints ||
-           v8_flags.trace_wasm_generate_compilation_hints;
   }
 
   static constexpr WasmOpcode kNoOutstandingOp = kExprUnreachable;

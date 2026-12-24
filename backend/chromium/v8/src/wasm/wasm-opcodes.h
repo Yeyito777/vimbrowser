@@ -957,7 +957,6 @@ class V8_EXPORT_PRIVATE WasmOpcodes {
   static constexpr bool IsExternRefOpcode(WasmOpcode);
   static constexpr bool IsThrowingOpcode(WasmOpcode);
   static constexpr bool IsRelaxedSimdOpcode(WasmOpcode);
-  static constexpr bool IsAtomicRmwOpcode(WasmOpcode);
 #if DEBUG
   static constexpr bool IsMemoryAccessOpcode(WasmOpcode);
 #endif  // DEBUG
