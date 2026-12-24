@@ -155,7 +155,6 @@ namespace internal {
   V(kFunctionBeingDebugged, "Function is being debugged")                    \
   V(kDetachedNativeContext, "The native context is detached")                \
   V(kCancelled, "Job got cancelled")                                         \
-  V(kLiveEdit, "LiveEdit")
 
 #define ERROR_MESSAGES_CONSTANTS(C, T) C,
 enum class BailoutReason : uint8_t {

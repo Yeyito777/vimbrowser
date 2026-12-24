@@ -53,7 +53,7 @@ class V8DebuggerScript {
   enum class Language { JavaScript, WebAssembly };
 
   V8DebuggerScript(v8::Isolate* isolate, v8::Local<v8::debug::Script> script,
-                   bool isLiveEdit, V8DebuggerAgentImpl* agent,
+                   V8DebuggerAgentImpl* agent,
                    V8InspectorClient* client);
   ~V8DebuggerScript() = default;
   V8DebuggerScript(const V8DebuggerScript&) = delete;
@@ -76,16 +76,12 @@ class V8DebuggerScript {
   int endColumn() const { return m_endColumn; }
   int codeOffset() const;
   int executionContextId() const { return m_executionContextId; }
-  bool isLiveEdit() const { return m_isLiveEdit; }
   bool isModule() const { return m_isModule; }
   int length() const;
 
   void setSourceURL(const String16&);
   void setSourceMappingURL(const String16&);
   void setBuildId(const String16&);
-  void setSource(const String16& source, bool preview,
-                 bool allowTopFrameLiveEditing,
-                 v8::debug::LiveEditResult* result);
 
   bool getPossibleBreakpoints(const v8::debug::Location& start,
                               const v8::debug::Location& end,
@@ -132,7 +128,6 @@ class V8DebuggerScript {
   String16 m_sourceMappingURL;
   mutable String16 m_buildId;
   Language m_language;
-  bool m_isLiveEdit = false;
   bool m_isModule = false;
   mutable String16 m_hash;
   int m_startLine = 0;
