@@ -176,11 +176,11 @@ struct FieldAccess {
                    (write_barrier_kind == kMapWriteBarrier ||
                     write_barrier_kind == kNoWriteBarrier ||
                     write_barrier_kind == kAssertNoWriteBarrier));
-    #if !defined(OFFICIAL_BUILD)
-      this->creator_mnemonic = creator_mnemonic;
-    #else
-      this->creator_mnemonic = nullptr;
-    #endif
+#ifdef DEBUG
+    this->creator_mnemonic = creator_mnemonic;
+#else
+    this->creator_mnemonic = nullptr;
+#endif
   }
 
   int tag() const { return base_is_tagged == kTaggedBase ? kHeapObjectTag : 0; }
