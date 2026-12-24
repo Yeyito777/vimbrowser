@@ -14,6 +14,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import time
 
@@ -68,6 +69,48 @@ def resize_window(browser, width, height):
         x.close()
 
 
+def viewport(browser, tab):
+    return json.loads(browser.js(
+        tab, "JSON.stringify([innerWidth, innerHeight, devicePixelRatio])"))
+
+
+def settle(browser, tab):
+    """Wait for a picture of the visible page at its final size.
+
+    Until a new surface has its first frame, or if another resize replaces it, a
+    screenshot can fail. Only this preparation may repeat one. It checks no pixels.
+    Every capture that is compared must work the first time.
+    """
+    def steady():
+        size = viewport(browser, tab)
+        browser.js(tab, "window.framed = false; requestAnimationFrame(() =>"
+                        " requestAnimationFrame(() => { framed = true; })); 0")
+        until(lambda: browser.js(tab, "framed && !document.hidden"), "two frames", 30)
+        return viewport(browser, tab) == size
+
+    until(steady, "a steady size", 30)
+    document = browser.js(tab, "performance.timeOrigin")
+
+    def drawn():
+        try:
+            return browser.json("screenshot", tab)
+        except RuntimeError as error:
+            if str(error) != "screenshot: ERR screenshot failed or document changed":
+                raise
+            assert browser.js(tab, "performance.timeOrigin") == document, "page changed"
+            print("no picture yet, trying again", file=sys.stderr)
+            return None
+
+    until(drawn, "a first picture", 60)
+
+
+def resized(browser, tab, change, axis):
+    before = viewport(browser, tab)[axis]
+    change()
+    until(lambda: viewport(browser, tab)[axis] != before, "the new size", 30)
+    settle(browser, tab)
+
+
 def capture(browser, tab):
     """The pixels once two captures in a row agree."""
     previous = []
@@ -82,6 +125,10 @@ def capture(browser, tab):
         return None
 
     image = until(settled, "a steady picture")
+    # Ask only now. JavaScript would wake a hidden page before its capture does.
+    width, height, scale = viewport(browser, tab)
+    assert (abs(image.width - width * scale) <= 1 and
+            abs(image.height - height * scale) <= 1), (image.size, width, height, scale)
     colors = image.getcolors(1 << 24)
     assert len(colors) > 100, f"{len(colors)} colors, the page is not painted"
     return previous[-1]
@@ -89,19 +136,15 @@ def capture(browser, tab):
 
 def views(browser, tab):
     """The page at each width and scroll offset."""
-    def viewport():
-        return browser.js(tab, "innerWidth + 'x' + innerHeight")
-
-    layouts = [("sidebar", lambda: browser.ipc("sidebar-visibility", "on")),
-               ("wide", lambda: browser.ipc("sidebar-visibility", "off"))]
+    # The sidebar only changes the width. Wait for the height of a new window.
+    layouts = [("sidebar", 0, lambda: browser.ipc("sidebar-visibility", "on")),
+               ("wide", 0, lambda: browser.ipc("sidebar-visibility", "off"))]
     if not MAC:
-        layouts += [("small", lambda: resize_window(browser, 760, 560)),
-                    ("large", lambda: resize_window(browser, 1280, 800))]
+        layouts += [("small", 1, lambda: resize_window(browser, 760, 560)),
+                    ("large", 1, lambda: resize_window(browser, 1280, 800))]
     result = {}
-    for name, change in layouts:
-        before = viewport()
-        change()
-        until(lambda: viewport() != before, "the new size")
+    for name, axis, change in layouts:
+        resized(browser, tab, change, axis)
         for y in (0, 350, 9001, 1 << 30, 40):
             browser.js(tab, f"scrollTo(0, {y});"
                        f"document.querySelector('.box').scrollTop = {y % 1000}; 0")
@@ -122,16 +165,20 @@ def check(browser):
     browser.ipc("open-tab", "about:blank")
     other = until(lambda: next((t["id"] for t in browser.json("tabs")["tabs"]
                                 if t["id"] != tab), None), "another tab")
-    until(lambda: browser.js(tab, "document.querySelectorAll('.row').length") == 1500,
-          "the page")
+    until(lambda: browser.js(tab, "document.readyState === 'complete' &&"
+                                  " document.querySelectorAll('.row').length === 1500"),
+          "the page", 30)
     if MAC:
         # A never-shown window also hides the selected tab on macOS.
         browser.ipc("tab-activity", tab, 300000)
-    # Start from the size and sidebar that views() ends with.
-    browser.ipc("sidebar-visibility", "off")
+    # Start from the size and sidebar that views() ends with. Every step waits for
+    # a change, so that none is still under way when the next one starts.
+    if browser.json("sidebar")["visible"]:
+        resized(browser, tab, lambda: browser.ipc("sidebar-visibility", "off"), 0)
     if not MAC:
-        resize_window(browser, 1280, 800)
-    capture(browser, tab)
+        resized(browser, tab, lambda: resize_window(browser, 760, 560), 1)
+        resized(browser, tab, lambda: resize_window(browser, 1280, 800), 1)
+    settle(browser, tab)
     first = views(browser, tab)
     assert len(set(first.values())) > len(first) // 2, "the views do not differ"
 
@@ -147,6 +194,9 @@ def check(browser):
         browser.ipc("tab-activity", tab, 0)
         time.sleep(0.5)
         browser.ipc("tab-focus", tab)
+        until(lambda: browser.json("tabs")["visible_tabid"] == tab, "the page's tab")
+        if not MAC:
+            settle(browser, tab)
         assert capture(browser, tab) == visible, "changed after a tab switch"
     if MAC:
         browser.ipc("tab-activity", tab, 300000)
