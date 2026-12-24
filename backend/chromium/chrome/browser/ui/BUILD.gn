@@ -72,8 +72,6 @@ static_library("ui") {
     "webui/flags/flags_ui.h",
     "webui/flags/flags_ui_handler.h",
     "webui/interstitials/interstitial_ui.h",
-    "webui/location_internals/location_internals_handler.h",
-    "webui/location_internals/location_internals_ui.h",
     "webui/log_web_ui_url.cc",
     "webui/log_web_ui_url.h",
     "webui/media/media_engagement_ui.h",

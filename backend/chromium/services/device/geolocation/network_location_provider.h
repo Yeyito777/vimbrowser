@@ -22,7 +22,6 @@
 #include "services/device/geolocation/network_location_request.h"
 #include "services/device/geolocation/wifi_data_provider_handle.h"
 #include "services/device/public/cpp/geolocation/location_provider.h"
-#include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
 
 namespace device {
@@ -30,18 +29,10 @@ class PositionCache;
 
 class NetworkLocationProvider : public LocationProvider {
  public:
-  using NetworkRequestCallback =
-      base::RepeatingCallback<void(std::vector<mojom::AccessPointDataPtr>)>;
-  using NetworkResponseCallback =
-      base::RepeatingCallback<void(mojom::NetworkLocationResponsePtr)>;
-
   NetworkLocationProvider(
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
       const std::string& api_key,
-      PositionCache* position_cache,
-      base::RepeatingClosure internals_updated_closure,
-      NetworkRequestCallback network_request_callback,
-      NetworkResponseCallback network_response_callback);
+      PositionCache* position_cache);
 
   NetworkLocationProvider(const NetworkLocationProvider&) = delete;
   NetworkLocationProvider& operator=(const NetworkLocationProvider&) = delete;
@@ -49,7 +40,6 @@ class NetworkLocationProvider : public LocationProvider {
   ~NetworkLocationProvider() override;
 
   // LocationProvider implementation
-  void FillDiagnostics(mojom::GeolocationDiagnostics& diagnostics) override;
   void SetUpdateCallback(const LocationProviderUpdateCallback& cb) override;
   void StartProvider(bool high_accuracy) override;
   void StopProvider() override;
@@ -70,11 +60,6 @@ class NetworkLocationProvider : public LocationProvider {
   // The wifi data provider, acquired via global factories. Valid between
   // StartProvider() and StopProvider(), and checked via IsStarted().
   std::unique_ptr<WifiDataProviderHandle> wifi_data_provider_handle_;
-
-  // True if the provider was started with high accuracy enabled.
-  // `high_accuracy_` does not modify the behavior of this provider, it is only
-  // stored for diagnostics.
-  bool high_accuracy_ = false;
 
   WifiDataProviderHandle::WifiDataUpdateCallback wifi_data_update_callback_;
 
@@ -99,16 +84,6 @@ class NetworkLocationProvider : public LocationProvider {
   const std::unique_ptr<NetworkLocationRequest> request_;
 
   base::ThreadChecker thread_checker_;
-
-  base::RepeatingClosure internals_updated_closure_;
-
-  // Called when a network request is sent to provide the request data to
-  // diagnostics observers.
-  NetworkRequestCallback network_request_callback_;
-
-  // Called when a network response is received to provide the response data to
-  // diagnostics observers.
-  NetworkResponseCallback network_response_callback_;
 
   // Indicates whether at least one valid position update has been received.
   bool position_received_ = false;

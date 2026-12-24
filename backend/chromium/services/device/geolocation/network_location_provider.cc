@@ -4,8 +4,6 @@
 
 #include "services/device/geolocation/network_location_provider.h"
 
-#include <algorithm>
-#include <iterator>
 #include <utility>
 
 #include "base/feature_list.h"
@@ -47,10 +45,7 @@ const int kLastPositionMaxAgeSeconds = 10 * 60;  // 10 minutes
 NetworkLocationProvider::NetworkLocationProvider(
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
     const std::string& api_key,
-    PositionCache* position_cache,
-    base::RepeatingClosure internals_updated_closure,
-    NetworkRequestCallback network_request_callback,
-    NetworkResponseCallback network_response_callback)
+    PositionCache* position_cache)
     : wifi_data_update_callback_(
           base::BindRepeating(&NetworkLocationProvider::OnWifiDataUpdate,
                               base::Unretained(this))),
@@ -62,46 +57,14 @@ NetworkLocationProvider::NetworkLocationProvider(
           std::move(url_loader_factory),
           api_key,
           base::BindRepeating(&NetworkLocationProvider::OnLocationResponse,
-                              base::Unretained(this)))),
-      internals_updated_closure_(std::move(internals_updated_closure)),
-      network_request_callback_(std::move(network_request_callback)),
-      network_response_callback_(std::move(network_response_callback)) {
+                              base::Unretained(this)))) {
   DCHECK(position_cache_);
-  CHECK(internals_updated_closure_);
-  CHECK(network_request_callback_);
-  CHECK(network_response_callback_);
 }
 
 NetworkLocationProvider::~NetworkLocationProvider() {
   DCHECK(thread_checker_.CalledOnValidThread());
   if (start_time_) {
     StopProvider();
-  }
-}
-
-void NetworkLocationProvider::FillDiagnostics(
-    mojom::GeolocationDiagnostics& diagnostics) {
-  if (start_time_) {
-    if (high_accuracy_) {
-      diagnostics.provider_state =
-          mojom::GeolocationDiagnostics::ProviderState::kHighAccuracy;
-    } else {
-      diagnostics.provider_state =
-          mojom::GeolocationDiagnostics::ProviderState::kLowAccuracy;
-    }
-  } else {
-    diagnostics.provider_state =
-        mojom::GeolocationDiagnostics::ProviderState::kStopped;
-  }
-  diagnostics.network_location_diagnostics =
-      mojom::NetworkLocationDiagnostics::New();
-  std::ranges::transform(
-      wifi_data_.access_point_data,
-      std::back_inserter(
-          diagnostics.network_location_diagnostics->access_point_data),
-      [](const auto& access_point) { return access_point.Clone(); });
-  if (!wifi_timestamp_.is_null()) {
-    diagnostics.network_location_diagnostics->wifi_timestamp = wifi_timestamp_;
   }
 }
 
@@ -116,7 +79,6 @@ void NetworkLocationProvider::OnPermissionGranted() {
   is_permission_granted_ = true;
   if (!was_permission_granted && start_time_) {
     RequestPosition();
-    internals_updated_closure_.Run();
   }
 }
 
@@ -148,8 +110,6 @@ void NetworkLocationProvider::OnWifiDataUpdate() {
       << is_wifi_data_complete_ << " delayed=" << delayed;
   if (is_wifi_data_complete_ || delayed)
     RequestPosition();
-
-  internals_updated_closure_.Run();
 }
 
 void NetworkLocationProvider::OnLocationResponse(LocationResponseResult result,
@@ -184,15 +144,11 @@ void NetworkLocationProvider::OnLocationResponse(LocationResponseResult result,
   if (!location_provider_update_callback_.is_null()) {
     location_provider_update_callback_.Run(this, std::move(result.position));
   }
-  internals_updated_closure_.Run();
-  network_response_callback_.Run(std::move(result.raw_response));
 }
 
 void NetworkLocationProvider::StartProvider(bool high_accuracy) {
   GEOLOCATION_LOG(DEBUG) << "Start provider: high_accuracy=" << high_accuracy;
   DCHECK(thread_checker_.CalledOnValidThread());
-
-  high_accuracy_ = high_accuracy;
 
   if (start_time_) {
     return;
@@ -332,8 +288,6 @@ void NetworkLocationProvider::RequestPosition() {
       })");
   request_->MakeRequest(wifi_data_, wifi_timestamp_, partial_traffic_annotation,
                         NetworkLocationRequestSource::kNetworkLocationProvider);
-
-  network_request_callback_.Run(request_->GetRequestDataForDiagnostics());
 }
 
 }  // namespace device

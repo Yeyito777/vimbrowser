@@ -17,14 +17,12 @@
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "services/device/geolocation/geolocation_provider.h"
 #include "services/device/geolocation/geolocation_provider_impl.h"
-#include "services/device/geolocation/public_ip_address_geolocation_provider.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
 #include "services/device/public/mojom/device_service.mojom.h"
 #include "services/device/public/mojom/fingerprint.mojom.h"
 #include "services/device/public/mojom/geolocation.mojom.h"
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/device/public/mojom/geolocation_control.mojom.h"
-#include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/device/public/mojom/power_monitor.mojom.h"
 #include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/device/public/mojom/sensor_provider.mojom.h"
@@ -51,7 +49,6 @@ class SingleThreadTaskRunner;
 }
 
 namespace network {
-class NetworkConnectionTracker;
 class SharedURLLoaderFactory;
 }  // namespace network
 
@@ -66,13 +63,12 @@ class PressureManagerImpl;
 class DeviceService;
 class GeolocationSystemPermissionManager;
 class PowerMonitorMessageBroadcaster;
-class PublicIpAddressLocationNotifier;
 class SensorProviderImpl;
 class TimeZoneMonitor;
 
-// NOTE: See the comments on the definitions of PublicIpAddressLocationNotifier,
-// |WakeLockContextCallback|, |CustomLocationProviderCallback| and
-// NFCDelegate.java to understand the semantics and usage of these parameters.
+// NOTE: See the comments on the definitions of |WakeLockContextCallback| and
+// |CustomLocationProviderCallback| to understand the semantics and usage of
+// these parameters.
 struct DeviceServiceParams {
   DeviceServiceParams();
   ~DeviceServiceParams();
@@ -80,8 +76,6 @@ struct DeviceServiceParams {
   scoped_refptr<base::SingleThreadTaskRunner> file_task_runner;
   scoped_refptr<base::SingleThreadTaskRunner> io_task_runner;
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory;
-  raw_ptr<network::NetworkConnectionTracker> network_connection_tracker =
-      nullptr;
   std::string geolocation_api_key;
   CustomLocationProviderCallback custom_location_provider_callback;
   bool use_gms_core_location_provider = false;
@@ -138,8 +132,6 @@ class DeviceService : public mojom::DeviceService {
       mojo::PendingReceiver<mojom::GeolocationContext> receiver) override;
   void BindGeolocationControl(
       mojo::PendingReceiver<mojom::GeolocationControl> receiver) override;
-  void BindGeolocationInternals(
-      mojo::PendingReceiver<mojom::GeolocationInternals> receiver) override;
 
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
   void BindInputDeviceManager(
@@ -161,10 +153,6 @@ class DeviceService : public mojom::DeviceService {
   void BindPowerMonitor(
       mojo::PendingReceiver<mojom::PowerMonitor> receiver) override;
 
-  void BindPublicIpAddressGeolocationProvider(
-      mojo::PendingReceiver<mojom::PublicIpAddressGeolocationProvider> receiver)
-      override;
-
   void BindScreenOrientationListener(
       mojo::PendingReceiver<mojom::ScreenOrientationListener> receiver)
       override;
@@ -183,16 +171,10 @@ class DeviceService : public mojom::DeviceService {
   mojo::ReceiverSet<mojom::DeviceService> receivers_;
   std::unique_ptr<PowerMonitorMessageBroadcaster>
       power_monitor_message_broadcaster_;
-  std::unique_ptr<PublicIpAddressGeolocationProvider>
-      public_ip_address_geolocation_provider_;
   std::unique_ptr<SensorProviderImpl> sensor_provider_;
   std::unique_ptr<TimeZoneMonitor> time_zone_monitor_;
   scoped_refptr<base::SingleThreadTaskRunner> file_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> io_task_runner_;
-  scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
-  raw_ptr<network::NetworkConnectionTracker> network_connection_tracker_;
-
-  const std::string geolocation_api_key_;
   WakeLockContextCallback wake_lock_context_callback_;
   WakeLockProvider wake_lock_provider_;
 

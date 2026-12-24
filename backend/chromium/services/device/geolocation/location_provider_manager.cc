@@ -74,20 +74,14 @@ LocationProviderManager::LocationProviderManager(
     GeolocationSystemPermissionManager* geolocation_system_permission_manager,
     const scoped_refptr<network::SharedURLLoaderFactory>& url_loader_factory,
     const std::string& api_key,
-    std::unique_ptr<PositionCache> position_cache,
-    base::RepeatingClosure internals_updated_closure,
-    NetworkLocationProvider::NetworkRequestCallback network_request_callback,
-    NetworkLocationProvider::NetworkResponseCallback network_response_callback)
+    std::unique_ptr<PositionCache> position_cache)
     : custom_location_provider_getter_(
           std::move(custom_location_provider_getter)),
       geolocation_system_permission_manager_(
           geolocation_system_permission_manager),
       url_loader_factory_(url_loader_factory),
       api_key_(api_key),
-      position_cache_(std::move(position_cache)),
-      internals_updated_closure_(std::move(internals_updated_closure)),
-      network_request_callback_(std::move(network_request_callback)),
-      network_response_callback_(std::move(network_response_callback)) {
+      position_cache_(std::move(position_cache)) {
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   // On Android and iOS, default to using the platform location provider.
   provider_manager_mode_ = kPlatformOnly;
@@ -267,9 +261,6 @@ void LocationProviderManager::OnLocationUpdate(
               NewNetworkLocationProvider(url_loader_factory_, api_key_);
           RegisterProvider(*network_location_provider_.get());
           network_location_provider_->StartProvider(enable_high_accuracy_);
-          // Notify GeolocationProviderImpl of the location provider manager
-          // mode change.
-          internals_updated_closure_.Run();
           // Skip location update and wait for the network location provider to
           // provide an update.
           return;
@@ -323,40 +314,6 @@ const mojom::GeopositionResult* LocationProviderManager::GetPosition() {
   }
 }
 
-void LocationProviderManager::FillDiagnostics(
-    mojom::GeolocationDiagnostics& diagnostics) {
-  if (!is_running_) {
-    diagnostics.provider_state =
-        mojom::GeolocationDiagnostics::ProviderState::kStopped;
-    return;
-  }
-
-  diagnostics.location_provider_manager_mode = provider_manager_mode_;
-
-  switch (provider_manager_mode_) {
-    case kHybridPlatform:
-    case kHybridPlatform2:
-    case kPlatformOnly:
-      return platform_location_provider_->FillDiagnostics(diagnostics);
-    case kNetworkOnly:
-    case kHybridFallbackNetwork:
-      return network_location_provider_->FillDiagnostics(diagnostics);
-    case kCustomOnly:
-      return custom_location_provider_->FillDiagnostics(diagnostics);
-  }
-  if (position_cache_) {
-    diagnostics.position_cache_diagnostics =
-        mojom::PositionCacheDiagnostics::New();
-    position_cache_->FillDiagnostics(*diagnostics.position_cache_diagnostics);
-  }
-  if (WifiPollingPolicy::IsInitialized()) {
-    diagnostics.wifi_polling_policy_diagnostics =
-        mojom::WifiPollingPolicyDiagnostics::New();
-    WifiPollingPolicy::Get()->FillDiagnostics(
-        *diagnostics.wifi_polling_policy_diagnostics);
-  }
-}
-
 void LocationProviderManager::SetUpdateCallback(
     const LocationProviderUpdateCallback& callback) {
   DCHECK(!callback.is_null());
@@ -369,9 +326,7 @@ LocationProviderManager::NewNetworkLocationProvider(
     const std::string& api_key) {
   DCHECK(url_loader_factory);
   return std::make_unique<NetworkLocationProvider>(
-      std::move(url_loader_factory), api_key, position_cache_.get(),
-      internals_updated_closure_, network_request_callback_,
-      network_response_callback_);
+      std::move(url_loader_factory), api_key, position_cache_.get());
 }
 
 std::unique_ptr<LocationProvider>

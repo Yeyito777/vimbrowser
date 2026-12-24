@@ -33,8 +33,6 @@ broken DhcpWpadUrlClient mac
 broken DiscoveryObserver linux
 broken DiscoveryObserver mac
 broken ExternalBeginFrameControllerClient linux
-broken GeolocationInternalsObserver linux
-broken GeolocationInternalsObserver mac
 broken HeapProfiler linux
 broken HeapProfiler mac
 broken HelpBubbleHandlerFactory linux

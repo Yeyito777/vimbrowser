@@ -15,8 +15,6 @@ interface Geolocation {
   //
   // Note: This method is intended to help the provider decide how to balance
   // power consumption against accuracy and does not guarantee coarseness.
-  // Clients that require a coarse position estimate must use
-  // PublicIpAddressGeolocationProvider.
   SetHighAccuracyHint(bool high_accuracy);
 
   // Use this method to get notified of future position updates, by calling

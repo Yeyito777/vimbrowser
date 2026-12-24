@@ -14,7 +14,6 @@
 #include "services/device/device_service.h"
 #include "services/device/public/cpp/geolocation/location_provider.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
-#include "services/network/test/test_network_connection_tracker.h"
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 #include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
@@ -42,8 +41,6 @@ std::unique_ptr<DeviceService> CreateTestDeviceService(
   params->file_task_runner = std::move(file_task_runner);
   params->io_task_runner = std::move(io_task_runner);
   params->url_loader_factory = std::move(url_loader_factory);
-  params->network_connection_tracker =
-      network::TestNetworkConnectionTracker::GetInstance();
   params->geolocation_api_key = kTestGeolocationApiKey;
   params->custom_location_provider_callback =
       base::BindRepeating(&GetCustomLocationProviderForTest);
@@ -59,9 +56,7 @@ DeviceServiceTestBase::DeviceServiceTestBase()
     : file_task_runner_(base::ThreadPool::CreateSingleThreadTaskRunner(
           {base::MayBlock(), base::TaskPriority::BEST_EFFORT})),
       io_task_runner_(base::ThreadPool::CreateSingleThreadTaskRunner(
-          {base::TaskPriority::USER_VISIBLE})),
-      network_connection_tracker_(
-          network::TestNetworkConnectionTracker::CreateInstance()) {}
+          {base::TaskPriority::USER_VISIBLE})) {}
 
 DeviceServiceTestBase::~DeviceServiceTestBase() = default;
 

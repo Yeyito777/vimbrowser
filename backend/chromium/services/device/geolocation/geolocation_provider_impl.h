@@ -14,16 +14,12 @@
 #include "base/threading/thread.h"
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "mojo/public/cpp/bindings/receiver_set.h"
-#include "mojo/public/cpp/bindings/remote_set.h"
 #include "services/device/geolocation/geolocation_provider.h"
 #include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
 #include "services/device/public/cpp/geolocation/location_provider.h"
 #include "services/device/public/cpp/geolocation/location_system_permission_status.h"
 #include "services/device/public/mojom/geolocation_control.mojom.h"
-#include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
@@ -72,7 +68,6 @@ using CustomLocationProviderCallback =
 class GeolocationProviderImpl
     : public GeolocationProvider,
       public mojom::GeolocationControl,
-      public mojom::GeolocationInternals,
       public base::Thread
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
     ,
@@ -123,9 +118,6 @@ class GeolocationProviderImpl
   void BindGeolocationControlReceiver(
       mojo::PendingReceiver<mojom::GeolocationControl> receiver);
 
-  void BindGeolocationInternalsReceiver(
-      mojo::PendingReceiver<mojom::GeolocationInternals> receiver);
-
   // mojom::GeolocationControl implementation:
   void UserDidOptIntoLocationServices() override;
 
@@ -145,15 +137,6 @@ class GeolocationProviderImpl
   // registered.
   void SetLocationProviderManagerForTesting(
       std::unique_ptr<LocationProvider> location_provider_manager);
-
-  // mojom::GeolocationInternals implementation:
-  void AddInternalsObserver(
-      mojo::PendingRemote<mojom::GeolocationInternalsObserver> observer,
-      AddInternalsObserverCallback callback) override;
-
-  // Calls OnInternalsUpdated on the geolocation thread to simulate updated
-  // diagnostics in tests.
-  void SimulateInternalsUpdatedForTesting();
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   // GeolocationSystemPermissionManager::PermissionObserver implementation.
@@ -183,9 +166,8 @@ class GeolocationProviderImpl
   void StopProviders();
 
   // Starts the geolocation providers or updates their options (delegates to
-  // location_provider_manager). If `enable_diagnostics` is true, also enables
-  // geolocation diagnostics.
-  void StartProviders(bool enable_high_accuracy, bool enable_diagnostics);
+  // location_provider_manager).
+  void StartProviders(bool enable_high_accuracy);
 
   // Updates the providers on the geolocation thread, which must be running.
   void InformProvidersPermissionGranted();
@@ -196,44 +178,6 @@ class GeolocationProviderImpl
   // Thread
   void Init() override;
   void CleanUp() override;
-
-  // Notifies internals observers that new diagnostic data is available. Must be
-  // called on the main thread.
-  void NotifyInternalsUpdated(mojom::GeolocationDiagnosticsPtr diagnostics);
-
-  // Notifies internals observers that a request was sent to the location
-  // service.
-  void NotifyNetworkLocationRequested(
-      std::vector<mojom::AccessPointDataPtr> request);
-
-  // Notifies internals observers that a response was received from the location
-  // service.
-  void NotifyNetworkLocationReceived(
-      mojom::NetworkLocationResponsePtr response);
-
-  // Called on the main thread when an internals observer disconnects.
-  void OnInternalsObserverDisconnected(mojo::RemoteSetElementId element_id);
-
-  // Called on the geolocation thread when new diagnostic data is available.
-  void OnInternalsUpdated();
-
-  // Called on the geolocation thread when a request is sent to the location
-  // service. `request` contains the information about nearby access points
-  // sent to the service.
-  void OnNetworkLocationRequested(
-      std::vector<mojom::AccessPointDataPtr> request);
-
-  // Called on the geolocation thread when a response is received from the
-  // location service. `response` is the received location estimate, or nullptr
-  // if no location estimate was received.
-  void OnNetworkLocationReceived(mojom::NetworkLocationResponsePtr response);
-
-  // Enables geolocation diagnostics and returns the most recent diagnostic
-  // data. Must be called on the geolocation thread.
-  mojom::GeolocationDiagnosticsPtr EnableAndGetDiagnosticsOnGeolocationThread();
-
-  // Disables geolocation diagnostics. Must be called on the geolocation thread.
-  void DisableDiagnosticsOnGeolocationThread();
 
   // Called on main thread to post a task to start providers on geolocation
   // thread.
@@ -271,13 +215,6 @@ class GeolocationProviderImpl
   std::unique_ptr<LocationProvider> location_provider_manager_;
 
   mojo::Receiver<mojom::GeolocationControl> control_receiver_{this};
-
-  mojo::ReceiverSet<mojom::GeolocationInternals> internals_receivers_;
-  mojo::RemoteSet<mojom::GeolocationInternalsObserver> internals_observers_;
-
-  // If enabled, calling OnInternalsUpdated collects diagnostic information and
-  // sends it to `internals_observers_`.
-  bool diagnostics_enabled_ = false;
 
   // This indicate the accuracy mode of the location provider while it is
   // running.

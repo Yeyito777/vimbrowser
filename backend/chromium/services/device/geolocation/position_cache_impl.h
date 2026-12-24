@@ -55,8 +55,6 @@ class PositionCacheImpl
   void SetLastUsedNetworkPosition(
       const mojom::GeopositionResult& result) override;
 
-  void FillDiagnostics(mojom::PositionCacheDiagnostics& diagnostics) override;
-
   // net::NetworkChangeNotifier::NetworkChangeObserver
   void OnNetworkChanged(
       net::NetworkChangeNotifier::ConnectionType type) override;
@@ -93,10 +91,6 @@ class PositionCacheImpl
   raw_ptr<const base::TickClock> clock_;
   std::vector<CacheEntry> data_;
   mojom::GeopositionResultPtr last_used_result_;
-  std::optional<base::Time> last_hit_;
-  std::optional<base::Time> last_miss_;
-  int hit_count_ = 0;
-  int miss_count_ = 0;
 };
 
 }  // namespace device

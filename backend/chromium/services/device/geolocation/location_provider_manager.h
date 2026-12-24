@@ -44,11 +44,7 @@ class LocationProviderManager : public LocationProvider {
       GeolocationSystemPermissionManager* geolocation_system_permission_manager,
       const scoped_refptr<network::SharedURLLoaderFactory>& url_loader_factory,
       const std::string& api_key,
-      std::unique_ptr<PositionCache> position_cache,
-      base::RepeatingClosure internals_updated_closure,
-      NetworkLocationProvider::NetworkRequestCallback network_request_callback,
-      NetworkLocationProvider::NetworkResponseCallback
-          network_response_callback);
+      std::unique_ptr<PositionCache> position_cache);
   LocationProviderManager(const LocationProviderManager&) = delete;
   LocationProviderManager& operator=(const LocationProviderManager&) = delete;
   ~LocationProviderManager() override;
@@ -57,7 +53,6 @@ class LocationProviderManager : public LocationProvider {
   bool HasPermissionBeenGrantedForTest() const;
 
   // LocationProvider implementation.
-  void FillDiagnostics(mojom::GeolocationDiagnostics& diagnostics) override;
   void SetUpdateCallback(
       const LocationProviderUpdateCallback& callback) override;
   void StartProvider(bool enable_high_accuracy) override;
@@ -119,13 +114,6 @@ class LocationProviderManager : public LocationProvider {
   mojom::GeopositionResultPtr network_location_provider_result_;
   mojom::GeopositionResultPtr platform_location_provider_result_;
   mojom::GeopositionResultPtr custom_location_provider_result_;
-
-  // To be called when a provider's internal diagnostics have changed.
-  base::RepeatingClosure internals_updated_closure_;
-  // Callbacks to be called by NetworkLocationProvider when network requests are
-  // sent and received.
-  NetworkLocationProvider::NetworkRequestCallback network_request_callback_;
-  NetworkLocationProvider::NetworkResponseCallback network_response_callback_;
 
   // Indicates the operating mode for LocationProviderManager and which
   // provider is currently active (custom, network, or platform). Also

@@ -8,7 +8,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "services/device/public/cpp/device_features.h"
 #include "services/device/public/cpp/geolocation/location_system_permission_status.h"
-#include "services/device/public/mojom/geolocation_internals.mojom-shared.h"
 
 namespace device {
 
@@ -18,20 +17,6 @@ CoreLocationProvider::CoreLocationProvider(
 
 CoreLocationProvider::~CoreLocationProvider() {
   StopProvider();
-}
-
-void CoreLocationProvider::FillDiagnostics(
-    mojom::GeolocationDiagnostics& diagnostics) {
-  if (!is_started_) {
-    diagnostics.provider_state =
-        mojom::GeolocationDiagnostics::ProviderState::kStopped;
-  } else if (high_accuracy_) {
-    diagnostics.provider_state =
-        mojom::GeolocationDiagnostics::ProviderState::kHighAccuracy;
-  } else {
-    diagnostics.provider_state =
-        mojom::GeolocationDiagnostics::ProviderState::kLowAccuracy;
-  }
 }
 
 void CoreLocationProvider::SetUpdateCallback(
@@ -45,10 +30,9 @@ void CoreLocationProvider::StartProvider(bool high_accuracy) {
     system_geolocation_source_->AddPositionUpdateObserver(this);
     is_started_ = true;
   }
-  high_accuracy_ = high_accuracy;
 
   // Allows re-entry to start or adjust position tracking based on accuracy.
-  system_geolocation_source_->StartWatchingPosition(high_accuracy_);
+  system_geolocation_source_->StartWatchingPosition(high_accuracy);
 }
 
 void CoreLocationProvider::StopProvider() {
