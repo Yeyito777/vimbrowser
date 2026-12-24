@@ -58,7 +58,7 @@ class GenerateGrdTest(unittest.TestCase):
                  manifest_files=None, input_files=None,
                  input_files_base_dir=None, output_files_base_dir=None,
                  grdp_files=None, resource_path_rewrites=None,
-                 resource_path_prefix=None):
+                 resource_path_prefix=None, compress=None):
     args = [
       '--out-grd', os.path.join(self._out_folder, out_grd),
       '--grd-prefix', 'test',
@@ -93,6 +93,9 @@ class GenerateGrdTest(unittest.TestCase):
 
     if (resource_path_prefix):
       args += [ '--resource-path-prefix', resource_path_prefix ]
+
+    if (compress):
+      args += [ '--compress', compress ]
 
     generate_grd.main(args)
 
@@ -159,6 +162,12 @@ class GenerateGrdTest(unittest.TestCase):
       input_files = [ 'foo.js', 'bar.svg' ],
       input_files_base_dir = 'test_src_dir',
       resource_path_prefix = 'baz')
+
+  def testSuccessWithCompress(self):
+    self._run_test_('expected_grd_with_compress.grd',
+                    input_files=['images/test_svg.svg', 'test_html_in_src.html'],
+                    input_files_base_dir='foo/bar',
+                    compress='brotli')
 
   def testSuccessWithRewrites(self):
     self._run_test_(

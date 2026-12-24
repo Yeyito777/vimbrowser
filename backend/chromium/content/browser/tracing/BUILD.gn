@@ -17,11 +17,13 @@ generate_grd("build_grd") {
     "about_tracing.js",
   ]
   input_files_base_dir = rebase_path(target_gen_dir, root_build_dir)
+  compress = "brotli"
   deps = [ "//third_party/catapult/tracing:generate_about_tracing" ]
 }
 
 grit("resources") {
   source = tracing_grd
+  use_brotli = true
 
   # Required because the .grd is generated.
   enable_input_discovery_for_gn_analyze = false
