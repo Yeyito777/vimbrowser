@@ -292,7 +292,6 @@ bool ResourceRequest::EqualsForTesting(const ResourceRequest& request) const {
                                             request.net_log_reference_info) &&
          shared_dictionary_writer_enabled ==
              request.shared_dictionary_writer_enabled &&
-         socket_tag == request.socket_tag &&
          permissions_policy == request.permissions_policy &&
          fetch_retry_options == request.fetch_retry_options;
 }

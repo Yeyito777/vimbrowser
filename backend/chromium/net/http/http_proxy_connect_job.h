@@ -33,7 +33,6 @@ namespace net {
 class HttpAuthController;
 class HttpResponseInfo;
 class NetworkQualityEstimator;
-class SocketTag;
 class ProxyClientSocket;
 class SpdyStreamRequest;
 class SSLSocketParams;
@@ -107,7 +106,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
 
     virtual std::unique_ptr<HttpProxyConnectJob> Create(
         RequestPriority priority,
-        const SocketTag& socket_tag,
         const CommonConnectJobParams* common_connect_job_params,
         scoped_refptr<HttpProxySocketParams> params,
         ConnectJob::Delegate* delegate,
@@ -115,7 +113,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
   };
 
   HttpProxyConnectJob(RequestPriority priority,
-                      const SocketTag& socket_tag,
                       const CommonConnectJobParams* common_connect_job_params,
                       scoped_refptr<HttpProxySocketParams> params,
                       ConnectJob::Delegate* delegate,

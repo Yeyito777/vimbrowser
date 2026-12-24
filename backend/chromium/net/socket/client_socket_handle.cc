@@ -62,7 +62,6 @@ int ClientSocketHandle::Init(
     scoped_refptr<ClientSocketPool::SocketParams> socket_params,
     const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     ClientSocketPool::RespectLimits respect_limits,
     CompletionOnceCallback callback,
     const ClientSocketPool::ProxyAuthCallback& proxy_auth_callback,
@@ -79,7 +78,7 @@ int ClientSocketHandle::Init(
       base::BindOnce(&ClientSocketHandle::OnIOComplete, base::Unretained(this));
   int rv = pool_->RequestSocket(
       group_id, std::move(socket_params), proxy_annotation_tag, priority,
-      socket_tag, respect_limits, this, std::move(io_complete_callback),
+      respect_limits, this, std::move(io_complete_callback),
       proxy_auth_callback, net_log);
   if (rv == ERR_IO_PENDING) {
     callback_ = std::move(callback);

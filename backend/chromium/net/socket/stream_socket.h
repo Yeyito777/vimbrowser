@@ -24,7 +24,6 @@ class IPEndPoint;
 class NetLogWithSource;
 class SSLCertRequestInfo;
 class SSLInfo;
-class SocketTag;
 
 class NET_EXPORT StreamSocket : public Socket {
  public:
@@ -136,18 +135,6 @@ class NET_EXPORT StreamSocket : public Socket {
   // 0 if the socket does not implement the function. The count is reset when
   // Disconnect() is called.
   virtual int64_t GetTotalReceivedBytes() const = 0;
-
-  // Apply |tag| to this socket. If socket isn't yet connected, tag will be
-  // applied when socket is later connected. If Connect() fails or socket
-  // is closed, tag is cleared. If this socket is layered upon or wraps an
-  // underlying socket, |tag| will be applied to the underlying socket in the
-  // same manner as if ApplySocketTag() was called on the underlying socket.
-  // The tag can be applied at any time, in other words active sockets can be
-  // retagged with a different tag. Sockets wrapping multiplexed sockets
-  // (e.g. sockets who proxy through a QUIC or Spdy stream) cannot be tagged as
-  // the tag would inadvertently affect other streams; calling ApplySocketTag()
-  // in this case will result in NOTREACHED().
-  virtual void ApplySocketTag(const SocketTag& tag) = 0;
 };
 
 }  // namespace net

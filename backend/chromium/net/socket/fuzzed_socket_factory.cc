@@ -82,8 +82,6 @@ class FailingSSLClientSocket : public SSLClientSocket {
   void GetSSLCertRequestInfo(
       SSLCertRequestInfo* cert_request_info) const override {}
 
-  void ApplySocketTag(const net::SocketTag& tag) override {}
-
   // SSLSocket implementation:
   int ExportKeyingMaterial(std::string_view label,
                            std::optional<base::span<const uint8_t>> context,

@@ -21,7 +21,6 @@
 #include "net/http/http_proxy_connect_job.h"
 #include "net/socket/connect_job.h"
 #include "net/socket/connect_job_params_factory.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socks_connect_job.h"
 #include "net/socket/ssl_connect_job.h"
 #include "net/socket/transport_connect_job.h"
@@ -70,7 +69,6 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
     PrivacyMode privacy_mode,
     const OnHostResolutionCallback& resolution_callback,
     RequestPriority request_priority,
-    SocketTag socket_tag,
     const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
     bool disable_cert_network_fetches,
@@ -79,8 +77,7 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
   return CreateConnectJob(
       Endpoint(std::move(endpoint)), proxy_chain, proxy_annotation_tag,
       allowed_bad_certs, alpn_mode, force_tunnel, privacy_mode,
-      resolution_callback, request_priority, socket_tag,
-      network_anonymization_key, secure_dns_policy,
+      resolution_callback, request_priority, network_anonymization_key, secure_dns_policy,
       disable_cert_network_fetches, common_connect_job_params, delegate);
 }
 
@@ -93,7 +90,6 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
     PrivacyMode privacy_mode,
     const OnHostResolutionCallback& resolution_callback,
     RequestPriority request_priority,
-    SocketTag socket_tag,
     const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
     const CommonConnectJobParams* common_connect_job_params,
@@ -103,7 +99,7 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
       std::move(schemeless_endpoint), proxy_chain, proxy_annotation_tag,
       /*allowed_bad_certs=*/{}, ConnectJobFactory::AlpnMode::kDisabled,
       force_tunnel, privacy_mode, resolution_callback, request_priority,
-      socket_tag, network_anonymization_key, secure_dns_policy,
+      network_anonymization_key, secure_dns_policy,
       /*disable_cert_network_fetches=*/false, common_connect_job_params,
       delegate);
 }
@@ -118,7 +114,6 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
     PrivacyMode privacy_mode,
     const OnHostResolutionCallback& resolution_callback,
     RequestPriority request_priority,
-    SocketTag socket_tag,
     const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
     bool disable_cert_network_fetches,
@@ -133,26 +128,26 @@ std::unique_ptr<ConnectJob> ConnectJobFactory::CreateConnectJob(
 
   if (connect_job_params.is_ssl()) {
     return ssl_connect_job_factory_->Create(
-        request_priority, socket_tag, common_connect_job_params,
+        request_priority, common_connect_job_params,
         connect_job_params.take_ssl(), delegate, /*net_log=*/nullptr);
   }
 
   if (connect_job_params.is_transport()) {
     return transport_connect_job_factory_->Create(
-        request_priority, socket_tag, common_connect_job_params,
+        request_priority, common_connect_job_params,
         connect_job_params.take_transport(), delegate, /*net_log=*/nullptr);
   }
 
   if (connect_job_params.is_http_proxy()) {
     return http_proxy_connect_job_factory_->Create(
-        request_priority, socket_tag, common_connect_job_params,
+        request_priority, common_connect_job_params,
         connect_job_params.take_http_proxy(), delegate,
         /*net_log=*/nullptr);
   }
 
   CHECK(connect_job_params.is_socks());
   return socks_connect_job_factory_->Create(
-      request_priority, socket_tag, common_connect_job_params,
+      request_priority, common_connect_job_params,
       connect_job_params.take_socks(), delegate, /*net_log=*/nullptr);
 }
 

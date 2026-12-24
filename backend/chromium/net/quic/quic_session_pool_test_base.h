@@ -139,7 +139,6 @@ class QuicSessionPoolTestBase : public WithTaskEnvironment {
     SessionUsage session_usage = SessionUsage::kDestination;
     PrivacyMode privacy_mode = PRIVACY_MODE_DISABLED;
     RequestPriority priority = DEFAULT_PRIORITY;
-    SocketTag socket_tag;
     NetworkAnonymizationKey network_anonymization_key;
     SecureDnsPolicy secure_dns_policy = SecureDnsPolicy::kAllow;
     bool require_dns_https_alpn = false;

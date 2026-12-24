@@ -1560,10 +1560,6 @@ bool MockSSLClientSocket::GetSSLInfo(SSLInfo* requested_ssl_info) {
   return true;
 }
 
-void MockSSLClientSocket::ApplySocketTag(const SocketTag& tag) {
-  return stream_socket_->ApplySocketTag(tag);
-}
-
 const NetLogWithSource& MockSSLClientSocket::NetLog() const {
   return net_log_;
 }
@@ -1669,7 +1665,6 @@ int MockUDPClientSocket::Read(IOBuffer* buf,
 
   if (!connected_ || !data_)
     return ERR_UNEXPECTED;
-  data_transferred_ = true;
 
   // If the buffer is already in use, a read is already in progress!
   DCHECK(!pending_read_buf_);
@@ -1706,7 +1701,6 @@ int MockUDPClientSocket::Write(
 
   if (!connected_ || !data_)
     return ERR_UNEXPECTED;
-  data_transferred_ = true;
 
   std::string data(buf->data(), buf_len);
   MockWriteResult write_result = data_->OnWrite(data);
@@ -1800,11 +1794,6 @@ int MockUDPClientSocket::ConnectAsync(const IPEndPoint& address,
   }
   RunCallbackAsync(std::move(callback), result);
   return ERR_IO_PENDING;
-}
-
-void MockUDPClientSocket::ApplySocketTag(const SocketTag& tag) {
-  tagged_before_data_transferred_ &= !data_transferred_ || tag == tag_;
-  tag_ = tag;
 }
 
 DscpAndEcn MockUDPClientSocket::GetLastTos() const {
@@ -1965,19 +1954,16 @@ void ClientSocketPoolTest::ReleaseAllConnections(KeepAlive keep_alive) {
 MockTransportClientSocketPool::MockConnectJob::MockConnectJob(
     std::unique_ptr<StreamSocket> socket,
     ClientSocketHandle* handle,
-    const SocketTag& socket_tag,
     CompletionOnceCallback callback,
     RequestPriority priority)
     : socket_(std::move(socket)),
       handle_(handle),
-      socket_tag_(socket_tag),
       user_callback_(std::move(callback)),
       priority_(priority) {}
 
 MockTransportClientSocketPool::MockConnectJob::~MockConnectJob() = default;
 
 int MockTransportClientSocketPool::MockConnectJob::Connect() {
-  socket_->ApplySocketTag(socket_tag_);
   int rv = socket_->Connect(
       base::BindOnce(&MockConnectJob::OnConnect, base::Unretained(this)));
   if (rv != ERR_IO_PENDING) {
@@ -2050,7 +2036,6 @@ int MockTransportClientSocketPool::RequestSocket(
     scoped_refptr<ClientSocketPool::SocketParams> socket_params,
     const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     RespectLimits respect_limits,
     ClientSocketHandle* handle,
     CompletionOnceCallback callback,
@@ -2061,7 +2046,7 @@ int MockTransportClientSocketPool::RequestSocket(
       client_socket_factory_->CreateTransportClientSocket(
           AddressList(), nullptr, nullptr, net_log.net_log(), NetLogSource());
   auto job = std::make_unique<MockConnectJob>(
-      std::move(socket), handle, socket_tag, std::move(callback), priority);
+      std::move(socket), handle, std::move(callback), priority);
   auto* job_ptr = job.get();
   job_list_.push_back(std::move(job));
   handle->set_group_generation(1);
@@ -2154,10 +2139,6 @@ int64_t WrappedStreamSocket::GetTotalReceivedBytes() const {
   return transport_->GetTotalReceivedBytes();
 }
 
-void WrappedStreamSocket::ApplySocketTag(const SocketTag& tag) {
-  transport_->ApplySocketTag(tag);
-}
-
 int WrappedStreamSocket::Read(IOBuffer* buf,
                               int buf_len,
                               CompletionOnceCallback callback) {
@@ -2185,44 +2166,6 @@ int WrappedStreamSocket::SetReceiveBufferSize(int32_t size) {
 
 int WrappedStreamSocket::SetSendBufferSize(int32_t size) {
   return transport_->SetSendBufferSize(size);
-}
-
-int MockTaggingStreamSocket::Connect(CompletionOnceCallback callback) {
-  connected_ = true;
-  return WrappedStreamSocket::Connect(std::move(callback));
-}
-
-void MockTaggingStreamSocket::ApplySocketTag(const SocketTag& tag) {
-  tagged_before_connected_ &= !connected_ || tag == tag_;
-  tag_ = tag;
-  transport_->ApplySocketTag(tag);
-}
-
-std::unique_ptr<TransportClientSocket>
-MockTaggingClientSocketFactory::CreateTransportClientSocket(
-    const AddressList& addresses,
-    std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
-    NetworkQualityEstimator* network_quality_estimator,
-    NetLog* net_log,
-    const NetLogSource& source) {
-  auto socket = std::make_unique<MockTaggingStreamSocket>(
-      MockClientSocketFactory::CreateTransportClientSocket(
-          addresses, std::move(socket_performance_watcher),
-          network_quality_estimator, net_log, source));
-  tcp_socket_ = socket.get();
-  return std::move(socket);
-}
-
-std::unique_ptr<DatagramClientSocket>
-MockTaggingClientSocketFactory::CreateDatagramClientSocket(
-    DatagramSocket::BindType bind_type,
-    NetLog* net_log,
-    const NetLogSource& source) {
-  std::unique_ptr<DatagramClientSocket> socket(
-      MockClientSocketFactory::CreateDatagramClientSocket(bind_type, net_log,
-                                                          source));
-  udp_socket_ = static_cast<MockUDPClientSocket*>(socket.get());
-  return socket;
 }
 
 const char kSOCKS4TestHost[] = "127.0.0.1";

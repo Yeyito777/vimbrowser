@@ -27,7 +27,6 @@
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/log/net_log_event_type.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/transport_connect_sub_job.h"
 #include "url/scheme_host_port.h"
 #include "url/url_constants.h"
@@ -92,24 +91,21 @@ TransportSocketParams::~TransportSocketParams() = default;
 
 std::unique_ptr<ConnectJob> TransportConnectJob::Factory::Create(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     const scoped_refptr<TransportSocketParams>& params,
     Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return CreateJob(priority, socket_tag, common_connect_job_params, params,
+  return CreateJob(priority, common_connect_job_params, params,
                    delegate, net_log);
 }
 
 std::unique_ptr<ConnectJob> TransportConnectJob::Factory::CreateJob(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     const scoped_refptr<TransportSocketParams>& params,
     Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return std::make_unique<TransportConnectJob>(priority, socket_tag,
-                                               common_connect_job_params,
+  return std::make_unique<TransportConnectJob>(priority, common_connect_job_params,
                                                params, delegate, net_log);
 }
 
@@ -126,14 +122,12 @@ TransportConnectJob::EndpointResultOverride::~EndpointResultOverride() =
 
 TransportConnectJob::TransportConnectJob(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     const scoped_refptr<TransportSocketParams>& params,
     Delegate* delegate,
     const NetLogWithSource* net_log,
     std::optional<EndpointResultOverride> endpoint_result_override)
     : ConnectJob(priority,
-                 socket_tag,
                  ConnectionTimeout(),
                  common_connect_job_params,
                  delegate,

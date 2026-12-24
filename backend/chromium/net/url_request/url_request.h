@@ -55,7 +55,6 @@
 #include "net/shared_dictionary/shared_dictionary.h"
 #include "net/shared_dictionary/shared_dictionary_getter.h"
 #include "net/socket/connection_attempts.h"
-#include "net/socket/socket_tag.h"
 #include "net/storage_access_api/status.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/url_request/redirect_info.h"
@@ -809,17 +808,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   void SetIsSharedDictionaryReadAllowedCallback(
       base::RepeatingCallback<bool()> callback);
 
-  // Sets socket tag to be applied to all sockets used to execute this request.
-  // Must be set before Start() is called. Only currently supported for HTTP
-  // and HTTPS requests on Android; UID tagging requires
-  // MODIFY_NETWORK_ACCOUNTING permission.
-  // NOTE(pauljensen): Setting a tag disallows sharing of sockets with requests
-  // with other tags, which may adversely affect performance by prohibiting
-  // connection sharing. In other words use of multiplexed sockets (e.g. HTTP/2
-  // and QUIC) will only be allowed if all requests have the same socket tag.
-  void set_socket_tag(const SocketTag& socket_tag);
-  const SocketTag& socket_tag() const { return socket_tag_; }
-
   // |upgrade_if_insecure| should be set to true if this request (including
   // redirects) should be upgraded to HTTPS due to an Upgrade-Insecure-Requests
   // requirement.
@@ -1149,8 +1137,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   std::optional<base::flat_set<net::SourceStreamType>> accepted_stream_types_;
 
   const NetworkTrafficAnnotationTag traffic_annotation_;
-
-  SocketTag socket_tag_;
 
   // See Set{Request|Response,EarlyResponse}HeadersCallback() above for details.
   RequestHeadersCallback request_headers_callback_;

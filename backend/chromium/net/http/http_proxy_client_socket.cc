@@ -147,10 +147,6 @@ int64_t HttpProxyClientSocket::GetTotalReceivedBytes() const {
   return socket_->GetTotalReceivedBytes();
 }
 
-void HttpProxyClientSocket::ApplySocketTag(const SocketTag& tag) {
-  return socket_->ApplySocketTag(tag);
-}
-
 int HttpProxyClientSocket::Read(IOBuffer* buf,
                                 int buf_len,
                                 CompletionOnceCallback callback) {

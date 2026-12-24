@@ -154,7 +154,6 @@ void BrokeredTcpClientSocket ::DidCompleteCreate(
       std::move(tcp_socket), addresses_, std::move(bind_address_),
       network_quality_estimator_);
 
-  brokered_socket_->ApplySocketTag(tag_);
   if (before_connect_callback_) {
     int callback_result = before_connect_callback_.Run();
     DCHECK_NE(net::ERR_IO_PENDING, callback_result);
@@ -246,15 +245,6 @@ int64_t BrokeredTcpClientSocket::GetTotalReceivedBytes() const {
     return 0;
   }
   return brokered_socket_->GetTotalReceivedBytes();
-}
-
-void BrokeredTcpClientSocket::ApplySocketTag(const net::SocketTag& tag) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!brokered_socket_) {
-    tag_ = tag;
-  } else {
-    brokered_socket_->ApplySocketTag(tag);
-  }
 }
 
 int BrokeredTcpClientSocket::Read(net::IOBuffer* buf,

@@ -20,7 +20,6 @@
 #include "net/filter/source_stream_type.h"
 #include "net/http/http_request_headers.h"
 #include "net/log/net_log_source.h"
-#include "net/socket/socket_tag.h"
 #include "net/storage_access_api/status.h"
 #include "net/url_request/referrer_policy.h"
 #include "services/network/public/cpp/fetch_retry_options.h"
@@ -219,7 +218,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
   std::optional<base::UnguessableToken> keepalive_token;
   bool is_ad_tagged = false;
   std::optional<base::UnguessableToken> prefetch_token;
-  net::SocketTag socket_tag;
 
   std::optional<network::PermissionsPolicy> permissions_policy;
 

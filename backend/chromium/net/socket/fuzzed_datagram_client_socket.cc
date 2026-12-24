@@ -61,8 +61,6 @@ int FuzzedDatagramClientSocket::ConnectAsync(const IPEndPoint& address,
   return rv;
 }
 
-void FuzzedDatagramClientSocket::ApplySocketTag(const SocketTag& tag) {}
-
 void FuzzedDatagramClientSocket::Close() {
   connected_ = false;
   read_pending_ = false;

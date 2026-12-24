@@ -111,8 +111,6 @@ int TransportConnectSubJob::DoTransportConnect() {
     return dict;
   });
 
-  transport_socket_->ApplySocketTag(parent_job_->socket_tag());
-
   // If there's a `websocket_endpoint_lock_manager`, then this is a WebSocket
   // connection attempt, and a lock must be obtained on the destination endpoint
   // before connecting. Wrap `socket` in a `WebSocketStreamSocket`, which will

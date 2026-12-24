@@ -69,7 +69,6 @@ class NET_EXPORT WebSocketStreamSocket final : public StreamSocket {
   NextProto GetNegotiatedProtocol() const override;
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const SocketTag& tag) override;
 
  private:
   void OnWebSocketEndpointLockObtained(CompletionOnceCallback callback);

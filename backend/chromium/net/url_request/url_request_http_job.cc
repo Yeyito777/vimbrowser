@@ -444,7 +444,6 @@ void URLRequestHttpJob::Start() {
   request_info_.secure_dns_policy = request_->secure_dns_policy();
   request_info_.traffic_annotation =
       MutableNetworkTrafficAnnotationTag(request_->traffic_annotation());
-  request_info_.socket_tag = request_->socket_tag();
   request_info_.idempotency = request_->GetIdempotency();
 #if BUILDFLAG(ENABLE_REPORTING)
   request_info_.reporting_upload_depth = request_->reporting_upload_depth();

@@ -21,7 +21,6 @@
 #include "net/quic/quic_session_alias_key.h"
 #include "net/quic/quic_session_key.h"
 #include "net/quic/quic_session_pool.h"
-#include "net/socket/socket_tag.h"
 #include "net/test/cert_test_util.h"
 #include "net/test/test_data_directory.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/quic_crypto_client_config.h"
@@ -54,8 +53,7 @@ bool QuicSessionPoolPeer::HasActiveSession(
     bool require_dns_https_alpn,
     bool disable_cert_verification_network_fetches) {
   return pool->HasActiveSession(QuicSessionKey(
-      server_id, privacy_mode, proxy_chain, session_usage, SocketTag(),
-      network_anonymization_key, SecureDnsPolicy::kAllow,
+      server_id, privacy_mode, proxy_chain, session_usage, network_anonymization_key, SecureDnsPolicy::kAllow,
       require_dns_https_alpn, disable_cert_verification_network_fetches));
 }
 
@@ -65,7 +63,7 @@ bool QuicSessionPoolPeer::HasActiveJob(QuicSessionPool* pool,
                                        bool require_dns_https_alpn) {
   return pool->HasActiveJob(QuicSessionKey(
       server_id, privacy_mode, ProxyChain::Direct(), SessionUsage::kDestination,
-      SocketTag(), NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
+      NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
       require_dns_https_alpn,
       /*disable_cert_verification_network_fetches=*/false));
 }
@@ -78,7 +76,7 @@ QuicChromiumClientSession* QuicSessionPoolPeer::GetPendingSession(
     url::SchemeHostPort destination) {
   QuicSessionKey session_key(
       server_id, privacy_mode, ProxyChain::Direct(), SessionUsage::kDestination,
-      SocketTag(), NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
+      NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
       /*require_dns_https_alpn=*/false,
       /*disable_cert_verification_network_fetches=*/false);
   QuicSessionAliasKey key(std::move(destination), session_key);
@@ -99,8 +97,7 @@ QuicChromiumClientSession* QuicSessionPoolPeer::GetActiveSession(
     bool require_dns_https_alpn,
     bool disable_cert_verification_network_fetches) {
   QuicSessionKey session_key(
-      server_id, privacy_mode, proxy_chain, session_usage, SocketTag(),
-      network_anonymization_key, SecureDnsPolicy::kAllow,
+      server_id, privacy_mode, proxy_chain, session_usage, network_anonymization_key, SecureDnsPolicy::kAllow,
       require_dns_https_alpn, disable_cert_verification_network_fetches);
   DCHECK(pool->HasActiveSession(session_key));
   return pool->active_sessions_[session_key];

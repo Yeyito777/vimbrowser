@@ -73,7 +73,7 @@ int SpdyHttpStream::InitializeStream(bool can_send_early,
   priority_ = priority;
   int rv = stream_request_.StartRequest(
       SPDY_REQUEST_RESPONSE_STREAM, spdy_session_, request_info_->url,
-      can_send_early, priority, request_info_->socket_tag, stream_net_log,
+      can_send_early, priority, stream_net_log,
       base::BindOnce(&SpdyHttpStream::OnStreamCreated,
                      weak_factory_.GetWeakPtr(), std::move(callback)),
       NetworkTrafficAnnotationTag{request_info_->traffic_annotation});

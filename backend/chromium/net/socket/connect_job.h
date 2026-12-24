@@ -28,7 +28,6 @@
 #include "net/log/net_log_with_source.h"
 #include "net/socket/connection_attempts.h"
 #include "net/socket/next_proto.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/ssl/ssl_config.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_versions.h"
@@ -50,7 +49,6 @@ class NetworkQualityEstimator;
 class ProxyDelegate;
 class QuicSessionPool;
 class SocketPerformanceWatcherFactory;
-class SocketTag;
 class SpdySessionPool;
 class SSLCertRequestInfo;
 class StreamSocket;
@@ -183,7 +181,6 @@ class NET_EXPORT_PRIVATE ConnectJob {
   // |net_log_connect_event_type| is the NetLog event type logged on Connect()
   // and connect completion.
   ConnectJob(RequestPriority priority,
-             const SocketTag& socket_tag,
              base::TimeDelta timeout_duration,
              const CommonConnectJobParams* common_connect_job_params,
              Delegate* delegate,
@@ -267,7 +264,6 @@ class NET_EXPORT_PRIVATE ConnectJob {
   const NetLogWithSource& net_log() const { return net_log_; }
 
  protected:
-  const SocketTag& socket_tag() const { return socket_tag_; }
   ClientSocketFactory* client_socket_factory() {
     return common_connect_job_params_->client_socket_factory;
   }
@@ -332,7 +328,6 @@ class NET_EXPORT_PRIVATE ConnectJob {
 
   const base::TimeDelta timeout_duration_;
   RequestPriority priority_;
-  const SocketTag socket_tag_;
   raw_ptr<const CommonConnectJobParams> common_connect_job_params_;
   // Timer to abort jobs that take too long.
   base::OneShotTimer timer_;

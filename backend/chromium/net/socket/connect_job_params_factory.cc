@@ -24,7 +24,6 @@
 #include "net/http/http_proxy_connect_job.h"
 #include "net/socket/connect_job_params.h"
 #include "net/socket/next_proto.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socks_connect_job.h"
 #include "net/socket/ssl_connect_job.h"
 #include "net/socket/transport_connect_job.h"

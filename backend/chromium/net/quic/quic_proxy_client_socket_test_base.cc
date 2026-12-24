@@ -36,7 +36,6 @@
 #include "net/quic/quic_session_key.h"
 #include "net/quic/test_quic_crypto_client_config_handle.h"
 #include "net/quic/test_task_runner.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socket_test_util.h"
 #include "net/ssl/ssl_config_service_defaults.h"
 #include "net/test/cert_test_util.h"
@@ -175,8 +174,7 @@ void QuicProxyClientSocketTestBase::InitializeSession() {
       QuicSessionAliasKey(
           url::SchemeHostPort(),
           QuicSessionKey("mail.example.org", 80, PRIVACY_MODE_DISABLED,
-                         proxy_chain_, SessionUsage::kDestination, SocketTag(),
-                         NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
+                         proxy_chain_, SessionUsage::kDestination, NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
                          /*require_dns_https_alpn=*/false,
                          /*disable_cert_verification_network_fetches=*/false)),
       /*require_confirmation=*/false,

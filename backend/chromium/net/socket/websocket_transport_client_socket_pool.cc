@@ -68,7 +68,6 @@ int WebSocketTransportClientSocketPool::RequestSocket(
     scoped_refptr<SocketParams> params,
     const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     RespectLimits respect_limits,
     ClientSocketHandle* handle,
     CompletionOnceCallback callback,
@@ -77,7 +76,6 @@ int WebSocketTransportClientSocketPool::RequestSocket(
   DCHECK(params);
   CHECK(!callback.is_null());
   CHECK(handle);
-  DCHECK(socket_tag == SocketTag());
 
   NetLogTcpClientSocketPoolRequestedSocket(request_net_log, group_id);
   request_net_log.BeginEvent(NetLogEventType::SOCKET_POOL);
@@ -108,7 +106,7 @@ int WebSocketTransportClientSocketPool::RequestSocket(
 
   std::unique_ptr<ConnectJob> connect_job =
       CreateConnectJob(group_id, params, proxy_annotation_tag, priority,
-                       SocketTag(), connect_job_delegate.get());
+                       connect_job_delegate.get());
 
   int result = connect_job_delegate->Connect(std::move(connect_job));
 
@@ -446,7 +444,7 @@ void WebSocketTransportClientSocketPool::ActivateStalledRequest() {
 
     int rv = RequestSocket(
         request.group_id, request.params, request.proxy_annotation_tag,
-        request.priority, SocketTag(),
+        request.priority,
         // Stalled requests can't have |respect_limits|
         // DISABLED.
         RespectLimits::ENABLED, request.handle, std::move(split_callback.first),

@@ -128,7 +128,6 @@ bool StructTraits<
       !data.ReadNavigationRedirectChain(&out->navigation_redirect_chain) ||
       !data.ReadKeepaliveToken(&out->keepalive_token) ||
       !data.ReadStorageAccessApiStatus(&out->storage_access_api_status) ||
-      !data.ReadSocketTag(&out->socket_tag) ||
       !data.ReadPermissionsPolicy(&out->permissions_policy) ||
       !data.ReadFetchRetryOptions(&out->fetch_retry_options)) {
     return false;
@@ -271,14 +270,6 @@ bool UnionTraits<network::mojom::DataElementDataView, network::DataElement>::
     }
   }
   return false;
-}
-
-// static
-bool StructTraits<network::mojom::SocketTagDataView, net::SocketTag>::Read(
-    network::mojom::SocketTagDataView data,
-    net::SocketTag* out) {
-  *out = net::SocketTag();
-  return true;
 }
 
 bool StructTraits<network::mojom::FetchRetryOptionsDataView,

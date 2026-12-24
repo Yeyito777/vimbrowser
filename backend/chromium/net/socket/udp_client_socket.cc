@@ -71,10 +71,6 @@ int UDPClientSocket::ConnectAsync(const IPEndPoint& address,
   return Connect(address);
 }
 
-void UDPClientSocket::ApplySocketTag(const SocketTag& tag) {
-  socket_.ApplySocketTag(tag);
-}
-
 int UDPClientSocket::Read(IOBuffer* buf,
                           int buf_len,
                           CompletionOnceCallback callback) {

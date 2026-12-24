@@ -128,8 +128,7 @@ enum QuicSessionKeyPartialMatchResult {
 // LINT.IfChange(QuicSessionKeyMismatchedField)
 enum class QuicSessionKeyMismatchedField {
   kPrivacyMode,
-  kSocketTag,
-  kProxyChain,
+  kProxyChain = 2,
   kSessionUsage,
   kNetworkAnonymizationKey,
   kSecureDnsPolicy,
@@ -280,8 +279,6 @@ void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
           }
           return false;
         };
-    checkAndRecordMismatch(&QuicSessionKey::socket_tag,
-                           QuicSessionKeyMismatchedField::kSocketTag);
     checkAndRecordMismatch(&QuicSessionKey::proxy_chain,
                            QuicSessionKeyMismatchedField::kProxyChain);
     checkAndRecordMismatch(&QuicSessionKey::session_usage,
@@ -333,7 +330,6 @@ int QuicSessionRequest::Request(
     const ProxyChain& proxy_chain,
     PrivacyMode privacy_mode,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
     bool require_dns_https_alpn,
@@ -355,7 +351,7 @@ int QuicSessionRequest::Request(
       !!(cert_verify_flags & CertVerifier::VERIFY_DISABLE_NETWORK_FETCHES);
   session_key_ = QuicSessionKey(HostPortPair::FromURL(url), privacy_mode,
                                 proxy_chain, SessionUsage::kDestination,
-                                socket_tag, network_anonymization_key,
+                                network_anonymization_key,
                                 secure_dns_policy, require_dns_https_alpn,
                                 disable_cert_verification_network_fetches);
 
@@ -859,37 +855,33 @@ base::Value QuicSessionPool::QuicSessionPoolInfoToValue() const {
 
 void QuicSessionPool::ConnectAndConfigureSocket(CompletionOnceCallback callback,
                                                 DatagramClientSocket* socket,
-                                                IPEndPoint addr,
-                                                const SocketTag& socket_tag) {
+                                                IPEndPoint addr) {
   socket->UseNonBlockingIO();
 
   auto split_callback = base::SplitOnceCallback(std::move(callback));
   CompletionOnceCallback connect_callback =
       base::BindOnce(&QuicSessionPool::FinishConnectAndConfigureSocket,
                      weak_factory_.GetWeakPtr(),
-                     std::move(split_callback.first), socket, socket_tag);
+                     std::move(split_callback.first), socket);
   int rv = socket->ConnectAsync(addr, std::move(connect_callback));
   // Both callbacks within `split_callback` will always be run asynchronously,
   // even if a Connect call returns synchronously. Therefore we always return
   // ERR_IO_PENDING.
   if (rv != ERR_IO_PENDING) {
     FinishConnectAndConfigureSocket(std::move(split_callback.second), socket,
-                                    socket_tag, rv);
+                                    rv);
   }
 }
 
 void QuicSessionPool::FinishConnectAndConfigureSocket(
     CompletionOnceCallback callback,
     DatagramClientSocket* socket,
-    const SocketTag& socket_tag,
     int rv) {
   if (rv != OK) {
     OnFinishConnectAndConfigureSocketError(
         std::move(callback), CREATION_ERROR_CONNECTING_SOCKET, rv);
     return;
   }
-
-  socket->ApplySocketTag(socket_tag);
 
   rv = socket->SetReceiveBufferSize(kQuicSocketReceiveBufferSize);
   if (rv != OK) {
@@ -971,8 +963,7 @@ void QuicSessionPool::DoCallback(CompletionOnceCallback callback, int rv) {
 }
 
 int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
-                                     IPEndPoint addr,
-                                     const SocketTag& socket_tag) {
+                                     IPEndPoint addr) {
   socket->UseNonBlockingIO();
 
   int rv = socket->Connect(addr);
@@ -980,8 +971,6 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
     HistogramCreateSessionFailure(CREATION_ERROR_CONNECTING_SOCKET);
     return rv;
   }
-
-  socket->ApplySocketTag(socket_tag);
 
   rv = socket->SetReceiveBufferSize(kQuicSocketReceiveBufferSize);
   if (rv != OK) {
@@ -1280,8 +1269,7 @@ int QuicSessionPool::CreateSessionSync(
   std::unique_ptr<DatagramClientSocket> socket(
       CreateSocket(net_log.net_log(), net_log.source()));
 
-  int rv = ConfigureSocket(socket.get(), peer_address,
-                           key.session_key().socket_tag());
+  int rv = ConfigureSocket(socket.get(), peer_address);
   if (rv != OK) {
     return rv;
   }

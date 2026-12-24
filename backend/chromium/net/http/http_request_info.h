@@ -20,7 +20,6 @@
 #include "net/http/http_request_headers.h"
 #include "net/shared_dictionary/shared_dictionary.h"
 #include "net/shared_dictionary/shared_dictionary_getter.h"
-#include "net/socket/socket_tag.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "url/gurl.h"
 #include "url/origin.h"
@@ -81,9 +80,6 @@ struct NET_EXPORT HttpRequestInfo {
 
   // Secure DNS Tag for the request.
   SecureDnsPolicy secure_dns_policy = SecureDnsPolicy::kAllow;
-
-  // Tag applied to all sockets used to service request.
-  SocketTag socket_tag;
 
   // Network traffic annotation received from URL request.
   MutableNetworkTrafficAnnotationTag traffic_annotation;

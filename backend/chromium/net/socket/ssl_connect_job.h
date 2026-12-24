@@ -33,7 +33,6 @@ namespace net {
 
 class HostPortPair;
 class HttpProxySocketParams;
-class SocketTag;
 class SOCKSSocketParams;
 class TransportSocketParams;
 
@@ -101,7 +100,6 @@ class NET_EXPORT_PRIVATE SSLConnectJob : public ConnectJob,
 
     virtual std::unique_ptr<SSLConnectJob> Create(
         RequestPriority priority,
-        const SocketTag& socket_tag,
         const CommonConnectJobParams* common_connect_job_params,
         scoped_refptr<SSLSocketParams> params,
         ConnectJob::Delegate* delegate,
@@ -109,7 +107,6 @@ class NET_EXPORT_PRIVATE SSLConnectJob : public ConnectJob,
   };
 
   SSLConnectJob(RequestPriority priority,
-                const SocketTag& socket_tag,
                 const CommonConnectJobParams* common_connect_job_params,
                 scoped_refptr<SSLSocketParams> params,
                 ConnectJob::Delegate* delegate,

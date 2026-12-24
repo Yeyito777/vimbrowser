@@ -71,26 +71,22 @@ SSLSocketParams::ConnectionType SSLSocketParams::GetConnectionType() const {
 
 std::unique_ptr<SSLConnectJob> SSLConnectJob::Factory::Create(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<SSLSocketParams> params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log) {
-  return std::make_unique<SSLConnectJob>(priority, socket_tag,
-                                         common_connect_job_params,
+  return std::make_unique<SSLConnectJob>(priority, common_connect_job_params,
                                          std::move(params), delegate, net_log);
 }
 
 SSLConnectJob::SSLConnectJob(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<SSLSocketParams> params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log)
     : ConnectJob(
           priority,
-          socket_tag,
           // The SSLConnectJob's timer is only started during the SSL handshake.
           base::TimeDelta(),
           common_connect_job_params,
@@ -255,7 +251,7 @@ int SSLConnectJob::DoTransportConnect() {
     endpoint_result_override.emplace(*endpoint_result_, dns_aliases_);
   }
   nested_connect_job_ = std::make_unique<TransportConnectJob>(
-      priority(), socket_tag(), common_connect_job_params(),
+      priority(), common_connect_job_params(),
       params_->GetDirectConnectionParams(), this, &net_log(),
       std::move(endpoint_result_override));
   return nested_connect_job_->Connect();
@@ -285,7 +281,7 @@ int SSLConnectJob::DoSOCKSConnect() {
 
   next_state_ = STATE_SOCKS_CONNECT_COMPLETE;
   nested_connect_job_ = std::make_unique<SOCKSConnectJob>(
-      priority(), socket_tag(), common_connect_job_params(),
+      priority(), common_connect_job_params(),
       params_->GetSocksProxyConnectionParams(), this, &net_log());
   return nested_connect_job_->Connect();
 }
@@ -307,7 +303,7 @@ int SSLConnectJob::DoTunnelConnect() {
 
   next_state_ = STATE_TUNNEL_CONNECT_COMPLETE;
   nested_connect_job_ = std::make_unique<HttpProxyConnectJob>(
-      priority(), socket_tag(), common_connect_job_params(),
+      priority(), common_connect_job_params(),
       params_->GetHttpProxyConnectionParams(), this, &net_log());
   return nested_connect_job_->Connect();
 }

@@ -424,10 +424,6 @@ int64_t TCPClientSocket::GetTotalReceivedBytes() const {
   return total_received_bytes_;
 }
 
-void TCPClientSocket::ApplySocketTag(const SocketTag& tag) {
-  socket_->ApplySocketTag(tag);
-}
-
 void TCPClientSocket::OnSuspend() {
 #if defined(TCP_CLIENT_SOCKET_OBSERVES_SUSPEND)
   // If the socket is connected, or connecting, act as if current and future

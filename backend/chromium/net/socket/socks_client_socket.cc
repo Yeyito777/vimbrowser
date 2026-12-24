@@ -143,10 +143,6 @@ int64_t SOCKSClientSocket::GetTotalReceivedBytes() const {
   return transport_socket_->GetTotalReceivedBytes();
 }
 
-void SOCKSClientSocket::ApplySocketTag(const SocketTag& tag) {
-  return transport_socket_->ApplySocketTag(tag);
-}
-
 // Read is called by the transport layer above to read. This can only be done
 // if the SOCKS handshake is complete.
 int SOCKSClientSocket::Read(IOBuffer* buf,

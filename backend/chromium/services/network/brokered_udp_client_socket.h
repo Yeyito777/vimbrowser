@@ -19,7 +19,6 @@
 #include "net/nqe/network_quality_estimator.h"
 #include "net/socket/datagram_client_socket.h"
 #include "net/socket/datagram_socket.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/stream_socket.h"
 #include "net/socket/udp_client_socket.h"
 #include "net/socket/udp_socket.h"
@@ -74,7 +73,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) BrokeredUdpClientSocket
       const net::IPEndPoint& address,
       net::CompletionOnceCallback callback) override;
   net::handles::NetworkHandle GetBoundNetwork() const override;
-  void ApplySocketTag(const net::SocketTag& tag) override;
   void EnableRecvOptimization() override;
   int SetMulticastInterface(uint32_t interface_index) override;
   void SetIOSNetworkServiceType(int ios_network_service_type) override;
@@ -137,8 +135,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) BrokeredUdpClientSocket
   net::DatagramSocket::BindType bind_type_;
   net::handles::NetworkHandle network_;
   net::NetLogWithSource net_log_source_;
-  // Need to store the tag in case ApplySocketTag() is called before Connect().
-  net::SocketTag tag_;
   uint32_t interface_index_ = 0;
   bool use_non_blocking_io_ = false;
   bool set_msg_confirm_ = false;

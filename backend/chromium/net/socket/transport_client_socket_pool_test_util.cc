@@ -86,7 +86,6 @@ class MockConnectClientSocket : public TransportClientSocket {
     NOTIMPLEMENTED();
     return 0;
   }
-  void ApplySocketTag(const SocketTag& tag) override {}
 
   // Socket implementation.
   int Read(IOBuffer* buf,
@@ -150,7 +149,6 @@ class MockFailingClientSocket : public TransportClientSocket {
     NOTIMPLEMENTED();
     return 0;
   }
-  void ApplySocketTag(const SocketTag& tag) override {}
 
   // Socket implementation.
   int Read(IOBuffer* buf,
@@ -271,7 +269,6 @@ class MockTriggerableClientSocket : public TransportClientSocket {
     NOTIMPLEMENTED();
     return 0;
   }
-  void ApplySocketTag(const SocketTag& tag) override {}
 
   // Socket implementation.
   int Read(IOBuffer* buf,

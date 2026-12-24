@@ -350,10 +350,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
       const network::ResourceRequest& request) {
     return request.required_ip_address_space;
   }
-  static const net::SocketTag& socket_tag(
-      const network::ResourceRequest& request) {
-    return request.socket_tag;
-  }
   static const std::optional<network::PermissionsPolicy>& permissions_policy(
       const network::ResourceRequest& request) {
     return request.permissions_policy;
@@ -494,12 +490,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
 
   static bool Read(network::mojom::DataElementDataView data,
                    network::DataElement* out);
-};
-
-template <>
-struct COMPONENT_EXPORT(NETWORK_CPP_BASE)
-    StructTraits<network::mojom::SocketTagDataView, net::SocketTag> {
-  static bool Read(network::mojom::SocketTagDataView data, net::SocketTag* out);
 };
 
 template <>

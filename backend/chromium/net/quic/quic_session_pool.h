@@ -88,7 +88,6 @@ class QuicCryptoClientStreamFactory;
 class QuicSessionPool;
 class QuicContext;
 class SocketPerformanceWatcherFactory;
-class SocketTag;
 class TransportSecurityState;
 
 namespace test {
@@ -146,7 +145,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
               const ProxyChain& proxy_chain,
               PrivacyMode privacy_mode,
               RequestPriority priority,
-              const SocketTag& socket_tag,
               const NetworkAnonymizationKey& network_anonymization_key,
               SecureDnsPolicy secure_dns_policy,
               bool require_dns_https_alpn,
@@ -359,8 +357,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // implicitly returning ERR_IO_PENDING.
   void ConnectAndConfigureSocket(CompletionOnceCallback callback,
                                  DatagramClientSocket* socket,
-                                 IPEndPoint addr,
-                                 const SocketTag& socket_tag);
+                                 IPEndPoint addr);
 
   // Helper method that configures a DatagramClientSocket once
   // DatagramClientSocket::ConnectAsync completes. Posts a task to run
@@ -368,7 +365,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // This method is virtual to facilitate mocking for tests.
   virtual void FinishConnectAndConfigureSocket(CompletionOnceCallback callback,
                                                DatagramClientSocket* socket,
-                                               const SocketTag& socket_tag,
                                                int rv);
 
   void OnFinishConnectAndConfigureSocketError(CompletionOnceCallback callback,
@@ -383,8 +379,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // TODO(liza): Remove this once QuicSessionPool::Job calls
   // ConnectAndConfigureSocket.
   int ConfigureSocket(DatagramClientSocket* socket,
-                      IPEndPoint addr,
-                      const SocketTag& socket_tag);
+                      IPEndPoint addr);
 
   // Creates a datagram socket. |source| is the NetLogSource for the entity
   // trying to create the socket, if it has one.

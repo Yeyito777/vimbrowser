@@ -25,7 +25,6 @@
 #include "net/socket/datagram_socket.h"
 #include "net/socket/diff_serv_code_point.h"
 #include "net/socket/socket_descriptor.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/udp_socket_global_limits.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
@@ -34,7 +33,6 @@ namespace net {
 class IPAddress;
 class NetLog;
 struct NetLogSource;
-class SocketTag;
 
 class NET_EXPORT UDPSocketPosix {
  public:
@@ -240,9 +238,6 @@ class NET_EXPORT UDPSocketPosix {
   // Resets the thread to be used for thread-safety checks.
   void DetachFromThread();
 
-  // Apply |tag| to this socket.
-  void ApplySocketTag(const SocketTag& tag);
-
   // Takes ownership of `socket`, which should be a socket descriptor opened
   // with the specified address family. The socket should only be created but
   // not bound or connected to an address.
@@ -394,10 +389,6 @@ class NET_EXPORT UDPSocketPosix {
   CompletionOnceCallback write_callback_;
 
   NetLogWithSource net_log_;
-
-  // Current socket tag if |socket_| is valid, otherwise the tag to apply when
-  // |socket_| is opened.
-  SocketTag tag_;
 
   // Manages decrementing the global open UDP socket counter when this
   // UDPSocket is destroyed.

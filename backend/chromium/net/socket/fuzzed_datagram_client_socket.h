@@ -40,7 +40,6 @@ class FuzzedDatagramClientSocket : public DatagramClientSocket {
   int Connect(const IPEndPoint& address) override;
   int ConnectAsync(const IPEndPoint& address,
                    CompletionOnceCallback callback) override;
-  void ApplySocketTag(const SocketTag& tag) override;
   DscpAndEcn GetLastTos() const override;
 
   // DatagramSocket implementation:

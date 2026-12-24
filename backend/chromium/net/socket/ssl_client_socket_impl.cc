@@ -562,10 +562,6 @@ void SSLClientSocketImpl::GetSSLCertRequestInfo(
       algorithms, algorithms + num_algorithms));
 }
 
-void SSLClientSocketImpl::ApplySocketTag(const SocketTag& tag) {
-  return stream_socket_->ApplySocketTag(tag);
-}
-
 int SSLClientSocketImpl::Read(IOBuffer* buf,
                               int buf_len,
                               CompletionOnceCallback callback) {

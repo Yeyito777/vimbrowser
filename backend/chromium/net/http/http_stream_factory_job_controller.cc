@@ -881,8 +881,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
     QuicSessionKey ws_session_key(
         HostPortPair::FromSchemeHostPort(destination),
         request_info_.privacy_mode, proxy_info_.proxy_chain(),
-        SessionUsage::kDestination, request_info_.socket_tag,
-        request_info_.network_anonymization_key,
+        SessionUsage::kDestination, request_info_.network_anonymization_key,
         request_info_.secure_dns_policy,
         /*require_dns_https_alpn=*/false,
         disable_cert_verification_network_fetches());
@@ -1340,7 +1339,7 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
     QuicSessionKey session_key(
         HostPortPair::FromURL(request_info.url), request_info.privacy_mode,
         proxy_info_.proxy_chain(), SessionUsage::kDestination,
-        request_info.socket_tag, request_info.network_anonymization_key,
+        request_info.network_anonymization_key,
         request_info.secure_dns_policy, /*require_dns_https_alpn=*/false,
         disable_cert_verification_network_fetches());
 

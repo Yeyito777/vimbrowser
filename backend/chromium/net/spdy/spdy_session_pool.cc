@@ -719,10 +719,8 @@ bool SpdySessionPool::TryPoolToEndpoint(
       // It shouldn't be in the aliases table if it doesn't exist!
       CHECK(available_session_it != available_sessions_.end());
 
-      SpdySessionKey::CompareForAliasingResult compare_result =
-          alias_key.CompareForAliasing(key);
       // Keys must be aliasable.
-      if (!compare_result.is_potentially_aliasable) {
+      if (!alias_key.CanUseForAliasing(key)) {
         continue;
       }
 
@@ -744,84 +742,9 @@ bool SpdySessionPool::TryPoolToEndpoint(
 
       UMA_HISTOGRAM_ENUMERATION("Net.SpdyIPPoolDomainMatch", 1, 2);
 
-      bool adding_pooled_alias = true;
-
-      // If socket tags differ, see if session's socket tag can be changed.
-      if (!compare_result.is_socket_tag_match) {
-        SpdySessionKey old_key = available_session->spdy_session_key();
-        SpdySessionKey new_key(
-            old_key.host_port_pair(), old_key.privacy_mode(),
-            old_key.proxy_chain(), old_key.session_usage(), key.socket_tag(),
-            old_key.network_anonymization_key(), old_key.secure_dns_policy(),
-            old_key.disable_cert_verification_network_fetches());
-
-        // If there is already a session with |new_key|, skip this one.
-        // It will be found in |aliases_| in a future iteration.
-        if (available_sessions_.find(new_key) != available_sessions_.end()) {
-          continue;
-        }
-
-        if (!available_session->ChangeSocketTag(key.socket_tag())) {
-          continue;
-        }
-
-        DCHECK(available_session->spdy_session_key() == new_key);
-
-        // If this isn't a pooled alias, but the actual session that needs to
-        // have its socket tag change, there's no need to add an alias.
-        if (new_key == key) {
-          adding_pooled_alias = false;
-        }
-
-        // Remap main session key.
-        std::set<std::string> main_session_old_dns_aliases =
-            GetDnsAliasesForSessionKey(old_key);
-        UnmapKey(old_key);
-        MapKeyToAvailableSession(new_key, available_session,
-                                 std::move(main_session_old_dns_aliases));
-
-        // Remap alias. From this point on |alias_it| is invalid, so no more
-        // iterations of the loop should be allowed.
-        aliases_.insert(AliasMap::value_type(alias_it->first, new_key));
-        aliases_.erase(alias_it);
-
-        // Remap pooled session keys.
-        const auto& pooled_aliases = available_session->pooled_aliases();
-        for (auto it = pooled_aliases.begin(); it != pooled_aliases.end();) {
-          // Ignore aliases this loop is inserting.
-          if (it->socket_tag() == key.socket_tag()) {
-            ++it;
-            continue;
-          }
-
-          std::set<std::string> pooled_alias_old_dns_aliases =
-              GetDnsAliasesForSessionKey(*it);
-          UnmapKey(*it);
-          SpdySessionKey new_pool_alias_key = SpdySessionKey(
-              it->host_port_pair(), it->privacy_mode(), it->proxy_chain(),
-              it->session_usage(), key.socket_tag(),
-              it->network_anonymization_key(), it->secure_dns_policy(),
-              it->disable_cert_verification_network_fetches());
-          MapKeyToAvailableSession(new_pool_alias_key, available_session,
-                                   std::move(pooled_alias_old_dns_aliases));
-          auto old_it = it;
-          ++it;
-          available_session->RemovePooledAlias(*old_it);
-          available_session->AddPooledAlias(new_pool_alias_key);
-
-          // If this is desired key, no need to add an alias for the desired
-          // key at the end of this method.
-          if (new_pool_alias_key == key) {
-            adding_pooled_alias = false;
-          }
-        }
-      }
-
-      if (adding_pooled_alias) {
-        // Add this session to the map so that we can find it next time.
-        MapKeyToAvailableSession(key, available_session, aliases);
-        available_session->AddPooledAlias(key);
-      }
+      // Add this session to the map so that we can find it next time.
+      MapKeyToAvailableSession(key, available_session, aliases);
+      available_session->AddPooledAlias(key);
 
       // Post task to inform pending requests for session for |key| that a
       // matching session is now available.
@@ -831,9 +754,7 @@ bool SpdySessionPool::TryPoolToEndpoint(
 
       // Inform the caller that the Callback may be deleted if the consumer is
       // switched over to the newly aliased session. It's not guaranteed to be
-      // deleted, as the session may be closed, or taken by yet another
-      // pending request with a different SocketTag before the the request can
-      // try and use the session.
+      // deleted, as the session may be closed before the request can use it.
       return true;
     }
   }

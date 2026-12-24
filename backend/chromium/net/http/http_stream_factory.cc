@@ -32,7 +32,6 @@
 #include "net/http/http_stream_factory_job_controller.h"
 #include "net/http/transport_security_state.h"
 #include "net/quic/quic_http_utils.h"
-#include "net/socket/socket_tag.h"
 #include "net/spdy/spdy_http_stream.h"
 #include "net/ssl/ssl_config.h"
 #include "net/third_party/quiche/src/quiche/http2/core/spdy_alt_svc_wire_format.h"
@@ -67,14 +66,12 @@ SpdySessionKey HttpStreamFactory::GetSpdySessionKey(
     // `SSLConfig::disable_cert_verification_network_fetches`.
     return SpdySessionKey(
         proxy_server.host_port_pair(), PRIVACY_MODE_DISABLED,
-        ProxyChain::Direct(), SessionUsage::kProxy, request_info.socket_tag,
-        request_info.network_anonymization_key, request_info.secure_dns_policy,
+        ProxyChain::Direct(), SessionUsage::kProxy, request_info.network_anonymization_key, request_info.secure_dns_policy,
         /*disable_cert_network_fetches=*/true);
   }
   return SpdySessionKey(
       HostPortPair::FromURL(request_info.url), request_info.privacy_mode,
-      proxy_chain, SessionUsage::kDestination, request_info.socket_tag,
-      request_info.network_anonymization_key, request_info.secure_dns_policy,
+      proxy_chain, SessionUsage::kDestination, request_info.network_anonymization_key, request_info.secure_dns_policy,
       request_info.load_flags & LOAD_DISABLE_CERT_NETWORK_FETCHES);
 }
 
@@ -100,8 +97,7 @@ HttpStreamFactory::StreamRequestInfo::StreamRequestInfo(
                        http_request_info.upload_data_stream->AllowHTTP1()),
       load_flags(http_request_info.load_flags),
       privacy_mode(http_request_info.privacy_mode),
-      secure_dns_policy(http_request_info.secure_dns_policy),
-      socket_tag(http_request_info.socket_tag) {}
+      secure_dns_policy(http_request_info.secure_dns_policy) {}
 
 HttpStreamFactory::StreamRequestInfo::StreamRequestInfo(
     const StreamRequestInfo& other) = default;
