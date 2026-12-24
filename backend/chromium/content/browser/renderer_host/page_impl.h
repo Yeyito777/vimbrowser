@@ -221,16 +221,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // Whether the first visually non-empty paint has occurred.
   bool did_first_visually_non_empty_paint_ = false;
 
-  // A 64 bit token used as the initial hash value for canvas noising per page,
-  // where nullopt indicates canvas noising should not be enabled for the page.
-  // The initial hash value will be a combination of the main frame's origin and
-  // the browser context (see
-  // content/browser/fingerprinting_protection/canvas_noise_token_data.h for
-  // more details). Modifying the token value must happen prior to the commit of
-  // the page's main frame navigation and will be communicated to the renderer
-  // process during commit via CommitNavigationParams.
-  std::optional<blink::NoiseToken> canvas_noise_token_ = std::nullopt;
-
   // The theme color for the underlying document as specified
   // by theme-color meta tag.
   std::optional<SkColor> main_document_theme_color_;

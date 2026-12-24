@@ -539,9 +539,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   float scale_override_for_capture_ = 1.0f;
 
-  // Indicates whether keyboard lock is active for this view.
-  bool keyboard_locked_ = false;
-
   // A reference to current TextInputManager instance this RWHV is registered
   // with. This is initially nullptr until the first time the view calls
   // GetTextInputManager(). It also becomes nullptr when TextInputManager is

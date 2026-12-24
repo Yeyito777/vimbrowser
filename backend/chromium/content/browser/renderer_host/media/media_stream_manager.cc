@@ -3748,8 +3748,7 @@ bool MediaStreamManager::ShouldUseFakeUIProxy(
            request.video_type() == MediaStreamType::DEVICE_VIDEO_CAPTURE;
   }
 
-  return request.video_type() != MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE ||
-         use_fake_ui_for_gum_desktop_capture_;
+  return request.video_type() != MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE;
 }
 
 std::unique_ptr<MediaStreamUIProxy> MediaStreamManager::MakeFakeUIProxy(

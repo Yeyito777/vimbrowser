@@ -215,9 +215,8 @@ ChildProcessTerminationInfo ChildProcessLauncher::GetChildTerminationInfo(
     return termination_info_;
   }
 
-  std::optional<base::TimeDelta> cpu_usage;
-  if (!should_launch_elevated_)
-    cpu_usage = GetCPUUsage(process_.process.Handle());
+  const std::optional<base::TimeDelta> cpu_usage =
+      GetCPUUsage(process_.process.Handle());
 
   termination_info_ = helper_->GetTerminationInfo(process_, known_dead);
 

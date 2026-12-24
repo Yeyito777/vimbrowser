@@ -51,7 +51,6 @@ struct CONTENT_EXPORT NavigationRequestInfo {
       std::optional<blink::DocumentToken> initiator_document_token,
       bool allow_cookies_from_browser,
       int64_t navigation_id,
-      bool is_ad_tagged,
       bool force_no_https_upgrade);
   NavigationRequestInfo(const NavigationRequestInfo& other) = delete;
   ~NavigationRequestInfo();
@@ -141,10 +140,6 @@ struct CONTENT_EXPORT NavigationRequestInfo {
 
   // Unique id that identifies the navigation.
   const int64_t navigation_id;
-
-  // Whether the embedder indicated this navigation is being used for
-  // advertising purposes.
-  bool is_ad_tagged;
 
   // If true, the navigation will not be upgraded to HTTPS.
   bool force_no_https_upgrade;

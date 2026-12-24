@@ -115,9 +115,6 @@ enum class DragAndDropSurface {
 
 using ::ui::mojom::DragOperation;
 
-WebContentsViewAura::RenderWidgetHostViewCreateFunction
-    g_create_render_widget_host_view = nullptr;
-
 RenderWidgetHostViewAura* ToRenderWidgetHostViewAura(
     RenderWidgetHostView* view) {
   DCHECK(!view || !static_cast<RenderWidgetHostViewBase*>(view)
@@ -798,9 +795,7 @@ RenderWidgetHostViewBase* WebContentsViewAura::CreateViewForWidget(
   }
 
   RenderWidgetHostViewAura* view =
-      g_create_render_widget_host_view
-          ? g_create_render_widget_host_view(render_widget_host)
-          : new RenderWidgetHostViewAura(render_widget_host);
+      new RenderWidgetHostViewAura(render_widget_host);
   view->InitAsChild(GetRenderWidgetHostViewParent());
 
   RenderWidgetHostImpl* host_impl =
