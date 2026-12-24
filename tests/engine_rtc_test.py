@@ -12,7 +12,8 @@ two parts, and --only runs one of them.
                all statistics ten times a second, with performance.now() inside
                try. Covers offers from both sides at once, simulcast, mute,
                replaceTrack, codec changes, VP9 SVC, a shared screen, new keys,
-               an ICE restart, DTMF, chat, one side reloading, and hanging up.
+               an ICE restart, DTMF, adaptivePtime, chat, one side reloading, and
+               hanging up.
                Takes about a minute. The page is engine_rtc_call.html.
   diagnostics  getStats, chrome://webrtc-internals and the RTC event log's packet
                records for a call within one page, then playback through a
@@ -497,6 +498,11 @@ def check_call(binary, port):
             both("flowing()")
             on("alice", "dtmf('12#')")
             step("new keys, ICE restart and DTMF")
+
+            rates = on("alice", "adaptPacketTime()")
+            both("flowing()")
+            on("bob", "sound(true)")
+            step("adaptive packet time", f"packets a second: {rates}")
 
             left = on("bob", "({problems, polled})")
             assert not left["problems"], left

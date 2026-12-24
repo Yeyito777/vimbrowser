@@ -586,6 +586,32 @@ async function restartIce() {
   }, "ICE restart");
 }
 
+// Audio packets a second, over about a second.
+async function packetRate() {
+  const read = async () => {
+    for (const report of (await call.pc.getStats()).values())
+      if (report.type === "outbound-rtp" && report.kind === "audio") return report;
+  };
+  const before = await read();
+  await sleep(1000);
+  const after = await read();
+  return 1000 * (after.packetsSent - before.packetsSent) / (after.timestamp - before.timestamp);
+}
+// With little bandwidth, adaptive packet time sends fewer, longer packets.
+async function adaptPacketTime() {
+  const {audio} = call.senders, rates = [await packetRate()];
+  const parameters = audio.getParameters();
+  Object.assign(parameters.encodings[0], {adaptivePtime: true, maxBitrate: 12000});
+  await audio.setParameters(parameters);
+  expect(audio.getParameters().encodings[0].adaptivePtime, "adaptivePtime");
+  await waitFor(async note => {
+    rates[1] = await packetRate();
+    note(rates);
+    return rates[0] > 40 && rates[1] > 5 && rates[1] < 30;
+  }, "longer packets");
+  return rates.map(Math.round);
+}
+
 async function dtmf(tones) {
   const {dtmf} = call.senders.audio;
   await waitFor(() => dtmf.canInsertDTMF, "DTMF");
