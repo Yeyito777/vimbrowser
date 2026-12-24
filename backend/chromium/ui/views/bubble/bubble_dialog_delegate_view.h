@@ -540,52 +540,10 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   virtual gfx::Rect GetBubbleBounds();
 
  protected:
-  // A helper class for logging UMA metrics related to bubbles.
-  // The class logs metrics to:
-  // 1. An aggregated histogram for all bubbles.
-  // 2. A histogram specific to a bubble subclass when its name is provided.
-  class VIEWS_EXPORT BubbleUmaLogger {
-   public:
-    BubbleUmaLogger();
-    ~BubbleUmaLogger();
-
-    void set_delegate(views::BubbleDialogDelegate* delegate) {
-      delegate_ = delegate;
-    }
-    void set_bubble_view(views::View* view) { bubble_view_ = view; }
-
-    void set_allowed_class_names_for_testing(
-        const base::span<const char* const>& value) {
-      allowed_class_names_for_testing_ = value;
-    }
-
-    std::optional<std::string> GetBubbleName() const;
-
-    base::WeakPtr<BubbleUmaLogger> GetWeakPtr();
-
-    // Logs a metric value to UMA histograms. This method logs to:
-    // - "Bubble.All.{histogram_name}" for the general bubble metric.
-    // - "Bubble.{bubble_name}.{histogram_name}" for a specific bubble
-    //   subclass, if `bubble_name` is set.
-    template <typename Value>
-    void LogMetric(void (*uma_func)(const std::string&, Value),
-                   std::string_view histogram_name,
-                   Value value) const;
-
-   private:
-    std::optional<raw_ptr<views::View>> bubble_view_;
-    std::optional<raw_ptr<views::BubbleDialogDelegate>> delegate_;
-    std::optional<base::raw_span<const char* const>>
-        allowed_class_names_for_testing_;
-    base::WeakPtrFactory<BubbleUmaLogger> weak_factory_{this};
-  };
-
   // Override this to perform initialization after the Widget is created but
   // before it is shown.
   // TODO(pbos): Turn this into a (Once?)Callback and add set_init(cb).
   virtual void Init() {}
-
-  BubbleUmaLogger& bubble_uma_logger() { return bubble_uma_logger_; }
 
   // Redeclarations of virtuals that BubbleDialogDelegate used to inherit from
   // WidgetObserver. These should not exist; do not add new overrides of them.
@@ -623,7 +581,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   friend class AnchorViewObserver;
   friend class AnchorWidgetObserver;
   friend class BubbleWidgetObserver;
-  friend class TestBubbleUmaLogger;
 
   friend class BubbleBorderDelegate;
   friend class BubbleWindowTargeter;
@@ -707,17 +664,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   std::optional<Button::ScopedAnchorHighlight> button_anchor_highlight_;
   // Same if going via TrackedElement.
   std::unique_ptr<ui::ElementHighlighter::Highlight> element_anchor_highlight_;
-
-  // The helper class that logs common bubble metrics.
-  BubbleUmaLogger bubble_uma_logger_;
-
-  std::optional<base::TimeTicks> bubble_created_time_;
-
-  // Timestamp when the bubble turns visible.
-  std::optional<base::TimeTicks> bubble_shown_time_;
-
-  // Cumulated time of bubble being visible.
-  base::TimeDelta bubble_shown_duration_;
 };
 
 // BubbleDialogDelegateView is a BubbleDialogDelegate that is also a View.
