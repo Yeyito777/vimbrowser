@@ -107,9 +107,6 @@ void FullScreenWindowDetector::CreateApplicationHandlerIfNeeded(
   } else {
     app_handler_->SetHeuristicForFindingEditor(
         use_heuristic_for_finding_editor_);
-    if (found_editor_for_chosen_slide_show_) {
-      app_handler_->SetEditorWasFound();
-    }
   }
 }
 

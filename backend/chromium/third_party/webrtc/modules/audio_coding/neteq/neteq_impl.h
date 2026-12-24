@@ -345,7 +345,6 @@ class NetEqImpl : public NetEq {
   size_t output_size_samples_;
   size_t decoder_frame_length_;
   Mode last_mode_;
-  Operation last_operation_;
   std::optional<AudioDecoder::SpeechType> last_decoded_type_;
   size_t decoded_buffer_length_;
   std::unique_ptr<int16_t[]> decoded_buffer_;

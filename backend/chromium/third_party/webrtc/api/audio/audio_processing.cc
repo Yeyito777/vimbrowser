@@ -55,9 +55,6 @@ std::string GainController1ModeToString(const Agc1Config::Mode& mode) {
 
 }  // namespace
 
-void CustomProcessing::SetRuntimeSetting(
-    AudioProcessing::RuntimeSetting /* setting */) {}
-
 bool Agc1Config::operator==(const Agc1Config& rhs) const {
   const auto& analog_lhs = analog_gain_controller;
   const auto& analog_rhs = rhs.analog_gain_controller;

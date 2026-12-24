@@ -18,7 +18,6 @@
 #include "absl/base/nullability.h"
 #include "api/audio/audio_processing.h"
 #include "api/audio/echo_canceller3_config.h"
-#include "api/audio/echo_control.h"
 #include "api/audio/neural_residual_echo_estimator.h"
 #include "api/environment/environment.h"
 #include "api/scoped_refptr.h"
@@ -44,8 +43,7 @@ class RTC_EXPORT BuiltinAudioProcessingBuilder
     return *this;
   }
 
-  // Sets an echo canceller config to inject when APM is created. If a custom
-  // EchoControlFactory is also specified, this config has no effect.
+  // Sets an echo canceller config to inject when APM is created.
   // `echo_canceller_multichannel_config` is an optional config that, if
   // specified, is applied for non-mono content.
   BuiltinAudioProcessingBuilder& SetEchoCancellerConfig(
@@ -75,11 +73,6 @@ class RTC_EXPORT BuiltinAudioProcessingBuilder
   AudioProcessing::Config config_;
   std::optional<EchoCanceller3Config> echo_canceller_config_;
   std::optional<EchoCanceller3Config> echo_canceller_multichannel_config_;
-  std::unique_ptr<EchoControlFactory> echo_control_factory_;
-  std::unique_ptr<CustomProcessing> capture_post_processing_;
-  std::unique_ptr<CustomProcessing> render_pre_processing_;
-  scoped_refptr<EchoDetector> echo_detector_;
-  std::unique_ptr<CustomAudioAnalyzer> capture_analyzer_;
   std::unique_ptr<NeuralResidualEchoEstimator> neural_residual_echo_estimator_;
 };
 

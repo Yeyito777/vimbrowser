@@ -67,15 +67,6 @@ void CaptureLevelsAdjuster::ApplyPostLevelAdjustment(
   post_scaler_.Process(audio_buffer);
 }
 
-void CaptureLevelsAdjuster::SetPreGain(float pre_gain) {
-  pre_gain_ = pre_gain;
-  UpdatePreAdjustmentGain();
-}
-
-void CaptureLevelsAdjuster::SetPostGain(float post_gain) {
-  post_scaler_.SetGain(post_gain);
-}
-
 void CaptureLevelsAdjuster::SetAnalogMicGainLevel(int level) {
   RTC_DCHECK_GE(level, kMinAnalogMicGainLevel);
   RTC_DCHECK_LE(level, kMaxAnalogMicGainLevel);

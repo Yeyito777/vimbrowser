@@ -199,69 +199,6 @@ void AecDumpImpl::WriteConfig(const InternalAPMConfig& config) {
   PostWriteToFileTask(std::move(event));
 }
 
-void AecDumpImpl::WriteRuntimeSetting(
-    const AudioProcessing::RuntimeSetting& runtime_setting) {
-  RTC_DCHECK_RUNS_SERIALIZED(&race_checker_);
-  auto event = std::make_unique<audioproc::Event>();
-  event->set_type(audioproc::Event::RUNTIME_SETTING);
-  audioproc::RuntimeSetting* setting = event->mutable_runtime_setting();
-  switch (runtime_setting.type()) {
-    case AudioProcessing::RuntimeSetting::Type::kCapturePreGain: {
-      float x;
-      runtime_setting.GetFloat(&x);
-      setting->set_capture_pre_gain(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kCapturePostGain: {
-      float x;
-      runtime_setting.GetFloat(&x);
-      setting->set_capture_post_gain(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::
-        kCustomRenderProcessingRuntimeSetting: {
-      float x;
-      runtime_setting.GetFloat(&x);
-      setting->set_custom_render_processing_setting(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kCaptureCompressionGain:
-      // Runtime AGC1 compression gain is ignored.
-      // TODO(http://bugs.webrtc.org/10432): Store compression gain in aecdumps.
-      break;
-    case AudioProcessing::RuntimeSetting::Type::kCaptureFixedPostGain: {
-      float x;
-      runtime_setting.GetFloat(&x);
-      setting->set_capture_fixed_post_gain(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kCaptureOutputUsed: {
-      bool x;
-      runtime_setting.GetBool(&x);
-      setting->set_capture_output_used(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kPlayoutVolumeChange: {
-      int x;
-      runtime_setting.GetInt(&x);
-      setting->set_playout_volume_change(x);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kPlayoutAudioDeviceChange: {
-      AudioProcessing::RuntimeSetting::PlayoutAudioDeviceInfo src;
-      runtime_setting.GetPlayoutAudioDeviceInfo(&src);
-      auto* dst = setting->mutable_playout_audio_device_change();
-      dst->set_id(src.id);
-      dst->set_max_volume(src.max_volume);
-      break;
-    }
-    case AudioProcessing::RuntimeSetting::Type::kNotSpecified:
-      RTC_DCHECK_NOTREACHED();
-      break;
-  }
-  PostWriteToFileTask(std::move(event));
-}
-
 void AecDumpImpl::PostWriteToFileTask(std::unique_ptr<audioproc::Event> event) {
   RTC_DCHECK(event);
   worker_queue_->PostTask([event = std::move(event), this] {

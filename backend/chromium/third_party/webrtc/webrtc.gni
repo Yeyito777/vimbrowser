@@ -410,9 +410,6 @@ all_poison_types = [
   # Encoders and decoders for specific audio codecs such as Opus and iSAC.
   "audio_codecs",
 
-  # Default echo detector implementation.
-  "default_echo_detector",
-
   # Implementations of the utilities exposed through `Environment`.
   # Most webrtc classes must use propagated `Environment`. Only few top-level
   # classes are allowed to create `Environment` from individual utilities.

@@ -62,12 +62,6 @@ class RTC_EXPORT VideoDecoder {
     Settings& operator=(const Settings&) = default;
     ~Settings() = default;
 
-    // The size of pool which is used to store video frame buffers inside
-    // decoder. If value isn't present some codec-default value will be used. If
-    // value is present and decoder doesn't have buffer pool the value will be
-    // ignored.
-    std::optional<int> buffer_pool_size() const;
-
     // When valid, user of the VideoDecoder interface shouldn't `Decode`
     // encoded images with render resolution larger than width and height
     // specified here.
@@ -84,7 +78,6 @@ class RTC_EXPORT VideoDecoder {
     void set_codec_type(VideoCodecType value) { codec_type_ = value; }
 
    private:
-    std::optional<int> buffer_pool_size_;
     RenderResolution max_resolution_;
     int number_of_cores_ = 1;
     VideoCodecType codec_type_ = kVideoCodecGeneric;
@@ -121,10 +114,6 @@ class RTC_EXPORT VideoDecoder {
   // Deprecated, use GetDecoderInfo().implementation_name instead.
   virtual const char* ImplementationName() const;
 };
-
-inline std::optional<int> VideoDecoder::Settings::buffer_pool_size() const {
-  return buffer_pool_size_;
-}
 
 inline RenderResolution VideoDecoder::Settings::max_render_resolution() const {
   return max_resolution_;

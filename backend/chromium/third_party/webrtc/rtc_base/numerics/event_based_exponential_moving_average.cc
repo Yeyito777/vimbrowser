@@ -19,14 +19,6 @@
 
 namespace webrtc {
 
-namespace {
-
-// For a normal distributed value, the 95% double sided confidence interval is
-// is 1.96 * stddev.
-constexpr double ninetyfive_percent_confidence = 1.96;
-
-}  // namespace
-
 // `half_time` specifies how much weight will be given to old samples,
 // a sample gets exponentially less weight so that it's 50%
 // after `half_time` time units has passed.

@@ -164,7 +164,6 @@ MonoInputVolumeController::~MonoInputVolumeController() = default;
 
 void MonoInputVolumeController::Initialize() {
   max_input_volume_ = kMaxInputVolume;
-  capture_output_used_ = true;
   check_volume_on_next_process_ = true;
   frames_since_update_input_volume_ = 0;
   speech_frames_since_update_input_volume_ = 0;
@@ -293,19 +292,6 @@ void MonoInputVolumeController::SetMaxLevel(int input_volume) {
                     << max_input_volume_;
 }
 
-void MonoInputVolumeController::HandleCaptureOutputUsedChange(
-    bool capture_output_used) {
-  if (capture_output_used_ == capture_output_used) {
-    return;
-  }
-  capture_output_used_ = capture_output_used;
-
-  if (capture_output_used) {
-    // When we start using the output, we should reset things to be safe.
-    check_volume_on_next_process_ = true;
-  }
-}
-
 int MonoInputVolumeController::CheckVolumeAndReset() {
   int input_volume = recommended_input_volume_;
   // Reasons for taking action at startup:
@@ -358,7 +344,6 @@ InputVolumeController::InputVolumeController(int num_capture_channels,
                                              const Config& config)
     : num_capture_channels_(num_capture_channels),
       min_input_volume_(config.min_input_volume),
-      capture_output_used_(true),
       clipped_level_step_(config.clipped_level_step),
       clipped_ratio_threshold_(config.clipped_ratio_threshold),
       clipped_wait_frames_(config.clipped_wait_frames),
@@ -401,7 +386,6 @@ void InputVolumeController::Initialize() {
   for (auto& controller : channel_controllers_) {
     controller->Initialize();
   }
-  capture_output_used_ = true;
 
   AggregateChannelLevels();
   clipping_rate_log_ = 0.0f;
@@ -423,10 +407,6 @@ void InputVolumeController::AnalyzeInputAudio(int applied_input_volume,
   RTC_DCHECK(audio);
 
   AggregateChannelLevels();
-  if (!capture_output_used_) {
-    return;
-  }
-
   if (!!clipping_predictor_) {
     AudioFrameView<const float> frame = AudioFrameView<const float>(
         audio, num_capture_channels_, static_cast<int>(samples_per_channel));
@@ -512,10 +492,6 @@ std::optional<int> InputVolumeController::RecommendInputVolume(
 
   AggregateChannelLevels();
 
-  if (!capture_output_used_) {
-    return applied_input_volume_;
-  }
-
   std::optional<int> rms_error_db;
   if (speech_level_dbfs.has_value()) {
     // Compute the error for all frames (both speech and non-speech frames).
@@ -531,15 +507,6 @@ std::optional<int> InputVolumeController::RecommendInputVolume(
 
   applied_input_volume_ = std::nullopt;
   return recommended_input_volume();
-}
-
-void InputVolumeController::HandleCaptureOutputUsedChange(
-    bool capture_output_used) {
-  for (auto& controller : channel_controllers_) {
-    controller->HandleCaptureOutputUsedChange(capture_output_used);
-  }
-
-  capture_output_used_ = capture_output_used;
 }
 
 void InputVolumeController::SetAppliedInputVolume(int input_volume) {

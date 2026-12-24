@@ -94,10 +94,6 @@ class AgcManagerDirect final {
   // `AnalyzePreProcess()` and `Process()`.
   int recommended_analog_level() const { return recommended_input_volume_; }
 
-  // Call when the capture stream output has been flagged to be used/not-used.
-  // If unused, the manager  disregards all incoming audio.
-  void HandleCaptureOutputUsedChange(bool capture_output_used);
-
   float voice_probability() const;
 
   int num_channels() const { return num_capture_channels_; }
@@ -164,7 +160,6 @@ class AgcManagerDirect final {
   // and `Process()`; after these calls, holds the recommended input volume.
   int recommended_input_volume_ = 0;
 
-  bool capture_output_used_;
   int channel_controlling_gain_ = 0;
 
   const int clipped_level_step_;
@@ -193,7 +188,6 @@ class MonoAgc {
   MonoAgc& operator=(const MonoAgc&) = delete;
 
   void Initialize();
-  void HandleCaptureOutputUsedChange(bool capture_output_used);
 
   // Sets the current input volume.
   void set_stream_analog_level(int level) { recommended_input_volume_ = level; }
@@ -245,7 +239,6 @@ class MonoAgc {
   int target_compression_;
   int compression_;
   float compression_accumulator_;
-  bool capture_output_used_ = true;
   bool check_volume_on_next_process_ = true;
   bool startup_ = true;
 

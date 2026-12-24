@@ -85,11 +85,6 @@ class MockAecDump : public AecDump {
               (override));
 
   MOCK_METHOD(void, WriteConfig, (const InternalAPMConfig& config), (override));
-
-  MOCK_METHOD(void,
-              WriteRuntimeSetting,
-              (const AudioProcessing::RuntimeSetting& config),
-              (override));
 };
 
 }  // namespace test

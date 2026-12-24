@@ -661,8 +661,6 @@ class PeerConnection : public PeerConnectionInternal,
   PeerConnectionMessageHandler message_handler_
       RTC_GUARDED_BY(signaling_thread());
 
-  PayloadTypePicker payload_type_picker_;
-
   // The transport controller is set and used on the network thread.
   // Some functions pass the value of the transport_controller_ pointer
   // around as arguments while running on the signaling thread; these

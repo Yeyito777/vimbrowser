@@ -30,11 +30,6 @@ namespace webrtc {
 namespace {
 const char kProfileLevelId[] = "profile-level-id";
 const char kH264LevelAsymmetryAllowed[] = "level-asymmetry-allowed";
-// Max frame rate for VP8 and VP9 video.
-const char kVPxFmtpMaxFrameRate[] = "max-fr";
-// Max frame size for VP8 and VP9 video.
-const char kVPxFmtpMaxFrameSize[] = "max-fs";
-const int kVPxFmtpFrameSizeSubBlockPixels = 256;
 #ifdef RTC_ENABLE_H265
 constexpr char kH265ProfileId[] = "profile-id";
 constexpr char kH265TierFlag[] = "tier-flag";

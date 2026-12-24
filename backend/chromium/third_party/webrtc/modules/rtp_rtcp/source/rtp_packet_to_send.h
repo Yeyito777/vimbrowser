@@ -61,10 +61,6 @@ class RtpPacketToSend : public RtpPacket {
     return retransmitted_sequence_number_;
   }
 
-  // If this is a retransmission, indicates the SSRC of the original
-  // media packet that this packet represents.
-  void set_original_ssrc(uint32_t ssrc) { original_ssrc_ = ssrc; }
-
   void set_allow_retransmission(bool allow_retransmission) {
     allow_retransmission_ = allow_retransmission;
   }
@@ -136,7 +132,6 @@ class RtpPacketToSend : public RtpPacket {
  private:
   class Timestamp capture_time_ = Timestamp::Zero();
   std::optional<RtpPacketMediaType> packet_type_;
-  std::optional<uint32_t> original_ssrc_;
   std::optional<int64_t> transport_sequence_number_;
   bool allow_retransmission_ = false;
   std::optional<uint16_t> retransmitted_sequence_number_;

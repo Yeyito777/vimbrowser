@@ -114,19 +114,11 @@ GainControl::Mode Agc1ConfigModeToInterfaceMode(
 // Maximum lengths that frame of samples being passed from the render side to
 // the capture side can have (does not apply to AEC3).
 const size_t kMaxAllowedValuesOfSamplesPerBand = 160;
-const size_t kMaxAllowedValuesOfSamplesPerFrame = 480;
 
 // Maximum number of frames to buffer in the render queue.
 // TODO(peah): Decrease this once we properly handle hugely unbalanced
 // reverse and forward call numbers.
 const size_t kMaxNumFramesToBuffer = 100;
-
-void PackRenderAudioBufferForEchoDetector(const AudioBuffer& audio,
-                                          std::vector<float>& packed_buffer) {
-  packed_buffer.clear();
-  packed_buffer.insert(packed_buffer.end(), audio.channels_const()[0],
-                       audio.channels_const()[0] + audio.num_frames());
-}
 
 // Options for gracefully handling processing errors.
 enum class FormatErrorOutputOption {
@@ -308,12 +300,6 @@ int HandleUnsupportedAudioFormats(const float* const* src,
   return error_code;
 }
 
-bool NeedEchoController(const AudioProcessing::Config& config,
-                        bool has_echo_control_factory) {
-  // For legacy reasons, having an echo control factory overrides the config.
-  return config.echo_canceller.enabled || has_echo_control_factory;
-}
-
 constexpr int kUnspecifiedDataDumpInputVolume = -100;
 constexpr int kBandSplitRate = AudioProcessing::kSampleRate16kHz;
 
@@ -321,14 +307,6 @@ constexpr int kBandSplitRate = AudioProcessing::kSampleRate16kHz;
 
 // Throughout webrtc, it's assumed that success is represented by zero.
 static_assert(AudioProcessing::kNoError == 0, "kNoError must be zero");
-
-AudioProcessingImpl::SubmoduleStates::SubmoduleStates(
-    bool capture_post_processor_enabled,
-    bool render_pre_processor_enabled,
-    bool capture_analyzer_enabled)
-    : capture_post_processor_enabled_(capture_post_processor_enabled),
-      render_pre_processor_enabled_(render_pre_processor_enabled),
-      capture_analyzer_enabled_(capture_analyzer_enabled) {}
 
 bool AudioProcessingImpl::SubmoduleStates::Update(
     bool high_pass_filter_enabled,
@@ -372,31 +350,23 @@ bool AudioProcessingImpl::SubmoduleStates::CaptureMultiBandProcessingPresent()
 
 bool AudioProcessingImpl::SubmoduleStates::CaptureMultiBandProcessingActive(
     bool ec_processing_active) const {
-  return high_pass_filter_enabled_ || mobile_echo_controller_enabled_ ||
-         noise_suppressor_enabled_ || adaptive_gain_controller_enabled_ ||
+  return high_pass_filter_enabled_ || noise_suppressor_enabled_ ||
+         adaptive_gain_controller_enabled_ ||
          (echo_controller_enabled_ && ec_processing_active);
 }
 
 bool AudioProcessingImpl::SubmoduleStates::CaptureFullBandProcessingActive()
     const {
-  return gain_controller2_enabled_ || capture_post_processor_enabled_ ||
-         gain_adjustment_enabled_;
+  return gain_controller2_enabled_ || gain_adjustment_enabled_;
 }
 
 bool AudioProcessingImpl::SubmoduleStates::RenderMultiBandSubModulesActive()
     const {
-  return RenderMultiBandProcessingActive() || mobile_echo_controller_enabled_ ||
-         adaptive_gain_controller_enabled_ || echo_controller_enabled_;
-}
-
-bool AudioProcessingImpl::SubmoduleStates::RenderMultiBandProcessingActive()
-    const {
-  return false;
+  return adaptive_gain_controller_enabled_ || echo_controller_enabled_;
 }
 
 bool AudioProcessingImpl::SubmoduleStates::HighPassFilteringRequired() const {
-  return high_pass_filter_enabled_ || mobile_echo_controller_enabled_ ||
-         noise_suppressor_enabled_;
+  return high_pass_filter_enabled_ || noise_suppressor_enabled_;
 }
 
 bool AudioProcessingImpl::SubmoduleStates::EchoControllerEnabled() const {
@@ -408,11 +378,6 @@ AudioProcessingImpl::AudioProcessingImpl(const Environment& env)
                           /*config=*/{},
                           /*echo_canceller_config=*/std::nullopt,
                           /*echo_canceller_multichannel_config=*/std::nullopt,
-                          /*capture_post_processor=*/nullptr,
-                          /*render_pre_processor=*/nullptr,
-                          /*echo_control_factory=*/nullptr,
-                          /*echo_detector=*/nullptr,
-                          /*capture_analyzer=*/nullptr,
                           /*neural_residual_echo_estimator=*/nullptr) {}
 
 std::atomic<int> AudioProcessingImpl::instance_count_(0);
@@ -422,42 +387,16 @@ AudioProcessingImpl::AudioProcessingImpl(
     const AudioProcessing::Config& config,
     std::optional<EchoCanceller3Config> echo_canceller_config,
     std::optional<EchoCanceller3Config> echo_canceller_multichannel_config,
-    std::unique_ptr<CustomProcessing> capture_post_processor,
-    std::unique_ptr<CustomProcessing> render_pre_processor,
-    std::unique_ptr<EchoControlFactory> echo_control_factory,
-    scoped_refptr<EchoDetector> echo_detector,
-    std::unique_ptr<CustomAudioAnalyzer> capture_analyzer,
     std::unique_ptr<NeuralResidualEchoEstimator> neural_residual_echo_estimator)
     : env_(env),
       data_dumper_(new ApmDataDumper(instance_count_.fetch_add(1) + 1)),
-      capture_runtime_settings_(RuntimeSettingQueueSize()),
-      render_runtime_settings_(RuntimeSettingQueueSize()),
-      capture_runtime_settings_enqueuer_(&capture_runtime_settings_),
-      render_runtime_settings_enqueuer_(&render_runtime_settings_),
-      echo_control_factory_(std::move(echo_control_factory)),
       config_(config),
       echo_canceller_config_(echo_canceller_config),
       echo_canceller_multichannel_config_(echo_canceller_multichannel_config),
-      submodule_states_(!!capture_post_processor,
-                        !!render_pre_processor,
-                        !!capture_analyzer),
-      submodules_(std::move(capture_post_processor),
-                  std::move(render_pre_processor),
-                  std::move(echo_detector),
-                  std::move(capture_analyzer),
-                  std::move(neural_residual_echo_estimator)),
+      submodules_(std::move(neural_residual_echo_estimator)),
       capture_(),
       capture_nonlocked_() {
-  RTC_LOG(LS_INFO) << "Injected APM submodules:"
-                      "\nEcho control factory: "
-                   << !!echo_control_factory_
-                   << "\nEcho detector: " << !!submodules_.echo_detector
-                   << "\nCapture analyzer: " << !!submodules_.capture_analyzer
-                   << "\nCapture post processor: "
-                   << !!submodules_.capture_post_processor
-                   << "\nRender pre processor: "
-                   << !!submodules_.render_pre_processor
-                   << "\nNeural residual echo estimator "
+  RTC_LOG(LS_INFO) << "Neural residual echo estimator: "
                    << !!submodules_.neural_residual_echo_estimator;
   if (!DenormalDisabler::IsSupported()) {
     RTC_LOG(LS_INFO) << "Denormal disabler unsupported";
@@ -516,19 +455,8 @@ void AudioProcessingImpl::InitializeLocked() {
         formats_.render_processing_format.num_channels(),
         render_audiobuffer_sample_rate_hz,
         formats_.render_processing_format.num_channels()));
-    if (formats_.api_format.reverse_input_stream() !=
-        formats_.api_format.reverse_output_stream()) {
-      render_.render_converter = AudioConverter::Create(
-          formats_.api_format.reverse_input_stream().num_channels(),
-          formats_.api_format.reverse_input_stream().num_frames(),
-          formats_.api_format.reverse_output_stream().num_channels(),
-          formats_.api_format.reverse_output_stream().num_frames());
-    } else {
-      render_.render_converter.reset(nullptr);
-    }
   } else {
     render_.render_audio.reset(nullptr);
-    render_.render_converter.reset(nullptr);
   }
 
   // Enforce adaptive downmixing when the echo canceller is active and
@@ -563,13 +491,9 @@ void AudioProcessingImpl::InitializeLocked() {
 
   InitializeGainController1();
   InitializeHighPassFilter(true);
-  InitializeResidualEchoDetector();
   InitializeEchoController();
   InitializeGainController2();
   InitializeNoiseSuppressor();
-  InitializeAnalyzer();
-  InitializePostProcessor();
-  InitializePreProcessor();
   InitializeCaptureLevelsAdjuster();
 
   if (aec_dump_) {
@@ -756,81 +680,6 @@ size_t AudioProcessingImpl::num_output_channels() const {
   return formats_.api_format.output_stream().num_channels();
 }
 
-void AudioProcessingImpl::HandleCaptureOutputUsedSetting(
-    bool capture_output_used) {
-  capture_.capture_output_used = capture_output_used;
-
-  if (submodules_.agc_manager) {
-    submodules_.agc_manager->HandleCaptureOutputUsedChange(
-        capture_.capture_output_used);
-  }
-  if (submodules_.echo_controller) {
-    submodules_.echo_controller->SetCaptureOutputUsage(
-        capture_.capture_output_used);
-  }
-  if (submodules_.noise_suppressor) {
-    submodules_.noise_suppressor->SetCaptureOutputUsage(
-        capture_.capture_output_used);
-  }
-  if (submodules_.gain_controller2) {
-    submodules_.gain_controller2->SetCaptureOutputUsed(
-        capture_.capture_output_used);
-  }
-}
-
-void AudioProcessingImpl::SetRuntimeSetting(RuntimeSetting setting) {
-  PostRuntimeSetting(setting);
-}
-
-bool AudioProcessingImpl::PostRuntimeSetting(RuntimeSetting setting) {
-  switch (setting.type()) {
-    case RuntimeSetting::Type::kCustomRenderProcessingRuntimeSetting:
-    case RuntimeSetting::Type::kPlayoutAudioDeviceChange:
-      return render_runtime_settings_enqueuer_.Enqueue(setting);
-    case RuntimeSetting::Type::kCapturePreGain:
-    case RuntimeSetting::Type::kCapturePostGain:
-    case RuntimeSetting::Type::kCaptureCompressionGain:
-    case RuntimeSetting::Type::kCaptureFixedPostGain:
-    case RuntimeSetting::Type::kCaptureOutputUsed:
-      return capture_runtime_settings_enqueuer_.Enqueue(setting);
-    case RuntimeSetting::Type::kPlayoutVolumeChange: {
-      bool enqueueing_successful;
-      enqueueing_successful =
-          capture_runtime_settings_enqueuer_.Enqueue(setting);
-      enqueueing_successful =
-          render_runtime_settings_enqueuer_.Enqueue(setting) &&
-          enqueueing_successful;
-      return enqueueing_successful;
-    }
-    case RuntimeSetting::Type::kNotSpecified:
-      RTC_DCHECK_NOTREACHED();
-      return true;
-  }
-  // The language allows the enum to have a non-enumerator
-  // value. Check that this doesn't happen.
-  RTC_DCHECK_NOTREACHED();
-  return true;
-}
-
-AudioProcessingImpl::RuntimeSettingEnqueuer::RuntimeSettingEnqueuer(
-    SwapQueue<RuntimeSetting>* runtime_settings)
-    : runtime_settings_(*runtime_settings) {
-  RTC_DCHECK(runtime_settings);
-}
-
-AudioProcessingImpl::RuntimeSettingEnqueuer::~RuntimeSettingEnqueuer() =
-    default;
-
-bool AudioProcessingImpl::RuntimeSettingEnqueuer::Enqueue(
-    RuntimeSetting setting) {
-  const bool successful_insert = runtime_settings_.Insert(&setting);
-
-  if (!successful_insert) {
-    RTC_LOG(LS_ERROR) << "Cannot enqueue a new runtime setting.";
-  }
-  return successful_insert;
-}
-
 void AudioProcessingImpl::MaybeInitializeCapture(
     const StreamConfig& input_config,
     const StreamConfig& output_config) {
@@ -899,141 +748,6 @@ int AudioProcessingImpl::ProcessStream(const float* const* src,
   return kNoError;
 }
 
-void AudioProcessingImpl::HandleCaptureRuntimeSettings() {
-  RuntimeSetting setting;
-  int num_settings_processed = 0;
-  while (capture_runtime_settings_.Remove(&setting)) {
-    if (aec_dump_) {
-      aec_dump_->WriteRuntimeSetting(setting);
-    }
-    switch (setting.type()) {
-      case RuntimeSetting::Type::kCapturePreGain:
-        if (config_.pre_amplifier.enabled ||
-            config_.capture_level_adjustment.enabled) {
-          float value;
-          setting.GetFloat(&value);
-          // If the pre-amplifier is used, apply the new gain to the
-          // pre-amplifier regardless if the capture level adjustment is
-          // activated. This approach allows both functionalities to coexist
-          // until they have been properly merged.
-          if (config_.pre_amplifier.enabled) {
-            config_.pre_amplifier.fixed_gain_factor = value;
-          } else {
-            config_.capture_level_adjustment.pre_gain_factor = value;
-          }
-
-          // Use both the pre-amplifier and the capture level adjustment gains
-          // as pre-gains.
-          float gain = 1.f;
-          if (config_.pre_amplifier.enabled) {
-            gain *= config_.pre_amplifier.fixed_gain_factor;
-          }
-          if (config_.capture_level_adjustment.enabled) {
-            gain *= config_.capture_level_adjustment.pre_gain_factor;
-          }
-
-          submodules_.capture_levels_adjuster->SetPreGain(gain);
-        }
-        // TODO(bugs.chromium.org/9138): Log setting handling by Aec Dump.
-        break;
-      case RuntimeSetting::Type::kCapturePostGain:
-        if (config_.capture_level_adjustment.enabled) {
-          float value;
-          setting.GetFloat(&value);
-          config_.capture_level_adjustment.post_gain_factor = value;
-          submodules_.capture_levels_adjuster->SetPostGain(
-              config_.capture_level_adjustment.post_gain_factor);
-        }
-        // TODO(bugs.chromium.org/9138): Log setting handling by Aec Dump.
-        break;
-      case RuntimeSetting::Type::kCaptureCompressionGain: {
-        if (!submodules_.agc_manager &&
-            !(submodules_.gain_controller2 &&
-              config_.gain_controller2.input_volume_controller.enabled)) {
-          float value;
-          setting.GetFloat(&value);
-          int int_value = static_cast<int>(value + .5f);
-          config_.gain_controller1.compression_gain_db = int_value;
-          if (submodules_.gain_control) {
-            int error =
-                submodules_.gain_control->set_compression_gain_db(int_value);
-            RTC_DCHECK_EQ(kNoError, error);
-          }
-        }
-        break;
-      }
-      case RuntimeSetting::Type::kCaptureFixedPostGain: {
-        if (submodules_.gain_controller2) {
-          float value;
-          setting.GetFloat(&value);
-          config_.gain_controller2.fixed_digital.gain_db = value;
-          submodules_.gain_controller2->SetFixedGainDb(value);
-        }
-        break;
-      }
-      case RuntimeSetting::Type::kPlayoutVolumeChange: {
-        int value;
-        setting.GetInt(&value);
-        capture_.playout_volume = value;
-        break;
-      }
-      case RuntimeSetting::Type::kPlayoutAudioDeviceChange:
-        RTC_DCHECK_NOTREACHED();
-        break;
-      case RuntimeSetting::Type::kCustomRenderProcessingRuntimeSetting:
-        RTC_DCHECK_NOTREACHED();
-        break;
-      case RuntimeSetting::Type::kNotSpecified:
-        RTC_DCHECK_NOTREACHED();
-        break;
-      case RuntimeSetting::Type::kCaptureOutputUsed:
-        bool value;
-        setting.GetBool(&value);
-        HandleCaptureOutputUsedSetting(value);
-        break;
-    }
-    ++num_settings_processed;
-  }
-
-  if (num_settings_processed >= RuntimeSettingQueueSize()) {
-    // Handle overrun of the runtime settings queue, which likely will has
-    // caused settings to be discarded.
-    HandleOverrunInCaptureRuntimeSettingsQueue();
-  }
-}
-
-void AudioProcessingImpl::HandleOverrunInCaptureRuntimeSettingsQueue() {
-  // Fall back to a safe state for the case when a setting for capture output
-  // usage setting has been missed.
-  HandleCaptureOutputUsedSetting(/*capture_output_used=*/true);
-}
-
-void AudioProcessingImpl::HandleRenderRuntimeSettings() {
-  RuntimeSetting setting;
-  while (render_runtime_settings_.Remove(&setting)) {
-    if (aec_dump_) {
-      aec_dump_->WriteRuntimeSetting(setting);
-    }
-    switch (setting.type()) {
-      case RuntimeSetting::Type::kPlayoutAudioDeviceChange:  // fall-through
-      case RuntimeSetting::Type::kPlayoutVolumeChange:       // fall-through
-      case RuntimeSetting::Type::kCustomRenderProcessingRuntimeSetting:
-        if (submodules_.render_pre_processor) {
-          submodules_.render_pre_processor->SetRuntimeSetting(setting);
-        }
-        break;
-      case RuntimeSetting::Type::kCapturePreGain:          // fall-through
-      case RuntimeSetting::Type::kCapturePostGain:         // fall-through
-      case RuntimeSetting::Type::kCaptureCompressionGain:  // fall-through
-      case RuntimeSetting::Type::kCaptureFixedPostGain:    // fall-through
-      case RuntimeSetting::Type::kCaptureOutputUsed:       // fall-through
-      case RuntimeSetting::Type::kNotSpecified:
-        RTC_DCHECK_NOTREACHED();
-        break;
-    }
-  }
-}
-
 void AudioProcessingImpl::QueueBandedRenderAudio(AudioBuffer* audio) {
   RTC_DCHECK_GE(160, audio->num_frames_per_band());
 
@@ -1051,28 +765,9 @@ void AudioProcessingImpl::QueueBandedRenderAudio(AudioBuffer* audio) {
   }
 }
 
-void AudioProcessingImpl::QueueNonbandedRenderAudio(AudioBuffer* audio) {
-  if (submodules_.echo_detector) {
-    PackRenderAudioBufferForEchoDetector(*audio, red_render_queue_buffer_);
-    RTC_DCHECK(red_render_signal_queue_);
-    // Insert the samples into the queue.
-    if (!red_render_signal_queue_->Insert(&red_render_queue_buffer_)) {
-      // The data queue is full and needs to be emptied.
-      EmptyQueuedRenderAudio();
-
-      // Retry the insert (should always work).
-      bool result = red_render_signal_queue_->Insert(&red_render_queue_buffer_);
-      RTC_DCHECK(result);
-    }
-  }
-}
-
 void AudioProcessingImpl::AllocateRenderQueue() {
   const size_t new_agc_render_queue_element_max_size =
       std::max(static_cast<size_t>(1), kMaxAllowedValuesOfSamplesPerBand);
-
-  const size_t new_red_render_queue_element_max_size =
-      std::max(static_cast<size_t>(1), kMaxAllowedValuesOfSamplesPerFrame);
 
   // Reallocate the queues if the queue item sizes are too small to fit the
   // data to put in the queues.
@@ -1095,28 +790,6 @@ void AudioProcessingImpl::AllocateRenderQueue() {
   } else {
     agc_render_signal_queue_->Clear();
   }
-
-  if (submodules_.echo_detector) {
-    if (red_render_queue_element_max_size_ <
-        new_red_render_queue_element_max_size) {
-      red_render_queue_element_max_size_ =
-          new_red_render_queue_element_max_size;
-
-      std::vector<float> template_queue_element(
-          red_render_queue_element_max_size_);
-
-      red_render_signal_queue_.reset(
-          new SwapQueue<std::vector<float>, RenderQueueItemVerifier<float>>(
-              kMaxNumFramesToBuffer, template_queue_element,
-              RenderQueueItemVerifier<float>(
-                  red_render_queue_element_max_size_)));
-
-      red_render_queue_buffer_.resize(red_render_queue_element_max_size_);
-      red_capture_queue_buffer_.resize(red_render_queue_element_max_size_);
-    } else {
-      red_render_signal_queue_->Clear();
-    }
-  }
 }
 
 void AudioProcessingImpl::EmptyQueuedRenderAudio() {
@@ -1128,12 +801,6 @@ void AudioProcessingImpl::EmptyQueuedRenderAudioLocked() {
   if (submodules_.gain_control) {
     while (agc_render_signal_queue_->Remove(&agc_capture_queue_buffer_)) {
       submodules_.gain_control->ProcessRenderAudio(agc_capture_queue_buffer_);
-    }
-  }
-
-  if (submodules_.echo_detector) {
-    while (red_render_signal_queue_->Remove(&red_capture_queue_buffer_)) {
-      submodules_.echo_detector->AnalyzeRenderAudio(red_capture_queue_buffer_);
     }
   }
 }
@@ -1177,7 +844,6 @@ int AudioProcessingImpl::ProcessStream(const int16_t* const src,
 
 int AudioProcessingImpl::ProcessCaptureStreamLocked() {
   EmptyQueuedRenderAudioLocked();
-  HandleCaptureRuntimeSettings();
   DenormalDisabler denormal_disabler;
 
   data_dumper_->DumpRaw(
@@ -1220,13 +886,6 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
            capture_.prev_pre_adjustment_gain >= 0.0f);
       capture_.prev_pre_adjustment_gain = pre_adjustment_gain;
     }
-
-    // Detect volume change.
-    capture_.echo_path_gain_change =
-        capture_.echo_path_gain_change ||
-        (capture_.prev_playout_volume != capture_.playout_volume &&
-         capture_.prev_playout_volume >= 0);
-    capture_.prev_playout_volume = capture_.playout_volume;
 
     submodules_.echo_controller->AnalyzeCapture(capture_buffer);
   }
@@ -1319,50 +978,26 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
     capture_buffer->MergeFrequencyBands();
   }
 
-  if (capture_.capture_output_used) {
-    if (capture_.capture_fullband_audio) {
-      const auto& ec = submodules_.echo_controller;
-      bool ec_active = ec ? ec->ActiveProcessing() : false;
-      // Only update the fullband buffer if the multiband processing has changed
-      // the signal. Keep the original signal otherwise.
-      if (submodule_states_.CaptureMultiBandProcessingActive(ec_active)) {
-        capture_buffer->CopyTo(capture_.capture_fullband_audio.get());
-      }
-      capture_buffer = capture_.capture_fullband_audio.get();
+  if (capture_.capture_fullband_audio) {
+    const auto& ec = submodules_.echo_controller;
+    bool ec_active = ec ? ec->ActiveProcessing() : false;
+    // Only update the fullband buffer if the multiband processing has changed
+    // the signal. Keep the original signal otherwise.
+    if (submodule_states_.CaptureMultiBandProcessingActive(ec_active)) {
+      capture_buffer->CopyTo(capture_.capture_fullband_audio.get());
     }
+    capture_buffer = capture_.capture_fullband_audio.get();
+  }
 
-    if (submodules_.echo_detector) {
-      submodules_.echo_detector->AnalyzeCaptureAudio(ArrayView<const float>(
-          capture_buffer->channels()[0], capture_buffer->num_frames()));
-    }
+  if (submodules_.gain_controller2) {
+    // TODO(bugs.webrtc.org/7494): Let AGC2 detect applied input volume
+    // changes.
+    submodules_.gain_controller2->Process(capture_.applied_input_volume_changed,
+                                          capture_buffer);
+  }
 
-    // Experimental APM sub-module that analyzes `capture_buffer`.
-    if (submodules_.capture_analyzer) {
-      submodules_.capture_analyzer->Analyze(capture_buffer);
-    }
-
-    if (submodules_.gain_controller2) {
-      // TODO(bugs.webrtc.org/7494): Let AGC2 detect applied input volume
-      // changes.
-      submodules_.gain_controller2->Process(
-          capture_.applied_input_volume_changed, capture_buffer);
-    }
-
-    if (submodules_.post_filter) {
-      submodules_.post_filter->Process(*capture_buffer);
-    }
-
-    if (submodules_.capture_post_processor) {
-      submodules_.capture_post_processor->Process(capture_buffer);
-    }
-
-    // Compute echo-detector stats.
-    if (submodules_.echo_detector) {
-      auto ed_metrics = submodules_.echo_detector->GetMetrics();
-      capture_.stats.residual_echo_likelihood = ed_metrics.echo_likelihood;
-      capture_.stats.residual_echo_likelihood_recent_max =
-          ed_metrics.echo_likelihood_recent_max;
-    }
+  if (submodules_.post_filter) {
+    submodules_.post_filter->Process(*capture_buffer);
   }
 
   // Compute echo-controller stats.
@@ -1392,20 +1027,6 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
           *capture_.recommended_input_volume);
     }
   }
-
-  // Temporarily set the output to zero after the stream has been unmuted
-  // (capture output is again used). The purpose of this is to avoid clicks and
-  // artefacts in the audio that results when the processing again is
-  // reactivated after unmuting.
-  if (!capture_.capture_output_used_last_frame &&
-      capture_.capture_output_used) {
-    for (size_t ch = 0; ch < capture_buffer->num_channels(); ++ch) {
-      ArrayView<float> channel_view(capture_buffer->channels()[ch],
-                                    capture_buffer->num_frames());
-      std::fill(channel_view.begin(), channel_view.end(), 0.f);
-    }
-  }
-  capture_.capture_output_used_last_frame = capture_.capture_output_used;
 
   capture_.was_stream_delay_set = false;
 
@@ -1452,14 +1073,7 @@ int AudioProcessingImpl::AnalyzeReverseStreamLocked(
 int AudioProcessingImpl::ProcessRenderStreamLocked() {
   AudioBuffer* render_buffer = render_.render_audio.get();  // For brevity.
 
-  HandleRenderRuntimeSettings();
   DenormalDisabler denormal_disabler;
-
-  if (submodules_.render_pre_processor) {
-    submodules_.render_pre_processor->Process(render_buffer);
-  }
-
-  QueueNonbandedRenderAudio(render_buffer);
 
   if (submodule_states_.RenderMultiBandSubModulesActive() &&
       SampleRateSupportsMultiBand(
@@ -1474,12 +1088,6 @@ int AudioProcessingImpl::ProcessRenderStreamLocked() {
   // TODO(peah): Perform the queuing inside QueueRenderAudiuo().
   if (submodules_.echo_controller) {
     submodules_.echo_controller->AnalyzeRender(render_buffer);
-  }
-
-  if (submodule_states_.RenderMultiBandProcessingActive() &&
-      SampleRateSupportsMultiBand(
-          formats_.render_processing_format.sample_rate_hz())) {
-    render_buffer->MergeFrequencyBands();
   }
 
   return kNoError;
@@ -1617,7 +1225,7 @@ bool AudioProcessingImpl::UpdateActiveSubmoduleStates() {
       config_.high_pass_filter.enabled, !!submodules_.noise_suppressor,
       !!submodules_.gain_control, !!submodules_.gain_controller2,
       config_.pre_amplifier.enabled || config_.capture_level_adjustment.enabled,
-      NeedEchoController(config_, !!echo_control_factory_));
+      config_.echo_canceller.enabled);
 }
 
 void AudioProcessingImpl::InitializeHighPassFilter(bool forced_reset) {
@@ -1649,35 +1257,24 @@ void AudioProcessingImpl::InitializeEchoController() {
   capture_.linear_aec_output.reset();
   submodules_.post_filter.reset();
 
-  bool use_echo_controller =
-      NeedEchoController(config_, !!echo_control_factory_);
-
-  if (use_echo_controller) {
+  if (config_.echo_canceller.enabled) {
     // Create and activate the echo controller.
-    if (echo_control_factory_) {
-      submodules_.echo_controller = echo_control_factory_->Create(
-          env_, proc_sample_rate_hz(), num_reverse_channels(),
-          num_proc_channels(),
-          submodules_.neural_residual_echo_estimator.get());
-      RTC_DCHECK(submodules_.echo_controller);
-    } else {
-      EchoCanceller3Config config_to_use =
-          echo_canceller_config_.value_or(EchoCanceller3Config());
-      std::optional<EchoCanceller3Config> multichannel_config_to_use =
-          echo_canceller_multichannel_config_;
-      if (!echo_canceller_config_.has_value() &&
-          !multichannel_config_to_use.has_value()) {
-        // We create a default multichannel config only if the user has set no
-        // config: If the user only provides a non-multichannel config, that
-        // config is used for both mono and multichannel AEC.
-        multichannel_config_to_use =
-            EchoCanceller3Config::CreateDefaultMultichannelConfig();
-      }
-      submodules_.echo_controller = std::make_unique<EchoCanceller3>(
-          env_, config_to_use, multichannel_config_to_use,
-          submodules_.neural_residual_echo_estimator.get(),
-          proc_sample_rate_hz(), num_reverse_channels(), num_proc_channels());
+    EchoCanceller3Config config_to_use =
+        echo_canceller_config_.value_or(EchoCanceller3Config());
+    std::optional<EchoCanceller3Config> multichannel_config_to_use =
+        echo_canceller_multichannel_config_;
+    if (!echo_canceller_config_.has_value() &&
+        !multichannel_config_to_use.has_value()) {
+      // We create a default multichannel config only if the user has set no
+      // config: If the user only provides a non-multichannel config, that
+      // config is used for both mono and multichannel AEC.
+      multichannel_config_to_use =
+          EchoCanceller3Config::CreateDefaultMultichannelConfig();
     }
+    submodules_.echo_controller = std::make_unique<EchoCanceller3>(
+        env_, config_to_use, multichannel_config_to_use,
+        submodules_.neural_residual_echo_estimator.get(), proc_sample_rate_hz(),
+        num_reverse_channels(), num_proc_channels());
 
     // Setup the storage for returning the linear AEC output.
     if (config_.echo_canceller.export_linear_aec_output) {
@@ -1762,8 +1359,6 @@ void AudioProcessingImpl::InitializeGainController1() {
   }
   submodules_.agc_manager->Initialize();
   submodules_.agc_manager->SetupDigitalGainControl(*submodules_.gain_control);
-  submodules_.agc_manager->HandleCaptureOutputUsedChange(
-      capture_.capture_output_used);
 }
 
 void AudioProcessingImpl::InitializeGainController2() {
@@ -1780,8 +1375,6 @@ void AudioProcessingImpl::InitializeGainController2() {
       env_, config_.gain_controller2, input_volume_controller_config,
       proc_fullband_sample_rate_hz(), num_output_channels(),
       /*use_internal_vad=*/true);
-  submodules_.gain_controller2->SetCaptureOutputUsed(
-      capture_.capture_output_used);
 }
 
 void AudioProcessingImpl::InitializeNoiseSuppressor() {
@@ -1836,36 +1429,6 @@ void AudioProcessingImpl::InitializeCaptureLevelsAdjuster() {
   }
 }
 
-void AudioProcessingImpl::InitializeResidualEchoDetector() {
-  if (submodules_.echo_detector) {
-    submodules_.echo_detector->Initialize(
-        proc_fullband_sample_rate_hz(), 1,
-        formats_.render_processing_format.sample_rate_hz(), 1);
-  }
-}
-
-void AudioProcessingImpl::InitializeAnalyzer() {
-  if (submodules_.capture_analyzer) {
-    submodules_.capture_analyzer->Initialize(proc_fullband_sample_rate_hz(),
-                                             num_proc_channels());
-  }
-}
-
-void AudioProcessingImpl::InitializePostProcessor() {
-  if (submodules_.capture_post_processor) {
-    submodules_.capture_post_processor->Initialize(
-        proc_fullband_sample_rate_hz(), num_proc_channels());
-  }
-}
-
-void AudioProcessingImpl::InitializePreProcessor() {
-  if (submodules_.render_pre_processor) {
-    submodules_.render_pre_processor->Initialize(
-        formats_.render_processing_format.sample_rate_hz(),
-        formats_.render_processing_format.num_channels());
-  }
-}
-
 void AudioProcessingImpl::WriteAecDumpConfigMessage(bool forced) {
   if (!aec_dump_) {
     return;
@@ -1874,12 +1437,6 @@ void AudioProcessingImpl::WriteAecDumpConfigMessage(bool forced) {
   std::string experiments_description = "";
   // TODO(peah): Add semicolon-separated concatenations of experiment
   // descriptions for other submodules.
-  if (!!submodules_.capture_post_processor) {
-    experiments_description += "CapturePostProcessor;";
-  }
-  if (!!submodules_.render_pre_processor) {
-    experiments_description += "RenderPreProcessor;";
-  }
   if (submodule_states_.EchoControllerEnabled()) {
     experiments_description += "EchoController;";
   }
@@ -1982,20 +1539,15 @@ void AudioProcessingImpl::RecordAudioProcessingState() {
   audio_proc_state.delay = capture_nonlocked_.stream_delay_ms;
   audio_proc_state.drift = 0;
   audio_proc_state.applied_input_volume = capture_.applied_input_volume;
-  audio_proc_state.keypress = capture_.key_pressed;
+  audio_proc_state.keypress = false;
   aec_dump_->AddAudioProcessingState(audio_proc_state);
 }
 
 AudioProcessingImpl::ApmCaptureState::ApmCaptureState()
     : was_stream_delay_set(false),
-      capture_output_used(true),
-      capture_output_used_last_frame(true),
-      key_pressed(false),
       capture_processing_format(kSampleRate16kHz),
       echo_path_gain_change(false),
       prev_pre_adjustment_gain(-1.0f),
-      playout_volume(-1),
-      prev_playout_volume(-1),
       applied_input_volume_changed(false) {}
 
 AudioProcessingImpl::ApmCaptureState::~ApmCaptureState() = default;

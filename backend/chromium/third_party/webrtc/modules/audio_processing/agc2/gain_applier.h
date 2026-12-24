@@ -23,7 +23,6 @@ class GainApplier {
 
   void ApplyGain(DeinterleavedView<float> signal);
   void SetGainFactor(float gain_factor);
-  float GetGainFactor() const { return current_gain_factor_; }
 
   [[deprecated("Use DeinterleavedView<> version")]] void ApplyGain(
       AudioFrameView<float> signal) {

@@ -413,11 +413,6 @@ class RTC_EXPORT Port : public PortInterface {
                             const std::string& rf,
                             bool port_muxed) override;
 
-  void NotifyReadPacket(PortInterface* prot,
-                        const char* data,
-                        size_t size,
-                        const SocketAddress& remote_address) override;
-
   [[deprecated("Use SubscribeSentPacket(const void* tag, ...)")]]
   void SubscribeSentPacket(
       absl::AnyInvocable<void(const SentPacketInfo&)> callback) override;
@@ -553,8 +548,6 @@ class RTC_EXPORT Port : public PortInterface {
   std::string password_ RTC_GUARDED_BY(thread_);
   std::vector<Candidate> candidates_ RTC_GUARDED_BY(thread_);
   AddressMap connections_ RTC_GUARDED_BY(thread_);
-  int timeout_delay_ RTC_GUARDED_BY(thread_);
-  bool enable_port_packets_ RTC_GUARDED_BY(thread_);
   IceRole ice_role_ RTC_GUARDED_BY(thread_);
   uint64_t tiebreaker_ RTC_GUARDED_BY(thread_);
   bool shared_socket_ RTC_GUARDED_BY(thread_);
@@ -584,8 +577,6 @@ class RTC_EXPORT Port : public PortInterface {
                const std::string&,
                bool>
       unknown_address_callbacks_;
-  CallbackList<PortInterface*, const char*, size_t, const SocketAddress&>
-      read_packet_callbacks_;
   CallbackList<const SentPacketInfo&> sent_packet_callbacks_;
 
   CallbackList<PortInterface*> port_destroyed_callback_list_

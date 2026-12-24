@@ -344,11 +344,6 @@ bool H264DecoderImpl::Configure(const Settings& settings) {
 
   av_frame_.reset(av_frame_alloc());
 
-  if (std::optional<int> buffer_pool_size = settings.buffer_pool_size()) {
-    if (!ffmpeg_buffer_pool_.Resize(*buffer_pool_size)) {
-      return false;
-    }
-  }
   return true;
 }
 

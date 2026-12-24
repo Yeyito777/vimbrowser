@@ -51,18 +51,10 @@ class CaptureLevelsAdjuster {
   // other processing have been performed.
   void ApplyPostLevelAdjustment(AudioBuffer& audio_buffer);
 
-  // Sets the gain to apply to each sample before any of the other processing is
-  // performed.
-  void SetPreGain(float pre_gain);
-
   // Returns the total pre-adjustment gain applied, comprising both the pre_gain
   // as well as the gain from the emulated analog mic, to each sample before any
   // of the other processing is performed.
   float GetPreAdjustmentGain() const { return pre_adjustment_gain_; }
-
-  // Sets the gain to apply to each sample after all of the other processing
-  // have been performed.
-  void SetPostGain(float post_gain);
 
   // Sets the analog gain level to use for the emulated analog gain.
   // `level` must be in the range [0...255].

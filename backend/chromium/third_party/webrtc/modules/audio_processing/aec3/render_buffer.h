@@ -77,9 +77,6 @@ class RenderBuffer {
                     std::array<float, kFftLengthBy2Plus1>* X2_shorter,
                     std::array<float, kFftLengthBy2Plus1>* X2_longer) const;
 
-  // Specifies the recent activity seen in the render signal.
-  void SetRenderActivity(bool activity) { render_activity_ = activity; }
-
   // Returns the headroom between the write and the read positions in the
   // buffer.
   int Headroom() const {
@@ -105,7 +102,6 @@ class RenderBuffer {
   const BlockBuffer* const block_buffer_;
   const SpectrumBuffer* const spectrum_buffer_;
   const FftBuffer* const fft_buffer_;
-  bool render_activity_ = false;
 };
 
 }  // namespace webrtc
