@@ -155,6 +155,8 @@ shell_tests=(
   form_reload
   menu
   tracing
+  tab_switch
+  pointer_lock
 )
 for name in "${shell_tests[@]}"; do
   shell_test "$name"
