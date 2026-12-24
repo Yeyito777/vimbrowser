@@ -48,7 +48,7 @@ Event* CreateRTCTransformEvent(
       CrossThreadBindOnce(
           &RTCRtpScriptTransform::SetRtpTransformer,
           MakeUnwrappingCrossThreadWeakHandle(transform),
-          MakeCrossThreadWeakHandle(event->transformer()),
+          MakeCrossThreadHandle(event->transformer()),
           WrapRefCounted(ExecutionContext::From(script_state)
                              ->GetTaskRunner(TaskType::kInternalMediaRealTime)
                              .get())));
@@ -149,7 +149,7 @@ void RTCRtpScriptTransform::SetUpAudioRtpTransformer(
       *rtp_transformer_task_runner_, FROM_HERE,
       CrossThreadBindOnce(
           &RTCRtpScriptTransformer::SetUpAudio,
-          MakeUnwrappingCrossThreadWeakHandle(*rtp_transformer_),
+          MakeUnwrappingCrossThreadHandle(*rtp_transformer_),
           std::move(disconnect_callback_source),
           std::move(encoded_audio_transformer)));
 }
@@ -164,13 +164,13 @@ void RTCRtpScriptTransform::SetUpVideoRtpTransformer(
       *rtp_transformer_task_runner_, FROM_HERE,
       CrossThreadBindOnce(
           &RTCRtpScriptTransformer::SetUpVideo,
-          MakeUnwrappingCrossThreadWeakHandle(*rtp_transformer_),
+          MakeUnwrappingCrossThreadHandle(*rtp_transformer_),
           std::move(disconnect_callback_source),
           std::move(encoded_video_transformer)));
 }
 
 void RTCRtpScriptTransform::SetRtpTransformer(
-    CrossThreadWeakHandle<RTCRtpScriptTransformer> transformer,
+    CrossThreadHandle<RTCRtpScriptTransformer> transformer,
     scoped_refptr<base::SingleThreadTaskRunner> transformer_task_runner) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   rtp_transformer_.emplace(std::move(transformer));
@@ -209,7 +209,7 @@ void RTCRtpScriptTransform::Detach() {
   if (rtp_transformer_) {
     PostCrossThreadTask(*rtp_transformer_task_runner_, FROM_HERE,
                         CrossThreadBindOnce(&RTCRtpScriptTransformer::Clear,
-                                            MakeUnwrappingCrossThreadWeakHandle(
+                                            MakeUnwrappingCrossThreadHandle(
                                                 *rtp_transformer_)));
   }
 }

@@ -60,7 +60,7 @@ class MODULES_EXPORT RTCRtpScriptTransform : public ScriptWrappable {
 
   // Called after the RTCTransformEvent is fired.
   void SetRtpTransformer(
-      CrossThreadWeakHandle<RTCRtpScriptTransformer>,
+      CrossThreadHandle<RTCRtpScriptTransformer>,
       scoped_refptr<base::SingleThreadTaskRunner> transformer_task_runner);
 
   // Called when this transform is assigned to an RTCRtpSender or
@@ -107,7 +107,10 @@ class MODULES_EXPORT RTCRtpScriptTransform : public ScriptWrappable {
 
   SEQUENCE_CHECKER(sequence_checker_);
 
-  std::optional<CrossThreadWeakHandle<RTCRtpScriptTransformer>> rtp_transformer_
+  // Strong, because the worker may keep only the transformer's streams. If it
+  // was collected before SetUpAudio() or SetUpVideo() reached it, no frame would
+  // ever arrive. Its own handle to this object is weak.
+  std::optional<CrossThreadHandle<RTCRtpScriptTransformer>> rtp_transformer_
       GUARDED_BY_CONTEXT(sequence_checker_);
   scoped_refptr<base::SingleThreadTaskRunner> rtp_transformer_task_runner_
       GUARDED_BY_CONTEXT(sequence_checker_);

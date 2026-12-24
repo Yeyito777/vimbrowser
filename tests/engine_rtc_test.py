@@ -4,7 +4,7 @@
 python3 tests/engine_rtc_test.py build-ci/Release/vimbrowser
 
 Uses fake capture devices, an isolated profile and local addresses. There are
-two parts, and --only runs one of them.
+three parts, and --only runs one of them.
 
   call         Two pages in separate processes call each other as Discord and
                Meet do. Every frame is encrypted in a worker, through script
@@ -18,6 +18,8 @@ two parts, and --only runs one of them.
   diagnostics  getStats, chrome://webrtc-internals and the RTC event log's packet
                records for a call within one page, then playback through a
                panner, an AudioWorklet and a change of sink. About 20 seconds.
+  transform    Frames reach a script transform whose worker collects garbage
+               before the page's thread is free to attach it. A few seconds.
 
 Not covered: TCP and TURN, hardware codecs, real devices and real screen
 capture, and starting an event log from chrome://webrtc-internals during a call,
@@ -127,6 +129,64 @@ async function endCall() {
   return call.a.connectionState;
 }
 
+// The worker keeps only the streams of each transformer, then collects garbage
+// while this thread waits in a synchronous request.
+const TRANSFORM = `const frames = {};
+async function collect({end, origin}) {
+  await gc({type: "major", execution: "async"});
+  fetch(origin + "/send", {method: "POST", body: JSON.stringify(
+      {from: "worker", to: "page", message: end})});
+}
+// Not async: a suspended function would keep the event.
+onrtctransform = ({transformer: {readable, writable, options}}) => {
+  frames[options.end] = 0;
+  readable.pipeThrough(new TransformStream({transform(frame, controller) {
+    ++frames[options.end];
+    controller.enqueue(frame);
+  }})).pipeTo(writable).catch(() => {});
+  setTimeout(collect, 0, options);
+};
+onmessage = () => postMessage(frames);`;
+
+async function collectedTransforms() {
+  const worker = new Worker(URL.createObjectURL(new Blob([TRANSFORM], {type: "text/javascript"})));
+  const frames = () => new Promise(resolve => {
+    worker.onmessage = e => resolve(e.data);
+    worker.postMessage(null);
+  });
+  await frames();
+  let collected = 0;
+  const attach = end => {
+    end.transform = new RTCRtpScriptTransform(
+        worker, {end: end.constructor.name, origin: location.origin});
+    const request = new XMLHttpRequest();
+    request.open("GET", `/messages?to=page&next=${collected++}`, false);
+    request.send();
+    expect(JSON.parse(request.response).messages.length === 1, "a collection");
+  };
+  await createPeers();
+  const {a, b, stream} = call;
+  a.onicecandidate = ({candidate}) => b.addIceCandidate(candidate);
+  b.onicecandidate = ({candidate}) => a.addIceCandidate(candidate);
+  b.ontrack = ({receiver}) => attach(receiver);
+  attach(a.addTrack(stream.getAudioTracks()[0], stream));
+  await a.setLocalDescription();
+  await b.setRemoteDescription(a.localDescription);
+  await b.setLocalDescription();
+  await a.setRemoteDescription(b.localDescription);
+  await waitFor(() => a.connectionState === "connected", "connection");
+  let counts;
+  await waitFor(async () => {
+    counts = await frames();
+    return counts.RTCRtpSender > 20 && counts.RTCRtpReceiver > 20;
+  }, "frames in both transforms").catch(error => {
+    throw Error(`${error.message} ${JSON.stringify(counts)}`);
+  });
+  await endCall();
+  worker.terminate();
+  return counts;
+}
+
 const WORKLET = `registerProcessor("pass", class extends AudioWorkletProcessor {
   constructor() { super(); this.blocks = 0; this.port.onmessage = () => this.port.postMessage(this.blocks); }
   process([input], [output]) {
@@ -184,7 +244,7 @@ CALL_PAGE = Path(__file__).with_name("engine_rtc_call.html")
 class Page(http.server.BaseHTTPRequestHandler):
     # Signalling: every message sent to each side, so a page which reloads can
     # start after the ones its predecessor got.
-    messages = {"alice": [], "bob": []}
+    messages = {"alice": [], "bob": [], "page": [], "worker": []}
     arrived = threading.Condition()
 
     def log_message(self, *_):
@@ -574,14 +634,26 @@ def check_diagnostics(binary, port, logs):
             print("PASS Web Audio", json.dumps(result(b, page, f"webAudio({rate})")))
 
 
+def check_transform(binary, port):
+    with launch(binary, url=f"http://127.0.0.1:{port}/",
+                switches=[*FAKE_CAPTURE, "--disable-audio-output",
+                          "--js-flags=--expose-gc"]) as b:
+        page = b.json("tabs")["active_tabid"]
+        until(lambda: b.js(page, "typeof collectedTransforms === 'function'"), "fixture")
+        print("PASS script transforms after a collection",
+              json.dumps(result(b, page, "collectedTransforms()")), flush=True)
+
+
 def run(binary, only=None):
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
         server.daemon_threads = True
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            if only != "diagnostics":
+            if only in (None, "transform"):
+                check_transform(binary, server.server_port)
+            if only in (None, "call"):
                 check_call(binary, server.server_port)
-            if only != "call":
+            if only in (None, "diagnostics"):
                 with tempfile.TemporaryDirectory(prefix="vb-rtc-log-") as logs:
                     check_diagnostics(binary, server.server_port, logs)
         finally:
@@ -592,6 +664,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary")
-    parser.add_argument("--only", choices=("call", "diagnostics"))
+    parser.add_argument("--only", choices=("call", "diagnostics", "transform"))
     options = parser.parse_args()
     run(options.binary, options.only)
