@@ -34,13 +34,6 @@ std::unique_ptr<StatusIcon> StatusTray::RemoveStatusIcon(StatusIcon* icon) {
   NOTREACHED();
 }
 
-bool StatusTray::HasStatusIconOfTypeForTesting(StatusIconType type) const {
-  return std::ranges::any_of(status_icons_,
-                             [type](const StatusIconWithType& status_icon) {
-                               return status_icon.type == type;
-                             });
-}
-
 StatusTray::StatusIconWithType::StatusIconWithType(
     std::unique_ptr<StatusIcon> status_icon,
     StatusIconType status_icon_type)

@@ -58,8 +58,6 @@ class DownloadsUI : public ui::MojoWebUIController,
   mojo::Receiver<downloads::mojom::PageHandlerFactory> page_factory_receiver_{
       this};
 
-  WebuiLoadTimer webui_load_timer_;
-
   WEB_UI_CONTROLLER_TYPE_DECL();
 };
 

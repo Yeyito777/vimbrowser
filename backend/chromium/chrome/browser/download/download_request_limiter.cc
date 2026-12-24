@@ -455,21 +455,6 @@ DownloadRequestLimiter::GetDownloadStatus(
   return state ? state->download_status() : ALLOW_ONE_DOWNLOAD;
 }
 
-DownloadRequestLimiter::DownloadUiStatus
-DownloadRequestLimiter::GetDownloadUiStatus(
-    content::WebContents* web_contents) const {
-  const TabDownloadState* state = GetDownloadState(web_contents);
-  return state ? state->download_ui_status() : DOWNLOAD_UI_DEFAULT;
-}
-
-GURL DownloadRequestLimiter::GetDownloadOrigin(
-    content::WebContents* web_contents) const {
-  const TabDownloadState* state = GetDownloadState(web_contents);
-  if (state && !state->origin().opaque())
-    return state->origin().GetURL();
-  return web_contents->GetVisibleURL();
-}
-
 DownloadRequestLimiter::TabDownloadState*
 DownloadRequestLimiter::GetDownloadState(
     content::WebContents* web_contents) const {
@@ -706,7 +691,3 @@ void DownloadRequestLimiter::Remove(TabDownloadState* state,
   delete state;
 }
 
-void DownloadRequestLimiter::SetOnCanDownloadDecidedCallbackForTesting(
-    CanDownloadDecidedCallback callback) {
-  on_can_download_decided_callback_ = callback;
-}

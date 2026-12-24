@@ -29,7 +29,6 @@ class ProfileKey : public SimpleFactoryKey {
 
   ~ProfileKey() override;
 
-  ProfileKey* GetOriginalKey();
   PrefService* GetPrefs();
   void SetPrefs(PrefService* prefs);
 
@@ -38,11 +37,6 @@ class ProfileKey : public SimpleFactoryKey {
   void SetProtoDatabaseProvider(
       leveldb_proto::ProtoDatabaseProvider* db_provider);
 
-  static ProfileKey* FromSimpleFactoryKey(SimpleFactoryKey* key);
-
-#if BUILDFLAG(IS_ANDROID)
-  ProfileKeyAndroid* GetProfileKeyAndroid();
-#endif  // BUILDFLAG(IS_ANDROID)
 
  private:
   raw_ptr<PrefService> prefs_ = nullptr;
@@ -53,7 +47,6 @@ class ProfileKey : public SimpleFactoryKey {
   raw_ptr<ProfileKey> original_key_ = nullptr;
 
 #if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<ProfileKeyAndroid> profile_key_android_;
 #endif  // BUILDFLAG(IS_ANDROID)
 };
 

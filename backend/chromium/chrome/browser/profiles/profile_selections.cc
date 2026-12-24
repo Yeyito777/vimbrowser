@@ -62,41 +62,6 @@ ProfileSelections::ProfileSelections() = default;
 ProfileSelections::~ProfileSelections() = default;
 ProfileSelections::ProfileSelections(const ProfileSelections& other) = default;
 
-ProfileSelections ProfileSelections::BuildNoProfilesSelected() {
-  return ProfileSelections::Builder()
-      .WithRegular(ProfileSelection::kNone)
-      .WithGuest(ProfileSelection::kNone)
-      .WithSystem(ProfileSelection::kNone)
-      .WithAshInternals(ProfileSelection::kNone)
-      .Build();
-}
-
-ProfileSelections ProfileSelections::BuildForRegularProfile() {
-  return ProfileSelections::Builder()
-      .WithGuest(ProfileSelection::kNone)
-      .WithSystem(ProfileSelection::kNone)
-      .WithAshInternals(ProfileSelection::kNone)
-      .Build();
-}
-
-ProfileSelections ProfileSelections::BuildForRegularAndIncognito() {
-  return ProfileSelections::Builder()
-      .WithRegular(ProfileSelection::kOwnInstance)
-      .WithGuest(ProfileSelection::kNone)
-      .WithSystem(ProfileSelection::kNone)
-      .WithAshInternals(ProfileSelection::kNone)
-      .Build();
-}
-
-ProfileSelections ProfileSelections::BuildRedirectedInIncognito() {
-  return ProfileSelections::Builder()
-      .WithRegular(ProfileSelection::kRedirectedToOriginal)
-      .WithGuest(ProfileSelection::kNone)
-      .WithSystem(ProfileSelection::kNone)
-      .WithAshInternals(ProfileSelection::kNone)
-      .Build();
-}
-
 Profile* ProfileSelections::ApplyProfileSelection(Profile* profile) const {
   CHECK(profile);
 
@@ -146,7 +111,3 @@ void ProfileSelections::SetProfileSelectionForSystem(
   system_profile_selection_ = selection;
 }
 
-void ProfileSelections::SetProfileSelectionForAshInternals(
-    ProfileSelection selection) {
-  ash_internals_profile_selection_ = selection;
-}

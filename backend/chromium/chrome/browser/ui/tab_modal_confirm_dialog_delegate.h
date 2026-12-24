@@ -95,12 +95,6 @@ class TabModalConfirmDialogDelegate : public content::WebContentsObserver {
   // an empty string.
   virtual std::u16string GetLinkText() const;
 
-  // GTK stock icon names for the accept and cancel buttons, respectively.
-  // The icons are only used on GTK. If these methods are not overriden,
-  // the buttons have no stock icons.
-  virtual const char* GetAcceptButtonIcon();
-  virtual const char* GetCancelButtonIcon();
-
   // Allow the delegate to customize which button is default, and which is
   // initially focused. If returning std::nullopt, the dialog uses default
   // behavior.

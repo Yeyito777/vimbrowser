@@ -7,9 +7,6 @@
 
 namespace switches {
 
-// Allows headless mode to access any URL whose scheme is chrome://.
-inline constexpr char kAllowChromeSchemeUrl[] = "allow-chrome-scheme-url";
-
 // Enable hardware GPU support.
 // Headless uses swiftshader by default for consistency across headless
 // environments. This flag just turns forcing of swiftshader off and lets

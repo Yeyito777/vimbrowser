@@ -316,17 +316,6 @@ bool FileSelectHelper::AbortIfWebContentsDestroyed() {
   return false;
 }
 
-void FileSelectHelper::SetFileSelectListenerForTesting(
-    scoped_refptr<content::FileSelectListener> listener) {
-  DCHECK(listener);
-  DCHECK(!listener_);
-  listener_ = std::move(listener);
-}
-
-void FileSelectHelper::DontAbortOnMissingWebContentsForTesting() {
-  abort_on_missing_web_contents_in_tests_ = false;
-}
-
 std::unique_ptr<ui::SelectFileDialog::FileTypeInfo>
 FileSelectHelper::GetFileTypesFromAcceptType(
     const std::vector<std::u16string>& accept_types) {

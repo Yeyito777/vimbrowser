@@ -15,18 +15,8 @@ ImageEditorComponentInfo* ImageEditorComponentInfo::GetInstance() {
   return base::Singleton<ImageEditorComponentInfo>::get();
 }
 
-void ImageEditorComponentInfo::SetInstalledPath(const base::FilePath& path) {
-  installed_path_ = path;
-}
-
 base::FilePath ImageEditorComponentInfo::GetInstalledPath() const {
   return installed_path_;
-}
-
-bool ImageEditorComponentInfo::IsImageEditorAvailable() const {
-  // Currently this feature is available unconditionally if the component is
-  // installed.
-  return !installed_path_.empty();
 }
 
 }  // namespace image_editor

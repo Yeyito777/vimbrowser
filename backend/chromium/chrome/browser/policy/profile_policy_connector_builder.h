@@ -17,12 +17,6 @@ class ProfilePolicyConnector;
 std::unique_ptr<ProfilePolicyConnector> CreateAndInitProfilePolicyConnector(
     ChromeBrowserPolicyConnector* browser_policy_connector);
 
-// The next caller to create a ProfilePolicyConnector will get a PolicyService
-// with |provider| as its sole policy provider. This can be called multiple
-// times to override the policy providers for more than one Profile.
-void PushProfilePolicyConnectorProviderForTesting(
-    ConfigurationPolicyProvider* provider);
-
 }  // namespace policy
 
 #endif  // CHROME_BROWSER_POLICY_PROFILE_POLICY_CONNECTOR_BUILDER_H_

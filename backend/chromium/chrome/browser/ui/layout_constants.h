@@ -307,11 +307,6 @@ enum LayoutInset {
   VERTICAL_TAB_STRIP_BOTTOM_BUTTON_COLLAPSED,
 };
 
-// Layout constants for the split tabs button status indicator.
-inline constexpr int kSplitTabsStatusIndicatorWidth = 14;
-inline constexpr int kSplitTabsStatusIndicatorHeight = 2;
-inline constexpr int kSplitTabsStatusIndicatorSpacing = 1;
-
 // Default icon size for toolbar buttons.
 inline constexpr int kDefaultIconSizeChromeRefresh = 20;
 // Default icon size for toolbar buttons in touch mode.

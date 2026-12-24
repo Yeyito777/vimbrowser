@@ -179,10 +179,8 @@ extern const char kInstallerData[];
 extern const char kInstallLevel[];
 extern const char kLogFile[];
 extern const char kMsi[];
-extern const char kNewSetupExe[];
 extern const char kNonce[];
 extern const char kOnOsUpgrade[];
-extern const char kPreviousVersion[];
 extern const char kReenableAutoupdates[];
 extern const char kRegisterChromeBrowser[];
 extern const char kRegisterChromeBrowserSuffix[];
@@ -199,17 +197,11 @@ extern const char kSystemLevel[];
 extern const char kTriggerActiveSetup[];
 extern const char kUncompressedArchive[];
 extern const char kUninstall[];
-extern const char kUpdateSetupExe[];
 extern const char kVerboseLogging[];
 
 }  // namespace switches
 
 namespace env_vars {
-
-// The presence of this environment variable with a value of 1 implies that
-// setup.exe should run as a system installation regardless of what is on the
-// command line.
-inline constexpr char kGoogleUpdateIsMachineEnvVar[] = "GoogleUpdateIsMachine";
 
 }  // namespace env_vars
 

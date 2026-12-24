@@ -118,31 +118,4 @@ std::vector<webui::ResourcePath> GetResources() {
                                           std::end(kPdfResources));
 }
 
-bool MaybeDispatchSaveEvent(content::RenderFrameHost* embedder_host) {
-  auto* pdf_viewer_stream_manager =
-      pdf::PdfViewerStreamManager::FromRenderFrameHost(embedder_host);
-  if (!pdf_viewer_stream_manager) {
-    return false;
-  }
-
-  // Continue only if the PDF plugin should handle the save event.
-  if (!pdf_viewer_stream_manager->PluginCanSave(embedder_host)) {
-    return false;
-  }
-
-  auto* viewer = pdf::GetViewerClient(embedder_host);
-  if (!viewer) {
-    return false;
-  }
-  viewer->Save();
-  return true;
-}
-
-void DispatchShouldUpdateViewportEvent(content::RenderFrameHost* embedder_host,
-                                       const GURL& new_pdf_url) {
-  if (auto* viewer = pdf::GetViewerClient(embedder_host)) {
-    viewer->UpdateViewport(new_pdf_url.spec());
-  }
-}
-
 }  // namespace pdf_extension_util

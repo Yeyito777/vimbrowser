@@ -38,25 +38,6 @@ PreloadPagesState GetPreloadPagesState(const PrefService& prefs) {
   }
 }
 
-void SetPreloadPagesState(PrefService* prefs, PreloadPagesState state) {
-  DCHECK(prefs);
-  NetworkPredictionOptions value;
-  switch (state) {
-    case PreloadPagesState::kExtendedPreloading:
-      value = NetworkPredictionOptions::kExtended;
-      break;
-    case PreloadPagesState::kStandardPreloading:
-      value = NetworkPredictionOptions::kStandard;
-      break;
-    case PreloadPagesState::kNoPreloading:
-      value = NetworkPredictionOptions::kDisabled;
-      break;
-    default:
-      NOTREACHED() << "invalid PreloadPageState: " << static_cast<int>(state);
-  }
-  prefs->SetInteger(prefs::kNetworkPredictionOptions, static_cast<int>(value));
-}
-
 content::PreloadingEligibility IsSomePreloadingEnabled(
     const PrefService& prefs) {
   // Arrange the results roughly in order of decreasing transience.

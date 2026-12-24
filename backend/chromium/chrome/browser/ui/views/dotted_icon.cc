@@ -22,8 +22,6 @@ constexpr int kLargeSegmentSweepAngle = 160;
 // Split the remaining space in half so that half is allocated for the small
 // segment of the ring and the other half is for the spacing between segments
 constexpr int kAllocatedSpace = (360 - kLargeSegmentSweepAngle) / 2;
-constexpr int kSpacingSweepAngle = kAllocatedSpace / kNumSpacingSegments;
-constexpr int kSmallSegmentSweepAngle = kAllocatedSpace / kNumSmallSegments;
 
 // Paints arc starting at `start_angle` with a `sweep` in degrees.
 // A starting angle of 0 means that the arc starts on the right side of `bounds`
@@ -49,39 +47,3 @@ void PaintArc(gfx::Canvas* canvas,
 
 }  // namespace
 
-void PaintRingDottedPath(gfx::Canvas* canvas,
-                         const gfx::Rect& ring_bounds,
-                         SkColor ring_color,
-                         double opacity_ratio,
-                         float stroke_width) {
-  opacity_ratio = std::clamp(opacity_ratio, 0.0, 1.0);
-
-  // Common flags for both parts of the ring.
-  cc::PaintFlags flags;
-  flags.setColor(ring_color);
-  flags.setStrokeCap(cc::PaintFlags::kRound_Cap);
-  flags.setStrokeWidth(stroke_width);
-  flags.setStyle(cc::PaintFlags::kStroke_Style);
-  flags.setAntiAlias(true);
-  const float ring_color_opacity =
-      static_cast<float>(SkColorGetA(ring_color)) / SK_AlphaOPAQUE;
-  flags.setAlphaf(static_cast<float>(
-      gfx::Tween::CalculateValue(gfx::Tween::EASE_IN, opacity_ratio) *
-      ring_color_opacity));
-
-  // Draw the large segment centered on the left side.
-  const int large_segment_start_angle = 180 - kLargeSegmentSweepAngle / 2;
-  PaintArc(canvas, ring_bounds, large_segment_start_angle,
-           kLargeSegmentSweepAngle, flags, stroke_width);
-
-  // Draw the small segments evenly spaced around the rest of the ring.
-  const int small_segments_start_angle =
-      180 + (kLargeSegmentSweepAngle / 2) + kSpacingSweepAngle;
-  for (int i = 0; i < kNumSmallSegments; i++) {
-    const int start_angle =
-        small_segments_start_angle +
-        (i * (kSmallSegmentSweepAngle + kSpacingSweepAngle));
-    PaintArc(canvas, ring_bounds, start_angle % 360, kSmallSegmentSweepAngle,
-             flags, stroke_width);
-  }
-}

@@ -109,10 +109,6 @@ class MediaStreamCaptureIndicator
   // Overrides from StatusIconMenuModel::Delegate implementation.
   void ExecuteCommand(int command_id, int event_flags) override;
 
-  // Returns true if |web_contents| is capturing user media (e.g., webcam or
-  // microphone input).
-  bool IsCapturingUserMedia(content::WebContents* web_contents) const;
-
   // Returns true if |web_contents| is capturing video (e.g., webcam).
   bool IsCapturingVideo(content::WebContents* web_contents) const;
 
@@ -161,7 +157,6 @@ class MediaStreamCaptureIndicator
 
   // Helpers to create and destroy status tray icon. Called from
   // UpdateNotificationUserInterface().
-  void EnsureStatusTrayIconResources();
   void MaybeCreateStatusTrayIcon(bool audio, bool video);
   void MaybeDestroyStatusTrayIcon();
 

@@ -51,7 +51,6 @@ class OriginTrialsSettingsStorage;
 }  // namespace embedder_support
 
 namespace extensions {
-class ExtensionsBrowserClient;
 }
 
 namespace os_crypt_async {
@@ -93,13 +92,6 @@ class BrowserProcessImpl : public BrowserProcess,
   // first run dialog is showing.
   void SetQuitClosure(base::OnceClosure quit_closure);
 
-#if BUILDFLAG(IS_MAC)
-  // Clears the quit closure. Shutdown will not be initiated should the
-  // KeepAlive count reach zero. This function may be called more than once.
-  // TODO(crbug.com/41390731): Remove this once the Cocoa first run
-  // dialog no longer needs it.
-  void ClearQuitClosure();
-#endif
 
   // Called before the browser threads are created.
   void PreCreateThreads();
@@ -118,7 +110,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   // BrowserProcess implementation.
   void EndSession() override;
-  void FlushLocalStateAndReply(base::OnceClosure reply) override;
   metrics::ClonedInstallDetector& cloned_install_detector() override {
     return cloned_install_detector_;
   }
@@ -152,10 +143,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
 
   os_crypt_async::OSCryptAsync* os_crypt_async() override;
-
-  void set_additional_os_crypt_async_provider_for_test(
-      size_t precedence,
-      std::unique_ptr<os_crypt_async::KeyProvider> provider) override;
 
   static void RegisterPrefs(PrefRegistrySimple* registry);
   GlobalFeatures* GetFeatures() override;
@@ -276,9 +263,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<GlobalFeatures> features_;
 
   std::unique_ptr<os_crypt_async::OSCryptAsync> os_crypt_async_;
-
-  std::optional<std::pair<size_t, std::unique_ptr<os_crypt_async::KeyProvider>>>
-      additional_provider_for_test_;
 
   // Do not add new members to this class. Instead use GlobalFeatures. See
   // browser_process.h file level comments for more details.

@@ -68,14 +68,6 @@ class NetErrorTabHelper
 
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* prefs);
 
-  // Sets a callback that will be called immediately after the helper sends
-  // a NetErrorHelper IPC.  (Used by the DNS probe browser test to know when to
-  // check the error page for updates, instead of polling.)
-  void set_dns_probe_status_snoop_callback_for_testing(
-      const DnsProbeStatusSnoopCallback& dns_probe_status_snoop_callback) {
-    dns_probe_status_snoop_callback_ = dns_probe_status_snoop_callback;
-  }
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   bool is_showing_download_button_in_error_page() const {
     return is_showing_download_button_in_error_page_;
@@ -101,15 +93,6 @@ class NetErrorTabHelper
   virtual void StartDnsProbe();
   virtual void SendInfo();
   void OnDnsProbeFinished(error_page::DnsProbeStatus result);
-
-  error_page::DnsProbeStatus dns_probe_status() const {
-    return dns_probe_status_;
-  }
-
-  content::RenderFrameHostReceiverSet<chrome::mojom::NetworkDiagnostics>&
-  network_diagnostics_receivers_for_testing() {
-    return network_diagnostics_receivers_;
-  }
 
  private:
   friend class content::WebContentsUserData<NetErrorTabHelper>;

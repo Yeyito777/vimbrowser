@@ -8,9 +8,4 @@
 
 namespace captions {
 
-void CaptionSettingsDialog::ShowCaptionSettingsDialog() {
-  base::mac::OpenSystemSettingsPane(
-      base::mac::SystemSettingsPane::kAccessibility_Captions);
-}
-
 }  // namespace captions

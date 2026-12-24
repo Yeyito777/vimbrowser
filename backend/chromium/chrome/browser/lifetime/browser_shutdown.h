@@ -78,9 +78,6 @@ bool HasShutdownStarted();
 // This is true for kEndSession and kSilentExit shutdown types.
 bool ShouldIgnoreUnloadHandlers();
 
-// Get the current shutdown type.
-ShutdownType GetShutdownType();
-
 #if !BUILDFLAG(IS_ANDROID)
 // Performs the shutdown tasks that need to be done before
 // BrowserProcess and the various threads go away.
@@ -120,13 +117,6 @@ void SetTryingToQuit(bool quitting);
 
 // General accessor.
 bool IsTryingToQuit();
-
-// Allows setting a fake shutdown type for testing purposes.
-base::AutoReset<ShutdownType> SetShutdownTypeForTesting(
-    ShutdownType shutdown_type);
-
-// Allows resetting the shutdown globals for testing purposes.
-void ResetShutdownGlobalsForTesting();
 
 }  // namespace browser_shutdown
 

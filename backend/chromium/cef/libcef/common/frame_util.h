@@ -48,16 +48,6 @@ inline bool IsValidGlobalId(const content::GlobalRenderFrameHostId& global_id) {
          IsValidRoutingId(global_id.frame_routing_id);
 }
 
-// Create a global ID from components.
-inline content::GlobalRenderFrameHostId MakeGlobalId(
-    int child_id,
-    int frame_routing_id,
-    bool allow_invalid_frame_id = false) {
-  DCHECK(IsValidChildId(child_id));
-  DCHECK(allow_invalid_frame_id || IsValidRoutingId(frame_routing_id));
-  return content::GlobalRenderFrameHostId(child_id, frame_routing_id);
-}
-
 // Returns an invalid global ID value.
 inline content::GlobalRenderFrameHostId InvalidGlobalId() {
   return content::GlobalRenderFrameHostId();

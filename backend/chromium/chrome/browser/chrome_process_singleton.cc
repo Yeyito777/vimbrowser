@@ -75,12 +75,6 @@ ChromeProcessSingleton* ChromeProcessSingleton::GetInstance() {
   return g_chrome_process_singleton_;
 }
 
-// static
-bool ChromeProcessSingleton::IsSingletonInstance() {
-  return g_chrome_process_singleton_ &&
-         g_chrome_process_singleton_->is_singleton_instance_;
-}
-
 bool ChromeProcessSingleton::NotificationCallback(
     base::CommandLine command_line,
     const base::FilePath& current_directory) {

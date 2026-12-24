@@ -17,30 +17,9 @@
 
 namespace {
 
-net::NSSCertDatabase* GetNSSCertDatabase(
-    base::OnceCallback<void(net::NSSCertDatabase*)> callback) {
-  // This initialization is not thread safe. This CHECK ensures that this code
-  // is only run on a single thread.
-  CHECK(content::BrowserThread::CurrentlyOn(content::BrowserThread::IO));
-
-  // Linux has only a single persistent slot compared to ChromeOS's separate
-  // public and private slot.
-  // Redirect any slot usage to this persistent slot on Linux.
-  crypto::EnsureNSSInit();
-  static base::NoDestructor<net::NSSCertDatabase> g_cert_database{
-      crypto::ScopedPK11Slot(PK11_GetInternalKeySlot()) /* public slot */,
-      crypto::ScopedPK11Slot(PK11_GetInternalKeySlot()) /* private slot */
-  };
-  return g_cert_database.get();
-}
-
 }  // namespace
 
 NssService::NssService(content::BrowserContext*) {}
 
 NssService::~NssService() = default;
 
-NssCertDatabaseGetter NssService::CreateNSSCertDatabaseGetterForIOThread() {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  return base::BindOnce(&GetNSSCertDatabase);
-}

@@ -74,22 +74,6 @@ class PictureInPictureWindowManager {
   content::PictureInPictureResult EnterVideoPictureInPicture(
       content::WebContents*);
 
-  // Shows a PIP window using the window controller for document picture in
-  // picture.
-  //
-  // Document picture-in-picture mode is triggered from the Renderer via
-  // WindowOpenDisposition::NEW_PICTURE_IN_PICTURE, and the browser
-  // (i.e. Chrome's BrowserNavigator) then calls this method to create the
-  // window. There's no corresponding path through the WebContentsDelegate, so
-  // it doesn't have a failure state.
-  void EnterDocumentPictureInPicture(content::WebContents* parent_web_contents,
-                                     content::WebContents* child_web_contents);
-
-  // Shows a PIP window with an explicitly provided window controller. This is
-  // used by ChromeOS ARC windows which do not have a WebContents as the source.
-  void EnterPictureInPictureWithController(
-      content::PictureInPictureWindowController* pip_window_controller);
-
   // Expected behavior of the window UI-initiated close.
   enum class UiBehavior {
     // Close the window, but don't try to pause the video.  This is also the
@@ -140,10 +124,6 @@ class PictureInPictureWindowManager {
       const gfx::Size& requested_size,
       const display::Display& display);
 
-  // Returns the window bounds of the video picture-in-picture or the document
-  // picture-in-picture if either of them is present.
-  std::optional<gfx::Rect> GetPictureInPictureWindowBoundsInScreen() const;
-
   // Used for Document picture-in-picture windows only. The returned dimensions
   // represent the outer window bounds.
   // This method is called from the |BrowserNavigator|. Note that the window
@@ -183,9 +163,6 @@ class PictureInPictureWindowManager {
 
   // Used for Document picture-in-picture windows only.
   static gfx::Size GetMaximumWindowSize(const display::Display& display);
-
-  // Properly sets the `window_action` on `params`.
-  static void SetWindowParams(NavigateParams& params);
 
   void AddObserver(Observer* observer) { observers_.AddObserver(observer); }
   void RemoveObserver(Observer* observer) {
@@ -235,23 +212,6 @@ class PictureInPictureWindowManager {
   void OnAnyBrowserEnteredFullscreen();
 #endif  // BUILDFLAG(IS_MAC)
 
-  void set_window_controller_for_testing(
-      content::PictureInPictureWindowController* controller) {
-    pip_window_controller_ = controller;
-  }
-
-  // Return true if and only if the URL is can be used as an opener.  This check
-  // allows us to explicitly opt-in opener URL types, to ensure that the pip
-  // window's title bar is formatted properly.  Allowing any secure context, for
-  // example, might result in a misleading window title.
-  static bool IsSupportedForDocumentPictureInPicture(const GURL& url);
-
-#if !BUILDFLAG(IS_ANDROID)
-  void set_uma_helper_for_testing(
-      std::unique_ptr<PictureInPictureWindowManagerUmaHelper> uma_helper) {
-    uma_helper_ = std::move(uma_helper);
-  }
-#endif  // !BUILDFLAG(IS_ANDROID)
 
  private:
   friend struct base::DefaultSingletonTraits<PictureInPictureWindowManager>;
@@ -290,11 +250,6 @@ class PictureInPictureWindowManager {
 
   // Called when the document PiP parent web contents is being destroyed.
   void DocumentWebContentsDestroyed();
-
-  // Exits picture in picture soon, but not before this call returns.  If
-  // picture in picture closes between now and then, that's okay.  Intended as a
-  // helper class for callbacks, to avoid re-entrant calls during pip set-up.
-  static void ExitPictureInPictureSoon();
 
 #if !BUILDFLAG(IS_ANDROID)
   // Creates the `occlusion_tracker_` if it does not already exist and should

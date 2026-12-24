@@ -318,11 +318,3 @@ void LookalikeUrlService::SetUserIgnore(const GURL& url) {
       GetETLDPlusOneWithPrivateRegistries(url.GetHost()));
 }
 
-void LookalikeUrlService::OnUIDisabledFirstVisit(const GURL& url) {
-  warning_dismissed_etld1s_.insert(
-      GetETLDPlusOneWithPrivateRegistries(url.GetHost()));
-}
-
-void LookalikeUrlService::ResetWarningDismissedETLDPlusOnesForTesting() {
-  warning_dismissed_etld1s_.clear();
-}

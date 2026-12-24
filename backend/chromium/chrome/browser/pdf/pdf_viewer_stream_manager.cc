@@ -320,12 +320,6 @@ bool PdfViewerStreamManager::DidPdfContentNavigate(
   return stream_info && stream_info->DidPdfContentNavigate();
 }
 
-bool PdfViewerStreamManager::PluginCanSave(
-    const content::RenderFrameHost* embedder_host) const {
-  auto* stream_info = GetClaimedStreamInfo(embedder_host);
-  return stream_info && stream_info->plugin_can_save();
-}
-
 void PdfViewerStreamManager::SetPluginCanSave(
     content::RenderFrameHost* embedder_host,
     bool plugin_can_save) {
@@ -547,24 +541,6 @@ void PdfViewerStreamManager::DidFinishNavigation(
   NavigateToPdfExtensionUrl(extension_host_frame_tree_node_id, stream_info,
                             embedder_host->GetSiteInstance(),
                             about_blank_host->GetGlobalId());
-}
-
-void PdfViewerStreamManager::SetExtensionFrameTreeNodeIdForTesting(
-    content::RenderFrameHost* embedder_host,
-    content::FrameTreeNodeId frame_tree_node_id) {
-  auto* stream_info = GetClaimedStreamInfo(embedder_host);
-  CHECK(stream_info);
-
-  stream_info->set_extension_host_frame_tree_node_id(frame_tree_node_id);
-}
-
-void PdfViewerStreamManager::SetContentFrameTreeNodeIdForTesting(
-    content::RenderFrameHost* embedder_host,
-    content::FrameTreeNodeId frame_tree_node_id) {
-  auto* stream_info = GetClaimedStreamInfo(embedder_host);
-  CHECK(stream_info);
-
-  stream_info->set_content_host_frame_tree_node_id(frame_tree_node_id);
 }
 
 void PdfViewerStreamManager::NavigateToPdfExtensionUrl(

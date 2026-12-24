@@ -266,12 +266,6 @@ void NetErrorHelperCore::Reload() {
   delegate_->ReloadFrame();
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void NetErrorHelperCore::SetPageAutoFetcherHelperForTesting(
-    std::unique_ptr<PageAutoFetcherHelper> page_auto_fetcher_helper) {
-  page_auto_fetcher_helper_ = std::move(page_auto_fetcher_helper);
-}
-#endif
 
 void NetErrorHelperCore::ExecuteButtonPress(Button button) {
   // If there's no committed error page, should not be invoked.

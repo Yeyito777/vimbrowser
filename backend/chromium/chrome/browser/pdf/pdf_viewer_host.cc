@@ -246,19 +246,4 @@ void BindViewerHost(Frame* frame,
   }
 }
 
-mojom::ViewerClient* GetViewerClient(Frame* embedder) {
-  mojom::ViewerClient* client = nullptr;
-  embedder->ForEachRenderFrameHostWithAction([&](Frame* frame) {
-    if (frame == embedder) {
-      return Frame::FrameIterationAction::kContinue;
-    }
-    if (auto* host = ViewerHost::GetForCurrentDocument(frame)) {
-      client = host->client();
-    }
-    return client ? Frame::FrameIterationAction::kStop
-                  : Frame::FrameIterationAction::kSkipChildren;
-  });
-  return client;
-}
-
 }  // namespace pdf

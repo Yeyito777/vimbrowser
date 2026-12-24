@@ -179,11 +179,6 @@ void SetStringAnnotations(const base::CommandLine& command_line) {
 
 }  // namespace
 
-void AllocateCrashKeyInBrowserAndChildren(std::string_view key,
-                                          std::string_view value) {
-  GetCommandLineStringAnnotations().emplace_back(std::string(key)).Set(value);
-}
-
 void AppendStringAnnotationsCommandLineSwitch(base::CommandLine* command_line) {
   std::string string_annotations;
   for (const auto& crash_key : GetCommandLineStringAnnotations()) {

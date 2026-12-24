@@ -278,21 +278,6 @@ bool GoogleUpdateSettings::SetCollectStatsConsent(bool consented) {
   return (result == ERROR_SUCCESS);
 }
 
-// static
-bool GoogleUpdateSettings::GetCollectStatsConsentDefault(
-    bool* stats_consent_default) {
-  wchar_t stats_default = installer::AdditionalParameters().GetStatsDefault();
-  if (stats_default == L'0') {
-    *stats_consent_default = false;
-    return true;
-  }
-  if (stats_default == L'1') {
-    *stats_consent_default = true;
-    return true;
-  }
-  return false;
-}
-
 std::unique_ptr<metrics::ClientInfo>
 GoogleUpdateSettings::LoadMetricsClientInfo() {
   std::wstring client_id_16;
@@ -319,29 +304,6 @@ GoogleUpdateSettings::LoadMetricsClientInfo() {
   }
 
   return client_info;
-}
-
-// static
-std::optional<uint32_t> GoogleUpdateSettings::GetHashedCohortId() {
-  std::optional<std::wstring> id =
-      ReadGoogleUpdateCohortStrKey(google_update::kRegDefaultField);
-  if (!id) {
-    return std::nullopt;
-  }
-  std::string id_utf8 = base::WideToUTF8(*id);
-  // Duplicate the logic of
-  // ComponentMetricsProvider::ProvideSystemProfileMetrics: For component_id
-  // strings in the "1:A:B" format, ignore the B segment; including it will
-  // result in two clients assigned to the same cohort lineage (A) hashing to
-  // different values. (The B segment tracks data about the size of fractional
-  // cohorts that do not contain this client.)
-  size_t last_colon = id_utf8.find_last_of(":");
-  if (last_colon == std::string::npos) {
-    // No colon separator indicates some unexpected id format; abandon trying
-    // to interpret it.
-    return std::nullopt;
-  }
-  return base::PersistentHash(std::string_view(id_utf8.c_str(), last_colon));
 }
 
 void GoogleUpdateSettings::StoreMetricsClientInfo(
@@ -372,28 +334,6 @@ bool GoogleUpdateSettings::SetEulaConsent(
                     kAccess) == ERROR_SUCCESS &&
          key.WriteValue(google_update::kRegEulaAceptedField, eula_accepted) ==
              ERROR_SUCCESS;
-}
-
-int GoogleUpdateSettings::GetLastRunTime() {
-  std::wstring time_s;
-  if (!ReadUserGoogleUpdateStrKey(google_update::kRegLastRunTimeField, &time_s))
-    return -1;
-  int64_t time_i;
-  if (!base::StringToInt64(time_s, &time_i))
-    return -1;
-  base::TimeDelta td =
-      base::Time::NowFromSystemTime() - base::Time::FromInternalValue(time_i);
-  return td.InDays();
-}
-
-bool GoogleUpdateSettings::SetLastRunTime() {
-  int64_t time = base::Time::NowFromSystemTime().ToInternalValue();
-  return WriteUserGoogleUpdateStrKey(google_update::kRegLastRunTimeField,
-                                     base::NumberToWString(time));
-}
-
-bool GoogleUpdateSettings::RemoveLastRunTime() {
-  return RemoveUserGoogleUpdateStrKey(google_update::kRegLastRunTimeField);
 }
 
 bool GoogleUpdateSettings::GetBrowser(std::wstring* browser) {
@@ -636,112 +576,3 @@ std::wstring GoogleUpdateSettings::GetUninstallCommandLine(
   return cmd_line;
 }
 
-base::Version GoogleUpdateSettings::GetGoogleUpdateVersion(
-    bool system_install) {
-  const HKEY root_key = system_install ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
-  std::wstring version;
-  RegKey key;
-
-  if (key.Open(root_key, google_update::kRegPathGoogleUpdate,
-               KEY_QUERY_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS &&
-      key.ReadValue(google_update::kRegGoogleUpdateVersion, &version) ==
-          ERROR_SUCCESS) {
-    return base::Version(base::WideToASCII(version));
-  }
-
-  return base::Version();
-}
-
-base::Time GoogleUpdateSettings::GetGoogleUpdateLastStartedAU(
-    bool system_install) {
-  const HKEY root_key = system_install ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
-  RegKey update_key;
-
-  if (update_key.Open(root_key, google_update::kRegPathGoogleUpdate,
-                      KEY_QUERY_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
-    DWORD last_start;
-    if (update_key.ReadValueDW(google_update::kRegLastStartedAUField,
-                               &last_start) == ERROR_SUCCESS) {
-      return base::Time::FromTimeT(last_start);
-    }
-  }
-
-  return base::Time();
-}
-
-base::Time GoogleUpdateSettings::GetGoogleUpdateLastChecked(
-    bool system_install) {
-  const HKEY root_key = system_install ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
-  RegKey update_key;
-
-  if (update_key.Open(root_key, google_update::kRegPathGoogleUpdate,
-                      KEY_QUERY_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
-    DWORD last_check;
-    if (update_key.ReadValueDW(google_update::kRegLastCheckedField,
-                               &last_check) == ERROR_SUCCESS) {
-      return base::Time::FromTimeT(last_check);
-    }
-  }
-
-  return base::Time();
-}
-
-bool GoogleUpdateSettings::GetUpdateDetailForApp(bool system_install,
-                                                 const wchar_t* app_guid,
-                                                 ProductData* data) {
-  DCHECK(app_guid);
-  DCHECK(data);
-
-  bool product_found = false;
-
-  const HKEY root_key = system_install ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
-  std::wstring clientstate_reg_path(google_update::kRegPathClientState);
-  clientstate_reg_path.append(L"\\");
-  clientstate_reg_path.append(app_guid);
-
-  RegKey clientstate;
-  if (clientstate.Open(root_key, clientstate_reg_path.c_str(),
-                       KEY_QUERY_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
-    std::wstring version;
-    DWORD dword_value;
-    if ((clientstate.ReadValueDW(google_update::kRegLastCheckSuccessField,
-                                 &dword_value) == ERROR_SUCCESS) &&
-        (clientstate.ReadValue(google_update::kRegVersionField, &version) ==
-         ERROR_SUCCESS)) {
-      product_found = true;
-      data->version = base::WideToASCII(version);
-      data->last_success = base::Time::FromTimeT(dword_value);
-      data->last_result = 0;
-      data->last_error_code = 0;
-      data->last_extra_code = 0;
-
-      if (clientstate.ReadValueDW(google_update::kRegLastInstallerResultField,
-                                  &dword_value) == ERROR_SUCCESS) {
-        // Google Update convention is that if an installer writes an result
-        // code that is invalid, it is clamped to an exit code result.
-        const DWORD kMaxValidInstallResult = 4;  // INSTALLER_RESULT_EXIT_CODE
-        data->last_result = std::min(dword_value, kMaxValidInstallResult);
-      }
-      if (clientstate.ReadValueDW(google_update::kRegLastInstallerErrorField,
-                                  &dword_value) == ERROR_SUCCESS) {
-        data->last_error_code = dword_value;
-      }
-      if (clientstate.ReadValueDW(google_update::kRegLastInstallerExtraField,
-                                  &dword_value) == ERROR_SUCCESS) {
-        data->last_extra_code = dword_value;
-      }
-    }
-  }
-
-  return product_found;
-}
-
-bool GoogleUpdateSettings::GetUpdateDetailForGoogleUpdate(ProductData* data) {
-  return GetUpdateDetailForApp(!InstallUtil::IsPerUserInstall(),
-                               google_update::kGoogleUpdateUpgradeCode, data);
-}
-
-bool GoogleUpdateSettings::GetUpdateDetail(ProductData* data) {
-  return GetUpdateDetailForApp(!InstallUtil::IsPerUserInstall(),
-                               install_static::GetAppGuid(), data);
-}

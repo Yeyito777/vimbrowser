@@ -28,16 +28,6 @@ class NotificationDisplayService : public KeyedService {
  public:
   class Observer : public base::CheckedObserver {
    public:
-    // Invoked when the |notification| is displayed. The |metadata| is provided
-    // for persistent web page notifications only, which require
-    // |service_worker_scope|.
-    virtual void OnNotificationDisplayed(
-        const message_center::Notification& notification,
-        const NotificationCommon::Metadata* const metadata) = 0;
-
-    // Invoked when the notification having |notification_id| is closed.
-    virtual void OnNotificationClosed(const std::string& notification_id) = 0;
-
     // Invoked when the NotificationDisplayService object (the thing that this
     // observer observes) will be destroyed. In response, the observer, |this|,
     // should call "RemoveObserver(this)", whether directly or indirectly (e.g.
@@ -75,19 +65,6 @@ class NotificationDisplayService : public KeyedService {
   // Closes the notification having |notification_id| of |notification_type|.
   virtual void Close(NotificationHandler::Type notification_type,
                      const std::string& notification_id) = 0;
-
-  // Gets the IDs of currently displaying notifications and invokes |callback|
-  // once available. Not all backends support retrieving this information.
-  // TODO(crbug.com/40283098): Consider refactoring this API and its
-  // usage to something that can get implemented by more backends.
-  virtual void GetDisplayed(DisplayedNotificationsCallback callback) = 0;
-
-  // Gets the IDs of currently displaying notifications associated with `origin`
-  // and invokes `callback` once available. Not all backends support retrieving
-  // this information.
-  virtual void GetDisplayedForOrigin(
-      const GURL& origin,
-      DisplayedNotificationsCallback callback) = 0;
 
   // Adds and removes an observer.
   virtual void AddObserver(Observer* observer) = 0;

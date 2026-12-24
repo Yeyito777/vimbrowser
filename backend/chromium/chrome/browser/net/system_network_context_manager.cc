@@ -721,9 +721,6 @@ void SystemNetworkContextManager::RegisterPrefs(PrefRegistrySimple* registry) {
 // static
 StubResolverConfigReader*
 SystemNetworkContextManager::GetStubResolverConfigReader() {
-  if (stub_resolver_config_reader_for_testing_)
-    return stub_resolver_config_reader_for_testing_;
-
   return &GetInstance()->stub_resolver_config_reader_;
 }
 
@@ -968,45 +965,8 @@ bool SystemNetworkContextManager::IsNetworkSandboxEnabled() {
   return enabled;
 }
 
-void SystemNetworkContextManager::FlushSSLConfigManagerForTesting() {
-  ssl_config_service_manager_.FlushForTesting();
-}
-
-void SystemNetworkContextManager::FlushProxyConfigMonitorForTesting() {
-  proxy_config_monitor_.FlushForTesting();
-}
-
-void SystemNetworkContextManager::FlushNetworkInterfaceForTesting() {
-  GetContext();
-  network_service_network_context_.FlushForTesting();
-  if (url_loader_factory_)
-    url_loader_factory_.FlushForTesting();
-}
-
-
-network::mojom::HttpAuthStaticParamsPtr
-SystemNetworkContextManager::GetHttpAuthStaticParamsForTesting() {
-  return CreateHttpAuthStaticParams(g_browser_process->local_state());
-}
-
-network::mojom::HttpAuthDynamicParamsPtr
-SystemNetworkContextManager::GetHttpAuthDynamicParamsForTesting() {
-  return CreateHttpAuthDynamicParams(g_browser_process->local_state());
-}
-
-void SystemNetworkContextManager::SetEnableCertificateTransparencyForTesting(
-    std::optional<bool> enabled) {
-  certificate_transparency_enabled_for_testing_ = enabled;
-}
-
-void SystemNetworkContextManager::SetCTLogListTimelyForTesting() {
-  content::GetCertVerifierServiceFactory()->UpdateCtLogList(
-      GetStaticCtLogListMojo(), base::Time::Now(), base::DoNothing());
-}
 
 bool SystemNetworkContextManager::IsCertificateTransparencyEnabled() {
-  if (certificate_transparency_enabled_for_testing_.has_value())
-    return certificate_transparency_enabled_for_testing_.value();
   // Certificate Transparency is enabled:
   //   - by default for Chrome-branded builds
   //   - on an opt-in basis for other builds and embedders, controlled with the
@@ -1070,11 +1030,3 @@ bool SystemNetworkContextManager::HasFailedPreviousRecentLaunch() {
          network_process_launch_watcher_->HasFailedPreviousRecentLaunch();
 }
 
-// static
-StubResolverConfigReader*
-    SystemNetworkContextManager::stub_resolver_config_reader_for_testing_ =
-        nullptr;
-
-std::optional<bool>
-    SystemNetworkContextManager::certificate_transparency_enabled_for_testing_ =
-        std::nullopt;

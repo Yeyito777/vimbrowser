@@ -65,8 +65,6 @@
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_security_policy.h"
-#include "content/public/browser/devtools_external_agent_proxy.h"
-#include "content/public/browser/devtools_external_agent_proxy_delegate.h"
 #include "content/public/browser/file_url_loader.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
@@ -113,7 +111,6 @@ using content::BrowserThread;
 
 namespace content {
 struct LoadCommittedDetails;
-struct FrameNavigateParams;
 }  // namespace content
 
 namespace {
@@ -183,9 +180,6 @@ class DefaultBindingsDelegate : public DevToolsUIBindings::Delegate {
   void RenderProcessGone(bool crashed) override {}
   void ShowCertificateViewer(const std::string& cert_chain) override {}
 
-  int GetDockStateForLogging() override { return 0; }
-  int GetOpenedByForLogging() override { return 0; }
-  int GetClosedByForLogging() override { return 0; }
   raw_ptr<content::WebContents> web_contents_;
 };
 
@@ -1730,10 +1724,6 @@ void DevToolsUIBindings::RequestRestart() {
 // which are not built; the recording hooks are no-ops.
 void DevToolsUIBindings::MaybeStartLogging() {}
 
-base::TimeDelta DevToolsUIBindings::GetTimeSinceSessionStart() {
-  return base::TimeTicks::Now() - session_start_time_;
-}
-
 void DevToolsUIBindings::RecordImpression(const ImpressionEvent& event) {}
 void DevToolsUIBindings::RecordResize(const ResizeEvent& event) {}
 void DevToolsUIBindings::RecordClick(const ClickEvent& event) {}
@@ -1945,33 +1935,12 @@ void DevToolsUIBindings::SetDelegate(Delegate* delegate) {
   MaybeStartLogging();
 }
 
-void DevToolsUIBindings::TransferDelegate(DevToolsUIBindings& other) {
-  std::swap(delegate_, other.delegate_);
-  if (auto agent_host = agent_host_) {
-    Detach();
-    other.AttachTo(agent_host);
-  }
-}
-
 void DevToolsUIBindings::AttachTo(
     const scoped_refptr<content::DevToolsAgentHost>& agent_host) {
   if (agent_host_.get()) {
     Detach();
   }
   agent_host_ = agent_host;
-  InnerAttach();
-}
-
-void DevToolsUIBindings::AttachViaBrowserTarget(
-    const scoped_refptr<content::DevToolsAgentHost>& agent_host) {
-  DCHECK(!agent_host_ ||
-         agent_host->GetType() == content::DevToolsAgentHost::kTypeBrowser);
-  if (!agent_host_) {
-    agent_host_ = content::DevToolsAgentHost::CreateForBrowser(
-        nullptr /* tethering_task_runner */,
-        content::DevToolsAgentHost::CreateServerSocketCallback());
-  }
-  initial_target_id_ = agent_host->GetId();
   InnerAttach();
 }
 

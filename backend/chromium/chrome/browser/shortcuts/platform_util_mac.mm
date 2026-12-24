@@ -27,35 +27,4 @@ base::LazyThreadPoolSequencedTaskRunner g_set_icon_task_runner =
                           base::TaskShutdownBehavior::BLOCK_SHUTDOWN}));
 }  // namespace
 
-void SetIconForFile(NSImage* image,
-                    const base::FilePath& file,
-                    base::OnceCallback<void(bool)> callback) {
-  g_set_icon_task_runner.Get()->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(
-          [](NSImage* image, const base::FilePath& file) {
-            return [NSWorkspace.sharedWorkspace
-                setIcon:image
-                forFile:base::apple::FilePathToNSString(file)
-                options:NSExcludeQuickDrawElementsIconCreationOption];
-          },
-          image, file),
-      std::move(callback));
-}
-
-std::optional<base::SafeBaseName> SanitizeTitleForFileName(
-    const std::string& title) {
-  // Strip all preceding '.'s from the path.
-  std::string::size_type first_non_dot = title.find_first_not_of(".");
-  if (first_non_dot == std::string::npos) {
-    return std::nullopt;
-  }
-  std::string name = title.substr(first_non_dot);
-
-  // Finder will display ':' as '/', so replace all '/' instances with ':'.
-  std::ranges::replace(name, '/', ':');
-
-  return base::SafeBaseName::Create(name);
-}
-
 }  // namespace shortcuts

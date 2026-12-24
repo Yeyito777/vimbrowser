@@ -169,13 +169,6 @@ void CaptureAccessHandlerBase::UpdateMediaRequestState(
   }
 }
 
-void CaptureAccessHandlerBase::UpdateExtensionTrusted(
-    const content::MediaStreamRequest& request,
-    bool is_allowlisted_extension) {
-  UpdateTrusted(request, is_allowlisted_extension ||
-                             IsBuiltInFeedbackUI(request.security_origin));
-}
-
 void CaptureAccessHandlerBase::UpdateTrusted(
     const content::MediaStreamRequest& request,
     bool is_trusted) {
@@ -310,6 +303,3 @@ void CaptureAccessHandlerBase::UpdateVideoScreenCaptureStatus(
   }
 }
 
-bool CaptureAccessHandlerBase::IsBuiltInFeedbackUI(const GURL& origin) {
-  return origin.spec() == chrome::kChromeUIFeedbackURL;
-}

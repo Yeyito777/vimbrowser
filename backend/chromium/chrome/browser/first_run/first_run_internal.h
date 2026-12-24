@@ -17,7 +17,6 @@ class InitialPreferences;
 
 namespace first_run {
 
-struct MasterPrefs;
 
 namespace internal {
 
@@ -46,17 +45,7 @@ enum FirstRunState {
   FIRST_RUN_FALSE,
 };
 
-// Sets up initial preferences by preferences passed by installer.
-void SetupInitialPrefsFromInstallPrefs(
-    const installer::InitialPreferences& install_prefs,
-    MasterPrefs* out_prefs);
-
 // -- Platform-specific functions --
-
-// Shows the EULA dialog if required. Returns true if the EULA is accepted,
-// returns false if the EULA has not been accepted, in which case the browser
-// should exit.
-bool ShowPostInstallEULAIfNeeded(installer::InitialPreferences* install_prefs);
 
 // Returns the path for the initial preferences file.
 base::FilePath InitialPrefsPath();
@@ -72,13 +61,6 @@ FirstRunState DetermineFirstRunState(bool has_sentinel,
 bool ShowEulaDialog();
 #endif
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-// For testing, forces the first run dialog to either be shown or not. If not
-// called, the decision to show the dialog or not will be made by Chrome based
-// on a number of factors (such as install type, whether it's a Chrome-branded
-// build, etc).
-void ForceFirstRunDialogShownForTesting(bool shown);
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 }  // namespace internal
 }  // namespace first_run

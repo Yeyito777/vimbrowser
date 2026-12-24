@@ -33,9 +33,6 @@ class ChromeBrowserPolicyConnector : public BrowserPolicyConnector {
 
   bool HasMachineLevelPolicies();
 
-  // Used by --refresh-platform-policy.
-  void RefreshPlatformPolicies();
-
   // Enable platform policy support with the specified retrieval |id|. Support
   // is disabled by default, and if |id| is empty.
   // On Windows, this is a registry key like "SOFTWARE\\Policies\\Google\\Chrome".

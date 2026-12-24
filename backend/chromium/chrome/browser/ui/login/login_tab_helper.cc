@@ -113,10 +113,6 @@ bool LoginTabHelper::ShouldDisplayURL() const {
   return !login_handler_ || !challenge_.is_proxy;
 }
 
-bool LoginTabHelper::IsShowingPrompt() const {
-  return !!login_handler_;
-}
-
 content::NavigationThrottle::ThrottleCheckResult
 LoginTabHelper::WillProcessMainFrameUnauthorizedResponse(
     content::NavigationHandle* navigation_handle) {

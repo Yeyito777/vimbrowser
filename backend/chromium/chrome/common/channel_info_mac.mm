@@ -155,10 +155,6 @@ version_info::Channel GetChannelByName(const std::string& channel) {
   return version_info::Channel::UNKNOWN;
 }
 
-bool IsSideBySideCapable() {
-  return SideBySideCapable();
-}
-
 version_info::Channel GetChannel() {
   return GetChannelByName(GetChannelState().name);
 }
@@ -171,23 +167,7 @@ bool IsExtendedStableChannel() {
 
 namespace {
 
-// True following a call to SetChannelIdForTesting.
-bool channel_id_is_overidden_ = false;
-
 }  // namespace
-
-void SetChannelIdForTesting(const std::string& channel_id) {
-  DCHECK(!channel_id_is_overidden_);
-  GetChannelState() = ParseChannelId(
-      channel_id.empty() ? nullptr : base::SysUTF8ToNSString(channel_id));
-  channel_id_is_overidden_ = true;
-}
-
-void ClearChannelIdForTesting() {
-  DCHECK(channel_id_is_overidden_);
-  channel_id_is_overidden_ = false;
-  GetChannelState() = DetermineChannelState();
-}
 
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 

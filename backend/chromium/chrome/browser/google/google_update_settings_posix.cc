@@ -142,19 +142,3 @@ void GoogleUpdateSettings::StoreMetricsClientInfo(
 // current return values signal failure which the caller is designed to
 // handle.
 
-// static
-int GoogleUpdateSettings::GetLastRunTime() {
-  return -1;
-}
-
-// static
-bool GoogleUpdateSettings::SetLastRunTime() {
-  return false;
-}
-
-// static
-bool GoogleUpdateSettings::GetCollectStatsConsentDefault(
-    bool* stats_consent_default) {
-  // We never know the default status of the consent button on POSIX platforms.
-  return false;
-}

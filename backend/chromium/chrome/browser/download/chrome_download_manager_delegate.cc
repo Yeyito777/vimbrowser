@@ -391,11 +391,6 @@ bool ChromeDownloadManagerDelegate::ShouldAutomaticallyOpenFileByPolicy(
 }
 
 // static
-void ChromeDownloadManagerDelegate::DisableSafeBrowsing(DownloadItem* item) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-}
-
-// static
 bool ChromeDownloadManagerDelegate::IsDangerTypeBlocked(
     download::DownloadDangerType danger_type) {
   return danger_type == download::DOWNLOAD_DANGER_TYPE_BLOCKED_TOO_LARGE ||

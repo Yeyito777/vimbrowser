@@ -105,7 +105,6 @@ enum class Channel;
 }  // namespace version_info
 
 class HttpAuthCoordinator;
-class WindowsSystemTracingClient;
 struct NavigateParams;
 
 class ChromeContentBrowserClient : public content::ContentBrowserClient {
@@ -114,9 +113,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::unique_ptr<blocked_content::PopupNavigationDelegate> (*)(
           NavigateParams);
   using ClipboardPasteData = content::ClipboardPasteData;
-
-  static PopupNavigationDelegateFactory&
-  GetPopupNavigationDelegateFactoryForTesting();
 
   ChromeContentBrowserClient();
 
@@ -138,10 +134,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Notification that the application locale has changed. This allows us to
   // update our I/O thread cache of this value.
   static void SetApplicationLocale(const std::string& locale);
-
-  // Disables caching of the advanced-protection state in
-  // ShouldEnableStrictSiteIsolation().
-  static void DisableAdvancedProtectionCachingForTests();
 
   // content::ContentBrowserClient:
   void PostAfterStartupTask(
@@ -198,7 +190,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       network::mojom::URLLoaderFactoryParams* factory_params) override;
   void GetAdditionalWebUISchemes(
       std::vector<std::string>* additional_schemes) override;
-  bool IsInternalScheme(const GURL& url) override;
   void GetAdditionalViewSourceSchemes(
       std::vector<std::string>* additional_schemes) override;
   network::mojom::IPAddressSpace DetermineAddressSpaceFromURL(
@@ -230,12 +221,10 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::vector<url::Origin> GetOriginsRequiringDedicatedProcess() override;
   void WillComputeSiteForNavigation(content::BrowserContext* browser_context,
                                     const GURL& url) override;
-  bool IsAndroidAdvancedProtectionEnabled() override;
   bool ShouldEnableStrictSiteIsolation() override;
   std::optional<bool> GetOverrideValueForOriginKeyedProcesses() override;
   bool ShouldDisableSiteIsolation(
       content::SiteIsolationMode site_isolation_mode) override;
-  bool ShouldDisableOriginIsolation() override;
   std::vector<std::string> GetAdditionalSiteIsolationModes() override;
   void PersistIsolatedOrigin(
       content::BrowserContext* context,
@@ -314,10 +303,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context,
       const std::vector<content::GlobalRenderFrameHostId>& render_frames,
       const blink::StorageKey& storage_key) override;
-  AllowWebBluetoothResult AllowWebBluetooth(
-      content::BrowserContext* browser_context,
-      const url::Origin& requesting_origin,
-      const url::Origin& embedding_origin) override;
   std::string GetWebBluetoothBlocklist() override;
   bool IsFullCookieAccessAllowed(
       content::BrowserContext* browser_context,
@@ -337,7 +322,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::WebContents* web_contents) override;
   scoped_refptr<network::SharedURLLoaderFactory>
   GetSystemSharedURLLoaderFactory() override;
-  network::mojom::NetworkContext* GetSystemNetworkContext() override;
   std::string GetGeolocationApiKey() override;
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
@@ -587,14 +571,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       mojo::ScopedDataPipeConsumerHandle& body) override;
 #endif
 
-  bool IsBluetoothScanningBlocked(content::BrowserContext* browser_context,
-                                  const url::Origin& requesting_origin,
-                                  const url::Origin& embedding_origin) override;
-
-  void BlockBluetoothScanning(content::BrowserContext* browser_context,
-                              const url::Origin& requesting_origin,
-                              const url::Origin& embedding_origin) override;
-
   void GetMediaDeviceIDSalt(
       content::RenderFrameHost* rfh,
       const net::SiteForCookies& site_for_cookies,
@@ -726,9 +702,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::NavigationHandle* navigation_handle) override;
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-  void AddExtraPartForTesting(
-      std::unique_ptr<ChromeContentBrowserClientParts> part);
-
   bool ShouldEnableSubframeZoom() override;
 
   void ModifyRequestHeadersForPrefetch(
@@ -742,19 +715,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::optional<bool> GetOverrideValueForStaticStorageQuota(
       content::BrowserContext* browser_context) override;
 
-  std::string GetDnsTxtResolverUrlPrefix() override;
-
  protected:
   std::unique_ptr<content::BrowserMainParts> BuildBrowserMainParts(
       std::unique_ptr<VimbrowserHost> host);
-
-  static bool HandleWebUI(GURL* url, content::BrowserContext* browser_context);
-  static bool HandleWebUIReverse(GURL* url,
-                                 content::BrowserContext* browser_context);
-
-  // Used by subclasses (e.g. implemented by downstream embedders) to add
-  // their own extra part objects.
-  void AddExtraPart(std::unique_ptr<ChromeContentBrowserClientParts> part);
 
   // Exposed for tests to perform dependency injection.
   virtual std::unique_ptr<HttpAuthCoordinator> CreateHttpAuthCoordinator();
@@ -775,41 +738,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       base::CommandLine* to_command_line,
       const base::CommandLine& from_command_line,
       version_info::Channel channel);
-
-  // Returns the existing UrlCheckerDelegate object if it is already created.
-  // Otherwise, creates a new one and returns it. Updates the
-  // |allowlist_domains| in the UrlCheckerDelegate object before returning. It
-  // returns nullptr if |safe_browsing_enabled_for_profile| is false, because it
-  // should bypass safe browsing check when safe browsing is disabled. Set
-  // |should_check_on_sb_disabled| to true if you still want to perform safe
-  // browsing check when safe browsing is disabled(e.g. for enterprise real time
-  // URL check).
-  scoped_refptr<safe_browsing::UrlCheckerDelegate>
-  GetSafeBrowsingUrlCheckerDelegate(
-      bool safe_browsing_enabled_for_profile,
-      bool should_check_on_sb_disabled,
-      const std::vector<std::string>& allowlist_domains);
-
-  // Returns a RealTimeUrlLookupServiceBase object used for real time URL check.
-  // Returns an enterprise version if |is_enterprise_lookup_enabled| is true.
-  // Returns a consumer version if |is_enterprise_lookup_enabled| is false and
-  // |is_consumer_lookup_enabled| is true. Returns nullptr if both are false.
-  safe_browsing::RealTimeUrlLookupServiceBase* GetUrlLookupService(
-      content::BrowserContext* browser_context,
-      bool is_enterprise_lookup_enabled,
-      bool is_consumer_lookup_enabled);
-
-  // Returns an AsyncCheckTracker object used for holding URL checkers for async
-  // Safe Browsing check. It may return nullptr if the WebContents is null,
-  // the ui_manager is null, the real-time check is not enabled, or the loader
-  // is for no-state prefetch or frame prerender.
-  safe_browsing::AsyncCheckTracker* GetAsyncCheckTracker(
-      const base::RepeatingCallback<content::WebContents*()>& wc_getter,
-      bool is_enterprise_lookup_enabled,
-      bool is_consumer_lookup_enabled,
-      safe_browsing::hash_realtime_utils::HashRealTimeSelection
-          hash_realtime_selection,
-      content::FrameTreeNodeId frame_tree_node_id);
 
   // Try to upload an enterprise legacy tech event to the enterprise management
   // server for admins.

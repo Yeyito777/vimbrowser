@@ -49,28 +49,7 @@ class ManagedProfileRequiredNavigationThrottle
   ThrottleCheckResult WillFailRequest() override;
   const char* GetNameForLogging() override;
 
-  static bool IsBlockingNavigations(content::BrowserContext* browser_context);
-
-  // Blocks all navigations in the specified `browser_context` except for
-  // `allowed_web_contents` if set. This returns a callback that re-allows
-  // navigations. The callback must be run when appropriate to re-enable
-  // navigation on the `browser_context`.
-  [[nodiscard]] static base::ScopedClosureRunner
-  BlockNavigationUntilEnterpriseActionTaken(
-      content::BrowserContext* browser_context,
-      content::WebContents* enterprise_action_web_contents,
-      content::WebContents* allowed_web_contents,
-      const std::u16string& intercepted_email);
-
-  static void ShowBlockedWindow(content::BrowserContext* browser_context);
-  static void SetReloadRequired(
-      content::BrowserContext* browser_context,
-      bool success,
-      base::OnceCallback<void(content::NavigationHandle&)> on_reload_triggered =
-          base::OnceCallback<void(content::NavigationHandle&)>());
-
  private:
-  ThrottleCheckResult ProcessThrottleEvent();
   base::WeakPtrFactory<ManagedProfileRequiredNavigationThrottle>
       weak_ptr_factory_{this};
 };

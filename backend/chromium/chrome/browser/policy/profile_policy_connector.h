@@ -25,7 +25,6 @@ class ProfilePolicyConnector final {
   void Init(ChromeBrowserPolicyConnector* browser_policy_connector);
 
   void InitForTesting(std::unique_ptr<PolicyService> service);
-  void OverrideIsManagedForTesting(bool is_managed);
 
   // This is never NULL.
   PolicyService* policy_service() const { return policy_service_.get(); }

@@ -37,10 +37,6 @@ size_t GetOAuthLoginFlowStartToCompleteLimit();
 // the size of the pref that stores the list.
 size_t GetOauthLoggedInSitesMaxSize();
 
-// Returns the sites retrieved from field trial, that should be treated as
-// logged-in.
-std::vector<std::string> GetLoggedInSitesFromFieldTrial();
-
 }  // namespace login_detection
 
 #endif  // CHROME_BROWSER_LOGIN_DETECTION_LOGIN_DETECTION_UTIL_H_

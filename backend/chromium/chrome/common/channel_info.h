@@ -76,20 +76,6 @@ void CacheChannelInfo();
 // {STABLE,BETA,DEV,CANARY, UNKNOWN}.
 version_info::Channel GetChannelByName(const std::string& channel);
 
-// Returns whether this is a side-by-side capable copy of Chromium. For
-// unbranded builds, this is always true. For branded builds, this may not be
-// true for old copies of beta and dev channels that share the same user data
-// dir as the stable channel.
-bool IsSideBySideCapable();
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-// Sets/clears a KSChannelID value to be used in determining the browser's
-// channel. The functions above will behave as if `channel_id` had been
-// discovered as the channel identifier when CacheChannelInfo was called.
-// Clearing reverts the change.
-void SetChannelIdForTesting(const std::string& channel_id);
-void ClearChannelIdForTesting();
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 #endif  // BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)

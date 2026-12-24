@@ -44,11 +44,6 @@ FirstPartySetsPolicyServiceFactory::GetInstance() {
   return instance.get();
 }
 
-void FirstPartySetsPolicyServiceFactory::SetTestingFactoryForTesting(
-    GlobalTestingFactory test_factory) {
-  *GetTestingFactory() = std::move(test_factory);
-}
-
 FirstPartySetsPolicyServiceFactory::FirstPartySetsPolicyServiceFactory()
     : ProfileKeyedServiceFactory(
           "FirstPartySetsPolicyService",

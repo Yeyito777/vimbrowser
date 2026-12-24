@@ -45,25 +45,6 @@ void ShowWarningMessageBoxAsync(
     const std::u16string& message,
     base::OnceCallback<void(MessageBoxResult)> callback = base::DoNothing());
 
-// Same as above, but synchronous.
-//
-// WARNING: Prefer to use the asynchronous version to prevent blocking the
-// calling thread. See crbug.com/419046833 for more details.
-MessageBoxResult ShowWarningMessageBoxSync(gfx::NativeWindow parent,
-                                           const std::u16string& title,
-                                           const std::u16string& message);
-
-// As above, but two buttons are displayed and the return value indicates which
-// is chosen.
-MessageBoxResult ShowQuestionMessageBoxSync(gfx::NativeWindow parent,
-                                            const std::u16string& title,
-                                            const std::u16string& message);
-
-void ShowQuestionMessageBoxAsync(
-    gfx::NativeWindow parent,
-    const std::u16string& title,
-    const std::u16string& message,
-    base::OnceCallback<void(MessageBoxResult)> callback);
 
 // Shows a dialog box with the given |title| and |message|, and with two buttons
 // labeled with |yes_text| and |no_text|. If |parent| is non-NULL, the box will

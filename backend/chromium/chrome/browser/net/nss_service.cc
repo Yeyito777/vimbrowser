@@ -34,13 +34,3 @@ void GetCertDBOnIOThread(
 
 }  // namespace
 
-void NssService::UnsafelyGetNSSCertDatabaseForTesting(
-    base::OnceCallback<void(net::NSSCertDatabase*)> callback) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::GetIOThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GetCertDBOnIOThread,
-                     CreateNSSCertDatabaseGetterForIOThread(),
-                     base::BindPostTaskToCurrentDefault(std::move(callback))));
-}

@@ -281,84 +281,6 @@ std::u16string DeviceChooserContentView::GetWindowTitle() const {
   return chooser_controller_->GetTitle();
 }
 
-std::unique_ptr<views::View> DeviceChooserContentView::CreateExtraView() {
-  auto container = std::make_unique<views::View>();
-  auto layout = std::make_unique<views::BoxLayout>(
-      views::BoxLayout::Orientation::kHorizontal, gfx::Insets(),
-      ChromeLayoutProvider::Get()->GetDistanceMetric(
-          views::DISTANCE_RELATED_CONTROL_HORIZONTAL));
-  container->SetLayoutManager(std::move(layout))
-      ->set_cross_axis_alignment(views::BoxLayout::CrossAxisAlignment::kCenter);
-
-  if (chooser_controller_->ShouldShowHelpButton()) {
-    std::unique_ptr<views::ImageButton> help_button;
-    help_button = views::ImageButton::CreateIconButton(
-        base::BindRepeating(&permissions::ChooserController::OpenHelpCenterUrl,
-                            base::Unretained(chooser_controller_.get())),
-        vector_icons::kHelpOutlineIcon,
-        l10n_util::GetStringUTF16(IDS_LEARN_MORE),
-        views::ImageButton::MaterialIconStyle::kLarge,
-        views::LayoutProvider::Get()->GetInsetsMetric(
-            views::INSETS_VECTOR_IMAGE_BUTTON));
-    help_button->SetTooltipText(l10n_util::GetStringUTF16(IDS_LEARN_MORE));
-    container->AddChildView(std::move(help_button));
-  }
-
-  auto* throbber_container =
-      container->AddChildView(std::make_unique<views::View>());
-  auto* throbber_layout =
-      throbber_container->SetLayoutManager(std::make_unique<views::BoxLayout>(
-          views::BoxLayout::Orientation::kHorizontal));
-  throbber_layout->set_cross_axis_alignment(
-      views::BoxLayout::CrossAxisAlignment::kCenter);
-  throbber_layout->set_between_child_spacing(
-      ChromeLayoutProvider::Get()->GetDistanceMetric(
-          views::DISTANCE_RELATED_CONTROL_HORIZONTAL));
-
-  throbber_ =
-      throbber_container->AddChildView(std::make_unique<views::Throbber>());
-
-  auto throbber_strings = chooser_controller_->GetThrobberLabelAndTooltip();
-  auto throbber_label = std::make_unique<views::Label>(
-      throbber_strings.first, views::style::CONTEXT_LABEL,
-      views::style::STYLE_DISABLED);
-  throbber_label->SetCustomTooltipText(throbber_strings.second);
-  throbber_label_ = throbber_container->AddChildView(std::move(throbber_label));
-
-  if (chooser_controller_->ShouldShowReScanButton()) {
-    auto* rescan_container =
-        container->AddChildView(std::make_unique<views::View>());
-    rescan_container
-        ->SetLayoutManager(std::make_unique<views::BoxLayout>(
-            views::BoxLayout::Orientation::kHorizontal))
-        ->set_cross_axis_alignment(
-            views::BoxLayout::CrossAxisAlignment::kCenter);
-
-    auto re_scan_button = std::make_unique<views::MdTextButton>(
-        views::Button::PressedCallback(),
-        l10n_util::GetStringUTF16(IDS_BLUETOOTH_DEVICE_CHOOSER_RE_SCAN));
-    re_scan_button->SetCallback(base::BindRepeating(
-        [](views::MdTextButton* button,
-           permissions::ChooserController* chooser_controller) {
-          // Refreshing will cause the table view to yield focus, which will
-          // land on the help button. Instead, briefly let the rescan button
-          // take focus. When it hides itself, focus will advance to the
-          // "Cancel" button as desired.
-          button->RequestFocus();
-          chooser_controller->RefreshOptions();
-        },
-        re_scan_button.get(), chooser_controller_.get()));
-    re_scan_button->SetTooltipText(l10n_util::GetStringUTF16(
-        IDS_BLUETOOTH_DEVICE_CHOOSER_RE_SCAN_TOOLTIP));
-    re_scan_button_ = rescan_container->AddChildView(std::move(re_scan_button));
-  }
-
-  // Enable the throbber by default until OnOptionsInitialized() is called.
-  ShowThrobber();
-
-  return container;
-}
-
 bool DeviceChooserContentView::IsDialogButtonEnabled(
     ui::mojom::DialogButton button) const {
   return chooser_controller_->BothButtonsAlwaysEnabled() ||
@@ -441,18 +363,6 @@ void DeviceChooserContentView::ShowReScanButton(bool enabled) {
   throbber_->Stop();
   throbber_->SetVisible(false);
   throbber_label_->SetVisible(false);
-}
-
-views::LabelButton* DeviceChooserContentView::ReScanButtonForTesting() {
-  return re_scan_button_;
-}
-
-views::Throbber* DeviceChooserContentView::ThrobberForTesting() {
-  return throbber_;
-}
-
-views::Label* DeviceChooserContentView::ThrobberLabelForTesting() {
-  return throbber_label_;
 }
 
 BEGIN_METADATA(DeviceChooserContentView)

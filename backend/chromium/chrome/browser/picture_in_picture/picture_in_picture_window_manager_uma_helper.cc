@@ -39,7 +39,3 @@ void PictureInPictureWindowManagerUmaHelper::MaybeRecordPictureInPictureChanged(
                              base::Hours(10), 100);
 }
 
-void PictureInPictureWindowManagerUmaHelper::SetClockForTest(
-    const base::TickClock* testing_clock) {
-  clock_ = testing_clock;
-}

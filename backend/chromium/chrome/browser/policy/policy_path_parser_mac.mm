@@ -95,32 +95,4 @@ base::FilePath::StringType ExpandPathVariables(
   return result;
 }
 
-void CheckUserDataDirPolicy(base::FilePath* user_data_dir) {
-  // Since the configuration management infrastructure is not initialized when
-  // this code runs, read the policy preference directly.
-  base::apple::ScopedCFTypeRef<CFStringRef> bundle_id_scoper =
-      policy::ChromeBrowserPolicyConnector::GetBundleId();
-  CFStringRef bundle_id = bundle_id_scoper.get();
-  if (!bundle_id) {
-    return;
-  }
-
-  base::apple::ScopedCFTypeRef<CFStringRef> key =
-      base::SysUTF8ToCFStringRef(policy::key::kUserDataDir);
-  base::apple::ScopedCFTypeRef<CFPropertyListRef> value(
-      CFPreferencesCopyAppValue(key.get(), bundle_id));
-
-  if (!value || !CFPreferencesAppValueIsForced(key.get(), bundle_id)) {
-    return;
-  }
-  CFStringRef value_string = base::apple::CFCast<CFStringRef>(value.get());
-  if (!value_string)
-    return;
-
-  // Now replace any vars the user might have used.
-  std::string string_value = base::SysCFStringRefToUTF8(value_string);
-  string_value = policy::path_parser::ExpandPathVariables(string_value);
-  *user_data_dir = base::FilePath(string_value);
-}
-
 }  // namespace policy::path_parser

@@ -85,8 +85,6 @@ class CertificateSelector : public views::DialogDelegateView,
   // certificate selection is.
   void InitWithText(std::unique_ptr<views::View> text_label);
 
-  ui::TableModel* table_model_for_testing() const;
-
  private:
   class CertificateTableModel;
 

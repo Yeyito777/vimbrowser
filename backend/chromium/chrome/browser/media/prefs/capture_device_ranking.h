@@ -294,30 +294,6 @@ void PreferenceRankVideoDeviceInfos(PrefService& prefs,
                             device_infos);
 }
 
-template <typename T>
-void UpdateAudioDevicePreferenceRanking(
-    PrefService& prefs,
-    const typename std::vector<T>::const_iterator preferred_device_iter,
-    const std::vector<T>& current_device_infos) {
-  static_assert(std::is_same_v<media::AudioDeviceDescription, T> ||
-                std::is_same_v<blink::WebMediaDeviceInfo, T> ||
-                std::is_same_v<blink::MediaStreamDevice, T>);
-  UpdateDevicePreferenceRanking(prefs, kAudioInputUserPreferenceRanking,
-                                preferred_device_iter, current_device_infos);
-}
-
-template <typename T>
-void UpdateVideoDevicePreferenceRanking(
-    PrefService& prefs,
-    const typename std::vector<T>::const_iterator preferred_device_iter,
-    const std::vector<T>& current_device_infos) {
-  static_assert(std::is_same_v<media::VideoCaptureDeviceInfo, T> ||
-                std::is_same_v<blink::WebMediaDeviceInfo, T> ||
-                std::is_same_v<blink::MediaStreamDevice, T>);
-  UpdateDevicePreferenceRanking(prefs, kVideoInputUserPreferenceRanking,
-                                preferred_device_iter, current_device_infos);
-}
-
 }  // namespace media_prefs
 
 #endif  // CHROME_BROWSER_MEDIA_PREFS_CAPTURE_DEVICE_RANKING_H_

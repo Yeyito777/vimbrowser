@@ -147,10 +147,6 @@ class NetErrorHelperCore {
   // synced preferences.
   void OnEasterEggHighScoreReceived(int high_score);
 
-#if BUILDFLAG(IS_ANDROID)
-  void SetPageAutoFetcherHelperForTesting(
-      std::unique_ptr<PageAutoFetcherHelper> page_auto_fetcher_helper);
-#endif
 
   // Execute the effect of pressing the specified button.
   // Note that the visual effects of the 'MORE' button are taken

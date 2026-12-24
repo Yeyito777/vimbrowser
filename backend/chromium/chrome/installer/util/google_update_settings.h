@@ -46,28 +46,8 @@ class GoogleUpdateSettings {
   static const wchar_t kUpdateOverrideValuePrefix[];
   static const wchar_t kCheckPeriodOverrideMinutes[];
   static const wchar_t kDownloadPreferencePolicyValue[];
-  static const int kCheckPeriodOverrideMinutesDefault;
   static const int kCheckPeriodOverrideMinutesMax;
   static const GoogleUpdateSettings::UpdatePolicy kDefaultUpdatePolicy;
-
-  // Defines product data that is tracked/used by Google Update.
-  struct ProductData {
-    // The currently installed version.
-    std::string version;
-    // The time that Google Update last updated this product.  (This means
-    // either running an updater successfully, or doing an update check that
-    // results in no update available.)
-    base::Time last_success;
-    // The result reported by the most recent run of an installer/updater.
-    int last_result;
-    // The error code, if any, reported by the most recent run of an
-    // installer or updater.  This is typically platform independent.
-    int last_error_code;
-    // The extra error code, if any, reported by the most recent run of
-    // an installer or updater.  This is typically an error code specific
-    // to the platform -- i.e. on Windows, it will be a Win32 HRESULT.
-    int last_extra_code;
-  };
 
   GoogleUpdateSettings() = delete;
   GoogleUpdateSettings(const GoogleUpdateSettings&) = delete;
@@ -94,19 +74,6 @@ class GoogleUpdateSettings {
   // false if the setting could not be recorded.
   static bool SetCollectStatsConsent(bool consented);
 
-  // Returns the default (original) state of the "send usage stats" checkbox
-  // shown to the user when they downloaded Chrome. The value is returned via
-  // the out parameter |stats_consent_default|. This function returns true if
-  // the default state is known and false otherwise. If false the out param
-  // will not be set.
-  [[nodiscard]] static bool GetCollectStatsConsentDefault(
-      bool* stats_consent_default);
-
-  // Returns a hash of the current update cohort ID string to which the
-  // browser is assigned, if any. Discards any cohort data past the final ":".
-  // If there is no ":", returns nullopt.
-  static std::optional<uint32_t> GetHashedCohortId();
-
   // Returns the metrics client info backed up in the registry. nullptr
   // if-and-only-if the client_id couldn't be retrieved (failure to retrieve
   // other fields only makes them keep their default value). A non-null return
@@ -121,21 +88,6 @@ class GoogleUpdateSettings {
   // Returns false if the setting could not be recorded.
   static bool SetEulaConsent(const installer::InstallationState& machine_state,
                              bool consented);
-
-  // Returns the last time chrome was run in days. It uses a recorded value
-  // set by SetLastRunTime(). Returns -1 if the value was not found or if
-  // the value is corrupted.
-  static int GetLastRunTime();
-
-  // Stores the time that this function was last called using an encoded
-  // form of the system local time. Retrieve the time using GetLastRunTime().
-  // Returns false if the value could not be stored.
-  static bool SetLastRunTime();
-
-  // Removes the storage used by SetLastRunTime() and SetLastRunTime(). Returns
-  // false if the operation failed. Returns true if the storage was freed or
-  // if it never existed in the first place.
-  static bool RemoveLastRunTime();
 
   // Returns in |browser| the browser used to download chrome as recorded
   // Google Update. Returns false if the information is not available.
@@ -219,33 +171,6 @@ class GoogleUpdateSettings {
   // Returns Google Update's uninstall command line, or an empty string if none
   // is found.
   static std::wstring GetUninstallCommandLine(bool system_install);
-
-  // Returns the version of Google Update that is installed.
-  static base::Version GetGoogleUpdateVersion(bool system_install);
-
-  // Returns the time at which Google Update last started an automatic update
-  // check, or the null time if this information isn't available.
-  static base::Time GetGoogleUpdateLastStartedAU(bool system_install);
-
-  // Returns the time at which Google Update last successfully contacted Google
-  // servers and got a valid check response, or the null time if this
-  // information isn't available.
-  static base::Time GetGoogleUpdateLastChecked(bool system_install);
-
-  // Returns detailed update data for a product being managed by Google Update.
-  // Returns true if the |version| and |last_updated| fields in |data|
-  // are modified.  The other items are considered optional.
-  static bool GetUpdateDetailForApp(bool system_install,
-                                    const wchar_t* app_guid,
-                                    ProductData* data);
-
-  // Returns product data for Google Update.  (Equivalent to calling
-  // GetUpdateDetailForAppGuid with the app guid for Google Update itself.)
-  static bool GetUpdateDetailForGoogleUpdate(ProductData* data);
-
-  // Returns product data for the current product. (Equivalent to calling
-  // GetUpdateDetailForApp with the current install mode's app guid.)
-  static bool GetUpdateDetail(ProductData* data);
 };
 
 #endif  // CHROME_INSTALLER_UTIL_GOOGLE_UPDATE_SETTINGS_H_

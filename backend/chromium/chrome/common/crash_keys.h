@@ -14,12 +14,6 @@ class CommandLine;
 
 namespace crash_keys {
 
-// This function is only expected to be called in the browser process. Allocates
-// a crash key in this process. The (key, value) pair will be included in the
-// switch value set by AppendStringAnnotationsCommandLineSwitch().
-void AllocateCrashKeyInBrowserAndChildren(std::string_view key,
-                                          std::string_view value);
-
 // Extends `command_line` with a switch containing crash key values allocated by
 // AllocateCrashKeyInBrowserAndChildren() which can be consumed by
 // SetCrashKeysFromCommandLine().

@@ -72,52 +72,6 @@ class ProfileSelections {
 
   // - Predefined `ProfileSelections` builders:
 
-  // Only select the regular profile.
-  // +---------+------------+------------+
-  // |         |  Original  |    OTR     |
-  // +---------+------------+------------+
-  // | Regular | self       | no profile |
-  // | Guest   | no profile | no profile |
-  // | System  | no profile | no profile |
-  // | Ash Int.| no profile | no profile |
-  // +---------+------------+------------+
-  static ProfileSelections BuildForRegularProfile();
-
-  // No Profiles are selected.
-  // +---------+------------+------------+
-  // |         |  Original  |    OTR     |
-  // +---------+------------+------------+
-  // | Regular | no profile | no profile |
-  // | Guest   | no profile | no profile |
-  // | System  | no profile | no profile |
-  // | Ash Int.| no profile | no profile |
-  // +---------+------------+------------+
-  static ProfileSelections BuildNoProfilesSelected();
-
-  // Only select the regular profile and incognito for regular profiles. No
-  // profiles for Guest and System profiles.
-  // +---------+------------+------------+
-  // |         |  Original  |    OTR     |
-  // +---------+------------+------------+
-  // | Regular | self       | self       |
-  // | Guest   | no profile | no profile |
-  // | System  | no profile | no profile |
-  // | Ash Int.| no profile | no profile |
-  // +---------+------------+------------+
-  static ProfileSelections BuildForRegularAndIncognito();
-
-  // Redirects incognito profiles to their original regular profile. No
-  // profiles for Guest and System profiles.
-  // +---------+------------+------------+
-  // |         |  Original  |    OTR     |
-  // +---------+------------+------------+
-  // | Regular | self       | original   |
-  // | Guest   | no profile | no profile |
-  // | System  | no profile | no profile |
-  // | Ash Int.| no profile | no profile |
-  // +---------+------------+------------+
-  static ProfileSelections BuildRedirectedInIncognito();
-
   // Given a Profile and a ProfileSelection enum, returns the right profile
   // (can potentially return nullptr).
   // The `profile` is expected to be non-null.
@@ -133,7 +87,6 @@ class ProfileSelections {
   void SetProfileSelectionForRegular(ProfileSelection selection);
   void SetProfileSelectionForGuest(ProfileSelection selection);
   void SetProfileSelectionForSystem(ProfileSelection selection);
-  void SetProfileSelectionForAshInternals(ProfileSelection selection);
 
   // Returns the `ProfileSelection` based on the profile information through the
   // set mapping.
@@ -145,7 +98,6 @@ class ProfileSelections {
   ProfileSelection regular_profile_selection_ = ProfileSelection::kOriginalOnly;
   ProfileSelection guest_profile_selection_ = ProfileSelection::kNone;
   ProfileSelection system_profile_selection_ = ProfileSelection::kNone;
-  ProfileSelection ash_internals_profile_selection_ = ProfileSelection::kNone;
 };
 
 #endif  // CHROME_BROWSER_PROFILES_PROFILE_SELECTIONS_H_

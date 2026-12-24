@@ -34,9 +34,6 @@ class StorageNotificationServiceImpl
   CreateThreadSafePressureNotificationCallback() override;
   void MaybeShowStoragePressureNotification(
       const blink::StorageKey& storage_key) override;
-  base::TimeTicks GetLastSentAtForTesting() {
-    return disk_pressure_notification_last_sent_at_;
-  }
 
  private:
   base::TimeTicks disk_pressure_notification_last_sent_at_;

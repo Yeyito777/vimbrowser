@@ -9,11 +9,6 @@
 
 namespace metadata {
 
-struct AttachedImage {
-  std::string type;
-  std::string data;
-};
-
 }  // namespace metadata
 
 #endif  // CHROME_COMMON_MEDIA_GALLERIES_METADATA_TYPES_H_

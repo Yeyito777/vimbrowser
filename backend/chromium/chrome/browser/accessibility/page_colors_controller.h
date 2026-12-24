@@ -53,10 +53,6 @@ class PageColorsController : public KeyedService,
   // ui::NativeThemeObserver:
   void OnNativeThemeUpdated(ui::NativeTheme* observed_theme) override;
 
-  // Requests that the web theme base its forced colors on `page_colors`,
-  // subject to relevant prefs and native theme state.
-  void SetRequestedPageColors(PageColors page_colors);
-
  private:
   // Updates the web theme's forced colors and other state based on relevant
   // prefs. If anything changed, notifies the web theme's observers.

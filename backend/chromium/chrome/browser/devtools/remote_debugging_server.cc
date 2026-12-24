@@ -282,17 +282,6 @@ void RemoteDebuggingServer::MaybeStartOrStopServerForPrefChange() {
           weak_factory_.GetWeakPtr(), output_dir));
 }
 
-// static
-void RemoteDebuggingServer::EnableTetheringForDebug() {
-  g_tethering_enabled = true;
-}
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-// static
-void RemoteDebuggingServer::EnableDefaultUserDataDirCheckForTesting() {
-  g_enable_default_user_data_dir_check_for_chromium_branding_for_testing = true;
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 RemoteDebuggingServer::RemoteDebuggingServer() = default;
 

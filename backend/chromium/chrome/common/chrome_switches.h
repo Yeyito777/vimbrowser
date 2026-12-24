@@ -35,143 +35,70 @@ namespace switches {
 // alongside the definition of their values in the .cc file.
 extern const char kAcceptLang[];
 #if BUILDFLAG(IS_MAC)
-extern const char kAllowAppShimSignatureMismatchForTests[];
 #endif
 extern const char kAllowCrossOriginAuthPrompt[];
-extern const char kAllowHttpScreenCapture[];
 extern const char kAllowRunningInsecureContent[];
-extern const char kAllowSilentPush[];
 extern const char kApp[];
 extern const char kAppId[];
-extern const char kAppLaunchUrlForShortcutsMenuItem[];
-extern const char kAppModeAuthCode[];
-extern const char kAppModeOAuth2Token[];
-extern const char kAppRunOnOsLoginMode[];
-extern const char kAppShim[];
 extern const char kAuthServerAllowlist[];
-extern const char kAutoOpenDevToolsForTabs[];
 extern const char kAutoSelectDesktopCaptureSource[];
 extern const char kAutoSelectScreenCaptureSource[];
 extern const char kAutoSelectTabCaptureSourceByTitle[];
 extern const char kAutoSelectWindowCaptureSourceByTitle[];
-extern const char kBrowserSigninAutoAccept[];
-extern const char kBypassAccountAlreadyUsedByAnotherProfileCheck[];
 extern const char kCaptureAutoReject[];
 extern const char kCipherSuiteBlacklist[];
-extern const char kCrashOnHangThreads[];
-extern const char kCreateBrowserOnStartupForTests[];
 extern const char kCredits[];
 extern const char kCustomDevtoolsFrontend[];
-extern const char kDebugPackedApps[];
 extern const char kDevToolsFlags[];
 extern const char kDiagnostics[];
-extern const char kDiagnosticsFormat[];
-extern const char kDiagnosticsRecovery[];
 extern const char kDisableAutoReload[];
-extern const char kDisableBackgroundNetworking[];
-extern const char kDisableClientSidePhishingDetection[];
 extern const char kDisableComponentUpdate[];
-extern const char kDisableCrashpadForTesting[];
-extern const char kDisableDefaultApps[];
 extern const char kDisableLazyLoading[];
 extern const char kDisablePrintPreview[];
-extern const char kDisablePromptOnRepost[];
-extern const char kDisableStackProfiler[];
-extern const char kDisableZeroBrowsersOpenForTests[];
 extern const char kDiskCacheDir[];
 extern const char kDiskCacheSize[];
 #if BUILDFLAG(IS_MAC)
-extern const char kDoNotCreateNSAppForTests[];
 #endif
-extern const char kDoNotDeElevateOnLaunch[];
-extern const char kDumpBrowserHistograms[];
 extern const char kEnableAutoReload[];
-extern const char kEnableBookmarkUndo[];
-extern const char kEnableCloudPrintProxy[];
-extern const char kEnableDownloadWarningImprovements[];
 extern const char kEnableNetBenchmarking[];
 extern const char kEnablePotentiallyAnnoyingSecurityFeatures[];
 extern const char kExplicitlyAllowedPorts[];
 extern const char kForceAppMode[];
 extern const char kForceFirstRun[];
-extern const char kRefreshPlatformPolicy[];
-extern const char kForceWhatsNew[];
-extern const char kHideCrashRestoreBubble[];
 extern const char kHomePage[];
-extern const char kImportPasswords[];
 extern const char kIncognito[];
-extern const char kInstallChromeApp[];
-extern const char kInstallIsolatedWebAppFromFile[];
-extern const char kInstallIsolatedWebAppFromUrl[];
-extern const char kKeepAliveForTest[];
 extern const char kKioskMode[];
-extern const char kKioskModePrinting[];
-extern const char kLaunchInProcessSimpleBrowserSwitch[];
-extern const char kLaunchSimpleBrowserSwitch[];
 extern const char kMakeDefaultBrowser[];
-extern const char kMonitoringDestinationID[];
-extern const char kNoDefaultBrowserCheck[];
 extern const char kNoFirstRun[];
 extern const char kNoPings[];
 extern const char kNoProxyServer[];
-extern const char kNoServiceAutorun[];
 extern const char kNoStartupWindow[];
-extern const char kOnTheFlyMhtmlHashComputation[];
-extern const char kOpenInNewWindow[];
 extern const char kFocus[];
-extern const char kFocusResultFile[];
-extern const char kPreCrashpadCrashTest[];
-extern const char kPredictionServiceMockLikelihood[];
-extern const char kPreinstalledWebAppsDir[];
 extern const char kPrivetIPv6Only[];
 extern const char kProductVersion[];
 extern const char kProfileDirectory[];
-extern const char kIgnoreProfileDirectoryIfNotExists[];
-extern const char kProfileEmail[];
-extern const char kCreateProfileEmailIfNotExists[];
 extern const char kProxyAutoDetect[];
 extern const char kProxyBypassList[];
 extern const char kProxyPacUrl[];
 extern const char kProxyServer[];
-extern const char kRemoteDebuggingTargets[];
 extern const char kRestart[];
 extern const char kRestoreLastSession[];
-extern const char kSameTab[];
-extern const char kSilentLaunch[];
 extern const char kSimulateBrowsingDataLifetime[];
-extern const char kSimulateElevatedRecovery[];
-extern const char kSimulateIdleTimeout[];
 extern const char kSSLVersionMax[];
 extern const char kSSLVersionMin[];
 extern const char kSSLVersionTLSv12[];
 extern const char kSSLVersionTLSv13[];
-extern const char kStartMaximized[];
-extern const char kStartStackProfiler[];
-extern const char kStartStackProfilerBrowserTest[];
 extern const char kStoragePressureNotificationInterval[];
 extern const char kSystemAudioCaptureDefaultChecked[];
-extern const char kSystemLogUploadFrequency[];
 extern const char kTabCaptureAudioDefaultUnchecked[];
 extern const char kThisTabCaptureAutoAccept[];
 extern const char kThisTabCaptureAutoReject[];
-extern const char kTestMemoryLogDelayInMinutes[];
-extern const char kTestName[];
 extern const char kTrustedDownloadSources[];
-extern const char kUnlimitedStorage[];
 extern const char kUnsafelyDisableDevToolsSelfXssWarnings[];
 extern const char kUserDataDir[];
-extern const char kUseSystemProxyResolver[];
-extern const char kValidateCrx[];
 extern const char kVersion[];
-extern const char kWebRtcRemoteEventLogProactivePruningDelta[];
-extern const char kWebRtcRemoteEventLogUploadDelayMs[];
-extern const char kWebRtcRemoteEventLogUploadNoSuppression[];
 extern const char kWebRtcIPHandlingPolicy[];
-extern const char kWhatsNewUseStaging[];
-extern const char kWindowName[];
-extern const char kWindowPosition[];
 extern const char kWindowSize[];
-extern const char kWindowWorkspace[];
 extern const char kWinHttpProxyResolver[];
 extern const char kWinJumplistAction[];
 
@@ -180,52 +107,30 @@ extern const char kWinJumplistAction[];
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
 extern const char kHelp[];
 extern const char kHelpShort[];
-extern const char kWmClass[];
 #endif
 
 #if BUILDFLAG(IS_MAC)
-extern const char kAppsKeepChromeAliveInTests[];
-extern const char kEnableUserMetrics[];
 extern const char kMetricsClientID[];
 extern const char kRelauncherProcess[];
-extern const char kMakeChromeDefault[];
 #endif  // BUILDFLAG(IS_MAC)
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
-extern const char kEnableNewAppMenuIcon[];
 extern const char kGuest[];
 #endif
 
 extern const char kGlicGuestURL[];
-extern const char kGlicAlwaysOpenFre[];
-extern const char kGlicAlwaysSkipFre[];
 extern const char kGlicFreURL[];
 extern const char kGlicShortcutsLearnMoreURL[];
-extern const char kGlicOpenOnStartup[];
-extern const char kGlicAllowedOrigins[];
-extern const char kGlicAutomation[];
-extern const char kGlicDev[];
-extern const char kGlicSkipReloadAfterNavigation[];
-extern const char kGlicHostLogging[];
-extern const char kGlicAdminRedirectPatterns[];
-extern const char kGlicAlwaysShowWebActuationToggle[];
-extern const char kGlicResetMultiInstanceEnabledByTier[];
-extern const char kGlicForceG1StatusForMultiInstance[];
 extern const char kGlicGuestUrlPresetAutopush[];
-extern const char kGlicGuestUrlPresetStaging[];
 extern const char kGlicGuestUrlPresetPreprod[];
 extern const char kGlicGuestUrlPresetProd[];
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-extern const char kListApps[];
-extern const char kProfileBaseName[];
-extern const char kProfileManagementAttributes[];
 #endif
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-extern const char kWebApkServerUrl[];
 #endif
 
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
@@ -233,7 +138,6 @@ extern const char kUseSystemDefaultPrinter[];
 #endif
 
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-extern const char kUserDataMigrated[];
 #endif
 
 // debloat3 forms: moved from the removed password manager; they select the

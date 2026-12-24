@@ -775,12 +775,6 @@ ProcessSingleton::~ProcessSingleton() {
   }
 }
 
-ProcessSingleton::NotifyResult ProcessSingleton::NotifyOtherProcess() {
-  return NotifyOtherProcessWithTimeout(*base::CommandLine::ForCurrentProcess(),
-                                       kRetryAttempts,
-                                       base::Seconds(kTimeoutInSeconds), true);
-}
-
 ProcessSingleton::NotifyResult ProcessSingleton::NotifyOtherProcessWithTimeout(
     const base::CommandLine& cmd_line,
     int retry_attempts,
@@ -988,31 +982,6 @@ ProcessSingleton::NotifyOtherProcessWithTimeoutOrCreate(
     return result;
 
   return LOCK_ERROR;
-}
-
-void ProcessSingleton::OverrideCurrentPidForTesting(base::ProcessId pid) {
-  current_pid_ = pid;
-}
-
-void ProcessSingleton::OverrideKillCallbackForTesting(
-    const base::RepeatingCallback<void(int)>& callback) {
-  kill_callback_ = callback;
-}
-
-// static
-void ProcessSingleton::DisablePromptForTesting() {
-  g_disable_prompt = true;
-}
-
-// static
-void ProcessSingleton::SkipIsChromeProcessCheckForTesting(bool skip) {
-  g_skip_is_chrome_process_check = skip;
-}
-
-// static
-void ProcessSingleton::SetUserOptedUnlockInUseProfileForTesting(
-    bool set_unlock) {
-  g_user_opted_unlock_in_use_profile = set_unlock;
 }
 
 bool ProcessSingleton::Create() {

@@ -71,10 +71,6 @@ GpuModeManager::GpuModeManager()
 
 GpuModeManager::~GpuModeManager() = default;
 
-bool GpuModeManager::initial_gpu_mode_pref() const {
-  return initial_gpu_mode_pref_;
-}
-
 // static
 bool GpuModeManager::IsGpuModePrefEnabled() {
   PrefService* service = g_browser_process->local_state();

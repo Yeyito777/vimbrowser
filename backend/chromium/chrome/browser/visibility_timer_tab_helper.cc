@@ -23,21 +23,6 @@ struct VisibilityTimerTabHelper::Task {
 
 VisibilityTimerTabHelper::~VisibilityTimerTabHelper() = default;
 
-void VisibilityTimerTabHelper::PostTaskAfterVisibleDelay(
-    const base::Location& from_here,
-    base::OnceClosure task,
-    base::TimeDelta visible_delay) {
-  if (web_contents()->IsBeingDestroyed())
-    return;
-
-  task_queue_.push_back({visible_delay, from_here, std::move(task)});
-
-  if (web_contents()->GetVisibility() == content::Visibility::VISIBLE &&
-      task_queue_.size() == 1) {
-    StartNextTaskTimer();
-  }
-}
-
 void VisibilityTimerTabHelper::OnVisibilityChanged(
     content::Visibility visibility) {
   if (!task_queue_.empty()) {

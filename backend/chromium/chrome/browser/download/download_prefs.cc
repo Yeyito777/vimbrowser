@@ -284,10 +284,6 @@ bool DownloadPrefs::IsDownloadPathManaged() const {
   return download_path_.IsManaged();
 }
 
-bool DownloadPrefs::IsAutoOpenByUserUsed() const {
-  return CanPlatformEnableAutoOpenForPdf() || !auto_open_by_user_.empty();
-}
-
 bool DownloadPrefs::IsAutoOpenEnabled(const GURL& url,
                                       const base::FilePath& path) const {
   base::FilePath::StringType extension = path.Extension();
@@ -320,70 +316,14 @@ bool DownloadPrefs::IsAutoOpenByPolicy(const GURL& url,
          !auto_open_allowed_by_urls_->IsURLBlocked(fixed_url);
 }
 
-bool DownloadPrefs::EnableAutoOpenByUserBasedOnExtension(
-    const base::FilePath& file_name) {
-  base::FilePath::StringType extension = file_name.Extension();
-  if (extension[0] != base::FilePath::kExtensionSeparator) {
-    return false;
-  }
-  extension.erase(0, 1);
-
-  auto_open_by_user_.insert(extension);
-  SaveAutoOpenState();
-  return true;
-}
-
-void DownloadPrefs::DisableAutoOpenByUserBasedOnExtension(
-    const base::FilePath& file_name) {
-  base::FilePath::StringType extension = file_name.Extension();
-  if (extension.empty())
-    return;
-  DCHECK(extension[0] == base::FilePath::kExtensionSeparator);
-  extension.erase(0, 1);
-  auto_open_by_user_.erase(extension);
-  SaveAutoOpenState();
-}
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_MAC)
-void DownloadPrefs::SetShouldOpenPdfInSystemReader(bool should_open) {
-  if (should_open_pdf_in_system_reader_ == should_open)
-    return;
-  should_open_pdf_in_system_reader_ = should_open;
-  profile_->GetPrefs()->SetBoolean(prefs::kOpenPdfDownloadInSystemReader,
-                                   should_open);
-}
 
 bool DownloadPrefs::ShouldOpenPdfInSystemReader() const {
   return should_open_pdf_in_system_reader_;
 }
 #endif
 
-void DownloadPrefs::ResetAutoOpenByUser() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
-  SetShouldOpenPdfInSystemReader(false);
-#endif
-  auto_open_by_user_.clear();
-  SaveAutoOpenState();
-}
-
-void DownloadPrefs::SkipSanitizeDownloadTargetPathForTesting() {
-  skip_sanitize_download_target_path_for_testing_ = true;
-}
-
-
-void DownloadPrefs::SaveAutoOpenState() {
-  std::string extensions;
-  for (const auto& it : auto_open_by_user_) {
-    std::string this_extension = it;
-    extensions += this_extension + ":";
-  }
-  if (!extensions.empty())
-    extensions.erase(extensions.size() - 1);
-
-  profile_->GetPrefs()->SetString(prefs::kDownloadExtensionsToOpen, extensions);
-}
 
 bool DownloadPrefs::CanPlatformEnableAutoOpenForPdf() const {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
@@ -395,9 +335,6 @@ bool DownloadPrefs::CanPlatformEnableAutoOpenForPdf() const {
 
 base::FilePath DownloadPrefs::SanitizeDownloadTargetPath(
     const base::FilePath& path) const {
-  if (skip_sanitize_download_target_path_for_testing_)
-    return path;
-
   // If the stored download directory is an absolute path, we presume it's
   // correct; there's not really much more validation we can do here.
   if (path.IsAbsolute())

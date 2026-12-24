@@ -94,7 +94,6 @@ class DnsProbeServiceImpl
 
   // DnsProbeService implementation:
   void ProbeDns(DnsProbeService::ProbeCallback callback) override;
-  net::DnsConfigOverrides GetCurrentConfigOverridesForTesting() override;
 
   // mojom::network::DnsConfigChangeManagerClient implementation:
   void OnDnsConfigChanged() override;
@@ -198,12 +197,6 @@ void DnsProbeServiceImpl::ProbeDns(ProbeCallback callback) {
       // Do nothing; probe is already running, and will call the callback.
       break;
   }
-}
-
-net::DnsConfigOverrides
-DnsProbeServiceImpl::GetCurrentConfigOverridesForTesting() {
-  DCHECK(current_config_runner_);
-  return current_config_runner_->GetConfigOverridesForTesting();
 }
 
 void DnsProbeServiceImpl::OnDnsConfigChanged() {

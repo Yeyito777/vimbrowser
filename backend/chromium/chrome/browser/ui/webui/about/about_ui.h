@@ -40,21 +40,6 @@ class ChromeUILicenseConfig : public AboutUIConfigBase {
   ChromeUILicenseConfig();
 };
 
-// chrome://terms
-class TermsUIConfig : public AboutUIConfigBase {
- public:
-  TermsUIConfig();
-};
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_OPENBSD)
-// chrome://linux-proxy-config
-class LinuxProxyConfigUI : public AboutUIConfigBase {
- public:
-  LinuxProxyConfigUI();
-};
-#endif
-
-
 // We expose this class because the OOBE flow may need to explicitly add the
 // chrome://terms source outside of the normal flow.
 class AboutUIHTMLSource : public content::URLDataSource {
@@ -98,14 +83,5 @@ class AboutUI : public content::WebUIController {
 
   ~AboutUI() override = default;
 };
-
-namespace about_ui {
-
-// Helper functions
-void AppendHeader(std::string* output, const std::string& unescaped_title);
-void AppendBody(std::string* output);
-void AppendFooter(std::string* output);
-
-}  // namespace about_ui
 
 #endif  // CHROME_BROWSER_UI_WEBUI_ABOUT_ABOUT_UI_H_

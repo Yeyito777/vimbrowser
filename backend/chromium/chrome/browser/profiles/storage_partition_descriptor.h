@@ -21,17 +21,4 @@ struct StoragePartitionDescriptor {
   const bool in_memory;
 };
 
-// Functor for operator <.
-struct StoragePartitionDescriptorLess {
-  bool operator()(const StoragePartitionDescriptor& lhs,
-                  const StoragePartitionDescriptor& rhs) const {
-    if (lhs.path != rhs.path)
-      return lhs.path < rhs.path;
-    else if (lhs.in_memory != rhs.in_memory)
-      return lhs.in_memory < rhs.in_memory;
-    else
-      return false;
-  }
-};
-
 #endif  // CHROME_BROWSER_PROFILES_STORAGE_PARTITION_DESCRIPTOR_H_

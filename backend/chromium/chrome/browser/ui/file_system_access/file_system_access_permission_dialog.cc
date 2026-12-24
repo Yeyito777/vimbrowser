@@ -163,10 +163,3 @@ void ShowFileSystemAccessPermissionDialog(
                        web_contents);
 }
 
-std::unique_ptr<ui::DialogModel>
-CreateFileSystemAccessPermissionDialogForTesting(  // IN-TEST
-    const RequestData& request,
-    base::OnceCallback<void(permissions::PermissionAction result)> callback) {
-  return CreateFileSystemAccessPermissionDialog(/*web_contents=*/nullptr,
-                                                request, std::move(callback));
-}

@@ -35,9 +35,6 @@ class PictureInPictureTucker {
   // Moves `pip_widget_` back to where it was when `Tuck()` was called.
   void Untuck();
 
-  // Forces `animation_` to complete. Used in tests to check final state.
-  void FinishAnimationForTesting();
-
  private:
   raw_ref<views::Widget> pip_widget_;
   bool tucking_ = false;

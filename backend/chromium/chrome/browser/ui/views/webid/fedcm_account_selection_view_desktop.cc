@@ -533,11 +533,6 @@ void FedCmAccountSelectionView::PrimaryPageChanged(content::Page& page) {
   Close(/*notify_delegate=*/true, /*hide_widget=*/false);
 }
 
-void FedCmAccountSelectionView::SetInputEventActivationProtectorForTesting(
-    std::unique_ptr<views::InputEventActivationProtector> input_protector) {
-  input_protector_ = std::move(input_protector);
-}
-
 void FedCmAccountSelectionView::CreateOrUpdateViewAndWidget(
     const content::RelyingPartyData& rp_data,
     const std::optional<std::u16string>& idp_title,
@@ -967,10 +962,6 @@ void FedCmAccountSelectionView::ObservePageContainer(views::View* page_view) {
   }
 }
 
-FedCmModalDialogView* FedCmAccountSelectionView::GetPopupWindowForTesting() {
-  return popup_window_.get();
-}
-
 void FedCmAccountSelectionView::OnPopupWindowDestroyed() {
   bool user_close_cancels_flow = popup_window_->UserCloseCancelsFlow();
   popup_window_.reset();
@@ -1045,14 +1036,6 @@ void FedCmAccountSelectionView::Close(bool notify_delegate, bool hide_widget) {
 
 views::Widget* FedCmAccountSelectionView::GetDialogWidget() {
   return dialog_widget_.get();
-}
-
-bool FedCmAccountSelectionView::IsDialogWidgetVisible() const {
-  return dialog_widget_ && dialog_widget_->IsVisible();
-}
-
-bool FedCmAccountSelectionView::HasDialogContentsViewForTesting() const {
-  return account_selection_view_ || parked_dialog_view_;
 }
 
 std::unique_ptr<views::Widget> FedCmAccountSelectionView::CreateDialogWidget() {

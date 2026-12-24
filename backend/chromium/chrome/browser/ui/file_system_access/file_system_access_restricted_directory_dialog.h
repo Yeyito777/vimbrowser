@@ -29,12 +29,4 @@ void ShowFileSystemAccessRestrictedDirectoryDialog(
         callback,
     content::WebContents* web_contents);
 
-std::unique_ptr<ui::DialogModel>
-CreateFileSystemAccessRestrictedDirectoryDialogForTesting(
-    const url::Origin& origin,
-    content::FileSystemAccessPermissionContext::HandleType handle_type,
-    base::OnceCallback<
-        void(content::FileSystemAccessPermissionContext::SensitiveEntryResult)>
-        callback);
-
 #endif  // CHROME_BROWSER_UI_FILE_SYSTEM_ACCESS_FILE_SYSTEM_ACCESS_RESTRICTED_DIRECTORY_DIALOG_H_

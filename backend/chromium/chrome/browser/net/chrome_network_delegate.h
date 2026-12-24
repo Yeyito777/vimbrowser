@@ -23,11 +23,6 @@ class ChromeNetworkDelegate {
   static bool IsAccessAllowed(const base::FilePath& path,
                               const base::FilePath& absolute_path,
                               const base::FilePath& profile_path);
-
-  // Enables access to all files for testing purposes. This function is used
-  // to bypass the access control for file: scheme. Calling this function
-  // with false brings back the original (production) behaviors.
-  static void EnableAccessToAllFilesForTesting(bool enabled);
 };
 
 #endif  // CHROME_BROWSER_NET_CHROME_NETWORK_DELEGATE_H_

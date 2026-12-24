@@ -17,9 +17,6 @@ namespace pdf {
 void BindViewerHost(content::RenderFrameHost* frame,
                     mojo::PendingReceiver<mojom::ViewerHost> receiver);
 
-// For use only during the current synchronous call.
-mojom::ViewerClient* GetViewerClient(content::RenderFrameHost* embedder);
-
 }  // namespace pdf
 
 #endif  // CHROME_BROWSER_PDF_PDF_VIEWER_HOST_H_

@@ -49,8 +49,6 @@ class InspectUI : public content::WebUIController,
 
   void InitUI();
   void Inspect(const std::string& source_id, const std::string& target_id);
-  void InspectFallback(const std::string& source_id,
-                       const std::string& target_id);
   void Activate(const std::string& source_id, const std::string& target_id);
   void Close(const std::string& source_id, const std::string& target_id);
   void Reload(const std::string& source_id, const std::string& target_id);
@@ -58,49 +56,14 @@ class InspectUI : public content::WebUIController,
             const std::string& browser_id,
             const std::string& url);
   void Pause(const std::string& source_id, const std::string& target_id);
-  void InspectBrowserWithCustomFrontend(const std::string& source_id,
-                                        const std::string& browser_id,
-                                        const GURL& frontend_url);
-
-  void PopulateNativeUITargets(const base::ListValue& targets);
-  void ShowNativeUILaunchButton(bool enabled);
-  void SetHostVersion(const std::string& version);
-  void SetRemoteDebuggingEnabled(bool enabled);
-
-  void StartListeningNotifications();
-  void StopListeningNotifications();
-
-  static void InspectDevices(Browser* browser);
 
  private:
   // content::WebContentsObserver:
   void WebContentsDestroyed() override;
 
-  void UpdateDiscoverUsbDevicesEnabled();
-  void UpdatePortForwardingEnabled();
-  void UpdatePortForwardingConfig();
-  void UpdateTCPDiscoveryEnabled();
-  void UpdateTCPDiscoveryConfig();
-  void UpdateBubbleLockingCheckbox();
-  void UpdateRemoteDebuggingEnabled();
-
-  void SetPortForwardingDefaults();
-
-  const base::Value* GetPrefValue(const char* name);
-
-  void AddTargetUIHandler(std::unique_ptr<DevToolsTargetsUIHandler> handler);
-
-  DevToolsTargetsUIHandler* FindTargetHandler(const std::string& source_id);
   scoped_refptr<content::DevToolsAgentHost> FindTarget(
       const std::string& source_id,
       const std::string& target_id);
-
-  void PopulateTargets(const std::string& source_id,
-                       const base::Value& targets);
-
-  void PopulatePortStatus(base::Value status);
-
-  void ShowIncognitoWarning();
 
   // A scoped container for preference change registries.
   PrefChangeRegistrar pref_change_registrar_;

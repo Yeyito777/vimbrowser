@@ -18,12 +18,6 @@ ProfileKey::ProfileKey(const base::FilePath& path, ProfileKey* original_key)
 
 ProfileKey::~ProfileKey() = default;
 
-ProfileKey* ProfileKey::GetOriginalKey() {
-  if (original_key_)
-    return original_key_;
-  return this;
-}
-
 PrefService* ProfileKey::GetPrefs() {
   DCHECK(prefs_);
   return prefs_;
@@ -45,15 +39,3 @@ void ProfileKey::SetProtoDatabaseProvider(
   db_provider_ = db_provider;
 }
 
-// static
-ProfileKey* ProfileKey::FromSimpleFactoryKey(SimpleFactoryKey* key) {
-  return key ? static_cast<ProfileKey*>(key) : nullptr;
-}
-
-#if BUILDFLAG(IS_ANDROID)
-ProfileKeyAndroid* ProfileKey::GetProfileKeyAndroid() {
-  if (!profile_key_android_)
-    profile_key_android_ = std::make_unique<ProfileKeyAndroid>(this);
-  return profile_key_android_.get();
-}
-#endif  // BUILDFLAG(IS_ANDROID)

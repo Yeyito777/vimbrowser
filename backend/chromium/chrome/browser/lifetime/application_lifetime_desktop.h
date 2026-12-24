@@ -12,16 +12,6 @@ static_assert(!BUILDFLAG(IS_ANDROID), "For non-Android Chrome only");
 
 namespace chrome {
 
-// Starts an administrator-initiated relaunch process. On platforms other than
-// Chrome OS, this relaunches the browser and restores the user's session. On
-// Chrome OS, this restarts the entire OS. This differs from AttemptRelaunch in
-// that all user prompts (e.g., beforeunload handlers and confirmation to abort
-// in-progress downloads) are bypassed.
-void RelaunchIgnoreUnloadHandlers();
-
-// Closes all browsers and if successful, quits.
-void CloseAllBrowsersAndQuit();
-
 // Closes all browsers. If the session is ending the windows are closed
 // directly. Otherwise the windows are closed by way of posting a WM_CLOSE
 // message. This will quit the application if there is nothing other than
@@ -44,11 +34,6 @@ void HandleAppExitingForPlatform();
 
 // Called when the process of closing all browsers starts or is cancelled.
 void OnClosingAllBrowsers(bool closing);
-
-// Registers a callback that will be invoked with true when all browsers start
-// closing, and false if and when that process is cancelled.
-base::CallbackListSubscription AddClosingAllBrowsersCallback(
-    base::RepeatingCallback<void(bool)> closing_all_browsers_callback);
 
 }  // namespace chrome
 

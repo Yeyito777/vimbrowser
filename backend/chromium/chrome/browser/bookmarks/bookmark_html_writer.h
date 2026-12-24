@@ -24,14 +24,6 @@ enum class Result {
 };
 using BookmarksExportCallback = base::OnceCallback<void(Result)>;
 
-// Writes the bookmarks out in the 'bookmarks.html' format understood by
-// Firefox and IE. The results are written asynchronously to the file at |path|.
-// Before writing to the file favicons are fetched on the main thread.
-// |callback| is notified on completion, on the IO thread.
-void WriteBookmarks(Profile* profile,
-                    const base::FilePath& path,
-                    BookmarksExportCallback callback);
-
 }  // namespace bookmark_html_writer
 
 #endif  // CHROME_BROWSER_BOOKMARKS_BOOKMARK_HTML_WRITER_H_

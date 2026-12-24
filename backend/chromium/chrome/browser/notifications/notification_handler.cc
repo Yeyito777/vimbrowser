@@ -42,30 +42,3 @@ void NotificationHandler::OpenSettings(Profile* profile, const GURL& origin) {
   NOTREACHED();
 }
 
-void NotificationHandler::ReportNotificationAsSafe(
-    const std::string& notification_id,
-    const GURL& url,
-    Profile* profile) {
-  NOTREACHED();
-}
-
-void NotificationHandler::ReportWarnedNotificationAsSpam(
-    const std::string& notification_id,
-    const GURL& url,
-    Profile* profile) {
-  NOTREACHED();
-}
-
-void NotificationHandler::ReportUnwarnedNotificationAsSpam(
-    const std::string& notification_id,
-    const GURL& url,
-    Profile* profile) {
-  NOTREACHED();
-}
-
-void NotificationHandler::OnShowOriginalNotification(
-    const GURL& url,
-    const std::string& notification_id,
-    Profile* profile) {
-  NOTREACHED();
-}

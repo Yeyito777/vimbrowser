@@ -153,9 +153,6 @@ class PdfViewerStreamManager
   bool DidPdfContentNavigate(
       const content::RenderFrameHost* embedder_host) const;
 
-  // Returns whether the PDF plugin should handle save events.
-  bool PluginCanSave(const content::RenderFrameHost* embedder_host) const;
-
   // Set whether the PDF plugin should handle save events.
   void SetPluginCanSave(content::RenderFrameHost* embedder_host,
                         bool plugin_can_save);
@@ -171,20 +168,6 @@ class PdfViewerStreamManager
       content::NavigationHandle* navigation_handle) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-
-  // For testing only. Set `embedder_host`'s extension frame tree node ID as
-  // `frame_tree_node_id`. This is needed to listen for extension host deletion.
-  // Callers must ensure that `embedder_host` has a claimed stream info.
-  void SetExtensionFrameTreeNodeIdForTesting(
-      content::RenderFrameHost* embedder_host,
-      content::FrameTreeNodeId frame_tree_node_id);
-
-  // For testing only. Set `embedder_host`'s content frame tree node ID as
-  // `frame_tree_node_id`. This is needed to listen for content host deletion.
-  // Callers must ensure that `embedder_host` has a claimed stream info.
-  void SetContentFrameTreeNodeIdForTesting(
-      content::RenderFrameHost* embedder_host,
-      content::FrameTreeNodeId frame_tree_node_id);
 
  protected:
   // Stream container stored for a single PDF navigation.

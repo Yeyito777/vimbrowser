@@ -32,10 +32,6 @@ class ChromeScreenEnumerator : public media::ScreenEnumerator {
       const blink::mojom::StreamDevicesSet& stream_devices_set,
       blink::mojom::MediaStreamRequestResult result)>;
 
-#if BUILDFLAG(IS_LINUX)
-  static void SetDesktopCapturerForTesting(
-      std::unique_ptr<webrtc::DesktopCapturer> capturer);
-#endif
 
   void EnumerateScreens(blink::mojom::MediaStreamType stream_type,
                         ScreensCallback screens_callback) const override;

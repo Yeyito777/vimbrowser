@@ -12,13 +12,6 @@
 
 class WebRtcLogsUI;
 
-class WebRtcLogsUIConfig
-    : public content::DefaultInternalWebUIConfig<WebRtcLogsUI> {
- public:
-  WebRtcLogsUIConfig()
-      : DefaultInternalWebUIConfig(chrome::kChromeUIWebRtcLogsHost) {}
-};
-
 // The WebUI handler for chrome://webrtc-logs.
 class WebRtcLogsUI : public content::WebUIController {
  public:
