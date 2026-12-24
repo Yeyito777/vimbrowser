@@ -24,7 +24,7 @@ base::span<uint8_t> ClientTransferCache::MapEntry(
 }
 
 base::span<uint8_t> ClientTransferCache::MapTransferBufferEntry(
-    TransferBufferInterface* transfer_buffer,
+    TransferBuffer* transfer_buffer,
     uint32_t size) {
   DCHECK(!mapped_ptr_);
   DCHECK(!transfer_buffer_ptr_);

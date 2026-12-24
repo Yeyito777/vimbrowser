@@ -156,7 +156,7 @@ bool CommonDecoder::Bucket::OffsetSizeValid(size_t offset, size_t size) const {
 }
 
 CommonDecoder::CommonDecoder(DecoderClient* client,
-                             CommandBufferServiceBase* command_buffer_service)
+                             CommandBufferService* command_buffer_service)
     : command_buffer_service_(command_buffer_service),
       client_(client),
       max_bucket_size_(kDefaultMaxBucketSize) {

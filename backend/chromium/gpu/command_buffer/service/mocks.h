@@ -31,14 +31,14 @@
 namespace gpu {
 
 class CommandBufferDirect;
-class CommandBufferServiceBase;
+class CommandBufferService;
 
 // Mocks an AsyncAPIInterface, using GMock.
 class AsyncAPIMock : public AsyncAPIInterface {
  public:
   explicit AsyncAPIMock(bool default_do_commands,
                         CommandBufferDirect* command_buffer,
-                        CommandBufferServiceBase* command_buffer_service);
+                        CommandBufferService* command_buffer_service);
   ~AsyncAPIMock() override;
 
   error::Error FakeDoCommands(unsigned int num_commands,
@@ -95,7 +95,7 @@ class AsyncAPIMock : public AsyncAPIInterface {
 
  private:
   raw_ptr<CommandBufferDirect> command_buffer_;
-  raw_ptr<CommandBufferServiceBase, DanglingUntriaged> command_buffer_service_;
+  raw_ptr<CommandBufferService, DanglingUntriaged> command_buffer_service_;
 };
 
 class MockDecoderClient : public DecoderClient {

@@ -25,7 +25,7 @@ const uint32_t ImplementationBase::kMaxSizeOfSimpleResult;
 const uint32_t ImplementationBase::kStartingOffset;
 
 ImplementationBase::ImplementationBase(CommandBufferHelper* helper,
-                                       TransferBufferInterface* transfer_buffer,
+                                       TransferBuffer* transfer_buffer,
                                        GpuControl* gpu_control)
     : transfer_buffer_(transfer_buffer),
       gpu_control_(gpu_control),

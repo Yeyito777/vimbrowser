@@ -41,7 +41,7 @@
 #include "components/viz/service/display_embedder/image_context_impl.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
 #include "components/viz/service/display_embedder/skia_output_device_offscreen.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -215,7 +215,7 @@ void SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::EndAccess() {
 namespace {
 
 std::unique_ptr<gpu::SharedImageFactory> CreateSharedImageFactory(
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     scoped_refptr<gpu::MemoryTracker> memory_tracker) {
   return std::make_unique<gpu::SharedImageFactory>(
       deps->GetGpuPreferences(), deps->GetGpuDriverBugWorkarounds(),
@@ -226,7 +226,7 @@ std::unique_ptr<gpu::SharedImageFactory> CreateSharedImageFactory(
 
 std::unique_ptr<gpu::SharedImageRepresentationFactory>
 CreateSharedImageRepresentationFactory(
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     scoped_refptr<gpu::MemoryTracker> memory_tracker) {
   return std::make_unique<gpu::SharedImageRepresentationFactory>(
       deps->GetSharedImageManager(), std::move(memory_tracker));
@@ -247,7 +247,7 @@ SkiaOutputSurfaceImplOnGpu::ReleaseCurrent::~ReleaseCurrent() {
 
 // static
 std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     const RendererSettings& renderer_settings,
     gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,
     DidSwapBufferCompleteCallback did_swap_buffer_complete_callback,
@@ -286,7 +286,7 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
 
 SkiaOutputSurfaceImplOnGpu::SkiaOutputSurfaceImplOnGpu(
     base::PassKey<SkiaOutputSurfaceImplOnGpu> /* pass_key */,
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     scoped_refptr<gpu::gles2::FeatureInfo> feature_info,
     const RendererSettings& renderer_settings,
     gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,

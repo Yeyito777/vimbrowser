@@ -77,7 +77,7 @@ std::unique_ptr<VideoFramePool> GetVideoFramePoolForFormat(
     media::VideoPixelFormat format,
     int capacity,
     mojom::BufferFormatPreference buffer_format_preference,
-    GmbVideoFramePoolContextProvider* context_provider) {
+    GmbVideoFramePoolContextProviderImpl* context_provider) {
   CHECK(format == media::PIXEL_FORMAT_I420 ||
         format == media::PIXEL_FORMAT_NV12 ||
         format == media::PIXEL_FORMAT_ARGB ||
@@ -178,7 +178,7 @@ constexpr base::TimeDelta FrameSinkVideoCapturerImpl::kMaxRefreshDelay;
 
 FrameSinkVideoCapturerImpl::FrameSinkVideoCapturerImpl(
     FrameSinkVideoCapturerManager& frame_sink_manager,
-    GmbVideoFramePoolContextProvider* gmb_video_frame_pool_context_provider,
+    GmbVideoFramePoolContextProviderImpl* gmb_video_frame_pool_context_provider,
     mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
     std::unique_ptr<media::VideoCaptureOracle> oracle,
     uint32_t capture_version_source)

@@ -35,7 +35,7 @@
 namespace viz {
 
 class Display;
-class OutputSurfaceProvider;
+class OutputSurfaceProviderImpl;
 class ExternalBeginFrameSource;
 class FrameSinkManagerImpl;
 class SyntheticBeginFrameSource;
@@ -51,7 +51,7 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   static std::unique_ptr<RootCompositorFrameSinkImpl> Create(
       mojom::RootCompositorFrameSinkParamsPtr params,
       FrameSinkManagerImpl* frame_sink_manager,
-      OutputSurfaceProvider* output_surface_provider,
+      OutputSurfaceProviderImpl* output_surface_provider,
       uint32_t restart_id,
       bool run_all_compositor_stages_before_draw,
       const DebugRendererSettings* debug_settings);

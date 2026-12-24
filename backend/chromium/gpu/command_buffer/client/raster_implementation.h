@@ -56,7 +56,7 @@ class RASTER_EXPORT RasterImplementation : public RasterInterface,
                                            public ClientFontManager::Client {
  public:
   RasterImplementation(RasterCmdHelper* helper,
-                       TransferBufferInterface* transfer_buffer,
+                       TransferBuffer* transfer_buffer,
                        bool lose_context_when_out_of_memory,
                        GpuControl* gpu_control);
 

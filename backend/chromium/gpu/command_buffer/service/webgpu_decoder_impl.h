@@ -11,7 +11,7 @@
 
 namespace gpu {
 
-class CommandBufferServiceBase;
+class CommandBufferService;
 class DecoderClient;
 struct GpuPreferences;
 class IsolationKeyProvider;
@@ -30,7 +30,7 @@ class WebGPUDecoder;
 
 GPU_GLES2_EXPORT std::unique_ptr<WebGPUDecoder> CreateWebGPUDecoderImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,

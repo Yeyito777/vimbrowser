@@ -161,7 +161,7 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
  public:
   WebGPUDecoderImpl(
       DecoderClient* client,
-      CommandBufferServiceBase* command_buffer_service,
+      CommandBufferService* command_buffer_service,
       SharedImageManager* shared_image_manager,
       scoped_refptr<MemoryTracker> memory_tracker,
       gles2::Outputter* outputter,
@@ -917,7 +917,7 @@ constexpr WebGPUDecoderImpl::CommandInfo WebGPUDecoderImpl::command_info[] = {
 
 std::unique_ptr<WebGPUDecoder> CreateWebGPUDecoderImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,
@@ -953,7 +953,7 @@ std::unique_ptr<WebGPUDecoder> CreateWebGPUDecoderImpl(
 
 WebGPUDecoderImpl::WebGPUDecoderImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,

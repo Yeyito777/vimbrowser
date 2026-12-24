@@ -72,7 +72,7 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
                                                  public ImplementationBase {
  public:
   explicit WebGPUImplementation(WebGPUCmdHelper* helper,
-                                TransferBufferInterface* transfer_buffer,
+                                TransferBuffer* transfer_buffer,
                                 GpuControl* gpu_control,
                                 bool support_locking = false);
 

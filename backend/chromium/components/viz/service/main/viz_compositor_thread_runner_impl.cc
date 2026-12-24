@@ -116,7 +116,7 @@ void VizCompositorThreadRunnerImpl::CreateFrameSinkManagerOnCompositorThread(
       command_line->HasSwitch(switches::kRunAllCompositorStagesBeforeDraw);
 
   if (gpu_service) {
-    // Create OutputSurfaceProvider usable for GPU + software compositing.
+    // Create OutputSurfaceProviderImpl usable for GPU + software compositing.
     output_surface_provider_ =
         std::make_unique<OutputSurfaceProviderImpl>(gpu_service, headless);
 
@@ -125,7 +125,7 @@ void VizCompositorThreadRunnerImpl::CreateFrameSinkManagerOnCompositorThread(
     gmb_video_frame_pool_context_provider_ =
         std::make_unique<GmbVideoFramePoolContextProviderImpl>(gpu_service);
   } else {
-    // Create OutputSurfaceProvider usable for software compositing only.
+    // Create OutputSurfaceProviderImpl usable for software compositing only.
     output_surface_provider_ =
         std::make_unique<OutputSurfaceProviderImpl>(headless);
   }
