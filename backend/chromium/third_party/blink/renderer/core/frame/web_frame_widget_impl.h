@@ -59,7 +59,6 @@
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_drag_data.h"
 #include "third_party/blink/public/web/web_frame_widget.h"
-#include "third_party/blink/public/web/web_meaningful_layout.h"
 #include "third_party/blink/renderer/core/clipboard/data_object.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/editing/forward.h"
@@ -398,11 +397,9 @@ class CORE_EXPORT WebFrameWidgetImpl
   static bool IgnoreInputEvents(
       const base::UnguessableToken& browsing_context_group_token);
 
-  // Resets the layout tracking steps for the main frame. When
-  // `UpdateLifecycle()` is called it generates `WebMeaningfulLayout` events
-  // only once. This resets the state back to the default so it will fire new
-  // events.
-  void ResetMeaningfulLayoutStateForMainFrame();
+  // Makes the next `UpdateLifecycle()` report the first layout with visible
+  // content and the background color again, for a new main document.
+  void ResetFirstPaintStateForMainFrame();
 
   // WebWidget overrides.
   void InitializeCompositing(const display::ScreenInfos& screen_infos,
@@ -920,7 +917,7 @@ class CORE_EXPORT WebFrameWidgetImpl
   WebInputEventResult HandleCapturedMouseEvent(const WebCoalescedInputEvent&);
   void MouseContextMenu(const WebMouseEvent&);
   void CancelDrag();
-  void PresentationCallbackForMeaningfulLayout(
+  void PresentationCallbackForFirstVisuallyNonEmptyLayout(
       const viz::FrameTimingDetails& first_paint_details);
 
   void ForEachRemoteFrameControlledByWidget(
@@ -954,9 +951,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void InitializeCompositingInternal(const display::ScreenInfos& screen_infos,
                                      const cc::LayerTreeSettings* settings,
                                      WebFrameWidget* previous_widget);
-
-  // Notifies RenderWidgetHostImpl that the frame widget has painted something.
-  void DidMeaningfulLayout(WebMeaningfulLayout layout_type);
 
   // Enable or disable auto-resize. This is part of
   // UpdateVisualProperties though tests may call to it more directly.
@@ -1184,12 +1178,9 @@ class CORE_EXPORT WebFrameWidgetImpl
   // This struct contains data that is only valid for main frame widgets.
   // You should use `main_data()` to access it.
   struct MainFrameData {
-    // `UpdateLifecycle()` generates `WebMeaningfulLayout` events these
-    // variables track what events should be generated. They are only applicable
-    // for main frame widgets.
+    // Whether `UpdateLifecycle()` still has to report the first layout with
+    // visible content.
     bool should_dispatch_first_visually_non_empty_layout = false;
-    bool should_dispatch_first_layout_after_finished_parsing = false;
-    bool should_dispatch_first_layout_after_finished_loading = false;
     // Last background color sent to the browser. Only set for main frames.
     std::optional<SkColor> last_background_color;
     // This bit is used to tell if this is a nested widget (an "inner web

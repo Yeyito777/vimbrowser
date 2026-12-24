@@ -5,26 +5,12 @@
 #ifndef CHROME_RENDERER_CHROME_RENDER_FRAME_OBSERVER_H_
 #define CHROME_RENDERER_CHROME_RENDER_FRAME_OBSERVER_H_
 
-#include <memory>
 #include <string>
 
 #include "base/memory/raw_ptr.h"
-#include "build/build_config.h"
-#include "chrome/common/buildflags.h"
-#include "components/safe_browsing/buildflags.h"
 #include "content/public/renderer/render_frame_observer.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
-
-
-namespace gfx {
-class Size;
-}
-
-namespace safe_browsing {
-class PhishingClassifierDelegate;
-class PhishingImageEmbedderDelegate;
-}  // namespace safe_browsing
 
 namespace web_cache {
 class WebCacheImpl;
@@ -61,23 +47,7 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver {
   void ReadyToCommitNavigation(
       blink::WebDocumentLoader* document_loader) override;
   void DidCreateNewDocument() override;
-  void DidCommitProvisionalLoad(ui::PageTransition transition) override;
-  void DidClearWindowObject() override;
-  void DidMeaningfulLayout(blink::WebMeaningfulLayout layout_type) override;
   void OnDestruct() override;
-
-  // Initialize a |phishing_classifier_delegate_|.
-  void SetClientSidePhishingDetection();
-
-  // Captures page information using the top (main) frame of a frame tree.
-  // Currently, this page information is just the text content of the local
-  // frames, collected and concatenated until a certain limit (kMaxIndexChars)
-  // is reached.
-  void CapturePageText(blink::WebMeaningfulLayout layout_type);
-
-  // Returns true if |CapturePageText| should be run for phishing detection.
-  bool ShouldCapturePageTextForPhishing(
-      blink::WebMeaningfulLayout layout_type) const;
 
   // Owned by ChromeContentRendererClient and outlive us.
   raw_ptr<web_cache::WebCacheImpl> web_cache_impl_;

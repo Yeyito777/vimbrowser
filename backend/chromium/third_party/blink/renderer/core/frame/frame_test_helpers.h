@@ -549,7 +549,6 @@ class TestWebFrameClient : public WebLocalFrameClient {
   WebPlugin* CreatePlugin(const WebPluginParams& params) override;
   AssociatedInterfaceProvider* GetRemoteNavigationAssociatedInterfaces()
       override;
-  void DidMeaningfulLayout(WebMeaningfulLayout) override;
   WebView* CreateNewWindow(
       const WebURLRequest&,
       const WebWindowFeatures&,
@@ -563,15 +562,6 @@ class TestWebFrameClient : public WebLocalFrameClient {
       const std::optional<WebPictureInPictureWindowOptions>&,
       const WebURL& base_url) override;
 
-  int VisuallyNonEmptyLayoutCount() const {
-    return visually_non_empty_layout_count_;
-  }
-  int FinishedParsingLayoutCount() const {
-    return finished_parsing_layout_count_;
-  }
-  int FinishedLoadingLayoutCount() const {
-    return finished_loading_layout_count_;
-  }
   network::mojom::WebSandboxFlags sandbox_flags() const {
     return sandbox_flags_;
   }
@@ -605,9 +595,6 @@ class TestWebFrameClient : public WebLocalFrameClient {
   base::CancelableOnceCallback<void()> navigation_callback_;
   WebEffectiveConnectionType effective_connection_type_;
   Vector<String> console_messages_;
-  int visually_non_empty_layout_count_ = 0;
-  int finished_parsing_layout_count_ = 0;
-  int finished_loading_layout_count_ = 0;
 
   // The sandbox flags to use when committing navigations.
   network::mojom::WebSandboxFlags sandbox_flags_ =

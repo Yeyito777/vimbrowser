@@ -1594,28 +1594,16 @@ void WebFrameWidgetImpl::UpdateLifecycle(WebLifecycleUpdate requested_update,
       }
     }
 
-    if (LocalFrameView* view = LocalRootImpl()->GetFrameView()) {
-      LocalFrame* frame = LocalRootImpl()->GetFrame();
-
-      if (data.should_dispatch_first_visually_non_empty_layout &&
-          view->IsVisuallyNonEmpty()) {
-        data.should_dispatch_first_visually_non_empty_layout = false;
-        // TODO(esprehn): Move users of this callback to something
-        // better, the heuristic for "visually non-empty" is bad.
-        DidMeaningfulLayout(WebMeaningfulLayout::kVisuallyNonEmpty);
-      }
-
-      if (data.should_dispatch_first_layout_after_finished_parsing &&
-          frame->GetDocument()->HasFinishedParsing()) {
-        data.should_dispatch_first_layout_after_finished_parsing = false;
-        DidMeaningfulLayout(WebMeaningfulLayout::kFinishedParsing);
-      }
-
-      if (data.should_dispatch_first_layout_after_finished_loading &&
-          frame->GetDocument()->IsLoadCompleted()) {
-        data.should_dispatch_first_layout_after_finished_loading = false;
-        DidMeaningfulLayout(WebMeaningfulLayout::kFinishedLoading);
-      }
+    if (LocalFrameView* view = LocalRootImpl()->GetFrameView();
+        view && data.should_dispatch_first_visually_non_empty_layout &&
+        view->IsVisuallyNonEmpty()) {
+      data.should_dispatch_first_visually_non_empty_layout = false;
+      // TODO(esprehn): Move users of this callback to something
+      // better, the heuristic for "visually non-empty" is bad.
+      NotifyPresentationTime(BindOnce(
+          &WebFrameWidgetImpl::
+              PresentationCallbackForFirstVisuallyNonEmptyLayout,
+          WrapWeakPersistent(this)));
     }
   }
 }
@@ -2380,11 +2368,9 @@ bool WebFrameWidgetImpl::ScrollFocusedEditableElementIntoView() {
   return true;
 }
 
-void WebFrameWidgetImpl::ResetMeaningfulLayoutStateForMainFrame() {
+void WebFrameWidgetImpl::ResetFirstPaintStateForMainFrame() {
   MainFrameData& data = main_data();
   data.should_dispatch_first_visually_non_empty_layout = true;
-  data.should_dispatch_first_layout_after_finished_parsing = true;
-  data.should_dispatch_first_layout_after_finished_loading = true;
   data.last_background_color.reset();
 }
 
@@ -3162,20 +3148,7 @@ void WebFrameWidgetImpl::AutoscrollEnd() {
   GetAssociatedFrameWidgetHost()->AutoscrollEnd();
 }
 
-void WebFrameWidgetImpl::DidMeaningfulLayout(WebMeaningfulLayout layout_type) {
-  if (layout_type == blink::WebMeaningfulLayout::kVisuallyNonEmpty) {
-    NotifyPresentationTime(
-        BindOnce(&WebFrameWidgetImpl::PresentationCallbackForMeaningfulLayout,
-                 WrapWeakPersistent(this)));
-  }
-
-  ForEachLocalFrameControlledByWidget(
-      local_root_->GetFrame(), [layout_type](WebLocalFrameImpl* local_frame) {
-        local_frame->Client()->DidMeaningfulLayout(layout_type);
-      });
-}
-
-void WebFrameWidgetImpl::PresentationCallbackForMeaningfulLayout(
+void WebFrameWidgetImpl::PresentationCallbackForFirstVisuallyNonEmptyLayout(
     const viz::FrameTimingDetails& first_paint_details) {
   // |local_root_| may be null if the widget has shut down between when this
   // callback was requested and when it was resolved by the compositor.

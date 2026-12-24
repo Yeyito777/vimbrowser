@@ -2228,12 +2228,6 @@ void RenderFrameImpl::NotifyObserversOfFailedProvisionalLoad() {
     observer.DidFailProvisionalLoad();
 }
 
-void RenderFrameImpl::DidMeaningfulLayout(
-    blink::WebMeaningfulLayout layout_type) {
-  for (auto& observer : observers_)
-    observer.DidMeaningfulLayout(layout_type);
-}
-
 RenderFrame* RenderFrameImpl::GetMainRenderFrame() {
   WebFrame* main_frame = GetWebView()->MainFrame();
   DCHECK(main_frame);

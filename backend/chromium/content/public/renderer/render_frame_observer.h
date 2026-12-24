@@ -21,7 +21,6 @@
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom.h"
-#include "third_party/blink/public/web/web_meaningful_layout.h"
 #include "third_party/blink/public/web/web_navigation_type.h"
 #include "ui/accessibility/ax_mode.h"
 #include "ui/base/page_transition_types.h"
@@ -168,13 +167,6 @@ class CONTENT_EXPORT RenderFrameObserver {
       const std::u16string& stack_trace,
       uint32_t line_number,
       blink::mojom::ConsoleMessageLevel level) {}
-
-  // Called when an interesting (from document lifecycle perspective),
-  // compositor-driven layout had happened. This is a reasonable hook to use
-  // to inspect the document and layout information, since it is in a clean
-  // state and you won't accidentally force new layouts.
-  // The interestingness of layouts is explained in WebMeaningfulLayout.h.
-  virtual void DidMeaningfulLayout(blink::WebMeaningfulLayout layout_type) {}
 
   // Notifications when |PerformanceTiming| data becomes available
   virtual void DidChangePerformanceTiming() {}
