@@ -8,9 +8,7 @@
 #include "base/notimplemented.h"
 #include "base/time/time.h"
 #include "content/browser/preloading/prefetch/prefetch_container.h"
-#include "content/browser/preloading/prefetch/prefetch_origin_prober.h"
 #include "content/browser/preloading/prefetch/prefetch_params.h"
-#include "content/browser/preloading/prefetch/prefetch_probe_result.h"
 #include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_response_reader.h"
 #include "content/browser/preloading/prefetch/prefetch_servable_state.h"
@@ -156,37 +154,21 @@ bool PrefetchServingHandle::MatchesCookieIndices(
       .MatchesCookieIndices(cookies);
 }
 
-void PrefetchServingHandle::OnPrefetchProbeResult(
-    PrefetchProbeResult probe_result) {
+void PrefetchServingHandle::OnServed() {
   // TODO(https:crbug.com/433057364): Clean up the code below, so that we no
   // longer need `TriggeringOutcomeFromStatusForServingHandle`.
 
-  // It's possible for the prefetch to fail (e.g., due to a network error) while
-  // the origin probe is running. We avoid overwriting the status in that case.
+  // Keep the status of a prefetch that has failed.
   if (PrefetchContainer::TriggeringOutcomeFromStatusForServingHandle(
           base::PassKey<PrefetchServingHandle>(), GetPrefetchStatus()) ==
       PreloadingTriggeringOutcome::kFailure) {
     return;
   }
 
-  switch (probe_result) {
-    case PrefetchProbeResult::kNoProbing:
-    case PrefetchProbeResult::kDNSProbeSuccess:
-    case PrefetchProbeResult::kTLSProbeSuccess:
-      // Wait to update the prefetch status until the probe for the final
-      // redirect hop is a success.
-      if (index_redirect_chain_to_serve_ == redirect_chain().size() - 1) {
-        GetPrefetchContainer()->SetPrefetchStatus(
-            PrefetchStatus::kPrefetchResponseUsed);
-      }
-      break;
-    case PrefetchProbeResult::kDNSProbeFailure:
-    case PrefetchProbeResult::kTLSProbeFailure:
-      GetPrefetchContainer()->SetPrefetchStatus(
-          PrefetchStatus::kPrefetchNotUsedProbeFailed);
-      break;
-    default:
-      NOTIMPLEMENTED();
+  // Wait to update the prefetch status until the final redirect hop is served.
+  if (index_redirect_chain_to_serve_ == redirect_chain().size() - 1) {
+    GetPrefetchContainer()->SetPrefetchStatus(
+        PrefetchStatus::kPrefetchResponseUsed);
   }
 }
 
@@ -255,11 +237,6 @@ struct PrefetchServingHandle::OnGotPrefetchToServeState final {
   // Unused if `features::kPrefetchCookieIndices` is disabled.
   std::optional<bool> cookies_matched;
 
-  // The probe result, once it has been determined.
-  // If it is empty, then this will be the next thing
-  // ContinueOnGotPrefetchToServe does.
-  std::optional<PrefetchProbeResult> probe_result;
-
   // True if copying isolated cookies is either done or has been determined
   // unnecessary.
   bool cookie_copy_complete_if_required = false;
@@ -269,37 +246,7 @@ struct PrefetchServingHandle::OnGotPrefetchToServeState final {
 
 void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
     std::unique_ptr<OnGotPrefetchToServeState> state) && {
-  // If probing hasn't happened yet, do it if necessary.
-  if (!state->probe_result.has_value()) {
-    // TODO(crbug.com/40274818): Should we check for existence of an
-    // `origin_prober` earlier instead of waiting until we have a matching
-    // prefetch?
-    PrefetchService* prefetch_service =
-        PrefetchService::GetFromFrameTreeNodeId(state->frame_tree_node_id);
-    if (!prefetch_service || !prefetch_service->GetPrefetchOriginProber()) {
-      // Could not start a probe. We're done here.
-      std::move(state->callback).Run({});
-      return;
-    }
-
-    PrefetchOriginProber* prober = prefetch_service->GetPrefetchOriginProber();
-    if (IsIsolatedNetworkContextRequiredToServe() &&
-        prober->ShouldProbeOrigins()) {
-      GURL probe_url = url::SchemeHostPort(state->tentative_url).GetURL();
-      prober->Probe(probe_url,
-                    BindOnceForRvalueMemberMethod<PrefetchProbeResult>(
-                        &PrefetchServingHandle::OnProbeComplete,
-                        std::move(*this), std::move(state)));
-      // The probe is happening asynchronously (it took ownership of |state|),
-      // and this algorithm will continue later.
-      return;
-    }
-
-    state->probe_result = PrefetchProbeResult::kNoProbing;
-  }
-
-  if (!PrefetchProbeResultIsSuccess(state->probe_result.value())) {
-    // Probe failed. We're done here.
+  if (!PrefetchService::GetFromFrameTreeNodeId(state->frame_tree_node_id)) {
     std::move(state->callback).Run({});
     return;
   }
@@ -338,7 +285,6 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
     state->cookie_copy_complete_if_required = true;
   }
 
-  CHECK(PrefetchProbeResultIsSuccess(state->probe_result.value()));
   CHECK(state->cookie_copy_complete_if_required);
 
   if (!IsValid()) {
@@ -355,9 +301,7 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
       break;
   }
 
-  // Delay updating the prefetch with the probe result in case it becomes not
-  // servable.
-  OnPrefetchProbeResult(state->probe_result.value());
+  OnServed();
 
   std::move(state->callback).Run(std::move(*this));
 }
@@ -403,21 +347,6 @@ void PrefetchServingHandle::OnGotCookiesForValidation(
   }
 
   state->cookies_matched = IsValid() && MatchesCookieIndices(cookie_values);
-  std::move(*this).ContinueOnGotPrefetchToServe(std::move(state));
-}
-
-// ORIGIN PROBING
-
-// Called when the `PrefetchOriginProber` check is done (if performed).
-void PrefetchServingHandle::OnProbeComplete(
-    std::unique_ptr<OnGotPrefetchToServeState> state,
-    PrefetchProbeResult probe_result) && {
-  state->probe_result = probe_result;
-
-  if (!PrefetchProbeResultIsSuccess(probe_result) && IsValid()) {
-    OnPrefetchProbeResult(probe_result);
-  }
-
   std::move(*this).ContinueOnGotPrefetchToServe(std::move(state));
 }
 

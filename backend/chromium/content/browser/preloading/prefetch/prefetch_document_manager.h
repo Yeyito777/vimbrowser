@@ -54,12 +54,6 @@ class CONTENT_EXPORT PrefetchDocumentManager
                    std::optional<SpeculationRulesTags> speculation_rules_tags,
                    const network::mojom::NoVarySearchPtr& no_vary_search_hint);
 
-  // Checking the canary cache can be a slow and blocking operation (see
-  // crbug.com/1266018), so we only do this for the first non-decoy prefetch we
-  // make on the page.
-  bool HaveCanaryChecksStarted() const { return have_canary_checks_started_; }
-  void OnCanaryChecksStarted() { have_canary_checks_started_ = true; }
-
   // Called when the response for a prefetch requested by this page load is
   // received.
   void OnPrefetchSuccessful(PrefetchContainer* prefetch);
@@ -108,9 +102,6 @@ class CONTENT_EXPORT PrefetchDocumentManager
   // This map holds references to all |PrefetchContainer| associated with
   // |this|.
   std::map<GURL, std::unique_ptr<PrefetchHandleImpl>> all_prefetches_;
-
-  // Stores whether or not canary checks have been started for this page.
-  bool have_canary_checks_started_{false};
 
   // A list of immediate prefetch requests (from this page) that have completed
   // (oldest to newest).

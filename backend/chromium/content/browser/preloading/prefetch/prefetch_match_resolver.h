@@ -43,8 +43,6 @@ enum class PrefetchPotentialCandidateCollectResult {
   kAvailable = 1,
   // `PrefetchServableState` is `kNotServable`.
   kUnavailableNotServable = 3,
-  // The prefetch is a decoy.
-  kUnavailablePrefetchIsDecoy = 5,
   // `PrefetchStatus` is `kPrefetchNotUsedCookiesChanged`.
   kUnavailablePrefetchStatusNotUsedCookiesChanged = 6,
 
@@ -291,7 +289,6 @@ concept MatchCandidate =
       t.ShouldWaitForNoVarySearchHeader(url);
       t.HasPrefetchStatus();
       t.GetPrefetchStatus();
-      t.IsDecoy();
       ostream << t;
     };
 
@@ -356,12 +353,6 @@ bool IsCandidateAvailable(
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
     case PrefetchServableState::kServable:
       break;
-  }
-
-  if (candidate.IsDecoy()) {
-    *collect_result =
-        PrefetchPotentialCandidateCollectResult::kUnavailablePrefetchIsDecoy;
-    return false;
   }
 
   if (candidate.HasPrefetchStatus() &&

@@ -36,8 +36,6 @@ class BrowserContext;
 class PrefetchDocumentManager;
 class PrefetchHandleImpl;
 class PrefetchMatchResolver;
-class PrefetchOriginProber;
-class PrefetchProxyConfigurator;
 class PrefetchScheduler;
 class PrefetchServiceDelegate;
 class ServiceWorkerContext;
@@ -99,11 +97,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   void SetPrefetchServiceDelegateForTesting(
       std::unique_ptr<PrefetchServiceDelegate> delegate);
 
-  PrefetchProxyConfigurator* GetPrefetchProxyConfigurator() const {
-    return prefetch_proxy_configurator_.get();
-  }
-
-  virtual PrefetchOriginProber* GetPrefetchOriginProber() const;
   virtual void PrefetchUrl(base::WeakPtr<PrefetchContainer> prefetch_container);
 
   // Adds a `PrefetchContainer` created from the `PrefetchRequest` under control
@@ -141,8 +134,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // Helper functions to control the behavior of the eligibility check when
   // testing.
   static void SetServiceWorkerContextForTesting(ServiceWorkerContext* context);
-  static void SetHostNonUniqueFilterForTesting(
-      bool (*filter)(std::string_view));
 
   // Sets the URLLoaderFactory to be used as
   // `GetURLLoaderFactoryForCurrentPrefetch()` during testing. Note that this
@@ -215,8 +206,7 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   PrefetchScheduler& GetPrefetchSchedulerForTesting() { return *scheduler_; }
 
   mojo::Remote<network::mojom::NetworkContext>
-  CreateIsolatedNetworkContextForTesting(
-      bool is_proxy_required_when_cross_origin);
+  CreateIsolatedNetworkContextForTesting();
 
   base::WeakPtr<PrefetchService> GetWeakPtr();
 
@@ -260,11 +250,9 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // Called when the eligibility is determined for each fetch of prefetch, i.e.
   // initial fetch and redirects.
   //
-  // If ineligible, these methods may convert the prefetch into decoy.
-  //
-  // If the initial fetch (respectively, the redirect) is eligible or the
-  // prefetch is decoy, the prefetch is added to `prefetch_queue_`
-  // (respectively, is retained in the queue) and proceeds to the next fetch.
+  // If the initial fetch (respectively, the redirect) is eligible, the prefetch
+  // is added to `prefetch_queue_` (respectively, is retained in the queue) and
+  // proceeds to the next fetch.
   void OnGotEligibilityForNonRedirect(CheckEligibilityParams params,
                                       PreloadingEligibility eligibility);
   void OnGotEligibilityForRedirect(
@@ -306,8 +294,7 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // Creates an isolated network context for prefetching. While the returned
   // `NetworkContext` will be owned/used by a `PrefetchContainer`, the creation
   // logic here itself doesn't depend on `PrefetchContainer`.
-  mojo::Remote<network::mojom::NetworkContext> CreateIsolatedNetworkContext(
-      bool is_proxy_required_when_cross_origin);
+  mojo::Remote<network::mojom::NetworkContext> CreateIsolatedNetworkContext();
 
   // Gets the URL loader for the given |prefetch_container|. If an override was
   // set by |SetURLLoaderFactoryForTesting|, then that will be returned instead.
@@ -419,13 +406,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // Delegate provided by embedder that controls specific behavior of |this|.
   // May be nullptr if embedder doesn't provide a delegate.
   std::unique_ptr<PrefetchServiceDelegate> delegate_;
-
-  // The custom proxy configurator for Prefetch Proxy. Only used on prefetches
-  // that require the proxy.
-  std::unique_ptr<PrefetchProxyConfigurator> prefetch_proxy_configurator_;
-
-  // The origin prober class which manages all logic for origin probing.
-  std::unique_ptr<PrefetchOriginProber> origin_prober_;
 
   // Prefetches owned by `this`. All `PrefetchContainer`s will be stored here.
   //

@@ -16,9 +16,4 @@ PrefetchType::PrefetchType(PreloadingTriggerType trigger_type,
       use_prefetch_proxy_(use_prefetch_proxy),
       eagerness_(eagerness) {}
 
-void PrefetchType::SetProxyBypassedForTest() {
-  DCHECK(use_prefetch_proxy_);
-  proxy_bypassed_for_testing_ = true;
-}
-
 }  // namespace content
