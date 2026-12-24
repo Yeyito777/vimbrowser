@@ -502,7 +502,21 @@ def verify_unloadable(b, tab, root, net):
         assert record["url"] == url and record["is_navigation"], record
         assert record["request_status"] == "failed" and record["status"] == 0, record
         b.js(tab, "document.getElementById('unloadable').remove(); 1")
-    assert b.js(tab, "document.title") == "Loopback"
+    # As in Chrome, a link to another program does not cost the page.
+    net("clear")
+    net("capture", "on", "mailto:")
+    b.js(tab, """window.kept = 1; const a = document.createElement('a');
+        a.href = 'mailto:nobody@example.invalid'; a.click(); 1""")
+    until(lambda: any(r["complete"] for r in net("list")["requests"]), "mailto link")
+    time.sleep(0.3)
+    assert b.js(tab, "window.kept === 1 && document.title") == "Loopback"
+    # An address that somebody typed says what is wrong with it.
+    b.json("open-focus-tab", "vb-unknown://host/typed")
+    typed = until(lambda: b.json("tabs")["active_tabid"] not in (tab, None) and
+                  b.json("tabs")["active_tabid"], "typed address")
+    until(lambda: "vb-unknown" in b.js(typed, "document.body.innerText"), "error page")
+    b.ipc("tab-close", typed)
+    b.json("tab-focus", tab)
     net("capture", "on", root + "/echo")
 
 

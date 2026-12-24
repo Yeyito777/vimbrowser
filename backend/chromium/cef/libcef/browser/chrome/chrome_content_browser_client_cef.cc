@@ -30,13 +30,16 @@
 #include "chrome/common/chrome_switches.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "content/public/browser/client_certificate_delegate.h"
+#include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_throttle.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/weak_document_ptr.h"
+#include "content/public/browser/web_contents.h"
 #include "content/public/common/content_switches.h"
+#include "net/base/net_errors.h"
 #include "net/ssl/ssl_cert_request_info.h"
 #include "net/ssl/ssl_private_key.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -466,8 +469,18 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
   auto request_handler = net_service::CreateInterceptedRequestHandler(
       web_contents_getter, frame_tree_node_id, request);
 
+  // Like Chrome, leave a page alone that sends itself or its frame to another
+  // program's link. An address the user typed, and a new tab that has nothing
+  // to go back to, show what went wrong.
+  content::WebContents* web_contents = web_contents_getter.Run();
+  const bool stays =
+      initiating_origin && web_contents &&
+      !(is_primary_main_frame &&
+        web_contents->GetController().IsInitialNavigation());
+
   net_service::ProxyURLLoaderFactory::CreateProxyForWebContents(
-      web_contents_getter, std::move(receiver), std::move(request_handler));
+      web_contents_getter, std::move(receiver), std::move(request_handler),
+      stays ? net::ERR_ABORTED : net::ERR_UNKNOWN_URL_SCHEME);
   return true;
 }
 

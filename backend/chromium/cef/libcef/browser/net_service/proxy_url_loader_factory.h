@@ -16,6 +16,7 @@
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
+#include "net/base/net_errors.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
@@ -100,11 +101,14 @@ class ProxyURLLoaderFactory
           header_client,
       std::unique_ptr<InterceptedRequestHandler> request_handler);
 
-  // Create a proxy object on the IO thread for a WebContents.
+  // Create a proxy object on the IO thread for a WebContents. Requests that
+  // |request_handler| finds to have an unknown scheme end in
+  // |unknown_scheme_error|.
   static void CreateProxyForWebContents(
       content::WebContents::Getter web_contents_getter,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory> loader_request,
-      std::unique_ptr<InterceptedRequestHandler> request_handler);
+      std::unique_ptr<InterceptedRequestHandler> request_handler,
+      net::Error unknown_scheme_error);
 
   // Called from CefBrowserContext::Shutdown to clear all proxies associated
   // with a BrowserContext before it is destroyed. Must be called on the UI
@@ -171,6 +175,7 @@ class ProxyURLLoaderFactory
       url_loader_header_client_receiver_{this};
 
   std::unique_ptr<InterceptedRequestHandler> request_handler_;
+  net::Error unknown_scheme_error_ = net::ERR_UNKNOWN_URL_SCHEME;
 
   bool destroyed_ = false;
   DisconnectCallback on_disconnect_;

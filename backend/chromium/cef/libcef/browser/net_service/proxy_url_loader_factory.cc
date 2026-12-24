@@ -673,7 +673,7 @@ void InterceptedRequest::BeforeRequestReceived(
     bool has_handler,
     bool cancel_with_unknown_scheme) {
   if (cancel_with_unknown_scheme) {
-    SendErrorAndCompleteImmediately(net::ERR_UNKNOWN_URL_SCHEME);
+    SendErrorAndCompleteImmediately(factory_->unknown_scheme_error_);
     return;
   }
   if (target_loader_) {
@@ -923,7 +923,8 @@ void ProxyURLLoaderFactory::ClearProxiesForBrowserContextAsync(
 void ProxyURLLoaderFactory::CreateProxyForWebContents(
     content::WebContents::Getter web_contents_getter,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory> loader_receiver,
-    std::unique_ptr<InterceptedRequestHandler> request_handler) {
+    std::unique_ptr<InterceptedRequestHandler> request_handler,
+    net::Error unknown_scheme_error) {
   DCHECK(request_handler);
 
   // Always go to UI thread first to get the context_id while BrowserContext
@@ -933,7 +934,7 @@ void ProxyURLLoaderFactory::CreateProxyForWebContents(
         CEF_UIT,
         base::BindOnce(&ProxyURLLoaderFactory::CreateProxyForWebContents,
                        web_contents_getter, std::move(loader_receiver),
-                       std::move(request_handler)));
+                       std::move(request_handler), unknown_scheme_error));
     return;
   }
 
@@ -955,7 +956,7 @@ void ProxyURLLoaderFactory::CreateProxyForWebContents(
           [](mojo::PendingReceiver<network::mojom::URLLoaderFactory>
                  loader_receiver,
              std::unique_ptr<InterceptedRequestHandler> request_handler,
-             ContextId context_id) {
+             net::Error unknown_scheme_error, ContextId context_id) {
             CEF_REQUIRE_IOT();
             auto proxy = base::WrapUnique(new ProxyURLLoaderFactory(
                 std::move(loader_receiver),
@@ -963,6 +964,7 @@ void ProxyURLLoaderFactory::CreateProxyForWebContents(
                 mojo::PendingReceiver<
                     network::mojom::TrustedURLLoaderHeaderClient>(),
                 std::move(request_handler)));
+            proxy->unknown_scheme_error_ = unknown_scheme_error;
 
             proxy->SetDisconnectCallback(base::BindOnce(
                 [](ContextId context_id, ProxyURLLoaderFactory* proxy) {
@@ -972,7 +974,8 @@ void ProxyURLLoaderFactory::CreateProxyForWebContents(
 
             AddProxyToMap(context_id, std::move(proxy));
           },
-          std::move(loader_receiver), std::move(request_handler), context_id));
+          std::move(loader_receiver), std::move(request_handler),
+          unknown_scheme_error, context_id));
 }
 
 void ProxyURLLoaderFactory::CreateLoaderAndStart(
