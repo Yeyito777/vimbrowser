@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "build/build_config.h"
-#include "components/paint_preview/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/services/unzip/public/mojom/unzipper.mojom.h"
 #include "components/services/unzip/unzipper_impl.h"

@@ -4,7 +4,6 @@
 
 import("//base/allocator/allocator.gni")
 import("//build/buildflag_header.gni")
-import("//build/config/buildflags_paint_preview.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/chromebox_for_meetings/buildflags.gni")
 import("//build/config/compiler/pgo/pgo.gni")
@@ -969,7 +968,6 @@ static_library("browser") {
     "//components/os_crypt/sync",
     "//components/page_load_metrics/browser",
     "//components/page_load_metrics/google/browser",
-    "//components/paint_preview/buildflags",
     "//components/pdf/common:constants",
     "//components/pdf/common:util",
     "//components/performance_manager",
@@ -1929,7 +1927,6 @@ static_library("browser_public_dependencies") {
     "//components/enterprise/common/proto:legacy_tech_events_proto",
     "//components/input",
     "//components/optimization_guide:machine_learning_tflite_buildflags",
-    "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",
     "//components/search_engines",
     "//components/services/storage/public/mojom",
