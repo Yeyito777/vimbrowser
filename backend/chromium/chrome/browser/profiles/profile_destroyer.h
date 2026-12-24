@@ -138,8 +138,6 @@ class ProfileDestroyer : public content::RenderProcessHostObserver {
   // for use in the destructor, because at the end, |profile_| is nullptr.
   const uint64_t profile_ptr_;
 
-  static std::optional<base::TimeDelta> destroy_profile_timeout_override_;
-
   base::WeakPtrFactory<ProfileDestroyer> weak_ptr_factory_{this};
 };
 

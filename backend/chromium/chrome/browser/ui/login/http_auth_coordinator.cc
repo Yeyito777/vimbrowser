@@ -131,10 +131,6 @@ void HttpAuthCoordinator::Flow::ShowDialog() {
     // For main frame resources, create a login tab helper. The login tab helper
     // will take care of flows (3b) and (5b), see class comment.
     coordinator_->CreateLoginTabHelper(web_contents_.get());
-    if (did_cancel_from_extension_) {
-      LoginTabHelper::FromWebContents(web_contents_.get())
-          ->RegisterExtensionCancelledNavigation(request_id_);
-    }
 
     // Cancel the current auth request. This will result in synchronous
     // destruction of `this`.

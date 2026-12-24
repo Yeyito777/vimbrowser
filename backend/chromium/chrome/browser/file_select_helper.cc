@@ -307,8 +307,7 @@ void FileSelectHelper::CleanUp() {
 }
 
 bool FileSelectHelper::AbortIfWebContentsDestroyed() {
-  if (abort_on_missing_web_contents_in_tests_ &&
-      (render_frame_host_ == nullptr || web_contents_ == nullptr)) {
+  if (render_frame_host_ == nullptr || web_contents_ == nullptr) {
     RunFileChooserEnd();
     return true;
   }

@@ -931,18 +931,7 @@ void NavigationControllerImpl::Reload(ReloadType reload_type,
   NavigationEntryImpl* entry = nullptr;
   int current_index = -1;
 
-  if (entry_replaced_by_post_commit_error_) {
-    // If there is an entry that was replaced by a currently active post-commit
-    // error navigation, this can't be the initial navigation.
-    DCHECK(!IsInitialNavigation());
-    // If the current entry is a post commit error, we reload the entry it
-    // replaced instead. We leave the error entry in place until a commit
-    // replaces it, but the pending entry points to the original entry in the
-    // meantime. Note that NavigateToExistingPendingEntry is able to handle the
-    // case that pending_entry_ != entries_[pending_entry_index_].
-    entry = entry_replaced_by_post_commit_error_.get();
-    current_index = GetCurrentEntryIndex();
-  } else if (IsInitialNavigation() && pending_entry_) {
+  if (IsInitialNavigation() && pending_entry_) {
     // If we are reloading the initial navigation, just use the current
     // pending entry.  Otherwise look up the current entry.
     entry = pending_entry_;
@@ -1051,12 +1040,6 @@ void NavigationControllerImpl::RegisterExistingOriginAsHavingDefaultIsolation(
   for (int i = 0; i < GetEntryCount(); i++) {
     auto* entry = GetEntryAtIndex(i);
     entry->RegisterExistingOriginAsHavingDefaultIsolation(origin);
-  }
-  if (entry_replaced_by_post_commit_error_) {
-    // It's possible we could come back to this entry if the error
-    // page/interstitial goes away.
-    entry_replaced_by_post_commit_error_
-        ->RegisterExistingOriginAsHavingDefaultIsolation(origin);
   }
 }
 
@@ -1430,30 +1413,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
 
   // Save the previous state before we clobber it.
   bool overriding_user_agent_changed = false;
-  if (entry_replaced_by_post_commit_error_) {
-    // Same document navigation events with a post-commit error should already
-    // be blocked by RenderFrameHostImpl::ValidateDidCommitParams() before
-    // reaching here.
-    CHECK(!is_same_document_navigation);
-
-    if (pending_entry_) {
-      // Before `entry_replaced_by_post_commit_error_` is moved back, make sure
-      // `pending_entry_` isn't pointing to the last committed entry.
-      // Instead, all reload approaches (e.g., in `Reload` and
-      // `LoadIfNecessary`) should attempt to load the
-      // `entry_replaced_by_post_commit_error_` instead of the post commit error
-      // entry itself.
-      CHECK_NE(pending_entry_, entries_[last_committed_entry_index_].get())
-          << "Incorrectly reloading the post commit error page entry.";
-    }
-
-    // Any commit while a post-commit error page is showing should put the
-    // original entry back, replacing the error page's entry.  This includes
-    // reloads, where the original entry was used as the pending entry and
-    // should now be at the correct index at commit time.
-    entries_[last_committed_entry_index_] =
-        std::move(entry_replaced_by_post_commit_error_);
-  }
   details->previous_main_frame_url = GetLastCommittedEntry()->GetURL();
   details->previous_entry_index = GetLastCommittedEntryIndex();
   // Must honor user agent overrides in the |navigation_request|, such as
@@ -1995,7 +1954,6 @@ void NavigationControllerImpl::CreateInitialEntry() {
       nullptr /* commit_details */);
 
   InsertOrReplaceEntry(std::move(new_entry), false /* replace_entry */,
-                       false /* was_post_commit_error */,
                        is_in_fenced_frame_tree);
 }
 
@@ -2168,19 +2126,14 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
     }
   }
 
-  bool was_post_commit_error =
-      request->browser_initiated_error_navigation_type() ==
-      NavigationRequest::BrowserInitiatedErrorNavigationType::kPostCommit;
   // Record if the new URL matches any existing BFCache entry. We pass the
   // target index (current + 1 or current for replace) to check for an exact
   // index match.
-  int target_index = last_committed_entry_index_ +
-                     ((replace_entry || was_post_commit_error) ? 0 : 1);
+  int target_index = last_committed_entry_index_ + (replace_entry ? 0 : 1);
   GetBackForwardCache().RecordEntryMatch(params.url, target_index);
 
   InsertOrReplaceEntry(std::move(new_entry), replace_entry,
-                       was_post_commit_error, rfh->IsNestedWithinFencedFrame(),
-                       deferred_notifier);
+                       rfh->IsNestedWithinFencedFrame(), deferred_notifier);
 }
 
 void NavigationControllerImpl::RendererDidNavigateToExistingEntry(
@@ -2319,12 +2272,6 @@ void NavigationControllerImpl::RendererDidNavigateToExistingEntry(
   if (new_entry_index != -1 && new_entry_index < last_committed_entry_index_) {
     // Record the number of forward BFCache entries when we go back.
     GetBackForwardCache().RecordForwardEntriesCount(new_entry_index);
-    // For multi-step back navigations, also prune any existing cached entries
-    // that are now forward entries.
-    if (!GetBackForwardCache().IsCachingForwardEntriesAllowed() &&
-        last_committed_entry_index_ - new_entry_index > 1) {
-      GetBackForwardCache().PruneForwardEntries(new_entry_index);
-    }
   }
 
   // Update the last committed index to reflect the committed entry. Do this
@@ -2432,7 +2379,7 @@ void NavigationControllerImpl::RendererDidNavigateNewSubframe(
   // https://crbug.com/607205. For now, the call to CloneAndReplace() will
   // delete the |frame_entry| when the function exits if it doesn't get used.
 
-  InsertOrReplaceEntry(std::move(new_entry), replace_entry, false,
+  InsertOrReplaceEntry(std::move(new_entry), replace_entry,
                        rfh->IsNestedWithinFencedFrame(), deferred_notifier);
 }
 
@@ -3049,12 +2996,9 @@ NavigationEntryImpl* NavigationControllerImpl::GetPendingEntry() {
   DCHECK(pending_entry_ || pending_entry_index_ == -1);
 
   // If there is a pending_entry_index_, then pending_entry_ must be the entry
-  // at that index. An exception is while a reload of a post commit error page
-  // is ongoing; in that case pending entry will point to the entry replaced
-  // by the error.
+  // at that index.
   DCHECK(pending_entry_index_ == -1 ||
-         pending_entry_ == GetEntryAtIndex(pending_entry_index_) ||
-         pending_entry_ == entry_replaced_by_post_commit_error_.get());
+         pending_entry_ == GetEntryAtIndex(pending_entry_index_));
 
   return pending_entry_;
 }
@@ -3068,7 +3012,6 @@ int NavigationControllerImpl::GetPendingEntryIndex() {
 void NavigationControllerImpl::InsertOrReplaceEntry(
     std::unique_ptr<NavigationEntryImpl> entry,
     bool replace,
-    bool was_post_commit_error,
     bool in_fenced_frame_tree,
     ScopedDeferredNavigationStateChangeNotifier* deferred_notifier) {
   // Fenced frame trees should always have `ui::PAGE_TRANSITION_AUTO_SUBFRAME`
@@ -3097,17 +3040,9 @@ void NavigationControllerImpl::InsertOrReplaceEntry(
   DiscardNonCommittedEntriesInternal(deferred_notifier);
 
   // When replacing, don't prune the forward history.
-  if (replace || was_post_commit_error) {
+  if (replace) {
     CopyReplacedNavigationEntryDataIfPreviouslyEmpty(
         entries_[last_committed_entry_index_].get(), entry.get());
-    // If the new entry is a post-commit error page, we store the current last
-    // committed entry to the side so that we can put it back when navigating
-    // away from the error.
-    if (was_post_commit_error) {
-      DCHECK(!entry_replaced_by_post_commit_error_);
-      entry_replaced_by_post_commit_error_ =
-          std::move(entries_[last_committed_entry_index_]);
-    }
     entries_[last_committed_entry_index_] = std::move(entry);
     return;
   }
@@ -3164,10 +3099,7 @@ NavigationControllerImpl::NavigateToExistingPendingEntry(
   DCHECK(pending_entry_);
   DCHECK(IsInitialNavigation() || pending_entry_index_ != -1);
   if (pending_entry_index_ != -1) {
-    // The pending entry may not be in entries_ if a post-commit error page is
-    // showing.
-    DCHECK(pending_entry_ == entries_[pending_entry_index_].get() ||
-           pending_entry_ == entry_replaced_by_post_commit_error_.get());
+    DCHECK(pending_entry_ == entries_[pending_entry_index_].get());
   }
   DCHECK(!blink::IsRendererDebugURL(pending_entry_->GetURL()));
   bool is_forced_reload = needs_reload_;
@@ -4347,22 +4279,7 @@ void NavigationControllerImpl::LoadIfNecessary() {
   // Calling Reload() results in ignoring state, and not loading.
   // Explicitly use NavigateToExistingPendingEntry so that the renderer uses the
   // cached state.
-  if (entry_replaced_by_post_commit_error_) {
-    // If the current entry is a post commit error, we reload the entry it
-    // replaced instead. We leave the error entry in place until a commit
-    // replaces it, but the pending entry points to the original entry in the
-    // meantime. Note that NavigateToExistingPendingEntry is able to handle the
-    // case that pending_entry_ != entries_[pending_entry_index_].
-    // Note that this handling is similar to
-    // `NavigationControllerImpl::Reload()`.
-    pending_entry_ = entry_replaced_by_post_commit_error_.get();
-    pending_entry_index_ = GetCurrentEntryIndex();
-    NavigateToExistingPendingEntry(
-        ReloadType::NONE,
-        /*initiator_rfh=*/nullptr,
-        /*soft_navigation_heuristics_task_id=*/std::nullopt,
-        /*navigation_api_key=*/nullptr, actual_navigation_start);
-  } else if (pending_entry_) {
+  if (pending_entry_) {
     NavigateToExistingPendingEntry(
         ReloadType::NONE,
         /*initiator_rfh=*/nullptr,

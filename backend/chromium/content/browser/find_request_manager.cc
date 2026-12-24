@@ -850,8 +850,6 @@ void FindRequestManager::FinalUpdateReceived(int request_id,
 
 std::unique_ptr<FindInPageClient> FindRequestManager::CreateFindInPageClient(
     RenderFrameHostImpl* rfh) {
-  if (create_find_in_page_client_for_testing_)
-    return create_find_in_page_client_for_testing_(this, rfh);
   return std::make_unique<FindInPageClient>(this, rfh);
 }
 

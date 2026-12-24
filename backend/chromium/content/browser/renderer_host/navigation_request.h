@@ -208,26 +208,6 @@ class CONTENT_EXPORT NavigationRequest
     kMaxValue = kNotExplicitlyRequestedAndOriginKeyed
   };
 
-  // If this navigation is a browser-initiated error page navigation, this enum
-  // describes the scenario that triggered the navigation, and how session
-  // history will be affected as a result.
-  enum class BrowserInitiatedErrorNavigationType {
-    // This navigation is not a browser-initiated error page navigation. The
-    // default value for all newly-created NavigationRequests.
-    kNone,
-
-    // This is a normal error navigation as triggered by
-    // NavigationControllerImpl::NavigateFrameToErrorPage(). The current session
-    // history item will be fully replaced when the navigation commits.
-    kRegular,
-
-    // This is a post-commit error page navigation as triggered by
-    // NavigationController::LoadPostCommitErrorPage(). The current session
-    // history item will be set aside when the navigation commits, and replaced
-    // when any following navigation commits.
-    kPostCommit,
-  };
-
   // Creates a request for either a browser-initiated navigation or a
   // renderer-initiated navigation. Returns nullptr if the navigation could not
   // be started, such as when network access has been revoked (see
@@ -597,11 +577,6 @@ class CONTENT_EXPORT NavigationRequest
 
   void set_navigation_type(NavigationType navigation_type) {
     navigation_type_ = navigation_type;
-  }
-
-  BrowserInitiatedErrorNavigationType
-  browser_initiated_error_navigation_type() {
-    return browser_initiated_error_navigation_type_;
   }
 
   void set_from_download_cross_origin_redirect(
@@ -1094,18 +1069,15 @@ class CONTENT_EXPORT NavigationRequest
 
   enum ErrorPageProcess {
     kNotErrorPage,
-    kPostCommitErrorPage,
     kCurrentProcess,
     kDestinationProcess,
     kIsolatedProcess
   };
   // Helper to determine whether a navigation is committing an error page and
   // should stay in the current process (kCurrentProcess), the destination
-  // URL's process (kDestinationProcess), an isolated process
-  // (kIsolatedProcess), or is a post-commit error page that does not have any
-  // specific process requirements and goes through the "normal navigation"
-  // path. Returns kNotErrorPage if the navigation is not anerror page
-  // navigation.
+  // URL's process (kDestinationProcess) or an isolated process
+  // (kIsolatedProcess). Returns kNotErrorPage if the navigation is not an error
+  // page navigation.
   ErrorPageProcess ComputeErrorPageProcess();
 
   // This describes the reason for performing an early RenderFrameHost swap, if
@@ -1154,10 +1126,6 @@ class CONTENT_EXPORT NavigationRequest
   // no redirects.
   bool did_encounter_cross_origin_redirect() const {
     return did_encounter_cross_origin_redirect_;
-  }
-
-  bool was_initiated_by_animated_transition() const {
-    return was_initiated_by_animated_transition_;
   }
 
   void set_navigation_discard_reason(
@@ -2375,17 +2343,6 @@ class CONTENT_EXPORT NavigationRequest
   // Set in ReadyToCommitNavigation.
   bool is_same_process_ = true;
 
-  // If set to a value other than NONE, starting the navigation will immediately
-  // result in an error page with |net_error_| as the network error and
-  // |error_page_html_| as the content. This value of this field indicates what
-  // scenario prompted the error navigation.
-  BrowserInitiatedErrorNavigationType browser_initiated_error_navigation_type_ =
-      BrowserInitiatedErrorNavigationType::kNone;
-
-  // If browser_initiated_error_navigation_type_ is set, this HTML will be
-  // shown as the content of the resulting error page.
-  std::string error_page_html_;
-
   // Unique id that identifies the navigation for which this NavigationRequest
   // is created.
   const int64_t navigation_id_ = ++unique_id_counter_;
@@ -2514,12 +2471,7 @@ class CONTENT_EXPORT NavigationRequest
   // reload is not necessary.
   bool ua_change_requires_reload_ = true;
 
-  // Controls whether or not an error page is displayed on error. If set to
-  // true, an error will be treated as if the user simply cancelled the
-  // navigation.
-  bool silently_ignore_errors_ = false;
-
-  // Similar but only suppresses the error page when the error code is
+  // Suppresses the error page when the error code is
   // net::ERR_BLOCKED_BY_CLIENT.
   bool silently_ignore_blocked_by_client_ = false;
 
@@ -2775,10 +2727,6 @@ class CONTENT_EXPORT NavigationRequest
   // transferred to the new Document's view. If the navigation finishes without
   // committing, the resources are destroyed with this request.
   std::unique_ptr<ScopedViewTransitionResources> view_transition_resources_;
-
-  // If true, this means that this navigation request was initiated by an
-  // animated transition.
-  bool was_initiated_by_animated_transition_ = false;
 
   // If the navigation is cancelled/discarded before it commits, the reason
   // for cancellation will be saved.

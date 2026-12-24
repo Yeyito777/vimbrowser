@@ -1393,11 +1393,6 @@ class CONTENT_EXPORT RenderFrameImpl
   // Timer used to delay the updating of frame state.
   base::OneShotTimer delayed_state_sync_timer_;
 
-  // Whether content state (such as form state, scroll position and page
-  // contents) should be sent to the browser immediately. This is normally
-  // false, but set to true by some tests.
-  bool send_content_state_immediately_ = false;
-
   // Used by DevTools to defer async client navigations for the duration of
   // handling a CDP command.
   ClientNavigationThrottler client_navigation_throttler_;

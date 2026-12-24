@@ -3737,14 +3737,12 @@ void RenderFrameImpl::DidUpdateCurrentHistoryItem() {
 
 void RenderFrameImpl::StartDelayedSyncTimer() {
   base::TimeDelta delay;
-  if (send_content_state_immediately_) {
-    SendUpdateState();
-    return;
-  } else if (GetWebView()->GetVisibilityState() !=
-             blink::mojom::PageVisibilityState::kVisible)
+  if (GetWebView()->GetVisibilityState() !=
+      blink::mojom::PageVisibilityState::kVisible) {
     delay = kDelaySecondsForContentStateSyncHidden;
-  else
+  } else {
     delay = kDelaySecondsForContentStateSync;
+  }
 
   if (delayed_state_sync_timer_.IsRunning()) {
     // The timer is already running. If the delay of the timer matches the

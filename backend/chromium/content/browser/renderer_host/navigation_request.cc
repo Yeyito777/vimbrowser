@@ -2072,17 +2072,6 @@ void NavigationRequest::BeginNavigationImpl() {
     return;
   }
 
-  if (browser_initiated_error_navigation_type_ !=
-      BrowserInitiatedErrorNavigationType::kNone) {
-    OnRequestFailedInternal(network::URLLoaderCompletionStatus(net_error_),
-                            true /* skip_throttles  */,
-                            error_page_html_ /* error_page_content */,
-                            false /* collapse_frame */);
-    // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
-    // has destroyed the NavigationRequest.
-    return;
-  }
-
   if (IsForMhtmlSubframe())
     is_mhtml_or_subframe_ = true;
 
@@ -4234,7 +4223,6 @@ void NavigationRequest::SelectFrameHostForOnRequestFailedInternal(
           ConvertToCrossDocumentType(common_params_->navigation_type);
       break;
     case ErrorPageProcess::kNotErrorPage:
-    case ErrorPageProcess::kPostCommitErrorPage:
       NOTREACHED();
   }
 
@@ -4311,21 +4299,7 @@ NavigationRequest::ComputeErrorPageProcess() {
     return ErrorPageProcess::kNotErrorPage;
   }
 
-  if (state_ < NavigationRequest::CANCELING) {
-    CHECK(browser_initiated_error_navigation_type_ !=
-          BrowserInitiatedErrorNavigationType::kNone);
-
-    if (browser_initiated_error_navigation_type_ ==
-        BrowserInitiatedErrorNavigationType::kPostCommit) {
-      // Post-commit error page normally goes through the "non-error page"
-      // navigation path, so treat them specially here too.
-      return ErrorPageProcess::kPostCommitErrorPage;
-    }
-
-    // Otherwise, this is a normal browser-initiated error navigation, which
-    // should fall out of this block and use existing process selection
-    // behavior.
-  }
+  CHECK_GE(state_, NavigationRequest::CANCELING);
 
   // By policy we can isolate all error pages from both the current and
   // destination processes.
@@ -8480,11 +8454,6 @@ bool NavigationRequest::MaybeCancelFailedNavigation() {
   // If the request was canceled by the user, do not show an error page.
   if (net::ERR_ABORTED == net_error_) {
     error_reason = ErrorNavigationTrigger::kFailedWithSilentErrorOnNetAborted;
-  }
-
-  // Some embedders suppress error pages to allow custom error handling.
-  if (silently_ignore_errors_) {
-    error_reason = ErrorNavigationTrigger::kFailedWithSilentErrorOnIgnore;
   }
 
   // <webview> guests suppress net::ERR_BLOCKED_BY_CLIENT.

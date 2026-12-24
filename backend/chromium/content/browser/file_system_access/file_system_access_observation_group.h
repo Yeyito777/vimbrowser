@@ -102,8 +102,6 @@ class CONTENT_EXPORT FileSystemAccessObservationGroup
         GUARDED_BY_CONTEXT(sequence_checker_){this};
   };
 
-  using OnUsageChangeCallback = FilePathWatcher::UsageChangeCallback;
-
   explicit FileSystemAccessObservationGroup(
       FileSystemAccessObserverQuotaManager::Handle quota_manager_handle,
       FileSystemAccessWatcherManager& watcher_manager,
@@ -154,8 +152,6 @@ class CONTENT_EXPORT FileSystemAccessObservationGroup
   // respective scope.
   base::ObserverList<Observer> observations_
       GUARDED_BY_CONTEXT(sequence_checker_);
-
-  OnUsageChangeCallback on_usage_change_callback_;
 
   // The quota manager for our storage key.
   FileSystemAccessObserverQuotaManager::Handle quota_manager_handle_;

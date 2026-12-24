@@ -128,10 +128,6 @@ class MediaCaptureDevicesDispatcher
 
   // Handlers for processing media access requests.
   std::vector<std::unique_ptr<MediaAccessHandler>> media_access_handlers_;
-
-  // Only for testing, the desktop capture access handler, if one exists.
-  raw_ptr<DesktopCaptureAccessHandler>
-      desktop_capture_access_handler_for_test_ = nullptr;
 };
 
 #endif  // CHROME_BROWSER_MEDIA_WEBRTC_MEDIA_CAPTURE_DEVICES_DISPATCHER_H_
