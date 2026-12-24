@@ -164,6 +164,12 @@ leases, screenshot capture, renderer changes, session restore, local network
 requests, worker feature settings and live histograms. The offscreen test
 also checks that drawing stops after the last lease ends.
 
+The PDF check uses the staged tab's own pixels at the display's backing
+scale. It compares each direction of scrolling with a full repaint and
+checks the links after zoom, rotation and a change to two-page view. To run
+it alone, use `python3 scripts/test-engine-pdf.py build-mac.noindex --viewer-only`.
+On Linux the same option runs at both 1× and 2× on a private display.
+
 Use `--bundle-only` to inspect the package without starting the browser.
 For a full run, `--upgrade-from /path/to/older/Release` seeds a disposable
 session with an older staged build. `--cli "$(command -v vimbrowser-cli)"`
