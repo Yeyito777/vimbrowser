@@ -267,13 +267,6 @@ size_t GetLocalStreamUsageCount(
   return usage_count;
 }
 
-MediaStreamTrackMetrics::Kind MediaStreamTrackMetricsKind(
-    const MediaStreamComponent* component) {
-  return component->GetSourceType() == MediaStreamSource::kTypeAudio
-             ? MediaStreamTrackMetrics::Kind::kAudio
-             : MediaStreamTrackMetrics::Kind::kVideo;
-}
-
 }  // namespace
 
 // Implementation of ParsedSessionDescription
@@ -557,19 +550,6 @@ class RTCPeerConnectionHandler::Observer
 
   void OnIceConnectionChange(
       PeerConnectionInterface::IceConnectionState new_state) override {}
-  void OnStandardizedIceConnectionChange(
-      PeerConnectionInterface::IceConnectionState new_state) override {
-    if (!main_thread_->BelongsToCurrentThread()) {
-      PostCrossThreadTask(
-          *main_thread_.get(), FROM_HERE,
-          CrossThreadBindOnce(&RTCPeerConnectionHandler::Observer::
-                                  OnStandardizedIceConnectionChange,
-                              WrapCrossThreadPersistent(this), new_state));
-    } else if (handler_) {
-      handler_->OnIceConnectionChange(new_state);
-    }
-  }
-
   void OnConnectionChange(
       PeerConnectionInterface::PeerConnectionState new_state) override {
     if (!main_thread_->BelongsToCurrentThread()) {
@@ -1540,9 +1520,6 @@ RTCPeerConnectionHandler::AddTrack(
     transceiver_state_surfacer.ObtainStates();
     return error_or_sender.MoveError();
   }
-  track_metrics_.AddTrack(MediaStreamTrackMetrics::Direction::kSend,
-                          MediaStreamTrackMetricsKind(component),
-                          component->Id().Utf8());
 
   auto transceiver_states = transceiver_state_surfacer.ObtainStates();
   DCHECK_EQ(transceiver_states.size(), 1u);
@@ -1866,19 +1843,6 @@ void RTCPeerConnectionHandler::TrackSignalingChange(
     peer_connection_tracker_->TrackSignalingStateChange(this, new_state);
 }
 
-// Called any time the lower layer IceConnectionState changes, which is NOT in
-// sync with the iceConnectionState that is exposed to JavaScript (that one is
-// computed by RTCPeerConnection::UpdateIceConnectionState)! This method is
-// purely used for UMA reporting. We may want to consider wiring this up to
-// UpdateIceConnectionState() instead...
-void RTCPeerConnectionHandler::OnIceConnectionChange(
-    webrtc::PeerConnectionInterface::IceConnectionState new_state) {
-  TRACE_EVENT0("webrtc", "RTCPeerConnectionHandler::OnIceConnectionChange");
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  ReportICEState(new_state);
-  track_metrics_.IceConnectionChange(new_state);
-}
-
 void RTCPeerConnectionHandler::TrackIceConnectionStateChange(
     webrtc::PeerConnectionInterface::IceConnectionState state) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
@@ -2169,17 +2133,6 @@ scoped_refptr<base::SingleThreadTaskRunner>
 RTCPeerConnectionHandler::signaling_thread() const {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   return signaling_thread_;
-}
-
-void RTCPeerConnectionHandler::ReportICEState(
-    webrtc::PeerConnectionInterface::IceConnectionState new_state) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  if (ice_state_seen_[new_state]) {
-    return;
-  }
-  ice_state_seen_[new_state] = true;
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.PeerConnection.ConnectionState", new_state,
-                            webrtc::PeerConnectionInterface::kIceConnectionMax);
 }
 
 }  // namespace blink

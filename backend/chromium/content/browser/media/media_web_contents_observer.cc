@@ -15,7 +15,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "content/browser/browser_main_loop.h"
-#include "content/browser/media/audible_metrics.h"
 #include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/media_devices_util.h"
 #include "content/browser/renderer_host/media/media_stream_manager.h"
@@ -35,11 +34,6 @@
 namespace content {
 
 namespace {
-
-AudibleMetrics* GetAudibleMetrics() {
-  static AudibleMetrics* metrics = new AudibleMetrics();
-  return metrics;
-}
 
 PreferredAudioOutputDeviceManager* GetPreferredAudioOutputDeviceManager() {
   if (!content::BrowserMainLoop::GetInstance()) {
@@ -66,8 +60,8 @@ class MediaWebContentsObserver::PlayerInfo {
 
   ~PlayerInfo() {
     if (is_playing_) {
-      NotifyPlayerStopped(WebContentsObserver::MediaStoppedReason::kUnspecified,
-                          MediaPowerExperimentManager::NotificationMode::kSkip);
+      NotifyPlayerStopped(
+          WebContentsObserver::MediaStoppedReason::kUnspecified);
     }
   }
 
@@ -95,39 +89,20 @@ class MediaWebContentsObserver::PlayerInfo {
     NotifyPlayerStopped(
         reached_end_of_stream
             ? WebContentsObserver::MediaStoppedReason::kReachedEndOfStream
-            : WebContentsObserver::MediaStoppedReason::kUnspecified,
-        MediaPowerExperimentManager::NotificationMode::kNotify);
+            : WebContentsObserver::MediaStoppedReason::kUnspecified);
   }
 
  private:
   void NotifyPlayerStarted() {
     observer_->web_contents_impl()->MediaStartedPlaying(
         WebContentsObserver::MediaPlayerInfo(has_video_, has_audio_), id_);
-
-    if (observer_->power_experiment_manager_) {
-      auto* render_frame_host = RenderFrameHost::FromID(id_.frame_routing_id);
-      DCHECK(render_frame_host);
-
-      // Bind the callback to a WeakPtr for the frame, so that we won't try to
-      // notify the frame after it's been destroyed.
-      observer_->power_experiment_manager_->PlayerStarted(
-          id_, base::BindRepeating(
-                   &MediaWebContentsObserver::OnExperimentStateChanged,
-                   observer_->GetWeakPtrForFrame(render_frame_host), id_));
-    }
   }
 
   void NotifyPlayerStopped(
-      WebContentsObserver::MediaStoppedReason stopped_reason,
-      MediaPowerExperimentManager::NotificationMode notification_mode) {
+      WebContentsObserver::MediaStoppedReason stopped_reason) {
     observer_->web_contents_impl()->MediaStoppedPlaying(
         WebContentsObserver::MediaPlayerInfo(has_video_, has_audio_), id_,
         stopped_reason);
-
-    if (observer_->power_experiment_manager_) {
-      observer_->power_experiment_manager_->PlayerStopped(id_,
-                                                          notification_mode);
-    }
   }
 
   const MediaPlayerId id_;
@@ -141,24 +116,16 @@ class MediaWebContentsObserver::PlayerInfo {
 MediaWebContentsObserver::MediaWebContentsObserver(
     WebContentsImpl* web_contents)
     : WebContentsObserver(web_contents),
-      audible_metrics_(GetAudibleMetrics()),
       session_controllers_manager_(
-          std::make_unique<MediaSessionControllersManager>(web_contents)),
-      power_experiment_manager_(MediaPowerExperimentManager::Instance()) {}
+          std::make_unique<MediaSessionControllersManager>(web_contents)) {}
 
 MediaWebContentsObserver::~MediaWebContentsObserver() = default;
 
 void MediaWebContentsObserver::WebContentsDestroyed() {
   CHECK_CURRENTLY_ON(BrowserThread::UI);
   use_after_free_checker_.check();
-  AudioStreamMonitor* audio_stream_monitor =
-      web_contents_impl()->audio_stream_monitor();
 
-  audible_metrics_->WebContentsDestroyed(
-      web_contents(), audio_stream_monitor->WasRecentlyAudible() &&
-                          !web_contents()->IsAudioMuted());
-
-  // Remove all players so that the experiment manager is notified.
+  // Remove all players so that the ones still playing are reported stopped.
   player_info_map_.clear();
 
   // Remove all the mojo receivers and remotes associated to the media players
@@ -248,10 +215,6 @@ void MediaWebContentsObserver::RenderFrameDeleted(
     preferred_audio_output_device_manager->UnregisterMainFrameOnUIThread(
         render_frame_host);
   }
-
-  // Cancel any pending callbacks for players from this frame.
-  use_after_free_checker_.check();
-  per_frame_factory_.erase(render_frame_host);
 }
 
 void MediaWebContentsObserver::DidStartNavigation(
@@ -290,10 +253,6 @@ void MediaWebContentsObserver::MaybeUpdateAudibleState() {
     LockAudio();
   else
     CancelAudioLock();
-
-  audible_metrics_->UpdateAudibleWebContentsState(
-      web_contents(), audio_stream_monitor->IsCurrentlyAudible() &&
-                          !web_contents()->IsAudioMuted());
 }
 
 bool MediaWebContentsObserver::HasActiveEffectivelyFullscreenVideo() const {
@@ -727,26 +686,6 @@ void MediaWebContentsObserver::SuspendAllMediaPlayers() {
   for (auto& media_player_remote : media_player_remotes_) {
     media_player_remote.second->SuspendForFrameClosed();
   }
-}
-
-void MediaWebContentsObserver::OnExperimentStateChanged(MediaPlayerId id,
-                                                        bool is_starting) {
-  use_after_free_checker_.check();
-
-  GetMediaPlayerRemote(id)->SetPowerExperimentState(is_starting);
-}
-
-base::WeakPtr<MediaWebContentsObserver>
-MediaWebContentsObserver::GetWeakPtrForFrame(
-    RenderFrameHost* render_frame_host) {
-  auto iter = per_frame_factory_.find(render_frame_host);
-  if (iter != per_frame_factory_.end())
-    return iter->second->GetWeakPtr();
-
-  auto result = per_frame_factory_.emplace(std::make_pair(
-      render_frame_host,
-      std::make_unique<base::WeakPtrFactory<MediaWebContentsObserver>>(this)));
-  return result.first->second->GetWeakPtr();
 }
 
 }  // namespace content

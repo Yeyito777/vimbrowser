@@ -218,7 +218,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   void SetVolumeMultiplier(double multiplier) override;
   void SetPersistentState(bool persistent) override;
-  void SetPowerExperimentState(bool state) override;
   void SuspendForFrameClosed() override;
 
   void SetShouldPauseWhenFrameIsHidden(

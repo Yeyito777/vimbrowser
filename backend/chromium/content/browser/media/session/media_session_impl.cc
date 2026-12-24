@@ -374,7 +374,6 @@ void MediaSessionImpl::MediaPictureInPictureChanged(
     bool is_picture_in_picture) {
   RebuildAndNotifyMediaSessionInfoChanged();
   RebuildAndNotifyActionsChanged();
-  uma_helper_.OnMediaPictureInPictureChanged(is_picture_in_picture);
 }
 
 void MediaSessionImpl::RenderFrameHostStateChanged(
@@ -867,10 +866,6 @@ void MediaSessionImpl::SetDelegateForTests(
   delegate_ = std::move(delegate);
 }
 
-MediaSessionUmaHelper* MediaSessionImpl::uma_helper_for_test() {
-  return &uma_helper_;
-}
-
 void MediaSessionImpl::RemoveAllPlayersForTest() {
   normal_players_.clear();
   one_shot_players_.clear();
@@ -1245,8 +1240,6 @@ void MediaSessionImpl::EnterPictureInPicture() {
             blink::mojom::MediaSessionEnterPictureInPictureDetails::New(
                 blink::mojom::MediaSessionEnterPictureInPictureReason::
                     kUserAction)));
-    uma_helper_.RecordEnterPictureInPicture(
-        MediaSessionUmaHelper::EnterPictureInPictureType::kRegisteredManual);
     return;
   }
 
@@ -1257,8 +1250,6 @@ void MediaSessionImpl::EnterPictureInPicture() {
 
   normal_players_.begin()->first.observer->OnEnterPictureInPicture(
       normal_players_.begin()->first.player_id);
-  uma_helper_.RecordEnterPictureInPicture(
-      MediaSessionUmaHelper::EnterPictureInPictureType::kDefaultManual);
 }
 
 void MediaSessionImpl::ExitPictureInPicture() {
@@ -1278,8 +1269,6 @@ void MediaSessionImpl::EnterAutoPictureInPicture() {
           blink::mojom::MediaSessionEnterPictureInPictureDetails::New(
               blink::mojom::MediaSessionEnterPictureInPictureReason::
                   kContentOccluded)));
-  uma_helper_.RecordEnterPictureInPicture(
-      MediaSessionUmaHelper::EnterPictureInPictureType::kRegisteredAutomatic);
   ReportAutoPictureInPictureInfoChanged();
 }
 
@@ -1425,18 +1414,6 @@ void MediaSessionImpl::SetAudioFocusState(State audio_focus_state) {
     return;
 
   audio_focus_state_ = audio_focus_state;
-  switch (audio_focus_state_) {
-    case State::ACTIVE:
-      uma_helper_.OnSessionActive();
-      break;
-    case State::SUSPENDED:
-      uma_helper_.OnSessionSuspended();
-      break;
-    case State::INACTIVE:
-      uma_helper_.OnSessionInactive();
-      break;
-  }
-
   RebuildAndNotifyMediaSessionInfoChanged();
 }
 
@@ -1520,7 +1497,6 @@ void MediaSessionImpl::OnServiceCreated(MediaSessionServiceImpl* service) {
 }
 
 void MediaSessionImpl::OnServiceDestroyed(MediaSessionServiceImpl* service) {
-  uma_helper_.OnServiceDestroyed();
   services_.erase(service->GetRenderFrameHostId());
 
   if (routed_service_ == service)
@@ -2193,9 +2169,6 @@ void MediaSessionImpl::MaybeEnterBrowserInitiatedAutomaticPictureInPicture() {
   } else {
     RecordBrowserInitiatedAutomaticPictureInPictureUkm(true);
   }
-
-  uma_helper_.RecordEnterPictureInPicture(
-      MediaSessionUmaHelper::EnterPictureInPictureType::kDefaultAutomatic);
 }
 
 bool MediaSessionImpl::IsBrowserInitiatedPictureInPictureEnabled() const {

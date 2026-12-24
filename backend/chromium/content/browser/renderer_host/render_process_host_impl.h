@@ -132,7 +132,6 @@ class FileSystemManagerImpl;
 class FramelessMediaInterfaceProxy;
 class InProcessChildThreadParams;
 class IsolationContext;
-class MediaStreamTrackMetricsHost;
 #if BUILDFLAG(IS_P2P_ENABLED)
 class P2PSocketDispatcherHost;
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
@@ -1293,9 +1292,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // Must be accessed on UI thread.
   AecDumpManagerImpl aec_dump_manager_;
-
-  std::unique_ptr<MediaStreamTrackMetricsHost, BrowserThread::DeleteOnIOThread>
-      media_stream_track_metrics_host_;
 
   std::unique_ptr<FramelessMediaInterfaceProxy> media_interface_proxy_;
 

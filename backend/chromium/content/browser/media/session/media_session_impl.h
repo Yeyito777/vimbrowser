@@ -21,7 +21,6 @@
 #include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "content/browser/media/session/audio_focus_delegate.h"
-#include "content/browser/media/session/media_session_uma_helper.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/media_session.h"
 #include "content/public/browser/page_user_data.h"
@@ -373,7 +372,6 @@ class MediaSessionImpl : public MediaSession,
   friend class WebAppSystemMediaControlsBrowserTest;
 
   CONTENT_EXPORT void RemoveAllPlayersForTest();
-  CONTENT_EXPORT MediaSessionUmaHelper* uma_helper_for_test();
 
   // Representation of a player for the MediaSessionImpl.
   struct PlayerIdentifier {
@@ -594,8 +592,6 @@ class MediaSessionImpl : public MediaSession,
 
   // The last updated |MediaPosition| that was sent to |observers_|.
   std::optional<media_session::MediaPosition> position_;
-
-  MediaSessionUmaHelper uma_helper_;
 
   // The ducking state of this media session. The initial value is |false|, and
   // is set to |true| after StartDucking(), and will be set to |false| after

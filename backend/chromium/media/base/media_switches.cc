@@ -961,9 +961,6 @@ BASE_FEATURE(kMediaOptimizer,
              "JointMediaOptimizer",
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enable aggregate power measurement for media playback.
-BASE_FEATURE(kMediaPowerExperiment, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables audio ducking.
 BASE_FEATURE(kAudioDucking, base::FEATURE_ENABLED_BY_DEFAULT);
 // 0 = no attenuation
