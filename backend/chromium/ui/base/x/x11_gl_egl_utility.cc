@@ -8,7 +8,6 @@
 
 #include "ui/base/x/x11_util.h"
 #include "ui/gfx/x/visual_manager.h"
-#include "ui/gl/gl_surface_egl.h"
 
 #ifndef EGL_ANGLE_x11_visual
 #define EGL_ANGLE_x11_visual 1
@@ -59,16 +58,11 @@ void GetPlatformExtraDisplayAttribs(EGLenum platform_type,
 
 void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
                                             EGLint* buffer_size) {
-  // If we're using ANGLE_NULL, we may not have a display, in which case we
-  // can't use XVisualManager.
-  if (gl::GLSurfaceEGL::GetGLDisplayEGL()->GetNativeDisplay().GetDisplay() !=
-      EGL_DEFAULT_DISPLAY) {
-    uint8_t depth;
-    x11::Connection::Get()->GetOrCreateVisualManager().ChooseVisualForWindow(
-        true, nullptr, &depth, nullptr, nullptr);
-    *buffer_size = depth;
-    *alpha_size = *buffer_size == 32 ? 8 : 0;
-  }
+  uint8_t depth;
+  x11::Connection::Get()->GetOrCreateVisualManager().ChooseVisualForWindow(
+      true, nullptr, &depth, nullptr, nullptr);
+  *buffer_size = depth;
+  *alpha_size = *buffer_size == 32 ? 8 : 0;
 }
 
 }  // namespace ui

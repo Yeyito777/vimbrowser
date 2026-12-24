@@ -34,7 +34,6 @@
 #include "ui/gl/gl_display_egl_util.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_surface_presentation_helper.h"
-#include "ui/gl/gl_surface_stub.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/scoped_make_current.h"
 #include "ui/gl/sync_control_vsync_provider.h"

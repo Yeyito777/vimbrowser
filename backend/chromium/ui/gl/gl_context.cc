@@ -522,7 +522,9 @@ CurrentGL* GLContext::GetCurrentGL() {
 void GLContext::ReinitializeDynamicBindings() {
   DCHECK(IsCurrent(nullptr));
   dynamic_bindings_initialized_ = false;
-  ResetExtensions();
+  extensions_.clear();
+  extensions_string_.clear();
+  extensions_initialized_ = false;
   InitializeDynamicBindings();
 }
 
@@ -642,12 +644,6 @@ scoped_refptr<GLContext> InitializeGLContext(scoped_refptr<GLContext> context,
   if (!context->Initialize(compatible_surface, attribs))
     return nullptr;
   return context;
-}
-
-void GLContext::ResetExtensions() {
-  extensions_.clear();
-  extensions_string_.clear();
-  extensions_initialized_ = false;
 }
 
 }  // namespace gl
