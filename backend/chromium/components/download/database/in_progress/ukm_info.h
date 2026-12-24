@@ -11,11 +11,11 @@
 
 namespace download {
 
-// Contains information for UKM reporting.
+// Contains what is known about where a download came from.
 struct UkmInfo {
  public:
   UkmInfo();
-  UkmInfo(DownloadSource download_source, int64_t ukm_download_id);
+  explicit UkmInfo(DownloadSource download_source);
   UkmInfo(const UkmInfo& other);
   ~UkmInfo();
 
@@ -23,10 +23,6 @@ struct UkmInfo {
 
   // The source that triggered the download.
   DownloadSource download_source = DownloadSource::UNKNOWN;
-
-  // Unique ID that tracks the download UKM entry, where 0 means the
-  // download_id is not yet initialized.
-  uint64_t ukm_download_id = 0;
 };
 
 }  // namespace download

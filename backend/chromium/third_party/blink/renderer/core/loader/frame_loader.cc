@@ -46,7 +46,6 @@
 #include "base/trace_event/typed_macros.h"
 #include "base/unguessable_token.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/metrics/public/cpp/metrics_utils.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
@@ -238,7 +237,6 @@ void FrameLoader::Init(
     const DocumentToken& document_token,
     std::unique_ptr<PolicyContainer> policy_container,
     const StorageKey& storage_key,
-    ukm::SourceId document_ukm_source_id,
     const KURL& creator_base_url,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
   DCHECK(policy_container);
@@ -254,7 +252,6 @@ void FrameLoader::Init(
   navigation_params->document_token = document_token;
   navigation_params->frame_policy =
       frame_->Owner() ? frame_->Owner()->GetFramePolicy() : FramePolicy();
-  navigation_params->document_ukm_source_id = document_ukm_source_id;
   if (base::FeatureList::IsEnabled(
           blink::features::kUseSandboxTokenForOriginDerivation)) {
     if ((policy_container->GetPolicies().sandbox_flags &

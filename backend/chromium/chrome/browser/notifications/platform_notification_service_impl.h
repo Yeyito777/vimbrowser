@@ -64,8 +64,6 @@ class PlatformNotificationServiceImpl
   void ScheduleTrigger(base::Time timestamp) override;
   base::Time ReadNextTriggerTimestamp() override;
   int64_t ReadNextPersistentNotificationId() override;
-  void RecordNotificationUkmEvent(
-      const content::NotificationDatabaseData& data) override;
 
  private:
   void Shutdown() override;

@@ -62,7 +62,6 @@
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "net/base/url_util.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
@@ -1911,8 +1910,8 @@ ServiceWorkerContextWrapper::GetLoaderFactoryForBrowserInitiatedRequest(
       ChildProcessHost::kInvalidUniqueID,
       ContentBrowserClient::URLLoaderFactoryType::kServiceWorkerScript,
       scope_origin, net::IsolationInfo(),
-      /*navigation_id=*/std::nullopt, ukm::kInvalidSourceIdObj, factory_builder,
-      &header_client, &bypass_redirect_checks,
+      /*navigation_id=*/std::nullopt, factory_builder, &header_client,
+      &bypass_redirect_checks,
       /*disable_secure_dns=*/nullptr,
       /*factory_override=*/nullptr,
       /*navigation_response_task_runner=*/nullptr);

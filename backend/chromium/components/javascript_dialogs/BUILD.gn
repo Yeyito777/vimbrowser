@@ -28,8 +28,6 @@ static_library("javascript_dialogs") {
     "//content/public/browser",
     "//content/public/common",
     "//net",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//skia",
     "//ui/base",
     "//ui/gfx",

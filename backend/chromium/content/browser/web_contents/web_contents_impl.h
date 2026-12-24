@@ -1285,8 +1285,6 @@ class CONTENT_EXPORT WebContentsImpl
     return ownership_location_;
   }
 
-  bool IsPopup() const override;
-
   WebContents* GetDocumentPictureInPictureOpener();
 
  private:
@@ -1649,13 +1647,6 @@ class CONTENT_EXPORT WebContentsImpl
   // the value returned by GetLastActiveTimeTicks().
   void UpdateVisibilityAndNotifyPageAndView(Visibility new_visibility,
                                             bool is_activity = true);
-
-  // Returns UKM source id for the currently displayed page.
-  // Intentionally kept private, prefer using
-  // render_frame_host->GetPageUkmSourceId() if you already have a
-  // |render_frame_host| reference or
-  // GetPrimaryMainFrame()->GetPageUkmSourceId() if you don't.
-  ukm::SourceId GetCurrentPageUkmSourceId() override;
 
   // Bit mask to indicate what types of RenderViewHosts to be returned in
   // ForEachRenderViewHost.
@@ -2175,9 +2166,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // Indicates accessibility had an unrecoverable error.
   bool unrecoverable_accessibility_error_ = false;
-
-  // Whether this contents represents a window initially opened as a new popup.
-  bool is_popup_{false};
 
   // Whether this contents has enabled draggable region calculation in the
   // primary main frame.

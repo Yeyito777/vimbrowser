@@ -24,7 +24,6 @@
 #include "components/url_formatter/spoof_checks/top_domains/top_domain_util.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/url_util.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/url_constants.h"
 
 using lookalikes::DomainInfo;

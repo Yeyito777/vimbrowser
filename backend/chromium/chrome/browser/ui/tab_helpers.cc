@@ -35,14 +35,12 @@
 #include "chrome/browser/storage_access_api/storage_access_api_service_impl.h"
 #include "chrome/browser/storage_access_api/storage_access_api_tab_helper.h"
 #include "chrome/browser/tpcd/metadata/devtools_observer.h"
-#include "chrome/browser/ui/blocked_content/framebust_block_tab_helper.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
 #include "chrome/browser/ui/javascript_dialogs/javascript_tab_modal_dialog_manager_delegate_desktop.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/common/buildflags.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
-#include "components/blocked_content/popup_opener_tab_helper.h"
 #include "components/captive_portal/core/buildflags.h"
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
@@ -116,9 +114,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   }
   permissions::PermissionRequestManager::CreateForWebContents(web_contents);
   blocked_content::PopupBlockerTabHelper::CreateForWebContents(web_contents);
-  blocked_content::PopupOpenerTabHelper::CreateForWebContents(
-      web_contents, base::DefaultTickClock::GetInstance(),
-      HostContentSettingsMapFactory::GetForProfile(profile));
   if (predictors::LoadingPredictorFactory::GetForProfile(profile)) {
     predictors::LoadingPredictorTabHelper::CreateForWebContents(web_contents);
   }
@@ -141,7 +136,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
       web_contents);
   OneTimePermissionsTrackerHelper::CreateForWebContents(web_contents);
 
-  FramebustBlockTabHelper::CreateForWebContents(web_contents);
   javascript_dialogs::TabModalDialogManager::CreateForWebContents(
       web_contents,
       std::make_unique<JavaScriptTabModalDialogManagerDelegateDesktop>(

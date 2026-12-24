@@ -12,13 +12,11 @@ OriginTrialStatusChangeDetails::OriginTrialStatusChangeDetails(
     const url::Origin& origin,
     const std::string& partition_site,
     bool match_subdomains,
-    bool enabled,
-    std::optional<ukm::SourceId> source_id)
+    bool enabled)
     : origin(origin),
       partition_site(partition_site),
       match_subdomains(match_subdomains),
-      enabled(enabled),
-      source_id(source_id) {}
+      enabled(enabled) {}
 
 OriginTrialStatusChangeDetails::OriginTrialStatusChangeDetails(
     const OriginTrialStatusChangeDetails&) = default;

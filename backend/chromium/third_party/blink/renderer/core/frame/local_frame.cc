@@ -396,7 +396,6 @@ void LocalFrame::Init(
     const DocumentToken& document_token,
     std::unique_ptr<PolicyContainer> policy_container,
     const StorageKey& storage_key,
-    ukm::SourceId document_ukm_source_id,
     const KURL& creator_base_url,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
   if (!policy_container)
@@ -409,8 +408,7 @@ void LocalFrame::Init(
 
   SetOpenerDoNotNotify(opener);
   loader_.Init(document_token, std::move(policy_container), storage_key,
-               document_ukm_source_id, creator_base_url,
-               std::move(sandbox_origin_token));
+               creator_base_url, std::move(sandbox_origin_token));
 }
 
 void LocalFrame::SetView(LocalFrameView* view) {

@@ -13,7 +13,6 @@
 #include "content/common/content_export.h"
 #include "content/common/features.h"
 #include "content/public/browser/global_routing_id.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "url/origin.h"
@@ -24,12 +23,10 @@ using DeviceIdCallback = base::OnceCallback<void(const std::string&)>;
 
 class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
  public:
-  MediaDeviceSaltAndOrigin(
-      std::string device_id_salt,
-      url::Origin origin,
-      std::string group_id_salt = std::string(),
-      bool is_background = false,
-      std::optional<ukm::SourceId> ukm_source_id = std::nullopt);
+  MediaDeviceSaltAndOrigin(std::string device_id_salt,
+                           url::Origin origin,
+                           std::string group_id_salt = std::string(),
+                           bool is_background = false);
 
   MediaDeviceSaltAndOrigin(const MediaDeviceSaltAndOrigin& other);
   MediaDeviceSaltAndOrigin& operator=(const MediaDeviceSaltAndOrigin& other);
@@ -44,18 +41,12 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
   const std::string& device_id_salt() const { return device_id_salt_; }
   const std::string& group_id_salt() const { return group_id_salt_; }
   const url::Origin& origin() const { return origin_; }
-  const std::optional<ukm::SourceId>& ukm_source_id() const {
-    return ukm_source_id_;
-  }
   bool is_background() const { return is_background_; }
 
   void set_device_id_salt(std::string salt) {
     device_id_salt_ = std::move(salt);
   }
   void set_group_id_salt(std::string salt) { group_id_salt_ = std::move(salt); }
-  void set_ukm_source_id(std::optional<ukm::SourceId> ukm_source_id) {
-    ukm_source_id_ = std::move(ukm_source_id);
-  }
   void set_origin(url::Origin origin) { origin_ = std::move(origin); }
   void set_is_background(bool is_background) { is_background_ = is_background; }
 
@@ -64,8 +55,6 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
   std::string group_id_salt_;
   // Last committed origin of the frame making a media device request.
   url::Origin origin_;
-  // ukm::SourceId of the main frame making the media device request.
-  std::optional<ukm::SourceId> ukm_source_id_;
   bool is_background_;
 };
 

@@ -5,7 +5,6 @@ include_rules = [
   "+content/public/browser",
   "+content/public/common",
   "+net/base",
-  "+services/metrics/public/cpp",
   "+ui/aura",
   "+ui/base",
   "+ui/gfx",

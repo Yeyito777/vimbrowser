@@ -10,7 +10,6 @@ include_rules = [
   "+sandbox/mac",
 
   "+services/media_session",
-  "+services/metrics",
   "+services/service_manager",
 
   # media/mojo is not part of "media" target and should not use MEDIA_EXPORT.

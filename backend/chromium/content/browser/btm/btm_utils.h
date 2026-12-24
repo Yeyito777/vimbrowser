@@ -134,10 +134,6 @@ inline bool operator==(const StateValue& lhs, const StateValue& rhs) {
                   rhs.web_authn_assertion_times);
 }
 
-// Return the number of seconds in `delta`, clamped to [0, 10].
-// i.e. 11 linearly-sized buckets.
-CONTENT_EXPORT int64_t BucketizeBtmBounceDelay(base::TimeDelta delta);
-
 // Returns an opaque value representing the "privacy boundary" that the URL
 // belongs to. Currently returns eTLD+1, but this is an implementation detail
 // and may change.

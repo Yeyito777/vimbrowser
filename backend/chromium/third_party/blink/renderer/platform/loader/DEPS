@@ -11,7 +11,6 @@ include_rules = [
     "+net/base/net_errors.h",
     "+net/traffic_annotation/network_traffic_annotation_test_helper.h",
     "+net/url_request/redirect_info.h",
-    "+services/metrics/public", # for UKM API
     "+third_party/blink/renderer/platform/allow_discouraged_type.h",
     "+third_party/blink/renderer/platform/back_forward_cache_buffer_limit_tracker.h",
     "+third_party/blink/renderer/platform/back_forward_cache_utils.h",

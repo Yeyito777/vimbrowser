@@ -522,13 +522,10 @@ void ServiceWorkerClientOwner::OnContainerHostReceiverDisconnected() {
 
 void ServiceWorkerContextCore::OnClientDestroyed(
     ServiceWorkerClient& service_worker_client) {
-  observer_list_->Notify(
-      FROM_HERE, &ServiceWorkerContextCoreObserver::OnClientDestroyed,
-      service_worker_client.container_host()
-          ? service_worker_client.container_host()->ukm_source_id()
-          : ukm::kInvalidSourceId,
-      service_worker_client.GetUrlForScopeMatch(),
-      service_worker_client.GetClientType());
+  observer_list_->Notify(FROM_HERE,
+                         &ServiceWorkerContextCoreObserver::OnClientDestroyed,
+                         service_worker_client.GetUrlForScopeMatch(),
+                         service_worker_client.GetClientType());
 }
 
 void ServiceWorkerClientOwner::DestroyServiceWorkerClient(
@@ -713,7 +710,6 @@ void ServiceWorkerContextCore::NotifyClientIsExecutionReady(
   CHECK(service_worker_client.is_execution_ready());
   observer_list_->Notify(
       FROM_HERE, &ServiceWorkerContextCoreObserver::OnClientIsExecutionReady,
-      service_worker_client.container_host()->ukm_source_id(),
       service_worker_client.GetUrlForScopeMatch(),
       service_worker_client.GetClientType());
 }
@@ -1454,8 +1450,7 @@ ScopedServiceWorkerClient::CommitResponseAndRelease(
     mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
         coep_reporter,
     mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-        dip_reporter,
-    ukm::SourceId ukm_source_id) {
+        dip_reporter) {
   if (!service_worker_client_) {
     return {};
   }
@@ -1464,7 +1459,7 @@ ScopedServiceWorkerClient::CommitResponseAndRelease(
       service_worker_client_->CommitResponse(
           base::PassKey<ScopedServiceWorkerClient>(), std::move(rfh_id),
           policy_container_policies, std::move(coep_reporter),
-          std::move(dip_reporter), std::move(ukm_source_id));
+          std::move(dip_reporter));
 
   blink::mojom::ControllerServiceWorkerInfoPtr controller;
   if (service_worker_client_->controller()) {

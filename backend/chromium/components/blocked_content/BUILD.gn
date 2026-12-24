@@ -9,10 +9,6 @@ source_set("blocked_content") {
     "popup_blocker_tab_helper.cc",
     "popup_blocker_tab_helper.h",
     "popup_navigation_delegate.h",
-    "popup_opener_tab_helper.cc",
-    "popup_opener_tab_helper.h",
-    "popup_tracker.cc",
-    "popup_tracker.h",
     "pref_names.cc",
     "pref_names.h",
     "url_list_manager.cc",
@@ -29,7 +25,6 @@ source_set("blocked_content") {
     "//components/safe_browsing/core/browser/db:util",
     "//components/user_prefs",
     "//content/public/browser",
-    "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public/common",
   ]
 }

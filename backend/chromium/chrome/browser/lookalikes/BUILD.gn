@@ -26,7 +26,6 @@ source_set("lookalikes") {
     "//components/url_formatter",
     "//content/public/browser",
     "//content/public/common",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//url",
   ]
 
@@ -62,7 +61,6 @@ source_set("impl") {
     "//components/url_formatter/spoof_checks/top_domains:common",
     "//components/url_formatter/spoof_checks/top_domains:top_bucket_domains_header",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/base",
   ]
 }

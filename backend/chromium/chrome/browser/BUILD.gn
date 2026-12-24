@@ -1062,8 +1062,6 @@ static_library("browser") {
     "//services/device/public/cpp/geolocation",
     "//services/device/public/mojom",
     "//services/media_session/public/mojom",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/network:network_service",
     "//services/network/public/cpp",
     "//services/network/public/mojom",

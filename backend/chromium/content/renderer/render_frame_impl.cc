@@ -126,7 +126,6 @@
 #include "net/http/http_request_headers.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_util.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/not_implemented_url_loader_factory.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
@@ -513,8 +512,6 @@ void FillNavigationParamsRequest(
       common_params.initiator_origin_trial_features.end()};
 
   navigation_params->was_discarded = commit_params.was_discarded;
-  navigation_params->document_ukm_source_id =
-      commit_params.document_ukm_source_id;
 
   navigation_params->prefetched_signed_exchanges = base::ToVector(
       commit_params.prefetched_signed_exchanges, [](const auto& exchange) {
@@ -3234,7 +3231,6 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
     const blink::WebFrameOwnerProperties& frame_owner_properties,
     blink::FrameOwnerElementType frame_owner_element_type,
     blink::WebPolicyContainerBindParams policy_container_bind_params,
-    ukm::SourceId document_ukm_source_id,
     FinishChildFrameCreationFn finish_creation) {
   // Tracing analysis uses this to find main frames when this value is
   // IPC::mojom::kRoutingIdNone, and build the frame tree otherwise.
@@ -3295,7 +3291,7 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
       associated_interface_provider.InitWithNewEndpointAndPassReceiver(), scope,
       name.Utf8(), frame_unique_name, is_created_by_script, frame_policy,
       blink::mojom::FrameOwnerProperties::From(frame_owner_properties),
-      frame_owner_element_type, document_ukm_source_id);
+      frame_owner_element_type);
 
   // Create the RenderFrame and WebLocalFrame, linking the two.
   RenderFrameImpl* child_render_frame = RenderFrameImpl::Create(

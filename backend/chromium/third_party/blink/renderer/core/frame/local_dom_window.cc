@@ -2441,11 +2441,6 @@ bool LocalDOMWindow::IsIsolatedContext() const {
   return Agent::IsIsolatedContext();
 }
 
-ukm::SourceId LocalDOMWindow::UkmSourceID() const {
-  DCHECK(document_);
-  return document_->UkmSourceID();
-}
-
 void LocalDOMWindow::SetStorageKey(const BlinkStorageKey& storage_key) {
   storage_key_ = storage_key;
 }

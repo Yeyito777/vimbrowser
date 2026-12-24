@@ -50,7 +50,6 @@ source_set("predictors") {
     "//components/sqlite_proto",
     "//content/public/browser",
     "//net",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/mojom",
     "//third_party/blink/public/common:headers",
     "//url",

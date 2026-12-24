@@ -55,7 +55,7 @@ PaintWorkletGlobalScopeProxy::PaintWorkletGlobalScopeProxy(
       window->GetFrame()->Loader().CreateWorkerCodeCacheHost(),
       mojo::NullRemote() /* blob_url_store */, BeginFrameProviderParams(),
       nullptr /* parent_permissions_policy */, window->GetAgentClusterID(),
-      ukm::kInvalidSourceId, window->GetExecutionContextToken(),
+      window->GetExecutionContextToken(),
       window->CrossOriginIsolatedCapability(), window->IsIsolatedContext());
   global_scope_ = PaintWorkletGlobalScope::Create(
       frame, std::move(creation_params), *reporting_proxy_);

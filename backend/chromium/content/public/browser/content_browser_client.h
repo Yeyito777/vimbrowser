@@ -57,7 +57,6 @@
 #include "net/cookies/cookie_partition_key.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom-forward.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/mojom/ip_address_space.mojom-forward.h"
@@ -1587,10 +1586,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // |navigation_id| is valid iff |type| is |kNavigation|. It corresponds to the
   // Navigation ID returned by NavigationHandle::GetNavigationId().
   //
-  // |ukm_source_id| can be used to record UKM events associated with the
-  // page or worker this URLLoaderFactory is intended for (it may be
-  // ukm::kInvalidSourceIdObj if there is no such ID available).
-  //
   // |factory_builder| is used to add interceptors for requests for the
   // URLLoaderFactory.
   //
@@ -1634,7 +1629,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const url::Origin& request_initiator,
       const net::IsolationInfo& isolation_info,
       std::optional<int64_t> navigation_id,
-      ukm::SourceIdObj ukm_source_id,
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,

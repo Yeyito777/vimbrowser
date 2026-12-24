@@ -52,7 +52,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/mojom/base/text_direction.mojom-blink.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink-forward.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
@@ -811,15 +810,6 @@ Document::Document(const DocumentInit& initializer,
           this,
           &Document::ElementDataCacheClearTimerFired),
       document_animations_(MakeGarbageCollected<DocumentAnimations>(this)),
-      // Use the source id from the document initializer if it is available.
-      // Otherwise, generate a new source id to cover any cases that don't
-      // receive a valid source id, this for example includes but is not limited
-      // to SVGImage which does not have an associated RenderFrameHost. No URLs
-      // will be associated to this source id. No DocumentCreated events will be
-      // created either.
-      ukm_source_id_(initializer.UkmSourceId() == ukm::kInvalidSourceId
-                         ? ukm::AssignNewSourceId()
-                         : initializer.UkmSourceId()),
       viewport_data_(MakeGarbageCollected<ViewportData>(*this)),
       is_for_external_handler_(initializer.IsForExternalHandler()),
       base_auction_nonce_(initializer.BaseAuctionNonce()),
@@ -7510,10 +7500,6 @@ HTMLLinkElement* Document::LinkCanonical() const {
   return GetLinkElement(this, [](HTMLLinkElement& link_element) {
     return link_element.RelAttribute().IsCanonical();
   });
-}
-
-ukm::SourceId Document::UkmSourceID() const {
-  return ukm_source_id_;
 }
 
 void Document::MaybeRecordSvgImageProcessingTime(

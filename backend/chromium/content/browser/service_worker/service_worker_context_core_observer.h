@@ -132,13 +132,11 @@ class ServiceWorkerContextCoreObserver {
   // Called when a container host representing a client is execution ready. See
   // https://html.spec.whatwg.org/multipage/webappapis.html#concept-environment-execution-ready-flag
   virtual void OnClientIsExecutionReady(
-      ukm::SourceId source_id,
       const GURL& url,
       blink::mojom::ServiceWorkerClientType type) {}
 
   // Called when a container host representing a client is destroyed.
-  virtual void OnClientDestroyed(ukm::SourceId source_id,
-                                 const GURL& url,
+  virtual void OnClientDestroyed(const GURL& url,
                                  blink::mojom::ServiceWorkerClientType type) {}
 
   // Called when a Service Worker opens a new window.

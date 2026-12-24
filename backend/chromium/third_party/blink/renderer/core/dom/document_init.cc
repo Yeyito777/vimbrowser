@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/dom/document_init.h"
 
 #include "base/uuid.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom-blink.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -263,11 +262,6 @@ DocumentInit& DocumentInit::WithFallbackBaseURL(const KURL& fallback_base_url) {
 
 DocumentInit& DocumentInit::WithJavascriptURL(bool is_for_javascript_url) {
   is_for_javascript_url_ = is_for_javascript_url;
-  return *this;
-}
-
-DocumentInit& DocumentInit::WithUkmSourceId(ukm::SourceId ukm_source_id) {
-  ukm_source_id_ = ukm_source_id;
   return *this;
 }
 

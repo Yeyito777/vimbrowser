@@ -43,7 +43,6 @@ namespace {
 void GotSalt(const std::string& frame_salt,
              const url::Origin& origin,
              bool is_background,
-             std::optional<ukm::SourceId> source_id,
              MediaDeviceSaltAndOriginCallback callback,
              bool are_persistent_device_ids_allowed,
              const std::string& salt) {
@@ -60,7 +59,7 @@ void GotSalt(const std::string& frame_salt,
 
   MediaDeviceSaltAndOrigin salt_and_origin(std::move(device_id_salt), origin,
                                            std::move(group_id_salt),
-                                           is_background, std::move(source_id));
+                                           is_background);
   std::move(callback).Run(salt_and_origin);
 }
 
@@ -96,16 +95,13 @@ MediaDeviceType ConvertToMediaDeviceType(MediaStreamType stream_type) {
 
 }  // namespace
 
-MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(
-    std::string device_id_salt,
-    url::Origin origin,
-    std::string group_id_salt,
-    bool is_background,
-    std::optional<ukm::SourceId> ukm_source_id)
+MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(std::string device_id_salt,
+                                                   url::Origin origin,
+                                                   std::string group_id_salt,
+                                                   bool is_background)
     : device_id_salt_(std::move(device_id_salt)),
       group_id_salt_(std::move(group_id_salt)),
       origin_(std::move(origin)),
-      ukm_source_id_(std::move(ukm_source_id)),
       is_background_(is_background) {}
 
 MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(
@@ -137,7 +133,6 @@ void GetMediaDeviceSaltAndOrigin(GlobalRenderFrameHostId render_frame_host_id,
 
   net::SiteForCookies site_for_cookies = frame_host->ComputeSiteForCookies();
   url::Origin origin = frame_host->GetLastCommittedOrigin();
-  std::optional<ukm::SourceId> source_id = frame_host->GetPageUkmSourceId();
   WebContents* web_contents = WebContents::FromRenderFrameHost(frame_host);
   bool is_background = web_contents && web_contents->IsNeverComposited();
   std::string frame_salt = frame_host->GetMediaDeviceIDSaltBase();
@@ -145,7 +140,7 @@ void GetMediaDeviceSaltAndOrigin(GlobalRenderFrameHostId render_frame_host_id,
   GetContentClient()->browser()->GetMediaDeviceIDSalt(
       frame_host, site_for_cookies, frame_host->GetStorageKey(),
       base::BindOnce(&GotSalt, std::move(frame_salt), std::move(origin),
-                     is_background, std::move(source_id), std::move(callback)));
+                     is_background, std::move(callback)));
 }
 
 blink::WebMediaDeviceInfo TranslateMediaDeviceInfo(

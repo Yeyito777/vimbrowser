@@ -296,7 +296,6 @@ source_set("headers") {
     ":preloading_headers",
     "//base",
     "//mojo/public/cpp/bindings",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/cpp",
     "//services/network/public/mojom:mojom_permissions_policy",
     "//skia",

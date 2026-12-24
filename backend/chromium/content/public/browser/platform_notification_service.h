@@ -87,10 +87,6 @@ class CONTENT_EXPORT PlatformNotificationService {
   // Reads the value of the next persistent notification ID from the profile and
   // increments the value, as it is called once per notification write.
   virtual int64_t ReadNextPersistentNotificationId() = 0;
-
-  // Records a given notification to UKM.
-  virtual void RecordNotificationUkmEvent(
-      const NotificationDatabaseData& data) = 0;
 };
 
 }  // namespace content

@@ -140,11 +140,6 @@ struct EmbeddedWorkerStartParams {
   // persistent across worker restarts.
   ServiceWorkerToken service_worker_token;
 
-  // The UKM SourceId associated with the service worker. This persists across
-  // service worker restarts, but not browser restarts. It is distinct from the
-  // IDs associated with the connected clients.
-  int64 ukm_source_id;
-
   // Information of the worker's main script.
   // Valid only when the service worker is new and the script needs to be loaded
   // from the network.

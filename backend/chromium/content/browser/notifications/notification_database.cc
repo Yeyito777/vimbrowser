@@ -145,9 +145,8 @@ void UpdateNotificationTimestamps(NotificationDatabaseData* data) {
 
 }  // namespace
 
-NotificationDatabase::NotificationDatabase(const base::FilePath& path,
-                                           UkmCallback callback)
-    : path_(path), record_notification_to_ukm_callback_(std::move(callback)) {}
+NotificationDatabase::NotificationDatabase(const base::FilePath& path)
+    : path_(path) {}
 
 NotificationDatabase::~NotificationDatabase() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -346,13 +345,6 @@ NotificationDatabase::Status NotificationDatabase::DeleteNotificationData(
   DCHECK(!notification_id.empty());
   DCHECK(origin.is_valid());
 
-  NotificationDatabaseData data;
-  Status status = ReadNotificationData(notification_id, origin, &data);
-  if (status == STATUS_OK && record_notification_to_ukm_callback_) {
-    GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE, base::BindOnce(record_notification_to_ukm_callback_, data));
-  }
-
   leveldb::WriteBatch batch;
   batch.Delete(CreateDataKey(origin, notification_id));
   batch.Delete(CreateResourcesKey(origin, notification_id));
@@ -517,12 +509,6 @@ NotificationDatabase::DeleteAllNotificationDataInternal(
         notification_database_data.service_worker_registration_id !=
             service_worker_registration_id) {
       continue;
-    }
-
-    if (record_notification_to_ukm_callback_) {
-      GetUIThreadTaskRunner({})->PostTask(
-          FROM_HERE, base::BindOnce(record_notification_to_ukm_callback_,
-                                    notification_database_data));
     }
 
     std::string notification_id = notification_database_data.notification_id;

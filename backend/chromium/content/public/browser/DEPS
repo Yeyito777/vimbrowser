@@ -11,7 +11,6 @@ include_rules = [
   "+services/data_decoder/public",
   "+services/device/public",
   "+services/media_session/public",
-  "+services/metrics/public/cpp",
   "+services/network/public/cpp",
   "+services/resource_coordinator/public",
   "+services/tracing/public",

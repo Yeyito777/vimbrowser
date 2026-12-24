@@ -13,7 +13,6 @@
 #include "base/functional/callback_forward.h"
 #include "base/time/time.h"
 #include "content/common/content_export.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/gurl.h"
 
 namespace content {
@@ -37,26 +36,18 @@ enum class BtmDataAccessType {
 struct CONTENT_EXPORT BtmRedirectChain {
  public:
   BtmRedirectChain(const GURL& initial_url,
-                   ukm::SourceId initial_source_id,
                    const GURL& final_url,
-                   ukm::SourceId final_source_id,
                    size_t length,
                    bool is_partial_chain,
                    bool are_3pcs_generally_enabled);
   BtmRedirectChain(const BtmRedirectChain&);
   ~BtmRedirectChain();
 
-  // A randomly-generated ID to associate redirects within the same chain for
-  // metrics reporting.
-  const int32_t chain_id;
-
   const GURL initial_url;
-  const ukm::SourceId initial_source_id;
   // The eTLD+1 of initial_url, cached.
   const std::string initial_site;
 
   const GURL final_url;
-  const ukm::SourceId final_source_id;
   // The eTLD+1 of final_url, cached.
   const std::string final_site;
 
@@ -78,7 +69,6 @@ struct CONTENT_EXPORT BtmRedirect {
  public:
   static std::unique_ptr<BtmRedirect> CreateForServer(
       const GURL& redirector_url,
-      ukm::SourceId redirector_source_id,
       BtmDataAccessType access_type,
       base::Time time,
       bool was_response_cached,
@@ -87,10 +77,8 @@ struct CONTENT_EXPORT BtmRedirect {
 
   static std::unique_ptr<BtmRedirect> CreateForClient(
       const GURL& redirector_url,
-      ukm::SourceId redirector_source_id,
       BtmDataAccessType access_type,
       base::Time time,
-      base::TimeDelta client_bounce_delay,
       bool has_sticky_activation,
       bool web_authn_assertion_request_succeeded);
 
@@ -104,7 +92,6 @@ struct CONTENT_EXPORT BtmRedirect {
   // the case of a client redirect, the URL of the page that initiated the
   // navigation e.g. called `window.location.href = "https://foo.example";`
   const GURL redirector_url;
-  const ukm::SourceId redirector_source_id;
   const std::string site;  // The cached result of GetSiteForBtm(url).
   const BtmRedirectType redirect_type;
   BtmDataAccessType
@@ -115,16 +102,10 @@ struct CONTENT_EXPORT BtmRedirect {
   // later:
   std::optional<bool> site_had_user_activation;
   std::optional<bool> site_had_webauthn_assertion;
-  std::optional<size_t> chain_index;
-  // See BtmRedirectChain::chain_id.
-  std::optional<int32_t> chain_id;
   std::optional<bool> has_3pc_exception;
 
   // The following properties are only applicable for client-side redirects:
 
-  // For client redirects, the time between the previous page committing
-  // and the redirect navigation starting. (For server redirects, zero)
-  const base::TimeDelta client_bounce_delay;
   // For client redirects, whether the user ever interacted with the page during
   // this navigation.
   const bool has_sticky_activation;
@@ -139,11 +120,9 @@ struct CONTENT_EXPORT BtmRedirect {
 
  private:
   BtmRedirect(const GURL& redirector_url,
-              ukm::SourceId redirector_source_id,
               BtmRedirectType redirect_type,
               BtmDataAccessType access_type,
               base::Time time,
-              base::TimeDelta client_bounce_delay,
               bool has_sticky_activation,
               bool web_authn_assertion_request_succeeded,
               bool was_response_cached,

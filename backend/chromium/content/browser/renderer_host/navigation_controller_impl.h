@@ -962,7 +962,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       bool replace_entry,
       bool previous_document_had_history_intervention_activation,
       bool is_renderer_initiated,
-      ukm::SourceId previous_page_load_ukm_source_id,
       RenderFrameHostImpl* source_rfh_for_report);
 
   // This function sets all same document entries with the same value

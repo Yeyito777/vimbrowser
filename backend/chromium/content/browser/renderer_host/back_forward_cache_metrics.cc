@@ -8,10 +8,7 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/metrics_hashes.h"
 #include "base/metrics/sparse_histogram.h"
-#include "base/strings/stringprintf.h"
-#include "components/back_forward_cache/disabled_reason_id.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
@@ -25,9 +22,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_details.h"
 #include "content/public/browser/reload_type.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "ui/accessibility/ax_event.h"
 #include "url/gurl.h"
@@ -39,17 +33,6 @@ namespace {
 
 // Overridden time for unit tests. Should be accessed only from the main thread.
 base::TickClock* g_mock_time_clock_for_testing = nullptr;
-
-// Reduce the resolution of the longer intervals due to privacy considerations.
-base::TimeDelta ClampTime(base::TimeDelta time) {
-  if (time < base::Seconds(5))
-    return base::Milliseconds(time.InMilliseconds());
-  if (time < base::Minutes(3))
-    return base::Seconds(time.InSeconds());
-  if (time < base::Hours(3))
-    return base::Minutes(time.InMinutes());
-  return base::Hours(time.InHours());
-}
 
 base::TimeTicks Now() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -124,11 +107,6 @@ BackForwardCacheMetrics::BackForwardCacheMetrics(
           std::make_unique<BackForwardCacheCanStoreDocumentResult>()) {}
 
 BackForwardCacheMetrics::~BackForwardCacheMetrics() = default;
-
-void BackForwardCacheMetrics::MainFrameDidStartNavigationToDocument() {
-  if (!started_navigation_timestamp_)
-    started_navigation_timestamp_ = Now();
-}
 
 void BackForwardCacheMetrics::DidCommitNavigation(
     NavigationRequest* navigation,
@@ -239,7 +217,6 @@ void BackForwardCacheMetrics::DidCommitNavigation(
     TRACE_EVENT1("navigation", "HistoryNavigationOutcome", "outcome",
                  page_store_result_->ToString());
     RecordHistoryNavigationUMA(navigation, back_forward_cache_allowed);
-    RecordHistoryNavigationUKM(navigation);
     if (!navigation->IsServedFromBackForwardCache()) {
       devtools_instrumentation::BackForwardCacheNotUsed(
           navigation, page_store_result_.get(), page_store_tree_result_.get());
@@ -257,167 +234,14 @@ void BackForwardCacheMetrics::DidCommitNavigation(
         navigation->GetNavigationId();
   }
 
-  // BackForwardCacheMetrics can be reused in some cases. Reset fields for UKM
+  // BackForwardCacheMetrics can be reused in some cases. Reset the fields
   // for the next navigation.
   page_store_result_ =
       std::make_unique<BackForwardCacheCanStoreDocumentResult>();
   page_store_tree_result_ = nullptr;
   navigated_away_from_main_document_timestamp_ = std::nullopt;
-  started_navigation_timestamp_ = std::nullopt;
   renderer_killed_timestamp_ = std::nullopt;
   browsing_instance_swap_result_ = std::nullopt;
-}
-
-namespace {
-
-void RecordDisabledForRenderFrameHostReasonUKM(ukm::SourceId source_id,
-                                               uint64_t reason) {
-  ukm::builders::BackForwardCacheDisabledForRenderFrameHostReason(source_id)
-      .SetReason2(reason)
-      .Record(ukm::UkmRecorder::Get());
-}
-
-}  // namespace
-
-void BackForwardCacheMetrics::RecordHistoryNavigationUKM(
-    NavigationRequest* navigation) {
-  DCHECK(IsCrossDocumentMainFrameHistoryNavigation(navigation));
-  // We've visited an entry associated with this main frame document before,
-  // so record metrics to determine whether it might be a back-forward cache
-  // hit.
-  ukm::SourceId source_id = ukm::ConvertToSourceId(
-      navigation->GetNavigationId(), ukm::SourceIdType::NAVIGATION_ID);
-  ukm::builders::HistoryNavigation builder(source_id);
-  if (last_committed_cross_document_main_frame_navigation_id_ != -1) {
-    // Only record `last_committed_cross_document_main_frame_navigation_id_`
-    // when it's set. It won't be set if the NavigationEntry this history
-    // navigation is targeting hasn't been navigated to in this session (e.g.
-    // due to session restore or cloning a tab).
-    builder.SetLastCommittedCrossDocumentNavigationSourceIdForTheSameDocument(
-        ukm::ConvertToSourceId(
-            last_committed_cross_document_main_frame_navigation_id_,
-            ukm::SourceIdType::NAVIGATION_ID));
-  }
-
-  builder.SetMainFrameFeatures(
-      main_frame_features_.GetNth64bitWordBitmask(0).value());
-  auto main_frame_features_2 = main_frame_features_.GetNth64bitWordBitmask(1);
-  if (main_frame_features_2.has_value()) {
-    builder.SetMainFrameFeatures2(main_frame_features_2.value());
-  }
-
-  builder.SetSameOriginSubframesFeatures(
-      same_origin_frames_features_.GetNth64bitWordBitmask(0).value());
-  auto same_origin_frames_features_2 =
-      same_origin_frames_features_.GetNth64bitWordBitmask(1);
-  if (same_origin_frames_features_2.has_value()) {
-    builder.SetSameOriginSubframesFeatures2(
-        same_origin_frames_features_2.value());
-  }
-
-  builder.SetCrossOriginSubframesFeatures(
-      cross_origin_frames_features_.GetNth64bitWordBitmask(0).value());
-  auto cross_origin_frames_features_2 =
-      cross_origin_frames_features_.GetNth64bitWordBitmask(1);
-  if (cross_origin_frames_features_2.has_value()) {
-    builder.SetCrossOriginSubframesFeatures2(
-        cross_origin_frames_features_2.value());
-  }
-  // DidStart notification might be missing for some same-document
-  // navigations. It's good that we don't care about the time in the cache
-  // in that case.
-  if (started_navigation_timestamp_ &&
-      navigated_away_from_main_document_timestamp_) {
-    builder.SetTimeSinceNavigatedAwayFromDocument(
-        ClampTime(started_navigation_timestamp_.value() -
-                  navigated_away_from_main_document_timestamp_.value())
-            .InMilliseconds());
-  }
-
-  builder.SetBackForwardCache_IsServedFromBackForwardCache(
-      navigation->IsServedFromBackForwardCache());
-  builder.SetBackForwardCache_NotRestoredReasons(
-      page_store_result_->not_restored_reasons()
-          .GetNth64bitWordBitmask(0)
-          .value());
-  auto not_restored_reasons_2 =
-      page_store_result_->not_restored_reasons().GetNth64bitWordBitmask(1);
-  if (not_restored_reasons_2.has_value()) {
-    builder.SetBackForwardCache_NotRestoredReasons2(
-        not_restored_reasons_2.value());
-  }
-
-  builder.SetBackForwardCache_BlocklistedFeatures(
-      page_store_result_->blocklisted_features()
-          .GetNth64bitWordBitmask(0)
-          .value());
-  auto blocklisted_features_2 =
-      page_store_result_->blocklisted_features().GetNth64bitWordBitmask(1);
-  if (blocklisted_features_2.has_value()) {
-    builder.SetBackForwardCache_BlocklistedFeatures2(
-        blocklisted_features_2.value());
-  }
-
-  if (browsing_instance_swap_result_) {
-    builder.SetBackForwardCache_BrowsingInstanceNotSwappedReason(
-        static_cast<int64_t>(browsing_instance_swap_result_.value()));
-  }
-
-  builder.SetBackForwardCache_DisabledForRenderFrameHostReasonCount(
-      page_store_result_->disabled_reasons().size());
-
-  builder.Record(ukm::UkmRecorder::Get());
-
-  bool is_disabled_for_extension_messaging = false;
-  std::string blocking_extension_id;
-
-  for (const auto& [reason, associated_source_ids] :
-       page_store_result_->disabled_reasons()) {
-    uint64_t reason_value = MetricValue(reason);
-    // We always record the event under the source id that was obtained from
-    // the navigation.
-    RecordDisabledForRenderFrameHostReasonUKM(source_id, reason_value);
-
-    if (!is_disabled_for_extension_messaging &&
-        reason.id == static_cast<BackForwardCache::DisabledReasonType>(
-                         back_forward_cache::DisabledReasonId::
-                             kExtensionSentMessageToCachedFrame)) {
-      // Only the first extension (ideally, there should be only one)
-      // that triggers `kExtensionSentMessageToCachedFrame` will be recorded in
-      // the message.
-      is_disabled_for_extension_messaging = true;
-      blocking_extension_id = reason.context;
-    }
-
-    for (const auto& associated_source_id : associated_source_ids) {
-      if (associated_source_id.has_value()) {
-        RecordDisabledForRenderFrameHostReasonUKM(associated_source_id.value(),
-                                                  reason_value);
-      }
-    }
-  }
-
-  if (is_disabled_for_extension_messaging) {
-    navigation->GetRenderFrameHost()->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kWarning,
-        base::StringPrintf(
-            "This page was not restored from back/forward cache because a "
-            "content script from the extension with ID %s received a message "
-            "while the page was cached. This behavior will change shortly "
-            "which may break the extension. If you are the developer of the "
-            "extension, see "
-            "https://developer.chrome.com/blog/"
-            "bfcache-extension-messaging-changes.",
-            blocking_extension_id.c_str()));
-  }
-
-  for (const uint64_t reason :
-       page_store_result_->disallow_activation_reasons()) {
-    ukm::builders::BackForwardCacheDisallowActivationReason reason_builder(
-        source_id);
-    reason_builder.SetReason(reason);
-    reason_builder.Record(ukm::UkmRecorder::Get());
-  }
 }
 
 void BackForwardCacheMetrics::MainFrameDidNavigateAwayFromDocument() {
@@ -425,38 +249,6 @@ void BackForwardCacheMetrics::MainFrameDidNavigateAwayFromDocument() {
   // to another main frame document and the current document loses its "last
   // committed" status.
   navigated_away_from_main_document_timestamp_ = Now();
-}
-
-void BackForwardCacheMetrics::RecordFeatureUsage(
-    RenderFrameHostImpl* main_frame) {
-  DCHECK(!main_frame->GetParent());
-
-  main_frame_features_.Clear();
-  same_origin_frames_features_.Clear();
-  cross_origin_frames_features_.Clear();
-
-  CollectFeatureUsageFromSubtree(main_frame,
-                                 main_frame->GetLastCommittedOrigin());
-}
-
-void BackForwardCacheMetrics::CollectFeatureUsageFromSubtree(
-    RenderFrameHostImpl* rfh,
-    const url::Origin& main_frame_origin) {
-  blink::scheduler::WebSchedulerTrackedFeatures features =
-      rfh->GetBackForwardCacheDisablingFeatures();
-  if (!rfh->GetParent()) {
-    main_frame_features_.PutAll(features);
-  } else if (rfh->GetLastCommittedOrigin().IsSameOriginWith(
-                 main_frame_origin)) {
-    same_origin_frames_features_.PutAll(features);
-  } else {
-    cross_origin_frames_features_.PutAll(features);
-  }
-
-  for (size_t i = 0; i < rfh->child_count(); ++i) {
-    CollectFeatureUsageFromSubtree(rfh->child_at(i)->current_frame_host(),
-                                   main_frame_origin);
-  }
 }
 
 void BackForwardCacheMetrics::AddNotRestoredFlattenedReasonsToExistingResult(
@@ -611,7 +403,7 @@ void BackForwardCacheMetrics::RecordHistoryNavigationUMA(
   }
 
   if (back_forward_cache_allowed) {
-    for (const auto& [reason, _] : page_store_result_->disabled_reasons()) {
+    for (const auto& reason : page_store_result_->disabled_reasons()) {
       // Use SparseHistogram instead of other simple macros for metrics. The
       // reasons cannot be represented as a unified enum because they come from
       // multiple sources. At first they were represented as strings but that

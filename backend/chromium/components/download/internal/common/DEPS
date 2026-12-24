@@ -31,7 +31,6 @@ include_rules = [
   "+net/traffic_annotation/network_traffic_annotation_test_helper.h",
   "+net/url_request/referrer_policy.h",
   "+services/device/public/mojom",
-  "+services/metrics/public/cpp",
   "+services/network/public/cpp",
   "+services/network/public/mojom",
   "+services/service_manager/public/cpp",

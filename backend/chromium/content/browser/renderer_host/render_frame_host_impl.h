@@ -113,7 +113,6 @@
 #include "net/base/network_isolation_key.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/net_buildflags.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/cross_origin_opener_policy.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
@@ -220,10 +219,6 @@ class ResourceRequestBody;
 
 namespace ui {
 class BrowserAccessibilityManager;
-}
-
-namespace ukm {
-class UkmRecorder;
 }
 
 namespace features {
@@ -538,7 +533,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsDOMContentLoaded() override;
   void UpdateIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
-  ukm::SourceId GetPageUkmSourceId() override;
   StoragePartitionImpl* GetStoragePartition() override;
   BrowserContext* GetBrowserContext() override;
   void ReportInspectorIssue(blink::mojom::InspectorIssueInfoPtr info) override;
@@ -812,7 +806,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       const blink::FramePolicy& frame_policy,
       const blink::mojom::FrameOwnerProperties& frame_owner_properties,
       blink::FrameOwnerElementType owner_type,
-      ukm::SourceId document_ukm_source_id,
       std::unique_ptr<base::UnguessableToken> sandbox_origin_token = nullptr);
 
   // Update this frame's state at the appropriate time when a navigation
@@ -1671,17 +1664,15 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Prevents this frame (along with its parents/children) from being added to
   // the BackForwardCache. If the frame is already in the cache an eviction is
   // triggered.
-  // For what `source_id` means and when it's set, see `DisabledReasonsMap` from
+  // For what `source_id` means and when it's set, see `DisabledReasons` from
   // `back_forward_cache_can_store_document_result.h`.
-  void DisableBackForwardCache(
-      BackForwardCache::DisabledReason reason,
-      std::optional<ukm::SourceId> source_id = std::nullopt);
+  void DisableBackForwardCache(BackForwardCache::DisabledReason reason);
 
   bool is_evicted_from_back_forward_cache() {
     return is_evicted_from_back_forward_cache_;
   }
 
-  const BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap&
+  const BackForwardCacheCanStoreDocumentResult::DisabledReasons&
   back_forward_cache_disabled_reasons() const {
     return back_forward_cache_disabled_reasons_;
   }
@@ -2254,9 +2245,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
           receiver) override;
   void NotifyStorageAccessed(blink::mojom::StorageTypeAccessed storage_type,
                              bool blocked) override;
-  void RecordWindowProxyUsageMetrics(
-      const blink::FrameToken& target_frame_token,
-      blink::mojom::WindowProxyAccessType access_type) override;
   void InitializeCrashReportContext(
       uint64_t length,
       InitializeCrashReportContextCallback callback) override;
@@ -2900,7 +2888,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                            FindImmediateLocalRoots);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostImplBrowserTest,
                            HasCommittedAnyNavigation);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameHostImplBrowserTest, GetUkmSourceIds);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostManagerTest,
                            CreateRenderViewAfterProcessKillAndClosedProxy);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostManagerTest, DontSelectInvalidFiles);
@@ -3108,8 +3095,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       bool is_created_by_script,
       const blink::FramePolicy& frame_policy,
       blink::mojom::FrameOwnerPropertiesPtr frame_owner_properties,
-      blink::FrameOwnerElementType owner_type,
-      ukm::SourceId document_ukm_source_id) override;
+      blink::FrameOwnerElementType owner_type) override;
   void StartLoadingForAsyncNavigationApiCommit() override;
   void DidCommitSameDocumentNavigation(
       mojom::DidCommitProvisionalLoadParamsPtr params,
@@ -3225,7 +3211,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // crashes.
   bool CreateNetworkServiceDefaultFactoryAndObserve(
       network::mojom::URLLoaderFactoryParamsPtr params,
-      ukm::SourceIdObj ukm_source_id,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver);
 
@@ -3242,7 +3227,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // example see WebRequestAPI::MaybeProxyURLLoaderFactory.)
   bool CreateNetworkServiceDefaultFactoryInternal(
       network::mojom::URLLoaderFactoryParamsPtr params,
-      ukm::SourceIdObj ukm_source_id,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver);
 
@@ -4434,7 +4418,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // The map that stores the disabled reasons and the associated UKM source ID.
   // The reasons are given in BackForwardCache::DisableForRenderFrameHost, which
   // is a breakdown of NotRestoredReason::kDisableForRenderFrameHostCalled.
-  BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap
+  BackForwardCacheCanStoreDocumentResult::DisabledReasons
       back_forward_cache_disabled_reasons_;
 
   // Tracks whether the RenderFrameHost had ever been restored from back/forward
