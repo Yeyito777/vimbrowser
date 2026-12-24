@@ -4374,15 +4374,6 @@ const BoxStrut& LayoutBox::OutOfFlowInsetsForGetComputedStyle() const {
   return GetLayoutResults().front()->OutOfFlowInsetsForGetComputedStyle();
 }
 
-Element* LayoutBox::AccessibilityAnchor() const {
-  NOT_DESTROYED();
-  const auto& layout_results = GetLayoutResults();
-  if (layout_results.empty()) {
-    return nullptr;
-  }
-  return layout_results.front()->AccessibilityAnchor();
-}
-
 const GCedHeapHashSet<Member<Element>>*
 LayoutBox::DisplayLocksAffectedByAnchors() const {
   NOT_DESTROYED();

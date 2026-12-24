@@ -416,8 +416,6 @@ const PhysicalAnchorReference* AnchorEvaluatorImpl::ResolveAnchorForEvaluation(
     return nullptr;
   }
 
-  UpdateAccessibilityAnchor(anchor_reference->GetLayoutObject());
-
   if (anchor_reference->GetDisplayLocks()) {
     for (auto& display_lock : *anchor_reference->GetDisplayLocks()) {
       display_locks_affected_by_anchors_->insert(display_lock);
@@ -473,31 +471,6 @@ PhysicalRect AnchorEvaluatorImpl::CalculateAnchorRectWithScrollOffset(
   used_scroll_offsets_->SetOffsetsForAnchor(&anchor_reference.GetElement(),
                                             scroll_offsets);
   return result;
-}
-
-void AnchorEvaluatorImpl::UpdateAccessibilityAnchor(
-    const LayoutObject* anchor) {
-  if (!anchor->GetDocument().ExistingAXObjectCache()) {
-    return;
-  }
-
-  Element* anchor_element = To<Element>(anchor->GetNode());
-  if (accessibility_anchor_ && accessibility_anchor_ != anchor_element) {
-    has_multiple_accessibility_anchors_ = true;
-  }
-  accessibility_anchor_ = anchor_element;
-}
-
-Element* AnchorEvaluatorImpl::AccessibilityAnchor() const {
-  if (has_multiple_accessibility_anchors_) {
-    return nullptr;
-  }
-  return accessibility_anchor_;
-}
-
-void AnchorEvaluatorImpl::ClearAccessibilityAnchor() {
-  accessibility_anchor_ = nullptr;
-  has_multiple_accessibility_anchors_ = false;
 }
 
 std::optional<PhysicalOffset> AnchorEvaluatorImpl::ComputeAnchorCenterOffsets(

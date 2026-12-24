@@ -90,12 +90,6 @@ class CORE_EXPORT AnchorEvaluatorImpl : public AnchorEvaluator {
   const LayoutObject* DefaultAnchor(
       const StylePositionAnchor& position_anchor) const;
 
-  // Returns the most recent anchor evaluated. If more than one anchor has been
-  // evaluated so far, nullptr is returned. This is done to avoid extra noise
-  // for assistive tech.
-  Element* AccessibilityAnchor() const;
-  void ClearAccessibilityAnchor();
-
   GCedHeapHashSet<Member<Element>>* GetDisplayLocksAffectedByAnchors() const {
     return display_locks_affected_by_anchors_;
   }
@@ -141,7 +135,6 @@ class CORE_EXPORT AnchorEvaluatorImpl : public AnchorEvaluator {
   PhysicalRect CalculateAnchorRectWithScrollOffset(
       const PhysicalAnchorReference&);
 
-  void UpdateAccessibilityAnchor(const LayoutObject* anchor);
 
   const PaintLayer* DefaultAnchorScrollContainerLayer(
       const StylePositionAnchor& position_anchor) const;
@@ -215,14 +208,6 @@ class CORE_EXPORT AnchorEvaluatorImpl : public AnchorEvaluator {
 
   bool needs_scroll_adjustment_in_x_ = false;
   bool needs_scroll_adjustment_in_y_ = false;
-
-  // Most recent anchor evaluated, used for accessibility. This value is cleared
-  // before a @position-try rule is applied.
-  Element* accessibility_anchor_ = nullptr;
-
-  // True if more than one anchor has been evaluated so far. This value is
-  // cleared before a @position-try rule is applied.
-  bool has_multiple_accessibility_anchors_ = false;
 
   bool did_resolve_anchor_with_running_transform_animation_ = false;
 

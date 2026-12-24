@@ -495,15 +495,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
   // Returns the space which generated this object for caching purposes.
   const ConstraintSpace& GetConstraintSpaceForCaching() const { return space_; }
 
-  // Returns the most recent anchor evaluated (if there is only one anchor).
-  // This value is cleared before a position fallback is applied.
-  Element* AccessibilityAnchor() const {
-    if (!rare_data_) {
-      return nullptr;
-    }
-    return rare_data_->accessibility_anchor;
-  }
-
   const GCedHeapHashSet<Member<Element>>* DisplayLocksAffectedByAnchors()
       const {
     if (!rare_data_) {
@@ -566,8 +557,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
             non_overflowing_ranges);
       }
     }
-
-    void SetAccessibilityAnchor(Element* anchor);
 
     void SetDisplayLocksAffectedByAnchors(
         GCedHeapHashSet<Member<Element>>* display_locks);
@@ -988,7 +977,6 @@ class CORE_EXPORT LayoutResult final : public GarbageCollected<LayoutResult> {
     LayoutUnit block_end_annotation_space;
     int lines_until_clamp;
     WeakMember<const LayoutObject> line_clamp_after_layout_object;
-    Member<Element> accessibility_anchor;
     Member<GCedHeapHashSet<Member<Element>>> display_locks_affected_by_anchors;
 
    private:
