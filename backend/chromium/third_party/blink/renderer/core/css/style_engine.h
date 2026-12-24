@@ -1152,9 +1152,7 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
 
   friend class NodeTest;
   friend class StyleEngineTest;
-  friend class WhitespaceAttacherTest;
   friend class StyleCascadeTest;
-  friend class StyleImageCacheTest;
   FRIEND_TEST_ALL_PREFIXES(BlockChildIteratorTest, DeleteNodeWhileIteration);
 
   HeapHashSet<Member<TextTrack>> text_tracks_;

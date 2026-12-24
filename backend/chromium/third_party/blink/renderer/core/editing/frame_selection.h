@@ -327,11 +327,6 @@ class CORE_EXPORT FrameSelection final
   void Trace(Visitor*) const;
 
  private:
-  friend class CaretDisplayItemClientTest;
-  friend class FrameSelectionTest;
-  friend class PaintControllerPaintTestBase;
-  friend class SelectionControllerTest;
-
   void NotifyAccessibilityForSelectionChange();
   void NotifyEventHandlerForSelectionChange();
   void NotifyDisplayLockForSelectionChange(

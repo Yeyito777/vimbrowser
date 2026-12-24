@@ -105,8 +105,6 @@ class PLATFORM_EXPORT PlainTextPainter
   void OnMemoryPressure(base::MemoryPressureLevel) override;
 
  private:
-  friend class PlainTextPainterTest;
-
   const PlainTextNode& CreateNode(const TextRun& text_run,
                                   const Font& font,
                                   bool supports_bidi = true);

@@ -861,8 +861,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   GLint max_draw_buffers_;
   GLint max_color_attachments_;
   GLenum back_draw_buffer_;
-  bool draw_buffers_web_gl_requirements_checked_;
-  bool draw_buffers_supported_;
 
   GLenum read_buffer_of_default_framebuffer_;
 
@@ -1791,9 +1789,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                                        GLsizei width,
                                        GLsizei height,
                                        const char* function_name);
-
-  friend class WebGLStateRestorer;
-  friend class WebGLRenderingContextEvictionManager;
 
   static void ActivateContext(WebGLRenderingContextBase*);
   static void DeactivateContext(WebGLRenderingContextBase*);

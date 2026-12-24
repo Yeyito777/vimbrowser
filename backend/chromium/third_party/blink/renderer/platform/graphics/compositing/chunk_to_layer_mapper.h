@@ -50,8 +50,6 @@ class PLATFORM_EXPORT ChunkToLayerMapper {
   const FloatClipRect& ClipRect() const { return clip_rect_; }
 
  private:
-  friend class ChunkToLayerMapperTest;
-
   gfx::Rect MapUsingGeometryMapper(const gfx::Rect&) const;
   void InflateForRasterEffectOutset(gfx::RectF&) const;
 

@@ -281,9 +281,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       kMaxKeyframeDistanceToDisableBackgroundVideo = base::Milliseconds(5500);
 
  private:
-  friend class WebMediaPlayerImplTest;
-  friend class WebMediaPlayerImplBackgroundBehaviorTest;
-
   void OnPipelineSuspended();
   void OnBeforePipelineResume();
   void OnPipelineResumed();
@@ -742,14 +739,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Owns the weblayer and obtains/maintains SurfaceIds.
   std::unique_ptr<WebSurfaceLayerBridge> bridge_;
-
-  // The maximum video keyframe distance that allows triggering background
-  // playback optimizations (non-MSE).
-  base::TimeDelta max_keyframe_distance_to_disable_background_video_;
-
-  // The maximum video keyframe distance that allows triggering background
-  // playback optimizations (MSE).
-  base::TimeDelta max_keyframe_distance_to_disable_background_video_mse_;
 
   // Whether disabled the video track as an optimization.
   bool video_track_disabled_ = false;

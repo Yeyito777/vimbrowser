@@ -143,8 +143,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
     Member<DocumentTimeline> timeline_;
     HeapTaskRunnerTimer<DocumentTimelineTiming> timer_;
   };
-
-  friend class AnimationDocumentTimelineTest;
 };
 
 template <>

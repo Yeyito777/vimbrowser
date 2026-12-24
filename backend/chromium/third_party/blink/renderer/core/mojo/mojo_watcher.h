@@ -47,8 +47,6 @@ class MojoWatcher final : public ScriptWrappable,
   void ContextDestroyed() final;
 
  private:
-  friend class V8MojoWatcher;
-
   MojoResult Watch(mojo::Handle, const MojoHandleSignals*);
   MojoResult Arm(MojoResult* ready_result);
 

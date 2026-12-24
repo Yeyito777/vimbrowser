@@ -132,9 +132,6 @@ class CORE_EXPORT BodyStreamBuffer final
   void Trace(Visitor*) const override;
 
  private:
-  friend class BodyStreamBufferUnderlyingByteSource;
-  friend class BodyStreamBufferUnderlyingSource;
-
   class LoaderClient;
 
   // This method exists to avoid re-entrancy inside the BodyStreamBuffer

@@ -85,7 +85,6 @@ class BLINK_COMMON_EXPORT TrialToken {
   // declared as friends here. All other access to Parse should be made through
   // TrialToken::From, which will always also ensure that there is a valid
   // signature attached to the token.
-  friend class TrialTokenTest;
   friend int ::LLVMFuzzerTestOneInput(const uint8_t*, size_t);
 
   // If the string represents a properly signed and well-formed token, success

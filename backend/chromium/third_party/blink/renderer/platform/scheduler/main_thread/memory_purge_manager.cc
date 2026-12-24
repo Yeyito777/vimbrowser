@@ -105,10 +105,6 @@ void MemoryPurgeManager::SetRendererBackgrounded(bool backgrounded) {
 }
 
 void MemoryPurgeManager::OnRendererBackgrounded() {
-  if (purge_disabled_for_testing_) {
-    return;
-  }
-
   if (!kPurgeOnBackgroundingEnabled) {
     return;
   }

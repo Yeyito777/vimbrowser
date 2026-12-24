@@ -272,7 +272,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   bool closing_ = false;
 
   scoped_refptr<cc::Layer> root_layer_;
-  base::TimeTicks raf_aligned_input_start_time_;
 
   bool suppress_next_keypress_event_ = false;
   Persistent<DOMRect> popup_owner_client_rect_;

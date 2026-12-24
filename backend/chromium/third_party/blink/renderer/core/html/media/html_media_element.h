@@ -431,12 +431,6 @@ class CORE_EXPORT HTMLMediaElement
   void UpdateLayoutObject();
 
  private:
-  // Friend class for testing.
-  friend class ContextMenuControllerTest;
-  friend class HTMLMediaElementTest;
-  friend class PictureInPictureControllerTestWithWidget;
-  friend class VideoWakeLockTest;
-
   class SourceMetadata {
     DISALLOW_NEW();
 
@@ -907,15 +901,7 @@ class CORE_EXPORT HTMLMediaElement
 
   friend class AutoplayPolicy;
   friend class Internals;
-  friend class TrackDisplayUpdateScope;
-  friend class MediaControlsImplTest;
-  friend class HTMLMediaElementTest;
-  friend class HTMLMediaElementEventListenersTest;
   friend class HTMLVideoElement;
-  friend class MediaControlInputElementTest;
-  friend class MediaControlLoadingPanelElementTest;
-  friend class ContextMenuControllerTest;
-  friend class HTMLVideoElementTest;
 
   Member<AutoplayPolicy> autoplay_policy_;
 

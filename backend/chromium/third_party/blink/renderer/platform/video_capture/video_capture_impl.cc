@@ -567,7 +567,6 @@ VideoCaptureImpl::VideoCaptureImpl(
     const BrowserInterfaceBrokerProxy& browser_interface_broker)
     : device_id_(session_id),
       session_id_(session_id),
-      video_capture_host_for_testing_(nullptr),
       state_(blink::VIDEO_CAPTURE_STATE_STOPPED),
       main_task_runner_(std::move(main_task_runner)) {
   CHECK(!session_id.is_empty());
@@ -1090,9 +1089,6 @@ bool VideoCaptureImpl::RemoveClient(int client_id, ClientInfoMap* clients) {
 
 media::mojom::blink::VideoCaptureHost* VideoCaptureImpl::GetVideoCaptureHost() {
   DCHECK_CALLED_ON_VALID_THREAD(io_thread_checker_);
-  if (video_capture_host_for_testing_)
-    return video_capture_host_for_testing_;
-
   if (!video_capture_host_.is_bound())
     video_capture_host_.Bind(std::move(pending_video_capture_host_));
   return video_capture_host_.get();

@@ -109,7 +109,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // backgrounded.
   base::TimeDelta GetTimeToPurgeAfterBackgrounded() const;
 
-  bool purge_disabled_for_testing_ = false;
   bool renderer_backgrounded_ = kLaunchingProcessIsBackgrounded;
 
   // True if a memory purge was scheduled due to the renderer being

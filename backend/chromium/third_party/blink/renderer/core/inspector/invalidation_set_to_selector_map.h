@@ -130,7 +130,6 @@ class CORE_EXPORT InvalidationSetToSelectorMap final
   void Trace(Visitor*) const;
 
  protected:
-  friend class InvalidationSetToSelectorMapTest;
   static Persistent<InvalidationSetToSelectorMap>& GetInstanceReference();
 
   void RevisitActiveStyleSheets(

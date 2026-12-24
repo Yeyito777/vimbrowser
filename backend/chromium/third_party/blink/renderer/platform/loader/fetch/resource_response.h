@@ -579,10 +579,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // by a service worker FetchEvent handler.
   int64_t padding_ = 0;
 
-  // The time at which the resource's certificate expires. Null if there was no
-  // certificate.
-  base::Time cert_validity_start_;
-
   // The source of the resource, if it was fetched via ServiceWorker. This is
   // kUnspecified if |was_fetched_via_service_worker| is false.
   network::mojom::FetchResponseSource service_worker_response_source_ =

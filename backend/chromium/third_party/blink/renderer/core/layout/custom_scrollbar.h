@@ -121,7 +121,6 @@ class CORE_EXPORT CustomScrollbar final : public Scrollbar {
   void UpdateScrollbarPart(ScrollbarPart);
 
   HeapHashMap<ScrollbarPart, Member<LayoutCustomScrollbarPart>> parts_;
-  bool needs_position_scrollbar_parts_ = true;
   // When constructing a CustomScrollbar solely for the purpose of computing
   // hypothetical thickness, don't record feature usage.
   bool suppress_use_counters_ = false;

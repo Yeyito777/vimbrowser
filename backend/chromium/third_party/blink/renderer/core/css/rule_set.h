@@ -572,7 +572,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
  private:
   FRIEND_TEST_ALL_PREFIXES(RuleSetTest, RuleCountNotIncreasedByInvalidRuleData);
   FRIEND_TEST_ALL_PREFIXES(RuleSetTest, RuleDataPositionLimit);
-  friend class RuleSetCascadeLayerTest;
   friend class RuleMap;  // For scope_intervals_ and
                          // NewlyAddedFromDifferentRuleSet().
 

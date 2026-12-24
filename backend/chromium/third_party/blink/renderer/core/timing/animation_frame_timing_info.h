@@ -82,7 +82,6 @@ class ScriptTimingInfo : public GarbageCollected<ScriptTimingInfo> {
   base::TimeTicks start_time_;
   base::TimeTicks execution_start_time_;
   base::TimeTicks end_time_;
-  base::TimeTicks desired_execution_start_time_;
   base::TimeDelta style_duration_;
   base::TimeDelta layout_duration_;
   base::TimeDelta pause_duration_;

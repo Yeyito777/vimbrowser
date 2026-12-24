@@ -25,7 +25,6 @@ class IDBDatabaseGetAllResultSinkImpl;
 class IDBKey;
 class IDBRequest;
 class IDBRequestLoader;
-class IDBRequestTest;
 class IDBValue;
 
 // Queues up a transaction's IDBRequest results for orderly delivery.
@@ -116,7 +115,6 @@ class MODULES_EXPORT IDBRequestQueueItem {
 
  private:
   friend class IDBDatabaseGetAllResultSinkImpl;
-  friend class IDBRequestTest;
 
   // The IDBRequest callback that will be called for this result.
   enum ResponseType {

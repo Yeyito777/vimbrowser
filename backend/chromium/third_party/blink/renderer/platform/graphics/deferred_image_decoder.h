@@ -102,7 +102,6 @@ class PLATFORM_EXPORT DeferredImageDecoder final {
  private:
   explicit DeferredImageDecoder(std::unique_ptr<ImageDecoder> metadata_decoder);
 
-  friend class DeferredImageDecoderTest;
   ImageFrameGenerator* FrameGenerator() { return frame_generator_.get(); }
 
   // Lazily create `frame_generator_`, if it has not been created yet.

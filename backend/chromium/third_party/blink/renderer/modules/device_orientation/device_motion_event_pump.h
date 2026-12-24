@@ -47,8 +47,6 @@ class MODULES_EXPORT DeviceMotionEventPump
   Member<DeviceSensorEntry> gyroscope_;
 
  private:
-  friend class DeviceMotionEventPumpTest;
-
   void StartListening(LocalFrame&);
   void StopListening();
   void NotifyController();

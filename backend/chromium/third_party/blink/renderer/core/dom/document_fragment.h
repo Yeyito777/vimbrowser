@@ -32,8 +32,6 @@
 
 namespace blink {
 
-class DocumentPartRoot;
-
 class CORE_EXPORT DocumentFragment : public ContainerNode {
   DEFINE_WRAPPERTYPEINFO();
 

@@ -71,7 +71,6 @@ class CORE_EXPORT WindowPerformance final : public Performance,
                                             public PerformanceMonitor::Client,
                                             public ExecutionContextClient,
                                             public PageVisibilityObserver {
-  friend class WindowPerformanceTest;
   friend class ResponsivenessMetrics;
 
  public:

@@ -81,8 +81,6 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
   wtf_size_t SelectGlobalScope() final;
 
  private:
-  friend class PaintWorkletTest;
-
   // Implements Worklet.
   bool NeedsToCreateGlobalScope() final;
   WorkletGlobalScopeProxy* CreateGlobalScope() final;

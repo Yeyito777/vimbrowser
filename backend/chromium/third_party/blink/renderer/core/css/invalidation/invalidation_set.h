@@ -380,7 +380,6 @@ class CORE_EXPORT InvalidationSet
 
  private:
   friend struct InvalidationSetDeleter;
-  friend class RuleFeatureSetTest;
   void Destroy() const;
   void ClearAllBackings();
   bool HasEmptyBackings() const;

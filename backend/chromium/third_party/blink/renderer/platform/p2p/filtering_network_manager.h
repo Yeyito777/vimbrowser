@@ -19,7 +19,6 @@ class MediaPermission;
 
 namespace blink {
 
-class FilteringNetworkManagerTest;
 class IpcNetworkManager;
 
 // FilteringNetworkManager exposes webrtc::NetworkManager to
@@ -57,8 +56,6 @@ class FilteringNetworkManager : public webrtc::NetworkManagerBase {
   webrtc::MdnsResponderInterface* GetMdnsResponder() const override;
 
  private:
-  friend class FilteringNetworkManagerTest;
-
   PLATFORM_EXPORT FilteringNetworkManager(
       base::WeakPtr<webrtc::NetworkManager>
           network_manager_for_signaling_thread,

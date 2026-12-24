@@ -165,7 +165,6 @@ class CORE_EXPORT ScrollAnimatorCompositorCoordinator
   CompositorAnimation* GetCompositorAnimation() const override;
 
   friend class Internals;
-  friend class TestScrollAnimator;
   // TODO(ymalik): Tests are added as friends to access m_RunState. Use the
   // runStateForTesting accessor instead.
   FRIEND_TEST_ALL_PREFIXES(ScrollAnimatorTest, MainThreadStates);

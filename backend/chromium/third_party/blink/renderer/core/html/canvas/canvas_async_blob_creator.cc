@@ -154,8 +154,7 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobCreator(
     base::TimeTicks start_time,
     ExecutionContext* context,
     ScriptPromiseResolver<Blob>* resolver)
-    : fail_encoder_initialization_for_test_(false),
-      context_(context),
+    : context_(context),
       function_type_(function_type),
       start_time_(start_time),
       static_bitmap_image_loaded_(false),
@@ -489,10 +488,6 @@ void CanvasAsyncBlobCreator::EncodeImageOnEncoderThread(
 }
 
 bool CanvasAsyncBlobCreator::InitializeEncoder(double quality) {
-  // This is solely used for unit tests.
-  if (fail_encoder_initialization_for_test_) {
-    return false;
-  }
   if (mime_type_ == kMimeTypeJpeg) {
     SkJpegEncoder::Options options;
     options.fQuality = ImageEncoder::ComputeJpegQuality(quality);

@@ -49,11 +49,6 @@ class CORE_EXPORT LargestTextPaintManager final {
   void Trace(Visitor*) const;
 
  private:
-  friend class LargestContentfulPaintCalculatorTest;
-  friend class TextPaintTimingDetectorTest;
-
-  unsigned count_candidates_ = 0;
-
   // Text paints are ignored when they (or an ancestor) have opacity 0. This can
   // be a problem later on if the opacity changes to nonzero but this change is
   // composited. We solve this for the special case of documentElement by
@@ -78,8 +73,6 @@ class CORE_EXPORT LargestTextPaintManager final {
 // outdated: http://bit.ly/fcp_plus_plus.
 class CORE_EXPORT TextPaintTimingDetector final
     : public GarbageCollected<TextPaintTimingDetector> {
-  friend class TextPaintTimingDetectorTest;
-
  public:
   TextPaintTimingDetector(LocalFrameView*, PaintTimingDetector*);
   TextPaintTimingDetector(const TextPaintTimingDetector&) = delete;
@@ -110,7 +103,6 @@ class CORE_EXPORT TextPaintTimingDetector final
 
  private:
   void SendRectsToHud();
-  friend class LargestContentfulPaintCalculatorTest;
 
   // The state of `LayoutObject`s being tracked in the `recorded_set_`.
   enum class TextPaintStatus { kPainted, kAllowRepaint };

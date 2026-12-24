@@ -262,8 +262,6 @@ class CORE_EXPORT CheckPseudoHasCacheScope {
     inline bool CacheAllowed() const { return cache_allowed_; }
 
    private:
-    friend class CheckPseudoHasCacheScopeContextTest;
-
     CheckPseudoHasResult SetResultAndGetOld(Element*,
                                             CheckPseudoHasResult result);
 

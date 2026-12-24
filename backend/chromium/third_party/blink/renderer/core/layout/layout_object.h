@@ -290,8 +290,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
       ContainingBlockAbsoluteLayoutObjectShouldNotBeNonStaticallyPositionedInlineAncestor);
   FRIEND_TEST_ALL_PREFIXES(LayoutObjectTest, VisualRect);
 
-  friend class VisualRectMappingTest;
-
  public:
   // Anonymous objects should pass the document as their node, and they will
   // then automatically be marked as anonymous in the constructor.
@@ -3405,13 +3403,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
   }
 
-  // A fast path for MapToVisualRectInAncestorSpace for when GeometryMapper
-  // can be used. |intersects| is set to whether the input rect intersected
-  // (see documentation of return value of MapToVisualRectInAncestorSpace).
-  //
-  // The return value of this method is whether the fast path could be used.
-  // If ancestor_or_null is null, map the rect to the viewport space.
-  friend class VisualRectMappingTest_MapToVisualRectFastPathMapsToViewport_Test;
   bool MapToVisualRectInAncestorSpaceInternalFastPath(
       const LayoutBoxModelObject* ancestor_or_null_for_viewport,
       gfx::RectF&,
@@ -4174,7 +4165,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   }
 
  private:
-  friend class LineLayoutItem;
   friend class LocalFrameView;
 
   Member<const ComputedStyle> style_;

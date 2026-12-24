@@ -607,12 +607,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   Member<GCedHeapHashMap<int, Member<ContentSecurityPolicy>>>
       isolated_world_csp_map_;
 
-  // Tracks which features have already been potentially violated in this
-  // document. This helps to count them only once per page load.
-  // We don't use std::bitset to avoid to include
-  // permissions_policy.mojom-blink.h.
-  mutable Vector<bool> potentially_violated_features_;
-
   // Token identifying the LocalFrame that this window was associated with at
   // creation. Remains valid even after the frame is destroyed and the context
   // is detached.
@@ -652,12 +646,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // Records this window's Storage Access API status. It cannot be downgraded.
   net::StorageAccessApiStatus storage_access_api_status_ =
       net::StorageAccessApiStatus::kNone;
-
-  // Tracks whether this window has shown a payment request without a user
-  // activation. It cannot be revoked once set to true.
-  // TODO(crbug.com/1439565): Move this bit to a new payments-specific
-  // per-LocalDOMWindow class in the payments module.
-  bool had_activationless_payment_request_ = false;
 
   // https://html.spec.whatwg.org/multipage/browsing-the-web.html#has-been-revealed
   bool has_been_revealed_ = false;

@@ -54,9 +54,6 @@ class MODULES_EXPORT DeviceOrientationEventPump
   Member<DeviceSensorEntry> absolute_orientation_sensor_;
 
  private:
-  friend class DeviceOrientationEventPumpTest;
-  friend class DeviceAbsoluteOrientationEventPumpTest;
-
   void NotifyController();
 
   // DeviceSensorEventPump:

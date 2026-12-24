@@ -158,8 +158,6 @@ class CORE_EXPORT CSSAnimations final {
   void Trace(Visitor*) const;
 
  private:
-  friend class CSSAnimationsTest;
-
   class RunningAnimation final : public GarbageCollected<RunningAnimation> {
    public:
     RunningAnimation(Animation* animation, NewCSSAnimation new_animation)

@@ -63,12 +63,6 @@ class PLATFORM_EXPORT VideoDecodeStatsReporter {
   // video_frame_duration_average.
 
  private:
-  // Friends so it can see the static constants and inspect when the timer is
-  // running / should be running.
-  friend class VideoDecodeStatsReporterTest;
-  // Friends to grab internal state and verify construction parameters.
-  friend class WebMediaPlayerImplTest;
-
   // Constants placed in header file for test visibility.
   enum : int {
     // Timer interval for recording stats when frame rate and other stream

@@ -43,8 +43,6 @@ class CONTROLLER_EXPORT RendererResourceCoordinatorImpl final
                                     const HTMLFrameOwnerElement& owner) final;
 
  private:
-  friend class RendererResourceCoordinatorImplTest;
-
   explicit RendererResourceCoordinatorImpl(
       mojo::PendingRemote<
           performance_manager::mojom::blink::ProcessCoordinationUnit> remote);

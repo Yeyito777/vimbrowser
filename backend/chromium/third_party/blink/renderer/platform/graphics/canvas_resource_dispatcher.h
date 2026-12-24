@@ -111,8 +111,6 @@ class PLATFORM_EXPORT CanvasResourceDispatcher
   void SetPlaceholderCanvasDispatcher(int placeholder_canvas_id);
 
  private:
-  friend class OffscreenCanvasPlaceholderTest;
-  friend class CanvasResourceDispatcherTest;
   struct ExportedResource;
 
   using ExportedResourceMap =

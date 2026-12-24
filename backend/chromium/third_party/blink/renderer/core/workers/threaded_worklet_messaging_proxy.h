@@ -47,8 +47,6 @@ class CORE_EXPORT ThreadedWorkletMessagingProxy
   ThreadedWorkletObjectProxy& WorkletObjectProxy();
 
  private:
-  friend class ThreadedWorkletMessagingProxyForTest;
-
   virtual std::unique_ptr<ThreadedWorkletObjectProxy> CreateObjectProxy(
       ThreadedWorkletMessagingProxy*,
       ParentExecutionContextTaskRunners*,

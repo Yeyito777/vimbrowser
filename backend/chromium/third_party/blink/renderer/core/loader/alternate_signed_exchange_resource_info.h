@@ -112,8 +112,6 @@ class CORE_EXPORT AlternateSignedExchangeResourceInfo {
       const Vector<String>& languages) const;
 
  private:
-  friend class AlternateSignedExchangeResourceInfoTest;
-
   Entry* FindMatchingEntry(const KURL& url,
                            const char* accept_header,
                            const Vector<String>& languages) const;

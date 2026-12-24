@@ -468,7 +468,6 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
   friend class HarfBuzzShaper;
   friend class ShapeResultBloberizer;
   friend class ShapeResultView;
-  friend class ShapeResultTest;
   friend class StretchyOperatorShaper;
   friend struct CharacterRangeContext;
 

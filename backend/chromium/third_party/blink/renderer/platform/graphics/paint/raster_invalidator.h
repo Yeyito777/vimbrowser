@@ -62,7 +62,6 @@ class PLATFORM_EXPORT RasterInvalidator
 
  private:
   friend class DisplayItemRasterInvalidator;
-  friend class RasterInvalidatorTest;
 
   struct PaintChunkInfo {
     DISALLOW_NEW();

@@ -322,7 +322,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
 
   bool is_handling_recursion_level_error_ = false;
 
-  Persistent<ScriptRegexp> password_regexp_;
   std::array<Persistent<UserData>,
              static_cast<size_t>(UserData::Key::kNumberOfKeys)>
       user_data_;

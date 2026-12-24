@@ -35,9 +35,6 @@ class MODULES_EXPORT MediaControlPanelElement final
 
   void Trace(Visitor*) const override;
 
- protected:
-  friend class MediaControlPanelElementTest;
-
  private:
   void EnsureTransitionEventListener();
   void DetachTransitionEventListener();

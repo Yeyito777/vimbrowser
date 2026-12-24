@@ -68,7 +68,6 @@ class MODULES_EXPORT WaitUntilObserver final
   void Trace(Visitor*) const override;
 
  private:
-  friend class InternalsServiceWorker;
   class ThenFulfilled;
   class ThenRejected;
 

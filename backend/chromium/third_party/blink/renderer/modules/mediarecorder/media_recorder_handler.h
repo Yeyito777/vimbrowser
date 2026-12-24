@@ -115,8 +115,6 @@ class MODULES_EXPORT MediaRecorderHandler final
   void Trace(Visitor*) const override;
 
  private:
-  friend class MediaRecorderHandlerFixture;
-  friend class MediaRecorderHandlerPassthroughTest;
   friend class MediaStreamObserver;
 
   class MediaStreamObserver : public WebMediaStreamObserver {

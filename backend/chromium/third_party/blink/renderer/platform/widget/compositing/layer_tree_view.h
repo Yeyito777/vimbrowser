@@ -135,9 +135,6 @@ class PLATFORM_EXPORT LayerTreeView
     return layer_tree_host_.get();
   }
 
- protected:
-  friend class RenderViewImplScaleFactorTest;
-
  private:
   void SetLayerTreeFrameSink(
       std::unique_ptr<cc::LayerTreeFrameSink> layer_tree_frame_sink,

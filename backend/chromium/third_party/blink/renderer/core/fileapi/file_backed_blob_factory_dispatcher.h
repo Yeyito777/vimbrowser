@@ -35,8 +35,6 @@ class CORE_EXPORT FileBackedBlobFactoryDispatcher
   static const char kSupplementName[];
 
  private:
-  friend class FileBackedBlobFactoryTestHelper;
-
   static FileBackedBlobFactoryDispatcher* From(ExecutionContext& context);
 
   mojom::blink::FileBackedBlobFactory* GetFileBackedBlobFactory();

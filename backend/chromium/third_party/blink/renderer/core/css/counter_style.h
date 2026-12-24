@@ -173,8 +173,6 @@ class CORE_EXPORT CounterStyle final : public GarbageCollected<CounterStyle> {
   bool is_predefined_symbol_marker_ = false;
   bool has_inexistent_references_ = false;
   bool is_dirty_ = false;
-
-  friend class CounterStyleMapTest;
 };
 
 }  // namespace blink

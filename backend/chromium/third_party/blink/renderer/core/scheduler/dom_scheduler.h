@@ -37,7 +37,6 @@ class DOMTaskSignal;
 class ExceptionState;
 class SchedulerPostTaskOptions;
 class SchedulerTaskContext;
-class DOMSchedulerTest;
 class V8SchedulerPostTaskCallback;
 class WebSchedulingTaskQueue;
 
@@ -98,7 +97,6 @@ class CORE_EXPORT DOMScheduler : public ScriptWrappable,
   // TODO(crbug.com/c/979020): Move DOMTaskQueue out of DOMScheduler.
   friend class DOMTask;              // For DOMTaskQueue
   friend class DOMTaskContinuation;  // For DOMTaskQueue
-  friend class DOMSchedulerTest;
 
   static constexpr size_t kWebSchedulingPriorityCount =
       static_cast<size_t>(WebSchedulingPriority::kLastPriority) + 1;

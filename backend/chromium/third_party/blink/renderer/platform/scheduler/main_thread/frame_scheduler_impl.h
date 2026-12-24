@@ -56,7 +56,6 @@ class MainThreadSchedulerImpl;
 class MainThreadTaskQueue;
 class PageSchedulerImpl;
 class PolicyUpdater;
-class ResourceLoadingTaskRunnerHandleImpl;
 
 namespace main_thread_scheduler_impl_unittest {
 class MainThreadSchedulerImplTest;
@@ -217,8 +216,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   friend class main_thread_scheduler_impl_unittest::MainThreadSchedulerImplTest;
   friend class frame_scheduler_impl_unittest::FrameSchedulerImplTest;
   friend class page_scheduler_impl_unittest::PageSchedulerImplTest;
-  friend class PerAgentSchedulingBaseTest;
-  friend class ResourceLoadingTaskRunnerHandleImpl;
   friend class ::blink::MainThreadSchedulerTest;
 
   AgentGroupSchedulerImpl& GetAgentGroupSchedulerImpl();
@@ -346,7 +343,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
       waiting_for_contentful_paint_;
   TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       waiting_for_meaningful_paint_;
-  base::TimeTicks first_meaningful_paint_timestamp_;
 
   using TaskRunnerMap =
       HashMap<TaskType, scoped_refptr<base::SingleThreadTaskRunner>>;

@@ -221,9 +221,6 @@ class PLATFORM_EXPORT VideoFrameCompositor : public media::VideoRendererSink,
 
   raw_ptr<const base::TickClock> tick_clock_;
 
-  // Allows tests to disable the background rendering task.
-  bool background_rendering_enabled_ = true;
-
   // Manages UpdateCurrentFrame() callbacks if |client_| has stopped sending
   // them for various reasons.  Runs on |task_runner_| and is reset
   // after each successful UpdateCurrentFrame() call.

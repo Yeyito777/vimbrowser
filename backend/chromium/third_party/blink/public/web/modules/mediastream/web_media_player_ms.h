@@ -212,9 +212,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
           auto_picture_in_picture_info) override {}
 
  private:
-  friend class WebMediaPlayerMSTest;
-
-
   void ReplaceCurrentFrameWithACopy();
 
   bool IsInPictureInPicture() const;

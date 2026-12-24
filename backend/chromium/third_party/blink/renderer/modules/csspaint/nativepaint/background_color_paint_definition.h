@@ -50,8 +50,6 @@ class MODULES_EXPORT BackgroundColorPaintDefinition final
   explicit BackgroundColorPaintDefinition(KeyForTest) {}
 
  private:
-  friend class BackgroundColorPaintDefinitionTest;
-
   PaintRecord PaintForTest(
       const Vector<Color>& animated_colors,
       const Vector<double>& offsets,

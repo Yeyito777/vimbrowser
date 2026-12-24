@@ -1345,12 +1345,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   uint64_t StyleVersion() const { return style_version_; }
 
-  enum PendingSheetLayout {
-    kNoLayoutWithPendingSheets,
-    kDidLayoutWithPendingSheets,
-    kIgnoreLayoutWithPendingSheets
-  };
-
   Vector<IconURL> IconURLs(int icon_types_mask);
 
   void UpdateThemeColorCache();
@@ -2035,15 +2029,11 @@ class CORE_EXPORT Document : public ContainerNode,
   }
 
  private:
-  friend class DocumentTest;
-  friend class DocumentURLCacheTest;
   friend class IgnoreDestructiveWriteCountIncrementer;
   friend class ThrowOnDynamicMarkupInsertionCountIncrementer;
   friend class IgnoreOpensDuringUnloadCountIncrementer;
   friend class NthIndexCache;
   friend class CheckPseudoHasCacheScope;
-  friend class CanvasRenderingAPIUkmMetricsTest;
-  friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
   friend class DocumentStorageAccess;
   friend class InvalidateNodeListCachesScope;
   FRIEND_TEST_ALL_PREFIXES(FrameFetchContextSubresourceFilterTest,
@@ -2275,11 +2265,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool is_initial_empty_document_;
 
   bool evaluate_media_queries_on_style_recalc_ = false;
-
-  // If we do ignore the pending stylesheet count, then we need to add a boolean
-  // to track that this happened so that we can do a full repaint when the
-  // stylesheets do eventually load.
-  PendingSheetLayout pending_sheet_layout_ = kNoLayoutWithPendingSheets;
 
   Member<LocalDOMWindow> dom_window_;
 

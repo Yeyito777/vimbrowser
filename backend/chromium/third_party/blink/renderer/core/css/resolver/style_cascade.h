@@ -198,8 +198,6 @@ class CORE_EXPORT StyleCascade {
       const CSSParserContext&);
 
  private:
-  friend class TestCascade;
-
   // Before we can Apply the cascade, we must find the strongest declaration
   // (see CascadePriority) for each property, and resolve dependencies
   // between them. This requires collecting all declarations from regular rules

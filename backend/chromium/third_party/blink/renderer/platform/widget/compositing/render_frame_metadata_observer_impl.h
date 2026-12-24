@@ -55,8 +55,6 @@ class PLATFORM_EXPORT RenderFrameMetadataObserverImpl
   void ReportAllFrameSubmissionsForTesting(bool enabled) override;
 
  private:
-  friend class RenderFrameMetadataObserverImplTest;
-
   // Certain fields should always have their changes reported. This will return
   // true when there is a difference between |rfm1| and |rfm2| for those fields.
   // These fields have a low frequency rate of change.

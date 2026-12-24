@@ -48,7 +48,6 @@ namespace blink {
 class UseCounter;
 
 class PLATFORM_EXPORT BitmapImage final : public Image {
-  friend class BitmapImageTest;
   friend class CrossfadeGeneratedImage;
   friend class GeneratedImage;
   friend class GradientGeneratedImage;

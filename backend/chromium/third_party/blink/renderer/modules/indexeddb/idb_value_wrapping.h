@@ -219,8 +219,6 @@ class MODULES_EXPORT IDBValueUnwrapper {
   scoped_refptr<BlobDataHandle> WrapperBlobHandle();
 
  private:
-  friend class IDBValueUnwrapperReadTestHelper;
-
   // Used to deserialize the wrapped value.
   bool ReadVarInt(unsigned&);
   bool ReadBytes(Vector<uint8_t>&);

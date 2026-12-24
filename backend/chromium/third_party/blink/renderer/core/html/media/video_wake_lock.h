@@ -53,8 +53,6 @@ class CORE_EXPORT VideoWakeLock final
       base::Milliseconds(5000 / 2 - 100);
 
  private:
-  friend class VideoWakeLockTest;
-
   // PageVisibilityObserver implementation.
   void PageVisibilityChanged() final;
 

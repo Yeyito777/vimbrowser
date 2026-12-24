@@ -69,8 +69,6 @@ class PLATFORM_EXPORT CullRect {
   String ToString() const { return String(rect_.ToString()); }
 
  private:
-  friend class CullRectTest;
-
   // Returns whether the cull rect is expanded along x and y axes.
   std::pair<bool, bool> ApplyScrollTranslation(
       const TransformPaintPropertyNode& root_transform,

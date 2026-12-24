@@ -110,10 +110,6 @@ class MODULES_EXPORT CachedStorageArea
   friend class RefCounted<CachedStorageArea>;
   ~CachedStorageArea() override;
 
-  friend class CachedStorageAreaTest;
-  friend class CachedStorageAreaStringFormatTest;
-  friend class MockStorageArea;
-
   // Simple structure used to return information about each locally-initiated
   // mutation on the StorageArea until the mutation is acknowledged by a
   // corresponding StorageAreaObserver event. See |pending_mutations_by_source_|

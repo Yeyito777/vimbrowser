@@ -72,9 +72,6 @@ class PLATFORM_EXPORT FontFallbackList
 
   const SimpleFontData* PrimarySimpleFontDataWithSpace(
       const FontDescription& font_description) {
-    if (nullify_primary_font_data_for_test_) {
-      return nullptr;
-    }
     if (!cached_primary_simple_font_data_with_space_) {
       cached_primary_simple_font_data_with_space_ =
           DeterminePrimarySimpleFontData(font_description, uchar::kSpace);
@@ -156,7 +153,6 @@ class PLATFORM_EXPORT FontFallbackList
   bool can_shape_word_by_word_ : 1 = false;
   bool can_shape_word_by_word_computed_ : 1 = false;
   bool is_invalid_ : 1 = false;
-  bool nullify_primary_font_data_for_test_ : 1 = false;
   bool is_font_features_computed_ : 1 = false;
   bool has_non_initial_font_features_ : 1 = false;
 

@@ -152,7 +152,6 @@ class CORE_EXPORT CascadeResolver {
  private:
   friend class AutoLock;
   friend class StyleCascade;
-  friend class TestCascadeResolver;
 
   explicit CascadeResolver(CascadeFilter filter) : filter_(filter) {}
 

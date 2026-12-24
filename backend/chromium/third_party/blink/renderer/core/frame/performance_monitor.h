@@ -116,9 +116,6 @@ class CORE_EXPORT PerformanceMonitor final
   void Trace(Visitor*) const;
 
  private:
-  friend class PerformanceMonitorTest;
-  friend class WindowPerformanceTest;
-
   static PerformanceMonitor* Monitor(const ExecutionContext*);
   // Returns the monitor of the ExecutionContext if its
   // |enabled_| is set, nullptr otherwise.

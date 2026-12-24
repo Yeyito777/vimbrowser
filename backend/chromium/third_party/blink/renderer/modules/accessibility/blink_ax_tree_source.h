@@ -73,22 +73,12 @@ class MODULES_EXPORT BlinkAXTreeSource
 
   const AXObject* GetFocusedObject() const;
 
-  // Whether we should highlight annotation results visually on the page
-  // for debugging.
-  bool image_annotation_debugging_ = false;
-
   Member<AXObjectCacheImpl> ax_object_cache_;
 
   bool frozen_ = false;
   // TODO(accessibility) If caching these does not improv perf, remove these.
   Member<const AXObject> root_ = nullptr;
   Member<const AXObject> focus_ = nullptr;
-
-  // The AxID of the first unlabeled image we have encountered in this tree.
-  //
-  // Used to ensure that the tutor message that explains to screen reader users
-  // how to turn on automatic image labels is provided only once.
-  mutable std::optional<int32_t> first_unlabeled_image_id_ = std::nullopt;
 };
 
 }  // namespace blink

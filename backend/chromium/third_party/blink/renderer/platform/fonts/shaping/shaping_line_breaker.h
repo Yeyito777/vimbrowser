@@ -168,8 +168,6 @@ class PLATFORM_EXPORT ShapingLineBreaker {
   bool no_result_if_overflow_ = false;
   bool is_after_forced_break_ = false;
   TextSpacingTrim text_spacing_trim_ = TextSpacingTrim::kInitial;
-
-  friend class ShapingLineBreakerTest;
 };
 
 }  // namespace blink

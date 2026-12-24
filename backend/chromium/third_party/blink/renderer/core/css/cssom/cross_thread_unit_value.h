@@ -31,8 +31,6 @@ class CORE_EXPORT CrossThreadUnitValue final : public CrossThreadStyleValue {
   CSSPrimitiveValue::UnitType GetUnitType() const { return unit_; }
 
  private:
-  friend class CrossThreadStyleValueTest;
-
   double value_;
   CSSPrimitiveValue::UnitType unit_;
 };

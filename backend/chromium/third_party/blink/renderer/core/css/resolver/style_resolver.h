@@ -387,10 +387,6 @@ class CORE_EXPORT StyleResolver final : public GarbageCollected<StyleResolver> {
   Member<Document> document_;
   Member<StyleRuleUsageTracker> tracker_;
 
-  // See SetCountComputedStyleBytes().
-  bool count_computed_style_bytes_ = false;
-  size_t computed_style_bytes_used_ = 0;
-
   bool print_media_type_ = false;
   bool was_viewport_resized_ = false;
 

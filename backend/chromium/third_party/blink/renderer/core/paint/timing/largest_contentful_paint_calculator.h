@@ -104,8 +104,6 @@ class CORE_EXPORT LargestContentfulPaintCalculator final
   void Trace(Visitor* visitor) const;
 
  private:
-  friend class LargestContentfulPaintCalculatorTest;
-
   bool UpdateMetricsIfLargestImagePaintChanged();
   bool UpdateMetricsIfLargestTextPaintChanged();
 

@@ -42,8 +42,6 @@ class MODULES_EXPORT MediaStreamAudioDestinationHandler final
   bool RemoveConsumer();
 
  private:
-  friend class MediaStreamAudioDestinationHandlerTest;
-
   MediaStreamAudioDestinationHandler(
       AudioNode&, uint32_t number_of_channels, WebAudioDestinationConsumer*);
 

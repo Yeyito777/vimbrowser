@@ -66,9 +66,6 @@ class MODULES_EXPORT MediaSession final
   void Trace(Visitor*) const override;
 
  private:
-  friend class V8MediaSession;
-  friend class MediaSessionTest;
-
   enum class ActionChangeType {
     kActionEnabled,
     kActionDisabled,

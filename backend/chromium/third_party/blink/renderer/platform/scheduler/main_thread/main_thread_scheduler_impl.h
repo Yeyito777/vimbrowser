@@ -92,7 +92,6 @@ class AgentGroupSchedulerImpl;
 class CPUTimeBudgetPool;
 class FrameSchedulerImpl;
 class PageSchedulerImpl;
-class WebRenderWidgetSchedulingState;
 class WidgetSchedulerImpl;
 
 #if BUILDFLAG(IS_ANDROID)
@@ -395,10 +394,8 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   virtual void PerformMicrotaskCheckpoint();
 
  private:
-  friend class WebRenderWidgetSchedulingState;
   friend class MainThreadMetricsHelper;
 
-  friend class MainThreadMetricsHelperTest;
   friend class frame_scheduler_impl_unittest::FrameSchedulerImplTest;
   friend class main_thread_scheduler_impl_unittest::
       MainThreadSchedulerImplForTest;
@@ -472,8 +469,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     bool IsQueueEnabled(MainThreadTaskQueue*, const SchedulingSettings&) const;
     void WriteIntoTrace(perfetto::TracedValue context) const;
   };
-
-  class TaskDurationMetricTracker;
 
   class RendererPauseHandleImpl
       : public MainThreadScheduler::RendererPauseHandle {

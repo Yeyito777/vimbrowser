@@ -604,7 +604,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   FRIEND_TEST_ALL_PREFIXES(WebViewTest, KeyboardFocusOnTabindexLinkShowsBubble);
 
   friend class frame_test_helpers::WebViewHelper;
-  friend class SimCompositor;
   friend class WebView;  // So WebView::Create can call our constructor
 
   void ThemeChanged();
@@ -803,12 +802,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Have we sent a double-tap zoom and not yet heard back the scale?
   bool double_tap_zoom_pending_ = false;
 
-  // Used for testing purposes.
-  bool enable_fake_page_scale_animation_for_testing_ = false;
-  gfx::Point fake_page_scale_animation_target_position_;
-  float fake_page_scale_animation_page_scale_factor_ = 0.f;
-  bool fake_page_scale_animation_use_anchor_ = false;
-
   float compositor_device_scale_factor_override_ = 0.f;
   gfx::Transform device_emulation_transform_;
 
@@ -846,8 +839,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // the client return a null compositor. We should make things more consistent
   // and clear.
   const bool does_composite_;
-
-  bool matches_heuristics_for_gpu_rasterization_ = false;
 
   std::unique_ptr<FullscreenController> fullscreen_controller_;
 

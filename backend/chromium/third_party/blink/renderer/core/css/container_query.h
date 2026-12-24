@@ -28,7 +28,6 @@ class CORE_EXPORT ContainerQuery final
   void Trace(Visitor*) const;
 
  private:
-  friend class ContainerQueryTest;
   friend class ContainerQueryEvaluator;
   friend class CSSContainerRule;
   friend class StyleRuleContainer;

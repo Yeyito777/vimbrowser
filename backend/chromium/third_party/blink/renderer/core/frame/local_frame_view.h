@@ -147,7 +147,6 @@ struct LifecycleData {
 class CORE_EXPORT LocalFrameView final
     : public GarbageCollected<LocalFrameView>,
       public FrameView {
-  friend class PaintControllerPaintTestBase;
   friend class Internals;
 
  public:

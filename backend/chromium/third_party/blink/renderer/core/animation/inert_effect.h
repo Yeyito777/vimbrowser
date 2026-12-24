@@ -77,7 +77,6 @@ class CORE_EXPORT InertEffect final : public AnimationEffect {
   Member<KeyframeEffectModelBase> model_;
   bool paused_;
   std::optional<AnimationTimeDelta> inherited_time_;
-  std::optional<TimelinePhase> inherited_phase_;
   std::optional<AnimationTimeDelta> timeline_duration_;
   AnimationTimeDelta intrinsic_iteration_duration_;
   double playback_rate_;

@@ -53,8 +53,6 @@ class CORE_EXPORT LinkHighlight final : public GarbageCollected<LinkHighlight> {
   void UpdateAfterPaint(const PaintArtifactCompositor*);
 
  private:
-  friend class LinkHighlightImplTest;
-
   void RemoveHighlight();
 
   LocalFrame* MainFrame() const;

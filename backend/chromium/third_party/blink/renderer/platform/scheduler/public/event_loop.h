@@ -136,7 +136,6 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
   WeakPersistent<Delegate> delegate_;
   const raw_ptr<v8::Isolate> isolate_;
   int microtasks_pause_count_ = 0;
-  bool loop_enabled_ = true;
   Deque<base::OnceClosure> pending_microtasks_;
   Vector<base::OnceClosure> end_of_checkpoint_tasks_;
   std::unique_ptr<v8::MicrotaskQueue> microtask_queue_;

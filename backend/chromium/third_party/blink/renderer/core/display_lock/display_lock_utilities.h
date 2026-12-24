@@ -71,10 +71,6 @@ class CORE_EXPORT DisplayLockUtilities {
 
     friend class DisplayLockContext;
 
-    // Test friends.
-    friend class DisplayLockContextRenderingTest;
-    friend class DisplayLockContextTest;
-
     // This method will emit console warnings for content-visibility:hidden
     // subtrees when |emit_warnings| is true and |only_cv_auto| is false.
     explicit ScopedForcedUpdate(const Node* node,

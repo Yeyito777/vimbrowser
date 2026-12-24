@@ -32,8 +32,6 @@ class CORE_EXPORT CrossThreadKeywordValue final : public CrossThreadStyleValue {
   bool operator==(const CrossThreadStyleValue&) const override;
 
  private:
-  friend class CrossThreadStyleValueTest;
-
   String keyword_value_;
 };
 

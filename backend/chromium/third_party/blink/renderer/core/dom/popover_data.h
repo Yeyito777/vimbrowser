@@ -140,8 +140,6 @@ class PopoverData final : public GarbageCollected<PopoverData>,
   // `popovertargetaction=hover` to a task that will show the popover after a
   // delay.
   PopoverHoverShowMap hover_show_tasks_;
-  // A task that hides the popover after a delay.
-  TaskHandle hover_hide_task_;
 
   // Used to set up an anchor relationship separately from CSS `anchor`
   // references.

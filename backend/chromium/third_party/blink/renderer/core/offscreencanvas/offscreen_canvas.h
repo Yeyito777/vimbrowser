@@ -227,7 +227,6 @@ class CORE_EXPORT OffscreenCanvas final
   };
 
  private:
-  friend class OffscreenCanvasTest;
   using ContextFactoryVector =
       Vector<std::unique_ptr<CanvasRenderingContextFactory>>;
   static ContextFactoryVector& RenderingContextFactories();

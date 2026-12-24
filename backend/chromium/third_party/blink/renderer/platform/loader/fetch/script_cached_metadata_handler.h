@@ -78,8 +78,6 @@ class PLATFORM_EXPORT ScriptCachedMetadataHandler
   }
 
  private:
-  friend class ModuleScriptTest;
-
   bool cached_metadata_discarded_ = false;
   std::unique_ptr<CachedMetadataSender> sender_;
   const TextEncoding encoding_;

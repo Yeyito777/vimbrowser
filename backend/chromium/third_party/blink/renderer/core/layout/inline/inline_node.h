@@ -194,8 +194,6 @@ class CORE_EXPORT InlineNode : public LayoutInputNode {
 
   static void ComputeOffsetMapping(LayoutBlockFlow* layout_block_flow,
                                    InlineNodeData* data);
-
-  friend class LineBreakerTest;
 };
 
 inline bool InlineNode::IsStickyImagesQuirkForContentSize() const {

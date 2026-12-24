@@ -132,8 +132,6 @@ class PLATFORM_EXPORT MultiBufferDataSource
   // Set reader_ while asserting proper locking.
   void SetReader(std::unique_ptr<MultiBufferReader> reader);
 
-  friend class MultiBufferDataSourceTest;
-
   // Task posted to perform actual reading on the render thread.
   void ReadTask();
 

@@ -46,9 +46,6 @@ class CORE_EXPORT UniqueFontSelector
   void RegisterForInvalidationCallbacks(FontSelectorClient* client);
 
  private:
-  friend class OffscreenCanvasTest;
-  friend class UniqueFontSelectorTest;
-
   // base::MemoryPressureListener:
   void OnMemoryPressure(base::MemoryPressureLevel) override;
 

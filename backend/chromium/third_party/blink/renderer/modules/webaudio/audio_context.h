@@ -259,9 +259,7 @@ class MODULES_EXPORT AudioContext final
   void set_clock_for_testing(const base::TickClock* clock);
 
  private:
-  friend class AudioContextAutoplayTest;
   friend class AudioContextTest;
-  friend class AudioContextStatsTest;
   FRIEND_TEST_ALL_PREFIXES(AudioContextTest, MediaDevicesService);
   FRIEND_TEST_ALL_PREFIXES(AudioContextTest,
                            OnRenderErrorFromPlatformDestination);

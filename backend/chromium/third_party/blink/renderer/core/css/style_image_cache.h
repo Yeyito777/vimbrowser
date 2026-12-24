@@ -38,8 +38,6 @@ class CORE_EXPORT StyleImageCache {
   // makes sure the entry is removed when no style declarations nor computed
   // styles have a reference to the image.
   HeapHashMap<String, WeakMember<ImageResourceContent>> fetched_image_map_;
-
-  friend class StyleImageCacheTest;
 };
 
 }  // namespace blink
