@@ -138,7 +138,6 @@ class InlineItemsBuilderTemplate {
   void SetHasInititialLetterBox();
   void SetIsSymbolMarker();
 
-
   // Functions change |LayoutObject| states.
   bool ShouldUpdateLayoutObject() const;
   void ClearInlineFragment(LayoutObject*);

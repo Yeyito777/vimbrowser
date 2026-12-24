@@ -1295,11 +1295,6 @@ void WebViewImpl::SetWindowRectSynchronouslyForTesting(
   web_widget_->SetWindowRectSynchronouslyForTesting(new_window_rect);
 }
 
-std::optional<display::mojom::blink::ScreenOrientation>
-WebViewImpl::ScreenOrientationOverride() {
-  return screen_orientation_override_;
-}
-
 void WebViewImpl::DidEnterFullscreen() {
   fullscreen_controller_->DidEnterFullscreen();
 }

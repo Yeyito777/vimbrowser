@@ -79,7 +79,6 @@ class CORE_EXPORT HTMLGeolocationElement final
   Geolocation* GetGeolocation();
   void MaybeHideInProgressAppearance();
   void ShowInProgressAppearance();
-  bool ShouldShowInProgressAppearance();
   void RequestGeolocation();
   void ClearWatch();
   enum class ForceAutolocate { kNo, kYes };

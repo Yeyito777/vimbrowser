@@ -18,8 +18,7 @@ namespace blink {
 
 LocalFontFaceSource::LocalFontFaceSource(FontSelector* font_selector,
                                          const String& font_name)
-    : font_selector_(font_selector),
-      font_name_(font_name) {}
+    : font_selector_(font_selector), font_name_(font_name) {}
 
 LocalFontFaceSource::~LocalFontFaceSource() {}
 
