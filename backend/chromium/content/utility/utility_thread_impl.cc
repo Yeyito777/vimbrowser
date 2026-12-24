@@ -305,8 +305,6 @@ constexpr ServiceCurrentProcessType kCurrentProcessTypes[] = {
     {"language_detection.mojom.LanguageDetectionService",
      CurrentProcessType::PROCESS_SERVICE_LANGUAGEDETECTION},
     {"sharing.mojom.Sharing", CurrentProcessType::PROCESS_SERVICE_SHARING},
-    {"chrome.mojom.MediaParserFactory",
-     CurrentProcessType::PROCESS_SERVICE_MEDIAPARSER},
     {"qrcode_generator.mojom.QRCodeGeneratorService",
      CurrentProcessType::PROCESS_SERVICE_QRCODEGENERATOR},
     {"chrome.mojom.ProfileImport",

@@ -2,7 +2,6 @@ include_rules = [
   "+chrome/grit",
   "+chrome/installer/util",
   "+chrome/services/mac_notifications",
-  "+chrome/services/media_gallery_util",
   "+chrome/services/printing/printing_service.h",
   "+chrome/services/printing/print_backend_service_impl.h",
   "+chrome/services/printing/public/mojom",
