@@ -1169,6 +1169,10 @@ if (is_mac) {
       ":libcef_includes_config",
     ]
 
+    # With ThinLTO this link is where the code is optimized.
+    configs -= [ "//build/config/compiler:thinlto_optimize_default" ]
+    configs += [ "//build/config/compiler:thinlto_optimize_max" ]
+
     # We don't link the framework so just use the path from the main executable.
     ldflags = [
       "-Wl,-install_name,@executable_path/../Frameworks/$output_name.framework/$output_name",
@@ -1201,6 +1205,10 @@ if (is_mac) {
       ":libcef_autogen_config",
       ":libcef_includes_config",
     ]
+
+    # With ThinLTO this link is where the code is optimized.
+    configs -= [ "//build/config/compiler:thinlto_optimize_default" ]
+    configs += [ "//build/config/compiler:thinlto_optimize_max" ]
 
     if (is_linux) {
       # Disable 'duplicate symbol' linker errors.

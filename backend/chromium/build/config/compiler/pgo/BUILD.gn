@@ -7,6 +7,7 @@ import("//build/config/clang/clang.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/compiler/pgo/pgo.gni")
 import("//build/config/features.gni")
+import("//build/config/sanitizers/sanitizers.gni")
 import("//build/toolchain/toolchain.gni")
 
 # Configuration that enables PGO instrumentation.
@@ -149,10 +150,45 @@ config("pgo_optimization_flags") {
       ]
     }
 
+    # Google records the Linux profile in a build with CFI. Clang puts a check
+    # and a branch before every virtual or indirect call there, and takes a
+    # function's profile only if its control flow is the same, so without them
+    # up to half of the functions in a file lose theirs. Compile with the
+    # checks and drop them once the profile is in: LLVM does that when it makes
+    # native code for a fat LTO object, and at link time with ThinLTO. No check
+    # is left in the result.
+    if (is_linux && current_cpu == "x64" && !is_cfi) {
+      _cfi_ignorelist = "//tools/cfi/ignores.txt"
+      inputs += [ _cfi_ignorelist ]
+      defines = [ "VIMBROWSER_CFI_SHAPE" ]
+      cflags += [
+        # The driver would ask for a split LTO unit. A fat object made with one
+        # has no vtables in its native code.
+        "-Xclang",
+        "-fsanitize=cfi-vcall,cfi-icall",
+        "-Xclang",
+        "-fsanitize-trap=cfi-vcall,cfi-icall",
+        "-Xclang",
+        "-fsanitize-ignorelist=" + rebase_path(_cfi_ignorelist, root_build_dir),
+      ]
+      if (use_thin_lto) {
+        ldflags = [ "-Wl,-mllvm,-lowertypetests-drop-type-tests=all" ]
+      } else {
+        # Nothing reads the bitcode. The linker skips it.
+        cflags += [
+          "-flto=thin",
+          "-ffat-lto-objects",
+        ]
+      }
+    }
+
     # Enable basic block layout based on the extended TSP problem. This aims to
     # improve icache utilization and reduce the binary size.
     if (use_thin_lto) {
-      ldflags = [ "-Wl,-mllvm,-enable-ext-tsp-block-placement=1" ]
+      if (!defined(ldflags)) {
+        ldflags = []
+      }
+      ldflags += [ "-Wl,-mllvm,-enable-ext-tsp-block-placement=1" ]
     } else {
       cflags += [
         "-mllvm",

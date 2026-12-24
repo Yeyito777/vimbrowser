@@ -340,7 +340,8 @@
 //   }
 // ```
 #if !defined(DISABLE_CFI_PERF)
-#if defined(__clang__) && defined(OFFICIAL_BUILD)
+#if defined(__clang__) && \
+    (defined(OFFICIAL_BUILD) || defined(VIMBROWSER_CFI_SHAPE))
 #define DISABLE_CFI_PERF NO_SANITIZE("cfi")
 #else
 #define DISABLE_CFI_PERF

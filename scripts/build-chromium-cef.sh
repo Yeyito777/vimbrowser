@@ -68,8 +68,36 @@ use_qt6=false
 # The build command below passes Siso-only flags. Keep the backend explicit so
 # autoninja never falls back to Ninja when generated gclient metadata is absent.
 use_siso=true
-chrome_pgo_phase=0
 EOF
+
+  # Release settings of official Chrome that make a build slower or larger, so
+  # they are off unless asked for. They change the arguments, and with them the
+  # distribution cache key. See docs/engine.md.
+  if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
+    # Google's profile for this Chromium version. Fetched before GN runs.
+    local profile=linux
+    [[ "$(uname -s)" != "Darwin" ]] || profile=mac-arm
+    cat <<EOF
+chrome_pgo_phase=2
+pgo_data_path="//chrome/build/pgo_profiles/$(<"${chromium_src}/chrome/build/${profile}.pgo.txt")"
+# V8's builtins have their own profiles.
+v8_enable_builtins_optimization=false
+EOF
+  else
+    echo 'chrome_pgo_phase=0'
+  fi
+  if [[ "${VIMBROWSER_ENGINE_LTO:-0}" == "1" ]]; then
+    cat <<'EOF'
+use_thin_lto=true
+thin_lto_enable_optimizations=true
+# C++ only. Rust stays native code in the link.
+toolchain_supports_rust_thin_lto=false
+EOF
+  fi
+  if [[ "${VIMBROWSER_X64_V3:-0}" == "1" ]]; then
+    # Needs AVX2. The shell checks the CPU when it starts.
+    echo 'vimbrowser_x64_v3=true'
+  fi
 
   if [[ "$(uname -s)" == "Darwin" ]]; then
     cat <<EOF
@@ -220,7 +248,8 @@ enterprise_cache_encryption=false
 enable_libaom=false
 EOF
 
-  if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
+  # GN runs one ThinLTO link per 30 GB by itself and refuses a value here.
+  if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" && "${VIMBROWSER_ENGINE_LTO:-0}" != "1" ]]; then
     # Small hosts (~4 GB free): never run two big links at once. Combine with a
     # low JOBS value (e.g. JOBS=4) to bound compile memory too.
     printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n'
@@ -258,6 +287,10 @@ error: Xcode's Metal Toolchain component is not installed.
        Then rerun this build with DEVELOPER_DIR pointing at that Xcode installation.
 EOF
   exit 1
+fi
+
+if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
+  "${repo_dir}/scripts/fetch-pgo-profile.py" >/dev/null
 fi
 
 cd "${chromium_src}"
