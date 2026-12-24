@@ -2227,8 +2227,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     NOTREACHED();
   }
 
-  prefs.dont_send_key_events_to_javascript = false;
-
   // TODO(dtapuska): Enable barrel button selection drag support on Android.
   // crbug.com/758042
 

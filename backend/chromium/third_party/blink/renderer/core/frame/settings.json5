@@ -636,10 +636,6 @@
     },
 
     {
-      name: "DontSendKeyEventsToJavascript",
-      initial: false,
-    },
-    {
       name: "accessibilityAlwaysShowFocus",
       initial: false,
       invalidate: ["Style"],

@@ -396,7 +396,7 @@ blink::KeyboardEvent* CreateKeyboardEvent(
     }
   }
 
-  return blink::KeyboardEvent::Create(key, local_dom_window, true);
+  return blink::KeyboardEvent::Create(key, local_dom_window);
 }
 
 unsigned TextStyleFlag(ax::mojom::blink::TextStyle text_style_enum) {

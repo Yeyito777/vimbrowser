@@ -198,44 +198,9 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
     return hint_result;
   }
 
-  // Don't expose key events to pages while browsing on the drive-by web. This
-  // is to prevent pages from accidentally interfering with the built-in
-  // behavior eg. spatial-navigation.
-  const bool should_send_key_events_to_js =
-      !frame_->GetSettings()->GetDontSendKeyEventsToJavascript();
-
-  // We have 2 level of not exposing key event to js, not send and send but not
-  // cancellable.
-  bool send_key_event = true;
-  bool event_cancellable = true;
-
-  if (!should_send_key_events_to_js) {
-    // TODO(bokan) Should cleanup these magic number. https://crbug.com/949766.
-    const int kDomKeysDontSend[] = {0x00200309, 0x00200310};
-    const int kDomKeysNotCancellabelUnlessInEditor[] = {0x00400031, 0x00400032,
-                                                        0x00400033};
-    for (uint32_t dom_key : kDomKeysDontSend) {
-      if (initial_key_event.dom_key == dom_key)
-        send_key_event = false;
-    }
-
-    for (uint32_t dom_key : kDomKeysNotCancellabelUnlessInEditor) {
-      auto* text_control = ToTextControlOrNull(node);
-      auto* element = DynamicTo<Element>(node);
-      bool is_editable =
-          IsEditable(*node) ||
-          (text_control && !text_control->IsDisabledOrReadOnly()) ||
-          (element &&
-           EqualIgnoringAsciiCase(
-               element->FastGetAttribute(html_names::kRoleAttr), "textbox"));
-      if (initial_key_event.dom_key == dom_key && !is_editable)
-        event_cancellable = false;
-    }
-  } else {
-    // TODO(bokan) Should cleanup these magic numbers. https://crbug.com/949766.
-    const int kDomKeyNeverSend = 0x00200309;
-    send_key_event = initial_key_event.dom_key != kDomKeyNeverSend;
-  }
+  // TODO(bokan) Should cleanup these magic numbers. https://crbug.com/949766.
+  const int kDomKeyNeverSend = 0x00200309;
+  const bool send_key_event = initial_key_event.dom_key != kDomKeyNeverSend;
 
   DispatchEventResult dispatch_result = DispatchEventResult::kNotCanceled;
   switch (initial_key_event.GetType()) {
@@ -243,8 +208,7 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
     // before DOM dispatch.
     case WebInputEvent::Type::kKeyUp: {
       KeyboardEvent* event = KeyboardEvent::Create(
-          initial_key_event, frame_->GetDocument()->domWindow(),
-          event_cancellable);
+          initial_key_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
@@ -256,8 +220,8 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
       WebKeyboardEvent web_event = initial_key_event;
       web_event.SetType(WebInputEvent::Type::kRawKeyDown);
 
-      KeyboardEvent* event = KeyboardEvent::Create(
-          web_event, frame_->GetDocument()->domWindow(), event_cancellable);
+      KeyboardEvent* event =
+          KeyboardEvent::Create(web_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
@@ -326,8 +290,8 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
       WebKeyboardEvent char_event = initial_key_event;
       char_event.SetType(WebInputEvent::Type::kChar);
 
-      KeyboardEvent* event = KeyboardEvent::Create(
-          char_event, frame_->GetDocument()->domWindow(), event_cancellable);
+      KeyboardEvent* event =
+          KeyboardEvent::Create(char_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
