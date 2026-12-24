@@ -74,8 +74,7 @@ class CONTENT_EXPORT UserInfoRequest {
 
   void Complete(
       blink::mojom::RequestUserInfoStatus status,
-      std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info,
-      UserInfoRequestResult request_status);
+      std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info);
 
   void CompleteWithError(UserInfoRequestResult error);
 

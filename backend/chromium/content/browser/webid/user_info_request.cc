@@ -269,8 +269,7 @@ void UserInfoRequest::MaybeReturnAccounts(
   user_info.insert(user_info.end(),
                    std::make_move_iterator(not_returning_accounts.begin()),
                    std::make_move_iterator(not_returning_accounts.end()));
-  Complete(blink::mojom::RequestUserInfoStatus::kSuccess, std::move(user_info),
-           UserInfoRequestResult::kSuccess);
+  Complete(blink::mojom::RequestUserInfoStatus::kSuccess, std::move(user_info));
 }
 
 bool UserInfoRequest::IsReturningAccount(
@@ -297,14 +296,12 @@ bool UserInfoRequest::IsReturningAccount(
 
 void UserInfoRequest::Complete(
     blink::mojom::RequestUserInfoStatus status,
-    std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info,
-    UserInfoRequestResult request_status) {
+    std::optional<std::vector<blink::mojom::IdentityUserInfoPtr>> user_info) {
   if (!callback_) {
     return;
   }
 
   TRACE_EVENT_END("content.fedcm", perfetto_track_);
-
 
   std::move(callback_).Run(status, std::move(user_info));
 }
@@ -318,7 +315,7 @@ void UserInfoRequest::CompleteWithError(UserInfoRequestResult error) {
         GetConsoleErrorMessage(error));
     AddDevToolsIssue(error);
   }
-  Complete(blink::mojom::RequestUserInfoStatus::kError, std::nullopt, error);
+  Complete(blink::mojom::RequestUserInfoStatus::kError, std::nullopt);
 }
 
 void UserInfoRequest::AddDevToolsIssue(UserInfoRequestResult error) {
