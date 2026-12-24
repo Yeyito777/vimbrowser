@@ -49,7 +49,6 @@ treat_warnings_as_errors=false
 use_remoteexec=false
 v8_enable_partition_alloc=false
 v8_enable_temporal_support=false
-v8_used_in_shared_library=true
 """
 CONFIGS = {
     # The shipping V8.
@@ -81,6 +80,8 @@ v8_enable_test_features=true
 }
 TARGETS = ["//:d8", "//test/inspector:inspector-test"]
 NATIVE_TARGETS = ["//test/unittests:v8_unittests", "//test/cctest:cctest"]
+
+ROOT_GROUP = "conformance"
 
 JS_SUITES = ["mjsunit", "message", "debugger", "intl", "webkit"]
 MORE_SUITES = ["inspector", "mozilla", "wasm-js", "wasm-spec-tests"]
@@ -266,6 +267,12 @@ def overlay_build_file(ours, upstream):
     if header in lines:
       continue
     restored += ["", *block(upstream_lines, header)]
+  # The only target GN has to define: others lost their dependencies.
+  labels = "\n".join(f'    "{t}",' for t in TARGETS + NATIVE_TARGETS)
+  restored += [
+      "", f'group("{ROOT_GROUP}") {{', "  testonly = true", "  deps = [",
+      labels, "  ]", "}"
+  ]
   return text + "\n" + "\n".join(restored) + "\n"
 
 
@@ -406,7 +413,8 @@ def build(work, options):
       write_if_changed(tree / out / "args.gn", args.encode())
       targets = TARGETS + (NATIVE_TARGETS if options.native else [])
       gen = [gn(work, tree), "gen", out]
-      gen += [f"--root-pattern={t}" for t in TARGETS + NATIVE_TARGETS]
+      if side == "ours":
+        gen += [f"--root-pattern=//:{ROOT_GROUP}"]
       run(gen, cwd=tree, env=work.env())
 
       def ninja(names, keep_going=False):
@@ -715,7 +723,8 @@ def main():
   if options.command == "pack":
     return pack(options)
   work = Work(options.work)
-  if Path(__file__).resolve().parents[1] in [work.root, *work.root.parents]:
+  repo = Path(__file__).resolve().parents[1]
+  if (repo / V8_DIR).exists() and repo in [work.root, *work.root.parents]:
     sys.exit("the work directory must be outside this repository")
   {
       "fetch": fetch,
