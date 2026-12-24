@@ -322,21 +322,26 @@ targets. The compositor, input, services, Blink and V8 keep their own
 optimization settings. Use `GN_DEFINES=vimbrowser_compact_ui=false` to
 compare against the ordinary compiler settings.
 
-Three switches turn on compiler settings of official Chrome. They are off
-by default because they slow down building or linking.
+`VIMBROWSER_ENGINE_RELEASE=1` builds the engine with two settings of
+official Chrome. It is off by default because a full build takes about a
+quarter longer, the link after a small change takes three times as long, and
+the link needs 8 GB of memory.
 
-- `VIMBROWSER_ENGINE_PGO=1` optimizes with Google's profile for this
-  Chromium version. `scripts/fetch-pgo-profile.py` downloads it and checks
-  its SHA-256. Add the new sum there after moving to another version. A
-  function that differs from Google's is compiled as if there were no
-  profile. Google records the Linux profile with CFI, so
+- Google's profile for this Chromium version. `scripts/fetch-pgo-profile.py`
+  downloads it and checks its SHA-256. Add the new sum there after moving to
+  another version. A function that differs from Google's is compiled as if
+  there were no profile. Google records the Linux profile with CFI, so
   `build/config/compiler/pgo/BUILD.gn` compiles with the same checks and
   drops them before native code is made.
-- `VIMBROWSER_ENGINE_LTO=1` optimizes C and C++ across files with ThinLTO
-  in the link of `libcef`.
-- `VIMBROWSER_X64_V3=1` compiles Linux x64 for CPUs with AVX2. The shell
-  checks the CPU before the engine loads and stops with a message on an
-  older one.
+- ThinLTO, which optimizes C and C++ across files in the link of `libcef`.
+
+`VIMBROWSER_X64_V3=1` compiles Linux x64 for CPUs with AVX2. The shell
+checks the CPU before the engine loads and stops with a message on an older
+one. With the profile it makes `libcef` 1 MB smaller and Speedometer no
+faster, so it is not part of a release.
+
+`scripts/measure-engine-builds.py` builds such settings side by side and
+`scripts/measure-engine-variants.py` times them.
 
 For Linux x64, the build script uses packed relative relocations on
 hosts with [glibc 2.36 or later](https://sourceware.org/pipermail/glibc-cvs/2022q2/078146.html).

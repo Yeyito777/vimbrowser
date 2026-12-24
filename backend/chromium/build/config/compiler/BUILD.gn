@@ -210,11 +210,6 @@ declare_args() {
 }
 
 declare_args() {
-  # Preferred alignment of functions in bytes, a power of two. 0 keeps the
-  # compiler's choice, which is up to 16 on x64 and leaves padding between
-  # functions. Loops keep their own alignment.
-  vimbrowser_function_alignment = 0
-
   # Set to true to use icf, Identical Code Folding.
   use_icf = (is_posix || is_fuchsia) && !is_debug && !using_sanitizer &&
             !use_clang_coverage && !(is_android && use_order_profiling) &&
@@ -563,9 +558,12 @@ config("compiler") {
     # TODO(crbug.com/40192287): Investigate why/if this should be needed.
     cflags += [ "-ffp-contract=off" ]
 
-    if (vimbrowser_function_alignment != 0) {
-      cflags +=
-          [ "-fpreferred-function-alignment=$vimbrowser_function_alignment" ]
+    # Clang aligns x64 functions to up to 16 bytes, 2.2 MB of padding in libcef.
+    # Without ThinLTO, going without that costs 2% of the CPU time of painting.
+    # With it no cost was measured: hot calls are inlined. Functions with loops
+    # keep the alignment those ask for.
+    if (current_cpu == "x64" && use_thin_lto && chrome_pgo_phase == 2) {
+      cflags += [ "-fpreferred-function-alignment=1" ]
     }
 
     # Enable ELF CREL (see crbug.com/357878242) for all platforms that use ELF.
@@ -711,6 +709,12 @@ config("compiler") {
     if (is_android && optimize_for_size) {
       # TODO(crbug.com/40219076): Investigate if we can get the > 6% perf win
       # of import_instr_limit 30 with a binary size hit smaller than ~2 MiB.
+      import_instr_limit = 5
+    }
+
+    if (chrome_pgo_phase == 2) {
+      # The profile raises the limit for hot calls. Between 5 and 30 for the
+      # others, libcef grows by 5.5 MB and gets no faster.
       import_instr_limit = 5
     }
 

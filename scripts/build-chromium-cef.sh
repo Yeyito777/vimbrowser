@@ -24,6 +24,17 @@ esac
 build_dir=${CHROMIUM_BUILD_DIR:-${default_build_dir}}
 # Build the production CEF shared library by default.
 target=${CEF_TARGET:-${default_target}}
+# Release builds take official Chrome's profile and ThinLTO. "pgo" or "lto"
+# alone is for measuring.
+case "${VIMBROWSER_ENGINE_RELEASE:-0}" in
+  0) engine_release= ;;
+  1) engine_release="pgo lto" ;;
+  pgo|lto|"pgo lto"|"lto pgo") engine_release=${VIMBROWSER_ENGINE_RELEASE} ;;
+  *)
+    echo "error: VIMBROWSER_ENGINE_RELEASE must be 0 or 1" >&2
+    exit 1
+    ;;
+esac
 
 # The binary distribution cache needs exactly the same arguments as GN.
 # A cache lookup should work without depot_tools or an output directory.
@@ -72,7 +83,7 @@ EOF
   # Release settings of official Chrome that make a build slower or larger, so
   # they are off unless asked for. They change the arguments, and with them the
   # distribution cache key. See docs/engine.md.
-  if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
+  if [[ " ${engine_release} " == *" pgo "* ]]; then
     # Google's profile for this Chromium version. Fetched before GN runs.
     local profile=linux
     [[ "$(uname -s)" != "Darwin" ]] || profile=mac-arm
@@ -83,7 +94,7 @@ EOF
   else
     echo 'chrome_pgo_phase=0'
   fi
-  if [[ "${VIMBROWSER_ENGINE_LTO:-0}" == "1" ]]; then
+  if [[ " ${engine_release} " == *" lto "* ]]; then
     cat <<'EOF'
 use_thin_lto=true
 thin_lto_enable_optimizations=true
@@ -251,7 +262,7 @@ enable_libaom=false
 EOF
 
   # GN runs one ThinLTO link per 30 GB by itself and refuses a value here.
-  if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" && "${VIMBROWSER_ENGINE_LTO:-0}" != "1" ]]; then
+  if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" && " ${engine_release} " != *" lto "* ]]; then
     # Small hosts (~4 GB free): never run two big links at once. Combine with a
     # low JOBS value (e.g. JOBS=4) to bound compile memory too.
     printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n'
@@ -291,7 +302,7 @@ EOF
   exit 1
 fi
 
-if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
+if [[ " ${engine_release} " == *" pgo "* ]]; then
   "${repo_dir}/scripts/fetch-pgo-profile.py" >/dev/null
 fi
 # The profile for v8_enable_builtins_optimization.

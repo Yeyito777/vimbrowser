@@ -183,7 +183,7 @@ EOF
 infra/3pp/tools/rollup_libs/${platform} version:3@4.22.4
 EOF
   gclient runhooks
-  if [[ "${VIMBROWSER_ENGINE_PGO:-0}" == "1" ]]; then
+  if [[ "${VIMBROWSER_ENGINE_RELEASE:-0}" != "0" ]]; then
     "${repo_dir}/scripts/fetch-pgo-profile.py"
   fi
   "${repo_dir}/scripts/prune-synced-chromium-deps.py"

@@ -32,11 +32,10 @@ REPO = Path(__file__).resolve().parent.parent
 CHROMIUM = REPO / "backend/chromium"
 CLANG = CHROMIUM / "third_party/llvm-build/Release+Asserts/bin"
 SETTINGS = {
-    "base": {}, "pgo": {"VIMBROWSER_ENGINE_PGO": "1"}, "lto": {"VIMBROWSER_ENGINE_LTO": "1"},
-    "v3": {"VIMBROWSER_X64_V3": "1"},
+    "base": {}, "pgo": {"VIMBROWSER_ENGINE_RELEASE": "pgo"},
+    "lto": {"VIMBROWSER_ENGINE_RELEASE": "lto"}, "v3": {"VIMBROWSER_X64_V3": "1"},
     # What official Chrome does on Linux: the checks stay.
     "cfi": {"GN_DEFINES": "is_cfi=true use_cfi_icall=true"},
-    "align1": {"GN_DEFINES": "vimbrowser_function_alignment=1"},
 }
 TOUCHED = CHROMIUM / "cef/libcef/browser/vimbrowser_browser_api.cc"
 
