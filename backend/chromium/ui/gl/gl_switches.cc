@@ -270,6 +270,12 @@ BASE_FEATURE(kSkipVulkanBlocklist,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool IsDefaultANGLEVulkan() {
+  // Check this first. The driver check below loads the Vulkan driver and
+  // creates an instance on it, which is wasted work when the feature is off.
+  if (!base::FeatureList::IsEnabled(kDefaultANGLEVulkan)) {
+    return false;
+  }
+
   // Force on if DefaultANGLEVulkan feature is enabled from command line.
   base::FeatureList* feature_list = base::FeatureList::GetInstance();
   if (feature_list && feature_list->IsFeatureOverriddenFromCommandLine(
@@ -324,7 +330,7 @@ bool IsDefaultANGLEVulkan() {
 #endif  // BUILDFLAG(ENABLE_VULKAN) && (BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID))
 
-  return base::FeatureList::IsEnabled(kDefaultANGLEVulkan);
+  return true;
 #endif  // !defined(MEMORY_SANITIZER)
 }
 
