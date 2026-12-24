@@ -699,7 +699,7 @@ class SandboxSymbolizeHelper {
   int GetFileDescriptor(const char* file_path) {
     int fd = -1;
 
-#if !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#if !defined(NO_UNWIND_TABLES)
     if (file_path) {
       // The assumption here is that iterating over std::map<std::string,
       // base::ScopedFD> does not allocate dynamic memory, hence it is
@@ -719,7 +719,7 @@ class SandboxSymbolizeHelper {
         fd = -1;
       }
     }
-#endif  // !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#endif  // !defined(NO_UNWIND_TABLES)
 
     return fd;
   }
@@ -894,9 +894,11 @@ class SandboxSymbolizeHelper {
   // Opens all object files and caches their file descriptors.
   void OpenSymbolFiles() {
     // Pre-opening and caching the file descriptors of all loaded modules is
-    // not safe for production builds.  Hence it is only done in non-official
-    // builds.  For more details, take a look at: http://crbug.com/341966.
-#if !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+    // not safe for production builds.  Hence it is only done in builds with
+    // unwind tables, which are for development.  Production stacks name the
+    // module and the offset in it.  For more details, take a look at:
+    // http://crbug.com/341966.
+#if !defined(NO_UNWIND_TABLES)
     // Open the object files for all read-only executable regions and cache
     // their file descriptors.
     std::vector<MappedMemoryRegion>::const_iterator it;
@@ -932,7 +934,7 @@ class SandboxSymbolizeHelper {
         }
       }
     }
-#endif  // !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#endif  // !defined(NO_UNWIND_TABLES)
   }
 
   // Initializes and installs the symbolization callback.
@@ -954,20 +956,20 @@ class SandboxSymbolizeHelper {
 
   // Closes all file descriptors owned by this instance.
   void CloseObjectFiles() {
-#if !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#if !defined(NO_UNWIND_TABLES)
     modules_.clear();
-#endif  // !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#endif  // !defined(NO_UNWIND_TABLES)
   }
 
   // Set to true upon successful initialization.
   bool is_initialized_ = false;
 
-#if !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#if !defined(NO_UNWIND_TABLES)
   // Mapping from file name to file descriptor.  Includes file descriptors
   // for all successfully opened object files and the file descriptor for
   // /proc/self/maps.  This code is not safe for production builds.
   std::map<std::string, base::ScopedFD> modules_;
-#endif  // !defined(OFFICIAL_BUILD) || !defined(NO_UNWIND_TABLES)
+#endif  // !defined(NO_UNWIND_TABLES)
 
   // Cache for the process memory regions.  Produced by parsing the contents
   // of /proc/self/maps cache.
