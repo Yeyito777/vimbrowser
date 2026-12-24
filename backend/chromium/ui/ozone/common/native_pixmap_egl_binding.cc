@@ -11,6 +11,7 @@
 #include "base/notreached.h"
 #include "ui/gfx/linux/drm_util_linux.h"
 #include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/scoped_binders.h"
 

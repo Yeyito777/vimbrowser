@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "base/posix/eintr_wrapper.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_utils.h"
 #endif
 

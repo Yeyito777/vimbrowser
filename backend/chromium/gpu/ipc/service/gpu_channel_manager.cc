@@ -44,6 +44,7 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_enums.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_share_group.h"
