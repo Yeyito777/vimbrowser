@@ -10,7 +10,6 @@
 #include <optional>
 
 #include "base/memory/values_equivalent.h"
-#include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
 #include "third_party/blink/renderer/core/css/out_of_flow_data.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
@@ -312,10 +311,6 @@ class OOFCandidateStyleIterator {
     try_fallback_index_ = try_fallback_index;
     style_ = nullptr;
 
-    // Previously evaluated anchor is not relevant if another position fallback
-    // is applied.
-    anchor_evaluator_.ClearAccessibilityAnchor();
-
     // Clear last used scroll offsets since we're going to compute new ones.
     anchor_evaluator_.ClearLastUsedScrollOffsets();
 
@@ -460,10 +455,6 @@ void UpdatePositionVisibilityAfterLayout(
         observer->MonitorAnchor(nullptr);
       }
     }
-  }
-
-  if (AXObjectCache* cache = node.GetDocument().ExistingAXObjectCache()) {
-    cache->CSSAnchorChanged(node.GetLayoutBox());
   }
 }
 
@@ -2160,7 +2151,6 @@ OutOfFlowLayoutPart::OffsetInfo OutOfFlowLayoutPart::CalculateOffset(
     DCHECK(offset_info->non_overflowing_scroll_ranges.empty());
   }
 
-  offset_info->accessibility_anchor = anchor_evaluator.AccessibilityAnchor();
   offset_info->display_locks_affected_by_anchors =
       anchor_evaluator.GetDisplayLocksAffectedByAnchors();
 
@@ -2507,9 +2497,6 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
 
   layout_result->GetMutableForOutOfFlow().SetNonOverflowingScrollRanges(
       offset_info.non_overflowing_scroll_ranges);
-
-  layout_result->GetMutableForOutOfFlow().SetAccessibilityAnchor(
-      offset_info.accessibility_anchor);
 
   layout_result->GetMutableForOutOfFlow().SetDisplayLocksAffectedByAnchors(
       offset_info.display_locks_affected_by_anchors);
@@ -3031,7 +3018,6 @@ void OutOfFlowLayoutPart::NodeInfo::Trace(Visitor* visitor) const {
 void OutOfFlowLayoutPart::OffsetInfo::Trace(Visitor* visitor) const {
   visitor->Trace(initial_layout_result);
   visitor->Trace(non_overflowing_scroll_ranges);
-  visitor->Trace(accessibility_anchor);
   visitor->Trace(display_locks_affected_by_anchors);
 }
 

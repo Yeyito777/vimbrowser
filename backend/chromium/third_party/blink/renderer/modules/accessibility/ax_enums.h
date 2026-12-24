@@ -142,7 +142,6 @@ enum class TreeUpdateReason : uint8_t {
   kAriaExpandedChanged,
   kAriaPressedChanged,
   kAriaSelectedChanged,
-  kCSSAnchorChanged,
   kDelayEventFromPostNotification,
   kDidShowMenuListPopup,
   kEditableTextContentChanged,

@@ -782,7 +782,6 @@ static std::string TreeUpdateReasonAsDebugString(
     DEBUG_STRING_CASE(kAriaPressedChanged);
     DEBUG_STRING_CASE(kAriaSelectedChanged);
     DEBUG_STRING_CASE(kChildInserted);
-    DEBUG_STRING_CASE(kCSSAnchorChanged);
     DEBUG_STRING_CASE(kDelayEventFromPostNotification);
     DEBUG_STRING_CASE(kDidShowMenuListPopup);
     DEBUG_STRING_CASE(kEditableTextContentChanged);
@@ -1199,10 +1198,6 @@ AXObject* AXObjectCacheImpl::Get(AbstractInlineTextBox* inline_text_box) const {
       << " Node=" << inline_text_box->GetText();
 #endif
   return result;
-}
-
-AXObject* AXObjectCacheImpl::GetAnchorForPositionedObject(const AXObject* obj) {
-  return relation_cache_->GetAnchorForPositionedObject(obj);
 }
 
 AXObject* AXObjectCacheImpl::GetAXImageForMap(const HTMLMapElement& map) {
@@ -2402,12 +2397,6 @@ void AXObjectCacheImpl::ClearBlockFlowCachedData(const LayoutObject* object) {
     if (child->IsAXInlineTextBox() && child->GetFragmentIndex()) {
       Remove(object, child->GetFragmentIndex().value(), /*notify_parent=*/true);
     }
-  }
-}
-
-void AXObjectCacheImpl::CSSAnchorChanged(const LayoutObject* positioned_obj) {
-  if (Node* node = positioned_obj->GetNode()) {
-    DeferTreeUpdate(TreeUpdateReason::kCSSAnchorChanged, node);
   }
 }
 
@@ -4164,9 +4153,6 @@ void AXObjectCacheImpl::FireTreeUpdatedEventForNode(
     case TreeUpdateReason::kAriaSelectedChanged:
       HandleAriaSelectedChangedWithCleanLayout(node);
       break;
-    case TreeUpdateReason::kCSSAnchorChanged:
-      CSSAnchorChangedWithCleanLayout(node);
-      break;
     case TreeUpdateReason::kDidShowMenuListPopup:
       HandleUpdateMenuListPopupWithCleanLayout(node, /*did_show*/ true);
       break;
@@ -4698,12 +4684,6 @@ void AXObjectCacheImpl::HandleRoleChangeWithCleanLayout(Node* node) {
     AXObject* parent = obj->ParentObjectIncludedInTree();
     ChildrenChangedOnAncestorOf(obj);
 
-    // The positioned object may have changed to/from a tooltip so a details
-    // relationship may need to be added/removed from the anchor.
-    if (AXObject* anchor = relation_cache_->GetAnchorForPositionedObject(obj)) {
-      MarkElementDirtyWithCleanLayout(anchor->GetElement());
-    }
-
     if (!obj->IsDetached()) {
       // Remove and rebuild the subtree, because some descendant computations
       // rely on the role of ancestors.
@@ -5161,10 +5141,6 @@ void AXObjectCacheImpl::HandleEventSubscriptionChanged(
   }
 }
 
-void AXObjectCacheImpl::CSSAnchorChangedWithCleanLayout(Node* positioned_node) {
-  relation_cache_->UpdateCSSAnchorFor(positioned_node);
-}
-
 void AXObjectCacheImpl::InlineTextBoxesUpdated(LayoutObject* layout_object) {
   if (AXObject* obj = Get(layout_object)) {
     // Only update if the accessibility object already exists and it's
@@ -5356,7 +5332,6 @@ bool AXObjectCacheImpl::IsImmediateProcessingRequired(
       return true;
 
     case TreeUpdateReason::kChildInserted:
-    case TreeUpdateReason::kCSSAnchorChanged:
     case TreeUpdateReason::kDelayEventFromPostNotification:
     case TreeUpdateReason::kFocusableChanged:
     case TreeUpdateReason::kIdChanged:

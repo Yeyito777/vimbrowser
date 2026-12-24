@@ -1246,7 +1246,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
 
   const BoxStrut& OutOfFlowInsetsForGetComputedStyle() const;
 
-  Element* AccessibilityAnchor() const;
   const GCedHeapHashSet<Member<Element>>* DisplayLocksAffectedByAnchors() const;
   void NotifyContainingDisplayLocksForAnchorPositioning(
       const GCedHeapHashSet<Member<Element>>*
