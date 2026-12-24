@@ -38,6 +38,9 @@ SOFTWARE_RENDERERS = ("swiftshader", "llvmpipe", "softpipe", "software")
 RED, LIME, BLUE, WHITE = (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)
 BACKDROP = (68, 85, 102)
 IMAGE, SWAPPED = [RED, LIME, BLUE, WHITE], [BLUE, WHITE, RED, LIME]
+# The clips carry no color space, which means BT.601. The Mac GPU path converts
+# its primaries to sRGB on screen.
+MAC_VIDEO = {RED: (248, 36, 0), LIME: (63, 251, 0), BLUE: (26, 35, 255), WHITE: WHITE}
 # Reading order on a two by two grid. Without GL the first two stay unpainted.
 PANELS = ("webgl", "webgl2", "two", "video")
 
@@ -93,10 +96,12 @@ def screenshot(browser, tab):
     return image
 
 
-def check_screen(browser, tab, webgl, colors):
+def check_screen(browser, tab, webgl, colors, hardware):
     """The compositor must show what the page painted, one color per corner."""
     wanted = {(p, i): color for p in range(4) for i, color in enumerate(
         colors if webgl or p > 1 else [BACKDROP] * 4)}
+    if MAC and hardware:
+        wanted.update({(3, i): MAC_VIDEO[color] for i, color in enumerate(colors)})
     wrong = {}
 
     def matches():
@@ -123,7 +128,7 @@ def gpu_process(browser):
     return found[0] if len(found) == 1 else None
 
 
-def run_checks(browser, tab, webgl, restarted):
+def run_checks(browser, tab, webgl, restarted, hardware):
     flags = f"{json.dumps(webgl)}, {json.dumps(restarted)}"
     browser.js(tab, f"start({flags}); true")
     until(lambda: browser.js(tab, "report !== null"), "the page's checks", 120)
@@ -136,7 +141,8 @@ def run_checks(browser, tab, webgl, restarted):
     until(lambda: browser.js(tab, "painted !== null"), "the page to paint", 60)
     if error := browser.js(tab, "painted"):
         report["failures"].append(f"painting: {error}")
-    report["failures"] += check_screen(browser, tab, webgl, SWAPPED if restarted else IMAGE)
+    report["failures"] += check_screen(browser, tab, webgl, SWAPPED if restarted else IMAGE,
+                                       hardware)
     return report
 
 
@@ -161,7 +167,8 @@ def run_mode(binary, mode, extra, restart):
                 old = gpu
                 until(lambda: gpu_process(browser) not in (None, old), "a new GPU process", 20)
                 gpu = gpu_process(browser)
-            report = run_checks(browser, tab, webgl, restarted)
+            report = run_checks(browser, tab, webgl, restarted,
+                                mode == "hardware")
             label = "after GPU restart: " if restarted else ""
             result["checks"] += report["checks"]
             result["failures"] += [label + failure for failure in report["failures"]]

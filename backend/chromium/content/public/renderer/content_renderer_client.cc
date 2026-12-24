@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "base/command_line.h"
+#include "base/debug/stack_trace.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
@@ -20,23 +21,36 @@
 #include "url/origin.h"
 #include "v8/include/v8-initialization.h"
 
+#if !BUILDFLAG(IS_MAC)
+#include "v8/include/v8-wasm-trap-handler-posix.h"
+#endif
+
 namespace content {
 
 void ContentRendererClient::SetUpWebAssemblyTrapHandler() {
-  constexpr bool use_v8_trap_handler =
 #if BUILDFLAG(IS_MAC)
-      // On macOS, Crashpad uses exception ports to handle signals in a
-      // different process. As we cannot just pass a callback to this other
-      // process, we ask V8 to install its own signal handler to deal with
-      // WebAssembly traps.
-      true
+  // Ask V8 to install its own signal handler for WebAssembly traps.
+  v8::V8::EnableWebAssemblyTrapHandler(/*use_v8_signal_handler=*/true);
 #else
-      // The trap handler is set as the first chance handler for Crashpad's
-      // signal handler.
-      false
+  // An out-of-bounds WebAssembly access raises SIGSEGV, which V8 turns into a
+  // RuntimeError. Upstream passes it on through Crashpad's signal handler. We
+  // have none, so the stack dump handler has to, or the renderer would die.
+  // ContentMainRunnerImpl::Initialize() installs that one under this condition.
+#if defined(OFFICIAL_BUILD)
+  constexpr bool has_stack_dump_handler = false;
+#else
+  const bool has_stack_dump_handler =
+      !base::CommandLine::ForCurrentProcess()->HasSwitch(
+          switches::kDisableInProcessStackTraces);
 #endif
-      ;
-  v8::V8::EnableWebAssemblyTrapHandler(use_v8_trap_handler);
+  if (!has_stack_dump_handler) {
+    v8::V8::EnableWebAssemblyTrapHandler(/*use_v8_signal_handler=*/true);
+  } else if (base::debug::SetStackDumpFirstChanceCallback(
+                 v8::TryHandleWebAssemblyTrapPosix)) {
+    v8::V8::EnableWebAssemblyTrapHandler(/*use_v8_signal_handler=*/false);
+  }
+  // Otherwise V8 compiles explicit bounds checks.
+#endif
 }
 
 SkBitmap* ContentRendererClient::GetSadPluginBitmap() {

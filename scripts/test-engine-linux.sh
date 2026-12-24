@@ -124,6 +124,7 @@ shell_test speculation
 shell_test storage_locks --require-bfcache
 shell_tests=(
   fast_call
+  wasm_trap
   session
   frame_rate
   popup
