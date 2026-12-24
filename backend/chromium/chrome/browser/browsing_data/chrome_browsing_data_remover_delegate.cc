@@ -48,7 +48,6 @@
 #include "chrome/browser/login_detection/login_detection_prefs.h"
 #include "chrome/browser/media/media_engagement_service.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
-#include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
@@ -78,7 +77,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_engine.h"
@@ -512,9 +510,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
         MediaEngagementService::Get(profile_)->ClearDataBetweenTime(
             delete_begin_, delete_end_);
       }
-
-      PermissionActionsHistoryFactory::GetForProfile(profile_)->ClearHistory(
-          delete_begin_, delete_end_);
     }
   }
 

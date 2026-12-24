@@ -38,8 +38,6 @@
 #include "chrome/browser/notifications/notification_display_service_factory.h"
 #include "chrome/browser/notifications/platform_notification_service_factory.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_factory.h"
-#include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
-#include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/developer_tools_policy_checker_factory.h"
@@ -176,8 +174,6 @@ void RegisterVimbrowserProfileServices() {
   offline_pages::RequestCoordinatorFactory::GetInstance();
 #endif
   OneTimePermissionsTrackerFactory::GetInstance();
-  OriginKeyedPermissionActionServiceFactory::GetInstance();
-  PermissionActionsHistoryFactory::GetInstance();
   PermissionDecisionAutoBlockerFactory::GetInstance();
   PersistentRendererPrefsManagerFactory::GetInstance();
   PlatformNotificationServiceFactory::GetInstance();

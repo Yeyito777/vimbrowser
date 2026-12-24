@@ -41,21 +41,15 @@ class PermissionDecisionAutoBlockerBase {
 
   // Records that a dismissal of a prompt for |permission| was made. If the
   // total number of dismissals exceeds a threshold it will place |url|
-  // under embargo for |permission|. |dismissed_prompt_was_quiet| will inform
-  // the decision of which threshold to pick, depending on whether the prompt
-  // that was presented to the user was quiet or not.
+  // under embargo for |permission|.
   virtual bool RecordDismissAndEmbargo(const GURL& url,
-                                       ContentSettingsType permission,
-                                       bool dismissed_prompt_was_quiet) = 0;
+                                       ContentSettingsType permission) = 0;
 
   // Records that an ignore of a prompt for |permission| was made. If the
   // total number of ignores exceeds a threshold it will place |url|
-  // under embargo for |permission|. |ignored_prompt_was_quiet| will inform
-  // the decision of which threshold to pick, depending on whether the prompt
-  // that was presented to the user was quiet or not.
+  // under embargo for |permission|.
   virtual bool RecordIgnoreAndEmbargo(const GURL& url,
-                                      ContentSettingsType permission,
-                                      bool ignored_prompt_was_quiet) = 0;
+                                      ContentSettingsType permission) = 0;
 };
 
 // The PermissionDecisionAutoBlocker decides whether or not a given origin
@@ -85,11 +79,9 @@ class PermissionDecisionAutoBlocker : public PermissionDecisionAutoBlockerBase,
   bool IsEmbargoed(const GURL& request_origin,
                    ContentSettingsType permission) override;
   bool RecordDismissAndEmbargo(const GURL& url,
-                               ContentSettingsType permission,
-                               bool dismissed_prompt_was_quiet) override;
+                               ContentSettingsType permission) override;
   bool RecordIgnoreAndEmbargo(const GURL& url,
-                              ContentSettingsType permission,
-                              bool ignored_prompt_was_quiet) override;
+                              ContentSettingsType permission) override;
 
   // Returns whether the permission auto blocker is enabled for the passed-in
   // content setting.
@@ -171,8 +163,6 @@ class PermissionDecisionAutoBlocker : public PermissionDecisionAutoBlockerBase,
   // Keys used for storing count data in a website setting.
   static const char kPromptDismissCountKey[];
   static const char kPromptIgnoreCountKey[];
-  static const char kPromptDismissCountWithQuietUiKey[];
-  static const char kPromptIgnoreCountWithQuietUiKey[];
   static const char kPermissionDismissalEmbargoKey[];
   static const char kPermissionIgnoreEmbargoKey[];
   static const char kPermissionDisplayEmbargoKey[];

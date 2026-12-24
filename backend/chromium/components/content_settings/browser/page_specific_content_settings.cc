@@ -500,7 +500,6 @@ void PageSpecificContentSettings::OnContentAllowed(ContentSettingsType type) {
   if (!status.allowed) {
     status.allowed = true;
     access_changed = true;
-    NotifyDelegate(&Delegate::OnContentAllowed, type);
   }
 
   if (access_changed) {
@@ -602,10 +601,6 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
     bool mic_blocked = new_microphone_camera_state.Has(kMicrophoneBlocked);
     ContentSettingsStatus& status =
         content_settings_status_[ContentSettingsType::MEDIASTREAM_MIC];
-    if (!status.allowed && !mic_blocked) {
-      NotifyDelegate(&Delegate::OnContentAllowed,
-                     ContentSettingsType::MEDIASTREAM_MIC);
-    }
     status.allowed = !mic_blocked;
     status.blocked = mic_blocked;
   }
@@ -614,10 +609,6 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
     bool cam_blocked = new_microphone_camera_state.Has(kCameraBlocked);
     ContentSettingsStatus& status =
         content_settings_status_[ContentSettingsType::MEDIASTREAM_CAMERA];
-    if (!status.allowed && !cam_blocked) {
-      NotifyDelegate(&Delegate::OnContentAllowed,
-                     ContentSettingsType::MEDIASTREAM_CAMERA);
-    }
     status.allowed = !cam_blocked;
     status.blocked = cam_blocked;
   }

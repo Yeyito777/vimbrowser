@@ -43,12 +43,6 @@ void PermissionRequestQueue::Push(
     return;
   }
 
-  // If the platform does not support the chip, push to the back.
-  if (!PermissionUtil::DoesPlatformSupportChip()) {
-    PushBackInternal(std::move(request), priority);
-    return;
-  }
-
   // Otherwise push to the front since chip requests use FILO ordering.
   PushFrontInternal(std::move(request), priority);
 }
@@ -123,8 +117,7 @@ PermissionRequestQueue::DetermineRequestPriority(
     return Priority::kHigh;
   }
 
-  if (permissions::PermissionUtil::DoesPlatformSupportChip() &&
-      permissions::PermissionUtil::IsLowPriorityPermissionRequest(request)) {
+  if (permissions::PermissionUtil::IsLowPriorityPermissionRequest(request)) {
     return Priority::kLow;
   }
 

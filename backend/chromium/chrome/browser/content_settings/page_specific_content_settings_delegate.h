@@ -82,7 +82,6 @@ class PageSpecificContentSettingsDelegate
   GetMicrophoneCameraState() override;
   content::WebContents* MaybeGetSyncedWebContentsForPictureInPicture(
       content::WebContents* web_contents) override;
-  void OnContentAllowed(ContentSettingsType type) override;
   void OnContentBlocked(ContentSettingsType type) override;
   bool IsBlockedOnSystemLevel(ContentSettingsType type) override;
   bool IsFrameAllowlistedForJavaScript(

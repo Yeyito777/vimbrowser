@@ -11,8 +11,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/permissions/permission_decision.h"
-#include "components/permissions/permission_prompt.h"
-#include "components/permissions/permission_uma_util.h"
 #include "content/public/browser/permission_result.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom.h"
@@ -61,25 +59,8 @@ class PermissionUtil {
   // Returns the permission string for the given permission.
   static std::string GetPermissionString(ContentSettingsType);
 
-  // Returns the request type uma value for the given permissions.
-  static RequestTypeForUma GetUmaValueForRequests(
-      const std::vector<std::unique_ptr<PermissionRequest>>& requests);
-
-  static RequestTypeForUma GetUmaValueForRequests(
-      const std::vector<base::WeakPtr<PermissionRequest>>& requests);
-
-  // Returns the request type uma value for the given request type.
-  static RequestTypeForUma GetUmaValueForRequestType(RequestType request_type);
-
-  // Returns the gesture type corresponding to whether a permission request is
-  // made with or without a user gesture.
-  static PermissionRequestGestureType GetGestureType(bool user_gesture);
-
   // Limited conversion of ContentSettingsType to PermissionType. Returns true
   // if the conversion was performed.
-  // TODO(timloh): Try to remove this function. Mainly we need to work out how
-  // to remove the usage in PermissionUmaUtil, which uses PermissionType as a
-  // histogram value to count permission request metrics.
   static bool GetPermissionType(ContentSettingsType type,
                                 blink::PermissionType* out);
 
@@ -97,13 +78,6 @@ class PermissionUtil {
   // acceptance rates data (notifications and geolocations have the lowest
   // acceptance data)
   static bool IsLowPriorityPermissionRequest(const PermissionRequest* request);
-
-  // Check whether the given permission request could prompt a secondary UI, it
-  // means:
-  // - The request is initiated from a permission element.
-  // - The request type is permission element supported type.
-  static bool ShouldCurrentRequestUsePermissionElementSecondaryUI(
-      PermissionPrompt::Delegate* delegate);
 
   // Checks whether the given ContentSettingsType is a guard content setting,
   // meaning it does not support allow setting and toggles between "ask" and
@@ -188,16 +162,9 @@ class PermissionUtil {
                                  const GURL& requesting_origin,
                                  const GURL& embedding_origin);
 
-  // Returns `true` if at least one of the `delegate->Requests()` was requested
-  // with a user gesture.
-  static bool HasUserGesture(PermissionPrompt::Delegate* delegate);
-
   static bool CanPermissionRequestIgnoreStatus(
       const std::unique_ptr<PermissionRequestData>& request,
       content::PermissionStatusSource source);
-
-  // Returns `true` if the current platform support permission chips.
-  static bool DoesPlatformSupportChip();
 };
 
 }  // namespace permissions
