@@ -165,11 +165,8 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveResponse(
       // blink::ServiceWorkerLoaderHelpers::SaveResponseInfo(). But currently
       // this is called only when the response is returned from the fetch event.
       head_->was_fetched_via_service_worker = true;
-      if (base::FeatureList::IsEnabled(
-              features::
-                  kServiceWorkerStaticRouterRaceNetworkRequestPerformanceImprovement) &&
-          owner_->commit_responsibility() ==
-              FetchResponseFrom::kNoResponseYet) {
+      if (owner_->commit_responsibility() ==
+          FetchResponseFrom::kNoResponseYet) {
         simple_buffer_manager_.emplace(std::move(body));
         CloneResponse();
       } else {

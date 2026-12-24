@@ -27,9 +27,6 @@ namespace {
 // better than 4, but 64 was did not provide significant further benefit.
 constexpr int kDefaultMaxSharedOps = 16;
 
-const base::FeatureParam<int> kCacheStorageMaxSharedOps{
-    &kCacheStorageParallelOps, "max_shared_ops", kDefaultMaxSharedOps};
-
 bool OpPointerLessThan(const std::unique_ptr<CacheStorageOperation>& left,
                        const std::unique_ptr<CacheStorageOperation>& right) {
   DCHECK(left);
@@ -50,10 +47,6 @@ bool OpPointerLessThan(const std::unique_ptr<CacheStorageOperation>& left,
 }
 
 }  // namespace
-
-// Enables support for parallel cache_storage operations via the
-// "max_shared_ops" fieldtrial parameter.
-BASE_FEATURE(kCacheStorageParallelOps, base::FEATURE_ENABLED_BY_DEFAULT);
 
 CacheStorageScheduler::CacheStorageScheduler(
     CacheStorageSchedulerClient client_type,
@@ -163,8 +156,7 @@ void CacheStorageScheduler::MaybeRunOperation() {
     }
     const bool is_shared_op =
         next_operation->mode() == CacheStorageSchedulerMode::kShared;
-    const int max_concurrent_ops =
-        is_shared_op ? kCacheStorageMaxSharedOps.Get() : 1;
+    const int max_concurrent_ops = is_shared_op ? kDefaultMaxSharedOps : 1;
     if (num_running_shared_ >= max_concurrent_ops) {
       return;
     }

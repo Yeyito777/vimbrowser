@@ -99,7 +99,6 @@ bool ServiceWorkerMainResourceHandle::InitializeForRequest(
       url, new_isolation_info);
 
   if (client_for_prefetch) {
-    CHECK(base::FeatureList::IsEnabled(features::kPrefetchServiceWorker));
     CHECK(service_worker_client()->IsContainerForWindowClient());
     CHECK(client_for_prefetch->IsContainerForWindowClient());
     // If top_frame_origin/key don't match, do not use the prefetch result.

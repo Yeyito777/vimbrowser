@@ -199,9 +199,7 @@ void DevToolsRendererChannel::ChildTargetCreated(
         // case.
         return;
       }
-      if (base::FeatureList::IsEnabled(
-              ::features::kWorkerOrWorkletAgentDoubleReleaseFix) &&
-          dedicated_worker_agent_host->child_worker_created()) {
+      if (dedicated_worker_agent_host->child_worker_created()) {
         // If `child_worker_created()` is true, the renderer is attempting to
         // initialize the same worker again, which is not allowed.
         bad_message::ReceivedBadMessage(

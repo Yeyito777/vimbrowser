@@ -43,7 +43,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/devtools_file_watcher.h"
 #include "chrome/browser/devtools/devtools_select_file_dialog.h"
-#include "chrome/browser/devtools/features.h"
 #include "chrome/browser/devtools/url_constants.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -451,10 +450,8 @@ std::optional<bool> GetHostExperimentChoice(std::string_view name) {
   return std::nullopt;
 }
 
-bool IsHostExperimentEnabled(std::string_view name,
-                             const base::Feature& feature) {
-  return GetHostExperimentChoice(name).value_or(
-      base::FeatureList::IsEnabled(feature));
+bool IsHostExperimentEnabled(std::string_view name) {
+  return GetHostExperimentChoice(name).value_or(false);
 }
 
 void StreamWrite(DevToolsUIBindings* bindings,
@@ -1422,218 +1419,84 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
     response_dict.Set("channel", version_info::GetChannelString(channel));
   }
 
-  base::DictValue console_insights_dict;
-  console_insights_dict.Set(
-      "enabled",
-      base::FeatureList::IsEnabled(::features::kDevToolsConsoleInsights));
-  console_insights_dict.Set("modelId",
-                            features::kDevToolsConsoleInsightsModelId.Get());
-  console_insights_dict.Set(
-      "temperature", features::kDevToolsConsoleInsightsTemperature.Get());
-  response_dict.Set("devToolsConsoleInsights",
-                    std::move(console_insights_dict));
-
-  if (base::FeatureList::IsEnabled(::features::kDevToolsFreestyler)) {
-    base::DictValue freestyler_dict;
-    freestyler_dict.Set("enabled", base::FeatureList::IsEnabled(
-                                       ::features::kDevToolsFreestyler));
-    freestyler_dict.Set("modelId", features::kDevToolsFreestylerModelId.Get());
-    freestyler_dict.Set("temperature",
-                        features::kDevToolsFreestylerTemperature.Get());
-    freestyler_dict.Set("userTier",
-                        features::kDevToolsFreestylerUserTier.GetName(
-                            features::kDevToolsFreestylerUserTier.Get()));
-    freestyler_dict.Set("executionMode",
-                        features::kDevToolsFreestylerExecutionMode.GetName(
-                            features::kDevToolsFreestylerExecutionMode.Get()));
-    freestyler_dict.Set("patching",
-                        features::kDevToolsFreestylerPatching.Get());
-    freestyler_dict.Set("multimodal",
-                        features::kDevToolsFreestylerMultimodal.Get());
-    freestyler_dict.Set(
-        "multimodalUploadInput",
-        features::kDevToolsFreestylerMultimodalUploadInput.Get());
-    freestyler_dict.Set("functionCalling",
-                        features::kDevToolsFreestylerFunctionCalling.Get());
-    response_dict.Set("devToolsFreestyler", std::move(freestyler_dict));
-  }
-
-  if (base::FeatureList::IsEnabled(
-          ::features::kDevToolsAiAssistanceNetworkAgent)) {
-    base::DictValue network_agent_dict;
-    network_agent_dict.Set("enabled",
-                           base::FeatureList::IsEnabled(
-                               ::features::kDevToolsAiAssistanceNetworkAgent));
-    network_agent_dict.Set(
-        "modelId", features::kDevToolsAiAssistanceNetworkAgentModelId.Get());
-    network_agent_dict.Set(
-        "temperature",
-        features::kDevToolsAiAssistanceNetworkAgentTemperature.Get());
-    network_agent_dict.Set(
-        "userTier",
-        features::kDevToolsAiAssistanceNetworkAgentUserTier.GetName(
-            features::kDevToolsAiAssistanceNetworkAgentUserTier.Get()));
-    response_dict.Set("devToolsAiAssistanceNetworkAgent",
-                      std::move(network_agent_dict));
-  }
-
-  if (base::FeatureList::IsEnabled(
-          ::features::kDevToolsAiAssistancePerformanceAgent)) {
-    base::DictValue ai_assistance_performance_agent_dict;
-    ai_assistance_performance_agent_dict.Set(
-        "enabled", base::FeatureList::IsEnabled(
-                       ::features::kDevToolsAiAssistancePerformanceAgent));
-    ai_assistance_performance_agent_dict.Set(
-        "modelId",
-        features::kDevToolsAiAssistancePerformanceAgentModelId.Get());
-    ai_assistance_performance_agent_dict.Set(
-        "temperature",
-        features::kDevToolsAiAssistancePerformanceAgentTemperature.Get());
-    ai_assistance_performance_agent_dict.Set(
-        "userTier",
-        features::kDevToolsAiAssistancePerformanceAgentUserTier.GetName(
-            features::kDevToolsAiAssistancePerformanceAgentUserTier.Get()));
-    ai_assistance_performance_agent_dict.Set(
-        "insightsEnabled",
-        features::kDevToolsAiAssistancePerformanceAgentInsightsEnabled.Get());
-    response_dict.Set("devToolsAiAssistancePerformanceAgent",
-                      std::move(ai_assistance_performance_agent_dict));
-  }
-
-  if (base::FeatureList::IsEnabled(
-          ::features::kDevToolsAiAssistanceFileAgent)) {
-    base::DictValue ai_assistance_file_agent_dict;
-    ai_assistance_file_agent_dict.Set(
-        "enabled", base::FeatureList::IsEnabled(
-                       ::features::kDevToolsAiAssistanceFileAgent));
-    ai_assistance_file_agent_dict.Set(
-        "modelId", features::kDevToolsAiAssistanceFileAgentModelId.Get());
-    ai_assistance_file_agent_dict.Set(
-        "temperature",
-        features::kDevToolsAiAssistanceFileAgentTemperature.Get());
-    ai_assistance_file_agent_dict.Set(
-        "userTier",
-        features::kDevToolsAiAssistanceFileAgentUserTier.GetName(
-            features::kDevToolsAiAssistanceFileAgentUserTier.Get()));
-    response_dict.Set("devToolsAiAssistanceFileAgent",
-                      std::move(ai_assistance_file_agent_dict));
-  }
-
+  // The front end asks for the model with these; an empty model ID and a
+  // temperature of -1 mean the server's choice.
+  auto ai_dict = [](bool with_user_tier) {
+    auto dict = base::DictValue()
+                    .Set("enabled", true)
+                    .Set("modelId", "")
+                    .Set("temperature", -1);
+    if (with_user_tier) {
+      dict.Set("userTier", "PUBLIC");
+    }
+    return dict;
+  };
+  response_dict.Set("devToolsConsoleInsights", ai_dict(false));
+  response_dict.Set("devToolsFreestyler",
+                    ai_dict(true)
+                        .Set("executionMode", "ALL_SCRIPTS")
+                        .Set("patching", true)
+                        .Set("multimodal", true)
+                        .Set("multimodalUploadInput", true)
+                        .Set("functionCalling", true));
+  response_dict.Set("devToolsAiAssistanceNetworkAgent", ai_dict(true));
+  response_dict.Set("devToolsAiAssistancePerformanceAgent",
+                    ai_dict(true).Set("insightsEnabled", true));
+  response_dict.Set("devToolsAiAssistanceFileAgent", ai_dict(true));
   response_dict.Set("devToolsAiAssistanceV2",
-                    base::DictValue().Set(
-                        "enabled", base::FeatureList::IsEnabled(
-                                       ::features::kDevToolsAiAssistanceV2)));
-
-  if (base::FeatureList::IsEnabled(::features::kDevToolsAiCodeCompletion)) {
-    base::DictValue ai_code_completion_dict;
-    ai_code_completion_dict.Set(
-        "enabled",
-        base::FeatureList::IsEnabled(::features::kDevToolsAiCodeCompletion));
-    ai_code_completion_dict.Set(
-        "modelId", features::kDevToolsAiCodeCompletionModelId.Get());
-    ai_code_completion_dict.Set(
-        "temperature", features::kDevToolsAiCodeCompletionTemperature.Get());
-    ai_code_completion_dict.Set(
-        "userTier",
-        features::kDevToolsAiCodeCompletionUserTier.GetName(
-            features::kDevToolsAiCodeCompletionUserTier.Get()));
-    response_dict.Set("devToolsAiCodeCompletion",
-                      std::move(ai_code_completion_dict));
-  }
-
-  if (base::FeatureList::IsEnabled(::features::kDevToolsAiCodeGeneration)) {
-    base::DictValue ai_code_generation_dict;
-    ai_code_generation_dict.Set(
-        "enabled",
-        base::FeatureList::IsEnabled(::features::kDevToolsAiCodeGeneration));
-    ai_code_generation_dict.Set(
-        "modelId", features::kDevToolsAiCodeGenerationModelId.Get());
-    ai_code_generation_dict.Set(
-        "temperature", features::kDevToolsAiCodeGenerationTemperature.Get());
-    ai_code_generation_dict.Set(
-        "userTier",
-        features::kDevToolsAiCodeGenerationUserTier.GetName(
-            features::kDevToolsAiCodeGenerationUserTier.Get()));
-    response_dict.Set("devToolsAiCodeGeneration",
-                      std::move(ai_code_generation_dict));
-  }
-
-  if (base::FeatureList::IsEnabled(::features::kDevToolsAiCodeCompletionStyles)) {
-    base::DictValue ai_code_completion_styles_dict;
-    ai_code_completion_styles_dict.Set(
-        "enabled", base::FeatureList::IsEnabled(
-                       ::features::kDevToolsAiCodeCompletionStyles));
-    ai_code_completion_styles_dict.Set(
-        "modelId", features::kDevToolsAiCodeCompletionStylesModelId.Get());
-    ai_code_completion_styles_dict.Set(
-        "temperature", features::kDevToolsAiCodeCompletionStylesTemperature.Get());
-    ai_code_completion_styles_dict.Set(
-        "userTier",
-        features::kDevToolsAiCodeCompletionStylesUserTier.GetName(
-            features::kDevToolsAiCodeCompletionStylesUserTier.Get()));
-    response_dict.Set("devToolsAiCodeCompletionStyles",
-                      std::move(ai_code_completion_styles_dict));
-  }
+                    base::DictValue().Set("enabled", false));
+  response_dict.Set("devToolsAiCodeCompletion", ai_dict(true));
+  response_dict.Set("devToolsAiCodeGeneration", ai_dict(true));
 
   response_dict.Set(
       "devToolsEnableDurableMessages",
       base::DictValue().Set(
-          "enabled",
-          IsHostExperimentEnabled(kDurableMessagesExperiment,
-                                  ::features::kDevToolsEnableDurableMessages)));
+          "enabled", IsHostExperimentEnabled(kDurableMessagesExperiment)));
 
-  base::DictValue devtools_well_known_dict;
-  devtools_well_known_dict.Set(
-      "enabled", base::FeatureList::IsEnabled(::features::kDevToolsWellKnown));
-  response_dict.Set("devToolsWellKnown", std::move(devtools_well_known_dict));
+  response_dict.Set("devToolsWellKnown",
+                    base::DictValue().Set("enabled", true));
 
-  base::DictValue ve_logging_dict;
-  ve_logging_dict.Set("enabled", true);
-  ve_logging_dict.Set("testing", false);
-  response_dict.Set("devToolsVeLogging", std::move(ve_logging_dict));
+  response_dict.Set(
+      "devToolsVeLogging",
+      base::DictValue().Set("enabled", true).Set("testing", false));
 
   response_dict.Set("isOffTheRecord", profile->IsOffTheRecord());
 
-  base::DictValue devtools_privacy_ui_dict;
-  devtools_privacy_ui_dict.Set(
-      "enabled", base::FeatureList::IsEnabled(::features::kDevToolsPrivacyUI));
-  response_dict.Set("devToolsPrivacyUI", std::move(devtools_privacy_ui_dict));
+  response_dict.Set("devToolsPrivacyUI",
+                    base::DictValue().Set("enabled", true));
 
-  if (base::FeatureList::IsEnabled(features::kDevToolsPrivacyUI)) {
-    base::DictValue third_party_cookie_controls_dict;
-    third_party_cookie_controls_dict.Set(
-        "thirdPartyCookieRestrictionEnabled",
-        base::FeatureList::IsEnabled(
-            content_settings::features::kTrackingProtection3pcd));
+  base::DictValue third_party_cookie_controls_dict;
+  third_party_cookie_controls_dict.Set(
+      "thirdPartyCookieRestrictionEnabled",
+      base::FeatureList::IsEnabled(
+          content_settings::features::kTrackingProtection3pcd));
 
-    third_party_cookie_controls_dict.Set(
-        "thirdPartyCookieMetadataEnabled",
-        base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants));
-    third_party_cookie_controls_dict.Set(
-        "thirdPartyCookieHeuristicsEnabled",
-        base::FeatureList::IsEnabled(
-            content_settings::features::kTpcdHeuristicsGrants));
+  third_party_cookie_controls_dict.Set(
+      "thirdPartyCookieMetadataEnabled",
+      base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants));
+  third_party_cookie_controls_dict.Set(
+      "thirdPartyCookieHeuristicsEnabled",
+      base::FeatureList::IsEnabled(
+          content_settings::features::kTpcdHeuristicsGrants));
 
-    policy::PolicyService* policy_service =
-        profile->GetProfilePolicyConnector()->policy_service();
-    CHECK(policy_service);
-    const policy::PolicyMap& policies = policy_service->GetPolicies(
-        policy::PolicyNamespace(policy::POLICY_DOMAIN_CHROME, std::string()));
-    const base::Value* block_third_party_cookies = policies.GetValue(
-        policy::key::kBlockThirdPartyCookies, base::Value::Type::BOOLEAN);
-    if (block_third_party_cookies && block_third_party_cookies->is_bool()) {
-      third_party_cookie_controls_dict.Set(
-          "managedBlockThirdPartyCookies",
-          block_third_party_cookies->GetBool());
-    } else {
-      third_party_cookie_controls_dict.Set("managedBlockThirdPartyCookies",
-                                           "Unset");
-    }
-    // TODO: Add enterprise policy CookiesAllowedForUrls.
-
-    response_dict.Set("thirdPartyCookieControls",
-                      std::move(third_party_cookie_controls_dict));
+  policy::PolicyService* policy_service =
+      profile->GetProfilePolicyConnector()->policy_service();
+  CHECK(policy_service);
+  const policy::PolicyMap& policies = policy_service->GetPolicies(
+      policy::PolicyNamespace(policy::POLICY_DOMAIN_CHROME, std::string()));
+  const base::Value* block_third_party_cookies = policies.GetValue(
+      policy::key::kBlockThirdPartyCookies, base::Value::Type::BOOLEAN);
+  if (block_third_party_cookies && block_third_party_cookies->is_bool()) {
+    third_party_cookie_controls_dict.Set("managedBlockThirdPartyCookies",
+                                         block_third_party_cookies->GetBool());
+  } else {
+    third_party_cookie_controls_dict.Set("managedBlockThirdPartyCookies",
+                                         "Unset");
   }
+  // TODO: Add enterprise policy CookiesAllowedForUrls.
+
+  response_dict.Set("thirdPartyCookieControls",
+                    std::move(third_party_cookie_controls_dict));
   base::DictValue origin_bound_cookies_dict;
   origin_bound_cookies_dict.Set(
       "portBindingEnabled",
@@ -1644,20 +1507,8 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsEnableOriginBoundCookies",
                     std::move(origin_bound_cookies_dict));
 
-  if (base::FeatureList::IsEnabled(features::kDevToolsGreenDevUi)) {
-    response_dict.Set("devToolsGreenDevUi",
-                      base::DictValue().Set("enabled", true));
-  }
-
-  if (base::FeatureList::IsEnabled(
-          ::features::kDevToolsAnimationStylesInStylesTab)) {
-    base::DictValue devtools_animation_styles_in_styles_tab_dict;
-    devtools_animation_styles_in_styles_tab_dict.Set(
-        "enabled", base::FeatureList::IsEnabled(
-                       ::features::kDevToolsAnimationStylesInStylesTab));
-    response_dict.Set("devToolsAnimationStylesInStylesTab",
-                      std::move(devtools_animation_styles_in_styles_tab_dict));
-  }
+  response_dict.Set("devToolsAnimationStylesInStylesTab",
+                    base::DictValue().Set("enabled", true));
 
 #if BUILDFLAG(ENABLE_JXL_DECODER)
   const bool jpeg_xl_image_format_enabled =
@@ -1677,12 +1528,8 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsDeepLinksViaExtensibilityApi",
                     std::move(deep_links_via_extensibility_api_dict));
 
-  base::DictValue ai_generated_timeline_labels_dict;
-  ai_generated_timeline_labels_dict.Set(
-      "enabled", base::FeatureList::IsEnabled(
-                     ::features::kDevToolsAiGeneratedTimelineLabels));
   response_dict.Set("devToolsAiGeneratedTimelineLabels",
-                    std::move(ai_generated_timeline_labels_dict));
+                    base::DictValue().Set("enabled", true));
 
   base::DictValue devtools_force_popover_dict;
   devtools_force_popover_dict.Set(
@@ -1691,42 +1538,21 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsAllowPopoverForcing",
                     std::move(devtools_force_popover_dict));
 
-  base::DictValue flexible_layout_dict;
-  flexible_layout_dict.Set(
-      "verticalDrawerEnabled",
-      base::FeatureList::IsEnabled(::features::kDevToolsVerticalDrawer));
-  response_dict.Set("devToolsFlexibleLayout", std::move(flexible_layout_dict));
-
-  if (base::FeatureList::IsEnabled(::features::kDevToolsGlobalAiButton)) {
-    base::DictValue global_ai_button_dict;
-    global_ai_button_dict.Set(
-        "enabled",
-        base::FeatureList::IsEnabled(::features::kDevToolsGlobalAiButton));
-    global_ai_button_dict.Set(
-        "promotionEnabled",
-        features::kDevToolsGlobalAiButtonPromotionEnabled.Get());
-    response_dict.Set("devToolsGlobalAiButton",
-                      std::move(global_ai_button_dict));
-  }
-
-  // Once the feature is fully launched and the base::Features are enabled by
-  // default, this dict can be removed.
-  if (base::FeatureList::IsEnabled(::features::kDevToolsGdpProfiles)) {
-    base::DictValue gdp_profiles_dict;
-    gdp_profiles_dict.Set("enabled", base::FeatureList::IsEnabled(
-                                         ::features::kDevToolsGdpProfiles));
-    gdp_profiles_dict.Set("badgesEnabled",
-                          features::kDevToolsGdpProfilesBadgesEnabled.Get());
-    gdp_profiles_dict.Set(
-        "starterBadgeEnabled",
-        features::kDevToolsGdpProfilesStarterBadgeEnabled.Get());
-    response_dict.Set("devToolsGdpProfiles", std::move(gdp_profiles_dict));
-  }
+  response_dict.Set("devToolsFlexibleLayout",
+                    base::DictValue().Set("verticalDrawerEnabled", true));
 
   response_dict.Set(
-      "devToolsUseGcaApi",
-      base::DictValue().Set("enabled", base::FeatureList::IsEnabled(
-                                           ::features::kDevToolsUseGcaApi)));
+      "devToolsGlobalAiButton",
+      base::DictValue().Set("enabled", true).Set("promotionEnabled", false));
+
+  response_dict.Set("devToolsGdpProfiles",
+                    base::DictValue()
+                        .Set("enabled", true)
+                        .Set("badgesEnabled", true)
+                        .Set("starterBadgeEnabled", true));
+
+  response_dict.Set("devToolsUseGcaApi",
+                    base::DictValue().Set("enabled", false));
 
   base::DictValue gdp_profiles_availability_dict;
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -1741,41 +1567,23 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsGdpProfilesAvailability",
                     std::move(gdp_profiles_availability_dict));
 
+  response_dict.Set("devToolsLiveEdit",
+                    base::DictValue().Set("enabled", false));
+
+  response_dict.Set("devToolsAiAssistanceContextSelectionAgent",
+                    base::DictValue().Set("enabled", true));
+
   response_dict.Set(
-      "devToolsLiveEdit",
-      base::DictValue().Set("enabled", base::FeatureList::IsEnabled(
-                                           ::features::kDevToolsLiveEdit)));
+      "devToolsConsoleInsightsTeasers",
+      base::DictValue().Set("enabled", false).Set("allowWithoutGpu", false));
 
-  if (base::FeatureList::IsEnabled(
-          ::features::kDevToolsAiAssistanceContextSelectionAgent)) {
-    base::DictValue devtools_context_selection_agent;
-    devtools_context_selection_agent.Set(
-        "enabled", base::FeatureList::IsEnabled(
-                       ::features::kDevToolsAiAssistanceContextSelectionAgent));
-    response_dict.Set("devToolsAiAssistanceContextSelectionAgent",
-                      std::move(devtools_context_selection_agent));
-  }
-
-  base::DictValue console_insights_teasers_dict;
-  console_insights_teasers_dict.Set(
-      "enabled", base::FeatureList::IsEnabled(
-                     ::features::kDevToolsConsoleInsightsTeasers));
-  console_insights_teasers_dict.Set(
-      "allowWithoutGpu",
-      features::kDevToolsConsoleInsightsTeasersAllowWithoutGpu.Get());
-  response_dict.Set("devToolsConsoleInsightsTeasers",
-                    std::move(console_insights_teasers_dict));
-
-  response_dict.Set("devToolsProtocolMonitor",
-                    base::DictValue().Set(
-                        "enabled", IsHostExperimentEnabled(
-                                       kProtocolMonitorExperiment,
-                                       ::features::kDevToolsProtocolMonitor)));
+  response_dict.Set(
+      "devToolsProtocolMonitor",
+      base::DictValue().Set(
+          "enabled", IsHostExperimentEnabled(kProtocolMonitorExperiment)));
 
   response_dict.Set("devToolsGeminiRebranding",
-                    base::DictValue().Set(
-                        "enabled", base::FeatureList::IsEnabled(
-                                       ::features::kDevToolsGeminiRebranding)));
+                    base::DictValue().Set("enabled", false));
 
   return response_dict;
 }

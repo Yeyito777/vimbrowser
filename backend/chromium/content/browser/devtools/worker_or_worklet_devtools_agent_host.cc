@@ -33,12 +33,7 @@ WorkerOrWorkletDevToolsAgentHost::WorkerOrWorkletDevToolsAgentHost(
   if (auto* rph = RenderProcessHost::FromID(process_id)) {
     process_observation_.Observe(rph);
   }
-  if (base::FeatureList::IsEnabled(
-          features::kWorkerOrWorkletAgentDoubleReleaseFix)) {
-    self_keepalive_ = this;
-  } else {
-    AddRef();  // Self keep-alive while the worker agent is alive.
-  }
+  self_keepalive_ = this;
 }
 
 WorkerOrWorkletDevToolsAgentHost::~WorkerOrWorkletDevToolsAgentHost() = default;
@@ -77,18 +72,11 @@ void WorkerOrWorkletDevToolsAgentHost::Disconnected() {
   GetRendererChannel()->SetRenderer(mojo::NullRemote(), mojo::NullReceiver(),
                                     ChildProcessHost::kInvalidUniqueID);
 
-  if (base::FeatureList::IsEnabled(
-          features::kWorkerOrWorkletAgentDoubleReleaseFix)) {
-    if (destroyed_callback_) {
-      std::move(destroyed_callback_).Run(this);
-    }
-    process_observation_.Reset();
-    self_keepalive_.reset();
-  } else {
+  if (destroyed_callback_) {
     std::move(destroyed_callback_).Run(this);
-    process_observation_.Reset();
-    Release();
   }
+  process_observation_.Reset();
+  self_keepalive_.reset();
 }
 
 BrowserContext* WorkerOrWorkletDevToolsAgentHost::GetBrowserContext() {

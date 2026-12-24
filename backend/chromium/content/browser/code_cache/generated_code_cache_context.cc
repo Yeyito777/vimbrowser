@@ -111,40 +111,6 @@ void GeneratedCodeCacheContext::InitializeOnThread(const base::FilePath& path,
   const bool use_persistent_cache =
       blink::features::IsPersistentCacheForCodeCacheEnabled();
   if (!use_persistent_cache) {
-    if (base::FeatureList::IsEnabled(features::kWebUICodeCache)) {
-      int max_bytes_webui_js = max_bytes;
-      if (max_bytes > 0) {
-        // If a maximum was specified, then we should limit the total JS
-        // bytecode, both from WebUI and from open web sites, to max_bytes. The
-        // larger portion by far should be reserved for open web sites.
-        const int kMaxWebUIPercent = 2;
-        max_bytes_webui_js =
-            std::min(base::saturated_cast<int>(static_cast<int64_t>(max_bytes) *
-                                               kMaxWebUIPercent / 100),
-                     disk_cache::kMaxWebUICodeCacheSize);
-
-        // The rest is left over for open web JS.
-        max_bytes_js = max_bytes - max_bytes_webui_js;
-        DCHECK_GT(max_bytes_js, max_bytes_webui_js);
-
-        // Specifying a maximum size of zero means to use heuristics based on
-        // available disk size, which would be the opposite of our intent if the
-        // specified number was so small that the division above truncated to
-        // zero.
-        if (max_bytes_webui_js == 0) {
-          max_bytes_webui_js = 1;
-        }
-      }
-
-      generated_webui_js_code_cache_ = {
-          new GeneratedCodeCache(
-              webui_js_code_cache_path, max_bytes_webui_js,
-              GeneratedCodeCache::CodeCacheType::kWebUIJavaScript),
-          base::OnTaskRunnerDeleter(task_runner_)};
-
-      UMA_HISTOGRAM_BOOLEAN("WebUICodeCache.FeatureEnabled", true);
-    }
-
     generated_js_code_cache_ = {
         new GeneratedCodeCache(generated_js_code_cache_path, max_bytes_js,
                                GeneratedCodeCache::CodeCacheType::kJavaScript),
