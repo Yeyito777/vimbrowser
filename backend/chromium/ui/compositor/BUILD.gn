@@ -18,8 +18,6 @@ component("compositor") {
     "compositor_animation_observer.cc",
     "compositor_animation_observer.h",
     "compositor_export.h",
-    "compositor_lock.cc",
-    "compositor_lock.h",
     "compositor_observer.h",
     "compositor_switches.cc",
     "compositor_switches.h",

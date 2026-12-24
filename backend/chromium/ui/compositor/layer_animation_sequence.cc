@@ -270,15 +270,6 @@ void LayerAnimationSequence::OnAnimatorDestroyed() {
   }
 }
 
-void LayerAnimationSequence::OnAnimatorAttached(
-    LayerAnimationDelegate* delegate) {
-  observers_.Notify(&LayerAnimationObserver::OnAnimatorAttachedToTimeline);
-}
-
-void LayerAnimationSequence::OnAnimatorDetached() {
-  observers_.Notify(&LayerAnimationObserver::OnAnimatorDetachedFromTimeline);
-}
-
 size_t LayerAnimationSequence::size() const {
   return elements_.size();
 }

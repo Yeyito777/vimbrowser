@@ -95,12 +95,7 @@ void ImplicitAnimationObserver::OnLayerAnimationAborted(
 }
 
 void ImplicitAnimationObserver::OnLayerAnimationScheduled(
-    LayerAnimationSequence* sequence) {
-  if (!first_sequence_scheduled_) {
-    first_sequence_scheduled_ = true;
-    OnImplicitAnimationsScheduled();
-  }
-}
+    LayerAnimationSequence* sequence) {}
 
 void ImplicitAnimationObserver::OnAttachedToSequence(
     LayerAnimationSequence* sequence) {
