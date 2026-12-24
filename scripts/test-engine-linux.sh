@@ -102,6 +102,7 @@ if (( backend )); then
   run python3 scripts/test-engine-platform.py "$build" --check-policy --diagnostics --stress-policy 2
 fi
 shell_test subprocess
+shell_test sandbox
 shell_test command
 shell_test frames --require-bfcache
 shell_test registry --frames 256

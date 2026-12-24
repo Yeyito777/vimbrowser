@@ -78,6 +78,33 @@ fit inside the string object. Embedded zeros are significant. The native
 `vimbrowser_crl_storage_check` test covers lengths from 0 through 255,
 truncation, issuer replacement and lookups after the input buffer is gone.
 
+## The sandbox on Linux
+
+`VIMBROWSER_SANDBOX=1` starts the engine in Chromium's sandbox. Without it, or
+with `0`, every process has the user's full rights: the shell has passed
+`no_sandbox` since its first commit. The browser does not start if the kernel
+lacks a part of the sandbox, if it runs as root, or if a switch such as
+`--no-sandbox` or `--no-zygote` contradicts the choice. It needs unprivileged
+user namespaces, not the setuid `chrome-sandbox`.
+
+| Process | With the sandbox |
+| --- | --- |
+| Renderer, storage, Widevine and other services | own user, process and network namespaces, empty root, system call filter |
+| GPU | system call filter, and a broker that opens a fixed list of files. The drivers need the real `/dev` and `/sys` |
+| Zygote | namespaces and an empty root, no filter: it forks the processes above |
+| Plain zygote | none. It forks the GPU process, which confines itself after it has loaded its drivers |
+| Network, audio, video capture | none, as in Chrome on Linux. They reach the network, the sound server and cameras for the others |
+| Browser | none |
+
+`--enable-features=NetworkServiceSandbox,AudioServiceSandbox` also puts a filter
+and a broker around the network and audio services. Chrome has both off on
+Linux. After a failed start Chromium runs the network service without its
+sandbox, and the shell cannot tell.
+
+`tests/engine_sandbox_test.py` reads the state of each process from `/proc` and
+makes system calls inside a live renderer, GPU process and storage service.
+The A26 phone runs as root and without a zygote, so it stays unsandboxed.
+
 ## Layout memory
 
 The first layout result stays on its box. Fragmented layout can allocate
