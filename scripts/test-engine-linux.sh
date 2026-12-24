@@ -77,7 +77,7 @@ fi
 shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
-for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc gl; do
+for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc gl v8; do
   shell_test "$name"
 done
 shell_test eval --limit
@@ -108,6 +108,7 @@ if (( backend )); then
   run python3 tests/locale_packs_test.py
   run python3 scripts/check-blink-bindings.py
   run python3 scripts/test-pdf-loader.py
+  run python3 scripts/test-pdf-paint-aggregator.py
   run python3 scripts/test-update-pipeline.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
   for mode in "" --roots --maglev-jobs --isolates; do
