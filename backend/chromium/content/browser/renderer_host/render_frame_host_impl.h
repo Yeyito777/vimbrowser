@@ -2911,13 +2911,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void RecordBackForwardCacheDisablingReason(
       BackForwardCacheDisablingFeature feature);
 
-  // Send an automatic beacon of type `event_type` if one was registered
-  // with the NavigationRequest's initiator frame using the
-  // `window.fence.setReportEventDataForAutomaticBeacons` API.
-  void MaybeSendFencedFrameAutomaticReportingBeacon(
-      NavigationRequest& navigation_request,
-      blink::mojom::AutomaticBeaconType event_type);
-
   // If this RenderFrameHost is a local root (i.e., either the main frame or a
   // subframe in a different process than its parent), this returns the
   // RenderWidgetHost corresponding to this frame. Otherwise this returns null.
@@ -4002,22 +3995,10 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // document commits first.
   void ClosePageTimeout(ClosePageSource source);
 
-  // Perform pre-conditions checks on RenderFrameHost lifecycle state and fenced
-  // frame properties that are common for `SendFencedFrameReportingBeacon()` and
-  // `SendFencedFrameReportingBeaconToCustomURL()`, both are from renderers. If
-  // checks fail, it implies none of the reporting beacons can be sent. This
-  // function should only handle checks not specific to individual destination
-  // and event data.
-  // Note: This function has side effects. It may terminate misbehaving
-  // renderers. It may also add messages for certain cases that return false.
-  bool IsFencedFrameReportingFromRendererAllowed(bool cross_origin_exposed);
-
-  // Helper function that handles creating and sending a fenced frame beacon for
-  // a given destination.
-  void SendFencedFrameReportingBeaconInternal(
-      const FencedFrameReporter::DestinationVariant& event_variant,
-      blink::FencedFrame::ReportingDestination destination,
-      std::optional<int64_t> navigation_id = std::nullopt);
+  // Checks a renderer's request to send a fenced frame reporting beacon, which
+  // may terminate a misbehaving renderer. No frame has reporting metadata, so a
+  // valid request ends with a console warning.
+  void RejectFencedFrameReporting(bool cross_origin_exposed);
 
   // Indicates whether this frame has third-party storage
   // partitioning enabled. This depends on the deprecation trial (which can

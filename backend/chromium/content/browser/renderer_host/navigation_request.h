@@ -25,7 +25,7 @@
 #include "base/timer/timer.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
+#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_url_loader_delegate.h"
 #include "content/browser/loader/subresource_proxying_url_loader_service.h"
@@ -118,7 +118,6 @@ class CONTENT_EXPORT NavigationRequest
     : public NavigationHandle,
       public NavigationURLLoaderDelegate,
       public CommitDeferringConditionRunner::Delegate,
-      public FencedFrameURLMapping::MappingResultObserver,
       public mojom::NavigationRendererCancellationListener,
       private RenderProcessHostObserver,
       private network::mojom::TrustTokenAccessObserver,
@@ -252,9 +251,7 @@ class CONTENT_EXPORT NavigationRequest
       std::unique_ptr<NavigationUIData> navigation_ui_data,
       const std::optional<blink::Impression>& impression,
       bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+      bool is_embedder_initiated_fenced_frame_navigation = false);
 
   // Creates a request for either a browser-initiated navigation or a
   // renderer-initiated navigation. Returns nullptr if the navigation could not
@@ -292,9 +289,7 @@ class CONTENT_EXPORT NavigationRequest
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
-          net::StorageAccessApiStatus::kNone,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          net::StorageAccessApiStatus::kNone);
 
   // Creates a request for a renderer-initiated navigation.
   static std::unique_ptr<NavigationRequest> CreateRendererInitiated(
@@ -1098,10 +1093,6 @@ class CONTENT_EXPORT NavigationRequest
   void AddDeferredConsoleMessage(blink::mojom::ConsoleMessageLevel level,
                                  std::string message);
 
-  bool is_deferred_on_fenced_frame_url_mapping_for_testing() const {
-    return is_deferred_on_fenced_frame_url_mapping_;
-  }
-
   base::WeakPtr<NavigationRequest> GetWeakPtr();
 
   const std::optional<FencedFrameProperties>& GetFencedFrameProperties() const {
@@ -1762,23 +1753,9 @@ class CONTENT_EXPORT NavigationRequest
           renderer_cancellation_listener = mojo::NullReceiver(),
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener = mojo::NullReceiver(),
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          deferred_commit_resume_listener = mojo::NullReceiver());
 
-  // Get the `FencedFrameURLMapping` associated with the current page.
-  FencedFrameURLMapping& GetFencedFrameURLMap();
-
-  // True if this is a fenced frame navigation to an urn:uuid.
-  bool NeedFencedFrameURLMapping();
-
-  // FencedFrameURLMapping::MappingResultObserver implementation.
-  // Called from `FencedFrameURLMapping` when the mapping decision is made, and
-  // resume the deferred navigation.
-  void OnFencedFrameURLMappingComplete(
-      const std::optional<FencedFrameProperties>& properties) override;
-
-  // Called from BeginNavigation() or OnFencedFrameURLMappingComplete().
+  // Called from BeginNavigation().
   void BeginNavigationImpl();
 
   // Checks if the response requests an isolated origin via the
@@ -2978,15 +2955,6 @@ class CONTENT_EXPORT NavigationRequest
 
   net::IsolationInfo isolation_info_for_subresources_;
 
-  // Set to true before the fenced frame url mapping. Reset to false when the
-  // mapping finishes. If the initial mapping state of the urn:uuid is pending,
-  // the mapping will finish asynchronously; otherwise, the mapping will finish
-  // synchronously.
-  bool is_deferred_on_fenced_frame_url_mapping_ = false;
-
-  // The start time of fenced frame url mapping.
-  base::TimeTicks fenced_frame_url_mapping_start_time_;
-
   // The following fields that constitute the ClientSecurityState. This
   // state is used to take security decisions about the request, and later on
   // when passed to the RenderFrameHostImpl, about the fetching of subresources.
@@ -3028,11 +2996,6 @@ class CONTENT_EXPORT NavigationRequest
   // the fenced frame properties with the default `FencedFrameProperties(url)`
   // constructor, which gives the fenced frame a fresh partition nonce.
   //
-  // If the embedder-initiated navigation is to a urn:uuid, we overwrite
-  // the default properties stored in this `NavigationRequest` with the
-  // `FencedFrameProperties` bound to that urn:uuid, in
-  // `NavigationRequest::OnFencedFrameURLMappingComplete`.
-  //
   // For certain actions related to the pending `NavigationRequest` (rather
   // than the existing fenced frame document), e.g. partitioned network
   // requests for the pending navigation, we use the pending
@@ -3045,14 +3008,6 @@ class CONTENT_EXPORT NavigationRequest
   // If the navigation doesn't commit (e.g. an HTTP 204 response), the fenced
   // frame properties will not be stored in the fenced frame root.
   std::optional<FencedFrameProperties> fenced_frame_properties_;
-
-  // For fenced frames, any contextual string that was written by the embedder
-  // via `blink::FencedFrameConfig::setSharedStorageContext()` to be later
-  // retrieved only inside an eligible shared storage worklet in the fenced
-  // frame via `sharedStorage.context`. absl:nullopt if this request is not for
-  // a fenced frame or if the context string wasn't set prior to this
-  // navigation.
-  std::optional<std::u16string> embedder_shared_storage_context_;
 
   // Prevents the compositor from requesting main frame updates early in
   // navigation.

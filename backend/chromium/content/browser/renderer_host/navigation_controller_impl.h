@@ -251,9 +251,7 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
-          net::StorageAccessApiStatus::kNone,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          net::StorageAccessApiStatus::kNone);
 
   // Navigates to the history entry associated with the given navigation API
   // |key|. Searches |entries_| for a FrameNavigationEntry associated with
@@ -768,9 +766,7 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       bool is_unfenced_top_navigation = false,
       bool is_container_initiated = false,
       net::StorageAccessApiStatus storage_access_api_status =
-          net::StorageAccessApiStatus::kNone,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          net::StorageAccessApiStatus::kNone);
 
   // Creates and returns a NavigationRequest for a navigation to |entry|. Will
   // return nullptr if the parameters are invalid and the navigation cannot

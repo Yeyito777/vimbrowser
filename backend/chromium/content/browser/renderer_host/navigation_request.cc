@@ -54,7 +54,7 @@
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/devtools/network_service_devtools_observer.h"
 #include "content/browser/download/download_manager_impl.h"
-#include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
+#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/fenced_frame/fenced_frame_viewport_observer.h"
 #include "content/browser/loader/browser_initiated_resource_request.h"
 #include "content/browser/loader/cached_navigation_url_loader.h"
@@ -1132,8 +1132,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateBrowserInitiated(
     std::unique_ptr<NavigationUIData> navigation_ui_data,
     const std::optional<blink::Impression>& impression,
     bool is_pdf,
-    bool is_embedder_initiated_fenced_frame_navigation,
-    std::optional<std::u16string> embedder_shared_storage_context) {
+    bool is_embedder_initiated_fenced_frame_navigation) {
   auto request = Create(
       frame_tree_node, std::move(common_params), std::move(commit_params),
       /*browser_initiated=*/true, was_opener_suppressed,
@@ -1145,7 +1144,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateBrowserInitiated(
       /*started_by_ad=*/false, is_pdf,
       is_embedder_initiated_fenced_frame_navigation,
       /*is_container_initiated=*/false, /*has_rel_opener=*/false,
-      net::StorageAccessApiStatus::kNone, embedder_shared_storage_context);
+      net::StorageAccessApiStatus::kNone);
   // It is only possible for a null NavigationRequest to be returned if an
   // initiator_frame_token is provided.
   CHECK(request);
@@ -1173,8 +1172,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
     bool is_embedder_initiated_fenced_frame_navigation,
     bool is_container_initiated,
     bool has_rel_opener,
-    net::StorageAccessApiStatus storage_access_api_status,
-    std::optional<std::u16string> embedder_shared_storage_context) {
+    net::StorageAccessApiStatus storage_access_api_status) {
   TRACE_EVENT("navigation", "NavigationRequest::Create", "browser_initiated",
               browser_initiated);
 
@@ -1266,8 +1264,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       initiator_process_id, was_opener_suppressed, is_pdf,
       is_embedder_initiated_fenced_frame_navigation,
       mojo::NullReceiver() /* renderer_cancellation_listener */,
-      mojo::NullReceiver() /* deferred_commit_resume_listener */,
-      embedder_shared_storage_context));
+      mojo::NullReceiver() /* deferred_commit_resume_listener */));
 
   return navigation_request;
 }
@@ -1607,8 +1604,7 @@ NavigationRequest::NavigationRequest(
     mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
         renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener,
-    std::optional<std::u16string> embedder_shared_storage_context)
+        deferred_commit_resume_listener)
     : frame_tree_node_(frame_tree_node),
       is_synchronous_renderer_commit_(is_synchronous_renderer_commit),
       common_params_(std::move(common_params)),
@@ -1661,7 +1657,6 @@ NavigationRequest::NavigationRequest(
           is_embedder_initiated_fenced_frame_navigation
               ? std::make_optional(FencedFrameProperties(common_params_->url))
               : std::nullopt),
-      embedder_shared_storage_context_(embedder_shared_storage_context),
       has_ad_auction_headers_attribute_(frame_tree_node->ad_auction_headers()),
       request_method_(common_params_->method),
       network_restrictions_id_(std::nullopt) {
@@ -2214,11 +2209,6 @@ NavigationRequest::~NavigationRequest() {
   pending_entry_ref_.reset();
 
 
-  if (is_deferred_on_fenced_frame_url_mapping_) {
-    CHECK(NeedFencedFrameURLMapping());
-    GetFencedFrameURLMap().RemoveObserverForURN(common_params_->url, this);
-  }
-
   RecordEarlyRenderFrameHostSwapMetrics();
 
   if (IsNavigationStarted()) {
@@ -2333,18 +2323,12 @@ void NavigationRequest::BeginNavigation() {
     }
   }
 
-  // If this is a fenced frame with a urn:uuid, or an iframe with a urn::uuid
-  // given blink::features::kAllowURNsInIframes is enabled, then convert it to a
-  // url before starting the navigation; otherwise, proceed directly with the
-  // navigation.
-  // In long term, navigation support for urn::uuid in iframes will be
-  // deprecated. Currently we issue a console warning when navigation starts.
-  // TODO(crbug.com/40060657)
-  if (NeedFencedFrameURLMapping()) {
-    if (!is_fenced_frame) {
-      // Iframes with urn::uuid.
-      DCHECK(!frame_tree_node_->IsMainFrame());
-      DCHECK(blink::features::IsAllowURNsInIframeEnabled());
+  // Nothing maps a urn:uuid to a URL, so these navigations always fail. In an
+  // iframe the urn goes on as it is and fails as an unresolvable URL.
+  if (blink::IsValidUrnUuidURL(common_params_->url)) {
+    if (blink::features::IsAllowURNsInIframeEnabled() &&
+        !frame_tree_node_->IsMainFrame() && !is_fenced_frame) {
+      is_embedder_initiated_fenced_frame_navigation_ = true;
       if (blink::features::DisplayWarningDeprecateURNIframesUseFencedFrames()) {
         AddDeferredConsoleMessage(
             blink::mojom::ConsoleMessageLevel::kWarning,
@@ -2354,35 +2338,17 @@ void NavigationRequest::BeginNavigation() {
             "https://developer.chrome.com/en/docs/privacy-sandbox/fenced-frame/"
             "#examples");
       }
+    } else if (is_embedder_initiated_fenced_frame_navigation_) {
+      StartNavigation();
+      OnRequestFailedInternal(
+          network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
+          false /* skip_throttles */, std::nullopt /* error_page_content*/,
+          false /* collapse_frame */);
+      // DO NOT ADD CODE after this. The previous call to
+      // OnRequestFailedInternal has destroyed the NavigationRequest.
+      return;
     }
-
-    UMA_HISTOGRAM_BOOLEAN(
-        "Navigation.BrowserMappedUrnUuidInIframeOrFencedFrame",
-        !is_fenced_frame);
-
-    FencedFrameURLMapping& fenced_frame_urls_map = GetFencedFrameURLMap();
-
-    // If the mapping finishes synchronously, OnFencedFrameURLMappingComplete
-    // will be synchronously called and will reset
-    // `is_deferred_on_fenced_frame_url_mapping_` to false.
-    is_deferred_on_fenced_frame_url_mapping_ = true;
-
-    fenced_frame_url_mapping_start_time_ = base::TimeTicks::Now();
-
-    // OnFencedFrameURLMappingComplete() and BeginNavigationImpl() will be
-    // invoked after this.
-    fenced_frame_urls_map.ConvertFencedFrameURNToURL(common_params_->url,
-                                                     /*observer=*/this);
-    // DO NOT ADD CODE after this. The previous call to
-    // ConvertFencedFrameURNToURL may cause the destruction of the
-    // NavigationRequest.
-    return;
   }
-
-  // Send any potential navigation start automatic beacons for this frame.
-  frame_tree_node_->current_frame_host()
-      ->MaybeSendFencedFrameAutomaticReportingBeacon(
-          *this, blink::mojom::AutomaticBeaconType::kTopNavigationStart);
 
   BeginNavigationImpl();
 }
@@ -2437,113 +2403,6 @@ void NavigationRequest::UpdateNavigationStartTime(const base::TimeTicks& time,
                                           : base::TimeTicks::Now();
     }
   }
-}
-
-FencedFrameURLMapping& NavigationRequest::GetFencedFrameURLMap() {
-  // The usual case here is a fenced frame root navigating to a URNs, in which
-  // case we need to consult the `FencedFrameURLMapping` in the *outer*
-  // FrameTree.
-  bool is_fenced_frame_root =
-      frame_tree_node_->current_frame_host()->IsFencedFrameRoot();
-  FrameTreeNode* node_to_use = frame_tree_node_->frame_tree()
-                                   .root()
-                                   ->render_manager()
-                                   ->GetOuterDelegateNode();
-
-  // However the very unusual case is an *iframe* (that supports navigations to
-  // URNs via `blink::features::IsAllowURNsInIframeEnabled`) navigating to a
-  // URN, possibly *inside* of a fenced frame. We can remove support for this
-  // case once third party cookies are removed.
-  if (!is_fenced_frame_root) {
-    node_to_use = frame_tree_node_;
-  }
-  DCHECK(node_to_use);
-  return node_to_use->current_frame_host()->GetPage().fenced_frame_urls_map();
-}
-
-bool NavigationRequest::NeedFencedFrameURLMapping() {
-  if (!blink::IsValidUrnUuidURL(common_params_->url)) {
-    return false;
-  }
-  if (blink::features::IsAllowURNsInIframeEnabled() &&
-      !frame_tree_node_->IsMainFrame() &&
-      !frame_tree_node_->IsFencedFrameRoot()) {
-    // When urn iframes are enabled, any urn:uuid navigation to an iframe is
-    // resolved using the urn mapping.
-    is_embedder_initiated_fenced_frame_navigation_ = true;
-  }
-  return is_embedder_initiated_fenced_frame_navigation_;
-}
-
-void NavigationRequest::OnFencedFrameURLMappingComplete(
-    const std::optional<FencedFrameProperties>& properties) {
-  TRACE_EVENT("navigation",
-              "NavigationRequest::OnFencedFrameURLMappingComplete",
-              perfetto::Flow::FromPointer(this));
-  is_deferred_on_fenced_frame_url_mapping_ = false;
-
-  // The URL mapping might have failed (e.g. because the urn is invalid):
-  if (!properties.has_value()) {
-    // For iframes, try the urn as-is to maintain existing behavior which will
-    // abort the navigation as the url is unresolvable.
-    if (!frame_tree_node_->IsFencedFrameRoot()) {
-      BeginNavigationImpl();  // DO NOT ADD CODE after this, because it might
-                              // have destroyed `this`.
-      return;
-    }
-
-    StartNavigation();
-    OnRequestFailedInternal(
-        network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
-        false /* skip_throttles */, std::nullopt /* error_page_content*/,
-        false /* collapse_frame */);
-    return;
-  }
-
-  if (properties->on_navigate_callback()) {
-    properties->on_navigate_callback().Run();
-  }
-
-  // Currently, all fenced frame use cases include mapped urls. Patch up
-  // url-related fields to use the underlying mapped url, rather than the
-  // original urn.
-  CHECK(properties->mapped_url().has_value());
-  const GURL& mapped_url_value =
-      properties->mapped_url()->GetValueIgnoringVisibility();
-  common_params_->url = mapped_url_value;
-  commit_params_->original_url = mapped_url_value;
-
-  // Store the browser's view of the fenced frame properties along with any
-  // embedder context for shared storage in the`NavigationRequest`. Upon commit,
-  // it will be stored in the fenced frame root `FrameTreeNode`.
-  fenced_frame_properties_ = properties;
-
-  // Set the shared storage context in the fenced frame properties.
-  DCHECK(fenced_frame_properties_);
-  fenced_frame_properties_->SetEmbedderSharedStorageContext(
-      embedder_shared_storage_context_);
-  embedder_shared_storage_context_ = std::nullopt;
-
-  // For urns loaded into iframes, we disable certain aspects of fenced frames:
-  // * a storage/network partition nonce
-  // * the ability to call window.fence.disableUntrustedNetwork
-  if (!frame_tree_node_->IsFencedFrameRoot()) {
-    CHECK(blink::features::IsAllowURNsInIframeEnabled());
-    fenced_frame_properties_->AdjustPropertiesForUrnIframe();
-  }
-
-  // This implies the URN is created from shared storage.
-  if (fenced_frame_properties_->shared_storage_budget_metadata()) {
-    base::TimeDelta time_spent_in_fenced_frame_url_mapping =
-        base::TimeTicks::Now() - fenced_frame_url_mapping_start_time_;
-
-    base::UmaHistogramTimes(
-        "Storage.SharedStorage.Timing.UrlMappingDuringNavigation",
-        time_spent_in_fenced_frame_url_mapping);
-  }
-
-  BeginNavigationImpl();  // DO NOT ADD CODE after this, because it might have
-                          // destroyed `this`.
 }
 
 void NavigationRequest::BeginNavigationImpl() {

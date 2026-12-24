@@ -2233,33 +2233,6 @@ bool ChromeContentBrowserClient::IsInterestGroupAPIAllowed(
   return allowed;
 }
 
-bool ChromeContentBrowserClient::IsPrivacySandboxReportingDestinationAttested(
-    content::BrowserContext* browser_context,
-    const url::Origin& destination_origin,
-    content::PrivacySandboxInvokingAPI invoking_api) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  auto* privacy_sandbox_settings =
-      PrivacySandboxSettingsFactory::GetForProfile(profile);
-  DCHECK(privacy_sandbox_settings);
-
-  privacy_sandbox::PrivacySandboxAttestationsGatedAPI gated_api;
-  switch (invoking_api) {
-    case content::PrivacySandboxInvokingAPI::kProtectedAudience:
-      gated_api = privacy_sandbox::PrivacySandboxAttestationsGatedAPI::
-          kProtectedAudience;
-      break;
-    case content::PrivacySandboxInvokingAPI::kSharedStorage:
-      gated_api =
-          privacy_sandbox::PrivacySandboxAttestationsGatedAPI::kSharedStorage;
-      break;
-    default:
-      NOTREACHED();
-  }
-
-  return privacy_sandbox_settings->IsEventReportingDestinationAttested(
-      destination_origin, gated_api);
-}
-
 void ChromeContentBrowserClient::OnAuctionComplete(
     content::RenderFrameHost* render_frame_host,
     std::optional<content::InterestGroupManager::InterestGroupDataKey>
@@ -4709,30 +4682,6 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
   return !is_minimal_mode_ &&
          !base::CommandLine::ForCurrentProcess()->HasSwitch(
              switches::kDisableComponentUpdate);
-}
-
-bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& destination_url,
-    const url::Origin& top_frame_origin) {
-  // With what is available here, we can create a cookie_partition_key for the
-  // given top_frame_origin and we can assume the ancestor chain bit is
-  // cross_site since the `IsFullCookieAccessAllowed` call below uses a null
-  // `SiteForCookies`, which means that we will always be in a cross site
-  // context.
-  net::SchemefulSite top_frame_site(top_frame_origin);
-  std::optional<net::CookiePartitionKey> cookie_partition_key =
-      net::CookiePartitionKey::FromStorageKeyComponents(
-          top_frame_site,
-          net::CookiePartitionKey::BoolToAncestorChainBit(/*cross_site=*/true),
-          /*nonce=*/std::nullopt);
-
-  scoped_refptr<content_settings::CookieSettings> cookie_settings =
-      CookieSettingsFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-  return cookie_settings->IsFullCookieAccessAllowed(
-      destination_url, net::SiteForCookies(), top_frame_origin,
-      net::CookieSettingOverrides(), cookie_partition_key);
 }
 
 bool ChromeContentBrowserClient::

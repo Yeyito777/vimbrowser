@@ -610,13 +610,6 @@ bool ContentBrowserClient::IsInterestGroupAPIAllowed(
   return false;
 }
 
-bool ContentBrowserClient::IsPrivacySandboxReportingDestinationAttested(
-    content::BrowserContext* browser_context,
-    const url::Origin& destination_origin,
-    content::PrivacySandboxInvokingAPI invoking_api) {
-  return false;
-}
-
 void ContentBrowserClient::OnAuctionComplete(
     RenderFrameHost* render_frame_host,
     std::optional<content::InterestGroupManager::InterestGroupDataKey>
@@ -1486,13 +1479,6 @@ bool ContentBrowserClient::AreIsolatedWebAppsEnabled(
     BrowserContext* browser_context) {
   // The whole logic of the IWAs lives in //chrome. So IWAs should be
   // enabled at that layer.
-  return false;
-}
-
-bool ContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& destination_url,
-    const url::Origin& top_frame_origin) {
   return false;
 }
 

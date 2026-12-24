@@ -365,6 +365,21 @@ def verify_paths(b, server, root):
             f.src = '/frame-hop'; document.body.append(f); } 1""")
         until(lambda: "framed" in server.headers, "redirected frame")
         assert "strict=set" not in server.headers["framed"].get("cookie", "")
+        # A urn:uuid has no page behind it. It must fail and leave the frame
+        # able to load something else.
+        assert resolve(b, tab, """new Promise(done => {
+            const f = document.createElement('iframe');
+            f.src = 'urn:uuid:5e2a1f0c-3b7d-4c1e-9a64-0d8f7b2c6e15';
+            document.body.append(f);
+            setTimeout(() => {
+                f.onload = () => {
+                    let href = '';
+                    try { href = f.contentWindow.location.href; } catch {}
+                    if (href.endsWith('/page?after-urn')) done(f.contentDocument.title);
+                };
+                f.src = '/page?after-urn';
+            }, 300);
+        })""") == {"value": "Loopback"}, phase
         return result
 
     tab = open_page("open-background-tab", root + "/page")

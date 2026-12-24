@@ -5,15 +5,12 @@
 #ifndef CONTENT_BROWSER_FENCED_FRAME_FENCED_DOCUMENT_DATA_H_
 #define CONTENT_BROWSER_FENCED_FRAME_FENCED_DOCUMENT_DATA_H_
 
-#include <map>
-#include <string>
+#include <utility>
 #include <vector>
 
 #include "base/functional/callback.h"
-#include "content/browser/fenced_frame/automatic_beacon_info.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/document_user_data.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 
 namespace content {
 
@@ -23,23 +20,6 @@ class CONTENT_EXPORT FencedDocumentData
     : public DocumentUserData<FencedDocumentData> {
  public:
   ~FencedDocumentData() override;
-
-  // Attempts to retrieve the automatic beacon data for a given event type.
-  const std::optional<AutomaticBeaconInfo> GetAutomaticBeaconInfo(
-      blink::mojom::AutomaticBeaconType event_type) const;
-
-  // Writes the beacon data set in `setReportEventDataForAutomaticBeacons()`.
-  void UpdateAutomaticBeaconData(
-      blink::mojom::AutomaticBeaconType event_type,
-      const std::string& event_data,
-      const std::vector<blink::FencedFrame::ReportingDestination>& destinations,
-      bool once,
-      bool cross_origin_exposed);
-
-  // Automatic beacon data is cleared out after one automatic beacon if `once`
-  // was set to true when calling `setReportEventDataForAutomaticBeacons()`.
-  void MaybeResetAutomaticBeaconData(
-      blink::mojom::AutomaticBeaconType event_type);
 
   void AddDisabledUntrustedNetworkCallback(base::OnceClosure callback) {
     on_disabled_untrusted_network_callbacks_.push_back(std::move(callback));
@@ -54,12 +34,6 @@ class CONTENT_EXPORT FencedDocumentData
 
   friend DocumentUserData;
   DOCUMENT_USER_DATA_KEY_DECL();
-
-  // Stores data registered by the document in a fenced frame tree using
-  // the `fence.setReportEventDataForAutomaticBeacons` API. Maps an event type
-  // to an AutomaticBeaconInfo object.
-  std::map<blink::mojom::AutomaticBeaconType, AutomaticBeaconInfo>
-      automatic_beacon_info_;
 
   // Should be invoked when network access is cut off. This is stored as a
   // vector to account for the web platform supporting multiple calls to

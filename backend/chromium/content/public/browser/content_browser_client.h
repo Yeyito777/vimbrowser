@@ -44,7 +44,6 @@
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
-#include "content/public/browser/privacy_sandbox_invoking_api.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
@@ -1029,14 +1028,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       InterestGroupApiOperation operation,
       const url::Origin& top_frame_origin,
       const url::Origin& api_origin);
-
-  // Returns whether |destination_origin| can receive beacons sent through
-  // window.fence.reportEvent() or automatic beacons. The reporting destination
-  // is required to be attested for its invoking API.
-  virtual bool IsPrivacySandboxReportingDestinationAttested(
-      content::BrowserContext* browser_context,
-      const url::Origin& destination_origin,
-      content::PrivacySandboxInvokingAPI invoking_api);
 
   // Called when a Fledge auction is complete (without being aborted). If there
   // is a winner, `winner_data_key` should be non-null. `is_server_auction`
@@ -2699,24 +2690,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Checks if Isolated Web Apps are enabled, e.g. by feature flag
   // or in any other way.
   virtual bool AreIsolatedWebAppsEnabled(BrowserContext* browser_context);
-
-  // Checks whether credentials should be included in fenced frame automatic
-  // beacon requests, based on user cookie settings. Any cookies sent in an
-  // automatic beacon response header will be honored and stored.
-  //
-  // `destination_url` is the URL that the automatic beacon is being sent to,
-  // and the URL whose origin's cookies will be accessed.
-  //
-  // `top_frame_origin` is the main frame of the page that ran the auction that
-  // resulted in the creation of the FencedFrameReporter that called this
-  // function.
-  //
-  // TODO(crbug.com/40286778): After 3PCD, this will be dead code and should be
-  // removed.
-  virtual bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& destination_url,
-      const url::Origin& top_frame_origin);
 
   // Checks if file or directory pickers from the file system access web API
   // require a user gesture (transient activation). They usually do, but this

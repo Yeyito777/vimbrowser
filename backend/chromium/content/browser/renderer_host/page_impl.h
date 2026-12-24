@@ -14,7 +14,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "cc/input/browser_controls_state.h"
-#include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
 #include "content/browser/renderer_host/stored_page.h"
 #include "content/common/content_export.h"
 #include "content/common/navigation_client.mojom.h"
@@ -148,10 +147,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   blink::mojom::TextAutosizerPageInfo text_autosizer_page_info() const {
     return text_autosizer_page_info_;
-  }
-
-  FencedFrameURLMapping& fenced_frame_urls_map() {
-    return fenced_frame_urls_map_;
   }
 
   void set_last_main_document_source_id(ukm::SourceId id) {
@@ -311,10 +306,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // Contents MIME type for the main document. It can be used to check whether
   // we can do something for special contents.
   std::string contents_mime_type_;
-
-  // Fenced frames:
-  // Any fenced frames created within this page will access this map.
-  FencedFrameURLMapping fenced_frame_urls_map_;
 
   // This class is owned by the main RenderFrameHostImpl and it's safe to keep a
   // reference to it.

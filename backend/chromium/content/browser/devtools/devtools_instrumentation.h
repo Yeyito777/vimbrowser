@@ -486,19 +486,6 @@ void DidReceiveFedCmNetworkResponse(
     const std::string& response_body,
     const network::URLLoaderCompletionStatus& status);
 
-// Handles dev tools integration for fenced frame reporting beacons. Used in
-// `FencedFrameReporter`.
-void OnFencedFrameReportRequestSent(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    network::ResourceRequest& request,
-    const std::string& event_data);
-void OnFencedFrameReportResponseReceived(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    const GURL& final_url,
-    scoped_refptr<net::HttpResponseHeaders> headers);
-
 void DidChangeFrameLoadingState(FrameTreeNode& ftn);
 void DidStartNavigating(FrameTreeNode& ftn,
                         const GURL& url,
