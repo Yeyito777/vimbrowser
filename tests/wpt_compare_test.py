@@ -118,6 +118,13 @@ def check_report(crash):
         assert "Worse in every run: 1 tests, 1 results" in text
         assert [json.loads(x)["subtest"] for x in (out / "differences.jsonl").open()] == ["a"]
         assert (out / "crashes/000-new.txt").read_text().startswith("/dom/a.html (new) 1x")
+        # A crash that the old build has too does not count.
+        for builds, code in ((("new",), 1), (("old", "new"), 0)):
+            wpt.save(out / "chunks/one.json", {
+                "tests": 25, "crashes": [{**records[0], "build": b} for b in builds],
+                "checks": {"old": {}, "new": {}}, "differ": [],
+                "counts": {b: {"OK": 25} for b in wpt.BUILDS}})
+            assert wpt.report(out, removals, {}) == code
 
 
 def check_addresses():

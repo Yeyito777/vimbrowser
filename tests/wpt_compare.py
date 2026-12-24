@@ -1636,7 +1636,8 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
     print("\n".join(lines[:14]))
     print(f"\nregressed {len(sections['regressed'])}, intermittent {len(sections['intermittent'])}, "
           f"crash kinds {len(ours)} -> {out / 'report.md'}")
-    return 1 if ours or sections["regressed"] or sections["intermittent"] else 0
+    crashed = any(x["build"] == "new" and x["test"] not in old_tests for x in crashes)
+    return 1 if crashed or sections["regressed"] or sections["intermittent"] else 0
 
 
 def main():
