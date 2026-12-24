@@ -80,7 +80,8 @@ inline std::string MissingSandboxSupport() {
 }
 #endif
 
-inline SandboxChoice ChooseSandbox(int argc, char* const argv[]) {
+inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
+                                   [[maybe_unused]] char* const argv[]) {
   const char* const wish = std::getenv("VIMBROWSER_SANDBOX");
   const std::string_view value = wish ? wish : "";
   if (value.empty() || value == "0") {
