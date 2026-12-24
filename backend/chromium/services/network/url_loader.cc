@@ -124,7 +124,6 @@
 #include "services/network/shared_dictionary/shared_dictionary_access_checker.h"
 #include "services/network/shared_dictionary/shared_dictionary_manager.h"
 #include "services/network/shared_dictionary/shared_dictionary_storage.h"
-#include "services/network/slop_bucket.h"
 #include "services/network/ssl_private_key_proxy.h"
 #include "services/network/throttling/scoped_throttling_token.h"
 #include "services/network/throttling/throttling_controller.h"
@@ -1421,8 +1420,6 @@ void URLLoader::ReadMore() {
           break;
         case MOJO_RESULT_SHOULD_WAIT:
           // The Mojo data pipe is full. Wait for it to become writable.
-          // While a SlopBucket would be ideal when enabled, it's omitted here
-          // for simplicity.
           //
           // This scenario occurs when the PartialDecoder reads raw data
           // exceeding the Mojo data pipe's capacity. However, since the
@@ -1463,8 +1460,7 @@ void URLLoader::ReadMore() {
     int bytes_read =
         url_request_->Read(discard_buffer_.get(), discard_buffer_->size());
     if (bytes_read != net::ERR_IO_PENDING) {
-      DidRead(bytes_read, /*completed_synchronously=*/true,
-              /*into_slop_bucket=*/false);
+      DidRead(bytes_read, /*completed_synchronously=*/true);
       // `this` may have been deleted.
     }
     return;
@@ -1475,40 +1471,14 @@ void URLLoader::ReadMore() {
     DCHECK_EQ(0u, pending_write_buffer_offset_);
     MojoResult result = NetToMojoPendingBuffer::BeginWrite(
         &response_body_stream_, &pending_write_);
-    mojo_begin_write_count_for_uma_++;
     switch (result) {
       case MOJO_RESULT_OK:
         break;
-      case MOJO_RESULT_SHOULD_WAIT: {
+      case MOJO_RESULT_SHOULD_WAIT:
         CHECK(!pending_write_);
-        bool should_wait = true;
-        if (base::FeatureList::IsEnabled(kSlopBucket) && !slop_bucket_) {
-          slop_bucket_ = SlopBucket::RequestSlopBucket(url_request_.get());
-          was_slop_bucket_enabled_ = true;
-        }
-        if (slop_bucket_ && !slop_bucket_->read_in_progress() &&
-            !slop_bucket_->IsComplete()) {
-          // Read into the slop bucket while we're waiting for the mojo data
-          // pipe to empty out.
-          std::optional<int> bytes_read_maybe = slop_bucket_->AttemptRead();
-          if (bytes_read_maybe.has_value()) {
-            url_read_state_ = URLReadState::kURLReadInProgress;
-            should_wait = false;
-            int bytes_read = bytes_read_maybe.value();
-            if (bytes_read != net::ERR_IO_PENDING) {
-              // DidRead() will not delete `this` when `into_slop_bucket` is
-              // true, so it is safe to access member variables after this call.
-              DidRead(bytes_read, /*completed_synchronously=*/true,
-                      /*into_slop_bucket=*/true);
-            }
-          }
-        }  // The pipe is full. We need to wait for it to have more space.
-        if (should_wait) {
-          mojo_blocked_write_count_for_uma_++;
-        }
+        // The pipe is full. We need to wait for it to have more space.
         writable_handle_watcher_.ArmOrNotify();
         return;
-      }
       default:
         // The response body stream is in a bad state. Bail.
         NotifyCompleted(net::ERR_FAILED);
@@ -1521,37 +1491,8 @@ void URLLoader::ReadMore() {
       DCHECK_GE(pending_write_buffer_size_,
                 static_cast<uint32_t>(net::kMaxBytesToSniff));
     }
-
-    // We may be able to fill up the buffer from the slop bucket.
-    if (slop_bucket_) {
-      const size_t consumed =
-          slop_bucket_->Consume(base::as_writable_byte_span(*pending_write_));
-      if (consumed) {
-        // TODO(ricea): Refactor the way pending writes work so we don't need to
-        // poke a value into `pending_write_buffer_offset_` here.
-        pending_write_buffer_offset_ = consumed;
-        CompletePendingWrite(true);
-        ReadMoreAsync();
-        return;
-      } else if (slop_bucket_->read_in_progress()) {
-        // There were no bytes available, but a read is in progress. Need to
-        // prevent starting another read until it completes.
-        CompletePendingWrite(true);
-        return;
-      } else if (slop_bucket_->IsComplete()) {
-        // The SlopBucket didn't have any bytes available. It has finished
-        // reading from the URLRequest and now the render process has caught up,
-        // so we can notify completion.
-        CompletePendingWrite(true);
-        NotifyCompleted(slop_bucket_->completion_code());
-        // `this` is deleted.
-        return;
-      }
-      // Nothing was available. Read from `url_request_` as usual.
-    }
   }
 
-  CHECK(!slop_bucket_ || !slop_bucket_->IsComplete());
   auto buf = base::MakeRefCounted<NetToMojoIOBuffer>(
       pending_write_, pending_write_buffer_offset_);
   url_read_state_ = URLReadState::kURLReadInProgress;
@@ -1559,8 +1500,7 @@ void URLLoader::ReadMore() {
       buf.get(), static_cast<int>(pending_write_buffer_size_ -
                                   pending_write_buffer_offset_));
   if (bytes_read != net::ERR_IO_PENDING) {
-    DidRead(bytes_read, /*completed_synchronously=*/true,
-            /*into_slop_bucket=*/false);
+    DidRead(bytes_read, /*completed_synchronously=*/true);
     // |this| may have been deleted.
   }
 }
@@ -1576,11 +1516,8 @@ void URLLoader::ReadMoreAsync() {
 // Handles the completion of a read. `num_bytes` is the number of bytes read, 0
 // if we reached the end of the response body, or a net::Error otherwise.
 // `completed_synchronously` is true if the call to URLRequest::Read did not
-// return net::ERR_IO_PENDING. `into_slop_bucket` is true if this was actually a
-// read into `slop_bucket_` and not into our own buffer.
-void URLLoader::DidRead(int num_bytes,
-                        bool completed_synchronously,
-                        bool into_slop_bucket) {
+// return net::ERR_IO_PENDING.
+void URLLoader::DidRead(int num_bytes, bool completed_synchronously) {
   CHECK_EQ(url_read_state_, URLReadState::kURLReadInProgress);
   url_read_state_ = URLReadState::kWaitMojoPipeWritable;
 
@@ -1588,9 +1525,7 @@ void URLLoader::DidRead(int num_bytes,
   MaybeCollectDurableMessage(new_data_offset, num_bytes);
 
   if (num_bytes > 0) {
-    if (!into_slop_bucket) {
-      pending_write_buffer_offset_ += num_bytes;
-    }
+    pending_write_buffer_offset_ += num_bytes;
 
     // Only notify client of download progress if we're done sniffing and
     // started sending response.
@@ -1612,9 +1547,6 @@ void URLLoader::DidRead(int num_bytes,
     // `consumer_handle_` is only valid when we are sniffing. Sniffing is only
     // applied to the first 1024 bytes. The mojo data pipe is always larger than
     // 1024 bytes, therefore it will never fill up while we are sniffing.
-    // Therefore a SlopBucket will not have been created yet and
-    // `into_slop_bucket` can't be true.
-    CHECK(!into_slop_bucket);
 
     // |pending_write_| may be null if the job self-aborts due to a suspend;
     // this will have |consumer_handle_| valid when the loader is paused.
@@ -1683,20 +1615,14 @@ void URLLoader::DidRead(int num_bytes,
     // since the concern is the effect that entering suspend mode has on
     // sockets. See https://crbug.com/651120.
     if (pending_write_) {
-      CHECK(!into_slop_bucket);
       CompletePendingWrite(num_bytes == 0);
     }
-    // If we are reading into the SlopBucket then notification of completion
-    // will be postponed until the data has been forwarded to the mojo data
-    // pipe.
-    if (!into_slop_bucket) {
-      NotifyCompleted(num_bytes);
-      // |this| will have been deleted.
-    }
+    NotifyCompleted(num_bytes);
+    // |this| will have been deleted.
     return;
   }
 
-  if (complete_read && !into_slop_bucket) {
+  if (complete_read) {
     CompletePendingWrite(true /* success */);
   }
   if (completed_synchronously) {
@@ -1715,13 +1641,7 @@ void URLLoader::OnReadCompleted(net::URLRequest* url_request, int bytes_read) {
     return;
   }
 
-  bool into_slop_bucket = false;
-  if (slop_bucket_ && slop_bucket_->read_in_progress()) {
-    slop_bucket_->OnReadCompleted(bytes_read);
-    into_slop_bucket = true;
-  }
-
-  DidRead(bytes_read, /*completed_synchronously=*/false, into_slop_bucket);
+  DidRead(bytes_read, /*completed_synchronously=*/false);
   // |this| may have been deleted.
 }
 
@@ -1902,27 +1822,6 @@ void URLLoader::NotifyCompleted(int error_code) {
   if (total_received > 0) {
     base::UmaHistogramCustomCounts("DataUse.BytesReceived3.Delegate",
                                    total_received, 50, 10 * 1000 * 1000, 50);
-    mojo_begin_write_count_for_uma_ =
-        std::max(mojo_begin_write_count_for_uma_, 1);
-    const int proportion = mojo_blocked_write_count_for_uma_ * 100 /
-                           mojo_begin_write_count_for_uma_;
-    base::UmaHistogramPercentage(
-        "Net.URLLoader.ProportionOfWritesBlockedByMojo", proportion);
-    if (was_slop_bucket_enabled_) {
-      base::UmaHistogramPercentage(
-          "Net.URLLoader.SlopBucket.ProportionOfWritesBlockedByMojo.All",
-          proportion);
-
-      using CacheEntryStatus = net::HttpResponseInfo::CacheEntryStatus;
-      const CacheEntryStatus& cache_entry_status =
-          url_request_->response_info().cache_entry_status;
-      if (cache_entry_status != CacheEntryStatus::ENTRY_USED &&
-          cache_entry_status != CacheEntryStatus::ENTRY_VALIDATED) {
-        base::UmaHistogramPercentage(
-            "Net.URLLoader.SlopBucket.ProportionOfWritesBlockedByMojo.NoCache",
-            proportion);
-      }
-    }
   }
 
   if (total_sent > 0) {

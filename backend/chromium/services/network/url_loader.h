@@ -102,7 +102,6 @@ class KeepaliveStatisticsRecorder;
 class NetToMojoPendingBuffer;
 class ScopedThrottlingToken;
 class SharedDictionaryManager;
-class SlopBucket;
 class TrustTokenUrlLoaderInterceptor;
 class DevtoolsDurableMessageWriter;
 
@@ -371,9 +370,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   void ScheduleStart();
   void ReadMore();
   void ReadMoreAsync();
-  void DidRead(int num_bytes,
-               bool completed_synchronously,
-               bool into_slop_bucket);
+  void DidRead(int num_bytes, bool completed_synchronously);
   void NotifyCompleted(int error_code);
   void OnMojoDisconnect();
   void OnResponseBodyStreamConsumerClosed(MojoResult result);
@@ -673,16 +670,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   std::vector<network::mojom::CookieAccessDetailsPtr> cookie_access_details_;
 
   const bool provide_data_use_updates_;
-
-  // A SlopBucket is used as temporary storage for response body data from
-  // high-priority requests that cannot yet be written to the mojo data pipe
-  // because it is full.
-  std::unique_ptr<SlopBucket> slop_bucket_;
-
-  // Internal counters to record UMA for SlopBucket.
-  int mojo_begin_write_count_for_uma_ = 0;
-  int mojo_blocked_write_count_for_uma_ = 0;
-  bool was_slop_bucket_enabled_ = false;
 
   // For decoding a small part of the response body to check its type (for ORB
   // and MIME sniffing) when the response might be compressed and client-side
