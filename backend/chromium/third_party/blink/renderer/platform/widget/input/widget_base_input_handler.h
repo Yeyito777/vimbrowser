@@ -119,8 +119,6 @@ class PLATFORM_EXPORT WidgetBaseInputHandler {
   // latency classification.
   bool last_injected_gesture_was_begin_ = false;
 
-  const bool supports_buffered_touch_ = false;
-
   base::WeakPtrFactory<WidgetBaseInputHandler> weak_ptr_factory_{this};
 };
 

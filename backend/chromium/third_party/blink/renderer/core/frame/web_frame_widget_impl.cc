@@ -1407,11 +1407,6 @@ bool WebFrameWidgetImpl::ShouldIgnoreInputEvents() {
   return IgnoreInputEvents(GetPage()->BrowsingContextGroupToken());
 }
 
-std::unique_ptr<cc::LayerTreeFrameSink>
-WebFrameWidgetImpl::AllocateNewLayerTreeFrameSink() {
-  return nullptr;
-}
-
 bool WebFrameWidgetImpl::ShouldReportLongAnimationFrameTiming() const {
   return widget_base_ && !IsHidden();
 }
@@ -4194,11 +4189,6 @@ void WebFrameWidgetImpl::DidUpdateSurfaceAndScreen(
           remote_frame->DidChangeScreenInfos(original_screen_infos);
         });
   }
-}
-
-std::optional<display::mojom::blink::ScreenOrientation>
-WebFrameWidgetImpl::ScreenOrientationOverride() {
-  return View()->ScreenOrientationOverride();
 }
 
 void WebFrameWidgetImpl::WasHidden() {

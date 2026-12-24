@@ -247,9 +247,7 @@ class WidgetBaseInputHandler::HandlingState {
 };
 
 WidgetBaseInputHandler::WidgetBaseInputHandler(WidgetBase* widget)
-    : widget_(widget),
-      supports_buffered_touch_(
-          widget_->client()->SupportsBufferedTouchEvents()) {}
+    : widget_(widget) {}
 
 WebInputEventResult WidgetBaseInputHandler::HandleTouchEvent(
     const WebCoalescedInputEvent& coalesced_event) {
@@ -382,10 +380,9 @@ void WidgetBaseInputHandler::HandleInputEvent(
       !suppress_next_char_events_) {
     suppress_next_char_events_ = false;
     if (processed == WebInputEventResult::kNotHandled) {
-      if (supports_buffered_touch_ &&
-          WebInputEvent::IsTouchEventType(input_event.GetType()))
+      if (WebInputEvent::IsTouchEventType(input_event.GetType())) {
         processed = HandleTouchEvent(coalesced_event);
-      else
+      } else
         processed = widget_->client()->HandleInputEvent(coalesced_event);
     }
 

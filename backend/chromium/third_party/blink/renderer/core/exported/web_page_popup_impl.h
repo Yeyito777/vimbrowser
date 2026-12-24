@@ -155,7 +155,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
       const gfx::Vector2dF& unused_delta,
       const cc::OverscrollBehavior& overscroll_behavior,
       bool event_processed) override;
-  bool SupportsBufferedTouchEvents() override { return true; }
   void FocusChanged(mojom::blink::FocusState focus_state) override;
   void ScheduleAnimation(bool urgent) override;
   void UpdateVisualProperties(
@@ -163,8 +162,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   void ScreenRectToEmulated(gfx::Rect& screen_rect) override;
   void EmulatedToScreenRect(gfx::Rect& screen_rect) override;
   KURL GetURLForDebugTrace() override;
-  std::unique_ptr<cc::LayerTreeFrameSink> AllocateNewLayerTreeFrameSink()
-      override;
 
   // WebWidget implementation.
   // NOTE: The WebWidget may still be used after requesting the popup to be

@@ -644,8 +644,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // WidgetBaseClient overrides:
   void ScheduleAnimation(bool urgent) override;
   void DidBeginMainFrame() override;
-  std::unique_ptr<cc::LayerTreeFrameSink> AllocateNewLayerTreeFrameSink()
-      override;
   void WasShown(bool was_evicted) override;
 
   // Whether compositing to LCD text should be auto determined. This can be
@@ -686,7 +684,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       const gfx::Vector2dF& unused_delta,
       const cc::OverscrollBehavior& overscroll_behavior,
       bool event_processed) override;
-  bool SupportsBufferedTouchEvents() override { return true; }
   void DidHandleKeyEvent() override;
   WebTextInputType GetTextInputType() override;
   void SetCursorVisibilityState(bool is_visible) override;
@@ -699,8 +696,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void OrientationChanged() override;
   void DidUpdateSurfaceAndScreen(
       const display::ScreenInfos& previous_original_screen_infos) override;
-  std::optional<display::mojom::blink::ScreenOrientation>
-  ScreenOrientationOverride() override;
   void WasHidden() override;
   KURL GetURLForDebugTrace() override;
   void CountDroppedPointerDownForEventTiming(unsigned count) override;

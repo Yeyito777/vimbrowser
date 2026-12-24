@@ -223,23 +223,15 @@ Geolocation* HTMLGeolocationElement::GetGeolocation() {
 }
 
 void HTMLGeolocationElement::MaybeHideInProgressAppearance() {
-  if (!ShouldShowInProgressAppearance()) {
-    in_progress_appearance_started_time_ = base::TimeTicks();
-    // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
-    // well-considered approach for devs to better control that UI.
-  }
+  in_progress_appearance_started_time_ = base::TimeTicks();
+  // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
+  // well-considered approach for devs to better control that UI.
 }
 
 void HTMLGeolocationElement::ShowInProgressAppearance() {
   in_progress_appearance_started_time_ = base::TimeTicks::Now();
   // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
   // well-considered approach for devs to better control that UI.
-}
-
-bool HTMLGeolocationElement::ShouldShowInProgressAppearance() {
-  // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
-  // well-considered approach for devs to better control that UI.
-  return false;
 }
 
 void HTMLGeolocationElement::RequestGeolocation() {

@@ -321,8 +321,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   float DefaultMaximumPageScaleFactor() const;
   float ClampPageScaleFactorToLimits(float) const;
   void ResetScaleStateImmediately();
-  std::optional<display::mojom::blink::ScreenOrientation>
-  ScreenOrientationOverride();
 
   // This is only for non-composited WebViewPlugin.
   void InvalidateContainer();
@@ -896,9 +894,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // of this AssociatedRemote and the lifetime of the main RemoteFrame.
   mojo::AssociatedRemote<mojom::blink::RemoteMainFrameHost>
       remote_main_frame_host_remote_;
-
-  std::optional<display::mojom::blink::ScreenOrientation>
-      screen_orientation_override_;
 
   mojo::AssociatedReceiver<mojom::blink::PageBroadcast> receiver_;
 

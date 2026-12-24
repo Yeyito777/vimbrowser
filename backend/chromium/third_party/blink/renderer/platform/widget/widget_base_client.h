@@ -91,17 +91,9 @@ class WidgetBaseClient {
   virtual void WillBeginMainFrame() {}
   virtual void DidCompletePageScaleAnimation() {}
 
-  // Allocates a LayerTreeFrameSink to submit CompositorFrames to. Only
-  // override this method if you wish to provide your own implementation
-  // of LayerTreeFrameSinks (usually for tests). If this method returns null
-  // a frame sink will be requested from the browser process (ie. default flow)
-  virtual std::unique_ptr<cc::LayerTreeFrameSink>
-  AllocateNewLayerTreeFrameSink() = 0;
-
   virtual WebInputEventResult DispatchBufferedTouchEvents() = 0;
   virtual WebInputEventResult HandleInputEvent(
       const WebCoalescedInputEvent&) = 0;
-  virtual bool SupportsBufferedTouchEvents() = 0;
 
   virtual void DidHandleKeyEvent() {}
   virtual void WillHandleGestureEvent(const WebGestureEvent& event,
@@ -158,15 +150,6 @@ class WidgetBaseClient {
       const display::ScreenInfos& previous_original_screen_infos) {}
 
   // Return the viewport visible rect.
-
-  // The screen orientation override.
-  virtual std::optional<display::mojom::blink::ScreenOrientation>
-  ScreenOrientationOverride() {
-    return std::nullopt;
-  }
-
-  // Test-specific methods below this point.
-  virtual void ScheduleAnimationForWebTests() {}
 
   // Inform the widget that it was hidden.
   virtual void WasHidden() {}
