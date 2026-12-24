@@ -4,7 +4,6 @@
 
 static_library("hash_realtime_service") {
   sources = [
-    "hash_realtime_service.h",
     "ohttp_key_service.h",
   ]
 
@@ -15,11 +14,8 @@ static_library("hash_realtime_service") {
     "//components/keyed_service/core",
     "//components/prefs",
     "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
-    "//components/safe_browsing/core/browser/utils",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
-    "//components/safe_browsing/core/common/proto:safebrowsingv5_proto",
     "//google_apis",
     "//services/network/public/cpp",
     "//url",

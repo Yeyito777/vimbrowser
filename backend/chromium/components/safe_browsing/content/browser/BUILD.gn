@@ -11,20 +11,6 @@ import("//components/safe_browsing/buildflags.gni")
 # TODO(crbug.com/40770425): Consider folding all of three these together into
 # :browser, along with the other browser process code in
 # //components/safe_browsing/content.
-source_set("safe_browsing_service") {
-  sources = [ "safe_browsing_service_interface.h" ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//base",
-    "//components/safe_browsing/core/browser:referring_app_info",
-    "//components/safe_browsing/core/browser/db:database_manager",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-    "//content/public/browser",
-  ]
-}
-
 # NOTE: This target is separated from :browser as
 # //components/safe_browsing/content/browser/triggers, which this depends on, depends
 # on :browser.
@@ -34,12 +20,10 @@ source_set("safe_browsing_service") {
 
 source_set("browser") {
   sources = [
-    "async_check_tracker.h",
     "base_ui_manager.h",
     "client_report_util.h",
     "content_unsafe_resource_util.h",
     "safe_browsing_network_context.h",
-    "threat_details.h",
     "web_contents_key.h",
   ]
 
@@ -53,19 +37,14 @@ source_set("browser") {
     "//components/prefs",
     "//components/safe_browsing:buildflags",
     "//components/safe_browsing/content/browser/web_ui",
-    "//components/safe_browsing/content/common:interfaces",
     "//components/safe_browsing/core/browser",
     "//components/safe_browsing/core/browser:referrer_chain_provider",
-    "//components/safe_browsing/core/browser:referring_app_info",
     "//components/safe_browsing/core/browser/db:database_manager",
     "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
     "//components/safe_browsing/core/browser/hashprefix_realtime:hash_realtime_service",
-    "//components/safe_browsing/core/browser/realtime:url_lookup_service_base",
-    "//components/safe_browsing/core/browser/utils",
     "//components/safe_browsing/core/browser/utils:url_loader_factory_params",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
     "//components/safe_browsing/core/common/proto:csd_proto",
     "//components/safe_browsing/core/common/proto:realtimeapi_proto",
     "//components/security_interstitials/content:security_interstitial_page",

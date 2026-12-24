@@ -173,7 +173,6 @@ static_library("ui") {
     "//chrome/browser/profiles:profile_util_impl",
     "//chrome/browser/resources",
     "//chrome/browser/resources:dev_ui_resources",
-    "//chrome/browser/safe_browsing",
     "//chrome/browser/site_protection",
     "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
@@ -272,7 +271,6 @@ static_library("ui") {
     "//components/safe_browsing/core/browser/tailored_security_service",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
     "//components/safe_browsing/core/common/proto:csd_proto",
     "//components/search_engines",
     "//components/security_interstitials/content:security_interstitial_page",
@@ -386,7 +384,6 @@ static_library("ui") {
     "//chrome/browser/devtools",
     "//chrome/browser/favicon",
     "//chrome/browser/feedback",
-    "//chrome/browser/safe_browsing",
 
     # TODO(crbug.com/364667551): Remove this circular dependency when
     # c/b/ui/webui/feedback/feedback_dialog.h gets componentized.
@@ -486,7 +483,6 @@ static_library("ui") {
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/media/prefs",
-    "//chrome/browser/safe_browsing",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
     "//chrome/browser/ui/color:color_headers",

@@ -72,7 +72,6 @@ source_set("common") {
 
   public_deps = [
     ":features",
-    ":interfaces",
     ":threat_enums",
   ]
 }
@@ -89,12 +88,6 @@ source_set("features") {
     "//base",
     "//components/safe_browsing:buildflags",
   ]
-}
-
-mojom("interfaces") {
-  sources = [ "safe_browsing_url_checker.mojom" ]
-
-  public_deps = [ "//url/mojom:url_mojom_gurl" ]
 }
 
 source_set("threat_enums") {
