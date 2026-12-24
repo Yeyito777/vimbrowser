@@ -2963,9 +2963,10 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   if (!frame_tree_node_->IsOutermostMainFrame() &&
       !new_instance->HasProcess() && new_instance->RequiresDedicatedProcess() &&
       !new_instance->IsPdf()) {
-    // Also give the embedder a chance to override this decision. Certain frames have different enough workloads so that
-    // it's better to avoid placing a subframe into an existing process for
-    // better performance isolation.  See https://crbug.com/899418.
+    // Also give the embedder a chance to override this decision. Certain frames
+    // have different enough workloads so that it's better to avoid placing a
+    // subframe into an existing process for better performance isolation.  See
+    // https://crbug.com/899418.
     if (GetContentClient()
             ->browser()
             ->ShouldEmbeddedFramesTryToReuseExistingProcess(
