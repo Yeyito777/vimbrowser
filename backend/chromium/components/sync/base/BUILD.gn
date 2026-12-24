@@ -2,14 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("features") {
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-  deps = [ "//base" ]
-}
-
 # Local selection names, policy preferences and legacy account dictionaries.
 static_library("base") {
   sources = [
@@ -21,7 +13,6 @@ static_library("base") {
     "user_selectable_type.h",
   ]
   public_deps = [
-    ":features",
     "//base",
   ]
   deps = [

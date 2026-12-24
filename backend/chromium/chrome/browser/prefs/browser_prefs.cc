@@ -68,7 +68,6 @@
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
-#include "components/media_device_salt/media_device_id_salt.h"
 #include "components/metrics/cloned_install_detector.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
@@ -77,7 +76,6 @@
 #include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/permissions/permission_hats_trigger_helper.h"
 #include "components/permissions/pref_names.h"
 #include "components/policy/core/browser/url_list/url_blocklist_manager.h"
 #include "components/policy/core/common/management/management_service.h"
@@ -776,7 +774,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
       static_cast<int>(contextual_search::SearchContentSharingSettingsValue::kEnabled));
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
-  permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
   IncognitoModePrefs::RegisterProfilePrefs(registry);
   language::LanguagePrefs::RegisterProfilePrefs(registry);
@@ -784,7 +781,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   lookalikes::RegisterProfilePrefs(registry);
   media_prefs::RegisterUserPrefs(registry);
   MediaCaptureDevicesDispatcher::RegisterProfilePrefs(registry);
-  media_device_salt::MediaDeviceIDSalt::RegisterProfilePrefs(registry);
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
   PageColorsController::RegisterProfilePrefs(registry);

@@ -31,7 +31,6 @@
 #include "components/prefs/pref_store.h"
 #include "services/preferences/public/cpp/tracked/pref_names.h"
 #include "services/preferences/tracked/dictionary_hash_store_contents.h"
-#include "services/preferences/tracked/features.h"
 #include "services/preferences/tracked/pref_hash_store_transaction.h"
 #include "services/preferences/tracked/tracked_atomic_preference.h"
 #include "services/preferences/tracked/tracked_split_preference.h"
@@ -111,9 +110,7 @@ PrefHashFilter::PrefHashFilter(
       reporting_ids_count_(reporting_ids_count),
       deferred_task_runner_(
           base::MakeRefCounted<base::DeferredSequencedTaskRunner>(
-              base::SequencedTaskRunner::GetCurrentDefault())),
-      encrypted_hashing_enabled_(
-          base::FeatureList::IsEnabled(tracked::kEncryptedPrefHashing)) {
+              base::SequencedTaskRunner::GetCurrentDefault())) {
   // For base::UmaHistogramExactLinear, number of tracked histograms must 100 or
   // below.
   CHECK_LE(reporting_ids_count_, 100u);
@@ -125,7 +122,7 @@ PrefHashFilter::PrefHashFilter(
          (external_validation_hash_store_pair_->first &&
           external_validation_hash_store_pair_->second));
 
-  if (encrypted_hashing_enabled_ && os_crypt) {
+  if (os_crypt) {
     os_crypt->GetInstance(
         base::BindOnce(&InterceptablePrefFilter::OnEncryptorReceived,
                        weak_ptr_factory_.GetWeakPtr()));
@@ -245,7 +242,7 @@ void PrefHashFilter::FilterUpdate(std::string_view path) {
 
 void PrefHashFilter::OnEncryptorReceived(os_crypt_async::Encryptor encryptor) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(encrypted_hashing_enabled_ && deferred_task_runner_);
+  CHECK(deferred_task_runner_);
   encryptor_.emplace(std::move(encryptor));
   deferred_task_runner_->Start();
 }
@@ -375,23 +372,11 @@ void PrefHashFilter::FinalizeFilterOnLoad(
   // encryptor once it's available. Pass a clone of the pref store contents
   // so the task operates on the exact state at load time. Also pass the list of
   // prefs already reset by the synchronous validation.
-  if (encrypted_hashing_enabled_) {
-    deferred_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PrefHashFilter::DeferredEncryptorRevalidation,
-                       weak_ptr_factory_.GetWeakPtr(),
-                       pref_store_contents.Clone(), std::move(reset_paths)));
-  } else {
-    // No deferred task will be posted, so validation is complete.
-    // Log metrics now.
-    MaybeRecordTrackedPreferenceResetCount(pref_store_contents);
-
-    // If the feature is disabled, and we have a test callback, run it now
-    // as no deferred task will be posted.
-    if (on_deferred_revalidation_complete_for_testing_) {
-      std::move(on_deferred_revalidation_complete_for_testing_).Run();
-    }
-  }
+  deferred_task_runner_->PostTask(
+      FROM_HERE,
+      base::BindOnce(&PrefHashFilter::DeferredEncryptorRevalidation,
+                     weak_ptr_factory_.GetWeakPtr(),
+                     pref_store_contents.Clone(), std::move(reset_paths)));
 
   // The PrefService initialization is asynchronous. Post a task to
   // patch the live PrefService with the resets found in the

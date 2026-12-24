@@ -54,7 +54,6 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/permissions/permission_util.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_service.h"
@@ -1601,18 +1600,14 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
 
   if (base::FeatureList::IsEnabled(features::kDevToolsPrivacyUI)) {
     base::DictValue third_party_cookie_controls_dict;
-    third_party_cookie_controls_dict.Set(
-        "thirdPartyCookieRestrictionEnabled",
-        base::FeatureList::IsEnabled(
-            content_settings::features::kTrackingProtection3pcd));
+    third_party_cookie_controls_dict.Set("thirdPartyCookieRestrictionEnabled",
+                                         false);
 
     third_party_cookie_controls_dict.Set(
         "thirdPartyCookieMetadataEnabled",
         base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants));
-    third_party_cookie_controls_dict.Set(
-        "thirdPartyCookieHeuristicsEnabled",
-        base::FeatureList::IsEnabled(
-            content_settings::features::kTpcdHeuristicsGrants));
+    third_party_cookie_controls_dict.Set("thirdPartyCookieHeuristicsEnabled",
+                                         true);
 
     policy::PolicyService* policy_service =
         profile->GetProfilePolicyConnector()->policy_service();

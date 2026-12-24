@@ -23,24 +23,6 @@ namespace safe_browsing {
 // keep-sorted start allow_yaml_lists=yes sticky_prefixes=[""] group_prefixes=["#if", "#else", "#endif", "extern const base::FeatureParam", "//", "BASE_DECLARE_FEATURE", "BASE_DECLARE_FEATURE_PARAM"] by_regex=["BASE_DECLARE_FEATURE\\(.*\\);"] skip_lines=2
 // clang-format on
 
-// Makes the Enhanced Protection a syncable setting.
-// Check the design doc (go/esb-as-a-synced-setting-dd) for further details.
-BASE_DECLARE_FEATURE(kEsbAsASyncedSetting);
-
-// Controls whether Safe Browsing Extended Reporting (SBER) is deprecated.
-// When this feature flag is enabled:
-// - the Extended Reporting toggle will not be displayed on
-//   chrome://settings/security
-// - features will not depend on the SBER preference value,
-//   safebrowsing.scout_reporting_enabled
-BASE_DECLARE_FEATURE(kExtendedReportingRemovePrefDependency);
-
-// When this flag is enabled, and when the configured secure_dns_mode is
-// AUTOMATIC, the DoH fallback setting
-// (dns_over_https.automatic_mode_fallback_to_doh) should be forced to be
-// interpreted as true.
-BASE_DECLARE_FEATURE(kForceSecureDnsDohFallback);
-
 // Sends hash-prefix real-time lookup requests on navigations for Standard Safe
 // Browsing users instead of hash-prefix database lookups.
 // Note: This feature flag should not be cleaned up even though the feature has
@@ -54,10 +36,6 @@ BASE_DECLARE_FEATURE(kHashPrefixRealTimeLookups);
 // Check the design doc (go/sample-esb-ping-send-hprt) for further
 // details.
 BASE_DECLARE_FEATURE(kHashPrefixRealTimeLookupsSamplePing);
-
-// Enables one-time migration of enhanced-safe-browsing users to the enhanced
-// bundle.
-BASE_DECLARE_FEATURE(kMigrateEnhancedSbUserToEnhancedBundle);
 
 // keep-sorted end
 

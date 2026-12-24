@@ -57,12 +57,8 @@ component("cpp") {
   output_name = "network_cpp"
 
   sources = [
-    "avail_language_header_parser.cc",
-    "avail_language_header_parser.h",
     "constants.cc",
     "constants.h",
-    "content_language_parser.cc",
-    "content_language_parser.h",
     "cookie_encryption_provider_impl.cc",
     "cookie_encryption_provider_impl.h",
     "cors/cors.cc",

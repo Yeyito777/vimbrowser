@@ -46,8 +46,6 @@ source_set("internal") {
     "config_dir_policy_loader.h",
     "configuration_policy_provider.cc",
     "configuration_policy_provider.h",
-    "features.cc",
-    "features.h",
     "json_schema_constants.cc",
     "json_schema_constants.h",
     "management/management_service.cc",

@@ -18,7 +18,6 @@
 #include "storage/browser/blob/blob_url_loader_factory.h"
 #include "storage/browser/blob/blob_url_registry.h"
 #include "storage/browser/blob/blob_url_utils.h"
-#include "storage/browser/blob/features.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
 #include "url/url_util.h"
 
@@ -145,10 +144,7 @@ void BlobURLStoreImpl::Revoke(const GURL& url) {
 bool BlobURLStoreImpl::ShouldPartitionBlobUrlAccess(
     bool has_storage_access_handle,
     BlobUrlRegistry::MappingStatus mapping_status) {
-  const bool feature_and_policy_check =
-      base::FeatureList::IsEnabled(
-          features::kBlockCrossPartitionBlobUrlFetching) &&
-      !partitioning_disabled_by_policy_;
+  const bool feature_and_policy_check = !partitioning_disabled_by_policy_;
 
   const bool should_bypass_partitioning =
       has_storage_access_handle &&

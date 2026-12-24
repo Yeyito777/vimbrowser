@@ -543,8 +543,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
   // favicon::FaviconBackendDelegate
   std::vector<GURL> GetCachedRecentRedirectsForPage(
       const GURL& page_url) override;
-  std::optional<GURL> GetMostRecentlyVisitedURLForOrigin(
-      const url::Origin& origin) override;
 
   bool ProcessSetFaviconsResult(const favicon::SetFaviconsResult& result,
                                 const GURL& icon_url);

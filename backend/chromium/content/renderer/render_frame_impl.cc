@@ -58,7 +58,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "cc/base/switches.h"
-#include "components/history/core/browser/features.h"
 #include "content/common/associated_interfaces.mojom.h"
 #include "content/common/content_navigation_policy.h"
 #include "content/common/content_switches_internal.h"
@@ -918,8 +917,6 @@ void FillMiscNavigationParams(
             cross_origin_isolation_key));
   }
 
-  navigation_params->reduced_accept_language =
-      WebString::FromASCII(commit_params.reduced_accept_language);
   navigation_params->enabled_client_hints.reserve(
       commit_params.enabled_client_hints.size());
   for (auto enabled_hint : commit_params.enabled_client_hints)
@@ -4394,9 +4391,7 @@ RenderFrameImpl::MakeDidCommitProvisionalLoadParams(
   // When `history::kVisitedLinksOn404` is enabled, visits to reachable URLs
   // that have a 404 status code qualify for history updates. Otherwise, we
   // shouldn't update history for 404s.
-  bool does_status_code_qualify_for_history =
-      base::FeatureList::IsEnabled(history::kVisitedLinksOn404) ||
-      response.HttpStatusCode() != 404;
+  bool does_status_code_qualify_for_history = response.HttpStatusCode() != 404;
   // TODO(crbug.com/40161149): Reconsider how we calculate
   // should_update_history.
   params->should_update_history = !document_loader->HasUnreachableURL() &&

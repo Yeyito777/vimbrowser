@@ -77,11 +77,9 @@ class FederatedIdentityPermissionContextDelegate;
 class FederatedIdentityApiPermissionContextDelegate;
 class FederatedIdentityAutoReauthnPermissionContextDelegate;
 class FileSystemAccessPermissionContext;
-class OriginTrialsControllerDelegate;
 class PermissionController;
 class PermissionControllerDelegate;
 class PlatformNotificationService;
-class ReduceAcceptLanguageControllerDelegate;
 class ResourceContext;
 class SSLHostStateDelegate;
 class SharedCorsOriginAccessList;
@@ -331,11 +329,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // BrowserContext::GetPermissionController() instead.
   virtual PermissionControllerDelegate* GetPermissionControllerDelegate() = 0;
 
-  // Returns the ReduceAcceptLanguageControllerDelegate associated with that
-  // context if any, nullptr otherwise.
-  virtual ReduceAcceptLanguageControllerDelegate*
-  GetReduceAcceptLanguageControllerDelegate() = 0;
-
   // Returns the ClientHintsControllerDelegate associated with that context if
   // any, nullptr otherwise.
   virtual ClientHintsControllerDelegate* GetClientHintsControllerDelegate() = 0;
@@ -386,10 +379,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Gets the KAnonymityServiceDelegate if supported. Returns nullptr if
   // unavailable.
   virtual KAnonymityServiceDelegate* GetKAnonymityServiceDelegate();
-
-  // Returns the OriginTrialsControllerDelegate associated with the context if
-  // any, nullptr otherwise.
-  virtual OriginTrialsControllerDelegate* GetOriginTrialsControllerDelegate();
 
   // Takes the ProtoDatabaseProvider, if any, for the default storage partition.
   // Embedders may choose to create a ProtoDatabaseProvider early, so this

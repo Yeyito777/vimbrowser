@@ -112,10 +112,6 @@ class RenderProcessHost;
 }  // namespace protos
 }  // namespace perfetto
 
-namespace tracing {
-class SystemTracingService;
-}  // namespace tracing
-
 namespace url {
 class Origin;
 }  // namespace url
@@ -352,9 +348,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       const std::optional<blink::LocalFrameToken>& frame_token);
 
   void InterruptJavaScriptIsolateAndCollectCallStack();
-
-  // Helper method to safely collect JavaScript call stack on a delay.
-  void CollectDelayedJavaScriptCallStack();
 
   // Call this function when it is evident that the child process is actively
   // performing some operation, for example if we just received an IPC message.
@@ -1366,11 +1359,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // Keeps this process registered with the tracing subsystem.
   std::unique_ptr<TracingServiceController::ClientRegistration>
       tracing_registration_;
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  // For the render process to connect to the system tracing service.
-  std::unique_ptr<tracing::SystemTracingService> system_tracing_service_;
-#endif
 
   // The memory size that the renderer has allocated. On Android
   // this value is pushed from the renderer periodically. On other platforms

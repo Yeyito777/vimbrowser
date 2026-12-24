@@ -17,8 +17,6 @@ buildflag_header("buildflags") {
 # WebOTP) is not built; only its feature flags and pref names remain.
 source_set("sharing_message") {
   sources = [
-    "features.cc",
-    "features.h",
     "pref_names.h",
   ]
   deps = [

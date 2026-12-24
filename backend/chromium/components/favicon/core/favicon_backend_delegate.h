@@ -25,10 +25,6 @@ class FaviconBackendDelegate {
   virtual std::vector<GURL> GetCachedRecentRedirectsForPage(
       const GURL& page_url) = 0;
 
-  // Returns the URL of the most recently visited webpage of the given origin.
-  virtual std::optional<GURL> GetMostRecentlyVisitedURLForOrigin(
-      const url::Origin& origin) = 0;
-
  protected:
   virtual ~FaviconBackendDelegate() = default;
 };

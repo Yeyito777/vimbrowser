@@ -130,13 +130,9 @@ class EmulationHandler : public DevToolsDomainHandler,
 
   bool device_emulation_enabled() { return device_emulation_enabled_; }
 
-  // Applies the network request header overrides on `headers`.  If the
-  // User-Agent header was overridden, `user_agent_overridden` is set to true;
-  // otherwise, it's set to false. If the Accept-Language header was overridden,
-  // `accept_language_overridden` is set to true; otherwise, it's set to false.
-  void ApplyOverrides(net::HttpRequestHeaders* headers,
-                      bool* user_agent_overridden,
-                      bool* accept_language_overridden);
+  // Applies the network request header overrides on `headers`. Returns whether
+  // the User-Agent header was overridden.
+  bool ApplyOverrides(net::HttpRequestHeaders* headers);
   bool ApplyUserAgentMetadataOverrides(
       std::optional<blink::UserAgentMetadata>* override_out);
   void ApplyNetworkOverridesForDownload(

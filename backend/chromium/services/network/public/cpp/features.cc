@@ -194,33 +194,6 @@ BASE_FEATURE(kCorsNonWildcardRequestHeadersSupport,
 // and continue the handshake without sending one if requested.
 BASE_FEATURE(kOmitCorsClientCert, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables support for the `Variants` response header and reduce
-// accept-language. https://github.com/Tanych/accept-language
-BASE_FEATURE(kReduceAcceptLanguage, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kReduceAcceptLanguageCacheDuration,
-                   &kReduceAcceptLanguage,
-                   "reduce-accept-language-cache-duration",
-                   base::Days(30));
-
-// Enables support for the `Variants` response header and reduce
-// Accept-Language HTTP header only.
-BASE_FEATURE(kReduceAcceptLanguageHTTP, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled this feature will limit the total number of languages for
-// Accept-Language to enhance privacy. See details in
-// https://datatracker.ietf.org/doc/html/rfc7231#section-9.7.
-BASE_FEATURE(kReduceAcceptLanguageCount, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When non-zero, the number of Accept-Language of this size will return as the
-// HTTP header and JavaScript getter.
-BASE_FEATURE_PARAM(int,
-                   kMaxAcceptLanguage,
-                   &kReduceAcceptLanguageCount,
-                   /*name=*/"MaxAcceptLanguage",
-                   /*default_value=*/10);
-
 // Enables Local Network Access checks.
 // Blocks local network requests without user permission to prevent exploitation
 // of vulnerable local devices.

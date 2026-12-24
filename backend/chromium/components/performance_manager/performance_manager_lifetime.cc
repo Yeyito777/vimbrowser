@@ -18,7 +18,6 @@
 #include "components/performance_manager/execution_context_priority/inherit_client_priority_voter.h"
 #include "components/performance_manager/performance_manager_impl.h"
 #include "components/performance_manager/public/execution_context_priority/priority_voting_system.h"
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/performance_manager/v8_memory/v8_context_tracker.h"
@@ -69,19 +68,15 @@ void AddVoters(GraphImpl* graph, PrefService* pref_service) {
     bool force_foreground_priority_policy_enabled = false;
 #endif  // !BUILDFLAG(IS_ANDROID)
     // Casts a USER_BLOCKING vote for all frames and workers.
-    if (base::FeatureList::IsEnabled(
-            features::kForceForegroundPriorityForAllTabs) ||
-        force_foreground_priority_policy_enabled) {
+    if (force_foreground_priority_policy_enabled) {
       priority_voting_system->AddPriorityVoter<
           execution_context_priority::ForceForegroundVoter>();
     }
 
 #if BUILDFLAG(IS_MAC)
     // Casts a vote for each child frame with the parent's priority.
-    if (features::kInheritParentPriority.Get()) {
-      priority_voting_system->AddPriorityVoter<
-          execution_context_priority::InheritParentPriorityVoter>();
-    }
+    priority_voting_system->AddPriorityVoter<
+        execution_context_priority::InheritParentPriorityVoter>();
 #endif
   }
 }

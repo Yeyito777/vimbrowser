@@ -19,8 +19,6 @@ class NavigationThrottleRegistry;
 
 namespace navigation_interception {
 
-BASE_DECLARE_FEATURE(kAsyncCheck);
-
 enum class SynchronyMode {
   // Support async interception in some cases (See ShouldCheckAsynchronously).
   kAsync,

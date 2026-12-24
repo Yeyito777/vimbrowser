@@ -69,7 +69,6 @@
 #include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/input/features.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -215,8 +214,6 @@
 #if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
 #include "content/browser/child_process_task_port_provider_mac.h"
 #endif
-
-#include "services/tracing/public/cpp/system_tracing_service.h"
 
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/os_metrics.h"
 
@@ -3417,27 +3414,6 @@ void RenderProcessHostImpl::InterruptJavaScriptIsolateAndCollectCallStack() {
   js_interface->CollectJavaScriptCallStack(base::BindOnce(
       &RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken,
       instance_weak_factory_.GetWeakPtr()));
-  if (base::FeatureList::IsEnabled(
-          input::features::kUnresponsiveMultipleStackCollection)) {
-    for (size_t i = 1;
-         i < input::features::kUnresponsiveMultipleStackCollectionCount.Get();
-         i++) {
-      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(
-              &RenderProcessHostImpl::CollectDelayedJavaScriptCallStack,
-              instance_weak_factory_.GetWeakPtr()),
-          input::features::kUnresponsiveMultipleStackCollectionDelay.Get() * i);
-    }
-  }
-}
-
-void RenderProcessHostImpl::CollectDelayedJavaScriptCallStack() {
-  blink::mojom::CallStackGenerator* js_interface =
-      GetJavaScriptCallStackGeneratorInterface();
-  js_interface->CollectJavaScriptCallStack(base::BindOnce(
-      &RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken,
-      instance_weak_factory_.GetWeakPtr()));
 }
 
 bool RenderProcessHostImpl::Shutdown(int exit_code) {
@@ -5196,10 +5172,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
       GetProcess().Pid(),
       base::BindRepeating(&RenderProcessHostImpl::BindTracedProcess,
                           instance_weak_factory_.GetWeakPtr()));
-
-  system_tracing_service_ = std::make_unique<tracing::SystemTracingService>();
-  child_process_->EnableSystemTracingService(
-      system_tracing_service_->BindAndPassPendingRemote());
 }
 
 void RenderProcessHostImpl::OnProcessLaunchFailed(int error_code) {

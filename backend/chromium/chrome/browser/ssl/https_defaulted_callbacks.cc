@@ -6,7 +6,6 @@
 
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/https_only_mode_tab_helper.h"
-#include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "content/public/browser/navigation_handle.h"
@@ -17,13 +16,6 @@
 bool ShouldIgnoreSslInterstitialBecauseNavigationDefaultedToHttps(
     content::NavigationHandle* handle) {
   DCHECK_EQ(url::kHttpsScheme, handle->GetURL().GetScheme());
-
-  // Check typed navigation upgrade status.
-  if (base::FeatureList::IsEnabled(omnibox::kDefaultTypedNavigationsToHttps) &&
-      TypedNavigationUpgradeThrottle::IsNavigationUsingHttpsAsDefaultScheme(
-          *handle)) {
-    return true;
-  }
 
   // Check HTTPS-Only Mode upgrade status.
   // Suppress any SSL errors if the navigation was upgraded to HTTPS by

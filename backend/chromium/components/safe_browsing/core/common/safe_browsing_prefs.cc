@@ -116,13 +116,11 @@ void EnableSafeBrowsingSettingSetLocallyPref(PrefService* prefs) {
   // Setting this value in this API makes sure we do not show multiple Synced
   // Enhanced Protection notifications or show it on the device where the user
   // modified the setting.
-  if (base::FeatureList::IsEnabled(safe_browsing::kEsbAsASyncedSetting)) {
-    prefs->SetBoolean(prefs::kSafeBrowsingSyncedEnhancedProtectionSetLocally,
-                      true);
-    // Update the pref value whenever the Safe Browsing setting is changed.
-    prefs->SetTime(prefs::kSafeBrowsingSyncedEnhancedProtectionUpdateTimestamp,
-                   base::Time());
-  }
+  prefs->SetBoolean(prefs::kSafeBrowsingSyncedEnhancedProtectionSetLocally,
+                    true);
+  // Update the pref value whenever the Safe Browsing setting is changed.
+  prefs->SetTime(prefs::kSafeBrowsingSyncedEnhancedProtectionUpdateTimestamp,
+                 base::Time());
 }
 
 void SetSafeBrowsingState(PrefService* prefs,
@@ -174,36 +172,20 @@ bool IsEnhancedProtectionEnabled(const PrefService& prefs) {
 }
 
 ExtendedReportingLevel GetExtendedReportingLevel(const PrefService& prefs) {
-  if (IsExtendedReportingDeprecated()) {
-    // If it is enabled and the currently the deprecation flag is on,
-    // it means this is an ESB user.
-    return IsEnhancedProtectionEnabled(prefs) ? SBER_LEVEL_ENHANCED_PROTECTION
-                                              : SBER_LEVEL_OFF;
-  }
-  return IsExtendedReportingEnabled(prefs) ? SBER_LEVEL_SCOUT : SBER_LEVEL_OFF;
+  return IsEnhancedProtectionEnabled(prefs) ? SBER_LEVEL_ENHANCED_PROTECTION
+                                            : SBER_LEVEL_OFF;
 }
 
 bool IsExtendedReportingOptInAllowed(const PrefService& prefs) {
-  if (IsExtendedReportingDeprecated()) {
-    return false;
-  }
-  return prefs.GetBoolean(prefs::kSafeBrowsingExtendedReportingOptInAllowed);
+  return false;
 }
 
 bool IsExtendedReportingEnabled(const PrefService& prefs) {
-  if (IsExtendedReportingDeprecated()) {
-    return IsEnhancedProtectionEnabled(prefs);
-  }
-  return (IsSafeBrowsingEnabled(prefs) &&
-          prefs.GetBoolean(prefs::kSafeBrowsingScoutReportingEnabled)) ||
-         IsEnhancedProtectionEnabled(prefs);
+  return IsEnhancedProtectionEnabled(prefs);
 }
 
 bool IsExtendedReportingPolicyManaged(const PrefService& prefs) {
-  if (IsExtendedReportingDeprecated()) {
-    return false;
-  }
-  return prefs.IsManagedPreference(prefs::kSafeBrowsingScoutReportingEnabled);
+  return false;
 }
 
 bool IsSafeBrowsingPolicyManaged(const PrefService& prefs) {
@@ -229,16 +211,7 @@ bool IsSafeBrowsingProceedAnywayDisabled(const PrefService& prefs) {
 
 // TODO(crbug.com/349632699): Remove the metric, SafeBrowsing.Pref.Extended, and
 // its related code.
-void RecordExtendedReportingMetrics(const PrefService& prefs) {
-  // This metric tracks the extended browsing opt-in based on whichever setting
-  // the user is currently seeing. It tells us whether extended reporting is
-  // happening for this user.
-  if (IsExtendedReportingDeprecated()) {
-    return;
-  }
-  UMA_HISTOGRAM_BOOLEAN("SafeBrowsing.Pref.Extended",
-                        IsExtendedReportingEnabled(prefs));
-}
+void RecordExtendedReportingMetrics(const PrefService& prefs) {}
 
 void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(
@@ -264,13 +237,9 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(
       prefs::kSafeBrowsingEnabled, true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  if (base::FeatureList::IsEnabled(kEsbAsASyncedSetting)) {
-    registry->RegisterBooleanPref(
-        prefs::kSafeBrowsingEnhanced, false,
-        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-  } else {
-    registry->RegisterBooleanPref(prefs::kSafeBrowsingEnhanced, false);
-  }
+  registry->RegisterBooleanPref(
+      prefs::kSafeBrowsingEnhanced, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterBooleanPref(prefs::kSafeBrowsingProceedAnywayDisabled,
                                 false);
   registry->RegisterDictionaryPref(prefs::kSafeBrowsingIncidentsSent);
@@ -325,9 +294,6 @@ void SetExtendedReportingPrefAndMetric(
     PrefService* prefs,
     bool value,
     ExtendedReportingOptInLocation location) {
-  // TODO(crbug.com/336547987): Re-enable this DCHECK after the stage 2 is
-  // rolloed out. During stage 1, we still allow users to opt-in and opt-out.
-  // DCHECK(!base::FeatureList::IsEnabled(kExtendedReportingRemovePrefDependency));
   prefs->SetBoolean(prefs::kSafeBrowsingScoutReportingEnabled, value);
   RecordExtendedReportingPrefChanged(*prefs, location);
 }
@@ -540,10 +506,6 @@ bool MatchesPasswordProtectionChangePasswordURL(const GURL& url,
   }
 
   return GetSimplifiedURL(change_password_url) == GetSimplifiedURL(url);
-}
-
-bool IsExtendedReportingDeprecated() {
-  return base::FeatureList::IsEnabled(kExtendedReportingRemovePrefDependency);
 }
 
 }  // namespace safe_browsing

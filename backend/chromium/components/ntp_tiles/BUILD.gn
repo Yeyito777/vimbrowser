@@ -17,8 +17,6 @@ static_library("ntp_tiles") {
     "enterprise/enterprise_shortcuts_store.h",
     "enterprise/ntp_shortcuts_policy_handler.cc",
     "enterprise/ntp_shortcuts_policy_handler.h",
-    "features.cc",
-    "features.h",
   ]
   public_deps = [
     ":pref_names",
