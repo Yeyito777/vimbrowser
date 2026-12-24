@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <limits>
 #include <optional>
@@ -53,6 +54,12 @@ class span : public std::span<T> {
     EXPECT(count == std::dynamic_extent || count <= this->size() - offset);
     return std::span<T>::subspan(offset, count);
   }
+  span first(size_t count) const { return subspan(0, count); }
+  template <size_t count>
+  std::span<T, count> first() const {
+    EXPECT(count <= this->size());
+    return std::span<T>::template first<count>();
+  }
 };
 
 }  // namespace base
@@ -62,6 +69,7 @@ namespace blink {
 template <int bits, typename Storage>
 class FixedPoint {
  public:
+  static constexpr unsigned kFractionalBits = bits;
   static FixedPoint FromRawValue(Storage value) {
     FixedPoint result;
     result.value_ = value;
@@ -253,6 +261,29 @@ void TestLookups() {
   Compare(RandomRun(1 << 15, 10, 10, 10));
 }
 
+// Any ascending characters, with several glyphs for one and none for others.
+void TestGlyphSearch() {
+  for (int i = 0; i < 3000; ++i) {
+    Run run;
+    const unsigned count = Random(60), kind = i % 4;
+    unsigned character = Random(3);
+    for (unsigned j = 0; j < count; ++j) {
+      run.Add(character, true, 9);
+      character += kind == 0 ? 1 : kind == 1 ? Random(3) : kind == 2 ? 1 + !Random(9)
+                                                                     : Random(9);
+    }
+    for (unsigned first = 0; first <= count; ++first) {
+      for (unsigned c = 0; c < character + 3; ++c) {
+        size_t expected = first;
+        while (expected < count && run.glyphs[expected].character_index < c) {
+          ++expected;
+        }
+        EXPECT(LowerBoundGlyph(run.glyphs, first, c) == expected);
+      }
+    }
+  }
+}
+
 void TestUnsupported() {
   auto supported = [](unsigned length, std::vector<std::pair<unsigned, int>> glyphs) {
     Run run;
@@ -270,77 +301,136 @@ void TestUnsupported() {
   EXPECT(!supported(3, {{0, 9}, {2, 9}, {1, 9}}));    // not in order
   EXPECT(!supported(3, {{0, 9}, {1, -1}, {2, 9}}));   // moves back
   EXPECT(!supported(3, {{0, 9}, {1, 9}, {3, 9}}));    // past the end
+  // The longest run, almost too wide and too wide for a checkpoint.
+  std::vector<std::pair<unsigned, int>> glyphs;
+  for (unsigned i = 0; i < 1 << 15; ++i) {
+    glyphs.push_back({i, (1 << 25) - 1});
+  }
+  EXPECT(supported(1 << 15, glyphs));
+  glyphs[9].second += 1 << 15;
+  EXPECT(!supported(1 << 15, glyphs));
 }
 
-// Finds the lines of a paragraph, then the width of each word.
-template <typename Lookups>
-unsigned BreakText(const Lookups& lookups, unsigned length, int width) {
-  unsigned result = 0;
-  for (unsigned start = 0; start + 60 < length;) {
-    const int x = lookups.Position(start).RawValue();
-    const unsigned end = lookups.Offset(LayoutUnit::FromRawValue(x + width));
-    result += lookups.Previous(end);
-    start = std::max(end, start + 1);
-  }
-  for (unsigned i = 6; i < length; i += 6) {
-    result += lookups.Position(i).RawValue();
-  }
-  return result;
+size_t LowerBound(std::span<const HarfBuzzRunGlyphData> glyphs, size_t first,
+                  unsigned character) {
+  return std::lower_bound(glyphs.begin() + first, glyphs.end(), character,
+                          [](const HarfBuzzRunGlyphData& glyph, unsigned character) {
+                            return glyph.character_index < character;
+                          }) -
+         glyphs.begin();
 }
 
 struct TableLookups {
   LayoutUnit Position(unsigned i) const { return data.positions[i]; }
   unsigned Offset(LayoutUnit x) const { return data.OffsetForPosition(x); }
+  unsigned Next(unsigned i) const { return data.NextSafeToBreakOffset(i); }
   unsigned Previous(unsigned i) const { return data.PreviousSafeToBreakOffset(i); }
+  size_t Glyph(const Run& run, size_t first, unsigned i) const {
+    return LowerBound(run.glyphs, first, i);
+  }
   const Table& data;
 };
 
 struct CompactLookups {
   LayoutUnit Position(unsigned i) const { return data.index.PositionForOffset(i); }
   unsigned Offset(LayoutUnit x) const { return data.index.OffsetForPosition(x); }
+  unsigned Next(unsigned i) const { return data.index.NextSafeToBreakOffset(i); }
   unsigned Previous(unsigned i) const {
     return data.index.PreviousSafeToBreakOffset(i);
+  }
+  size_t Glyph(const Run& run, size_t first, unsigned i) const {
+    return LowerBoundGlyph(run.glyphs, first, i);
   }
   const Compact& data;
 };
 
+// The lookups of ShapingLineBreaker for each line.
+template <typename Lookups>
+unsigned BreakLines(const Lookups& lookups, unsigned length, int width) {
+  unsigned result = 0;
+  const int end_position = lookups.Position(length - 1).RawValue();
+  for (unsigned start = 0;;) {
+    const int x = lookups.Position(start).RawValue() + width;
+    result += lookups.Next(start);
+    if (x >= end_position) {
+      return result;
+    }
+    const unsigned end = lookups.Offset(LayoutUnit::FromRawValue(x));
+    start = std::max(lookups.Previous(end - end % 5), start + 1);
+    result += start;
+  }
+}
+
+// Finds the glyphs of lines that have about 25 characters.
+template <typename Lookups>
+unsigned FindGlyphs(const Lookups& lookups, const Run& run) {
+  unsigned result = 0;
+  for (unsigned start = 0, end; start < run.num_characters; start = end + 1) {
+    end = std::min(start + 21 + (start * 7 + run.num_characters) % 9, run.num_characters);
+    const size_t first = lookups.Glyph(run, 0, start);
+    result += first ^ lookups.Glyph(run, first, end);
+  }
+  return result;
+}
+
+// The widths of all words, for the narrowest width of a paragraph.
+template <typename Lookups>
+unsigned MeasureWords(const Lookups& lookups, unsigned length) {
+  unsigned result = 0;
+  for (unsigned start = 0, end; start < length; start = end + 1) {
+    end = std::min(start + 1 + (start * 7 + length) % 9, length - 1);
+    result ^= lookups.Position(end).RawValue() - lookups.Position(start).RawValue();
+  }
+  return result;
+}
+
 void Bench() {
-  // Many short rounds, of which the fastest was not interrupted.
+  // Many short rounds, of which the fastest was not interrupted. Different
+  // paragraphs keep the processor from learning the places of their lines.
   using Clock = std::chrono::steady_clock;
+  puts("ns per paragraph: table > compact");
   for (unsigned missing : {0, 2}) {
-    for (unsigned length : {80, 500, 5000}) {
-      const Run run = RandomRun(length, missing, 5, 0);
-      const unsigned repeats = 200'000 / length;
-      double best[2][2];
-      std::fill_n(best[0], 4, 1e9);
+    for (unsigned length : {60, 180, 500, 3000}) {
+      std::vector<Run> runs;
+      for (unsigned i = 0; i < std::max(16u, 60'000 / length); ++i) {
+        runs.push_back(RandomRun(length + Random(length / 4), missing, 5, 0));
+      }
+      double best[2][4];
+      std::fill_n(best[0], 8, 1e9);
       unsigned sums[2] = {};
-      for (int round = 0; round < 60; ++round) {
-        auto measure = [&](int kind, auto create, auto lookups) {
-          auto start = Clock::now();
-          for (unsigned i = 0; i < repeats; ++i) {
-            const auto data = create();
-            asm volatile("" : : "g"(&data) : "memory");
-          }
-          const auto created = Clock::now();
-          const auto data = create();
-          for (unsigned i = 0; i < repeats; ++i) {
-            sums[kind] += BreakText(lookups(data), length, 400 * 64);
-          }
-          const std::chrono::duration<double, std::nano> times[2] = {
-              created - start, Clock::now() - created};
-          for (int i = 0; i < 2; ++i) {
-            best[kind][i] = std::min(best[kind][i], times[i].count() / repeats);
-          }
-        };
-        measure(0, [&] { return Table(run); },
-                [](const Table& data) { return TableLookups{data}; });
-        measure(1, [&] { return Compact(run); },
-                [](const Compact& data) { return CompactLookups{data}; });
+      auto measure = [&]<typename Data, typename Lookups>(int kind) {
+        std::vector<Data> data;
+        data.reserve(runs.size());
+        Clock::time_point times[5] = {Clock::now()};
+        for (const Run& run : runs) {
+          data.emplace_back(run);
+        }
+        times[1] = Clock::now();
+        for (size_t i = 0; i < runs.size(); ++i) {
+          sums[kind] += BreakLines(Lookups{data[i]}, runs[i].num_characters, 250 * 64);
+        }
+        times[2] = Clock::now();
+        for (size_t i = 0; i < runs.size(); ++i) {
+          sums[kind] += MeasureWords(Lookups{data[i]}, runs[i].num_characters);
+        }
+        times[3] = Clock::now();
+        for (size_t i = 0; i < runs.size(); ++i) {
+          sums[kind] += FindGlyphs(Lookups{data[i]}, runs[i]);
+        }
+        times[4] = Clock::now();
+        for (int i = 0; i < 4; ++i) {
+          const std::chrono::duration<double, std::nano> time = times[i + 1] - times[i];
+          best[kind][i] = std::min(best[kind][i], time.count() / runs.size());
+        }
+      };
+      for (int round = 0; round < 80; ++round) {
+        measure.operator()<Table, TableLookups>(0);
+        measure.operator()<Compact, CompactLookups>(1);
       }
       EXPECT(sums[0] == sums[1]);
-      printf("%4u characters, %u%% without glyphs, ns: table %.0f + %.0f, "
-             "compact %.0f + %.0f\n", length, missing, best[0][0], best[0][1],
-             best[1][0], best[1][1]);
+      printf("%4u characters, %u%% without glyphs: create %.0f > %.0f, lines %.0f > %.0f, "
+             "words %.0f > %.0f, glyphs %.0f > %.0f\n", length, missing, best[0][0], best[1][0], best[0][1],
+             best[1][1], best[0][2], best[1][2], best[0][3], best[1][3]);
     }
   }
 }
@@ -354,5 +444,6 @@ int main(int, char** argv) {
   }
   TestLookups();
   TestUnsupported();
+  TestGlyphSearch();
   puts("text positions: ok");
 }
