@@ -82,6 +82,11 @@ def main():
             "--screenshot-destination", scratch / "screenshot")
         check_helpers(binary.parents[2], scratch)
         frameworks = binary.parents[1] / "Frameworks"
+        version = frameworks / "Chromium Embedded Framework.framework/Versions/A"
+        contents = {p.name for p in version.iterdir()}
+        expected = {"Chromium Embedded Framework", "Libraries", "Resources", "_CodeSignature"}
+        if contents != expected:
+            raise RuntimeError(f"Unexpected files in the framework: {contents ^ expected}")
         run(python, "scripts/check-cef-exports.py",
             frameworks / "Chromium Embedded Framework.framework/Chromium Embedded Framework",
             binary, *sorted(frameworks.glob("vimbrowser Helper*.app/Contents/MacOS/*")),
