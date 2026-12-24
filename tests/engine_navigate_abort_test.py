@@ -5,8 +5,8 @@ python3 tests/engine_navigate_abort_test.py build-source/Release/vimbrowser
 
 A navigate event may remove its own frame or start another navigation, even from
 the abort signal of the first one. The first navigation is then over and must
-not go on, also when it is one that the page can't cancel. Each case here once
-stopped the renderer.
+not go on, also when it is one that the page can't cancel. Nor may its end answer
+for the next one. Most cases here once stopped the renderer.
 """
 import argparse
 import json
@@ -21,6 +21,7 @@ const w = f.contentWindow, key = w.navigation.currentEntry.key; w.history.pushSt
 OTHER = FRAME + "w.location.href = '/other'; await new Promise(done => f.onload = done); await new Promise(done => setTimeout(done, 50));"
 FOCUS = "const seen = [], field = document.body.appendChild(document.createElement('input')); field.focus();"
 WAIT = "await new Promise(done => setTimeout(done, 300));"
+HOLD = "const seen = []; const hold = count => navigation.addEventListener('navigate', e => { seen.push(e.navigationType); if (count-- > 0) e.intercept({precommitHandler: () => new Promise(() => {})}); });"
 CASES = {
     # A traversal in a frame can't be canceled by the page.
     "frame removed in a traversal": (FRAME + "w.navigation.onnavigate = e => { e.intercept(); seen.push(e); f.remove(); }; w.navigation.traverseTo(key).finished.catch(() => {});"
@@ -64,6 +65,17 @@ CASES = {
         await navigation.navigate('#a').finished; return [blurred, seen, document.activeElement == document.body, location.hash, navigation.transition];""", [1, ["success"], True, "#a", None]),
     "reload while a navigation starts": (FRAME + """w.navigation.onnavigate = e => { seen.push(e); e.signal.onabort = () => { if (seen.length < 50) w.history.pushState(null, '', '#1'); }; if (seen.length < 50) w.history.go(0); };
         w.history.pushState(null, '', '#2');""" + WAIT + "return seen.length > 1;", True),
+    # The browser's commit arrives while the page still holds back another one.
+    "traversal while a navigation waits": (HOLD + "history.pushState(null, '', '#a'); hold(1); const failed = navigation.navigate('#b').committed.then(() => 'fine', String); history.back();" + WAIT
+                                           + "return [(await failed).slice(0, 10), seen, location.hash, navigation.currentEntry.index, navigation.transition];", ["AbortError", ["push", "traverse"], "", 0, None]),
+    "traversal while a navigation to another page waits": (HOLD + "history.pushState(null, '', '#a'); hold(1); const failed = navigation.navigate('/other').committed.then(() => 'fine', String); history.back();" + WAIT
+                                                           + "return [(await failed).slice(0, 10), seen, location.pathname + location.hash, navigation.currentEntry.index];", ["AbortError", ["push", "traverse"], "/", 0]),
+    "traversal while a traversal waits": (HOLD + "history.pushState(null, '', '#a'); history.pushState(null, '', '#b'); hold(1); history.back(); await new Promise(done => setTimeout(done, 200)); const waiting = location.hash; navigation.traverseTo(navigation.entries()[0].key).finished.catch(() => {});" + WAIT
+                                          + "return [waiting, seen, location.hash, navigation.currentEntry.index, navigation.transition];", ["#b", ["traverse", "traverse"], "", 0, None]),
+    "push while a traversal waits": (HOLD + "history.pushState(null, '', '#a'); hold(1); history.back(); await new Promise(done => setTimeout(done, 200)); history.pushState(null, '', '#c'); history.back();" + WAIT
+                                     + "return [seen, location.hash, navigation.currentEntry.index, navigation.transition];", [["traverse", "push", "traverse"], "#a", 1, None]),
+    "traversal while a traversal waits, both held": (HOLD + "history.pushState(null, '', '#a'); history.pushState(null, '', '#b'); hold(2); history.back(); await new Promise(done => setTimeout(done, 200)); navigation.traverseTo(navigation.entries()[0].key).finished.catch(() => {});" + WAIT
+                                                     + "const waiting = location.hash; navigation.traverseTo(navigation.entries()[1].key);" + WAIT + "return [waiting, seen, location.hash, navigation.currentEntry.index];", ["#b", ["traverse", "traverse", "traverse"], "#a", 1]),
 }
 
 

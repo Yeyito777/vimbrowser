@@ -897,6 +897,12 @@ void NavigationApi::InformAboutCanceledNavigation(
   }
 }
 
+void NavigationApi::WillCommitSameDocumentNavigationFromBrowser() {
+  if (ongoing_navigate_event_) {
+    ongoing_navigate_event_->BrowserCommitReplaced();
+  }
+}
+
 void NavigationApi::TraverseCancelled(
     const String& key,
     mojom::blink::TraverseCancelledReason reason) {
