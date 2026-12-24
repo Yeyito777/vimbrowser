@@ -32,7 +32,6 @@
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
 #include "gpu/ipc/common/command_buffer_id.h"
-#include "gpu/ipc/common/gpu_peak_memory.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkSurface.h"
@@ -107,7 +106,6 @@ class GPU_GLES2_EXPORT SharedContextState
       GrContextType gr_context_type,
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
-      scoped_refptr<gpu::MemoryTracker::Observer> peak_memory_monitor = nullptr,
       bool direct_rendering_display_compositor_enabled = false,
       bool created_on_compositor_gpu_thread = false,
       const gpu::SharedContextState::GrContextOptionsProvider*
@@ -158,7 +156,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   void PurgeMemory(base::MemoryPressureLevel memory_pressure_level);
 
-  void UpdateSkiaOwnedMemorySize();
   uint64_t GetMemoryUsage();
 
   void PessimisticallyResetGrContext() const;
@@ -357,7 +354,6 @@ class GPU_GLES2_EXPORT SharedContextState
   bool support_gl_external_object_flags_ = false;
   ContextLostCallback context_lost_callback_;
   const GrContextType gr_context_type_;
-  scoped_refptr<MemoryTracker> memory_tracker_shared_context_state_;
   scoped_refptr<MemoryTracker> memory_tracker_;
   gpu::MemoryTypeTracker memory_type_tracker_;
   const raw_ptr<viz::VulkanContextProvider> vk_context_provider_ = nullptr;

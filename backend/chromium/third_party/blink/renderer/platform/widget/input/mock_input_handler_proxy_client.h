@@ -36,7 +36,6 @@ class MockInputHandlerProxyClient : public InputHandlerProxyClient {
                     const gfx::Vector2dF& current_fling_velocity,
                     const gfx::PointF& causal_event_viewport_point,
                     const cc::OverscrollBehavior& overscroll_behavior));
-  void DidStartScrollingViewport() override {}
   MOCK_METHOD1(SetAllowedTouchAction, void(cc::TouchAction touch_action));
   bool AllowsScrollResampling() override { return true; }
 };

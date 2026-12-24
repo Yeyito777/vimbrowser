@@ -1163,8 +1163,6 @@ void TestWidgetInputHandlerHost::SetPanAction(
 void TestWidgetInputHandlerHost::DidOverscroll(
     mojom::blink::DidOverscrollParamsPtr params) {}
 
-void TestWidgetInputHandlerHost::DidStartScrollingViewport() {}
-
 void TestWidgetInputHandlerHost::ImeCancelComposition() {}
 
 void TestWidgetInputHandlerHost::ImeCompositionRangeChanged(

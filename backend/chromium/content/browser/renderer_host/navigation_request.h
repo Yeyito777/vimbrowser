@@ -822,8 +822,6 @@ class CONTENT_EXPORT NavigationRequest
   // CreateForCommit().
   bool IsNavigationStarted() const;
 
-  std::unique_ptr<viz::PeakGpuMemoryTracker> TakePeakGpuMemoryTracker();
-
   std::unique_ptr<NavigationEarlyHintsManager> TakeEarlyHintsManager();
 
   // Returns true for navigation responses to be rendered in a renderer process.
@@ -2812,8 +2810,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> coep_reporter_;
 
   std::unique_ptr<DocumentIsolationPolicyReporter> dip_reporter_;
-
-  std::unique_ptr<viz::PeakGpuMemoryTracker> loading_mem_tracker_;
 
   // Structure tracking the effects of the CrossOriginOpenerPolicy on this
   // navigation.

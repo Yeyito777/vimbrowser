@@ -91,7 +91,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/device_service.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
-#include "content/public/browser/peak_gpu_memory_tracker_factory.h"
 #include "content/public/browser/render_frame_metadata_provider.h"
 #include "content/public/browser/render_process_host_priority_client.h"
 #include "content/public/browser/render_widget_host_iterator.h"
@@ -2663,12 +2662,6 @@ void RenderWidgetHostImpl::NotifyObserversOfInputEventAcks(
 bool RenderWidgetHostImpl::PreHandleGestureEvent(
     const blink::WebGestureEvent& event) {
   return delegate()->PreHandleGestureEvent(event);
-}
-
-std::unique_ptr<viz::PeakGpuMemoryTracker>
-RenderWidgetHostImpl::MakePeakGpuMemoryTracker(
-    viz::PeakGpuMemoryTracker::Usage usage) {
-  return PeakGpuMemoryTrackerFactory::Create(usage);
 }
 
 bool RenderWidgetHostImpl::IsInitializedAndNotDead() {

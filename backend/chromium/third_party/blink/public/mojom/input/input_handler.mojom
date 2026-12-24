@@ -257,9 +257,6 @@ interface WidgetInputHandlerHost {
   // restrictions on the root scroll offset.
   DidOverscroll(DidOverscrollParams params);
 
-  // Sent by the compositor when a GSB has started scrolling the viewport.
-  DidStartScrollingViewport();
-
   // Required for cancelling an ongoing input method composition.
   ImeCancelComposition();
 

@@ -33,7 +33,6 @@
 #include "components/startup_metric_utils/gpu/startup_metric_utils.h"
 #include "components/version_info/version_info.h"
 #include "components/viz/common/features.h"
-#include "components/viz/common/resources/peak_gpu_memory_tracker_util.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
 #include "gpu/command_buffer/service/gpu_switches.h"
 #include "gpu/command_buffer/service/scheduler.h"
@@ -48,7 +47,6 @@
 #include "gpu/config/gpu_switches.h"
 #include "gpu/config/gpu_util.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
-#include "gpu/ipc/common/gpu_peak_memory.h"
 #include "gpu/ipc/common/memory_stats.h"
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
@@ -123,14 +121,6 @@ constexpr char kGpuInitializationEvent[] = "GpuInitialization";
 
 bool IsAcceleratedJpegDecodeSupported() {
   return false;
-}
-
-void RunGetPeakGpuMemoryUsageCallbackOnMainThread(
-    GpuServiceImpl::GetPeakMemoryUsageCallback callback,
-    uint64_t peak_memory,
-    base::flat_map<gpu::GpuPeakMemoryAllocationSource, uint64_t>
-        allocation_per_source) {
-  std::move(callback).Run(peak_memory, std::move(allocation_per_source));
 }
 
 gpu::GpuPersistentCache::AsyncDiskWriteOpts
@@ -518,20 +508,6 @@ void GpuServiceImpl::GetVideoMemoryUsageStats(
   } else {
     std::move(callback).Run(video_memory_usage_stats);
   }
-}
-
-void GpuServiceImpl::StartPeakMemoryMonitor(uint32_t sequence_num) {
-  main_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuServiceImpl::StartPeakMemoryMonitorOnMainThread,
-                     weak_ptr_, sequence_num));
-}
-
-void GpuServiceImpl::GetPeakMemoryUsage(uint32_t sequence_num,
-                                        GetPeakMemoryUsageCallback callback) {
-  main_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&GpuServiceImpl::GetPeakMemoryUsageOnMainThread,
-                                weak_ptr_, sequence_num, std::move(callback)));
 }
 
 
@@ -967,28 +943,6 @@ void GpuServiceImpl::Hang() {
 void GpuServiceImpl::ThrowJavaException() {
   DCHECK(io_runner_->BelongsToCurrentThread());
   NOTREACHED() << "Java exception not supported on this platform.";
-}
-
-void GpuServiceImpl::StartPeakMemoryMonitorOnMainThread(uint32_t sequence_num) {
-  gpu_channel_manager_->StartPeakMemoryMonitor(sequence_num);
-}
-
-void GpuServiceImpl::GetPeakMemoryUsageOnMainThread(
-    uint32_t sequence_num,
-    GetPeakMemoryUsageCallback callback) {
-  uint64_t peak_memory = 0u;
-  auto allocation_per_source =
-      gpu_channel_manager_->GetPeakMemoryUsage(sequence_num, &peak_memory);
-
-  auto seq_loc = GetPeakMemoryUsageRequestLocation(sequence_num);
-  if (seq_loc == SequenceLocation::kGpuProcess) {
-    RunGetPeakGpuMemoryUsageCallbackOnMainThread(
-        std::move(callback), peak_memory, std::move(allocation_per_source));
-    return;
-  }
-  io_runner_->PostTask(FROM_HERE,
-                       base::BindOnce(std::move(callback), peak_memory,
-                                      std::move(allocation_per_source)));
 }
 
 gpu::Scheduler* GpuServiceImpl::GetGpuScheduler() {

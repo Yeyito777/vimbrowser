@@ -1122,8 +1122,6 @@ InputHandlerProxy::EventDisposition InputHandlerProxy::HandleGestureScrollBegin(
     case ScrollThread::kScrollOnImplThread:
       TRACE_EVENT_INSTANT0("input", "Handle On Impl", TRACE_EVENT_SCOPE_THREAD);
       handling_gesture_on_impl_thread_ = true;
-      if (input_handler_->IsCurrentlyScrollingViewport())
-        client_->DidStartScrollingViewport();
       // if the viewport cannot scroll, the scroll cannot be consumed so we
       // drop the event
       if (scroll_status.viewport_cannot_scroll)

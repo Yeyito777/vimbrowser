@@ -126,7 +126,6 @@
 #include "content/public/browser/network_service_util.h"
 #include "content/public/browser/origin_trials_controller_delegate.h"
 #include "content/public/browser/page_user_data.h"
-#include "content/public/browser/peak_gpu_memory_tracker_factory.h"
 #include "content/public/browser/reduce_accept_language_controller_delegate.h"
 #include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/render_view_host.h"
@@ -1707,11 +1706,6 @@ NavigationRequest::NavigationRequest(
   common_params_->referrer = Referrer::SanitizeForRequest(
       common_params_->url, *common_params_->referrer);
 
-  if (IsInPrimaryMainFrame()) {
-    loading_mem_tracker_ = PeakGpuMemoryTrackerFactory::Create(
-        viz::PeakGpuMemoryTracker::Usage::PAGE_LOAD);
-  }
-
   if (frame_tree_node_->IsInFencedFrameTree()) {
     commit_params_->frame_policy.sandbox_flags |=
         blink::kFencedFrameForcedSandboxFlags;
@@ -2073,8 +2067,6 @@ NavigationRequest::~NavigationRequest() {
     }
   }
 
-  if (loading_mem_tracker_)
-    loading_mem_tracker_->Cancel();
   ResetExpectedProcess();
 
 
@@ -9117,11 +9109,6 @@ bool NavigationRequest::CheckPermissionsPoliciesForFencedFrames(
     }
   }
   return true;
-}
-
-std::unique_ptr<viz::PeakGpuMemoryTracker>
-NavigationRequest::TakePeakGpuMemoryTracker() {
-  return std::move(loading_mem_tracker_);
 }
 
 std::unique_ptr<NavigationEarlyHintsManager>

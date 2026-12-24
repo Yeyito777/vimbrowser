@@ -36,15 +36,10 @@
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/ipc/common/gpu_disk_cache_type.h"
-#include "gpu/ipc/common/gpu_peak_memory.h"
 #include "gpu/ipc/service/gpu_ipc_service_export.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/gl_surface.h"
-
-namespace base::trace_event {
-class TracedValue;
-}  // namespace base::trace_event
 
 namespace gl {
 class GLShareGroup;
@@ -148,10 +143,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
     return default_offscreen_surface_.get();
   }
 
-  MemoryTracker::Observer* peak_memory_monitor() {
-    return peak_memory_monitor_.get();
-  }
-
   GpuProcessShmCount* use_shader_cache_shm_count() {
     return use_shader_cache_shm_count_;
   }
@@ -185,16 +176,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   void GetVideoMemoryUsageStats(
       VideoMemoryUsageStats* video_memory_usage_stats) const;
 
-  // Starts tracking the peak memory across all MemoryTrackers for
-  // |sequence_num|. Repeated calls with the same value are ignored.
-  void StartPeakMemoryMonitor(uint32_t sequence_num);
-
-  // Ends the tracking for |sequence_num| and returns the peak memory per
-  // allocation source. Along with the total |out_peak_memory|.
-  base::flat_map<GpuPeakMemoryAllocationSource, uint64_t> GetPeakMemoryUsage(
-      uint32_t sequence_num,
-      uint64_t* out_peak_memory);
-
   scoped_refptr<SharedContextState> GetSharedContextState(
       ContextResult* result);
   void ScheduleGrContextCleanup();
@@ -218,69 +199,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 
  private:
   friend class GpuChannelManagerTest;
-
-  // Observes changes in GPU memory, and tracks the peak usage for clients. The
-  // client is responsible for providing a unique |sequence_num| for each time
-  // period in which it wishes to track memory usage.
-  class GPU_IPC_SERVICE_EXPORT GpuPeakMemoryMonitor
-      : public MemoryTracker::Observer {
-   public:
-    GpuPeakMemoryMonitor();
-
-    GpuPeakMemoryMonitor(const GpuPeakMemoryMonitor&) = delete;
-    GpuPeakMemoryMonitor& operator=(const GpuPeakMemoryMonitor&) = delete;
-
-    base::flat_map<GpuPeakMemoryAllocationSource, uint64_t> GetPeakMemoryUsage(
-        uint32_t sequence_num,
-        uint64_t* out_peak_memory);
-    void StartGpuMemoryTracking(uint32_t sequence_num);
-    void StopGpuMemoryTracking(uint32_t sequence_num);
-
-   protected:
-    ~GpuPeakMemoryMonitor() override;
-
-   private:
-    struct SequenceTracker {
-     public:
-      SequenceTracker(uint64_t current_memory,
-                      base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-                          current_memory_per_source);
-      SequenceTracker(const SequenceTracker&);
-      ~SequenceTracker();
-
-      uint64_t initial_memory_ = 0u;
-      uint64_t total_memory_ = 0u;
-      base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-          initial_memory_per_source_;
-      base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-          peak_memory_per_source_;
-    };
-
-    std::unique_ptr<base::trace_event::TracedValue> StartTrackingTracedValue()
-        EXCLUSIVE_LOCKS_REQUIRED(peak_mem_lock_);
-    std::unique_ptr<base::trace_event::TracedValue> StopTrackingTracedValue(
-        SequenceTracker& sequence) EXCLUSIVE_LOCKS_REQUIRED(peak_mem_lock_);
-
-    // MemoryTracker::Observer:
-    void OnMemoryAllocatedChange(
-        CommandBufferId id,
-        uint64_t old_size,
-        uint64_t new_size,
-        GpuPeakMemoryAllocationSource source =
-            GpuPeakMemoryAllocationSource::UNKNOWN) override;
-
-    // Tracks all currently requested sequences mapped to the peak memory seen.
-    base::flat_map<uint32_t, SequenceTracker> sequence_trackers_
-        GUARDED_BY(peak_mem_lock_);
-
-    // Tracks the total current memory across all MemoryTrackers.
-    uint64_t current_memory_ GUARDED_BY(peak_mem_lock_) = 0u;
-
-    base::flat_map<GpuPeakMemoryAllocationSource, uint64_t>
-        current_memory_per_source_ GUARDED_BY(peak_mem_lock_);
-
-    mutable base::Lock peak_mem_lock_;
-  };
 
 #if BUILDFLAG(IS_ANDROID)
   void ScheduleWakeUpGpu();
@@ -355,7 +273,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   const bool use_persistent_cache_for_ganesh_ = false;
   const raw_ptr<GpuPersistentCacheCollection> persistent_caches_;
 
-  scoped_refptr<GpuPeakMemoryMonitor> peak_memory_monitor_;
 
   raw_ptr<const SharedContextState::GrContextOptionsProvider>
       gr_context_options_provider_ = nullptr;

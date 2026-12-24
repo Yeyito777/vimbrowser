@@ -314,9 +314,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   // Request another callback to InputHandlerClient::Animate().
   virtual void SetNeedsAnimateInput();
 
-  // Returns true if there is an active scroll on the viewport.
-  virtual bool IsCurrentlyScrollingViewport() const;
-
   virtual EventListenerProperties GetEventListenerProperties(
       EventListenerClass event_class) const;
 

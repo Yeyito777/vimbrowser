@@ -246,27 +246,18 @@ SharedContextState::SharedContextState(
     GrContextType gr_context_type,
     viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider,
-    scoped_refptr<gpu::MemoryTracker::Observer> peak_memory_monitor,
     bool direct_rendering_display_compositor_enabled,
     bool created_on_compositor_gpu_thread,
     const GrContextOptionsProvider* gr_context_options_provider)
     : use_virtualized_gl_contexts_(use_virtualized_gl_contexts),
       context_lost_callback_(std::move(context_lost_callback)),
       gr_context_type_(gr_context_type),
-      memory_tracker_shared_context_state_(base::MakeRefCounted<MemoryTracker>(
-          CommandBufferId(), /*client_tracing_id=*/
-          base::trace_event::MemoryDumpManager::GetInstance()
-              ->GetTracingProcessId(),
-          peak_memory_monitor,
-          GpuPeakMemoryAllocationSource::SHARED_CONTEXT_STATE)),
       memory_tracker_(base::MakeRefCounted<MemoryTracker>(
           /*command_buffer_id=*/gpu::CommandBufferId::FromUnsafeValue(
               g_next_command_buffer_id.GetNext() + 1),
           /*client_tracing_id=*/
           base::trace_event::MemoryDumpManager::GetInstance()
-              ->GetTracingProcessId(),
-          peak_memory_monitor,
-          GpuPeakMemoryAllocationSource::SKIA)),
+              ->GetTracingProcessId())),
       memory_type_tracker_(memory_tracker_.get()),
       vk_context_provider_(vulkan_context_provider),
       dawn_context_provider_(dawn_context_provider),
@@ -338,12 +329,6 @@ SharedContextState::~SharedContextState() {
   // gr_context_ and all resources owned by it will be released soon, so set it
   // to null.
   gr_context_ = nullptr;
-
-  // GPU memory allocations except memory_tracker_shared_context_state_ should
-  // have been released. Ensure that PeakGpuMemoryMonitor sees 0 allocated
-  // memory for Skia memory in SHARED_CONTEXT_STATE.
-  int64_t delta = 0 - memory_tracker_shared_context_state_->GetSize();
-  memory_tracker_shared_context_state_->TrackMemoryAllocatedChange(delta);
 
   // Delete the GrContext. This will either do cleanup if the context is
   // current, or the GrContext was already abandoned if the GLContext was lost.
@@ -971,7 +956,6 @@ void SharedContextState::MarkContextLost(error::ContextLostReason reason) {
       owned_gr_context_->abandonContext();
       owned_gr_context_.reset();
     }
-    UpdateSkiaOwnedMemorySize();
   }
 }
 
@@ -1050,7 +1034,6 @@ void SharedContextState::PurgeMemory(
         gpu_main_graphite_cache_controller_->CleanUpScratchResources();
       }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-      UpdateSkiaOwnedMemorySize();
       scratch_deserialization_buffer_.resize(
           kInitialScratchDeserializationBufferSize);
       scratch_deserialization_buffer_.shrink_to_fit();
@@ -1073,7 +1056,6 @@ void SharedContextState::PurgeMemory(
         }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
       }
-      UpdateSkiaOwnedMemorySize();
       scratch_deserialization_buffer_.resize(0u);
       scratch_deserialization_buffer_.shrink_to_fit();
       break;
@@ -1085,48 +1067,29 @@ void SharedContextState::PurgeMemory(
 
 // Reports to GpuServiceImpl::GetVideoMemoryUsageStats()
 uint64_t SharedContextState::GetMemoryUsage() {
-  UpdateSkiaOwnedMemorySize();
-  return memory_tracker_->GetSize() +
-         memory_tracker_shared_context_state_->GetSize();
-}
-
-void SharedContextState::UpdateSkiaOwnedMemorySize() {
-  // Ensure PeakGpuMemoryMonitor sees 0 allocated memory.
-  // NOTE: If `graphite_shared_context_` is null, then it was not
-  // successfully created. The Graphite GPU main recorder will also not have
-  // been created. When this instance is being destroyed,
-  // memory_tracker_shared_context_state_ is updated in SharedContextState dtor.
-  if (!gr_context_ && !graphite_shared_context()) {
-    int64_t delta = 0 - memory_tracker_shared_context_state_->GetSize();
-    memory_tracker_shared_context_state_->TrackMemoryAllocatedChange(delta);
-    return;
-  }
-
-  size_t new_size = 0;
+  size_t skia_size = 0;
   if (gr_context_) {
-    gr_context_->getResourceCacheUsage(nullptr /* resourceCount */, &new_size);
-  } else {
+    gr_context_->getResourceCacheUsage(nullptr /* resourceCount */, &skia_size);
 #if BUILDFLAG(SKIA_USE_DAWN)
-    // NOTE: If `graphite_shared_context_` is non-null, the GPU main recorder is
-    // guaranteed to be non-null as well. Add the image provider's size too
-    // since with Graphite that's owned by Chrome rather than Skia as in Ganesh.
+  } else if (graphite_shared_context()) {
+    // NOTE: If `graphite_shared_context_` is null, then it was not
+    // successfully created and the GPU main recorder wasn't created either. If
+    // it is non-null, the recorder is guaranteed to be non-null as well. Add
+    // the image provider's size too since with Graphite that's owned by Chrome
+    // rather than Skia as in Ganesh.
     const auto* image_provider = static_cast<const gpu::GraphiteImageProvider*>(
         gpu_main_graphite_recorder_->clientImageProvider());
-    new_size = gpu_main_graphite_recorder_->currentBudgetedBytes() +
-               image_provider->CurrentSizeInBytes();
+    skia_size = gpu_main_graphite_recorder_->currentBudgetedBytes() +
+                image_provider->CurrentSizeInBytes();
     // If there is only one graphite::Context for both GpuMain and
     // CompositorGpuThread, only track the graphite context memory on GpuMain.
     if (!features::IsGraphiteContextThreadSafe() ||
         !created_on_compositor_gpu_thread_) {
-      new_size += graphite_shared_context()->currentBudgetedBytes();
+      skia_size += graphite_shared_context()->currentBudgetedBytes();
     }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
-
-  // Update for PeakGpuMemoryMonitor.
-  int64_t delta = static_cast<int64_t>(new_size) -
-                  memory_tracker_shared_context_state_->GetSize();
-  memory_tracker_shared_context_state_->TrackMemoryAllocatedChange(delta);
+  return memory_tracker_->GetSize() + skia_size;
 }
 
 void SharedContextState::PessimisticallyResetGrContext() const {

@@ -60,7 +60,6 @@ void MockInputRouterClient::OnSetCompositorAllowedTouchAction(
   compositor_allowed_touch_action_ = compositor_allowed_touch_action;
 }
 
-void MockInputRouterClient::DidStartScrollingViewport() {}
 
 void MockInputRouterClient::ForwardGestureEventWithLatencyInfo(
     const blink::WebGestureEvent& gesture_event,

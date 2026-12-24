@@ -2948,7 +2948,6 @@ void RasterDecoderImpl::DoEndRasterCHROMIUM() {
     }
   }
 
-  shared_context_state_->UpdateSkiaOwnedMemorySize();
   sk_surface_ = nullptr;
   scoped_shared_image_write_.reset();
   shared_image_.reset();

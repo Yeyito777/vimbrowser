@@ -471,10 +471,6 @@ void RenderInputRouter::DidOverscroll(
   delegate_->DidOverscroll(std::move(params));
 }
 
-void RenderInputRouter::DidStartScrollingViewport() {
-  set_is_currently_scrolling_viewport(true);
-}
-
 void RenderInputRouter::OnInvalidInputEventSource() {
   delegate_->OnInvalidInputEventSource();
 }
@@ -527,25 +523,6 @@ void RenderInputRouter::ForwardGestureEventWithLatencyInfo(
   // The gesture events must have a known source.
   CHECK_NE(gesture_event.SourceDevice(),
            blink::WebGestureDevice::kUninitialized);
-
-  if (gesture_event.GetType() == WebInputEvent::Type::kGestureScrollBegin) {
-    scroll_peak_gpu_mem_tracker_ = delegate_->MakePeakGpuMemoryTracker(
-        viz::PeakGpuMemoryTracker::Usage::SCROLL);
-  } else if (gesture_event.GetType() ==
-             WebInputEvent::Type::kGestureScrollEnd) {
-    if (scroll_peak_gpu_mem_tracker_ && !is_currently_scrolling_viewport()) {
-      // We start tracking peak gpu-memory usage when the initial scroll-begin
-      // is dispatched. However, it is possible that the scroll-begin did not
-      // trigger any scrolls (e.g. the page is not scrollable). In such cases,
-      // we do not want to report the peak-memory usage metric. So it is
-      // canceled here.
-      scroll_peak_gpu_mem_tracker_->Cancel();
-    }
-
-    set_is_currently_scrolling_viewport(false);
-
-    scroll_peak_gpu_mem_tracker_ = nullptr;
-  }
 
   // Delegate must be non-null, due to `IsIgnoringWebInputEvents()` test.
   if (delegate_->PreHandleGestureEvent(gesture_event)) {

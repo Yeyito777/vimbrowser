@@ -832,8 +832,6 @@ source_set("browser") {
     "gpu/gpu_main_thread_factory.h",
     "gpu/gpu_process_host.cc",
     "gpu/gpu_process_host.h",
-    "gpu/peak_gpu_memory_tracker_impl.cc",
-    "gpu/peak_gpu_memory_tracker_impl.h",
     "host_zoom_level_context.cc",
     "host_zoom_level_context.h",
     "host_zoom_map_impl.cc",

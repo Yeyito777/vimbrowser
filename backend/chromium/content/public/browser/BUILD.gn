@@ -245,7 +245,6 @@ source_set("browser_sources") {
     "page_navigator.cc",
     "page_navigator.h",
     "page_user_data.h",
-    "peak_gpu_memory_tracker_factory.h",
     "peer_connection_tracker_host_observer.cc",
     "peer_connection_tracker_host_observer.h",
     "per_web_ui_browser_interface_broker.h",

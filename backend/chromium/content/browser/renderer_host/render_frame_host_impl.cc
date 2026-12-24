@@ -2807,11 +2807,6 @@ void RenderFrameHostImpl::DidEnterBackForwardCache() {
   CHECK(GetView());
   static_cast<RenderWidgetHostViewBase*>(GetView())->DidEnterBackForwardCache();
 
-  // Cancel loading memory tracker if it hasn't already recorded loading
-  // memory stats, as we would now be including stats from the navigation
-  // navigating away from the page.
-  GetPage().CancelLoadingMemoryTracker();
-
   CHECK(GetRenderWidgetHost());
   CHECK(GetRenderWidgetHost()->view_is_frame_sink_id_owner());
 
@@ -9059,12 +9054,6 @@ void RenderFrameHostImpl::DidStopLoading() {
   was_discarded_ = false;
   loading_state_ = LoadingState::NONE;
 
-  if (IsInPrimaryMainFrame()) {
-    // After resetting the tracker, it will asynchronously receive the
-    // statistics from the GPU process, and update UMA stats.
-    GetPage().ResetLoadingMemoryTracker();
-  }
-
   // Only inform the FrameTreeNode of a change in load state if the load state
   // of this RenderFrameHost is being tracked.
   // This async Mojo method can be called from the renderer before entering
@@ -14233,12 +14222,6 @@ void RenderFrameHostImpl::TakeNewDocumentPropertiesFromNavigation(
   // in the loaded document.
   renderer_url_info_.was_loaded_from_load_data_with_base_url =
       navigation_request->IsLoadDataWithBaseURL();
-
-  // Transfer ownership of PeakGpuMemoryTracker to Page. It will eventually be
-  // destroyed after the page finishes loading.
-  if (IsInPrimaryMainFrame()) {
-    GetPage().TakeLoadingMemoryTracker(navigation_request);
-  }
 
   early_hints_manager_ = navigation_request->TakeEarlyHintsManager();
 

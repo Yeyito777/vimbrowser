@@ -23,16 +23,6 @@ class MockGpuServiceImpl : public GpuServiceImpl {
       InitParams init_params);
   MockGpuServiceImpl();
   ~MockGpuServiceImpl() override;
-
-  MOCK_METHOD(void,
-              StartPeakMemoryMonitor,
-              (uint32_t sequence_num),
-              (override));
-
-  MOCK_METHOD(void,
-              GetPeakMemoryUsageOnMainThread,
-              (uint32_t sequence_num, GetPeakMemoryUsageCallback callback),
-              (override));
 };
 
 }  // namespace viz

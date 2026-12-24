@@ -18,7 +18,6 @@
 #include "components/input/render_input_router_delegate.h"
 #include "components/input/render_input_router_iterator.h"
 #include "components/input/render_input_router_latency_tracker.h"
-#include "components/viz/common/resources/peak_gpu_memory_tracker.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -119,7 +118,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
   void DecrementInFlightEventCount(
       blink::mojom::InputEventResultSource ack_source) override;
   void DidOverscroll(blink::mojom::DidOverscrollParamsPtr params) override;
-  void DidStartScrollingViewport() override;
   void OnSetCompositorAllowedTouchAction(cc::TouchAction) override {}
   void OnInvalidInputEventSource() override;
   void ForwardGestureEventWithLatencyInfo(
@@ -180,15 +178,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
     return latency_tracker_.get();
   }
 
-  void set_is_currently_scrolling_viewport(
-      bool is_currently_scrolling_viewport) {
-    is_currently_scrolling_viewport_ = is_currently_scrolling_viewport;
-  }
-
-  bool is_currently_scrolling_viewport() {
-    return is_currently_scrolling_viewport_;
-  }
-
   void FlushForTesting() {
     if (widget_input_handler_) {
       return widget_input_handler_.FlushForTesting();
@@ -239,8 +228,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
   // getting an ack from the renderer.
   void OnInputEventAckTimeout();
 
-  bool is_currently_scrolling_viewport_ = false;
-
   // We access this value quite a lot, so we cache switches::kDisableHangMonitor
   // here.
   const bool should_disable_hang_monitor_;
@@ -283,8 +270,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
   bool is_in_touchpad_gesture_fling_ = false;
   bool gsb_filtered_for_paint_holding_ = false;
   std::unique_ptr<RenderInputRouterLatencyTracker> latency_tracker_;
-
-  std::unique_ptr<viz::PeakGpuMemoryTracker> scroll_peak_gpu_mem_tracker_;
 
   raw_ptr<RenderInputRouterClient> render_input_router_client_;
 

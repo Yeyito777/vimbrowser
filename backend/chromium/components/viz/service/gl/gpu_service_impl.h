@@ -156,11 +156,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void GetVideoMemoryUsageStats(
       GetVideoMemoryUsageStatsCallback callback) override;
 
-  // These methods can be called from the CrBrowserMain thread and the
-  // VizCompositorThread (with InputVizard) for PeakGpuMemory tracking.
-  void StartPeakMemoryMonitor(uint32_t sequence_num) override;
-  void GetPeakMemoryUsage(uint32_t sequence_num,
-                          GetPeakMemoryUsageCallback callback) override;
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
                   const std::string& key,
                   const std::string& data) override;
@@ -336,14 +331,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   void OnBackgroundCleanupGpuMainThread();
   void OnBackgroundCleanupCompositorGpuThread();
-
-  // Ensure that all peak memory tracking occurs on the main thread as all
-  // MemoryTracker are created on that thread. All requests made before
-  // GpuServiceImpl::InitializeWithHost will be enqueued.
-  void StartPeakMemoryMonitorOnMainThread(uint32_t sequence_num);
-  virtual void GetPeakMemoryUsageOnMainThread(
-      uint32_t sequence_num,
-      GetPeakMemoryUsageCallback callback);  // virtual for testing.
 
   void WakeUpGpuOnMainThread();
 

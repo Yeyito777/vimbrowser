@@ -16,7 +16,6 @@
 #include "content/browser/renderer_host/render_frame_proxy_host.h"
 #include "content/browser/renderer_host/render_view_host_delegate.h"
 #include "content/browser/renderer_host/render_view_host_impl.h"
-#include "content/public/browser/peak_gpu_memory_tracker_factory.h"
 #include "content/public/browser/render_view_host.h"
 #include "services/viz/public/mojom/compositing/offset_tag.mojom.h"
 #include "third_party/blink/public/common/features.h"
@@ -47,11 +46,6 @@ PageImpl::~PageImpl() {
   // explicitly here to ensure that the PageUserData destructors can access
   // associated Page object.
   ClearAllUserData();
-
-  // If we still have a PeakGpuMemoryTracker, then the loading it was observing
-  // never completed. Cancel its callback so that we don't report partial
-  // loads to UMA.
-  CancelLoadingMemoryTracker();
 }
 
 const std::optional<GURL>& PageImpl::GetManifestUrl() const {
@@ -248,25 +242,6 @@ void PageImpl::SetVirtualKeyboardMode(ui::mojom::VirtualKeyboardMode mode) {
 
 base::flat_map<std::string, std::string> PageImpl::GetKeyboardLayoutMap() {
   return GetMainDocument().GetRenderWidgetHost()->GetKeyboardLayoutMap();
-}
-
-void PageImpl::TakeLoadingMemoryTracker(NavigationRequest* request) {
-  CHECK(IsPrimary());
-  loading_memory_tracker_ = request->TakePeakGpuMemoryTracker();
-}
-
-void PageImpl::ResetLoadingMemoryTracker() {
-  CHECK(IsPrimary());
-  if (loading_memory_tracker_) {
-    loading_memory_tracker_.reset();
-  }
-}
-
-void PageImpl::CancelLoadingMemoryTracker() {
-  if (loading_memory_tracker_) {
-    loading_memory_tracker_->Cancel();
-    loading_memory_tracker_.reset();
-  }
 }
 
 void PageImpl::SetLastCommitParams(
