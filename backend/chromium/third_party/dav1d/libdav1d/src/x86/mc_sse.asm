@@ -100,6 +100,11 @@ pd_0x3ff: times 4 dd 0x3ff
 pd_0x4000:times 4 dd 0x4000
 pq_0x40000000: times 2 dq 0x40000000
 
+%if FORMAT_ELF
+; mc_avx2.asm uses this table too. Its own section lets the linker drop the rest
+; of this file when only the table is needed.
+SECTION .rodata.mc_warp_filter2 align=16
+%endif
 const mc_warp_filter2 ; dav1d_mc_warp_filter[] reordered for pmaddubsw usage
     ; [-1, 0)
     db 0, 127,   0, 0,   0,   1, 0, 0, 0, 127,   0, 0,  -1,   2, 0, 0
@@ -201,6 +206,9 @@ const mc_warp_filter2 ; dav1d_mc_warp_filter[] reordered for pmaddubsw usage
     db 0, 1,   8,  -5, 0,  -3, 126, 1, 0, 1,   6,  -4, 0,  -2, 126, 1
     db 0, 0,   4,  -3, 0,  -1, 127, 1, 0, 0,   2,  -1, 0,   0, 127, 0
     db 0, 0,   2,  -1, 0,   0, 127, 0
+%if FORMAT_ELF
+SECTION_RODATA 16
+%endif
 
 pw_258:  times 2 dw 258
 

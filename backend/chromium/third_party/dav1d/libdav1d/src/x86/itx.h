@@ -149,7 +149,11 @@ static ALWAYS_INLINE void itx_dsp_init_x86(Dav1dInvTxfmDSPContext *const c,
 
     if (!(flags & DAV1D_X86_CPU_FLAG_SSSE3)) return;
 
-#if BITDEPTH == 8
+/* The AVX2 set below replaces every one of these, but the compiler can't see
+ * that for so many stores. */
+#if TRIM_DSP_FUNCTIONS && defined(__AVX2__)
+    if (bpc <= 10) *all_simd = 1;
+#elif BITDEPTH == 8
     assign_itx16_fn(,   4,  4, ssse3);
     assign_itx16_fn(R,  4,  8, ssse3);
     assign_itx16_fn(R,  8,  4, ssse3);
@@ -174,7 +178,7 @@ static ALWAYS_INLINE void itx_dsp_init_x86(Dav1dInvTxfmDSPContext *const c,
 
     if (!(flags & DAV1D_X86_CPU_FLAG_SSE41)) return;
 
-#if BITDEPTH == 16
+#if BITDEPTH == 16 && !(TRIM_DSP_FUNCTIONS && defined(__AVX2__))
     if (bpc == 10) {
         assign_itx16_fn(,   4,  4, sse4);
         assign_itx16_fn(R,  4,  8, sse4);
