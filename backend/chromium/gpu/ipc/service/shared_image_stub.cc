@@ -45,9 +45,7 @@ SharedImageStub::SharedImageStub(GpuChannel* channel, int32_t route_id)
           CommandBufferIdFromChannelAndRoute(channel->client_id(), route_id)),
       sequence_(channel->scheduler()->CreateSequence(
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-          base::FeatureList::IsEnabled(features::kSharedImageStubHighPriority)
-              ? SchedulingPriority::kHigh
-              : SchedulingPriority::kLow,
+          SchedulingPriority::kLow,
 #else
           SchedulingPriority::kLow,
 #endif

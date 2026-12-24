@@ -66,9 +66,7 @@ void BlockingSequenceRunner::RunAllTasks() {
 }
 
 BlockingSequenceRunner::Sequence::Sequence(Scheduler* scheduler)
-    : TaskGraph::Sequence(scheduler->task_graph(),
-                          /*validation_runner=*/{}),
-      scheduler_(scheduler) {}
+    : TaskGraph::Sequence(scheduler->task_graph()), scheduler_(scheduler) {}
 
 void BlockingSequenceRunner::Sequence::RunAllTasks() {
   while (!tasks_.empty()) {
@@ -82,10 +80,6 @@ void BlockingSequenceRunner::Sequence::RunAllTasks() {
       // Must unlock the task graph lock, otherwise it will deadlock when
       // calling into scheduler to update sequence priority, or when blocking on
       // `completion` waiting for other tasks to release fences.
-      //
-      // Manually release and re-acquire the lock, because locking annotation
-      // used on ValidateSequenceTaskFenceDeps() doesn't recognize
-      // base::AutoUnlock.
       lock().Release();
 
       base::WaitableEvent completion;
@@ -100,13 +94,7 @@ void BlockingSequenceRunner::Sequence::RunAllTasks() {
         gpu::Scheduler::ScopedSetSequencePriority waiting(
             scheduler_, release_sequence_id, gpu::SchedulingPriority::kHigh);
 
-        if (task_graph_->graph_validation_enabled()) {
-          while (!completion.TimedWait(gpu::TaskGraph::kMinValidationDelay)) {
-            task_graph_->ValidateSequenceTaskFenceDeps(this);
-          }
-        } else {
-          completion.Wait();
-        }
+        completion.Wait();
       }
 
       lock().Acquire();

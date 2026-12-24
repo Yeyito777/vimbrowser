@@ -1646,13 +1646,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
   }
 
   if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_ANGLE_blob_cache")) {
-    if (base::FeatureList::IsEnabled(features::kANGLEPerContextBlobCache)) {
-      feature_flags_.angle_blob_cache = true;
-    }
-  }
-
-  if (is_passthrough_cmd_decoder_ &&
       gfx::HasExtension(extensions, "GL_OES_required_internalformat")) {
     AddExtensionString("GL_OES_required_internalformat");
   }

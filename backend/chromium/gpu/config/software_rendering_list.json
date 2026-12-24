@@ -1465,18 +1465,6 @@
       ]
     },
     {
-      "id": 185,
-      "cr_bugs": [1354201, 1356906, 1362720],
-      "description": "Disable DrDc on multiple gpus.",
-      "os": {
-        "type": "android"
-      },
-      "gl_renderer": ".*PowerVR Rogue.*|Adreno \\(TM\\) 730|Mali-G57 MC2|Mali-G68 MC4|Mali-G77 MC9",
-      "features": [
-        "direct_rendering_display_compositor"
-      ]
-    },
-    {
       "id": 186,
       "cr_bugs": [442791440, 475935650],
       "description": "Disable webgpu on vk via gl interop",

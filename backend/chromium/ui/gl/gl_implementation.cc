@@ -246,10 +246,6 @@ GLImplementationParts GetSoftwareGLImplementation(
     return GLImplementationParts(ANGLEImplementation::kSwiftShader);
   }
 
-  if (features::IsWARPAllowed(command_line)) {
-    return GLImplementationParts(ANGLEImplementation::kD3D11Warp);
-  }
-
   // TODO(crbug.com/40277080): Return ANGLEImplementation::kNone in the fallback
   // case and handle all tests relies on fallback to SwiftShader behaviour.
   return GLImplementationParts(ANGLEImplementation::kSwiftShader);
@@ -303,14 +299,6 @@ void SetSoftwareWebGLCommandLineSwitches(base::CommandLine* command_line) {
                                     kGLImplementationANGLEName);
     command_line->AppendSwitchASCII(
         switches::kUseANGLE, kANGLEImplementationSwiftShaderForWebGLName);
-    return;
-  }
-
-  if (features::IsWARPAllowed(command_line)) {
-    command_line->AppendSwitchASCII(switches::kUseGL,
-                                    kGLImplementationANGLEName);
-    command_line->AppendSwitchASCII(switches::kUseANGLE,
-                                    kANGLEImplementationD3D11WarpForWebGLName);
     return;
   }
 

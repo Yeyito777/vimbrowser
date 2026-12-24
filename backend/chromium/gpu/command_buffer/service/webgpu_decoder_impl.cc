@@ -129,8 +129,7 @@ class DawnWireServer : public dawn::wire::WireServer {
     descriptor.procs = &procs;
     descriptor.serializer = serializer;
     descriptor.memoryTransferService = memory_transfer_service;
-    descriptor.useSpontaneousCallbacks =
-        features::kWebGPUSpontaneousWireServer.Get();
+    descriptor.useSpontaneousCallbacks = true;
 
     return base::WrapUnique(new DawnWireServer(decoder, descriptor));
   }
@@ -234,18 +233,12 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   bool HasMoreIdleWork() const override { return false; }
   void PerformIdleWork() override {}
 
-  bool HasPollingWork() const override {
-    return has_polling_work_ ||
-           (!use_spontaneous_wire_server_ && wire_serializer_->NeedsFlush());
-  }
+  bool HasPollingWork() const override { return has_polling_work_; }
 
   void PerformPollingWork() override {
     TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("gpu.dawn"),
                  "WebGPUDecoderImpl::PerformPollingWork");
     if (known_device_metadata_.empty()) {
-      if (!use_spontaneous_wire_server_) {
-        wire_serializer_->Flush();
-      }
       return;
     }
 
@@ -264,9 +257,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
       } else {
         ++it;
       }
-    }
-    if (!use_spontaneous_wire_server_) {
-      wire_serializer_->Flush();
     }
   }
 
@@ -414,9 +404,7 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   bool force_webgpu_compat_ = false;
   std::vector<std::string> require_enabled_toggles_;
   std::vector<std::string> require_disabled_toggles_;
-  base::flat_set<std::string> runtime_unsafe_features_;
   bool tiered_adapter_limits_;
-  bool use_spontaneous_wire_server_;
 
   // Isolation key that is necessary for device requests. Optional to
   // differentiate between an empty isolation key, and an unset one.
@@ -1024,13 +1012,10 @@ WebGPUDecoderImpl::WebGPUDecoderImpl(
           std::make_unique<SharedImageRepresentationFactory>(
               shared_image_manager,
               std::move(memory_tracker))),
-      dawn_platform_(new DawnPlatform(
-          base::FeatureList::IsEnabled(features::kWebGPUBlobCache)
-              ? std::move(dawn_caching_interface)
-              : nullptr,
-          /*progress_reporter=*/nullptr,
-          /*uma_prefix=*/"GPU.WebGPU.",
-          /*record_cache_count_uma=*/false)),
+      dawn_platform_(new DawnPlatform(std::move(dawn_caching_interface),
+                                      /*progress_reporter=*/nullptr,
+                                      /*uma_prefix=*/"GPU.WebGPU.",
+                                      /*record_cache_count_uma=*/false)),
       memory_transfer_service_(new DawnServiceMemoryTransferService(this)),
       wire_serializer_(new DawnServiceSerializer(client)),
       isolation_key_provider_(isolation_key_provider) {
@@ -1050,21 +1035,6 @@ WebGPUDecoderImpl::WebGPUDecoderImpl(
   force_webgpu_compat_ = gpu_preferences.force_webgpu_compat;
   require_enabled_toggles_ = gpu_preferences.enabled_dawn_features_list;
   require_disabled_toggles_ = gpu_preferences.disabled_dawn_features_list;
-  for (std::string& f :
-       base::SplitString(features::kWebGPUEnabledToggles.Get(), ",",
-                         base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL)) {
-    require_enabled_toggles_.push_back(std::move(f));
-  }
-  for (std::string& f :
-       base::SplitString(features::kWebGPUDisabledToggles.Get(), ",",
-                         base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL)) {
-    require_disabled_toggles_.push_back(std::move(f));
-  }
-  for (std::string& f :
-       base::SplitString(features::kWebGPUUnsafeFeatures.Get(), ",",
-                         base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL)) {
-    runtime_unsafe_features_.insert(std::move(f));
-  }
 
   // Force adapters to report their limits in predetermined tiers unless the
   // adapter_limit_tiers toggle is explicitly disabled.
@@ -1101,7 +1071,6 @@ WebGPUDecoderImpl::WebGPUDecoderImpl(
         std::forward<decltype(args)>(args)...);
   };
 
-  use_spontaneous_wire_server_ = features::kWebGPUSpontaneousWireServer.Get();
   wire_server_ = DawnWireServer::Create(
       this, wire_serializer_.get(), memory_transfer_service_.get(), wire_procs);
 
@@ -1219,20 +1188,8 @@ bool WebGPUDecoderImpl::IsFeatureExposed(wgpu::FeatureName feature) const {
     case wgpu::FeatureName::TextureFormatsTier1:
     case wgpu::FeatureName::TextureFormatsTier2:
     case wgpu::FeatureName::PrimitiveIndex:
-    case wgpu::FeatureName::TextureComponentSwizzle: {
-      // Likely case when no features are blocked.
-      if (runtime_unsafe_features_.empty() ||
-          safety_level_ == webgpu::SafetyLevel::kUnsafe) {
-        return true;
-      }
-
-      auto* info = dawn::native::GetFeatureInfo(feature);
-      if (info == nullptr) {
-        return false;
-      }
-
-      return !runtime_unsafe_features_.contains(info->name);
-    }
+    case wgpu::FeatureName::TextureComponentSwizzle:
+      return true;
     default:
       return false;
   }
@@ -1256,11 +1213,8 @@ WGPUFuture WebGPUDecoderImpl::RequestAdapterImpl(
 
   wgpu::FeatureLevel feature_level = wgpu::FeatureLevel::Core;
   if (force_webgpu_compat_ ||
-      (static_cast<wgpu::FeatureLevel>(options->featureLevel) ==
-           wgpu::FeatureLevel::Compatibility &&
-       (safety_level_ == webgpu::SafetyLevel::kUnsafe ||
-        safety_level_ == webgpu::SafetyLevel::kSafeExperimental ||
-        base::FeatureList::IsEnabled(features::kWebGPUCompatibilityMode)))) {
+      static_cast<wgpu::FeatureLevel>(options->featureLevel) ==
+          wgpu::FeatureLevel::Compatibility) {
     feature_level = wgpu::FeatureLevel::Compatibility;
   }
 

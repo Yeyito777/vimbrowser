@@ -1957,8 +1957,6 @@ source_set("browser") {
       "file_system_access/file_path_watcher/file_path_watcher_kqueue.cc",
       "file_system_access/file_path_watcher/file_path_watcher_kqueue.h",
       "file_system_access/file_path_watcher/file_path_watcher_mac.cc",
-      "gpu/browser_child_process_backgrounded_bridge.h",
-      "gpu/browser_child_process_backgrounded_bridge.mm",
       "gpu/ca_transaction_gpu_coordinator.cc",
       "gpu/ca_transaction_gpu_coordinator.h",
       "media/desktop_media_window_registry_mac.mm",

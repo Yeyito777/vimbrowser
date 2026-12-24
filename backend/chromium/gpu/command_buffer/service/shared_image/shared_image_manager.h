@@ -24,7 +24,6 @@ namespace viz {
 class VulkanContextProvider;
 }  // namespace viz
 
-
 namespace gpu {
 class DXGISharedHandleManager;
 class SharedImageRepresentationFactoryRef;
@@ -34,14 +33,9 @@ class GPU_GLES2_EXPORT SharedImageManager
  public:
   // If |thread_safe| is set, the manager itself can be safely accessed from
   // other threads but the backings themselves may not be thread-safe so
-  // representations should not be created on other threads. When
-  // |display_context_on_another_thread| is set, we make sure that all
-  // SharedImages that will be used in the display context have thread-safe
-  // backings and therefore it is safe to create representations on the thread
-  // that holds the display context.
+  // representations should not be created on other threads.
   explicit SharedImageManager(
       bool thread_safe = false,
-      bool display_context_on_another_thread = false,
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       scoped_refptr<base::SingleThreadTaskRunner> io_runner = nullptr);
 
@@ -116,10 +110,8 @@ class GPU_GLES2_EXPORT SharedImageManager
       bool needs_detiling);
 #endif
 
-
   bool UpdateSharedImage(const Mailbox& mailbox,
                          std::unique_ptr<gfx::GpuFence> in_fence);
-
 
   // Provides the usage flags supported by the given |mailbox|. Returns nullopt
   // if no backing is registered for `mailbox`.
@@ -132,11 +124,6 @@ class GPU_GLES2_EXPORT SharedImageManager
   void SetPurgeable(const Mailbox& mailbox, bool purgeable);
 
   bool is_thread_safe() const { return !!lock_; }
-
-  bool display_context_on_another_thread() const {
-    return display_context_on_another_thread_;
-  }
-
 
 #if BUILDFLAG(IS_OZONE)
   viz::VulkanContextProvider* vulkan_context_provider() {
@@ -153,7 +140,6 @@ class GPU_GLES2_EXPORT SharedImageManager
   // method is to facilitate pageflip testing on the viz thread.
   scoped_refptr<gfx::NativePixmap> GetNativePixmap(const gpu::Mailbox& mailbox);
 
-
  private:
   class AutoLock;
 
@@ -166,10 +152,7 @@ class GPU_GLES2_EXPORT SharedImageManager
   absl::flat_hash_map<gpu::Mailbox, std::unique_ptr<SharedImageBacking>> images_
       GUARDED_BY(lock_);
 
-  const bool display_context_on_another_thread_;
-
   bool is_registered_as_memory_dump_provider_ = false;
-
 
 #if BUILDFLAG(IS_OZONE)
   bool supports_overlays_on_ozone_ = false;

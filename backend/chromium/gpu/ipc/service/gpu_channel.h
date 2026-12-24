@@ -74,15 +74,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   void Init(mojo::MessagePipeHandle channel_handle,
             base::WaitableEvent* shutdown_event);
 
-  // Start receiving messages on the GpuChannel interface and scheduling
-  // appropriate tasks as needed to handle them.
-  //
-  // TODO(crbug.com/458360488): Convert this to a strongly-typed PendingReceiver
-  // for GpuChannel. Requires intricate rewiring of dependencies between //gpu
-  // and Viz as Viz uses this method, but does not depend on the GpuChannel
-  // interface definition.
-  void Start(mojo::ScopedMessagePipeHandle pipe);
-
   // Stop receiving messages on the GpuChannel interface and scheduling tasks
   // for them. This is asynchronous, and once completed the GpuChannel will be
   // destroyed.

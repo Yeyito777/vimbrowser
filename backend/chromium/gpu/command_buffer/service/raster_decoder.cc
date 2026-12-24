@@ -140,15 +140,6 @@ namespace {
 
 base::AtomicSequenceNumber g_raster_decoder_id;
 
-// Controls whether we may yield during rasterization.
-BASE_FEATURE(kGpuYieldRasterization, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Controls how many ops are rastered before checking if we should yield.
-const base::FeatureParam<int> kGpuYieldRasterizationOpCount(
-    &kGpuYieldRasterization,
-    "gpu_yield_rasterization_op_count",
-    500);
-
 // This class prevents any GL errors that occur when it is in scope from
 // being reported to the client.
 class ScopedGLErrorSuppressor {
@@ -865,10 +856,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   raw_ptr<SkCanvas> raster_canvas_ = nullptr;
   std::vector<SkDiscardableHandleId> locked_handles_;
 
-  // Cached value of `kGpuYieldRasterizationOpCount`. This is only set if
-  // `kGpuYieldRasterization` is enabled.
-  std::optional<int> check_for_yield_op_count_;
-
   // If set, indicates rasterization was deferred. The value gives how far into
   // the buffer was processed.
   std::optional<size_t> deferred_raster_paint_buffer_offset_;
@@ -992,9 +979,6 @@ RasterDecoderImpl::RasterDecoderImpl(
   const base::CommandLine* cmdline = base::CommandLine::ForCurrentProcess();
   if (cmdline->HasSwitch(switches::kDisableGLDrawingForTests)) {
     no_draw_canvas_ = std::make_unique<SkNoDrawCanvas>(0, 0);
-  }
-  if (base::FeatureList::IsEnabled(kGpuYieldRasterization)) {
-    check_for_yield_op_count_ = kGpuYieldRasterizationOpCount.Get();
   }
 }
 
@@ -2883,15 +2867,6 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
     UNSAFE_TODO(paint_buffer_memory += skip);
     processed_commands++;
 
-    if (check_for_yield_op_count_.has_value() &&
-        processed_commands % check_for_yield_op_count_.value() == 0 &&
-        paint_buffer_size && client()->ShouldYield()) {
-      // Pause command batch to check if we should yield execution.
-      TRACE_EVENT0("gpu", "RasterDecoderImpl::DoRasterCHROMIUM::Yield");
-      deferred_raster_paint_buffer_offset_ =
-          raster_shm_size - paint_buffer_size;
-      return error::kDeferCommandUntilLater;
-    }
   }
 
   return error::kNoError;

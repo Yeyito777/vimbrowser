@@ -91,20 +91,6 @@ GpuFeatureStatus GetGpuRasterizationFeatureStatus(
     return kGpuFeatureStatusBlocklisted;
   }
 
-  // Enable gpu rasterization for vulkan, unless it is overridden by
-  // commandline.
-  if (features::IsUsingVulkan() &&
-      !base::FeatureList::GetInstance()->IsFeatureOverriddenFromCommandLine(
-          features::kDefaultEnableGpuRasterization.name,
-          base::FeatureList::OVERRIDE_DISABLE_FEATURE)) {
-    return kGpuFeatureStatusEnabled;
-  }
-
-  // Gpu Rasterization on platforms that are not fully enabled is controlled by
-  // a finch experiment.
-  if (!base::FeatureList::IsEnabled(features::kDefaultEnableGpuRasterization))
-    return kGpuFeatureStatusDisabled;
-
   return kGpuFeatureStatusEnabled;
 }
 
@@ -152,10 +138,6 @@ GpuFeatureStatus GetWebGPUOnVulkanViaGLInterop(
   }
 
 #if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-  if (features::IsForceEnableWebGpuInterop()) {
-    return kGpuFeatureStatusEnabled;
-  }
-
   if (gpu_preferences.use_webgpu_adapter == WebGPUAdapterName::kOpenGLES) {
     return kGpuFeatureStatusDisabled;
   }
@@ -235,25 +217,6 @@ GpuFeatureStatus GetSkiaGraphiteFeatureStatus(
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   return kGpuFeatureStatusDisabled;
-}
-
-GpuFeatureStatus GetDrDCFeatureStatus(const std::set<int>& blocklisted_features,
-                                      GpuFeatureStatus graphite_status) {
-  if (blocklisted_features.count(
-          GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR)) {
-    return kGpuFeatureStatusDisabled;
-  }
-
-#if BUILDFLAG(IS_MAC)
-  // GetSkiaGraphiteFeatureStatus should be called before reaching here.
-  DCHECK_NE(kGpuFeatureStatusUndefined, graphite_status);
-  if (graphite_status != gpu::kGpuFeatureStatusEnabled) {
-    return kGpuFeatureStatusDisabled;
-  }
-#endif
-
-  return features::ShouldEnableDrDc() ? kGpuFeatureStatusEnabled
-                                      : kGpuFeatureStatusDisabled;
 }
 
 void SetProcessGlWorkaroundsFromGpuFeatures(
@@ -394,9 +357,6 @@ GpuFeatureInfo ComputeGpuFeatureInfoWithNoGpu() {
       kGpuFeatureStatusSoftware;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       kGpuFeatureStatusDisabled;
-  gpu_feature_info
-      .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
-      kGpuFeatureStatusDisabled;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
       kGpuFeatureStatusDisabled;
 #if DCHECK_IS_ON()
@@ -428,9 +388,6 @@ GpuFeatureInfo ComputeGpuFeatureInfoForSoftwareGL() {
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_ACCELERATED_WEBGPU] =
       kGpuFeatureStatusSoftware;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
-      kGpuFeatureStatusDisabled;
-  gpu_feature_info
-      .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
       kGpuFeatureStatusDisabled;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
       kGpuFeatureStatusDisabled;
@@ -486,9 +443,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
           command_line->GetSwitchValueASCII(switches::kGpuBlocklistTestGroup);
       if (!base::StringToUint(test_group_string, &target_test_group))
         target_test_group = 0u;
-    } else if (base::FeatureList::IsEnabled(
-                   ::features::kGPUBlockListTestGroup)) {
-      target_test_group = ::features::kGPUBlockListTestGroupId.Get();
     }
     blocklisted_features = list->MakeDecision(
         GpuControlList::kOsAny, std::string(), gpu_info, target_test_group);
@@ -529,11 +483,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
       GetVulkanFeatureStatus(blocklisted_features, gpu_preferences);
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       GetSkiaGraphiteFeatureStatus(blocklisted_features, gpu_preferences);
-  gpu_feature_info
-      .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
-      GetDrDCFeatureStatus(
-          blocklisted_features,
-          gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE]);
 #if DCHECK_IS_ON()
   for (int ii = 0; ii < NUMBER_OF_GPU_FEATURE_TYPES; ++ii) {
     DCHECK_NE(kGpuFeatureStatusUndefined, gpu_feature_info.status_values[ii]);
@@ -562,9 +511,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
           switches::kGpuDriverBugListTestGroup);
       if (!base::StringToUint(test_group_string, &target_test_group))
         target_test_group = 0u;
-    } else if (base::FeatureList::IsEnabled(
-                   ::features::kGPUDriverBugListTestGroup)) {
-      target_test_group = ::features::kGPUDriverBugListTestGroupId.Get();
     }
     enabled_driver_bug_workarounds = list->MakeDecision(
         GpuControlList::kOsAny, std::string(), gpu_info, target_test_group);

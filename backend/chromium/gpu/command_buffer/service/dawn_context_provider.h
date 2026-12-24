@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/service/dawn_caching_interface.h"
-#include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/config/gpu_feature_info.h"
@@ -22,7 +21,6 @@
 #include "third_party/dawn/include/dawn/native/DawnNative.h"
 #include "third_party/skia/include/gpu/graphite/ContextOptions.h"
 #include "third_party/skia/include/gpu/graphite/dawn/DawnTypes.h"
-
 
 namespace gl {
 class ProgressReporter;
@@ -58,11 +56,6 @@ class GPU_GLES2_EXPORT DawnContextProvider {
       gl::ProgressReporter* progress_reporter = nullptr,
       ValidateAdapterFn validate_adapter_fn = DefaultValidateAdapterFn);
 
-  // Creates a new context provider for use on a different thread that shares
-  // the wgpu::Device/Adapter/Instance with `existing`.
-  static std::unique_ptr<DawnContextProvider> CreateWithSharedDevice(
-      const DawnContextProvider* existing);
-
   static wgpu::BackendType GetDefaultBackendType();
   static bool DefaultForceFallbackAdapter();
 
@@ -84,9 +77,6 @@ class GPU_GLES2_EXPORT DawnContextProvider {
   // is created and before device is shared with any other threads.
   void SetCachingInterface(
       std::unique_ptr<webgpu::DawnCachingInterface> dawn_caching_interface);
-  void SetCachingInterface(scoped_refptr<GpuPersistentCache> persistent_cache);
-
-  bool use_thread_safe_shared_context() const;
 
   void InitializeThreadSafeGraphiteContext(
       const skgpu::graphite::ContextOptions& options,
@@ -97,7 +87,6 @@ class GPU_GLES2_EXPORT DawnContextProvider {
       GpuProcessShmCount* use_shader_cache_shm_count);
 
   GraphiteSharedContext* GetGraphiteSharedContext() const;
-
 
   bool SupportsFeature(wgpu::FeatureName feature);
 

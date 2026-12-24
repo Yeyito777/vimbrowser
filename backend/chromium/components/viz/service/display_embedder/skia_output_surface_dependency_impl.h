@@ -60,8 +60,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl
   void DidLoseContext(gpu::error::ContextLostReason reason,
                       const GURL& active_url) override;
 
-  bool IsUsingCompositorGpuThread() override;
-
  private:
   const raw_ptr<GpuServiceImpl> gpu_service_impl_;
   const gpu::SurfaceHandle surface_handle_;

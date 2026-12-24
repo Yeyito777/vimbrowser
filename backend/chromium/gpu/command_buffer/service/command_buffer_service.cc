@@ -195,17 +195,6 @@ bool AppleGpuMemoryDumpProvider::OnMemoryDump(
 }  // namespace
 #endif
 
-// Context switching leads to a render pass break in ANGLE/Vulkan. The command
-// buffer has a 20-command limit before it forces a context switch. This
-// experiment tests a 100-command limit.
-int GetCommandBufferSliceSize() {
-  static int slice_size =
-      (base::FeatureList::IsEnabled(features::kIncreasedCmdBufferParseSlice)
-           ? CommandBufferService::kParseCommandsSliceLarge
-           : CommandBufferService::kParseCommandsSliceSmall);
-  return slice_size;
-}
-
 CommandBufferService::CommandBufferService(
     CommandBufferServiceClient* client,
     scoped_refptr<MemoryTracker> memory_tracker)
@@ -264,9 +253,10 @@ void CommandBufferService::Flush(int32_t put_offset,
   while (put_offset_ != state_.get_offset) {
     int num_entries = end - state_.get_offset;
     int entries_processed = 0;
-    error::Error error = handler->DoCommands(
-        GetCommandBufferSliceSize(), UNSAFE_TODO(buffer_ + state_.get_offset),
-        num_entries, &entries_processed);
+    error::Error error =
+        handler->DoCommands(CommandBufferService::kParseCommandsSlice,
+                            UNSAFE_TODO(buffer_ + state_.get_offset),
+                            num_entries, &entries_processed);
 
     state_.get_offset += entries_processed;
     DCHECK_LE(state_.get_offset, num_entries_);

@@ -295,15 +295,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
                       GLsizei length,
                       const GLchar* message);
 
-  GLsizeiptr BlobCacheGet(const void* key,
-                          GLsizeiptr key_size,
-                          void* value,
-                          GLsizeiptr value_size);
-  void BlobCacheSet(const void* key,
-                    GLsizeiptr key_size,
-                    const void* value,
-                    GLsizeiptr value_size);
-
   const FeatureInfo::FeatureFlags& features() const {
     return feature_info_->feature_flags();
   }

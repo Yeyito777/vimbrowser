@@ -184,16 +184,11 @@ std::vector<GpuFeatureData> GetGpuFeatureData(
       "multiple_raster_threads",
       GetFakeFeatureStatus(NumberOfRendererRasterThreads() > 1));
   features.emplace_back(
-      "direct_rendering_display_compositor",
-      SafeGetFeatureStatus(
-          gpu_feature_info,
-          gpu::GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR));
-  features.emplace_back(
       "webgpu",
       SafeGetFeatureStatus(
           gpu_feature_info, gpu::GPU_FEATURE_TYPE_ACCELERATED_WEBGPU,
           !command_line.HasSwitch(switches::kEnableUnsafeWebGPU) &&
-              !base::FeatureList::IsEnabled(::features::kWebGPUService)),
+              !BUILDFLAG(IS_MAC)),
       DisableInfo::Problem(
           "WebGPU has been disabled via blocklist or the command line."),
       false);
@@ -234,13 +229,8 @@ base::Value GetFeatureStatusImpl(GpuFeatureInfoType type) {
   for (auto& gpu_feature_data :
        GetGpuFeatureData(gpu_feature_info, is_gpu_compositing_disabled)) {
     std::string status;
-    // Features undergoing a finch controlled roll out.
-    if (gpu_feature_data.name == "direct_rendering_display_compositor") {
-      status = gpu_feature_data.status == gpu::kGpuFeatureStatusEnabled
-                   ? "enabled_on"
-                   : "disabled_off_ok";
-    } else if (gpu_access_blocked ||
-               gpu_feature_data.status == gpu::kGpuFeatureStatusDisabled) {
+    if (gpu_access_blocked ||
+        gpu_feature_data.status == gpu::kGpuFeatureStatusDisabled) {
       status = "disabled";
       if (gpu_feature_data.fallback_to_software)
         status += "_software";

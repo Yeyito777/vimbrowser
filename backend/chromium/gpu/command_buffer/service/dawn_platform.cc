@@ -314,13 +314,11 @@ bool DawnPlatform::IsFeatureEnabled(dawn::platform::Features feature) {
       // (crbug.com/362247692): Feature is enabled by default.
       return true;
     case dawn::platform::Features::kWebGPUEnableRangeAnalysisForRobustness:
-      return base::FeatureList::IsEnabled(
-          features::kWebGPUEnableRangeAnalysisForRobustness);
+      return true;
     case dawn::platform::Features::kWebGPUUseSpirv14:
-      return base::FeatureList::IsEnabled(features::kWebGPUUseSpirv14);
+      return false;
     case dawn::platform::Features::kWebGPUDecomposeUniformBuffers:
-      return base::FeatureList::IsEnabled(
-          features::kWebGPUDecomposeUniformBuffers);
+      return true;
     default:
       return false;
   }
