@@ -26,7 +26,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "media/audio/application_loopback_device_helper.h"
-#include "media/audio/audio_features.h"
 #include "media/audio/mac/audio_loopback_input_mac.h"
 #include "media/audio/mac/catap_api.h"
 #include "media/audio/mac/core_audio_util_mac.h"
@@ -82,30 +81,6 @@ const char kHostTimeStatusName[] = "HostTimeStatus";
 const char kHistogramDeviceIsAliveName[] = "IsAlive";
 const char kHistogramChannelCountMismatchName[] = "ChannelCountMismatch";
 const char kHistogramFramesMismatchName[] = "FramesMismatch";
-
-// If this feature is enabled, the CoreAudio tap is probed after creation to
-// verify that we have the proper permissions. If this fails the creation is
-// reported as failed.
-BASE_FEATURE(kMacCatapProbeTapOnCreation, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When `kMacCatapCaptureAllDevices` is disabled:
-//
-// CatapAudioInputStreamSource captures audio from the default output device.
-// However, if the device ID is explicitly set to `kLoopbackAllDevicesId`, it
-// will capture all system audio regardless of the specific output device used
-// for playback.
-//
-// When `kMacCatapCaptureAllDevices` is enabled:
-//
-// CatapAudioInputStreamSource captures all system audio, irrespective of the
-// specific output device it's played on or the device ID set.
-BASE_FEATURE(kMacCatapCaptureAllDevices, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If this feature is enabled, mono capture is forced for mono devices. This
-// will be upmixed to stereo in CatapAudioInputStreamSource if the output is
-// configured to be sterero.
-BASE_FEATURE(kMacCatapForceMonoCaptureOfMonoDevices,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 API_AVAILABLE(macos(14.2))
 OSStatus DeviceIoProc(AudioDeviceID,
@@ -264,8 +239,7 @@ bool IsLoopbackDevice(const std::string& device_id) {
 // device.
 bool IsDefaultOutputDeviceLoopback(const std::string& device_id) {
   return device_id != AudioDeviceDescription::kLoopbackAllDevicesId &&
-         !AudioDeviceDescription::IsApplicationLoopbackDevice(device_id) &&
-         !base::FeatureList::IsEnabled(kMacCatapCaptureAllDevices);
+         !AudioDeviceDescription::IsApplicationLoopbackDevice(device_id);
 }
 
 bool ExcludeChromeLoopback(const std::string& device_id) {
@@ -645,21 +619,8 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
   // dialog. If the user doesn't respond to the dialog, this call will time out
   // in 60 seconds. When this happens all interactions with CoreAudio will fail
   // until the audio process is restarted.
-  {
-    constexpr base::TimeDelta kCreateIoProcIdTimeout = base::Seconds(59);
-    base::ElapsedTimer create_io_proc_id_timer;
-    status = catap_api_->AudioDeviceCreateIOProcID(
-        aggregate_device_id_, DeviceIoProc, this, &tap_io_proc_id_);
-    if (base::FeatureList::IsEnabled(
-            features::kMacCatapRestartAudioProcessOnTimeout) &&
-        create_io_proc_id_timer.Elapsed() > kCreateIoProcIdTimeout) {
-      ReportOpenStatus(OpenStatus::kCreateIoProcIdTimeout, timer.Elapsed());
-      SendLogMessage("%s => AudioDeviceCreateIOProcID timed out. Status: %d. "
-                     "Restarting the audio process.",
-                     __func__, status);
-      base::Process::TerminateCurrentProcessImmediately(1);
-    }
-  }
+  status = catap_api_->AudioDeviceCreateIOProcID(
+      aggregate_device_id_, DeviceIoProc, this, &tap_io_proc_id_);
 
   if (status != noErr) {
     ReportOpenStatus(OpenStatus::kErrorCreatingIOProcID, timer.Elapsed());
@@ -670,8 +631,7 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
 
   // Try to explicitly set a property, if this fails this is a sign that we
   // don't have audio capture permission.
-  if (base::FeatureList::IsEnabled(kMacCatapProbeTapOnCreation) &&
-      !ProbeAudioTapPermissions()) {
+  if (!ProbeAudioTapPermissions()) {
     ReportOpenStatus(OpenStatus::kErrorMissingAudioTapPermission,
                      timer.Elapsed());
     SendLogMessage("%s => Error when probing audio tap permissions.", __func__);
@@ -1165,9 +1125,7 @@ CatapAudioInputStream::CatapAudioInputStream(
     : catap_api_(std::move(catap_api)),
       params_(params),
       device_id_(device_id),
-      restart_on_device_change_(IsDefaultOutputDeviceLoopback(device_id_) &&
-                                base::FeatureList::IsEnabled(
-                                    features::kMacCatapRestartOnDeviceChange)),
+      restart_on_device_change_(IsDefaultOutputDeviceLoopback(device_id_)),
       close_callback_(std::move(close_callback)),
       log_callback_(log_callback),
 
@@ -1192,7 +1150,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStream::Open() {
   // mono sources serves as a workaround.
   bool force_mono_capture =
       IsDefaultOutputDeviceLoopback(device_id_) &&
-      base::FeatureList::IsEnabled(kMacCatapForceMonoCaptureOfMonoDevices) &&
       GetVirtualFormatChannels(
           default_device_ids.id.value_or(kAudioObjectUnknown)) == 1;
 

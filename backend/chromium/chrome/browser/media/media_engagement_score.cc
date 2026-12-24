@@ -101,10 +101,6 @@ MediaEngagementScore::MediaEngagementScore(base::Clock* clock,
       settings_map_(settings) {
   // This is to prevent using previously saved data to mark an HTTP website as
   // allowed to autoplay.
-  if (base::FeatureList::IsEnabled(media::kMediaEngagementHTTPSOnly) &&
-      origin_.scheme() != url::kHttpsScheme) {
-    return;
-  }
 
   GetIntegerFromScore(score_dict_, kVisitsKey, &visits_);
   GetIntegerFromScore(score_dict_, kMediaPlaybacksKey, &media_playbacks_);
@@ -176,10 +172,6 @@ bool MediaEngagementScore::UpdateScoreDict(bool force_update) {
   bool is_high = false;
 
   // This is to prevent saving data that we would otherwise not use.
-  if (base::FeatureList::IsEnabled(media::kMediaEngagementHTTPSOnly) &&
-      origin_.scheme() != url::kHttpsScheme) {
-    return false;
-  }
 
   if (std::optional<bool> has_high_score =
           score_dict_.FindBool(kHasHighScoreKey)) {

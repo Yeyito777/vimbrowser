@@ -169,12 +169,6 @@ struct JpegParseResult {
 MEDIA_EXPORT std::ostream& operator<<(std::ostream& os,
                                       const JpegParseResult& result);
 
-// Parses JPEG picture in |buffer| with |length| using the C++ implementation.
-// This is exposed for differential fuzzing against the Rust implementation.
-MEDIA_EXPORT
-bool ParseJpegPictureLegacy(base::span<const uint8_t> buffer,
-                            JpegParseResult* result);
-
 // Parses JPEG picture in |buffer| with |length|.  Returns true iff header is
 // valid and JPEG baseline sequential process is present. If parsed
 // successfully, |result| is the parsed result.

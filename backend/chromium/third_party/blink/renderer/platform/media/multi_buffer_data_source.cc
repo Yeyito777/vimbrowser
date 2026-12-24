@@ -42,7 +42,7 @@ const int64_t kMaxBufferPreload = 50 << 20;  // 50 Mb
 const int64_t kMetadataShift = 6;
 
 // Preload this much extra, then stop preloading until we fall below the
-// preload_seconds_.value().
+// kPreloadSeconds.
 const int64_t kPreloadHighExtra = 1 << 20;  // 1 Mb
 
 // Default pin region size.
@@ -726,7 +726,7 @@ void MultiBufferDataSource::UpdateBufferSizes() {
   int64_t bytes_per_second = (bitrate / 8.0) * playback_rate;
 
   // Preload 10 seconds of data, clamped to some min/max value.
-  int64_t preload = std::clamp(preload_seconds_.value() * bytes_per_second,
+  int64_t preload = std::clamp(kPreloadSeconds * bytes_per_second,
                                kMinBufferPreload, kMaxBufferPreload);
 
   // Increase buffering slowly at a rate of 10% of data downloaded so
@@ -742,7 +742,7 @@ void MultiBufferDataSource::UpdateBufferSizes() {
 
   // We pin a few seconds of data behind the current reading position.
   int64_t pin_backward =
-      std::clamp(keep_after_playback_seconds_.value() * bytes_per_second,
+      std::clamp(kKeepAfterPlaybackSeconds * bytes_per_second,
                  kMinBufferPreload, kMaxBufferPreload);
 
   // We always pin at least kDefaultPinSize ahead of the read position.
@@ -756,7 +756,7 @@ void MultiBufferDataSource::UpdateBufferSizes() {
   // |buffer_size|, which only makes sense because most of the time, some of
   // the data in pinned region is not present in the cache.
   int64_t buffer_size = std::min(
-      (preload_seconds_.value() + keep_after_playback_seconds_.value()) *
+      (kPreloadSeconds + kKeepAfterPlaybackSeconds) *
               bytes_per_second +
           extra_buffer * 3,
       preload_high + pin_backward + extra_buffer);

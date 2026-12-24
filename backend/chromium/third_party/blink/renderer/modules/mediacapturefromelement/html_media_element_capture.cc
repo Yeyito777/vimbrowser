@@ -235,9 +235,7 @@ void MediaElementEventListener::Invoke(ExecutionContext* context,
         media_element_->GetWebMediaPlayer(),
         media_element_->GetExecutionContext()->GetTaskRunner(
             TaskType::kInternalMediaRealTime));
-    if (base::FeatureList::IsEnabled(media::kRenderMutedAudio)) {
-      media_element_->GetWebMediaPlayer()->SetRenderMutedAudio(true);
-    }
+    media_element_->GetWebMediaPlayer()->SetRenderMutedAudio(true);
   }
 
   MediaStreamComponentVector video_components = descriptor->VideoComponents();
@@ -359,9 +357,7 @@ MediaStream* HTMLMediaElementCapture::captureStream(
                                    element.GetExecutionContext()->GetTaskRunner(
                                        TaskType::kInternalMediaRealTime));
 
-    if (base::FeatureList::IsEnabled(media::kRenderMutedAudio)) {
-      element.GetWebMediaPlayer()->SetRenderMutedAudio(true);
-    }
+    element.GetWebMediaPlayer()->SetRenderMutedAudio(true);
   }
   listener->UpdateSources(context);
 

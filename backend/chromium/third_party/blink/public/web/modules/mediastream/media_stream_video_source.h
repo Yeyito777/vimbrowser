@@ -267,9 +267,6 @@ class BLINK_MODULES_EXPORT MediaStreamVideoSource
   // Sets ready state and notifies the ready state to all registered tracks.
   virtual void SetReadyState(WebMediaStreamSource::ReadyState state);
 
-  // Sets muted state and notifies it to all registered tracks.
-  virtual void SetMutedState(bool state);
-
   // An implementation must start capturing frames after this method is called.
   // When the source has started or failed to start OnStartDone must be called.
   // An implementation must call the following callbacks on the IO thread:
@@ -396,7 +393,7 @@ class BLINK_MODULES_EXPORT MediaStreamVideoSource
   // to this object being deleted.
   void FinalizeAddPendingTracks(mojom::MediaStreamRequestResult result);
 
-  void StartFrameMonitoring();
+  void UpdateSourceFrameSize();
   void UpdateTrackSettings(MediaStreamVideoTrack* track,
                            const VideoTrackAdapterSettings& adapter_settings);
   void DidStopSource(RestartResult result);

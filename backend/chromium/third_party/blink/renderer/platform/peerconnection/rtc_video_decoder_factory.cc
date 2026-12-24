@@ -19,7 +19,6 @@
 #include "media/base/video_codecs.h"
 #include "media/media_buildflags.h"
 #include "media/video/gpu_video_accelerator_factories.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_video_decoder_adapter.h"
 #include "third_party/blink/renderer/platform/webrtc/webrtc_video_utils.h"
@@ -141,10 +140,6 @@ std::optional<webrtc::SdpVideoFormat> VdcToWebRtcFormat(
     }
     case media::VideoCodec::kHEVC: {
 #if BUILDFLAG(RTC_USE_H265)
-      if (!base::FeatureList::IsEnabled(::features::kWebRtcAllowH265Receive)) {
-        return std::nullopt;
-      }
-
       webrtc::H265Profile h265_profile;
       switch (config.profile()) {
         case media::HEVCPROFILE_MAIN:
@@ -229,17 +224,8 @@ class ScopedVideoDecoder : public webrtc::VideoDecoder {
 RTCVideoDecoderFactory::RTCVideoDecoderFactory(
     media::GpuVideoAcceleratorFactories* gpu_factories,
     const gfx::ColorSpace& render_color_space)
-    : RTCVideoDecoderFactory(gpu_factories,
-                             render_color_space,
-                             /*override_disabled_profiles=*/false) {}
-
-RTCVideoDecoderFactory::RTCVideoDecoderFactory(
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    const gfx::ColorSpace& render_color_space,
-    bool override_disabled_profiles)
     : gpu_factories_(gpu_factories),
-      render_color_space_(render_color_space),
-      override_disabled_profiles_(override_disabled_profiles) {
+      render_color_space_(render_color_space) {
   if (gpu_factories_) {
     gpu_codec_support_waiter_ =
         std::make_unique<GpuCodecSupportWaiter>(gpu_factories_);
@@ -308,64 +294,61 @@ RTCVideoDecoderFactory::GetSupportedFormats() const {
       &supported_formats);
 
 #if BUILDFLAG(RTC_USE_H265)
-  if (base::FeatureList::IsEnabled(::features::kWebRtcAllowH265Receive) ||
-      override_disabled_profiles_) {
-    // Check HEVC profiles/resolutions by querying |gpu_factories_| directly
-    // for all it supports, but limiting to Main and Main10 profiles, as we
-    // don't yet have plan to support HEVC range extensions for RTC.
-    bool hevc_main_supported = false;
-    bool hevc_main10_supported = false;
-    gfx::Size hevc_main_max_size(0, 0);
-    gfx::Size hevc_main10_max_size(0, 0);
-    auto configs = gpu_factories_->GetSupportedVideoDecoderConfigs();
-    if (configs) {
-      for (auto& config : configs.value()) {
-        if (hevc_main_supported && hevc_main10_supported) {
-          break;
-        }
-        // Some video decoders report supported HEVC profiles within the range
-        // of profile_min and profile_max; Some others report separate supported
-        // configs by setting profile_min and profile_max to the same value.
-        if (config.profile_min <= media::HEVCPROFILE_MAIN &&
-            config.profile_max >= media::HEVCPROFILE_MAIN) {
-          hevc_main_supported = true;
-          hevc_main_max_size.SetSize(
-              static_cast<float>(config.coded_size_max.width()),
-              static_cast<float>(config.coded_size_max.height()));
-        }
-        if (config.profile_min <= media::HEVCPROFILE_MAIN10 &&
-            config.profile_max >= media::HEVCPROFILE_MAIN10) {
-          hevc_main10_supported = true;
-          hevc_main10_max_size.SetSize(
-              static_cast<float>(config.coded_size_max.width()),
-              static_cast<float>(config.coded_size_max.height()));
-        }
+  // Check HEVC profiles/resolutions by querying |gpu_factories_| directly
+  // for all it supports, but limiting to Main and Main10 profiles, as we
+  // don't yet have plan to support HEVC range extensions for RTC.
+  bool hevc_main_supported = false;
+  bool hevc_main10_supported = false;
+  gfx::Size hevc_main_max_size(0, 0);
+  gfx::Size hevc_main10_max_size(0, 0);
+  auto configs = gpu_factories_->GetSupportedVideoDecoderConfigs();
+  if (configs) {
+    for (auto& config : configs.value()) {
+      if (hevc_main_supported && hevc_main10_supported) {
+        break;
+      }
+      // Some video decoders report supported HEVC profiles within the range
+      // of profile_min and profile_max; Some others report separate supported
+      // configs by setting profile_min and profile_max to the same value.
+      if (config.profile_min <= media::HEVCPROFILE_MAIN &&
+          config.profile_max >= media::HEVCPROFILE_MAIN) {
+        hevc_main_supported = true;
+        hevc_main_max_size.SetSize(
+            static_cast<float>(config.coded_size_max.width()),
+            static_cast<float>(config.coded_size_max.height()));
+      }
+      if (config.profile_min <= media::HEVCPROFILE_MAIN10 &&
+          config.profile_max >= media::HEVCPROFILE_MAIN10) {
+        hevc_main10_supported = true;
+        hevc_main10_max_size.SetSize(
+            static_cast<float>(config.coded_size_max.width()),
+            static_cast<float>(config.coded_size_max.height()));
       }
     }
-    if (hevc_main_supported) {
-      media::VideoDecoderConfig hevc_main_config(
-          media::VideoCodec::kHEVC, media::HEVCPROFILE_MAIN,
-          media::VideoDecoderConfig::AlphaMode::kIsOpaque,
-          media::VideoColorSpace(), media::kNoTransformation,
-          hevc_main_max_size, gfx::Rect(hevc_main_max_size), hevc_main_max_size,
-          media::EmptyExtraData(), media::EncryptionScheme::kUnencrypted);
-      auto format = VdcToWebRtcFormat(hevc_main_config);
-      if (format) {
-        supported_formats.push_back(*format);
-      }
+  }
+  if (hevc_main_supported) {
+    media::VideoDecoderConfig hevc_main_config(
+        media::VideoCodec::kHEVC, media::HEVCPROFILE_MAIN,
+        media::VideoDecoderConfig::AlphaMode::kIsOpaque,
+        media::VideoColorSpace(), media::kNoTransformation,
+        hevc_main_max_size, gfx::Rect(hevc_main_max_size), hevc_main_max_size,
+        media::EmptyExtraData(), media::EncryptionScheme::kUnencrypted);
+    auto format = VdcToWebRtcFormat(hevc_main_config);
+    if (format) {
+      supported_formats.push_back(*format);
     }
-    if (hevc_main10_supported) {
-      media::VideoDecoderConfig hevc_main10_config(
-          media::VideoCodec::kHEVC, media::HEVCPROFILE_MAIN10,
-          media::VideoDecoderConfig::AlphaMode::kIsOpaque,
-          media::VideoColorSpace(), media::kNoTransformation,
-          hevc_main10_max_size, gfx::Rect(hevc_main10_max_size),
-          hevc_main10_max_size, media::EmptyExtraData(),
-          media::EncryptionScheme::kUnencrypted);
-      auto format = VdcToWebRtcFormat(hevc_main10_config);
-      if (format) {
-        supported_formats.push_back(*format);
-      }
+  }
+  if (hevc_main10_supported) {
+    media::VideoDecoderConfig hevc_main10_config(
+        media::VideoCodec::kHEVC, media::HEVCPROFILE_MAIN10,
+        media::VideoDecoderConfig::AlphaMode::kIsOpaque,
+        media::VideoColorSpace(), media::kNoTransformation,
+        hevc_main10_max_size, gfx::Rect(hevc_main10_max_size),
+        hevc_main10_max_size, media::EmptyExtraData(),
+        media::EncryptionScheme::kUnencrypted);
+    auto format = VdcToWebRtcFormat(hevc_main10_config);
+    if (format) {
+      supported_formats.push_back(*format);
     }
   }
 #endif  // BUILDFLAG(RTC_USE_H265)
@@ -380,13 +363,6 @@ RTCVideoDecoderFactory::QueryCodecSupport(const webrtc::SdpVideoFormat& format,
 
   media::VideoCodec codec =
       WebRtcToMediaVideoCodec(webrtc::PayloadStringToCodecType(format.name));
-
-  // If WebRtcAllowH265Receive is not enabled, report H.265 as unsupported.
-  if (codec == media::VideoCodec::kHEVC &&
-      !base::FeatureList::IsEnabled(::features::kWebRtcAllowH265Receive) &&
-      !override_disabled_profiles_) {
-    return {false, false};
-  }
 
   if (reference_scaling) {
     // Check that the configuration is valid (e.g., H264 doesn't support SVC at

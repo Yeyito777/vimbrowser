@@ -17,7 +17,6 @@
 #include "base/logging.h"
 #include "build/build_config.h"
 #include "components/cdm/common/buildflags.h"
-#include "components/cdm/renderer/external_clear_key_key_system_info.h"
 #include "content/public/renderer/key_system_support.h"
 #include "content/public/renderer/render_frame.h"
 #include "media/base/audio_codecs.h"
@@ -246,41 +245,7 @@ SupportedCodecs GetSupportedCodecs(const media::CdmCapability& capability,
 
 #if BUILDFLAG(ENABLE_WIDEVINE)
 
-// Returns whether persistent-license session can be supported.
-bool CanSupportPersistentLicense() {
-  if (!base::FeatureList::IsEnabled(media::kWidevinePersistentLicenseSupport)) {
-    return false;
-  }
-
-#if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION) && \
-    BUILDFLAG(ENABLE_CDM_STORAGE_ID)
-  // On other platforms, persistent licenses are only supported if CDM host
-  // verification and CDM storage ID are available.
-  return true;
-
-#else
-  DVLOG_IF(2, !BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION))
-      << __func__ << ": Not supported without CDM host verification.";
-  DVLOG_IF(2, !BUILDFLAG(ENABLE_CDM_STORAGE_ID))
-      << __func__ << ": Not supported without CDM storage ID.";
-  return false;
-
-#endif  // BUILDFLAG(IS_CHROMEOS)
-}
-
-// Remove `kPersistentLicense` support if it's not supported by the platform.
-base::flat_set<CdmSessionType> UpdatePersistentLicenseSupport(
-    bool can_persist_data,
-    base::flat_set<CdmSessionType> session_types) {
-  // Do not support persistent-license if the process cannot persist data.
-  if (!can_persist_data || !CanSupportPersistentLicense()) {
-    session_types.erase(CdmSessionType::kPersistentLicense);
-  }
-  return session_types;
-}
-
 void AddWidevine(const media::KeySystemCapability& capability,
-                 bool can_persist_data,
                  KeySystemInfos* key_systems) {
 
   // Codecs and encryption schemes.
@@ -296,8 +261,9 @@ void AddWidevine(const media::KeySystemCapability& capability,
         capability.sw_cdm_capability_or_status.value();
     codecs = GetSupportedCodecs(sw_secure_capability);
     encryption_schemes = sw_secure_capability.encryption_schemes;
-    session_types = UpdatePersistentLicenseSupport(
-        can_persist_data, sw_secure_capability.session_types);
+    session_types = sw_secure_capability.session_types;
+    // Persistent licences are not supported.
+    session_types.erase(CdmSessionType::kPersistentLicense);
     if (!session_types.contains(CdmSessionType::kTemporary)) {
       DVLOG(1) << "Temporary sessions must be supported.";
       return;
@@ -312,10 +278,9 @@ void AddWidevine(const media::KeySystemCapability& capability,
         capability.hw_cdm_capability_or_status.value();
     hw_secure_codecs = GetSupportedCodecs(hw_secure_capability);
 
-
     hw_secure_encryption_schemes = hw_secure_capability.encryption_schemes;
-    hw_secure_session_types = UpdatePersistentLicenseSupport(
-        can_persist_data, hw_secure_capability.session_types);
+    hw_secure_session_types = hw_secure_capability.session_types;
+    hw_secure_session_types.erase(CdmSessionType::kPersistentLicense);
     if (!hw_secure_session_types.contains(CdmSessionType::kTemporary)) {
       DVLOG(1) << "Temporary sessions must be supported.";
       return;
@@ -348,39 +313,17 @@ void AddWidevine(const media::KeySystemCapability& capability,
 }
 #endif  // BUILDFLAG(ENABLE_WIDEVINE)
 
-void AddExternalClearKey(const media::KeySystemCapability& /*capability*/,
-                         KeySystemInfos* key_systems) {
-  DVLOG(1) << __func__;
-
-  if (!base::FeatureList::IsEnabled(media::kExternalClearKeyForTesting)) {
-    DLOG(ERROR) << "ExternalClearKey supported despite not enabled.";
-    return;
-  }
-
-  // TODO(xhwang): Actually use `capability` to determine capabilities.
-  key_systems->push_back(std::make_unique<ExternalClearKeyKeySystemInfo>());
-}
-
-
-
 void OnKeySystemSupportUpdated(
-    bool can_persist_data,
     media::GetSupportedKeySystemsCB cb,
     content::KeySystemCapabilities key_system_capabilities) {
   KeySystemInfos key_systems;
   for (const auto& [key_system, capability] : key_system_capabilities) {
 #if BUILDFLAG(ENABLE_WIDEVINE)
     if (key_system == kWidevineKeySystem) {
-      AddWidevine(capability, can_persist_data, &key_systems);
+      AddWidevine(capability, &key_systems);
       continue;
     }
 #endif  // BUILDFLAG(ENABLE_WIDEVINE)
-
-    if (key_system == media::kExternalClearKeyKeySystem) {
-      AddExternalClearKey(capability, &key_systems);
-      continue;
-    }
-
 
     DLOG(ERROR) << "Unrecognized key system: " << key_system;
   }
@@ -392,11 +335,9 @@ void OnKeySystemSupportUpdated(
 
 std::unique_ptr<media::KeySystemSupportRegistration>
 GetSupportedKeySystemsUpdates(content::RenderFrame* render_frame,
-                              bool can_persist_data,
                               media::GetSupportedKeySystemsCB cb) {
   return content::ObserveKeySystemSupportUpdate(
-      render_frame, base::BindRepeating(&OnKeySystemSupportUpdated,
-                                        can_persist_data, std::move(cb)));
+      render_frame, base::BindRepeating(&OnKeySystemSupportUpdated, std::move(cb)));
 }
 
 }  // namespace cdm

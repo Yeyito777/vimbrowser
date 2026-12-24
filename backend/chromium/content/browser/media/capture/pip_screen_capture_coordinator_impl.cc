@@ -20,9 +20,7 @@ namespace content {
 // static
 PipScreenCaptureCoordinatorImpl*
 PipScreenCaptureCoordinatorImpl::GetInstance() {
-  if (!base::FeatureList::IsEnabled(features::kExcludePipFromScreenCapture)) {
-    return nullptr;
-  }
+  return nullptr;
   static base::NoDestructor<PipScreenCaptureCoordinatorImpl> instance;
   return instance.get();
 }

@@ -53,8 +53,7 @@ class NullDemuxerStream : public media::DemuxerStream {
     // resolution when hardwareAcceleration == "no-preference". If it's instead
     // "prefer-hardware" or "prefer-software" the flag has no effect since only
     // the hardware or software factory is returned via `create_decoders_cb`.
-    return !base::FeatureList::IsEnabled(
-        media::kResolutionBasedDecoderPriority);
+    return false;
   }
 
   void set_low_delay(bool low_delay) { low_delay_ = low_delay; }
@@ -92,8 +91,7 @@ DecoderSelector<StreamType>::DecoderSelector(
     : media_log_(media_log),
       impl_(std::move(task_runner),
             std::move(create_decoders_cb),
-            media_log_,
-            /*enable_priority_based_selection=*/true),
+            media_log_),
       demuxer_stream_(new NullDemuxerStream<StreamType>()),
       stream_traits_(CreateStreamTraits()),
       output_cb_(output_cb) {

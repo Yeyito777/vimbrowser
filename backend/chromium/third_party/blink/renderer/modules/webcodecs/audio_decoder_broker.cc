@@ -107,8 +107,7 @@ class MediaAudioTaskWrapper {
 
     // Prefer the existing decoder if the `config` is still supported by it.
     // This avoids unnecessary decoder churn during repeated flush() operations.
-    if (decoder_ && base::FeatureList::IsEnabled(
-                        media::kWebCodecsDecoderFlushOptimizations)) {
+    if (decoder_) {
       selector_->PrependDecoder(std::move(decoder_));
     }
 

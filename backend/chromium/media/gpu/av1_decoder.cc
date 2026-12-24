@@ -349,10 +349,8 @@ AcceleratedVideoDecoder::DecodeResult AV1Decoder::DecodeInternal() {
         }
 
         bool is_color_space_change = false;
-        if (base::FeatureList::IsEnabled(kAVDColorSpaceChanges)) {
-          is_color_space_change = new_color_space.IsSpecified() &&
-                                  new_color_space != picture_color_space_;
-        }
+        is_color_space_change = new_color_space.IsSpecified() &&
+                                new_color_space != picture_color_space_;
 
         ClearReferenceFrames();
         // Issues kConfigChange only if either the dimensions, profile or bit

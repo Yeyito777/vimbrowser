@@ -128,10 +128,6 @@ class MEDIA_EXPORT AudioManagerMac : public AudioManagerApple {
   static AudioDeviceID GetAudioDeviceIdByUId(bool is_input,
                                              const std::string& device_id);
 
-  // Finds the first subdevice, in an aggregate device, with output streams.
-  static AudioDeviceID FindFirstOutputSubdevice(
-      AudioDeviceID aggregate_device_id);
-
   static int GetMinAudioBufferSizeMacOS(int min_buffer_size, int sample_rate);
 
   // Returns a vector with the IDs of all devices related to the given

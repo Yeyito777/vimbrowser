@@ -103,18 +103,8 @@ class MEDIA_EXPORT AUAudioInputStream
   }
   AudioUnit audio_unit() const { return audio_unit_; }
 
-  static bool IsEchoCancellationSupported(AudioDeviceID audio_device_id,
-                                          const AudioParameters& params);
-
-  // Fan out the data from the first half of audio_buffer into interleaved
-  // stereo across the whole of audio_buffer. Public for testing only.
-  static void UpmixMonoToStereoInPlace(AudioBuffer* audio_buffer,
-                                       int bytes_per_sample);
-
  private:
   bool OpenAUHAL();
-  bool OpenVoiceProcessingAU();
-  void SetSystemAGC(bool enable);
 
   // Callback functions called on a real-time priority I/O thread from the audio
   // unit. These methods are called when recorded audio is available.
@@ -138,11 +128,6 @@ class MEDIA_EXPORT AUAudioInputStream
   // back to SignedInt16. Returns the OSStatus of the AudioUnitSetProperty
   // attempt.
   OSStatus ConfigureFormat();
-
-  // Attempts to set the audio format to Float32 for VoiceProcessing streams. If
-  // rejected by the OS, fall back to SignedInt16. Returns the OSStatus of the
-  // AudioUnitSetProperty attempt.
-  OSStatus ConfigureFormatForVoiceProcessing();
 
   // Returns a copy of `source_format` configured for 16-bit signed integer
   // (S16) samples. Used as a fallback when F32 is not supported.
@@ -171,18 +156,8 @@ class MEDIA_EXPORT AUAudioInputStream
   // Uninitializes the audio unit if needed.
   void CloseAudioUnit();
 
-  // Reinitializes the AudioUnit to use a new output device.
-  void ReinitializeVoiceProcessingAudioUnit();
-
-  // Adds extra UMA stats when it has been detected that startup failed.
-  void AddHistogramsForFailedStartup();
-
   // Called from the dtor and when the stream is reset.
   void ReportAndResetStats();
-
-  // Logs a message both to the log callback and to the console.
-  void LogMessageEverywhere(const char* function_name,
-                            const std::string& message);
 
   // Verifies that Open(), Start(), Stop() and Close() are all called on the
   // creating thread which is the main browser thread (CrBrowserMain) on Mac.
@@ -258,14 +233,6 @@ class MEDIA_EXPORT AUAudioInputStream
   // Set to true when we've successfully called SuppressNoiseReduction to
   // disable ambient noise reduction.
   bool noise_reduction_suppressed_ = false;
-
-  // Controls whether or not we use the kAudioUnitSubType_VoiceProcessingIO
-  // voice processing component that provides echo cancellation, ducking
-  // and gain control on Sierra and later.
-  bool use_voice_processing_ = false;
-
-  // The of the output device to cancel echo from.
-  AudioDeviceID output_device_id_for_aec_ = kAudioObjectUnknown;
 
   // Used to detect and report glitches.
   GlitchHelper glitch_helper_;

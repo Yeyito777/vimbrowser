@@ -239,7 +239,6 @@ void MediaStreamVideoSource::StopForRestart(RestartCallback callback,
   }
 
   DCHECK(!restart_callback_);
-  GetTrackAdapter()->StopFrameMonitoring();
   state_ = STOPPING_FOR_RESTART;
   restart_callback_ = std::move(callback);
 
@@ -277,7 +276,7 @@ void MediaStreamVideoSource::OnStopForRestartDone(bool did_stop_for_restart) {
     state_ = STOPPED_FOR_RESTART;
   } else {
     state_ = STARTED;
-    StartFrameMonitoring();
+    UpdateSourceFrameSize();
     FinalizeAddPendingTracks(mojom::blink::MediaStreamRequestResult::OK);
   }
   DCHECK(restart_callback_);
@@ -317,7 +316,7 @@ void MediaStreamVideoSource::OnRestartDone(bool did_restart) {
   DCHECK_EQ(state_, RESTARTING);
   if (did_restart) {
     state_ = STARTED;
-    StartFrameMonitoring();
+    UpdateSourceFrameSize();
     FinalizeAddPendingTracks(mojom::blink::MediaStreamRequestResult::OK);
   } else {
     state_ = STOPPED_FOR_RESTART;
@@ -337,7 +336,7 @@ void MediaStreamVideoSource::OnRestartBySourceSwitchDone(bool did_restart) {
   DCHECK_EQ(state_, STOPPED_FOR_RESTART);
   if (did_restart) {
     state_ = STARTED;
-    StartFrameMonitoring();
+    UpdateSourceFrameSize();
     FinalizeAddPendingTracks(mojom::blink::MediaStreamRequestResult::OK);
   }
 }
@@ -424,7 +423,6 @@ void MediaStreamVideoSource::DoStopSource() {
   DVLOG(3) << "DoStopSource()";
   if (state_ == ENDED)
     return;
-  GetTrackAdapter()->StopFrameMonitoring();
   StopSourceImpl();
   state_ = ENDED;
   SetReadyState(WebMediaStreamSource::kReadyStateEnded);
@@ -446,7 +444,7 @@ void MediaStreamVideoSource::OnStartDone(
     OnLog("MediaStreamVideoSource changing state to STARTED");
     state_ = STARTED;
     SetReadyState(WebMediaStreamSource::kReadyStateLive);
-    StartFrameMonitoring();
+    UpdateSourceFrameSize();
   } else {
     StopSource();
   }
@@ -486,16 +484,14 @@ void MediaStreamVideoSource::FinalizeAddPendingTracks(
   }
 }
 
-void MediaStreamVideoSource::StartFrameMonitoring() {
+void MediaStreamVideoSource::UpdateSourceFrameSize() {
   DCHECK(GetTaskRunner()->BelongsToCurrentThread());
-  std::optional<media::VideoCaptureFormat> current_format = GetCurrentFormat();
-  double frame_rate = current_format ? current_format->frame_rate : 0.0;
-  if (current_format && enable_device_rotation_detection_) {
-    GetTrackAdapter()->SetSourceFrameSize(current_format->frame_size);
+  if (!enable_device_rotation_detection_) {
+    return;
   }
-  GetTrackAdapter()->StartFrameMonitoring(
-      frame_rate, blink::BindRepeating(&MediaStreamVideoSource::SetMutedState,
-                                       GetWeakPtr()));
+  if (std::optional<media::VideoCaptureFormat> format = GetCurrentFormat()) {
+    GetTrackAdapter()->SetSourceFrameSize(format->frame_size);
+  }
 }
 
 void MediaStreamVideoSource::SetReadyState(
@@ -507,15 +503,6 @@ void MediaStreamVideoSource::SetReadyState(
     Owner().SetReadyState(state);
   for (auto* track : tracks_)
     track->OnReadyStateChanged(state);
-}
-
-void MediaStreamVideoSource::SetMutedState(bool muted_state) {
-  DVLOG(3) << "MediaStreamVideoSource::SetMutedState state=" << muted_state;
-  DCHECK(GetTaskRunner()->BelongsToCurrentThread());
-  if (!Owner().IsNull()) {
-    Owner().SetReadyState(muted_state ? WebMediaStreamSource::kReadyStateMuted
-                                      : WebMediaStreamSource::kReadyStateLive);
-  }
 }
 
 void MediaStreamVideoSource::UpdateTrackSettings(

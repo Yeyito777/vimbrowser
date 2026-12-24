@@ -57,8 +57,6 @@ source_set("audio") {
     "audio_device_name.h",
     "audio_device_thread.cc",
     "audio_device_thread.h",
-    "audio_features.cc",
-    "audio_features.h",
     "audio_handler.h",
     "audio_input_delegate.cc",
     "audio_input_delegate.h",

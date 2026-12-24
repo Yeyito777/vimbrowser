@@ -100,11 +100,7 @@ EncoderStatus SetUpVpxConfig(const VideoEncoder::Options& opts,
   config->rc_buf_optimal_sz = 600;
   config->rc_buf_sz = 1000;
 
-  // Only if latency_mode is real time, a frame might be dropped.
-  config->rc_dropframe_thresh =
-      opts.latency_mode == VideoEncoder::LatencyMode::Realtime
-          ? GetDefaultVideoEncoderDropFrameThreshold()
-          : 0;
+  config->rc_dropframe_thresh = 0;
   config->g_timebase.num = 1;
   config->g_timebase.den = base::Time::kMicrosecondsPerSecond;
 
@@ -533,10 +529,6 @@ void VpxVideoEncoder::Initialize(VideoCodecProfile profile,
       // 1: screen
       // 2: screen with allowing drop frame.
       unsigned int screen_content_mode = 1;
-      if (options.latency_mode == LatencyMode::Realtime &&
-          base::FeatureList::IsEnabled(kWebCodecsVideoEncoderFrameDrop)) {
-        screen_content_mode = 2;
-      }
       vpx_codec_control(codec.get(), VP8E_SET_SCREEN_CONTENT_MODE,
                         screen_content_mode);
     }

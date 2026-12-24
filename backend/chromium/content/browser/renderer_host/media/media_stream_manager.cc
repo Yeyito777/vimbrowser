@@ -1172,11 +1172,6 @@ class MediaStreamManager::GenerateStreamsRequest
   void MaybeConferTransientActivation() {
     DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-    if (!base::FeatureList::IsEnabled(
-            media::kGetDisplayMediaConfersActivation)) {
-      return;
-    }
-
     // We consciously avoid `IsVideoDesktopCaptureMediaType(video_type())`,
     // choosing instead to confer transient activation only if screen-sharing is
     // initiated through getDisplayMedia(). Extending to other screen-sharing
@@ -1254,11 +1249,6 @@ MediaStreamManager::MediaStreamManager(
       return std::make_unique<FakeMediaStreamUIProxy>(
           /*tests_use_fake_render_frame_hosts=*/false);
     });
-  }
-
-  if (base::FeatureList::IsEnabled(media::kUseFakeDeviceForMediaStream)) {
-    base::CommandLine::ForCurrentProcess()->AppendSwitch(
-        switches::kUseFakeDeviceForMediaStream);
   }
 
   DCHECK(audio_system_);

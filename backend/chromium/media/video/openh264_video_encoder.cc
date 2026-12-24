@@ -44,9 +44,7 @@ void SetUpOpenH264Params(VideoCodecProfile profile,
                          const VideoColorSpace& itu_cs,
                          SEncParamExt* params) {
   int threads = GetNumberOfThreadsForSoftwareEncoding(options.frame_size);
-  params->bEnableFrameSkip =
-      base::FeatureList::IsEnabled(kWebCodecsVideoEncoderFrameDrop) &&
-      options.latency_mode == VideoEncoder::LatencyMode::Realtime;
+  params->bEnableFrameSkip = false;
   params->iPaddingFlag = 0;
   params->iComplexityMode = MEDIUM_COMPLEXITY;
   params->iUsageType = options.content_hint == VideoEncoder::ContentHint::Screen

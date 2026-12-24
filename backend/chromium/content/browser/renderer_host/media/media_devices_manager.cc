@@ -328,8 +328,9 @@ class MediaDevicesManager::CacheInfo {
     seq_last_invalidation_ = NewEventSequence();
   }
 
-  // Returns true if the cached result is valid after receiving a new value from
-  // the lower layers (as a result of a low-level enumeration request).
+  // Returns true if the cached result is valid according to the cache policy
+  // after receiving a new value from the lower layers (as a result of a
+  // low-level enumeration request).
   // The result is considered invalid if a new invalidation was received after
   // the low-level enumeration started.
   bool IsLastUpdateValid() const {
@@ -460,6 +461,7 @@ MediaDevicesManager::MediaDevicesManager(
       stop_removed_input_device_cb_(std::move(stop_removed_input_device_cb)),
       ui_input_device_change_cb_(std::move(ui_input_device_change_cb)),
       permission_checker_(std::make_unique<MediaDevicesPermissionChecker>()),
+      cache_infos_(static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes)),
       get_salt_and_origin_cb_(
           base::BindRepeating(&GetMediaDeviceSaltAndOrigin)) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
@@ -467,8 +469,6 @@ MediaDevicesManager::MediaDevicesManager(
   DCHECK(video_capture_manager_.get());
   DCHECK(!stop_removed_input_device_cb_.is_null());
   DCHECK(!ui_input_device_change_cb_.is_null());
-  cache_infos_.resize(
-      static_cast<size_t>(MediaDeviceType::kNumMediaDeviceTypes));
   cache_policies_.fill(CachePolicy::NO_CACHE);
 }
 MediaDevicesManager::~MediaDevicesManager() {
@@ -1548,7 +1548,6 @@ void MediaDevicesManager::OnSaltAndOriginForSubscription(
   bool salt_reset =
       request.last_seen_device_id_salt_ &&
       salt_and_origin.device_id_salt() != request.last_seen_device_id_salt_;
-
   if (devices_changed || salt_reset) {
     MediaDevicesManager::CheckPermissionForDeviceChange(
         subscription_id, render_frame_host_id, type, device_infos,

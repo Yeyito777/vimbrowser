@@ -460,10 +460,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       const base::trace_event::MemoryDumpArgs& args,
       base::trace_event::ProcessMemoryDump* pmd);
 
-  // Called during OnHidden() when we want a suspended player to enter the
-  // paused state after some idle timeout.
-  void ScheduleIdlePauseTimer();
-
   // Returns |true| before HaveFutureData whenever there has been loading
   // progress and we have not been resumed for at least kLoadingToIdleTimeout
   // since then.
@@ -802,10 +798,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Stores the current position state of the media.
   media_session::MediaPosition media_position_state_;
 
-  // Called sometime after the media is suspended in a playing state in
-  // OnFrameHidden(), causing the state to change to paused.
-  base::OneShotTimer background_pause_timer_;
-
   // Records pipeline statistics for describing media capabilities.
   std::unique_ptr<VideoDecodeStatsReporter> video_decode_stats_reporter_;
 
@@ -838,10 +830,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Pipeline media duration overridden by tests.
   std::optional<base::TimeDelta> pipeline_media_duration_for_test_;
-
-  // Whether the video requires a user gesture to resume after it was paused in
-  // the background. Affects the value of ShouldPausePlaybackWhenHidden().
-  bool video_locked_when_paused_when_hidden_ = false;
 
   // Whether embedded media experience is currently enabled.
   bool embedded_media_experience_enabled_ = false;

@@ -484,13 +484,8 @@ void WebMediaPlayerMSCompositor::EnqueueFrame(
     //
     // Use std::max to prevent |dropped_frame_count_| from integer underflow
     // when frames_queued() is 0.
-    if (base::FeatureList::IsEnabled(
-            media::kMediaStreamAccurateDroppedFrameCount)) {
-      dropped_frame_count_ +=
-          std::max<size_t>(rendering_frame_buffer_->frames_queued(), 1u) - 1;
-    } else {
-      dropped_frame_count_ += rendering_frame_buffer_->frames_queued() - 1;
-    }
+    dropped_frame_count_ +=
+        std::max<size_t>(rendering_frame_buffer_->frames_queued(), 1u) - 1;
     rendering_frame_buffer_->Reset();
     pending_frames_info_.clear();
     RenderWithoutAlgorithm(frame, is_copy);
@@ -939,16 +934,9 @@ void WebMediaPlayerMSCompositor::SetCurrentFrame(
                        TRACE_EVENT_SCOPE_THREAD, "Timestamp",
                        frame->timestamp().InMicroseconds());
 
-  if (base::FeatureList::IsEnabled(
-          media::kMediaStreamAccurateDroppedFrameCount)) {
-    // Check if there was a previous frame that wasn't rendered
-    if (current_frame_ && !current_frame_rendered_) {
-      ++dropped_frame_count_;
-    }
-  } else {
-    if (!current_frame_rendered_) {
-      ++dropped_frame_count_;
-    }
+  // Check if there was a previous frame that wasn't rendered
+  if (current_frame_ && !current_frame_rendered_) {
+    ++dropped_frame_count_;
   }
   current_frame_rendered_ = false;
 

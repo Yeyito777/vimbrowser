@@ -231,10 +231,6 @@ void MediaStreamRemoteVideoSource::RemoteVideoSourceDelegate::OnFrame(
       video_frame->set_color_space(color_space);
     }
   }
-  if (base::FeatureList::IsEnabled(media::kWebRTCColorAccuracy) &&
-      !video_frame->ColorSpace().IsValid()) {
-    video_frame->set_color_space(gfx::ColorSpace::CreateREC601());
-  }
 
   // Run render smoothness algorithm only when we don't have to render
   // immediately.

@@ -24,9 +24,7 @@ namespace blink {
 // The kWebRtcUnmuteTracksWhenPacketArrives2 feature is also gated on
 // kMediaStreamTrackEmptyVideoFrameMonitor.
 bool ShouldUnmuteTrackWhenPacketsArrive() {
-  return base::FeatureList::IsEnabled(
-             kMediaStreamTrackEmptyVideoFrameMonitor) &&
-         base::FeatureList::IsEnabled(kWebRtcUnmuteTracksWhenPacketArrives2);
+  return base::FeatureList::IsEnabled(kWebRtcUnmuteTracksWhenPacketArrives2);
 }
 
 RtpReceiverState::RtpReceiverState(

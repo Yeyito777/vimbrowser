@@ -64,10 +64,6 @@ void DefaultDecoderFactory::CreateAudioDecoders(
 
   // DecryptingAudioDecoder is only needed in External Clear Key testing to
   // cover the audio decrypt-and-decode path.
-  if (base::FeatureList::IsEnabled(kExternalClearKeyForTesting)) {
-    audio_decoders->push_back(
-        std::make_unique<DecryptingAudioDecoder>(task_runner, media_log));
-  }
 
 #if BUILDFLAG(ENABLE_PLATFORM_DTS_AUDIO) && BUILDFLAG(IS_WIN)
   audio_decoders->push_back(

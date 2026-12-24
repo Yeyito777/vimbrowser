@@ -103,13 +103,7 @@ EchoCanceller::ApmLocation EchoCanceller::GetApmLocation() const {
   if (type_ == Type::kPeerConnection || type_ == Type::kPlatformProvided) {
     return ApmLocation::kRenderer;
   }
-  if (type_ == Type::kChromeWide || type_ == Type::kLoopbackBased) {
-    return ApmLocation::kAudioService;
-  }
-  if (media::IsChromeWideEchoCancellationEnabled()) {
-    return ApmLocation::kAudioService;
-  }
-  return ApmLocation::kRenderer;
+  return ApmLocation::kAudioService;
 }
 
 const char* EchoCanceller::ToString() const {
@@ -130,19 +124,10 @@ const char* EchoCanceller::ToString() const {
 // static
 EchoCanceller::Type EchoCanceller::GetPreferredAec(
     int available_platform_effects) {
-  if (media::IsSystemLoopbackAsAecReferenceForcedOn()) {
-    return Type::kLoopbackBased;
-  }
   if (IsPlatformAecAvailable(available_platform_effects)) {
-    // Platform AEC effect is only exposed on the platforms where platform echo
-    // cancellation is either a default behavior or enforced via a feature flag,
-    // see media::IsSystemEchoCancellationEnforced().
     return Type::kPlatformProvided;
   }
-  if (media::IsChromeWideEchoCancellationEnabled()) {
-    return Type::kChromeWide;
-  }
-  return Type::kPeerConnection;
+  return Type::kChromeWide;
 }
 
 // static

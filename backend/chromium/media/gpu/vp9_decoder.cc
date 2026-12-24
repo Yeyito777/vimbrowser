@@ -292,10 +292,8 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
     DCHECK(!new_pic_size.IsEmpty());
 
     bool is_color_space_change = false;
-    if (base::FeatureList::IsEnabled(kAVDColorSpaceChanges)) {
-      is_color_space_change = new_color_space.IsSpecified() &&
-                              new_color_space != picture_color_space_;
-    }
+    is_color_space_change = new_color_space.IsSpecified() &&
+                            new_color_space != picture_color_space_;
 
     const bool is_pic_size_different = new_pic_size != pic_size_;
     const bool is_pic_size_larger = new_pic_size.width() > pic_size_.width() ||

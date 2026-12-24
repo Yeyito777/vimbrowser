@@ -85,9 +85,7 @@ base::span<const VideoCodecProfile> GetSupportedVideoCodecProfiles() {
             H264PROFILE_HIGH,
         };
 #if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-        if (base::FeatureList::IsEnabled(kPlatformHEVCEncoderSupport)) {
-          profiles.push_back(HEVCPROFILE_MAIN);
-        }
+        profiles.push_back(HEVCPROFILE_MAIN);
 #endif  // BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
         return profiles;
       }());

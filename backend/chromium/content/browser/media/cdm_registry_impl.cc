@@ -127,78 +127,6 @@ bool IsEnabled(CdmInfo::Status status) {
          status == CdmInfo::Status::kCommandLineOverridden;
 }
 
-// Returns a CdmCapability with codecs specified on command line. Returns null
-// if kOverrideHardwareSecureCodecsForTesting was not specified or not valid
-// codecs specified.
-std::optional<media::CdmCapability>
-GetHardwareSecureCapabilityOverriddenFromCommandLine() {
-  auto* command_line = base::CommandLine::ForCurrentProcess();
-  if (!command_line || !command_line->HasSwitch(
-                           switches::kOverrideHardwareSecureCodecsForTesting)) {
-    return std::nullopt;
-  }
-
-  auto overridden_codecs_string = command_line->GetSwitchValueASCII(
-      switches::kOverrideHardwareSecureCodecsForTesting);
-  const auto overridden_codecs =
-      base::SplitStringPiece(overridden_codecs_string, ",",
-                             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
-
-  // As the command line switch does not include profiles, specify {} to
-  // indicate that all relevant profiles should be considered supported.
-  std::vector<media::AudioCodec> audio_codecs;
-  media::CdmCapability::VideoCodecMap video_codecs;
-  const media::VideoCodecInfo kAllProfiles;
-  const media::VideoCodecInfo kAllProfilesNoClearLead = {{}, false};
-  for (const auto& codec : overridden_codecs) {
-    if (codec == "vp8") {
-      video_codecs.emplace(media::VideoCodec::kVP8, kAllProfiles);
-    } else if (codec == "vp9") {
-      video_codecs.emplace(media::VideoCodec::kVP9, kAllProfiles);
-    } else if (codec == "avc1") {
-      video_codecs.emplace(media::VideoCodec::kH264, kAllProfiles);
-    } else if (codec == "hevc") {
-      video_codecs.emplace(media::VideoCodec::kHEVC, kAllProfiles);
-    } else if (codec == "dolbyvision") {
-      video_codecs.emplace(media::VideoCodec::kDolbyVision, kAllProfiles);
-    } else if (codec == "av01") {
-      video_codecs.emplace(media::VideoCodec::kAV1, kAllProfiles);
-    } else if (codec == "vp8-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kVP8, kAllProfilesNoClearLead);
-    } else if (codec == "vp9-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kVP9, kAllProfilesNoClearLead);
-    } else if (codec == "avc1-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kH264, kAllProfilesNoClearLead);
-    } else if (codec == "hevc-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kHEVC, kAllProfilesNoClearLead);
-    } else if (codec == "dolbyvision-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kDolbyVision,
-                           kAllProfilesNoClearLead);
-    } else if (codec == "av01-no-clearlead") {
-      video_codecs.emplace(media::VideoCodec::kAV1, kAllProfilesNoClearLead);
-    } else if (codec == "mp4a") {
-      audio_codecs.push_back(media::AudioCodec::kAAC);
-    } else if (codec == "vorbis") {
-      audio_codecs.push_back(media::AudioCodec::kVorbis);
-    } else {
-      DVLOG(1) << "Unsupported codec specified on command line: " << codec;
-    }
-  }
-
-  if (video_codecs.empty()) {
-    DVLOG(1) << "No codec codec specified on command line";
-    return std::nullopt;
-  }
-
-  // Overridden codecs assume CENC and temporary session support.
-  // The EncryptedMediaSupportedTypesWidevineHwSecureTest tests depend
-  // on 'cbcs' not being supported.
-  return media::CdmCapability(std::move(audio_codecs), std::move(video_codecs),
-                              {media::EncryptionScheme::kCenc},
-                              {media::CdmSessionType::kTemporary},
-                              base::Version("0.1.0.0"));
-}
-
 
 }  // namespace
 
@@ -353,36 +281,6 @@ CdmRegistryImpl::GetCapability(const std::string& key_system,
   DVLOG(2) << __func__ << ": key_system=" << key_system
            << ", robustness=" << robustness;
   using Status = CdmInfo::Status;
-
-  if (robustness == CdmInfo::Robustness::kHardwareSecure) {
-#if !BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-    if (!media::IsHardwareSecureDecryptionEnabled()) {
-      DVLOG(1) << "Hardware secure decryption disabled";
-      return {std::nullopt, Status::kHardwareSecureDecryptionDisabled};
-    }
-#endif  // !BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-
-    // Secure codecs override takes precedence over other checks.
-    auto overridden_capability =
-        GetHardwareSecureCapabilityOverriddenFromCommandLine();
-    if (overridden_capability) {
-      DVLOG(1) << "Hardware secure codecs overridden from command line";
-      return {overridden_capability, Status::kCommandLineOverridden};
-    }
-
-    // Hardware secure video codecs need hardware video decoder support.
-    // TODO(xhwang): Make sure this check is as close as possible to the check
-    // in the render process. For example, also check check GPU features like
-    // GPU_FEATURE_TYPE_ACCELERATED_VIDEO_DECODE.
-    auto* command_line = base::CommandLine::ForCurrentProcess();
-    if (command_line &&
-        command_line->HasSwitch(switches::kDisableAcceleratedVideoDecode)) {
-      DVLOG(1) << "Hardware security not supported because accelerated video "
-                  "decode disabled";
-      return {std::nullopt, Status::kAcceleratedVideoDecodeDisabled};
-    }
-
-  }
 
   auto cdm_info = GetCdmInfo(key_system, robustness);
   if (!cdm_info) {

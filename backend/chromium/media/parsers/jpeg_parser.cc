@@ -10,10 +10,7 @@
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
 #include "base/containers/span_reader.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
-#include "media/base/media_switches.h"
-#include "media/parsers/parse_jpeg_wrapper.h"
 
 #define READ_U8_OR_RETURN_FALSE(out)                                       \
   do {                                                                     \
@@ -534,8 +531,8 @@ static bool ParseSOI(base::span<const uint8_t> buffer,
   return true;
 }
 
-bool ParseJpegPictureLegacy(base::span<const uint8_t> buffer,
-                            JpegParseResult* result) {
+bool ParseJpegPicture(base::span<const uint8_t> buffer,
+                      JpegParseResult* result) {
   DCHECK(result);
 
   auto reader = base::SpanReader(buffer);
@@ -570,15 +567,6 @@ bool ParseJpegPictureLegacy(base::span<const uint8_t> buffer,
   result->data = result->data.first(base::checked_cast<size_t>(scan_data_size));
   result->image_size = eoi_end_ptr - buffer.data();
   return true;
-}
-
-bool ParseJpegPicture(base::span<const uint8_t> buffer,
-                      JpegParseResult* result) {
-  CHECK(result);
-  if (base::FeatureList::IsEnabled(kUseRustJpegParser)) {
-    return ParseJpegPictureRust(buffer, result);
-  }
-  return ParseJpegPictureLegacy(buffer, result);
 }
 
 bool JpegParseResult::operator==(const JpegParseResult& other) const {

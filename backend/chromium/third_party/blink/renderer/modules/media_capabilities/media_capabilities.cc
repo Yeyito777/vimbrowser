@@ -121,8 +121,7 @@ bool UseGpuFactoriesForPowerEfficient(
   if (key_system_access)
     return false;
 
-  return base::FeatureList::IsEnabled(
-      media::kMediaCapabilitiesQueryGpuFactories);
+  return true;
 }
 
 // Utility function that will create a MediaCapabilitiesDecodingInfo object with

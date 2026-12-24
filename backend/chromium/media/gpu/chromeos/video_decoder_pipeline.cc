@@ -101,8 +101,6 @@ size_t EstimateRequiredRendererPipelineBuffers(bool low_delay,
   } else if (use_protected) {
     return kExpectedNonLatencyPipelineDepthSecure;
 #endif
-  } else if (base::FeatureList::IsEnabled(kReduceHardwareVideoDecoderBuffers)) {
-    return kReducedNonLatencyPipelineDepth;
   } else {
     return kExpectedNonLatencyPipelineDepth;
   }

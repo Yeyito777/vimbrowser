@@ -54,7 +54,7 @@ enum class MediaEngagementClearReason {
 
 // static
 bool MediaEngagementService::IsEnabled() {
-  return base::FeatureList::IsEnabled(media::kRecordMediaEngagementScores);
+  return true;
 }
 
 // static
@@ -249,14 +249,6 @@ bool MediaEngagementService::HasHighEngagement(
     return true;
   }
 
-  if (base::FeatureList::IsEnabled(media::kMediaEngagementHTTPSOnly)) {
-    DCHECK(!has_high_engagement || (origin.scheme() == url::kHttpsScheme));
-  }
-
-  if (!base::FeatureList::IsEnabled(media::kPreloadMediaEngagementData)) {
-    return false;
-  }
-
   if (score.visits() >= MediaEngagementScore::GetScoreMinVisits()) {
     return false;
   }
@@ -322,8 +314,6 @@ Profile* MediaEngagementService::profile() const {
 
 bool MediaEngagementService::ShouldRecordEngagement(
     const url::Origin& origin) const {
-  if (base::FeatureList::IsEnabled(media::kMediaEngagementHTTPSOnly))
-    return origin.scheme() == url::kHttpsScheme;
 
   return (origin.scheme() == url::kHttpsScheme ||
           origin.scheme() == url::kHttpScheme);
@@ -348,11 +338,6 @@ std::vector<MediaEngagementScore> MediaEngagementService::GetAllStoredScores()
         url::Origin::Create(GURL(site.primary_pattern.ToString()));
     if (origin.opaque()) {
       NOTREACHED();
-    }
-
-    if (base::FeatureList::IsEnabled(media::kMediaEngagementHTTPSOnly) &&
-        origin.scheme() != url::kHttpsScheme) {
-      continue;
     }
 
     const auto& result = filtered_results.find(origin);

@@ -27,11 +27,6 @@ class PLATFORM_EXPORT RTCVideoEncoderFactory
  public:
   explicit RTCVideoEncoderFactory(
       media::GpuVideoAcceleratorFactories* gpu_factories);
-  // Temporary constructor that is used to log codecs that potentially can be HW
-  // accelerated regardless of the state of feature flags. Please note that this
-  // constructor must only be used for the purpose of logging.
-  RTCVideoEncoderFactory(media::GpuVideoAcceleratorFactories* gpu_factories,
-                         bool override_disabled_profiles);
   RTCVideoEncoderFactory(const RTCVideoEncoderFactory&) = delete;
   RTCVideoEncoderFactory& operator=(const RTCVideoEncoderFactory&) = delete;
   ~RTCVideoEncoderFactory() override;
@@ -45,21 +40,12 @@ class PLATFORM_EXPORT RTCVideoEncoderFactory
       const webrtc::SdpVideoFormat& format,
       std::optional<std::string> scalability_mode) const override;
 
-  // Some platforms don't allow hardware encoding for certain profiles. Tests
-  // exercising VP9 or AV1 likely want to clear this list.
-  void clear_disabled_profiles_for_testing() { disabled_profiles_.clear(); }
-
  private:
   void CheckAndWaitEncoderSupportStatusIfNeeded() const;
 
   raw_ptr<media::GpuVideoAcceleratorFactories> gpu_factories_;
 
   GpuCodecSupportWaiter gpu_codec_support_waiter_;
-
-  // List of profiles that RTCVideoEncoderFactory will refuse to create an
-  // encoder for even if the underlying GPU factories has support.
-  std::vector<media::VideoCodecProfile> disabled_profiles_
-      ALLOW_DISCOURAGED_TYPE("Matches webrtc API");
 };
 
 }  // namespace blink

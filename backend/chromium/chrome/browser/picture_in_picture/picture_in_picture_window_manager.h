@@ -37,7 +37,6 @@ class Display;
 #if !BUILDFLAG(IS_ANDROID)
 class PictureInPictureOcclusionTracker;
 class PictureInPictureWindow;
-class ScopedDisallowPictureInPicture;
 class ScopedTuckPictureInPicture;
 
 namespace views {
@@ -202,19 +201,6 @@ class PictureInPictureWindowManager {
   // window.
   PictureInPictureOcclusionTracker* GetOcclusionTracker();
 
-  // Returns true if a file dialog opened by `owner_web_contents` should create
-  // a `ScopedDisallowPictureInPicture` to block picture-in-picture.
-  bool ShouldFileDialogBlockPictureInPicture(
-      content::WebContents* owner_web_contents);
-
-  // Called by `ScopedDisallowPictureInPicture` to block picture-in-picture
-  // windows from opening, as well as close any existing picture-in-picture
-  // windows.
-  void OnScopedDisallowPictureInPictureCreated(
-      base::PassKey<ScopedDisallowPictureInPicture>);
-  void OnScopedDisallowPictureInPictureDestroyed(
-      base::PassKey<ScopedDisallowPictureInPicture>);
-
   // Called by a picture-in-picture window (either video picture-in-picture or
   // document picture-in-picture) when it is opened. This allows us to
   // communicate directly with the window for things that can't be handled
@@ -241,10 +227,6 @@ class PictureInPictureWindowManager {
   // due to a ScopedTuckPictureInPicture object existing).
   bool IsPictureInPictureForceTucked() const;
 #endif
-
-  // Returns true if picture-in-picture is currently disabled (e.g. due to a
-  // ScopedDisallowPictureInPicture object existing).
-  bool IsPictureInPictureDisabled() const;
 
 #if BUILDFLAG(IS_MAC)
   // Called when any browser window has entered fullscreen. This gives the
@@ -275,23 +257,6 @@ class PictureInPictureWindowManager {
   friend struct base::DefaultSingletonTraits<PictureInPictureWindowManager>;
   class VideoWebContentsObserver;
   class DocumentWebContentsObserver;
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(PictureInPictureDisallowedType)
-  enum class PictureInPictureDisallowedType {
-    // An existing picture-in-picture window was closed because we started
-    // disallowing picture-in-picture windows.
-    kExistingWindowClosed = 0,
-
-    // A new picture-in-picture window was closed because it was created while
-    // we were already disallowing picture-in-picture windows.
-    kNewWindowClosed = 1,
-
-    kMaxValue = kNewWindowClosed,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/media/enums.xml:PictureInPictureDisallowedTypeEnum)
 
 #if !BUILDFLAG(IS_ANDROID)
   // These values are persisted to logs. Entries should not be renumbered and
@@ -342,10 +307,6 @@ class PictureInPictureWindowManager {
       const blink::mojom::PictureInPictureWindowOptions& pip_options,
       const display::Display& display);
 
-  // Records whether a new or existing picture-in-picture window was closed due
-  // to an existing ScopedDisallowPictureInPicture.
-  void RecordPictureInPictureDisallowed(PictureInPictureDisallowedType type);
-
   // Records whether a new or existing picture-in-picture window was tucked due
   // to an existing ScopedTuckPictureInPicture.
   void RecordPictureInPictureTucked(PictureInPictureTuckedType type);
@@ -372,11 +333,6 @@ class PictureInPictureWindowManager {
   std::unique_ptr<DocumentWebContentsObserver> document_web_contents_observer_;
 #if !BUILDFLAG(IS_ANDROID)
   std::unique_ptr<PictureInPictureOcclusionTracker> occlusion_tracker_;
-
-  // The number of `ScopedDisallowPictureInPicture` objects currently in
-  // existence. If at least one exists, then picture-in-picture windows will be
-  // blocked.
-  uint32_t number_of_existing_scoped_disallow_picture_in_pictures_ = 0;
 
   // True if we're currently calculating document pip's initial size. Used to
   // determine whether we should record the

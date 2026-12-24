@@ -37,7 +37,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/trace_event/trace_event.h"
-#include "media/audio/audio_features.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_glitch_info.h"
 #include "third_party/blink/public/common/features.h"
@@ -438,36 +437,10 @@ AudioDestination::AudioDestination(
     }
   }
 
-  if (!base::FeatureList::IsEnabled(
-          ::features::kWebAudioRemoveAudioDestinationResampler) &&
-      context_sample_rate_ != web_audio_device_->SampleRate()) {
-    const double scale_factor =
-        context_sample_rate_ / web_audio_device_->SampleRate();
-    SendLogMessage(__func__,
-                   String::Format("=> (resampling from %0.f Hz to %0.f Hz)",
-                                  context_sample_rate.value(),
-                                  web_audio_device_->SampleRate()));
-
-    resampler_ = std::make_unique<MediaMultiChannelResampler>(
-        number_of_output_channels, scale_factor, render_quantum_frames,
-        CrossThreadBindRepeating(&AudioDestination::ProvideResamplerInput,
-                                 CrossThreadUnretained(this)));
-    resampler_bus_ =
-        media::AudioBus::CreateWrapper(render_bus_->NumberOfChannels());
-    resampler_bus_->set_frames(render_bus_->length());
-    for (unsigned int i = 0; i < render_bus_->NumberOfChannels(); ++i) {
-      // TODO(crbug.com/375449662): Spanify `AudioChannel::MuteableData`.
-      resampler_bus_->SetChannelData(
-          i, UNSAFE_TODO(base::span(
-                 render_bus_->Channel(i)->MutableData(),
-                 base::checked_cast<size_t>(render_bus_->length()))));
-    }
-  } else {
-    SendLogMessage(
-        __func__,
-        String::Format("=> (no resampling: context sample rate set to %0.f Hz)",
-                       context_sample_rate_));
-  }
+  SendLogMessage(
+      __func__,
+      String::Format("=> (no resampling: context sample rate set to %0.f Hz)",
+                     context_sample_rate_));
 }
 
 void AudioDestination::SetDeviceState(DeviceState state) {

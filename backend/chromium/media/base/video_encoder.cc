@@ -29,13 +29,6 @@ const char* GetContentHintName(VideoEncoder::ContentHint content_hint) {
 
 }  // namespace
 
-uint8_t GetDefaultVideoEncoderDropFrameThreshold() {
-  // This function is to be invoked only in WebCodecs usage.
-  // The drop frame threshold is the same as WebRTC.
-  // https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
-  return base::FeatureList::IsEnabled(kWebCodecsVideoEncoderFrameDrop) ? 30 : 0;
-}
-
 uint32_t GetDefaultVideoEncodeBitrate(gfx::Size frame_size,
                                       uint32_t framerate) {
   // Let's default to 2M bps for HD at 30 fps.

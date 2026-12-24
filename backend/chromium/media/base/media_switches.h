@@ -43,7 +43,6 @@ MEDIA_EXPORT extern const char kAudioBufferSize[];
 MEDIA_EXPORT extern const char kAutoGrantCapturedSurfaceControlPrompt[];
 MEDIA_EXPORT extern const char kAutoplayPolicy[];
 MEDIA_EXPORT extern const char kClearKeyCdmPathForTesting[];
-MEDIA_EXPORT extern const char kDisableAcceleratedMjpegDecode[];
 MEDIA_EXPORT extern const char kDisableAudioInput[];
 MEDIA_EXPORT extern const char kDisableAudioOutput[];
 MEDIA_EXPORT extern const char kDisableBackgroundMediaSuspend[];
@@ -56,7 +55,6 @@ MEDIA_EXPORT extern const char kMSEAudioBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMSEVideoBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMuteAudio[];
 MEDIA_EXPORT extern const char kOverrideEnabledCdmInterfaceVersion[];
-MEDIA_EXPORT extern const char kOverrideHardwareSecureCodecsForTesting[];
 MEDIA_EXPORT extern const char kReportVp9AsAnUnsupportedMimeType[];
 MEDIA_EXPORT extern const char
     kUnsafelyAllowProtectedMediaIdentifierForDomain[];
@@ -68,14 +66,11 @@ MEDIA_EXPORT extern const char kVideoThreads[];
 MEDIA_EXPORT extern const char kAudioCodecsFromEDID[];
 #endif  // BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
 
-
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FREEBSD) || \
     BUILDFLAG(IS_SOLARIS)
 MEDIA_EXPORT extern const char kAlsaInputDevice[];
 MEDIA_EXPORT extern const char kAlsaOutputDevice[];
 #endif  // BUILDFLAG(IS_LINUX) || ...
-
 
 #if BUILDFLAG(USE_CRAS)
 MEDIA_EXPORT extern const char kSystemAecEnabled[];
@@ -98,243 +93,33 @@ namespace media {
 // All features in alphabetical order. The features should be documented
 // alongside the definition of their values in the .cc file.
 
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAudioDucking);
-MEDIA_EXPORT extern const base::FeatureParam<int> kAudioDuckingAttenuation;
-
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAudioFocusDuckFlash);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoPictureInPictureForVideoPlayback);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoPictureInPictureSurveys);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoplayBypassForMicCamera);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoplayDisableSettings);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAVDColorSpaceChanges);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(
-    kBrowserInitiatedAutomaticPictureInPictureDryRun);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kCdmHostVerification);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kContextMenuCopyVideoFrame);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kContextMenuSaveVideoFrameAs);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kContextMenuSearchForVideoFrame);
-#if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kChromeWideEchoCancellation);
-#endif  // BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-
-#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSystemLoopbackAsAecReference);
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kSystemLoopbackAsAecReferenceForcedOn;
-MEDIA_EXPORT extern const base::FeatureParam<int> kAddedProcessingDelayMs;
-MEDIA_EXPORT extern const base::FeatureParam<int> kAecDelayNumFilters;
-#endif  // BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
-
-#if (BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN))
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnforceSystemEchoCancellation);
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kEnforceSystemEchoCancellationAllowAgcInTandem;
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kEnforceSystemEchoCancellationAllowNsInTandem;
-#endif
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kD3D11VideoDecoderForceSingleTexture);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kD3D11VideoDecoderUseSharedHandle);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kDedicatedMediaServiceThread);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kDeferAudioFocusUntilAudible);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kDocumentPictureInPictureNavigation);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kDocumentPictureInPictureAnimateResize);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kDocumentPictureInPictureCapture);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnableTabMuting);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kExternalClearKeyForTesting);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kFailUrlProvisionFetcherForTesting);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kFallbackAfterDecodeError);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kFileDialogsBlockPictureInPicture);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kFileDialogsTuckPictureInPicture);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kGetDisplayMediaConfersActivation);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kGlobalMediaControlsAutoDismiss);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kGlobalMediaControlsSeamlessTransfer);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareMediaKeyHandling);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareSecureDecryption);
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kHardwareSecureDecryptionForceSupportClearLead;
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareSecureDecryptionExperiment);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareSecureDecryptionFallback);
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kHardwareSecureDecryptionFallbackPerSite;
-MEDIA_EXPORT extern const base::FeatureParam<int>
-    kHardwareSecureDecryptionFallbackMinDisablingDays;
-MEDIA_EXPORT extern const base::FeatureParam<int>
-    kHardwareSecureDecryptionFallbackMaxDisablingDays;
-MEDIA_EXPORT extern const base::FeatureParam<bool>
-    kHardwareSecureDecryptionFallbackOnHardwareContextReset;
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareSecureDecryptionAv1);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareSecureDecryptionVp9);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kInternalMediaSession);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kOnDeviceWebSpeech);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kOnDeviceWebSpeechGeminiNano);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaption);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionAutomaticLanguageDownload);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionRightClick);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionLogFlickerRate);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionExperimentalLanguages);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionUseGreedyTextStabilizer);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaptionUseWaitK);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLogSodaLoadFailures);
-#if BUILDFLAG(IS_MAC)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMacCatapLoopbackAudioForScreenShare);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseSCContentSharingPicker);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kApplicationAudioCaptureMac);
-#endif  // BUILDFLAG(IS_MAC)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaCapabilitiesQueryGpuFactories);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaCapabilitiesWithParameters);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoplayPoliciesAndroid);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaEngagementBypassAutoplayPolicies);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaEngagementHTTPSOnly);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaOptimizer);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kOverlayFullscreenVideo);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPauseBackgroundTimer);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPictureInPictureOcclusionTracking);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPictureInPictureShowWindowAnimation);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVideoPipDisplaySmoothnessOptimization);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(
-    kVideoPipForceTrustedForMediaPlaybackForTesting);
-
-// Enables extended video bitstream validation for H.264 and H.265.
-// Remove after M149, once we're sure that this doesn't break anyone.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kExtendedVideoBitstreamValidation);
 
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformAudioEncoder);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnableRtcpReporting);
 #if BUILDFLAG(ENABLE_PLATFORM_HEVC)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformHEVCDecoderSupport);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformHEVCEncoderSupport);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID)
 #endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
-#if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaRecorderHEVCSupport);
-#endif  // BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlaybackSpeedButton);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPreloadMediaEngagementData);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPreloadMetadataSuspend);
-#if BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPulseaudioLoopbackForScreenShare);
-#endif  // BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kRecordMediaEngagementScores);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kRecordWebAudioEngagement);
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kReduceHardwareVideoDecoderBuffers);
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kResumeBackgroundVideo);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kRevokeMediaSourceObjectURLOnAttach);
-#if BUILDFLAG(ENABLE_SYMPHONIA)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSymphoniaAudioDecoding);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSymphoniaMp3Decoding);
-#endif
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSpeakerChangeDetection);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSpecCompliantCanPlayThrough);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kSuspendMediaForFrozenFrames);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUnifiedAutoplay);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseAndroidOverlayForSecureOnly);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseFakeDeviceForMediaStream);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaStreamAccurateDroppedFrameCount);
 #if BUILDFLAG(IS_LINUX)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kAcceleratedVideoDecodeLinux);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAcceleratedVideoDecodeLinuxGL);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kAcceleratedVideoEncodeLinux);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiIgnoreDriverChecks);
 #endif  // BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiOnNvidiaGPUs);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiLowPowerEncoderGen9x);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiVideoMinResolutionForPerformance);
 #if defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiH264SWBitrateController);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiAV1TemporalLayerHWEncoding);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVaapiVp9SModeHWEncoding);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kVSyncMjpegDecoding);
 #endif  // defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kV4L2H264TemporalLayerHWEncoding);
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVideoBlitColorAccuracy);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebCodecsDecoderFlushOptimizations);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebCodecsVideoEncoderFrameDrop);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebRTCHardwareVideoEncoderFrameDrop);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebRTCColorAccuracy);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kWebrtcMediaCapabilitiesParameters);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kWidevinePersistentLicenseSupport);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kResolutionBasedDecoderPriority);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMatchSourceAudioChannelLayout);
-
 
 #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kChromeOSHWVBREncoding);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLimitConcurrentDecoderInstances);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseSequencedTaskRunnerForVEA);
 #if defined(ARCH_CPU_ARM_FAMILY)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseGLForScaling);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kPreferGLImageProcessor);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPreferSoftwareMT21);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnableProtectedVulkanDetiling);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnableArmHwdrm10bitOverlays);
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kEnableArmHwdrm);
-#endif  // BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
 #endif  // defined(ARCH_CPU_ARM_FAMILY)
 #endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 
-#if BUILDFLAG(ENABLE_OPENH264)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kOpenH264SoftwareEncoder);
-#endif  // BUILDFLAG(ENABLE_OPENH264)
-
-
-#if BUILDFLAG(ENABLE_PLATFORM_ENCRYPTED_DOLBY_VISION)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformEncryptedDolbyVision);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(
-    kAllowClearDolbyVisionInMseWhenPlatformEncryptedDvEnabled);
-#endif
-
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseSequencedTaskRunnerForMediaService);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseSequencedTaskRunnerForMojoVEAProvider);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseTaskRunnerForMojoVEAService);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseTaskRunnerForMojoAudioDecoderService);
-
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kVideoDecodeBatching);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(
-    kClearPipCachedBoundsWhenPermissionPromptVisible);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseWindowBoundsForPip);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaLogToConsole);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAomVpxUsePresentationThreadType);
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kUseRustJpegParser);
-
-
-
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kRenderMutedAudio);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPauseMutedBackgroundAudio);
-
-// Enable experimental headless captions.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHeadlessLiveCaption);
-
-// If enabled, Glic will start captioning as soon as a profile is loaded.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kHeadlessCaptionEarlyStart);
-
-// If enabled, chrome would inform Glic once it starts trasncribing, if Glic
-// requested to be informed.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaTrasncriptsFlagInPageMetadata);
-
-// Enable site-specific media link helpers.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kMediaLinkHelpers);
-
-// Enables showing auto picture-in-picture permission details in page info.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kAutoPictureInPicturePageInfoDetails);
-
-// Causes the AVC parser to output Treats H.264 SEI recovery points with a
-// `recovery_frame_cnt=0` as keyframes.
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kParseSEIRecoveryPoints);
 
 // Based on a |command_line| and the current platform, returns the effective
 // autoplay policy. In other words, it will take into account the default policy
@@ -344,41 +129,19 @@ MEDIA_EXPORT BASE_DECLARE_FEATURE(kParseSEIRecoveryPoints);
 MEDIA_EXPORT std::string GetEffectiveAutoplayPolicy(
     const base::CommandLine& command_line);
 
-MEDIA_EXPORT bool IsChromeWideEchoCancellationEnabled();
-
 #if BUILDFLAG(IS_MAC)
 MEDIA_EXPORT bool IsMacCatapSystemLoopbackCaptureSupported();
 MEDIA_EXPORT bool IsMacSckSystemLoopbackCaptureSupported();
 #endif
 
-
 // Returns true if system audio loopback capture is implemented for the current
 // OS.
 MEDIA_EXPORT bool IsSystemLoopbackCaptureSupported();
 
-// Returns true if application audio loopback capture is implemented for the
-// current OS.
-MEDIA_EXPORT bool IsApplicationLoopbackCaptureSupported();
-
 // Returns true if loopback-based AEC can be used for audio input streams that
 // are configured to do so.
 MEDIA_EXPORT bool IsSystemLoopbackAsAecReferenceEnabled();
-// Returns true if loopback-based AEC is enabled and its usage is forced, which
-// means that loopback-based AEC will be used instead of chrome-wide AEC.
-MEDIA_EXPORT bool IsSystemLoopbackAsAecReferenceForcedOn();
-#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
-MEDIA_EXPORT base::TimeDelta GetAecAddedDelay();
-MEDIA_EXPORT int GetAecDelayNumFilters();
-#endif
-MEDIA_EXPORT bool IsSystemEchoCancellationEnforced();
-MEDIA_EXPORT bool IsSystemEchoCancellationEnforcedAndAllowAgcInTandem();
-MEDIA_EXPORT bool IsSystemEchoCancellationEnforcedAndAllowNsInTandem();
-MEDIA_EXPORT bool IsDedicatedMediaServiceThreadEnabled(
-    gl::ANGLEImplementation impl);
-MEDIA_EXPORT bool IsHardwareSecureDecryptionEnabled();
-MEDIA_EXPORT bool IsVideoCaptureAcceleratedJpegDecodingEnabled();
 MEDIA_EXPORT bool IsRestrictOwnAudioSupported();
-
 
 // Return bitmask of audio formats supported by EDID.
 MEDIA_EXPORT uint32_t GetPassthroughAudioFormats();

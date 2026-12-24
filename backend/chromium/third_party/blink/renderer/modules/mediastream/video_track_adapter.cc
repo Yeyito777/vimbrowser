@@ -39,24 +39,7 @@
 
 namespace blink {
 
-// Enabled-by-default, but exists as a kill-switch.
-// TODO(crbug.com/430230403): Remove this flag once it has been in stable for a
-// few milestones.
-BASE_FEATURE(kScaleFrameForGetDisplayMedia, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, prevents a source from being automatically muted if it is not
-// producing frames.
-// TODO(https://crbug.com/449931560): Remove this flag.
-BASE_FEATURE(kMediaStreamTrackEmptyVideoFrameMonitor,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
-
-// Amount of frame intervals to wait before considering the source as muted, for
-// the first frame and under normal conditions, respectively. First frame might
-// take longer to arrive due to source startup.
-const float kFirstFrameTimeoutInFrameIntervals = 100.0f;
-const float kNormalFrameTimeoutInFrameIntervals = 25.0f;
 
 // |kMaxDeltaDeviationFactor| is used to determine |max_delta_deviation_| which
 // specifies the allowed deviation from |target_delta_| before dropping a frame.
@@ -251,9 +234,6 @@ class VideoTrackAdapter::VideoFrameResolutionAdapter
 
   bool IsEmpty() const;
 
-  // Sets frame rate to 0.0 if frame monitor has detected muted state.
-  void ResetFrameRate();
-
  private:
   virtual ~VideoFrameResolutionAdapter();
   friend class ThreadSafeRefCounted<VideoFrameResolutionAdapter>;
@@ -444,8 +424,7 @@ void VideoTrackAdapter::VideoFrameResolutionAdapter::DeliverFrame(
 
   // For screen capture tracks, we scale the frame to the desired size without
   // cropping to not to lose any information.
-  if (base::FeatureList::IsEnabled(kScaleFrameForGetDisplayMedia) &&
-      is_video_desktop_capture_type_) {
+  if (is_video_desktop_capture_type_) {
     gfx::Rect region_in_frame = ComputeLetterboxRect(
         gfx::Rect(desired_size), video_frame->visible_rect().size());
     desired_size = region_in_frame.size();
@@ -635,32 +614,17 @@ void VideoTrackAdapter::VideoFrameResolutionAdapter::MaybeUpdateTracksFormat(
   }
 }
 
-void VideoTrackAdapter::VideoFrameResolutionAdapter::ResetFrameRate() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(video_sequence_checker_);
-  for (const auto& callback : callbacks_) {
-    callback.second.settings_callback.Run(
-        track_settings_.frame_size, 0.0,
-        track_settings_.metadata_frame_source_size,
-        track_settings_.device_scale_factor);
-  }
-}
-
 VideoTrackAdapter::VideoTrackAdapter(
     scoped_refptr<base::SequencedTaskRunner> video_task_runner,
     bool is_video_desktop_capture_type)
     : video_task_runner_(video_task_runner),
       is_video_desktop_capture_type_(is_video_desktop_capture_type),
-      renderer_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
-      muted_state_(false),
-      frame_counter_(0),
-      old_frame_counter_snapshot_(0),
-      source_frame_rate_(0.0f) {
+      renderer_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()) {
   DCHECK(video_task_runner);
 }
 
 VideoTrackAdapter::~VideoTrackAdapter() {
   DCHECK(adapters_.empty());
-  DCHECK(!monitoring_frame_rate_timer_);
 }
 
 void VideoTrackAdapter::AddTrack(
@@ -739,33 +703,6 @@ void VideoTrackAdapter::ReconfigureTrack(
                           settings));
 }
 
-void VideoTrackAdapter::StartFrameMonitoring(
-    double source_frame_rate,
-    const OnMutedCallback& on_muted_callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (base::FeatureList::IsEnabled(kMediaStreamTrackEmptyVideoFrameMonitor)) {
-    return;
-  }
-  VideoTrackAdapter::OnMutedCallback bound_on_muted_callback =
-      base::BindPostTaskToCurrentDefault(on_muted_callback);
-  PostCrossThreadTask(
-      *video_task_runner_, FROM_HERE,
-      CrossThreadBindOnce(
-          &VideoTrackAdapter::StartFrameMonitoringOnVideoTaskRunner,
-          WrapRefCounted(this),
-          CrossThreadBindRepeating(std::move(bound_on_muted_callback)),
-          source_frame_rate));
-}
-
-void VideoTrackAdapter::StopFrameMonitoring() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  PostCrossThreadTask(
-      *video_task_runner_, FROM_HERE,
-      CrossThreadBindOnce(
-          &VideoTrackAdapter::StopFrameMonitoringOnVideoTaskRunner,
-          WrapRefCounted(this)));
-}
-
 void VideoTrackAdapter::SetSourceFrameSize(const gfx::Size& source_frame_size) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   PostCrossThreadTask(
@@ -836,41 +773,6 @@ bool VideoTrackAdapter::CalculateDesiredSize(
   return true;
 }
 
-void VideoTrackAdapter::StartFrameMonitoringOnVideoTaskRunner(
-    OnMutedInternalCallback on_muted_callback,
-    double source_frame_rate) {
-  DCHECK(video_task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(!monitoring_frame_rate_timer_);
-
-  on_muted_callback_ = std::move(on_muted_callback);
-  monitoring_frame_rate_timer_ = std::make_unique<LowPrecisionTimer>(
-      video_task_runner_,
-      ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-          &VideoTrackAdapter::CheckFramesReceivedOnVideoTaskRunner,
-          WrapRefCounted(this))));
-
-  // If the source does not know the frame rate, set one by default.
-  if (source_frame_rate == 0.0f)
-    source_frame_rate = MediaStreamVideoSource::kDefaultFrameRate;
-  source_frame_rate_ = source_frame_rate;
-  DVLOG(1) << "Monitoring frame creation, first (large) delay: "
-           << (kFirstFrameTimeoutInFrameIntervals / source_frame_rate_) << "s";
-  old_frame_counter_snapshot_ = frame_counter_;
-  monitoring_frame_rate_timer_->StartOneShot(
-      base::Seconds(kFirstFrameTimeoutInFrameIntervals / source_frame_rate_));
-}
-
-void VideoTrackAdapter::StopFrameMonitoringOnVideoTaskRunner() {
-  DCHECK(video_task_runner_->RunsTasksInCurrentSequence());
-  if (!monitoring_frame_rate_timer_) {
-    // Already stopped.
-    return;
-  }
-  monitoring_frame_rate_timer_->Shutdown();
-  monitoring_frame_rate_timer_.reset();
-  on_muted_callback_ = OnMutedInternalCallback();
-}
-
 void VideoTrackAdapter::SetSourceFrameSizeOnVideoTaskRunner(
     const gfx::Size& source_frame_size) {
   DCHECK(video_task_runner_->RunsTasksInCurrentSequence());
@@ -930,7 +832,6 @@ void VideoTrackAdapter::DeliverFrameOnVideoTaskRunner(
     base::TimeTicks estimated_capture_time) {
   DCHECK(video_task_runner_->RunsTasksInCurrentSequence());
   TRACE_EVENT0("media", "VideoTrackAdapter::DeliverFrameOnVideoTaskRunner");
-  ++frame_counter_;
 
   bool is_device_rotated = false;
   // TODO(guidou): Use actual device information instead of this heuristic to
@@ -973,26 +874,6 @@ void VideoTrackAdapter::NewCaptureVersionOnVideoTaskRunner(
   for (const auto& adapter : adapters_) {
     adapter->NewCaptureVersionOnVideoTaskRunner(capture_version);
   }
-}
-
-void VideoTrackAdapter::CheckFramesReceivedOnVideoTaskRunner() {
-  DCHECK(video_task_runner_->RunsTasksInCurrentSequence());
-
-  DVLOG_IF(1, old_frame_counter_snapshot_ == frame_counter_)
-      << "No frames have passed, setting source as Muted.";
-  bool muted_state = old_frame_counter_snapshot_ == frame_counter_;
-  if (muted_state_ != muted_state) {
-    on_muted_callback_.Run(muted_state);
-    muted_state_ = muted_state;
-    if (muted_state_) {
-      for (const auto& adapter : adapters_)
-        adapter->ResetFrameRate();
-    }
-  }
-
-  old_frame_counter_snapshot_ = frame_counter_;
-  monitoring_frame_rate_timer_->StartOneShot(
-      base::Seconds(kNormalFrameTimeoutInFrameIntervals / source_frame_rate_));
 }
 
 }  // namespace blink

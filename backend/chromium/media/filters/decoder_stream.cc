@@ -109,8 +109,7 @@ DecoderStream<StreamType>::DecoderStream(
       decoder_selector_(
           task_runner_,
           std::move(create_decoders_cb),
-          media_log,
-          base::FeatureList::IsEnabled(kResolutionBasedDecoderPriority)),
+          media_log),
       decoding_eos_(false),
       preparing_output_(false),
       pending_decode_requests_(0),
@@ -647,8 +646,7 @@ void DecoderStream<StreamType>::OnDecodeDone(
       return;
 
     default:
-      if (!decoder_produced_a_frame_ &&
-          base::FeatureList::IsEnabled(kFallbackAfterDecodeError)) {
+      if (!decoder_produced_a_frame_) {
         MEDIA_LOG(WARNING, media_log_)
             << GetStreamTypeString()
             << " decoder fallback after initial decode error.";
@@ -755,8 +753,7 @@ void DecoderStream<StreamType>::ReadFromDemuxerStream() {
   pending_demuxer_read_ = true;
   uint32_t buffer_read_count = 1;
   // Do not batch with software video decoder.
-  if (IsPlatformDecoder() &&
-      base::FeatureList::IsEnabled(kVideoDecodeBatching)) {
+  if (IsPlatformDecoder()) {
     buffer_read_count = GetMaxDecodeRequests() - pending_decode_requests_;
   }
   {

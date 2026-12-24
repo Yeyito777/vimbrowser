@@ -12,12 +12,10 @@
 
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
-#include "media/audio/audio_features.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/limits.h"
 #include "media/base/media_switches.h"
 #include "media/webrtc/constants.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/mediastream/media_stream_controls.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/web/modules/mediastream/media_stream_video_source.h"
@@ -492,14 +490,11 @@ class EchoCancellationContainer {
     // TODO(crbug.com/1481032): Consider extending to other platforms. It is not
     // known at the moment what OSes support this behavior.
     const bool is_aec_reconfiguration_supported =
-        // Allowing it when the system echo cancellation is enforced via flag,
-        // for evaluation purposes.
-        media::IsSystemEchoCancellationEnforced() ||
-        (source_info->properties().echo_cancellation_mode !=
-             EchoCancellationMode::kDisabled &&
-         !EchoCanceller::From(source_info->properties(),
-                              device_parameters.effects())
-              .IsPlatformProvided());
+        source_info->properties().echo_cancellation_mode !=
+            EchoCancellationMode::kDisabled &&
+        !EchoCanceller::From(source_info->properties(),
+                             device_parameters.effects())
+             .IsPlatformProvided();
     if (is_reconfiguration_allowed && is_aec_reconfiguration_supported) {
       return;
     }

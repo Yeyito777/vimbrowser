@@ -22,11 +22,6 @@ namespace media {
 
 namespace {
 
-BASE_FEATURE(kAcceleratedVideoDecodeLinuxZeroCopyGL,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kRenderableMM21, base::FEATURE_DISABLED_BY_DEFAULT);
-
 VideoDecoderType GetPreferredLinuxDecoderImplementation() {
   // VaapiVideoDecoder flag is required for VaapiVideoDecoder.
   if (!base::FeatureList::IsEnabled(kAcceleratedVideoDecodeLinux)) {
@@ -54,16 +49,12 @@ std::vector<Fourcc> GetPreferredRenderableFourccs(
 #if BUILDFLAG(IS_OZONE)
     // Allow zero-copy formats with GL for testing or in controlled
     // environments.
-    if (gpu_preferences.gr_context_type == gpu::GrContextType::kGL &&
-        base::FeatureList::IsEnabled(kAcceleratedVideoDecodeLinuxZeroCopyGL)) {
+    if (gpu_preferences.gr_context_type == gpu::GrContextType::kGL) {
       // Importing NV12 and P010 buffers requires EGL_EXT_image_dma_buf_import.
       // GLX can only import native pixmap of format AR24. Ozone expose this
       // capability through gpu_feature_info so we can selectively allow hw
       // accelerated formats.
       if (gpu_feature_info.supports_nv12_gl_native_pixmap) {
-        if (base::FeatureList::IsEnabled(kRenderableMM21)) {
-          renderable_fourccs.emplace_back(Fourcc::MM21);
-        }
         renderable_fourccs.emplace_back(Fourcc::NV12);
       }
       if (gpu_feature_info.supports_p010_gl_native_pixmap) {
@@ -93,21 +84,13 @@ VideoDecoderType GetActualPlatformDecoderImplementation(
       return VideoDecoderType::kUnknown;
     case VideoDecoderType::kV4L2:
       if (gpu_preferences.gr_context_type == gpu::GrContextType::kGL) {
-        if (base::FeatureList::IsEnabled(kAcceleratedVideoDecodeLinuxGL)) {
-          return VideoDecoderType::kV4L2;
-        } else {
-          return VideoDecoderType::kUnknown;
-        }
+        return VideoDecoderType::kV4L2;
       }
       return VideoDecoderType::kV4L2;
     case VideoDecoderType::kVaapi: {
       // Allow VaapiVideoDecoder on GL.
       if (gpu_preferences.gr_context_type == gpu::GrContextType::kGL) {
-        if (base::FeatureList::IsEnabled(kAcceleratedVideoDecodeLinuxGL)) {
-          return VideoDecoderType::kVaapi;
-        } else {
-          return VideoDecoderType::kUnknown;
-        }
+        return VideoDecoderType::kVaapi;
       }
       return VideoDecoderType::kUnknown;
     }

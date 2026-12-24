@@ -139,20 +139,6 @@ ServiceVideoCaptureProvider::CreateDeviceLauncher() {
           weak_ptr_factory_.GetWeakPtr()));
 }
 
-void ServiceVideoCaptureProvider::OpenNativeScreenCapturePicker(
-    DesktopMediaID::Type type,
-    base::OnceCallback<void(DesktopMediaID::Id)> created_callback,
-    base::OnceCallback<void(webrtc::DesktopCapturer::Source)> picker_callback,
-    base::OnceCallback<void()> cancel_callback,
-    base::OnceCallback<void()> error_callback) {
-  NOTREACHED();
-}
-
-void ServiceVideoCaptureProvider::CloseNativeScreenCapturePicker(
-    DesktopMediaID device_id) {
-  NOTREACHED();
-}
-
 void ServiceVideoCaptureProvider::OnServiceStopped() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::IO);
   if (!get_device_infos_pending_callbacks_.empty()) {

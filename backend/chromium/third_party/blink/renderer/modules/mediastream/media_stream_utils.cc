@@ -27,12 +27,6 @@
 
 namespace blink {
 
-// Makes getDisplayMedia take into account the device's scale factor
-// to compute screen sizes in calls without size constraints.
-BASE_FEATURE(kGetDisplayMediaScreenScaleFactor,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
-
 MediaStreamTrack* MediaStreamUtils::CreateLocalAudioTrack(
     ExecutionContext* execution_context,
     MediaStreamSource* source) {
@@ -59,8 +53,7 @@ gfx::Size MediaStreamUtils::GetScreenSize(LocalFrame* frame) {
   for (const display::ScreenInfo& info : infos.screen_infos) {
     int width = info.rect.width();
     int height = info.rect.height();
-    if (base::FeatureList::IsEnabled(kGetDisplayMediaScreenScaleFactor) &&
-        info.device_scale_factor > 0) {
+    if (info.device_scale_factor > 0) {
       width = ceil(width * info.device_scale_factor);
       height = ceil(height * info.device_scale_factor);
     }

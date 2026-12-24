@@ -26,8 +26,6 @@ namespace media {
 namespace {
 const unsigned int kRequestTimeoutInMilliseconds = 1000;
 
-BASE_FEATURE(kExposeAllUvcControls, base::FEATURE_DISABLED_BY_DEFAULT);
-
 struct PanTilt {
   int32_t pan;
   int32_t tilt;
@@ -421,88 +419,12 @@ void UvcControl::GetPhotoState(
   const std::string device_model = GetDeviceModelId(
       device_descriptor.device_id, device_descriptor.capture_api,
       device_descriptor.transport_type);
-  if (UvcControl uvc(device_model, uvc::kVcInputTerminal);
-      uvc.Good() && base::FeatureList::IsEnabled(kExposeAllUvcControls)) {
-    photo_state->current_focus_mode = mojom::MeteringMode::NONE;
-    uvc.MaybeUpdateControlRange<uint16_t>(uvc::kCtFocusAbsoluteControl,
-                                          photo_state->focus_distance.get(),
-                                          "focus");
-    if (IsNonEmptyRange(photo_state->focus_distance)) {
-      photo_state->supported_focus_modes.push_back(mojom::MeteringMode::MANUAL);
-    }
-    bool current_auto_focus;
-    if (uvc.GetControlCurrent<bool>(uvc::kCtFocusAutoControl,
-
-                                    &current_auto_focus, "focus auto")) {
-      photo_state->current_focus_mode = current_auto_focus
-                                            ? mojom::MeteringMode::CONTINUOUS
-                                            : mojom::MeteringMode::MANUAL;
-      photo_state->supported_focus_modes.push_back(
-          mojom::MeteringMode::CONTINUOUS);
-    }
-
-    photo_state->current_exposure_mode = mojom::MeteringMode::NONE;
-    uvc.MaybeUpdateControlRange<uint16_t>(uvc::kCtExposureTimeAbsoluteControl,
-                                          photo_state->exposure_time.get(),
-                                          "exposure time");
-    if (IsNonEmptyRange(photo_state->exposure_time)) {
-      photo_state->supported_exposure_modes.push_back(
-          mojom::MeteringMode::MANUAL);
-    }
-    uint8_t current_auto_exposure;
-    if (uvc.GetControlCurrent<uint8_t>(uvc::kCtAutoExposureModeControl,
-                                       &current_auto_exposure,
-                                       "auto-exposure mode")) {
-      if (current_auto_exposure & uvc::kExposureManual ||
-          current_auto_exposure & uvc::kExposureShutterPriority) {
-        photo_state->current_exposure_mode = mojom::MeteringMode::MANUAL;
-      } else {
-        photo_state->current_exposure_mode = mojom::MeteringMode::CONTINUOUS;
-      }
-      photo_state->supported_exposure_modes.push_back(
-          mojom::MeteringMode::CONTINUOUS);
-    }
-  }
   if (UvcControl uvc(device_model, uvc::kVcInputTerminal); uvc.Good()) {
     MaybeUpdatePanTiltControlRange(uvc, photo_state->pan.get(),
                                    photo_state->tilt.get());
 
     uvc.MaybeUpdateControlRange<uint16_t>(uvc::kCtZoomAbsoluteControl,
                                           photo_state->zoom.get(), "zoom");
-  }
-  if (UvcControl uvc(device_model, uvc::kVcProcessingUnit);
-      uvc.Good() && base::FeatureList::IsEnabled(kExposeAllUvcControls)) {
-    uvc.MaybeUpdateControlRange<int16_t>(uvc::kPuBrightnessAbsoluteControl,
-                                         photo_state->brightness.get(),
-                                         "brightness");
-    uvc.MaybeUpdateControlRange<uint16_t>(uvc::kPuContrastAbsoluteControl,
-                                          photo_state->contrast.get(),
-                                          "contrast");
-    uvc.MaybeUpdateControlRange<uint16_t>(uvc::kPuSaturationAbsoluteControl,
-                                          photo_state->saturation.get(),
-                                          "saturation");
-    uvc.MaybeUpdateControlRange<uint16_t>(uvc::kPuSharpnessAbsoluteControl,
-                                          photo_state->sharpness.get(),
-                                          "sharpness");
-
-    photo_state->current_white_balance_mode = mojom::MeteringMode::NONE;
-    uvc.MaybeUpdateControlRange<uint16_t>(
-        uvc::kPuWhiteBalanceTemperatureControl,
-        photo_state->color_temperature.get(), "white balance temperature");
-    if (IsNonEmptyRange(photo_state->color_temperature)) {
-      photo_state->supported_white_balance_modes.push_back(
-          mojom::MeteringMode::MANUAL);
-    }
-    bool current_auto_white_balance;
-    if (uvc.GetControlCurrent<bool>(uvc::kPuWhiteBalanceTemperatureAutoControl,
-                                    &current_auto_white_balance,
-                                    "white balance temperature auto")) {
-      photo_state->current_white_balance_mode =
-          current_auto_white_balance ? mojom::MeteringMode::CONTINUOUS
-                                     : mojom::MeteringMode::MANUAL;
-      photo_state->supported_white_balance_modes.push_back(
-          mojom::MeteringMode::CONTINUOUS);
-    }
   }
 }
 
@@ -513,35 +435,6 @@ void UvcControl::SetPhotoState(
   const std::string device_model = GetDeviceModelId(
       device_descriptor.device_id, device_descriptor.capture_api,
       device_descriptor.transport_type);
-  if (UvcControl uvc(device_model, uvc::kVcInputTerminal);
-      uvc.Good() && base::FeatureList::IsEnabled(kExposeAllUvcControls)) {
-    if (settings->has_focus_mode &&
-        (settings->focus_mode == mojom::MeteringMode::CONTINUOUS ||
-         settings->focus_mode == mojom::MeteringMode::MANUAL)) {
-      int focus_auto =
-          (settings->focus_mode == mojom::MeteringMode::CONTINUOUS);
-      uvc.SetControlCurrent<bool>(uvc::kCtFocusAutoControl, focus_auto,
-                                  "focus auto");
-    }
-    if (settings->has_focus_distance) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kCtFocusAbsoluteControl,
-                                      settings->focus_distance, "focus");
-    }
-    if (settings->has_exposure_mode &&
-        (settings->exposure_mode == mojom::MeteringMode::CONTINUOUS ||
-         settings->exposure_mode == mojom::MeteringMode::MANUAL)) {
-      int auto_exposure_mode =
-          settings->exposure_mode == mojom::MeteringMode::CONTINUOUS
-              ? uvc::kExposureAperturePriority
-              : uvc::kExposureManual;
-      uvc.SetControlCurrent<uint8_t>(uvc::kCtAutoExposureModeControl,
-                                     auto_exposure_mode, "auto-exposure mode");
-    }
-    if (settings->has_exposure_time) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kCtExposureTimeAbsoluteControl,
-                                      settings->exposure_time, "exposure time");
-    }
-  }
   if (UvcControl uvc(device_model, uvc::kVcInputTerminal); uvc.Good()) {
     if (settings->has_pan || settings->has_tilt) {
       SetPanTiltCurrent(
@@ -553,39 +446,6 @@ void UvcControl::SetPhotoState(
     if (settings->has_zoom) {
       uvc.SetControlCurrent<uint16_t>(uvc::kCtZoomAbsoluteControl,
                                       settings->zoom, "zoom");
-    }
-  }
-  if (UvcControl uvc(device_model, uvc::kVcProcessingUnit);
-      uvc.Good() && base::FeatureList::IsEnabled(kExposeAllUvcControls)) {
-    if (settings->has_brightness) {
-      uvc.SetControlCurrent<int16_t>(uvc::kPuBrightnessAbsoluteControl,
-                                     settings->brightness, "brightness");
-    }
-    if (settings->has_contrast) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kPuContrastAbsoluteControl,
-                                      settings->contrast, "contrast");
-    }
-    if (settings->has_saturation) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kPuSaturationAbsoluteControl,
-                                      settings->saturation, "saturation");
-    }
-    if (settings->has_sharpness) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kPuSharpnessAbsoluteControl,
-                                      settings->sharpness, "sharpness");
-    }
-    if (settings->has_white_balance_mode &&
-        (settings->white_balance_mode == mojom::MeteringMode::CONTINUOUS ||
-         settings->white_balance_mode == mojom::MeteringMode::MANUAL)) {
-      int white_balance_temperature_auto =
-          (settings->white_balance_mode == mojom::MeteringMode::CONTINUOUS);
-      uvc.SetControlCurrent<uint8_t>(uvc::kPuWhiteBalanceTemperatureAutoControl,
-                                     white_balance_temperature_auto,
-                                     "white balance temperature auto");
-    }
-    if (settings->has_color_temperature) {
-      uvc.SetControlCurrent<uint16_t>(uvc::kPuWhiteBalanceTemperatureControl,
-                                      settings->color_temperature,
-                                      "white balance temperature");
     }
   }
 }

@@ -40,15 +40,6 @@
 #include "media/capture/video_capture_types.h"
 #include "ui/gfx/geometry/size.h"
 
-BASE_FEATURE(kAVFoundationCaptureForwardSampleTimestamps,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kAVFoundationCaptureSonomaRestartStalledCamera,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kAVFoundationCaptureAccept420FullRange,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
 
 // Logitech 4K Pro
@@ -88,8 +79,7 @@ bool ShouldRestartStalledCamera() {
   // camera capture in macOS 14. It also interferes with the Presenter's Overlay
   // feature that was introduced in macOS 14. See https://crbug.com/335210401.
   if (@available(macOS 14.0, *)) {
-    return base::FeatureList::IsEnabled(
-        kAVFoundationCaptureSonomaRestartStalledCamera);
+    return false;
   }
   return true;
 }
@@ -99,14 +89,6 @@ constexpr size_t kPixelBufferPoolSize = 10;
 }  // anonymous namespace
 
 namespace media {
-
-// Uses the most recent advice from Apple for configuring and starting.
-BASE_FEATURE(kConfigureCaptureBeforeStart, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Allow disabling optimizations (https://crbug.com/1143477,
-// https://crbug.com/959962) because of flickering (https://crbug.com/1515598).
-BASE_FEATURE(kOverrideCameraIOSurfaceColorSpace,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 AVCaptureDeviceFormat* FindBestCaptureFormat(
     NSArray<AVCaptureDeviceFormat*>* formats,
@@ -280,10 +262,6 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
   switch (code) {
     // Mac fourcc: "420f".
     case kCVPixelFormatType_420YpCbCr8BiPlanarFullRange:
-      return base::FeatureList::IsEnabled(
-                 kAVFoundationCaptureAccept420FullRange)
-                 ? media::PIXEL_FORMAT_NV12
-                 : media::PIXEL_FORMAT_UNKNOWN;
     // Mac fourcc: "420v".
     case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange:
       return media::PIXEL_FORMAT_NV12;
@@ -539,24 +517,16 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
              name:AVCaptureSessionRuntimeErrorNotification
            object:_captureSession];
 
-  if (base::FeatureList::IsEnabled(media::kConfigureCaptureBeforeStart)) {
-    if (_bestCaptureFormat) {
-      [_captureSession beginConfiguration];
-      if ([_captureDevice lockForConfiguration:nil]) {
-        [_captureDevice setActiveFormat:_bestCaptureFormat];
-        [_captureDevice unlockForConfiguration];
-      }
-      [_captureSession commitConfiguration];
-    }
-
-    [_captureSession startRunning];
-  } else {
-    [_captureSession startRunning];
-    if (_bestCaptureFormat && [_captureDevice lockForConfiguration:nil]) {
+  if (_bestCaptureFormat) {
+    [_captureSession beginConfiguration];
+    if ([_captureDevice lockForConfiguration:nil]) {
       [_captureDevice setActiveFormat:_bestCaptureFormat];
       [_captureDevice unlockForConfiguration];
     }
+    [_captureSession commitConfiguration];
   }
+
+  [_captureSession startRunning];
 
   {
     base::AutoLock lock(_lock);
@@ -943,24 +913,8 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
   gfx::GpuMemoryBufferHandle handle(
       gfx::ScopedIOSurface(ioSurface, base::scoped_policy::RETAIN));
 
-  // The BT709_APPLE color space is stored as an ICC profile, which is parsed
-  // every frame in the GPU process. For this particularly common case, go back
-  // to ignoring the color profile, because doing so avoids doing an ICC profile
-  // parse.
-  // https://crbug.com/1143477 (CPU usage parsing ICC profile)
-  // https://crbug.com/959962 (ignoring color space)
-  gfx::ColorSpace overriddenColorSpace = colorSpace;
-  if (colorSpace == kColorSpaceRec709Apple &&
-      base::FeatureList::IsEnabled(media::kOverrideCameraIOSurfaceColorSpace)) {
-    overriddenColorSpace = gfx::ColorSpace(
-        gfx::ColorSpace::PrimaryID::BT709, gfx::ColorSpace::TransferID::SRGB,
-        gfx::ColorSpace::MatrixID::BT709, gfx::ColorSpace::RangeID::LIMITED);
-    IOSurfaceSetValue(ioSurface, CFSTR("IOSurfaceColorSpace"),
-                      kCGColorSpaceSRGB);
-  }
-
   return media::CapturedExternalVideoBuffer(std::move(handle), captureFormat,
-                                            overriddenColorSpace);
+                                            colorSpace);
 }
 
 // Sometimes (especially when the camera is accessed by another process, e.g,
@@ -1053,10 +1007,7 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
   }
 #endif
   // Forget the sample timestamp if we're out of the experiment.
-  if (!base::FeatureList::IsEnabled(
-          kAVFoundationCaptureForwardSampleTimestamps)) {
-    capture_begin_time = std::nullopt;
-  }
+  capture_begin_time = std::nullopt;
 
   // The SampleBufferTransformer CHECK-crashes if the sample buffer is not MJPEG
   // and does not have a pixel buffer (https://crbug.com/1160647) so we fall

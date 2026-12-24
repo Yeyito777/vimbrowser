@@ -34,16 +34,6 @@ namespace audio {
 
 namespace {
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-std::unique_ptr<OutputDeviceMixerManager> MaybeCreateOutputDeviceMixerManager(
-    media::AudioManager* audio_manager) {
-  if (!media::IsChromeWideEchoCancellationEnabled()) {
-    return nullptr;
-  }
-
-  return std::make_unique<OutputDeviceMixerManager>(
-      audio_manager, base::BindRepeating(&OutputDeviceMixer::Create));
-}
-
 std::unique_ptr<LoopbackReferenceManager> MaybeCreateLoopbackReferenceManager(
     media::AudioManager* audio_manager) {
   if (!media::IsSystemLoopbackAsAecReferenceEnabled()) {
@@ -69,7 +59,9 @@ StreamFactory::StreamFactory(
       aecdump_recording_manager_(aecdump_recording_manager),
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
       output_device_mixer_manager_(
-          MaybeCreateOutputDeviceMixerManager(audio_manager)),
+          std::make_unique<OutputDeviceMixerManager>(
+              audio_manager,
+              base::BindRepeating(&OutputDeviceMixer::Create))),
       loopback_reference_manager_(
           MaybeCreateLoopbackReferenceManager(audio_manager)),
 #endif
@@ -377,11 +369,9 @@ void StreamFactory::CreateOutputStreamInternal(
       managed_device_output_stream_create_callback;
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-  if (output_device_mixer_manager_) {
-    managed_device_output_stream_create_callback = base::BindRepeating(
-        &OutputDeviceMixerManager::MakeOutputStream,
-        base::Unretained(output_device_mixer_manager_.get()));
-  }
+  managed_device_output_stream_create_callback = base::BindRepeating(
+      &OutputDeviceMixerManager::MakeOutputStream,
+      base::Unretained(output_device_mixer_manager_.get()));
 #endif
 
   output_streams_.insert(std::make_unique<OutputStream>(
@@ -415,15 +405,12 @@ StreamFactory::GetNewReferenceSignalProvider(
     }
     return loopback_reference_manager_->GetReferenceSignalProvider();
   }
-  if (output_device_mixer_manager_) {
-    if (audio_log) {
-      audio_log->OnLogMessage(
-          "SF::GetNewReferenceSignalProvider: using "
-          "OutputDeviceMixerManager");
-    }
-    return output_device_mixer_manager_->GetReferenceSignalProvider();
+  if (audio_log) {
+    audio_log->OnLogMessage(
+        "SF::GetNewReferenceSignalProvider: using "
+        "OutputDeviceMixerManager");
   }
-  return nullptr;
+  return output_device_mixer_manager_->GetReferenceSignalProvider();
 }
 #endif
 
