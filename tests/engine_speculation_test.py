@@ -17,7 +17,7 @@ import urllib.request
 
 import websocket
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 from engine_network_test import never, resolve
 
 
@@ -193,7 +193,9 @@ def run(binary):
         assert facts() == ORDINARY, facts()
 
         # The prefetched document is used. No second request may leave.
-        for path in ("/prefetch", "/both"):
+        # Only a visible window prefetches. The hidden one of the macOS tests
+        # counts as visible just long enough for the first page above.
+        for path in () if MAC else ("/prefetch", "/both"):
             go(b, tab, "/rules")
             until(lambda: hits(path), "prefetch")
             before = len(hits(path))

@@ -361,8 +361,11 @@ def describe_logs(directory):
 
 
 def until_logs(directory, probe, why):
+    # The log's files are written by background tasks. Chromium holds these back
+    # until a visible page has loaded, or for three minutes, and the hidden test
+    # windows of macOS don't count as visible.
     try:
-        return until(probe, why, timeout=20)
+        return until(probe, why, timeout=200 if MAC else 20)
     except AssertionError as error:
         raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
 
@@ -444,6 +447,7 @@ def check_internals(b, tab, url):
             any("inbound-rtp" in label for label in state["reports"]))
 
 
+# The fake camera of macOS needs a GPU process for its frames.
 FAKE_CAPTURE = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
                 "--autoplay-policy=no-user-gesture-required"]
 
@@ -469,7 +473,7 @@ def with_gesture(b, url, expression):
 
 def check_call(binary, port):
     # The fake output device plays in real time and makes no sound.
-    with launch(binary, url=f"http://127.0.0.1:{port}/call#alice",
+    with launch(binary, gpu=MAC, url=f"http://127.0.0.1:{port}/call#alice",
                 switches=[*FAKE_CAPTURE, "--disable-audio-output"]) as b:
         # Two sites, so the sides are in separate processes.
         tabs = {"alice": b.json("tabs")["active_tabid"],
@@ -601,8 +605,8 @@ def check_diagnostics(binary, port, logs):
         os.environ["PULSE_SERVER"] = f"unix:{logs}/no-pulse"
     output = "--mute-audio" if MAC else "--alsa-output-device=null"
     url = f"http://127.0.0.1:{port}/"
-    with launch(binary, url=url, switches=[*FAKE_CAPTURE, output,
-                                           f"--webrtc-event-logging={logs}"]) as b:
+    with launch(binary, gpu=MAC, url=url, switches=[*FAKE_CAPTURE, output,
+                                                    f"--webrtc-event-logging={logs}"]) as b:
         page = b.json("tabs")["active_tabid"]
         until(lambda: b.js(page, "typeof webAudio === 'function'"), "fixture")
         internals = b.json("open-background-tab",
@@ -635,7 +639,7 @@ def check_diagnostics(binary, port, logs):
 
 
 def check_transform(binary, port):
-    with launch(binary, url=f"http://127.0.0.1:{port}/",
+    with launch(binary, gpu=MAC, url=f"http://127.0.0.1:{port}/",
                 switches=[*FAKE_CAPTURE, "--disable-audio-output",
                           "--js-flags=--expose-gc"]) as b:
         page = b.json("tabs")["active_tabid"]

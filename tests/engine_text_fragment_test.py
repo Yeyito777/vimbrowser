@@ -26,7 +26,6 @@ from engine_harness import MAC, launch, until
 from engine_popup_race_test import Pages
 
 ACCENT = (29, 155, 240)  # theme::kAccent, the menu's border.
-MARK = (255, 0, 0)
 PAGE = """<!doctype html><meta charset=utf-8><title>text</title>
 <style>body { background: white; margin: 20px } p { font: 20px sans-serif }
 div { height: 3000px } ::target-text { background: rgb(255,0,0); color: black }</style>
@@ -78,7 +77,8 @@ def opened(binary, path, switches=()):
 def marked(b, tab):
     data = base64.b64decode(b.json("screenshot", tab)["data"], validate=True)
     image = Image.open(io.BytesIO(data)).convert("RGB")
-    return sum(n for n, colour in image.getcolors(1 << 24) if colour == MARK)
+    # Red, in the colours of the display: macOS gives (234, 51, 35) on a P3 one.
+    return sum(n for n, (r, g, b) in image.getcolors(1 << 24) if r > 200 and g < 80 and b < 80)
 
 
 def shown(b, tab, element):

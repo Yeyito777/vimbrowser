@@ -32,10 +32,11 @@ PAGE = b"""<!doctype html><title>Trace</title><body><script>
 let n = 0;
 function tick() {
   document.body.style.background = `rgb(${++n % 200}, 90, 30)`;
-  performance.mark("mark-" + location.pathname.slice(1));
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+// Hidden macOS windows are not drawn all the time, but timers go on.
+setInterval(() => performance.mark("mark-" + location.pathname.slice(1)), 50);
 </script>"""
 
 

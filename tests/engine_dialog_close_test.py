@@ -77,7 +77,8 @@ def pdf():
 
 
 def html(script=""):
-    return ("text/html", b"<!doctype html><title>plain</title><body bgcolor=black text=gray>plain"
+    return ("text/html", b"<!doctype html><title>plain</title>"
+            b"<body bgcolor=black text=gray style='min-height:90vh'>plain"
             b"<script>%s</script>" % script.encode())
 
 
@@ -167,7 +168,12 @@ class Tabs:
                 () => { window.painted = true; })); true""")
             until(lambda: self.b.js(tab, "!!window.painted"), "painted page")
             if MAC:
-                click_button(self.b, tab, self.b.json("frame-tree", tab))
+                try:
+                    click_button(self.b, tab, self.b.json("frame-tree", tab))
+                except AssertionError as error:
+                    # The alert opens before the page can report the click.
+                    if "dispatch_failed" not in str(error):
+                        raise
             else:
                 left, top, right, bottom = self.native.bounds(self.window)
                 self.native.click(self.window, (left + 2 * right) // 3, (top + 3 * bottom) // 4)
