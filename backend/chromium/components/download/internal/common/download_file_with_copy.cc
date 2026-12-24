@@ -11,7 +11,6 @@
 #include "components/download/database/download_db_conversions.h"
 #include "components/download/database/download_db_entry.h"
 #include "components/download/public/common/download_destination_observer.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_utils.h"
 #include "crypto/secure_hash.h"
@@ -37,17 +36,11 @@ DownloadFileWithCopy::DownloadFileWithCopy(
 
 DownloadFileWithCopy::~DownloadFileWithCopy() = default;
 
-void DownloadFileWithCopy::Initialize(
-    InitializeCallback initialize_callback,
-    CancelRequestCallback cancel_request_callback,
-    const DownloadItem::ReceivedSlices& received_slices) {
+void DownloadFileWithCopy::Initialize(InitializeCallback initialize_callback) {
   main_task_runner_->PostTask(
       FROM_HERE, base::BindOnce(std::move(initialize_callback),
                                 DOWNLOAD_INTERRUPT_REASON_NONE, 0));
 }
-
-void DownloadFileWithCopy::AddInputStream(std::unique_ptr<InputStream> stream,
-                                          int64_t offset) {}
 
 void DownloadFileWithCopy::RenameAndUniquify(
     const base::FilePath& full_path,
@@ -81,8 +74,6 @@ void DownloadFileWithCopy::RenameAndAnnotate(
 void DownloadFileWithCopy::Detach() {}
 
 void DownloadFileWithCopy::Cancel() {}
-
-void DownloadFileWithCopy::SetPotentialFileLength(int64_t length) {}
 
 const base::FilePath& DownloadFileWithCopy::FullPath() const {
   return file_path_to_copy_;

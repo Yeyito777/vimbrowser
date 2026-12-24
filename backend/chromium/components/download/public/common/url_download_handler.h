@@ -7,7 +7,6 @@
 
 #include "components/download/public/common/download_export.h"
 #include "components/download/public/common/download_url_parameters.h"
-#include "components/download/public/common/url_loader_factory_provider.h"
 
 namespace download {
 struct DownloadCreateInfo;
@@ -31,8 +30,6 @@ class COMPONENTS_DOWNLOAD_EXPORT UrlDownloadHandler {
     virtual void OnUrlDownloadStarted(
         std::unique_ptr<DownloadCreateInfo> download_create_info,
         std::unique_ptr<InputStream> input_stream,
-        URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-            url_loader_factory_provider,
         UrlDownloadHandlerID downloader,
         DownloadUrlParameters::OnStartedCallback callback) = 0;
 

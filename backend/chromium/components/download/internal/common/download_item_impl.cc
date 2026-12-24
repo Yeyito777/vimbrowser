@@ -47,15 +47,11 @@
 #include "base/trace_event/trace_event.h"
 #include "base/uuid.h"
 #include "build/build_config.h"
-#include "components/download/internal/common/download_job_impl.h"
-#include "components/download/internal/common/parallel_download_utils.h"
 #include "components/download/public/common/download_danger_type.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_file.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item_impl_delegate.h"
 #include "components/download/public/common/download_item_rename_handler.h"
-#include "components/download/public/common/download_job_factory.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_task_runner.h"
 #include "components/download/public/common/download_ukm_helper.h"
@@ -361,7 +357,6 @@ DownloadItemImpl::DownloadItemImpl(
     bool opened,
     base::Time last_access_time,
     bool transient,
-    const std::vector<DownloadItem::ReceivedSlice>& received_slices,
     int64_t range_request_from,
     int64_t range_request_to,
     std::unique_ptr<DownloadEntry> download_entry)
@@ -405,7 +400,6 @@ DownloadItemImpl::DownloadItemImpl(
       auto_resume_count_(auto_resume_count),
       last_modified_time_(last_modified),
       etag_(etag),
-      received_slices_(received_slices),
       is_updating_observers_(false) {
   delegate_->Attach();
   DCHECK(state_ == COMPLETE_INTERNAL || state_ == INTERRUPTED_INTERNAL ||
@@ -1083,11 +1077,6 @@ int64_t DownloadItemImpl::GetReceivedBytes() const {
   return destination_info_.received_bytes;
 }
 
-const std::vector<DownloadItem::ReceivedSlice>&
-DownloadItemImpl::GetReceivedSlices() const {
-  return received_slices_;
-}
-
 int64_t DownloadItemImpl::GetUploadedBytes() const {
   return destination_info_.uploaded_bytes;
 }
@@ -1146,11 +1135,6 @@ bool DownloadItemImpl::IsTransient() const {
 
 bool DownloadItemImpl::RequireSafetyChecks() const {
   return require_safety_checks_;
-}
-
-bool DownloadItemImpl::IsParallelDownload() const {
-  return job_ && job_->IsParallelizable() &&
-         download::IsParallelDownloadEnabled();
 }
 
 DownloadItem::DownloadCreationType DownloadItemImpl::GetDownloadCreationType()
@@ -1290,11 +1274,7 @@ ResumeMode DownloadItemImpl::GetResumeMode() const {
   // We can't continue without a handle on the intermediate file.
   // We also can't continue if we don't have some verifier to make sure
   // we're getting the same file.
-  bool restart_required =
-      (GetFullPath().empty() ||
-       (!HasStrongValidators() &&
-        !base::FeatureList::IsEnabled(
-            features::kAllowDownloadResumptionWithoutStrongValidators)));
+  bool restart_required = GetFullPath().empty() || !HasStrongValidators();
   // We won't auto-restart if we've used up our attempts or the
   // download has been paused by user action.
   bool user_action_required =
@@ -1306,12 +1286,6 @@ ResumeMode DownloadItemImpl::GetResumeMode() const {
 
 bool DownloadItemImpl::HasStrongValidators() const {
   return !etag_.empty() || !last_modified_time_.empty();
-}
-
-void DownloadItemImpl::BindWakeLockProvider(
-    mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver) {
-  if (delegate_)
-    delegate_->BindWakeLockProvider(std::move(receiver));
 }
 
 void DownloadItemImpl::UpdateValidatorsOnResumption(
@@ -1337,7 +1311,6 @@ void DownloadItemImpl::UpdateValidatorsOnResumption(
   // a full request rather than a partial. Full restarts clobber validators.
   if (etag_ != new_create_info.etag ||
       last_modified_time_ != new_create_info.last_modified) {
-    received_slices_.clear();
     destination_info_.received_bytes = 0;
   }
 
@@ -1384,7 +1357,6 @@ void DownloadItemImpl::OnAllDataSaved(
   destination_info_.all_data_saved = true;
   SetTotalBytes(total_bytes);
   UpdateProgress(total_bytes, 0);
-  received_slices_.clear();
   SetHashState(std::move(hash_state));
   hash_state_.reset();  // No need to retain hash_state_ since we are done with
                         // the download and don't expect to receive any more
@@ -1407,10 +1379,8 @@ void DownloadItemImpl::OnAllDataSaved(
   UpdateObservers();
 }
 
-void DownloadItemImpl::DestinationUpdate(
-    int64_t bytes_so_far,
-    int64_t bytes_per_sec,
-    const std::vector<DownloadItem::ReceivedSlice>& received_slices) {
+void DownloadItemImpl::DestinationUpdate(int64_t bytes_so_far,
+                                         int64_t bytes_per_sec) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   // If the download is in any other state we don't expect any
   // DownloadDestinationObserver callbacks. An interruption or a cancellation
@@ -1429,7 +1399,6 @@ void DownloadItemImpl::DestinationUpdate(
             << " download=" << DebugString(true);
 
   UpdateProgress(bytes_so_far, bytes_per_sec);
-  received_slices_ = received_slices;
   TRACE_EVENT_INSTANT1("download", "DownloadItemUpdated",
                        TRACE_EVENT_SCOPE_THREAD, "bytes_so_far",
                        GetReceivedBytes());
@@ -1534,9 +1503,7 @@ void DownloadItemImpl::Init(bool active,
 void DownloadItemImpl::Start(
     std::unique_ptr<DownloadFile> file,
     DownloadJob::CancelRequestCallback cancel_request_callback,
-    const DownloadCreateInfo& new_create_info,
-    URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-        url_loader_factory_provider) {
+    const DownloadCreateInfo& new_create_info) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   CHECK(!download_file_) << "last interrupt reason: "
                          << DownloadInterruptReasonToString(last_reason_)
@@ -1545,14 +1512,8 @@ void DownloadItemImpl::Start(
   RecordDownloadCountWithSource(START_COUNT, download_source_);
 
   download_file_ = std::move(file);
-  job_ = DownloadJobFactory::CreateJob(
-      this, std::move(cancel_request_callback), new_create_info,
-      std::move(url_loader_factory_provider),
-      base::BindRepeating(&DownloadItemImpl::BindWakeLockProvider,
-                          weak_ptr_factory_.GetWeakPtr()));
-  if (job_->IsParallelizable()) {
-    RecordParallelizableDownloadCount(START_COUNT, IsParallelDownloadEnabled());
-  }
+  job_ =
+      std::make_unique<DownloadJob>(this, std::move(cancel_request_callback));
 
   deferred_interrupt_reason_ = DOWNLOAD_INTERRUPT_REASON_NONE;
 
@@ -1605,10 +1566,6 @@ void DownloadItemImpl::Start(
   if (state_ == INITIAL_INTERNAL) {
     RecordNewDownloadStarted(net::NetworkChangeNotifier::GetConnectionType(),
                              download_source_);
-    if (job_->IsParallelizable()) {
-      RecordParallelizableDownloadCount(NEW_DOWNLOAD_COUNT,
-                                        IsParallelDownloadEnabled());
-    }
     RecordDownloadMimeType(mime_type_, transient_);
     DownloadContent file_type = DownloadContentFromMimeType(mime_type_, false);
     DownloadConnectionSecurity state = CheckDownloadConnectionSecurity(
@@ -1633,19 +1590,11 @@ void DownloadItemImpl::Start(
     UpdateValidatorsOnResumption(new_create_info);
   }
 
-  // If the download is not parallel, clear the |received_slices_|.
-  if (!received_slices_.empty() && !job_->IsParallelizable()) {
-    destination_info_.received_bytes =
-        GetMaxContiguousDataBlockSizeFromBeginning(received_slices_);
-    received_slices_.clear();
-  }
-
   TransitionTo(TARGET_PENDING_INTERNAL);
 
   job_->Start(download_file_.get(),
               base::BindRepeating(&DownloadItemImpl::OnDownloadFileInitialized,
-                                  weak_ptr_factory_.GetWeakPtr()),
-              GetReceivedSlices());
+                                  weak_ptr_factory_.GetWeakPtr()));
 
   rename_handler_ = delegate_->GetRenameHandlerForDownload(this);
 }
@@ -1987,17 +1936,12 @@ void DownloadItemImpl::Completed() {
   destination_info_.end_time = base::Time::Now();
   TransitionTo(COMPLETE_INTERNAL);
 
-  bool is_parallelizable = job_ && job_->IsParallelizable();
-  RecordDownloadCompleted(GetReceivedBytes(), is_parallelizable,
+  RecordDownloadCompleted(GetReceivedBytes(),
                           net::NetworkChangeNotifier::GetConnectionType(),
                           download_source_);
   if (!delegate_->IsOffTheRecord()) {
     RecordDownloadCountWithSource(COMPLETED_COUNT_NORMAL_PROFILE,
                                   download_source_);
-  }
-  if (is_parallelizable) {
-    RecordParallelizableDownloadCount(COMPLETED_COUNT,
-                                      IsParallelDownloadEnabled());
   }
 
   if (auto_opened_) {
@@ -2128,7 +2072,6 @@ void DownloadItemImpl::InterruptWithPartialState(
     hash_state_.reset();
     destination_info_.hash.clear();
     destination_info_.received_bytes = 0;
-    received_slices_.clear();
   } else {
     UpdateProgress(bytes_so_far, 0);
     SetHashState(std::move(hash_state));
@@ -2139,18 +2082,13 @@ void DownloadItemImpl::InterruptWithPartialState(
 
   if (IsCancellation(reason)) {
     RecordDownloadCountWithSource(CANCELLED_COUNT, download_source_);
-    if (job_ && job_->IsParallelizable()) {
-      RecordParallelizableDownloadCount(CANCELLED_COUNT,
-                                        IsParallelDownloadEnabled());
-    }
     DCHECK_EQ(last_reason_, reason);
     TransitionTo(CANCELLED_INTERNAL);
     return;
   }
 
   RecordDownloadInterrupted(reason, GetReceivedBytes(), total_bytes_,
-                            job_ && job_->IsParallelizable(),
-                            IsParallelDownloadEnabled(), download_source_);
+                            download_source_);
 
   base::TimeDelta time_since_start = base::Time::Now() - GetStartTime();
   int resulting_file_size = GetReceivedBytes();
@@ -2214,9 +2152,8 @@ void DownloadItemImpl::ReleaseDownloadFile(bool destroy_file) {
       DeleteDownloadFile();
     }
     // Avoid attempting to reuse the intermediate file by clearing out
-    // current_path_ and received slices.
+    // current_path_.
     destination_info_.current_path.clear();
-    received_slices_.clear();
   } else if (download_file_) {
     GetDownloadTaskRunner()->PostTask(
         FROM_HERE, base::BindOnce(base::IgnoreResult(&DownloadFileDetach),
@@ -2451,7 +2388,6 @@ void DownloadItemImpl::ResumeInterruptedDownload(
     etag_.clear();
     destination_info_.hash.clear();
     hash_state_.reset();
-    received_slices_.clear();
   }
 
   net::NetworkTrafficAnnotationTag traffic_annotation =
@@ -2485,39 +2421,13 @@ void DownloadItemImpl::ResumeInterruptedDownload(
   std::unique_ptr<DownloadUrlParameters> download_params(
       new DownloadUrlParameters(GetURL(), traffic_annotation));
   download_params->set_file_path(GetFullPath());
-  int64_t offset = 0;
-  if (received_slices_.size() > 0) {
-    std::vector<DownloadItem::ReceivedSlice> slices_to_download =
-        FindSlicesToDownload(received_slices_);
-    offset = slices_to_download[0].offset;
-  } else {
-    offset = GetReceivedBytes();
-  }
-
+  const int64_t offset = GetReceivedBytes();
   download_params->set_offset(offset);
   download_params->set_last_modified(GetLastModifiedTime());
   download_params->set_etag(GetETag());
   download_params->set_hash_of_partial_file(GetHash());
   download_params->set_hash_state(std::move(hash_state_));
   download_params->set_guid(guid_);
-  if (!HasStrongValidators() &&
-      base::FeatureList::IsEnabled(
-          features::kAllowDownloadResumptionWithoutStrongValidators)) {
-    int64_t validation_length = GetDownloadValidationLengthConfig();
-    if (download_params->offset() > validation_length) {
-      // There is enough data for validation, set the file_offset so
-      // DownloadFileImpl will validate the data between offset to
-      // file_offset.
-      download_params->set_use_if_range(false);
-      download_params->set_file_offset(download_params->offset());
-      download_params->set_offset(download_params->offset() -
-                                  validation_length);
-    } else {
-      // There is not enough data for validation, simply overwrites the
-      // existing data from the beginning.
-      download_params->set_offset(0);
-    }
-  }
 
   // TODO(xingliu): Read |fetch_error_body| and |request_headers_| from the
   // cache, and don't copy them into DownloadItemImpl.

@@ -26,6 +26,8 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/system/data_pipe.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
+#include "services/network/public/cpp/shared_url_loader_factory.h"
+#include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "url/gurl.h"
 
@@ -136,8 +138,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
 
   void StartDownload(std::unique_ptr<DownloadCreateInfo> info,
                      std::unique_ptr<InputStream> stream,
-                     URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-                         url_loader_factory_provider,
                      DownloadJob::CancelRequestCallback cancel_request_callback,
                      DownloadUrlParameters::OnStartedCallback on_started);
 
@@ -220,8 +220,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
   void OnUrlDownloadStarted(
       std::unique_ptr<DownloadCreateInfo> download_create_info,
       std::unique_ptr<InputStream> input_stream,
-      URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-          url_loader_factory_provider,
       UrlDownloadHandlerID downloader,
       DownloadUrlParameters::OnStartedCallback callback) override;
   void OnUrlDownloadStopped(UrlDownloadHandlerID downloader) override;
@@ -240,8 +238,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
   // Start a DownloadItemImpl.
   void StartDownloadWithItem(
       std::unique_ptr<InputStream> stream,
-      URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-          url_loader_factory_provider,
       DownloadJob::CancelRequestCallback cancel_request_callback,
       std::unique_ptr<DownloadCreateInfo> info,
       DownloadItemImpl* download,

@@ -87,10 +87,6 @@ struct InProgressInfo {
   // The time when the download completed.
   base::Time end_time;
 
-  // Data slices that have been downloaded so far. The slices must be ordered
-  // by their offset.
-  std::vector<DownloadItem::ReceivedSlice> received_slices;
-
   // Hash of the downloaded content.
   std::string hash;
 

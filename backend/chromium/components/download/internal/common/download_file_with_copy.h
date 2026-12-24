@@ -24,11 +24,7 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadFileWithCopy : public DownloadFile {
   ~DownloadFileWithCopy() override;
 
   // DownloadFile functions.
-  void Initialize(InitializeCallback initialize_callback,
-                  CancelRequestCallback cancel_request_callback,
-                  const DownloadItem::ReceivedSlices& received_slices) override;
-  void AddInputStream(std::unique_ptr<InputStream> stream,
-                      int64_t offset) override;
+  void Initialize(InitializeCallback initialize_callback) override;
   void RenameAndUniquify(const base::FilePath& full_path,
                          RenameCompletionCallback callback) override;
   void RenameAndAnnotate(
@@ -41,7 +37,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadFileWithCopy : public DownloadFile {
       RenameCompletionCallback callback) override;
   void Detach() override;
   void Cancel() override;
-  void SetPotentialFileLength(int64_t length) override;
   const base::FilePath& FullPath() const override;
   bool InProgress() const override;
   void Pause() override;

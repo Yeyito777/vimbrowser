@@ -55,24 +55,12 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadFile {
                                   const base::FilePath& path)>
       RenameCompletionCallback;
 
-  // Used to drop the request, when the byte stream reader should be closed on
-  // download sequence.
-  typedef base::RepeatingCallback<void(int64_t offset)> CancelRequestCallback;
-
   virtual ~DownloadFile();
 
   // Upon completion, |initialize_callback| will be called on the UI
   // thread as per the comment above, passing DOWNLOAD_INTERRUPT_REASON_NONE
   // on success, or a network download interrupt reason on failure.
-  virtual void Initialize(
-      InitializeCallback initialize_callback,
-      CancelRequestCallback cancel_request_callback,
-      const DownloadItem::ReceivedSlices& received_slices) = 0;
-
-  // Add an input stream to write into a slice of the file, used for
-  // parallel download.
-  virtual void AddInputStream(std::unique_ptr<InputStream> stream,
-                              int64_t offset) = 0;
+  virtual void Initialize(InitializeCallback initialize_callback) = 0;
 
   // Rename the download file to |full_path|.  If that file exists
   // |full_path| will be uniquified by suffixing " (<number>)" to the
@@ -100,14 +88,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadFile {
 
   // Abort the download and automatically close the file.
   virtual void Cancel() = 0;
-
-  // Sets the potential file length. This is called when a half-open range
-  // request fails or completes successfully. If the range request fails, the
-  // file length should not be larger than the request's offset. If the range
-  // request completes successfully, the file length can be determined by
-  // the request offset and the bytes received. So |length| may not be the
-  // actual file length, but it should not be smaller than it.
-  virtual void SetPotentialFileLength(int64_t length) = 0;
 
   virtual const base::FilePath& FullPath() const = 0;
   virtual bool InProgress() const = 0;

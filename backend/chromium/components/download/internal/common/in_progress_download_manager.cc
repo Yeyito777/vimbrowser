@@ -16,7 +16,6 @@
 #include "components/download/database/download_namespace.h"
 #include "components/download/internal/common/download_db_cache.h"
 #include "components/download/internal/common/resource_downloader.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_file.h"
 #include "components/download/public/common/download_item_impl.h"
 #include "components/download/public/common/download_start_observer.h"
@@ -66,9 +65,8 @@ std::unique_ptr<DownloadItemImpl> CreateDownloadItemImpl(
       in_progress_info->hash, in_progress_info->state,
       in_progress_info->danger_type, in_progress_info->interrupt_reason,
       in_progress_info->paused, in_progress_info->metered, false, base::Time(),
-      in_progress_info->transient, in_progress_info->received_slices,
-      in_progress_info->range_request_from, in_progress_info->range_request_to,
-      std::move(download_entry));
+      in_progress_info->transient, in_progress_info->range_request_from,
+      in_progress_info->range_request_to, std::move(download_entry));
 }
 
 void OnUrlDownloadHandlerCreated(
@@ -179,8 +177,6 @@ InProgressDownloadManager::~InProgressDownloadManager() = default;
 void InProgressDownloadManager::OnUrlDownloadStarted(
     std::unique_ptr<DownloadCreateInfo> download_create_info,
     std::unique_ptr<InputStream> input_stream,
-    URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-        url_loader_factory_provider,
     UrlDownloadHandlerID downloader,
     DownloadUrlParameters::OnStartedCallback callback) {
   // If a new download's GUID already exists, skip it.
@@ -192,7 +188,6 @@ void InProgressDownloadManager::OnUrlDownloadStarted(
     return;
   }
   StartDownload(std::move(download_create_info), std::move(input_stream),
-                std::move(url_loader_factory_provider),
                 base::BindOnce(&InProgressDownloadManager::CancelUrlDownload,
                                weak_factory_.GetWeakPtr(), downloader),
                 std::move(callback));
@@ -396,8 +391,6 @@ void InProgressDownloadManager::RemoveInProgressDownload(
 void InProgressDownloadManager::StartDownload(
     std::unique_ptr<DownloadCreateInfo> info,
     std::unique_ptr<InputStream> stream,
-    URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-        url_loader_factory_provider,
     DownloadJob::CancelRequestCallback cancel_request_callback,
     DownloadUrlParameters::OnStartedCallback on_started) {
   DCHECK(info);
@@ -429,7 +422,6 @@ void InProgressDownloadManager::StartDownload(
         std::move(info), std::move(on_started),
         base::BindOnce(&InProgressDownloadManager::StartDownloadWithItem,
                        weak_factory_.GetWeakPtr(), std::move(stream),
-                       std::move(url_loader_factory_provider),
                        std::move(cancel_request_callback)));
   } else {
     std::string guid = info->guid;
@@ -442,8 +434,7 @@ void InProgressDownloadManager::StartDownload(
       in_progress_downloads_.push_back(std::move(download));
     }
     StartDownloadWithItem(
-        std::move(stream), std::move(url_loader_factory_provider),
-        std::move(cancel_request_callback), std::move(info),
+        std::move(stream), std::move(cancel_request_callback), std::move(info),
         static_cast<DownloadItemImpl*>(GetDownloadByGuid(guid)),
         base::FilePath(), false);
   }
@@ -451,8 +442,6 @@ void InProgressDownloadManager::StartDownload(
 
 void InProgressDownloadManager::StartDownloadWithItem(
     std::unique_ptr<InputStream> stream,
-    URLLoaderFactoryProvider::URLLoaderFactoryProviderPtr
-        url_loader_factory_provider,
     DownloadJob::CancelRequestCallback cancel_request_callback,
     std::unique_ptr<DownloadCreateInfo> info,
     DownloadItemImpl* download,
@@ -497,7 +486,7 @@ void InProgressDownloadManager::StartDownloadWithItem(
   // resumption attempt.
 
   download->Start(std::move(download_file), std::move(cancel_request_callback),
-                  *info, std::move(url_loader_factory_provider));
+                  *info);
 
   if (download_start_observer_)
     download_start_observer_->OnDownloadStarted(download);

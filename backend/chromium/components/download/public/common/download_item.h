@@ -139,29 +139,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
     ~Observer() override;
   };
 
-  // A slice of the target file that has been received so far, used when
-  // parallel downloading is enabled. Slices should have different offsets
-  // so that they don't overlap. |finished| will be marked as true when the
-  // download stream is successfully completed.
-  struct ReceivedSlice {
-    ReceivedSlice(int64_t offset, int64_t received_bytes)
-        : offset(offset), received_bytes(received_bytes), finished(false) {}
-
-    ReceivedSlice(int64_t offset, int64_t received_bytes, bool finished)
-        : offset(offset), received_bytes(received_bytes), finished(finished) {}
-
-    bool operator==(const ReceivedSlice& rhs) const {
-      return offset == rhs.offset && received_bytes == rhs.received_bytes &&
-             finished == rhs.finished;
-    }
-
-    int64_t offset;
-    int64_t received_bytes;
-    bool finished;
-  };
-
-  using ReceivedSlices = std::vector<DownloadItem::ReceivedSlice>;
-
   ~DownloadItem() override = default;
 
   // Observation ---------------------------------------------------------------
@@ -479,10 +456,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // file.
   virtual int64_t GetReceivedBytes() const = 0;
 
-  // Return the slices that have been received so far, ordered by their offset.
-  // This is only used when parallel downloading is enabled.
-  virtual const std::vector<ReceivedSlice>& GetReceivedSlices() const = 0;
-
   // Total number of bytes that have been uploaded to the cloud.
   virtual int64_t GetUploadedBytes() const = 0;
 
@@ -529,11 +502,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Returns whether the download requires safety checks. Only downloads
   // triggered by Chrome itself are excluded from safety checks.
   virtual bool RequireSafetyChecks() const = 0;
-
-  // Returns whether the download item corresponds to a parallel download. This
-  // usually means parallel download has been enabled and the download job is
-  // parallelizable.
-  virtual bool IsParallelDownload() const = 0;
 
   // Gets the DownloadCreationType of this item.
   virtual DownloadCreationType GetDownloadCreationType() const = 0;
