@@ -61,7 +61,7 @@
 #include "gpu/vulkan/vulkan_implementation.h"
 #include "gpu/vulkan/vulkan_util.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_LINUX)
 #include "gpu/command_buffer/service/external_semaphore_pool.h"
 #endif
 
@@ -224,8 +224,7 @@ SharedContextState::SharedContextState(
 #endif
   ) {
     if (vk_context_provider_) {
-#if BUILDFLAG(ENABLE_VULKAN) && \
-    (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN))
+#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
       external_semaphore_pool_ = std::make_unique<ExternalSemaphorePool>(this);
 #endif
     }
@@ -256,8 +255,7 @@ SharedContextState::~SharedContextState() {
   DCHECK(IsCurrent(nullptr) || context_lost());
   transfer_cache_.reset();
 
-#if BUILDFLAG(ENABLE_VULKAN) && \
-    (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN))
+#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
   external_semaphore_pool_.reset();
 #endif
 
@@ -309,25 +307,6 @@ bool SharedContextState::IsGraphiteDawnMetal() const {
 #if BUILDFLAG(SKIA_USE_DAWN)
   return IsGraphiteDawn() &&
          dawn_context_provider()->backend_type() == wgpu::BackendType::Metal;
-#else
-  return false;
-#endif
-}
-
-bool SharedContextState::IsGraphiteDawnD3D() const {
-#if BUILDFLAG(SKIA_USE_DAWN)
-  return IsGraphiteDawn() &&
-         (dawn_context_provider()->backend_type() == wgpu::BackendType::D3D11 ||
-          dawn_context_provider()->backend_type() == wgpu::BackendType::D3D12);
-#else
-  return false;
-#endif
-}
-
-bool SharedContextState::IsGraphiteDawnD3D11() const {
-#if BUILDFLAG(SKIA_USE_DAWN)
-  return IsGraphiteDawn() &&
-         dawn_context_provider()->backend_type() == wgpu::BackendType::D3D11;
 #else
   return false;
 #endif

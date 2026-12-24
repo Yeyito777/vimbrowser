@@ -92,8 +92,7 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
 
     const bool is_software_webgl =
         (useGL == gl::kGLImplementationANGLEName) &&
-        (useANGLE == gl::kANGLEImplementationSwiftShaderForWebGLName ||
-         useANGLE == gl::kANGLEImplementationD3D11WarpForWebGLName);
+        (useANGLE == gl::kANGLEImplementationSwiftShaderForWebGLName);
 
     if (is_software_webgl) {
       LOG(ERROR) << "ContextResult::kFatalFailure: "

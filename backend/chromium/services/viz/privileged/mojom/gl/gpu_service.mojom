@@ -9,41 +9,9 @@ import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
 import "gpu/ipc/common/memory_stats.mojom";
 import "gpu/ipc/common/shared_image_capabilities.mojom";
-import "gpu/ipc/common/surface_handle.mojom";
-import "gpu/ipc/common/sync_token.mojom";
 import "media/mojo/mojom/video_encode_accelerator.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/process_id.mojom";
-import "ui/gfx/geometry/mojom/geometry.mojom";
-import "ui/gfx/mojom/buffer_types.mojom";
-import "ui/gl/mojom/gpu_preference.mojom";
-
-[EnableIf=is_chromeos]
-import "chromeos/ash/experiences/arc/mojom/protected_buffer_manager.mojom";
-
-[EnableIf=is_chromeos]
-import "chromeos/ash/experiences/arc/mojom/video_decode_accelerator.mojom";
-
-[EnableIf=is_chromeos]
-import "chromeos/ash/experiences/arc/mojom/video_decoder.mojom";
-
-[EnableIf=is_chromeos]
-import "chromeos/ash/experiences/arc/mojom/video_encode_accelerator.mojom";
-
-[EnableIf=is_chromeos]
-import "chromeos/ash/experiences/arc/mojom/video_protected_buffer_allocator.mojom";
-
-[EnableIf=is_chromeos]
-import "components/chromeos_camera/common/jpeg_encode_accelerator.mojom";
-
-[EnableIf=is_chromeos]
-import "components/chromeos_camera/common/mjpeg_decode_accelerator.mojom";
-
-[EnableIf=is_win]
-import "mojo/public/mojom/base/unguessable_token.mojom";
-
-[EnableIf=is_win]
-import "ui/gfx/mojom/dxgi_info.mojom";
 
 interface GpuService {
   // Tells the GPU service to create a new channel for communication with a
@@ -80,43 +48,12 @@ interface GpuService {
   // If no channel can be identified, do nothing.
   CloseChannel(int32 client_id);
 
-  // Creates a new MjpegDecodeAccelerator and binds it to |jda|.
-  [EnableIf=is_chromeos]
-  CreateJpegDecodeAccelerator(
-      pending_receiver<chromeos_camera.mojom.MjpegDecodeAccelerator> jda);
-
-  // Creates a new JpegEncodeAccelerator and binds it to |jea|.
-  [EnableIf=is_chromeos]
-  CreateJpegEncodeAccelerator(
-      pending_receiver<chromeos_camera.mojom.JpegEncodeAccelerator> jea);
-
-  // Registers a DCOMP surface handle and returns a token. The token will then
-  // be used by MediaFoundationRendererClient to call DCOMPTexture to set the
-  // surface in DCompSurfaceImageBacking. Null token will be returned upon
-  // failure.
-  // Also see media/mojo/mojom/dcomp_surface_registry.mojom.
-  [EnableIf=is_win]
-  RegisterDCOMPSurfaceHandle(handle<platform> surface_handle)
-      => (mojo_base.mojom.UnguessableToken? token);
-
-  // Unregisters the DCOMP surface handle associated with `token`. This is to
-  // avoid handle leak in case the handle is not taken during a playback, e.g.
-  // user closes tab immediately after playback start. No-op if the handle has
-  // already been taken. Also see media/mojo/mojom/dcomp_surface_registry.mojom.
-  [EnableIf=is_win]
-  UnregisterDCOMPSurfaceHandle(mojo_base.mojom.UnguessableToken token);
-
   // Creates a VideoEncodeAcceleratorProvider and binds it to |vea_provider|.
   CreateVideoEncodeAcceleratorProvider(
       pending_receiver<media.mojom.VideoEncodeAcceleratorProvider> vea_provider);
 
   // Returns current video memory usage.
   GetVideoMemoryUsageStats() => (gpu.mojom.VideoMemoryUsageStats stats);
-
-  // Requests that the GPU process query DXGI adapter and output information
-  // and return it.
-  [EnableIf=is_win]
-  RequestDXGIInfo() => (gfx.mojom.DXGIInfo dxgi_info);
 
   // Notify GPU that a cached blob was loaded from disk for the particular
   // handle. The handle is used to map 1:1 to an actual file path on disk in the

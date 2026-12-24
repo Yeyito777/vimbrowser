@@ -4,8 +4,6 @@
 
 module viz.mojom;
 
-import "ui/gfx/geometry/mojom/geometry.mojom";
-import "ui/gfx/mojom/color_space.mojom";
 
 // same kInvalidDisplayId defined in ui/display/types/display_constants.h
 const int64 kInvalidDisplayId = -1;

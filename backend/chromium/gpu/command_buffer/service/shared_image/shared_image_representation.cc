@@ -196,19 +196,8 @@ bool SkiaImageRepresentation::SupportsMultipleConcurrentReadAccess() {
   return false;
 }
 
-bool SkiaImageRepresentation::SupportsDeferredGraphiteSubmit() {
-  return false;
-}
-
 bool SkiaImageRepresentation::NeedGraphiteContextSubmitBeforeEndAccess() {
-#if BUILDFLAG(SKIA_USE_DAWN)
-
-  //  If the backing can support deferred submissions, then we don't need to
-  //  submit before EndAccess().
-  return !SupportsDeferredGraphiteSubmit();
-#else
-  return false;
-#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  return BUILDFLAG(SKIA_USE_DAWN);
 }
 
 SkiaImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
@@ -971,54 +960,6 @@ std::unique_ptr<MemoryImageRepresentation::ScopedReadAccess>
 MemoryImageRepresentation::BeginScopedReadAccess() {
   return std::make_unique<ScopedReadAccess>(
       base::PassKey<MemoryImageRepresentation>(), this, BeginReadAccess());
-}
-
-///////////////////////////////////////////////////////////////////////////////
-// VideoImageRepresentation
-
-
-VideoImageRepresentation::VideoImageRepresentation(SharedImageManager* manager,
-                                                   SharedImageBacking* backing,
-                                                   MemoryTypeTracker* tracker)
-    : SharedImageRepresentation(manager, backing, tracker) {}
-
-VideoImageRepresentation::~VideoImageRepresentation() = default;
-
-VideoImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
-    base::PassKey<VideoImageRepresentation> /* pass_key */,
-    VideoImageRepresentation* representation)
-    : ScopedAccessBase(representation, AccessMode::kWrite) {}
-
-VideoImageRepresentation::ScopedWriteAccess::~ScopedWriteAccess() {
-  representation()->EndWriteAccess();
-}
-
-std::unique_ptr<VideoImageRepresentation::ScopedWriteAccess>
-VideoImageRepresentation::BeginScopedWriteAccess() {
-  if (!BeginWriteAccess()) {
-    return nullptr;
-  }
-
-  return std::make_unique<ScopedWriteAccess>(
-      base::PassKey<VideoImageRepresentation>(), this);
-}
-VideoImageRepresentation::ScopedReadAccess::ScopedReadAccess(
-    base::PassKey<VideoImageRepresentation> /* pass_key */,
-    VideoImageRepresentation* representation)
-    : ScopedAccessBase(representation, AccessMode::kWrite) {}
-
-VideoImageRepresentation::ScopedReadAccess::~ScopedReadAccess() {
-  representation()->EndReadAccess();
-}
-
-std::unique_ptr<VideoImageRepresentation::ScopedReadAccess>
-VideoImageRepresentation::BeginScopedReadAccess() {
-  if (!BeginReadAccess()) {
-    return nullptr;
-  }
-
-  return std::make_unique<ScopedReadAccess>(
-      base::PassKey<VideoImageRepresentation>(), this);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

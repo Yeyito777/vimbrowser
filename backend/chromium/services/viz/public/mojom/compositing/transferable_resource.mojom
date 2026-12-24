@@ -6,10 +6,7 @@ module viz.mojom;
 
 import "gpu/ipc/common/exported_shared_image.mojom";
 import "gpu/ipc/common/sync_token.mojom";
-import "gpu/ipc/common/vulkan_ycbcr_info.mojom";
-import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 import "services/viz/public/mojom/compositing/resource_id.mojom";
-import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/color_space.mojom";
 import "ui/gfx/mojom/hdr_metadata.mojom";
 import "skia/public/mojom/image_info.mojom";
@@ -66,17 +63,8 @@ struct TransferableResource {
   SynchronizationType synchronization_type;
   bool is_low_latency_rendering;
 
-  [EnableIf=is_android]
-  bool is_backed_by_surface_view;
-
-  [EnableIf=is_android|is_win]
-  bool wants_promotion_hint;
-
   gfx.mojom.HDRMetadata hdr_metadata;
   bool needs_detiling;
-
-  [EnableIf=is_android]
-  gpu.mojom.VulkanYCbCrInfo? ycbcr_info;
 
   ResourceSource resource_source;
   MetadataOverride metadata_override;

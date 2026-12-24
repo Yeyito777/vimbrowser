@@ -136,12 +136,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
                              const viz::SharedImageFormat& format,
                              gfx::BufferUsage buffer_usage,
                              CreateGpuMemoryBufferCallback callback) override;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-  void CopyNativeGmbToSharedMemoryAsync(
-      gfx::GpuMemoryBufferHandle buffer_handle,
-      base::UnsafeSharedMemoryRegion shared_memory,
-      CopyNativeGmbToSharedMemoryAsyncCallback callback) override;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
   void WaitForTokenInRange(int32_t routing_id,
                            int32_t start,
                            int32_t end,
@@ -403,25 +397,6 @@ void GpuChannelMessageFilter::DestroyCommandBuffer(
                      gpu_channel_->AsWeakPtr(), routing_id),
       std::move(callback));
 }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-void GpuChannelMessageFilter::CopyNativeGmbToSharedMemoryAsync(
-    gfx::GpuMemoryBufferHandle buffer_handle,
-    base::UnsafeSharedMemoryRegion shared_memory,
-    CopyNativeGmbToSharedMemoryAsyncCallback callback) {
-  base::AutoLock auto_lock(gpu_channel_lock_);
-  if (!gpu_channel_) {
-    std::move(callback).Run(false);
-    return;
-  }
-
-  std::move(callback).Run(
-      gpu_channel_->shared_image_stub()
-          ->factory()
-          ->CopyNativeBufferToSharedMemoryAsync(std::move(buffer_handle),
-                                                std::move(shared_memory)));
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 
 void GpuChannelMessageFilter::WaitForTokenInRange(
     int32_t routing_id,

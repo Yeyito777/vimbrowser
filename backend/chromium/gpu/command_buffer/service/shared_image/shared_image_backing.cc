@@ -247,13 +247,6 @@ std::unique_ptr<MemoryImageRepresentation> SharedImageBacking::ProduceMemory(
   return nullptr;
 }
 
-std::unique_ptr<VideoImageRepresentation> SharedImageBacking::ProduceVideo(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    VideoDevice device) {
-  return nullptr;
-}
-
 #if BUILDFLAG(ENABLE_VULKAN)
 std::unique_ptr<VulkanImageRepresentation> SharedImageBacking::ProduceVulkan(
     SharedImageManager* manager,

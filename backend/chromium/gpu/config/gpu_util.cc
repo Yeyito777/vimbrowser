@@ -357,8 +357,7 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
       std::string use_gl = command_line->GetSwitchValueASCII(switches::kUseGL);
       std::string use_angle =
           command_line->GetSwitchValueASCII(switches::kUseANGLE);
-      if (use_angle == gl::kANGLEImplementationSwiftShaderForWebGLName ||
-          use_angle == gl::kANGLEImplementationD3D11WarpForWebGLName) {
+      if (use_angle == gl::kANGLEImplementationSwiftShaderForWebGLName) {
         return ComputeGpuFeatureInfoForSoftwareGL();
       }
     }

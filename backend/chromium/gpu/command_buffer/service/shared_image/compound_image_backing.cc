@@ -217,9 +217,6 @@ class WrappedSkiaGraphiteCompoundImageRepresentation
   bool SupportsMultipleConcurrentReadAccess() final {
     return wrapped_->SupportsMultipleConcurrentReadAccess();
   }
-  bool SupportsDeferredGraphiteSubmit() final {
-    return wrapped_->SupportsDeferredGraphiteSubmit();
-  }
 
   std::vector<sk_sp<SkSurface>> BeginWriteAccess(
       const SkSurfaceProps& surface_props,
@@ -365,49 +362,6 @@ class WrappedMemoryCompoundImageRepresentation
 
  private:
   std::unique_ptr<MemoryImageRepresentation> wrapped_;
-};
-
-class WrappedVideoCompoundImageRepresentation
-    : public VideoImageRepresentation {
- public:
-  WrappedVideoCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::unique_ptr<VideoImageRepresentation> wrapped)
-      : VideoImageRepresentation(manager, backing, tracker),
-        wrapped_(std::move(wrapped)) {
-    CHECK(wrapped_);
-  }
-
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  bool BeginWriteAccess() override {
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(),
-                                          AccessMode::kWrite,
-                                          SharedImageAccessStream::kVaapi);
-    return wrapped_->BeginWriteAccess();
-  }
-  void EndWriteAccess() override {
-    wrapped_->EndWriteAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(),
-                                        AccessMode::kWrite);
-  }
-  bool BeginReadAccess() override {
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(),
-                                          AccessMode::kRead,
-                                          SharedImageAccessStream::kVaapi);
-    return wrapped_->BeginReadAccess();
-  }
-  void EndReadAccess() override {
-    wrapped_->EndReadAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(), AccessMode::kRead);
-  }
-
- private:
-  std::unique_ptr<VideoImageRepresentation> wrapped_;
 };
 
 #if BUILDFLAG(ENABLE_VULKAN)
@@ -1094,25 +1048,6 @@ std::unique_ptr<MemoryImageRepresentation> CompoundImageBacking::ProduceMemory(
   }
 
   return std::make_unique<WrappedMemoryCompoundImageRepresentation>(
-      manager, this, tracker, std::move(real_rep));
-}
-
-std::unique_ptr<VideoImageRepresentation> CompoundImageBacking::ProduceVideo(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    VideoDevice device) {
-  auto* backing =
-      GetOrAllocateBacking(SharedImageAccessStream::kGL, AccessParams());
-  if (!backing) {
-    return nullptr;
-  }
-
-  auto real_rep = backing->ProduceVideo(manager, tracker, device);
-  if (!real_rep) {
-    return nullptr;
-  }
-
-  return std::make_unique<WrappedVideoCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
 

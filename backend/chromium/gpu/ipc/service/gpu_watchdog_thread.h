@@ -138,7 +138,7 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   // It's 1 minute after the event.
   bool WithinOneMinFromPowerResumed();
 
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
   void UpdateActiveTTY();
 #endif
   // The watchdog continues when it's not on the TTY of our host X11 server.
@@ -184,8 +184,7 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   // The wall-clock time the next OnWatchdogTimeout() will be called.
   base::Time next_on_watchdog_timeout_time_;
 
-
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
   struct Deleter {
     inline void operator()(FILE* f) {
       if (f)

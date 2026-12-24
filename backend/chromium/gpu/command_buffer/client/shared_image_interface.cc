@@ -26,7 +26,7 @@ void SharedImageInterface::CreateSharedMemoryRegionFromSIInfo(
       << uint32_t(si_info.meta.usage);
   DCHECK_EQ(si_info.meta.usage,
             gpu::SharedImageUsageSet(gpu::SHARED_IMAGE_USAGE_CPU_WRITE_ONLY));
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   CHECK(!si_info.meta.format.PrefersExternalSampler())
       << si_info.meta.format.ToString();
 #endif

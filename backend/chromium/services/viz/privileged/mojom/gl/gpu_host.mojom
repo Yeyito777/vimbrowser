@@ -7,16 +7,12 @@ module viz.mojom;
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
-import "gpu/ipc/common/surface_handle.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
 import "services/viz/privileged/mojom/gl/context_lost_reason.mojom";
 [EnableIf=use_dawn]
 import "third_party/blink/public/mojom/tokens/tokens.mojom";
 import "ui/gfx/mojom/gpu_extra_info.mojom";
 import "url/mojom/url.mojom";
-
-[EnableIf=is_win]
-import "ui/gfx/mojom/dxgi_info.mojom";
 
 // Communication channel from the gpu process to the gpu host. This interface
 // should never have any sync function calls.
@@ -47,16 +43,6 @@ interface GpuHost {
   // Tells the GPU host that the GPUInfo has been updated in the GPU
   // process.
   DidUpdateGPUInfo(gpu.mojom.GpuInfo gpu_info);
-
-  // Tells the GPU host that the overlay info has been updated in the GPU
-  // process.
-  [EnableIf=is_win]
-  DidUpdateOverlayInfo(gpu.mojom.OverlayInfo overlay_info);
-
-  // Tells the GPU host that the DXGI adapter and output information has been
-  // updated in the GPU process.
-  [EnableIf=is_win]
-  DidUpdateDXGIInfo(gfx.mojom.DXGIInfo dxgi_info);
 
   // GPU process has decided to disable GPU compositing. Host process keeps
   // track of this decision in case the GPU process crashes.

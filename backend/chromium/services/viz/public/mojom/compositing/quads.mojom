@@ -13,9 +13,6 @@ import "services/viz/public/mojom/compositing/shared_quad_state.mojom";
 import "services/viz/public/mojom/compositing/surface_range.mojom";
 import "skia/public/mojom/skcolor4f.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
-import "ui/gfx/mojom/color_space.mojom";
-import "ui/gfx/mojom/hdr_metadata.mojom";
-import "ui/gfx/mojom/transform.mojom";
 
 enum ProtectedVideoState {
   kClear,

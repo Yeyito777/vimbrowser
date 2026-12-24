@@ -470,10 +470,6 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
   virtual bool SupportsMultipleConcurrentReadAccess();
 
  protected:
-  // Return whether the graphite context submission can be deferred even after
-  // the backing is destroyed.
-  virtual bool SupportsDeferredGraphiteSubmit();
-
   virtual void EndWriteAccess() = 0;
   virtual void EndReadAccess() = 0;
 };
@@ -950,51 +946,6 @@ class GPU_GLES2_EXPORT MemoryImageRepresentation
   friend class WrappedMemoryCompoundImageRepresentation;
 
   virtual SkPixmap BeginReadAccess() = 0;
-};
-
-///////////////////////////////////////////////////////////////////////////////
-// VideoImageRepresentation
-
-
-class GPU_GLES2_EXPORT VideoImageRepresentation
-    : public SharedImageRepresentation {
- public:
-  class GPU_GLES2_EXPORT ScopedWriteAccess
-      : public ScopedAccessBase<VideoImageRepresentation> {
-   public:
-    ScopedWriteAccess(base::PassKey<VideoImageRepresentation> pass_key,
-                      VideoImageRepresentation* representation);
-    ~ScopedWriteAccess();
-
-  };
-
-  class GPU_GLES2_EXPORT ScopedReadAccess
-      : public ScopedAccessBase<VideoImageRepresentation> {
-   public:
-    ScopedReadAccess(base::PassKey<VideoImageRepresentation> pass_key,
-                     VideoImageRepresentation* representation);
-    ~ScopedReadAccess();
-
-
-  };
-
-  VideoImageRepresentation(SharedImageManager* manager,
-                           SharedImageBacking* backing,
-                           MemoryTypeTracker* tracker);
-  ~VideoImageRepresentation() override;
-
-  virtual std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess();
-  virtual std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess();
-
- protected:
-  friend class WrappedVideoCompoundImageRepresentation;
-
-
-
-  virtual bool BeginWriteAccess() = 0;
-  virtual void EndWriteAccess() = 0;
-  virtual bool BeginReadAccess() = 0;
-  virtual void EndReadAccess() = 0;
 };
 
 ///////////////////////////////////////////////////////////////////////////////

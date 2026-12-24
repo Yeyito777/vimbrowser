@@ -88,77 +88,12 @@ struct RenderFrameMetadata {
 
   // Screen-space bounds of 'tracked elements' attached to the document
   cc.mojom.TrackedElementBounds tracked_element_bounds;
-
-  // Used to position Android/iOS bottom bar, whose position is computed by the
-  // renderer compositor.
-  [EnableIf=is_android|is_ios]
-  float bottom_controls_height;
-
-  [EnableIf=is_android|is_ios]
-  float bottom_controls_shown_ratio;
-
-  [EnableIf=is_android|is_ios]
-  float top_controls_min_height_offset;
-
-  [EnableIf=is_android|is_ios]
-  float bottom_controls_min_height_offset;
-
-  [EnableIf=is_android|is_ios]
-  float min_page_scale_factor;
-
-  [EnableIf=is_android|is_ios]
-  float max_page_scale_factor;
-
-  [EnableIf=is_android|is_ios]
-  bool root_overflow_y_hidden;
-
-  [EnableIf=is_android|is_ios]
-  gfx.mojom.SizeF scrollable_viewport_size;
-
-  [EnableIf=is_android|is_ios]
-  gfx.mojom.SizeF root_layer_size;
-
-  [EnableIf=is_android|is_ios]
-  bool has_transparent_background;
-};
-
-[EnableIf=is_android|is_ios]
-enum RootScrollOffsetUpdateFrequency {
-  // The client will only be notified of root scroll offsets via the regular
-  // RenderFrameMetadata updates. This is the default behavior. See
-  // `RenderFrameMetadataObserverImpl::ShouldSendRenderFrameMetadata()` for
-  // details on when the RenderFrameMetadata updates occur.
-  kNone,
-  // The client will also be notified with an updated root scroll offset when a
-  // scroll ends in addition to offset updates sent via RenderFrameMetadata
-  // updates.
-  kOnScrollEnd,
-  // The client will be notified of any change to the root scroll offset.
-  kAllUpdates,
 };
 
 // This interface is provided by the renderer. It impacts the frequency with
 // which a fully populated RenderFrameMetadata object (above) is delivered to
 // the RenderFrameMetadataObserverClient.
 interface RenderFrameMetadataObserver {
-  // When `frequency` is set to a value other than `kNone`, this notifies the
-  // client of changes to the root scroll offset. The client is notified in
-  // several ways:
-  // . OnRenderFrameMetadataChanged(), is sent if the client would normally be
-  //   notified of the frame (for example, the viewport changed). If `frequency`
-  //   is `kNone`, the client is not sent `OnRootScrollOffsetChanged()`.
-  // . OnRootScrollOffsetChanged() if the client is not notified of the frame
-  //   change:
-  //   - but `frequency` is `kOnScrollEnd` and a scroll has just ended.
-  //   - but `frequency` is `kAllUpdates` and the scroll offset has changed.
-  //
-  // In other words, if this is sent, *only* the root-scroll-offset has changed
-  // and the client is not sent a OnRenderFrameMetadataChanged() for the frame.
-  // Used on Android for acessibility and GestureListenerManager.
-  [EnableIf=is_android|is_ios]
-  UpdateRootScrollOffsetUpdateFrequency(
-      RootScrollOffsetUpdateFrequency frequency);
-
   // When |enabled| is set to true, this will send RenderFrameMetadata to
   // the RenderFrameMetadataObserverClient for all frames. Only used for
   // tests.
@@ -177,8 +112,4 @@ interface RenderFrameMetadataObserverClient {
 
   // Notified on all frame submissions.
   OnFrameSubmissionForTesting(uint32 frame_token);
-
-  // Only called if UpdateRootScrollOffsetUpdateFrequency() has been called.
-  [EnableIf=is_android|is_ios]
-  OnRootScrollOffsetChanged(gfx.mojom.PointF root_scroll_offset);
 };
