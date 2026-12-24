@@ -17,6 +17,7 @@ Xvfb. A staged Mac app runs in a hidden window. No external site, saved
 profile or CDP required.
 """
 import argparse
+from collections import Counter
 import http.server
 import io
 import json
@@ -34,6 +35,20 @@ ROOT = Path(__file__).resolve().parents[1]
 CHROMIUM = ROOT / "backend/chromium"
 
 
+def grouped_units(source, out):
+    """Return the sources that a compiled v8_group_*.cc includes.
+
+    GN writes these files (see bindings/binding_groups.gni). Reading the one the
+    compile command names, not the list it was made from, shows what is really
+    compiled, both for units that must be there and for ones that must not.
+    """
+    lines = [line for line in (out / source).read_text().splitlines() if line]
+    units = [re.fullmatch(r'#include "(\S+/v8_\w+\.cc)"', line) for line in lines]
+    if not units or not all(units):
+        raise SystemExit(f"{source} is not just a list of included bindings")
+    return {f"gen/{unit[1]}" for unit in units}
+
+
 def check_graph(out, dawn):
     # Inspect inputs to actual compile commands. A warm out directory may have
     # stale generated headers, sources and object files from an earlier build.
@@ -49,6 +64,15 @@ def check_graph(out, dawn):
                     sources.add(match[1])
     if proc.returncode:
         raise SystemExit(f"Cannot inspect {target} build graph")
+    groups = {s for s in sources if re.search(r"/v8/v8_group_\w+\.cc$", s)}
+    grouped = [(unit, group) for group in sorted(groups)
+               for unit in grouped_units(group, CHROMIUM / out)]
+    twice = sorted(unit for unit, count in
+                   Counter([*(sources - groups), *(unit for unit, _ in grouped)]).items()
+                   if count > 1)
+    if twice:
+        raise SystemExit(f"Units compiled both alone and in a group, or in two groups {twice}")
+    sources |= {unit for unit, _ in grouped}
     required = ["webgl/webgl_rendering_context.cc", "webgl/webgl2_rendering_context.cc",
                 "canvas/canvas2d/base_rendering_context_2d.cc",
                 "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
@@ -112,7 +136,8 @@ def check_graph(out, dawn):
     leaks = sorted(s for s in sources if any(re.search(p, s) for p in forbidden))
     if missing or leaks:
         raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
-    print(f"PASS {target} compile graph ({len(sources)} unique C++/ObjC++ inputs, Dawn={dawn})")
+    print(f"PASS {target} compile graph ({len(sources)} unique C++/ObjC++ inputs, "
+          f"{len(grouped)} in {len(groups)} binding groups, Dawn={dawn})")
 
 
 def check_generated(out, dawn):
