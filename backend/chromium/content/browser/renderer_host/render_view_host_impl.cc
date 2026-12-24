@@ -263,7 +263,6 @@ RenderViewHostImpl::RenderViewHostImpl(
     int32_t routing_id,
     int32_t main_frame_routing_id,
     bool has_initialized_audio_host,
-    scoped_refptr<BrowsingContextState> main_browsing_context_state,
     CreateRenderViewHostCase create_case)
     : render_widget_host_(std::move(widget)),
       delegate_(delegate),
@@ -273,10 +272,6 @@ RenderViewHostImpl::RenderViewHostImpl(
       routing_id_(routing_id),
       main_frame_routing_id_(main_frame_routing_id),
       frame_tree_(frame_tree),
-      main_browsing_context_state_(
-          main_browsing_context_state
-              ? std::make_optional(main_browsing_context_state->GetSafeRef())
-              : std::nullopt),
       is_speculative_(create_case == CreateRenderViewHostCase::kSpeculative) {
   base::ScopedUmaHistogramTimer histogram_timer(
       "Navigation.RenderViewHostConstructor");

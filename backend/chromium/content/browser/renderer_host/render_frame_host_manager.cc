@@ -720,10 +720,6 @@ void RenderFrameHostManager::InitRoot(
     blink::FramePolicy initial_main_frame_policy,
     const std::string& name,
     const base::UnguessableToken& devtools_frame_token) {
-  bool is_legacy_browsing_context_state_mode =
-      features::GetBrowsingContextMode() ==
-      features::BrowsingContextStateImplementationType::
-          kLegacyOneToOneWithFrameTreeNode;
   scoped_refptr<BrowsingContextState> browsing_context_state =
       base::MakeRefCounted<BrowsingContextState>(
           blink::mojom::FrameReplicationState::New(
@@ -737,10 +733,7 @@ void RenderFrameHostManager::InitRoot(
               false /* has_active_user_gesture */,
               false /* has_received_user_gesture_before_nav */,
               false /* is_ad_frame */),
-          frame_tree_node_->parent(),
-          is_legacy_browsing_context_state_mode
-              ? static_cast<std::optional<BrowsingInstanceId>>(std::nullopt)
-              : site_instance->GetBrowsingInstanceId());
+          frame_tree_node_->parent());
   browsing_context_state->CommitFramePolicy(initial_main_frame_policy);
   browsing_context_state->SetFrameName(name, "");
   // Determine if the SiteInstance should be treated as "new" for the purpose of
@@ -774,10 +767,6 @@ void RenderFrameHostManager::InitChild(
     blink::FramePolicy frame_policy,
     std::string frame_name,
     std::string frame_unique_name) {
-  bool is_legacy_browsing_context_state_mode =
-      features::GetBrowsingContextMode() ==
-      features::BrowsingContextStateImplementationType::
-          kLegacyOneToOneWithFrameTreeNode;
   scoped_refptr<BrowsingContextState> browsing_context_state =
       base::MakeRefCounted<BrowsingContextState>(
           blink::mojom::FrameReplicationState::New(
@@ -792,10 +781,7 @@ void RenderFrameHostManager::InitChild(
               false /* has_active_user_gesture */,
               false /* has_received_user_gesture_before_nav */,
               false /* is_ad_frame */),
-          frame_tree_node_->parent(),
-          is_legacy_browsing_context_state_mode
-              ? static_cast<std::optional<BrowsingInstanceId>>(std::nullopt)
-              : site_instance->GetBrowsingInstanceId());
+          frame_tree_node_->parent());
   browsing_context_state->CommitFramePolicy(frame_policy);
   SetRenderFrameHost(CreateRenderFrameHost(
       CreateFrameCase::kInitChild, site_instance, frame_routing_id,
@@ -1075,23 +1061,6 @@ void RenderFrameHostManager::PrepareForCollectingPage(
           }
         }
       });
-
-  // When BrowsingContextState is decoupled from the FrameTreeNode and
-  // RenderFrameHostManager (legacy mode is disabled), proxies and
-  // replication state will be stored in a separate BrowsingContextState,
-  // which won't need any updates. However, RenderViewHosts are still stored
-  // in FrameTree (which, for example, is shared between the new page and
-  // the page entering BFCache), so they have to be collected explicitly above.
-  // Since proxies are not collected, we can return early here.
-  if (features::GetBrowsingContextMode() ==
-      features::BrowsingContextStateImplementationType::
-          kSwapForCrossBrowsingInstanceNavigations) {
-    return;
-  }
-
-  DCHECK_EQ(features::GetBrowsingContextMode(),
-            features::BrowsingContextStateImplementationType::
-                kLegacyOneToOneWithFrameTreeNode);
 
   // Prepare the proxies.
   SiteInstanceGroup* group = main_render_frame_host->GetSiteInstance()->group();
@@ -4101,11 +4070,6 @@ RenderFrameHostManager::CreateRenderFrameHost(
   if (!render_view_host) {
     render_view_host = frame_tree.CreateRenderViewHost(
         site_instance->group(), frame_routing_id, renderer_initiated_creation,
-        features::GetBrowsingContextMode() ==
-                features::BrowsingContextStateImplementationType::
-                    kSwapForCrossBrowsingInstanceNavigations
-            ? browsing_context_state
-            : nullptr,
         create_rvh_case, frame_sink_id);
   }
   CHECK(render_view_host);
@@ -4164,67 +4128,8 @@ bool RenderFrameHostManager::CreateSpeculativeRenderFrameHost(
     return false;
   }
 
-  scoped_refptr<BrowsingContextState> browsing_context_state;
-  if (features::GetBrowsingContextMode() ==
-      features::BrowsingContextStateImplementationType::
-          kLegacyOneToOneWithFrameTreeNode) {
-    browsing_context_state = render_frame_host_->browsing_context_state();
-  } else {
-    // For speculative frame hosts, we will need to create a new
-    // BrowsingContextState when we have a cross-BrowsingInstance navigation,
-    // as the browsing context + BrowsingInstance combination changes. An
-    // exception is when the RenderViewHost for the speculative
-    // RenderFrameHost's SiteInstance is still around, e.g. on history
-    // navigations.
-    // TODO(crbug.com/40169570): FrameReplicationState is a mix of things that
-    // are per-frame, per-browsing context and per-document. Currently, we pass
-    // the entire FrameReplicationState to match the old behaviour of storing
-    // FrameReplicationState on FrameTreeNode. We should consider splitting
-    // FrameReplicationState into multiple structs with different lifetimes.
-    // TODO(crbug.com/40205442): conditionally avoid copying the frame name here
-    // if DidChangeName arrives after DidCommitNavigation.
-    if (render_frame_host_->GetSiteInstance()->IsRelatedSiteInstance(
-            new_instance)) {
-      // We're reusing the current BrowsingInstance, so also reuse the
-      // BrowsingContextState.
-      browsing_context_state = render_frame_host_->browsing_context_state();
-    } else {
-      // TODO(crbug.com/40615943, rakina): Once RenderDocument is implemented,
-      // there will never be an existing RenderViewHost, so getting the
-      // RenderViewHost and checking if there's a value can be removed.
-      scoped_refptr<RenderViewHostImpl> render_view_host =
-          frame_tree_node_->frame_tree().GetRenderViewHost(
-              new_instance->group());
-      if (render_view_host) {
-        // If we reuse a RenderViewHost for a main-frame cross-BrowsingInstance
-        // navigation, we need to reuse the RenderFrameProxyHost representing
-        // its main frame and BrowsingContextState associated with this proxy.
-        // This is possible when we are performing a history navigation (which
-        // reuses existing SiteInstance associated with the corresponding
-        // FrameNavigationEntry) and there is a pending deletion RenderViewHost
-        // associated with the same SiteInstance, and we are creating a new
-        // BrowsingContextState. Both proxies and RenderViewHosts are keyed by
-        // SiteInstance(Group), and we don't want to have two different proxies
-        // in the same frame belonging to the same RenderViewHost due to these
-        // proxies belonging to different BrowsingContextStates. Since
-        // RenderViewHost is also keyed by SiteInstance, when there is an
-        // existing RenderViewHost, we want to use the correct corresponding
-        // proxy when unloading a frame and committing a navigation.
-        // TODO(crbug.com/40216896): Migrate storage of SiteInstance(Group) =>
-        // RenderViewHost to BrowsingContextState to eliminate this branch.
-        browsing_context_state = scoped_refptr<BrowsingContextState>(
-            &*(render_view_host->main_browsing_context_state().value()));
-        CHECK(frame_tree_node_->IsMainFrame());
-      } else {
-        browsing_context_state = base::MakeRefCounted<BrowsingContextState>(
-            render_frame_host_->browsing_context_state()
-                ->current_replication_state()
-                .Clone(),
-            frame_tree_node_->parent(), new_instance->GetBrowsingInstanceId());
-      }
-    }
-  }
-
+  scoped_refptr<BrowsingContextState> browsing_context_state =
+      render_frame_host_->browsing_context_state();
   CreateProxiesForNewRenderFrameHost(
       old_instance->group(), new_instance->group(),
       recovering_without_early_commit, browsing_context_state,
@@ -4409,11 +4314,6 @@ void RenderFrameHostManager::CreateRenderFrameProxy(
       render_view_host = frame_tree_node_->frame_tree().CreateRenderViewHost(
           group, /*main_frame_routing_id=*/IPC::mojom::kRoutingIdNone,
           /*renderer_initiated_creation=*/false,
-          features::GetBrowsingContextMode() ==
-                  features::BrowsingContextStateImplementationType::
-                      kSwapForCrossBrowsingInstanceNavigations
-              ? render_frame_host_->browsing_context_state()
-              : nullptr,
           CreateRenderViewHostCase::kDefault, std::nullopt);
     } else {
       TRACE_EVENT_INSTANT("navigation",
@@ -4802,18 +4702,6 @@ int RenderFrameHostManager::GetRoutingIdForSiteInstanceGroup(
 std::optional<blink::FrameToken>
 RenderFrameHostManager::GetFrameTokenForSiteInstanceGroup(
     SiteInstanceGroup* site_instance_group) {
-  // We want to ensure that we don't create proxies for the new speculative site
-  // instance after a browsing instance swap, and we want to ensure that this
-  // doesn't break anything, so we tie it to the GetBrowsingContextMode which
-  // needs it and is disabled-by-default)
-  if (features::GetBrowsingContextMode() ==
-          features::BrowsingContextStateImplementationType::
-              kSwapForCrossBrowsingInstanceNavigations &&
-      !render_frame_host_->GetSiteInstance()
-           ->group()
-           ->IsRelatedSiteInstanceGroup(site_instance_group)) {
-    return std::nullopt;
-  }
   if (render_frame_host_->GetSiteInstance()->group() == site_instance_group)
     return render_frame_host_->GetFrameToken();
 
@@ -4945,29 +4833,21 @@ void RenderFrameHostManager::CommitPending(
   if (pending_stored_page) {
     pending_stored_page->PrepareToRestore();
 
-    // This is only implemented for the legacy mode of BrowsingContextState
-    // because in the new implementation, proxies will be swapped/restored
-    // whenever the RenderFrameHost (and internal BrowsingContextState) is
-    // restored.
-    if (features::GetBrowsingContextMode() ==
-        features::BrowsingContextStateImplementationType::
-            kLegacyOneToOneWithFrameTreeNode) {
-      BrowsingContextState::RenderFrameProxyHostMap proxy_hosts_to_restore =
-          pending_stored_page->TakeProxyHosts();
-      for (auto& proxy : proxy_hosts_to_restore) {
-        // We only cache pages when swapping BrowsingInstance, so we should
-        // never be reusing SiteInstanceGroups.
-        CHECK(!render_frame_host_->browsing_context_state()
-                   ->proxy_hosts()
-                   .contains(proxy.second->site_instance_group()->GetId()));
-        proxy.second->site_instance_group()->AddObserver(
-            render_frame_host_->browsing_context_state().get());
-        TRACE_EVENT_INSTANT(
-            "navigation", "RenderFrameHostManager::CommitPending_RestoreProxy",
-            ChromeTrackEvent::kRenderFrameProxyHost, *proxy.second);
-        render_frame_host_->browsing_context_state()->proxy_hosts().insert(
-            std::move(proxy));
-      }
+    BrowsingContextState::RenderFrameProxyHostMap proxy_hosts_to_restore =
+        pending_stored_page->TakeProxyHosts();
+    for (auto& proxy : proxy_hosts_to_restore) {
+      // We only cache pages when swapping BrowsingInstance, so we should
+      // never be reusing SiteInstanceGroups.
+      CHECK(!render_frame_host_->browsing_context_state()
+                 ->proxy_hosts()
+                 .contains(proxy.second->site_instance_group()->GetId()));
+      proxy.second->site_instance_group()->AddObserver(
+          render_frame_host_->browsing_context_state().get());
+      TRACE_EVENT_INSTANT(
+          "navigation", "RenderFrameHostManager::CommitPending_RestoreProxy",
+          ChromeTrackEvent::kRenderFrameProxyHost, *proxy.second);
+      render_frame_host_->browsing_context_state()->proxy_hosts().insert(
+          std::move(proxy));
     }
 
     StoredPage::RenderViewHostImplSafeRefSet render_view_hosts_to_restore =

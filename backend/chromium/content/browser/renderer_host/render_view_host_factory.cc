@@ -30,7 +30,6 @@ RenderViewHost* RenderViewHostFactory::Create(
     RenderWidgetHostDelegate* widget_delegate,
     int32_t main_frame_routing_id,
     bool renderer_initiated_creation,
-    scoped_refptr<BrowsingContextState> main_browsing_context_state,
     CreateRenderViewHostCase create_case,
     std::optional<viz::FrameSinkId> frame_sink_id) {
   int32_t routing_id = group->process()->GetNextRoutingID();
@@ -41,7 +40,7 @@ RenderViewHost* RenderViewHostFactory::Create(
     view_host = factory_->CreateRenderViewHost(
         frame_tree, group, storage_partition_config, delegate, widget_delegate,
         routing_id, main_frame_routing_id, widget_routing_id,
-        std::move(main_browsing_context_state), create_case, frame_sink_id);
+        create_case, frame_sink_id);
   } else {
     view_host = new RenderViewHostImpl(
         frame_tree, group, storage_partition_config,
@@ -52,8 +51,7 @@ RenderViewHost* RenderViewHostFactory::Create(
             group->GetSafeRef(), widget_routing_id,
             /*hidden=*/true, renderer_initiated_creation),
         delegate, routing_id, main_frame_routing_id,
-        true /* has_initialized_audio_host */,
-        std::move(main_browsing_context_state), create_case);
+        true /* has_initialized_audio_host */, create_case);
   }
 
   bool reusing_previous_frame_sink = frame_sink_id.has_value();

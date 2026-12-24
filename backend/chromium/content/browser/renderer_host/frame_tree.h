@@ -397,7 +397,6 @@ class CONTENT_EXPORT FrameTree {
       SiteInstanceGroup* site_instance_group,
       int32_t main_frame_routing_id,
       bool renderer_initiated_creation,
-      scoped_refptr<BrowsingContextState> main_browsing_context_state,
       CreateRenderViewHostCase create_case,
       std::optional<viz::FrameSinkId> frame_sink_id);
 

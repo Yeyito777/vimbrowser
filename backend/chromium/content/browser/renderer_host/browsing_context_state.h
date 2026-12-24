@@ -5,72 +5,33 @@
 #ifndef CONTENT_BROWSER_RENDERER_HOST_BROWSING_CONTEXT_STATE_H_
 #define CONTENT_BROWSER_RENDERER_HOST_BROWSING_CONTEXT_STATE_H_
 
-#include "base/feature_list.h"
 #include "base/functional/function_ref.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/safe_ref.h"
 #include "base/unguessable_token.h"
 #include "content/browser/renderer_host/render_frame_proxy_host.h"
 #include "content/browser/site_instance_group.h"
-#include "content/public/browser/browsing_instance_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/mojom/frame/frame_replication_state.mojom-forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
-
-namespace features {
-// Currently there are two paths - legacy code, in which BrowsingContextState
-// will be 1:1 with FrameTreeNode, allowing us to move proxy storage to it as a
-// no-op, and a new path hidden behind a feature flag, which will create a new
-// BrowsingContextState for cross-BrowsingInstance navigations.
-
-CONTENT_EXPORT extern const base::Feature
-    kNewBrowsingContextStateOnBrowsingContextGroupSwap;
-
-enum class BrowsingContextStateImplementationType {
-  kLegacyOneToOneWithFrameTreeNode,
-  kSwapForCrossBrowsingInstanceNavigations,
-};
-
-CONTENT_EXPORT BrowsingContextStateImplementationType GetBrowsingContextMode();
-}  // namespace features
 
 namespace content {
 
 class RenderFrameHostImpl;
 
 // BrowsingContextState is intended to store all state associated with a given
-// browsing context (BrowsingInstance in the code, as defined in the HTML spec
-// (https://html.spec.whatwg.org/multipage/browsers.html#browsing-context),
-// in particular RenderFrameProxyHosts and FrameReplicationState. Each
-// RenderFrameHost will have an associated BrowsingContextState (which never
-// changes), but each BrowsingContextState can be shared between multiple
-// RenderFrameHosts for the same frame/FrameTreeNode.
+// browsing context, in particular RenderFrameProxyHosts and
+// FrameReplicationState. It is 1:1 with FrameTreeNode, exists for the lifetime
+// of the FrameTreeNode and is shared by all its RenderFrameHosts.
 
 // BrowsingContextState is responsible for proxy storage and
 // RenderFrameHostManager is responsible for connecting different
 // BrowsingContextStates and creating proxies for appropriate SiteInstances.
 
-// A new BCS will be created when a new RenderFrameHost is created for a new
-// frame or a speculative RFH is created for a cross-BrowsingInstance (browsing
-// context group in the spec) navigation (speculative RFHs created in the same
-// BrowsingInstance will use the same BrowsingContextState as the old
-// RenderFrameHost). For pages stored in bfcache and used for prerendering
-// activations, BrowsingContextState will travel automatically together with the
-// RenderFrameHost.
-
 // Note: "browsing context" is an HTML spec term (close to a "frame") and it's
 // different from content::BrowserContext, which represents a "browser profile".
 
-// TODO(crbug.com/40205442): Currently it's under implementation and there are
-// two different modes, controlled by a flag: kLegacyOneToOneWithFrameTreeNode,
-// where BrowsingContextState is 1:1 with FrameTreeNode and exists for the
-// duration of the FrameTreeNode lifetime, and
-// kSwapForCrossBrowsingInstanceNavigations intended state with the behaviour
-// described above, tied to the lifetime of the RenderFrameHostImpl.
-// kLegacyOneToOneWithFrameTreeNode is currently enabled and will be removed
-// once the functionality gated behind kSwapForCrossBrowsingInstanceNavigations
-// is implemented.
 class CONTENT_EXPORT BrowsingContextState
     : public base::RefCounted<BrowsingContextState>,
       public SiteInstanceGroup::Observer {
@@ -79,14 +40,8 @@ class CONTENT_EXPORT BrowsingContextState
       absl::flat_hash_map<SiteInstanceGroupId,
                           std::unique_ptr<RenderFrameProxyHost>>;
 
-  // Currently `browsing_instance_id` will be null iff the legacy mode is
-  // enabled, as the legacy mode BrowsingContextState is 1:1 with FrameTreeNode
-  // and therefore doesn't have a dedicated associated BrowsingInstance.
-  // TODO(crbug.com/40205442): Make `browsing_instance_id` non-optional when the
-  // legacy path is removed.
   BrowsingContextState(blink::mojom::FrameReplicationStatePtr replication_state,
-                       RenderFrameHostImpl* parent,
-                       std::optional<BrowsingInstanceId> browsing_instance_id);
+                       RenderFrameHostImpl* parent);
 
   // Returns a const reference to the map of proxy hosts. The keys are
   // SiteInstanceGroup IDs, the values are RenderFrameProxyHosts.
@@ -138,25 +93,8 @@ class CONTENT_EXPORT BrowsingContextState
     replication_state_->has_active_user_gesture = has_active_user_gesture;
   }
 
-  // All proxies except outer delegate proxies should belong to the same
-  // BrowsingInstance as their BrowsingContextState.
-  //
-  // When kSwapForCrossBrowsingInstanceNavigations is enabled, we might change
-  // BrowsingContextState during a navigation. To ensure that we haven't mixed
-  // up things, we CHECK that proxies are in the same BrowsingInstance. We do
-  // this CHECK in all functions for creating, deleting, and accessing proxies.
-  // See BrowsingContextState::GetRenderFrameProxyHostImpl() for an example.
-  //
-  // When we expect to be in one the exception cases we specify it via the
-  // ProxyAccessMode enum below, which will disable the CHECKs.
-  enum class ProxyAccessMode {
-    kRegular,
-    kAllowOuterDelegate,
-  };
-
   RenderFrameProxyHost* GetRenderFrameProxyHost(
-      SiteInstanceGroup* site_instance_group,
-      ProxyAccessMode proxy_access_mode = ProxyAccessMode::kRegular) const;
+      SiteInstanceGroup* site_instance_group) const;
 
   // Returns the number of RenderFrameProxyHosts for this frame.
   size_t GetProxyCount();
@@ -187,9 +125,7 @@ class CONTENT_EXPORT BrowsingContextState
   bool IsAdFrame() const;
 
   // Delete a RenderFrameProxyHost owned by this object.
-  void DeleteRenderFrameProxyHost(
-      SiteInstanceGroup* site_instance_group,
-      ProxyAccessMode proxy_access_mode = ProxyAccessMode::kRegular);
+  void DeleteRenderFrameProxyHost(SiteInstanceGroup* site_instance_group);
 
   // SiteInstanceGroup::Observer
   void ActiveFrameCountIsZero(SiteInstanceGroup* site_instance_group) override;
@@ -234,7 +170,6 @@ class CONTENT_EXPORT BrowsingContextState
       SiteInstanceGroup* site_instance_group,
       const scoped_refptr<RenderViewHostImpl>& rvh,
       FrameTreeNode* frame_tree_node,
-      ProxyAccessMode proxy_access_mode = ProxyAccessMode::kRegular,
       const blink::RemoteFrameToken& frame_token = blink::RemoteFrameToken());
 
   // Deletes any proxy hosts associated with this node. Used during destruction
@@ -260,18 +195,12 @@ class CONTENT_EXPORT BrowsingContextState
   // Write a representation of this object into a trace.
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> proto) const;
 
-  base::SafeRef<BrowsingContextState> GetSafeRef();
-
  protected:
   friend class base::RefCounted<BrowsingContextState>;
 
   ~BrowsingContextState() override;
 
  private:
-  RenderFrameProxyHost* GetRenderFrameProxyHostImpl(
-      SiteInstanceGroup* site_instance_group,
-      ProxyAccessMode proxy_access_mode) const;
-
   // Helper to check if all refcounts SiteInstanceGroup keeps track of are zero.
   // Deletes all corresponding proxies if so. RefCountType is for tracing.
   enum RefCountType {
@@ -292,16 +221,6 @@ class CONTENT_EXPORT BrowsingContextState
   // Parent document of this BrowsingContextState, might be null if this is a
   // main frame BrowsingContextState.
   const raw_ptr<RenderFrameHostImpl> parent_;
-
-  // ID of the BrowsingInstance to which this BrowsingContextState belongs.
-  // Currently `browsing_instance_id` and will be null iff the legacy mode is
-  // enabled, as the legacy mode BrowsingContextState is 1:1 with FrameTreeNode
-  // and therefore doesn't have a dedicated associated BrowsingInstance.
-  // TODO(crbug.com/40205442): Make `browsing_instance_id` non-optional when the
-  // legacy path is removed.
-  const std::optional<BrowsingInstanceId> browsing_instance_id_;
-
-  base::WeakPtrFactory<BrowsingContextState> weak_factory_{this};
 };
 
 }  // namespace content

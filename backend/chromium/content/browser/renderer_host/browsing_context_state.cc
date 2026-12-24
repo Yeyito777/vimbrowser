@@ -14,33 +14,15 @@
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom.h"
 
-namespace features {
-BASE_FEATURE(kNewBrowsingContextStateOnBrowsingContextGroupSwap,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BrowsingContextStateImplementationType GetBrowsingContextMode() {
-  if (base::FeatureList::IsEnabled(
-          kNewBrowsingContextStateOnBrowsingContextGroupSwap)) {
-    return BrowsingContextStateImplementationType::
-        kSwapForCrossBrowsingInstanceNavigations;
-  }
-
-  return BrowsingContextStateImplementationType::
-      kLegacyOneToOneWithFrameTreeNode;
-}
-}  // namespace features
-
 namespace content {
 
 using perfetto::protos::pbzero::ChromeTrackEvent;
 
 BrowsingContextState::BrowsingContextState(
     blink::mojom::FrameReplicationStatePtr replication_state,
-    RenderFrameHostImpl* parent,
-    std::optional<BrowsingInstanceId> browsing_instance_id)
+    RenderFrameHostImpl* parent)
     : replication_state_(std::move(replication_state)),
-      parent_(parent),
-      browsing_instance_id_(browsing_instance_id) {
+      parent_(parent) {
   TRACE_EVENT_BEGIN("navigation.debug", "BrowsingContextState",
                     perfetto::Track::FromPointer(this),
                     "browsing_context_state_when_created", this);
@@ -52,61 +34,21 @@ BrowsingContextState::~BrowsingContextState() {
 }
 
 RenderFrameProxyHost* BrowsingContextState::GetRenderFrameProxyHost(
-    SiteInstanceGroup* site_instance_group,
-    ProxyAccessMode proxy_access_mode) const {
+    SiteInstanceGroup* site_instance_group) const {
   TRACE_EVENT_BEGIN("navigation.debug",
                     "BrowsingContextState::GetRenderFrameProxyHost",
                     ChromeTrackEvent::kBrowsingContextState, this,
                     ChromeTrackEvent::kSiteInstanceGroup, site_instance_group);
-  auto* proxy =
-      GetRenderFrameProxyHostImpl(site_instance_group, proxy_access_mode);
+  auto it = proxy_hosts_.find(site_instance_group->GetId());
+  RenderFrameProxyHost* proxy =
+      it != proxy_hosts_.end() ? it->second.get() : nullptr;
   TRACE_EVENT_END("navigation.debug", ChromeTrackEvent::kRenderFrameProxyHost,
                   proxy);
   return proxy;
 }
 
-RenderFrameProxyHost* BrowsingContextState::GetRenderFrameProxyHostImpl(
-    SiteInstanceGroup* site_instance_group,
-    ProxyAccessMode proxy_access_mode) const {
-  if (features::GetBrowsingContextMode() ==
-          features::BrowsingContextStateImplementationType::
-              kSwapForCrossBrowsingInstanceNavigations &&
-      proxy_access_mode == ProxyAccessMode::kRegular) {
-    // CHECK to verify that the proxy is being accessed from the correct
-    // BrowsingContextState. As both BrowsingContextState (in non-legacy mode)
-    // and RenderFrameProxyHost (via SiteInstance) are tied to a given
-    // BrowsingInstance, the browsing_instance_id of the BrowsingContextState
-    // (in the non-legacy mode) and of the SiteInstanceGroup should match. If
-    // they do not, the code calling this method has likely chosen the wrong
-    // BrowsingContextState (e.g. one from the current RenderFrameHost rather
-    // than from speculative or vice versa) – as this can lead to various
-    // unpredictable bugs in proxy management logic, we want to crash the
-    // browser here when this condition fails.
-    //
-    // Note: Outer delegates are an exception, and when we're expecting to
-    // interact with one, we should pass in the proper `proxy_access_mode` to
-    // not end up in this condition.
-    CHECK_EQ(browsing_instance_id_.value(),
-             site_instance_group->browsing_instance_id());
-  }
-  auto it = proxy_hosts_.find(site_instance_group->GetId());
-  if (it != proxy_hosts_.end()) {
-    return it->second.get();
-  }
-  return nullptr;
-}
-
 void BrowsingContextState::DeleteRenderFrameProxyHost(
-    SiteInstanceGroup* site_instance_group,
-    ProxyAccessMode proxy_access_mode) {
-  if (features::GetBrowsingContextMode() ==
-          features::BrowsingContextStateImplementationType::
-              kSwapForCrossBrowsingInstanceNavigations &&
-      proxy_access_mode == ProxyAccessMode::kRegular) {
-    // See comments in GetRenderFrameProxyHost for why this check is needed.
-    CHECK_EQ(browsing_instance_id_.value(),
-             site_instance_group->browsing_instance_id());
-  }
+    SiteInstanceGroup* site_instance_group) {
   TRACE_EVENT("navigation", "BrowsingContextState::DeleteRenderFrameProxyHost",
               ChromeTrackEvent::kBrowsingContextState, this,
               ChromeTrackEvent::kSiteInstanceGroup, site_instance_group);
@@ -118,7 +60,6 @@ RenderFrameProxyHost* BrowsingContextState::CreateRenderFrameProxyHost(
     SiteInstanceGroup* site_instance_group,
     const scoped_refptr<RenderViewHostImpl>& rvh,
     FrameTreeNode* frame_tree_node,
-    ProxyAccessMode proxy_access_mode,
     const blink::RemoteFrameToken& frame_token) {
   TRACE_EVENT_BEGIN(
       "navigation", "BrowsingContextState::CreateRenderFrameProxyHost",
@@ -127,21 +68,8 @@ RenderFrameProxyHost* BrowsingContextState::CreateRenderFrameProxyHost(
       ChromeTrackEvent::kRenderViewHost, rvh ? rvh.get() : nullptr,
       ChromeTrackEvent::kFrameTreeNodeInfo, frame_tree_node);
 
-  if (features::GetBrowsingContextMode() ==
-      features::BrowsingContextStateImplementationType::
-          kLegacyOneToOneWithFrameTreeNode) {
-    DCHECK_EQ(this,
-              frame_tree_node->current_frame_host()->browsing_context_state());
-  }
-
-  if (features::GetBrowsingContextMode() ==
-          features::BrowsingContextStateImplementationType::
-              kSwapForCrossBrowsingInstanceNavigations &&
-      proxy_access_mode == ProxyAccessMode::kRegular) {
-    // See comments in GetRenderFrameProxyHost for why this check is needed.
-    CHECK_EQ(browsing_instance_id_.value(),
-             site_instance_group->browsing_instance_id());
-  }
+  DCHECK_EQ(this,
+            frame_tree_node->current_frame_host()->browsing_context_state());
 
   auto site_instance_group_id = site_instance_group->GetId();
   CHECK(proxy_hosts_.find(site_instance_group_id) == proxy_hosts_.end())
@@ -403,8 +331,7 @@ void BrowsingContextState::CheckIfSiteInstanceGroupIsUnused(
 void BrowsingContextState::RenderProcessGone(
     SiteInstanceGroup* site_instance_group,
     const ChildProcessTerminationInfo& info) {
-  GetRenderFrameProxyHost(site_instance_group,
-                          ProxyAccessMode::kAllowOuterDelegate)
+  GetRenderFrameProxyHost(site_instance_group)
       ->SetRenderFrameProxyCreated(false);
 }
 
@@ -503,16 +430,8 @@ void BrowsingContextState::ExecuteRemoteFramesBroadcastMethod(
 
 void BrowsingContextState::WriteIntoTrace(
     perfetto::TracedProto<TraceProto> proto) const {
-  if (browsing_instance_id_.has_value()) {
-    proto->set_browsing_instance_id(browsing_instance_id_.value().value());
-  }
-
   perfetto::TracedDictionary dict = std::move(proto).AddDebugAnnotations();
   dict.Add("this", static_cast<const void*>(this));
-}
-
-base::SafeRef<BrowsingContextState> BrowsingContextState::GetSafeRef() {
-  return weak_factory_.GetSafeRef();
 }
 
 }  // namespace content

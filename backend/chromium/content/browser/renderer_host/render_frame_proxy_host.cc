@@ -594,8 +594,7 @@ void RenderFrameProxyHost::RouteMessageEvent(
       // https://crbug.com/485520 for discussion on why this is ok).
       RenderFrameProxyHost* source_proxy_in_target_group =
           source_rfh->browsing_context_state()->GetRenderFrameProxyHost(
-              target_group,
-              BrowsingContextState::ProxyAccessMode::kAllowOuterDelegate);
+              target_group);
       if (source_proxy_in_target_group) {
         translated_source_token = source_proxy_in_target_group->GetFrameToken();
       }

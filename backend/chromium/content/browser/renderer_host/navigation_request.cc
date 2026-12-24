@@ -7833,15 +7833,10 @@ void NavigationRequest::DidCommitNavigation(
            ->IsClearWindowNameForNewBrowsingContextGroupAllowed(context));
 
   if (should_clear_browsing_instance_name) {
-    std::string name, unique_name;
     // The "swap" only affect main frames, that have an empty unique name.
-    if (features::GetBrowsingContextMode() ==
-        features::BrowsingContextStateImplementationType::
-            kLegacyOneToOneWithFrameTreeNode) {
-      DCHECK(frame_tree_node_->unique_name().empty());
-      GetRenderFrameHost()->browsing_context_state()->SetFrameName(name,
-                                                                   unique_name);
-    }
+    DCHECK(frame_tree_node_->unique_name().empty());
+    GetRenderFrameHost()->browsing_context_state()->SetFrameName(
+        /*name=*/std::string(), /*unique_name=*/std::string());
   }
 
   // Record metrics for the time it took to commit the navigation if it was to

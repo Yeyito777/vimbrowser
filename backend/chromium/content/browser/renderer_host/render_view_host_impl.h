@@ -121,7 +121,6 @@ class CONTENT_EXPORT RenderViewHostImpl
       int32_t routing_id,
       int32_t main_frame_routing_id,
       bool has_initialized_audio_host,
-      scoped_refptr<BrowsingContextState> main_browsing_context_state,
       CreateRenderViewHostCase create_case);
 
   RenderViewHostImpl(const RenderViewHostImpl&) = delete;
@@ -202,20 +201,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   // this RenderViewHost by RenderFrameProxyHost (from Blink perspective,
   // blink::Page's main blink::Frame is remote).
   RenderFrameHostImpl* GetMainRenderFrameHost();
-
-  // RenderViewHost is associated with a given SiteInstanceGroup and as
-  // BrowsingContextState in non-legacy BrowsingContextState mode is tied to a
-  // given BrowsingInstance, so the main BrowsingContextState stays the same
-  // during the entire lifetime of a RenderViewHost: cross-SiteInstanceGroup
-  // same-BrowsingInstance navigations might change the representation of the
-  // main frame in a given `blink::WebView` from RenderFrame to
-  // `blink::RemoteFrame` and back, while cross-BrowsingInstances result in
-  // creating a new unrelated RenderViewHost. This is not true in the legacy BCS
-  // mode, so there the `main_browsing_context_state_` is null.
-  const std::optional<base::SafeRef<BrowsingContextState>>&
-  main_browsing_context_state() const {
-    return main_browsing_context_state_;
-  }
 
   // Returns the `AgentSchedulingGroupHost` this view is associated with (via
   // the widget).
@@ -422,10 +407,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   mojo::AssociatedRemote<blink::mojom::PageBroadcast> page_broadcast_;
 
   raw_ptr<FrameTree> frame_tree_;
-
-  // See main_browsing_context_state() for more details.
-  std::optional<base::SafeRef<BrowsingContextState>>
-      main_browsing_context_state_;
 
   bool registered_with_frame_tree_ = false;
 

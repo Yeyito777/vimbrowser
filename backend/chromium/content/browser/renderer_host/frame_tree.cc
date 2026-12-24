@@ -555,19 +555,14 @@ scoped_refptr<RenderViewHostImpl> FrameTree::CreateRenderViewHost(
     SiteInstanceGroup* site_instance_group,
     int32_t main_frame_routing_id,
     bool renderer_initiated_creation,
-    scoped_refptr<BrowsingContextState> main_browsing_context_state,
     CreateRenderViewHostCase create_case,
     std::optional<viz::FrameSinkId> frame_sink_id) {
-  if (main_browsing_context_state) {
-    DCHECK(main_browsing_context_state->is_main_frame());
-  }
   RenderViewHostImpl* rvh =
       static_cast<RenderViewHostImpl*>(RenderViewHostFactory::Create(
           this, site_instance_group,
           site_instance_group->GetStoragePartitionConfig(),
           render_view_delegate_, render_widget_delegate_, main_frame_routing_id,
-          renderer_initiated_creation, std::move(main_browsing_context_state),
-          create_case, frame_sink_id));
+          renderer_initiated_creation, create_case, frame_sink_id));
 
   if (create_case == CreateRenderViewHostCase::kSpeculative) {
     set_speculative_render_view_host(rvh->GetWeakPtr());
