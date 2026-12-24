@@ -24,9 +24,7 @@
 #include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
-#include "chrome/browser/permissions/permission_revocation_request.h"
 #include "chrome/browser/permissions/pref_based_quiet_permission_ui_selector.h"
-#include "chrome/browser/permissions/quiet_notification_permission_ui_config.h"
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
@@ -245,20 +243,6 @@ void ChromePermissionsClient::OnPromptResolved(
   PermissionActionsHistoryFactory::GetForProfile(profile)->RecordAction(
       action, request_type, prompt_disposition);
 
-  if (request_type == permissions::RequestType::kNotifications) {
-    if (action == permissions::PermissionAction::GRANTED &&
-        quiet_ui_reason.has_value() &&
-        (quiet_ui_reason.value() ==
-             QuietUiReason::kTriggeredDueToAbusiveRequests ||
-         quiet_ui_reason.value() ==
-             QuietUiReason::kTriggeredDueToAbusiveContent ||
-         quiet_ui_reason.value() ==
-             QuietUiReason::kTriggeredDueToDisruptiveBehavior)) {
-      PermissionRevocationRequest::ExemptOriginFromFutureRevocations(profile,
-                                                                     origin);
-    }
-  }
-
   // We're interested only in the granted prompts as in case of a permission
   // grant, Chrome needs to inform the page about a permission status change.
   if (quiet_ui_reason &&
@@ -291,31 +275,6 @@ void ChromePermissionsClient::OnPromptResolved(
       web_contents->GetPrimaryMainFrame()->GetLastCommittedOrigin().GetURL(),
       pepc_prompt_position, initial_permission_status, base::DoNothing(),
       prompt_options);
-}
-
-std::optional<bool>
-ChromePermissionsClient::HadThreeConsecutiveNotificationPermissionDenies(
-    content::BrowserContext* browser_context) {
-  if (!QuietNotificationPermissionUiConfig::
-          IsAdaptiveActivationDryRunEnabled()) {
-    return std::nullopt;
-  }
-  return Profile::FromBrowserContext(browser_context)
-      ->GetPrefs()
-      ->GetBoolean(prefs::kHadThreeConsecutiveNotificationPermissionDenies);
-}
-
-std::optional<bool> ChromePermissionsClient::HasPreviouslyAutoRevokedPermission(
-    content::BrowserContext* browser_context,
-    const GURL& origin,
-    ContentSettingsType permission) {
-  if (permission != ContentSettingsType::NOTIFICATIONS) {
-    return std::nullopt;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  return PermissionRevocationRequest::HasPreviouslyRevokedPermission(profile,
-                                                                     origin);
 }
 
 std::optional<url::Origin> ChromePermissionsClient::GetAutoApprovalOrigin(

@@ -7,19 +7,12 @@ import("//components/optimization_guide/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//device/vr/buildflags/buildflags.gni")
 import("//services/device/public/cpp/geolocation/buildflags.gni")
-import("//third_party/protobuf/proto_library.gni")
 
 source_set("permissions") {
   sources = [
     "chrome_permissions_client.cc",
     "chrome_permissions_client.h",
-    "crowd_deny_preload_data.cc",
-    "crowd_deny_preload_data.h",
-    "crowd_deny_safe_browsing_request.cc",
-    "crowd_deny_safe_browsing_request.h",
     "notifications_engagement_service_factory.h",
-    "notifications_permission_revocation_config.cc",
-    "notifications_permission_revocation_config.h",
     "one_time_permissions_tracker.cc",
     "one_time_permissions_tracker.h",
     "one_time_permissions_tracker_factory.cc",
@@ -35,12 +28,8 @@ source_set("permissions") {
     "permission_decision_auto_blocker_factory.h",
     "permission_manager_factory.cc",
     "permission_manager_factory.h",
-    "permission_revocation_request.cc",
-    "permission_revocation_request.h",
     "pref_based_quiet_permission_ui_selector.cc",
     "pref_based_quiet_permission_ui_selector.h",
-    "quiet_notification_permission_ui_config.cc",
-    "quiet_notification_permission_ui_config.h",
     "quiet_notification_permission_ui_state.cc",
     "quiet_notification_permission_ui_state.h",
   ]
@@ -53,7 +42,6 @@ source_set("permissions") {
   ]
 
   deps = [
-    ":permissions_proto",
     "//chrome/browser:browser_process",
     "//chrome/browser/app_mode",
     "//chrome/browser/background_sync",
@@ -95,8 +83,4 @@ source_set("permissions") {
   allow_circular_includes_from = []
 
   deps += [ "//chrome/browser/ui/permission_bubble" ]
-}
-
-proto_library("permissions_proto") {
-  sources = [ "crowd_deny.proto" ]
 }

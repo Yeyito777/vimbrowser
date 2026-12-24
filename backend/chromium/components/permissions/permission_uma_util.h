@@ -678,11 +678,6 @@ class PermissionUmaUtil {
       std::optional<GeolocationAccuracy>
           initial_geolocation_accuracy_selection);
 
-  static void RecordCrowdDenyDelayedPushNotification(base::TimeDelta delay);
-
-  static void RecordCrowdDenyVersionAtAbuseCheckTime(
-      const std::optional<base::Version>& version);
-
   static void RecordElementAnchoredBubbleDismiss(
       const std::vector<std::unique_ptr<PermissionRequest>>& requests,
       DismissedReason reason);

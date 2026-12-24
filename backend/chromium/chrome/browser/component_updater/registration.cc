@@ -18,7 +18,6 @@
 #include "chrome/browser/component_updater/app_provisioning_component_installer.h"
 #include "chrome/browser/component_updater/chrome_origin_trials_component_installer.h"
 #include "chrome/browser/component_updater/crl_set_component_installer.h"
-#include "chrome/browser/component_updater/crowd_deny_component_installer.h"
 #include "chrome/browser/component_updater/first_party_sets_component_installer.h"
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #include "chrome/browser/component_updater/mei_preload_component_installer.h"
@@ -78,6 +77,7 @@ void DeleteOldComponents(const base::FilePath& user_data_dir) {
            FILE_PATH_LITERAL("AutofillStates"),      // Remove in M153+
            FILE_PATH_LITERAL(
                "Fingerprinting Protection Filter"),  // Remove in M156+
+           FILE_PATH_LITERAL("Crowd Deny"),          // Not used by vimbrowser.
        }) {
     base::DeletePathRecursively(user_data_dir.Append(dir));
   }
@@ -119,7 +119,6 @@ void RegisterComponentsForUpdate() {
   MaybeRegisterPKIMetadataComponent(cus);
 
   RegisterSafetyTipsComponent(cus);
-  RegisterCrowdDenyComponent(cus);
 
 
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION) && !BUILDFLAG(IS_ANDROID)

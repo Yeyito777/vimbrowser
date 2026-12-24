@@ -28,7 +28,6 @@
 
 class AbusiveNotificationPermissionsManager;
 class AutoPictureInPictureSafeBrowsingCheckerClient;
-class CrowdDenySafeBrowsingRequest;
 class SafeBrowsingRequest;
 
 namespace extensions {
@@ -123,7 +122,6 @@ class SafeBrowsingDatabaseManager
     // External clients:
     friend class ::AbusiveNotificationPermissionsManager;
     friend class ::AutoPictureInPictureSafeBrowsingCheckerClient;
-    friend class ::CrowdDenySafeBrowsingRequest;
     friend class extensions::Blocklist;
     friend class ::SafeBrowsingRequest;
     friend class subresource_filter::SubresourceFilterSafeBrowsingClientRequest;

@@ -80,12 +80,6 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
           pepc_prompt_position,
       ContentSetting initial_permission_status,
       content::WebContents* web_contents) override;
-  std::optional<bool> HadThreeConsecutiveNotificationPermissionDenies(
-      content::BrowserContext* browser_context) override;
-  std::optional<bool> HasPreviouslyAutoRevokedPermission(
-      content::BrowserContext* browser_context,
-      const GURL& origin,
-      ContentSettingsType permission) override;
   std::optional<url::Origin> GetAutoApprovalOrigin(
       content::BrowserContext* browser_context) override;
   std::optional<permissions::PermissionAction> GetAutoApprovalStatus(
