@@ -5,7 +5,6 @@
 #include "chrome/browser/status_icons/status_icon_menu_model.h"
 
 #include "base/functional/bind.h"
-#include "base/observer_list.h"
 #include "ui/base/accelerators/accelerator.h"
 #include "ui/gfx/image/image.h"
 
@@ -35,15 +34,6 @@ StatusIconMenuModel::~StatusIconMenuModel() = default;
 
 void StatusIconMenuModel::SetCommandIdEnabled(int command_id, bool enabled) {
   item_states_[command_id].enabled = enabled;
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::AddObserver(Observer* observer) {
-  observer_list_.AddObserver(observer);
-}
-
-void StatusIconMenuModel::RemoveObserver(Observer* observer) {
-  observer_list_.RemoveObserver(observer);
 }
 
 bool StatusIconMenuModel::IsCommandIdChecked(int command_id) const {
@@ -105,14 +95,3 @@ void StatusIconMenuModel::ExecuteCommand(int command_id, int event_flags) {
   }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// StatusIconMenuModel, protected:
-
-void StatusIconMenuModel::MenuItemsChanged() {
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::NotifyMenuStateChanged() {
-  for (Observer& observer : observer_list_)
-    observer.OnMenuStateChanged();
-}

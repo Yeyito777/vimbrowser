@@ -177,8 +177,6 @@ gfx::Rect WebContentsViewMac::GetContainerBounds() const {
 
 void WebContentsViewMac::OnCapturerCountChanged() {}
 
-void WebContentsViewMac::FullscreenStateChanged(bool is_fullscreen) {}
-
 void WebContentsViewMac::StartDragging(
     const DropData& drop_data,
     const url::Origin& source_origin,
@@ -462,11 +460,6 @@ RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForChildWidget(
 void WebContentsViewMac::SetPageTitle(const std::u16string& title) {
   // Meaningless on the Mac; widgets don't have a "title" attribute
 }
-
-void WebContentsViewMac::RenderViewReady() {}
-
-void WebContentsViewMac::RenderViewHostChanged(RenderViewHost* old_host,
-                                               RenderViewHost* new_host) {}
 
 // Arrange to call CloseTab() after we're back to the main event loop.
 // The obvious way to do this would be to post a NonNestable task, but that

@@ -41,10 +41,8 @@ namespace {
 // Helper used by the public URLLoaderFactoryParamsHelper::Create... methods.
 //
 // |origin| is the origin that will use the URLLoaderFactory.
-// |origin| is typically the same as the origin in
-// network::ResourceRequest::request_initiator, except when
-// |is_for_isolated_world|.  See also the doc comment for
-// extensions::URLLoaderFactoryManager::CreateFactory.
+// It is typically the same as the origin in
+// network::ResourceRequest::request_initiator, except for isolated worlds.
 network::mojom::URLLoaderFactoryParamsPtr CreateParams(
     RenderProcessHost* process,
     const url::Origin& origin,
@@ -58,15 +56,13 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
     mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
         dip_reporter,
     bool allow_universal_access_from_file_urls,
-    bool is_for_isolated_world,
     mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer,
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
     net::CookieSettingOverrides cookie_setting_overrides,
     std::string_view debug_tag,
-    bool require_cross_site_request_for_cookies,
-    bool is_for_service_worker) {
+    bool require_cross_site_request_for_cookies) {
   DCHECK(process);
 
   network::mojom::URLLoaderFactoryParamsPtr params =
@@ -101,10 +97,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
   } else {
     params->is_orb_enabled = true;
   }
-
-  GetContentClient()->browser()->OverrideURLLoaderFactoryParams(
-      process->GetBrowserContext(), origin, is_for_isolated_world,
-      is_for_service_worker, params.get());
 
   params->cookie_observer = std::move(cookie_observer);
   params->url_loader_network_observer = std::move(url_loader_network_observer);
@@ -145,14 +137,12 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
       std::move(client_security_state), std::move(coep_reporter),
       std::move(dip_reporter),
       frame->GetOrCreateWebPreferences().allow_universal_access_from_file_urls,
-      false,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       cookie_setting_overrides, debug_tag,
-      /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false);
+      /*require_cross_site_request_for_cookies=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -177,15 +167,12 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
       mojo::NullRemote(),  // coep_reporter
       mojo::NullRemote(),  // dip_reporter
       frame->GetOrCreateWebPreferences().allow_universal_access_from_file_urls,
-      true,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
-      cookie_setting_overrides,
-      "ParamHelper::CreateForIsolatedWorld",
-      /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false);
+      cookie_setting_overrides, "ParamHelper::CreateForIsolatedWorld",
+      /*require_cross_site_request_for_cookies=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -211,14 +198,12 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
       mojo::NullRemote(),  // coep_reporter
       mojo::NullRemote(),  // dip_reporter
       frame->GetOrCreateWebPreferences().allow_universal_access_from_file_urls,
-      false,  // is_for_isolated_world
       frame->CreateCookieAccessObserver(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
       cookie_setting_overrides, "ParamHelper::CreateForPrefetch",
-      /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false);
+      /*require_cross_site_request_for_cookies=*/false);
   params->block_trackers =
       GetContentClient()->browser()->ShouldBlockTrackers(frame);
   return params;
@@ -243,8 +228,7 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
     network::mojom::ClientSecurityStatePtr client_security_state,
     std::string_view debug_tag,
-    bool require_cross_site_request_for_cookies,
-    bool is_for_service_worker) {
+    bool require_cross_site_request_for_cookies) {
   return CreateParams(
       process,
       request_initiator,  // origin
@@ -254,12 +238,11 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
       isolation_info, std::move(client_security_state),
       std::move(coep_reporter), std::move(dip_reporter),
       false,  // allow_universal_access_from_file_urls
-      false,  // is_for_isolated_world
       static_cast<StoragePartitionImpl*>(process->GetStoragePartition())
           ->CreateCookieAccessObserverForServiceWorker(),
       std::move(url_loader_network_observer), std::move(devtools_observer),
       net::CookieSettingOverrides(), debug_tag,
-      require_cross_site_request_for_cookies, is_for_service_worker);
+      require_cross_site_request_for_cookies);
 }
 
 // static
@@ -310,10 +293,9 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
       /*allow_universal_access_from_file_urls=*/false,
       /*is_for_isolated_world=*/false, std::move(cookie_observer),
       std::move(url_loader_network_observer),
-      /*devtools_observer=*/mojo::NullRemote(),
-      net::CookieSettingOverrides(), "ParamHelper::CreateForEarlyHintsPreload",
-      /*require_cross_site_request_for_cookies=*/false,
-      /*is_for_service_worker=*/false);
+      /*devtools_observer=*/mojo::NullRemote(), net::CookieSettingOverrides(),
+      "ParamHelper::CreateForEarlyHintsPreload",
+      /*require_cross_site_request_for_cookies=*/false);
 }
 
 }  // namespace content

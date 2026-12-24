@@ -180,17 +180,9 @@ int RendererMain(MainFunctionParams parameters) {
   InitializeWebRtcModuleBeforeSandbox();
 
   {
-    content::ContentRendererClient* client = GetContentClient()->renderer();
     bool should_run_loop = true;
     bool need_sandbox =
         !command_line.HasSwitch(sandbox::policy::switches::kNoSandbox);
-
-    if (!need_sandbox) {
-      // The post-sandbox actions still need to happen at some point.
-      if (client) {
-        client->PostSandboxInitialized();
-      }
-    }
 
 #if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_MAC)
     // Sandbox is enabled before RenderProcess initialization on all platforms,
@@ -199,9 +191,6 @@ int RendererMain(MainFunctionParams parameters) {
     if (need_sandbox) {
       should_run_loop = platform.EnableSandbox();
       need_sandbox = false;
-      if (client) {
-        client->PostSandboxInitialized();
-      }
     }
 #endif
 
@@ -233,9 +222,6 @@ int RendererMain(MainFunctionParams parameters) {
 
     if (need_sandbox) {
       should_run_loop = platform.EnableSandbox();
-      if (client) {
-        client->PostSandboxInitialized();
-      }
     }
 
 
@@ -266,7 +252,6 @@ int RendererMain(MainFunctionParams parameters) {
     __lsan_do_leak_check();
 #endif
   }
-  platform.PlatformUninitialize();
   return 0;
 }
 

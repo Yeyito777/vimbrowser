@@ -754,16 +754,6 @@ void RenderWidgetHostImpl::RendererWidgetCreated(bool for_frame_widget) {
       std::move(browser_remote));
   GetRenderInputRouter()->RendererWidgetCreated(for_frame_widget);
 
-  // TODO(crbug.com/40162510): The `view_` can be null. :( Speculative
-  // RenderViews along with the main frame and its widget before the
-  // RenderWidgetHostView is created. Normally the RenderWidgetHostView should
-  // come first. Historically, unit tests also set things up in the wrong order
-  // and could get here with a null, but that is no longer the case (hopefully
-  // that remains true).
-  if (view_) {
-    view_->OnRendererWidgetCreated();
-  }
-
   // These two methods avoid running until `renderer_widget_created_` is true,
   // so we run them here after we set it.
   SendScreenRects();
@@ -2412,7 +2402,6 @@ void RenderWidgetHostImpl::DidOverscroll(
 }
 
 void RenderWidgetHostImpl::ClearDisplayedGraphics() {
-  NotifyNewContentRenderingTimeoutForTesting();
   if (view_) {
     view_->ResetFallbackToFirstNavigationSurface();
   }
@@ -2640,8 +2629,6 @@ void RenderWidgetHostImpl::OnUpdateScreenRectsAck() {
 
   SendScreenRects();
 }
-
-void RenderWidgetHostImpl::OnRenderFrameSubmission() {}
 
 void RenderWidgetHostImpl::OnLocalSurfaceIdChanged(
     const cc::RenderFrameMetadata& metadata) {
@@ -3181,10 +3168,6 @@ bool RenderWidgetHostImpl::KeyPressListenersHandleEvent(
   return false;
 }
 
-void RenderWidgetHostImpl::OnInputIgnored(const blink::WebInputEvent& event) {
-  delegate_->OnInputIgnored(event);
-}
-
 input::StylusInterface* RenderWidgetHostImpl::GetStylusInterface() {
   return static_cast<input::StylusInterface*>(GetView());
 }
@@ -3608,9 +3591,6 @@ void RenderWidgetHostImpl::UnlockKeyboard() {
         .Run(blink::mojom::KeyboardLockRequestResult::kRequestFailedError);
   }
 }
-
-void RenderWidgetHostImpl::OnRenderFrameMetadataChangedBeforeActivation(
-    const cc::RenderFrameMetadata& metadata) {}
 
 void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
     base::TimeTicks activation_time) {

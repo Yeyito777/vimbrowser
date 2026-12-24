@@ -336,8 +336,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void RecordAction(const base::UserMetricsAction& action) override;
   void RecordComputedAction(const std::string& action) override;
 
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override;
-
   bool IsMainThread();
 
   void Init();

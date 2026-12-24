@@ -365,7 +365,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
                        blink::mojom::InputEventResultState ack_result) override;
   bool IsInitializedAndNotDead() override;
   void OnInvalidInputEventSource() override;
-  void OnInputIgnored(const blink::WebInputEvent& event) override;
   input::StylusInterface* GetStylusInterface() override;
   void OnInputEventAckTimeout(base::TimeTicks ack_timeout_ts) override;
   void RendererIsResponsive() override;
@@ -856,11 +855,8 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   mojom::CreateFrameWidgetParamsPtr BindAndGenerateCreateFrameWidgetParams();
 
   // RenderFrameMetadataProvider::Observer implementation.
-  void OnRenderFrameMetadataChangedBeforeActivation(
-      const cc::RenderFrameMetadata& metadata) override;
   void OnRenderFrameMetadataChangedAfterActivation(
       base::TimeTicks activation_time) override;
-  void OnRenderFrameSubmission() override;
   void OnLocalSurfaceIdChanged(
       const cc::RenderFrameMetadata& metadata) override;
 
@@ -951,10 +947,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // ---------------------------------------------------------------------------
   // The following method is overridden by RenderViewHost to send upwards to
   // its delegate.
-
-  // Callback for notification that we failed to receive any rendered graphics
-  // from a newly loaded page. Used for testing.
-  virtual void NotifyNewContentRenderingTimeoutForTesting() {}
 
   // virtual for testing.
   virtual void OnMouseEventAck(const input::MouseEventWithLatencyInfo& event,

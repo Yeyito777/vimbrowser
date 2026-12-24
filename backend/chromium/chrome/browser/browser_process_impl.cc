@@ -207,9 +207,6 @@ const ui::UnownedUserDataHost& BrowserProcessImpl::GetUnownedUserDataHost()
 
 void BrowserProcessImpl::Init() {
   features_ = GlobalFeatures::CreateGlobalFeatures();
-  features_->PreBrowserProcessInit();
-
-
 
   download_status_updater_ = std::make_unique<DownloadStatusUpdater>();
 

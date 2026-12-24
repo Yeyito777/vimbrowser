@@ -177,10 +177,6 @@ ProfileManager::ProfileManager(const base::FilePath& user_data_dir)
 
 ProfileManager::~ProfileManager() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  for (auto& observer : observers_) {
-    observer.OnProfileManagerDestroying();
-  }
-
   profiles_info_.clear();
   ProfileDestroyer::DestroyPendingProfilesForShutdown();
 }

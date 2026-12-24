@@ -444,10 +444,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   virtual void DidNavigate();
 
-  // Called when the RenderWidgetHostImpl establishes a connection to the
-  // renderer process Widget.
-  virtual void OnRendererWidgetCreated() {}
-
   virtual WebContentsAccessibility* GetWebContentsAccessibility();
 
   void set_is_evicted() { is_evicted_ = true; }

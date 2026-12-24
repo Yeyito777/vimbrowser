@@ -54,11 +54,6 @@ v8::Isolate::Priority& IsolateCurrentPriority()
   return isolate_current_priority;
 }
 
-bool& BatterySaverModeEnabled() EXCLUSIVE_LOCKS_REQUIRED(IsolatesLock()) {
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(bool, battery_saver_mode_enabled, ());
-  return battery_saver_mode_enabled;
-}
-
 bool& MemorySaverModeEnabled() EXCLUSIVE_LOCKS_REQUIRED(IsolatesLock()) {
   DEFINE_THREAD_SAFE_STATIC_LOCAL(bool, memory_saver_mode_enabled, ());
   return memory_saver_mode_enabled;
@@ -67,9 +62,6 @@ bool& MemorySaverModeEnabled() EXCLUSIVE_LOCKS_REQUIRED(IsolatesLock()) {
 void AddWorkerIsolate(v8::Isolate* isolate) {
   base::AutoLock locker(IsolatesLock());
   isolate->SetPriority(IsolateCurrentPriority());
-  if (BatterySaverModeEnabled()) {
-    isolate->SetBatterySaverMode(true);
-  }
   if (MemorySaverModeEnabled()) {
     isolate->SetMemorySaverMode(true);
   }
@@ -102,17 +94,6 @@ void MemoryPressureNotificationToAllIsolates(v8::MemoryPressureLevel level) {
         isolate->MemoryPressureNotification(level);
       });
   WorkerBackingThread::MemoryPressureNotificationToWorkerThreadIsolates(level);
-}
-
-void SetBatterySaverModeForAllIsolates(bool battery_saver_mode_enabled) {
-  Thread::MainThread()
-      ->Scheduler()
-      ->ToMainThreadScheduler()
-      ->ForEachMainThreadIsolate([&](v8::Isolate* isolate) {
-        isolate->SetBatterySaverMode(battery_saver_mode_enabled);
-      });
-  WorkerBackingThread::SetBatterySaverModeForWorkerThreadIsolates(
-      battery_saver_mode_enabled);
 }
 
 void SetMemorySaverModeForWorkerThreadIsolates(bool memory_saver_mode_enabled);
@@ -196,17 +177,6 @@ void WorkerBackingThread::SetWorkerThreadIsolatesPriority(
       isolate->SetPriority(priority);
     }
   }
-}
-
-// static
-void WorkerBackingThread::SetBatterySaverModeForWorkerThreadIsolates(
-    bool battery_saver_mode_enabled) {
-  base::AutoLock locker(IsolatesLock());
-
-  for (v8::Isolate* isolate : Isolates()) {
-    isolate->SetBatterySaverMode(battery_saver_mode_enabled);
-  }
-  BatterySaverModeEnabled() = battery_saver_mode_enabled;
 }
 
 // static

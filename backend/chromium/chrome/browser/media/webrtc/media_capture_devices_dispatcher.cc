@@ -11,7 +11,6 @@
 #include "base/command_line.h"
 #include "base/functional/bind.h"
 #include "base/metrics/field_trial.h"
-#include "base/observer_list.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -72,18 +71,6 @@ void MediaCaptureDevicesDispatcher::RegisterProfilePrefs(
                                std::string());
   registry->RegisterStringPref(prefs::kDefaultVideoCaptureDeviceDeprecated,
                                std::string());
-}
-
-void MediaCaptureDevicesDispatcher::AddObserver(Observer* observer) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!observers_.HasObserver(observer)) {
-    observers_.AddObserver(observer);
-  }
-}
-
-void MediaCaptureDevicesDispatcher::RemoveObserver(Observer* observer) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  observers_.RemoveObserver(observer);
 }
 
 bool MediaCaptureDevicesDispatcher::CheckMediaAccessPermission(
@@ -171,24 +158,6 @@ MediaCaptureDevicesDispatcher::GetMediaStreamCaptureIndicator() {
   return media_stream_capture_indicator_;
 }
 
-void MediaCaptureDevicesDispatcher::OnAudioCaptureDevicesChanged() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &MediaCaptureDevicesDispatcher::NotifyAudioDevicesChangedOnUIThread,
-          base::Unretained(this)));
-}
-
-void MediaCaptureDevicesDispatcher::OnVideoCaptureDevicesChanged() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &MediaCaptureDevicesDispatcher::NotifyVideoDevicesChangedOnUIThread,
-          base::Unretained(this)));
-}
-
 void MediaCaptureDevicesDispatcher::OnMediaRequestStateChanged(
     int render_process_id,
     int render_frame_id,
@@ -203,33 +172,6 @@ void MediaCaptureDevicesDispatcher::OnMediaRequestStateChanged(
           &MediaCaptureDevicesDispatcher::UpdateMediaRequestStateOnUIThread,
           base::Unretained(this), render_process_id, render_frame_id,
           page_request_id, stream_type, state));
-}
-
-void MediaCaptureDevicesDispatcher::OnCreatingAudioStream(int render_process_id,
-                                                          int render_frame_id) {
-  if (BrowserThread::CurrentlyOn(BrowserThread::UI)) {
-    OnCreatingAudioStreamOnUIThread(render_process_id, render_frame_id);
-    return;
-  }
-
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &MediaCaptureDevicesDispatcher::OnCreatingAudioStreamOnUIThread,
-          base::Unretained(this), render_process_id, render_frame_id));
-}
-
-void MediaCaptureDevicesDispatcher::NotifyAudioDevicesChangedOnUIThread() {
-  MediaStreamDevices devices = GetAudioCaptureDevices();
-  for (auto& observer : observers_)
-    observer.OnUpdateAudioDevices(devices);
-}
-
-void MediaCaptureDevicesDispatcher::NotifyVideoDevicesChangedOnUIThread() {
-  MediaStreamDevices devices = GetVideoCaptureDevices();
-  for (auto& observer : observers_)
-    observer.OnUpdateVideoDevices(devices);
 }
 
 void MediaCaptureDevicesDispatcher::UpdateMediaRequestStateOnUIThread(
@@ -248,19 +190,6 @@ void MediaCaptureDevicesDispatcher::UpdateMediaRequestStateOnUIThread(
       break;
     }
   }
-
-  for (auto& observer : observers_) {
-    observer.OnRequestUpdate(render_process_id, render_frame_id, stream_type,
-                             state);
-  }
-}
-
-void MediaCaptureDevicesDispatcher::OnCreatingAudioStreamOnUIThread(
-    int render_process_id,
-    int render_frame_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  for (auto& observer : observers_)
-    observer.OnCreatingAudioStream(render_process_id, render_frame_id);
 }
 
 bool MediaCaptureDevicesDispatcher::IsInsecureCapturingInProgress(

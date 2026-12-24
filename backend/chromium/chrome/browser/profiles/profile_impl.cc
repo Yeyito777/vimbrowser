@@ -380,8 +380,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
       return;
   }
 
-  NotifyProfileInitializationComplete();
-
   HttpsFirstModeServiceFactory::GetForProfile(this);
 }
 

@@ -353,8 +353,6 @@ class Profile : public content::BrowserContext {
       Profile* parent,
       const OTRProfileID& otr_profile_id);
 
-  void NotifyProfileInitializationComplete();
-
   // Returns whether the user has signed in this profile to an account.
   virtual bool IsSignedIn() = 0;
 

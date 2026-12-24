@@ -41,25 +41,15 @@ void RenderFrameMetadataObserverImpl::OnRenderFrameSubmission(
     const cc::RenderFrameMetadata& render_frame_metadata,
     viz::CompositorFrameMetadata* compositor_frame_metadata,
     bool force_send) {
-  // By default only report metadata changes for fields which have a low
-  // frequency of change. However if there are changes in high frequency
-  // fields these can be reported while testing is enabled.
+  // Only report metadata changes for fields which have a low frequency of
+  // change.
   bool send_metadata = false;
   bool needs_activation_notification = true;
   if (render_frame_metadata_observer_client_) {
-    if (report_all_frame_submissions_for_testing_enabled_) {
-      last_frame_token_ = compositor_frame_metadata->frame_token;
-      compositor_frame_metadata->send_frame_token_to_embedder = true;
-      render_frame_metadata_observer_client_->OnFrameSubmissionForTesting(
-          last_frame_token_);
-      send_metadata = !last_render_frame_metadata_ ||
-                      *last_render_frame_metadata_ != render_frame_metadata;
-    } else {
-      send_metadata = !last_render_frame_metadata_ ||
-                      ShouldSendRenderFrameMetadata(
-                          *last_render_frame_metadata_, render_frame_metadata,
-                          &needs_activation_notification);
-    }
+    send_metadata = !last_render_frame_metadata_ ||
+                    ShouldSendRenderFrameMetadata(
+                        *last_render_frame_metadata_, render_frame_metadata,
+                        &needs_activation_notification);
     send_metadata |= force_send;
   }
 
@@ -76,10 +66,9 @@ void RenderFrameMetadataObserverImpl::OnRenderFrameSubmission(
       render_frame_metadata.root_scroll_offset.has_value();
 #endif
 
-  // Always cache the full metadata, so that it can correctly be sent upon
-  // ReportAllFrameSubmissionsForTesting or on android, which notifies on any
-  // root scroll offset change. This must only be done after we've compared the
-  // two for changes.
+  // Always cache the full metadata, so that it can correctly be sent on
+  // Android, which notifies on any root scroll offset change. This must only
+  // be done after we've compared the two for changes.
   last_render_frame_metadata_ = render_frame_metadata;
 
   // If the metadata is different, updates all the observers; or the metadata is
@@ -88,11 +77,10 @@ void RenderFrameMetadataObserverImpl::OnRenderFrameSubmission(
   if (send_metadata && render_frame_metadata_observer_client_) {
     auto metadata_copy = render_frame_metadata;
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    // On non-Android, sending |root_scroll_offset| outside of tests would
-    // leave the browser process with out of date information. It is an
-    // optional parameter which we clear here.
-    if (!report_all_frame_submissions_for_testing_enabled_)
-      metadata_copy.root_scroll_offset = std::nullopt;
+    // On non-Android, sending |root_scroll_offset| would leave the browser
+    // process with out of date information. It is an optional parameter which
+    // we clear here.
+    metadata_copy.root_scroll_offset = std::nullopt;
 #endif
 
     last_frame_token_ = compositor_frame_metadata->frame_token;
@@ -127,8 +115,7 @@ void RenderFrameMetadataObserverImpl::OnRenderFrameSubmission(
   }
 #endif
 
-  // Always cache the initial frame token, so that if a test connects later on
-  // it can be notified of the initial state.
+  // Always cache the initial frame token.
   if (!last_frame_token_) {
     last_frame_token_ = compositor_frame_metadata->frame_token;
     compositor_frame_metadata->send_frame_token_to_embedder =
@@ -155,26 +142,18 @@ void RenderFrameMetadataObserverImpl::UpdateRootScrollOffsetUpdateFrequency(
   }
   root_scroll_offset_update_frequency_ = frequency;
 }
-#endif
-
-void RenderFrameMetadataObserverImpl::ReportAllFrameSubmissionsForTesting(
-    bool enabled) {
-  report_all_frame_submissions_for_testing_enabled_ = enabled;
-
-  if (enabled)
-    SendLastRenderFrameMetadata();
-}
 
 void RenderFrameMetadataObserverImpl::SendLastRenderFrameMetadata() {
   if (!last_frame_token_)
     return;
 
-  // When enabled for testing send the cached metadata.
+  // Send the cached metadata.
   DCHECK(render_frame_metadata_observer_client_);
   DCHECK(last_render_frame_metadata_.has_value());
   render_frame_metadata_observer_client_->OnRenderFrameMetadataChanged(
       last_frame_token_, *last_render_frame_metadata_);
 }
+#endif
 
 bool RenderFrameMetadataObserverImpl::ShouldSendRenderFrameMetadata(
     const cc::RenderFrameMetadata& rfm1,
