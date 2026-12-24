@@ -138,7 +138,6 @@ class InlineItemsBuilderTemplate {
   void SetHasInititialLetterBox();
   void SetIsSymbolMarker();
 
-  bool ShouldAbort() const { return false; }
 
   // Functions change |LayoutObject| states.
   bool ShouldUpdateLayoutObject() const;

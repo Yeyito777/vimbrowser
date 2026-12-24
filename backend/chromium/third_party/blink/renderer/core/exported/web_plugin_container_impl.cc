@@ -35,7 +35,6 @@
 #include "third_party/blink/public/common/input/web_coalesced_input_event.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/web_drag_data.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_error.h"
 #include "third_party/blink/public/platform/web_url_request.h"
@@ -56,7 +55,6 @@
 #include "third_party/blink/renderer/core/clipboard/system_clipboard.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
-#include "third_party/blink/renderer/core/events/drag_event.h"
 #include "third_party/blink/renderer/core/events/gesture_event.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
 #include "third_party/blink/renderer/core/events/mouse_event.h"
@@ -278,9 +276,6 @@ void WebPluginContainerImpl::HandleEvent(Event& event) {
     HandleTouchEvent(*touch_event);
   } else if (auto* gesture_event = DynamicTo<GestureEvent>(event)) {
     HandleGestureEvent(*gesture_event);
-  } else if (auto* drag_event = DynamicTo<DragEvent>(event);
-             drag_event && web_plugin_->CanProcessDrag()) {
-    HandleDragEvent(*drag_event);
   }
 
   // FIXME: it would be cleaner if EmbeddedContentView::HandleEvent returned
@@ -718,35 +713,6 @@ void WebPluginContainerImpl::HandleMouseEvent(MouseEvent& event) {
     return;
   page->GetChromeClient().SetCursorForPlugin(
       cursor, &parent->GetFrame().LocalFrameRoot());
-}
-
-void WebPluginContainerImpl::HandleDragEvent(MouseEvent& event) {
-  DCHECK(IsA<DragEvent>(event));
-
-  WebDragStatus drag_status = kWebDragStatusUnknown;
-  if (event.type() == event_type_names::kDragenter)
-    drag_status = kWebDragStatusEnter;
-  else if (event.type() == event_type_names::kDragleave)
-    drag_status = kWebDragStatusLeave;
-  else if (event.type() == event_type_names::kDragover)
-    drag_status = kWebDragStatusOver;
-  else if (event.type() == event_type_names::kDrop)
-    drag_status = kWebDragStatusDrop;
-
-  if (drag_status == kWebDragStatusUnknown)
-    return;
-
-  DataTransfer* data_transfer = event.dataTransfer();
-  WebDragData drag_data = data_transfer->GetDataObject()->ToWebDragData();
-  DragOperationsMask drag_operation_mask = data_transfer->SourceOperation();
-  gfx::PointF drag_screen_location(event.screenX(), event.screenY());
-  gfx::Point location(Location());
-  gfx::PointF drag_location(event.AbsoluteLocation().x() - location.x(),
-                            event.AbsoluteLocation().y() - location.y());
-
-  web_plugin_->HandleDragStatusUpdate(drag_status, drag_data,
-                                      drag_operation_mask, drag_location,
-                                      drag_screen_location);
 }
 
 void WebPluginContainerImpl::HandleWheelEvent(WheelEvent& event) {

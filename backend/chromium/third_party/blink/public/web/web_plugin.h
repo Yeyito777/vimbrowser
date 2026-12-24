@@ -40,12 +40,10 @@
 #include "third_party/blink/public/mojom/input/focus_type.mojom-shared.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url.h"
-#include "third_party/blink/public/web/web_drag_status.h"
 #include "third_party/blink/public/web/web_input_method_controller.h"
 #include "v8/include/v8.h"
 
 namespace gfx {
-class PointF;
 class Range;
 class Rect;
 }  // namespace gfx
@@ -58,7 +56,6 @@ struct ImeTextSpan;
 namespace blink {
 
 class WebCoalescedInputEvent;
-class WebDragData;
 class WebPluginContainer;
 class WebURLResponse;
 struct WebURLError;
@@ -124,14 +121,6 @@ class WebPlugin {
 
   virtual WebInputEventResult HandleInputEvent(const WebCoalescedInputEvent&,
                                                ui::Cursor*) = 0;
-
-  virtual bool HandleDragStatusUpdate(WebDragStatus,
-                                      const WebDragData&,
-                                      DragOperationsMask,
-                                      const gfx::PointF& position,
-                                      const gfx::PointF& screen_position) {
-    return false;
-  }
 
   virtual void DidReceiveResponse(const WebURLResponse&) = 0;
   virtual void DidReceiveData(base::span<const char> data) = 0;

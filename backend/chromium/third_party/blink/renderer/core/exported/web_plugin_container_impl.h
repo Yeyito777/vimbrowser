@@ -183,7 +183,6 @@ class CORE_EXPORT WebPluginContainerImpl final
       const WebCoalescedInputEvent&);
 
   void HandleMouseEvent(MouseEvent&);
-  void HandleDragEvent(MouseEvent&);
   void HandleWheelEvent(WheelEvent&);
   void HandleKeyboardEvent(KeyboardEvent&);
   bool HandleCutCopyPasteKeyboardEvent(const WebKeyboardEvent&);
