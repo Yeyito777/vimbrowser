@@ -34,8 +34,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_context_base.h"
 #include "components/permissions/permission_decision.h"
@@ -315,16 +313,6 @@ GURL PermissionContextBase::GetEffectiveEmbedderOrigin(
 content::PermissionResult PermissionContextBase::GetPermissionStatus(
     const PermissionRequestData& request_data,
     content::RenderFrameHost* render_frame_host) const {
-  if (base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-      request_data.IsEligibleForHeuristicAutoGrant() &&
-      PermissionsClient::Get()
-          ->GetPermissionActionsHistory(browser_context_)
-          ->CheckHeuristicallyAutoGranted(request_data.requesting_origin,
-                                          content_settings_type_)) {
-    return content::PermissionResult(
-        PermissionStatus::GRANTED,
-        content::PermissionStatusSource::HEURISTIC_GRANT);
-  }
   return GetPermissionStatus(*request_data.resolver, render_frame_host,
                              request_data.requesting_origin,
                              request_data.embedding_origin);
@@ -341,8 +329,7 @@ content::PermissionResult PermissionContextBase::GetPermissionStatus(
         PermissionStatus::DENIED, content::PermissionStatusSource::KILL_SWITCH);
   }
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorPermissionsAutoReject) &&
-      render_frame_host) {
+  if (render_frame_host) {
     content::WebContents* web_contents =
         content::WebContents::FromRenderFrameHost(render_frame_host);
     bool is_actor_operating =
@@ -775,11 +762,6 @@ void PermissionContextBase::UpdateSetting(
     constraints.set_track_last_visit_for_autoexpiration(true);
   }
 
-  if (is_one_time) {
-    if (content_settings::ShouldTypeExpireActively(content_settings_type())) {
-      constraints.set_lifetime(kOneTimePermissionMaximumLifetime);
-    }
-  }
   PermissionsClient::Get()
       ->GetSettingsMap(browser_context())
       ->SetPermissionSettingDefaultScope(

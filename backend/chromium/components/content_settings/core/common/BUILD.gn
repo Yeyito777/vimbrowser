@@ -38,7 +38,6 @@ static_library("common") {
   public_deps = [
     ":content_settings_enums",
     ":content_settings_types",
-    ":features",
     "//base",
     "//services/network/public/cpp:web_platform",
   ]
@@ -118,19 +117,6 @@ mojom("mojo_bindings") {
       traits_public_deps = [ ":common" ]
     },
   ]
-}
-
-component("features") {
-  output_name = "content_settings_features"
-
-  defines = [ "IS_CONTENT_SETTINGS_FEATURES_IMPL" ]
-
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-
-  deps = [ "//base" ]
 }
 
 fuzzer_test("content_settings_pattern_parser_fuzzer") {

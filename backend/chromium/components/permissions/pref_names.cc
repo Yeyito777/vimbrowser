@@ -36,10 +36,6 @@ const char kLocationSettingsNextShowDefault[] =
     "location_settings_next_show_default";
 #endif  // BUILDFLAG(IS_ANDROID)
 
-// The number of one time permission prompts a user has seen.
-const char kOneTimePermissionPromptsDecidedCount[] =
-    "profile.one_time_permission_prompts_decided_count";
-
 }  // namespace prefs
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {

@@ -26,7 +26,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/permissions/constants.h"
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
@@ -572,16 +571,9 @@ std::string GetPermissionStringForUma(
     ContentSettingsType content_setting_type) {
   switch (content_setting_type) {
     case ContentSettingsType::GEOLOCATION:
-      if (!base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        return "Geolocation";
-      }
+      return "Geolocation";
       break;
     case ContentSettingsType::GEOLOCATION_WITH_OPTIONS:
-      if (base::FeatureList::IsEnabled(
-              content_settings::features::kApproximateGeolocationPermission)) {
-        return "Geolocation";
-      }
       break;
     case ContentSettingsType::NOTIFICATIONS:
       return "Notifications";
@@ -2094,8 +2086,7 @@ void PermissionUmaUtil::RecordTopLevelPermissionsHeaderPolicyOnNavigation(
     content::RenderFrameHost* render_frame_host) {
   DCHECK(render_frame_host);
   const ContentSettingsType kContentSettingsTypesForMetrics[] = {
-      content_settings::GeolocationContentSettingsType(),
-      ContentSettingsType::MEDIASTREAM_CAMERA,
+      ContentSettingsType::GEOLOCATION, ContentSettingsType::MEDIASTREAM_CAMERA,
       ContentSettingsType::MEDIASTREAM_MIC};
 
   for (const auto content_settings_type : kContentSettingsTypesForMetrics) {

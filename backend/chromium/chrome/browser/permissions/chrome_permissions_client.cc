@@ -39,9 +39,7 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/google/core/common/google_util.h"
 #include "components/permissions/constants.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_actions_history.h"
-#include "components/permissions/permission_hats_trigger_helper.h"
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
@@ -225,18 +223,10 @@ ChromePermissionsClient::CreatePermissionUiSelectors(
 void ChromePermissionsClient::OnPromptResolved(
     const PermissionRequest* request,
     permissions::PermissionAction action,
-    const PromptOptions& prompt_options,
     PermissionPromptDisposition prompt_disposition,
-    PermissionPromptDispositionReason prompt_disposition_reason,
     std::optional<QuietUiReason> quiet_ui_reason,
-    base::TimeDelta prompt_display_duration,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
     content::WebContents* web_contents) {
   permissions::RequestType request_type = request->request_type();
-  const GURL& origin = request->requesting_origin();
-  PermissionRequestGestureType gesture_type = request->GetGestureType();
 
   Profile* profile =
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
@@ -260,21 +250,6 @@ void ChromePermissionsClient::OnPromptResolved(
                   permission_controller));
     }
   }
-
-  auto content_setting_type = RequestTypeToContentSettingsType(request_type);
-  if (content_setting_type.has_value()) {
-    permissions::PermissionHatsTriggerHelper::
-        IncrementOneTimePermissionPromptsDecidedIfApplicable(
-            content_setting_type.value(), profile->GetPrefs());
-  }
-
-  TriggerPromptHatsSurveyIfEnabled(
-      web_contents, request_type, std::make_optional(action),
-      prompt_disposition, prompt_disposition_reason, gesture_type,
-      std::make_optional(prompt_display_duration), /*is_post_prompt=*/true,
-      web_contents->GetPrimaryMainFrame()->GetLastCommittedOrigin().GetURL(),
-      pepc_prompt_position, initial_permission_status, base::DoNothing(),
-      prompt_options);
 }
 
 std::optional<url::Origin> ChromePermissionsClient::GetAutoApprovalOrigin(
@@ -286,12 +261,9 @@ std::optional<permissions::PermissionAction>
 ChromePermissionsClient::GetAutoApprovalStatus(
     content::BrowserContext* browser_context,
     const GURL& origin) {
-  if (base::FeatureList::IsEnabled(
-          permissions::features::kAllowMultipleOriginsForWebKioskPermissions)) {
-    Profile* profile = Profile::FromBrowserContext(browser_context);
-    if (IsWebKioskOriginAllowed(profile->GetPrefs(), origin)) {
-      return permissions::PermissionAction::GRANTED_ONCE;
-    }
+  Profile* profile = Profile::FromBrowserContext(browser_context);
+  if (IsWebKioskOriginAllowed(profile->GetPrefs(), origin)) {
+    return permissions::PermissionAction::GRANTED_ONCE;
   }
 
   std::optional<url::Origin> auto_approval_origin =

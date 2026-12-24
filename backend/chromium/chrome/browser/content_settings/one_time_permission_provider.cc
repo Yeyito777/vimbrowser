@@ -24,7 +24,6 @@
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/content_settings/core/common/content_settings_metadata.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "url/gurl.h"
@@ -136,11 +135,6 @@ bool OneTimePermissionProvider::SetWebsiteSetting(
   content_settings::RuleMetaData metadata;
   metadata.set_session_model(content_settings::mojom::SessionModel::ONE_TIME);
   metadata.set_last_modified(now);
-  if (content_settings::ShouldTypeExpireActively(content_settings_type) &&
-      !constraints.lifetime().is_zero()) {
-    metadata.SetExpirationAndLifetime(now + constraints.lifetime(),
-                                      constraints.lifetime());
-  }
 
   permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
       content_settings_type,
@@ -215,29 +209,6 @@ void OneTimePermissionProvider::SetClockForTesting(const base::Clock* clock) {
   clock_ = clock;
 }
 
-void OneTimePermissionProvider::ExpireWebsiteSetting(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType content_settings_type) {
-  // Custom scope because NotifyObservers also requires value_map_'s exclusive
-  // lock.
-  {
-    base::AutoLock lock(value_map_.GetLock());
-    if (value_map_.GetValue(primary_pattern.ToRepresentativeUrl(),
-                            secondary_pattern.ToRepresentativeUrl(),
-                            content_settings_type) == nullptr) {
-      return;
-    }
-
-    value_map_.DeleteValue(primary_pattern, secondary_pattern,
-                           content_settings_type);
-  }
-  permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
-      content_settings_type,
-      permissions::OneTimePermissionEvent::EXPIRED_AFTER_MAXIMUM_LIFETIME);
-  NotifyObservers(primary_pattern, secondary_pattern, content_settings_type);
-}
-
 void OneTimePermissionProvider::OnSuspend() {
   std::vector<ContentSettingEntry> patterns_to_delete;
   auto* registry = content_settings::ContentSettingsRegistry::GetInstance();
@@ -286,7 +257,7 @@ void OneTimePermissionProvider::OnAllTabsInBackgroundTimerExpired(
   switch (expiry_type) {
     case BackgroundExpiryType::kTimeout:
       DeleteEntriesMatchingGURL(
-          permissions::PermissionUtil::GetGeolocationType(), origin.GetURL(),
+          ContentSettingsType::GEOLOCATION, origin.GetURL(),
           permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
       return;
     case BackgroundExpiryType::kLongTimeout:

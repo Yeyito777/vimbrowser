@@ -79,33 +79,11 @@ PermissionsClient::CreatePermissionUiSelectors(
   return std::vector<std::unique_ptr<PermissionUiSelector>>();
 }
 
-void PermissionsClient::TriggerPromptHatsSurveyIfEnabled(
-    content::WebContents* web_contents,
-    permissions::RequestType request_type,
-    std::optional<permissions::PermissionAction> action,
-    permissions::PermissionPromptDisposition prompt_disposition,
-    permissions::PermissionPromptDispositionReason prompt_disposition_reason,
-    permissions::PermissionRequestGestureType gesture_type,
-    std::optional<base::TimeDelta> prompt_display_duration,
-    bool is_post_prompt,
-    const GURL& gurl,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
-    base::OnceCallback<void()> hats_shown_callback,
-    PromptOptions prompt_options) {}
-
 void PermissionsClient::OnPromptResolved(
     const PermissionRequest* request,
     PermissionAction action,
-    const PromptOptions& prompt_options,
     PermissionPromptDisposition prompt_disposition,
-    PermissionPromptDispositionReason prompt_disposition_reason,
     std::optional<QuietUiReason> quiet_ui_reason,
-    base::TimeDelta prompt_display_duration,
-    std::optional<permissions::feature_params::PermissionElementPromptPosition>
-        pepc_prompt_position,
-    ContentSetting initial_permission_status,
     content::WebContents* web_contents) {}
 
 std::optional<bool>

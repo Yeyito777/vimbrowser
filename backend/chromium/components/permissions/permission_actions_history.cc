@@ -15,7 +15,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_util.h"
 #include "components/permissions/pref_names.h"
 #include "components/permissions/request_type.h"
@@ -42,13 +41,6 @@ namespace {
 // The "prompt_disposition" key was added in M96. Any older entry will be
 // missing that key. The value is backed by the PermissionPromptDisposition
 // enum.
-//
-// Website settings are used to store data related to heuristic grants. This
-// data is stored per-origin and per-permission type, and includes:
-// - kTemporaryGrantCountKey: Stores the number of heuristic temporary grants
-// for a permission.
-// - kTemporaryGrantTimeStampKey: Stores the timestamp of the most recent
-// temporary grant, including auto-grants.
 constexpr char kPermissionActionEntryActionKey[] = "action";
 constexpr char kPermissionActionEntryTimestampKey[] = "time";
 constexpr char kPermissionActionEntryPromptDispositionKey[] =
@@ -57,51 +49,8 @@ constexpr char kPermissionActionEntryPromptDispositionKey[] =
 // Entries in permission actions expire after they become this old.
 constexpr base::TimeDelta kPermissionActionMaxAge = base::Days(90);
 
-// The threshold for temporary grants before a heuristic grant is made.
-constexpr int kHeuristicGrantThreshold = 3;
-
-// The duration after which the auto-grant expires.
-constexpr base::TimeDelta kAutoGrantHeuristicallyExpiration = base::Days(28);
-
-// Keys for storing data in website settings.
-constexpr char kTemporaryGrantCountKey[] = "temporary_grant_count";
-constexpr char kTemporaryGrantTimeStampKey[] = "temporary_grant_time_days";
+// Key for storing data in website settings.
 constexpr char kOneTimeGrantCountKey[] = "one_time_grant_count";
-
-base::DictValue GetOriginActionHistoryData(HostContentSettingsMap* settings,
-                                           const GURL& origin_url) {
-  base::Value website_setting = settings->GetWebsiteSetting(
-      origin_url, GURL(), ContentSettingsType::PERMISSION_ACTIONS_HISTORY);
-  if (!website_setting.is_dict()) {
-    return base::DictValue();
-  }
-
-  return std::move(website_setting.GetDict());
-}
-
-base::DictValue* EnsurePermissionDict(base::DictValue& origin_dict,
-                                      ContentSettingsType content_type) {
-  // TODO(crbug.com/450467541): Support approximate location.
-  CHECK((content_type == ContentSettingsType::GEOLOCATION ||
-         content_type == ContentSettingsType::GEOLOCATION_WITH_OPTIONS) &&
-        base::FeatureList::IsEnabled(blink::features::kGeolocationElement) &&
-        base::FeatureList::IsEnabled(
-            permissions::features::kPermissionHeuristicAutoGrant));
-  return origin_dict.EnsureDict(
-      PermissionUtil::GetPermissionString(content_type));
-}
-
-// Returns the current number of temporary grants recorded for `permission`
-// type at `url`.
-int GetTemporaryGrantCount(const GURL& url,
-                           ContentSettingsType permission,
-                           HostContentSettingsMap* settings_map) {
-  base::DictValue dict = GetOriginActionHistoryData(settings_map, url);
-  base::DictValue* permission_dict = EnsurePermissionDict(dict, permission);
-
-  std::optional<int> value = permission_dict->FindInt(kTemporaryGrantCountKey);
-  return value.value_or(0);
-}
 
 }  // namespace
 
@@ -198,122 +147,6 @@ void PermissionActionsHistory::ClearHistory(const base::Time& delete_begin,
   }
 }
 
-bool PermissionActionsHistory::RecordTemporaryGrant(
-    const GURL& url,
-    ContentSettingsType permission) {
-  base::DictValue dict = GetOriginActionHistoryData(settings_map_, url);
-  base::DictValue* permission_dict = EnsurePermissionDict(dict, permission);
-
-  std::optional<int> value = permission_dict->FindInt(kTemporaryGrantCountKey);
-  int current_count = value.value_or(0);
-
-  permission_dict->Set(kTemporaryGrantCountKey, current_count + 1);
-  permission_dict->Set(kTemporaryGrantTimeStampKey,
-                       base::TimeToValue(base::Time::Now()));
-
-  settings_map_->SetWebsiteSettingDefaultScope(
-      url, GURL(), ContentSettingsType::PERMISSION_ACTIONS_HISTORY,
-      base::Value(std::move(dict)));
-
-  bool auto_granted = current_count >= kHeuristicGrantThreshold;
-  if (auto_granted) {
-    NotifyAutoGrantedHeuristically(url, permission);
-  }
-  return auto_granted;
-}
-
-void PermissionActionsHistory::ResetHeuristicData(
-    const GURL& url,
-    ContentSettingsType permission) {
-  base::DictValue dict = GetOriginActionHistoryData(settings_map_, url);
-  if (dict.empty()) {
-    return;
-  }
-
-  dict.Remove(PermissionUtil::GetPermissionString(permission));
-  settings_map_->SetWebsiteSettingDefaultScope(
-      url, GURL(), ContentSettingsType::PERMISSION_ACTIONS_HISTORY,
-      base::Value(std::move(dict)));
-}
-
-void PermissionActionsHistory::ResetHeuristicData(
-    base::RepeatingCallback<bool(const GURL& url)> filter) {
-  for (const auto& site : settings_map_->GetSettingsForOneType(
-           ContentSettingsType::PERMISSION_ACTIONS_HISTORY)) {
-    GURL origin(site.primary_pattern.ToString());
-
-    if (origin.is_valid() && filter.Run(origin)) {
-      settings_map_->SetWebsiteSettingDefaultScope(
-          origin, GURL(), ContentSettingsType::PERMISSION_ACTIONS_HISTORY,
-          base::Value());
-    }
-  }
-}
-
-bool PermissionActionsHistory::CheckHeuristicallyAutoGranted(
-    const GURL& request_origin,
-    ContentSettingsType permission,
-    bool needs_update) {
-  base::DictValue dict =
-      GetOriginActionHistoryData(settings_map_, request_origin);
-  base::DictValue* permission_dict = EnsurePermissionDict(dict, permission);
-
-  std::optional<base::Time> last_grant_time =
-      base::ValueToTime(permission_dict->Find(kTemporaryGrantTimeStampKey));
-  std::optional<int> grant_count_opt =
-      permission_dict->FindInt(kTemporaryGrantCountKey);
-  int grant_count = grant_count_opt.value_or(0);
-
-  // Check if the last grant has expired. If the grant has expired, decay the
-  // count. If the count was at or above the threshold, it decays to 2.
-  // Otherwise, the heuristic data is reset completely.
-  if (last_grant_time.has_value() && base::Time::Now() - *last_grant_time >
-                                         kAutoGrantHeuristicallyExpiration) {
-    if (grant_count >= kHeuristicGrantThreshold) {
-      permission_dict->Set(kTemporaryGrantCountKey,
-                           kHeuristicGrantThreshold - 1);
-      permission_dict->Set(kTemporaryGrantTimeStampKey,
-                           base::TimeToValue(base::Time::Now()));
-      settings_map_->SetWebsiteSettingDefaultScope(
-          request_origin, GURL(),
-          ContentSettingsType::PERMISSION_ACTIONS_HISTORY,
-          base::Value(std::move(dict)));
-    } else {
-      ResetHeuristicData(request_origin, permission);
-    }
-    return false;
-  }
-
-  if (grant_count >= kHeuristicGrantThreshold) {
-    if (needs_update) {
-      permission_dict->Set(kTemporaryGrantTimeStampKey,
-                           base::TimeToValue(base::Time::Now()));
-      settings_map_->SetWebsiteSettingDefaultScope(
-          request_origin, GURL(),
-          ContentSettingsType::PERMISSION_ACTIONS_HISTORY,
-          base::Value(std::move(dict)));
-    }
-    return true;
-  }
-
-  // The grant count is below the threshold, so it is not auto-granted.
-  return false;
-}
-
-void PermissionActionsHistory::AddObserver(Observer* obs) {
-  observers_.AddObserver(obs);
-}
-
-void PermissionActionsHistory::RemoveObserver(Observer* obs) {
-  observers_.RemoveObserver(obs);
-}
-
-int PermissionActionsHistory::GetTemporaryGrantCountForTesting(
-    const GURL& request_origin,
-    ContentSettingsType permission) {
-  return GetTemporaryGrantCount(request_origin, permission, settings_map_);
-}
-
 std::vector<PermissionActionsHistory::Entry>
 PermissionActionsHistory::GetHistoryInternal(const base::Time& begin,
                                              const std::string& key,
@@ -361,14 +194,6 @@ PermissionActionsHistory::GetHistoryInternal(const base::Time& begin,
         PermissionActionsHistory::Entry{past_action, timestamp.value()});
   }
   return matching_actions;
-}
-
-void PermissionActionsHistory::NotifyAutoGrantedHeuristically(
-    const GURL& origin,
-    ContentSettingsType content_setting) {
-  for (Observer& obs : observers_) {
-    obs.OnAutoGrantedHeuristically(origin, content_setting);
-  }
 }
 
 PrefService* PermissionActionsHistory::GetPrefServiceForTesting() {

@@ -9,7 +9,6 @@
 #include <variant>
 
 #include "base/values.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request_id.h"
 #include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_resolver.h"
@@ -75,16 +74,6 @@ struct PermissionRequestData {
     return embedded_permission_request_descriptor &&
            embedded_permission_request_descriptor->detail &&
            embedded_permission_request_descriptor->detail->is_geolocation();
-  }
-
-  bool IsEligibleForHeuristicAutoGrant() const {
-    return base::FeatureList::IsEnabled(
-               features::kPermissionHeuristicAutoGrant) &&
-           embedded_permission_request_descriptor &&
-           embedded_permission_request_descriptor->detail &&
-           embedded_permission_request_descriptor->detail->is_geolocation() &&
-           !embedded_permission_request_descriptor->detail->get_geolocation()
-                ->autolocate;
   }
 
   std::optional<bool> GetGeolocationAutolocate() const {

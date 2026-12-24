@@ -33,7 +33,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/permissions/constants.h"
-#include "components/permissions/features.h"
 #include "components/permissions/origin_keyed_permission_action_service.h"
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
@@ -513,18 +512,15 @@ void PermissionRequestManager::DidFinishNavigation(
             navigation_handle->GetRenderFrameHost());
   }
 
-  if (!base::FeatureList::IsEnabled(
-          features::kBackForwardCacheUnblockPermissionRequest)) {
-    if (!pending_permission_requests_.IsEmpty() || IsRequestInProgress()) {
-      // |pending_permission_requests_| and |requests_| will be deleted below,
-      // which might be a problem for back-forward cache — the page might be
-      // restored later, but the requests won't be. Disable bfcache here if we
-      // have any requests here to prevent this from happening.
-      content::BackForwardCache::DisableForRenderFrameHost(
-          navigation_handle->GetPreviousRenderFrameHostId(),
-          back_forward_cache::DisabledReason(
-              back_forward_cache::DisabledReasonId::kPermissionRequestManager));
-    }
+  if (!pending_permission_requests_.IsEmpty() || IsRequestInProgress()) {
+    // |pending_permission_requests_| and |requests_| will be deleted below,
+    // which might be a problem for back-forward cache — the page might be
+    // restored later, but the requests won't be. Disable bfcache here if we
+    // have any requests here to prevent this from happening.
+    content::BackForwardCache::DisableForRenderFrameHost(
+        navigation_handle->GetPreviousRenderFrameHostId(),
+        back_forward_cache::DisabledReason(
+            back_forward_cache::DisabledReasonId::kPermissionRequestManager));
   }
 
   // `CleanUpRequests()` will update activity indicators. `DidFinishNavigation`
@@ -876,8 +872,6 @@ bool PermissionRequestManager::RecreateView() {
   }
 
   current_request_prompt_disposition_ = view_->GetPromptDisposition();
-  current_request_pepc_prompt_position_ = view_->GetPromptPosition();
-  SetCurrentRequestsInitialStatuses();
 
   if (auto_response_for_test_ != NONE && should_do_auto_response_for_testing) {
     // MAC_OS_PROMPT disposition has it's own auto-response logic for testing,
@@ -891,27 +885,6 @@ bool PermissionRequestManager::RecreateView() {
 
 const PermissionPrompt* PermissionRequestManager::GetCurrentPrompt() const {
   return view_.get();
-}
-
-GeolocationAccuracy
-PermissionRequestManager::GetInitialGeolocationAccuracySelection() const {
-  static constexpr GeolocationAccuracy kDefaultAccuracy =
-      GeolocationAccuracy::kPrecise;
-  if (!base::FeatureList::IsEnabled(
-          features::kPermissionPredictionsGeolocationAccuracy)) {
-    return kDefaultAccuracy;
-  }
-  CHECK(current_request_ui_to_use_.has_value());
-  switch (current_request_ui_to_use_->geolocation_accuracy) {
-    case PermissionUiSelector::GeolocationAccuracy::kUnspecified:
-      return kDefaultAccuracy;
-    case PermissionUiSelector::GeolocationAccuracy::kPrecise:
-      return GeolocationAccuracy::kPrecise;
-    case PermissionUiSelector::GeolocationAccuracy::kApproximate:
-      return GeolocationAccuracy::kApproximate;
-    default:
-      NOTREACHED();
-  }
 }
 
 bool PermissionRequestManager::
@@ -1000,37 +973,6 @@ void PermissionRequestManager::DequeueRequestIfNeeded() {
     for (auto& request : request_list) {
       if (HasActiveSourceFrameOrDisallowActivationOtherwise(request.get())) {
         validated_requests_.push_back(request->GetWeakPtr());
-      }
-    }
-  }
-
-  // If the "PermissionsGestureGatedPrompts" feature is enabled, we ensure that
-  // specific permission requests (currently Notifications and Geolocation) are
-  // accompanied by a valid user gesture. If the user gesture is lacking we mute
-  // the request.
-  if (base::FeatureList::IsEnabled(
-          permissions::features::kPermissionsGestureGatedPrompts)) {
-    if (auto request = requests_.front().get()) {
-      // We explicitly don't mute requests initiated by an embedded permission
-      // element (e.g., the <permission> HTML tag). This is because interaction
-      // with such an element constitutes a specific, high-intent user signal
-      // that justifies showing the prompt.
-      if (!requests_.front()->IsEmbeddedPermissionElementInitiated() &&
-          request->GetGestureType() ==
-              PermissionRequestGestureType::NO_GESTURE) {
-        if ((request->request_type() == RequestType::kNotifications &&
-             permissions::feature_params::
-                 kPermissionsGestureGatedPromptsMuteNotifications.Get()) ||
-            (request->request_type() == RequestType::kGeolocation &&
-             permissions::feature_params::
-                 kPermissionsGestureGatedPromptsMuteGeolocation.Get())) {
-          current_request_ui_to_use_ =
-              PermissionUiSelector::Decision::UseQuietUi(
-                  QuietUiReason::kTriggeredDueToLackOfGesture,
-                  PermissionUiSelector::Decision::ShowNoWarning());
-          ShowPrompt();
-          return;
-        }
       }
     }
   }
@@ -1164,25 +1106,6 @@ void PermissionRequestManager::ShowPrompt() {
       base::RecordAction(base::UserMetricsAction(
           "Notifications.Quiet.PermissionRequestShown"));
     }
-
-    PermissionsClient::Get()->TriggerPromptHatsSurveyIfEnabled(
-        web_contents(), requests_[0]->request_type(), std::nullopt,
-        DetermineCurrentRequestUIDisposition(),
-        DetermineCurrentRequestUIDispositionReasonForUMA(),
-        requests_[0]->GetGestureType(),
-        /*prompt_display_duration=*/std::nullopt, /*is_post_prompt=*/false,
-        web_contents()
-            ->GetPrimaryMainFrame()
-            ->GetLastCommittedOrigin()
-            .GetURL(),
-        current_request_pepc_prompt_position_,
-        GetRequestInitialStatus(requests_[0].get()),
-        hats_shown_callback_.has_value()
-            ? std::move(hats_shown_callback_.value())
-            : base::DoNothing(),
-        /*prompt_options=*/std::monostate());
-
-    hats_shown_callback_.reset();
   }
   current_request_already_displayed_ = true;
   current_request_first_display_time_ = base::Time::Now();
@@ -1193,11 +1116,6 @@ void PermissionRequestManager::ShowPrompt() {
   if (auto_response_for_test_ != NONE) {
     DoAutoResponseForTesting();
   }
-}
-
-void PermissionRequestManager::SetHatsShownCallback(
-    base::OnceCallback<void()> callback) {
-  hats_shown_callback_ = std::move(callback);
 }
 
 void PermissionRequestManager::DeletePrompt() {
@@ -1228,9 +1146,6 @@ void PermissionRequestManager::ResetViewStateForCurrentRequest() {
   did_show_prompt_ = false;
   did_click_manage_ = false;
   did_click_learn_more_ = false;
-  hats_shown_callback_.reset();
-  current_request_pepc_prompt_position_.reset();
-  current_requests_initial_statuses_.clear();
   if (view_) {
     DeletePrompt();
   }
@@ -1282,7 +1197,7 @@ void PermissionRequestManager::CurrentRequestsDecided(
         requests_[0]->GetContentSettingsType() ==
                 ContentSettingsType::GEOLOCATION_WITH_OPTIONS
             ? std::make_optional<GeolocationAccuracy>(
-                  GetInitialGeolocationAccuracySelection())
+                  GeolocationAccuracy::kPrecise)
             : std::nullopt);
   }
 
@@ -1299,32 +1214,15 @@ void PermissionRequestManager::CurrentRequestsDecided(
       continue;
     }
 
-    auto time_since_shown =
-        current_request_first_display_time_.is_null()
-            ? base::TimeDelta::Max()
-            : base::Time::Now() - current_request_first_display_time_;
     PermissionsClient::Get()->OnPromptResolved(
-        request.get(), permission_action, prompt_options,
-        DetermineCurrentRequestUIDisposition(),
-        DetermineCurrentRequestUIDispositionReasonForUMA(), quiet_ui_reason,
-        time_since_shown, current_request_pepc_prompt_position_,
-        GetRequestInitialStatus(request.get()), web_contents());
+        request.get(), permission_action,
+        DetermineCurrentRequestUIDisposition(), quiet_ui_reason,
+        web_contents());
 
     PermissionUmaUtil::RecordEmbargoStatus(RecordActionAndGetEmbargoStatus(
         browser_context, request.get(), permission_action));
     PermissionActionsHistory* actions_history =
         PermissionsClient::Get()->GetPermissionActionsHistory(browser_context);
-    if (request->IsEligibleForHeuristicAutoGrant()) {
-      if (permission_action == PermissionAction::GRANTED_ONCE) {
-        actions_history->RecordTemporaryGrant(
-            request->requesting_origin(), request->GetContentSettingsType());
-      } else if (permission_action == PermissionAction::DISMISSED) {
-        actions_history->ResetHeuristicData(request->requesting_origin(),
-                                            request->GetContentSettingsType());
-      }
-      // TODO(crbug.com/446603274): Record metrics of geolocation PEPC
-      // request.
-    }
 
     ContentSettingsType content_settings_type =
         request->GetContentSettingsType();
@@ -1828,44 +1726,6 @@ PermissionRequestManager::RecordActionAndGetEmbargoStatus(
   }
 
   return PermissionEmbargoStatus::NOT_EMBARGOED;
-}
-
-void PermissionRequestManager::SetCurrentRequestsInitialStatuses() {
-  // This function is called whenever the view is created which can happen
-  // multiple times for the same request (e.g. by tab switching). Only actually
-  // compute this if |current_requests_initial_statuses_| has been cleared
-  // before to mark a view being closed.
-  if (!current_requests_initial_statuses_.empty()) {
-    return;
-  }
-
-  auto* map = PermissionsClient::Get()->GetSettingsMap(
-      web_contents()->GetBrowserContext());
-  for (const auto& request : requests_) {
-    // It's possible in tests for |map| to not be initialized yet. Also there
-    // are some permission requests (like SMART_CARD_DATA) which are not for
-    // content settings.
-    if (!map || !content_settings::ContentSettingsRegistry::GetInstance()->Get(
-                    request->GetContentSettingsType())) {
-      current_requests_initial_statuses_.emplace(request.get(),
-                                                 CONTENT_SETTING_DEFAULT);
-    } else {
-      current_requests_initial_statuses_.emplace(
-          request.get(),
-          map->GetContentSetting(GetRequestingOrigin(), GetEmbeddingOrigin(),
-                                 request->GetContentSettingsType()));
-    }
-  }
-}
-
-ContentSetting PermissionRequestManager::GetRequestInitialStatus(
-    PermissionRequest* request) {
-  auto it = current_requests_initial_statuses_.find(request);
-  if (it != current_requests_initial_statuses_.end()) {
-    return it->second;
-  }
-
-  return CONTENT_SETTING_DEFAULT;
 }
 
 void PermissionRequestManager::RegisterTabSubscriptions(

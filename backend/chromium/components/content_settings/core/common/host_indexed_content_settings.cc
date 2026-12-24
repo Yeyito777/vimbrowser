@@ -22,7 +22,6 @@
 #include "components/content_settings/core/common/content_settings_rules.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/content_settings/core/common/features.h"
 
 namespace content_settings {
 namespace {

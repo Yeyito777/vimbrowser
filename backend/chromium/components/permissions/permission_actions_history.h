@@ -27,10 +27,7 @@ class PrefRegistrySyncable;
 namespace permissions {
 // This class records and stores all actions related to permission prompts in a
 // global, browser-wide scope, offering utility functions for history
-// interaction. Additionally, it manages heuristic permission grants,
-// specifically within origin scopes, based on repeated temporary grants. This
-// feature aims to reduce user friction for those who frequently grant temporary
-// permissions (e.g., "Allow this time") to a site for a particular permission.
+// interaction.
 class PermissionActionsHistory : public KeyedService {
  public:
   struct Entry {
@@ -44,13 +41,6 @@ class PermissionActionsHistory : public KeyedService {
     WANT_ALL_PROMPTS,
     WANT_LOUD_PROMPTS_ONLY,
     WANT_QUIET_PROMPTS_ONLY,
-  };
-
-  class Observer : public base::CheckedObserver {
-   public:
-    virtual void OnAutoGrantedHeuristically(
-        const GURL& origin,
-        ContentSettingsType content_setting) = 0;
   };
 
   explicit PermissionActionsHistory(PrefService* pref_service,
@@ -90,35 +80,6 @@ class PermissionActionsHistory : public KeyedService {
   // Registers the preferences related to blocklisting in the given PrefService.
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  // Incrementally records the number of temporary grants and the timestamp of
-  // the most recent temporary grant for a given `permission` type at
-  // `url` by one. Returns `true` if the counter reaches the
-  // threshold and auto-grant is activated; otherwise, it returns `false`.
-  bool RecordTemporaryGrant(const GURL& url, ContentSettingsType permission);
-
-  // Resets the heuristic data for the given URL and permission, for
-  // example when the user manually resets permissions.
-  void ResetHeuristicData(const GURL& url, ContentSettingsType permission);
-
-  // Same as above, but cleans the slate for all permissions and for all URLs
-  // matching |filter|.
-  void ResetHeuristicData(
-      base::RepeatingCallback<bool(const GURL& url)> filter);
-
-  // Checks if a permission has been heuristically auto-granted. If
-  // `needs_update` is true, update the auto-granted stored data if exists.
-  // `needs_update` is expected to be true, it is only set `false` from test
-  // code.
-  bool CheckHeuristicallyAutoGranted(const GURL& request_origin,
-                                     ContentSettingsType permission,
-                                     bool needs_update = true);
-
-  void AddObserver(Observer* obs);
-  void RemoveObserver(Observer* obs);
-
-  int GetTemporaryGrantCountForTesting(const GURL& request_origin,
-                                       ContentSettingsType permission);
-
   // Records a one-time grant for the given origin and permission type.
   void RecordOneTimeGrant(const GURL& origin,
                           ContentSettingsType permission_type);
@@ -139,14 +100,9 @@ class PermissionActionsHistory : public KeyedService {
                                         const std::string& key,
                                         EntryFilter entry_filter);
 
-  void NotifyAutoGrantedHeuristically(const GURL& origin,
-                                      ContentSettingsType content_setting);
-
   raw_ptr<PrefService> pref_service_;
 
   raw_ptr<HostContentSettingsMap> settings_map_;
-
-  base::ObserverList<Observer> observers_;
 };
 
 }  // namespace permissions

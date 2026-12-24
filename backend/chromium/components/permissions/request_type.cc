@@ -12,8 +12,6 @@
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
-#include "components/permissions/features.h"
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permissions_client.h"
 
@@ -260,7 +258,7 @@ std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
     case RequestType::kLoopbackNetwork:
       return ContentSettingsType::LOOPBACK_NETWORK;
     case RequestType::kGeolocation:
-      return content_settings::GeolocationContentSettingsType();
+      return ContentSettingsType::GEOLOCATION;
     case RequestType::kHandTracking:
       return ContentSettingsType::HAND_TRACKING;
     case RequestType::kIdleDetection:

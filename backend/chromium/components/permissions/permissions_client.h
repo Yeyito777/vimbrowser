@@ -13,7 +13,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/favicon/core/favicon_service.h"
-#include "components/permissions/features.h"
 #include "components/permissions/origin_keyed_permission_action_service.h"
 #include "components/permissions/permission_prompt.h"
 #include "components/permissions/permission_uma_util.h"
@@ -144,37 +143,12 @@ class PermissionsClient {
 
   using QuietUiReason = PermissionUiSelector::QuietUiReason;
 
-  virtual void TriggerPromptHatsSurveyIfEnabled(
-      content::WebContents* web_contents,
-      permissions::RequestType request_type,
-      std::optional<permissions::PermissionAction> action,
-      permissions::PermissionPromptDisposition prompt_disposition,
-      permissions::PermissionPromptDispositionReason prompt_disposition_reason,
-      permissions::PermissionRequestGestureType gesture_type,
-      std::optional<base::TimeDelta> prompt_display_duration,
-      bool is_post_prompt,
-      const GURL& gurl,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
-      base::OnceCallback<void()> hats_shown_callback_,
-      PromptOptions prompt_options);
-
   // Called for each request type when a permission prompt is resolved.
-  virtual void OnPromptResolved(
-      const PermissionRequest* request,
-      PermissionAction action,
-      const PromptOptions& prompt_options,
-      PermissionPromptDisposition prompt_disposition,
-      PermissionPromptDispositionReason prompt_disposition_reason,
-      std::optional<QuietUiReason> quiet_ui_reason,
-      base::TimeDelta prompt_display_duration,
-      std::optional<
-          permissions::feature_params::PermissionElementPromptPosition>
-          pepc_prompt_position,
-      ContentSetting initial_permission_status,
-      content::WebContents* web_contents);
+  virtual void OnPromptResolved(const PermissionRequest* request,
+                                PermissionAction action,
+                                PermissionPromptDisposition prompt_disposition,
+                                std::optional<QuietUiReason> quiet_ui_reason,
+                                content::WebContents* web_contents);
 
   // Returns true if user has 3 consecutive notifications permission denies,
   // returns false otherwise.
