@@ -417,8 +417,6 @@ bool CSSDefaultStyleSheets::EnsureDefaultStyleSheetsForElement(
       }
       AddTextTrackCSSProperties(&builder, CSSPropertyID::kFontFamily,
                                 settings->GetTextTrackFontFamily());
-      AddTextTrackCSSProperties(&builder, CSSPropertyID::kFontStyle,
-                                settings->GetTextTrackFontStyle());
       AddTextTrackCSSProperties(&builder, CSSPropertyID::kFontVariant,
                                 settings->GetTextTrackFontVariant());
       AddTextTrackCSSProperties(&builder, CSSPropertyID::kColor,

@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/navigator.h"
 #include "third_party/blink/renderer/core/frame/performance_monitor.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/geolocation/geo_notifier_blink.h"
 #include "third_party/blink/renderer/core/geolocation/geo_notifier_v8.h"
 #include "third_party/blink/renderer/core/geolocation/geolocation_coordinates.h"
@@ -190,16 +189,6 @@ void Geolocation::RecordOriginTypeAccess() const {
   String insecure_origin_msg;
   if (window->IsSecureContext(insecure_origin_msg)) {
     UseCounter::Count(window, WebFeature::kGeolocationSecureOrigin);
-  } else if (GetFrame()
-                 ->GetSettings()
-                 ->GetAllowGeolocationOnInsecureOrigins()) {
-    // Android WebView allows geolocation in secure contexts for legacy apps.
-    // See https://crbug.com/603574 for details.
-    Deprecation::CountDeprecation(
-        window, WebFeature::kGeolocationInsecureOriginDeprecatedNotRemoved);
-    Deprecation::CountDeprecationCrossOriginIframe(
-        window,
-        WebFeature::kGeolocationInsecureOriginIframeDeprecatedNotRemoved);
   } else {
     Deprecation::CountDeprecation(window,
                                   WebFeature::kGeolocationInsecureOrigin);
@@ -291,8 +280,7 @@ int Geolocation::WatchPositionInternal(GeoNotifier* notifier) {
 void Geolocation::StartRequest(GeoNotifier* notifier) {
   RecordOriginTypeAccess();
   String error_message;
-  if (!GetFrame()->GetSettings()->GetAllowGeolocationOnInsecureOrigins() &&
-      !GetExecutionContext()->IsSecureContext(error_message)) {
+  if (!GetExecutionContext()->IsSecureContext(error_message)) {
     notifier->SetFatalError(MakeGarbageCollected<GeolocationPositionError>(
         GeolocationPositionError::kPermissionDenied, error_message));
     return;

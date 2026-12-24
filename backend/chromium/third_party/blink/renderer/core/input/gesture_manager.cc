@@ -385,12 +385,6 @@ WebInputEventResult GestureManager::HandleGestureLongPress(
     mouse_event_manager_->FocusDocumentView();
   }
 
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetShowContextMenuOnMouseUp()) {
-    gesture_context_menu_deferred_ = true;
-    return WebInputEventResult::kNotHandled;
-  }
-
   LocalFrame::NotifyUserActivation(
       inner_node ? inner_node->GetDocument().GetFrame() : nullptr,
       mojom::blink::UserActivationNotificationType::kInteraction);
@@ -487,13 +481,9 @@ WebInputEventResult GestureManager::SendContextMenuEventForGesture(
         event_type_names::kMousemove, fake_mouse_move);
   }
 
-  WebInputEvent::Type event_type = WebInputEvent::Type::kMouseDown;
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetShowContextMenuOnMouseUp())
-    event_type = WebInputEvent::Type::kMouseUp;
-
   WebMouseEvent mouse_event(
-      event_type, gesture_event, WebPointerProperties::Button::kNoButton,
+      WebInputEvent::Type::kMouseDown, gesture_event,
+      WebPointerProperties::Button::kNoButton,
       /* clickCount */ 0,
       static_cast<WebInputEvent::Modifiers>(
           modifiers | WebInputEvent::kIsCompatibilityEventForTouch),

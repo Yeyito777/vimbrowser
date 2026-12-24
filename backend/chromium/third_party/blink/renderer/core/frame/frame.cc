@@ -657,12 +657,9 @@ bool Frame::IsFormSubmissionPending() {
 void Frame::FocusPage(LocalFrame* originating_frame) {
   // To prevent unexpected focus stealing, only allow the focus to move to the
   // |originating_frame|'s page if the request is initiated by a user
-  // gesture (has transient user activation) or if the |originating_frame|
-  // is specially permitted to change focus without user interaction.
+  // gesture (has transient user activation).
   if (originating_frame &&
-      (LocalFrame::HasTransientUserActivation(originating_frame) ||
-       originating_frame->GetSettings()
-           ->GetAllowWindowFocusWithoutUserGesture())) {
+      LocalFrame::HasTransientUserActivation(originating_frame)) {
     // Ask the browser process to focus the page.
     GetPage()->GetChromeClient().FocusPage();
 

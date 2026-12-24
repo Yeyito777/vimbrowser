@@ -176,8 +176,7 @@ bool IsPreloadScanningEnabled(Document* document) {
   if (BackgroundScanMainFrameOnly() && !document->IsInOutermostMainFrame()) {
     return false;
   }
-  return document->GetSettings() &&
-         document->GetSettings()->GetDoHtmlPreloadScanning();
+  return document->GetSettings();
 }
 
 // These constants were chosen using experiment data from the field to

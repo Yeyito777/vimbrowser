@@ -61,7 +61,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/picture_in_picture_controller.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
@@ -372,16 +371,6 @@ static gfx::Rect ComputeSelectionRect(LocalFrame* selected_frame) {
   }
 
   return combined_rect;
-}
-
-bool ContextMenuController::ShouldShowContextMenuFromTouch(
-    const ContextMenuData& data) {
-  return page_->GetSettings().GetAlwaysShowContextMenuOnTouch() ||
-         !data.link_url.is_empty() ||
-         data.media_type == mojom::blink::ContextMenuDataMediaType::kImage ||
-         data.media_type == mojom::blink::ContextMenuDataMediaType::kVideo ||
-         data.is_editable || data.annotation_type ||
-         !data.selected_text.empty();
 }
 
 bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
@@ -741,10 +730,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
 
   data.selection_rect = ComputeSelectionRect(selected_frame);
   data.source_type = source_type;
-
-
-  if (from_touch && !ShouldShowContextMenuFromTouch(data))
-    return false;
 
   WebLocalFrameImpl* selected_web_frame =
       WebLocalFrameImpl::FromFrame(selected_frame);

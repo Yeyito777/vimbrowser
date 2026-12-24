@@ -100,7 +100,6 @@ class CORE_EXPORT SMILTimeContainer final
                               bool disable_throttling);
   void CancelAnimationFrame();
   void WakeupTimerFired(TimerBase*);
-  mojom::blink::ImageAnimationPolicy AnimationPolicy() const;
   bool AnimationsDisabled() const;
   class TimingUpdate;
   bool UpdateAnimationsAndScheduleFrameIfNeeded(TimingUpdate&);

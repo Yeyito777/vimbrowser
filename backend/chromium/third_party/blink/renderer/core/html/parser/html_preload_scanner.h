@@ -90,9 +90,7 @@ struct CORE_EXPORT CachedDocumentParameters {
   static void SetLcppPreloadLazyLoadImageTypeForTesting(
       std::optional<features::LcppPreloadLazyLoadImageType> type);
 
-  bool do_html_preload_scanning;
   ViewportLength default_viewport_min_width;
-  bool viewport_meta_zero_values_quirk;
   bool viewport_meta_enabled;
   network::mojom::ReferrerPolicy referrer_policy;
   LocalFrame::LazyLoadImageSetting lazy_load_image_setting;

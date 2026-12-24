@@ -959,17 +959,17 @@ void WebFrameWidgetImpl::HandleMouseDown(LocalFrame& local_root,
   }
 
   // Dispatch the contextmenu event regardless of if the click was swallowed.
-  if (!GetPage()->GetSettings().GetShowContextMenuOnMouseUp()) {
 #if BUILDFLAG(IS_MAC)
-    if (event.button == WebMouseEvent::Button::kRight ||
-        (event.button == WebMouseEvent::Button::kLeft &&
-         event.GetModifiers() & WebMouseEvent::kControlKey))
-      MouseContextMenu(event);
-#else
-    if (event.button == WebMouseEvent::Button::kRight)
-      MouseContextMenu(event);
-#endif
+  if (event.button == WebMouseEvent::Button::kRight ||
+      (event.button == WebMouseEvent::Button::kLeft &&
+       event.GetModifiers() & WebMouseEvent::kControlKey)) {
+    MouseContextMenu(event);
   }
+#else
+  if (event.button == WebMouseEvent::Button::kRight) {
+    MouseContextMenu(event);
+  }
+#endif
 }
 
 void WebFrameWidgetImpl::HandleMouseLeave(LocalFrame& local_root,
@@ -1016,19 +1016,7 @@ void WebFrameWidgetImpl::MouseContextMenu(const WebMouseEvent& event) {
 WebInputEventResult WebFrameWidgetImpl::HandleMouseUp(
     LocalFrame& local_root,
     const WebMouseEvent& event) {
-  WebInputEventResult result =
-      WidgetEventHandler::HandleMouseUp(local_root, event);
-  // WidgetEventHandler may have detached the frame.
-  if (!LocalRootImpl())
-    return result;
-
-  if (GetPage()->GetSettings().GetShowContextMenuOnMouseUp()) {
-    // Dispatch the contextmenu event regardless of if the click was swallowed.
-    // On Mac/Linux, we handle it on mouse down, not up.
-    if (event.button == WebMouseEvent::Button::kRight)
-      MouseContextMenu(event);
-  }
-  return result;
+  return WidgetEventHandler::HandleMouseUp(local_root, event);
 }
 
 WebInputEventResult WebFrameWidgetImpl::HandleGestureEvent(
@@ -2273,14 +2261,6 @@ bool WebFrameWidgetImpl::ScrollFocusedEditableElementIntoView() {
           /*make_visible_in_visual_viewport=*/false,
           mojom::blink::ScrollBehavior::kInstant);
   params->for_focused_editable = mojom::blink::FocusedEditableParams::New();
-
-  // When deciding whether to zoom in on a focused text box, we should
-  // decide not to zoom in if the user won't be able to zoom out. e.g if the
-  // textbox is within a touch-action: none container the user can't zoom
-  // back out.
-  TouchAction action = touch_action_util::ComputeEffectiveTouchAction(*element);
-  params->for_focused_editable->can_zoom =
-      static_cast<int>(action) & static_cast<int>(TouchAction::kPinchZoom);
 
   PhysicalRect absolute_element_bounds;
   PhysicalRect absolute_caret_bounds;

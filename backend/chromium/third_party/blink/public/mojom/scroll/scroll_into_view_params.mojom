@@ -41,11 +41,6 @@ struct FocusedEditableParams {
   // the ScrollIntoView from the caret rect.
   gfx.mojom.Vector2dF relative_location;
   gfx.mojom.SizeF size;
-
-  // This can be set to false to indicate that zooming shouldn't occur, e.g.
-  // because the editable may block pinch gestures. e.g if the textbox is
-  // within a touch-action: none container the user can't zoom back out.
-  bool can_zoom = true;
 };
 
 struct ScrollIntoViewParams {

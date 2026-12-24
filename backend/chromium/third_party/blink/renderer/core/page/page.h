@@ -562,7 +562,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   // |scaled_max_safe_area_insets_| has been scaled to the size of physical
   // pixles.
   gfx::InsetsF scaled_max_safe_area_insets_;
-  gfx::InsetsF applied_safe_area_insets_;
 
   // The light, dark and forced_colors mode ColorProviders corresponding to the
   // top-level web container this Page is associated with, and the colors they

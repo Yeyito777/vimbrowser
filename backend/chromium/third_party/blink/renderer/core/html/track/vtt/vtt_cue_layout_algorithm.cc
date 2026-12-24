@@ -6,7 +6,6 @@
 
 #include <math.h>
 
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/core/html/media/media_controls.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_cue.h"
@@ -103,7 +102,7 @@ PhysicalSize VttCueLayoutAlgorithm::FirstInlineBoxSize(
 }
 
 LayoutUnit VttCueLayoutAlgorithm::ComputeInitialPositionAdjustment(
-    LayoutUnit max_dimension,
+    LayoutUnit full_dimension,
     const gfx::Rect& controls_rect) {
   DCHECK(isfinite(snap_to_lines_position_));
 
@@ -129,14 +128,10 @@ LayoutUnit VttCueLayoutAlgorithm::ComputeInitialPositionAdjustment(
   // 9. If line is less than zero then increase position by max dimension,
   // and negate step.
   if (line < 0) {
-    position += max_dimension;
+    position += full_dimension;
     step_ = -step_;
     if (cue_box.IsHorizontalWritingMode())
       position -= controls_rect.height();
-  } else {
-    // https://www.w3.org/TR/2017/WD-webvtt1-20170808/#apply-webvtt-cue-settings
-    // 11.11. Otherwise, increase position by margin.
-    position += margin_;
   }
   return position;
 }
@@ -188,11 +183,12 @@ bool VttCueLayoutAlgorithm::ShouldSwitchDirection(
   // the bottom of the first line box in boxes is now below the bottom of the
   // title area, jump to the step labeled switch direction.
   //     Vertical: If step is negative and the left edge of ...
-  if (step_ < 0 && cue_block_position < margin_)
+  if (step_ < 0 && cue_block_position < 0) {
     return true;
-  if (step_ > 0 &&
-      cue_block_position + cue_block_size + margin_ > full_dimension)
+  }
+  if (step_ > 0 && cue_block_position + cue_block_size > full_dimension) {
     return true;
+  }
   return false;
 }
 
@@ -225,13 +221,6 @@ void VttCueLayoutAlgorithm::AdjustPositionWithSnapToLines() {
   //
   // 11.3. Let max dimension be full dimension - (2 × margin).
   //
-  // TODO(crbug.com/1012242): Remove this. The latest specification does not
-  // have these steps.
-  const auto* settings = cue_.GetDocument().GetSettings();
-  const double margin_ratio =
-      settings ? settings->GetTextTrackMarginPercentage() / 100.0 : 0;
-  margin_ = LayoutUnit(full_dimension * margin_ratio);
-  const LayoutUnit max_dimension = full_dimension - 2 * margin_;
 
   // 2. Horizontal: Let step be the height of the first line box in boxes.
   //    Vertical: Let step be the width of the first line box in boxes.
@@ -247,7 +236,7 @@ void VttCueLayoutAlgorithm::AdjustPositionWithSnapToLines() {
   // Step 4-9
   const gfx::Rect controls_rect = ComputeControlsRect(*cue_box.Parent());
   LayoutUnit position =
-      ComputeInitialPositionAdjustment(max_dimension, controls_rect);
+      ComputeInitialPositionAdjustment(full_dimension, controls_rect);
 
   // 10. Horizontal: Move all the boxes in boxes down by the distance given
   // by position.
@@ -263,19 +252,6 @@ void VttCueLayoutAlgorithm::AdjustPositionWithSnapToLines() {
 
   // 12. Let title area be a box that covers all of the video’s rendering area.
   gfx::Rect title_area = ToEnclosingRect(container.PhysicalBorderBoxRect());
-  // https://www.w3.org/TR/2017/WD-webvtt1-20170808/#apply-webvtt-cue-settings
-  // 11.14. Horizontal: Let title area be a box that covers all of the video’s
-  // rendering area except for a height of margin at the top of the rendering
-  // area and a height of margin at the bottom of the rendering area.
-  //        Vertical: Let title area be a box that covers all of the video’s
-  // rendering area except for a width of margin at the left ...
-  // TODO(crbug.com/1012242): Remove this. The latest specification does not
-  // have margins.
-  if (is_horizontal) {
-    title_area.Inset(gfx::Insets::VH(margin_.ToInt(), 0));
-  } else {
-    title_area.Inset(gfx::Insets::VH(0, margin_.ToInt()));
-  }
 
   // 13. Step loop: If none of the boxes in boxes would overlap any of the
   // boxes in output, and all of the boxes in boxes are entirely within the

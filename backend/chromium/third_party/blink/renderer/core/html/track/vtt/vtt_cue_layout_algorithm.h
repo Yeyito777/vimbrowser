@@ -40,7 +40,7 @@ class VttCueLayoutAlgorithm {
   // Helpers for AdjustPositionWithSnapToLines():
 
   static PhysicalSize FirstInlineBoxSize(const LayoutBox& cue_box);
-  LayoutUnit ComputeInitialPositionAdjustment(LayoutUnit max_dimension,
+  LayoutUnit ComputeInitialPositionAdjustment(LayoutUnit full_dimension,
                                               const gfx::Rect& controls_rect);
   static gfx::Rect CueBoundingBox(const LayoutBox& cue_box);
   bool IsOutside(const gfx::Rect& title_area) const;
@@ -52,9 +52,8 @@ class VttCueLayoutAlgorithm {
   VTTCueBox& cue_;
   float snap_to_lines_position_;
 
-  // |margin_| and |step_| are data members because they are accessed by
+  // |step_| is a data member because it is accessed by
   // multiple member functions, and we'd like to simplify their arguments.
-  LayoutUnit margin_;
   LayoutUnit step_;
 };
 

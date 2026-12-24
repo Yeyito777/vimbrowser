@@ -1562,18 +1562,6 @@ static inline const LayoutObject& ScrollbarStyleSource(
     // apply to the viewport scrollbars. We don't propagate these styles to
     // LayoutView in StyleResolver like we do for the standard CSS scrollbar
     // styles because some conditions can only be checked here.
-    if (Settings* settings = doc.GetSettings()) {
-      LocalFrame* frame = layout_box.GetFrame();
-      DCHECK(frame);
-      DCHECK(frame->GetPage());
-
-      VisualViewport& viewport = frame->GetPage()->GetVisualViewport();
-      if (!settings->GetAllowCustomScrollbarInMainFrame() &&
-          frame->IsMainFrame() && viewport.IsActiveViewport()) {
-        return layout_box;
-      }
-    }
-
     // Try the <body> element as a scrollbar source, but only if the body
     // can scroll.
     Element* body = doc.body();

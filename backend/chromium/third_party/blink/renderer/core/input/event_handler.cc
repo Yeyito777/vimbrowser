@@ -65,7 +65,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/html_dialog_element.h"
@@ -2225,13 +2224,8 @@ WebInputEventResult EventHandler::ShowNonLocatedContextMenu(
 
   // The contextmenu event is a mouse event even when invoked using the
   // keyboard.  This is required for web compatibility.
-  WebInputEvent::Type event_type = WebInputEvent::Type::kMouseDown;
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetShowContextMenuOnMouseUp())
-    event_type = WebInputEvent::Type::kMouseUp;
-
   WebMouseEvent mouse_event(
-      event_type,
+      WebInputEvent::Type::kMouseDown,
       gfx::PointF(location_in_root_frame.x(), location_in_root_frame.y()),
       gfx::PointF(global_position.x(), global_position.y()),
       WebPointerProperties::Button::kNoButton, /* clickCount */ 0,

@@ -12,12 +12,6 @@ namespace switches {
 // involving a command line switch.
 const char kAllowPreCommitInput[] = "allow-pre-commit-input";
 
-// Set blink settings. Format is <name>[=<value],<name>[=<value>],...
-// The names are declared in Settings.json5. For boolean type, use "true",
-// "false", or omit '=<value>' part to set to true. For enum type, use the int
-// value of the enum value. Applied after other command line flags and prefs.
-const char kBlinkSettings[] = "blink-settings";
-
 // Sets dark mode settings. Format is [<param>=<value>],[<param>=<value>],...
 // The params take either int or float values. If params are not specified,
 // the default dark mode settings is used. Valid params are given below.

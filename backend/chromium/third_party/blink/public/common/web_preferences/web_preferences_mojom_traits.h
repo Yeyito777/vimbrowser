@@ -9,7 +9,6 @@
 
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/struct_traits.h"
-#include "net/nqe/effective_connection_type.h"
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/webpreferences/web_preferences.mojom.h"
@@ -78,16 +77,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.default_encoding;
   }
 
-  static bool context_menu_on_mouse_up(
-      const blink::web_pref::WebPreferences& r) {
-    return r.context_menu_on_mouse_up;
-  }
-
-  static bool always_show_context_menu_on_touch(
-      const blink::web_pref::WebPreferences& r) {
-    return r.always_show_context_menu_on_touch;
-  }
-
   static bool javascript_enabled(const blink::web_pref::WebPreferences& r) {
     return r.javascript_enabled;
   }
@@ -99,10 +88,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool loads_images_automatically(
       const blink::web_pref::WebPreferences& r) {
     return r.loads_images_automatically;
-  }
-
-  static bool images_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.images_enabled;
   }
 
   static bool plugins_enabled(const blink::web_pref::WebPreferences& r) {
@@ -117,11 +102,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.dom_paste_enabled;
   }
 
-  static bool shrinks_standalone_images_to_fit(
-      const blink::web_pref::WebPreferences& r) {
-    return r.shrinks_standalone_images_to_fit;
-  }
-
   static bool text_areas_are_resizable(
       const blink::web_pref::WebPreferences& r) {
     return r.text_areas_are_resizable;
@@ -132,11 +112,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.allow_scripts_to_close_windows;
   }
 
-  static bool allow_window_focus_without_user_gesture(
-      const blink::web_pref::WebPreferences& r) {
-    return r.allow_window_focus_without_user_gesture;
-  }
-
   static bool remote_fonts_enabled(const blink::web_pref::WebPreferences& r) {
     return r.remote_fonts_enabled;
   }
@@ -144,11 +119,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool javascript_can_access_clipboard(
       const blink::web_pref::WebPreferences& r) {
     return r.javascript_can_access_clipboard;
-  }
-
-  static bool dns_prefetching_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.dns_prefetching_enabled;
   }
 
   static bool data_saver_enabled(const blink::web_pref::WebPreferences& r) {
@@ -191,16 +161,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.webgl2_enabled;
   }
 
-  static bool privileged_webgl_extensions_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.privileged_webgl_extensions_enabled;
-  }
-
-  static bool webgl_errors_to_console_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.webgl_errors_to_console_enabled;
-  }
-
   static bool hide_scrollbars(const blink::web_pref::WebPreferences& r) {
     return r.hide_scrollbars;
   }
@@ -215,29 +175,9 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.accelerated_2d_canvas_enabled;
   }
 
-  static bool antialiased_2d_canvas_disabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.antialiased_2d_canvas_disabled;
-  }
-
   static bool antialiased_clips_2d_canvas_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.antialiased_clips_2d_canvas_enabled;
-  }
-
-  static bool accelerated_filters_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.accelerated_filters_enabled;
-  }
-
-  static bool deferred_filters_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.deferred_filters_enabled;
-  }
-
-  static bool container_culling_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.container_culling_enabled;
   }
 
   static bool allow_running_insecure_content(
@@ -255,11 +195,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.strict_mixed_content_checking;
   }
 
-  static bool allow_geolocation_on_insecure_origins(
-      const blink::web_pref::WebPreferences& r) {
-    return r.allow_geolocation_on_insecure_origins;
-  }
-
   static bool strictly_block_blockable_mixed_content(
       const blink::web_pref::WebPreferences& r) {
     return r.strictly_block_blockable_mixed_content;
@@ -268,21 +203,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool block_mixed_plugin_content(
       const blink::web_pref::WebPreferences& r) {
     return r.block_mixed_plugin_content;
-  }
-
-  static bool password_echo_enabled_physical(
-      const blink::web_pref::WebPreferences& r) {
-    return r.password_echo_enabled_physical;
-  }
-
-  static bool password_echo_enabled_touch(
-      const blink::web_pref::WebPreferences& r) {
-    return r.password_echo_enabled_touch;
-  }
-
-  static bool should_clear_document_background(
-      const blink::web_pref::WebPreferences& r) {
-    return r.should_clear_document_background;
   }
 
   static bool enable_scroll_animator(const blink::web_pref::WebPreferences& r) {
@@ -338,52 +258,12 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.dont_send_key_events_to_javascript;
   }
 
-  static bool barrel_button_for_drag_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.barrel_button_for_drag_enabled;
-  }
-
-  static bool sync_xhr_in_documents_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.sync_xhr_in_documents_enabled;
-  }
-
-  static bool target_blank_implies_no_opener_enabled_will_be_removed(
-      const blink::web_pref::WebPreferences& r) {
-    return r.target_blank_implies_no_opener_enabled_will_be_removed;
-  }
-
-  static bool ignore_permission_for_device_changed_event(
-      const blink::web_pref::WebPreferences& r) {
-    return r.ignore_permission_for_device_changed_event;
-  }
-
-  static uint32_t number_of_cpu_cores(
-      const blink::web_pref::WebPreferences& r) {
-    return r.number_of_cpu_cores;
-  }
-
-  static blink::mojom::EditingBehavior editing_behavior(
-      const blink::web_pref::WebPreferences& r) {
-    return r.editing_behavior;
-  }
-
-  static bool supports_multiple_windows(
-      const blink::web_pref::WebPreferences& r) {
-    return r.supports_multiple_windows;
-  }
-
   static bool viewport_enabled(const blink::web_pref::WebPreferences& r) {
     return r.viewport_enabled;
   }
 
   static bool viewport_meta_enabled(const blink::web_pref::WebPreferences& r) {
     return r.viewport_meta_enabled;
-  }
-
-  static bool auto_zoom_focused_editable_to_legible_scale(
-      const blink::web_pref::WebPreferences& r) {
-    return r.auto_zoom_focused_editable_to_legible_scale;
   }
 
   static bool shrinks_viewport_contents_to_fit(
@@ -396,19 +276,9 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.viewport_style;
   }
 
-  static bool smooth_scroll_for_find_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.smooth_scroll_for_find_enabled;
-  }
-
   static bool main_frame_resizes_are_orientation_changes(
       const blink::web_pref::WebPreferences& r) {
     return r.main_frame_resizes_are_orientation_changes;
-  }
-
-  static bool initialize_at_minimum_page_scale(
-      const blink::web_pref::WebPreferences& r) {
-    return r.initialize_at_minimum_page_scale;
   }
 
   static bool smart_insert_delete_enabled(
@@ -439,20 +309,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.cookie_enabled;
   }
 
-  static bool accelerated_video_decode_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.accelerated_video_decode_enabled;
-  }
-
-  static blink::mojom::ImageAnimationPolicy animation_policy(
-      const blink::web_pref::WebPreferences& r) {
-    return r.animation_policy;
-  }
-
-  static bool text_tracks_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.text_tracks_enabled;
-  }
-
   static const std::string& text_track_background_color(
       const blink::web_pref::WebPreferences& r) {
     return r.text_track_background_color;
@@ -478,11 +334,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.text_track_font_family;
   }
 
-  static const std::string& text_track_font_style(
-      const blink::web_pref::WebPreferences& r) {
-    return r.text_track_font_style;
-  }
-
   static const std::string& text_track_font_variant(
       const blink::web_pref::WebPreferences& r) {
     return r.text_track_font_variant;
@@ -498,27 +349,14 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.text_track_window_radius;
   }
 
-  static float text_track_margin_percentage(
-      const blink::web_pref::WebPreferences& r) {
-    return r.text_track_margin_percentage;
-  }
-
   static bool double_tap_to_zoom_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.double_tap_to_zoom_enabled;
   }
 
-  static bool fullscreen_supported(const blink::web_pref::WebPreferences& r) {
-    return r.fullscreen_supported;
-  }
-
   static bool text_autosizing_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.text_autosizing_enabled;
-  }
-
-  static const GURL& web_app_scope(const ::blink::web_pref::WebPreferences& r) {
-    return r.web_app_scope;
   }
 
   static bool force_dark_mode_enabled(
@@ -542,11 +380,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
 
   static bool media_controls_enabled(const blink::web_pref::WebPreferences& r) {
     return r.media_controls_enabled;
-  }
-
-  static bool do_not_update_selection_on_mutating_selection_range(
-      const blink::web_pref::WebPreferences& r) {
-    return r.do_not_update_selection_on_mutating_selection_range;
   }
 
   static blink::mojom::AutoplayPolicy autoplay_policy(
@@ -589,34 +422,13 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.preferred_contrast;
   }
 
-  static blink::mojom::EffectiveConnectionType low_priority_iframes_threshold(
-      const blink::web_pref::WebPreferences& r) {
-    return r.low_priority_iframes_threshold;
-  }
-
-  static bool picture_in_picture_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.picture_in_picture_enabled;
-  }
-
   static bool translate_service_available(
       const blink::web_pref::WebPreferences& r) {
     return r.translate_service_available;
   }
 
-  static blink::mojom::EffectiveConnectionType
-  network_quality_estimator_web_holdback(
-      const blink::web_pref::WebPreferences& r) {
-    return r.network_quality_estimator_web_holdback;
-  }
-
   static bool lazy_load_enabled(const blink::web_pref::WebPreferences& r) {
     return r.lazy_load_enabled;
-  }
-
-  static bool allow_mixed_content_upgrades(
-      const blink::web_pref::WebPreferences& r) {
-    return r.allow_mixed_content_upgrades;
   }
 
   static bool always_show_focus(const blink::web_pref::WebPreferences& r) {
@@ -636,21 +448,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool touch_dragend_context_menu(
       const blink::web_pref::WebPreferences& r) {
     return r.touch_dragend_context_menu;
-  }
-
-  static bool modal_context_menu(const blink::web_pref::WebPreferences& r) {
-    return r.modal_context_menu;
-  }
-
-  static bool dynamic_safe_area_insets_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.dynamic_safe_area_insets_enabled;
-  }
-
-  static bool
-  require_transient_activation_and_user_confirmation_for_subapps_api(
-      const blink::web_pref::WebPreferences& r) {
-    return r.subapps_apis_require_user_gesture_and_authorization;
   }
 
   static bool ai_ot_apis_enabled(const blink::web_pref::WebPreferences& r) {

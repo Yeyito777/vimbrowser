@@ -127,8 +127,6 @@ class CORE_EXPORT ContextMenuController
                                WebMenuSourceType,
                                const MouseEvent* mouse_event);
 
-  bool ShouldShowContextMenuFromTouch(const ContextMenuData&);
-
   Node* GetContextMenuNodeWithImageContents();
 
   HeapMojoAssociatedReceiver<mojom::blink::ContextMenuClient,

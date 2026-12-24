@@ -857,8 +857,7 @@ static void HandleMetaViewport(
     return;
   ViewportDescription description(ViewportDescription::kViewportMeta);
   HTMLMetaElement::GetViewportDescriptionFromContentAttribute(
-      attribute_value, description, nullptr,
-      document_parameters->viewport_meta_zero_values_quirk);
+      attribute_value, description, nullptr);
   if (viewport)
     *viewport = description;
   gfx::SizeF initial_viewport(media_values->DeviceWidth(),
@@ -917,9 +916,6 @@ void TokenPreloadScanner::Scan(const HTMLToken& token,
                                MetaCHValues& meta_ch_values,
                                std::optional<ViewportDescription>* viewport,
                                int* csp_meta_tag_count) {
-  if (!document_parameters_->do_html_preload_scanning)
-    return;
-
   switch (token.GetType()) {
     case HTMLToken::kCharacter: {
       if (in_style_) {
@@ -1271,14 +1267,8 @@ void HTMLPreloadScanner::ScanInBackground(
 CachedDocumentParameters::CachedDocumentParameters(Document* document) {
   DCHECK(IsMainThread());
   DCHECK(document);
-  do_html_preload_scanning =
-      !document->GetSettings() ||
-      document->GetSettings()->GetDoHtmlPreloadScanning();
   default_viewport_min_width =
       document->GetViewportData().ViewportDefaultMinWidth();
-  viewport_meta_zero_values_quirk =
-      document->GetSettings() &&
-      document->GetSettings()->GetViewportMetaZeroValuesQuirk();
   viewport_meta_enabled = document->GetSettings() &&
                           document->GetSettings()->GetViewportMetaEnabled();
   referrer_policy = document->GetReferrerPolicy();

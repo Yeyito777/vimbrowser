@@ -27,7 +27,6 @@
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -78,12 +77,6 @@ PictureInPictureControllerImpl::IsDocumentAllowed(bool report_failure) const {
   if (DomWindow() && DomWindow()->IsPictureInPictureWindow()) {
     return Status::kDocumentPip;
   }
-
-  // `GetPictureInPictureEnabled()` returns false when the embedder or the
-  // system forbids the page from using Picture-in-Picture.
-  DCHECK(GetSupplementable()->GetSettings());
-  if (!GetSupplementable()->GetSettings()->GetPictureInPictureEnabled())
-    return Status::kDisabledBySystem;
 
   // If document is not allowed to use the policy-controlled feature named
   // "picture-in-picture", return kDisabledByPermissionsPolicy status.
@@ -193,8 +186,7 @@ void PictureInPictureControllerImpl::OnEnteredPictureInPicture(
     mojo::PendingRemote<mojom::blink::PictureInPictureSession> session_remote,
     const gfx::Size& picture_in_picture_window_size) {
   // If |session_ptr| is null then Picture-in-Picture is not supported by the
-  // browser. We should rarely see this because we should have already rejected
-  // with |kDisabledBySystem|.
+  // browser.
   if (!session_remote) {
     if (resolver &&
         IsInParallelAlgorithmRunnable(resolver->GetExecutionContext(),

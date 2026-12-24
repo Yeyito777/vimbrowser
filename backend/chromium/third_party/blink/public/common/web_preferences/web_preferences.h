@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "build/build_config.h"
-#include "net/nqe/effective_connection_type.h"
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom-shared.h"
 #include "third_party/blink/public/mojom/css/preferred_contrast.mojom-shared.h"
@@ -23,8 +22,6 @@
 namespace blink {
 
 namespace web_pref {
-
-using blink::mojom::EffectiveConnectionType;
 
 // Map of ISO 15924 four-letter script code to font family.  For example,
 // "Arab" to "My Arabic Font".
@@ -60,25 +57,17 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   int minimum_font_size = 0;
   int minimum_logical_font_size = 6;
   std::string default_encoding = "ISO-8859-1";
-  bool context_menu_on_mouse_up = BUILDFLAG(IS_WIN);
   bool javascript_enabled = true;
   bool web_security_enabled = true;
   bool loads_images_automatically = true;
-  bool images_enabled = true;
   bool plugins_enabled = true;
   // Public PDF handling. The internal PDFium renderer has separate checks.
   bool pdf_viewer_enabled = false;
   bool dom_paste_enabled = false;
-  bool shrinks_standalone_images_to_fit = true;
   bool text_areas_are_resizable = true;
   bool allow_scripts_to_close_windows = false;
-  bool allow_window_focus_without_user_gesture = false;
   bool remote_fonts_enabled = true;
   bool javascript_can_access_clipboard = false;
-  // We don't use dns_prefetching_enabled to disable DNS prefetching.  Instead,
-  // we disable the feature at a lower layer so that we catch non-WebKit uses of
-  // DNS prefetch as well.
-  bool dns_prefetching_enabled = true;
   // Preference to save data. When enabled, requests will contain the header
   // 'Save-Data: on'.
   bool data_saver_enabled = false;
@@ -90,19 +79,13 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool allow_file_access_from_file_urls = false;
   bool webgl1_enabled = true;
   bool webgl2_enabled = true;
-  bool privileged_webgl_extensions_enabled = false;
-  bool webgl_errors_to_console_enabled = true;
   bool hide_scrollbars = false;
   // If true, ignore ::-webkit-scrollbar-* CSS pseudo-elements in stylesheets
   // and use default values for `ScrollbarWidth` and `ScrollbarColor`
   // CSS properties.
   bool prefers_default_scrollbar_styles = false;
   bool accelerated_2d_canvas_enabled = false;
-  bool antialiased_2d_canvas_disabled = false;
   bool antialiased_clips_2d_canvas_enabled = true;
-  bool accelerated_filters_enabled = false;
-  bool deferred_filters_enabled = false;
-  bool container_culling_enabled = false;
   bool allow_running_insecure_content = false;
   // If true, taints all <canvas> elements, regardless of origin.
   bool disable_reading_from_canvas = false;
@@ -110,14 +93,9 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // mixed content, and disables embedder notifications that such content was
   // requested (thereby preventing user override).
   bool strict_mixed_content_checking = false;
-  // TODO(jww): Remove when WebView no longer needs this exception.
-  bool allow_geolocation_on_insecure_origins = false;
   // Disallow user opt-in for blockable mixed content.
   bool strictly_block_blockable_mixed_content = false;
   bool block_mixed_plugin_content = false;
-  bool password_echo_enabled_physical = false;
-  bool password_echo_enabled_touch = false;
-  bool should_clear_document_background = true;
   bool enable_scroll_animator = false;
   bool prefers_reduced_motion = false;
   bool prefers_reduced_transparency = false;
@@ -133,25 +111,9 @@ struct BLINK_COMMON_EXPORT WebPreferences {
       output_device_update_ability_type =
           blink::mojom::OutputDeviceUpdateAbilityType::kFastType;
   bool dont_send_key_events_to_javascript = false;
-  bool barrel_button_for_drag_enabled = false;
-  bool sync_xhr_in_documents_enabled = true;
-  // TODO(https://crbug.com/1163644): Remove once Chrome Apps are deprecated.
-  bool target_blank_implies_no_opener_enabled_will_be_removed = true;
-  // TODO(https://crbug.com/404106817): Remove once Chrome Apps are deprecated.
-  bool ignore_permission_for_device_changed_event = false;
-  int number_of_cpu_cores = 1;
-  blink::mojom::EditingBehavior editing_behavior =
-#if BUILDFLAG(IS_APPLE)
-      mojom::EditingBehavior::kEditingMacBehavior;
-#else
-      mojom::EditingBehavior::kEditingUnixBehavior;
-#endif
 
-  bool supports_multiple_windows = true;
   bool viewport_enabled = false;
   bool viewport_meta_enabled = BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
-  bool auto_zoom_focused_editable_to_legible_scale =
-      BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
 
   // If true - Blink will clamp the minimum scale factor to the content width,
   // preventing zoom beyond the visible content. This is really only needed if
@@ -168,13 +130,8 @@ struct BLINK_COMMON_EXPORT WebPreferences {
 #else
       mojom::ViewportStyle::kDefault;
 #endif
-  bool always_show_context_menu_on_touch =
-      !(BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS));
-  bool smooth_scroll_for_find_enabled =
-      BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
   bool main_frame_resizes_are_orientation_changes =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
-  bool initialize_at_minimum_page_scale = true;
   bool smart_insert_delete_enabled = BUILDFLAG(IS_MAC);
   bool spatial_navigation_enabled = false;
   blink::mojom::V8CacheOptions v8_cache_options =
@@ -192,15 +149,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // without raising a DOM security exception.
   bool cookie_enabled = true;
 
-  // This flag indicates whether H/W accelerated video decode is enabled.
-  // Defaults to false.
-  bool accelerated_video_decode_enabled = false;
-
-  blink::mojom::ImageAnimationPolicy animation_policy =
-      blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
-
-  bool text_tracks_enabled = false;
-
   // These fields specify the foreground and background color for WebVTT text
   // tracks. Their values can be any legal CSS color descriptor.
   std::string text_track_background_color;
@@ -212,7 +160,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   std::string text_track_text_size;
   std::string text_track_text_shadow;
   std::string text_track_font_family;
-  std::string text_track_font_style;
   // Specifies the value for CSS font-variant property.
   std::string text_track_font_variant;
 
@@ -223,20 +170,10 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Window radius is in pixels.
   std::string text_track_window_radius;
 
-  // Specifies the margin for WebVTT text tracks as a percentage of media
-  // element height/width (for horizontal/vertical text respectively).
-  // Cues will not be placed in this margin area.
-  float text_track_margin_percentage = 0.0f;
-
   bool double_tap_to_zoom_enabled =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE);
 
-  bool fullscreen_supported = true;
-
   bool text_autosizing_enabled = BUILDFLAG(IS_ANDROID);
-
-  // Representation of the Web App Manifest scope if any.
-  GURL web_app_scope;
 
   // Enable forcibly modifying content rendering to result in a light on dark
   // color scheme.
@@ -262,12 +199,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // If disabled, media controls should never be used.
   bool media_controls_enabled = true;
 
-  // Whether we want to disable updating selection on mutating selection range.
-  // This is to work around Samsung's email app issue. See
-  // https://crbug.com/699943 for details.
-  // TODO(changwan): remove this once we no longer support Android N.
-  bool do_not_update_selection_on_mutating_selection_range = false;
-
   // Defines the current autoplay policy.
   blink::mojom::AutoplayPolicy autoplay_policy =
       blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired;
@@ -276,11 +207,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // requirement can be bypassed via
   // `FileOrDirectoryPickerWithoutGestureAllowedForOrigins` policy.
   bool require_transient_activation_for_show_file_or_directory_picker = true;
-
-  // `navigator.subApps.{add|remove|list}()`'s user gesture and authorization
-  // can be bypassed via
-  // `SubAppsAPIsAllowedWithoutGestureAndAuthorizationForOrigins` policy.
-  bool subapps_apis_require_user_gesture_and_authorization = true;
 
   // The forced colors state for the web content. The forced colors state
   // is used to evaluate the forced-colors media query, as well as determining
@@ -315,34 +241,13 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   blink::mojom::PreferredContrast preferred_contrast =
       blink::mojom::PreferredContrast::kNoPreference;
 
-  // Network quality threshold below which resources from iframes are assigned
-  // either kVeryLow or kVeryLow Blink priority.
-  EffectiveConnectionType low_priority_iframes_threshold =
-      EffectiveConnectionType::kEffectiveConnectionUnknownType;
-
-  // Whether Picture-in-Picture is enabled.
-  bool picture_in_picture_enabled = true;
-
   // Whether a translate service is available.
   // blink's hrefTranslate attribute existence relies on the result.
   // See https://github.com/dtapuska/html-translate
   bool translate_service_available = false;
 
-  // A value other than
-  // mojom::EffectiveConnectionType::kEffectiveConnectionUnknownType implies
-  // that the network quality estimate related Web APIs are in the holdback
-  // mode. When the holdback is enabled, the related Web APIs return network
-  // quality estimate corresponding to |network_quality_estimator_web_holdback|
-  // regardless of the actual quality.
-  EffectiveConnectionType network_quality_estimator_web_holdback =
-      EffectiveConnectionType::kEffectiveConnectionUnknownType;
-
   // Whether lazy loading of frames and images is enabled.
   bool lazy_load_enabled = true;
-
-  // Setting to false disables upgrades to HTTPS for HTTP resources in HTTPS
-  // sites.
-  bool allow_mixed_content_upgrades = true;
 
   // Whether the focused element should always be indicated (for example, by
   // forcing :focus-visible to match regardless of focus method).
@@ -359,14 +264,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  // Whether modal context menu is used. A modal context menu meaning it is
-  // blocking user's access to the background web content.
-  bool modal_context_menu = true;
-
-  // Whether the safe-area-insets should be changed dynamically based on
-  // browser controls shown ratio on Android.
-  bool dynamic_safe_area_insets_enabled = false;
 
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.

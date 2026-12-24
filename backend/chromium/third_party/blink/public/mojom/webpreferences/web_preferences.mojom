@@ -34,35 +34,12 @@ enum OutputDeviceUpdateAbilityType {
   kFastType,
 };
 
-// There are multiple editing details that are different on Windows than
-// Macintosh. We use a single switch for all of them. Some examples:
-//
-//    1) Clicking below the last line of an editable area puts the caret at the
-//       end of the last line on Mac, but in the middle of the last line on
-//       Windows.
-//    2) Pushing the down arrow key on the last line puts the caret at the end
-//       of the last line on Mac, but does nothing on Windows. A similar case
-//       exists on the top line.
-//
-// This setting is intended to control these sorts of behaviors. There are some
-// other behaviors with individual function calls on EditorClient (smart copy
-// and paste and selecting the space after a double click) that could be
-// combined with this if if possible in the future.
-enum EditingBehavior {
-  kEditingMacBehavior,
-  kEditingWindowsBehavior,
-  kEditingUnixBehavior,
-  kEditingAndroidBehavior,
-  kEditingChromeOSBehavior,
-};
-
 // ImageAnimationPolicy is used for controlling image animation
 // when image frame is rendered for animation.
 // See third_party/WebKit/Source/platform/graphics/ImageAnimationPolicy.h
 // for information on the options.
 enum ImageAnimationPolicy {
   kImageAnimationPolicyAllowed,
-  kImageAnimationPolicyAnimateOnce,
   kImageAnimationPolicyNoAnimation,
 };
 
@@ -81,38 +58,6 @@ enum AutoplayPolicy {
   kDocumentUserActivationRequired,
 };
 
-enum EffectiveConnectionType {
-  // Effective connection type reported when the network quality is unknown.
-  kEffectiveConnectionUnknownType,
-
-  // Effective connection type reported when the Internet is unreachable
-  // because the device does not have a connection (as reported by underlying
-  // platform APIs). Note that due to rare but  potential bugs in the platform
-  // APIs, it is possible that effective connection type is reported as
-  // EFFECTIVE_CONNECTION_TYPE_OFFLINE. Callers must use caution when using
-  // acting on this.
-  kEffectiveConnectionOfflineType,
-
-  // Effective connection type reported when the network has the quality of a
-  // poor 2G connection.
-  kEffectiveConnectionSlow2GType,
-
-  // Effective connection type reported when the network has the quality of a
-  // faster 2G connection.
-  kEffectiveConnection2GType,
-
-  // Effective connection type reported when the network has the quality of a 3G
-  // connection.
-  kEffectiveConnection3GType,
-
-  // Effective connection type reported when the network has the quality of a 4G
-  // connection.
-  kEffectiveConnection4GType,
-
-  // Last value of the effective connection type. This value is unused.
-  kEffectiveConnectionTypeLast,
-};
-
 struct WebPreferences {
   map<string, mojo_base.mojom.String16> standard_font_family_map;
   map<string, mojo_base.mojom.String16> fixed_font_family_map;
@@ -126,25 +71,16 @@ struct WebPreferences {
   int32 minimum_font_size;
   int32 minimum_logical_font_size;
   string default_encoding;
-  bool always_show_context_menu_on_touch;
-  bool context_menu_on_mouse_up;
   bool javascript_enabled;
   bool web_security_enabled;
   bool loads_images_automatically;
-  bool images_enabled;
   bool plugins_enabled;
   bool pdf_viewer_enabled;
   bool dom_paste_enabled;
-  bool shrinks_standalone_images_to_fit;
   bool text_areas_are_resizable;
   bool allow_scripts_to_close_windows;
-  bool allow_window_focus_without_user_gesture;
   bool remote_fonts_enabled;
   bool javascript_can_access_clipboard;
-  // We don't use dns_prefetching_enabled to disable DNS prefetching.  Instead,
-  // we disable the feature at a lower layer so that we catch non-WebKit uses
-  // of DNS prefetch as well.
-  bool dns_prefetching_enabled;
   // Preference to save data. When enabled, requests will contain the header
   // 'Save-Data: on'.
   bool data_saver_enabled;
@@ -156,16 +92,10 @@ struct WebPreferences {
   bool allow_file_access_from_file_urls;
   bool webgl1_enabled;
   bool webgl2_enabled;
-  bool privileged_webgl_extensions_enabled;
-  bool webgl_errors_to_console_enabled;
   bool hide_scrollbars;
   bool prefers_default_scrollbar_styles;
   bool accelerated_2d_canvas_enabled;
-  bool antialiased_2d_canvas_disabled;
   bool antialiased_clips_2d_canvas_enabled;
-  bool accelerated_filters_enabled;
-  bool deferred_filters_enabled;
-  bool container_culling_enabled;
   bool allow_running_insecure_content;
   // If true, taint32s all <canvas> elements, regardless of origin.
   bool disable_reading_from_canvas;
@@ -173,14 +103,9 @@ struct WebPreferences {
   // mixed content, and disables embedder notifications that such content was
   // requested (thereby preventing user override).
   bool strict_mixed_content_checking;
-  // TODO(jww): Remove when WebView no longer needs this exception.
-  bool allow_geolocation_on_insecure_origins;
   // Disallow user opt-in for blockable mixed content.
   bool strictly_block_blockable_mixed_content;
   bool block_mixed_plugin_content;
-  bool password_echo_enabled_physical;
-  bool password_echo_enabled_touch;
-  bool should_clear_document_background;
   bool enable_scroll_animator;
   bool prefers_reduced_motion;
   bool prefers_reduced_transparency;
@@ -192,16 +117,8 @@ struct WebPreferences {
   int32 available_hover_types;
   HoverType primary_hover_type;
   bool dont_send_key_events_to_javascript;
-  bool barrel_button_for_drag_enabled;
-  bool sync_xhr_in_documents_enabled;
-  bool target_blank_implies_no_opener_enabled_will_be_removed;
-  bool ignore_permission_for_device_changed_event;
-  int32 number_of_cpu_cores;
-  EditingBehavior editing_behavior;
-  bool supports_multiple_windows;
   bool viewport_enabled;
   bool viewport_meta_enabled;
-  bool auto_zoom_focused_editable_to_legible_scale;
 
   // If true - Blink will clamp the minimum scale factor to the content width,
   // preventing zoom beyond the visible content. This is really only needed if
@@ -209,9 +126,7 @@ struct WebPreferences {
   bool shrinks_viewport_contents_to_fit;
 
   ViewportStyle viewport_style;
-  bool smooth_scroll_for_find_enabled;
   bool main_frame_resizes_are_orientation_changes;
-  bool initialize_at_minimum_page_scale;
   bool smart_insert_delete_enabled;
   bool spatial_navigation_enabled;
   V8CacheOptions v8_cache_options;
@@ -228,14 +143,6 @@ struct WebPreferences {
   // without raising a DOM security exception.
   bool cookie_enabled;
 
-  // This flag indicates whether H/W accelerated video decode is enabled.
-  // Defaults to false.
-  bool accelerated_video_decode_enabled;
-
-  ImageAnimationPolicy animation_policy;
-
-  bool text_tracks_enabled;
-
   // These fields specify the foreground and background color for WebVTT text
   // tracks. Their values can be any legal CSS color descriptor.
   string text_track_background_color;
@@ -247,7 +154,6 @@ struct WebPreferences {
   string text_track_text_size;
   string text_track_text_shadow;
   string text_track_font_family;
-  string text_track_font_style;
   // Specifies the value for CSS font-variant property.
   string text_track_font_variant;
 
@@ -258,19 +164,9 @@ struct WebPreferences {
   // Window radius is in pixels.
   string text_track_window_radius;
 
-  // Specifies the margin for WebVTT text tracks as a percentage of media
-  // element height/width (for horizontal/vertical text respectively).
-  // Cues will not be placed in this margin area.
-  float text_track_margin_percentage;
-
   bool double_tap_to_zoom_enabled;
 
-  bool fullscreen_supported;
-
   bool text_autosizing_enabled;
-
-  // Representation of the Web App Manifest scope if any.
-  url.mojom.Url web_app_scope;
 
   [EnableIf=is_android]
   float font_scale_factor;
@@ -372,12 +268,6 @@ struct WebPreferences {
   // If disabled, media controls should never be used.
   bool media_controls_enabled;
 
-  // Whether we want to disable updating selection on mutating selection range.
-  // This is to work around Samsung's email app issue. See
-  // https://crbug.com/699943 for details.
-  // TODO(changwan): remove this once we no longer support Android N.
-  bool do_not_update_selection_on_mutating_selection_range;
-
   // Defines the current autoplay policy.
   AutoplayPolicy autoplay_policy;
 
@@ -385,11 +275,6 @@ struct WebPreferences {
   // can be bypassed via `FileOrDirectoryPickerWithoutGestureAllowedForOrigins`
   // policy.
   bool require_transient_activation_for_show_file_or_directory_picker;
-
-  // `navigator.subApps.{add|remove|list}()`'s user gesture and authorization
-  // can be bypassed via
-  // `SubAppsAPIsAllowedWithoutGestureAndAuthorizationForOrigins` policy.
-  bool require_transient_activation_and_user_confirmation_for_subapps_api;
 
   // The forced colors state for the web content. The forced colors state
   // is used to evaluate the forced-colors media query, as well as determining
@@ -421,32 +306,13 @@ struct WebPreferences {
   // prefers-contrast media query.
   PreferredContrast preferred_contrast;
 
-  // Network quality threshold below which resources from iframes are assigned
-  // either kVeryLow or kVeryLow Blink priority.
-  EffectiveConnectionType low_priority_iframes_threshold;
-
-  // Whether Picture-in-Picture is enabled.
-  bool picture_in_picture_enabled;
-
   // Whether a translate service is available.
   // blink's hrefTranslate attribute existence relies on the result.
   // See https://github.com/dtapuska/html-translate
   bool translate_service_available;
 
-  // A value other than
-  // mojom::blink::EffectiveConnectionType::kEffectiveConnectionUnknownType
-  // implies that the network quality estimate related Web APIs are in the
-  // holdback mode. When the holdback is enabled, the related Web APIs return
-  // network quality estimate corresponding to
-  // |network_quality_estimator_web_holdback| regardless of the actual quality.
-  EffectiveConnectionType network_quality_estimator_web_holdback;
-
   // Whether lazy loading of frames and images is enabled.
   bool lazy_load_enabled;
-
-  // Setting to false disables upgrades to HTTPS for HTTP resources in HTTPS
-  // sites.
-  bool allow_mixed_content_upgrades;
 
   // Whether the focused element should always be indicated (for example, by
   // forcing :focus-visible to match regardless of focus method).
@@ -463,10 +329,6 @@ struct WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  // Whether modal context menu is used. A modal context menu meaning it is
-  // blocking user's access to the background web content.
-  bool modal_context_menu = true;
 
   // Whether the safe-area-insets should be changed dynamically based on
   // browser controls shown ratio on Android.

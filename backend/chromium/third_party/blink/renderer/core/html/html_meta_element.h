@@ -47,11 +47,9 @@ class CORE_EXPORT HTMLMetaElement final : public HTMLElement {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  static void GetViewportDescriptionFromContentAttribute(
-      const String& content,
-      ViewportDescription&,
-      Document*,
-      bool viewport_meta_zero_values_quirk);
+  static void GetViewportDescriptionFromContentAttribute(const String& content,
+                                                         ViewportDescription&,
+                                                         Document*);
 
   static void ProcessMetaCH(Document&,
                             const AtomicString& content,
@@ -77,13 +75,10 @@ class CORE_EXPORT HTMLMetaElement final : public HTMLElement {
                                           bool report_warnings,
                                           const StringView& key,
                                           const StringView& value,
-                                          bool viewport_meta_zero_values_quirk,
                                           ViewportDescription&);
-  static void ParseViewportContentAttribute(
-      const String& content,
-      ViewportDescription&,
-      Document*,
-      bool viewport_meta_zero_values_quirk);
+  static void ParseViewportContentAttribute(const String& content,
+                                            ViewportDescription&,
+                                            Document*);
 
   void ParseAttribute(const AttributeModificationParams&) override;
   InsertionNotificationRequest InsertedInto(ContainerNode&) override;
@@ -105,8 +100,7 @@ class CORE_EXPORT HTMLMetaElement final : public HTMLElement {
       bool report_warnings,
       const StringView& key,
       const StringView& value,
-      bool& computed_value_matches_parsed_value,
-      bool viewport_meta_zero_values_quirk);
+      bool& computed_value_matches_parsed_value);
   static bool ParseViewportValueAsUserZoom(
       Document*,
       bool report_warnings,

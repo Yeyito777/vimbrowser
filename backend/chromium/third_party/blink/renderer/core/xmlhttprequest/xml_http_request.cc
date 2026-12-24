@@ -60,7 +60,6 @@
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/page_dismissal_scope.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/forms/form_data.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/parser/text_resource_decoder.h"
@@ -660,14 +659,6 @@ void XMLHttpRequest::open(const AtomicString& method,
 
   auto* window = DynamicTo<LocalDOMWindow>(GetExecutionContext());
   if (!async && window) {
-    if (window->GetFrame() &&
-        !window->GetFrame()->GetSettings()->GetSyncXHRInDocumentsEnabled()) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kInvalidAccessError,
-          "Synchronous requests are disabled for this page.");
-      return;
-    }
-
     // Newer functionality is not available to synchronous requests in window
     // contexts, as a spec-mandated attempt to discourage synchronous XHR use.
     // responseType is one such piece of functionality.

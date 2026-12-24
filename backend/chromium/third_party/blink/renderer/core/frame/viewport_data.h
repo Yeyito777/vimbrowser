@@ -24,7 +24,6 @@ class ViewportData final : public GarbageCollected<ViewportData> {
   void Trace(Visitor* visitor) const;
   void Shutdown();
 
-  bool ShouldMergeWithLegacyDescription(ViewportDescription::Type) const;
   bool ShouldOverrideLegacyDescription(ViewportDescription::Type) const;
   CORE_EXPORT void SetViewportDescription(const ViewportDescription&);
   CORE_EXPORT ViewportDescription GetViewportDescription() const;

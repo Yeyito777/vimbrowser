@@ -31,7 +31,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/viewport_data.h"
 #include "third_party/blink/renderer/core/html/client_hints_util.h"
 #include "third_party/blink/renderer/core/html/html_head_element.h"
@@ -73,8 +72,7 @@ static bool IsSeparator(UChar c) {
 void HTMLMetaElement::ParseViewportContentAttribute(
     const String& content,
     ViewportDescription& viewport_description,
-    Document* document,
-    bool viewport_meta_zero_values_quirk) {
+    Document* document) {
   bool has_invalid_separator = false;
 
   // Tread lightly in this code -- it was specifically designed to mimic Win
@@ -131,8 +129,7 @@ void HTMLMetaElement::ParseViewportContentAttribute(
     StringView key_string(buffer, key_begin, key_end - key_begin);
     StringView value_string(buffer, value_begin, value_end - value_begin);
     ProcessViewportKeyValuePair(document, !has_invalid_separator, key_string,
-                                value_string, viewport_meta_zero_values_quirk,
-                                viewport_description);
+                                value_string, viewport_description);
   }
   if (has_invalid_separator && document) {
     String message =
@@ -224,8 +221,7 @@ float HTMLMetaElement::ParseViewportValueAsZoom(
     bool report_warnings,
     const StringView& key_string,
     const StringView& value_string,
-    bool& computed_value_matches_parsed_value,
-    bool viewport_meta_zero_values_quirk) {
+    bool& computed_value_matches_parsed_value) {
   // 1) Non-negative number values are translated to <number> values.
   // 2) Negative number values are translated to auto.
   // 3) yes is translated to 1.0.
@@ -255,9 +251,6 @@ float HTMLMetaElement::ParseViewportValueAsZoom(
   if (value > 10.0 && report_warnings)
     ReportViewportWarning(document, kMaximumScaleTooLargeError, String(),
                           String());
-
-  if (!value && viewport_meta_zero_values_quirk)
-    return ViewportDescription::kValueAuto;
 
   float clamped_value = ClampScaleValue(value);
   if (clamped_value == value)
@@ -346,7 +339,6 @@ void HTMLMetaElement::ProcessViewportKeyValuePair(
     bool report_warnings,
     const StringView& key_string,
     const StringView& value_string,
-    bool viewport_meta_zero_values_quirk,
     ViewportDescription& description) {
   if (key_string == "width") {
     const ViewportLength& width = ParseViewportValueAsLength(
@@ -363,17 +355,17 @@ void HTMLMetaElement::ProcessViewportKeyValuePair(
       description.max_height = height;
     }
   } else if (key_string == "initial-scale") {
-    description.zoom = ParseViewportValueAsZoom(
-        document, report_warnings, key_string, value_string,
-        description.zoom_is_explicit, viewport_meta_zero_values_quirk);
+    description.zoom =
+        ParseViewportValueAsZoom(document, report_warnings, key_string,
+                                 value_string, description.zoom_is_explicit);
   } else if (key_string == "minimum-scale") {
     description.min_zoom = ParseViewportValueAsZoom(
         document, report_warnings, key_string, value_string,
-        description.min_zoom_is_explicit, viewport_meta_zero_values_quirk);
+        description.min_zoom_is_explicit);
   } else if (key_string == "maximum-scale") {
     description.max_zoom = ParseViewportValueAsZoom(
         document, report_warnings, key_string, value_string,
-        description.max_zoom_is_explicit, viewport_meta_zero_values_quirk);
+        description.max_zoom_is_explicit);
   } else if (key_string == "user-scalable") {
     description.user_zoom = ParseViewportValueAsUserZoom(
         document, report_warnings, key_string, value_string,
@@ -477,10 +469,8 @@ void HTMLMetaElement::ReportViewportWarning(Document* document,
 void HTMLMetaElement::GetViewportDescriptionFromContentAttribute(
     const String& content,
     ViewportDescription& description,
-    Document* document,
-    bool viewport_meta_zero_values_quirk) {
-  ParseViewportContentAttribute(content, description, document,
-                                viewport_meta_zero_values_quirk);
+    Document* document) {
+  ParseViewportContentAttribute(content, description, document);
 
   if (description.min_zoom == ViewportDescription::kValueAuto)
     description.min_zoom = 0.25;
@@ -501,13 +491,8 @@ void HTMLMetaElement::ProcessViewportContentAttribute(
     return;
 
   ViewportDescription description_from_legacy_tag(origin);
-  if (viewport_data.ShouldMergeWithLegacyDescription(origin))
-    description_from_legacy_tag = viewport_data.GetViewportDescription();
-
   GetViewportDescriptionFromContentAttribute(
-      content, description_from_legacy_tag, &GetDocument(),
-      GetDocument().GetSettings() &&
-          GetDocument().GetSettings()->GetViewportMetaZeroValuesQuirk());
+      content, description_from_legacy_tag, &GetDocument());
 
   viewport_data.SetViewportDescription(description_from_legacy_tag);
 

@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/forms/html_label_element.h"
 #include "third_party/blink/renderer/core/html/html_dialog_element.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
@@ -751,16 +750,8 @@ WebInputEventResult MouseEventManager::HandleMouseDraggedEvent(
                  event.Event().pointer_type ==
                      blink::WebPointerProperties::PointerType::kEraser);
 
-  WebPointerProperties::Button pen_drag_button =
-      WebPointerProperties::Button::kLeft;
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetBarrelButtonForDragEnabled())
-    pen_drag_button = WebPointerProperties::Button::kBarrel;
-
-  // Only handles dragging for mouse left button drag and pen drag button.
-  if ((!is_pen &&
-       event.Event().button != WebPointerProperties::Button::kLeft) ||
-      (is_pen && event.Event().button != pen_drag_button)) {
+  // Only handles dragging with the left button.
+  if (event.Event().button != WebPointerProperties::Button::kLeft) {
     mouse_down_may_start_drag_ = false;
     return WebInputEventResult::kNotHandled;
   }

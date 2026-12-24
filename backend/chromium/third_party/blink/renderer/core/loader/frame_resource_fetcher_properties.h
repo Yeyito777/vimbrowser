@@ -40,7 +40,6 @@ class CORE_EXPORT FrameResourceFetcherProperties final
   bool IsDetached() const override { return false; }
   bool IsLoadComplete() const override;
   bool ShouldBlockLoadingSubResource() const override;
-  bool IsSubframeDeprioritizationEnabled() const override;
   scheduler::FrameStatus GetFrameStatus() const override;
   int GetOutstandingThrottledLimit() const override;
 

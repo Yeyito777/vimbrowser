@@ -54,7 +54,6 @@
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
 #include "third_party/blink/renderer/core/loader/resource/image_resource.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
-#include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -575,12 +574,7 @@ ImageResourceContent* ImageDocument::CachedImage() {
 }
 
 bool ImageDocument::ShouldShrinkToFit() const {
-  // WebView automatically resizes to match the contents, causing an infinite
-  // loop as the contents then resize to match the window. To prevent this,
-  // disallow images from shrinking to fit for WebViews.
-  bool is_wrap_content_web_view =
-      GetPage() && GetPage()->GetSettings().GetForceZeroLayoutHeight();
-  return GetFrame()->IsOutermostMainFrame() && !is_wrap_content_web_view;
+  return GetFrame()->IsOutermostMainFrame();
 }
 
 void ImageDocument::Trace(Visitor* visitor) const {

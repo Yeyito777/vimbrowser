@@ -7454,20 +7454,6 @@ void Document::SetTextScaleMetaTagPresent(bool present) {
   GetStyleEngine()
       .EnsureEnvironmentVariables()
       .UpdatePreferredTextScaleFromDocument();
-
-  if (LocalFrame* frame = GetFrame()) {
-    if (Settings* settings = GetSettings()) {
-      // If we are in a WebView and the meta tag is being flipped, we need to
-      // change the system font scale.
-      // No matter if the page just added or just removed meta,
-      // SetTextZoomFactor will do the right thing if we give it the original
-      // font scale factor here.
-      if (settings->GetScaleAllFontsIfNoMetaTextScaleTag() &&
-          !settings->GetTextAutosizingEnabled()) {
-        frame->SetTextZoomFactor(settings->GetAccessibilityFontScaleFactor());
-      }
-    }
-  }
 }
 
 void Document::TextScaleMetaChanged() {
@@ -7579,11 +7565,9 @@ void Document::DetachRange(Range* range) {
 }
 
 void Document::InitDNSPrefetch() {
-  Settings* settings = GetSettings();
-
   have_explicitly_disabled_dns_prefetch_ = false;
   is_dns_prefetch_enabled_ =
-      settings && settings->GetDNSPrefetchingEnabled() &&
+      GetSettings() &&
       dom_window_->GetSecurityContext().GetSecurityOrigin()->Protocol() ==
           "http";
 
@@ -8724,18 +8708,6 @@ void Document::CancelPendingJavaScriptUrls() {
   pending_javascript_urls_.clear();
 }
 
-bool Document::IsInWebAppScope() const {
-  if (!GetSettings())
-    return false;
-
-  const String& web_app_scope = GetSettings()->GetWebAppScope();
-  if (web_app_scope.IsNull() || web_app_scope.empty())
-    return false;
-
-  DCHECK_EQ(KURL(web_app_scope).GetString(), web_app_scope);
-  return Url().GetString().starts_with(web_app_scope);
-}
-
 bool Document::ChildrenCanHaveStyle() const {
   if (LayoutObject* view = GetLayoutView())
     return view->CanHaveChildren();
@@ -8891,10 +8863,6 @@ Document::PendingJavascriptUrl::~PendingJavascriptUrl() = default;
 
 void Document::PendingJavascriptUrl::Trace(Visitor* visitor) const {
   visitor->Trace(world);
-}
-
-void Document::ResetAgent(Agent& agent) {
-  agent_ = agent;
 }
 
 void Document::EnqueuePageRevealEvent() {

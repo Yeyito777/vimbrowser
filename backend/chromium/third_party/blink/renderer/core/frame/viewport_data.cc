@@ -33,14 +33,6 @@ void ViewportData::Shutdown() {
   display_cutout_host_.reset();
 }
 
-bool ViewportData::ShouldMergeWithLegacyDescription(
-    ViewportDescription::Type origin) const {
-  return document_->GetSettings() &&
-         document_->GetSettings()->GetViewportMetaMergeContentQuirk() &&
-         legacy_viewport_description_.IsMetaViewportType() &&
-         legacy_viewport_description_.type == origin;
-}
-
 void ViewportData::SetViewportDescription(
     const ViewportDescription& viewport_description) {
   if (viewport_description.IsLegacyViewportType()) {

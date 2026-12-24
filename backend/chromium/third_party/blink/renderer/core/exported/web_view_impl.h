@@ -738,16 +738,13 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // and text input-related events.
   void RemoveFocusAndTextInputState();
 
-  // Finds the zoom and scroll parameters for zooming into an editable element
-  // with bounds |element_bounds_in_root_frame| and caret bounds
-  // |caret_bounds_in_root_frame|.
-  void ComputeScaleAndScrollForEditableElementRects(
+  // Finds the scroll position that brings the editable element with bounds
+  // |element_bounds_in_root_frame| and caret bounds
+  // |caret_bounds_in_root_frame| into view. Returns false if both already are.
+  bool ComputeScrollForEditableElementRects(
       const gfx::Rect& element_bounds_in_root_frame,
       const gfx::Rect& caret_bounds_in_root_frame,
-      bool zoom_into_legible_scale,
-      float& new_scale,
-      gfx::Point& new_scroll_position,
-      bool& need_animation);
+      gfx::Point& new_scroll_position);
 
   // Starts a page scale (and scroll!) animation on the compositor thread that
   // will smoothly animate the viewport position and zoom. Returns true if an

@@ -3540,10 +3540,7 @@ bool LocalFrame::ImagesEnabled() {
   if (!loader_.GetDocumentLoader()) {
     return false;
   }
-  bool allow_image_renderer = GetSettings()->GetImagesEnabled();
-  bool allow_image_content_setting =
-      loader_.GetDocumentLoader()->GetContentSettings()->allow_image;
-  return allow_image_renderer && allow_image_content_setting;
+  return loader_.GetDocumentLoader()->GetContentSettings()->allow_image;
 }
 
 bool LocalFrame::ScriptEnabled() {

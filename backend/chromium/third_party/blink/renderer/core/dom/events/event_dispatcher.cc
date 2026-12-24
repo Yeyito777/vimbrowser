@@ -52,7 +52,6 @@
 #include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
@@ -395,18 +394,6 @@ inline void EventDispatcher::DispatchEventPostProcess(
   // The DOM Events spec says that events dispatched by JS (other than "click")
   // should not have their default handlers invoked.
   bool is_trusted_or_click = event_->isTrusted() || is_click;
-
-  // For Android WebView (distinguished by wideViewportQuirkEnabled)
-  // enable untrusted events for mouse down on select elements because
-  // fastclick.js seems to generate these. crbug.com/642698
-  // TODO(dtapuska): Change this to a target SDK quirk crbug.com/643705
-  if (!is_trusted_or_click && event_->IsMouseEvent() &&
-      event_->type() == event_type_names::kMousedown &&
-      IsA<HTMLSelectElement>(*node_)) {
-    if (Settings* settings = node_->GetDocument().GetSettings()) {
-      is_trusted_or_click = settings->GetWideViewportQuirkEnabled();
-    }
-  }
 
   // Call default event handlers. While the DOM does have a concept of
   // preventing default handling, the detail of which handlers are called is an

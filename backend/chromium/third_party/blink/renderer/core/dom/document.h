@@ -1824,11 +1824,6 @@ class CORE_EXPORT Document : public ContainerNode,
     deferred_compositor_commit_is_allowed_ = new_value;
   }
 
-  // Returns whether the document is inside the scope specified in the Web App
-  // Manifest. If the document doesn't run in a context of a Web App or has no
-  // associated Web App Manifest, it will return false.
-  bool IsInWebAppScope() const;
-
   void DispatchHandleLoadStart();
   void DispatchHandleLoadComplete();
 
@@ -1994,8 +1989,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // Updates application title based to the latest application title meta tag
   // value.
   void UpdateApplicationTitle();
-
-  void ResetAgent(Agent& agent);
 
   void EnqueuePageRevealEvent();
 

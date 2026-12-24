@@ -169,7 +169,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/geometry/dom_rect.h"
@@ -2433,15 +2432,6 @@ int Element::clientWidth() {
         GetDocument().UpdateStyleAndLayoutForNode(
             this, DocumentUpdateReason::kJavaScript);
       }
-      if (GetDocument().GetPage()->GetSettings().GetForceZeroLayoutHeight()) {
-        // OverflowClipRect() may return infinite along a particular axis if
-        // |layout_view| is not a scroll-container.
-        DCHECK(layout_view->IsScrollContainer());
-        return AdjustForAbsoluteZoom::AdjustLayoutUnit(
-                   layout_view->OverflowClipRect(PhysicalOffset()).Width(),
-                   layout_view->StyleRef())
-            .Round();
-      }
       return AdjustForAbsoluteZoom::AdjustInt(
           layout_view->GetLayoutSize().width(), layout_view->StyleRef());
     }
@@ -2473,15 +2463,6 @@ int Element::clientHeight() {
           !GetDocument().GetFrame()->IsLocalRoot()) {
         GetDocument().UpdateStyleAndLayoutForNode(
             this, DocumentUpdateReason::kJavaScript);
-      }
-      if (GetDocument().GetPage()->GetSettings().GetForceZeroLayoutHeight()) {
-        // OverflowClipRect() may return infinite along a particular axis if
-        // |layout_view| is not a scroll-container.
-        DCHECK(layout_view->IsScrollContainer());
-        return AdjustForAbsoluteZoom::AdjustLayoutUnit(
-                   layout_view->OverflowClipRect(PhysicalOffset()).Height(),
-                   layout_view->StyleRef())
-            .Round();
       }
       return AdjustForAbsoluteZoom::AdjustInt(
           layout_view->GetLayoutSize().height(), layout_view->StyleRef());
@@ -10810,11 +10791,7 @@ bool Element::IsSpellCheckingEnabled() const {
     }
   }
 
-  if (!GetDocument().GetPage()) {
-    return true;
-  }
-
-  return GetDocument().GetPage()->GetSettings().GetSpellCheckEnabledByDefault();
+  return true;
 }
 
 #if DCHECK_IS_ON()

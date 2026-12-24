@@ -7,7 +7,6 @@
 #include "base/command_line.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
-#include "base/system/sys_info.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "build/blink_buildflags.h"
 #include "content/public/common/content_switches.h"
@@ -94,8 +93,6 @@ void SlowWebPreferenceCache::Load(blink::web_pref::WebPreferences* prefs) {
   SET_FROM_CACHE(prefs, primary_pointer_type);
   SET_FROM_CACHE(prefs, primary_hover_type);
   SET_FROM_CACHE(prefs, pointer_events_max_touch_points);
-  SET_FROM_CACHE(prefs, number_of_cpu_cores);
-
 
 #undef SET_FROM_CACHE
 }
@@ -125,7 +122,6 @@ bool SlowWebPreferenceCache::Update() {
   blink::mojom::PointerType prev_primary_pointer_type = primary_pointer_type_;
   blink::mojom::HoverType prev_primary_hover_type = primary_hover_type_;
   int prev_pointer_events_max_touch_points = pointer_events_max_touch_points_;
-  int prev_number_of_cpu_cores = number_of_cpu_cores_;
 
   is_initialized_ = true;
 
@@ -162,8 +158,6 @@ bool SlowWebPreferenceCache::Update() {
 
   pointer_events_max_touch_points_ = ui::MaxTouchPoints();
 
-  number_of_cpu_cores_ = base::SysInfo::NumberOfProcessors();
-
   AllPointerTypes all_pointer_types = AllPointerTypes::kNone;
   if (available_pointer_types_ & ui::POINTER_TYPE_COARSE &&
       available_pointer_types_ & ui::POINTER_TYPE_FINE) {
@@ -183,7 +177,6 @@ bool SlowWebPreferenceCache::Update() {
   base::UmaHistogramEnumeration("Input.PointerTypesAll", all_pointer_types);
   base::UmaHistogramEnumeration("Input.PointerTypePrimary", primary_pointer);
 
-
   return touch_event_feature_detection_enabled_ !=
              prev_touch_event_feature_detection_enabled ||
          available_pointer_types_ != prev_available_pointer_types ||
@@ -191,8 +184,7 @@ bool SlowWebPreferenceCache::Update() {
          primary_pointer_type_ != prev_primary_pointer_type ||
          primary_hover_type_ != prev_primary_hover_type ||
          pointer_events_max_touch_points_ !=
-             prev_pointer_events_max_touch_points ||
-         number_of_cpu_cores_ != prev_number_of_cpu_cores;
+             prev_pointer_events_max_touch_points;
 }
 
 // static

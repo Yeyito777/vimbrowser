@@ -569,21 +569,6 @@ ResourceLoadPriority ResourceFetcher::ComputeLoadPriority(
                                  speculative_preload_type, is_link_preload,
                                  resource_width, resource_height);
 
-  if (properties_->IsSubframeDeprioritizationEnabled()) {
-    if (!properties_->IsOutermostMainFrame()) {
-      // When enabled, the priority of all resources in subframe is dropped.
-      // Non-delayable resources are assigned a priority of kLow, and the rest
-      // of them are assigned a priority of kLowest. This ensures that if the
-      // webpage fetches most of its primary content using iframes, then high
-      // priority requests within the iframe go on the network first.
-      if (priority >= ResourceLoadPriority::kHigh) {
-        priority = ResourceLoadPriority::kLow;
-      } else {
-        priority = ResourceLoadPriority::kLowest;
-      }
-    }
-  }
-
   return priority;
 }
 
