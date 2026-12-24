@@ -100,7 +100,6 @@ WasmCode* WasmWrapperCache<CacheKey>::ModificationScope::AddWrapper(
                                 ExecutionTier::kNone,
                                 wasm::kNotForDebugging,
                                 signature_hash,
-                                {},  // effect handlers
                                 frame_has_feedback_slot};
 
   code->Validate();

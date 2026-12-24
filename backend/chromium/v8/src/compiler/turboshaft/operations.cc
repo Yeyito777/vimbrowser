@@ -1155,21 +1155,6 @@ std::ostream& operator<<(std::ostream& os, const Block* b) {
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os, EffectHandler h) {
-  return os << h.block;
-}
-
-std::ostream& operator<<(std::ostream& os, base::Vector<EffectHandler> hs) {
-  os << "effect handlers: ";
-  for (auto& h : hs) {
-    if (h.is_switch())
-      os << h.tag_index() << "[switch]" << (&h == &hs.last() ? "" : " ");
-    else
-      os << h.tag_index() << ":" << h.block << (&h == &hs.last() ? "" : " ");
-  }
-  return os;
-}
-
 std::ostream& operator<<(std::ostream& os, OpEffects effects) {
   auto produce_consume = [](bool produces, bool consumes) {
     if (!produces && !consumes) {
@@ -2097,25 +2082,13 @@ size_t CallOp::hash_value(HashingStrategy strategy) const {
   }
 }
 
-template <>
-struct fast_hash<EffectHandler> {
-  size_t operator()(const EffectHandler& h) {
-    DCHECK_NOT_NULL(h.block);
-    const BlockIndex index = h.block->index();
-    DCHECK(index.valid());
-    return index.id();
-  }
-};
-
 size_t CheckExceptionOp::hash_value(HashingStrategy strategy) const {
   if (strategy == HashingStrategy::kMakeSnapshotStable) {
     // Destructure here to cause a compilation error in case `options` is
     // changed.
-    auto [didnt_throw_block_value, catch_block_value, effects_value] =
-        options();
+    auto [didnt_throw_block_value, catch_block_value] = options();
     return HashWithOptions(index_for_bound_block(didnt_throw_block_value),
-                           index_for_bound_block(catch_block_value),
-                           effects_value);
+                           index_for_bound_block(catch_block_value));
   } else {
     return Base::hash_value(strategy);
   }

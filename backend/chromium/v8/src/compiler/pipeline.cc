@@ -2583,8 +2583,6 @@ wasm::WasmCompilationResult WrapperCompilationResult(
   result.result_tier = wasm::ExecutionTier::kTurbofan;
   if (kind == CodeKind::WASM_TO_JS_FUNCTION) {
     result.kind = wasm::WasmCompilationResult::kWasmToJsWrapper;
-  } else if (kind == CodeKind::WASM_STACK_ENTRY) {
-    result.kind = wasm::WasmCompilationResult::kStackEntryWrapper;
   }
   return result;
 }
@@ -2666,9 +2664,6 @@ Pipeline::GenerateCodeForWasmNativeStubFromTurboshaft(
       break;
     case CodeKind::WASM_TO_CAPI_FUNCTION:
       call_kind = kWasmCapiFunction;
-      break;
-    case CodeKind::WASM_STACK_ENTRY:
-      call_kind = kWasmContinuation;
       break;
     default:
       UNREACHABLE();
@@ -2893,7 +2888,6 @@ wasm::WasmCompilationResult Pipeline::GenerateWasmCode(
       code_generator->GetProtectedInstructionsData();
   result.deopt_data = code_generator->GenerateWasmDeoptimizationData();
   result.result_tier = wasm::ExecutionTier::kTurbofan;
-  result.effect_handlers = code_generator->GenerateWasmEffectHandlers();
 
   if (info.trace_turbo_graph()) {
     CodeTracer::StreamScope tracing_scope(turboshaft_data.GetCodeTracer());

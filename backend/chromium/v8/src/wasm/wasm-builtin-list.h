@@ -161,10 +161,6 @@ namespace v8::internal::wasm {
   V(DebugPrintFloat64)                                                         \
   V(DebugPrintObject)                                                          \
   V(WasmFastApiCallTypeCheckAndUpdateIC)                                       \
-  V(WasmFXResume)                                                              \
-  V(WasmFXResumeThrow)                                                         \
-  V(WasmFXResumeThrowRef)                                                      \
-  V(WasmFXSuspend)                                                             \
   V(DeoptimizationEntry_Eager)                                                 \
   V(WasmLiftoffDeoptFinish)                                                    \
   V(WasmPropagateException)                                                    \

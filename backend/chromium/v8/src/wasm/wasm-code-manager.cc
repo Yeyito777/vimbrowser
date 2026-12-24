@@ -50,7 +50,6 @@
 #include "src/wasm/wasm-module.h"
 #include "src/wasm/wasm-objects-inl.h"
 #include "src/wasm/wasm-objects.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 #include "src/wasm/well-known-imports.h"
 
 #if V8_ENABLE_DRUMBRAKE
@@ -263,8 +262,6 @@ std::string WasmCode::DebugName() const {
       return "jump-table";
     case kWasmToJsWrapper:
       return "wasm-to-js";
-    case kWasmStackEntryWrapper:
-      return "wasm-stack-entry";
 #if V8_ENABLE_DRUMBRAKE
     case kInterpreterEntry:
       return "interpreter entry";
@@ -560,8 +557,6 @@ const char* GetWasmCodeKindAsString(WasmCode::Kind kind) {
       return "wasm-to-capi";
     case WasmCode::kWasmToJsWrapper:
       return "wasm-to-js";
-    case WasmCode::kWasmStackEntryWrapper:
-      return "wasm-stack-entry";
 #if V8_ENABLE_DRUMBRAKE
     case WasmCode::kInterpreterEntry:
       return "interpreter entry";
@@ -588,26 +583,19 @@ void WasmCode::DecrementRefCount(base::Vector<WasmCode* const> code_vec) {
   // ref count drops to zero.
   WasmEngine::DeadCodeMap dead_code;
   std::vector<WasmCode*> dead_import_wrappers;
-  std::vector<WasmCode*> dead_stack_wrappers;
   for (WasmCode* code : code_vec) {
     if (!code->DecRef()) continue;  // Remaining references.
     NativeModule* native_module = code->native_module();
     if (native_module != nullptr) {
       dead_code[native_module].push_back(code);
-    } else if (code->kind() == kWasmStackEntryWrapper) {
-      dead_stack_wrappers.push_back(code);
     } else {
       dead_import_wrappers.push_back(code);
     }
   }
 
-  if (dead_code.empty() && dead_import_wrappers.empty() &&
-      dead_stack_wrappers.empty()) {
-    return;
-  }
+  if (dead_code.empty() && dead_import_wrappers.empty()) return;
 
-  GetWasmEngine()->FreeDeadCode(dead_code, dead_import_wrappers,
-                                dead_stack_wrappers);
+  GetWasmEngine()->FreeDeadCode(dead_code, dead_import_wrappers);
 }
 
 SourcePosition WasmCode::GetSourcePositionBefore(int code_offset) {
@@ -1321,7 +1309,7 @@ std::unique_ptr<WasmCode> NativeModule::AddCodeWithCodeSpace(
     base::Vector<const uint8_t> inlining_positions,
     base::Vector<const uint8_t> deopt_data, WasmCode::Kind kind,
     ExecutionTier tier, ForDebugging for_debugging,
-    base::Vector<const uint8_t> effect_handlers, bool frame_has_feedback_slot,
+    bool frame_has_feedback_slot,
     base::Vector<uint8_t> dst_code_bytes, const JumpTablesRef& jump_tables) {
   base::Vector<uint8_t> reloc_info{
       desc.buffer + desc.buffer_size - desc.reloc_size,
@@ -1412,7 +1400,6 @@ std::unique_ptr<WasmCode> NativeModule::AddCodeWithCodeSpace(
                                               tier,
                                               for_debugging,
                                               signature_hash,
-                                              effect_handlers,
                                               frame_has_feedback_slot}};
 
   code->MaybePrint();
@@ -1473,8 +1460,6 @@ WasmCode::Kind GetCodeKind(const WasmCompilationResult& result) {
 #endif  // V8_ENABLE_DRUMBRAKE
     case WasmCompilationResult::kFunction:
       return WasmCode::Kind::kWasmFunction;
-    case WasmCompilationResult::kStackEntryWrapper:
-      return WasmCode::Kind::kWasmStackEntryWrapper;
     default:
       UNREACHABLE();
   }
@@ -1631,7 +1616,7 @@ std::unique_ptr<WasmCode> NativeModule::AddDeserializedCode(
     base::Vector<const uint8_t> source_position_table,
     base::Vector<const uint8_t> inlining_positions,
     base::Vector<const uint8_t> deopt_data, WasmCode::Kind kind,
-    ExecutionTier tier, base::Vector<const uint8_t> effect_handlers) {
+    ExecutionTier tier) {
   uint64_t signature_hash =
       module_->signature_hash(GetTypeCanonicalizer(), index);
 
@@ -1655,8 +1640,7 @@ std::unique_ptr<WasmCode> NativeModule::AddDeserializedCode(
                                                 kind,
                                                 tier,
                                                 kNotForDebugging,
-                                                signature_hash,
-                                                effect_handlers}};
+                                                signature_hash}};
 }
 
 std::pair<std::vector<WasmCode*>, std::vector<WellKnownImport>>
@@ -2788,7 +2772,7 @@ std::vector<UnpublishedWasmCode> NativeModule::AddCompiledCode(
             result.inlining_positions.as_vector(),
             result.deopt_data.as_vector(), GetCodeKind(result),
             result.result_tier, result.for_debugging,
-            result.effect_handlers.as_vector(), result.frame_has_feedback_slot,
+            result.frame_has_feedback_slot,
             this_code_space, jump_tables),
         std::move(result.assumptions));
   }
@@ -2970,12 +2954,6 @@ size_t NativeModule::EstimateCurrentMemoryConsumption() const {
   result += counter_updates_.EstimateCurrentMemoryConsumption() -
             sizeof(counter_updates_);
 
-  result += ContentSize(stack_entry_wrappers_);
-  for (const std::shared_ptr<WasmWrapperHandle>& wrapper :
-       stack_entry_wrappers_) {
-    result += wrapper->code()->EstimateCurrentMemoryConsumption();
-  }
-
   // We cannot hold the `allocation_mutex_` while calling
   // `debug_info_->EstimateCurrentMemoryConsumption`, as we would run into a
   // lock-order-inversion when acquiring the `mutex_`. The reverse order happens
@@ -3042,9 +3020,7 @@ NativeModule* WasmCodeManager::LookupNativeModule(Address pc) const {
 WasmCode* WasmCodeManager::LookupCode(Address pc) const {
   NativeModule* candidate = LookupNativeModule(pc);
   if (candidate) return candidate->Lookup(pc);
-  WasmCode* import_wrapper = GetWasmImportWrapperCache()->Lookup(pc);
-  if (import_wrapper) return import_wrapper;
-  return GetWasmStackEntryWrapperCache()->Lookup(pc);
+  return GetWasmImportWrapperCache()->Lookup(pc);
 }
 
 WasmCode* WasmCodeManager::LookupCode(Isolate* isolate, Address pc) const {

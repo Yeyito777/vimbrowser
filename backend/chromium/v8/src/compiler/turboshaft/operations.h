@@ -36,7 +36,6 @@
 #include "src/compiler/turboshaft/zone-with-name.h"
 #include "src/compiler/write-barrier-kind.h"
 #include "src/flags/flags.h"
-#include "src/wasm/effect-handler.h"
 
 #if V8_ENABLE_WEBASSEMBLY
 #include "src/wasm/wasm-objects.h"
@@ -286,7 +285,6 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   IF_WASM(V, SetStackPointer)                \
   IF_WASM(V, MemoryCopy)                     \
   IF_WASM(V, MemoryFill)                     \
-  IF_WASM(V, WasmFXArgBuffer)                \
   V(Phi)                                     \
   V(FrameState)                              \
   V(Call)                                    \
@@ -3949,28 +3947,6 @@ struct MemoryFillOp : FixedArityOperationT<3, MemoryFillOp> {
   V<Word32> value() const { return input<Word32>(1); }
   V<WordPtr> num_bytes() const { return input<WordPtr>(2); }
 };
-
-// Materialize the arg buffer passed from the suspend instruction to the
-// target effect handler, similar to how we materialize the exception or
-// continuation object in CatchBlockBeginOp.
-struct WasmFXArgBufferOp : FixedArityOperationT<0, WasmFXArgBufferOp> {
-  // This op should always appear at the start of a wasm effect handler block,
-  // when the fixed register has not been clobbered yet.
-  // Conservatively assume arbitrary side effects to prevent reordering.
-  static constexpr OpEffects effects = OpEffects().CanCallAnything();
-
-  base::Vector<const RegisterRepresentation> outputs_rep() const {
-    return RepVector<RegisterRepresentation::WordPtr()>();
-  }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return {};
-  }
-
-  WasmFXArgBufferOp() : Base() {}
-  auto options() const { return std::tuple{}; }
-};
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 struct MajorGCForCompilerTestingOp
@@ -4199,25 +4175,11 @@ struct CallOp : OperationT<CallOp> {
   void PrintOptions(std::ostream& os) const;
 };
 
-struct EffectHandler {
-  wasm::EffectHandlerTagIndex tag_and_kind;
-  Block* block;
-
-  bool is_switch() const { return tag_and_kind.is_switch(); }
-  uint32_t tag_index() const { return tag_and_kind.index(); }
-};
-
 // Catch an exception from the first operation of the `successor` block and
 // continue execution in `catch_block` in this case.
 struct CheckExceptionOp : FixedArityOperationT<1, CheckExceptionOp> {
   Block* didnt_throw_block;
   Block* catch_block;
-  // For WasmFX: an optional effect handler.
-  // A CheckExceptionOp is inserted if the operation must handle either
-  // exceptions, effects, or both. So users of this op must handle the case
-  // where {catch_block} is null or {effect_handler} is empty.
-  base::Vector<EffectHandler> effect_handlers;
-
   static constexpr OpEffects effects = OpEffects().CanCallAnything();
   base::Vector<const RegisterRepresentation> outputs_rep() const { return {}; }
 
@@ -4229,18 +4191,16 @@ struct CheckExceptionOp : FixedArityOperationT<1, CheckExceptionOp> {
   }
 
   CheckExceptionOp(V<Any> throwing_operation, Block* successor,
-                   Block* catch_block,
-                   base::Vector<EffectHandler> effect_handlers = {})
+                   Block* catch_block)
       : Base(throwing_operation),
         didnt_throw_block(successor),
-        catch_block(catch_block),
-        effect_handlers(effect_handlers) {}
+        catch_block(catch_block) {}
 
   V8_EXPORT_PRIVATE void Validate(const Graph& graph) const;
 
   size_t hash_value(HashingStrategy strategy = HashingStrategy::kDefault) const;
   auto options() const {
-    return std::tuple{didnt_throw_block, catch_block, effect_handlers};
+    return std::tuple{didnt_throw_block, catch_block};
   }
 };
 
@@ -4551,16 +4511,7 @@ inline base::SmallVector<Block*, 4> SuccessorBlocks(const Operation& op) {
   switch (op.opcode) {
     case Opcode::kCheckException: {
       auto& cast = op.Cast<CheckExceptionOp>();
-      base::SmallVector<Block*, 4> res{cast.didnt_throw_block};
-      if (cast.catch_block) {
-        res.push_back(cast.catch_block);
-      }
-      for (auto& effect_handler : cast.effect_handlers) {
-        if (!effect_handler.is_switch()) {
-          res.push_back(effect_handler.block);
-        }
-      }
-      return res;
+      return {cast.didnt_throw_block, cast.catch_block};
     }
     case Opcode::kGoto: {
       auto& casted = op.Cast<GotoOp>();
@@ -9141,7 +9092,6 @@ constexpr size_t input_count(const base::Flags<T>) {
 }
 constexpr size_t input_count(const Block*) { return 0; }
 constexpr size_t input_count(const TSCallDescriptor*) { return 0; }
-constexpr size_t input_count(base::Vector<EffectHandler>) { return 0; }
 constexpr size_t input_count(const char*) { return 0; }
 constexpr size_t input_count(const DeoptimizeParameters*) { return 0; }
 constexpr size_t input_count(const FastApiCallParameters*) { return 0; }

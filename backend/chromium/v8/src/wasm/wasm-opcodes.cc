@@ -38,15 +38,10 @@ bool IsJSCompatibleSignature(const CanonicalSig* sig) {
         case GenericKind::kStringViewIter:
         case GenericKind::kExn:
         case GenericKind::kNoExn:
-        case GenericKind::kCont:
-        case GenericKind::kNoCont:
           return false;
         default:
           break;
       }
-    } else if (type.has_index() &&
-               type.ref_type_kind() == i::wasm::RefTypeKind::kCont) {
-      return false;
     }
   }
   return true;

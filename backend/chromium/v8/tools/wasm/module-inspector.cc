@@ -963,7 +963,6 @@ class FormatConverter {
     uint32_t num_structs = 0;
     uint32_t num_arrays = 0;
     uint32_t num_funcs = 0;
-    uint32_t num_conts = 0;
     uint32_t num_has_descriptor = 0;
     uint32_t num_is_descriptor = 0;
     uint32_t num_with_super = 0;
@@ -995,12 +994,9 @@ class FormatConverter {
         case TypeDefinition::kArray:
           num_arrays++;
           break;
-        case TypeDefinition::kCont:
-          num_conts++;
-          break;
       }
     }
-    DCHECK_EQ(num_types, num_structs + num_arrays + num_funcs + num_conts);
+    DCHECK_EQ(num_types, num_structs + num_arrays + num_funcs);
     out_ << num_types << " types\n";
     out_ << num_final << " types are final\n";
     out_ << num_shared << " types are shared\n";
@@ -1015,7 +1011,6 @@ class FormatConverter {
     }
 
     out_ << "\n" << num_arrays << " array types\n";
-    out_ << "\n" << num_conts << " continuation types\n";
 
     out_ << "\n" << num_structs << " struct types, field count distribution:\n";
     for (size_t i = 0; i < field_counts.size(); i++) {

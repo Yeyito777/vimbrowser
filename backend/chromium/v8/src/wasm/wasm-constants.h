@@ -23,8 +23,6 @@ constexpr uint32_t kWasmMagic = 0x6d736100;
 constexpr uint32_t kWasmVersion = 0x01;
 
 // Binary encoding of value and heap types.
-// TODO(manoskouk): The spec now defines kWaitQueueCode as 0x68 which is the
-// same as kContRefCode. Fix it when the spec adjusts.
 enum ValueTypeCode : uint8_t {
   // Current value types
   kVoidCode = 0x40,
@@ -51,8 +49,6 @@ enum ValueTypeCode : uint8_t {
                                 // Non-finalized proposals below.
   kExactCode = 0x62,            // -0x1e
   kExnRefCode = 0x69,           // -0x17
-  kContRefCode = 0x68,          // -0x18
-  kNoContCode = 0x75,           // -0x0b
   kStringRefCode = 0x67,        // -0x19
   kStringViewWtf8Code = 0x66,   // -0x1a
   kStringViewWtf16Code = 0x60,  // -0x20
@@ -61,7 +57,7 @@ enum ValueTypeCode : uint8_t {
 
   // For decoding, we build an array for all heap types with these bounds:
   kFirstHeapTypeCode = kStringViewWtf16Code,  // Lowest assigned code.
-  kLastHeapTypeCode = kNoContCode,            // Highest assigned code.
+  kLastHeapTypeCode = kNoExnCode,             // Highest assigned code.
 };
 
 // Binary encoding of type definitions.
@@ -69,7 +65,6 @@ constexpr uint8_t kSharedFlagCode = 0x65;
 constexpr uint8_t kWasmFunctionTypeCode = 0x60;
 constexpr uint8_t kWasmStructTypeCode = 0x5f;
 constexpr uint8_t kWasmArrayTypeCode = 0x5e;
-constexpr uint8_t kWasmContTypeCode = 0x5d;
 constexpr uint8_t kWasmSubtypeCode = 0x50;
 constexpr uint8_t kWasmSubtypeFinalCode = 0x4f;
 constexpr uint8_t kWasmRecursiveTypeGroupCode = 0x4e;
@@ -174,12 +169,6 @@ enum CatchKind : uint8_t {
   kCatchAll = 0x2,
   kCatchAllRef = 0x3,
   kLastCatchKind = kCatchAllRef,
-};
-
-enum SwitchKind : uint8_t {
-  kOnSuspend = 0x0,
-  kSwitch = 0x1,
-  kLastSwitchKind = kSwitch,
 };
 
 enum MemoryOrdering : uint8_t { kAtomicSeqCst, kAtomicAcqRel };

@@ -87,12 +87,6 @@ class StackMemory {
 #endif
     return memory_limit - kStackBaseSafetyOffset;
   }
-  void set_current_continuation(Tagged<WasmContinuationObject> cont) {
-    current_cont_ = cont;
-  }
-  void set_stack_obj(Tagged<WasmStackObject> stack) { stack_obj_ = stack; }
-  Tagged<WasmStackObject> stack_obj() { return stack_obj_; }
-  bool IsValidContinuation(Tagged<WasmContinuationObject> cont);
   JumpBuffer* jmpbuf() { return &jmpbuf_; }
   bool Contains(Address addr) {
     if (!owned_) {
@@ -175,9 +169,6 @@ class StackMemory {
     stack_switch_info_.source_fp = kNullAddress;
   }
 
-  void set_func_ref(Tagged<WasmFuncRef> func_ref) { func_ref_ = func_ref; }
-  static int func_ref_offset() { return OFFSET_OF(StackMemory, func_ref_); }
-
   static int JSCentralStackLimitMarginKB() {
 #if defined(DEBUG) || defined(V8_USE_ADDRESS_SANITIZER)
     return 80;
@@ -214,25 +205,6 @@ class StackMemory {
   constexpr static uint32_t jmpbuf_offset() {
     return OFFSET_OF(StackMemory, jmpbuf_);
   }
-  constexpr static uint32_t current_continuation_offset() {
-    return OFFSET_OF(StackMemory, current_cont_);
-  }
-  constexpr static uint32_t arg_buffer_offset() {
-    return OFFSET_OF(StackMemory, arg_buffer_);
-  }
-  void set_arg_buffer(Address addr) { arg_buffer_ = addr; }
-  void set_param_types(base::Vector<const CanonicalValueType> types) {
-    param_types_ = types;
-  }
-  void bind_arguments(int count) {
-    num_bound_args_ += count;
-    DCHECK_LE(num_bound_args_, param_types_.size());
-  }
-  void clear_bound_args() {
-    param_types_ = {};
-    arg_buffer_ = kNullAddress;
-    num_bound_args_ = 0;
-  }
   Address central_stack_sp() const { return central_stack_sp_; }
   void set_central_stack_sp(Address sp) { central_stack_sp_ = sp; }
   bool has_frames() const {
@@ -263,15 +235,6 @@ class StackMemory {
   StackSwitchInfo stack_switch_info_;
   StackSegment* first_segment_ = nullptr;
   StackSegment* active_segment_ = nullptr;
-  // WasmFX specific fields below.
-  Tagged<WasmContinuationObject> current_cont_ = {};
-  Tagged<WasmFuncRef> func_ref_ = {};
-  Tagged<WasmStackObject> stack_obj_ = {};
-  // Param type vector, to know which bound arguments are references and need to
-  // be visited by the GC. The memory is owned by the type canonicalizer.
-  base::Vector<const CanonicalValueType> param_types_;
-  Address arg_buffer_ = kNullAddress;
-  int num_bound_args_ = 0;
   // When adding fields here, also check if it needs to be cleared in
   // StackMemory::Reset() when the stack is moved to the stack pool after
   // retiring.
@@ -309,34 +272,6 @@ class StackPool {
   // stack is freed instead of being added to the free list.
   static constexpr int kMaxSize = 4 * MB;
 };
-
-using WasmFXArgBufferCallback =
-    base::FunctionRef<void(size_t value_index, int offset)>;
-
-template <typename T>
-int IterateWasmFXArgBuffer(base::Vector<const T> types,
-                           WasmFXArgBufferCallback callback) {
-  int offset = 0;
-  // There can be an unknown number of bound arguments for a given cont target.
-  // So we place the arguments from right to left in the buffer so that their
-  // offsets only depend on the remaining unbound arguments.
-  for (int i = static_cast<int>(types.size()) - 1; i >= 0; i--) {
-    int param_size = types[i].value_kind_full_size();
-    offset = RoundUp(offset, param_size);
-    callback(i, offset);
-    offset += param_size;
-  }
-  return offset;
-}
-
-template <typename T>
-std::pair<int, int> GetBufferSizeAndAlignmentFor(base::Vector<const T> types) {
-  int alignment = kSystemPointerSize;
-  int size = IterateWasmFXArgBuffer(types, [&](size_t index, int offset) {
-    alignment = std::max(alignment, types[index].value_kind_full_size());
-  });
-  return {size, alignment};
-}
 
 }  // namespace v8::internal::wasm
 

@@ -109,9 +109,6 @@ void PrintGenericHeaptypeName(std::ostringstream& buf, ValueTypeBase type) {
     } else if (kind == GenericKind::kNoFunc) {
       buf << (type.is_shared() ? "(shared nullfuncref)" : "nullfuncref");
       return;
-    } else if (kind == GenericKind::kNoCont) {
-      buf << (type.is_shared() ? "(shared nullcontref)" : "nullcontref");
-      return;
     }
   }
   buf << type.generic_heaptype_name();
@@ -150,8 +147,6 @@ std::string ValueTypeBase::name() const {
         return is_shared() ? "(shared nullexternref)" : "nullexternref";
       } else if (kind == GenericKind::kNoFunc) {
         return is_shared() ? "(shared nullfuncref)" : "nullfuncref";
-      } else if (kind == GenericKind::kNoCont) {
-        return is_shared() ? "(shared nullcontref)" : "nullcontref";
       }
     }
     bool shorthand =

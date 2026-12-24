@@ -59,7 +59,6 @@
 #include "src/wasm/wasm-engine.h"
 #include "src/wasm/wasm-import-wrapper-cache.h"
 #include "src/wasm/wasm-objects-inl.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 #if defined(V8_ENABLE_ETW_STACK_WALKING)
@@ -2584,7 +2583,6 @@ void ExistingCodeLogger::LogCodeObject(Tagged<AbstractCode> object) {
       description = "A Wasm to JavaScript adapter";
       tag = CodeTag::kStub;
       break;
-    case CodeKind::WASM_STACK_ENTRY:
       description = "A Wasm continuation adapter";
       tag = CodeTag::kStub;
       break;
@@ -2678,7 +2676,6 @@ void ExistingCodeLogger::LogCompiledFunctions(
                                                  module_object->script());
   }
   wasm::GetWasmImportWrapperCache()->LogForIsolate(isolate_);
-  wasm::GetWasmStackEntryWrapperCache()->LogForIsolate(isolate_);
 #endif  // V8_ENABLE_WEBASSEMBLY
 }
 

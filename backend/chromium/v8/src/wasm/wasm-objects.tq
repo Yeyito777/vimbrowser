@@ -179,16 +179,6 @@ extern class WasmSuspenderObject extends ExposedTrustedObject {
   reject: JSObject|Undefined;
 }
 
-extern class WasmContinuationObject extends HeapObject {
-  stack_obj: WasmStackObject;
-}
-
-// Wrapper around the C++ StackMemory object.
-// 1:N relationship with WasmContinuationObject.
-extern class WasmStackObject extends HeapObject {
-  stack: ExternalPointer;
-}
-
 extern class WasmExceptionTag extends Struct {
   // Note that this index is only useful for debugging purposes and it is not
   // unique across modules. The GC however does not allow objects without at

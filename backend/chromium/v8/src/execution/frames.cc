@@ -44,7 +44,6 @@
 #include "src/wasm/wasm-engine.h"
 #include "src/wasm/wasm-linkage.h"
 #include "src/wasm/wasm-objects-inl.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 #if V8_ENABLE_DRUMBRAKE
 #include "src/wasm/interpreter/wasm-interpreter-runtime.h"
 #endif  // V8_ENABLE_DRUMBRAKE
@@ -196,11 +195,9 @@ void StackFrameIterator::Advance() {
   StackFrame::Type type;
   state.iteration_depth = frame_->iteration_depth() + 1;
 #if V8_ENABLE_WEBASSEMBLY
-  if (((frame_->type() == StackFrame::WASM_JSPI &&
-        Memory<Address>(frame_->fp() +
-                        WasmJspiFrameConstants::kCallerFPOffset) ==
-            kNullAddress) ||
-       frame_->type() == StackFrame::WASM_STACK_ENTRY) &&
+  if (frame_->type() == StackFrame::WASM_JSPI &&
+      Memory<Address>(frame_->fp() + WasmJspiFrameConstants::kCallerFPOffset) ==
+          kNullAddress &&
       !first_stack_only_) {
     // Handle stack switches here.
     // For JSPI, both the parent stack exit frame and child stack entry frame
@@ -213,10 +210,7 @@ void StackFrameIterator::Advance() {
     type = StackFrame::MarkerToType(
         Memory<intptr_t>(wasm_stack_->jmpbuf()->fp +
                          CommonFrameConstants::kContextOrFrameTypeOffset));
-    DCHECK((frame_->type() == StackFrame::WASM_JSPI &&
-            type == StackFrame::WASM_JSPI) ||
-           (frame_->type() == StackFrame::WASM_STACK_ENTRY &&
-            type == StackFrame::WASM_STACK_EXIT));
+    DCHECK_EQ(type, StackFrame::WASM_JSPI);
     SetNewFrame(type, &state);
     return;
   }
@@ -322,7 +316,7 @@ void StackFrameIterator::Reset(ThreadLocalTop* top, wasm::StackMemory* stack) {
   StackFrame::Type type = StackFrame::MarkerToType(
       Memory<intptr_t>(wasm_stack_->jmpbuf()->fp +
                        CommonFrameConstants::kContextOrFrameTypeOffset));
-  DCHECK(type == StackFrame::WASM_JSPI || type == StackFrame::WASM_STACK_EXIT);
+  DCHECK_EQ(type, StackFrame::WASM_JSPI);
   SetNewFrame(type, &state);
 }
 #endif
@@ -882,8 +876,6 @@ StackFrame::Type SafeStackFrameType(StackFrame::Type candidate) {
     case StackFrame::WASM_LIFTOFF_SETUP:
     case StackFrame::WASM_TO_JS:
     case StackFrame::WASM_SEGMENT_START:
-    case StackFrame::WASM_STACK_ENTRY:
-    case StackFrame::WASM_STACK_EXIT:
 #if V8_ENABLE_DRUMBRAKE
     case StackFrame::C_WASM_ENTRY:
     case StackFrame::WASM_INTERPRETER_ENTRY:
@@ -941,8 +933,6 @@ StackFrame::Type StackFrameIterator::ComputeStackFrameType(
         return StackFrame::WASM_EXIT;
       case wasm::WasmCode::kWasmToJsWrapper:
         return StackFrame::WASM_TO_JS;
-      case wasm::WasmCode::kWasmStackEntryWrapper:
-        return StackFrame::WASM_STACK_ENTRY;
 #if V8_ENABLE_DRUMBRAKE
       case wasm::WasmCode::kInterpreterEntry:
         return StackFrame::WASM_INTERPRETER_ENTRY;
@@ -1002,7 +992,6 @@ StackFrame::Type StackFrameIterator::ComputeStackFrameType(
     case CodeKind::C_WASM_ENTRY:
       return StackFrame::C_WASM_ENTRY;
     case CodeKind::WASM_TO_JS_FUNCTION:
-    case CodeKind::WASM_STACK_ENTRY:
       // Should have been found by the WasmCode lookup above.
       UNREACHABLE();
     case CodeKind::WASM_FUNCTION:
@@ -1015,7 +1004,6 @@ StackFrame::Type StackFrameIterator::ComputeStackFrameType(
     case CodeKind::WASM_FUNCTION:
     case CodeKind::WASM_TO_CAPI_FUNCTION:
     case CodeKind::WASM_TO_JS_FUNCTION:
-    case CodeKind::WASM_STACK_ENTRY:
       UNREACHABLE();
 #endif  // V8_ENABLE_WEBASSEMBLY
     case CodeKind::BYTECODE_HANDLER:
@@ -1200,7 +1188,6 @@ StackFrame::Type ExitFrame::ComputeFrameType(Address fp) {
 #if V8_ENABLE_WEBASSEMBLY
     case WASM_EXIT:
     case WASM_JSPI:
-    case WASM_STACK_EXIT:
 #endif  // V8_ENABLE_WEBASSEMBLY
       return frame_type;
     default:
@@ -3851,11 +3838,6 @@ void WasmJspiFrame::Iterate(RootVisitor* v) const {
   v->VisitRootPointer(Root::kStackRoots, nullptr, result_array_slot);
 }
 
-wasm::WasmCode* WasmStackEntryFrame::wasm_code() {
-  return wasm::GetWasmStackEntryWrapperCache()->Lookup(
-      maybe_unauthenticated_pc());
-}
-
 #if V8_ENABLE_DRUMBRAKE
 void WasmInterpreterEntryFrame::Iterate(RootVisitor* v) const {
   //  WasmInterpreterEntryFrame stack layout
@@ -3954,7 +3936,7 @@ void WasmJspiFrame::GetStateForJumpBuffer(wasm::JumpBuffer* jmpbuf,
   DCHECK_NE(jmpbuf->fp, kNullAddress);
 #ifdef DEBUG
   StackFrame::Type type = ComputeFrameType(jmpbuf->fp);
-  DCHECK(type == WASM_JSPI || type == WASM_STACK_EXIT);
+  DCHECK_EQ(type, WASM_JSPI);
 #endif
   FillState(jmpbuf->fp, jmpbuf->sp, state);
   state->pc_address = &jmpbuf->pc;

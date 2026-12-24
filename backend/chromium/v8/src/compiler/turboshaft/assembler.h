@@ -1364,12 +1364,7 @@ class ReducerBase : public Next {
               ->LastOperation(Asm().output_graph())
               .template Cast<CheckExceptionOp>();
       USE(check_op);
-      DCHECK(check_op.catch_block == current_block ||
-             std::count_if(check_op.effect_handlers.begin(),
-                           check_op.effect_handlers.end(),
-                           [current_block](EffectHandler& handler) {
-                             return handler.block == current_block;
-                           }));
+      DCHECK_EQ(check_op.catch_block, current_block);
       return Next::ReduceCatchBlockBegin();
     }
     // We are trying to emit a CatchBlockBegin into a block that used to be the
@@ -1417,8 +1412,7 @@ class ReducerBase : public Next {
     V<Any> raw_call =
         Next::ReduceCall(callee, frame_state, arguments, descriptor, effects);
     bool has_catch_block = false;
-    if (descriptor->can_throw == CanThrow::kYes ||
-        !Asm().effect_handlers_for_next_call().empty()) {
+    if (descriptor->can_throw == CanThrow::kYes) {
       // TODO(nicohartmann@): Unfortunately, we have many descriptors where
       // effects are not set consistently with {can_throw}. We should fix those
       // and reenable this DCHECK.
@@ -1466,34 +1460,23 @@ class ReducerBase : public Next {
   // never explicitly.
   using Next::ReduceDidntThrow;
   V<None> REDUCE(CheckException)(V<Any> throwing_operation, Block* successor,
-                                 Block* catch_block,
-                                 base::Vector<EffectHandler> effect_handlers) {
+                                 Block* catch_block) {
     // {successor} and {catch_block} should never be the same.  AddPredecessor
     // and SplitEdge rely on this.
     DCHECK_NE(successor, catch_block);
     Block* saved_current_block = Asm().current_block();
     V<None> new_opindex = Next::ReduceCheckException(
-        throwing_operation, successor, catch_block, effect_handlers);
+        throwing_operation, successor, catch_block);
     Asm().AddPredecessor(saved_current_block, successor, true);
-    DCHECK(catch_block || !effect_handlers.empty());
-    if (catch_block) {
-      Asm().AddPredecessor(saved_current_block, catch_block, true);
-    }
-    for (auto& effect_handler : effect_handlers) {
-      if (!effect_handler.is_switch()) {
-        Asm().AddPredecessor(saved_current_block, effect_handler.block, true);
-      }
-    }
+    Asm().AddPredecessor(saved_current_block, catch_block, true);
     return new_opindex;
   }
 
   bool CatchIfInCatchScope(OpIndex throwing_operation) {
-    if (Asm().current_catch_block() ||
-        !Asm().effect_handlers_for_next_call().empty()) {
+    if (Asm().current_catch_block()) {
       Block* successor = Asm().NewBlock();
       ReduceCheckException(throwing_operation, successor,
-                           Asm().current_catch_block(),
-                           Asm().effect_handlers_for_next_call());
+                           Asm().current_catch_block());
       Asm().BindReachable(successor);
       return true;
     }
@@ -5099,7 +5082,6 @@ class AssemblerOpInterface : public Next {
     return ReduceIfReachableWasmIncCoverageCounter(counter_addr);
   }
 
-  V<WordPtr> WasmFXArgBuffer() { return ReduceIfReachableWasmFXArgBuffer(); }
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 #ifdef V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
@@ -5580,14 +5562,6 @@ class Assembler : public AssemblerData,
   // this is sometimes impractical.
   void set_current_catch_block(Block* block) { current_catch_block_ = block; }
 
-  base::Vector<EffectHandler> effect_handlers_for_next_call() const {
-    return effect_handlers_for_next_call_;
-  }
-  void set_effect_handlers_for_next_call(base::Vector<EffectHandler> handlers) {
-    effect_handlers_for_next_call_ = handlers;
-  }
-  void clear_effect_handlers() { effect_handlers_for_next_call_ = {}; }
-
 #ifdef DEBUG
   int& intermediate_tracing_depth() { return intermediate_tracing_depth_; }
 #endif
@@ -5769,27 +5743,12 @@ class Assembler : public AssemblerData,
           // can never be the same (there is a DCHECK in
           // CheckExceptionOp::Validate enforcing that).
           DCHECK_NE(catch_exception_op.catch_block, destination);
-        } else if (catch_exception_op.catch_block == destination) {
+        } else {
+          DCHECK_EQ(catch_exception_op.catch_block, destination);
           catch_exception_op.catch_block = intermediate_block;
           // A catch block always has to start with a `CatchBlockBeginOp`.
           BindReachable(intermediate_block);
           intermediate_block->SetOrigin(source->OriginForBlockEnd());
-          this->CatchBlockBegin();
-          this->Goto(destination);
-          return;
-        } else {
-          auto handler =
-              std::find_if(catch_exception_op.effect_handlers.begin(),
-                           catch_exception_op.effect_handlers.end(),
-                           [destination](const EffectHandler& handler) {
-                             return handler.block == destination;
-                           });
-          DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
-          handler->block = intermediate_block;
-          BindReachable(intermediate_block);
-          intermediate_block->SetOrigin(source->OriginForBlockEnd());
-          // An effect handler block always has to start with a
-          // `CatchBlockBeginOp`.
           this->CatchBlockBegin();
           this->Goto(destination);
           return;
@@ -5893,8 +5852,6 @@ class Assembler : public AssemblerData,
 #ifdef DEBUG
   int intermediate_tracing_depth_ = 0;
 #endif
-
-  base::Vector<EffectHandler> effect_handlers_for_next_call_;
 
   template <class Next>
   friend class GraphEmitter;

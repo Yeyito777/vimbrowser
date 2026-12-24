@@ -1609,28 +1609,6 @@ class WasmSuspendingObject
   TQ_OBJECT_CONSTRUCTORS(WasmSuspendingObject)
 };
 
-// The continuation object is a token used during resume & suspend
-// See: https://github.com/WebAssembly/stack-switching.
-class WasmContinuationObject
-    : public TorqueGeneratedWasmContinuationObject<WasmContinuationObject,
-                                                   HeapObject> {
- public:
-  using BodyDescriptor = FixedBodyDescriptorFor<WasmContinuationObject>;
-  DECL_PRINTER(WasmContinuationObject)
-  TQ_OBJECT_CONSTRUCTORS(WasmContinuationObject)
-};
-
-class WasmStackObject
-    : public TorqueGeneratedWasmStackObject<WasmStackObject, HeapObject> {
- public:
-  using BodyDescriptor = StackedBodyDescriptor<
-      FixedBodyDescriptorFor<WasmStackObject>,
-      WithExternalPointer<kStackOffset, kWasmStackMemoryTag>>;
-  DECL_EXTERNAL_POINTER_ACCESSORS(stack, wasm::StackMemory*)
-  DECL_PRINTER(WasmStackObject)
-  TQ_OBJECT_CONSTRUCTORS(WasmStackObject)
-};
-
 class WasmNull : public TorqueGeneratedWasmNull<WasmNull, HeapObject> {
  public:
 #if V8_STATIC_ROOTS_BOOL || V8_STATIC_ROOTS_GENERATION_BOOL
@@ -1682,8 +1660,6 @@ DirectHandle<Map> CreateFuncRefMap(Isolate* isolate,
                                    DirectHandle<Map> opt_rtt_parent,
                                    int num_supertypes, bool shared);
 
-DirectHandle<Map> CreateContRefMap(Isolate* isolate,
-                                   wasm::CanonicalTypeIndex type);
 
 namespace wasm {
 // Takes a {value} in the JS representation and typechecks it according to

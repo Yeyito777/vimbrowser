@@ -407,8 +407,6 @@ void WasmTableObject::Set(Isolate* isolate, DirectHandle<WasmTableObject> table,
     case wasm::GenericKind::kNoExtern:
     case wasm::GenericKind::kExn:
     case wasm::GenericKind::kNoExn:
-    case wasm::GenericKind::kCont:
-    case wasm::GenericKind::kNoCont:
       entries->set(entry_index, *entry);
       return;
     case wasm::GenericKind::kFunc:
@@ -443,8 +441,7 @@ DirectHandle<Object> WasmTableObject::Get(Isolate* isolate,
     DCHECK(table->has_trusted_data());
     const WasmModule* module = table->trusted_data(isolate)->module();
     wasm::ModuleTypeIndex element_type = table->type(module).ref_index();
-    if (module->has_array(element_type) || module->has_struct(element_type) ||
-        module->has_cont_type(element_type)) {
+    if (module->has_array(element_type) || module->has_struct(element_type)) {
       return entry;
     }
     DCHECK(module->has_signature(element_type));
@@ -467,8 +464,6 @@ DirectHandle<Object> WasmTableObject::Get(Isolate* isolate,
       case wasm::GenericKind::kNoExtern:
       case wasm::GenericKind::kExn:
       case wasm::GenericKind::kNoExn:
-      case wasm::GenericKind::kCont:
-      case wasm::GenericKind::kNoCont:
         return entry;
       case wasm::GenericKind::kFunc:
         // Placeholder; handled below.
@@ -3115,27 +3110,6 @@ DirectHandle<Map> CreateFuncRefMap(Isolate* isolate,
   return map;
 }
 
-DirectHandle<Map> CreateContRefMap(Isolate* isolate,
-                                   wasm::CanonicalTypeIndex type) {
-  const int inobject_properties = 0;
-  const InstanceType instance_type = WASM_CONTINUATION_OBJECT_TYPE;
-  const ElementsKind elements_kind = TERMINAL_FAST_ELEMENTS_KIND;
-  const wasm::CanonicalValueType no_array_element = wasm::kWasmBottom;
-  wasm::CanonicalValueType heaptype =
-      wasm::CanonicalValueType::Ref(type, false, wasm::RefTypeKind::kCont);
-  DirectHandle<WasmTypeInfo> type_info = isolate->factory()->NewWasmTypeInfo(
-      heaptype, no_array_element, {}, 0, false);
-  constexpr int kInstanceSize = WasmContinuationObject::kSize;
-  DCHECK_EQ(kInstanceSize,
-            Cast<Map>(isolate->root(RootIndex::kWasmContinuationObjectMap))
-                ->instance_size());
-  DirectHandle<Map> map = isolate->factory()->NewContextlessMap(
-      instance_type, kInstanceSize, elements_kind, inobject_properties,
-      AllocationType::kMap);
-  map->set_wasm_type_info(*type_info);
-  return map;
-}
-
 DirectHandle<WasmJSFunction> WasmJSFunction::New(
     Isolate* isolate, const wasm::FunctionSig* sig,
     DirectHandle<JSReceiver> callable, wasm::Suspend suspend) {
@@ -3378,12 +3352,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
         case GenericKind::kNoExn:
           *error_message = "invalid type (ref null noexn)";
           return {};
-        case GenericKind::kNoCont:
-          *error_message = "invalid type (ref null nocont)";
-          return {};
-        case GenericKind::kCont:
-          *error_message = "invalid type (ref null cont)";
-          return {};
         default:
           break;
       }
@@ -3486,9 +3454,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
     case GenericKind::kExn:
       *error_message = "invalid type (ref exn)";
       return {};
-    case GenericKind::kCont:
-      *error_message = "invalid type (ref cont)";
-      return {};
     case GenericKind::kStruct: {
       if (!CheckExpectedSharedness(isolate, value, expected, error_message)) {
         return {};
@@ -3562,7 +3527,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
     case GenericKind::kNoFunc:
     case GenericKind::kNoExtern:
     case GenericKind::kNoExn:
-    case GenericKind::kNoCont:
     case GenericKind::kNone: {
       *error_message = "only null allowed for null types";
       return {};

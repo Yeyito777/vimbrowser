@@ -41,8 +41,6 @@ class WellKnownImportsList;
 class TypeCanonicalizer;
 class ArrayType;
 class CanonicalArrayType;
-class ContType;
-class CanonicalContType;
 class CanonicalStructType;
 class StructType;
 
@@ -412,7 +410,6 @@ struct TypeDefinition {
     kFunction = static_cast<int8_t>(RefTypeKind::kFunction),
     kStruct = static_cast<int8_t>(RefTypeKind::kStruct),
     kArray = static_cast<int8_t>(RefTypeKind::kArray),
-    kCont = static_cast<int8_t>(RefTypeKind::kCont),
   };
 
   constexpr TypeDefinition(const FunctionSig* sig, ModuleTypeIndex supertype,
@@ -439,14 +436,6 @@ struct TypeDefinition {
         is_final(is_final),
         is_shared(is_shared) {}
 
-  constexpr TypeDefinition(const ContType* type, ModuleTypeIndex supertype,
-                           bool is_final, bool is_shared)
-      : cont_type(type),
-        supertype{supertype},
-        kind(kCont),
-        is_final(is_final),
-        is_shared(is_shared) {}
-
   constexpr TypeDefinition() = default;
 
   bool has_descriptor() const { return descriptor.valid(); }
@@ -456,7 +445,6 @@ struct TypeDefinition {
     const FunctionSig* function_sig = nullptr;
     const StructType* struct_type;
     const ArrayType* array_type;
-    const ContType* cont_type;
   };
   ModuleTypeIndex supertype{kNoSuperType};
   ModuleTypeIndex descriptor{kNoType};
@@ -853,12 +841,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
     AddTypeForTesting(TypeDefinition(type, supertype, is_final, is_shared));
   }
 
-  void AddContTypeForTesting(const ContType* type, ModuleTypeIndex supertype,
-                             bool is_final, bool is_shared) {
-    DCHECK_NOT_NULL(type);
-    AddTypeForTesting(TypeDefinition(type, supertype, is_final, is_shared));
-  }
-
   // ================ Accessors ================================================
   bool has_type(ModuleTypeIndex index) const {
     return index.index < types.size();
@@ -899,18 +881,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
     size_t num_types = types.size();
     V8_ASSUME(index.index < num_types);
     return types[index.index].function_sig;
-  }
-
-  bool has_cont_type(ModuleTypeIndex index) const {
-    return index.index < types.size() &&
-           types[index.index].kind == TypeDefinition::kCont;
-  }
-
-  const ContType* cont_type(ModuleTypeIndex index) const {
-    DCHECK(has_cont_type(index));
-    size_t num_types = types.size();
-    V8_ASSUME(index.index < num_types);
-    return types[index.index].cont_type;
   }
 
   CanonicalTypeIndex canonical_sig_id(ModuleTypeIndex index) const {

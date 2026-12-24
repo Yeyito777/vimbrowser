@@ -33,7 +33,6 @@
 #include "src/wasm/wasm-module.h"
 #include "src/wasm/wasm-objects-inl.h"
 #include "src/wasm/wasm-opcodes-inl.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 #include "src/wasm/wasm-subtyping.h"
 
 #ifdef V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
@@ -95,9 +94,6 @@ void CreateMapForType(Isolate* isolate, const WasmModule* module,
     case TypeDefinition::kFunction:
       map = CreateFuncRefMap(isolate, canonical_type_index, rtt_parent,
                              num_supertypes, type.is_shared);
-      break;
-    case TypeDefinition::kCont:
-      map = CreateContRefMap(isolate, canonical_type_index);
       break;
   }
   canonical_rtts->set(canonical_type_index.index, MakeWeak(*map));
@@ -1098,7 +1094,6 @@ MaybeDirectHandle<WasmInstanceObject> InstanceBuilder::Build() {
   // Publish any delayed counter updates.
   native_module_->counter_updates()->Publish(isolate_);
   GetWasmImportWrapperCache()->PublishCounterUpdates(isolate_);
-  GetWasmStackEntryWrapperCache()->PublishCounterUpdates(isolate_);
 
   return direct_handle(trusted_data_->instance_object(), isolate_);
 }

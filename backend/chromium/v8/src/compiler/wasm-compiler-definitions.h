@@ -122,8 +122,7 @@ enum WasmCallKind {
   kWasmFunction,
   kWasmIndirectFunction,
   kWasmImportWrapper,
-  kWasmCapiFunction,
-  kWasmContinuation
+  kWasmCapiFunction
 };
 
 template <typename T>

@@ -373,8 +373,6 @@ class TypesFixer {
                   static_cast<RefTypeKind>(TypeDefinition::Kind::kStruct));
     static_assert(RefTypeKind::kFunction ==
                   static_cast<RefTypeKind>(TypeDefinition::Kind::kFunction));
-    static_assert(RefTypeKind::kCont ==
-                  static_cast<RefTypeKind>(TypeDefinition::Kind::kCont));
     for (uint32_t i = 0; i < num_types; i++) {
       kinds_[i] = static_cast<RefTypeKind>(
           builder->GetType_Unsafe(ModuleTypeIndex{i}).kind);
@@ -410,8 +408,6 @@ class TypesFixer {
                            ->element_type_writable_ptr());
         break;
       }
-      case TypeDefinition::kCont:
-        UNIMPLEMENTED();
     }
   }
 
@@ -2452,13 +2448,11 @@ class BodyGen {
       case GenericKind::kTop:
       case GenericKind::kBottom:
       case GenericKind::kExternString:
-      case GenericKind::kNoCont:
       case GenericKind::kNoExn:
       case GenericKind::kNoExtern:
       case GenericKind::kNoFunc:
       case GenericKind::kNone:
       case GenericKind::kExn:
-      case GenericKind::kCont:
       case GenericKind::kI31:
       case GenericKind::kString:
       case GenericKind::kStringViewWtf8:
@@ -4076,14 +4070,12 @@ class BodyGen {
       case GenericKind::kNoFunc:
       case GenericKind::kNone:
       case GenericKind::kNoExn:
-      case GenericKind::kNoCont:
         ref_null(type, data);
         if (nullability == kNonNullable) {
           builder_->Emit(kExprRefAsNonNull);
         }
         return;
 
-      case GenericKind::kCont:
       case GenericKind::kString:
       case GenericKind::kStringViewWtf8:
       case GenericKind::kStringViewWtf16:
@@ -5083,7 +5075,6 @@ WasmInitExpr GenerateInitExpr(Zone* zone, DataRange& range,
         case GenericKind::kNone:
         case GenericKind::kNoFunc:
         case GenericKind::kNoExtern:
-        case GenericKind::kNoCont:
         case GenericKind::kNoExn:
           // Handled above.
         case GenericKind::kVoid:
@@ -5093,7 +5084,6 @@ WasmInitExpr GenerateInitExpr(Zone* zone, DataRange& range,
           // Internal sentinels.
           UNREACHABLE();
         case GenericKind::kExn:
-        case GenericKind::kCont:
         case GenericKind::kString:
         case GenericKind::kStringViewWtf8:
         case GenericKind::kStringViewWtf16:

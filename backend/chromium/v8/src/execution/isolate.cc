@@ -6026,7 +6026,7 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
 
 #if V8_ENABLE_WEBASSEMBLY
   wasm::GetWasmEngine()->AddIsolate(this);
-  // Initialize the central stack for JSPI/WasmFX:
+  // Initialize the central stack for JSPI:
   wasm::StackMemory* stack(wasm::StackMemory::GetCentralStackView(this));
   stack->jmpbuf()->state = wasm::JumpBuffer::Active;
   this->wasm_stacks().emplace_back(stack);

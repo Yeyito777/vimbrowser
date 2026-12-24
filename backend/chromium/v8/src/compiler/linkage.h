@@ -54,7 +54,6 @@ class V8_EXPORT_PRIVATE CallDescriptor final
     kCallWasmFunctionIndirect,  // target is a wasm function that will be called
                                 // indirectly
     kCallWasmImportWrapper,     // target is a wasm import wrapper
-    kResumeWasmContinuation,    // target is a wasm continuation
 #endif                       // ↑ WebAssembly only
     kCallBuiltinPointer,     // target is a builtin pointer
   };
@@ -71,9 +70,6 @@ class V8_EXPORT_PRIVATE CallDescriptor final
     kInitializeRootRegister = 1u << 3,
     // Does not ever try to allocate space on our heap.
     kNoAllocate = 1u << 4,
-    // Repurpose this bit during instruction selection. Signal the presence of
-    // an effect handler to code generation.
-    kHasEffectHandler = kNoAllocate,
     // Use the kJavaScriptCallCodeStartRegister (fixed) register for the
     // indirect target address when calling.
     kFixedTargetRegister = 1u << 5,
@@ -188,10 +184,6 @@ class V8_EXPORT_PRIVATE CallDescriptor final
   // Returns {true} if this descriptor is a call to a Wasm C API function.
   bool IsWasmCapiFunction() const { return kind_ == kCallWasmCapiFunction; }
 
-  // Returns {true} if this descriptor is a call to a Wasm continuation.
-  bool IsResumeWasmContinuation() const {
-    return kind_ == kResumeWasmContinuation;
-  }
 #endif  // V8_ENABLE_WEBASSEMBLY
 
   bool IsBuiltinPointerCall() const { return kind_ == kCallBuiltinPointer; }

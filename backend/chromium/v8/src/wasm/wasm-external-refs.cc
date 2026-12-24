@@ -670,23 +670,6 @@ void start_stack(Isolate* isolate, wasm::StackMemory* to, Address sp,
       from, to, sp, fp, pc);
 }
 
-// The active stack is checked inline in the wasm-to-js wrapper. This only
-// checks the inactive stacks.
-int32_t suspender_has_js_frames(Isolate* isolate) {
-  wasm::StackMemory* from_stack = isolate->isolate_data()->active_stack();
-  Tagged<WasmSuspenderObject> suspender =
-      isolate->isolate_data()->active_suspender();
-  Tagged<WasmSuspenderObject> parent = suspender->parent();
-  wasm::StackMemory* to_stack = parent->stack();
-  for (wasm::StackMemory* stack = from_stack; stack != to_stack;
-       stack = stack->jmpbuf()->parent) {
-    if (stack->jmpbuf()->is_on_central_stack) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void suspend_stack(Isolate* isolate, wasm::StackMemory* to, Address sp,
                    Address fp, Address pc) {
   wasm::StackMemory* from = isolate->isolate_data()->active_stack();
@@ -715,109 +698,6 @@ void resume_jspi_stack(Isolate* isolate, wasm::StackMemory* to, Address sp,
       from, to, sp, fp, pc);
 }
 
-void resume_wasmfx_stack(Isolate* isolate, wasm::StackMemory* to, Address sp,
-                         Address fp, Address pc) {
-  wasm::StackMemory* from = isolate->isolate_data()->active_stack();
-  to->set_current_continuation({});
-  // We must not visit bound arguments after the stack has been resumed.
-  to->clear_bound_args();
-  if (v8_flags.trace_wasm_stack_switching) {
-    PrintF("Switch from stack %d to %d (resume)\n", from->id(), to->id());
-  }
-  isolate->SwitchStacks<JumpBuffer::Inactive, JumpBuffer::Suspended>(
-      from, to, sp, fp, pc);
-}
-
-Address suspend_wasmfx_stack(Isolate* isolate, Address sp, Address fp,
-                             Address pc, Address wanted_tag_raw,
-                             Address cont_raw, Address arg_buffer,
-                             const CanonicalSig* sig) {
-  Tagged<Object> tag_obj(wanted_tag_raw);
-  auto wanted_tag = TrustedCast<WasmExceptionTag>(tag_obj);
-  Tagged<Object> cont_obj(cont_raw);
-  auto cont = TrustedCast<WasmContinuationObject>(cont_obj);
-  wasm::StackMemory* from = isolate->isolate_data()->active_stack();
-  DCHECK(from->Contains(arg_buffer));
-  from->set_arg_buffer(arg_buffer);
-  cont->set_stack_obj(from->stack_obj());
-  from->set_current_continuation(cont);
-  from->set_param_types(sig->returns());
-  wasm::StackMemory* to = from->jmpbuf()->parent;
-  bool found = false;
-  // Search the innermost effect handler with a matching tag.
-  // Unlike exception handling, we don't need to look at each frame. Only the
-  // top frame of each stack can have an effect handler.
-  while (true) {
-    // The first frame must be the WasmFXResume, WasmFXResumeThrow or
-    // WasmFXResumeThrowRef builtin with type WASM_STACK_EXIT.
-    Address target_fp = to->jmpbuf()->fp;
-    StackFrame::Type type = StackFrame::MarkerToType(base::Memory<intptr_t>(
-        target_fp + CommonFrameConstants::kContextOrFrameTypeOffset));
-    if (type != StackFrame::WASM_STACK_EXIT) {
-      // Only a WasmFX or JSPI builtin frame can appear at the top of a stack.
-      // If this is a JSPI frame, we are about to suspend past JS frames which
-      // is not allowed, stop the search.
-      CHECK_EQ(type, StackFrame::WASM_JSPI);
-      break;
-    }
-
-    // The caller frame is the WASM frame that contains the handler table.
-    Address target_pc = StackFrame::ReadPC(reinterpret_cast<Address*>(
-        target_fp + CommonFrameConstants::kCallerPCOffset));
-    Address target_sp = target_fp + CommonFrameConstants::kCallerSPOffset;
-    target_fp = base::Memory<Address>(target_fp +
-                                      CommonFrameConstants::kCallerFPOffset);
-    type = StackFrame::MarkerToType(base::Memory<intptr_t>(
-        target_fp + CommonFrameConstants::kContextOrFrameTypeOffset));
-    CHECK_EQ(type, StackFrame::WASM);
-
-    // Get the handler table and search for a matching tag.
-    WasmCode* wasm_code =
-        wasm::GetWasmCodeManager()->LookupCode(isolate, target_pc);
-    base::Vector<const uint8_t> effect_handlers = wasm_code->effect_handlers();
-    Tagged<Object> trusted_instance_data_obj(base::Memory<Address>(
-        target_fp + WasmFrameConstants::kWasmInstanceDataOffset));
-    auto trusted_instance_data =
-        TrustedCast<WasmTrustedInstanceData>(trusted_instance_data_obj);
-    const uint8_t* effect_handlers_ptr = effect_handlers.data();
-    while (effect_handlers_ptr != effect_handlers.end()) {
-      uint32_t call_offset = LEBHelper::read_u32v(&effect_handlers_ptr);
-      EffectHandlerTagIndex tag_index{
-          LEBHelper::read_u32v(&effect_handlers_ptr)};
-      if (!tag_index.is_switch()) {
-        uint32_t handler_offset = LEBHelper::read_u32v(&effect_handlers_ptr);
-        auto tag = trusted_instance_data->tags_table()->get(tag_index.index());
-        if (wasm_code->instruction_start() + call_offset == target_pc &&
-            tag == wanted_tag) {
-          found = true;
-          to->jmpbuf()->pc = wasm_code->instruction_start() + handler_offset;
-          to->jmpbuf()->sp = target_sp;
-          to->jmpbuf()->fp = target_fp;
-          break;
-        }
-      } else {
-        // TODO(fgm): resume target cont.
-        UNIMPLEMENTED();
-      }
-    }
-    if (found) break;
-    if (to->jmpbuf()->is_on_central_stack) {
-      // We are about to skip JS/C++ frames.
-      return kNullAddress;
-    }
-    to = to->jmpbuf()->parent;
-  }
-  if (!found) {
-    return kNullAddress;
-  }
-  if (v8_flags.trace_wasm_stack_switching) {
-    PrintF("Switch from stack %d to %d (suspend)\n", from->id(), to->id());
-  }
-  isolate->SwitchStacks<JumpBuffer::Suspended, JumpBuffer::Inactive>(
-      from, to, sp, fp, pc);
-  return reinterpret_cast<Address>(to);
-}
-
 void return_stack(Isolate* isolate, wasm::StackMemory* to) {
   // The active stack was already updated by the builtin.
   wasm::StackMemory* from = isolate->isolate_data()->active_stack();
@@ -836,13 +716,6 @@ void return_jspi_stack(Isolate* isolate, wasm::StackMemory* to) {
   suspender->set_stack(isolate, nullptr);
   // Also unpublish the trusted suspender object just in case.
   suspender->Unpublish(isolate);
-  return_stack(isolate, to);
-}
-
-void return_wasmfx_stack(Isolate* isolate, wasm::StackMemory* to) {
-  // Clear the external stack pointer from the WasmStackObject to avoid UAFs.
-  wasm::StackMemory* from = isolate->isolate_data()->active_stack();
-  from->stack_obj()->set_stack(isolate, nullptr);
   return_stack(isolate, to);
 }
 

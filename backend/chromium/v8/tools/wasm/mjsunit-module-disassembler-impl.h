@@ -279,13 +279,11 @@ class MjsunitNamesProvider {
 #define ABSTRACT_TYPE_LIST(V)                          \
   V(kAny, kWasmAnyRef, kAnyRefCode)                    \
   V(kArray, kWasmArrayRef, kArrayRefCode)              \
-  V(kCont, kWasmContRef, kContRefCode)                 \
   V(kEq, kWasmEqRef, kEqRefCode)                       \
   V(kExn, kWasmExnRef, kExnRefCode)                    \
   V(kExtern, kWasmExternRef, kExternRefCode)           \
   V(kFunc, kWasmFuncRef, kFuncRefCode)                 \
   V(kI31, kWasmI31Ref, kI31RefCode)                    \
-  V(kNoCont, kWasmNullContRef, kNullContRefCode)       \
   V(kNoExn, kWasmNullExnRef, kNullExnRefCode)          \
   V(kNoExtern, kWasmNullExternRef, kNullExternRefCode) \
   V(kNoFunc, kWasmNullFuncRef, kNullFuncRefCode)       \
@@ -926,36 +924,6 @@ class MjsunitImmediatesPrinter {
       auto [target, length] = owner_->read_u32v<ValidationTag>(pc);
       pc += length;
       out_ << target << ",";
-    }
-    owner_->indentation_.decrease();
-    owner_->indentation_.decrease();
-  }
-
-  void EffectHandlerTable(EffectHandlerTableImmediate& imm) {
-    const uint8_t* pc = imm.table;
-    owner_->indentation_.increase();
-    owner_->indentation_.increase();
-
-    for (uint32_t i = 0; i < imm.table_count; i++) {
-      out_ << "\n" << owner_->indentation_;
-
-      uint8_t kind = owner_->read_u8<ValidationTag>(pc);
-      pc += 1;
-      if (kind == kOnSuspend) {
-        out_ << "kOnSuspend, ";
-        auto [tag, taglength] = owner_->read_u32v<ValidationTag>(pc);
-        pc += taglength;
-        names()->PrintTagReferenceLeb(out_, tag);
-        out_ << ", ";
-        auto [target, label_length] = owner_->read_u32v<ValidationTag>(pc);
-        pc += label_length;
-        out_ << target << ",";
-      } else {
-        out_ << "kOnSwitch, ";
-        auto [tag, length] = owner_->read_u32v<ValidationTag>(pc);
-        names()->PrintTagReferenceLeb(out_, tag);
-        out_ << ", ";
-      }
     }
     owner_->indentation_.decrease();
     owner_->indentation_.decrease();
