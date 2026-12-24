@@ -746,7 +746,6 @@ component("net") {
     "nqe/network_quality_store.h",
     "nqe/observation_buffer.cc",
     "nqe/observation_buffer.h",
-    "nqe/peer_to_peer_connections_count_observer.h",
     "nqe/pref_names.cc",
     "nqe/pref_names.h",
     "nqe/rtt_throughput_estimates_observer.h",

@@ -24,7 +24,6 @@
 
 namespace content {
 
-class WebRtcConnectionsObserver;
 
 class NetworkServiceClient
     : public network::mojom::URLLoaderNetworkServiceObserver,
@@ -51,10 +50,6 @@ class NetworkServiceClient
   // net::CertDatabase::Observer implementation:
   void OnTrustStoreChanged() override;
   void OnClientCertStoreChanged() override;
-
-  // Called when there is a change in the count of media connections that
-  // require low network latency.
-  void OnPeerToPeerConnectionsCountChange(uint32_t count);
 
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
@@ -111,7 +106,6 @@ class NetworkServiceClient
       mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
           listener) override;
 
-  std::unique_ptr<WebRtcConnectionsObserver> webrtc_connections_observer_;
 
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
