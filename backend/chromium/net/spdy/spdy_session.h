@@ -35,11 +35,11 @@
 #include "net/base/network_change_notifier.h"
 #include "net/base/request_priority.h"
 #include "net/log/net_log_source.h"
+#include "net/socket/client_socket_handle.h"
 #include "net/socket/client_socket_pool.h"
 #include "net/socket/next_proto.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/stream_socket.h"
-#include "net/socket/stream_socket_handle.h"
 #include "net/spdy/buffered_spdy_framer.h"
 #include "net/spdy/http2_priority_dependencies.h"
 #include "net/spdy/multiplexed_session.h"
@@ -295,11 +295,10 @@ class NET_EXPORT_PRIVATE SpdyStreamRequest {
   base::WeakPtrFactory<SpdyStreamRequest> weak_ptr_factory_{this};
 };
 
-class NET_EXPORT SpdySession
-    : public BufferedSpdyFramerVisitorInterface,
-      public spdy::SpdyFramerDebugVisitorInterface,
-      public MultiplexedSession,
-      public HigherLayeredPool {
+class NET_EXPORT SpdySession : public BufferedSpdyFramerVisitorInterface,
+                               public spdy::SpdyFramerDebugVisitorInterface,
+                               public MultiplexedSession,
+                               public HigherLayeredPool {
  public:
   static constexpr inline std::string_view kHTTP11RequiredErrorMessage =
       "HTTP/1.x is required.";
@@ -352,7 +351,7 @@ class NET_EXPORT SpdySession
   // event loop iteration, so the SpdySession may close immediately afterwards
   // if the first read of |stream_socket_handle| fails.
   void InitializeWithSocketHandle(
-      std::unique_ptr<StreamSocketHandle> stream_socket_handle,
+      std::unique_ptr<ClientSocketHandle> stream_socket_handle,
       SpdySessionPool* pool);
 
   // Just like InitializeWithSocketHandle(), but for use when the session is not
@@ -964,7 +963,7 @@ class NET_EXPORT SpdySession
   // |socket_|. If |stream_socket_handle_| is non-null, this session is on top
   // of a socket in a socket pool. If |owned_stream_socket_| is non-null, this
   // session is directly on top of a socket, which is not in a socket pool.
-  std::unique_ptr<StreamSocketHandle> stream_socket_handle_;
+  std::unique_ptr<ClientSocketHandle> stream_socket_handle_;
   std::unique_ptr<StreamSocket> owned_stream_socket_;
 
   // This is non-null only if |owned_stream_socket_| is non-null.

@@ -29,7 +29,7 @@
 #include "net/log/net_log_event_type.h"
 #include "net/log/net_log_source.h"
 #include "net/log/net_log_with_source.h"
-#include "net/socket/stream_socket_handle.h"
+#include "net/socket/client_socket_handle.h"
 #include "net/spdy/multiplexed_session_creation_initiator.h"
 #include "net/spdy/spdy_session.h"
 #include "net/third_party/quiche/src/quiche/http2/hpack/hpack_constants.h"
@@ -133,7 +133,7 @@ SpdySessionPool::~SpdySessionPool() {
 
 int SpdySessionPool::CreateAvailableSessionFromSocketHandle(
     const SpdySessionKey& key,
-    std::unique_ptr<StreamSocketHandle> stream_socket_handle,
+    std::unique_ptr<ClientSocketHandle> stream_socket_handle,
     const NetLogWithSource& net_log,
     const MultiplexedSessionCreationInitiator session_creation_initiator,
     base::WeakPtr<SpdySession>* session,
@@ -559,11 +559,9 @@ std::unique_ptr<SpdySession> SpdySessionPool::CreateSession(
   return std::make_unique<SpdySession>(
       key, http_server_properties_, transport_security_state_,
       ssl_client_context_ ? ssl_client_context_->ssl_config_service() : nullptr,
-      quic_supported_versions_, enable_sending_initial_data_,
-      is_http2_enabled_,
+      quic_supported_versions_, enable_sending_initial_data_, is_http2_enabled_,
       is_quic_enabled_, session_max_recv_window_size_,
-      session_max_queued_capped_frames_, initial_settings_,
-      time_func_,
+      session_max_queued_capped_frames_, initial_settings_, time_func_,
       network_quality_estimator_, net_log, session_creation_initiator,
       spdy_session_initiator);
 }

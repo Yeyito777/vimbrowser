@@ -94,14 +94,12 @@ NetworkChangeNotifier::NetworkChangeCalculatorParams::
 // ConnectionType signals.
 class NetworkChangeNotifier::NetworkChangeCalculator
     : public ConnectionTypeObserver,
-      public ConnectionCostObserver,
       public IPAddressObserver {
  public:
   explicit NetworkChangeCalculator(const NetworkChangeCalculatorParams& params)
       : params_(params) {
     DCHECK(g_network_change_notifier);
     AddConnectionTypeObserver(this);
-    AddConnectionCostObserver(this);
     AddIPAddressObserver(this);
   }
 
@@ -111,7 +109,6 @@ class NetworkChangeNotifier::NetworkChangeCalculator
   ~NetworkChangeCalculator() override {
     DCHECK(thread_checker_.CalledOnValidThread());
     RemoveConnectionTypeObserver(this);
-    RemoveConnectionCostObserver(this);
     RemoveIPAddressObserver(this);
   }
 
@@ -134,12 +131,6 @@ class NetworkChangeNotifier::NetworkChangeCalculator
         : params_.connection_type_online_delay_;
     // Cancels any previous timer.
     timer_.Start(FROM_HERE, delay, this, &NetworkChangeCalculator::Notify);
-  }
-
-  // NetworkChangeNotifier::ConnectionCostObserver implementation.
-  void OnConnectionCostChanged(ConnectionCost cost) override {
-    base::UmaHistogramEnumeration("Net.NetworkChangeNotifier.NewConnectionCost",
-                                  cost, CONNECTION_COST_LAST);
   }
 
  private:
@@ -202,10 +193,6 @@ class NetworkChangeNotifier::ObserverList {
         max_bandwidth_observer_list_(
             base::MakeRefCounted<base::ObserverListThreadSafe<
                 NetworkChangeNotifier::MaxBandwidthObserver>>(
-                base::ObserverListPolicy::EXISTING_ONLY)),
-        connection_cost_observer_list_(
-            base::MakeRefCounted<base::ObserverListThreadSafe<
-                NetworkChangeNotifier::ConnectionCostObserver>>(
                 base::ObserverListPolicy::EXISTING_ONLY)) {}
 
   ObserverList(const ObserverList&) = delete;
@@ -227,9 +214,6 @@ class NetworkChangeNotifier::ObserverList {
   const scoped_refptr<
       base::ObserverListThreadSafe<NetworkChangeNotifier::MaxBandwidthObserver>>
       max_bandwidth_observer_list_;
-  const scoped_refptr<base::ObserverListThreadSafe<
-      NetworkChangeNotifier::ConnectionCostObserver>>
-      connection_cost_observer_list_;
 };
 
 class NetworkChangeNotifier::SystemDnsConfigObserver
@@ -564,11 +548,6 @@ NetworkChangeNotifier::NetworkChangeObserver::~NetworkChangeObserver() =
 NetworkChangeNotifier::MaxBandwidthObserver::MaxBandwidthObserver() = default;
 NetworkChangeNotifier::MaxBandwidthObserver::~MaxBandwidthObserver() = default;
 
-NetworkChangeNotifier::ConnectionCostObserver::ConnectionCostObserver() =
-    default;
-NetworkChangeNotifier::ConnectionCostObserver::~ConnectionCostObserver() =
-    default;
-
 void NetworkChangeNotifier::AddIPAddressObserver(IPAddressObserver* observer) {
   DCHECK(!observer->observer_list_);
   observer->observer_list_ = GetObserverList().ip_address_observer_list_;
@@ -599,13 +578,6 @@ void NetworkChangeNotifier::AddMaxBandwidthObserver(
     MaxBandwidthObserver* observer) {
   DCHECK(!observer->observer_list_);
   observer->observer_list_ = GetObserverList().max_bandwidth_observer_list_;
-  observer->observer_list_->AddObserver(observer);
-}
-
-void NetworkChangeNotifier::AddConnectionCostObserver(
-    ConnectionCostObserver* observer) {
-  DCHECK(!observer->observer_list_);
-  observer->observer_list_ = GetObserverList().connection_cost_observer_list_;
   observer->observer_list_->AddObserver(observer);
 }
 
@@ -642,14 +614,6 @@ void NetworkChangeNotifier::RemoveNetworkChangeObserver(
 
 void NetworkChangeNotifier::RemoveMaxBandwidthObserver(
     MaxBandwidthObserver* observer) {
-  if (observer->observer_list_) {
-    observer->observer_list_->RemoveObserver(observer);
-    observer->observer_list_.reset();
-  }
-}
-
-void NetworkChangeNotifier::RemoveConnectionCostObserver(
-    ConnectionCostObserver* observer) {
   if (observer->observer_list_) {
     observer->observer_list_->RemoveObserver(observer);
     observer->observer_list_.reset();
