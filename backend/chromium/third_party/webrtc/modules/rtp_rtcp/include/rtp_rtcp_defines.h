@@ -29,7 +29,6 @@
 #include "api/units/timestamp.h"
 #include "modules/rtp_rtcp/include/report_block_data.h"
 #include "modules/rtp_rtcp/source/rtcp_packet.h"
-#include "modules/rtp_rtcp/source/rtcp_packet/congestion_control_feedback.h"
 #include "rtc_base/checks.h"
 
 #define RTCP_CNAME_SIZE 256  // RFC 3550 page 44, including null termination
@@ -174,9 +173,6 @@ class NetworkLinkRtcpObserver {
       Timestamp /* receive_time */,
       const rtcp::TransportFeedback& /* feedback */) {}
   // RFC 8888 congestion control feedback.
-  virtual void OnCongestionControlFeedback(
-      Timestamp /* receive_time */,
-      const rtcp::CongestionControlFeedback& /* feedback */) {}
   virtual void OnReceiverEstimatedMaxBitrate(Timestamp /* receive_time */,
                                              DataRate /* bitrate */) {}
 

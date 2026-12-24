@@ -1511,7 +1511,6 @@ rtc_library("peer_connection_factory") {
     "../api:ice_transport_interface",
     "../api:make_ref_counted",
     "../api:media_stream_interface",
-    "../api:network_state_predictor_api",
     "../api:peer_connection_interface",
     "../api:rtc_error",
     "../api:rtp_parameters",

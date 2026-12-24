@@ -27,7 +27,6 @@
 #include "api/media_types.h"
 #include "api/metronome/metronome.h"
 #include "api/neteq/neteq_factory.h"
-#include "api/network_state_predictor.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
 #include "api/rtc_event_log/rtc_event_log_factory_interface.h"
@@ -134,10 +133,6 @@ class PeerConnectionFactory : public PeerConnectionFactoryInterface {
   CodecVendor codec_vendor_;
   std::unique_ptr<RtcEventLogFactoryInterface> event_log_factory_;
   std::unique_ptr<FecControllerFactoryInterface> fec_controller_factory_;
-  std::unique_ptr<NetworkStatePredictorFactoryInterface>
-      network_state_predictor_factory_;
-  std::unique_ptr<NetworkControllerFactoryInterface>
-      injected_network_controller_factory_;
   std::unique_ptr<NetEqFactory> neteq_factory_;
   std::unique_ptr<Metronome> decode_metronome_ RTC_GUARDED_BY(worker_thread());
   std::unique_ptr<Metronome> encode_metronome_ RTC_GUARDED_BY(worker_thread());

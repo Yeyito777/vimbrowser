@@ -153,8 +153,6 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
   void SetRtxSendPayloadType(int payload_type,
                              int associated_payload_type) override;
 
-  std::optional<uint32_t> FlexfecSsrc() const override;
-
   // Sends kRtcpByeCode when going from true to false.
   int32_t SetSendingStatus(bool sending) override;
 
@@ -189,9 +187,6 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
                               const FecProtectionParams& key_params) override;
 
   std::vector<std::unique_ptr<RtpPacketToSend>> FetchFecPackets() override;
-
-  void OnAbortedRetransmissions(
-      std::span<const uint16_t> sequence_numbers) override;
 
   void OnPacketsAcknowledged(
       std::span<const uint16_t> sequence_numbers) override;

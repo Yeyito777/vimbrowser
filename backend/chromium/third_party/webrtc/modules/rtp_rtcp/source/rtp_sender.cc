@@ -41,7 +41,6 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_minmax.h"
-#include "rtc_base/rate_limiter.h"
 #include "rtc_base/synchronization/mutex.h"
 
 namespace webrtc {
@@ -161,8 +160,6 @@ RTPSender::RTPSender(const Environment& env,
       audio_configured_(config.audio),
       ssrc_(config.local_media_ssrc),
       rtx_ssrc_(config.rtx_send_ssrc),
-      flexfec_ssrc_(config.fec_generator ? config.fec_generator->FecSsrc()
-                                         : std::nullopt),
       packet_history_(packet_history),
       paced_sender_(packet_sender),
       sending_media_(true),                   // Default to sending media.
@@ -174,8 +171,7 @@ RTPSender::RTPSender(const Environment& env,
       ssrc_has_acked_(false),
       rtx_ssrc_has_acked_(false),
       rtx_(kRtxOff),
-      supports_bwe_extension_(false),
-      retransmission_rate_limiter_(config.retransmission_rate_limiter) {
+      supports_bwe_extension_(false) {
   // This random initialization is not intended to be cryptographic strong.
   timestamp_offset_ = random_.Rand<uint32_t>();
 
@@ -282,15 +278,8 @@ int32_t RTPSender::ReSendPacket(uint16_t packet_id) {
   std::unique_ptr<RtpPacketToSend> packet =
       packet_history_->GetPacketAndMarkAsPending(
           packet_id, [&](const RtpPacketToSend& stored_packet) {
-            // Check if we're overusing retransmission bitrate.
-            // TODO(sprang): Add histograms for nack success or failure
-            // reasons.
             packet_size = stored_packet.size();
             std::unique_ptr<RtpPacketToSend> retransmit_packet;
-            if (retransmission_rate_limiter_ &&
-                !retransmission_rate_limiter_->TryUseRate(packet_size)) {
-              return retransmit_packet;
-            }
             if (rtx) {
               retransmit_packet = BuildRtxPacket(stored_packet);
             } else {

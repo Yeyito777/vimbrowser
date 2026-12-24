@@ -21,7 +21,6 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
-#include "api/field_trials_view.h"
 #include "api/media_types.h"
 #include "api/rtc_error.h"
 #include "api/rtp_parameters.h"
@@ -848,36 +847,30 @@ RTCErrorOr<Codecs> CodecVendor::GetNegotiatedCodecsForAnswer(
 TypedCodecVendor InitTypedCodecVendor(const MediaEngineInterface* media_engine,
                                       MediaType media_type,
                                       bool is_sender,
-                                      bool rtx_enabled,
-                                      const FieldTrialsView& trials) {
+                                      bool rtx_enabled) {
   return media_engine ? TypedCodecVendor(media_engine, media_type, is_sender,
-                                         rtx_enabled, trials)
+                                         rtx_enabled)
                       : TypedCodecVendor();
 }
 
 CodecVendor::CodecVendor(const MediaEngineInterface* media_engine,
-                         bool rtx_enabled,
-                         const FieldTrialsView& trials)
+                         bool rtx_enabled)
     : audio_send_codecs_(InitTypedCodecVendor(media_engine,
                                               MediaType::AUDIO,
                                               /*is_sender=*/true,
-                                              rtx_enabled,
-                                              trials)),
+                                              rtx_enabled)),
       audio_recv_codecs_(InitTypedCodecVendor(media_engine,
                                               MediaType::AUDIO,
                                               /*is_sender=*/false,
-                                              rtx_enabled,
-                                              trials)),
+                                              rtx_enabled)),
       video_send_codecs_(InitTypedCodecVendor(media_engine,
                                               MediaType::VIDEO,
                                               /*is_sender=*/true,
-                                              rtx_enabled,
-                                              trials)),
+                                              rtx_enabled)),
       video_recv_codecs_(InitTypedCodecVendor(media_engine,
                                               MediaType::VIDEO,
                                               /*is_sender=*/false,
-                                              rtx_enabled,
-                                              trials)) {}
+                                              rtx_enabled)) {}
 
 const CodecList& CodecVendor::audio_send_codecs() const {
   return audio_send_codecs_.codecs();

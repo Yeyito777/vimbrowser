@@ -58,7 +58,6 @@ class RTCPSender final {
     // Function for fetching SSRC for sending RTCP reports when this object
     // belongs to a ModuleRtpRtcp2 that is not used for sending RTP.
     absl::AnyInvocable<uint32_t() const> recv_ssrc_callback;
-    // FlexFec SSRC is fetched from `flexfec_sender`.
 
     // Transport object that will be called when packets are ready to be sent
     // out on the network.

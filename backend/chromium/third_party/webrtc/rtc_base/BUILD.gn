@@ -534,19 +534,6 @@ rtc_library("checks") {
   }
 }
 
-rtc_library("rate_limiter") {
-  sources = [
-    "rate_limiter.cc",
-    "rate_limiter.h",
-  ]
-  deps = [
-    ":macromagic",
-    ":rate_statistics",
-    "../system_wrappers",
-    "synchronization:mutex",
-  ]
-}
-
 rtc_source_set("sanitizer") {
   sources = [ "sanitizer.h" ]
   deps = []
@@ -1781,7 +1768,6 @@ if (rtc_include_tests) {
         "one_time_event_unittest.cc",
         "platform_thread_unittest.cc",
         "random_unittest.cc",
-        "rate_limiter_unittest.cc",
         "rate_statistics_unittest.cc",
         "rate_tracker_unittest.cc",
         "ref_counted_object_unittest.cc",
@@ -1831,7 +1817,6 @@ if (rtc_include_tests) {
         ":one_time_event",
         ":platform_thread",
         ":random",
-        ":rate_limiter",
         ":rate_statistics",
         ":rate_tracker",
         ":refcount",

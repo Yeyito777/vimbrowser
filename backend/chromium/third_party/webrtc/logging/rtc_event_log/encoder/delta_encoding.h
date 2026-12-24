@@ -32,17 +32,6 @@ namespace webrtc {
 std::string EncodeDeltas(std::optional<uint64_t> base,
                          const std::vector<std::optional<uint64_t>>& values);
 
-// EncodeDeltas() and DecodeDeltas() are inverse operations;
-// invoking DecodeDeltas() over the output of EncodeDeltas(), will return
-// the input originally given to EncodeDeltas().
-// `num_of_deltas` must be greater than zero. If input is not a valid encoding
-// of `num_of_deltas` elements based on `base`, the function returns an empty
-// vector, which signals an error.
-// TODO(eladalon): Split into optional and non-optional variants (efficiency).
-std::vector<std::optional<uint64_t>> DecodeDeltas(absl::string_view input,
-                                                  std::optional<uint64_t> base,
-                                                  size_t num_of_deltas);
-
 }  // namespace webrtc
 
 #endif  // LOGGING_RTC_EVENT_LOG_ENCODER_DELTA_ENCODING_H_

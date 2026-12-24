@@ -23,7 +23,6 @@
 #include "absl/strings/string_view.h"
 #include "api/environment/environment.h"
 #include "api/rtp_packet_sender.h"
-#include "modules/rtp_rtcp/include/flexfec_sender.h"
 #include "modules/rtp_rtcp/include/rtp_header_extension_map.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_header_extension_size.h"
@@ -36,7 +35,6 @@
 namespace webrtc {
 
 class FrameEncryptorInterface;
-class RateLimiter;
 class RtpPacketToSend;
 
 // Maximum amount of padding in RFC 3550 is 255 bytes.
@@ -142,10 +140,6 @@ class RTPSender {
 
   std::string Rid() const RTC_LOCKS_EXCLUDED(send_mutex_) { return rid_; }
 
-  std::optional<uint32_t> FlexfecSsrc() const RTC_LOCKS_EXCLUDED(send_mutex_) {
-    return flexfec_ssrc_;
-  }
-
   // Pass a set of packets to RtpPacketSender instance, for paced or immediate
   // sending to the network.
   void EnqueuePackets(std::vector<std::unique_ptr<RtpPacketToSend>> packets)
@@ -175,7 +169,6 @@ class RTPSender {
 
   const uint32_t ssrc_;
   const std::optional<uint32_t> rtx_ssrc_;
-  const std::optional<uint32_t> flexfec_ssrc_;
 
   RtpPacketHistory* const packet_history_;
   RtpPacketSender* const paced_sender_;
@@ -208,7 +201,6 @@ class RTPSender {
   std::map<int8_t, int8_t> rtx_payload_type_map_ RTC_GUARDED_BY(send_mutex_);
   bool supports_bwe_extension_ RTC_GUARDED_BY(send_mutex_);
 
-  RateLimiter* const retransmission_rate_limiter_;
 };
 
 }  // namespace webrtc

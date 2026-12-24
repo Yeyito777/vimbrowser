@@ -39,8 +39,7 @@ class RtcEvent {
     AudioSendStreamConfig,
     BweUpdateDelayBased,
     BweUpdateLossBased,
-    // 9 was BweUpdateScream. The values are the event ids of the V3 log.
-    DtlsTransportState = 10,
+    DtlsTransportState,
     DtlsWritableState,
     IceCandidatePairConfig,
     IceCandidatePairEvent,
@@ -55,8 +54,6 @@ class RtcEvent {
     VideoSendStreamConfig,
     FrameDecoded,
     NetEqSetMinimumDelay,
-    BeginV3Log = 0x2501580,
-    EndV3Log = 0x2501581,
     FakeEvent,  // For unit testing.
   };
 

@@ -23,17 +23,11 @@
 #include "absl/strings/string_view.h"
 #include "logging/rtc_event_log/encoder/bit_writer.h"
 #include "logging/rtc_event_log/encoder/var_int.h"
-#include "rtc_base/bitstream_reader.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
 namespace {
-
-// TODO(eladalon): Only build the decoder in tools and unit tests.
-
-bool g_force_unsigned_for_testing = false;
-bool g_force_signed_for_testing = false;
 
 size_t BitsToBytes(size_t bits) {
   return (bits / 8) + (bits % 8 > 0 ? 1 : 0);
@@ -202,12 +196,6 @@ class FixedLengthDeltaEncoder final {
       uint64_t* max_pos_signed_delta,
       uint64_t* min_neg_signed_delta);
 
-  // No effect outside of unit tests.
-  // In unit tests, may lead to forcing signed/unsigned deltas, etc.
-  static void ConsiderTestOverrides(FixedLengthEncodingParameters* params,
-                                    uint64_t delta_width_bits_signed,
-                                    uint64_t delta_width_bits_unsigned);
-
   // FixedLengthDeltaEncoder objects are to be created by EncodeDeltas() and
   // released by it before it returns. They're mostly a convenient way to
   // avoid having to pass a lot of state between different functions.
@@ -315,10 +303,6 @@ std::string FixedLengthDeltaEncoder::EncodeDeltas(
   FixedLengthEncodingParameters params(delta_width_bits, signed_deltas,
                                        values_optional, value_width_bits);
 
-  // No effect in production.
-  ConsiderTestOverrides(&params, delta_width_bits_signed,
-                        delta_width_bits_unsigned);
-
   FixedLengthDeltaEncoder encoder(params, base, values, existent_values_count);
   return encoder.Encode();
 }
@@ -374,21 +358,6 @@ void FixedLengthDeltaEncoder::CalculateMinAndMaxDeltas(
   *max_unsigned_delta_out = max_unsigned_delta;
   *max_pos_signed_delta_out = max_pos_signed_delta;
   *min_neg_signed_delta_out = min_neg_signed_delta;
-}
-
-void FixedLengthDeltaEncoder::ConsiderTestOverrides(
-    FixedLengthEncodingParameters* params,
-    uint64_t delta_width_bits_signed,
-    uint64_t delta_width_bits_unsigned) {
-  if (g_force_unsigned_for_testing) {
-    params->SetDeltaWidthBits(delta_width_bits_unsigned);
-    params->SetSignedDeltas(false);
-  } else if (g_force_signed_for_testing) {
-    params->SetDeltaWidthBits(delta_width_bits_signed);
-    params->SetSignedDeltas(true);
-  } else {
-    // Unchanged.
-  }
 }
 
 FixedLengthDeltaEncoder::FixedLengthDeltaEncoder(
@@ -548,292 +517,12 @@ void FixedLengthDeltaEncoder::EncodeSignedDelta(uint64_t previous,
   writer_->WriteBits(delta, params_.delta_width_bits());
 }
 
-// Perform decoding of a a delta-encoded stream, extracting the original
-// sequence of values.
-class FixedLengthDeltaDecoder final {
- public:
-  // Checks whether FixedLengthDeltaDecoder is a suitable decoder for this
-  // bitstream. Note that this does NOT imply that stream is valid, and will
-  // be decoded successfully. It DOES imply that all other decoder classes
-  // will fail to decode this input, though.
-  static bool IsSuitableDecoderFor(absl::string_view input);
-
-  // Assuming that `input` is the result of fixed-size delta-encoding
-  // that took place with the same value to `base` and over `num_of_deltas`
-  // original values, this will return the sequence of original values.
-  // If an error occurs (can happen if `input` is corrupt), an empty
-  // vector will be returned.
-  static std::vector<std::optional<uint64_t>> DecodeDeltas(
-      absl::string_view input,
-      std::optional<uint64_t> base,
-      size_t num_of_deltas);
-
-  FixedLengthDeltaDecoder(const FixedLengthDeltaDecoder&) = delete;
-  FixedLengthDeltaDecoder& operator=(const FixedLengthDeltaDecoder&) = delete;
-
- private:
-  // Reads the encoding header in `input` and returns a FixedLengthDeltaDecoder
-  // with the corresponding configuration, that can be used to decode the
-  // values in `input`.
-  // If the encoding header is corrupt (contains an illegal configuration),
-  // nullptr will be returned.
-  // When a valid FixedLengthDeltaDecoder is returned, this does not mean that
-  // the entire stream is free of error. Rather, only the encoding header is
-  // examined and guaranteed.
-  static std::unique_ptr<FixedLengthDeltaDecoder> Create(
-      absl::string_view input,
-      std::optional<uint64_t> base,
-      size_t num_of_deltas);
-
-  // FixedLengthDeltaDecoder objects are to be created by DecodeDeltas() and
-  // released by it before it returns. They're mostly a convenient way to
-  // avoid having to pass a lot of state between different functions.
-  // Therefore, it was deemed acceptable that `reader` does not own the buffer
-  // it reads, meaning the lifetime of `this` must not exceed the lifetime
-  // of `reader`'s underlying buffer.
-  FixedLengthDeltaDecoder(BitstreamReader reader,
-                          const FixedLengthEncodingParameters& params,
-                          std::optional<uint64_t> base,
-                          size_t num_of_deltas);
-
-  // Perform the decoding using the parameters given to the ctor.
-  std::vector<std::optional<uint64_t>> Decode();
-
-  // Add `delta` to `base` to produce the next value in a sequence.
-  // The delta is applied as signed/unsigned depending on the parameters
-  // given to the ctor. Wrap-around is taken into account according to the
-  // values' width, as specified by the aforementioned encoding parameters.
-  uint64_t ApplyDelta(uint64_t base, uint64_t delta) const;
-
-  // Helpers for ApplyDelta().
-  uint64_t ApplyUnsignedDelta(uint64_t base, uint64_t delta) const;
-  uint64_t ApplySignedDelta(uint64_t base, uint64_t delta) const;
-
-  // Reader of the input stream to be decoded. Does not own that buffer.
-  // See comment above ctor for details.
-  BitstreamReader reader_;
-
-  // The parameters according to which encoding will be done (width of
-  // fields, whether signed deltas should be used, etc.)
-  const FixedLengthEncodingParameters params_;
-
-  // The encoding scheme assumes that at least one value is transmitted OOB,
-  // so that the first value can be encoded as a delta from that OOB value,
-  // which is `base_`.
-  const std::optional<uint64_t> base_;
-
-  // The number of values to be known to be decoded.
-  const size_t num_of_deltas_;
-};
-
-bool FixedLengthDeltaDecoder::IsSuitableDecoderFor(absl::string_view input) {
-  BitstreamReader reader(input);
-  uint64_t encoding_type_bits = reader.ReadBits(kBitsInHeaderForEncodingType);
-  if (!reader.Ok()) {
-    return false;
-  }
-
-  const auto encoding_type = static_cast<EncodingType>(encoding_type_bits);
-  return encoding_type ==
-             EncodingType::kFixedSizeUnsignedDeltasNoEarlyWrapNoOpt ||
-         encoding_type ==
-             EncodingType::kFixedSizeSignedDeltasEarlyWrapAndOptSupported;
-}
-
-std::vector<std::optional<uint64_t>> FixedLengthDeltaDecoder::DecodeDeltas(
-    absl::string_view input,
-    std::optional<uint64_t> base,
-    size_t num_of_deltas) {
-  auto decoder = FixedLengthDeltaDecoder::Create(input, base, num_of_deltas);
-  if (!decoder) {
-    return std::vector<std::optional<uint64_t>>();
-  }
-
-  return decoder->Decode();
-}
-
-std::unique_ptr<FixedLengthDeltaDecoder> FixedLengthDeltaDecoder::Create(
-    absl::string_view input,
-    std::optional<uint64_t> base,
-    size_t num_of_deltas) {
-  BitstreamReader reader(input);
-  // Encoding type
-  uint32_t encoding_type_bits = reader.ReadBits(kBitsInHeaderForEncodingType);
-  if (!reader.Ok()) {
-    return nullptr;
-  }
-
-  const EncodingType encoding = static_cast<EncodingType>(encoding_type_bits);
-  if (encoding != EncodingType::kFixedSizeUnsignedDeltasNoEarlyWrapNoOpt &&
-      encoding !=
-          EncodingType::kFixedSizeSignedDeltasEarlyWrapAndOptSupported) {
-    RTC_LOG(LS_WARNING) << "Unrecognized encoding type.";
-    return nullptr;
-  }
-
-  // See encoding for +1's rationale.
-  const uint64_t delta_width_bits =
-      reader.ReadBits(kBitsInHeaderForDeltaWidthBits) + 1;
-  RTC_DCHECK_LE(delta_width_bits, 64);
-
-  // signed_deltas, values_optional, value_width_bits
-  bool signed_deltas;
-  bool values_optional;
-  uint64_t value_width_bits;
-  if (encoding == EncodingType::kFixedSizeUnsignedDeltasNoEarlyWrapNoOpt) {
-    signed_deltas = kDefaultSignedDeltas;
-    values_optional = kDefaultValuesOptional;
-    value_width_bits = kDefaultValueWidthBits;
-  } else {
-    signed_deltas = reader.Read<bool>();
-    values_optional = reader.Read<bool>();
-    // See encoding for +1's rationale.
-    value_width_bits = reader.ReadBits(kBitsInHeaderForValueWidthBits) + 1;
-    RTC_DCHECK_LE(value_width_bits, 64);
-  }
-
-  if (!reader.Ok()) {
-    return nullptr;
-  }
-
-  // Note: Because of the way the parameters are read, it is not possible
-  // for illegal values to be read. We check nevertheless, in case the code
-  // changes in the future in a way that breaks this promise.
-  if (!FixedLengthEncodingParameters::ValidParameters(
-          delta_width_bits, signed_deltas, value_width_bits)) {
-    RTC_LOG(LS_WARNING) << "Corrupt log; illegal encoding parameters.";
-    return nullptr;
-  }
-
-  FixedLengthEncodingParameters params(delta_width_bits, signed_deltas,
-                                       values_optional, value_width_bits);
-  return absl::WrapUnique(
-      new FixedLengthDeltaDecoder(reader, params, base, num_of_deltas));
-}
-
-FixedLengthDeltaDecoder::FixedLengthDeltaDecoder(
-    BitstreamReader reader,
-    const FixedLengthEncodingParameters& params,
-    std::optional<uint64_t> base,
-    size_t num_of_deltas)
-    : reader_(reader),
-      params_(params),
-      base_(base),
-      num_of_deltas_(num_of_deltas) {
-  RTC_DCHECK(reader_.Ok());
-}
-
-std::vector<std::optional<uint64_t>> FixedLengthDeltaDecoder::Decode() {
-  RTC_DCHECK(reader_.Ok());
-  std::vector<bool> existing_values(num_of_deltas_);
-  if (params_.values_optional()) {
-    for (size_t i = 0; i < num_of_deltas_; ++i) {
-      existing_values[i] = reader_.Read<bool>();
-    }
-  } else {
-    std::fill(existing_values.begin(), existing_values.end(), true);
-  }
-
-  std::optional<uint64_t> previous = base_;
-  std::vector<std::optional<uint64_t>> values(num_of_deltas_);
-
-  for (size_t i = 0; i < num_of_deltas_; ++i) {
-    if (!existing_values[i]) {
-      RTC_DCHECK(params_.values_optional());
-      continue;
-    }
-
-    if (!previous) {
-      // If the base is non-existent, the first existent value is encoded as
-      // a varint, rather than as a delta.
-      RTC_DCHECK(!base_.has_value());
-      values[i] = DecodeVarInt(reader_);
-    } else {
-      uint64_t delta = reader_.ReadBits(params_.delta_width_bits());
-      values[i] = ApplyDelta(*previous, delta);
-    }
-
-    previous = values[i];
-  }
-
-  if (!reader_.Ok()) {
-    values = {};
-  }
-
-  return values;
-}
-
-uint64_t FixedLengthDeltaDecoder::ApplyDelta(uint64_t base,
-                                             uint64_t delta) const {
-  RTC_DCHECK_LE(base, MaxUnsignedValueOfBitWidth(params_.value_width_bits()));
-  RTC_DCHECK_LE(delta, MaxUnsignedValueOfBitWidth(params_.delta_width_bits()));
-  return params_.signed_deltas() ? ApplySignedDelta(base, delta)
-                                 : ApplyUnsignedDelta(base, delta);
-}
-
-uint64_t FixedLengthDeltaDecoder::ApplyUnsignedDelta(uint64_t base,
-                                                     uint64_t delta) const {
-  // Note: May still be used if signed deltas used.
-  RTC_DCHECK_LE(base, MaxUnsignedValueOfBitWidth(params_.value_width_bits()));
-  RTC_DCHECK_LE(delta, MaxUnsignedValueOfBitWidth(params_.delta_width_bits()));
-  return (base + delta) & params_.value_mask();
-}
-
-uint64_t FixedLengthDeltaDecoder::ApplySignedDelta(uint64_t base,
-                                                   uint64_t delta) const {
-  RTC_DCHECK(params_.signed_deltas());
-  RTC_DCHECK_LE(base, MaxUnsignedValueOfBitWidth(params_.value_width_bits()));
-  RTC_DCHECK_LE(delta, MaxUnsignedValueOfBitWidth(params_.delta_width_bits()));
-
-  const uint64_t top_bit = static_cast<uint64_t>(1)
-                           << (params_.delta_width_bits() - 1);
-
-  const bool positive_delta = ((delta & top_bit) == 0);
-  if (positive_delta) {
-    return ApplyUnsignedDelta(base, delta);
-  }
-
-  const uint64_t delta_abs = (~delta & params_.delta_mask()) + 1;
-  return (base - delta_abs) & params_.value_mask();
-}
-
 }  // namespace
 
 std::string EncodeDeltas(std::optional<uint64_t> base,
                          const std::vector<std::optional<uint64_t>>& values) {
   // TODO(eladalon): Support additional encodings.
   return FixedLengthDeltaEncoder::EncodeDeltas(base, values);
-}
-
-std::vector<std::optional<uint64_t>> DecodeDeltas(absl::string_view input,
-                                                  std::optional<uint64_t> base,
-                                                  size_t num_of_deltas) {
-  RTC_DCHECK_GT(num_of_deltas, 0);  // Allows empty vector to indicate error.
-
-  // The empty string is a special case indicating that all values were equal
-  // to the base.
-  if (input.empty()) {
-    std::vector<std::optional<uint64_t>> result(num_of_deltas);
-    std::fill(result.begin(), result.end(), base);
-    return result;
-  }
-
-  if (FixedLengthDeltaDecoder::IsSuitableDecoderFor(input)) {
-    return FixedLengthDeltaDecoder::DecodeDeltas(input, base, num_of_deltas);
-  }
-
-  RTC_LOG(LS_WARNING) << "Could not decode delta-encoded stream.";
-  return std::vector<std::optional<uint64_t>>();
-}
-
-void SetFixedLengthEncoderDeltaSignednessForTesting(bool signedness) {
-  g_force_unsigned_for_testing = !signedness;
-  g_force_signed_for_testing = signedness;
-}
-
-void UnsetFixedLengthEncoderDeltaSignednessForTesting() {
-  g_force_unsigned_for_testing = false;
-  g_force_signed_for_testing = false;
 }
 
 }  // namespace webrtc

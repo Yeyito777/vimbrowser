@@ -14,7 +14,6 @@
 #include <optional>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/rtc_event_log/rtc_event_log.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
@@ -22,40 +21,24 @@
 #include "api/units/timestamp.h"
 #include "logging/rtc_event_log/events/rtc_event_alr_state.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/alr_experiment.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
 
 namespace webrtc {
 
-AlrDetector::AlrDetectorConfig::AlrDetectorConfig(
-    const FieldTrialsView& key_value_config) {
-  RTC_CHECK(AlrExperimentSettings::MaxOneFieldTrialEnabled(key_value_config));
-  std::optional<AlrExperimentSettings> experiment_settings =
-      AlrExperimentSettings::CreateFromFieldTrial(
-          key_value_config,
-          AlrExperimentSettings::kScreenshareProbingBweExperimentName);
-  if (!experiment_settings) {
-    experiment_settings = AlrExperimentSettings::CreateFromFieldTrial(
-        key_value_config,
-        AlrExperimentSettings::kStrictPacingAndProbingExperimentName);
-  }
-  if (experiment_settings) {
-    bandwidth_usage_ratio =
-        experiment_settings->alr_bandwidth_usage_percent / 100.0;
-    start_budget_level_ratio =
-        experiment_settings->alr_start_budget_level_percent / 100.0;
-    stop_budget_level_ratio =
-        experiment_settings->alr_stop_budget_level_percent / 100.0;
-  }
-  StructParametersParser::Create(          //
-      "bw_usage", &bandwidth_usage_ratio,  //
-      "start", &start_budget_level_ratio,  //
-      "stop", &stop_budget_level_ratio)
-      ->Parse(key_value_config.Lookup("WebRTC-AlrDetectorParameters"));
-}
+namespace {
+
+// Sent traffic ratio as a function of network capacity used to determine
+// application-limited region. ALR region start when bandwidth usage drops
+// below kStartBudgetLevelRatio and ends when it raises above
+// kStopBudgetLevelRatio. NOTE: This is intentionally conservative at the moment
+// until BW adjustments of application limited region is fine tuned.
+constexpr double kBandwidthUsageRatio = 0.80;
+constexpr double kStartBudgetLevelRatio = 0.40;
+constexpr double kStopBudgetLevelRatio = -0.60;
+
+}  // namespace
 
 AlrDetector::AlrDetector(const Environment& env)
-    : env_(env), conf_(env_.field_trials()), alr_budget_(0, true) {}
+    : env_(env), alr_budget_(0, true) {}
 
 AlrDetector::~AlrDetector() = default;
 
@@ -72,11 +55,11 @@ void AlrDetector::OnBytesSent(DataSize bytes_sent, Timestamp send_time) {
   alr_budget_.UseBudget(bytes_sent.bytes());
   alr_budget_.IncreaseBudget(delta_time.ms());
   bool state_changed = false;
-  if (alr_budget_.budget_ratio() > conf_.start_budget_level_ratio &&
+  if (alr_budget_.budget_ratio() > kStartBudgetLevelRatio &&
       !alr_started_time_) {
     alr_started_time_ = env_.clock().CurrentTime();
     state_changed = true;
-  } else if (alr_budget_.budget_ratio() < conf_.stop_budget_level_ratio &&
+  } else if (alr_budget_.budget_ratio() < kStopBudgetLevelRatio &&
              alr_started_time_) {
     state_changed = true;
     alr_started_time_ = std::nullopt;
@@ -90,7 +73,7 @@ void AlrDetector::OnBytesSent(DataSize bytes_sent, Timestamp send_time) {
 void AlrDetector::SetEstimatedBitrate(DataRate bitrate) {
   RTC_DCHECK_GT(bitrate, DataRate::Zero());
   alr_budget_.set_target_rate_kbps(
-      (bitrate * conf_.bandwidth_usage_ratio).kbps());
+      (bitrate * kBandwidthUsageRatio).kbps());
 }
 
 std::optional<Timestamp> AlrDetector::GetApplicationLimitedRegionStartTime()

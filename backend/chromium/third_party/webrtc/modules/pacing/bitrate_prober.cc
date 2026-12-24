@@ -14,14 +14,12 @@
 #include <cstddef>
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
@@ -29,38 +27,18 @@ namespace webrtc {
 namespace {
 constexpr TimeDelta kProbeClusterTimeout = TimeDelta::Seconds(5);
 constexpr size_t kMaxPendingProbeClusters = 5;
+// Maximum amount of time each probe can be delayed.
+constexpr TimeDelta kMaxProbeDelay = TimeDelta::Millis(10);
+// This is used to start sending a probe after a large enough packet.
+// The min packet size is scaled with the bitrate we're probing at.
+// This defines the max min packet size, meaning that on high bitrates
+// a packet of at least this size is needed to trigger sending a probe.
+constexpr DataSize kMinPacketSize = DataSize::Bytes(200);
 
 }  // namespace
 
-BitrateProberConfig::BitrateProberConfig(
-    const FieldTrialsView* key_value_config)
-    : max_probe_delay("max_probe_delay", TimeDelta::Millis(10)),
-      min_packet_size("min_packet_size", DataSize::Bytes(200)) {
-  ParseFieldTrial({&max_probe_delay, &min_packet_size},
-                  key_value_config->Lookup("WebRTC-Bwe-ProbingBehavior"));
-}
-
-BitrateProber::BitrateProber(const FieldTrialsView& field_trials)
-    : probing_state_(ProbingState::kDisabled),
-      next_probe_time_(Timestamp::PlusInfinity()),
-      config_(&field_trials) {
-  SetEnabled(true);
-}
-
-void BitrateProber::SetEnabled(bool enable) {
-  if (enable) {
-    if (probing_state_ == ProbingState::kDisabled) {
-      probing_state_ = ProbingState::kInactive;
-      RTC_LOG(LS_INFO) << "Bandwidth probing enabled, set to inactive";
-    }
-  } else {
-    probing_state_ = ProbingState::kDisabled;
-    RTC_LOG(LS_INFO) << "Bandwidth probing disabled";
-  }
-}
-
 void BitrateProber::SetAllowProbeWithoutMediaPacket(bool allow) {
-  config_.allow_start_probing_immediately = allow;
+  allow_start_probing_immediately_ = allow;
   MaybeSetActiveState(/*packet_size=*/DataSize::Zero());
 }
 
@@ -73,23 +51,19 @@ void BitrateProber::MaybeSetActiveState(DataSize packet_size) {
 
 bool BitrateProber::ReadyToSetActiveState(DataSize packet_size) const {
   if (clusters_.empty()) {
-    RTC_DCHECK(probing_state_ == ProbingState::kDisabled ||
-               probing_state_ == ProbingState::kInactive);
+    RTC_DCHECK(probing_state_ == ProbingState::kInactive);
     return false;
   }
   switch (probing_state_) {
-    case ProbingState::kDisabled:
     case ProbingState::kActive:
       return false;
     case ProbingState::kInactive:
-      if (config_.allow_start_probing_immediately) {
+      if (allow_start_probing_immediately_) {
         return true;
       }
-      // If config_.min_packet_size > 0, a "large enough" packet must be
-      // sent first, before a probe can be generated and sent. Otherwise,
-      // send the probe asap.
-      return packet_size >=
-             std::min(RecommendedMinProbeSize(), config_.min_packet_size.Get());
+      // A "large enough" packet must be sent first, before a probe can be
+      // generated and sent.
+      return packet_size >= std::min(RecommendedMinProbeSize(), kMinPacketSize);
   }
 }
 
@@ -99,7 +73,6 @@ void BitrateProber::OnIncomingPacket(DataSize packet_size) {
 
 void BitrateProber::CreateProbeCluster(
     const ProbeClusterConfig& cluster_config) {
-  RTC_DCHECK(probing_state_ != ProbingState::kDisabled);
   RTC_DCHECK(cluster_config.min_probe_delta > TimeDelta::Zero());
 
   while (!clusters_.empty() &&
@@ -124,9 +97,6 @@ void BitrateProber::CreateProbeCluster(
 
   MaybeSetActiveState(/*packet_size=*/DataSize::Zero());
 
-  RTC_DCHECK(probing_state_ == ProbingState::kActive ||
-             probing_state_ == ProbingState::kInactive);
-
   RTC_LOG(LS_INFO) << "Probe cluster (bitrate_bps:min bytes:min packets): ("
                    << cluster.pace_info.send_bitrate << ":"
                    << cluster.pace_info.probe_cluster_min_bytes << ":"
@@ -136,7 +106,7 @@ void BitrateProber::CreateProbeCluster(
                    << ")";
 }
 
-Timestamp BitrateProber::NextProbeTime(Timestamp /* now */) const {
+Timestamp BitrateProber::NextProbeTime() const {
   // Probing is not active or probing is already complete.
   if (probing_state_ != ProbingState::kActive || clusters_.empty()) {
     return Timestamp::PlusInfinity();
@@ -151,7 +121,7 @@ std::optional<PacedPacketInfo> BitrateProber::CurrentCluster(Timestamp now) {
   }
 
   if (next_probe_time_.IsFinite() &&
-      now - next_probe_time_ > config_.max_probe_delay.Get()) {
+      now - next_probe_time_ > kMaxProbeDelay) {
     RTC_DLOG(LS_WARNING) << "Probe delay too high"
                             " (next_ms:"
                          << next_probe_time_.ms() << ", now_ms: " << now.ms()

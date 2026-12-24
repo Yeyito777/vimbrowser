@@ -22,7 +22,6 @@
 #include "api/array_view.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/call/bitrate_allocation.h"
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "rtc_base/buffer.h"
 
@@ -44,7 +43,7 @@ class AudioEncoderCopyRed final : public AudioEncoder {
     std::unique_ptr<AudioEncoder> speech_encoder;
   };
 
-  AudioEncoderCopyRed(Config&& config, const FieldTrialsView& field_trials);
+  explicit AudioEncoderCopyRed(Config&& config);
 
   ~AudioEncoderCopyRed() override;
 

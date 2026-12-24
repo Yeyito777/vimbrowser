@@ -33,7 +33,7 @@
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 #include "modules/rtp_rtcp/source/rtp_rtcp_interface.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
+#include "modules/rtp_rtcp/source/ulpfec_generator.h"
 #include "rtc_base/bitrate_tracker.h"
 #include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/thread_annotations.h"
@@ -75,7 +75,6 @@ class RtpSenderEgress {
   void OnBatchComplete();
   uint32_t Ssrc() const { return ssrc_; }
   std::optional<uint32_t> RtxSsrc() const { return rtx_ssrc_; }
-  std::optional<uint32_t> FlexFecSsrc() const { return flexfec_ssrc_; }
 
   RtpSendRates GetSendRates(Timestamp now) const;
   void GetDataCounters(StreamDataCounters* rtp_stats,
@@ -98,9 +97,6 @@ class RtpSenderEgress {
   void SetFecProtectionParameters(const FecProtectionParams& delta_params,
                                   const FecProtectionParams& key_params);
   std::vector<std::unique_ptr<RtpPacketToSend>> FetchFecPackets();
-
-  // Clears pending status for these sequence numbers in the packet history.
-  void OnAbortedRetransmissions(std::span<const uint16_t> sequence_numbers);
 
  private:
   struct Packet {
@@ -129,13 +125,12 @@ class RtpSenderEgress {
   TaskQueueBase* const worker_queue_;
   const uint32_t ssrc_;
   const std::optional<uint32_t> rtx_ssrc_;
-  const std::optional<uint32_t> flexfec_ssrc_;
   const bool populate_network2_timestamp_;
   RtpPacketHistory* const packet_history_ RTC_GUARDED_BY(worker_queue_);
   Transport* const transport_;
   const bool is_audio_;
   const bool need_rtp_packet_infos_;
-  VideoFecGenerator* const fec_generator_ RTC_GUARDED_BY(worker_queue_);
+  UlpfecGenerator* const fec_generator_ RTC_GUARDED_BY(worker_queue_);
   std::optional<uint16_t> last_sent_seq_ RTC_GUARDED_BY(worker_queue_);
   std::optional<uint16_t> last_sent_rtx_seq_ RTC_GUARDED_BY(worker_queue_);
 

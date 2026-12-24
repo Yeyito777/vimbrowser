@@ -88,11 +88,7 @@ void RtpSenderEgress::NonPacedPacketSender::EnqueuePackets(
 void RtpSenderEgress::NonPacedPacketSender::PrepareForSend(
     RtpPacketToSend* packet) {
   RTC_DCHECK_RUN_ON(&worker_queue_);
-  // Assign sequence numbers, but not for flexfec which is already running on
-  // an internally maintained sequence number series.
-  if (packet->Ssrc() != sender_->FlexFecSsrc()) {
-    sequencer_->Sequence(*packet);
-  }
+  sequencer_->Sequence(*packet);
   if (!packet->SetExtension<TransportSequenceNumber>(
           ++transport_sequence_number_)) {
     --transport_sequence_number_;
@@ -109,8 +105,6 @@ RtpSenderEgress::RtpSenderEgress(const Environment& env,
       worker_queue_(TaskQueueBase::Current()),
       ssrc_(config.local_media_ssrc),
       rtx_ssrc_(config.rtx_send_ssrc),
-      flexfec_ssrc_(config.fec_generator ? config.fec_generator->FecSsrc()
-                                         : std::nullopt),
       populate_network2_timestamp_(config.populate_network2_timestamp),
       packet_history_(packet_history),
       transport_(config.outgoing_transport),
@@ -293,7 +287,6 @@ void RtpSenderEgress::CompleteSendPacket(const Packet& compound_packet,
     send_packet_observer_->OnSendPacket(packet_id, packet->capture_time(),
                                         packet->Ssrc());
   }
-  options.send_as_ect1 = packet->send_as_ect1();
   options.batchable = enable_send_packet_batching_ && !is_audio_;
   options.last_packet_in_batch = last_in_batch;
   const bool send_success = SendPacketToNetwork(*packet, options, pacing_info);
@@ -409,17 +402,6 @@ RtpSenderEgress::FetchFecPackets() {
   return {};
 }
 
-void RtpSenderEgress::OnAbortedRetransmissions(
-    std::span<const uint16_t> sequence_numbers) {
-  RTC_DCHECK_RUN_ON(worker_queue_);
-  // Mark aborted retransmissions as sent, rather than leaving them in
-  // a 'pending' state - otherwise they can not be requested again and
-  // will not be cleared until the history has reached its max size.
-  for (uint16_t seq_no : sequence_numbers) {
-    packet_history_->MarkPacketAsSent(seq_no);
-  }
-}
-
 bool RtpSenderEgress::HasCorrectSsrc(const RtpPacketToSend& packet) const {
   switch (*packet.packet_type()) {
     case RtpPacketMediaType::kAudio:
@@ -431,8 +413,8 @@ bool RtpSenderEgress::HasCorrectSsrc(const RtpPacketToSend& packet) const {
       // RTX stream.
       return packet.Ssrc() == rtx_ssrc_ || packet.Ssrc() == ssrc_;
     case RtpPacketMediaType::kForwardErrorCorrection:
-      // FlexFEC is on separate SSRC, ULPFEC uses media SSRC.
-      return packet.Ssrc() == ssrc_ || packet.Ssrc() == flexfec_ssrc_;
+      // ULPFEC uses media SSRC.
+      return packet.Ssrc() == ssrc_;
   }
   return false;
 }

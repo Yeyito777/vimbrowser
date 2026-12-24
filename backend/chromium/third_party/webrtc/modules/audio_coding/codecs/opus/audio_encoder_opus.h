@@ -41,12 +41,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   static std::optional<int> GetNewComplexity(
       const AudioEncoderOpusConfig& config);
 
-  // Returns OPUS_AUTO if the the current bitrate is above wideband threshold.
-  // Returns empty if it is below, but bandwidth coincides with the desired one.
-  // Otherwise returns the desired bandwidth.
-  static std::optional<int> GetNewBandwidth(
-      const AudioEncoderOpusConfig& config,
-      OpusEncInst* inst);
 
   AudioEncoderOpusImpl(const Environment& env,
                        AudioEncoderOpusConfig config,
@@ -132,12 +126,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   const Environment env_;
   AudioEncoderOpusConfig config_;
   const int payload_type_;
-  const bool adjust_bandwidth_;
-  bool bitrate_changed_;
-  // A multiplier for bitrates at 5 kbps and higher. The target bitrate
-  // will be multiplied by these multipliers, each multiplier is applied to a
-  // 1 kbps range.
-  std::vector<float> bitrate_multipliers_;
   float packet_loss_rate_;
   std::vector<int16_t> input_buffer_;
   OpusEncInst* inst_;

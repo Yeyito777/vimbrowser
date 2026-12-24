@@ -17,88 +17,18 @@
 #include <vector>
 
 #include "absl/base/attributes.h"
-#include "api/field_trials_view.h"
 #include "api/rtc_event_log/rtc_event_log.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 
 namespace webrtc {
-
-struct ProbeControllerConfig {
-  explicit ProbeControllerConfig(const FieldTrialsView* key_value_config);
-  ProbeControllerConfig(const ProbeControllerConfig&);
-  ProbeControllerConfig& operator=(const ProbeControllerConfig&) = default;
-  ~ProbeControllerConfig();
-
-  // These parameters configure the initial probes. First we send one or two
-  // probes of sizes p1 * start_bitrate_ and p2 * start_bitrate_.
-  // Then whenever we get a bitrate estimate of at least further_probe_threshold
-  // times the size of the last sent probe we'll send another one of size
-  // step_size times the new estimate.
-  FieldTrialParameter<double> first_exponential_probe_scale;
-  FieldTrialOptional<double> second_exponential_probe_scale;
-  FieldTrialParameter<double> further_exponential_probe_scale;
-  FieldTrialParameter<double> further_probe_threshold;
-  FieldTrialParameter<bool> abort_further_probe_if_max_lower_than_current;
-  // Duration of time from the first initial probe where repeated initial probes
-  // are sent if repeated initial probing is enabled.
-  FieldTrialParameter<TimeDelta> repeated_initial_probing_time_period;
-  // The minimum probing duration of an individual probe during
-  // the repeated_initial_probing_time_period.
-  FieldTrialParameter<TimeDelta> initial_probe_duration;
-  // Delta time between sent bursts of packets in a probe during
-  // the repeated_initial_probing_time_period.
-  FieldTrialParameter<TimeDelta> initial_min_probe_delta;
-  // Configures how often we send ALR probes and how big they are.
-  FieldTrialParameter<TimeDelta> alr_probing_interval;
-  FieldTrialParameter<double> alr_probe_scale;
-  // Configures how often we send probes if NetworkStateEstimate is available.
-  FieldTrialParameter<TimeDelta> network_state_estimate_probing_interval;
-  // Periodically probe as long as the ratio between current estimate and
-  // NetworkStateEstimate is lower then this.
-  FieldTrialParameter<double>
-      probe_if_estimate_lower_than_network_state_estimate_ratio;
-  FieldTrialParameter<TimeDelta>
-      estimate_lower_than_network_state_estimate_probing_interval;
-  FieldTrialParameter<double> network_state_probe_scale;
-  // Overrides min_probe_duration if network_state_estimate_probing_interval
-  // is set and a network state estimate is known and equal or higher than the
-  // probe target.
-  FieldTrialParameter<TimeDelta> network_state_probe_duration;
-  // Overrides min_probe_delta if network_state_estimate_probing_interval
-  // is set and a network state estimate is known and equal or higher than the
-  // probe target.
-  FieldTrialParameter<TimeDelta> network_state_min_probe_delta;
-
-  // Configures the probes emitted by changed to the allocated bitrate.
-  FieldTrialParameter<bool> probe_on_max_allocated_bitrate_change;
-  FieldTrialOptional<double> first_allocation_probe_scale;
-  FieldTrialOptional<double> second_allocation_probe_scale;
-  FieldTrialParameter<double> allocation_probe_limit_by_current_scale;
-
-  // The minimum number probing packets used.
-  FieldTrialParameter<int> min_probe_packets_sent;
-  // The minimum probing duration.
-  FieldTrialParameter<TimeDelta> min_probe_duration;
-  // Delta time between sent bursts of packets in a probe.
-  FieldTrialParameter<TimeDelta> min_probe_delta;
-  FieldTrialParameter<double> loss_limited_probe_scale;
-  // Don't send a probe if min(estimate, network state estimate) is larger than
-  // this fraction of the set max or max allocated bitrate.
-  FieldTrialParameter<double> skip_if_estimate_larger_than_fraction_of_max;
-  // Scale factor of the max allocated bitrate. Used when deciding if a probe
-  // can be skiped due to that the estimate is already high enough.
-  FieldTrialParameter<double> skip_probe_max_allocated_scale;
-};
 
 // Reason that bandwidth estimate is limited. Bandwidth estimate can be limited
 // by either delay based bwe, or loss based bwe when it increases/decreases the
 // estimate.
 enum class BandwidthLimitedCause : int {
-  kLossLimitedBweIncreasing = 0,
   kLossLimitedBwe = 1,
   kDelayBasedLimited = 2,
   kDelayBasedLimitedDelayIncreased = 3,
@@ -110,8 +40,7 @@ enum class BandwidthLimitedCause : int {
 // bitrate is adjusted by an application.
 class ProbeController {
  public:
-  explicit ProbeController(const FieldTrialsView* key_value_config,
-                           RtcEventLog* event_log);
+  explicit ProbeController(RtcEventLog* event_log);
   ~ProbeController();
 
   ProbeController(const ProbeController&) = delete;
@@ -152,8 +81,6 @@ class ProbeController {
   ABSL_MUST_USE_RESULT std::vector<ProbeClusterConfig> RequestProbe(
       Timestamp at_time);
 
-  void SetNetworkStateEstimate(NetworkStateEstimate estimate);
-
   // Resets the ProbeController to a state equivalent to as if it was just
   // created EXCEPT for configuration settings like
   // `enable_periodic_alr_probing_` `network_available_` and
@@ -181,7 +108,6 @@ class ProbeController {
       std::vector<DataRate> bitrates_to_probe,
       bool probe_further);
   bool TimeForAlrProbe(Timestamp at_time) const;
-  bool TimeForNetworkStateProbe(Timestamp at_time) const;
   bool TimeForNextRepeatedInitialProbe(Timestamp at_time) const;
   ProbeClusterConfig CreateProbeClusterConfig(Timestamp at_time,
                                               DataRate bitrate);
@@ -195,7 +121,6 @@ class ProbeController {
   DataRate min_bitrate_to_probe_further_ = DataRate::PlusInfinity();
   Timestamp time_last_probing_initiated_ = Timestamp::MinusInfinity();
   DataRate estimated_bitrate_ = DataRate::Zero();
-  std::optional<NetworkStateEstimate> network_estimate_;
   DataRate start_bitrate_ = DataRate::Zero();
   DataRate max_bitrate_ = DataRate::PlusInfinity();
   Timestamp last_bwe_drop_probing_time_ = Timestamp::Zero();
@@ -206,12 +131,9 @@ class ProbeController {
   DataRate bitrate_before_last_large_drop_ = DataRate::Zero();
   DataRate max_total_allocated_bitrate_ = DataRate::Zero();
 
-  const bool in_rapid_recovery_experiment_;
   RtcEventLog* event_log_;
 
   int32_t next_probe_cluster_id_ = 1;
-
-  ProbeControllerConfig config_;
 };
 
 }  // namespace webrtc

@@ -50,48 +50,4 @@ std::string EncodeBlobs(const std::vector<std::string>& blobs) {
   return result;
 }
 
-std::vector<absl::string_view> DecodeBlobs(absl::string_view encoded_blobs,
-                                           size_t num_of_blobs) {
-  if (encoded_blobs.empty()) {
-    RTC_LOG(LS_WARNING) << "Corrupt input; empty input.";
-    return std::vector<absl::string_view>();
-  }
-
-  if (num_of_blobs == 0u) {
-    RTC_LOG(LS_WARNING)
-        << "Corrupt input; number of blobs must be greater than 0.";
-    return std::vector<absl::string_view>();
-  }
-
-  // Read the lengths of all blobs.
-  std::vector<uint64_t> lengths(num_of_blobs);
-  for (size_t i = 0; i < num_of_blobs; ++i) {
-    bool success = false;
-    std::tie(success, encoded_blobs) = DecodeVarInt(encoded_blobs, &lengths[i]);
-    if (!success) {
-      RTC_LOG(LS_WARNING) << "Corrupt input; varint decoding failed.";
-      return std::vector<absl::string_view>();
-    }
-  }
-
-  // Read the blobs themselves.
-  std::vector<absl::string_view> blobs(num_of_blobs);
-  for (size_t i = 0; i < num_of_blobs; ++i) {
-    if (lengths[i] > encoded_blobs.length()) {
-      RTC_LOG(LS_WARNING) << "Corrupt input; blob sizes exceed input size.";
-      return std::vector<absl::string_view>();
-    }
-
-    blobs[i] = encoded_blobs.substr(0, lengths[i]);
-    encoded_blobs = encoded_blobs.substr(lengths[i]);
-  }
-
-  if (!encoded_blobs.empty()) {
-    RTC_LOG(LS_WARNING) << "Corrupt input; unrecognized trailer.";
-    return std::vector<absl::string_view>();
-  }
-
-  return blobs;
-}
-
 }  // namespace webrtc

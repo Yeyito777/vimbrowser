@@ -164,12 +164,6 @@ std::optional<uint32_t> ModuleRtpRtcpImpl2::RtxSsrc() const {
   return rtp_sender_ ? rtp_sender_->packet_generator.RtxSsrc() : std::nullopt;
 }
 
-std::optional<uint32_t> ModuleRtpRtcpImpl2::FlexfecSsrc() const {
-  if (rtp_sender_) {
-    return rtp_sender_->packet_generator.FlexfecSsrc();
-  }
-  return std::nullopt;
-}
 
 void ModuleRtpRtcpImpl2::IncomingRtcpPacket(
     std::span<const uint8_t> rtcp_packet) {
@@ -376,12 +370,7 @@ bool ModuleRtpRtcpImpl2::CanSendPacket(const RtpPacketToSend& packet) const {
 
 void ModuleRtpRtcpImpl2::AssignSequenceNumber(RtpPacketToSend& packet) {
   RTC_DCHECK_RUN_ON(&rtp_sender_->sequencing_checker);
-  bool is_flexfec =
-      packet.packet_type() == RtpPacketMediaType::kForwardErrorCorrection &&
-      packet.Ssrc() == rtp_sender_->packet_generator.FlexfecSsrc();
-  if (!is_flexfec) {
-    rtp_sender_->sequencer.Sequence(packet);
-  }
+  rtp_sender_->sequencer.Sequence(packet);
 }
 
 void ModuleRtpRtcpImpl2::SendPacket(std::unique_ptr<RtpPacketToSend> packet,
@@ -419,13 +408,6 @@ ModuleRtpRtcpImpl2::FetchFecPackets() {
   RTC_DCHECK(rtp_sender_);
   RTC_DCHECK_RUN_ON(&rtp_sender_->sequencing_checker);
   return rtp_sender_->packet_sender.FetchFecPackets();
-}
-
-void ModuleRtpRtcpImpl2::OnAbortedRetransmissions(
-    std::span<const uint16_t> sequence_numbers) {
-  RTC_DCHECK(rtp_sender_);
-  RTC_DCHECK_RUN_ON(&rtp_sender_->sequencing_checker);
-  rtp_sender_->packet_sender.OnAbortedRetransmissions(sequence_numbers);
 }
 
 void ModuleRtpRtcpImpl2::OnPacketsAcknowledged(

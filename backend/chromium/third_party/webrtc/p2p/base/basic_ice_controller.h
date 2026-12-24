@@ -29,7 +29,6 @@
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/p2p_constants.h"
-#include "p2p/base/p2p_transport_channel_ice_field_trials.h"
 #include "p2p/base/transport_description.h"
 #include "rtc_base/network.h"
 #include "rtc_base/network_constants.h"
@@ -147,8 +146,6 @@ class BasicIceController : public IceControllerInterface {
                          std::optional<int64_t> receiving_unchanged_threshold,
                          bool* missed_receiving_unchanged_threshold) const;
 
-  SwitchResult HandleInitialSelectDampening(IceSwitchReason reason,
-                                            const Connection* new_connection);
 
   const Environment env_;
   std::function<IceTransportStateInternal()> ice_transport_state_func_;
@@ -156,7 +153,6 @@ class BasicIceController : public IceControllerInterface {
   std::function<bool(const Connection*)> is_connection_pruned_func_;
 
   IceConfig config_;
-  const IceFieldTrials* field_trials_;
 
   // `connections_` is a sorted list with the first one always be the
   // `selected_connection_` when it's not nullptr. The combination of
@@ -168,8 +164,6 @@ class BasicIceController : public IceControllerInterface {
   std::set<const Connection*> pinged_connections_;
   std::set<const Connection*> unpinged_connections_;
 
-  // Timestamp for when we got the first selectable connection.
-  std::optional<Timestamp> initial_select_timestamp_;
 };
 
 }  //  namespace webrtc

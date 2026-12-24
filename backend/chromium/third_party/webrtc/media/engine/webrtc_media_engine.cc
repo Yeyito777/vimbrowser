@@ -83,17 +83,10 @@ std::vector<RtpExtension> FilterRtpExtensions(
                     });
     result.erase(it, result.end());
 
-    // Keep just the highest priority extension of any in the following lists.
-    if (trials.IsEnabled("WebRTC-FilterAbsSendTimeExtension")) {
-      static const char* const kBweExtensionPriorities[] = {
-          RtpExtension::kTransportSequenceNumberUri,
-          RtpExtension::kAbsSendTimeUri, RtpExtension::kTimestampOffsetUri};
-      DiscardRedundantExtensions(&result, kBweExtensionPriorities);
-    } else {
-      static const char* const kBweExtensionPriorities[] = {
-          RtpExtension::kAbsSendTimeUri, RtpExtension::kTimestampOffsetUri};
-      DiscardRedundantExtensions(&result, kBweExtensionPriorities);
-    }
+    // Keep just the highest priority extension of the following list.
+    static const char* const kBweExtensionPriorities[] = {
+        RtpExtension::kAbsSendTimeUri, RtpExtension::kTimestampOffsetUri};
+    DiscardRedundantExtensions(&result, kBweExtensionPriorities);
   }
   return result;
 }

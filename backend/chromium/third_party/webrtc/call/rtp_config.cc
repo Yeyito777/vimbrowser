@@ -98,9 +98,6 @@ RtpConfig::RtpConfig() = default;
 RtpConfig::RtpConfig(const RtpConfig&) = default;
 RtpConfig::~RtpConfig() = default;
 
-RtpConfig::Flexfec::Flexfec() = default;
-RtpConfig::Flexfec::Flexfec(const Flexfec&) = default;
-RtpConfig::Flexfec::~Flexfec() = default;
 
 std::string RtpConfig::ToString() const {
   char buf[2 * 1024];
@@ -146,16 +143,6 @@ std::string RtpConfig::ToString() const {
   }
   ss << ']';
 
-  ss << ", flexfec: {payload_type: " << flexfec.payload_type;
-  ss << ", ssrc: " << flexfec.ssrc;
-  ss << ", protected_media_ssrcs: [";
-  for (size_t i = 0; i < flexfec.protected_media_ssrcs.size(); ++i) {
-    ss << flexfec.protected_media_ssrcs[i];
-    if (i != flexfec.protected_media_ssrcs.size() - 1)
-      ss << ", ";
-  }
-  ss << "]}";
-
   ss << ", rtx: " << rtx.ToString();
   ss << ", c_name: " << c_name;
   ss << '}';
@@ -190,10 +177,6 @@ bool RtpConfig::IsRtxSsrc(uint32_t ssrc) const {
   return absl::c_linear_search(rtx.ssrcs, ssrc);
 }
 
-bool RtpConfig::IsFlexfecSsrc(uint32_t ssrc) const {
-  return flexfec.payload_type != -1 && ssrc == flexfec.ssrc;
-}
-
 std::optional<uint32_t> RtpConfig::GetRtxSsrcAssociatedWithMediaSsrc(
     uint32_t media_ssrc) const {
   RTC_DCHECK(IsMediaSsrc(media_ssrc));
@@ -210,22 +193,6 @@ uint32_t RtpConfig::GetMediaSsrcAssociatedWithRtxSsrc(uint32_t rtx_ssrc) const {
   // If we use RTX there MUST be an association ssrcs[i] <-> rtx.ssrcs[i].
   RTC_DCHECK_EQ(ssrcs.size(), rtx.ssrcs.size());
   return FindAssociatedSsrc(rtx_ssrc, rtx.ssrcs, ssrcs);
-}
-
-uint32_t RtpConfig::GetMediaSsrcAssociatedWithFlexfecSsrc(
-    uint32_t flexfec_ssrc) const {
-  RTC_DCHECK(IsFlexfecSsrc(flexfec_ssrc));
-  // If we use FlexFEC there MUST be an associated media ssrc.
-  //
-  // TODO(brandtr/hbos): The current implementation only supports an association
-  // with a single media ssrc. If multiple ssrcs are to be supported in the
-  // future, in order not to break GetStats()'s packet and byte counters, we
-  // must be able to tell how many packets and bytes have contributed to which
-  // SSRC.
-  RTC_DCHECK_EQ(1u, flexfec.protected_media_ssrcs.size());
-  uint32_t media_ssrc = flexfec.protected_media_ssrcs[0];
-  RTC_DCHECK(IsMediaSsrc(media_ssrc));
-  return media_ssrc;
 }
 
 std::optional<std::string> RtpConfig::GetRidForSsrc(uint32_t ssrc) const {

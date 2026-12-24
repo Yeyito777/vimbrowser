@@ -30,8 +30,6 @@ const char* StreamTypeToString(VideoSendStream::StreamStats::StreamType type) {
       return "media";
     case VideoSendStream::StreamStats::StreamType::kRtx:
       return "rtx";
-    case VideoSendStream::StreamStats::StreamType::kFlexfec:
-      return "flexfec";
   }
   RTC_CHECK_NOTREACHED();
 }

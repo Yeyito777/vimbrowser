@@ -21,32 +21,46 @@
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
-#include "modules/congestion_controller/goog_cc/acknowledged_bitrate_estimator_interface.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
 
-RobustThroughputEstimator::RobustThroughputEstimator(
-    const RobustThroughputEstimatorSettings& settings)
-    : settings_(settings),
-      latest_discarded_send_time_(Timestamp::MinusInfinity()) {
-  RTC_DCHECK(settings.enabled);
-}
+namespace {
+
+// The estimator keeps the smallest window containing at least kWindowPackets
+// and at least the packets received during the last kMinWindowDuration.
+// (This means that it may store more than kWindowPackets at high bitrates, and
+// a longer duration than kMinWindowDuration at low bitrates.)
+// However, it will never store more than kMaxWindowPackets (for performance
+// reasons), and never longer than kMaxWindowDuration (to avoid very old packets
+// influencing the estimate for example when sending is paused).
+constexpr size_t kWindowPackets = 20;
+constexpr size_t kMaxWindowPackets = 500;
+constexpr TimeDelta kMinWindowDuration = TimeDelta::Seconds(1);
+constexpr TimeDelta kMaxWindowDuration = TimeDelta::Seconds(5);
+
+// The estimator window requires at least this many packets to produce an
+// estimate.
+constexpr size_t kRequiredPackets = 10;
+
+}  // namespace
+
+RobustThroughputEstimator::RobustThroughputEstimator() = default;
 
 RobustThroughputEstimator::~RobustThroughputEstimator() {}
 
 bool RobustThroughputEstimator::FirstPacketOutsideWindow() {
   if (window_.empty())
     return false;
-  if (window_.size() > settings_.max_window_packets)
+  if (window_.size() > kMaxWindowPackets)
     return true;
   TimeDelta current_window_duration =
       window_.back().receive_time - window_.front().receive_time;
-  if (current_window_duration > settings_.max_window_duration)
+  if (current_window_duration > kMaxWindowDuration)
     return true;
-  if (window_.size() > settings_.window_packets &&
-      current_window_duration > settings_.min_window_duration) {
+  if (window_.size() > kWindowPackets &&
+      current_window_duration > kMinWindowDuration) {
     return true;
   }
   return false;
@@ -70,9 +84,6 @@ void RobustThroughputEstimator::IncomingPacketFeedbackVector(
 
     // Insert the new packet.
     window_.push_back(packet);
-    window_.back().sent_packet.prior_unacked_data =
-        window_.back().sent_packet.prior_unacked_data *
-        settings_.unacked_weight;
     // In most cases, receive timestamps should already be in order, but in the
     // rare case where feedback packets have been reordered, we do some swaps to
     // ensure that the window is sorted.
@@ -101,7 +112,7 @@ void RobustThroughputEstimator::IncomingPacketFeedbackVector(
 }
 
 std::optional<DataRate> RobustThroughputEstimator::bitrate() const {
-  if (window_.empty() || window_.size() < settings_.required_packets)
+  if (window_.empty() || window_.size() < kRequiredPackets)
     return std::nullopt;
 
   TimeDelta largest_recv_gap(TimeDelta::Zero());
@@ -187,7 +198,7 @@ std::optional<DataRate> RobustThroughputEstimator::bitrate() const {
                             largest_recv_gap + second_largest_recv_gap;
   recv_duration = std::max(recv_duration, TimeDelta::Millis(1));
 
-  if (num_sent_packets_in_window < settings_.required_packets) {
+  if (num_sent_packets_in_window < kRequiredPackets) {
     // Too few send times to calculate a reliable send rate.
     return recv_size / recv_duration;
   }

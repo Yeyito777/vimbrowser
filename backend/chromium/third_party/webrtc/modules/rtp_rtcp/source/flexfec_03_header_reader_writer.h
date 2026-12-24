@@ -67,21 +67,6 @@ class Flexfec03HeaderReader : public FecHeaderReader {
       ForwardErrorCorrection::ReceivedFecPacket* fec_packet) const override;
 };
 
-class Flexfec03HeaderWriter : public FecHeaderWriter {
- public:
-  Flexfec03HeaderWriter();
-  ~Flexfec03HeaderWriter() override;
-
-  size_t MinPacketMaskSize(const uint8_t* packet_mask,
-                           size_t packet_mask_size) const override;
-
-  size_t FecHeaderSize(size_t packet_mask_row_size) const override;
-
-  void FinalizeFecHeader(
-      std::span<const ProtectedStream> protected_streams,
-      ForwardErrorCorrection::Packet& fec_packet) const override;
-};
-
 }  // namespace webrtc
 
 #endif  // MODULES_RTP_RTCP_SOURCE_FLEXFEC_03_HEADER_READER_WRITER_H_

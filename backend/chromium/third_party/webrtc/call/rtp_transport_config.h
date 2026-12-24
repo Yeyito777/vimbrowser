@@ -13,9 +13,7 @@
 
 
 #include "api/environment/environment.h"
-#include "api/network_state_predictor.h"
 #include "api/transport/bitrate_settings.h"
-#include "api/transport/network_control.h"
 #include "api/transport/network_types.h"
 #include "api/units/time_delta.h"
 
@@ -27,13 +25,6 @@ struct RtpTransportConfig {
   // Bitrate config used until valid bitrate estimates are calculated. Also
   // used to cap total bitrate used. This comes from the remote connection.
   BitrateConstraints bitrate_config;
-
-  // NetworkStatePredictor to use for this call.
-  NetworkStatePredictorFactoryInterface* network_state_predictor_factory =
-      nullptr;
-
-  // Network controller factory to use for this call.
-  NetworkControllerFactoryInterface* network_controller_factory = nullptr;
 
   // Time window used for calculating how send packets are paced.
   TimeDelta default_pacing_time_window = PacerConfig::kDefaultTimeInterval;

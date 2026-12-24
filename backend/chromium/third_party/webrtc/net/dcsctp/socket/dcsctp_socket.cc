@@ -336,34 +336,6 @@ void DcSctpSocket::Connect() {
   RTC_DCHECK(IsConsistent());
 }
 
-std::vector<uint8_t> DcSctpSocket::GenerateConnectionToken(
-    const DcSctpOptions& options,
-    std::function<uint32_t(uint32_t low, uint32_t high)> get_random_uint32) {
-  std::vector<uint8_t> data;
-
-  VerificationTag verification_tag = VerificationTag(
-      get_random_uint32(kMinVerificationTag, kMaxVerificationTag));
-  TSN initial_tsn = TSN(get_random_uint32(kMinInitialTsn, kMaxInitialTsn));
-
-  RTC_DLOG(LS_INFO) << webrtc::StringFormat(
-      "Generating sctp-init. my_verification_tag=%08x, my_initial_tsn=%u",
-      *verification_tag, *initial_tsn);
-
-  Parameters::Builder params_builder;
-  AddCapabilityParameters(
-      options, /*support_zero_checksum=*/
-      options.zero_checksum_alternate_error_detection_method !=
-          ZeroChecksumAlternateErrorDetectionMethod::None(),
-      params_builder);
-  InitChunk init(verification_tag, options.max_receiver_window_buffer_size,
-                 options.announced_maximum_outgoing_streams,
-                 options.announced_maximum_incoming_streams, initial_tsn,
-                 params_builder.Build());
-  init.SerializeTo(data);
-
-  return data;
-}
-
 bool DcSctpSocket::ConnectWithConnectionToken(
     webrtc::ArrayView<const uint8_t> my_data,
     webrtc::ArrayView<const uint8_t> peer_data) {

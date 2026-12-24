@@ -12,16 +12,11 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
-#include <limits>
 #include <memory>
 #include <optional>
-#include <string>
 #include <utility>
 
-#include "api/field_trials_view.h"
 #include "api/rtc_event_log/rtc_event_log.h"
-#include "api/transport/bandwidth_usage.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
@@ -30,7 +25,6 @@
 #include "modules/congestion_controller/goog_cc/loss_based_bwe_v2.h"
 #include "modules/remote_bitrate_estimator/include/bwe_defines.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/metrics.h"
 
@@ -47,9 +41,15 @@ constexpr TimeDelta kRtcEventLogPeriod = TimeDelta::Millis(5000);
 // Expecting that RTCP feedback is sent uniformly within [0.5, 1.5]s intervals.
 constexpr TimeDelta kMaxRtcpFeedbackInterval = TimeDelta::Millis(5000);
 
-constexpr float kDefaultLowLossThreshold = 0.02f;
-constexpr float kDefaultHighLossThreshold = 0.1f;
-constexpr DataRate kDefaultBitrateThreshold = DataRate::Zero();
+constexpr float kLowLossThreshold = 0.02f;
+constexpr float kHighLossThreshold = 0.1f;
+
+// When the round-trip time is above the limit, the rate drops to kRttDropFraction
+// of itself every kRttDropInterval, down to the floor.
+constexpr TimeDelta kRttLimit = TimeDelta::Seconds(3);
+constexpr double kRttDropFraction = 0.8;
+constexpr TimeDelta kRttDropInterval = TimeDelta::Seconds(1);
+constexpr DataRate kRttDropFloor = DataRate::KilobitsPerSec(5);
 
 struct UmaRampUpMetric {
   const char* metric_name;
@@ -65,70 +65,14 @@ const UmaRampUpMetric kUmaRampupMetrics[] = {
 const size_t kNumUmaRampupMetrics =
     sizeof(kUmaRampupMetrics) / sizeof(kUmaRampupMetrics[0]);
 
-const char kBweLosExperiment[] = "WebRTC-BweLossExperiment";
-
-bool BweLossExperimentIsEnabled(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled(kBweLosExperiment);
-}
-
-bool ReadBweLossExperimentParameters(const FieldTrialsView& field_trials,
-                                     float* low_loss_threshold,
-                                     float* high_loss_threshold,
-                                     uint32_t* bitrate_threshold_kbps) {
-  RTC_DCHECK(low_loss_threshold);
-  RTC_DCHECK(high_loss_threshold);
-  RTC_DCHECK(bitrate_threshold_kbps);
-  std::string experiment_string = field_trials.Lookup(kBweLosExperiment);
-  int parsed_values =
-      sscanf(experiment_string.c_str(), "Enabled-%f,%f,%u", low_loss_threshold,
-             high_loss_threshold, bitrate_threshold_kbps);
-  if (parsed_values == 3) {
-    RTC_CHECK_GT(*low_loss_threshold, 0.0f)
-        << "Loss threshold must be greater than 0.";
-    RTC_CHECK_LE(*low_loss_threshold, 1.0f)
-        << "Loss threshold must be less than or equal to 1.";
-    RTC_CHECK_GT(*high_loss_threshold, 0.0f)
-        << "Loss threshold must be greater than 0.";
-    RTC_CHECK_LE(*high_loss_threshold, 1.0f)
-        << "Loss threshold must be less than or equal to 1.";
-    RTC_CHECK_LE(*low_loss_threshold, *high_loss_threshold)
-        << "The low loss threshold must be less than or equal to the high loss "
-           "threshold.";
-    RTC_CHECK_GE(*bitrate_threshold_kbps, 0)
-        << "Bitrate threshold can't be negative.";
-    RTC_CHECK_LT(*bitrate_threshold_kbps,
-                 std::numeric_limits<int>::max() / 1000)
-        << "Bitrate must be smaller enough to avoid overflows.";
-    return true;
-  }
-  RTC_LOG(LS_WARNING) << "Failed to parse parameters for BweLossExperiment "
-                         "experiment from field trial string. Using default.";
-  *low_loss_threshold = kDefaultLowLossThreshold;
-  *high_loss_threshold = kDefaultHighLossThreshold;
-  *bitrate_threshold_kbps = kDefaultBitrateThreshold.kbps();
-  return false;
-}
 }  // namespace
 
-RttBasedBackoff::RttBasedBackoff(const FieldTrialsView& key_value_config)
-    : disabled_("Disabled"),
-      configured_limit_("limit", TimeDelta::Seconds(3)),
-      drop_fraction_("fraction", 0.8),
-      drop_interval_("interval", TimeDelta::Seconds(1)),
-      bandwidth_floor_("floor", DataRate::KilobitsPerSec(5)),
-      rtt_limit_(TimeDelta::PlusInfinity()),
-      // By initializing this to plus infinity, we make sure that we never
-      // trigger rtt backoff unless packet feedback is enabled.
-      last_propagation_rtt_update_(Timestamp::PlusInfinity()),
+RttBasedBackoff::RttBasedBackoff()
+    // By initializing this to plus infinity, we make sure that we never
+    // trigger rtt backoff unless packet feedback is enabled.
+    : last_propagation_rtt_update_(Timestamp::PlusInfinity()),
       last_propagation_rtt_(TimeDelta::Zero()),
-      last_packet_sent_(Timestamp::MinusInfinity()) {
-  ParseFieldTrial({&disabled_, &configured_limit_, &drop_fraction_,
-                   &drop_interval_, &bandwidth_floor_},
-                  key_value_config.Lookup("WebRTC-Bwe-MaxRttLimit"));
-  if (!disabled_) {
-    rtt_limit_ = configured_limit_.Get();
-  }
-}
+      last_packet_sent_(Timestamp::MinusInfinity()) {}
 
 void RttBasedBackoff::UpdatePropagationRtt(Timestamp at_time,
                                            TimeDelta propagation_rtt) {
@@ -137,7 +81,7 @@ void RttBasedBackoff::UpdatePropagationRtt(Timestamp at_time,
 }
 
 bool RttBasedBackoff::IsRttAboveLimit() const {
-  return CorrectedRtt() > rtt_limit_;
+  return CorrectedRtt() > kRttLimit;
 }
 
 TimeDelta RttBasedBackoff::CorrectedRtt() const {
@@ -150,11 +94,8 @@ TimeDelta RttBasedBackoff::CorrectedRtt() const {
 RttBasedBackoff::~RttBasedBackoff() = default;
 
 SendSideBandwidthEstimation::SendSideBandwidthEstimation(
-    const FieldTrialsView* key_value_config,
     RtcEventLog* event_log)
-    : key_value_config_(key_value_config),
-      rtt_backoff_(*key_value_config),
-      lost_packets_since_last_loss_update_(0),
+    : lost_packets_since_last_loss_update_(0),
       expected_packets_since_last_loss_update_(0),
       current_target_(DataRate::Zero()),
       last_logged_target_(DataRate::Zero()),
@@ -178,30 +119,11 @@ SendSideBandwidthEstimation::SendSideBandwidthEstimation(
       rampup_uma_stats_updated_(kNumUmaRampupMetrics, false),
       event_log_(event_log),
       last_rtc_event_log_(Timestamp::MinusInfinity()),
-      low_loss_threshold_(kDefaultLowLossThreshold),
-      high_loss_threshold_(kDefaultHighLossThreshold),
-      bitrate_threshold_(kDefaultBitrateThreshold),
-      loss_based_bandwidth_estimator_v2_(new LossBasedBweV2(key_value_config)),
-      loss_based_state_(LossBasedState::kDelayBasedEstimate),
-      disable_receiver_limit_caps_only_("Disabled") {
+      loss_based_bandwidth_estimator_v2_(new LossBasedBweV2()),
+      loss_based_state_(LossBasedState::kDelayBasedEstimate) {
   RTC_DCHECK(event_log);
-  if (BweLossExperimentIsEnabled(*key_value_config_)) {
-    uint32_t bitrate_threshold_kbps;
-    if (ReadBweLossExperimentParameters(
-            *key_value_config_, &low_loss_threshold_, &high_loss_threshold_,
-            &bitrate_threshold_kbps)) {
-      RTC_LOG(LS_INFO) << "Enabled BweLossExperiment with parameters "
-                       << low_loss_threshold_ << ", " << high_loss_threshold_
-                       << ", " << bitrate_threshold_kbps;
-      bitrate_threshold_ = DataRate::KilobitsPerSec(bitrate_threshold_kbps);
-    }
-  }
-  ParseFieldTrial({&disable_receiver_limit_caps_only_},
-                  key_value_config->Lookup("WebRTC-Bwe-ReceiverLimitCapsOnly"));
-  if (LossBasedBandwidthEstimatorV2Enabled()) {
-    loss_based_bandwidth_estimator_v2_->SetMinMaxBitrate(
-        min_bitrate_configured_, max_bitrate_configured_);
-  }
+  loss_based_bandwidth_estimator_v2_->SetMinMaxBitrate(min_bitrate_configured_,
+                                                       max_bitrate_configured_);
 }
 
 SendSideBandwidthEstimation::~SendSideBandwidthEstimation() {}
@@ -228,11 +150,7 @@ void SendSideBandwidthEstimation::OnRouteChange() {
   uma_update_state_ = kNoUpdate;
   uma_rtt_state_ = kNoUpdate;
   last_rtc_event_log_ = Timestamp::MinusInfinity();
-  if (LossBasedBandwidthEstimatorV2Enabled() &&
-      loss_based_bandwidth_estimator_v2_->UseInStartPhase()) {
-    loss_based_bandwidth_estimator_v2_.reset(
-        new LossBasedBweV2(key_value_config_));
-  }
+  loss_based_bandwidth_estimator_v2_ = std::make_unique<LossBasedBweV2>();
 }
 
 void SendSideBandwidthEstimation::SetBitrates(
@@ -275,10 +193,8 @@ int SendSideBandwidthEstimation::GetMinBitrate() const {
 }
 
 DataRate SendSideBandwidthEstimation::target_rate() const {
-  DataRate target = current_target_;
-  if (!disable_receiver_limit_caps_only_)
-    target = std::min(target, receiver_limit_);
-  return std::max(min_bitrate_configured_, target);
+  return std::max(min_bitrate_configured_,
+                  std::min(current_target_, receiver_limit_));
 }
 
 LossBasedState SendSideBandwidthEstimation::loss_based_state() const {
@@ -306,13 +222,8 @@ void SendSideBandwidthEstimation::UpdateDelayBasedEstimate(Timestamp at_time,
 }
 
 void SendSideBandwidthEstimation::SetAcknowledgedRate(
-    std::optional<DataRate> acknowledged_rate,
-    Timestamp at_time) {
-  acknowledged_rate_ = acknowledged_rate;
-  if (!acknowledged_rate.has_value()) {
-    return;
-  }
-  if (LossBasedBandwidthEstimatorV2Enabled()) {
+    std::optional<DataRate> acknowledged_rate) {
+  if (acknowledged_rate.has_value()) {
     loss_based_bandwidth_estimator_v2_->SetAcknowledgedBitrate(
         *acknowledged_rate);
   }
@@ -320,14 +231,10 @@ void SendSideBandwidthEstimation::SetAcknowledgedRate(
 
 void SendSideBandwidthEstimation::UpdateLossBasedEstimator(
     const TransportPacketsFeedback& report,
-    BandwidthUsage /* delay_detector_state */,
-    std::optional<DataRate> /* probe_bitrate */,
     bool in_alr) {
-  if (LossBasedBandwidthEstimatorV2Enabled()) {
-    loss_based_bandwidth_estimator_v2_->UpdateBandwidthEstimate(
-        report.packet_feedbacks, delay_based_limit_, in_alr);
-    UpdateEstimate(report.feedback_time);
-  }
+  loss_based_bandwidth_estimator_v2_->UpdateBandwidthEstimate(
+      report.packet_feedbacks, delay_based_limit_, in_alr);
+  UpdateEstimate(report.feedback_time);
 }
 
 void SendSideBandwidthEstimation::UpdatePacketsLost(int64_t packets_lost,
@@ -412,12 +319,11 @@ void SendSideBandwidthEstimation::UpdateRtt(TimeDelta rtt, Timestamp at_time) {
 
 void SendSideBandwidthEstimation::UpdateEstimate(Timestamp at_time) {
   if (rtt_backoff_.IsRttAboveLimit()) {
-    if (at_time - time_last_decrease_ >= rtt_backoff_.drop_interval_ &&
-        current_target_ > rtt_backoff_.bandwidth_floor_) {
+    if (at_time - time_last_decrease_ >= kRttDropInterval &&
+        current_target_ > kRttDropFloor) {
       time_last_decrease_ = at_time;
       DataRate new_bitrate =
-          std::max(current_target_ * rtt_backoff_.drop_fraction_,
-                   rtt_backoff_.bandwidth_floor_.Get());
+          std::max(current_target_ * kRttDropFraction, kRttDropFloor);
       UpdateTargetBitrate(new_bitrate, at_time);
       return;
     }
@@ -429,7 +335,7 @@ void SendSideBandwidthEstimation::UpdateEstimate(Timestamp at_time) {
   // We trust the REMB and/or delay-based estimate during the first 2 seconds if
   // we haven't had any packet loss reported, to allow startup bitrate probing.
   if (last_fraction_loss_ == 0 && IsInStartPhase(at_time) &&
-      !loss_based_bandwidth_estimator_v2_->ReadyToUseInStartPhase()) {
+      !loss_based_bandwidth_estimator_v2_->IsReady()) {
     DataRate new_bitrate = current_target_;
     // TODO(srte): We should not allow the new_bitrate to be larger than the
     // receiver limit here.
@@ -447,7 +353,7 @@ void SendSideBandwidthEstimation::UpdateEstimate(Timestamp at_time) {
   }
   UpdateMinHistory(at_time);
 
-  if (LossBasedBandwidthEstimatorV2ReadyForUse()) {
+  if (loss_based_bandwidth_estimator_v2_->IsReady()) {
     LossBasedBweV2::Result result =
         loss_based_bandwidth_estimator_v2_->GetLossBasedResult();
     loss_based_state_ = result.state;
@@ -464,12 +370,8 @@ void SendSideBandwidthEstimation::UpdateEstimate(Timestamp at_time) {
 
   TimeDelta time_since_loss_packet_report = at_time - last_loss_packet_report_;
   if (time_since_loss_packet_report < 1.2 * kMaxRtcpFeedbackInterval) {
-    // We only care about loss above a given bitrate threshold.
     float loss = last_fraction_loss_ / 256.0f;
-    // We only make decisions based on loss when the bitrate is above a
-    // threshold. This is a crude way of handling loss which is uncorrelated
-    // to congestion.
-    if (current_target_ < bitrate_threshold_ || loss <= low_loss_threshold_) {
+    if (loss <= kLowLossThreshold) {
       // Loss < 2%: Increase rate by 8% of the min bitrate in the last
       // kBweIncreaseInterval.
       // Note that by remembering the bitrate over the last second one can
@@ -489,8 +391,8 @@ void SendSideBandwidthEstimation::UpdateEstimate(Timestamp at_time) {
       new_bitrate += DataRate::BitsPerSec(1000);
       UpdateTargetBitrate(new_bitrate, at_time);
       return;
-    } else if (current_target_ > bitrate_threshold_) {
-      if (loss <= high_loss_threshold_) {
+    } else if (current_target_ > DataRate::Zero()) {
+      if (loss <= kHighLossThreshold) {
         // Loss between 2% - 10%: Do nothing.
       } else {
         // Loss > 10%: Limit the rate decreases to once a kBweDecreaseInterval
@@ -555,10 +457,7 @@ void SendSideBandwidthEstimation::UpdateMinHistory(Timestamp at_time) {
 }
 
 DataRate SendSideBandwidthEstimation::GetUpperLimit() const {
-  DataRate upper_limit = delay_based_limit_;
-  if (disable_receiver_limit_caps_only_)
-    upper_limit = std::min(upper_limit, receiver_limit_);
-  return std::min(upper_limit, max_bitrate_configured_);
+  return std::min(delay_based_limit_, max_bitrate_configured_);
 }
 
 void SendSideBandwidthEstimation::MaybeLogLowBitrateWarning(DataRate bitrate,
@@ -597,15 +496,6 @@ void SendSideBandwidthEstimation::UpdateTargetBitrate(DataRate new_bitrate,
 
 void SendSideBandwidthEstimation::ApplyTargetLimits(Timestamp at_time) {
   UpdateTargetBitrate(current_target_, at_time);
-}
-
-bool SendSideBandwidthEstimation::LossBasedBandwidthEstimatorV2Enabled() const {
-  return loss_based_bandwidth_estimator_v2_->IsEnabled();
-}
-
-bool SendSideBandwidthEstimation::LossBasedBandwidthEstimatorV2ReadyForUse()
-    const {
-  return loss_based_bandwidth_estimator_v2_->IsReady();
 }
 
 }  // namespace webrtc

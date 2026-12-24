@@ -26,7 +26,6 @@
 #include "api/data_channel_interface.h"
 #include "api/dtls_transport_interface.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/priority.h"
 #include "api/rtc_error.h"
 #include "api/sctp_transport_interface.h"
@@ -208,7 +207,7 @@ bool DcSctpTransport::Start(const SctpOptions& options) {
 
   if (!socket_) {
     dcsctp::DcSctpOptions dcsctp_options =
-        CreateDcSctpOptions(options, env_.field_trials());
+        CreateDcSctpOptions(options);
     if (options.local_init.has_value()) {
       local_init_ = *options.local_init;
     }
@@ -768,8 +767,7 @@ void DcSctpTransport::MaybeConnectSocket() {
 }
 
 dcsctp::DcSctpOptions DcSctpTransport::CreateDcSctpOptions(
-    const SctpOptions& options,
-    const FieldTrialsView& field_trials) {
+    const SctpOptions& options) {
   dcsctp::DcSctpOptions dcsctp_options;
   dcsctp_options.local_port = options.local_port;
   dcsctp_options.remote_port = options.remote_port;
@@ -783,23 +781,8 @@ dcsctp::DcSctpOptions DcSctpTransport::CreateDcSctpOptions(
   dcsctp_options.announced_maximum_outgoing_streams = options.max_sctp_streams;
   // This is just set to avoid denial-of-service. Practically unlimited.
   dcsctp_options.max_send_buffer_size = std::numeric_limits<size_t>::max();
-  dcsctp_options.enable_message_interleaving =
-      field_trials.IsEnabled("WebRTC-DataChannelMessageInterleaving");
 
   return dcsctp_options;
-}
-
-std::vector<uint8_t> DcSctpTransport::GenerateConnectionToken(
-    const Environment& env) {
-  RTC_DCHECK(env.field_trials().IsEnabled("WebRTC-Sctp-Snap"))
-      << "Only implemented under field trial.";
-  Random random(env.clock().TimeInMicroseconds());
-  auto temp_factory = std::make_unique<dcsctp::DcSctpSocketFactory>();
-  return temp_factory->GenerateConnectionToken(
-      CreateDcSctpOptions({}, env.field_trials()),
-      [&random](uint32_t low, uint32_t high) {
-        return random.Rand(low, high);
-      });
 }
 
 }  // namespace webrtc

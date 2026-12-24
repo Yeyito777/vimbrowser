@@ -369,7 +369,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
   // Only construct the encrypted receiver if frame encryption is enabled.
   if (config_.crypto_options.sframe.require_frame_encryption) {
     buffered_frame_decryptor_ = std::make_unique<BufferedFrameDecryptor>(
-        this, this, env_.field_trials());
+        this, this);
     if (frame_decryptor != nullptr) {
       buffered_frame_decryptor_->SetFrameDecryptor(std::move(frame_decryptor));
     }
@@ -1024,7 +1024,7 @@ void RtpVideoStreamReceiver2::SetFrameDecryptor(
   RTC_DCHECK_RUN_ON(&packet_sequence_checker_);
   if (buffered_frame_decryptor_ == nullptr) {
     buffered_frame_decryptor_ = std::make_unique<BufferedFrameDecryptor>(
-        this, this, env_.field_trials());
+        this, this);
   }
   buffered_frame_decryptor_->SetFrameDecryptor(std::move(frame_decryptor));
 }

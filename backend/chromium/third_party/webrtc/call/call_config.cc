@@ -23,12 +23,6 @@ CallConfig::CallConfig(const Environment& env,
 RtpTransportConfig CallConfig::ExtractTransportConfig() const {
   RtpTransportConfig transport_config = {.env = env};
   transport_config.bitrate_config = bitrate_config;
-  transport_config.network_controller_factory =
-      per_call_network_controller_factory
-          ? per_call_network_controller_factory.get()
-          : network_controller_factory;
-  transport_config.network_state_predictor_factory =
-      network_state_predictor_factory;
   if (pacer_burst_interval.has_value()) {
     transport_config.default_pacing_time_window = *pacer_burst_interval;
   }

@@ -52,13 +52,10 @@
 #include "p2p/base/ice_controller_factory_interface.h"
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
-#include "p2p/base/p2p_transport_channel_ice_field_trials.h"
 #include "p2p/base/port.h"
 #include "p2p/base/port_allocator.h"
 #include "p2p/base/port_interface.h"
-#include "p2p/base/stun_dictionary.h"
 #include "p2p/base/transport_description.h"
-#include "p2p/dtls/dtls_stun_piggyback_callbacks.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
@@ -236,15 +233,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
     return ss.Release();
   }
 
-  std::optional<std::reference_wrapper<StunDictionaryWriter>>
-  GetDictionaryWriter() override {
-    return stun_dict_writer_;
-  }
-
-  void ResetDtlsStunPiggybackCallbacks() override;
-  void SetDtlsStunPiggybackCallbacks(
-      DtlsStunPiggybackCallbacks&& callbacks) override;
-
   // Returns the latest remote ICE parameters or nullptr if there are no remote
   // ICE parameters yet.
   const IceParameters* remote_ice_parameters() const {
@@ -416,7 +404,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 
   TimeDelta ComputeEstimatedDisconnectedTime(Connection* old_connection);
 
-  void ParseFieldTrials(const FieldTrialsView& field_trials);
 
   void FinishAddingRemoteCandidate(const Candidate& new_remote_candidate);
   void OnCandidateResolved(AsyncDnsResolverInterface* resolver);
@@ -427,9 +414,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   void AddRemoteCandidateWithResult(Candidate candidate,
                                     const AsyncDnsResolverResult& result);
 
-  std::unique_ptr<StunAttribute> GoogDeltaReceived(
-      const StunByteStringAttribute*);
-  void GoogDeltaAckReceived(RTCErrorOr<const StunUInt64Attribute*>);
 
   const Environment env_;
   const std::string transport_name_ RTC_GUARDED_BY(&network_thread_);
@@ -513,18 +497,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   // When was last data received on a existing connection,
   // from connection->last_data_received() that uses TimeMillis().
   Timestamp last_data_received_ = Timestamp::Zero();
-
-  // Parsed field trials.
-  IceFieldTrials ice_field_trials_;
-
-  // A dictionary of attributes that will be reflected to peer.
-  StunDictionaryWriter stun_dict_writer_;
-
-  // A dictionary that tracks attributes from peer.
-  StunDictionaryView stun_dict_view_;
-
-  // DTLS-STUN piggybacking callbacks.
-  DtlsStunPiggybackCallbacks dtls_stun_piggyback_callbacks_;
 };
 
 }  //  namespace webrtc

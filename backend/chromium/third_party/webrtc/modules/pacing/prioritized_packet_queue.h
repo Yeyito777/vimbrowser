@@ -20,7 +20,6 @@
 #include <memory>
 #include <unordered_map>
 
-#include "absl/container/inlined_vector.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
@@ -29,19 +28,9 @@
 
 namespace webrtc {
 
-// Describes how long time a packet may stay in the queue before being dropped.
-struct PacketQueueTTL {
-  TimeDelta audio_retransmission = TimeDelta::PlusInfinity();
-  TimeDelta video_retransmission = TimeDelta::PlusInfinity();
-  TimeDelta video = TimeDelta::PlusInfinity();
-};
-
 class PrioritizedPacketQueue {
  public:
-  explicit PrioritizedPacketQueue(
-      Timestamp creation_time,
-      bool prioritize_audio_retransmission = false,
-      PacketQueueTTL packet_queue_ttl = PacketQueueTTL());
+  explicit PrioritizedPacketQueue(Timestamp creation_time);
   PrioritizedPacketQueue(const PrioritizedPacketQueue&) = delete;
   PrioritizedPacketQueue& operator=(const PrioritizedPacketQueue&) = delete;
 
@@ -66,16 +55,10 @@ class PrioritizedPacketQueue {
   // Convenience method for `SizeInPackets() == 0`.
   bool Empty() const;
 
-  // Total packets in the queue per media type (RtpPacketMediaType values are
-  // used as lookup index).
-  const std::array<int, kNumMediaTypes>& SizeInPacketsPerRtpPacketMediaType()
-      const;
-
   // The enqueue time of the next packet this queue will return via the Pop()
   // method, for the given packet type. If queue has no packets, of that type,
   // returns Timestamp::MinusInfinity().
   Timestamp LeadingPacketEnqueueTime(RtpPacketMediaType type) const;
-  Timestamp LeadingPacketEnqueueTimeForRetransmission() const;
 
   // Enqueue time of the oldest packet in the queue,
   // Timestamp::MinusInfinity() if queue is empty.
@@ -98,12 +81,8 @@ class PrioritizedPacketQueue {
   // Remove any packets matching the given SSRC.
   void RemovePacketsForSsrc(uint32_t ssrc);
 
-  // Checks if the queue for the given SSRC has original (retransmissions not
-  // counted) video packets containing keyframe data.
-  bool HasKeyframePackets(uint32_t ssrc) const;
-
  private:
-  static constexpr int kNumPriorityLevels = 5;
+  static constexpr int kNumPriorityLevels = 4;
 
   class QueuedPacket {
    public:
@@ -135,14 +114,12 @@ class PrioritizedPacketQueue {
     bool IsEmpty() const;
     Timestamp LeadingPacketEnqueueTime(int priority_level) const;
     Timestamp LastEnqueueTime() const;
-    bool has_keyframe_packets() const { return num_keyframe_packets_ > 0; }
 
     std::array<std::deque<QueuedPacket>, kNumPriorityLevels> DequeueAll();
 
    private:
     std::deque<QueuedPacket> packets_[kNumPriorityLevels];
     Timestamp last_enqueue_time_;
-    int num_keyframe_packets_;
   };
 
   // Remove the packet from the internal state, e.g. queue time / size etc.
@@ -152,23 +129,12 @@ class PrioritizedPacketQueue {
   // if so move it to the lowest non-empty index.
   void MaybeUpdateTopPrioLevel();
 
-  void PurgeOldPacketsAtPriorityLevel(int prio_level, Timestamp now);
-
-  static absl::InlinedVector<TimeDelta, kNumPriorityLevels> ToTtlPerPrio(
-      PacketQueueTTL);
-
-  const bool prioritize_audio_retransmission_;
-  const absl::InlinedVector<TimeDelta, kNumPriorityLevels>
-      time_to_live_per_prio_;
-
   // Cumulative sum, over all packets, of time spent in the queue.
   TimeDelta queue_time_sum_;
   // Cumulative sum of time the queue has spent in a paused state.
   TimeDelta pause_time_sum_;
   // Total number of packets stored in this queue.
   int size_packets_;
-  // Total number of packets stored in this queue per RtpPacketMediaType.
-  std::array<int, kNumMediaTypes> size_packets_per_media_type_;
   // Sum of payload sizes for all packts stored in this queue.
   DataSize size_payload_;
   // The last time queue/pause time sums were updated.

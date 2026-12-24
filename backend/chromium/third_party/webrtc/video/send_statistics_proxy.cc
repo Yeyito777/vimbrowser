@@ -255,8 +255,6 @@ void SendStatisticsProxy::UmaSamplesContainer::InitializeBitrateCounters(
         rtx_byte_counter_.SetLast(it.second.rtp_stats.transmitted.TotalBytes(),
                                   ssrc);
         break;
-      case VideoSendStream::StreamStats::StreamType::kFlexfec:
-        break;
     }
   }
 }
@@ -771,8 +769,7 @@ void SendStatisticsProxy::UmaSamplesContainer::UpdateHistograms(
                                   rtx_bytes_per_sec_avg * 8 / 1000);
     }
   }
-  if (rtp_config.flexfec.payload_type != -1 ||
-      rtp_config.ulpfec.red_payload_type != -1) {
+  if (rtp_config.ulpfec.red_payload_type != -1) {
     AggregatedStats fec_bytes_per_sec = fec_byte_counter_.GetStats();
     if (fec_bytes_per_sec.num_samples > kMinRequiredPeriodicSamples) {
       RTC_HISTOGRAMS_COUNTS_10000(kIndex, uma_prefix_ + "FecBitrateSentInKbps",
@@ -921,34 +918,18 @@ VideoSendStream::StreamStats* SendStatisticsProxy::GetStatsEntry(
     return &it->second;
 
   bool is_media = rtp_config_.IsMediaSsrc(ssrc);
-  bool is_flexfec = rtp_config_.flexfec.payload_type != -1 &&
-                    ssrc == rtp_config_.flexfec.ssrc;
   bool is_rtx = rtp_config_.IsRtxSsrc(ssrc);
-  if (!is_media && !is_flexfec && !is_rtx)
+  if (!is_media && !is_rtx)
     return nullptr;
 
   // Insert new entry and return ptr.
   VideoSendStream::StreamStats* entry = &stats_.substreams[ssrc];
   if (is_media) {
     entry->type = VideoSendStream::StreamStats::StreamType::kMedia;
-  } else if (is_rtx) {
-    entry->type = VideoSendStream::StreamStats::StreamType::kRtx;
-  } else if (is_flexfec) {
-    entry->type = VideoSendStream::StreamStats::StreamType::kFlexfec;
   } else {
-    RTC_DCHECK_NOTREACHED();
-  }
-  switch (entry->type) {
-    case VideoSendStream::StreamStats::StreamType::kMedia:
-      break;
-    case VideoSendStream::StreamStats::StreamType::kRtx:
-      entry->referenced_media_ssrc =
-          rtp_config_.GetMediaSsrcAssociatedWithRtxSsrc(ssrc);
-      break;
-    case VideoSendStream::StreamStats::StreamType::kFlexfec:
-      entry->referenced_media_ssrc =
-          rtp_config_.GetMediaSsrcAssociatedWithFlexfecSsrc(ssrc);
-      break;
+    entry->type = VideoSendStream::StreamStats::StreamType::kRtx;
+    entry->referenced_media_ssrc =
+        rtp_config_.GetMediaSsrcAssociatedWithRtxSsrc(ssrc);
   }
 
   return entry;
@@ -1544,8 +1525,6 @@ void SendStatisticsProxy::DataCountersUpdated(
     case VideoSendStream::StreamStats::StreamType::kRtx:
       uma_container_->rtx_byte_counter_.Set(counters.transmitted.TotalBytes(),
                                             ssrc);
-      break;
-    case VideoSendStream::StreamStats::StreamType::kFlexfec:
       break;
   }
 }

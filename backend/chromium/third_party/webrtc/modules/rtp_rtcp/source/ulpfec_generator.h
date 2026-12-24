@@ -25,7 +25,6 @@
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/forward_error_correction.h"
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
 #include "rtc_base/bitrate_tracker.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -33,39 +32,28 @@
 
 namespace webrtc {
 
-class FlexfecSender;
-
-class UlpfecGenerator : public VideoFecGenerator {
-  friend class FlexfecSender;
-
+class UlpfecGenerator {
  public:
   UlpfecGenerator(const Environment& env,
                   int red_payload_type,
                   int ulpfec_payload_type);
-  ~UlpfecGenerator() override;
-
-  FecType GetFecType() const override {
-    return VideoFecGenerator::FecType::kUlpFec;
-  }
-  std::optional<uint32_t> FecSsrc() override { return std::nullopt; }
+  ~UlpfecGenerator();
 
   void SetProtectionParameters(const FecProtectionParams& delta_params,
-                               const FecProtectionParams& key_params) override;
+                               const FecProtectionParams& key_params);
 
   // Adds a media packet to the internal buffer. When enough media packets
   // have been added, the FEC packets are generated and stored internally.
   // These FEC packets are then obtained by calling GetFecPacketsAsRed().
-  void AddPacketAndGenerateFec(const RtpPacketToSend& packet) override;
+  void AddPacketAndGenerateFec(const RtpPacketToSend& packet);
 
   // Returns the overhead, per packet, for FEC (and possibly RED).
-  size_t MaxPacketOverhead() const override;
+  size_t MaxPacketOverhead() const;
 
-  std::vector<std::unique_ptr<RtpPacketToSend>> GetFecPackets() override;
+  std::vector<std::unique_ptr<RtpPacketToSend>> GetFecPackets();
 
   // Current rate of FEC packets generated, including all RTP-level headers.
-  DataRate CurrentFecRate() const override;
-
-  std::optional<RtpState> GetRtpState() override { return std::nullopt; }
+  DataRate CurrentFecRate() const;
 
   // Currently used protection params.
   const FecProtectionParams& CurrentParams() const;

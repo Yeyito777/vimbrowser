@@ -21,8 +21,6 @@ namespace {
 // allowing us to use no more than 2 bytes in varint form on the other hand.
 // (We might also fixed-size encode using at most 14 bits.)
 constexpr uint32_t kPacketLossFractionRange = (1 << 14) - 1;  // 0x3fff
-constexpr float kPacketLossFractionRangeFloat =
-    static_cast<float>(kPacketLossFractionRange);
 }  // namespace
 
 uint32_t ConvertPacketLossFractionToProtoFormat(float packet_loss_fraction) {
@@ -31,12 +29,4 @@ uint32_t ConvertPacketLossFractionToProtoFormat(float packet_loss_fraction) {
   return static_cast<uint32_t>(packet_loss_fraction * kPacketLossFractionRange);
 }
 
-bool ParsePacketLossFractionFromProtoFormat(uint32_t proto_packet_loss_fraction,
-                                            float* output) {
-  if (proto_packet_loss_fraction >= kPacketLossFractionRange) {
-    return false;
-  }
-  *output = proto_packet_loss_fraction / kPacketLossFractionRangeFloat;
-  return true;
-}
 }  // namespace webrtc

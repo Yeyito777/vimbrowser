@@ -15,14 +15,12 @@
 
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "modules/congestion_controller/goog_cc/link_capacity_estimator.h"
 #include "modules/remote_bitrate_estimator/include/bwe_defines.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 
 namespace webrtc {
 // A rate control implementation based on additive increases of
@@ -32,8 +30,7 @@ namespace webrtc {
 // multiplicatively.
 class AimdRateControl {
  public:
-  explicit AimdRateControl(const FieldTrialsView& key_value_config);
-  AimdRateControl(const FieldTrialsView& key_value_config, bool send_side);
+  AimdRateControl();
   ~AimdRateControl();
 
   // Returns true if the target bitrate has been initialized. This happens
@@ -56,7 +53,6 @@ class AimdRateControl {
   DataRate LatestEstimate() const;
   void SetRtt(TimeDelta rtt);
   DataRate Update(const RateControlInput& input, Timestamp at_time);
-  void SetInApplicationLimitedRegion(bool in_alr);
   void SetEstimate(DataRate bitrate, Timestamp at_time);
   void SetNetworkStateEstimate(
       const std::optional<NetworkStateEstimate>& estimate);
@@ -69,7 +65,6 @@ class AimdRateControl {
  private:
   enum class RateControlState { kRcHold, kRcIncrease, kRcDecrease };
 
-  friend class GoogCcStatePrinter;
   // Update the target bitrate based on, among other things, the current rate
   // control state, the current target bitrate and the estimated throughput.
   // When in the "increase" state the bitrate will be increased either
@@ -84,31 +79,18 @@ class AimdRateControl {
                                       Timestamp last_ms,
                                       DataRate current_bitrate) const;
   DataRate AdditiveRateIncrease(Timestamp at_time, Timestamp last_time) const;
-  void UpdateChangePeriod(Timestamp at_time);
   void ChangeState(const RateControlInput& input, Timestamp at_time);
 
   DataRate min_configured_bitrate_;
-  DataRate max_configured_bitrate_;
   DataRate current_bitrate_;
   DataRate latest_estimated_throughput_;
   LinkCapacityEstimator link_capacity_;
   std::optional<NetworkStateEstimate> network_estimate_;
   RateControlState rate_control_state_;
   Timestamp time_last_bitrate_change_;
-  Timestamp time_last_bitrate_decrease_;
   Timestamp time_first_throughput_estimate_;
   bool bitrate_is_initialized_;
-  double beta_;
-  bool in_alr_;
   TimeDelta rtt_;
-  const bool send_side_;
-  // Allow the delay based estimate to only increase as long as application
-  // limited region (alr) is not detected.
-  const bool no_bitrate_increase_in_alr_;
-  // If "Disabled",  estimated link capacity is not used as upper bound.
-  FieldTrialFlag disable_estimate_bounded_increase_{"Disabled"};
-  FieldTrialParameter<bool> use_current_estimate_as_min_upper_bound_{"c_upper",
-                                                                     true};
   std::optional<DataRate> last_decrease_;
 };
 }  // namespace webrtc

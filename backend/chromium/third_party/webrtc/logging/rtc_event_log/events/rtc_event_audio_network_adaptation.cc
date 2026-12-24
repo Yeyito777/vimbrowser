@@ -12,7 +12,6 @@
 
 #include <memory>
 
-#include "absl/memory/memory.h"
 #include "modules/audio_coding/audio_network_adaptor/include/audio_network_adaptor_config.h"
 
 namespace webrtc {
@@ -27,10 +26,5 @@ RtcEventAudioNetworkAdaptation::RtcEventAudioNetworkAdaptation(
       num_channels_(config.num_channels) {}
 
 RtcEventAudioNetworkAdaptation::~RtcEventAudioNetworkAdaptation() = default;
-
-std::unique_ptr<RtcEventAudioNetworkAdaptation>
-RtcEventAudioNetworkAdaptation::Copy() const {
-  return absl::WrapUnique(new RtcEventAudioNetworkAdaptation(*this));
-}
 
 }  // namespace webrtc

@@ -89,8 +89,7 @@ BasicIceController::BasicIceController(const IceControllerFactoryArgs& args)
     : env_(args.env),
       ice_transport_state_func_(args.ice_transport_state_func),
       ice_role_func_(args.ice_role_func),
-      is_connection_pruned_func_(args.is_connection_pruned_func),
-      field_trials_(args.ice_field_trials) {}
+      is_connection_pruned_func_(args.is_connection_pruned_func) {}
 
 BasicIceController::~BasicIceController() {}
 
@@ -312,12 +311,6 @@ bool BasicIceController::IsPingable(const Connection* conn,
     return false;
   }
 
-  // If we sent a number of pings wo/ reply, skip sending more
-  // until we get one.
-  if (conn->TooManyOutstandingPings(field_trials_->max_outstanding_pings)) {
-    return false;
-  }
-
   // If the channel is weakly connected, ping all connections.
   if (weak()) {
     return true;
@@ -442,59 +435,6 @@ BasicIceController::GetBestWritableConnectionPerNetwork() const {
   return connections;
 }
 
-IceControllerInterface::SwitchResult
-BasicIceController::HandleInitialSelectDampening(
-    IceSwitchReason /* reason */,
-    const Connection* new_connection) {
-  if (!field_trials_->initial_select_dampening.has_value() &&
-      !field_trials_->initial_select_dampening_ping_received.has_value()) {
-    // experiment not enabled => select connection.
-    return {.connection = new_connection};
-  }
-
-  Timestamp now = env_.clock().CurrentTime();
-  int64_t max_delay = 0;
-  if (new_connection->LastPingReceived() > Timestamp::Zero() &&
-      field_trials_->initial_select_dampening_ping_received.has_value()) {
-    max_delay = *field_trials_->initial_select_dampening_ping_received;
-  } else if (field_trials_->initial_select_dampening.has_value()) {
-    max_delay = *field_trials_->initial_select_dampening;
-  }
-
-  Timestamp start_wait = initial_select_timestamp_.value_or(now);
-  Timestamp max_wait_until = start_wait + TimeDelta::Millis(max_delay);
-
-  if (now >= max_wait_until) {
-    RTC_LOG(LS_INFO) << "reset initial_select_timestamp_ = "
-                     << initial_select_timestamp_.value_or(Timestamp::Zero())
-                     << " selection delayed by: " << (now - start_wait);
-    initial_select_timestamp_ = std::nullopt;
-    return {.connection = new_connection};
-  }
-
-  // We are not yet ready to select first connection...
-  if (!initial_select_timestamp_.has_value()) {
-    // Set timestamp on first time...
-    // but run the delayed invokation everytime to
-    // avoid possibility that we miss it.
-    initial_select_timestamp_ = now;
-    RTC_LOG(LS_INFO) << "set initial_select_timestamp_ = " << now;
-  }
-
-  int min_delay = max_delay;
-  if (field_trials_->initial_select_dampening.has_value()) {
-    min_delay = std::min(min_delay, *field_trials_->initial_select_dampening);
-  }
-  if (field_trials_->initial_select_dampening_ping_received.has_value()) {
-    min_delay = std::min(
-        min_delay, *field_trials_->initial_select_dampening_ping_received);
-  }
-
-  RTC_LOG(LS_INFO) << "delay initial selection up to " << min_delay << "ms";
-  return {.recheck_event = IceRecheckEvent(
-              IceSwitchReason::ICE_CONTROLLER_RECHECK, min_delay)};
-}
-
 IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
     IceSwitchReason reason,
     const Connection* new_connection) {
@@ -503,7 +443,7 @@ IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
   }
 
   if (selected_connection_ == nullptr) {
-    return HandleInitialSelectDampening(reason, new_connection);
+    return {.connection = new_connection};
   }
 
   // Do not switch to a connection that is not receiving if it is not on a

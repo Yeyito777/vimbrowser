@@ -156,11 +156,10 @@ struct StreamParams {
   }
 
   // Convenience function to populate the StreamParams with the requested number
-  // of SSRCs along with accompanying FID and FEC-FR ssrcs if requested.
+  // of SSRCs along with accompanying FID ssrcs if requested.
   // SSRCs are generated using the given generator.
   void GenerateSsrcs(int num_layers,
                      bool generate_fid,
-                     bool generate_fec_fr,
                      UniqueRandomIdGenerator* ssrc_generator);
 
   // Convenience to get all the SIM SSRCs if there are SIM ssrcs, or

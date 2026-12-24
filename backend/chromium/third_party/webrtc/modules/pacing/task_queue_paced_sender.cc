@@ -19,7 +19,6 @@
 #include <vector>
 
 #include "absl/cleanup/cleanup.h"
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
@@ -36,18 +35,15 @@
 
 namespace webrtc {
 
-const int TaskQueuePacedSender::kNoPacketHoldback = -1;
-
 TaskQueuePacedSender::TaskQueuePacedSender(
     Clock* clock,
     PacingController::PacketSender* packet_sender,
-    const FieldTrialsView& field_trials,
     TimeDelta max_hold_back_window,
     int max_hold_back_window_in_packets)
     : clock_(clock),
       max_hold_back_window_(max_hold_back_window),
       max_hold_back_window_in_packets_(max_hold_back_window_in_packets),
-      pacing_controller_(clock, packet_sender, field_trials),
+      pacing_controller_(clock, packet_sender),
       next_process_time_(Timestamp::MinusInfinity()),
       is_started_(false),
       is_shutdown_(false),
@@ -94,12 +90,6 @@ void TaskQueuePacedSender::Pause() {
 void TaskQueuePacedSender::Resume() {
   RTC_DCHECK_RUN_ON(task_queue_);
   pacing_controller_.Resume();
-  PostMaybeProcessPackets();
-}
-
-void TaskQueuePacedSender::SetCongested(bool congested) {
-  RTC_DCHECK_RUN_ON(task_queue_);
-  pacing_controller_.SetCongested(congested);
   PostMaybeProcessPackets();
 }
 
@@ -171,10 +161,6 @@ TimeDelta TaskQueuePacedSender::ExpectedQueueTime() const {
   return GetStats().expected_queue_time;
 }
 
-DataSize TaskQueuePacedSender::QueueSizeData() const {
-  return GetStats().queue_size;
-}
-
 std::optional<Timestamp> TaskQueuePacedSender::FirstSentPacketTime() const {
   return GetStats().first_sent_packet_time;
 }
@@ -192,11 +178,6 @@ TimeDelta TaskQueuePacedSender::OldestPacketWaitTime() const {
   }
 
   return current - oldest_packet;
-}
-
-void TaskQueuePacedSender::OnStatsUpdated(const Stats& stats) {
-  RTC_DCHECK_RUN_ON(task_queue_);
-  current_stats_ = stats;
 }
 
 void TaskQueuePacedSender::PostMaybeProcessPackets() {
@@ -263,8 +244,7 @@ void TaskQueuePacedSender::MaybeProcessPackets(
   if (!pacing_controller_.IsProbing()) {
     hold_back_window = max_hold_back_window_;
     DataRate pacing_rate = pacing_controller_.pacing_rate();
-    if (max_hold_back_window_in_packets_ != kNoPacketHoldback &&
-        !pacing_rate.IsZero() &&
+    if (!pacing_rate.IsZero() &&
         packet_size_.filtered() != ExpFilter::kValueUndefined) {
       TimeDelta avg_packet_send_time =
           DataSize::Bytes(packet_size_.filtered()) / pacing_rate;
@@ -283,7 +263,6 @@ void TaskQueuePacedSender::MaybeProcessPackets(
   // schedule a new one. Previous in flight task will be retired.
   if (next_process_time_.IsMinusInfinity() ||
       next_process_time_ > next_send_time) {
-    // Prefer low precision if allowed and not probing.
     task_queue_->PostDelayedHighPrecisionTask(
         SafeTask(
             safety_.flag(),
@@ -299,8 +278,7 @@ void TaskQueuePacedSender::UpdateStats() {
   new_stats.first_sent_packet_time = pacing_controller_.FirstSentPacketTime();
   new_stats.oldest_packet_enqueue_time =
       pacing_controller_.OldestPacketEnqueueTime();
-  new_stats.queue_size = pacing_controller_.QueueSizeData();
-  OnStatsUpdated(new_stats);
+  current_stats_ = new_stats;
 }
 
 TaskQueuePacedSender::Stats TaskQueuePacedSender::GetStats() const {

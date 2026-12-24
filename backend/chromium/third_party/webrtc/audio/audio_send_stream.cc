@@ -29,7 +29,6 @@
 #include "api/audio_codecs/audio_format.h"
 #include "api/call/bitrate_allocation.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/function_view.h"
 #include "api/rtc_error.h"
 #include "api/rtc_event_log/rtc_event_log.h"
@@ -99,24 +98,6 @@ void UpdateEventLogStreamConfig(RtcEventLog& event_log,
 
 }  // namespace
 
-std::unique_ptr<StructParametersParser> AudioAllocationConfig::Parser() {
-  return StructParametersParser::Create(       //
-      "min", &min_bitrate,                     //
-      "max", &max_bitrate,                     //
-      "prio_rate", &priority_bitrate,          //
-      "prio_rate_raw", &priority_bitrate_raw,  //
-      "rate_prio", &bitrate_priority);
-}
-
-AudioAllocationConfig::AudioAllocationConfig(
-    const FieldTrialsView& field_trials) {
-  Parser()->Parse(field_trials.Lookup(kKey));
-  if (priority_bitrate_raw && !priority_bitrate.IsZero()) {
-    RTC_LOG(LS_WARNING) << "'priority_bitrate' and '_raw' are mutually "
-                           "exclusive but both were configured.";
-  }
-}
-
 namespace internal {
 AudioSendStream::AudioSendStream(
     const Environment& env,
@@ -152,18 +133,9 @@ AudioSendStream::AudioSendStream(
     const std::optional<RtpState>& suspended_rtp_state,
     std::unique_ptr<voe::ChannelSendInterface> channel_send)
     : env_(env),
-      allocate_audio_without_feedback_(
-          env_.field_trials().IsEnabled("WebRTC-Audio-ABWENoTWCC")),
-      enable_audio_alr_probing_(
-          !env_.field_trials().IsDisabled("WebRTC-Audio-AlrProbing")),
-      allocation_settings_(env_.field_trials()),
       config_(Config(/*send_transport=*/nullptr)),
       audio_state_(audio_state),
       channel_send_(std::move(channel_send)),
-      use_legacy_overhead_calculation_(
-          env_.field_trials().IsEnabled("WebRTC-Audio-LegacyOverhead")),
-      enable_priority_bitrate_(
-          !env_.field_trials().IsDisabled("WebRTC-Audio-PriorityBitrate")),
       bitrate_allocator_(bitrate_allocator),
       rtp_transport_(rtp_transport),
       rtp_rtcp_module_(channel_send_->GetRtpRtcp()),
@@ -287,8 +259,7 @@ void AudioSendStream::ConfigureStream(
 
   bool transport_seq_num_id_changed =
       new_ids.transport_sequence_number != old_ids.transport_sequence_number;
-  if (first_time ||
-      (transport_seq_num_id_changed && !allocate_audio_without_feedback_)) {
+  if (first_time || transport_seq_num_id_changed) {
     if (!first_time) {
       channel_send_->ResetSenderCongestionControlObjects();
     }
@@ -296,8 +267,7 @@ void AudioSendStream::ConfigureStream(
     absl::string_view uri = TransportSequenceNumber::Uri();
     rtp_rtcp_module_->DeregisterSendRtpHeaderExtension(uri);
 
-    if (!allocate_audio_without_feedback_ &&
-        new_ids.transport_sequence_number != 0) {
+    if (new_ids.transport_sequence_number != 0) {
       rtp_rtcp_module_->RegisterRtpHeaderExtension(
           uri, new_ids.transport_sequence_number);
       // Probing in application limited region is only used in combination with
@@ -305,9 +275,7 @@ void AudioSendStream::ConfigureStream(
       // requires transport sequence numbers to be enabled.
       // Optionally request ALR probing but do not override any existing
       // request from other streams.
-      if (enable_audio_alr_probing_) {
-        rtp_transport_->EnablePeriodicAlrProbing(true);
-      }
+      rtp_transport_->EnablePeriodicAlrProbing(true);
     }
     channel_send_->RegisterSenderCongestionControlObjects(rtp_transport_);
   }
@@ -365,8 +333,7 @@ void AudioSendStream::Start() {
   RTC_LOG(LS_INFO) << "AudioSendStream::Start: " << config_.rtp.ssrc;
   if (!config_.has_dscp && config_.min_bitrate_bps != -1 &&
       config_.max_bitrate_bps != -1 &&
-      (allocate_audio_without_feedback_ ||
-       config_.include_in_congestion_control_allocation)) {
+      config_.include_in_congestion_control_allocation) {
     rtp_transport_->AccountForAudioPacketsInPacedSender(true);
     rtp_transport_->IncludeOverheadInPacedSender();
     rtp_rtcp_module_->SetAsPartOfAllocation(true);
@@ -518,10 +485,6 @@ uint32_t AudioSendStream::OnBitrateUpdated(BitrateAllocationUpdate update) {
   return 0;
 }
 
-std::optional<DataRate> AudioSendStream::GetUsedRate() const {
-  return channel_send_->GetUsedRate();
-}
-
 void AudioSendStream::SetTransportOverhead(
     int transport_overhead_per_packet_bytes) {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
@@ -544,7 +507,6 @@ void AudioSendStream::UpdateOverheadPerPacket() {
   if (registered_with_allocator_) {
     ConfigureBitrateObserver();
   }
-  channel_send_->RegisterPacketOverhead(overhead_per_packet_bytes);
 }
 
 size_t AudioSendStream::TestOnlyGetPerPacketOverheadBytes() const {
@@ -635,8 +597,7 @@ bool AudioSendStream::SetupSendCodec(const Config& new_config) {
     AudioEncoderCopyRed::Config red_config;
     red_config.payload_type = *spec.red_payload_type;
     red_config.speech_encoder = std::move(encoder);
-    encoder = std::make_unique<AudioEncoderCopyRed>(std::move(red_config),
-                                                    env_.field_trials());
+    encoder = std::make_unique<AudioEncoderCopyRed>(std::move(red_config));
     format.name = kRedCodecName;
   }
 
@@ -804,28 +765,10 @@ void AudioSendStream::ConfigureBitrateObserver() {
   auto constraints = GetMinMaxBitrateConstraints();
   RTC_DCHECK(constraints.has_value());
 
-  DataRate priority_bitrate = allocation_settings_.priority_bitrate;
-  if (use_legacy_overhead_calculation_) {
-    // OverheadPerPacket = Ipv4(20B) + UDP(8B) + SRTP(10B) + RTP(12)
-    constexpr int kOverheadPerPacket = 20 + 8 + 10 + 12;
-    const TimeDelta kMinPacketDuration = TimeDelta::Millis(20);
-    DataRate max_overhead =
-        DataSize::Bytes(kOverheadPerPacket) / kMinPacketDuration;
-    priority_bitrate += max_overhead;
-  } else {
-    RTC_DCHECK(frame_length_range_);
-    const DataSize overhead_per_packet = DataSize::Bytes(overhead_per_packet_);
-    DataRate min_overhead = overhead_per_packet / frame_length_range_->second;
-    priority_bitrate += min_overhead;
-  }
-
-  if (allocation_settings_.priority_bitrate_raw) {
-    priority_bitrate = *allocation_settings_.priority_bitrate_raw;
-  }
-
-  if (!enable_priority_bitrate_) {
-    priority_bitrate = DataRate::BitsPerSec(0);
-  }
+  RTC_DCHECK(frame_length_range_);
+  // The packet overhead comes before anything else.
+  const DataRate priority_bitrate =
+      DataSize::Bytes(overhead_per_packet_) / frame_length_range_->second;
 
   bitrate_allocator_->AddObserver(
       this,
@@ -835,9 +778,7 @@ void AudioSendStream::ConfigureBitrateObserver() {
           .pad_up_bitrate_bps = 0,
           .priority_bitrate_bps = priority_bitrate.bps(),
           .enforce_min_bitrate = true,
-          .bitrate_priority = allocation_settings_.bitrate_priority.value_or(
-              config_.bitrate_priority),
-          .rate_elasticity = TrackRateElasticity::kCanContributeUnusedRate});
+          .bitrate_priority = config_.bitrate_priority});
 
   registered_with_allocator_ = true;
 }
@@ -860,12 +801,6 @@ AudioSendStream::GetMinMaxBitrateConstraints() const {
       .min = DataRate::BitsPerSec(config_.min_bitrate_bps),
       .max = DataRate::BitsPerSec(config_.max_bitrate_bps)};
 
-  // If bitrates were explicitly overriden via field trial, use those values.
-  if (allocation_settings_.min_bitrate)
-    constraints.min = *allocation_settings_.min_bitrate;
-  if (allocation_settings_.max_bitrate)
-    constraints.max = *allocation_settings_.max_bitrate;
-
   // Use encoder defined bitrate range if available.
   if (bitrate_range_) {
     constraints.min = bitrate_range_->first;
@@ -879,23 +814,13 @@ AudioSendStream::GetMinMaxBitrateConstraints() const {
                         << "TargetAudioBitrateConstraints::min";
     return std::nullopt;
   }
-  if (use_legacy_overhead_calculation_) {
-    // OverheadPerPacket = Ipv4(20B) + UDP(8B) + SRTP(10B) + RTP(12)
-    const DataSize kOverheadPerPacket = DataSize::Bytes(20 + 8 + 10 + 12);
-    const TimeDelta kMaxFrameLength =
-        TimeDelta::Millis(60);  // Based on Opus spec
-    const DataRate kMinOverhead = kOverheadPerPacket / kMaxFrameLength;
-    constraints.min += kMinOverhead;
-    constraints.max += kMinOverhead;
-  } else {
-    if (!frame_length_range_.has_value()) {
-      RTC_LOG(LS_WARNING) << "frame_length_range_ is not set";
-      return std::nullopt;
-    }
-    const DataSize overhead_per_packet = DataSize::Bytes(overhead_per_packet_);
-    constraints.min += overhead_per_packet / frame_length_range_->second;
-    constraints.max += overhead_per_packet / frame_length_range_->first;
+  if (!frame_length_range_.has_value()) {
+    RTC_LOG(LS_WARNING) << "frame_length_range_ is not set";
+    return std::nullopt;
   }
+  const DataSize overhead_per_packet = DataSize::Bytes(overhead_per_packet_);
+  constraints.min += overhead_per_packet / frame_length_range_->second;
+  constraints.max += overhead_per_packet / frame_length_range_->first;
   return constraints;
 }
 

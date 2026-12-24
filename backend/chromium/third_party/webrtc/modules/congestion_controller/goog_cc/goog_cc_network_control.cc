@@ -12,15 +12,12 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/transport/bandwidth_usage.h"
 #include "api/transport/network_control.h"
 #include "api/transport/network_types.h"
@@ -29,18 +26,16 @@
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "logging/rtc_event_log/events/rtc_event_remote_estimate.h"
-#include "modules/congestion_controller/goog_cc/acknowledged_bitrate_estimator_interface.h"
 #include "modules/congestion_controller/goog_cc/alr_detector.h"
 #include "modules/congestion_controller/goog_cc/congestion_window_pushback_controller.h"
 #include "modules/congestion_controller/goog_cc/delay_based_bwe.h"
 #include "modules/congestion_controller/goog_cc/loss_based_bwe_v2.h"
 #include "modules/congestion_controller/goog_cc/probe_bitrate_estimator.h"
 #include "modules/congestion_controller/goog_cc/probe_controller.h"
+#include "modules/congestion_controller/goog_cc/robust_throughput_estimator.h"
 #include "modules/congestion_controller/goog_cc/send_side_bandwidth_estimation.h"
 #include "modules/remote_bitrate_estimator/include/bwe_defines.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
@@ -63,6 +58,9 @@ constexpr float kDefaultPaceMultiplierWithSendSideBwe = 1.1f;
 // below the current throughput estimate to drain the network queues.
 constexpr double kProbeDropThroughputFraction = 0.85;
 
+// The congestion window is the data sent during the round-trip time and this.
+constexpr TimeDelta kCongestionWindowAdditionalTime = TimeDelta::Millis(350);
+
 BandwidthLimitedCause GetBandwidthLimitedCause(LossBasedState loss_based_state,
                                                bool is_rtt_above_limit,
                                                BandwidthUsage bandwidth_usage) {
@@ -79,9 +77,6 @@ BandwidthLimitedCause GetBandwidthLimitedCause(LossBasedState loss_based_state,
     case LossBasedState::kIncreaseUsingPadding:
       // Probes may not be sent in this state.
       return BandwidthLimitedCause::kLossLimitedBwe;
-    case LossBasedState::kIncreasing:
-      // Probes may be sent in this state.
-      return BandwidthLimitedCause::kLossLimitedBweIncreasing;
     case LossBasedState::kDelayBasedEstimate:
       return BandwidthLimitedCause::kDelayBasedLimited;
   }
@@ -89,41 +84,14 @@ BandwidthLimitedCause GetBandwidthLimitedCause(LossBasedState loss_based_state,
 
 }  // namespace
 
-GoogCcNetworkController::GoogCcNetworkController(NetworkControllerConfig config,
-                                                 GoogCcConfig goog_cc_config)
+GoogCcNetworkController::GoogCcNetworkController(NetworkControllerConfig config)
     : env_(config.env),
-      safe_reset_on_route_change_("Enabled"),
-      safe_reset_acknowledged_rate_("ack"),
-      use_min_allocatable_as_lower_bound_(
-          !env_.field_trials().IsDisabled("WebRTC-Bwe-MinAllocAsLowerBound")),
-      ignore_probes_lower_than_network_estimate_(
-          !env_.field_trials().IsDisabled(
-              "WebRTC-Bwe-IgnoreProbesLowerThanNetworkStateEstimate")),
-      limit_probes_lower_than_throughput_estimate_(
-          !env_.field_trials().IsDisabled(
-              "WebRTC-Bwe-LimitProbesLowerThanThroughputEstimate")),
-      rate_control_settings_(env_.field_trials()),
-      limit_pacingfactor_by_upper_link_capacity_estimate_(
-          env_.field_trials().IsEnabled(
-              "WebRTC-Bwe-LimitPacingFactorByUpperLinkCapacityEstimate")),
-      probe_controller_(
-          new ProbeController(&env_.field_trials(), &env_.event_log())),
-      congestion_window_pushback_controller_(
-          rate_control_settings_.UseCongestionWindowPushback()
-              ? std::make_unique<CongestionWindowPushbackController>(
-                    env_.field_trials())
-              : nullptr),
-      bandwidth_estimation_(&env_.field_trials(), &env_.event_log()),
+      probe_controller_(new ProbeController(&env_.event_log())),
+      bandwidth_estimation_(&env_.event_log()),
       alr_detector_(env_),
       probe_bitrate_estimator_(new ProbeBitrateEstimator(&env_.event_log())),
-      network_estimator_(std::move(goog_cc_config.network_state_estimator)),
-      network_state_predictor_(
-          std::move(goog_cc_config.network_state_predictor)),
-      delay_based_bwe_(new DelayBasedBwe(&env_.field_trials(),
-                                         &env_.event_log(),
-                                         network_state_predictor_.get())),
-      acknowledged_bitrate_estimator_(
-          AcknowledgedBitrateEstimatorInterface::Create(&env_.field_trials())),
+      delay_based_bwe_(new DelayBasedBwe(&env_.event_log())),
+      throughput_estimator_(new RobustThroughputEstimator()),
       initial_config_(config),
       last_loss_based_target_rate_(*config.constraints.starting_rate),
       last_pushback_target_rate_(last_loss_based_target_rate_),
@@ -136,11 +104,7 @@ GoogCcNetworkController::GoogCcNetworkController(NetworkControllerConfig config,
       max_padding_rate_(config.stream_based_config.max_padding_rate.value_or(
           DataRate::Zero())) {
   RTC_DCHECK(config.constraints.at_time.IsFinite());
-  ParseFieldTrial(
-      {&safe_reset_on_route_change_, &safe_reset_acknowledged_rate_},
-      env_.field_trials().Lookup("WebRTC-Bwe-SafeResetOnRouteChange"));
-  if (delay_based_bwe_)
-    delay_based_bwe_->SetMinBitrate(kCongestionControllerMinBitrate);
+  delay_based_bwe_->SetMinBitrate(kCongestionControllerMinBitrate);
 }
 
 GoogCcNetworkController::~GoogCcNetworkController() {}
@@ -154,32 +118,9 @@ NetworkControlUpdate GoogCcNetworkController::OnNetworkAvailability(
 
 NetworkControlUpdate GoogCcNetworkController::OnNetworkRouteChange(
     NetworkRouteChange msg) {
-  if (safe_reset_on_route_change_) {
-    std::optional<DataRate> estimated_bitrate;
-    if (safe_reset_acknowledged_rate_) {
-      estimated_bitrate = acknowledged_bitrate_estimator_->bitrate();
-      if (!estimated_bitrate)
-        estimated_bitrate = acknowledged_bitrate_estimator_->PeekRate();
-    } else {
-      estimated_bitrate = bandwidth_estimation_.target_rate();
-    }
-    if (estimated_bitrate) {
-      if (msg.constraints.starting_rate) {
-        msg.constraints.starting_rate =
-            std::min(*msg.constraints.starting_rate, *estimated_bitrate);
-      } else {
-        msg.constraints.starting_rate = estimated_bitrate;
-      }
-    }
-  }
-
-  acknowledged_bitrate_estimator_ =
-      AcknowledgedBitrateEstimatorInterface::Create(&env_.field_trials());
+  throughput_estimator_ = std::make_unique<RobustThroughputEstimator>();
   probe_bitrate_estimator_.reset(new ProbeBitrateEstimator(&env_.event_log()));
-  if (network_estimator_)
-    network_estimator_->OnRouteChange(msg);
-  delay_based_bwe_.reset(new DelayBasedBwe(
-      &env_.field_trials(), &env_.event_log(), network_state_predictor_.get()));
+  delay_based_bwe_ = std::make_unique<DelayBasedBwe>(&env_.event_log());
   bandwidth_estimation_.OnRouteChange();
   probe_controller_->Reset(msg.at_time);
   NetworkControlUpdate update;
@@ -212,10 +153,6 @@ NetworkControlUpdate GoogCcNetworkController::OnProcessInterval(
     }
     initial_config_.reset();
   }
-  if (congestion_window_pushback_controller_ && msg.pacer_queue) {
-    congestion_window_pushback_controller_->UpdatePacingQueue(
-        msg.pacer_queue->bytes());
-  }
   bandwidth_estimation_.UpdateEstimate(msg.at_time);
   probe_controller_->SetAlrStartTime(
       alr_detector_.GetApplicationLimitedRegionStartTime());
@@ -224,15 +161,8 @@ NetworkControlUpdate GoogCcNetworkController::OnProcessInterval(
   update.probe_cluster_configs.insert(update.probe_cluster_configs.end(),
                                       probes.begin(), probes.end());
 
-  if (rate_control_settings_.UseCongestionWindow() &&
-      !feedback_max_rtts_.empty()) {
+  if (!feedback_max_rtts_.empty()) {
     UpdateCongestionWindowSize();
-  }
-  if (congestion_window_pushback_controller_ && current_data_window_) {
-    congestion_window_pushback_controller_->SetDataWindow(
-        *current_data_window_);
-  } else {
-    update.congestion_window = current_data_window_;
   }
   MaybeTriggerOnNetworkChanged(&update, msg.at_time);
   return update;
@@ -250,8 +180,7 @@ NetworkControlUpdate GoogCcNetworkController::OnRoundTripTimeUpdate(
     return NetworkControlUpdate();
   }
   RTC_DCHECK(!msg.round_trip_time.IsZero());
-  if (delay_based_bwe_)
-    delay_based_bwe_->OnRttUpdate(msg.round_trip_time);
+  delay_based_bwe_->OnRttUpdate(msg.round_trip_time);
   bandwidth_estimation_.UpdateRtt(msg.round_trip_time, msg.receive_time);
   return NetworkControlUpdate();
 }
@@ -259,8 +188,6 @@ NetworkControlUpdate GoogCcNetworkController::OnRoundTripTimeUpdate(
 NetworkControlUpdate GoogCcNetworkController::OnSentPacket(
     SentPacket sent_packet) {
   alr_detector_.OnBytesSent(sent_packet.size, sent_packet.send_time);
-  acknowledged_bitrate_estimator_->SetAlr(
-      alr_detector_.GetApplicationLimitedRegionStartTime().has_value());
 
   if (!first_packet_sent_) {
     first_packet_sent_ = true;
@@ -271,20 +198,11 @@ NetworkControlUpdate GoogCcNetworkController::OnSentPacket(
   }
   bandwidth_estimation_.OnSentPacket(sent_packet);
 
-  if (congestion_window_pushback_controller_) {
-    congestion_window_pushback_controller_->UpdateOutstandingData(
-        sent_packet.data_in_flight.bytes());
-    NetworkControlUpdate update;
-    MaybeTriggerOnNetworkChanged(&update, sent_packet.send_time);
-    return update;
-  } else {
-    return NetworkControlUpdate();
-  }
-}
-
-NetworkControlUpdate GoogCcNetworkController::OnReceivedPacket(
-    ReceivedPacket /* received_packet */) {
-  return NetworkControlUpdate();
+  congestion_window_pushback_controller_.UpdateOutstandingData(
+      sent_packet.data_in_flight.bytes());
+  NetworkControlUpdate update;
+  MaybeTriggerOnNetworkChanged(&update, sent_packet.send_time);
+  return update;
 }
 
 NetworkControlUpdate GoogCcNetworkController::OnStreamsConfig(
@@ -309,11 +227,9 @@ NetworkControlUpdate GoogCcNetworkController::OnStreamsConfig(
     min_total_allocated_bitrate_ = *msg.min_total_allocated_bitrate;
     pacing_changed = true;
 
-    if (use_min_allocatable_as_lower_bound_) {
-      ClampConstraints();
-      delay_based_bwe_->SetMinBitrate(min_data_rate_);
-      bandwidth_estimation_.SetMinMaxBitrate(min_data_rate_, max_data_rate_);
-    }
+    ClampConstraints();
+    delay_based_bwe_->SetMinBitrate(min_data_rate_);
+    bandwidth_estimation_.SetMinMaxBitrate(min_data_rate_, max_data_rate_);
   }
   if (msg.max_padding_rate && *msg.max_padding_rate != max_padding_rate_) {
     max_padding_rate_ = *msg.max_padding_rate;
@@ -337,10 +253,8 @@ void GoogCcNetworkController::ClampConstraints() {
   // TODO(holmer): We should make sure the default bitrates are set to 10 kbps,
   // and that we don't try to set the min bitrate to 0 from any applications.
   // The congestion controller should allow a min bitrate of 0.
-  min_data_rate_ = std::max(min_target_rate_, kCongestionControllerMinBitrate);
-  if (use_min_allocatable_as_lower_bound_) {
-    min_data_rate_ = std::max(min_data_rate_, min_total_allocated_bitrate_);
-  }
+  min_data_rate_ = std::max({min_target_rate_, kCongestionControllerMinBitrate,
+                             min_total_allocated_bitrate_});
   if (max_data_rate_ < min_data_rate_) {
     RTC_LOG(LS_WARNING) << "max bitrate smaller than min bitrate";
     max_data_rate_ = min_data_rate_;
@@ -386,9 +300,7 @@ void GoogCcNetworkController::UpdateCongestionWindowSize() {
 
   const DataSize kMinCwnd = DataSize::Bytes(2 * 1500);
   TimeDelta time_window =
-      min_feedback_max_rtt +
-      TimeDelta::Millis(
-          rate_control_settings_.GetCongestionWindowAdditionalTimeMs());
+      min_feedback_max_rtt + kCongestionWindowAdditionalTime;
 
   DataSize data_window = last_loss_based_target_rate_ * time_window;
   if (current_data_window_) {
@@ -398,6 +310,7 @@ void GoogCcNetworkController::UpdateCongestionWindowSize() {
     data_window = std::max(kMinCwnd, data_window);
   }
   current_data_window_ = data_window;
+  congestion_window_pushback_controller_.SetDataWindow(data_window);
 }
 
 NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
@@ -412,10 +325,8 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
     first_transport_feedback_received_ = true;
   }
 
-  if (congestion_window_pushback_controller_) {
-    congestion_window_pushback_controller_->UpdateOutstandingData(
-        report.data_in_flight.bytes());
-  }
+  congestion_window_pushback_controller_.UpdateOutstandingData(
+      report.data_in_flight.bytes());
   TimeDelta max_feedback_rtt = TimeDelta::MinusInfinity();
   TimeDelta min_propagation_rtt = TimeDelta::PlusInfinity();
   Timestamp max_recv_time = Timestamp::MinusInfinity();
@@ -446,15 +357,13 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
   std::optional<Timestamp> alr_start_time =
       alr_detector_.GetApplicationLimitedRegionStartTime();
   if (previously_in_alr_ && !alr_start_time.has_value()) {
-    acknowledged_bitrate_estimator_->SetAlrEndedTime(report.feedback_time);
     probe_controller_->SetAlrEndedTime(report.feedback_time);
   }
   previously_in_alr_ = alr_start_time.has_value();
-  acknowledged_bitrate_estimator_->IncomingPacketFeedbackVector(
+  throughput_estimator_->IncomingPacketFeedbackVector(
       report.SortedByReceiveTime());
-  auto acknowledged_bitrate = acknowledged_bitrate_estimator_->bitrate();
-  bandwidth_estimation_.SetAcknowledgedRate(acknowledged_bitrate,
-                                            report.feedback_time);
+  auto acknowledged_bitrate = throughput_estimator_->bitrate();
+  bandwidth_estimation_.SetAcknowledgedRate(acknowledged_bitrate);
   for (const auto& feedback : report.SortedByReceiveTime()) {
     if (feedback.sent_packet.pacing_info.probe_cluster_id !=
         PacedPacketInfo::kNotAProbe) {
@@ -462,19 +371,14 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
     }
   }
 
-  if (network_estimator_) {
-    network_estimator_->OnTransportPacketsFeedback(report);
-    SetNetworkStateEstimate(network_estimator_->GetCurrentEstimate());
-  }
   std::optional<DataRate> probe_bitrate =
       probe_bitrate_estimator_->FetchAndResetLastEstimatedBitrate();
-  if (ignore_probes_lower_than_network_estimate_ && probe_bitrate &&
-      estimate_ && *probe_bitrate < delay_based_bwe_->last_estimate() &&
+  if (probe_bitrate && estimate_ &&
+      *probe_bitrate < delay_based_bwe_->last_estimate() &&
       *probe_bitrate < estimate_->link_capacity_lower) {
     probe_bitrate.reset();
   }
-  if (limit_probes_lower_than_throughput_estimate_ && probe_bitrate &&
-      acknowledged_bitrate) {
+  if (probe_bitrate && acknowledged_bitrate) {
     // Limit the backoff to something slightly below the acknowledged
     // bitrate. ("Slightly below" because we want to drain the queues
     // if we are actually overusing.)
@@ -489,12 +393,8 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
   }
 
   NetworkControlUpdate update;
-  bool recovered_from_overuse = false;
-
-  DelayBasedBwe::Result result;
-  result = delay_based_bwe_->IncomingPacketFeedbackVector(
-      report, acknowledged_bitrate, probe_bitrate, estimate_,
-      alr_start_time.has_value());
+  DelayBasedBwe::Result result = delay_based_bwe_->IncomingPacketFeedbackVector(
+      report, acknowledged_bitrate, probe_bitrate, estimate_);
 
   if (result.updated) {
     if (result.probe) {
@@ -506,17 +406,14 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
     bandwidth_estimation_.UpdateDelayBasedEstimate(report.feedback_time,
                                                    result.target_bitrate);
   }
-  bandwidth_estimation_.UpdateLossBasedEstimator(
-      report, result.delay_detector_state, probe_bitrate,
-      alr_start_time.has_value());
+  bandwidth_estimation_.UpdateLossBasedEstimator(report,
+                                                 alr_start_time.has_value());
   if (result.updated) {
     // Update the estimate in the ProbeController, in case we want to probe.
     MaybeTriggerOnNetworkChanged(&update, report.feedback_time);
   }
 
-  recovered_from_overuse = result.recovered_from_overuse;
-
-  if (recovered_from_overuse) {
+  if (result.recovered_from_overuse) {
     probe_controller_->SetAlrStartTime(alr_start_time);
     auto probes = probe_controller_->RequestProbe(report.feedback_time);
     update.probe_cluster_configs.insert(update.probe_cluster_configs.end(),
@@ -525,15 +422,8 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
 
   // No valid RTT could be because send-side BWE isn't used, in which case
   // we don't try to limit the outstanding packets.
-  if (rate_control_settings_.UseCongestionWindow() &&
-      max_feedback_rtt.IsFinite()) {
+  if (max_feedback_rtt.IsFinite()) {
     UpdateCongestionWindowSize();
-  }
-  if (congestion_window_pushback_controller_ && current_data_window_) {
-    congestion_window_pushback_controller_->SetDataWindow(
-        *current_data_window_);
-  } else {
-    update.congestion_window = current_data_window_;
   }
 
   return update;
@@ -541,41 +431,12 @@ NetworkControlUpdate GoogCcNetworkController::OnTransportPacketsFeedback(
 
 NetworkControlUpdate GoogCcNetworkController::OnNetworkStateEstimate(
     NetworkStateEstimate msg) {
-  if (!network_estimator_) {
-    SetNetworkStateEstimate(msg);
-  }
-  return NetworkControlUpdate();
-}
-
-void GoogCcNetworkController::SetNetworkStateEstimate(
-    std::optional<NetworkStateEstimate> estimate) {
-  auto prev_estimate = estimate_;
-  estimate_ = estimate;
-  if (estimate_ && (!prev_estimate ||
-                    estimate_->update_time != prev_estimate->update_time)) {
+  if (!estimate_ || msg.update_time != estimate_->update_time) {
     env_.event_log().Log(std::make_unique<RtcEventRemoteEstimate>(
-        estimate_->link_capacity_lower, estimate_->link_capacity_upper));
-    probe_controller_->SetNetworkStateEstimate(*estimate_);
+        msg.link_capacity_lower, msg.link_capacity_upper));
   }
-}
-
-NetworkControlUpdate GoogCcNetworkController::GetNetworkState(
-    Timestamp at_time) const {
-  NetworkControlUpdate update;
-  update.target_rate = TargetTransferRate();
-  update.target_rate->network_estimate.at_time = at_time;
-  update.target_rate->network_estimate.loss_rate_ratio =
-      last_estimated_fraction_loss_.value_or(0) / 255.0;
-  update.target_rate->network_estimate.round_trip_time =
-      last_estimated_round_trip_time_;
-  update.target_rate->network_estimate.bwe_period =
-      delay_based_bwe_->GetExpectedBwePeriod();
-
-  update.target_rate->at_time = at_time;
-  update.target_rate->target_rate = last_pushback_target_rate_;
-  update.pacer_config = GetPacingRates(at_time);
-  update.congestion_window = current_data_window_;
-  return update;
+  estimate_ = msg;
+  return NetworkControlUpdate();
 }
 
 void GoogCcNetworkController::MaybeTriggerOnNetworkChanged(
@@ -585,22 +446,14 @@ void GoogCcNetworkController::MaybeTriggerOnNetworkChanged(
   TimeDelta round_trip_time = bandwidth_estimation_.round_trip_time();
   DataRate loss_based_target_rate = bandwidth_estimation_.target_rate();
   LossBasedState loss_based_state = bandwidth_estimation_.loss_based_state();
-  DataRate pushback_target_rate = loss_based_target_rate;
 
-  double cwnd_reduce_ratio = 0.0;
-  if (congestion_window_pushback_controller_) {
-    int64_t pushback_rate =
-        congestion_window_pushback_controller_->UpdateTargetBitrate(
-            loss_based_target_rate.bps());
-    pushback_rate =
-        std::max<int64_t>(bandwidth_estimation_.GetMinBitrate(), pushback_rate);
-    pushback_target_rate = DataRate::BitsPerSec(pushback_rate);
-    if (rate_control_settings_.UseCongestionWindowDropFrameOnly()) {
-      cwnd_reduce_ratio = static_cast<double>(loss_based_target_rate.bps() -
-                                              pushback_target_rate.bps()) /
-                          loss_based_target_rate.bps();
-    }
-  }
+  DataRate pushback_target_rate = DataRate::BitsPerSec(std::max<int64_t>(
+      bandwidth_estimation_.GetMinBitrate(),
+      congestion_window_pushback_controller_.UpdateTargetBitrate(
+          loss_based_target_rate.bps())));
+  double cwnd_reduce_ratio = static_cast<double>(loss_based_target_rate.bps() -
+                                                 pushback_target_rate.bps()) /
+                             loss_based_target_rate.bps();
 
   if ((loss_based_target_rate != last_loss_based_target_rate_) ||
       (loss_based_state != last_loss_base_state_) ||
@@ -619,12 +472,8 @@ void GoogCcNetworkController::MaybeTriggerOnNetworkChanged(
 
     TargetTransferRate target_rate_msg;
     target_rate_msg.at_time = at_time;
-    if (rate_control_settings_.UseCongestionWindowDropFrameOnly()) {
-      target_rate_msg.target_rate = loss_based_target_rate;
-      target_rate_msg.cwnd_reduce_ratio = cwnd_reduce_ratio;
-    } else {
-      target_rate_msg.target_rate = pushback_target_rate;
-    }
+    target_rate_msg.target_rate = loss_based_target_rate;
+    target_rate_msg.cwnd_reduce_ratio = cwnd_reduce_ratio;
     target_rate_msg.network_estimate.at_time = at_time;
     target_rate_msg.network_estimate.round_trip_time = round_trip_time;
     target_rate_msg.network_estimate.loss_rate_ratio = fraction_loss / 255.0f;
@@ -655,14 +504,6 @@ PacerConfig GoogCcNetworkController::GetPacingRates(Timestamp at_time) const {
       pacing_factor_.value_or(first_transport_feedback_received_
                                   ? kDefaultPaceMultiplierWithSendSideBwe
                                   : kDefaultPaceMultiplier);
-  if (limit_pacingfactor_by_upper_link_capacity_estimate_ && estimate_ &&
-      estimate_->link_capacity_upper.IsFinite() &&
-      pacing_rate > estimate_->link_capacity_upper) {
-    pacing_rate =
-        std::max({estimate_->link_capacity_upper, min_total_allocated_bitrate_,
-                  last_loss_based_target_rate_});
-  }
-
   DataRate padding_rate =
       (last_loss_base_state_ == LossBasedState::kIncreaseUsingPadding)
           ? std::max(max_padding_rate_, last_loss_based_target_rate_)

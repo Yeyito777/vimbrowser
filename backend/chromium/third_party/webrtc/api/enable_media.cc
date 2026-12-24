@@ -52,7 +52,7 @@ class MediaFactoryImpl : public MediaFactory {
         std::move(audio_processing), std::move(deps.audio_frame_processor));
     auto video_engine = std::make_unique<WebRtcVideoEngine>(
         std::move(deps.video_encoder_factory),
-        std::move(deps.video_decoder_factory), env.field_trials());
+        std::move(deps.video_decoder_factory));
     return std::make_unique<CompositeMediaEngine>(std::move(audio_engine),
                                                   std::move(video_engine));
   }

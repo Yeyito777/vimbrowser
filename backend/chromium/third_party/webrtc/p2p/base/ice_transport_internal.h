@@ -29,9 +29,7 @@
 #include "p2p/base/connection_info.h"
 #include "p2p/base/packet_transport_internal.h"
 #include "p2p/base/port.h"
-#include "p2p/base/stun_dictionary.h"
 #include "p2p/base/transport_description.h"
-#include "p2p/dtls/dtls_stun_piggyback_callbacks.h"
 #include "rtc_base/callback_list.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/network_constants.h"
@@ -205,8 +203,6 @@ struct RTC_EXPORT IceConfig {
 
   VpnPreference vpn_preference = VpnPreference::kDefault;
 
-  // Experimental feature to transport the DTLS handshake in STUN packets.
-  bool dtls_handshake_in_stun = false;
 
   IceConfig();
   IceConfig(TimeDelta receiving_timeout,
@@ -309,11 +305,6 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
   virtual std::optional<const CandidatePair> GetSelectedCandidatePair()
       const = 0;
 
-  virtual std::optional<std::reference_wrapper<StunDictionaryWriter>>
-  GetDictionaryWriter() {
-    return std::nullopt;
-  }
-
   void AddGatheringStateCallback(
       const void* removal_tag,
       absl::AnyInvocable<void(IceTransportInternal*)> callback);
@@ -378,42 +369,8 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
       void* tag,
       absl::AnyInvocable<void(IceTransportInternal*)> callback);
 
-  // Invoked when remote dictionary has been updated,
-  // i.e. modifications to attributes from remote ice agent has
-  // reflected in our StunDictionaryView.
-  template <typename F>
-  void AddDictionaryViewUpdatedCallback(const void* tag, F&& callback) {
-    dictionary_view_updated_callback_list_.AddReceiver(
-        tag, std::forward<F>(callback));
-  }
-  void RemoveDictionaryViewUpdatedCallback(const void* tag) {
-    dictionary_view_updated_callback_list_.RemoveReceivers(tag);
-  }
-
-  // Invoked when local dictionary has been synchronized,
-  // i.e. remote ice agent has reported acknowledged updates from us.
-  template <typename F>
-  void AddDictionaryWriterSyncedCallback(const void* tag, F&& callback) {
-    dictionary_writer_synced_callback_list_.AddReceiver(
-        tag, std::forward<F>(callback));
-  }
-  void RemoveDictionaryWriterSyncedCallback(const void* tag) {
-    dictionary_writer_synced_callback_list_.RemoveReceivers(tag);
-  }
-
-  virtual void ResetDtlsStunPiggybackCallbacks() {}
-  virtual void SetDtlsStunPiggybackCallbacks(
-      DtlsStunPiggybackCallbacks&& callbacks) {}
-
  protected:
   void SendGatheringStateEvent() { gathering_state_callback_list_.Send(this); }
-
-  CallbackList<IceTransportInternal*,
-               const StunDictionaryView&,
-               ArrayView<uint16_t>>
-      dictionary_view_updated_callback_list_;
-  CallbackList<IceTransportInternal*, const StunDictionaryWriter&>
-      dictionary_writer_synced_callback_list_;
 
   CallbackList<IceTransportInternal*> gathering_state_callback_list_;
 

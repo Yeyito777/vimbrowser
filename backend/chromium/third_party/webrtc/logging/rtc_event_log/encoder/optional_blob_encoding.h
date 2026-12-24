@@ -28,13 +28,6 @@ namespace webrtc {
 std::string EncodeOptionalBlobs(
     const std::vector<std::optional<std::string>>& blobs);
 
-// Calling DecodeOptionalBlobs() on an empty string, or with `num_of_blobs` set
-// to 0, is an error. DecodeOptionalBlobs() returns an empty vector if it fails,
-// which can happen if `encoded_blobs` is corrupted.
-std::vector<std::optional<std::string>> DecodeOptionalBlobs(
-    absl::string_view encoded_blobs,
-    size_t num_of_blobs);
-
 }  // namespace webrtc
 
 #endif  // LOGGING_RTC_EVENT_LOG_ENCODER_OPTIONAL_BLOB_ENCODING_H_

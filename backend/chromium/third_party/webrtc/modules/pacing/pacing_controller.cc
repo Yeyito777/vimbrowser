@@ -11,7 +11,6 @@
 #include "modules/pacing/pacing_controller.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -22,7 +21,6 @@
 #include "absl/cleanup/cleanup.h"
 #include "absl/strings/string_view.h"
 #include "api/array_view.h"
-#include "api/field_trials_view.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
@@ -42,6 +40,9 @@ constexpr TimeDelta kCongestedPacketInterval = TimeDelta::Millis(500);
 // The maximum debt level, in terms of time, capped when sending packets.
 constexpr TimeDelta kMaxDebtInTime = TimeDelta::Millis(500);
 constexpr TimeDelta kMaxElapsedTime = TimeDelta::Seconds(2);
+// The number of iterations of the main loop in `ProcessPackets()` that is
+// considered erroneous to exceed.
+constexpr int kCircuitBreakerThreshold = 1 << 16;
 }  // namespace
 
 const TimeDelta PacingController::kPausedProcessInterval =
@@ -54,25 +55,11 @@ const TimeDelta PacingController::kMaxEarlyProbeProcessing =
     TimeDelta::Millis(1);
 
 PacingController::PacingController(Clock* clock,
-                                   PacketSender* packet_sender,
-                                   const FieldTrialsView& field_trials,
-                                   Configuration configuration)
+                                   PacketSender* packet_sender)
     : clock_(clock),
       packet_sender_(packet_sender),
-      drain_large_queues_(configuration.drain_large_queues &&
-                          !field_trials.IsDisabled("WebRTC-Pacer-DrainQueue")),
-      send_padding_if_silent_(
-          field_trials.IsEnabled("WebRTC-Pacer-PadInSilence")),
-      pace_audio_(field_trials.IsEnabled("WebRTC-Pacer-BlockAudio")),
-      ignore_transport_overhead_(
-          field_trials.IsEnabled("WebRTC-Pacer-IgnoreTransportOverhead")),
-      fast_retransmissions_(
-          field_trials.IsEnabled("WebRTC-Pacer-FastRetransmissions")),
-      keyframe_flushing_(
-          configuration.keyframe_flushing ||
-          field_trials.IsEnabled("WebRTC-Pacer-KeyframeFlushing")),
       transport_overhead_per_packet_(DataSize::Zero()),
-      send_burst_interval_(configuration.send_burst_interval),
+      send_burst_interval_(PacerConfig::kDefaultTimeInterval),
       last_timestamp_(clock_->CurrentTime()),
       paused_(false),
       media_debt_(DataSize::Zero()),
@@ -80,24 +67,14 @@ PacingController::PacingController(Clock* clock,
       pacing_rate_(DataRate::Zero()),
       adjusted_media_rate_(DataRate::Zero()),
       padding_rate_(DataRate::Zero()),
-      prober_(field_trials),
       probing_send_failure_(false),
       last_process_time_(clock->CurrentTime()),
       last_send_time_(last_process_time_),
       seen_first_packet_(false),
-      packet_queue_(/*creation_time=*/last_process_time_,
-                    configuration.prioritize_audio_retransmission,
-                    configuration.packet_queue_ttl),
-      congested_(false),
-      queue_time_limit_(configuration.queue_time_limit),
+      packet_queue_(/*creation_time=*/last_process_time_),
+      queue_time_limit_(kMaxExpectedQueueLength),
       account_for_audio_(false),
-      include_overhead_(false),
-      circuit_breaker_threshold_(1 << 16) {
-  if (!drain_large_queues_) {
-    RTC_LOG(LS_WARNING) << "Pacer queues will not be drained,"
-                           "pushback experiment must be enabled.";
-  }
-}
+      include_overhead_(false) {}
 
 PacingController::~PacingController() = default;
 
@@ -122,21 +99,6 @@ void PacingController::Resume() {
   packet_queue_.SetPauseState(false, CurrentTime());
 }
 
-bool PacingController::IsPaused() const {
-  return paused_;
-}
-
-void PacingController::SetCongested(bool congested) {
-  if (congested_ && !congested) {
-    UpdateBudgetWithElapsedTime(UpdateTimeAndGetElapsed(CurrentTime()));
-  }
-  congested_ = congested;
-}
-
-void PacingController::SetCircuitBreakerThreshold(int num_iterations) {
-  circuit_breaker_threshold_ = num_iterations;
-}
-
 void PacingController::RemovePacketsForSsrc(uint32_t ssrc) {
   packet_queue_.RemovePacketsForSsrc(ssrc);
 }
@@ -156,17 +118,6 @@ Timestamp PacingController::CurrentTime() const {
   }
   last_timestamp_ = time;
   return time;
-}
-
-void PacingController::SetProbingEnabled(bool enabled) {
-  RTC_CHECK(!seen_first_packet_);
-  prober_.SetEnabled(enabled);
-}
-
-void PacingController::SetPacingRates(DataRate pacing_rate,
-                                      DataRate padding_rate) {
-  SetPacerConfig(PacerConfig::Create(Timestamp::Zero(), pacing_rate,
-                                     padding_rate, send_burst_interval_));
 }
 
 void PacingController::SetPacerConfig(PacerConfig pacer_config) {
@@ -193,21 +144,6 @@ void PacingController::EnqueuePacket(std::unique_ptr<RtpPacketToSend> packet) {
   RTC_DCHECK(pacing_rate_ > DataRate::Zero())
       << "SetPacingRate must be called before InsertPacket.";
   RTC_CHECK(packet->packet_type());
-
-  if (keyframe_flushing_ &&
-      packet->packet_type() == RtpPacketMediaType::kVideo &&
-      packet->is_key_frame() && packet->is_first_packet_of_frame() &&
-      !packet_queue_.HasKeyframePackets(packet->Ssrc())) {
-    // First packet of a keyframe (and no keyframe packets currently in the
-    // queue). Flush any pending packets currently in the queue for that stream
-    // in order to get the new keyframe out as quickly as possible.
-    packet_queue_.RemovePacketsForSsrc(packet->Ssrc());
-    std::optional<uint32_t> rtx_ssrc =
-        packet_sender_->GetRtxSsrcForMedia(packet->Ssrc());
-    if (rtx_ssrc) {
-      packet_queue_.RemovePacketsForSsrc(*rtx_ssrc);
-    }
-  }
 
   prober_.OnIncomingPacket(DataSize::Bytes(packet->size()));
 
@@ -241,13 +177,7 @@ void PacingController::SetIncludeOverhead() {
 }
 
 void PacingController::SetTransportOverhead(DataSize overhead_per_packet) {
-  if (ignore_transport_overhead_)
-    return;
   transport_overhead_per_packet_ = overhead_per_packet;
-}
-
-void PacingController::SetSendBurstInterval(TimeDelta burst_interval) {
-  send_burst_interval_ = burst_interval;
 }
 
 void PacingController::SetAllowProbeWithoutMediaPacket(bool allow) {
@@ -263,11 +193,6 @@ size_t PacingController::QueueSizePackets() const {
   return checked_cast<size_t>(packet_queue_.SizeInPackets());
 }
 
-const std::array<int, kNumMediaTypes>&
-PacingController::SizeInPacketsPerRtpPacketMediaType() const {
-  return packet_queue_.SizeInPacketsPerRtpPacketMediaType();
-}
-
 DataSize PacingController::QueueSizeData() const {
   DataSize size = packet_queue_.SizeInPayloadBytes();
   if (include_overhead_) {
@@ -275,10 +200,6 @@ DataSize PacingController::QueueSizeData() const {
             transport_overhead_per_packet_;
   }
   return size;
-}
-
-DataSize PacingController::CurrentBufferLevel() const {
-  return std::max(media_debt_, padding_debt_);
 }
 
 std::optional<Timestamp> PacingController::FirstSentPacketTime() const {
@@ -307,9 +228,8 @@ TimeDelta PacingController::UpdateTimeAndGetElapsed(Timestamp now) {
 }
 
 bool PacingController::ShouldSendKeepalive(Timestamp now) const {
-  if (send_padding_if_silent_ || paused_ || congested_ || !seen_first_packet_) {
-    // We send a padding packet every 500 ms to ensure we won't get stuck in
-    // congested state due to no feedback being received.
+  if (paused_ || !seen_first_packet_) {
+    // We send a padding packet every 500 ms.
     if (now - last_send_time_ >= kCongestedPacketInterval) {
       return true;
     }
@@ -327,7 +247,7 @@ Timestamp PacingController::NextSendTime() const {
 
   // If probing is active, that always takes priority.
   if (prober_.is_probing() && !probing_send_failure_) {
-    Timestamp probe_time = prober_.NextProbeTime(now);
+    Timestamp probe_time = prober_.NextProbeTime();
     if (!probe_time.IsPlusInfinity()) {
       return probe_time.IsMinusInfinity() ? now : probe_time;
     }
@@ -340,7 +260,7 @@ Timestamp PacingController::NextSendTime() const {
     return unpaced_send_time;
   }
 
-  if (congested_ || !seen_first_packet_) {
+  if (!seen_first_packet_) {
     // We need to at least send keep-alive packets with some interval.
     return last_send_time_ + kCongestedPacketInterval;
   }
@@ -375,11 +295,6 @@ Timestamp PacingController::NextSendTime() const {
   } else {
     // Nothing to do.
     next_send_time = last_process_time_ + kPausedProcessInterval;
-  }
-
-  if (send_padding_if_silent_) {
-    next_send_time =
-        std::min(next_send_time, last_send_time_ + kPausedProcessInterval);
   }
 
   return next_send_time;
@@ -452,7 +367,7 @@ void PacingController::ProcessPackets() {
   int iteration = 0;
   int packets_sent = 0;
   int padding_packets_generated = 0;
-  for (; iteration < circuit_breaker_threshold_; ++iteration) {
+  for (; iteration < kCircuitBreakerThreshold; ++iteration) {
     // Fetch packet, so long as queue is not empty or budget is not
     // exhausted.
     std::unique_ptr<RtpPacketToSend> rtp_packet =
@@ -531,7 +446,7 @@ void PacingController::ProcessPackets() {
     }
   }
 
-  if (iteration >= circuit_breaker_threshold_) {
+  if (iteration >= kCircuitBreakerThreshold) {
     // Circuit break activated. Log warning, adjust send time and return.
     // TODO(sprang): Consider completely clearing state.
     RTC_LOG(LS_ERROR)
@@ -580,11 +495,6 @@ DataSize PacingController::PaddingToAdd(DataSize recommended_probe_size,
     return DataSize::Zero();
   }
 
-  if (congested_) {
-    // Don't add padding if congested, even if requested for probing.
-    return DataSize::Zero();
-  }
-
   if (!recommended_probe_size.IsZero()) {
     if (recommended_probe_size > data_sent) {
       return recommended_probe_size - data_sent;
@@ -625,11 +535,6 @@ std::unique_ptr<RtpPacketToSend> PacingController::GetPendingPacket(
   // First, check if there is any reason _not_ to send the next queued packet.
   // Unpaced packets and probes are exempted from send checks.
   if (NextUnpacedSendTime().IsInfinite() && !is_probe) {
-    if (congested_) {
-      // Don't send anything if congested.
-      return nullptr;
-    }
-
     if (now <= target_send_time && send_burst_interval_.IsZero()) {
       // We allow sending slightly early if we think that we would actually
       // had been able to, had we been right on time - i.e. the current debt
@@ -683,10 +588,6 @@ void PacingController::SetQueueTimeLimit(TimeDelta limit) {
 
 void PacingController::MaybeUpdateMediaRateDueToLongQueue(Timestamp now) {
   adjusted_media_rate_ = pacing_rate_;
-  if (!drain_large_queues_) {
-    return;
-  }
-
   DataSize queue_size_data = QueueSizeData();
   if (queue_size_data > DataSize::Zero()) {
     // Assuming equal size packets and input/output rate, the average packet
@@ -706,21 +607,7 @@ void PacingController::MaybeUpdateMediaRateDueToLongQueue(Timestamp now) {
 }
 
 Timestamp PacingController::NextUnpacedSendTime() const {
-  if (!pace_audio_) {
-    Timestamp leading_audio_send_time =
-        packet_queue_.LeadingPacketEnqueueTime(RtpPacketMediaType::kAudio);
-    if (leading_audio_send_time.IsFinite()) {
-      return leading_audio_send_time;
-    }
-  }
-  if (fast_retransmissions_) {
-    Timestamp leading_retransmission_send_time =
-        packet_queue_.LeadingPacketEnqueueTimeForRetransmission();
-    if (leading_retransmission_send_time.IsFinite()) {
-      return leading_retransmission_send_time;
-    }
-  }
-  return Timestamp::MinusInfinity();
+  return packet_queue_.LeadingPacketEnqueueTime(RtpPacketMediaType::kAudio);
 }
 
 }  // namespace webrtc

@@ -63,7 +63,6 @@
 #include "rtc_base/event.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/race_checker.h"
-#include "rtc_base/rate_limiter.h"
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/no_unique_address.h"
@@ -76,52 +75,8 @@ namespace voe {
 
 namespace {
 
-constexpr TimeDelta kMaxRetransmissionWindow = TimeDelta::Seconds(1);
-constexpr TimeDelta kMinRetransmissionWindow = TimeDelta::Millis(30);
-
 class RtpPacketSenderProxy;
 class TransportSequenceNumberProxy;
-
-class AudioBitrateAccountant {
- public:
-  void RegisterPacketOverhead(int packet_byte_overhead) {
-    packet_overhead_ = DataSize::Bytes(packet_byte_overhead);
-  }
-
-  void Reset() {
-    rate_last_frame_ = DataRate::BitsPerSec(0);
-    next_frame_duration_ = TimeDelta::Millis(0);
-    report_rate_ = std::nullopt;
-  }
-
-  // A new frame is formed when bytesize is nonzero.
-  void UpdateBpsEstimate(DataSize payload_size, TimeDelta frame_duration) {
-    next_frame_duration_ += frame_duration;
-    // Do not have a full frame yet.
-    if (payload_size.bytes() == 0)
-      return;
-
-    // We report the larger of the rates computed using the last frame, and
-    // second last frame. Under DTX, frame sizes sometimes alternate, it is
-    // preferable to report the upper envelop.
-    DataRate rate_cur_frame =
-        (payload_size + packet_overhead_) / next_frame_duration_;
-
-    report_rate_ =
-        (rate_cur_frame > rate_last_frame_) ? rate_cur_frame : rate_last_frame_;
-
-    rate_last_frame_ = rate_cur_frame;
-    next_frame_duration_ = TimeDelta::Millis(0);
-  }
-
-  std::optional<DataRate> GetUsedRate() const { return report_rate_; }
-
- private:
-  TimeDelta next_frame_duration_ = TimeDelta::Millis(0);
-  DataSize packet_overhead_ = DataSize::Bytes(72);
-  DataRate rate_last_frame_ = DataRate::BitsPerSec(0);
-  std::optional<DataRate> report_rate_;
-};
 
 class ChannelSend : public ChannelSendInterface,
                     public AudioPacketizationCallback,  // receive encoded
@@ -217,17 +172,6 @@ class ChannelSend : public ChannelSendInterface,
   // ReportBlockDataObserver.
   void OnReportBlockDataUpdated(ReportBlockData report_block) override;
 
-  // Reports actual bitrate used (vs allocated).
-  std::optional<DataRate> GetUsedRate() const override {
-    MutexLock lock(&bitrate_accountant_mutex_);
-    return bitrate_accountant_.GetUsedRate();
-  }
-
-  void RegisterPacketOverhead(int packet_byte_overhead) override {
-    MutexLock lock(&bitrate_accountant_mutex_);
-    bitrate_accountant_.RegisterPacketOverhead(packet_byte_overhead);
-  }
-
  private:
   // From AudioPacketizationCallback in the ACM
   int32_t SendData(AudioFrameType frameType,
@@ -291,7 +235,6 @@ class ChannelSend : public ChannelSendInterface,
 
   PacketRouter* packet_router_ RTC_GUARDED_BY(worker_thread_) = nullptr;
   const std::unique_ptr<RtpPacketSenderProxy> rtp_packet_pacer_proxy_;
-  const std::unique_ptr<RateLimiter> retransmission_rate_limiter_;
 
   RTC_NO_UNIQUE_ADDRESS SequenceChecker construction_thread_;
 
@@ -319,10 +262,6 @@ class ChannelSend : public ChannelSendInterface,
   RTC_NO_UNIQUE_ADDRESS SequenceChecker encoder_queue_checker_;
 
   SdpAudioFormat encoder_format_;
-
-  mutable Mutex bitrate_accountant_mutex_;
-  AudioBitrateAccountant bitrate_accountant_
-      RTC_GUARDED_BY(bitrate_accountant_mutex_);
 
   std::vector<uint32_t> csrcs_ RTC_GUARDED_BY(encoder_queue_checker_);
 };
@@ -511,15 +450,11 @@ ChannelSend::ChannelSend(
       worker_thread_(TaskQueueBase::Current()),
       ssrc_(ssrc),
       rtp_packet_pacer_proxy_(new RtpPacketSenderProxy()),
-      retransmission_rate_limiter_(
-          new RateLimiter(&env_.clock(), kMaxRetransmissionWindow.ms())),
       frame_encryptor_(frame_encryptor),
       crypto_options_(crypto_options),
       encoder_queue_(env_.task_queue_factory().CreateTaskQueue(
           "AudioEncoderQueue",
-          env_.field_trials().IsEnabled("WebRTC-MediaTaskQueuePriorities")
-              ? TaskQueueFactory::Priority::kAudio
-              : TaskQueueFactory::Priority::kNormal)),
+          TaskQueueFactory::Priority::kNormal)),
       encoder_queue_checker_(encoder_queue_.get()),
       encoder_format_("x-unknown", 0, 0) {
   audio_coding_ = AudioCodingModule::Create();
@@ -533,10 +468,6 @@ ChannelSend::ChannelSend(
 
   configuration.paced_sender = rtp_packet_pacer_proxy_.get();
   configuration.rtt_stats = rtcp_rtt_stats;
-  if (env_.field_trials().IsDisabled("WebRTC-DisableRtxRateLimiter")) {
-    configuration.retransmission_rate_limiter =
-        retransmission_rate_limiter_.get();
-  }
   configuration.extmap_allow_mixed = extmap_allow_mixed;
   configuration.rtcp_report_interval_ms = rtcp_report_interval_ms;
   configuration.rtcp_packet_type_counter_observer = this;
@@ -676,7 +607,6 @@ void ChannelSend::OnBitrateAllocation(BitrateAllocationUpdate update) {
   CallEncoderAsync([update](AudioEncoder* encoder) {
     encoder->OnReceivedUplinkAllocation(update);
   });
-  retransmission_rate_limiter_->SetMaxRate(update.target_bitrate.bps());
 }
 
 int ChannelSend::GetTargetBitrate() const {
@@ -701,10 +631,6 @@ void ChannelSend::ReceivedRTCPPacket(const uint8_t* data, size_t length) {
     // Waiting for valid RTT.
     return;
   }
-
-  retransmission_rate_limiter_->SetWindowSize(
-      std::clamp(*rtt, kMinRetransmissionWindow, kMaxRetransmissionWindow)
-          .ms());
 
   OnReceivedRtt(rtt->ms());
 }
@@ -927,15 +853,9 @@ void ChannelSend::ProcessAndEncodeAudio(
         // encoding is done and payload is ready for packetization and
         // transmission. Otherwise, it will return without invoking the
         // callback.
-        int32_t encoded_bytes = audio_coding_->Add10MsData(*audio_frame);
-        MutexLock lock(&bitrate_accountant_mutex_);
-        if (encoded_bytes < 0) {
+        if (audio_coding_->Add10MsData(*audio_frame) < 0) {
           RTC_DLOG(LS_ERROR) << "ACM::Add10MsData() failed.";
-          bitrate_accountant_.Reset();
-          return;
         }
-        bitrate_accountant_.UpdateBpsEstimate(DataSize::Bytes(encoded_bytes),
-                                              TimeDelta::Millis(10));
       });
 }
 

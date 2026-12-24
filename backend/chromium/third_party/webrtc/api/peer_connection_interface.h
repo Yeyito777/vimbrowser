@@ -100,7 +100,6 @@
 #include "api/media_types.h"
 #include "api/metronome/metronome.h"
 #include "api/neteq/neteq_factory.h"
-#include "api/network_state_predictor.h"
 #include "api/packet_socket_factory.h"
 #include "api/rtc_error.h"
 #include "api/rtc_event_log/rtc_event_log_factory_interface.h"
@@ -1403,9 +1402,6 @@ struct RTC_EXPORT PeerConnectionFactoryDependencies final {
   std::unique_ptr<PacketSocketFactory> packet_socket_factory;
   std::unique_ptr<RtcEventLogFactoryInterface> event_log_factory;
   std::unique_ptr<FecControllerFactoryInterface> fec_controller_factory;
-  std::unique_ptr<NetworkStatePredictorFactoryInterface>
-      network_state_predictor_factory;
-  std::unique_ptr<NetworkControllerFactoryInterface> network_controller_factory;
   // The `network_manager` will only be used if CreatePeerConnection is called
   // without a `port_allocator`, causing the default allocator and network
   // manager to be used.

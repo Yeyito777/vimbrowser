@@ -441,7 +441,6 @@ class PeerConnection : public PeerConnectionInternal,
   // Functions made public for testing.
 
   void RequestUsagePatternReportForTesting();
-  int FeedbackAccordingToRfc8888CountForTesting() const;
   int FeedbackAccordingToTransportCcCountForTesting() const;
 
   PayloadTypePicker& payload_type_picker() override {
@@ -619,7 +618,6 @@ class PeerConnection : public PeerConnectionInternal,
   absl::AnyInvocable<void(const RtpPacketReceived& parsed_packet) const>
   InitializeUnDemuxablePacketHandler();
 
-  bool CanAttemptDtlsStunPiggybacking();
 
   // Runs a task on the signaling thread. If the current thread is the signaling
   // thread, the task will run immediately. Otherwise it will be posted to the

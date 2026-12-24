@@ -97,7 +97,7 @@ void RemoteBitrateEstimatorAbsSendTime::MaybeAddCluster(
 RemoteBitrateEstimatorAbsSendTime::RemoteBitrateEstimatorAbsSendTime(
     const Environment& env,
     RemoteBitrateObserver* absl_nonnull observer)
-    : env_(env), observer_(observer), remote_rate_(env_.field_trials()) {
+    : env_(env), observer_(observer) {
   RTC_LOG(LS_INFO) << "RemoteBitrateEstimatorAbsSendTime: Instantiating.";
 }
 

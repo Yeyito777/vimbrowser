@@ -950,7 +950,6 @@ if (rtc_include_tests) {
       "../rtc_base:mod_ops",
       "../rtc_base:network_route",
       "../rtc_base:random",
-      "../rtc_base:rate_limiter",
       "../rtc_base:rate_statistics",
       "../rtc_base:refcount",
       "../rtc_base:rtc_event",

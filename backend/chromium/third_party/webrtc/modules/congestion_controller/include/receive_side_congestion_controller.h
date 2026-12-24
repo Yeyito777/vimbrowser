@@ -21,9 +21,7 @@
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "modules/congestion_controller/remb_throttler.h"
-#include "modules/congestion_controller/rtp/congestion_controller_feedback_stats.h"
 #include "modules/include/module_common_types.h"
-#include "modules/remote_bitrate_estimator/congestion_control_feedback_generator.h"
 #include "modules/remote_bitrate_estimator/transport_sequence_number_feedback_generator.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
 #include "rtc_base/containers/flat_map.h"
@@ -47,8 +45,6 @@ class ReceiveSideCongestionController : public CallStatsObserver {
 
   ~ReceiveSideCongestionController() override = default;
 
-  void SetPreferredRtcpCcAckType(RtcpFeedbackType preferred_rtcp_cc_ack_type);
-
   void OnReceivedPacket(const RtpPacketReceived& packet, MediaType media_type);
 
   // Implements CallStatsObserver.
@@ -64,9 +60,6 @@ class ReceiveSideCongestionController : public CallStatsObserver {
   // Returns latest receive side bandwidth estimation.
   // Returns zero if receive side bandwidth estimation is unavailable.
   DataRate LatestReceiveSideEstimate() const;
-
-  flat_map<uint32_t, SentCongestionControllerFeedbackStats>
-  GetCongestionControllerStatsPerSsrc() const;
 
   // Removes stream from receive side bandwidth estimation.
   // Noop if receive side bwe is not used or stream doesn't participate in it.
@@ -89,11 +82,8 @@ class ReceiveSideCongestionController : public CallStatsObserver {
   // arbitrary thread by external projects.
   SequenceChecker sequence_checker_;
 
-  bool send_rfc8888_congestion_feedback_ = false;
   TransportSequenceNumberFeedbackGenenerator
       transport_sequence_number_feedback_generator_;
-  CongestionControlFeedbackGenerator congestion_control_feedback_generator_
-      RTC_GUARDED_BY(sequence_checker_);
 
   mutable Mutex mutex_;
   std::unique_ptr<RemoteBitrateEstimator> rbe_ RTC_GUARDED_BY(mutex_);

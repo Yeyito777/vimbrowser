@@ -57,7 +57,6 @@
 #include "modules/video_coding/include/video_error_codes_utils.h"
 #include "modules/video_coding/utility/simulcast_rate_allocator.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/strings/str_join.h"
 #include "rtc_base/strings/string_builder.h"
@@ -67,7 +66,6 @@ namespace webrtc {
 namespace {
 
 // Max qp for lowest spatial resolution when doing simulcast.
-const unsigned int kLowestResMaxQp = 45;
 
 uint32_t SumStreamMaxBitrate(int streams, const VideoCodec& codec) {
   uint32_t bitrate_sum = 0;
@@ -162,12 +160,10 @@ std::vector<uint32_t> GetStreamStartBitratesKbps(const Environment& env,
 
 SimulcastEncoderAdapter::EncoderContext::EncoderContext(
     std::unique_ptr<VideoEncoder> encoder,
-    bool prefer_temporal_support,
     VideoEncoder::EncoderInfo primary_info,
     VideoEncoder::EncoderInfo fallback_info,
     SdpVideoFormat video_format)
     : encoder_(std::move(encoder)),
-      prefer_temporal_support_(prefer_temporal_support),
       primary_info_(std::move(primary_info)),
       fallback_info_(std::move(fallback_info)),
       video_format_(std::move(video_format)) {}
@@ -309,14 +305,7 @@ SimulcastEncoderAdapter::SimulcastEncoderAdapter(
       total_streams_count_(0),
       bypass_mode_(false),
       encoded_complete_callback_(nullptr),
-      boost_base_layer_quality_(
-          RateControlSettings(env_.field_trials()).Vp8BoostBaseLayerQuality()),
-      prefer_temporal_support_on_base_layer_(env_.field_trials().IsEnabled(
-          "WebRTC-Video-PreferTemporalSupportOnBaseLayer")),
-      per_layer_pli_(SupportsPerLayerPictureLossIndication(format.parameters)),
-      drop_unaligned_resolution_(!env_.field_trials().IsDisabled(
-          "WebRTC-SimulcastEncoderAdapter-DropUnalignedResolution")),
-      encoder_info_override_(env.field_trials()) {
+      per_layer_pli_(SupportsPerLayerPictureLossIndication(format.parameters)) {
   RTC_DCHECK(primary_factory);
 
   // The adapter is typically created on the worker thread, but operated on
@@ -391,9 +380,6 @@ int SimulcastEncoderAdapter::InitEncode(
   }
 
   std::unique_ptr<EncoderContext> encoder_context = FetchOrCreateEncoderContext(
-      /*is_lowest_quality_stream=*/(
-          is_legacy_singlecast ||
-          codec_.simulcastStream[lowest_quality_stream_idx].active),
       /*stream_idx=*/is_legacy_singlecast
           ? std::nullopt
           : std::make_optional(lowest_quality_stream_idx));
@@ -467,9 +453,7 @@ int SimulcastEncoderAdapter::InitEncode(
     }
 
     if (encoder_context == nullptr || is_mixed_codec) {
-      encoder_context = FetchOrCreateEncoderContext(
-          /*is_lowest_quality_stream=*/stream_idx == lowest_quality_stream_idx,
-          stream_idx);
+      encoder_context = FetchOrCreateEncoderContext(stream_idx);
     }
     if (encoder_context == nullptr) {
       Release();
@@ -478,7 +462,6 @@ int SimulcastEncoderAdapter::InitEncode(
 
     VideoCodec stream_codec = MakeStreamCodec(
         codec_, stream_idx, stream_start_bitrate_kbps[stream_idx],
-        /*is_lowest_quality_stream=*/stream_idx == lowest_quality_stream_idx,
         /*is_highest_quality_stream=*/stream_idx == highest_quality_stream_idx);
 
     RTC_LOG(LS_INFO) << "[SEA] Multi-encoder mode: initializing stream: "
@@ -519,30 +502,6 @@ int SimulcastEncoderAdapter::Encode(
   }
   if (encoded_complete_callback_ == nullptr) {
     return WEBRTC_VIDEO_CODEC_UNINITIALIZED;
-  }
-
-  if (encoder_info_override_.requested_resolution_alignment()) {
-    const int alignment =
-        *encoder_info_override_.requested_resolution_alignment();
-    if (input_image.width() % alignment != 0 ||
-        input_image.height() % alignment != 0) {
-      RTC_LOG(LS_WARNING) << "Frame " << input_image.width() << "x"
-                          << input_image.height() << " not divisible by "
-                          << alignment;
-      return drop_unaligned_resolution_ ? WEBRTC_VIDEO_CODEC_NO_OUTPUT
-                                        : WEBRTC_VIDEO_CODEC_ERROR;
-    }
-    if (encoder_info_override_.apply_alignment_to_all_simulcast_layers()) {
-      for (const auto& layer : stream_contexts_) {
-        if (layer.width() % alignment != 0 || layer.height() % alignment != 0) {
-          RTC_LOG(LS_WARNING)
-              << "Codec " << layer.width() << "x" << layer.height()
-              << " not divisible by " << alignment;
-          return drop_unaligned_resolution_ ? WEBRTC_VIDEO_CODEC_NO_OUTPUT
-                                            : WEBRTC_VIDEO_CODEC_ERROR;
-        }
-      }
-    }
   }
 
   bool is_keyframe_needed = false;
@@ -884,7 +843,6 @@ void SimulcastEncoderAdapter::DestroyStoredEncoders() {
 
 std::unique_ptr<SimulcastEncoderAdapter::EncoderContext>
 SimulcastEncoderAdapter::FetchOrCreateEncoderContext(
-    bool is_lowest_quality_stream,
     std::optional<int> stream_idx) const {
   RTC_DCHECK_RUN_ON(&encoder_queue_checker_);
   if (stream_idx) {
@@ -894,20 +852,12 @@ SimulcastEncoderAdapter::FetchOrCreateEncoderContext(
       stream_idx
           ? codec_.simulcastStream[*stream_idx].format.value_or(video_format_)
           : video_format_;
-  bool prefer_temporal_support = fallback_encoder_factory_ != nullptr &&
-                                 is_lowest_quality_stream &&
-                                 prefer_temporal_support_on_base_layer_;
-
-  // Toggling of `prefer_temporal_support` requires encoder recreation. Find
-  // and reuse encoder with desired `prefer_temporal_support` and
-  // `video_format`. Otherwise, if there is no such encoder in the cache, create
-  // a new instance.
+  // Reuse an encoder with the desired `video_format`. If there is none in the
+  // cache, create a new instance.
   auto encoder_context_iter =
       std::find_if(cached_encoder_contexts_.begin(),
                    cached_encoder_contexts_.end(), [&](auto& encoder_context) {
-                     return encoder_context->prefer_temporal_support() ==
-                                prefer_temporal_support &&
-                            encoder_context->video_format() == video_format;
+                     return encoder_context->video_format() == video_format;
                    });
 
   std::unique_ptr<SimulcastEncoderAdapter::EncoderContext> encoder_context;
@@ -935,8 +885,7 @@ SimulcastEncoderAdapter::FetchOrCreateEncoderContext(
         encoder = std::move(primary_encoder);
       } else {
         encoder = CreateVideoEncoderSoftwareFallbackWrapper(
-            env_, std::move(fallback_encoder), std::move(primary_encoder),
-            prefer_temporal_support);
+            std::move(fallback_encoder), std::move(primary_encoder));
       }
     } else if (fallback_encoder != nullptr) {
       RTC_LOG(LS_WARNING) << "Failed to create primary " << video_format.name
@@ -951,8 +900,8 @@ SimulcastEncoderAdapter::FetchOrCreateEncoderContext(
     }
 
     encoder_context = std::make_unique<SimulcastEncoderAdapter::EncoderContext>(
-        std::move(encoder), prefer_temporal_support, primary_info,
-        fallback_info, std::move(video_format));
+        std::move(encoder), primary_info, fallback_info,
+        std::move(video_format));
   }
 
   encoder_context->encoder().RegisterEncodeCompleteCallback(
@@ -964,7 +913,6 @@ VideoCodec SimulcastEncoderAdapter::MakeStreamCodec(
     const VideoCodec& codec,
     int stream_idx,
     uint32_t start_bitrate_kbps,
-    bool is_lowest_quality_stream,
     bool is_highest_quality_stream) {
   VideoCodec codec_params = codec;
   const SimulcastStream& stream_params = codec.simulcastStream[stream_idx];
@@ -1002,14 +950,6 @@ VideoCodec SimulcastEncoderAdapter::MakeStreamCodec(
   }
   if (scalability_mode.has_value()) {
     codec_params.SetScalabilityMode(*scalability_mode);
-  }
-  // Settings that are based on stream/resolution.
-  if (is_lowest_quality_stream) {
-    // Settings for lowest spatial resolutions.
-    if (codec.mode == VideoCodecMode::kRealtimeVideo &&
-        boost_base_layer_quality_) {
-      codec_params.qpMax = kLowestResMaxQp;
-    }
   }
 
   // Ensure default codec specifics matches the correct codec type for this
@@ -1073,30 +1013,11 @@ VideoCodec SimulcastEncoderAdapter::MakeStreamCodec(
   return codec_params;
 }
 
-void SimulcastEncoderAdapter::OverrideFromFieldTrial(
-    VideoEncoder::EncoderInfo* info) const {
-  if (encoder_info_override_.requested_resolution_alignment()) {
-    info->requested_resolution_alignment =
-        std::lcm(info->requested_resolution_alignment,
-                 *encoder_info_override_.requested_resolution_alignment());
-    info->apply_alignment_to_all_simulcast_layers =
-        info->apply_alignment_to_all_simulcast_layers ||
-        encoder_info_override_.apply_alignment_to_all_simulcast_layers();
-  }
-  // Override resolution bitrate limits unless they're set already.
-  if (info->resolution_bitrate_limits.empty() &&
-      !encoder_info_override_.resolution_bitrate_limits().empty()) {
-    info->resolution_bitrate_limits =
-        encoder_info_override_.resolution_bitrate_limits();
-  }
-}
-
 VideoEncoder::EncoderInfo SimulcastEncoderAdapter::GetEncoderInfo() const {
   if (stream_contexts_.size() == 1) {
     // Not using simulcast adapting functionality, just pass through.
     VideoEncoder::EncoderInfo info =
         stream_contexts_.front().encoder().GetEncoderInfo();
-    OverrideFromFieldTrial(&info);
     return info;
   }
 
@@ -1113,8 +1034,7 @@ VideoEncoder::EncoderInfo SimulcastEncoderAdapter::GetEncoderInfo() const {
     // Create one encoder and query it.
 
     std::unique_ptr<SimulcastEncoderAdapter::EncoderContext> encoder_context =
-        FetchOrCreateEncoderContext(/*is_lowest_quality_stream=*/true,
-                                    std::nullopt);
+        FetchOrCreateEncoderContext(std::nullopt);
     if (encoder_context == nullptr) {
       return encoder_info;
     }
@@ -1138,7 +1058,6 @@ VideoEncoder::EncoderInfo SimulcastEncoderAdapter::GetEncoderInfo() const {
 
     cached_encoder_contexts_.emplace_back(std::move(encoder_context));
 
-    OverrideFromFieldTrial(&encoder_info);
     return encoder_info;
   }
 
@@ -1218,8 +1137,6 @@ VideoEncoder::EncoderInfo SimulcastEncoderAdapter::GetEncoderInfo() const {
     implementation_name_builder << ")";
     encoder_info.implementation_name += implementation_name_builder.Release();
   }
-
-  OverrideFromFieldTrial(&encoder_info);
 
   return encoder_info;
 }

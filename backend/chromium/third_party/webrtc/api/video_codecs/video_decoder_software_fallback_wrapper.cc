@@ -16,8 +16,6 @@
 #include <string>
 #include <utility>
 
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/video/encoded_image.h"
 #include "api/video/video_codec_type.h"
 #include "api/video_codecs/video_decoder.h"
@@ -36,7 +34,6 @@ constexpr size_t kMaxConsequtiveHwErrors = 4;
 class VideoDecoderSoftwareFallbackWrapper final : public VideoDecoder {
  public:
   VideoDecoderSoftwareFallbackWrapper(
-      const Environment& env,
       std::unique_ptr<VideoDecoder> sw_fallback_decoder,
       std::unique_ptr<VideoDecoder> hw_decoder);
   ~VideoDecoderSoftwareFallbackWrapper() override;
@@ -70,7 +67,6 @@ class VideoDecoderSoftwareFallbackWrapper final : public VideoDecoder {
   } decoder_type_;
   std::unique_ptr<VideoDecoder> hw_decoder_;
 
-  const bool force_sw_decoder_fallback_;
   Settings decoder_settings_;
   const std::unique_ptr<VideoDecoder> fallback_decoder_;
   const std::string fallback_implementation_name_;
@@ -80,13 +76,10 @@ class VideoDecoderSoftwareFallbackWrapper final : public VideoDecoder {
 };
 
 VideoDecoderSoftwareFallbackWrapper::VideoDecoderSoftwareFallbackWrapper(
-    const Environment& env,
     std::unique_ptr<VideoDecoder> sw_fallback_decoder,
     std::unique_ptr<VideoDecoder> hw_decoder)
     : decoder_type_(DecoderType::kNone),
       hw_decoder_(std::move(hw_decoder)),
-      force_sw_decoder_fallback_(
-          env.field_trials().IsEnabled("WebRTC-Video-ForcedSwDecoderFallback")),
       fallback_decoder_(std::move(sw_fallback_decoder)),
       fallback_implementation_name_(
           fallback_decoder_->GetDecoderInfo().implementation_name +
@@ -101,11 +94,6 @@ VideoDecoderSoftwareFallbackWrapper::~VideoDecoderSoftwareFallbackWrapper() =
 bool VideoDecoderSoftwareFallbackWrapper::Configure(const Settings& settings) {
   decoder_settings_ = settings;
 
-  if (force_sw_decoder_fallback_) {
-    RTC_LOG(LS_INFO) << "Forced software decoder fallback enabled.";
-    RTC_DCHECK(decoder_type_ == DecoderType::kNone);
-    return InitFallbackDecoder();
-  }
   if (InitHwDecoder()) {
     return true;
   }
@@ -279,11 +267,10 @@ VideoDecoder& VideoDecoderSoftwareFallbackWrapper::active_decoder() const {
 }  // namespace
 
 std::unique_ptr<VideoDecoder> CreateVideoDecoderSoftwareFallbackWrapper(
-    const Environment& env,
     std::unique_ptr<VideoDecoder> sw_fallback_decoder,
     std::unique_ptr<VideoDecoder> hw_decoder) {
   return std::make_unique<VideoDecoderSoftwareFallbackWrapper>(
-      env, std::move(sw_fallback_decoder), std::move(hw_decoder));
+      std::move(sw_fallback_decoder), std::move(hw_decoder));
 }
 
 }  // namespace webrtc

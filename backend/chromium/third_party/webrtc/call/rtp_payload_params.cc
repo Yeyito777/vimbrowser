@@ -18,7 +18,6 @@
 
 #include "absl/container/inlined_vector.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/transport/rtp/dependency_descriptor.h"
 #include "api/video/encoded_image.h"
 #include "api/video/render_resolution.h"
@@ -181,11 +180,7 @@ FrameDependencyStructure MinimalisticStructure(int num_spatial_layers,
 RtpPayloadParams::RtpPayloadParams(const Environment& env,
                                    const uint32_t ssrc,
                                    const RtpPayloadState* state)
-    : ssrc_(ssrc),
-      generic_picture_id_experiment_(
-          env.field_trials().IsEnabled("WebRTC-GenericPictureId")),
-      simulate_generic_structure_(env.field_trials().IsEnabled(
-          "WebRTC-GenericCodecDependencyDescriptor")) {
+    : ssrc_(ssrc) {
   for (auto& spatial_layer : last_frame_id_)
     spatial_layer.fill(-1);
 
@@ -289,11 +284,6 @@ void RtpPayloadParams::SetCodecSpecific(RTPVideoHeader* rtp_video_header,
       vp9_header.tl0_pic_idx = state_.tl0_pic_idx;
     }
   }
-  if (generic_picture_id_experiment_ &&
-      rtp_video_header->codec == kVideoCodecGeneric) {
-    rtp_video_header->video_type_header.emplace<RTPVideoHeaderLegacyGeneric>()
-        .picture_id = state_.picture_id;
-  }
 }
 
 RTPVideoHeader::GenericDescriptorInfo
@@ -373,10 +363,6 @@ std::optional<FrameDependencyStructure> RtpPayloadParams::GenericStructure(
   RTC_DCHECK(!codec_specific_info->template_structure.has_value());
   switch (codec_specific_info->codecType) {
     case VideoCodecType::kVideoCodecGeneric:
-      if (simulate_generic_structure_) {
-        return MinimalisticStructure(/*num_spatial_layers=*/1,
-                                     /*num_temporal_layers=*/1);
-      }
       return std::nullopt;
     case VideoCodecType::kVideoCodecVP8:
       return MinimalisticStructure(/*num_spatial_layers=*/1,

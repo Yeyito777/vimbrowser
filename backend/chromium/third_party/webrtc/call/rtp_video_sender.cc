@@ -29,7 +29,6 @@
 #include "api/crypto/crypto_options.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller.h"
-#include "api/field_trials_view.h"
 #include "api/frame_transformer_interface.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_parameters.h"
@@ -56,14 +55,12 @@
 #include "common_video/generic_frame_descriptor/generic_frame_info.h"
 #include "modules/include/module_fec_types.h"
 #include "modules/pacing/packet_router.h"
-#include "modules/rtp_rtcp/include/flexfec_sender.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_rtcp_impl2.h"
 #include "modules/rtp_rtcp/source/rtp_sender.h"
 #include "modules/rtp_rtcp/source/rtp_sender_video.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
 #include "modules/rtp_rtcp/source/ulpfec_generator.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
 #include "modules/video_coding/include/video_codec_interface.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
@@ -78,7 +75,7 @@ namespace webrtc_internal_rtp_video_sender {
 RtpStreamSender::RtpStreamSender(
     std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp,
     std::unique_ptr<RTPSenderVideo> sender_video,
-    std::unique_ptr<VideoFecGenerator> fec_generator)
+    std::unique_ptr<UlpfecGenerator> fec_generator)
     : rtp_rtcp(std::move(rtp_rtcp)),
       sender_video(std::move(sender_video)),
       fec_generator(std::move(fec_generator)) {}
@@ -94,23 +91,13 @@ const size_t kPathMTU = 1500;
 
 using webrtc_internal_rtp_video_sender::RtpStreamSender;
 
-bool PayloadTypeSupportsSkippingFecPackets(absl::string_view payload_name,
-                                           const FieldTrialsView& trials) {
+bool PayloadTypeSupportsSkippingFecPackets(absl::string_view payload_name) {
   const VideoCodecType codecType =
       PayloadStringToCodecType(std::string(payload_name));
-  if (codecType == kVideoCodecVP8 || codecType == kVideoCodecVP9) {
-    return true;
-  }
-  if (codecType == kVideoCodecGeneric &&
-      trials.IsEnabled("WebRTC-GenericPictureId")) {
-    return true;
-  }
-  return false;
+  return codecType == kVideoCodecVP8 || codecType == kVideoCodecVP9;
 }
 
-bool ShouldDisableRedAndUlpfec(bool flexfec_enabled,
-                               const RtpConfig& rtp_config,
-                               const FieldTrialsView& trials) {
+bool ShouldDisableRedAndUlpfec(const RtpConfig& rtp_config) {
   // Consistency of NACK and RED+ULPFEC parameters is checked in this function.
   const bool nack_enabled = rtp_config.nack.rtp_history_ms > 0;
 
@@ -122,26 +109,11 @@ bool ShouldDisableRedAndUlpfec(bool flexfec_enabled,
 
   bool should_disable_red_and_ulpfec = false;
 
-  if (trials.IsEnabled("WebRTC-DisableUlpFecExperiment")) {
-    RTC_LOG(LS_INFO) << "Experiment to disable sending ULPFEC is enabled.";
-    should_disable_red_and_ulpfec = true;
-  }
-
-  // If enabled, FlexFEC takes priority over RED+ULPFEC.
-  if (flexfec_enabled) {
-    if (IsUlpfecEnabled()) {
-      RTC_LOG(LS_INFO)
-          << "Both FlexFEC and ULPFEC are configured. Disabling ULPFEC.";
-    }
-    should_disable_red_and_ulpfec = true;
-  }
-
   // Payload types without picture ID cannot determine that a stream is complete
   // without retransmitting FEC, so using ULPFEC + NACK for H.264 (for instance)
   // is a waste of bandwidth since FEC packets still have to be transmitted.
-  // Note that this is not the case with FlexFEC.
   if (nack_enabled && IsUlpfecEnabled() &&
-      !PayloadTypeSupportsSkippingFecPackets(rtp_config.payload_name, trials)) {
+      !PayloadTypeSupportsSkippingFecPackets(rtp_config.payload_name)) {
     RTC_LOG(LS_WARNING)
         << "Transmitting payload type without picture ID using "
            "NACK+ULPFEC is a waste of bandwidth since ULPFEC packets "
@@ -159,66 +131,15 @@ bool ShouldDisableRedAndUlpfec(bool flexfec_enabled,
   return should_disable_red_and_ulpfec;
 }
 
-// TODO(brandtr): Update this function when we support multistream protection.
-std::unique_ptr<VideoFecGenerator> MaybeCreateFecGenerator(
+std::unique_ptr<UlpfecGenerator> MaybeCreateFecGenerator(
     const Environment& env,
-    const RtpConfig& rtp,
-    const std::map<uint32_t, RtpState>& suspended_ssrcs,
-    int simulcast_index) {
-  // If flexfec is configured that takes priority.
-  if (rtp.flexfec.payload_type >= 0) {
-    RTC_DCHECK_GE(rtp.flexfec.payload_type, 0);
-    RTC_DCHECK_LE(rtp.flexfec.payload_type, 127);
-    if (rtp.flexfec.ssrc == 0) {
-      RTC_LOG(LS_WARNING) << "FlexFEC is enabled, but no FlexFEC SSRC given. "
-                             "Therefore disabling FlexFEC.";
-      return nullptr;
-    }
-    if (rtp.flexfec.protected_media_ssrcs.empty()) {
-      RTC_LOG(LS_WARNING)
-          << "FlexFEC is enabled, but no protected media SSRC given. "
-             "Therefore disabling FlexFEC.";
-      return nullptr;
-    }
-
-    if (rtp.flexfec.protected_media_ssrcs.size() > 1) {
-      RTC_LOG(LS_WARNING)
-          << "The supplied FlexfecConfig contained multiple protected "
-             "media streams, but our implementation currently only "
-             "supports protecting a single media stream. "
-             "To avoid confusion, disabling FlexFEC completely.";
-      return nullptr;
-    }
-
-    if (absl::c_find(rtp.flexfec.protected_media_ssrcs,
-                     rtp.ssrcs[simulcast_index]) ==
-        rtp.flexfec.protected_media_ssrcs.end()) {
-      // Media SSRC not among flexfec protected SSRCs.
-      return nullptr;
-    }
-
-    const RtpState* rtp_state = nullptr;
-    auto it = suspended_ssrcs.find(rtp.flexfec.ssrc);
-    if (it != suspended_ssrcs.end()) {
-      rtp_state = &it->second;
-    }
-
-    RTC_DCHECK_EQ(1U, rtp.flexfec.protected_media_ssrcs.size());
-    return std::make_unique<FlexfecSender>(
-        env, rtp.flexfec.payload_type, rtp.flexfec.ssrc,
-        rtp.flexfec.protected_media_ssrcs[0], rtp.mid, rtp.extensions,
-        RTPSender::FecExtensionSizes(), rtp_state);
-  } else if (rtp.ulpfec.red_payload_type >= 0 &&
-             rtp.ulpfec.ulpfec_payload_type >= 0 &&
-             !ShouldDisableRedAndUlpfec(/*flexfec_enabled=*/false, rtp,
-                                        env.field_trials())) {
-    // Flexfec not configured, but ulpfec is and is not disabled.
-    return std::make_unique<UlpfecGenerator>(env, rtp.ulpfec.red_payload_type,
-                                             rtp.ulpfec.ulpfec_payload_type);
+    const RtpConfig& rtp) {
+  if (rtp.ulpfec.red_payload_type < 0 || rtp.ulpfec.ulpfec_payload_type < 0 ||
+      ShouldDisableRedAndUlpfec(rtp)) {
+    return nullptr;
   }
-
-  // Not a single FEC is given.
-  return nullptr;
+  return std::make_unique<UlpfecGenerator>(env, rtp.ulpfec.red_payload_type,
+                                           rtp.ulpfec.ulpfec_payload_type);
 }
 
 std::vector<RtpStreamSender> CreateRtpStreamSenders(
@@ -228,8 +149,6 @@ std::vector<RtpStreamSender> CreateRtpStreamSenders(
     int rtcp_report_interval_ms,
     Transport* send_transport,
     RtpTransportControllerSendInterface* transport,
-    const std::map<uint32_t, RtpState>& suspended_ssrcs,
-    RateLimiter* retransmission_rate_limiter,
     FrameEncryptorInterface* frame_encryptor,
     const CryptoOptions& crypto_options,
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
@@ -253,9 +172,6 @@ std::vector<RtpStreamSender> CreateRtpStreamSenders(
   configuration.paced_sender = transport->packet_sender();
   configuration.send_bitrate_observer = observers.bitrate_observer;
   configuration.send_packet_observer = observers.send_packet_observer;
-  if (env.field_trials().IsDisabled("WebRTC-DisableRtxRateLimiter")) {
-    configuration.retransmission_rate_limiter = retransmission_rate_limiter;
-  }
   configuration.rtp_stats_callback = observers.rtp_stats;
   configuration.frame_encryptor = frame_encryptor;
   configuration.require_frame_encryption =
@@ -279,8 +195,8 @@ std::vector<RtpStreamSender> CreateRtpStreamSenders(
     RTPSenderVideo::Config video_config;
     configuration.local_media_ssrc = rtp_config.ssrcs[i];
 
-    std::unique_ptr<VideoFecGenerator> fec_generator =
-        MaybeCreateFecGenerator(env, rtp_config, suspended_ssrcs, i);
+    std::unique_ptr<UlpfecGenerator> fec_generator =
+        MaybeCreateFecGenerator(env, rtp_config);
     configuration.fec_generator = fec_generator.get();
 
     configuration.rtx_send_ssrc =
@@ -304,22 +220,15 @@ std::vector<RtpStreamSender> CreateRtpStreamSenders(
     video_config.frame_encryptor = frame_encryptor;
     video_config.require_frame_encryption =
         crypto_options.sframe.require_frame_encryption;
-    video_config.field_trials = &env.field_trials();
-    video_config.enable_retransmit_all_layers =
-        !video_config.field_trials->IsDisabled(
-            "WebRTC-Video-EnableRetransmitAllLayers");
 
-    const bool using_flexfec =
-        fec_generator &&
-        fec_generator->GetFecType() == VideoFecGenerator::FecType::kFlexFec;
-    const bool should_disable_red_and_ulpfec = ShouldDisableRedAndUlpfec(
-        using_flexfec, rtp_config, env.field_trials());
+    const bool should_disable_red_and_ulpfec =
+        ShouldDisableRedAndUlpfec(rtp_config);
     if (!should_disable_red_and_ulpfec &&
         rtp_config.ulpfec.red_payload_type != -1) {
       video_config.red_payload_type = rtp_config.ulpfec.red_payload_type;
     }
     if (fec_generator) {
-      video_config.fec_type = fec_generator->GetFecType();
+      video_config.ulpfec_enabled = true;
       video_config.fec_overhead_bytes = fec_generator->MaxPacketOverhead();
     }
     video_config.frame_transformer = frame_transformer;
@@ -392,14 +301,11 @@ RtpVideoSender::RtpVideoSender(
     Transport* send_transport,
     const RtpSenderObservers& observers,
     RtpTransportControllerSendInterface* transport,
-    RateLimiter* retransmission_limiter,
     std::unique_ptr<FecController> fec_controller,
     FrameEncryptorInterface* frame_encryptor,
     const CryptoOptions& crypto_options,
     scoped_refptr<FrameTransformerInterface> frame_transformer)
     : env_(env),
-      use_frame_rate_for_overhead_(
-          env.field_trials().IsEnabled("WebRTC-Video-UseFrameRateForOverhead")),
       has_packet_feedback_(TransportSeqNumExtensionConfigured(rtp_config)),
       transport_queue_(*transport_queue),
       active_(false),
@@ -411,15 +317,11 @@ RtpVideoSender::RtpVideoSender(
                                           rtcp_report_interval_ms,
                                           send_transport,
                                           transport,
-                                          suspended_ssrcs,
-                                          retransmission_limiter,
                                           frame_encryptor,
                                           crypto_options,
                                           std::move(frame_transformer))),
       rtp_config_(rtp_config),
       transport_(transport),
-      independent_frame_ids_(
-          env.field_trials().IsDisabled("WebRTC-GenericDescriptorAuth")),
       transport_overhead_bytes_per_packet_(0),
       encoder_target_rate_bps_(0),
       frame_counts_(rtp_config.ssrcs.size()),
@@ -475,8 +377,6 @@ RtpVideoSender::RtpVideoSender(
       fec_enabled = true;
     }
   }
-  // Currently, both ULPFEC and FlexFEC use the same FEC rate calculation logic,
-  // so enable that logic if either of those FEC schemes are enabled.
   fec_controller_->SetProtectionMethod(fec_enabled, NackEnabled());
 
   fec_controller_->SetProtectionCallback(this);
@@ -604,11 +504,6 @@ EncodedImageCallback::Result RtpVideoSender::OnEncodedImage(
     }
   }
 
-  std::optional<int64_t> frame_id;
-  if (!independent_frame_ids_) {
-    frame_id = shared_frame_id_;
-  }
-
   bool send_result =
       rtp_streams_[simulcast_index].sender_video->SendEncodedImage(
           rtp_config_.GetStreamConfig(simulcast_index).payload_type,
@@ -616,7 +511,7 @@ EncodedImageCallback::Result RtpVideoSender::OnEncodedImage(
               rtp_config_.GetStreamConfig(simulcast_index).payload_name),
           rtp_timestamp, encoded_image,
           params_[simulcast_index].GetRtpVideoHeader(
-              encoded_image, codec_specific_info, frame_id),
+              encoded_image, codec_specific_info, shared_frame_id_),
           expected_retransmission_time, csrcs_);
   if (frame_count_observer_) {
     FrameCounts& counts = frame_counts_[simulcast_index];
@@ -789,17 +684,6 @@ std::map<uint32_t, RtpState> RtpVideoSender::GetRtpStates() const {
     uint32_t ssrc = rtp_config_.ssrcs[i];
     RTC_DCHECK_EQ(ssrc, rtp_streams_[i].rtp_rtcp->SSRC());
     rtp_states[ssrc] = rtp_streams_[i].rtp_rtcp->GetRtpState();
-
-    // Only happens during shutdown, when RTP module is already inactive,
-    // so OK to call fec generator here.
-    if (rtp_streams_[i].fec_generator) {
-      std::optional<RtpState> fec_state =
-          rtp_streams_[i].fec_generator->GetRtpState();
-      if (fec_state) {
-        uint32_t fec_ssrc = rtp_config_.flexfec.ssrc;
-        rtp_states[fec_ssrc] = *fec_state;
-      }
-    }
   }
 
   for (size_t i = 0; i < rtp_config_.rtx.ssrcs.size(); ++i) {
@@ -950,13 +834,6 @@ int RtpVideoSender::ProtectionRequest(const FecProtectionParams* delta_params,
   return 0;
 }
 
-void RtpVideoSender::SetRetransmissionMode(int retransmission_mode) {
-  MutexLock lock(&mutex_);
-  for (const RtpStreamSender& stream : rtp_streams_) {
-    stream.sender_video->SetRetransmissionSetting(retransmission_mode);
-  }
-}
-
 void RtpVideoSender::SetFecAllowed(bool fec_allowed) {
   MutexLock lock(&mutex_);
   fec_allowed_ = fec_allowed;
@@ -1038,12 +915,6 @@ DataRate RtpVideoSender::CalculateOverheadRate(DataRate data_rate,
                                                DataSize overhead_per_packet,
                                                Frequency framerate) const {
   Frequency packet_rate = data_rate / packet_size;
-  if (use_frame_rate_for_overhead_) {
-    framerate = std::max(framerate, Frequency::Hertz(1));
-    DataSize frame_size = data_rate / framerate;
-    int packets_per_frame = ceil(frame_size / packet_size);
-    packet_rate = packets_per_frame * framerate;
-  }
   return packet_rate.RoundUpTo(Frequency::Hertz(1)) * overhead_per_packet;
 }
 

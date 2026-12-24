@@ -30,7 +30,6 @@ class SctpTransportFactory : public SctpTransportFactoryInterface {
       const Environment& env,
       DtlsTransportInternal* transport) override;
 
-  std::vector<uint8_t> GenerateConnectionToken(const Environment& env) override;
 
  private:
   Thread* network_thread_;

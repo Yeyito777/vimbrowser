@@ -20,7 +20,6 @@
 
 #include "absl/strings/string_view.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/rtc_event_log/rtc_event.h"
 #include "api/rtc_event_log/rtc_event_log.h"
 #include "api/rtc_event_log_output.h"
@@ -42,7 +41,7 @@ namespace webrtc {
 RtcEventLogImpl::RtcEventLogImpl(const Environment& env)
     : RtcEventLogImpl(
           env,
-          std::make_unique<RtcEventLogEncoderNewFormat>(env.field_trials())) {}
+          std::make_unique<RtcEventLogEncoderNewFormat>()) {}
 
 RtcEventLogImpl::RtcEventLogImpl(const Environment& env,
                                  std::unique_ptr<RtcEventLogEncoder> encoder,

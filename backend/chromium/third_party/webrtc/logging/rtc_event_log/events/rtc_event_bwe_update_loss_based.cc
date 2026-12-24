@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 
 namespace webrtc {
 
@@ -25,10 +24,5 @@ RtcEventBweUpdateLossBased::RtcEventBweUpdateLossBased(int32_t bitrate_bps,
       total_packets_(total_packets) {}
 
 RtcEventBweUpdateLossBased::~RtcEventBweUpdateLossBased() = default;
-
-std::unique_ptr<RtcEventBweUpdateLossBased> RtcEventBweUpdateLossBased::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventBweUpdateLossBased(*this));
-}
 
 }  // namespace webrtc

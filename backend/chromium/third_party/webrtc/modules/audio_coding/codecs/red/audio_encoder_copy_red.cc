@@ -23,7 +23,6 @@
 #include "api/array_view.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/call/bitrate_allocation.h"
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "rtc_base/buffer.h"
 #include "rtc_base/byte_order.h"
@@ -49,28 +48,14 @@ AudioEncoderCopyRed::Config::Config() = default;
 AudioEncoderCopyRed::Config::Config(Config&&) = default;
 AudioEncoderCopyRed::Config::~Config() = default;
 
-size_t GetMaxRedundancyFromFieldTrial(const FieldTrialsView& field_trials) {
-  const std::string red_trial =
-      field_trials.Lookup("WebRTC-Audio-Red-For-Opus");
-  size_t redundancy = 0;
-  if (sscanf(red_trial.c_str(), "Enabled-%zu", &redundancy) != 1 ||
-      redundancy > 9) {
-    return kRedNumberOfRedundantEncodings;
-  }
-  return redundancy;
-}
-
-AudioEncoderCopyRed::AudioEncoderCopyRed(Config&& config,
-                                         const FieldTrialsView& field_trials)
+AudioEncoderCopyRed::AudioEncoderCopyRed(Config&& config)
     : speech_encoder_(std::move(config.speech_encoder)),
       primary_encoded_(Buffer::CreateWithCapacity(kAudioMaxRtpPacketLen)),
       max_packet_length_(kAudioMaxRtpPacketLen),
       red_payload_type_(config.payload_type) {
   RTC_CHECK(speech_encoder_) << "Speech encoder not provided.";
 
-  auto number_of_redundant_encodings =
-      GetMaxRedundancyFromFieldTrial(field_trials);
-  for (size_t i = 0; i < number_of_redundant_encodings; i++) {
+  for (size_t i = 0; i < kRedNumberOfRedundantEncodings; i++) {
     std::pair<EncodedInfo, Buffer> redundant;
     redundant.second.EnsureCapacity(kAudioMaxRtpPacketLen);
     redundant_encodings_.push_front(std::move(redundant));

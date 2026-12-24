@@ -48,15 +48,8 @@ class RtpPacketToSend : public RtpPacket {
   class Timestamp capture_time() const { return capture_time_; }
   void set_capture_time(class Timestamp time) { capture_time_ = time; }
 
-  void set_packet_type(RtpPacketMediaType type);
-
+  void set_packet_type(RtpPacketMediaType type) { packet_type_ = type; }
   std::optional<RtpPacketMediaType> packet_type() const { return packet_type_; }
-
-  enum class OriginalType { kAudio, kVideo };
-  // Original type does not change if packet type is changed to kRetransmission.
-  std::optional<OriginalType> original_packet_type() const {
-    return original_packet_type_;
-  }
 
   // If this is a retransmission, indicates the sequence number of the original
   // media packet that this packet represents. If RTX is used this will likely
@@ -146,16 +139,10 @@ class RtpPacketToSend : public RtpPacket {
   void set_transport_sequence_number(int64_t transport_sequence_number) {
     transport_sequence_number_ = transport_sequence_number;
   }
-  // Transport is capable of handling explicit congestion notification and the
-  // RTP packet should be sent as ect(1)
-  // https://www.rfc-editor.org/rfc/rfc9331.html
-  bool send_as_ect1() const { return send_as_ect1_; }
-  void set_send_as_ect1() { send_as_ect1_ = true; }
 
  private:
   class Timestamp capture_time_ = Timestamp::Zero();
   std::optional<RtpPacketMediaType> packet_type_;
-  std::optional<OriginalType> original_packet_type_;
   std::optional<uint32_t> original_ssrc_;
   std::optional<int64_t> transport_sequence_number_;
   bool allow_retransmission_ = false;
@@ -165,7 +152,6 @@ class RtpPacketToSend : public RtpPacket {
   bool is_key_frame_ = false;
   bool fec_protect_packet_ = false;
   bool is_red_ = false;
-  bool send_as_ect1_ = false;
   std::optional<TimeDelta> time_in_send_queue_;
 };
 

@@ -37,11 +37,9 @@
 #include "logging/rtc_event_log/ice_logger.h"
 #include "p2p/base/connection_info.h"
 #include "p2p/base/p2p_constants.h"
-#include "p2p/base/p2p_transport_channel_ice_field_trials.h"
 #include "p2p/base/port_interface.h"
 #include "p2p/base/stun_request.h"
 #include "p2p/base/transport_description.h"
-#include "p2p/dtls/dtls_stun_piggyback_callbacks.h"
 #include "p2p/dtls/dtls_utils.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/byte_buffer.h"
@@ -165,11 +163,6 @@ constexpr int kDefaultRttEstimateHalfTimeMs = 500;
 // Weighting of the old rtt value to new data.
 constexpr int kRttRatio = 3;  // 3 : 1
 
-constexpr TimeDelta kMinExtraPingDelay = TimeDelta::Millis(100);
-
-// Default field trials.
-const IceFieldTrials kDefaultFieldTrials;
-
 constexpr int kSupportGoogPingVersionRequestIndex = static_cast<int>(
     IceGoogMiscInfoBindingRequestAttributeIndex::SUPPORT_GOOG_PING_VERSION);
 
@@ -261,7 +254,6 @@ Connection::Connection(const Environment& env,
       time_created_(env_.clock().CurrentTime()),
       delta_internal_unix_epoch_(Timestamp::Millis(TimeUTCMillis()) -
                                  time_created_),
-      field_trials_(&kDefaultFieldTrials),
       rtt_estimate_(kDefaultRttEstimateHalfTimeMs) {
   RTC_DCHECK_RUN_ON(network_thread_);
   RTC_DCHECK(port_);
@@ -451,12 +443,6 @@ void Connection::SetReceivingTimeout(
   receiving_timeout_ = receiving_timeout;
 }
 
-void Connection::SetIceFieldTrials(const IceFieldTrials* field_trials) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  field_trials_ = field_trials;
-  rtt_estimate_.SetHalfTime(field_trials->rtt_estimate_halftime_ms);
-}
-
 void Connection::OnSendStunPacket(const void* data,
                                   size_t size,
                                   StunRequest* req) {
@@ -593,7 +579,7 @@ void Connection::OnReadPacket(const ReceivedIpPacket& packet) {
       // request. In this case `last_ping_received_` will be updated but no
       // response will be sent.
     case STUN_BINDING_INDICATION:
-      ReceivedPing(msg->transaction_id());
+      ReceivedPing();
       break;
     case GOOG_PING_REQUEST:
       // Checked in Port::GetStunMessage.
@@ -609,100 +595,10 @@ void Connection::OnReadPacket(const ReceivedIpPacket& packet) {
   }
 }
 
-void Connection::MaybeAddDtlsPiggybackingAttributes(StunMessage* msg) {
-  if (dtls_stun_piggyback_callbacks_.empty()) {
-    return;
-  }
-
-  const auto& [attr, ack] = dtls_stun_piggyback_callbacks_.send_data(
-      static_cast<StunMessageType>(msg->type()));
-
-  if (ack) {
-    size_t msg_length = msg->length();
-    size_t need_length =
-        kStunAttributeHeaderSize + ack->size() * sizeof(uint32_t);
-    if (msg_length + need_length <= kMaxStunBindingLength) {
-      msg->AddAttribute(std::make_unique<StunByteStringAttribute>(
-          STUN_ATTR_META_DTLS_IN_STUN_ACK, *ack));
-    } else if (msg_length + kStunAttributeHeaderSize <= kMaxStunBindingLength) {
-      // Add en empty ACK.
-      std::string empty;
-      msg->AddAttribute(std::make_unique<StunByteStringAttribute>(
-          STUN_ATTR_META_DTLS_IN_STUN_ACK, empty));
-    } else {
-      return;
-    }
-  }
-
-  if (attr) {
-    size_t need_length = attr->length() + kStunAttributeHeaderSize;
-    if (msg->length() + need_length <= kMaxStunBindingLength) {
-      msg->AddAttribute(std::make_unique<StunByteStringAttribute>(
-          STUN_ATTR_META_DTLS_IN_STUN, *attr));
-    }
-  }
-}
-
-void Connection::MaybeHandleDtlsPiggybackingAttributes(
-    const StunMessage* msg,
-    const StunRequest* original_request) {
-  if (dtls_stun_piggyback_callbacks_.empty()) {
-    return;
-  }
-  const StunByteStringAttribute* dtls_piggyback_attr =
-      msg->GetByteString(STUN_ATTR_META_DTLS_IN_STUN);
-  const StunByteStringAttribute* dtls_piggyback_ack =
-      msg->GetByteString(STUN_ATTR_META_DTLS_IN_STUN_ACK);
-  std::optional<ArrayView<uint8_t>> piggyback_data;
-  if (dtls_piggyback_attr != nullptr) {
-    piggyback_data = dtls_piggyback_attr->array_view();
-  }
-  std::optional<std::vector<uint32_t>> piggyback_acks;
-  if (dtls_piggyback_ack != nullptr) {
-    piggyback_acks = dtls_piggyback_ack->GetUInt32Vector();
-  }
-  // A response implicitly acknowledges the original embedded packet
-  // when the ack attribute is included.
-  if (dtls_piggyback_ack != nullptr && original_request != nullptr) {
-    const StunByteStringAttribute* request_dtls_piggyback =
-        original_request->msg()->GetByteString(STUN_ATTR_META_DTLS_IN_STUN);
-    if (request_dtls_piggyback) {
-      uint32_t sent_hash =
-          ComputeDtlsPacketHash(request_dtls_piggyback->array_view());
-      if (!piggyback_acks) {
-        piggyback_acks = {};
-      }
-      piggyback_acks->push_back(sent_hash);
-    }
-  }
-  dtls_stun_piggyback_callbacks_.recv_data(piggyback_data, piggyback_acks);
-}
-
 void Connection::HandleStunBindingOrGoogPingRequest(IceMessage* msg) {
   RTC_DCHECK_RUN_ON(network_thread_);
   // This connection should now be receiving.
-  ReceivedPing(msg->transaction_id());
-  if (field_trials_->extra_ice_ping &&
-      last_ping_response_received_ <= Timestamp::Zero()) {
-    if (local_candidate().is_relay() || local_candidate().is_prflx() ||
-        remote_candidate().is_relay() || remote_candidate().is_prflx()) {
-      const Timestamp now = env_.clock().CurrentTime();
-      if (last_ping_sent_ + kMinExtraPingDelay <= now) {
-        RTC_LOG(LS_INFO) << ToString()
-                         << "WebRTC-ExtraICEPing/Sending extra ping"
-                            " last_ping_sent_: "
-                         << last_ping_sent_ << " now: " << now
-                         << " (diff: " << (now - last_ping_sent_) << ")";
-        Ping(now);
-      } else {
-        RTC_LOG(LS_INFO) << ToString()
-                         << "WebRTC-ExtraICEPing/Not sending extra ping"
-                            " last_ping_sent_: "
-                         << last_ping_sent_ << " now: " << now
-                         << " (diff: " << (now - last_ping_sent_) << ")";
-      }
-    }
-  }
+  ReceivedPing();
 
   const SocketAddress& remote_addr = remote_candidate_.address();
   if (msg->type() == STUN_BINDING_REQUEST) {
@@ -721,7 +617,6 @@ void Connection::HandleStunBindingOrGoogPingRequest(IceMessage* msg) {
 
   // This is a validated stun request from remote peer.
   if (msg->type() == STUN_BINDING_REQUEST) {
-    MaybeHandleDtlsPiggybackingAttributes(msg, /*original_request=*/nullptr);
     SendStunBindingResponse(msg);
   } else {
     RTC_DCHECK(msg->type() == GOOG_PING_REQUEST);
@@ -770,10 +665,6 @@ void Connection::HandleStunBindingOrGoogPingRequest(IceMessage* msg) {
       NotifyStateChange(this);
     }
   }
-
-  if (field_trials_->piggyback_ice_check_acknowledgement) {
-    HandlePiggybackCheckAcknowledgementIfAny(msg);
-  }
 }
 
 void Connection::SendStunBindingResponse(const StunMessage* message) {
@@ -810,43 +701,18 @@ void Connection::SendStunBindingResponse(const StunMessage* message) {
   response.AddAttribute(std::make_unique<StunXorAddressAttribute>(
       STUN_ATTR_XOR_MAPPED_ADDRESS, remote_candidate_.address()));
 
-  if (field_trials_->announce_goog_ping) {
-    // Check if message contains a announce-request.
-    auto goog_misc = message->GetUInt16List(STUN_ATTR_GOOG_MISC_INFO);
-    if (goog_misc != nullptr &&
-        goog_misc->Size() >= kSupportGoogPingVersionRequestIndex &&
-        // Which version can we handle...currently any >= 1
-        goog_misc->GetType(kSupportGoogPingVersionRequestIndex) >= 1) {
-      auto list =
-          StunAttribute::CreateUInt16ListAttribute(STUN_ATTR_GOOG_MISC_INFO);
-      list->AddTypeAtIndex(kSupportGoogPingVersionResponseIndex,
-                           kGoogPingVersion);
-      response.AddAttribute(std::move(list));
-    }
+  // Check if message contains a announce-request.
+  auto goog_misc = message->GetUInt16List(STUN_ATTR_GOOG_MISC_INFO);
+  if (goog_misc != nullptr &&
+      goog_misc->Size() >= kSupportGoogPingVersionRequestIndex &&
+      // Which version can we handle...currently any >= 1
+      goog_misc->GetType(kSupportGoogPingVersionRequestIndex) >= 1) {
+    auto list =
+        StunAttribute::CreateUInt16ListAttribute(STUN_ATTR_GOOG_MISC_INFO);
+    list->AddTypeAtIndex(kSupportGoogPingVersionResponseIndex,
+                         kGoogPingVersion);
+    response.AddAttribute(std::move(list));
   }
-
-  const StunByteStringAttribute* delta =
-      message->GetByteString(STUN_ATTR_GOOG_DELTA);
-  if (delta) {
-    if (field_trials_->answer_goog_delta && goog_delta_consumer_) {
-      auto ack = (*goog_delta_consumer_)(delta);
-      if (ack) {
-        RTC_LOG(LS_INFO) << "Sending GOOG_DELTA_ACK"
-                         << " delta len: " << delta->length();
-        response.AddAttribute(std::move(ack));
-      } else {
-        RTC_LOG(LS_ERROR) << "GOOG_DELTA consumer did not return ack!";
-      }
-    } else {
-      RTC_LOG(LS_WARNING) << "Ignore GOOG_DELTA" << " len: " << delta->length()
-                          << " answer_goog_delta = "
-                          << field_trials_->answer_goog_delta
-                          << " goog_delta_consumer_ = "
-                          << goog_delta_consumer_.has_value();
-    }
-  }
-
-  MaybeAddDtlsPiggybackingAttributes(&response);
 
   response.AddMessageIntegrity(local_candidate().password());
   response.AddFingerprint();
@@ -1090,8 +956,7 @@ void Connection::Ping() {
   Ping(env_.clock().CurrentTime());
 }
 
-void Connection::Ping(Timestamp now,
-                      std::unique_ptr<StunByteStringAttribute> delta) {
+void Connection::Ping(Timestamp now) {
   RTC_DCHECK_RUN_ON(network_thread_);
   RTC_DCHECK(port_) << ToDebugId() << ": port_ null in Ping()";
   if (!port_)
@@ -1107,16 +972,8 @@ void Connection::Ping(Timestamp now,
     nomination = nomination_;
   }
 
-  bool has_delta = delta != nullptr;
-  auto req = std::make_unique<ConnectionRequest>(
-      env_, requests_, this, BuildPingRequest(std::move(delta)));
-
-  if (!has_delta && ShouldSendGoogPing(req->msg())) {
-    auto message = std::make_unique<IceMessage>(GOOG_PING_REQUEST, req->id());
-    message->AddMessageIntegrity32(remote_candidate_.password());
-    req = std::make_unique<ConnectionRequest>(env_, requests_, this,
-                                              std::move(message));
-  }
+  auto req = std::make_unique<ConnectionRequest>(env_, requests_, this,
+                                                 BuildPingRequest());
 
   pings_since_last_response_.push_back(SentPing(req->id(), now, nomination));
   RTC_LOG(LS_VERBOSE) << ToString()
@@ -1127,8 +984,7 @@ void Connection::Ping(Timestamp now,
   num_pings_sent_++;
 }
 
-std::unique_ptr<IceMessage> Connection::BuildPingRequest(
-    std::unique_ptr<StunByteStringAttribute> delta) {
+std::unique_ptr<IceMessage> Connection::BuildPingRequest() {
   auto message = std::make_unique<IceMessage>(STUN_BINDING_REQUEST);
   // Note that the order of attributes does not impact the parsing on the
   // receiver side. The attribute is retrieved then by iterating and matching
@@ -1139,12 +995,6 @@ std::unique_ptr<IceMessage> Connection::BuildPingRequest(
   message->AddAttribute(std::make_unique<StunUInt32Attribute>(
       STUN_ATTR_GOOG_NETWORK_INFO,
       (port_->Network()->id() << 16) | port_->network_cost()));
-
-  if (field_trials_->piggyback_ice_check_acknowledgement &&
-      last_ping_id_received_) {
-    message->AddAttribute(std::make_unique<StunByteStringAttribute>(
-        STUN_ATTR_GOOG_LAST_ICE_CHECK_RECEIVED, *last_ping_id_received_));
-  }
 
   // Adding ICE_CONTROLLED or ICE_CONTROLLING attribute based on the role.
   IceRole ice_role = port_->GetIceRole();
@@ -1174,31 +1024,6 @@ std::unique_ptr<IceMessage> Connection::BuildPingRequest(
     message->AddAttribute(std::make_unique<StunUInt32Attribute>(
         STUN_ATTR_RETRANSMIT_COUNT, pings_since_last_response_.size()));
   }
-  if (field_trials_->enable_goog_ping &&
-      !remote_support_goog_ping_.has_value()) {
-    // Check if remote supports GOOG PING by announcing which version we
-    // support. This is sent on all STUN_BINDING_REQUEST until we get a
-    // STUN_BINDING_RESPONSE.
-    auto list =
-        StunAttribute::CreateUInt16ListAttribute(STUN_ATTR_GOOG_MISC_INFO);
-    list->AddTypeAtIndex(kSupportGoogPingVersionRequestIndex, kGoogPingVersion);
-    message->AddAttribute(std::move(list));
-  }
-
-  if (delta) {
-    RTC_DCHECK(delta->type() == STUN_ATTR_GOOG_DELTA);
-    size_t msg_length = message->length();
-    if (msg_length + kStunAttributeHeaderSize + delta->length() <
-        kMaxStunBindingLength) {
-      RTC_LOG(LS_INFO) << "Sending GOOG_DELTA: len: " << delta->length();
-      message->AddAttribute(std::move(delta));
-    } else {
-      RTC_LOG(LS_WARNING) << "Not sending GOOG_DELTA, request full: len: "
-                          << delta->length() << " msg_length: " << msg_length;
-    }
-  }
-
-  MaybeAddDtlsPiggybackingAttributes(message.get());
 
   message->AddMessageIntegrity(remote_candidate_.password());
   message->AddFingerprint();
@@ -1209,11 +1034,6 @@ std::unique_ptr<IceMessage> Connection::BuildPingRequest(
 Timestamp Connection::LastPingResponseReceived() const {
   RTC_DCHECK_RUN_ON(network_thread_);
   return last_ping_response_received_;
-}
-
-const std::optional<std::string>& Connection::last_ping_id_received() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return last_ping_id_received_;
 }
 
 // Used to check if any STUN ping response has been received.
@@ -1229,34 +1049,10 @@ Timestamp Connection::LastPingReceived() const {
   return last_ping_received_;
 }
 
-void Connection::ReceivedPing(const std::optional<std::string>& request_id) {
+void Connection::ReceivedPing() {
   RTC_DCHECK_RUN_ON(network_thread_);
   last_ping_received_ = env_.clock().CurrentTime();
-  last_ping_id_received_ = request_id;
   UpdateReceiving(last_ping_received_);
-}
-
-void Connection::HandlePiggybackCheckAcknowledgementIfAny(StunMessage* msg) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  RTC_DCHECK(msg->type() == STUN_BINDING_REQUEST ||
-             msg->type() == GOOG_PING_REQUEST);
-  const StunByteStringAttribute* last_ice_check_received_attr =
-      msg->GetByteString(STUN_ATTR_GOOG_LAST_ICE_CHECK_RECEIVED);
-  if (last_ice_check_received_attr) {
-    const absl::string_view request_id =
-        last_ice_check_received_attr->string_view();
-    auto iter = absl::c_find_if(
-        pings_since_last_response_,
-        [&request_id](const SentPing& ping) { return ping.id == request_id; });
-    if (iter != pings_since_last_response_.end()) {
-      LoggingSeverity sev = !writable() ? LS_INFO : LS_VERBOSE;
-      RTC_LOG_V(sev) << ToString()
-                     << ": Received piggyback STUN ping response, id="
-                     << hex_encode(request_id);
-      const TimeDelta rtt = env_.clock().CurrentTime() - iter->sent_time;
-      ReceivedPingResponse(rtt, request_id, iter->nomination);
-    }
-  }
 }
 
 Timestamp Connection::LastSendData() const {
@@ -1342,13 +1138,10 @@ bool Connection::dead(Timestamp now) const {
     // - if it has recevied last DEAD_CONNECTION_RECEIVE_TIMEOUT (30s)
     // - if it has a ping outstanding shorter than
     // DEAD_CONNECTION_RECEIVE_TIMEOUT (30s)
-    // - else if IDLE let it live field_trials_->dead_connection_timeout_ms
     //
     // This covers the normal case of a successfully used connection that stops
     // working. This also allows a remote peer to continue pinging over a
-    // locally inactive (pruned) connection. This also allows the local agent to
-    // ping with longer interval than 30s as long as it shorter than
-    // `dead_connection_timeout_ms`.
+    // locally inactive (pruned) connection.
     if (now <= (LastReceived() + kDeadConnectionReceiveTimeout)) {
       // Not dead since we have received the last 30s.
       return false;
@@ -1360,11 +1153,7 @@ bool Connection::dead(Timestamp now) const {
                     kDeadConnectionReceiveTimeout);
     }
 
-    // No outstanding pings: let it live until
-    // field_trials_->dead_connection_timeout_ms has passed.
-    return now >
-           LastReceived() +
-               TimeDelta::Millis(field_trials_->dead_connection_timeout_ms);
+    return true;
   }
 
   if (active()) {
@@ -1553,60 +1342,7 @@ void Connection::OnConnectionRequestResponse(StunRequest* request,
                         response->reduced_transaction_id());
 
   if (request->msg()->type() == STUN_BINDING_REQUEST) {
-    if (!remote_support_goog_ping_.has_value()) {
-      auto goog_misc = response->GetUInt16List(STUN_ATTR_GOOG_MISC_INFO);
-      if (goog_misc != nullptr &&
-          goog_misc->Size() >= kSupportGoogPingVersionResponseIndex) {
-        // The remote peer has indicated that it {does/does not} supports
-        // GOOG_PING.
-        remote_support_goog_ping_ =
-            goog_misc->GetType(kSupportGoogPingVersionResponseIndex) >=
-            kGoogPingVersion;
-      } else {
-        remote_support_goog_ping_ = false;
-      }
-    }
-
     MaybeUpdateLocalCandidate(request, response);
-
-    if (field_trials_->enable_goog_ping && remote_support_goog_ping_) {
-      cached_stun_binding_ = request->msg()->Clone();
-    }
-  }
-
-  // Did we send a delta ?
-  const bool sent_goog_delta =
-      request->msg()->GetByteString(STUN_ATTR_GOOG_DELTA) != nullptr;
-  // Did we get a GOOG_DELTA_ACK ?
-  const StunUInt64Attribute* delta_ack =
-      response->GetUInt64(STUN_ATTR_GOOG_DELTA_ACK);
-
-  if (goog_delta_ack_consumer_) {
-    if (sent_goog_delta && delta_ack) {
-      RTC_LOG(LS_VERBOSE) << "Got GOOG_DELTA_ACK len: " << delta_ack->length();
-      (*goog_delta_ack_consumer_)(delta_ack);
-    } else if (sent_goog_delta) {
-      // We sent DELTA but did not get a DELTA_ACK.
-      // This means that remote does not support GOOG_DELTA
-      RTC_LOG(LS_INFO) << "NO DELTA ACK => disable GOOG_DELTA";
-      (*goog_delta_ack_consumer_)(
-          RTCError(RTCErrorType::UNSUPPORTED_OPERATION));
-    } else if (delta_ack) {
-      // We did NOT send DELTA but got a DELTA_ACK.
-      // That is internal error.
-      RTC_LOG(LS_ERROR) << "DELTA ACK w/o DELTA => disable GOOG_DELTA";
-      (*goog_delta_ack_consumer_)(RTCError(RTCErrorType::INTERNAL_ERROR));
-    }
-  } else if (delta_ack) {
-    RTC_LOG(LS_ERROR) << "Discard GOOG_DELTA_ACK, no consumer";
-  }
-
-  const bool sent_dtls_piggyback =
-      request->msg()->GetByteString(STUN_ATTR_META_DTLS_IN_STUN) != nullptr;
-  const bool sent_dtls_piggyback_ack =
-      request->msg()->GetByteString(STUN_ATTR_META_DTLS_IN_STUN_ACK) != nullptr;
-  if (sent_dtls_piggyback || sent_dtls_piggyback_ack) {
-    MaybeHandleDtlsPiggybackingAttributes(response, request);
   }
 }
 
@@ -1624,15 +1360,12 @@ void Connection::OnConnectionRequestErrorResponse(ConnectionRequest* request,
                       << " code=" << error_code
                       << " rtt=" << request->Elapsed();
 
-  cached_stun_binding_.reset();
   if (error_code == STUN_ERROR_UNKNOWN_ATTRIBUTE ||
       error_code == STUN_ERROR_SERVER_ERROR ||
       error_code == STUN_ERROR_UNAUTHORIZED) {
     // Recoverable error, retry
   } else if (error_code == STUN_ERROR_ROLE_CONFLICT) {
     port_->NotifyRoleConflict();
-  } else if (request->msg()->type() == GOOG_PING_REQUEST) {
-    // Race, retry.
   } else {
     // This is not a valid connection.
     RTC_LOG(LS_ERROR) << ToString()
@@ -1851,19 +1584,6 @@ bool Connection::missing_responses(Timestamp now) const {
   return waiting > 2 * Rtt();
 }
 
-bool Connection::TooManyOutstandingPings(
-    const std::optional<int>& max_outstanding_pings) const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  if (!max_outstanding_pings.has_value()) {
-    return false;
-  }
-  if (static_cast<int>(pings_since_last_response_.size()) <
-      *max_outstanding_pings) {
-    return false;
-  }
-  return true;
-}
-
 void Connection::SetLocalCandidateNetworkCost(uint16_t cost) {
   RTC_DCHECK_RUN_ON(network_thread_);
 
@@ -1876,23 +1596,6 @@ void Connection::SetLocalCandidateNetworkCost(uint16_t cost) {
   // Signal the connection state change to force a re-sort in
   // P2PTransportChannel.
   NotifyStateChange(this);
-}
-
-bool Connection::ShouldSendGoogPing(const StunMessage* message) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  if (remote_support_goog_ping_ == true && cached_stun_binding_ &&
-      cached_stun_binding_->EqualAttributes(message, [](int type) {
-        // Ignore these attributes.
-        // NOTE: Consider what to do if adding more content to
-        // STUN_ATTR_GOOG_MISC_INFO
-        return type != STUN_ATTR_FINGERPRINT &&
-               type != STUN_ATTR_MESSAGE_INTEGRITY &&
-               type != STUN_ATTR_RETRANSMIT_COUNT &&
-               type != STUN_ATTR_GOOG_MISC_INFO;
-      })) {
-    return true;
-  }
-  return false;
 }
 
 void Connection::ForgetLearnedState() {

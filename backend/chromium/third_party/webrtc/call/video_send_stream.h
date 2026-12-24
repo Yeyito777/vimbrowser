@@ -62,9 +62,6 @@ class VideoSendStream {
       // RTX streams are streams dedicated to retransmissions. They have a
       // dependency on a single kMedia stream: `referenced_media_ssrc`.
       kRtx,
-      // FlexFEC streams are streams dedicated to FlexFEC. They have a
-      // dependency on a single kMedia stream: `referenced_media_ssrc`.
-      kFlexfec,
     };
 
     StreamStats();
@@ -73,9 +70,9 @@ class VideoSendStream {
     std::string ToString() const;
 
     StreamType type = StreamType::kMedia;
-    // If `type` is kRtx or kFlexfec this value is present. The referenced SSRC
-    // is the kMedia stream that this stream is performing retransmissions or
-    // FEC for. If `type` is kMedia, this value is null.
+    // If `type` is kRtx this value is present. The referenced SSRC is the kMedia
+    // stream that this stream is performing retransmissions for. If `type` is
+    // kMedia, this value is null.
     std::optional<uint32_t> referenced_media_ssrc;
     FrameCounts frame_counts;
     int width = 0;

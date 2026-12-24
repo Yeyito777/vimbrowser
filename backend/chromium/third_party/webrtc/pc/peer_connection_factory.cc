@@ -56,7 +56,6 @@
 #include "pc/rtp_parameters_conversion.h"
 #include "pc/video_track.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/experiments/field_trial_units.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
@@ -101,13 +100,9 @@ PeerConnectionFactory::PeerConnectionFactory(
     : env_(env),
       context_(context ? context
                        : ConnectionContext::Create(env_, dependencies)),
-      codec_vendor_(media_engine(), context_->use_rtx(), env_.field_trials()),
+      codec_vendor_(media_engine(), context_->use_rtx()),
       event_log_factory_(std::move(dependencies->event_log_factory)),
       fec_controller_factory_(std::move(dependencies->fec_controller_factory)),
-      network_state_predictor_factory_(
-          std::move(dependencies->network_state_predictor_factory)),
-      injected_network_controller_factory_(
-          std::move(dependencies->network_controller_factory)),
       neteq_factory_(std::move(dependencies->neteq_factory)),
       decode_metronome_(std::move(dependencies->decode_metronome)),
       encode_metronome_(std::move(dependencies->encode_metronome)) {}
@@ -352,34 +347,13 @@ std::unique_ptr<Call> PeerConnectionFactory::CreateCall_w(
   }
   call_config.audio_state = media_engine()->voice().GetAudioState();
 
-  FieldTrialParameter<DataRate> min_bandwidth("min",
-                                              DataRate::KilobitsPerSec(30));
-  FieldTrialParameter<DataRate> start_bandwidth("start",
-                                                DataRate::KilobitsPerSec(300));
-  FieldTrialParameter<DataRate> max_bandwidth("max",
-                                              DataRate::KilobitsPerSec(2000));
-  ParseFieldTrial({&min_bandwidth, &start_bandwidth, &max_bandwidth},
-                  env.field_trials().Lookup("WebRTC-PcFactoryDefaultBitrates"));
-
-  call_config.bitrate_config.min_bitrate_bps =
-      saturated_cast<int>(min_bandwidth->bps());
-  call_config.bitrate_config.start_bitrate_bps =
-      saturated_cast<int>(start_bandwidth->bps());
-  call_config.bitrate_config.max_bitrate_bps =
-      saturated_cast<int>(max_bandwidth->bps());
+  call_config.bitrate_config.min_bitrate_bps = 30'000;
+  call_config.bitrate_config.start_bitrate_bps = 300'000;
+  call_config.bitrate_config.max_bitrate_bps = 2'000'000;
 
   call_config.fec_controller_factory = fec_controller_factory_.get();
-  call_config.network_state_predictor_factory =
-      network_state_predictor_factory_.get();
   call_config.neteq_factory = neteq_factory_.get();
 
-  if (field_trials().IsEnabled("WebRTC-Bwe-InjectedCongestionController")) {
-    RTC_LOG(LS_INFO) << "Using pcf injected network controller factory";
-    call_config.network_controller_factory =
-        injected_network_controller_factory_.get();
-  } else {
-    RTC_LOG(LS_INFO) << "Using default network controller factory";
-  }
   call_config.decode_metronome = decode_metronome_.get();
   call_config.encode_metronome = encode_metronome_.get();
   call_config.pacer_burst_interval = configuration.pacer_burst_interval;

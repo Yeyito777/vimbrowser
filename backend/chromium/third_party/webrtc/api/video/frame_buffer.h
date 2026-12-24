@@ -18,7 +18,6 @@
 #include <optional>
 
 #include "absl/container/inlined_vector.h"
-#include "api/field_trials_view.h"
 #include "api/video/encoded_frame.h"
 #include "modules/video_coding/utility/decoded_frames_history.h"
 
@@ -39,10 +38,7 @@ class FrameBuffer {
   // The `max_size` determines the maximum number of frames the buffer will
   // store, and max_decode_history determines how far back (by frame ID) the
   // buffer will store if a frame was decoded or not.
-  FrameBuffer(int max_size,
-              int max_decode_history,
-              // TODO(hta): remove field trials!
-              const FieldTrialsView& field_trials);
+  FrameBuffer(int max_size, int max_decode_history);
   FrameBuffer(const FrameBuffer&) = delete;
   FrameBuffer& operator=(const FrameBuffer&) = delete;
   ~FrameBuffer() = default;
@@ -89,7 +85,6 @@ class FrameBuffer {
   void FindNextAndLastDecodableTemporalUnit();
   void Clear();
 
-  const bool legacy_frame_id_jump_behavior_;
   const size_t max_size_;
   FrameMap frames_;
   std::optional<TemporalUnit> next_decodable_temporal_unit_;

@@ -28,7 +28,6 @@
 #include "api/audio_codecs/opus/audio_encoder_opus_config.h"
 #include "api/call/bitrate_allocation.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "common_audio/smoothing_filter.h"
@@ -41,8 +40,6 @@
 #include "rtc_base/numerics/exp_filter.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "rtc_base/numerics/safe_minmax.h"
-#include "rtc_base/string_encode.h"
-#include "rtc_base/string_to_number.h"
 
 namespace webrtc {
 
@@ -174,46 +171,6 @@ int GetBitrateBps(const AudioEncoderOpusConfig& config) {
   return *config.bitrate_bps;
 }
 
-std::vector<float> GetBitrateMultipliers(const FieldTrialsView& field_trials) {
-  constexpr char kBitrateMultipliersName[] =
-      "WebRTC-Audio-OpusBitrateMultipliers";
-  const bool use_bitrate_multipliers =
-      field_trials.IsEnabled(kBitrateMultipliersName);
-  if (use_bitrate_multipliers) {
-    const std::string field_trial_string =
-        field_trials.Lookup(kBitrateMultipliersName);
-    std::vector<std::string> pieces;
-    tokenize(field_trial_string, '-', &pieces);
-    if (pieces.size() < 2 || pieces[0] != "Enabled") {
-      RTC_LOG(LS_WARNING) << "Invalid parameters for "
-                          << kBitrateMultipliersName
-                          << ", not using custom values.";
-      return std::vector<float>();
-    }
-    std::vector<float> multipliers(pieces.size() - 1);
-    for (size_t i = 1; i < pieces.size(); i++) {
-      if (!FromString(pieces[i], &multipliers[i - 1])) {
-        RTC_LOG(LS_WARNING)
-            << "Invalid parameters for " << kBitrateMultipliersName
-            << ", not using custom values.";
-        return std::vector<float>();
-      }
-    }
-    RTC_LOG(LS_INFO) << "Using custom bitrate multipliers: "
-                     << field_trial_string;
-    return multipliers;
-  }
-  return std::vector<float>();
-}
-
-int GetMultipliedBitrate(int bitrate, const std::vector<float>& multipliers) {
-  // The multipliers are valid from 5 kbps.
-  const size_t bitrate_kbps = static_cast<size_t>(bitrate / 1000);
-  if (bitrate_kbps < 5 || bitrate_kbps >= multipliers.size() + 5) {
-    return bitrate;
-  }
-  return static_cast<int>(multipliers[bitrate_kbps - 5] * bitrate);
-}
 }  // namespace
 
 void AudioEncoderOpusImpl::AppendSupportedEncoders(
@@ -297,28 +254,6 @@ std::optional<int> AudioEncoderOpusImpl::GetNewComplexity(
   }
 }
 
-std::optional<int> AudioEncoderOpusImpl::GetNewBandwidth(
-    const AudioEncoderOpusConfig& config,
-    OpusEncInst* inst) {
-  constexpr int kMinWidebandBitrate = 8000;
-  constexpr int kMaxNarrowbandBitrate = 9000;
-  constexpr int kAutomaticThreshold = 11000;
-  RTC_DCHECK(config.IsOk());
-  const int bitrate = GetBitrateBps(config);
-  if (bitrate > kAutomaticThreshold) {
-    return std::optional<int>(OPUS_AUTO);
-  }
-  const int bandwidth = WebRtcOpus_GetBandwidth(inst);
-  RTC_DCHECK_GE(bandwidth, 0);
-  if (bitrate > kMaxNarrowbandBitrate && bandwidth < OPUS_BANDWIDTH_WIDEBAND) {
-    return std::optional<int>(OPUS_BANDWIDTH_WIDEBAND);
-  } else if (bitrate < kMinWidebandBitrate &&
-             bandwidth > OPUS_BANDWIDTH_NARROWBAND) {
-    return std::optional<int>(OPUS_BANDWIDTH_NARROWBAND);
-  }
-  return std::optional<int>();
-}
-
 class AudioEncoderOpusImpl::PacketLossFractionSmoother {
  public:
   explicit PacketLossFractionSmoother(Timestamp now)
@@ -351,10 +286,6 @@ AudioEncoderOpusImpl::AudioEncoderOpusImpl(const Environment& env,
     : env_(env),
       config_(std::move(config)),
       payload_type_(payload_type),
-      adjust_bandwidth_(
-          env_.field_trials().IsEnabled("WebRTC-AdjustOpusBandwidth")),
-      bitrate_changed_(true),
-      bitrate_multipliers_(GetBitrateMultipliers(env_.field_trials())),
       packet_loss_rate_(0.0),
       inst_(nullptr),
       packet_loss_fraction_smoother_(
@@ -583,14 +514,6 @@ AudioEncoder::EncodedInfo AudioEncoderOpusImpl::EncodeImpl(
   // Will use new packet size for next encoding.
   config_.frame_size_ms = next_frame_length_ms_;
 
-  if (adjust_bandwidth_ && bitrate_changed_) {
-    const auto bandwidth = GetNewBandwidth(config_, inst_);
-    if (bandwidth) {
-      RTC_CHECK_EQ(0, WebRtcOpus_SetBandwidth(inst_, *bandwidth));
-    }
-    bitrate_changed_ = false;
-  }
-
   info.encoded_timestamp = first_timestamp_in_buffer_;
   info.payload_type = payload_type_;
   info.send_even_if_empty = true;  // Allows Opus to send empty packets.
@@ -655,7 +578,6 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
   // window.
   complexity_ = GetNewComplexity(config_).value_or(config_.complexity);
   RTC_CHECK_EQ(0, WebRtcOpus_SetComplexity(inst_, complexity_));
-  bitrate_changed_ = true;
   if (config_.dtx_enabled) {
     RTC_CHECK_EQ(0, WebRtcOpus_EnableDtx(inst_));
   } else {
@@ -700,11 +622,8 @@ void AudioEncoderOpusImpl::SetTargetBitrate(int bits_per_second) {
     config_.bitrate_bps = new_bitrate;
     RTC_DCHECK(config_.IsOk());
     const int bitrate = GetBitrateBps(config_);
-    RTC_CHECK_EQ(
-        0, WebRtcOpus_SetBitRate(
-               inst_, GetMultipliedBitrate(bitrate, bitrate_multipliers_)));
+    RTC_CHECK_EQ(0, WebRtcOpus_SetBitRate(inst_, bitrate));
     RTC_LOG(LS_VERBOSE) << "Set Opus bitrate to " << bitrate << " bps.";
-    bitrate_changed_ = true;
   }
 
   const auto new_complexity = GetNewComplexity(config_);

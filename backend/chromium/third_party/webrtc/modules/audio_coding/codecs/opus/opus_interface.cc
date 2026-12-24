@@ -343,26 +343,6 @@ int16_t WebRtcOpus_SetComplexity(OpusEncInst* inst, int32_t complexity) {
   }
 }
 
-int32_t WebRtcOpus_GetBandwidth(OpusEncInst* inst) {
-  if (!inst) {
-    return -1;
-  }
-  int32_t bandwidth;
-  if (ENCODER_CTL(inst, OPUS_GET_BANDWIDTH(&bandwidth)) == 0) {
-    return bandwidth;
-  } else {
-    return -1;
-  }
-}
-
-int16_t WebRtcOpus_SetBandwidth(OpusEncInst* inst, int32_t bandwidth) {
-  if (inst) {
-    return ENCODER_CTL(inst, OPUS_SET_BANDWIDTH(bandwidth));
-  } else {
-    return -1;
-  }
-}
-
 int16_t WebRtcOpus_SetForceChannels(OpusEncInst* inst, size_t num_channels) {
   if (!inst)
     return -1;

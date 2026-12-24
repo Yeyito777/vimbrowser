@@ -13,7 +13,6 @@
 
 #include <utility>
 
-#include "api/field_trials_view.h"
 #include "api/media_types.h"
 #include "media/base/codec_list.h"
 #include "media/base/media_engine.h"
@@ -42,8 +41,7 @@ class TypedCodecVendor {
   TypedCodecVendor(const MediaEngineInterface* media_engine,
                    MediaType type,
                    bool is_sender,
-                   bool rtx_enabled,
-                   const FieldTrialsView& trials);
+                   bool rtx_enabled);
 
   const CodecList& codecs() const { return codecs_; }
 

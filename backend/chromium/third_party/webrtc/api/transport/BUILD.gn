@@ -49,7 +49,6 @@ rtc_library("network_control") {
 
   deps = [
     ":ecn_marking",
-    "../../api:field_trials_view",
     "../../rtc_base/system:rtc_export",
     "../environment",
     "../rtc_event_log",
@@ -70,22 +69,6 @@ rtc_source_set("datagram_transport_interface") {
     "..:rtc_error",
     "../../rtc_base:copy_on_write_buffer",
     "../../rtc_base:ssl_adapter",
-  ]
-}
-
-rtc_library("goog_cc") {
-  visibility = [ "*" ]
-  sources = [
-    "goog_cc_factory.cc",
-    "goog_cc_factory.h",
-  ]
-  deps = [
-    ":network_control",
-    "..:field_trials_view",
-    "..:network_state_predictor_api",
-    "../../api/units:time_delta",
-    "../../modules/congestion_controller/goog_cc",
-    "../../rtc_base/system:rtc_export",
   ]
 }
 

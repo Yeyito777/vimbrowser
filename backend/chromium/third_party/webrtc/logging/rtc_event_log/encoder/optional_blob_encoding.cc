@@ -79,43 +79,4 @@ std::string EncodeOptionalBlobs(
   return std::string(buffer.data(), buffer.data() + bytes_written);
 }
 
-std::vector<std::optional<std::string>> DecodeOptionalBlobs(
-    absl::string_view encoded_blobs,
-    size_t num_of_blobs) {
-  std::vector<std::optional<std::string>> res(num_of_blobs);
-  if (encoded_blobs.empty() || num_of_blobs == 0) {
-    return res;
-  }
-
-  BitstreamReader reader(encoded_blobs);
-  const bool all_blobs_present = reader.ReadBit();
-
-  // Read present bits if all blobs are not present.
-  std::vector<uint8_t> present;
-  if (!all_blobs_present) {
-    present.resize(num_of_blobs);
-    for (size_t i = 0; i < num_of_blobs; ++i) {
-      present[i] = reader.ReadBit();
-    }
-  }
-
-  // Byte align the reader.
-  reader.ConsumeBits(reader.RemainingBitCount() % 8);
-
-  // Read the blobs.
-  for (size_t i = 0; i < num_of_blobs; ++i) {
-    if (!all_blobs_present && !present[i]) {
-      continue;
-    }
-    res[i] = reader.ReadString(reader.ReadLeb128());
-  }
-
-  // The result is only valid if exactly all bits was consumed during decoding.
-  if (!reader.Ok() || reader.RemainingBitCount() > 0) {
-    return {};
-  }
-
-  return res;
-}
-
 }  // namespace webrtc
