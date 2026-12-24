@@ -59,6 +59,7 @@ class TextFieldInputType : public InputType,
   void ReadonlyAttributeChanged() override;
   bool SupportsReadOnly() const override;
   void ForwardEvent(Event&) override;
+  void HandleKeydownEvent(KeyboardEvent&) override;
   void HandleBlurEvent() override;
   void HandleBeforeTextInsertedEvent(BeforeTextInsertedEvent&) override;
   String SanitizeValue(const String&) const override;
@@ -88,6 +89,8 @@ class TextFieldInputType : public InputType,
   HTMLElement* UpdatePlaceholderText() final;
   void SubtreeHasChanged() final;
   void OpenPopupView() override;
+  void ClosePopupView() override;
+  AXObject* PopupRootAXObject() override;
 
   // SpinButtonElement::SpinButtonOwner functions.
   void FocusAndSelectSpinButtonOwner() final;

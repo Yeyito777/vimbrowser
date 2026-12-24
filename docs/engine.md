@@ -204,6 +204,14 @@ The viewer reuses link targets while scrolling within the same pages and
 recomputes them after a layout change. Keep PDF page coordinates and
 viewer CSS pixels distinct when testing rotation and HiDPI displays.
 
+The suggestions of an `<input list>` come from Blink itself
+(`core/html/forms/data_list_popup.*`), as the autofill component that drew
+them in Chrome is gone. They use the `<select>` popup window in a passive
+mode: the field keeps the focus and the keyboard, and the renderer offers
+its key presses to the list before the page. `WebContentsImpl` does the same
+before the shell, and closes the list on Escape. The page cannot see the
+list or its selection, only the events of an entry being taken.
+
 Blink compiles a set of stable or test-only features at their desktop
 defaults. The `--enable-features`, `--disable-features`, `--enable-blink-features`
 and `--disable-blink-features` switches ignore those names. Enabling Blink

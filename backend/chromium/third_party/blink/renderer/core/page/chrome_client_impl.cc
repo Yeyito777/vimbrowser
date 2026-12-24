@@ -766,8 +766,9 @@ void ChromeClientImpl::SetCursorInternal(const ui::Cursor& cursor,
   DCHECK(web_view_);
   // On Mac the mousemove event propagates to both the popup and main window.
   // If a popup is open we don't want the main window to change the cursor.
-  if (web_view_->HasOpenedPopup())
+  if (web_view_->HasOpenedPopup() && !web_view_->GetPagePopup()->is_passive()) {
     return;
+  }
 #endif
 
   // TODO(dcheng): Why is this null check necessary?
@@ -1118,10 +1119,6 @@ void ChromeClientImpl::ShowVirtualKeyboardOnElementFocus(LocalFrame& frame) {
   WebLocalFrameImpl::FromFrame(frame)
       ->LocalRootFrameWidget()
       ->ShowVirtualKeyboardOnElementFocus();
-}
-
-void ChromeClientImpl::OpenTextDataListChooser(HTMLInputElement&) {
-  NotifyPopupOpeningObservers();
 }
 
 gfx::Transform ChromeClientImpl::GetDeviceEmulationTransform() const {

@@ -88,6 +88,7 @@ namespace blink {
 
 class ColorChooser;
 class ColorChooserClient;
+class DataListPopup;
 class DateTimeChooser;
 class DateTimeChooserClient;
 class Element;
@@ -404,7 +405,9 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
       DateTimeChooserClient*,
       const DateTimeChooserParameters&) = 0;
 
-  virtual void OpenTextDataListChooser(HTMLInputElement&) = 0;
+  // The suggestions of a text field's <datalist>, made on first use.
+  DataListPopup& EnsureDataListPopup();
+  DataListPopup* GetDataListPopup() const { return data_list_popup_.Get(); }
 
   virtual void OpenFileChooser(LocalFrame*, scoped_refptr<FileChooser>) = 0;
 
@@ -577,6 +580,7 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
                                 const HitTestResult&);
 
   WeakMember<Node> last_mouse_over_node_;
+  Member<DataListPopup> data_list_popup_;
   PhysicalOffset last_tool_tip_point_;
   String last_tool_tip_text_;
   // |last_tool_tip_text_| is kept even if ClearToolTip is called. This is for

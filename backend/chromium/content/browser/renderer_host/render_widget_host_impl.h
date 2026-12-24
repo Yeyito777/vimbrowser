@@ -338,6 +338,7 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   void RequestClosePopup() override;
   void ShowPopup(const gfx::Rect& initial_screen_rect,
                  const gfx::Rect& anchor_screen_rect,
+                 bool is_passive,
                  ShowPopupCallback callback) override;
   void SetPopupBounds(const gfx::Rect& bounds,
                       SetPopupBoundsCallback callback) override;

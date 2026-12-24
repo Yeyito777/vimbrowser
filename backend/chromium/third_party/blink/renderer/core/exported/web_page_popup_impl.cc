@@ -337,6 +337,7 @@ WebPagePopupImpl::WebPagePopupImpl(
       local_frame_client_(MakeGarbageCollected<EmptyLocalFrameClient>()),
       page_(CreatePage(*chrome_client_, *opener_web_view)),
       popup_client_(popup_client),
+      is_passive_(popup_client->IsPassive()),
       popup_widget_host_(std::move(popup_widget_host)),
       widget_base_(std::make_unique<WidgetBase>(
           /*widget_base_client=*/this,
@@ -404,12 +405,13 @@ WebPagePopupImpl::WebPagePopupImpl(
   popup_owner_client_rect_ =
       popup_client_->OwnerElement().GetBoundingClientRect();
   popup_widget_host_->ShowPopup(initial_rect_, GetAnchorRectInScreen(),
+                                is_passive_,
                                 blink::BindOnce(&WebPagePopupImpl::DidShowPopup,
                                                 blink::Unretained(this)));
   should_defer_setting_window_rect_ = false;
   widget_base_->SetPendingWindowRect(initial_rect_);
 
-  SetFocus(true);
+  SetFocus(!is_passive_);
 }
 
 WebPagePopupImpl::~WebPagePopupImpl() {
@@ -688,6 +690,14 @@ WebInputEventResult WebPagePopupImpl::HandleKeyEvent(
       popup_client_->OwnerElement().GetDocument().GetFrame(),
       mojom::blink::UserActivationNotificationType::kInteraction);
   return MainFrame().GetEventHandler().KeyEvent(event);
+}
+
+bool WebPagePopupImpl::IsOwnedBy(const Node* node) const {
+  return !closing_ && &popup_client_->OwnerElement() == node;
+}
+
+bool WebPagePopupImpl::HandleOwnerKeyDown(const WebKeyboardEvent& event) {
+  return !closing_ && popup_client_->HandleOwnerKeyDown(event);
 }
 
 cc::LayerTreeHost* WebPagePopupImpl::LayerTreeHostForTesting() {

@@ -48,6 +48,8 @@
         <include name="IDR_COLOR_SUGGESTION_PICKER_JS" file="../renderer/core/html/forms/resources/color_suggestion_picker.js" type="BINDATA" compress="brotli"/>
         <include name="IDR_COLOR_PICKER_CSS" file="../renderer/core/html/forms/resources/color_picker.css" flattenhtml="true" type="BINDATA" compress="brotli"/>
         <include name="IDR_COLOR_PICKER_JS" file="../renderer/core/html/forms/resources/color_picker.js" type="BINDATA" compress="brotli"/>
+        <include name="IDR_DATA_LIST_PICKER_CSS" file="../renderer/core/html/forms/resources/data_list_picker.css" type="BINDATA" compress="brotli"/>
+        <include name="IDR_DATA_LIST_PICKER_JS" file="../renderer/core/html/forms/resources/data_list_picker.js" type="BINDATA" compress="brotli"/>
         <include name="IDR_LIST_PICKER_CSS" file="../renderer/core/html/forms/resources/list_picker.css" type="BINDATA" compress="brotli"/>
         <include name="IDR_LIST_PICKER_JS" file="../renderer/core/html/forms/resources/list_picker.js" type="BINDATA" compress="brotli"/>
       <include name="IDR_AUDIO_SPATIALIZATION_COMPOSITE" file="../renderer/platform/audio/resources/Composite.flac" type="BINDATA"/>

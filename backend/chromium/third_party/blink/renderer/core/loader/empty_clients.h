@@ -212,7 +212,6 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
       LocalFrame* frame,
       DateTimeChooserClient*,
       const DateTimeChooserParameters&) override;
-  void OpenTextDataListChooser(HTMLInputElement&) override;
   void OpenFileChooser(LocalFrame*, scoped_refptr<FileChooser>) override;
   void SetCursor(const ui::Cursor&, LocalFrame* local_root) override {}
   void SetCursorOverridden(bool) override {}

@@ -611,7 +611,13 @@ void InternalPopupMenu::AppendOwnerElementPseudoStyles(
 
 CSSFontSelector* InternalPopupMenu::CreateCSSFontSelector(
     Document& popup_document) {
-  Document& owner_document = OwnerElement().GetDocument();
+  return CreateFontSelector(popup_document, OwnerElement().GetDocument());
+}
+
+// static
+CSSFontSelector* InternalPopupMenu::CreateFontSelector(
+    Document& popup_document,
+    Document& owner_document) {
   return MakeGarbageCollected<PopupMenuCSSFontSelector>(
       popup_document, owner_document.GetStyleEngine().GetFontSelector());
 }

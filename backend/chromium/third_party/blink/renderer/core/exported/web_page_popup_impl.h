@@ -117,6 +117,11 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   // WidgetEventHandler implementation.
   WebInputEventResult HandleKeyEvent(const WebKeyboardEvent&) override;
 
+  // See PagePopupClient::IsPassive().
+  bool is_passive() const { return is_passive_; }
+  bool IsOwnedBy(const Node*) const;
+  bool HandleOwnerKeyDown(const WebKeyboardEvent&);
+
   // Return the LayerTreeHost backing this popup widget.
   cc::LayerTreeHost* LayerTreeHostForTesting();
 
@@ -269,6 +274,7 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   // Document.
   Persistent<Page> page_;
   PagePopupClient* popup_client_;
+  const bool is_passive_;
   bool closing_ = false;
 
   scoped_refptr<cc::Layer> root_layer_;

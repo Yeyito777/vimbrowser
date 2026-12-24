@@ -2583,10 +2583,14 @@ std::string RenderWidgetHostImpl::GetMainFrameLastCommittedURLSpec() {
 
 void RenderWidgetHostImpl::ShowPopup(const gfx::Rect& initial_screen_rect,
                                      const gfx::Rect& anchor_screen_rect,
+                                     bool is_passive,
                                      ShowPopupCallback callback) {
   // `delegate_` may be null since this message may be received from when
   // the delegate shutdown but this widget is not yet destroyed.
   if (delegate_) {
+    if (view_) {
+      view_->set_is_passive_popup(is_passive);
+    }
     delegate_->ShowCreatedWidget(GetProcess()->GetDeprecatedID(),
                                  GetRoutingID(), initial_screen_rect,
                                  anchor_screen_rect);

@@ -64,6 +64,9 @@ class ChooserResourceLoader {
 
   // Returns the list picker javascript as a string.
   static Vector<char> GetListPickerJS();
+
+  static Vector<char> GetDataListPickerStyleSheet();
+  static Vector<char> GetDataListPickerJS();
 };
 
 }  // namespace blink

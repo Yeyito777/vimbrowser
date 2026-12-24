@@ -37,6 +37,10 @@ class CORE_EXPORT InternalPopupMenu final : public PopupMenu,
 
   void Dispose();
 
+  // Web fonts of the owner's document work in a popup too.
+  static CSSFontSelector* CreateFontSelector(Document& popup_document,
+                                             Document& owner_document);
+
  private:
   FRIEND_TEST_ALL_PREFIXES(InternalPopupMenuTest, ShowSelectDisplayNone);
   FRIEND_TEST_ALL_PREFIXES(InternalPopupMenuTest,

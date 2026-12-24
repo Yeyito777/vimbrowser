@@ -88,8 +88,6 @@ std::optional<int> EmptyChromeClient::GetMaxRenderBufferBounds(
   return std::nullopt;
 }
 
-void EmptyChromeClient::OpenTextDataListChooser(HTMLInputElement&) {}
-
 void EmptyChromeClient::OpenFileChooser(LocalFrame*,
                                         scoped_refptr<FileChooser>) {}
 
