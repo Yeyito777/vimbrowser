@@ -54,7 +54,6 @@ class StorageServiceImpl : public mojom::StorageService {
   void BindSessionStorageControl(
       const std::optional<base::FilePath>& path,
       mojo::PendingReceiver<mojom::SessionStorageControl> receiver) override;
-  void BindTestApi(mojo::ScopedMessagePipeHandle test_api_receiver) override;
 
   // These transfer ownership of the storage instance to a DeferredDeleter when
   // performing ShutDown. This allows the storage instance to be deleted after

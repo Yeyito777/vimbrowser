@@ -14,11 +14,7 @@
 #include "components/services/storage/dom_storage/storage_area_impl.h"
 #include "components/services/storage/filesystem_proxy_factory.h"
 #include "components/services/storage/public/cpp/filesystem/filesystem_proxy.h"
-#include "components/services/storage/sandboxed_vfs_delegate.h"
-#include "components/services/storage/test_api_stubs.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "sql/database.h"
-#include "sql/sandboxed_vfs.h"
 #include "third_party/leveldatabase/env_chromium.h"
 
 namespace storage {
@@ -30,8 +26,6 @@ namespace {
 #if !BUILDFLAG(IS_ANDROID)
 // The name under which we register our own sandboxed VFS instance when running
 // out-of-process.
-constexpr char kVfsName[] = "storage_service";
-
 using DirectoryBinder =
     base::RepeatingCallback<void(mojo::PendingReceiver<mojom::Directory>)>;
 std::unique_ptr<FilesystemProxy> CreateRestrictedFilesystemProxy(
@@ -80,12 +74,6 @@ void StorageServiceImpl::SetDataDirectory(
       base::BindRepeating(&StorageServiceImpl::BindDataDirectoryReceiver,
                           weak_ptr_factory_.GetWeakPtr()),
       base::SequencedTaskRunner::GetCurrentDefault()));
-
-  // SQLite needs our VFS implementation to work over a FilesystemProxy. This
-  // installs it as the default implementation for the service process.
-  sql::SandboxedVfs::Register(
-      kVfsName, std::make_unique<SandboxedVfsDelegate>(CreateFilesystemProxy()),
-      /*make_default=*/true);
 }
 #endif  // !BUILDFLAG(IS_ANDROID)
 
@@ -153,11 +141,6 @@ void StorageServiceImpl::BindSessionStorageControl(
     persistent_session_storage_map_[*path] = new_session_storage.get();
   }
   session_storages_.insert(std::move(new_session_storage));
-}
-
-void StorageServiceImpl::BindTestApi(
-    mojo::ScopedMessagePipeHandle test_api_receiver) {
-  GetTestApiBinderForTesting().Run(std::move(test_api_receiver));
 }
 
 void StorageServiceImpl::ShutDownAndRemoveSessionStorage(
