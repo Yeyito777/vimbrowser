@@ -642,10 +642,6 @@ class CORE_EXPORT InlineCursor {
   // Used to traverse multiple |FragmentItems| when block fragmented.
   const LayoutBlockFlow* root_block_flow_ = nullptr;
 
-  // Block-size consumed in previous container fragments, when an
-  // inline formatting context is block-fragmented.
-  LayoutUnit previously_consumed_block_size_;
-
   wtf_size_t fragment_index_ = 0;
   wtf_size_t max_fragment_index_ = 0;
 

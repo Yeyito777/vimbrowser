@@ -447,10 +447,6 @@ class PLATFORM_EXPORT PaintController {
       PaintInvalidationReason::kNone;
 
 #if DCHECK_IS_ON()
-  wtf_size_t num_indexed_items_ = 0;
-  wtf_size_t num_sequential_matches_ = 0;
-  wtf_size_t num_out_of_order_matches_ = 0;
-
   // This is used to check duplicated ids during CreateAndAppend().
   IdIndexMap new_display_item_id_index_map_;
   // This is used to check duplicated ids for new paint chunks.

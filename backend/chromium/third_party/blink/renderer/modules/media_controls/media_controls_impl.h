@@ -398,8 +398,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   HeapTaskRunnerTimer<MediaControlsImpl> volume_slider_wanted_timer_;
 
   Member<MediaControlsTextTrackManager> text_track_manager_;
-
-  bool is_test_mode_ = false;
 };
 }  // namespace blink
 

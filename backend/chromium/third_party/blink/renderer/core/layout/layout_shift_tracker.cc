@@ -151,13 +151,11 @@ LayoutShiftTracker::LayoutShiftTracker(LocalFrameView* frame_view)
                       .GetChromeClient()
                       .IsIsolatedSVGChromeClient()),
       score_(0.0),
-      weighted_score_(0.0),
       timer_(frame_view->GetFrame().GetTaskRunner(TaskType::kInternalDefault),
              this,
              &LayoutShiftTracker::TimerFired),
       frame_max_distance_(0.0),
       overall_max_distance_(0.0),
-      observed_input_or_scroll_(false),
       most_recent_input_timestamp_initialized_(false) {}
 
 bool LayoutShiftTracker::NeedsToTrack(const LayoutObject& object) const {
@@ -638,9 +636,6 @@ void LayoutShiftTracker::ReportShift(double score_delta,
 
   if (!had_recent_input) {
     score_ += score_delta;
-    if (weighted_score_delta > 0) {
-      weighted_score_ += weighted_score_delta;
-    }
   }
 
   // Sort attributions by impact area in descending order (largest first).
@@ -710,8 +705,6 @@ void LayoutShiftTracker::NotifyInput(const WebInputEvent& event) {
       release_all_pointers || release_all_mouse_buttons;
 
   if (should_trigger_shift_exclusion) {
-    observed_input_or_scroll_ = true;
-
     // This cancels any previously scheduled task from the same timer.
     timer_.StartOneShot(kTimerDelay, FROM_HERE);
     UpdateInputTimestamps(event.TimeStamp());
@@ -739,15 +732,6 @@ void LayoutShiftTracker::UpdateInputTimestamps(base::TimeTicks timestamp) {
 
 bool LayoutShiftTracker::HasRecentInput() {
   return timer_.IsActive();
-}
-
-void LayoutShiftTracker::NotifyScroll(mojom::blink::ScrollType scroll_type,
-                                      ScrollOffset delta) {
-  // Only set observed_input_or_scroll_ for user-initiated scrolls, and not
-  // other scrolls such as hash fragment navigations.
-  if (scroll_type == mojom::blink::ScrollType::kUser ||
-      scroll_type == mojom::blink::ScrollType::kCompositor)
-    observed_input_or_scroll_ = true;
 }
 
 void LayoutShiftTracker::NotifyViewportSizeChanged() {

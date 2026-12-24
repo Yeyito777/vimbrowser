@@ -236,7 +236,6 @@ class DOMEditor::SetOuterHTMLAction final : public InspectorHistory::Action {
   SetOuterHTMLAction& operator=(const SetOuterHTMLAction&) = delete;
 
   bool Perform(ExceptionState& exception_state) override {
-    old_html_ = CreateMarkup(node_.Get());
     Document* document = IsA<Document>(node_.Get()) ? To<Document>(node_.Get())
                                                     : node_->ownerDocument();
     DCHECK(document);
@@ -271,7 +270,6 @@ class DOMEditor::SetOuterHTMLAction final : public InspectorHistory::Action {
   Member<Node> node_;
   Member<Node> next_sibling_;
   String html_;
-  String old_html_;
   Member<Node> new_node_;
   Member<InspectorHistory> history_;
   Member<DOMEditor> dom_editor_;

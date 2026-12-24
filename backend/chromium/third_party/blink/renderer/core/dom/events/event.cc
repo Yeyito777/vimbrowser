@@ -87,7 +87,6 @@ Event::Event(const AtomicString& event_type,
       default_handled_(false),
       was_initialized_(true),
       is_trusted_(false),
-      prevent_default_called_on_uncancelable_event_(false),
       legacy_did_listeners_throw_flag_(false),
       fire_only_capture_listeners_at_target_(false),
       fire_only_non_capture_listeners_at_target_(false),
@@ -127,7 +126,6 @@ void Event::initEvent(const AtomicString& event_type_arg,
   immediate_propagation_stopped_ = false;
   default_prevented_ = false;
   is_trusted_ = false;
-  prevent_default_called_on_uncancelable_event_ = false;
 
   type_ = event_type_arg;
   bubbles_ = bubbles_arg;
@@ -243,8 +241,6 @@ void Event::preventDefault() {
 
   if (cancelable_)
     default_prevented_ = true;
-  else
-    prevent_default_called_on_uncancelable_event_ = true;
 }
 
 EventTarget* Event::target() const {

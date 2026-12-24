@@ -175,18 +175,6 @@ CORE_EXPORT
 bool CSPDirectiveListIsActiveForConnections(
     const network::mojom::blink::ContentSecurityPolicy& csp);
 
-// Return the operative directive name and CSPSourceList for a given directive
-// name, falling back to generic directives according to Content Security
-// Policies rules. For example, if 'default-src' is defined but 'media-src' is
-// not, OperativeDirective(CSPDirectiveName::MediaSrc) will return type
-// CSPDirectiveName::DefaultSrc and the corresponding CSPSourceList. If no
-// operative directive for the given type is defined, this will return
-// CSPDirectiveName::Unknown and nullptr.
-CORE_EXPORT
-CSPOperativeDirective CSPDirectiveListOperativeDirective(
-    const network::mojom::blink::ContentSecurityPolicy& csp,
-    CSPDirectiveName type);
-
 void FillInCSPHashValues(
     const String& source,
     const HashSet<IntegrityAlgorithm>& hash_algorithms_used,

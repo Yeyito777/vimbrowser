@@ -181,7 +181,6 @@ HTMLFrameOwnerElement::HTMLFrameOwnerElement(const QualifiedName& tag_name,
       should_lazy_load_children_(DoesParentAllowLazyLoadingChildren(document)),
       preferred_color_scheme_(mojom::blink::PreferredColorScheme::kLight) {
   SetHasCustomStyleCallbacks();
-  document.IncrementImmediateChildFrameCreationCount();
 }
 
 const QualifiedName& HTMLFrameOwnerElement::SubResourceAttributeName() const {
