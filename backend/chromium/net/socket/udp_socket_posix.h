@@ -260,16 +260,6 @@ class NET_EXPORT UDPSocketPosix {
   // Apply |tag| to this socket.
   void ApplySocketTag(const SocketTag& tag);
 
-  // Enables experimental optimization. This method should be called
-  // before the socket is used to read data for the first time.
-  void enable_experimental_recv_optimization() {
-    DCHECK_EQ(kInvalidSocket, socket_);
-    experimental_recv_optimization_enabled_ = true;
-  }
-
-  // Sets iOS Network Service Type for option SO_NET_SERVICE_TYPE.
-  int SetIOSNetworkServiceType(int ios_network_service_type);
-
   // Takes ownership of `socket`, which should be a socket descriptor opened
   // with the specified address family. The socket should only be created but
   // not bound or connected to an address.
@@ -279,9 +269,6 @@ class NET_EXPORT UDPSocketPosix {
     return multicast_interface_;
   }
   bool get_msg_confirm_for_testing() { return sendto_flags_; }
-  bool get_experimental_recv_optimization_enabled_for_testing() {
-    return experimental_recv_optimization_enabled_;
-  }
 
   DscpAndEcn GetLastTos() const { return TosToDscpAndEcn(last_tos_); }
 
@@ -349,26 +336,10 @@ class NET_EXPORT UDPSocketPosix {
 
   int InternalConnect(const IPEndPoint& address);
 
-  // Reads data from a UDP socket. Depending whether the socket is connected or
-  // not, the method delegates the call to InternalRecvFromConnectedSocket()
-  // or InternalRecvFromNonConnectedSocket() respectively.
-  // For proper detection of truncated reads, the |buf_len| should always be
-  // one byte longer than the expected maximum packet length.
+  // Reads data from a UDP socket with recvmsg(). For proper detection of
+  // truncated reads, the |buf_len| should always be one byte longer than the
+  // expected maximum packet length.
   int InternalRecvFrom(IOBuffer* buf, int buf_len, IPEndPoint* address);
-
-  // A more efficient implementation of the InternalRecvFrom() method for
-  // reading data from connected sockets. Internally the method uses the read()
-  // system call.
-  int InternalRecvFromConnectedSocket(IOBuffer* buf,
-                                      int buf_len,
-                                      IPEndPoint* address);
-
-  // An implementation of the InternalRecvFrom() method for reading data
-  // from non-connected sockets. Internally the method uses the recvmsg()
-  // system call.
-  int InternalRecvFromNonConnectedSocket(IOBuffer* buf,
-                                         int buf_len,
-                                         IPEndPoint* address);
   int InternalSendTo(IOBuffer* buf, int buf_len, const IPEndPoint* address);
 
   // Applies |socket_options_| to |socket_|. Should be called before
@@ -451,12 +422,6 @@ class NET_EXPORT UDPSocketPosix {
   // Current socket tag if |socket_| is valid, otherwise the tag to apply when
   // |socket_| is opened.
   SocketTag tag_;
-
-  // If set to true, the socket will use an optimized experimental code path.
-  // By default, the value is set to false. To use the optimization, the
-  // client of the socket has to opt-in by calling the
-  // enable_experimental_recv_optimization() method.
-  bool experimental_recv_optimization_enabled_ = false;
 
   // Manages decrementing the global open UDP socket counter when this
   // UDPSocket is destroyed.

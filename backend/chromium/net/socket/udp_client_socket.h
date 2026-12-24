@@ -24,14 +24,12 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
   // If `network` is specified, the socket will be bound to it. All data traffic
   // on the socket will be sent and received via `network`. Communication using
   // this socket will fail if `network` disconnects.
-  UDPClientSocket(
-      DatagramSocket::BindType bind_type,
-      net::NetLog* net_log,
-      const net::NetLogSource& source);
+  UDPClientSocket(DatagramSocket::BindType bind_type,
+                  net::NetLog* net_log,
+                  const net::NetLogSource& source);
 
-  UDPClientSocket(
-      DatagramSocket::BindType bind_type,
-      NetLogWithSource source_net_log);
+  UDPClientSocket(DatagramSocket::BindType bind_type,
+                  NetLogWithSource source_net_log);
 
   UDPClientSocket(const UDPClientSocket&) = delete;
   UDPClientSocket& operator=(const UDPClientSocket&) = delete;
@@ -66,10 +64,8 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
   int SetTos(DiffServCodePoint dscp, EcnCodePoint ecn) override;
   void SetMsgConfirm(bool confirm) override;
   const NetLogWithSource& NetLog() const override;
-  void EnableRecvOptimization() override;
 
   int SetMulticastInterface(uint32_t interface_index) override;
-  void SetIOSNetworkServiceType(int ios_network_service_type) override;
 
   // Takes ownership of an opened but unconnected and unbound `socket`. This
   // method must be called after UseNonBlockingIO, otherwise the adopted socket
@@ -81,9 +77,6 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
   }
   bool get_msg_confirm_for_testing() {
     return socket_.get_msg_confirm_for_testing();
-  }
-  bool get_recv_optimization_for_testing() {
-    return socket_.get_experimental_recv_optimization_enabled_for_testing();
   }
 
  private:

@@ -8,7 +8,6 @@
 
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -17,15 +16,9 @@
 #include "net/base/features.h"
 #include "net/http/http_network_session.h"
 #include "net/quic/quic_context.h"
-#include "net/spdy/spdy_session_pool.h"
-#include "net/third_party/quiche/src/quiche/http2/core/spdy_protocol.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_packets.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_tag.h"
 #include "url/scheme_host_port.h"
-
-#if BUILDFLAG(IS_MAC)
-#include "base/mac/mac_util.h"
-#endif
 
 namespace {
 
@@ -40,39 +33,6 @@ int GetSwitchValueAsInt(const base::CommandLine& command_line,
     return 0;
   }
   return value;
-}
-
-void ConfigureHttp2Params(const base::CommandLine& command_line,
-                          net::HttpNetworkSessionParams* params) {
-  // Enable/disable greasing SETTINGS, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  if (command_line.HasSwitch(switches::kDisableHttp2GreaseSettings)) {
-    params->enable_http2_settings_grease = false;
-  } else if (command_line.HasSwitch(switches::kEnableHttp2GreaseSettings)) {
-    params->enable_http2_settings_grease = true;
-  }
-
-  // Optionally define a frame of reserved type to "grease" frame types, see
-  // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
-  if (command_line.HasSwitch(switches::kHttp2GreaseFrameType)) {
-    const uint8_t type = 0x0b + 0x1f * base::RandGenerator(8);
-
-    uint8_t flags;
-    base::RandBytes(base::byte_span_from_ref(flags));
-
-    const size_t length = base::RandGenerator(7);
-    // RandBytesAsString() does not support zero length.
-    const std::string payload =
-        (length > 0) ? base::RandBytesAsString(length) : std::string();
-
-    params->greased_http2_frame =
-        std::optional<net::SpdySessionPool::GreasedHttp2Frame>(
-            {type, flags, payload});
-  }
-
-  if (command_line.HasSwitch(switches::kHttp2EndStreamWithDataFrame)) {
-    params->http2_end_stream_with_data_frame = true;
-  }
 }
 
 void ConfigureQuicParams(bool is_quic_force_disabled,
@@ -100,7 +60,6 @@ void ParseCommandLine(const base::CommandLine& command_line,
   is_quic_force_disabled |= command_line.HasSwitch(switches::kDisableQuic);
 
   ConfigureQuicParams(is_quic_force_disabled, params, quic_params);
-  ConfigureHttp2Params(command_line, params);
 
   if (command_line.HasSwitch(switches::kDisableHttp2))
     params->enable_http2 = false;

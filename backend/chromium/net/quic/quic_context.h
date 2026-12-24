@@ -79,29 +79,13 @@ struct NET_EXPORT QuicParams {
   // connections are anchored to a system certificate root, but only for
   // WebTransport connections.
   bool webtransport_developer_mode = false;
-  // Enables experimental optimization for receiving data in UDPSocket.
-  bool enable_socket_recv_optimization = false;
 
   // Active QUIC experiments
 
   // Specifies QUIC idle connection state lifetime.
   base::TimeDelta idle_connection_timeout = GetIdleConnectionTimeout();
-  // If true, allows QUIC to use alternative services with a different
-  // hostname from the origin.
-  bool allow_remote_alt_svc = true;
-  // Network Service Type of the socket for iOS. Default is NET_SERVICE_TYPE_BE
-  // (best effort).
-  int ios_network_service_type = 0;
-  // If true, delay main job even the request can be sent immediately on an
-  // available SPDY session.
-  bool delay_main_job_with_available_spdy_session = false;
-
   // If true, ALPS uses new codepoint to negotiates application settings.
   bool use_new_alps_codepoint = true;
-
-
-
-
 };
 
 // QuicContext contains QUIC-related variables that are shared across all of the

@@ -45,14 +45,3 @@ NETWORK_SWITCH(kQuicMaxPacketLength, "quic-max-packet-length")
 // Allows for forcing socket connections to http/https to use fixed ports.
 NETWORK_SWITCH(kTestingFixedHttpPort, "testing-fixed-http-port")
 NETWORK_SWITCH(kTestingFixedHttpsPort, "testing-fixed-https-port")
-
-// Enable "greasing" HTTP/2 frame types, that is, sending frames of reserved
-// types.  See https://tools.ietf.org/html/draft-bishop-httpbis-grease-00 for
-// more detail.
-NETWORK_SWITCH(kHttp2GreaseFrameType, "http2-grease-frame-type")
-
-// If request has no body, close the stream not by setting END_STREAM flag on
-// the HEADERS frame, but by sending an empty DATA frame with END_STREAM
-// afterwards.  Only affects HTTP/2 request streams, not proxy or bidirectional
-// streams.
-NETWORK_SWITCH(kHttp2EndStreamWithDataFrame, "http2-end-stream-with-data-frame")

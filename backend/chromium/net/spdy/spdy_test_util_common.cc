@@ -352,7 +352,6 @@ SpdySessionDependencies::SpdyCreateSessionWithSocketFactory(
 HttpNetworkSessionParams SpdySessionDependencies::CreateSessionParams(
     SpdySessionDependencies* session_deps) {
   HttpNetworkSessionParams params;
-  params.enable_spdy_ping_based_connection_checking = session_deps->enable_ping;
   params.enable_user_alternate_protocol_ports =
       session_deps->enable_user_alternate_protocol_ports;
   params.enable_http2 = session_deps->enable_http2;
@@ -365,15 +364,9 @@ HttpNetworkSessionParams SpdySessionDependencies::CreateSessionParams(
   params.time_func = session_deps->time_func;
   params.enable_http2_alternative_service =
       session_deps->enable_http2_alternative_service;
-  params.enable_http2_settings_grease =
-      session_deps->enable_http2_settings_grease;
-  params.greased_http2_frame = session_deps->greased_http2_frame;
-  params.http2_end_stream_with_data_frame =
-      session_deps->http2_end_stream_with_data_frame;
   params.enable_early_data = session_deps->enable_early_data;
   params.key_auth_cache_server_entries_by_network_anonymization_key =
       session_deps->key_auth_cache_server_entries_by_network_anonymization_key;
-  params.enable_priority_update = session_deps->enable_priority_update;
   return params;
 }
 
@@ -417,7 +410,6 @@ CreateSpdyTestURLRequestContextBuilder(
           GetLocalhostResult()));
   builder->SetCertVerifier(std::make_unique<MockCertVerifier>());
   HttpNetworkSessionParams session_params;
-  session_params.enable_spdy_ping_based_connection_checking = false;
   builder->set_http_network_session_params(session_params);
   builder->set_http_user_agent_settings(
       std::make_unique<StaticHttpUserAgentSettings>("", ""));

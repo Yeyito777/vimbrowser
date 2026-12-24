@@ -764,11 +764,6 @@ void SpdyStream::QueueNextDataFrame() {
         &SpdyStream::OnWriteBufferConsumed, GetWeakPtr(), payload_size));
   }
 
-  if (session_->GreasedFramesEnabled() && delegate_ &&
-      delegate_->CanGreaseFrameType()) {
-    session_->EnqueueGreasedFrame(GetWeakPtr());
-  }
-
   session_->net_log().AddEvent(NetLogEventType::HTTP2_SESSION_SEND_DATA, [&] {
     return NetLogSpdyDataParams(stream_id_, effective_len, end_stream);
   });

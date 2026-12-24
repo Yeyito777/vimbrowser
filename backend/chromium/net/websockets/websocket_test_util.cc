@@ -245,7 +245,6 @@ WebSocketTestURLRequestContextHost::WebSocketTestURLRequestContextHost()
   url_request_context_builder_->set_client_socket_factory_for_testing(
       maker_.factory());
   HttpNetworkSessionParams params;
-  params.enable_spdy_ping_based_connection_checking = false;
   params.enable_quic = false;
   url_request_context_builder_->set_http_network_session_params(params);
 }

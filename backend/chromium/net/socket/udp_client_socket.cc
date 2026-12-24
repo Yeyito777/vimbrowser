@@ -137,14 +137,6 @@ int UDPClientSocket::SetMulticastInterface(uint32_t interface_index) {
   return socket_.SetMulticastInterface(interface_index);
 }
 
-void UDPClientSocket::EnableRecvOptimization() {
-  socket_.enable_experimental_recv_optimization();
-}
-
-void UDPClientSocket::SetIOSNetworkServiceType(int ios_network_service_type) {
-  socket_.SetIOSNetworkServiceType(ios_network_service_type);
-}
-
 int UDPClientSocket::AdoptOpenedSocket(AddressFamily address_family,
                                        SocketDescriptor socket) {
   int rv = socket_.AdoptOpenedSocket(address_family, socket);

@@ -103,7 +103,6 @@ class NET_EXPORT_PRIVATE SpdyHttpStream : public SpdyStream::Delegate,
   void OnDataSent() override;
   void OnTrailers(const quiche::HttpHeaderBlock& trailers) override;
   void OnClose(int status) override;
-  bool CanGreaseFrameType() const override;
   NetLogSource source_dependency() const override;
 
  private:
@@ -124,12 +123,6 @@ class NET_EXPORT_PRIVATE SpdyHttpStream : public SpdyStream::Delegate,
   // subsequent sending may happen asynchronously. Must be called only
   // when HasUploadData() is true.
   void ReadAndSendRequestBodyData();
-
-  // Send an empty body.  Must only be called if there is no upload data and
-  // sending greased HTTP/2 frames is enabled.  This allows SpdyStream to
-  // prepend a greased HTTP/2 frame to the empty DATA frame that closes the
-  // stream.
-  void SendEmptyBody();
 
   // Called when data has just been read from the request body stream;
   // does the actual sending of data.

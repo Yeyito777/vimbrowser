@@ -145,7 +145,6 @@ HttpStreamFactory::JobController::JobController(
     bool is_websocket,
     bool enable_ip_based_pooling_for_h2,
     bool enable_alternative_services,
-    bool delay_main_job_with_available_spdy_session,
     const std::vector<SSLConfig::CertAndStatus>& allowed_bad_certs)
     : factory_(factory),
       session_(session),
@@ -155,8 +154,6 @@ HttpStreamFactory::JobController::JobController(
       is_websocket_(is_websocket),
       enable_ip_based_pooling_for_h2_(enable_ip_based_pooling_for_h2),
       enable_alternative_services_(enable_alternative_services),
-      delay_main_job_with_available_spdy_session_(
-          delay_main_job_with_available_spdy_session),
       request_info_(http_request_info),
       allowed_bad_certs_(allowed_bad_certs),
       net_log_(NetLogWithSource::Make(
@@ -685,8 +682,7 @@ void HttpStreamFactory::JobController::MaybeSetWaitTimeForMainJob(
   if (main_job_is_blocked_) {
     const bool has_available_spdy_session =
         main_job_->HasAvailableSpdySession();
-    if (!delay_main_job_with_available_spdy_session_ &&
-        has_available_spdy_session) {
+    if (has_available_spdy_session) {
       main_job_wait_time_ = base::TimeDelta();
     } else {
       main_job_wait_time_ =
@@ -849,7 +845,6 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
   const bool dns_alpn_h3_job_enabled =
       !session_->ShouldForceQuic(destination, proxy_info_, is_websocket_) &&
       enable_alternative_services_ &&
-      session_->params().use_dns_https_svcb_alpn &&
       base::EqualsCaseInsensitiveASCII(request_info_.url.GetScheme(),
                                        url::kHttpsScheme) &&
       session_->IsQuicEnabled() && proxy_info_.is_direct() &&
@@ -1378,10 +1373,6 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
 
     GURL destination = CreateAltSvcUrl(
         request_info.url, alternative_service_info.GetHostPortPair());
-    if (session_key.host() != destination.host() &&
-        !session_->context().quic_context->params()->allow_remote_alt_svc) {
-      continue;
-    }
 
     if (session_->quic_session_pool()->CanUseExistingSession(
             session_key, url::SchemeHostPort(destination))) {

@@ -192,9 +192,6 @@ int QuicProxyDatagramClientSocket::SetMulticastInterface(
   NOTREACHED();
 }
 
-void QuicProxyDatagramClientSocket::SetIOSNetworkServiceType(
-    int ios_network_service_type) {}
-
 int QuicProxyDatagramClientSocket::GetPeerAddress(IPEndPoint* address) const {
   *address = proxy_peer_address_;
   return OK;

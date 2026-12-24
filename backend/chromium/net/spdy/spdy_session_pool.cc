@@ -82,16 +82,11 @@ SpdySessionPool::SpdySessionPool(
     HttpServerProperties* http_server_properties,
     TransportSecurityState* transport_security_state,
     const quic::ParsedQuicVersionVector& quic_supported_versions,
-    bool enable_ping_based_connection_checking,
     bool is_http2_enabled,
     bool is_quic_enabled,
     size_t session_max_recv_window_size,
     int session_max_queued_capped_frames,
     const spdy::SettingsMap& initial_settings,
-    bool enable_http2_settings_grease,
-    const std::optional<GreasedHttp2Frame>& greased_http2_frame,
-    bool http2_end_stream_with_data_frame,
-    bool enable_priority_update,
     SpdySessionPool::TimeFunc time_func,
     NetworkQualityEstimator* network_quality_estimator)
     : http_server_properties_(http_server_properties),
@@ -99,17 +94,11 @@ SpdySessionPool::SpdySessionPool(
       ssl_client_context_(ssl_client_context),
       resolver_(resolver),
       quic_supported_versions_(quic_supported_versions),
-      enable_ping_based_connection_checking_(
-          enable_ping_based_connection_checking),
       is_http2_enabled_(is_http2_enabled),
       is_quic_enabled_(is_quic_enabled),
       session_max_recv_window_size_(session_max_recv_window_size),
       session_max_queued_capped_frames_(session_max_queued_capped_frames),
       initial_settings_(initial_settings),
-      enable_http2_settings_grease_(enable_http2_settings_grease),
-      greased_http2_frame_(greased_http2_frame),
-      http2_end_stream_with_data_frame_(http2_end_stream_with_data_frame),
-      enable_priority_update_(enable_priority_update),
       time_func_(time_func),
       network_quality_estimator_(network_quality_estimator) {
   NetworkChangeNotifier::AddIPAddressObserver(this);
@@ -571,11 +560,10 @@ std::unique_ptr<SpdySession> SpdySessionPool::CreateSession(
       key, http_server_properties_, transport_security_state_,
       ssl_client_context_ ? ssl_client_context_->ssl_config_service() : nullptr,
       quic_supported_versions_, enable_sending_initial_data_,
-      enable_ping_based_connection_checking_, is_http2_enabled_,
+      is_http2_enabled_,
       is_quic_enabled_, session_max_recv_window_size_,
       session_max_queued_capped_frames_, initial_settings_,
-      enable_http2_settings_grease_, greased_http2_frame_,
-      http2_end_stream_with_data_frame_, enable_priority_update_, time_func_,
+      time_func_,
       network_quality_estimator_, net_log, session_creation_initiator,
       spdy_session_initiator);
 }
