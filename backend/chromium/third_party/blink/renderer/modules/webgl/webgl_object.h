@@ -103,8 +103,6 @@ class WebGLObject : public ScriptWrappable {
 
   // Must be called only once to set the GL object this JS wrapper wraps.
   void SetObject(GLuint object);
-  // Used to remove the handle when an unowned object becomes unavailable.
-  void ResetUnownedObject();
   // DeleteObjectImpl is called exactly once to delete the OpenGL resource.
   virtual void DeleteObjectImpl(gpu::gles2::GLES2Interface*) = 0;
 

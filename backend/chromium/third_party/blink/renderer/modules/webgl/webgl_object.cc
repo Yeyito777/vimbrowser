@@ -57,11 +57,6 @@ void WebGLObject::SetObject(GLuint object) {
   object_ = object;
 }
 
-void WebGLObject::ResetUnownedObject() {
-  DCHECK(object_);
-  object_ = 0;
-}
-
 void WebGLObject::DeleteObject(gpu::gles2::GLES2Interface* gl) {
   marked_for_deletion_ = true;
   if (!HasObject())

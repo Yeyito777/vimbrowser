@@ -1388,7 +1388,6 @@ void WebGLRenderingContextBase::MarkContextChanged(
     return;
 
   if (framebuffer_binding_) {
-    framebuffer_binding_->SetContentsChanged(true);
     return;
   }
 
@@ -2547,8 +2546,9 @@ void WebGLRenderingContextBase::compressedTexImage2D(
     MaybeShared<DOMArrayBufferView> data) {
   if (isContextLost())
     return;
-  if (!ValidateTexture2DBinding("compressedTexImage2D", target, true))
+  if (!ValidateTexture2DBinding("compressedTexImage2D", target)) {
     return;
+  }
   if (!ValidateCompressedTexFormat("compressedTexImage2D", internalformat))
     return;
   GLsizei data_length;
@@ -2645,8 +2645,9 @@ void WebGLRenderingContextBase::copyTexImage2D(GLenum target,
                                                GLint border) {
   if (isContextLost())
     return;
-  if (!ValidateTexture2DBinding("copyTexImage2D", target, true))
+  if (!ValidateTexture2DBinding("copyTexImage2D", target)) {
     return;
+  }
   if (!ValidateCopyTexFormat("copyTexImage2D", internalformat))
     return;
   if (!ValidateSettableTexFormat("copyTexImage2D", internalformat))
@@ -2761,12 +2762,6 @@ void WebGLRenderingContextBase::deleteBuffer(WebGLBuffer* buffer) {
 
 void WebGLRenderingContextBase::deleteFramebuffer(
     WebGLFramebuffer* framebuffer) {
-  // Don't allow the application to delete an opaque framebuffer.
-  if (framebuffer && framebuffer->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "deleteFramebuffer",
-                      "cannot delete an opaque framebuffer");
-    return;
-  }
   if (!DeleteObject(framebuffer))
     return;
   if (framebuffer == framebuffer_binding_) {
@@ -2803,14 +2798,6 @@ void WebGLRenderingContextBase::deleteShader(WebGLShader* shader) {
 }
 
 void WebGLRenderingContextBase::deleteTexture(WebGLTexture* texture) {
-  if (texture && texture->IsOpaqueTexture()) {
-    // Calling deleteTexture() on opaque textures is not allowed, see
-    // https://www.w3.org/TR/webxrlayers-1/#opaque-texture
-    SynthesizeGLError(GL_INVALID_OPERATION, "deleteTexture",
-                      "opaque textures cannot be deleted");
-    return;
-  }
-
   if (!DeleteObject(texture))
     return;
 
@@ -3122,12 +3109,6 @@ void WebGLRenderingContextBase::framebufferRenderbuffer(
                       "no framebuffer bound");
     return;
   }
-  // Don't allow modifications to opaque framebuffer attachements.
-  if (framebuffer_binding && framebuffer_binding->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "framebufferRenderbuffer",
-                      "opaque framebuffer bound");
-    return;
-  }
   framebuffer_binding->SetAttachmentForBoundFramebuffer(target, attachment,
                                                         buffer);
   ApplyDepthAndStencilTest();
@@ -3152,12 +3133,6 @@ void WebGLRenderingContextBase::framebufferTexture2D(GLenum target,
   if (!framebuffer_binding || !framebuffer_binding->Object()) {
     SynthesizeGLError(GL_INVALID_OPERATION, "framebufferTexture2D",
                       "no framebuffer bound");
-    return;
-  }
-  // Don't allow modifications to opaque framebuffer attachements.
-  if (framebuffer_binding && framebuffer_binding->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "framebufferTexture2D",
-                      "opaque framebuffer bound");
     return;
   }
   framebuffer_binding->SetAttachmentForBoundFramebuffer(
@@ -3429,12 +3404,6 @@ ScriptValue WebGLRenderingContextBase::getFramebufferAttachmentParameter(
   if (!framebuffer_binding_ || !framebuffer_binding_->Object()) {
     SynthesizeGLError(GL_INVALID_OPERATION, kFunctionName,
                       "no framebuffer bound");
-    return ScriptValue::CreateNull(script_state->GetIsolate());
-  }
-
-  if (framebuffer_binding_ && framebuffer_binding_->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, kFunctionName,
-                      "cannot query parameters of an opaque framebuffer");
     return ScriptValue::CreateNull(script_state->GetIsolate());
   }
 
@@ -5451,8 +5420,7 @@ scoped_refptr<Image> WebGLRenderingContextBase::DrawImageIntoBufferForTexImage(
 WebGLTexture* WebGLRenderingContextBase::ValidateTexImageBinding(
     const TexImageParams& params) {
   const char* func_name = GetTexImageFunctionName(params.function_id);
-  return ValidateTexture2DBinding(func_name, params.target,
-                                  params.function_id != kTexSubImage2D);
+  return ValidateTexture2DBinding(func_name, params.target);
 }
 
 const char* WebGLRenderingContextBase::GetTexImageFunctionName(
@@ -7297,8 +7265,7 @@ ScriptValue WebGLRenderingContextBase::GetWebGLIntArrayParameter(
 
 WebGLTexture* WebGLRenderingContextBase::ValidateTexture2DBinding(
     const char* function_name,
-    GLenum target,
-    bool validate_opaque_textures) {
+    GLenum target) {
   WebGLTexture* tex = nullptr;
   switch (target) {
     case GL_TEXTURE_2D:
@@ -7321,10 +7288,6 @@ WebGLTexture* WebGLRenderingContextBase::ValidateTexture2DBinding(
   if (!tex) {
     SynthesizeGLError(GL_INVALID_OPERATION, function_name,
                       "no texture bound to target");
-  } else if (validate_opaque_textures && tex->IsOpaqueTexture()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, function_name,
-                      "cannot invoke function with an opaque texture");
-    return nullptr;
   }
   return tex;
 }

@@ -52,8 +52,7 @@ WebGLFramebuffer* WebGLShaderPixelLocalStorage::ValidatePLSFramebuffer(
     const char* function_name) {
   WebGLFramebuffer* framebuffer_binding =
       context->GetFramebufferBinding(GL_DRAW_FRAMEBUFFER);
-  if (!framebuffer_binding || !framebuffer_binding->Object() ||
-      framebuffer_binding->Opaque()) {
+  if (!framebuffer_binding || !framebuffer_binding->Object()) {
     context->SynthesizeGLError(
         GL_INVALID_OPERATION, function_name,
         "framebuffer does not support pixel local storage");
