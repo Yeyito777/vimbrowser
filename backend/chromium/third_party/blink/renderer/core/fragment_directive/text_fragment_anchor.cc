@@ -34,7 +34,6 @@
 #include "third_party/blink/renderer/core/scroll/scroll_alignment.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
 #include "third_party/blink/renderer/core/scroll/scrollable_area.h"
-#include "third_party/blink/renderer/platform/search_engine_utils.h"
 
 namespace blink {
 
@@ -495,7 +494,6 @@ void TextFragmentAnchor::DidFinishSearch() {
   CHECK(container);
   container->RemoveObserver(this);
 
-  metrics_->SetSearchEngineSource(HasSearchEngineSource());
   metrics_->ReportMetrics();
 
   bool did_find_any_matches = first_match_ != nullptr;
@@ -535,24 +533,6 @@ void TextFragmentAnchor::ApplyTargetToCommonAncestor(
 void TextFragmentAnchor::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   metrics_->SetTickClockForTesting(tick_clock);
-}
-
-bool TextFragmentAnchor::HasSearchEngineSource() {
-  if (!frame_->GetDocument() || !frame_->GetDocument()->Loader())
-    return false;
-
-  // Client side redirects should not happen for links opened from search
-  // engines. If a redirect occurred, we can't rely on the requestorOrigin as
-  // it won't point to the original requestor anymore.
-  if (frame_->GetDocument()->Loader()->IsClientRedirect())
-    return false;
-
-  // TODO(crbug.com/1133823): Add test case for valid referrer.
-  if (!frame_->GetDocument()->Loader()->GetRequestorOrigin())
-    return false;
-
-  return IsKnownSearchEngine(
-      frame_->GetDocument()->Loader()->GetRequestorOrigin()->ToString());
 }
 
 bool TextFragmentAnchor::MarkFailedAttachmentsForRetry() {

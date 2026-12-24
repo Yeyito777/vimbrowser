@@ -21,7 +21,6 @@ static_library("core") {
     "//components/prefs",
     "//components/sync/service",
     "//components/version_info",
-    "//components/webdata/common",
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]

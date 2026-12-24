@@ -6,13 +6,7 @@ static_library("search") {
   sources = [
     "ntp_features.cc",
     "ntp_features.h",
-    "search.cc",
-    "search.h",
-    "search_provider_observer.h",
   ]
 
-  deps = [
-    "//base",
-    "//components/search_engines",
-  ]
+  deps = [ "//base" ]
 }

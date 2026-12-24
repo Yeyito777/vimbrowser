@@ -80,16 +80,6 @@ enum class LinkGenerationError {
   kMaxValue = kNotGenerated
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// The different sources from which a text fragment URL can come from.
-enum class TextFragmentLinkOpenSource {
-  kUnknown = 0,
-  kSearchEngine = 1,
-
-  kMaxValue = kSearchEngine,
-};
-
 // These values are persisted in histograms. Entries should not be renumbered
 // and numeric values should never be reused. The status of link to text reshare
 // attempt. Update corresponding |LinkToTextReshareStatus| in enums.xml.
@@ -133,10 +123,6 @@ void LogRequestedFailureMetrics(ukm::SourceId source_id,
 // there was an |ambiguous_match| (generally because more than one matching
 // passage was found).
 void LogTextFragmentAmbiguousMatch(bool ambiguous_match);
-
-// Records the source of the text fragment based on its |referrer|. E.g. a
-// search engine.
-void LogTextFragmentLinkOpenSource(const GURL& referrer);
 
 // Records the success rate, which is the number of |matches| over number of
 // |text_fragments| in the url param.

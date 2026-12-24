@@ -586,7 +586,6 @@ static_library("browser") {
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/search",
-    "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
@@ -661,7 +660,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove once profile_manager.h has been moved
     # into the //chrome/browser/profiles target.
-    "//chrome/browser/regional_capabilities:metrics_provider_impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once
     # c/b/browser_features.h gets componentized. It is included by
@@ -816,14 +814,9 @@ static_library("browser") {
     "//chrome/browser/profiles/keep_alive:impl",
     "//chrome/browser/reduce_accept_language",
     "//chrome/browser/reduce_accept_language:impl",
-    "//chrome/browser/regional_capabilities",
-    "//chrome/browser/regional_capabilities:metrics_provider_impl",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/search",
-    "//chrome/browser/search_engine_choice",
-    "//chrome/browser/search_engine_choice:impl",
-    "//chrome/browser/search_engines",
     "//chrome/browser/site_protection",
     "//chrome/browser/site_protection:utils",
     "//chrome/browser/status_icons",
@@ -855,8 +848,6 @@ static_library("browser") {
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/webid",
-    "//chrome/browser/webdata_services",
-    "//chrome/browser/webdata_services:impl",
     "//chrome/browser/webid",
     "//chrome/browser/webid:impl",
     "//chrome/common:buildflags",
@@ -1017,7 +1008,6 @@ static_library("browser") {
     "//components/profile_metrics",
     "//components/proxy_config",
     "//components/query_parser",
-    "//components/regional_capabilities",
     "//components/resources",
     "//components/safe_browsing/content/browser",
     "//components/safe_browsing/content/browser:safe_browsing_service",
@@ -1106,8 +1096,6 @@ static_library("browser") {
     "//components/web_resource",
     "//components/webapps/browser",
     "//components/webapps/common",
-    "//components/webdata/common",
-    "//components/webdata_services",
     "//components/webid",
     "//components/webrtc",
     "//components/webrtc_logging/browser",
@@ -1943,11 +1931,6 @@ static_library("browser") {
     deps += [ "//chrome/browser/chrome_for_testing" ]
   }
 
-  if (enable_builtin_search_provider_assets) {
-    deps += [
-      "//third_party/search_engines_data:search_engines_scaled_resources_grit",
-    ]
-  }
 }
 
 # These are the dependencies for the "browser" target that are outside of
@@ -2042,7 +2025,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/net:probe_message_proto",
     "//chrome/browser/predictors:resource_prefetch_predictor_proto",
     "//chrome/browser/predictors/lcp_critical_path_predictor:lcp_critical_path_predictor_proto",
-    "//chrome/browser/regional_capabilities",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/common/request_header_integrity:buildflags",
     "//components/webui/chrome_urls/mojom:mojo_bindings",

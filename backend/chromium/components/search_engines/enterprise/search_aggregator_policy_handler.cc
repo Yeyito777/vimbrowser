@@ -80,11 +80,11 @@ base::Value SearchAggregatorDictFromPolicyValue(
   }
 
   dict.Set(DefaultSearchManager::kPolicyOrigin,
-           static_cast<int>(TemplateURLData::PolicyOrigin::kSearchAggregator));
+           static_cast<int>(DefaultSearchManager::PolicyOrigin::kSearchAggregator));
   dict.Set(DefaultSearchManager::kEnforcedByPolicy, true);
   dict.Set(DefaultSearchManager::kFeaturedByPolicy, featured);
   dict.Set(DefaultSearchManager::kIsActive,
-           static_cast<int>(TemplateURLData::ActiveStatus::kTrue));
+           static_cast<int>(DefaultSearchManager::ActiveStatus::kTrue));
   dict.Set(DefaultSearchManager::kSafeForAutoReplace, false);
 
   double timestamp = static_cast<double>(

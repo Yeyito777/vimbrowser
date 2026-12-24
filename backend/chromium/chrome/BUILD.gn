@@ -127,11 +127,6 @@ if (!is_mac) {
       deps += [ "//components/webapps/isolated_web_apps:scheme" ]
     }
 
-    if (!is_mac) {
-      data_deps +=
-          [ "//third_party/search_engines_data:prepopulated_engines_file" ]
-    }
-
     if (use_aura) {
       # Non-Windows aura entrypoint.
       sources += [ "app/chrome_exe_main_aura.cc" ]
@@ -935,9 +930,6 @@ if (is_mac) {
     if (!use_static_angle) {
       bundle_deps += [ ":angle_binaries" ]
     }
-
-    bundle_deps +=
-        [ "//third_party/search_engines_data:prepopulated_engines_bundle_data" ]
 
     configs += [ ":chrome_dll_symbol_order" ]
     if (!is_component_build && !using_sanitizer) {

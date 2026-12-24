@@ -12,11 +12,10 @@
 #include "chrome/browser/preloading/prefetch/prefetch_service/prefetch_origin_decider.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "components/google/core/common/google_util.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/search_engines/template_url_service.h"
+#include "components/search_engines/default_search_engine.h"
 #include "components/unified_consent/pref_names.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
@@ -111,9 +110,9 @@ bool ChromePrefetchServiceDelegate::IsContaminationExempt(
     const url::Origin& referring_origin) {
   // The default search engine has been chosen by the user and its cross-site
   // navigations have a significant performance impact.
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile_);
-  return template_url_service &&
-         template_url_service->GetDefaultSearchProviderOrigin() ==
+  const auto search_engine =
+      DefaultSearchEngine::FromPrefs(*profile_->GetPrefs());
+  return search_engine &&
+         url::Origin::Create(search_engine->GetSearchUrl(std::u16string())) ==
              referring_origin;
 }

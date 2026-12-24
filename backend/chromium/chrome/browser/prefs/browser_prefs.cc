@@ -97,13 +97,12 @@
 #include "components/prefs/pref_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_prefs.h"
 #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
-#include "components/regional_capabilities/regional_capabilities_prefs.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/safety_check/safety_check_prefs.h"
 #include "components/saved_tab_groups/public/pref_names.h"
-#include "components/search_engines/search_engine_choice/search_engine_choice_service.h"
-#include "components/search_engines/template_url_prepopulate_data.h"
+#include "components/search_engines/default_search_manager.h"
+#include "components/search_engines/enterprise/enterprise_search_manager.h"
 #include "components/security_interstitials/content/insecure_form_blocking_page.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/sessions/core/session_id_generator.h"
@@ -751,7 +750,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   feature_engagement::RegisterLocalStatePrefs(registry);
   RegisterScreenshotPrefs(registry);
   safe_browsing::RegisterLocalStatePrefs(registry);
-  search_engines::SearchEngineChoiceService::RegisterLocalStatePrefs(registry);
   secure_origin_allowlist::RegisterPrefs(registry);
   // vimbrowser: Web Serial/WebHID are gone; their policy prefs stay
   // registered so the policy handlers that set them keep working.
@@ -948,7 +946,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   ProfileImpl::RegisterProfilePrefs(registry);
   ProfileNetworkContextService::RegisterProfilePrefs(registry);
   custom_handlers::ProtocolHandlerRegistry::RegisterProfilePrefs(registry);
-  regional_capabilities::prefs::RegisterProfilePrefs(registry);
   RegisterBrowserUserPrefs(registry);
   RegisterGeminiSettingsPrefs(registry);
   RegisterPrefersDefaultScrollbarStylesPrefs(registry);
@@ -969,7 +966,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   subscription_eligibility::prefs::RegisterProfilePrefs(registry);
   supervised_user::RegisterProfilePrefs(registry);
   syncer::RegisterSyncPolicyPrefs(registry);
-  TemplateURLPrepopulateData::RegisterProfilePrefs(registry);
+  DefaultSearchManager::RegisterProfilePrefs(registry);
+  EnterpriseSearchManager::RegisterProfilePrefs(registry);
   tab_groups::prefs::RegisterProfilePrefs(registry);
   wallet::prefs::RegisterProfilePrefs(registry);
   omnibox::RegisterProfilePrefs(registry);

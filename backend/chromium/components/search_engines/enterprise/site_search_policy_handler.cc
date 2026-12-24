@@ -21,10 +21,8 @@
 #include "components/search_engines/enterprise/enterprise_search_manager.h"
 #include "components/search_engines/enterprise/search_aggregator_policy_handler.h"
 #include "components/search_engines/enterprise/search_engine_fields_validators.h"
-#include "components/search_engines/search_terms_data.h"
-#include "components/search_engines/template_url.h"
-#include "components/search_engines/template_url_data.h"
 #include "components/strings/grit/components_strings.h"
+#include "url/gurl.h"
 
 namespace policy {
 
@@ -67,7 +65,7 @@ base::Value SiteSearchDictFromPolicyValue(const base::DictValue& policy_dict,
   dict.Set(DefaultSearchManager::kFeaturedByPolicy, featured);
 
   dict.Set(DefaultSearchManager::kPolicyOrigin,
-           static_cast<int>(TemplateURLData::PolicyOrigin::kSiteSearch));
+           static_cast<int>(DefaultSearchManager::PolicyOrigin::kSiteSearch));
 
   const bool allow_user_override =
       policy_dict.FindBool(SiteSearchPolicyHandler::kAllowUserOverride)
@@ -76,13 +74,13 @@ base::Value SiteSearchDictFromPolicyValue(const base::DictValue& policy_dict,
            !IsAllowUserOverrideFieldEnabled() || !allow_user_override);
 
   dict.Set(DefaultSearchManager::kIsActive,
-           static_cast<int>(TemplateURLData::ActiveStatus::kTrue));
+           static_cast<int>(DefaultSearchManager::ActiveStatus::kTrue));
 
   // TODO(b/307543761): Create a new field `featured_by_policy` and setting
   // according to the corresponding dictionary field.
 
   dict.Set(DefaultSearchManager::kFaviconURL,
-           TemplateURL::GenerateFaviconURL(GURL(*url)).spec());
+           GURL(*url).GetWithEmptyPath().Resolve("/favicon.ico").spec());
 
   dict.Set(DefaultSearchManager::kSafeForAutoReplace, false);
 

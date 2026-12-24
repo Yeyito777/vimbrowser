@@ -23,10 +23,9 @@
 #include "chrome/browser/devtools/devtools_eye_dropper.h"
 #include "chrome/browser/devtools/devtools_ui_bindings.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/webui/devtools/devtools_ui.h"
 #include "chrome/common/chrome_switches.h"
-#include "components/search_engines/util.h"
+#include "components/search_engines/default_search_engine.h"
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/devtools_agent_host.h"
@@ -366,14 +365,13 @@ void CefDevToolsFrontend::OpenSearchResultsInNewTab(const std::string& query) {
   if (!inspected) {
     return;
   }
-  TemplateURLService* url_service = TemplateURLServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(inspected->GetBrowserContext()));
-  if (!url_service) {
+  const auto search_engine = DefaultSearchEngine::FromPrefs(
+      *Profile::FromBrowserContext(inspected->GetBrowserContext())
+           ->GetPrefs());
+  if (!search_engine) {
     return;
   }
-  OpenInNewTab(
-      GetDefaultSearchURLForSearchTerms(url_service, base::UTF8ToUTF16(query))
-          .spec());
+  OpenInNewTab(search_engine->GetSearchUrl(base::UTF8ToUTF16(query)).spec());
 }
 
 // Based on DevToolsWindow::ShowCertificateViewer.

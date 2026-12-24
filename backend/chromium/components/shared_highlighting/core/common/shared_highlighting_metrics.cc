@@ -7,7 +7,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
-#include "components/search_engines/search_engine_utils.h"
 #include "services/metrics/public/cpp/ukm_builders.h"
 
 namespace shared_highlighting {
@@ -15,13 +14,6 @@ namespace shared_highlighting {
 namespace {
 
 constexpr char kUmaPrefix[] = "SharedHighlights.LinkGenerated";
-
-TextFragmentLinkOpenSource GetLinkSource(const GURL& referrer) {
-  bool from_search_engine =
-      referrer.is_valid() && search_engine_utils::GetEngineType(referrer) > 0;
-  return from_search_engine ? TextFragmentLinkOpenSource::kSearchEngine
-                            : TextFragmentLinkOpenSource::kUnknown;
-}
 
 }  // namespace
 
@@ -66,11 +58,6 @@ void LogRequestedFailureMetrics(ukm::SourceId source_id,
 void LogTextFragmentAmbiguousMatch(bool ambiguous_match) {
   base::UmaHistogramBoolean("TextFragmentAnchor.AmbiguousMatch",
                             ambiguous_match);
-}
-
-void LogTextFragmentLinkOpenSource(const GURL& referrer) {
-  base::UmaHistogramEnumeration("TextFragmentAnchor.LinkOpenSource",
-                                GetLinkSource(referrer));
 }
 
 void LogTextFragmentMatchRate(int matches, int text_fragments) {

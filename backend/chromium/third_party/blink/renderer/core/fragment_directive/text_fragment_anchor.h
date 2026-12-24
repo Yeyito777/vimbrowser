@@ -165,8 +165,6 @@ class CORE_EXPORT TextFragmentAnchor final
 
   void ApplyTargetToCommonAncestor(const EphemeralRangeInFlatTree& range);
 
-  bool HasSearchEngineSource();
-
   // Calls SetNeedsAttachment on any annotations that haven't previously
   // matched. Returns true if any such annotations were found.
   bool MarkFailedAttachmentsForRetry();

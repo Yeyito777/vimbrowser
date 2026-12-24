@@ -8,18 +8,16 @@
 
 #include <utility>
 
-#include "base/strings/string_number_conversions.h"
+#include "base/time/time.h"
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
 #include "components/prefs/pref_value_map.h"
+#include "components/search_engines/default_search_engine.h"
 #include "components/search_engines/default_search_manager.h"
 #include "components/search_engines/search_engines_pref_names.h"
-#include "components/search_engines/search_terms_data.h"
-#include "components/search_engines/template_url.h"
-#include "components/search_engines/template_url_data.h"
 #include "components/strings/grit/components_strings.h"
 
 namespace policy {
@@ -196,8 +194,7 @@ void DefaultSearchPolicyHandler::ApplyPolicySettings(const PolicyMap& policies,
   CHECK_EQ(policyCount, std::size(kDefaultSearchPolicyDataMap));
 
   // Set the fields which are not specified by the policy to default values.
-  dict.Set(DefaultSearchManager::kID,
-           base::NumberToString(kInvalidTemplateURLID));
+  dict.Set(DefaultSearchManager::kID, "0");
   dict.Set(DefaultSearchManager::kPrepopulateID, 0);
   dict.Set(DefaultSearchManager::kStarterPackId, 0);
   dict.Set(DefaultSearchManager::kSyncGUID, std::string());
@@ -208,9 +205,9 @@ void DefaultSearchPolicyHandler::ApplyPolicySettings(const PolicyMap& policies,
   dict.Set(DefaultSearchManager::kLastModified,
            static_cast<double>(base::Time::Now().ToInternalValue()));
   dict.Set(DefaultSearchManager::kUsageCount, 0);
-  dict.Set(
-      DefaultSearchManager::kPolicyOrigin,
-      static_cast<int>(TemplateURLData::PolicyOrigin::kDefaultSearchProvider));
+  dict.Set(DefaultSearchManager::kPolicyOrigin,
+           static_cast<int>(
+               DefaultSearchManager::PolicyOrigin::kDefaultSearchProvider));
 
   // For the name and keyword, default to the host if not specified.  If
   // there is no host (as is the case with file URLs of the form:
@@ -290,10 +287,7 @@ bool DefaultSearchPolicyHandler::DefaultSearchURLIsValid(
   *url_string = (*url_value)->GetString();
   if (url_string->empty())
     return false;
-  TemplateURLData data;
-  data.SetURL(*url_string);
-  SearchTermsData search_terms_data;
-  return TemplateURL(data).SupportsReplacement(search_terms_data);
+  return IsSearchUrlTemplate(*url_string);
 }
 
 void DefaultSearchPolicyHandler::EnsureStringPrefExists(

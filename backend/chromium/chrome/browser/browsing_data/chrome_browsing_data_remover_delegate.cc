@@ -54,13 +54,10 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search_engine_choice/search_engine_choice_service_factory.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/strike_database/strike_database_factory.h"
 #include "chrome/browser/tpcd/metadata/manager_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
-#include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
@@ -89,9 +86,7 @@
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/prefs/pref_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
-#include "components/search_engines/search_engine_choice/search_engine_choice_service.h"
-#include "components/search_engines/search_engine_choice/search_engine_choice_utils.h"
-#include "components/search_engines/template_url_service.h"
+#include "components/search_engines/default_search_engine.h"
 #include "components/strike_database/strike_database.h"
 #include "components/tpcd/metadata/browser/manager.h"
 #include "components/web_cache/browser/web_cache_manager.h"
@@ -743,21 +738,12 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   if ((remove_mask & (content::BrowsingDataRemover::DATA_TYPE_CACHE |
                       content::BrowsingDataRemover::DATA_TYPE_COOKIES)) &&
       !filter_builder->PartitionedCookiesOnly()) {
-    // If there is no template service or DSE, clear the caches.
-    bool should_clear_zero_suggest = true;
-
-    auto* template_url_service =
-        TemplateURLServiceFactory::GetForProfile(profile_);
-
-    // If there is no default search engine, clearing the cache is fine.
-    if (template_url_service &&
-        template_url_service->GetDefaultSearchProvider()) {
-      // The suggest URL is used for zero suggest.
-      GURL suggest_url(
-          template_url_service->GetDefaultSearchProvider()->suggestions_url());
-      should_clear_zero_suggest =
-          nullable_filter.is_null() || nullable_filter.Run(suggest_url);
-    }
+    // They came from the default search engine. If there is none, clearing the
+    // cache is fine.
+    const auto search_engine = DefaultSearchEngine::FromPrefs(*prefs);
+    const bool should_clear_zero_suggest =
+        !search_engine || nullable_filter.is_null() ||
+        nullable_filter.Run(search_engine->suggestions_url());
 
     // Retain removal of suggestions persisted by older builds, without
     // constructing an autocomplete service just to empty its cache.
@@ -873,28 +859,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
                        });
           });
     }
-  }
-
-  if (remove_mask & constants::DATA_TYPE_SEARCH_ENGINE_CHOICE) {
-    // Clear the search engine choice prefs.
-    // TODO(b/312180262): Consider clearing other Guest preferences as well.
-    // TODO(crbug.com/369959287): Delete the Guest OTR profile object instead of
-    // wiping it.
-
-    search_engines::WipeSearchEngineChoicePrefs(
-        // For Guest profiles, the OTR is the one that gets wiped, but the
-        // choice prefs get set on the parent profile. For other OTR profiles,
-        // we don't want to automatically forward to the original profile, the
-        // choice made is still relevant there. This method is also called for
-        // regular profiles, when they are deleted. We don't really care about
-        // resetting the pref in that case, because the full directory will be
-        // deleted anyway.
-        CHECK_DEREF((profile_->IsGuestSession() ? profile_->GetOriginalProfile()
-                                                : profile_.get())
-                        ->GetPrefs()),
-        search_engines::SearchEngineChoiceWipeReason::kProfileWipe);
-    search_engines::SearchEngineChoiceServiceFactory::GetForProfile(profile_)
-        ->ResetState();
   }
 }
 

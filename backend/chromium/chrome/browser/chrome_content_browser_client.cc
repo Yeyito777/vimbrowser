@@ -115,7 +115,6 @@
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "chrome/browser/renderer_preferences_util.h"
 #include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
 #include "chrome/browser/site_protection/site_familiarity_utils.h"
@@ -219,7 +218,7 @@
 #include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/hashprefix_realtime/hash_realtime_utils.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
-#include "components/search_engines/template_url_service.h"
+#include "components/search_engines/default_search_engine.h"
 #include "components/security_state/core/security_state.h"
 #include "components/site_isolation/features.h"
 #include "components/site_isolation/pref_names.h"
@@ -687,21 +686,8 @@ ProfileSelections GetHumanProfileSelections() {
 }
 
 bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
-  auto* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-
-  if (!template_url_service) {
-    return false;
-  }
-
-  const TemplateURL* default_search_engine =
-      template_url_service->GetDefaultSearchProvider();
-
-  if (!default_search_engine) {
-    return false;
-  }
-
-  return template_url_service->IsSearchResultsPageFromDefaultSearchProvider(url);
+  const auto search_engine = DefaultSearchEngine::FromPrefs(*profile->GetPrefs());
+  return search_engine && search_engine->IsResultsPage(url);
 }
 
 }  // namespace
@@ -4513,9 +4499,8 @@ bool ChromeContentBrowserClient::ShouldPrioritizeForBackForwardCache(
   if (!browser_context) {
     return false;
   }
-  return TemplateURLServiceFactory::GetForProfile(
-             Profile::FromBrowserContext(browser_context))
-      ->IsSearchResultsPageFromDefaultSearchProvider(url);
+  return IsDefaultSearchEngine(Profile::FromBrowserContext(browser_context),
+                               url);
 }
 
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(

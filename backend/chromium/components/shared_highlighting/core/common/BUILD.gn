@@ -18,7 +18,6 @@ static_library("common") {
 
   deps = [
     "//base",
-    "//components/search_engines:search_engine_utils",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
   ]

@@ -98,7 +98,6 @@ static_library("browser") {
     "//components/keyed_service/core",
     "//components/prefs",
     "//components/query_parser",
-    "//components/search_engines",
     "//components/url_formatter",
     "//components/variations",
     "//components/version_info",

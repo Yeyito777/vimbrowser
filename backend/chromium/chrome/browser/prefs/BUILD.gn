@@ -102,7 +102,6 @@ source_set("impl") {
     "//components/pref_registry",
     "//components/privacy_sandbox:privacy_sandbox_prefs",
     "//components/proxy_config",
-    "//components/regional_capabilities",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/safety_check:prefs",
@@ -132,8 +131,6 @@ source_set("impl") {
   ]
 
   deps += [
-    "//chrome/browser/search_engine_choice",
-    "//chrome/browser/search_engines",
     "//chrome/browser/ui/side_panel",
     "//chrome/browser/ui/tabs/projects:impl",
     "//components/headless/policy",

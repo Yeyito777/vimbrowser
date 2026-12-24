@@ -493,7 +493,6 @@ source_set("libcef_static") {
     "//chrome/browser/devtools",
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/profiles/keep_alive",
-    "//chrome/browser/search_engines",
     "//chrome/browser/themes",
     "//chrome/browser/ui",
     "//chrome/browser/ui/color:color_headers",

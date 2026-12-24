@@ -10,11 +10,8 @@
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
-#include "components/search_engines/default_search_manager.h"
+#include "components/search_engines/default_search_engine.h"
 #include "components/search_engines/enterprise/search_aggregator_policy_handler.h"
-#include "components/search_engines/search_terms_data.h"
-#include "components/search_engines/template_url.h"
-#include "components/search_engines/template_url_data.h"
 #include "components/strings/grit/components_strings.h"
 #include "url/gurl.h"
 
@@ -105,10 +102,7 @@ bool ShortcutEqualsDefaultSearchProviderKeyword(const std::string& policy_name,
 bool ReplacementStringIsMissingFromUrl(const std::string& policy_name,
                                        const std::string& url,
                                        PolicyErrorMap* errors) {
-  TemplateURLData data;
-  data.SetURL(url);
-  SearchTermsData search_terms_data;
-  if (TemplateURL(data).SupportsReplacement(search_terms_data)) {
+  if (IsSearchUrlTemplate(url)) {
     return false;
   }
 

@@ -58,7 +58,7 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
     UseCounter::Count(document_, WebFeature::kTextFragmentAnchorMatchFound);
   }
 
-  std::string uma_prefix = GetPrefixForHistograms();
+  const std::string uma_prefix = "TextFragmentAnchor.Unknown.";
 
   const int match_rate_percent =
       base::ClampFloor((100.0 * matches_count_) / selector_count_);
@@ -86,10 +86,6 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
                          time_to_scroll_into_view.InMilliseconds());
   }
 
-  base::UmaHistogramEnumeration("TextFragmentAnchor.LinkOpenSource",
-                                has_search_engine_source_
-                                    ? TextFragmentLinkOpenSource::kSearchEngine
-                                    : TextFragmentLinkOpenSource::kUnknown);
 #ifndef NDEBUG
   metrics_reported_ = true;
 #endif
@@ -131,17 +127,6 @@ TextFragmentAnchorMetrics::GetParametersForSelector(
 void TextFragmentAnchorMetrics::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   tick_clock_ = tick_clock;
-}
-
-void TextFragmentAnchorMetrics::SetSearchEngineSource(
-    bool has_search_engine_source) {
-  has_search_engine_source_ = has_search_engine_source;
-}
-
-std::string TextFragmentAnchorMetrics::GetPrefixForHistograms() const {
-  std::string source = has_search_engine_source_ ? "SearchEngine" : "Unknown";
-  std::string uma_prefix = base::StrCat({"TextFragmentAnchor.", source, "."});
-  return uma_prefix;
 }
 
 }  // namespace blink

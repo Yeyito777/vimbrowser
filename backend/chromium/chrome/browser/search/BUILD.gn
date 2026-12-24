@@ -8,15 +8,12 @@ source_set("search") {
   sources = [
     "ntp_custom_background_enabled_policy_handler.cc",
     "ntp_custom_background_enabled_policy_handler.h",
-    "search.cc",
-    "search.h",
   ]
   public_deps = [ "//components/policy/core/browser" ]
   deps = [
     "//base",
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/search_engines",
     "//chrome/common",
     "//components/policy:generated",
     "//components/policy/core/common",
