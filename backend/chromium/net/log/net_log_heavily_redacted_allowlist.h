@@ -60,7 +60,6 @@ inline constexpr std::array kNetLogHeavilyRedactedParamAllowlist = {
     "cached",
     "can_use_insecure_dns_transactions",
     "can_use_secure_dns_transactions",
-    "dns_over_tls_active",
     "dns_query_type",
     "doh_attempts",
     "elapsed",

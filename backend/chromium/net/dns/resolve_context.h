@@ -307,9 +307,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
 
   std::unique_ptr<HostCache> host_cache_;
 
-  // Current maximum server fallback period. Updated on connection change.
-  base::TimeDelta max_fallback_period_;
-
   // All DohStatusObservers only hold a WeakPtr<ResolveContext>, so there's no
   // need for check_empty to be true.
   base::ObserverList<DohStatusObserver,

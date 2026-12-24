@@ -364,17 +364,6 @@ NET_EXPORT base::DictValue GetNetInfo(URLRequestContext* context) {
                        .Set("network_changes", cache->network_changes())
                        .Set("entries", std::move(cache_contents_list))));
     }
-
-    // Construct a list containing the names of the disabled DoH providers.
-    base::ListValue disabled_doh_providers_list;
-    for (const DohProviderEntry* provider : DohProviderEntry::GetList()) {
-      if (!base::FeatureList::IsEnabled(provider->feature.get())) {
-        disabled_doh_providers_list.Append(
-            NetLogStringValue(provider->provider));
-      }
-    }
-    net_info_dict.Set(kNetInfoDohProvidersDisabledDueToFeature,
-                      base::Value(std::move(disabled_doh_providers_list)));
   }
 
   HttpNetworkSession* http_network_session =

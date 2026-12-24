@@ -51,10 +51,6 @@ struct NET_EXPORT DnsConfig {
   // List of name server addresses.
   std::vector<IPEndPoint> nameservers;
 
-  // Status of system DNS-over-TLS (DoT).
-  bool dns_over_tls_active = false;
-  std::string dns_over_tls_hostname;
-
   // Suffix search list; used on first lookup when number of dots in given name
   // is less than |ndots|.
   std::vector<std::string> search;
@@ -104,16 +100,6 @@ struct NET_EXPORT DnsConfig {
   // to use DoH server(s) operated by the same provider(s) when the user is
   // in AUTOMATIC mode and has not pre-specified DoH servers.
   bool allow_dns_over_https_upgrade = false;
-
-  // If this is non-empty, this may be used by Secure DNS in automatic mode
-  // instead of falling back to insecure DNS. If these are successfully upgraded
-  // to DoH they are used in the order defined by
-  // `net::ResolveContext::GetDohIterator`.
-  std::vector<IPEndPoint> fallback_doh_nameservers;
-
-  // If true, DoH fallback servers are copied into `doh_config` should be used
-  // to send DNS queries over HTTPS.
-  bool should_perform_doh_fallback_upgrade = false;
 };
 
 }  // namespace net

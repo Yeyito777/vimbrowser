@@ -35,7 +35,6 @@ class DnsClient;
 class DnsTransaction;
 class DnsResponse;
 class HostResolverInternalResult;
-class HostResolverInternalErrorResult;
 
 // Resolves the hostname using DnsTransaction, which is a full implementation of
 // a DNS stub resolver. One DnsTransaction is created for each resolution
@@ -76,8 +75,7 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
                       Delegate* delegate,
                       const NetLogWithSource& job_net_log,
                       const base::TickClock* tick_clock,
-                      bool fallback_available,
-                      const HostResolver::HttpsSvcbOptions& https_svcb_options);
+                      bool fallback_available);
   ~HostResolverDnsTask();
 
   HostResolverDnsTask(const HostResolverDnsTask&) = delete;
@@ -103,20 +101,12 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
 
  private:
   enum class TransactionErrorBehavior {
-    // Errors lead to task fallback (immediately unless another pending/started
-    // transaction has the `kFatalOrEmpty` behavior).
+    // Errors lead to immediate task fallback.
     kFallback,
 
     // Transaction errors are treated as if a NOERROR response were received,
     // allowing task success if other transactions complete successfully.
     kSynthesizeEmpty,
-
-    // Transaction errors are potentially fatal (determined by
-    // `OnTransactionComplete` and often its helper
-    // `IsFatalTransactionFailure()`) for the entire Job and may disallow
-    // fallback. Otherwise, same as `kSynthesizeEmpty`.
-    // TODO(crbug.com/40203587): Implement the fatality behavior.
-    kFatalOrEmpty,
   };
 
   struct TransactionInfo {
@@ -156,9 +146,9 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
       int net_error,
       const DnsResponse* response);
 
-  bool IsFatalTransactionFailure(int transaction_error,
-                                 const TransactionInfo& transaction_info,
-                                 const DnsResponse* response);
+  void RecordHttpsTransactionError(int transaction_error,
+                                   const TransactionInfo& transaction_info,
+                                   const DnsResponse* response);
 
   void HandleTransactionResults(TransactionInfo transaction_info,
                                 Results transaction_results);
@@ -171,14 +161,9 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
                       bool success,
                       std::vector<IPEndPoint> sorted);
 
-  bool AnyPotentiallyFatalTransactionsRemain();
-
-  void CancelNonFatalTransactions();
-
   void OnFailure(int net_error,
                  bool allow_fallback,
                  const Results* base_results = nullptr);
-  void OnDeferredFailure(bool allow_fallback = true);
 
   void OnSuccess(Results results);
 
@@ -218,7 +203,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
   base::TimeTicks aaaa_record_end_time_;
 
   Results saved_results_;
-  std::unique_ptr<HostResolverInternalErrorResult> deferred_failure_;
 
   const raw_ptr<const base::TickClock> tick_clock_;
   base::TimeTicks task_start_time_;
@@ -233,8 +217,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
   // task completes unsuccessfully. Used as a signal that underlying
   // transactions should timeout more quickly.
   bool fallback_available_;
-
-  const HostResolver::HttpsSvcbOptions https_svcb_options_;
 
   // Set to true when HTTPS query is disabled.
   bool https_disabled_ = false;

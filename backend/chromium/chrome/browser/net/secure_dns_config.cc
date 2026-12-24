@@ -16,12 +16,10 @@ constexpr char SecureDnsConfig::kModeSecure[];
 SecureDnsConfig::SecureDnsConfig(
     net::SecureDnsMode mode,
     net::DnsOverHttpsConfig doh_servers,
-    ManagementMode management_mode,
-    std::vector<net::IPEndPoint> fallback_doh_nameservers)
+    ManagementMode management_mode)
     : mode_(mode),
       doh_servers_(std::move(doh_servers)),
-      management_mode_(management_mode),
-      fallback_doh_nameservers_(std::move(fallback_doh_nameservers)) {}
+      management_mode_(management_mode) {}
 SecureDnsConfig::SecureDnsConfig(SecureDnsConfig&& other) = default;
 SecureDnsConfig& SecureDnsConfig::operator=(SecureDnsConfig&& other) = default;
 SecureDnsConfig::~SecureDnsConfig() = default;

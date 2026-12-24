@@ -67,19 +67,14 @@ size_t DeterminePaddingSize(size_t unpadded_size,
 }
 
 // Builds OPT record rdata for the query by cloning `opt_rdata` (if any),
-// adding feature-driven EDNS options, and adding padding if requested.
+// and adding padding if requested.
 // Returns nullptr if no OPT record is needed.
 std::unique_ptr<OptRecordRdata> MergeOptRecordRdataAndAddPadding(
     const OptRecordRdata* opt_rdata,
     DnsQuery::PaddingStrategy padding_strategy,
     size_t no_opt_buffer_size) {
-  const bool structured_errors_enabled =
-      base::FeatureList::IsEnabled(features::kUseStructuredDnsErrors);
-
-  // If no input OPT record rdata, no padding, and structured errors are
-  // disabled, no OPT record rdata needed.
-  if (!opt_rdata && padding_strategy == DnsQuery::PaddingStrategy::NONE &&
-      !structured_errors_enabled) {
+  // If no input OPT record rdata and no padding, no OPT record rdata needed.
+  if (!opt_rdata && padding_strategy == DnsQuery::PaddingStrategy::NONE) {
     return nullptr;
   }
 
@@ -91,13 +86,6 @@ std::unique_ptr<OptRecordRdata> MergeOptRecordRdataAndAddPadding(
     merged_opt_rdata = std::make_unique<OptRecordRdata>();
   }
   DCHECK(merged_opt_rdata);
-
-  // If kUseStructuredDnsErrors is enabled, ensure EDE option exists.
-  if (structured_errors_enabled &&
-      !merged_opt_rdata->ContainsOptCode(dns_protocol::kEdnsExtendedDnsError)) {
-    merged_opt_rdata->AddOpt(
-        OptRecordRdata::EdeOpt::CreateStructuredErrorsRequest());
-  }
 
   size_t unpadded_size =
       no_opt_buffer_size + OptRecordSize(merged_opt_rdata.get());

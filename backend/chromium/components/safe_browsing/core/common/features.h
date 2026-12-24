@@ -35,12 +35,6 @@ BASE_DECLARE_FEATURE(kEsbAsASyncedSetting);
 //   safebrowsing.scout_reporting_enabled
 BASE_DECLARE_FEATURE(kExtendedReportingRemovePrefDependency);
 
-// When this flag is enabled, and when the configured secure_dns_mode is
-// AUTOMATIC, the DoH fallback setting
-// (dns_over_https.automatic_mode_fallback_to_doh) should be forced to be
-// interpreted as true.
-BASE_DECLARE_FEATURE(kForceSecureDnsDohFallback);
-
 // Sends hash-prefix real-time lookup requests on navigations for Standard Safe
 // Browsing users instead of hash-prefix database lookups.
 // Note: This feature flag should not be cleaned up even though the feature has

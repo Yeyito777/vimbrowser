@@ -80,78 +80,42 @@ bool IsEqual(const std::optional<DnsConfig>& c1, const DnsConfig* c2) {
 }
 
 void UpdateConfigForDohUpgrade(DnsConfig* config) {
-  config->should_perform_doh_fallback_upgrade = false;
   bool has_doh_servers = !config->doh_config.servers().empty();
   // Do not attempt upgrade when there are already DoH servers specified or
   // when there are aspects of the system DNS config that are unhandled.
   if (!config->unhandled_options && !has_doh_servers &&
       config->allow_dns_over_https_upgrade &&
       config->secure_dns_mode == SecureDnsMode::kAutomatic) {
-    // If we're in strict mode on Android, only attempt to upgrade the
-    // specified DoT hostname.
-    if (!config->dns_over_tls_hostname.empty()) {
-      config->doh_config = DnsOverHttpsConfig(
-          GetDohUpgradeServersFromDotHostname(config->dns_over_tls_hostname));
-      has_doh_servers = !config->doh_config.servers().empty();
-      UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.DotUpgradeSucceeded",
-                            has_doh_servers);
-    } else {
-      bool all_local = true;
-      for (const auto& server : config->nameservers) {
-        if (server.address().IsPubliclyRoutable()) {
-          all_local = false;
-          break;
-        }
+    bool all_local = true;
+    for (const auto& server : config->nameservers) {
+      if (server.address().IsPubliclyRoutable()) {
+        all_local = false;
+        break;
       }
-      UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.HasPublicInsecureNameserver",
-                            !all_local);
-      config->doh_config = DnsOverHttpsConfig(
-          GetDohUpgradeServersFromNameservers(config->nameservers));
-      // If the DoH upgrade fails because there aren't matching providers
-      // in the hardcoded list use a well-known DoH provider as a fallback.
-      //
-      // Note: we don't apply this upgrade if the DNS config has a local
-      // nameserver to give local resolvers priority over fallback DoH.
-      has_doh_servers = !config->doh_config.servers().empty();
-      if (!has_doh_servers) {
-        bool fallback_doh_nameservers_provided =
-            !config->fallback_doh_nameservers.empty();
-        bool has_loopback_nameserver = false;
-        bool has_local_non_loopback_nameserver = false;
-        for (const auto& server : config->nameservers) {
-          if (server.address().IsLoopback()) {
-            has_loopback_nameserver = true;
-          } else if (!server.address().IsPubliclyRoutable()) {
-            has_local_non_loopback_nameserver = true;
-          }
-        }
-
-        UMA_HISTOGRAM_ENUMERATION(
-            "Net.DNS.UpgradeConfigFailed.LocalNameserverState",
-            GetDnsConfigLocalNameserverState(
-                has_loopback_nameserver, has_local_non_loopback_nameserver));
-        bool has_local_nameserver =
-            has_loopback_nameserver || has_local_non_loopback_nameserver;
-        if ((!has_local_nameserver ||
-             base::FeatureList::IsEnabled(
-                 features::kDohFallbackAllowedWithLocalNameservers)) &&
-            fallback_doh_nameservers_provided &&
-            base::FeatureList::IsEnabled(
-                net::features::kAddAutomaticWithDohFallbackMode)) {
-          config->doh_config =
-              DnsOverHttpsConfig(GetDohUpgradeServersFromNameservers(
-                  config->fallback_doh_nameservers));
-          config->should_perform_doh_fallback_upgrade =
-              !config->doh_config.servers().empty();
-        }
-        has_doh_servers = !config->doh_config.servers().empty();
-      }
-      UMA_HISTOGRAM_BOOLEAN(
-          "Net.DNS.UpgradeConfig.InsecureUpgradeWithFallbackSucceeded",
-          config->should_perform_doh_fallback_upgrade);
-      UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.InsecureUpgradeSucceeded",
-                            has_doh_servers);
     }
+    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.HasPublicInsecureNameserver",
+                          !all_local);
+    config->doh_config = DnsOverHttpsConfig(
+        GetDohUpgradeServersFromNameservers(config->nameservers));
+    has_doh_servers = !config->doh_config.servers().empty();
+    if (!has_doh_servers) {
+      bool has_loopback_nameserver = false;
+      bool has_local_non_loopback_nameserver = false;
+      for (const auto& server : config->nameservers) {
+        if (server.address().IsLoopback()) {
+          has_loopback_nameserver = true;
+        } else if (!server.address().IsPubliclyRoutable()) {
+          has_local_non_loopback_nameserver = true;
+        }
+      }
+
+      UMA_HISTOGRAM_ENUMERATION(
+          "Net.DNS.UpgradeConfigFailed.LocalNameserverState",
+          GetDnsConfigLocalNameserverState(
+              has_loopback_nameserver, has_local_non_loopback_nameserver));
+    }
+    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.InsecureUpgradeSucceeded",
+                          has_doh_servers);
   } else {
     UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.Ineligible.DohSpecified",
                           has_doh_servers);
@@ -178,7 +142,7 @@ class DnsClientImpl : public DnsClient {
   bool CanUseInsecureDnsTransactions() const override {
     const DnsConfig* config = GetEffectiveConfig();
     return config && config->nameservers.size() > 0 && insecure_enabled_ &&
-           !config->unhandled_options && !config->dns_over_tls_active;
+           !config->unhandled_options;
   }
 
   bool CanQueryAdditionalTypesViaInsecureDns() const override {
