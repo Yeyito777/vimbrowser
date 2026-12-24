@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 
 namespace net {
 
@@ -23,34 +22,9 @@ class MockNetworkChangeNotifier : public NetworkChangeNotifier {
 
   ConnectionType GetCurrentConnectionType() const override;
 
-  void ForceNetworkHandlesSupported();
-
-  bool AreNetworkHandlesCurrentlySupported() const override;
-
   void SetConnectionType(ConnectionType connection_type) {
     connection_type_ = connection_type;
   }
-
-  void SetConnectedNetworksList(const NetworkList& network_list);
-
-  void GetCurrentConnectedNetworks(NetworkList* network_list) const override;
-
-  // Delivers a MADE_DEFAULT notification to observers.
-  void NotifyNetworkMadeDefault(handles::NetworkHandle network);
-
-  // Queues a MADE_DEFAULT notification to be delivered to observers
-  // but does not spin the message loop to actually deliver it.
-  void QueueNetworkMadeDefault(handles::NetworkHandle network);
-
-  // Delivers a DISCONNECTED notification to observers.
-  void NotifyNetworkDisconnected(handles::NetworkHandle network);
-
-  // Queues a DISCONNECTED notification to be delivered to observers
-  // but does not spin the message loop to actually deliver it.
-  void QueueNetworkDisconnected(handles::NetworkHandle network);
-
-  // Delivers a CONNECTED notification to observers.
-  void NotifyNetworkConnected(handles::NetworkHandle network);
 
   void SetConnectionTypeAndNotifyObservers(ConnectionType connection_type);
 
@@ -59,12 +33,6 @@ class MockNetworkChangeNotifier : public NetworkChangeNotifier {
   // ignored.
   void SetConnectionCost(ConnectionCost connection_cost) {
     connection_cost_ = connection_cost;
-  }
-
-  bool IsDefaultNetworkActiveInternal() override;
-
-  void SetIsDefaultNetworkActiveInternalForTesting(bool is_active) {
-    is_default_network_active_ = is_active;
   }
 
   // Tells this class to ignore its cached connection cost value and instead
@@ -97,12 +65,9 @@ class MockNetworkChangeNotifier : public NetworkChangeNotifier {
   explicit MockNetworkChangeNotifier(
       std::unique_ptr<SystemDnsConfigChangeNotifier> dns_config_notifier);
 
-  bool force_network_handles_supported_ = false;
-  bool is_default_network_active_ = true;
   ConnectionType connection_type_ = CONNECTION_UNKNOWN;
   ConnectionCost connection_cost_ = CONNECTION_COST_UNKNOWN;
   bool use_default_connection_cost_implementation_ = false;
-  NetworkChangeNotifier::NetworkList connected_networks_;
   std::unique_ptr<SystemDnsConfigChangeNotifier> dns_config_notifier_;
 #if BUILDFLAG(IS_LINUX)
   raw_ptr<AddressMapOwnerLinux> address_map_owner_ = nullptr;

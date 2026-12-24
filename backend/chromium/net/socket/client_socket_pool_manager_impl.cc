@@ -27,12 +27,10 @@ class SocketPerformanceWatcherFactory;
 ClientSocketPoolManagerImpl::ClientSocketPoolManagerImpl(
     const CommonConnectJobParams& common_connect_job_params,
     const CommonConnectJobParams& websocket_common_connect_job_params,
-    HttpNetworkSession::SocketPoolType pool_type,
-    bool cleanup_on_ip_address_change)
+    HttpNetworkSession::SocketPoolType pool_type)
     : common_connect_job_params_(common_connect_job_params),
       websocket_common_connect_job_params_(websocket_common_connect_job_params),
-      pool_type_(pool_type),
-      cleanup_on_ip_address_change_(cleanup_on_ip_address_change) {
+      pool_type_(pool_type) {
   // |websocket_endpoint_lock_manager| must only be set for websocket
   // connections.
   DCHECK(!common_connect_job_params_.websocket_endpoint_lock_manager);
@@ -91,7 +89,7 @@ ClientSocketPool* ClientSocketPoolManagerImpl::GetSocketPool(
         sockets_per_proxy_chain, sockets_per_group, additional_capacity,
         unused_idle_socket_timeout(pool_type_), proxy_chain,
         pool_type_ == HttpNetworkSession::WEBSOCKET_SOCKET_POOL,
-        &common_connect_job_params_, cleanup_on_ip_address_change_);
+        &common_connect_job_params_);
   }
 
   std::pair<SocketPoolMap::iterator, bool> ret =
@@ -110,7 +108,7 @@ base::Value ClientSocketPoolManagerImpl::SocketPoolInfoToValue() const {
     const ProxyChain& proxy_chain = socket_pool.first;
     if (proxy_chain.is_direct()) {
       type = "transport_socket_pool";
-    } else if (proxy_chain.Last().is_socks()) {
+    } else if (proxy_chain.First().is_socks()) {
       type = "socks_socket_pool";
     } else {
       type = "http_proxy_socket_pool";

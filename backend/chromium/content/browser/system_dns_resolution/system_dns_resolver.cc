@@ -39,7 +39,6 @@ void SystemDnsResolverMojoImpl::Resolve(
     const std::optional<std::string>& hostname,
     net::AddressFamily addr_family,
     int32_t flags,
-    uint64_t network,
     ResolveCallback callback) {
   if (hostname && !net::dns_names_util::IsValidDnsName(*hostname)) {
     std::move(callback).Run(net::AddressList(), 0, net::ERR_NAME_NOT_RESOLVED);
@@ -54,7 +53,7 @@ void SystemDnsResolverMojoImpl::Resolve(
       std::make_unique<net::HostResolverSystemTask>(
           hostname, addr_family, flags,
           net::HostResolverSystemTask::Params(nullptr, 0),
-          net::NetLogWithSource(), network);
+          net::NetLogWithSource());
 
   // Let the callback own the HostResolverSystemTask, and pass the callback
   // to HostResolverSystemTask so it deletes itself on completion.

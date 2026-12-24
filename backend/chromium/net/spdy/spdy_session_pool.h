@@ -155,10 +155,8 @@ class NET_EXPORT SpdySessionPool
                   const std::optional<GreasedHttp2Frame>& greased_http2_frame,
                   bool http2_end_stream_with_data_frame,
                   bool enable_priority_update,
-                  bool go_away_on_ip_change,
                   SpdySessionPool::TimeFunc time_func,
-                  NetworkQualityEstimator* network_quality_estimator,
-                  bool cleanup_sessions_on_ip_address_changed);
+                  NetworkQualityEstimator* network_quality_estimator);
 
   SpdySessionPool(const SpdySessionPool&) = delete;
   SpdySessionPool& operator=(const SpdySessionPool&) = delete;
@@ -524,17 +522,11 @@ class NET_EXPORT SpdySessionPool
   // HEADERS frames and PRIORITY frames if it has value 1.
   const bool enable_priority_update_;
 
-  // If set, sessions will be marked as going away upon relevant network changes
-  // (instead of being closed).
-  const bool go_away_on_ip_change_;
-
   SpdySessionRequestMap spdy_session_request_map_;
 
   TimeFunc time_func_;
 
   raw_ptr<NetworkQualityEstimator> network_quality_estimator_;
-
-  const bool cleanup_sessions_on_ip_address_changed_;
 
   base::WeakPtrFactory<SpdySessionPool> weak_ptr_factory_{this};
 };

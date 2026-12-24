@@ -170,8 +170,7 @@ void ResolveSystemDnsWithMojo(
     const std::optional<std::string>& hostname,
     net::AddressFamily addr_family,
     net::HostResolverFlags flags,
-    net::SystemDnsResultsCallback results_cb,
-    net::handles::NetworkHandle network) {
+    net::SystemDnsResultsCallback results_cb) {
   std::pair<net::SystemDnsResultsCallback, net::SystemDnsResultsCallback>
       duplicated_results_cbs = base::SplitOnceCallback(std::move(results_cb));
   // In the case that the callback is dropped without ever being run (if
@@ -183,7 +182,7 @@ void ResolveSystemDnsWithMojo(
                      std::move(duplicated_results_cbs.second));
   auto results_cb_with_default_invoke = mojo::WrapCallbackWithDropHandler(
       std::move(duplicated_results_cbs.first), std::move(drop_handler));
-  system_dns_override->Resolve(hostname, addr_family, flags, network,
+  system_dns_override->Resolve(hostname, addr_family, flags,
                                std::move(results_cb_with_default_invoke));
 }
 

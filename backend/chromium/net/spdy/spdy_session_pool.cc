@@ -92,10 +92,8 @@ SpdySessionPool::SpdySessionPool(
     const std::optional<GreasedHttp2Frame>& greased_http2_frame,
     bool http2_end_stream_with_data_frame,
     bool enable_priority_update,
-    bool go_away_on_ip_change,
     SpdySessionPool::TimeFunc time_func,
-    NetworkQualityEstimator* network_quality_estimator,
-    bool cleanup_sessions_on_ip_address_changed)
+    NetworkQualityEstimator* network_quality_estimator)
     : http_server_properties_(http_server_properties),
       transport_security_state_(transport_security_state),
       ssl_client_context_(ssl_client_context),
@@ -112,13 +110,9 @@ SpdySessionPool::SpdySessionPool(
       greased_http2_frame_(greased_http2_frame),
       http2_end_stream_with_data_frame_(http2_end_stream_with_data_frame),
       enable_priority_update_(enable_priority_update),
-      go_away_on_ip_change_(go_away_on_ip_change),
       time_func_(time_func),
-      network_quality_estimator_(network_quality_estimator),
-      cleanup_sessions_on_ip_address_changed_(
-          cleanup_sessions_on_ip_address_changed) {
-  if (cleanup_sessions_on_ip_address_changed_)
-    NetworkChangeNotifier::AddIPAddressObserver(this);
+      network_quality_estimator_(network_quality_estimator) {
+  NetworkChangeNotifier::AddIPAddressObserver(this);
   if (ssl_client_context_)
     ssl_client_context_->AddObserver(this);
 }
@@ -145,8 +139,7 @@ SpdySessionPool::~SpdySessionPool() {
 
   if (ssl_client_context_)
     ssl_client_context_->RemoveObserver(this);
-  if (cleanup_sessions_on_ip_address_changed_)
-    NetworkChangeNotifier::RemoveIPAddressObserver(this);
+  NetworkChangeNotifier::RemoveIPAddressObserver(this);
 }
 
 int SpdySessionPool::CreateAvailableSessionFromSocketHandle(
@@ -388,13 +381,7 @@ base::Value SpdySessionPool::SpdySessionPoolInfoToValue() const {
 
 void SpdySessionPool::OnIPAddressChanged(
     NetworkChangeNotifier::IPAddressChangeType change_type) {
-  DCHECK(cleanup_sessions_on_ip_address_changed_);
-
-  if (go_away_on_ip_change_) {
-    MakeCurrentSessionsGoingAway(ERR_NETWORK_CHANGED);
-  } else {
-    CloseCurrentSessions(ERR_NETWORK_CHANGED);
-  }
+  CloseCurrentSessions(ERR_NETWORK_CHANGED);
 }
 
 void SpdySessionPool::OnSSLConfigChanged(

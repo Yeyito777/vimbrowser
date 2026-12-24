@@ -248,10 +248,6 @@ const URLRequestContext* HostResolver::GetContextForTesting() const {
   NOTREACHED();
 }
 
-handles::NetworkHandle HostResolver::GetTargetNetworkForTesting() const {
-  return handles::kInvalidNetworkHandle;
-}
-
 // static
 std::unique_ptr<HostResolver> HostResolver::CreateResolver(
     HostResolverManager* manager,
@@ -312,18 +308,6 @@ HostResolver::CreateStandaloneContextResolver(
           std::move(options).value_or(ManagerOptions()),
           NetworkChangeNotifier::GetSystemDnsConfigNotifier(), net_log),
       std::move(resolve_context));
-}
-
-// static
-std::unique_ptr<HostResolver>
-HostResolver::CreateStandaloneNetworkBoundResolver(
-    NetLog* net_log,
-    handles::NetworkHandle target_network,
-    std::optional<ManagerOptions> options,
-    std::string_view host_mapping_rules,
-    bool enable_caching) {
-  NOTIMPLEMENTED();
-  return nullptr;
 }
 
 // static

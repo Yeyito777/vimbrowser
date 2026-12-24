@@ -158,8 +158,7 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
       base::TimeDelta unused_idle_socket_timeout,
       const ProxyChain& proxy_chain,
       bool is_for_websockets,
-      const CommonConnectJobParams* common_connect_job_params,
-      bool cleanup_on_ip_address_change = true);
+      const CommonConnectJobParams* common_connect_job_params);
 
   TransportClientSocketPool(const TransportClientSocketPool&) = delete;
   TransportClientSocketPool& operator=(const TransportClientSocketPool&) =
@@ -592,7 +591,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
       const ProxyChain& proxy_chain,
       bool is_for_websockets,
       const CommonConnectJobParams* common_connect_job_params,
-      bool cleanup_on_ip_address_change,
       std::unique_ptr<ConnectJobFactory> connect_job_factory,
       SSLClientContext* ssl_client_context,
       bool connect_backup_jobs_enabled);
@@ -780,8 +778,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
   // The time to wait until closing idle sockets.
   const base::TimeDelta unused_idle_socket_timeout_;
   const base::TimeDelta used_idle_socket_timeout_;
-
-  const bool cleanup_on_ip_address_change_;
 
   // TODO(vandebo) Remove when backup jobs move to TransportClientSocketPool
   bool connect_backup_jobs_enabled_;

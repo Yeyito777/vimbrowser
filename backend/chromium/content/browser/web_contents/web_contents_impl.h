@@ -62,7 +62,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/load_states.h"
-#include "net/base/network_handle.h"
 #include "partition_alloc/buildflags.h"
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
@@ -234,9 +233,6 @@ class CONTENT_EXPORT WebContentsImpl
                          ui::mojom::DragOperation operation,
                          RenderWidgetHost* source_rwh);
 
-  // Notification that the RenderViewHost's load state changed.
-  void LoadStateChanged(network::mojom::LoadInfoPtr load_info);
-
   // Updates the visibility and notifies observers. Note that this is
   // distinct from UpdateWebContentsVisibility which may also update the
   // visibility of renderer-side objects.
@@ -371,16 +367,12 @@ class CONTENT_EXPORT WebContentsImpl
   bool IsDocumentOnLoadCompletedInPrimaryMainFrame() override;
   bool IsWaitingForResponse() override;
   bool HasUncommittedNavigationInPrimaryMainFrame() override;
-  const net::LoadStateWithParam& GetLoadState() override;
-  const std::u16string& GetLoadStateHost() override;
   void RequestAXTreeSnapshot(AXTreeSnapshotCallback callback,
                              ui::AXMode ax_mode,
                              size_t max_nodes,
                              base::TimeDelta timeout,
                              AXTreeSnapshotPolicy policy) override;
   ui::AXTreeUpdate RequestAXTreeSnapshotWithinBrowserProcess() override;
-  uint64_t GetUploadSize() override;
-  uint64_t GetUploadPosition() override;
   const std::string& GetEncoding() override;
   bool WasDiscarded() override;
   void SetWasDiscarded(bool was_discarded) override;
@@ -848,7 +840,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   BackForwardTransitionAnimationManager*
   GetBackForwardTransitionAnimationManager() override;
-  net::handles::NetworkHandle GetTargetNetwork() override;
 
   void GetMediaCaptureRawDeviceIdsOpened(
       blink::mojom::MediaStreamType type,
@@ -1854,21 +1845,11 @@ class CONTENT_EXPORT WebContentsImpl
   base::TerminationStatus primary_main_frame_process_status_;
   int primary_main_frame_process_error_code_;
 
-  // The current load state and the URL associated with it.
-  net::LoadStateWithParam load_state_;
-  std::u16string load_state_host_;
-  base::TimeTicks load_info_timestamp_;
-
   base::TimeTicks loading_last_progress_update_;
 
   // Default value is set to 100ms between LoadProgressChanged events.
   base::TimeDelta minimum_delay_between_loading_updates_ms_ =
       base::Milliseconds(100);
-
-  // Upload progress, for displaying in the status bar.
-  // Set to zero when there is no significant upload happening.
-  uint64_t upload_size_;
-  uint64_t upload_position_;
 
   // Tracks that this WebContents needs to unblock requests to the renderer.
   // See ResumeLoadingCreatedWebContents.
@@ -2232,13 +2213,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // Indicates accessibility had an unrecoverable error.
   bool unrecoverable_accessibility_error_ = false;
-
-  // The network handle bound to the target network, is used to handle the
-  // loading requests over a specific network. The network handle is set when
-  // WebContents is created and will not change during the life cycle of
-  // WebContents.
-  net::handles::NetworkHandle target_network_ =
-      net::handles::kInvalidNetworkHandle;
 
   // Whether this contents represents a window initially opened as a new popup.
   bool is_popup_{false};

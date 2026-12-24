@@ -24,7 +24,6 @@
 #include "net/base/address_family.h"
 #include "net/base/features.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/network_handle.h"
 #include "net/base/prioritized_dispatcher.h"
 #include "net/base/url_util.h"
 #include "net/dns/dns_client.h"
@@ -134,11 +133,6 @@ HostCache::Key HostResolverManager::JobKey::ToCacheKey(bool secure) const {
                      source, network_anonymization_key);
   key.secure = secure;
   return key;
-}
-
-handles::NetworkHandle HostResolverManager::JobKey::GetTargetNetwork() const {
-  return resolve_context ? resolve_context->GetTargetNetwork()
-                         : handles::kInvalidNetworkHandle;
 }
 
 HostResolverManager::Job::Job(
@@ -570,8 +564,7 @@ void HostResolverManager::Job::StartSystemTask() {
   system_task_ = HostResolverSystemTask::Create(
       std::string(key_.host.GetHostnameWithoutBrackets()),
       HostResolver::DnsQueryTypeSetToAddressFamily(key_.query_types),
-      key_.flags, resolver_->host_resolver_system_params_, net_log_,
-      key_.GetTargetNetwork());
+      key_.flags, resolver_->host_resolver_system_params_, net_log_);
 
   // Start() could be called from within Resolve(), hence it must NOT directly
   // call OnSystemTaskComplete, for example, on synchronous failure.

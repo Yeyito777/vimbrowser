@@ -552,8 +552,7 @@ NetworkContext::NetworkContext(
   url_request_context_owner_ = MakeURLRequestContext(
       std::move(url_loader_factory_for_cert_net_fetcher),
       session_cleanup_cookie_store,
-      std::move(on_url_request_context_builder_configured),
-      params_->bound_network);
+      std::move(on_url_request_context_builder_configured));
   url_request_context_ = url_request_context_owner_.url_request_context.get();
 
   cookie_manager_ = std::make_unique<CookieManager>(
@@ -718,14 +717,6 @@ void NetworkContext::CreateURLLoaderFactoryForCertNetFetcher(
   url_loader_factory_params->process_id = OriginatingProcessId::browser();
   url_loader_factory_params->automatically_assign_isolation_info = true;
   url_loader_factory_params->is_orb_enabled = false;
-  if (url_request_context()->bound_network() !=
-      net::handles::kInvalidNetworkHandle) {
-    // This is done to maintain consistency with network-bound
-    // URLLoaderFactories used by multi-network CCT. See
-    // CorsURLLoaderFactory::IsCorsPreflighLoadOptionAllowed
-    // http://crrev.com/c/5899528.
-    url_loader_factory_params->disable_web_security = true;
-  }
   CreateURLLoaderFactory(std::move(factory_receiver),
                          std::move(url_loader_factory_params));
 }
@@ -1785,16 +1776,6 @@ size_t NetworkContext::NumOpenWebTransports() const {
   return std::ranges::count(web_transports_, false, &WebTransport::torn_down);
 }
 
-bool NetworkContext::AllURLLoaderFactoriesAreBoundToNetworkForTesting(
-    net::handles::NetworkHandle target_network) const {
-  for (const auto& factory : url_loader_factories_) {
-    if (factory->GetBoundNetworkForTesting() != target_network) {
-      return false;
-    }
-  }
-  return true;
-}
-
 void NetworkContext::OnHttpAuthDynamicParamsChanged(
     const mojom::HttpAuthDynamicParams*
         http_auth_dynamic_network_service_params) {
@@ -1841,16 +1822,10 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
         url_loader_factory_for_cert_net_fetcher,
     scoped_refptr<SessionCleanupCookieStore> session_cleanup_cookie_store,
     OnURLRequestContextBuilderConfiguredCallback
-        on_url_request_context_builder_configured,
-    net::handles::NetworkHandle bound_network) {
+        on_url_request_context_builder_configured) {
   URLRequestContextBuilderMojo builder;
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
-
-  bool is_network_bound = bound_network != net::handles::kInvalidNetworkHandle;
-  if (is_network_bound) {
-    builder.BindToNetwork(bound_network);
-  }
 
   std::unique_ptr<net::CertVerifier> cert_verifier;
   if (g_cert_verifier_for_testing) {
@@ -1946,7 +1921,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
           net::URLRequestContextBuilder::HttpCacheParams::IN_MEMORY;
     } else {
       // Network-bound NetworkContexts should not persist state on disk.
-      CHECK(!is_network_bound);
 
       cache_params.path = params_->file_paths->http_cache_directory->path();
       if (params_->file_paths->no_vary_search_directory) {
@@ -2017,7 +1991,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                               http_server_properties_file_name,
                           http_server_properties_file_name)) {
     // Network-bound NetworkContexts should not persist state on disk.
-    CHECK(!is_network_bound);
     scoped_refptr<JsonPrefStore> json_pref_store(new JsonPrefStore(
         http_server_properties_file_name, nullptr,
         base::ThreadPool::CreateSequencedTaskRunner(
@@ -2068,7 +2041,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                               transport_security_persister_file_name,
                           transport_security_persister_file_name)) {
     // Network-bound NetworkContexts should not persist state on disk.
-    CHECK(!is_network_bound);
     builder.set_transport_security_persister_file_path(
         transport_security_persister_file_name);
   }
@@ -2100,7 +2072,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                           reporting_and_nel_store_database_name) &&
       (reporting_enabled || nel_enabled)) {
     // Network-bound NetworkContexts should not persist state on disk.
-    CHECK(!is_network_bound);
     scoped_refptr<base::SequencedTaskRunner> client_task_runner =
         base::SingleThreadTaskRunner::GetCurrentDefault();
     scoped_refptr<base::SequencedTaskRunner> background_task_runner =
@@ -2511,11 +2482,6 @@ void NetworkContext::FlushClientCertCache() {
   if (http_session->ssl_client_context()) {
     http_session->ssl_client_context()->OnClientCertStoreChanged();
   }
-}
-
-void NetworkContext::GetBoundNetworkForTesting(
-    GetBoundNetworkForTestingCallback callback) {
-  std::move(callback).Run(url_request_context()->bound_network());
 }
 
 }  // namespace network

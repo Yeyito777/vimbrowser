@@ -93,8 +93,7 @@ SpdyStream::SpdyStream(SpdyStreamType type,
                        int32_t initial_send_window_size,
                        int32_t max_recv_window_size,
                        const NetLogWithSource& net_log,
-                       const NetworkTrafficAnnotationTag& traffic_annotation,
-                       bool detect_broken_connection)
+                       const NetworkTrafficAnnotationTag& traffic_annotation)
     : type_(type),
       url_(url),
       priority_(priority),
@@ -105,8 +104,7 @@ SpdyStream::SpdyStream(SpdyStreamType type,
       session_(session),
       request_time_(base::Time::Now()),
       net_log_(net_log),
-      traffic_annotation_(traffic_annotation),
-      detect_broken_connection_(detect_broken_connection) {
+      traffic_annotation_(traffic_annotation) {
   CHECK(type_ == SPDY_BIDIRECTIONAL_STREAM ||
         type_ == SPDY_REQUEST_RESPONSE_STREAM);
   CHECK_GE(priority_, MINIMUM_PRIORITY);

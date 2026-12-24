@@ -32,20 +32,6 @@ HostResolverProc::HostResolverProc(scoped_refptr<HostResolverProc> previous,
 
 HostResolverProc::~HostResolverProc() = default;
 
-int HostResolverProc::Resolve(const std::string& host,
-                              AddressFamily address_family,
-                              HostResolverFlags host_resolver_flags,
-                              AddressList* addrlist,
-                              int* os_error,
-                              handles::NetworkHandle network) {
-  if (network == handles::kInvalidNetworkHandle)
-    return Resolve(host, address_family, host_resolver_flags, addrlist,
-                   os_error);
-
-  NOTIMPLEMENTED();
-  return ERR_NOT_IMPLEMENTED;
-}
-
 int HostResolverProc::ResolveUsingPrevious(
     const std::string& host,
     AddressFamily address_family,

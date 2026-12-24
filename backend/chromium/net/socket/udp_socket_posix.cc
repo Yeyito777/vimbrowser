@@ -202,8 +202,7 @@ UDPSocketPosix::UDPSocketPosix(DatagramSocket::BindType bind_type,
       write_socket_watcher_(FROM_HERE),
       read_watcher_(this),
       write_watcher_(this),
-      net_log_(NetLogWithSource::Make(net_log, NetLogSourceType::UDP_SOCKET)),
-      bound_network_(handles::kInvalidNetworkHandle) {
+      net_log_(NetLogWithSource::Make(net_log, NetLogSourceType::UDP_SOCKET)) {
   net_log_.BeginEventReferencingSource(NetLogEventType::SOCKET_ALIVE, source);
 }
 
@@ -215,8 +214,7 @@ UDPSocketPosix::UDPSocketPosix(DatagramSocket::BindType bind_type,
       write_socket_watcher_(FROM_HERE),
       read_watcher_(this),
       write_watcher_(this),
-      net_log_(source_net_log),
-      bound_network_(handles::kInvalidNetworkHandle) {
+      net_log_(source_net_log) {
   net_log_.BeginEventReferencingSource(NetLogEventType::SOCKET_ALIVE,
                                        net_log_.source());
 }
@@ -410,7 +408,7 @@ int UDPSocketPosix::GetLocalAddress(IPEndPoint* address) const {
     }
     local_address_ = std::move(endpoint);
     net_log_.AddEvent(NetLogEventType::UDP_LOCAL_ADDRESS, [&] {
-      return CreateNetLogUDPConnectParams(*local_address_, bound_network_);
+      return CreateNetLogUDPConnectParams(*local_address_);
     });
   }
 
@@ -507,7 +505,7 @@ int UDPSocketPosix::SendToOrWrite(IOBuffer* buf,
 int UDPSocketPosix::Connect(const IPEndPoint& address) {
   DCHECK_NE(socket_, kInvalidSocket);
   net_log_.BeginEvent(NetLogEventType::UDP_CONNECT, [&] {
-    return CreateNetLogUDPConnectParams(address, bound_network_);
+    return CreateNetLogUDPConnectParams(address);
   });
   int rv = SetMulticastOptions();
   if (rv != OK)
@@ -569,14 +567,6 @@ int UDPSocketPosix::Bind(const IPEndPoint& address) {
   is_connected_ = true;
   local_address_.reset();
   return rv;
-}
-
-int UDPSocketPosix::BindToNetwork(handles::NetworkHandle network) {
-  DCHECK_NE(socket_, kInvalidSocket);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(!is_connected());
-  NOTIMPLEMENTED();
-  return ERR_NOT_IMPLEMENTED;
 }
 
 int UDPSocketPosix::SetReceiveBufferSize(int32_t size) {

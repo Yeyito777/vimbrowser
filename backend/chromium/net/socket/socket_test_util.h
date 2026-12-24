@@ -62,9 +62,6 @@ class NetLog;
 struct NetworkTrafficAnnotationTag;
 class X509Certificate;
 
-const handles::NetworkHandle kDefaultNetworkForTests = 1;
-const handles::NetworkHandle kNewNetworkForTests = 2;
-
 enum {
   // A private network error code used by the socket test utility classes.
   // If the |result| member of a MockRead is
@@ -1154,17 +1151,8 @@ class MockUDPClientSocket : public DatagramClientSocket, public AsyncSocket {
 
   // DatagramClientSocket implementation.
   int Connect(const IPEndPoint& address) override;
-  int ConnectUsingNetwork(handles::NetworkHandle network,
-                          const IPEndPoint& address) override;
-  int ConnectUsingDefaultNetwork(const IPEndPoint& address) override;
   int ConnectAsync(const IPEndPoint& address,
                    CompletionOnceCallback callback) override;
-  int ConnectUsingNetworkAsync(handles::NetworkHandle network,
-                               const IPEndPoint& address,
-                               CompletionOnceCallback callback) override;
-  int ConnectUsingDefaultNetworkAsync(const IPEndPoint& address,
-                                      CompletionOnceCallback callback) override;
-  handles::NetworkHandle GetBoundNetwork() const override;
   void ApplySocketTag(const SocketTag& tag) override;
   void SetMsgConfirm(bool confirm) override {}
   DscpAndEcn GetLastTos() const override;
@@ -1209,7 +1197,6 @@ class MockUDPClientSocket : public DatagramClientSocket, public AsyncSocket {
   IPEndPoint peer_addr_;
 
   // Network that the socket is bound to.
-  handles::NetworkHandle network_ = handles::kInvalidNetworkHandle;
 
   // While an asynchronous IO is pending, we save our user-buffer state.
   scoped_refptr<IOBuffer> pending_read_buf_ = nullptr;

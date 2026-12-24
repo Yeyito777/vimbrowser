@@ -24,7 +24,6 @@
 #include "net/base/connection_endpoint_metadata.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/network_handle.h"
 #include "net/base/request_priority.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/host_resolver_system_task.h"
@@ -397,7 +396,6 @@ class NET_EXPORT HostResolver {
 
   virtual HostResolverManager* GetManagerForTesting();
   virtual const URLRequestContext* GetContextForTesting() const;
-  virtual handles::NetworkHandle GetTargetNetworkForTesting() const;
 
   // Creates a new HostResolver. `manager` must outlive the returned resolver.
   //
@@ -424,19 +422,6 @@ class NET_EXPORT HostResolver {
   static std::unique_ptr<ContextHostResolver> CreateStandaloneContextResolver(
       NetLog* net_log,
       std::optional<ManagerOptions> options = std::nullopt,
-      bool enable_caching = true);
-  // Same, but bind the resolver to `target_network`: all lookups will be
-  // performed exclusively for `target_network`, lookups will fail if
-  // `target_network` disconnects. This can only be used by network-bound
-  // URLRequestContexts.
-  // Due to the current implementation, if `options` is specified, its
-  // DnsConfigOverrides parameter must be empty.
-  // Only implemented for Android starting from Marshmallow.
-  static std::unique_ptr<HostResolver> CreateStandaloneNetworkBoundResolver(
-      NetLog* net_log,
-      handles::NetworkHandle network,
-      std::optional<ManagerOptions> options = std::nullopt,
-      std::string_view host_mapping_rules = "",
       bool enable_caching = true);
 
   // Helpers for interacting with HostCache and ProcResolver.

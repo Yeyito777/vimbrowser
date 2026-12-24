@@ -59,8 +59,7 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
       std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
       NetworkQualityEstimator* network_quality_estimator,
       net::NetLog* net_log,
-      const net::NetLogSource& source,
-      handles::NetworkHandle network = handles::kInvalidNetworkHandle);
+      const net::NetLogSource& source);
 
   // Adopts the given, connected socket and then acts as if Connect() had been
   // called. This function is used by TCPServerSocket and for testing.
@@ -142,14 +141,12 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   // Main constructor. `socket` must be non-null. `current_address_index` is the
   // address index in `addresses` of the server `socket` is connected to, or -1
   // if not connected. `bind_address`, if present, is the address `socket` is
-  // bound to. `network` is the network the socket is required to be bound to,
-  // or handles::kInvalidNetworkHandle if no binding is required.
+  // bound to.
   TCPClientSocket(std::unique_ptr<TCPSocket> socket,
                   const AddressList& addresses,
                   int current_address_index,
                   std::unique_ptr<IPEndPoint> bind_address,
-                  NetworkQualityEstimator* network_quality_estimator,
-                  handles::NetworkHandle network);
+                  NetworkQualityEstimator* network_quality_estimator);
 
   // A helper method shared by Read() and ReadIfReady(). If |read_if_ready| is
   // set to true, ReadIfReady() will be used instead of Read().
@@ -228,8 +225,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   // The NetworkQualityEstimator for the context this socket is associated with.
   // Can be nullptr.
   raw_ptr<NetworkQualityEstimator> network_quality_estimator_;
-
-  handles::NetworkHandle network_;
 
   base::WeakPtrFactory<TCPClientSocket> weak_ptr_factory_{this};
 };

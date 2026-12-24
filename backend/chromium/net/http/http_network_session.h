@@ -88,13 +88,6 @@ struct NET_EXPORT HttpNetworkSessionParams {
   size_t spdy_session_max_recv_window_size;
   // Maximum number of capped frames that can be queued at any time.
   int spdy_session_max_queued_capped_frames;
-  // Whether SPDY pools should mark sessions as going away upon relevant network
-  // changes (instead of closing them). Default value is OS specific.
-  // For OSs that terminate TCP connections upon relevant network changes,
-  // attempt to preserve active streams by marking all sessions as going
-  // away, rather than explicitly closing them. Streams may still fail due
-  // to a generated TCP reset.
-  bool spdy_go_away_on_ip_change = false;
   // If true, a setting parameter with reserved identifier will be sent in every
   // initial SETTINGS frame, see
   // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.
@@ -134,15 +127,6 @@ struct NET_EXPORT HttpNetworkSessionParams {
   // has zero 0, but continue and also stop sending HTTP/2-style priority
   // information in HEADERS frames and PRIORITY frames if it has value 1.
   bool enable_priority_update = false;
-
-  // If true, objects used by a HttpNetworkTransaction are asked not to perform
-  // disruptive work after there has been an IP address change (which usually
-  // means that the "default network" has possibly changed).
-  // This is currently used by HttpNetworkSessions that are bound to a specific
-  // network: for these, the underlying network does never change, even if the
-  // default network does (hence underlying objects should not drop their
-  // state).
-  bool ignore_ip_address_changes = false;
 
   // Whether to use the ALPN information in the DNS HTTPS record.
   bool use_dns_https_svcb_alpn = true;

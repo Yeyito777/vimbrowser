@@ -31,63 +31,6 @@ MockNetworkChangeNotifier::GetCurrentConnectionType() const {
   return connection_type_;
 }
 
-void MockNetworkChangeNotifier::ForceNetworkHandlesSupported() {
-  force_network_handles_supported_ = true;
-}
-
-bool MockNetworkChangeNotifier::AreNetworkHandlesCurrentlySupported() const {
-  return force_network_handles_supported_;
-}
-
-void MockNetworkChangeNotifier::SetConnectedNetworksList(
-    const NetworkList& network_list) {
-  connected_networks_ = network_list;
-}
-
-void MockNetworkChangeNotifier::GetCurrentConnectedNetworks(
-    NetworkList* network_list) const {
-  network_list->clear();
-  *network_list = connected_networks_;
-}
-
-void MockNetworkChangeNotifier::NotifyNetworkMadeDefault(
-    handles::NetworkHandle network) {
-  QueueNetworkMadeDefault(network);
-  // Spin the message loop so the notification is delivered.
-  base::RunLoop().RunUntilIdle();
-}
-
-void MockNetworkChangeNotifier::QueueNetworkMadeDefault(
-    handles::NetworkHandle network) {
-  NetworkChangeNotifier::NotifyObserversOfSpecificNetworkChange(
-      NetworkChangeNotifier::NetworkChangeType::kMadeDefault, network);
-}
-
-void MockNetworkChangeNotifier::NotifyNetworkDisconnected(
-    handles::NetworkHandle network) {
-  QueueNetworkDisconnected(network);
-  // Spin the message loop so the notification is delivered.
-  base::RunLoop().RunUntilIdle();
-}
-
-void MockNetworkChangeNotifier::QueueNetworkDisconnected(
-    handles::NetworkHandle network) {
-  NetworkChangeNotifier::NotifyObserversOfSpecificNetworkChange(
-      NetworkChangeNotifier::NetworkChangeType::kDisconnected, network);
-}
-
-void MockNetworkChangeNotifier::NotifyNetworkConnected(
-    handles::NetworkHandle network) {
-  NetworkChangeNotifier::NotifyObserversOfSpecificNetworkChange(
-      NetworkChangeNotifier::NetworkChangeType::kConnected, network);
-  // Spin the message loop so the notification is delivered.
-  base::RunLoop().RunUntilIdle();
-}
-
-bool MockNetworkChangeNotifier::IsDefaultNetworkActiveInternal() {
-  return is_default_network_active_;
-}
-
 void MockNetworkChangeNotifier::SetConnectionTypeAndNotifyObservers(
     ConnectionType connection_type) {
   SetConnectionType(connection_type);

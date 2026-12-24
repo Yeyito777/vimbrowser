@@ -8,7 +8,6 @@
 #include "base/memory/raw_ptr.h"
 #include "net/base/net_export.h"
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/log/net_log_with_source.h"
 
 namespace net {
@@ -20,8 +19,7 @@ class NetLog;
 class NET_EXPORT LoggingNetworkChangeObserver
     : public NetworkChangeNotifier::IPAddressObserver,
       public NetworkChangeNotifier::ConnectionTypeObserver,
-      public NetworkChangeNotifier::NetworkChangeObserver,
-      public NetworkChangeNotifier::NetworkObserver {
+      public NetworkChangeNotifier::NetworkChangeObserver {
  public:
   // Note: |net_log| must remain valid throughout the lifetime of this
   // LoggingNetworkChangeObserver.
@@ -42,12 +40,6 @@ class NET_EXPORT LoggingNetworkChangeObserver
 
   // NetworkChangeNotifier::NetworkChangeObserver implementation.
   void OnNetworkChanged(NetworkChangeNotifier::ConnectionType type) override;
-
-  // NetworkChangeNotifier::NetworkObserver implementation.
-  void OnNetworkConnected(handles::NetworkHandle network) override;
-  void OnNetworkDisconnected(handles::NetworkHandle network) override;
-  void OnNetworkSoonToDisconnect(handles::NetworkHandle network) override;
-  void OnNetworkMadeDefault(handles::NetworkHandle network) override;
 
   NetLogWithSource net_log_;
 };

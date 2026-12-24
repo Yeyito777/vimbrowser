@@ -410,22 +410,9 @@ HostResolverManager::HostResolverManager(
     const HostResolver::ManagerOptions& options,
     SystemDnsConfigChangeNotifier* system_dns_config_notifier,
     NetLog* net_log)
-    : HostResolverManager(PassKey(),
-                          options,
-                          system_dns_config_notifier,
-                          handles::kInvalidNetworkHandle,
-                          net_log) {}
-
-HostResolverManager::HostResolverManager(
-    base::PassKey<HostResolverManager>,
-    const HostResolver::ManagerOptions& options,
-    SystemDnsConfigChangeNotifier* system_dns_config_notifier,
-    handles::NetworkHandle target_network,
-    NetLog* net_log)
     : host_resolver_system_params_(nullptr, options.max_system_retry_attempts),
       net_log_(net_log),
       system_dns_config_notifier_(system_dns_config_notifier),
-      target_network_(target_network),
       check_ipv6_on_wifi_(options.check_ipv6_on_wifi),
       ipv6_reachability_override_(false),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
@@ -438,20 +425,13 @@ HostResolverManager::HostResolverManager(
 #if !BUILDFLAG(IS_APPLE)
   RunLoopbackProbeJob();
 #endif
-  // Network-bound HostResolverManagers don't need to act on network changes.
-  if (!IsBoundToNetwork()) {
-    NetworkChangeNotifier::AddIPAddressObserver(this);
-    NetworkChangeNotifier::AddConnectionTypeObserver(this);
-  }
+  NetworkChangeNotifier::AddIPAddressObserver(this);
+  NetworkChangeNotifier::AddConnectionTypeObserver(this);
   if (system_dns_config_notifier_)
     system_dns_config_notifier_->AddObserver(this);
   EnsureSystemHostResolverCallReady();
 
-  auto connection_type =
-      IsBoundToNetwork()
-          ? NetworkChangeNotifier::GetNetworkConnectionType(target_network)
-          : NetworkChangeNotifier::GetConnectionType();
-  UpdateConnectionType(connection_type);
+  UpdateConnectionType(NetworkChangeNotifier::GetConnectionType());
 
 #if defined(ENABLE_BUILT_IN_DNS)
   dns_client_ = DnsClient::CreateClient(net_log_);
@@ -474,22 +454,10 @@ HostResolverManager::~HostResolverManager() {
   // OnJobComplete will not start any new jobs.
   jobs_.clear();
 
-  if (target_network_ == handles::kInvalidNetworkHandle) {
-    NetworkChangeNotifier::RemoveIPAddressObserver(this);
-    NetworkChangeNotifier::RemoveConnectionTypeObserver(this);
-  }
+  NetworkChangeNotifier::RemoveIPAddressObserver(this);
+  NetworkChangeNotifier::RemoveConnectionTypeObserver(this);
   if (system_dns_config_notifier_)
     system_dns_config_notifier_->RemoveObserver(this);
-}
-
-// static
-std::unique_ptr<HostResolverManager>
-HostResolverManager::CreateNetworkBoundHostResolverManager(
-    const HostResolver::ManagerOptions& options,
-    handles::NetworkHandle target_network,
-    NetLog* net_log) {
-  NOTIMPLEMENTED();
-  return nullptr;
 }
 
 std::unique_ptr<HostResolver::ResolveHostRequest>
@@ -514,7 +482,6 @@ HostResolverManager::CreateRequest(
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(!invalidation_in_progress_);
 
-  DCHECK_EQ(resolve_context->GetTargetNetwork(), target_network_);
   // ResolveContexts must register (via RegisterResolveContext()) before use to
   // ensure cached data is invalidated on network and configuration changes.
   DCHECK(registered_contexts_.HasObserver(resolve_context));
@@ -1360,20 +1327,6 @@ void HostResolverManager::CreateTaskSequence(
   }
 }
 
-namespace {
-
-bool RequestWillUseWiFi(handles::NetworkHandle network) {
-  NetworkChangeNotifier::ConnectionType connection_type;
-  if (network == handles::kInvalidNetworkHandle)
-    connection_type = NetworkChangeNotifier::GetConnectionType();
-  else
-    connection_type = NetworkChangeNotifier::GetNetworkConnectionType(network);
-
-  return connection_type == NetworkChangeNotifier::CONNECTION_WIFI;
-}
-
-}  // namespace
-
 void HostResolverManager::FinishIPv6ReachabilityCheck(
     CompletionOnceCallback callback,
     int rv) {
@@ -1394,7 +1347,8 @@ int HostResolverManager::StartIPv6ReachabilityCheck(
     CompletionOnceCallback callback) {
   // Don't bother checking if the request will use WiFi and IPv6 is assumed to
   // not work on WiFi.
-  if (!check_ipv6_on_wifi_ && RequestWillUseWiFi(target_network_)) {
+  if (!check_ipv6_on_wifi_ && NetworkChangeNotifier::GetConnectionType() ==
+                                  NetworkChangeNotifier::CONNECTION_WIFI) {
     probing_ipv6_ = false;
     last_ipv6_probe_result_ = false;
     last_ipv6_probe_time_ = base::TimeTicks();
@@ -1513,13 +1467,13 @@ void HostResolverManager::RemoveAllJobs(const ResolveContext* context) {
   }
 }
 
-void HostResolverManager::AbortJobsWithoutTargetNetwork(bool in_progress_only) {
+void HostResolverManager::AbortAllJobs(bool in_progress_only) {
   // In Abort, a Request callback could spawn new Jobs with matching keys, so
   // first collect and remove all running jobs from `jobs_`.
   std::vector<std::unique_ptr<Job>> jobs_to_abort;
   for (auto it = jobs_.begin(); it != jobs_.end();) {
     Job* job = it->second.get();
-    if (!job->HasTargetNetwork() && (!in_progress_only || job->is_running())) {
+    if (!in_progress_only || job->is_running()) {
       jobs_to_abort.push_back(RemoveJob(it++));
     } else {
       ++it;
@@ -1589,7 +1543,6 @@ void HostResolverManager::TryServingAllJobsFromHosts() {
 
 void HostResolverManager::OnIPAddressChanged(
     NetworkChangeNotifier::IPAddressChangeType change_type) {
-  DCHECK(!IsBoundToNetwork());
   last_ipv6_probe_time_ = base::TimeTicks();
   // Abandon all ProbeJobs.
   probe_weak_ptr_factory_.InvalidateWeakPtrs();
@@ -1597,19 +1550,17 @@ void HostResolverManager::OnIPAddressChanged(
 #if !BUILDFLAG(IS_APPLE)
   RunLoopbackProbeJob();
 #endif
-  AbortJobsWithoutTargetNetwork(true /* in_progress_only */);
-  // `this` may be deleted inside AbortJobsWithoutTargetNetwork().
+  AbortAllJobs(true /* in_progress_only */);
+  // `this` may be deleted inside AbortAllJobs().
 }
 
 void HostResolverManager::OnConnectionTypeChanged(
     NetworkChangeNotifier::ConnectionType type) {
-  DCHECK(!IsBoundToNetwork());
   UpdateConnectionType(type);
 }
 
 void HostResolverManager::OnSystemDnsConfigChanged(
     std::optional<DnsConfig> config) {
-  DCHECK(!IsBoundToNetwork());
   // If tests have provided a catch-all DNS block and then disabled it, check
   // that we are not at risk of sending queries beyond the local network.
   if (HostResolverProc::GetDefault() && system_resolver_disabled_for_testing_ &&
@@ -1646,9 +1597,9 @@ void HostResolverManager::UpdateJobsForChangedConfig() {
   // Existing jobs that were set up using the nameservers and secure dns mode
   // from the original config need to be aborted (does not apply to jobs
   // targeting a specific network).
-  AbortJobsWithoutTargetNetwork(false /* in_progress_only */);
+  AbortAllJobs(false /* in_progress_only */);
 
-  // `this` may be deleted inside AbortJobsWithoutTargetNetwork().
+  // `this` may be deleted inside AbortAllJobs().
   if (self.get())
     TryServingAllJobsFromHosts();
 }

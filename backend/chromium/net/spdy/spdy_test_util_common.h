@@ -122,9 +122,7 @@ base::WeakPtr<SpdyStream> CreateStreamSynchronously(
     const base::WeakPtr<SpdySession>& session,
     const GURL& url,
     RequestPriority priority,
-    const NetLogWithSource& net_log,
-    bool detect_broken_connection = false,
-    base::TimeDelta heartbeat_interval = base::Seconds(0));
+    const NetLogWithSource& net_log);
 
 // Helper class used by some tests to release a stream as soon as it's
 // created.
@@ -214,8 +212,6 @@ struct SpdySessionDependencies {
   bool enable_early_data = false;
   bool key_auth_cache_server_entries_by_network_anonymization_key = false;
   bool enable_priority_update = false;
-  bool go_away_on_ip_change = false;
-  bool ignore_ip_address_changes = false;
 };
 
 std::unique_ptr<URLRequestContextBuilder>

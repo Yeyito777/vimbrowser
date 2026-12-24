@@ -231,8 +231,6 @@ enum class CrashRepHandlingOutcome {
 };
 // LINT.ThenChange(//tools/metrics/histograms/enums.xml:CrashRepHandlingOutcome)
 
-// The window which we dobounce load info updates in.
-constexpr auto kUpdateLoadStatesInterval = base::Milliseconds(250);
 
 using LifecycleState = RenderFrameHost::LifecycleState;
 using LifecycleStateImpl = RenderFrameHostImpl::LifecycleStateImpl;
@@ -952,9 +950,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
       primary_main_frame_process_status_(
           base::TERMINATION_STATUS_STILL_RUNNING),
       primary_main_frame_process_error_code_(0),
-      load_state_(net::LOAD_STATE_IDLE, std::u16string()),
-      upload_size_(0),
-      upload_position_(0),
       is_resume_pending_(false),
       notify_disconnection_(false),
       is_showing_before_unload_dialog_(false),
@@ -1113,30 +1108,6 @@ std::unique_ptr<WebContentsImpl> WebContentsImpl::CreateWithOpener(
   // popups.
   if (params.opened_by_another_window) {
     new_contents->opened_by_another_window_ = true;
-  }
-
-  // Multi-network CCT relies on the following invariant: WebContents associated
-  // with a CCT tab targeting a network will always have
-  // WebContents::GetTargetNetwork == that target network. We MUST set the
-  // target_network before WebContents initialization. Otherwise, the renderer,
-  // during WebContents initialization, might create (and keep around)
-  // URLLoaderFactories that won't load resources from the target network. For
-  // WebContents created from Java (e.g., WebContents rendering a CCT), this is
-  // guaranteed by the Java side setting
-  // WebContents::CreateParams::target_network_ when that CCT is targeting a
-  // network.
-  new_contents->target_network_ = params.target_network;
-  if (new_contents->target_network_ == net::handles::kInvalidNetworkHandle) {
-    // For WebContents opened by another WebContents (e.g. through
-    // window.open(), instead of from the UI / by the embedder),
-    // WebContents::CreateParams::target_network_ won't be set, as the calling
-    // code is not aware of multi-network CCT. Instead, to handle that, we pass
-    // along the target network (if present) of the WebContents associated with
-    // the opener frame.
-    auto* web_contents = WebContentsImpl::FromRenderFrameHostImpl(opener_rfh);
-    if (web_contents) {
-      new_contents->target_network_ = web_contents->GetTargetNetwork();
-    }
   }
 
   new_contents->Init(params, frame_policy);
@@ -1923,22 +1894,6 @@ bool WebContentsImpl::IsWaitingForResponse() {
 
 bool WebContentsImpl::HasUncommittedNavigationInPrimaryMainFrame() {
   return primary_frame_tree_.root()->HasNavigation();
-}
-
-const net::LoadStateWithParam& WebContentsImpl::GetLoadState() {
-  return load_state_;
-}
-
-const std::u16string& WebContentsImpl::GetLoadStateHost() {
-  return load_state_host_;
-}
-
-uint64_t WebContentsImpl::GetUploadSize() {
-  return upload_size_;
-}
-
-uint64_t WebContentsImpl::GetUploadPosition() {
-  return upload_position_;
 }
 
 const std::string& WebContentsImpl::GetEncoding() {
@@ -4958,36 +4913,6 @@ void WebContentsImpl::DragSourceEndedAt(float client_x,
   }
 }
 
-void WebContentsImpl::LoadStateChanged(network::mojom::LoadInfoPtr load_info) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::LoadStateChanged", "host",
-                        load_info->host, "load_state", load_info->load_state);
-
-  // If the new load state isn't progressed as far as the current loading state
-  // or both are sending an upload and the upload is smaller, return early
-  // discarding the new load state.
-  if (load_info_timestamp_ + kUpdateLoadStatesInterval > load_info->timestamp &&
-      (load_state_.state > load_info->load_state ||
-       (load_state_.state == load_info->load_state &&
-        load_state_.state == net::LOAD_STATE_SENDING_REQUEST &&
-        upload_size_ > load_info->upload_size))) {
-    return;
-  }
-
-  load_info_timestamp_ = load_info->timestamp;
-  std::u16string host16 = url_formatter::IDNToUnicode(load_info->host);
-  // Drop no-op updates.
-  if (load_state_.state == load_info->load_state &&
-      load_state_.param == load_info->state_param &&
-      upload_position_ == load_info->upload_position &&
-      upload_size_ == load_info->upload_size && load_state_host_ == host16) {
-    return;
-  }
-  load_state_ = net::LoadStateWithParam(
-      static_cast<net::LoadState>(load_info->load_state),
-      load_info->state_param);
-  load_state_host_ = host16;
-}
-
 void WebContentsImpl::SetVisibilityAndNotifyObservers(Visibility visibility) {
   OPTIONAL_TRACE_EVENT1("content",
                         "WebContentsImpl::SetVisibilityAndNotifyObservers",
@@ -6472,14 +6397,6 @@ void WebContentsImpl::LoadingStateChanged(LoadingState new_state) {
 
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::LoadingStateChanged",
                         "loading_state", new_state);
-
-  if (new_state == LoadingState::NONE) {
-    load_state_ =
-        net::LoadStateWithParam(net::LOAD_STATE_IDLE, std::u16string());
-    load_state_host_.clear();
-    upload_size_ = 0;
-    upload_position_ = 0;
-  }
 
   if (delegate_) {
     delegate_->LoadingStateChanged(
@@ -9265,10 +9182,6 @@ WebContentsImpl::GetBackForwardTransitionAnimationManager() {
   return GetView()->GetBackForwardTransitionAnimationManager();
 }
 
-
-net::handles::NetworkHandle WebContentsImpl::GetTargetNetwork() {
-  return target_network_;
-}
 
 void WebContentsImpl::GetMediaCaptureRawDeviceIdsOpened(
     blink::mojom::MediaStreamType type,

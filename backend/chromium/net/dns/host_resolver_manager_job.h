@@ -19,7 +19,6 @@
 #include "base/time/time.h"
 #include "net/base/address_family.h"
 #include "net/base/network_anonymization_key.h"
-#include "net/base/network_handle.h"
 #include "net/base/prioritized_dispatcher.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/host_resolver.h"
@@ -57,7 +56,6 @@ struct HostResolverManager::JobKey {
 
   HostCache::Key ToCacheKey(bool secure) const;
 
-  handles::NetworkHandle GetTargetNetwork() const;
 };
 
 // Aggregates all Requests for the same Key. Dispatched via
@@ -89,7 +87,7 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
   // this Job.
   void CancelRequest(RequestImpl* request);
 
-  // Called from AbortJobsWithoutTargetNetwork(). Completes all requests and
+  // Called from AbortAllJobs(). Completes all requests and
   // destroys the job. This currently assumes the abort is due to a network
   // change.
   // TODO This should not delete |this|.
@@ -128,10 +126,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
   bool is_queued() const { return !handle_.is_null(); }
 
   bool is_running() const { return job_running_; }
-
-  bool HasTargetNetwork() const {
-    return key_.GetTargetNetwork() != handles::kInvalidNetworkHandle;
-  }
 
  private:
   // Explains why a Job didn't attempt HTTPS query.
