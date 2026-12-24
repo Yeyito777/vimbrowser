@@ -5,7 +5,6 @@
 #ifndef NET_EXTRAS_SQLITE_SQLITE_PERSISTENT_SHARED_DICTIONARY_STORE_H_
 #define NET_EXTRAS_SQLITE_SQLITE_PERSISTENT_SHARED_DICTIONARY_STORE_H_
 
-#include <map>
 #include <set>
 #include <vector>
 
@@ -89,9 +88,6 @@ class COMPONENT_EXPORT(NET_EXTRAS) SQLitePersistentSharedDictionaryStore {
       base::expected<RegisterDictionaryResult, Error>;
   using DictionaryListOrError =
       base::expected<std::vector<SharedDictionaryInfo>, Error>;
-  using DictionaryMapOrError = base::expected<
-      std::map<SharedDictionaryIsolationKey, std::vector<SharedDictionaryInfo>>,
-      Error>;
   using UnguessableTokenSetOrError =
       base::expected<std::set<base::UnguessableToken>, Error>;
   using UsageInfoOrError =
@@ -110,7 +106,6 @@ class COMPONENT_EXPORT(NET_EXTRAS) SQLitePersistentSharedDictionaryStore {
 
   ~SQLitePersistentSharedDictionaryStore();
 
-  void GetTotalDictionarySize(base::OnceCallback<void(SizeOrError)> callback);
   void RegisterDictionary(
       const SharedDictionaryIsolationKey& isolation_key,
       SharedDictionaryInfo dictionary_info,
@@ -120,8 +115,6 @@ class COMPONENT_EXPORT(NET_EXTRAS) SQLitePersistentSharedDictionaryStore {
   void GetDictionaries(
       const SharedDictionaryIsolationKey& isolation_key,
       base::OnceCallback<void(DictionaryListOrError)> callback);
-  void GetAllDictionaries(
-      base::OnceCallback<void(DictionaryMapOrError)> callback);
   void GetUsageInfo(base::OnceCallback<void(UsageInfoOrError)> callback);
   void GetOriginsBetween(const base::Time start_time,
                          const base::Time end_time,

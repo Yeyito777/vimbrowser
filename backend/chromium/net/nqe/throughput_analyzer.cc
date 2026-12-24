@@ -23,8 +23,6 @@
 
 namespace net {
 
-class HostResolver;
-
 namespace {
 
 // Maximum number of accuracy degrading requests, and requests that do not
@@ -40,19 +38,13 @@ bool ShouldDiscardRequest(const URLRequest& request) {
 }  // namespace
 
 namespace nqe::internal {
-// The default content size of a HTML response body. It is set to the median
-// HTML response content size, i.e. 1.8kB.
-constexpr int64_t kDefaultContentSizeBytes = 1800;
-
 ThroughputAnalyzer::ThroughputAnalyzer(
     const NetworkQualityEstimator* network_quality_estimator,
-    const NetworkQualityEstimatorParams* params,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     ThroughputObservationCallback throughput_observation_callback,
     const base::TickClock* tick_clock,
     const NetLogWithSource& net_log)
     : network_quality_estimator_(network_quality_estimator),
-      params_(params),
       task_runner_(task_runner),
       throughput_observation_callback_(throughput_observation_callback),
       tick_clock_(tick_clock),
@@ -61,7 +53,6 @@ ThroughputAnalyzer::ThroughputAnalyzer(
       net_log_(net_log) {
   DCHECK(tick_clock_);
   DCHECK(network_quality_estimator_);
-  DCHECK(params_);
   DCHECK(task_runner_);
   DCHECK(!IsCurrentlyTrackingThroughput());
 }
@@ -82,7 +73,8 @@ void ThroughputAnalyzer::MaybeStartThroughputObservationWindow() {
   // throughput computation accuracy.
   if (accuracy_degrading_requests_.size() > 0 ||
       IsCurrentlyTrackingThroughput() ||
-      requests_.size() < params_->throughput_min_requests_in_flight()) {
+      requests_.size() <
+          NetworkQualityEstimatorParams::kThroughputMinRequestsInFlight) {
     return;
   }
   window_start_time_ = tick_clock_->NowTicks();
@@ -113,7 +105,8 @@ bool ThroughputAnalyzer::IsCurrentlyTrackingThroughput() const {
   // requests should be currently active.
   DCHECK_EQ(0U, accuracy_degrading_requests_.size());
 
-  DCHECK_LE(params_->throughput_min_requests_in_flight(), requests_.size());
+  DCHECK_LE(NetworkQualityEstimatorParams::kThroughputMinRequestsInFlight,
+            requests_.size());
 
   return true;
 }
@@ -125,25 +118,9 @@ void ThroughputAnalyzer::SetTickClockForTesting(
   DCHECK(tick_clock_);
 }
 
-void ThroughputAnalyzer::UpdateResponseContentSize(const URLRequest* request,
-                                                   int64_t response_size) {
-  DCHECK_LE(0, response_size);
-  // Updates the map and the counter. Subtracts the previous stored response
-  // content size if an old record exists in the map.
-  if (response_content_sizes_.find(request) != response_content_sizes_.end()) {
-    total_response_content_size_ +=
-        response_size - response_content_sizes_[request];
-  } else {
-    total_response_content_size_ += response_size;
-  }
-  response_content_sizes_[request] = response_size;
-}
-
 void ThroughputAnalyzer::NotifyStartTransaction(const URLRequest& request,
                                                 const base::TimeTicks& time) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  UpdateResponseContentSize(&request, kDefaultContentSizeBytes);
 
   if (disable_throughput_measurements_)
     return;
@@ -190,12 +167,6 @@ void ThroughputAnalyzer::NotifyBytesRead(const URLRequest& request,
 void ThroughputAnalyzer::NotifyRequestCompleted(const URLRequest& request) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  // Remove the request from the inflight requests if it presents in the map.
-  if (response_content_sizes_.find(&request) != response_content_sizes_.end()) {
-    total_response_content_size_ -= response_content_sizes_[&request];
-    response_content_sizes_.erase(&request);
-  }
-
   if (disable_throughput_measurements_)
     return;
 
@@ -240,32 +211,18 @@ void ThroughputAnalyzer::NotifyRequestCompleted(const URLRequest& request) {
   if (requests_.erase(&request) == 1u) {
     // If there is no network activity, stop tracking throughput to prevent
     // recording of any observations.
-    if (requests_.size() < params_->throughput_min_requests_in_flight())
+    if (requests_.size() <
+        NetworkQualityEstimatorParams::kThroughputMinRequestsInFlight) {
       EndThroughputObservationWindow();
+    }
     return;
   }
   MaybeStartThroughputObservationWindow();
 }
 
-void ThroughputAnalyzer::NotifyExpectedResponseContentSize(
-    const URLRequest& request,
-    int64_t expected_content_size) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Updates when the value is valid.
-  if (expected_content_size >= 0) {
-    UpdateResponseContentSize(&request, expected_content_size);
-  }
-}
-
 bool ThroughputAnalyzer::IsHangingWindow(int64_t bits_received,
                                          base::TimeDelta duration) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (params_->throughput_hanging_requests_cwnd_size_multiplier() <= 0)
-    return false;
-
-  if (params_->use_small_responses())
-    return false;
 
   if (!duration.is_positive())
     return false;
@@ -281,16 +238,11 @@ bool ThroughputAnalyzer::IsHangingWindow(int64_t bits_received,
       (network_quality_estimator_->GetHttpRTT().value_or(base::Seconds(10)) /
        duration);
 
-  // If `is_hanging` is true, it implies that less than
-  // kCwndSizeKilobytes were received over a period of 1 HTTP RTT. For a network
-  // that is not under-utilized, it is expected that at least `kCwndSizeBits`
-  // are received over a duration of 1 HTTP RTT.
-  bool is_hanging =
-      bits_received_over_one_http_rtt <
-      (kCwndSizeBits *
-       params_->throughput_hanging_requests_cwnd_size_multiplier());
-
-  return is_hanging;
+  // The window is hanging if less than kCwndSizeKilobytes were received over a
+  // period of 1 HTTP RTT. For a network that is not under-utilized, it is
+  // expected that at least `kCwndSizeBits` are received over a duration of 1
+  // HTTP RTT.
+  return bits_received_over_one_http_rtt < kCwndSizeBits;
 }
 
 bool ThroughputAnalyzer::MaybeGetThroughputObservation(
@@ -307,7 +259,8 @@ bool ThroughputAnalyzer::MaybeGetThroughputObservation(
   if (!IsCurrentlyTrackingThroughput())
     return false;
 
-  DCHECK_GE(requests_.size(), params_->throughput_min_requests_in_flight());
+  DCHECK_GE(requests_.size(),
+            NetworkQualityEstimatorParams::kThroughputMinRequestsInFlight);
   DCHECK_EQ(0U, accuracy_degrading_requests_.size());
 
   base::TimeTicks now = tick_clock_->NowTicks();
@@ -317,10 +270,9 @@ bool ThroughputAnalyzer::MaybeGetThroughputObservation(
   DCHECK_LE(0, bits_received);
   const base::TimeDelta duration = now - window_start_time_;
 
-  // Ignore tiny/short transfers, which will not produce accurate rates. Skip
-  // the checks if `use_small_responses_` is true.
-  if (!params_->use_small_responses() &&
-      bits_received < params_->GetThroughputMinTransferSizeBits()) {
+  // Ignore tiny/short transfers, which will not produce accurate rates.
+  if (bits_received <
+      NetworkQualityEstimatorParams::kThroughputMinTransferSizeBits) {
     return false;
   }
 
@@ -363,12 +315,6 @@ void ThroughputAnalyzer::OnConnectionTypeChanged() {
   last_connection_change_ = tick_clock_->NowTicks();
 }
 
-void ThroughputAnalyzer::SetUseLocalHostRequestsForTesting(
-    bool use_localhost_requests) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  use_localhost_requests_for_tests_ = use_localhost_requests;
-}
-
 int64_t ThroughputAnalyzer::GetBitsReceived() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return activity_monitor::GetBytesReceived() * 8;
@@ -377,10 +323,7 @@ int64_t ThroughputAnalyzer::GetBitsReceived() const {
 bool ThroughputAnalyzer::DegradesAccuracy(const URLRequest& request) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  bool private_network_request =
-      nqe::internal::IsRequestForPrivateHost(request, net_log_);
-
-  return !(use_localhost_requests_for_tests_ || !private_network_request) ||
+  return nqe::internal::IsRequestForPrivateHost(request, net_log_) ||
          request.creation_time() < last_connection_change_;
 }
 
@@ -417,8 +360,6 @@ void ThroughputAnalyzer::BoundRequestsSize() {
 void ThroughputAnalyzer::EraseHangingRequests(const URLRequest& request) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  DCHECK_LT(0, params_->hanging_request_duration_http_rtt_multiplier());
-
   const base::TimeTicks now = tick_clock_->NowTicks();
 
   const base::TimeDelta http_rtt =
@@ -430,9 +371,11 @@ void ThroughputAnalyzer::EraseHangingRequests(const URLRequest& request) {
     base::TimeDelta time_since_last_received = now - request_it->second;
 
     if (time_since_last_received >=
-            params_->hanging_request_duration_http_rtt_multiplier() *
+            NetworkQualityEstimatorParams::
+                    kHangingRequestDurationHttpRttMultiplier *
                 http_rtt &&
-        time_since_last_received >= params_->hanging_request_min_duration()) {
+        time_since_last_received >=
+            NetworkQualityEstimatorParams::kHangingRequestMinDuration) {
       count_request_erased++;
       requests_.erase(request_it);
     }
@@ -446,9 +389,11 @@ void ThroughputAnalyzer::EraseHangingRequests(const URLRequest& request) {
       base::TimeDelta time_since_last_received = now - it->second;
 
       if (time_since_last_received >=
-              params_->hanging_request_duration_http_rtt_multiplier() *
+              NetworkQualityEstimatorParams::
+                      kHangingRequestDurationHttpRttMultiplier *
                   http_rtt &&
-          time_since_last_received >= params_->hanging_request_min_duration()) {
+          time_since_last_received >=
+              NetworkQualityEstimatorParams::kHangingRequestMinDuration) {
         count_request_erased++;
         requests_.erase(it++);
       } else {

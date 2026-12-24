@@ -73,11 +73,6 @@ NET_EXPORT const char* GetNameForEffectiveConnectionType(
 NET_EXPORT std::optional<EffectiveConnectionType>
 GetEffectiveConnectionTypeForName(std::string_view connection_type_name);
 
-// Returns the string equivalent of `type`. Deprecated, and replaced by
-// GetNameForEffectiveConnectionType.
-NET_EXPORT_PRIVATE const char* DeprecatedGetNameForEffectiveConnectionType(
-    EffectiveConnectionType type);
-
 }  // namespace net
 
 #endif  // NET_NQE_EFFECTIVE_CONNECTION_TYPE_H_

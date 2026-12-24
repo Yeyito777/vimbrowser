@@ -54,18 +54,6 @@ bool NetworkQuality::operator==(const NetworkQuality& other) const {
          downstream_throughput_kbps_ == other.downstream_throughput_kbps_;
 }
 
-bool NetworkQuality::IsFaster(const NetworkQuality& other) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return (http_rtt() == InvalidRTT() || other.http_rtt() == InvalidRTT() ||
-          http_rtt() <= other.http_rtt()) &&
-         (transport_rtt() == InvalidRTT() ||
-          other.transport_rtt() == InvalidRTT() ||
-          transport_rtt() <= other.transport_rtt()) &&
-         (downstream_throughput_kbps() == INVALID_RTT_THROUGHPUT ||
-          other.downstream_throughput_kbps() == INVALID_RTT_THROUGHPUT ||
-          downstream_throughput_kbps() >= other.downstream_throughput_kbps());
-}
-
 void NetworkQuality::VerifyValueCorrectness() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_LE(INVALID_RTT_THROUGHPUT, http_rtt_.InMilliseconds());

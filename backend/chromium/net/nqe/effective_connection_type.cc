@@ -64,14 +64,4 @@ std::optional<EffectiveConnectionType> GetEffectiveConnectionTypeForName(
   return std::nullopt;
 }
 
-const char* DeprecatedGetNameForEffectiveConnectionType(
-    EffectiveConnectionType type) {
-  switch (type) {
-    case EFFECTIVE_CONNECTION_TYPE_SLOW_2G:
-      return kDeprectedEffectiveConnectionTypeSlow2G;
-    default:
-      return GetNameForEffectiveConnectionType(type);
-  }
-}
-
 }  // namespace net
