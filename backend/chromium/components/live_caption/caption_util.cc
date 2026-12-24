@@ -19,8 +19,6 @@
 #include "ui/base/ui_base_switches.h"
 #include "ui/native_theme/caption_style.h"
 
-
-
 namespace {
 
 // Returns whether the style is default or not. If the user has changed any of
@@ -116,25 +114,6 @@ std::optional<ui::CaptionStyle> GetCaptionStyleFromUserSettings(
   }
 
   return style;
-}
-
-// vimbrowser: Live Caption and SODA are not built.
-bool IsLiveCaptionFeatureSupported() {
-  return false;
-}
-
-bool IsHeadlessCaptionFeatureSupported() {
-  return false;
-}
-
-std::string GetCaptionSettingsUrl() {
-#if BUILDFLAG(IS_LINUX)
-  return "chrome://settings/captions";
-#elif BUILDFLAG(IS_MAC)
-  return "chrome://settings/accessibility";
-#else
-  NOTREACHED();
-#endif
 }
 
 }  // namespace captions

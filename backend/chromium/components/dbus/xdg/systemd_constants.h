@@ -16,7 +16,6 @@ inline constexpr char kMethodStartTransientUnit[] = "StartTransientUnit";
 inline constexpr char kMethodGetUnit[] = "GetUnit";
 inline constexpr char kSystemdActiveStateProp[] = "ActiveState";
 inline constexpr char kSystemdStateActive[] = "active";
-inline constexpr char kSystemdStateInactive[] = "inactive";
 
 }  // namespace dbus_xdg
 

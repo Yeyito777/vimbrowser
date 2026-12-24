@@ -84,14 +84,4 @@ std::string GetActionBrowsingDataTypeName(const std::string& action) {
   return remainder ? std::string(*remainder) : std::string();
 }
 
-std::vector<ActionType> GetActionTypesFromPrefs(PrefService* prefs) {
-  std::vector<ActionType> actions;
-  std::ranges::transform(prefs->GetList(prefs::kIdleTimeoutActions),
-                         std::back_inserter(actions),
-                         [](const base::Value& action) {
-                           return static_cast<ActionType>(action.GetInt());
-                         });
-  return actions;
-}
-
 }  // namespace enterprise_idle

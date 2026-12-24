@@ -58,11 +58,6 @@ base::span<uint8_t> DiscardableSharedMemoryHeap::Span::memory() const {
                                           num_blocks_ * base::GetPageSize());
 }
 
-DiscardableSharedMemoryHeap::ScopedMemorySegment*
-DiscardableSharedMemoryHeap::Span::GetScopedMemorySegmentForTesting() const {
-  return memory_segment_;
-}
-
 DiscardableSharedMemoryHeap::ScopedMemorySegment::~ScopedMemorySegment() {
   heap_->ReleaseMemory(shared_memory_.get(), size_);
   std::move(deleted_callback_).Run();

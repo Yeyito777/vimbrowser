@@ -264,14 +264,6 @@ ContextualSearch& ContextualSearch::operator=(const ContextualSearch&) =
     default;
 ContextualSearch::~ContextualSearch() = default;
 
-bool ContextualSearch::IsContextualSearchEnabled() const {
-  return show_open_lens_action;
-}
-
-bool ContextualSearch::IsEnabledWithPrefetch() const {
-  return IsContextualSearchEnabled() && zero_suggest_synchronous_matches_only;
-}
-
 BASE_FEATURE(MiaZPS::kOmniboxMiaZPS,
              "OmniboxMiaZPS",
              base::FEATURE_ENABLED_BY_DEFAULT);
@@ -574,49 +566,6 @@ SearchAggregatorProvider& SearchAggregatorProvider::operator=(
 
 SearchAggregatorProvider::~SearchAggregatorProvider() = default;
 
-bool SearchAggregatorProvider::AreMockEnginesValid() const {
-  return enabled && !shortcut.empty() && shortcut[0] != '@' && !name.empty() &&
-         !search_url.empty() &&
-         search_url.find("{searchTerms}") != std::string::npos &&
-         !suggest_url.empty();
-}
-
-std::vector<base::Value> SearchAggregatorProvider::CreateMockSearchEngines()
-    const {
-  std::vector<base::Value> engines;
-  engines.emplace_back(CreateMockSearchAggregator(/*featured_by_policy=*/true));
-  engines.emplace_back(
-      CreateMockSearchAggregator(/*featured_by_policy=*/false));
-  return engines;
-}
-
-base::DictValue SearchAggregatorProvider::CreateMockSearchAggregator(
-    bool featured_by_policy) const {
-  CHECK(AreMockEnginesValid());
-
-  base::DictValue result;
-  result.Set("short_name", name);
-  result.Set("keyword", featured_by_policy ? '@' + shortcut : shortcut);
-  result.Set("url", search_url);
-  result.Set("suggestions_url", suggest_url);
-  if (!icon_url.empty()) {
-    result.Set("favicon_url", icon_url);
-  }
-
-  result.Set("policy_origin",
-             3 /*TemplateURLData::PolicyOrigin::kSearchAggregator*/);
-  result.Set("enforced_by_policy", true);
-  result.Set("featured_by_policy", featured_by_policy);
-  result.Set("is_active", 1 /*TemplateURLData::ActiveStatus::kTrue*/);
-  result.Set("safe_for_autoreplace", false);
-
-  double timestamp = static_cast<double>(
-      base::Time::Now().ToDeltaSinceWindowsEpoch().InMicroseconds());
-  result.Set("date_created", timestamp);
-  result.Set("last_modified", timestamp);
-  return result;
-}
-
 // static
 BASE_FEATURE(SuggestionAnswerMigration::kOmniboxSuggestionAnswerMigration,
              "OmniboxSuggestionAnswerMigration",
@@ -708,10 +657,6 @@ OmniboxUrlSuggestionsOnFocus& OmniboxUrlSuggestionsOnFocus::operator=(
     const OmniboxUrlSuggestionsOnFocus&) = default;
 
 OmniboxUrlSuggestionsOnFocus::~OmniboxUrlSuggestionsOnFocus() = default;
-
-bool OmniboxUrlSuggestionsOnFocus::MostVisitedPrefetchingEnabled() const {
-  return enabled && prefetch_most_visited_sites;
-}
 
 BASE_FEATURE(HappinessTrackingSurveyForOmniboxOnFocusZps::
                  kHappinessTrackingSurveyForOmniboxOnFocusZps,

@@ -51,11 +51,6 @@ class COMPONENT_EXPORT(INPUT) CursorManager {
   [[nodiscard]] base::ScopedClosureRunner CreateDisallowCustomCursorScope(
       int max_dimension_dips);
 
-  // Accessor for browser tests, enabling verification of the cursor_map_.
-  // Returns false if the provided View is not in the map, and outputs
-  // the cursor otherwise.
-  bool GetCursorForTesting(RenderWidgetHostViewInput*, ui::Cursor&);
-
   ui::mojom::CursorType GetLastSetCursorTypeForTesting() {
     return last_set_cursor_type_for_testing_;
   }

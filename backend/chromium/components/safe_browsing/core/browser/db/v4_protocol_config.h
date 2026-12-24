@@ -32,11 +32,6 @@ struct V4ProtocolConfig {
   ~V4ProtocolConfig();
 };
 
-// Get the v4 protocol config struct with a given client name, and ability to
-// enable/disable database auto update.
-V4ProtocolConfig GetV4ProtocolConfig(const std::string& client_name,
-                                     bool disable_auto_update);
-
 }  // namespace safe_browsing
 
 #endif  // COMPONENTS_SAFE_BROWSING_CORE_BROWSER_DB_V4_PROTOCOL_CONFIG_H_

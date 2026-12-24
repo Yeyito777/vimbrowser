@@ -251,19 +251,6 @@ WorkerNodeImpl* PerformanceManagerRegistryImpl::FindWorkerNodeForToken(
   return nullptr;
 }
 
-WorkerWatcher* PerformanceManagerRegistryImpl::GetWorkerWatcherForTesting(
-    content::BrowserContext* browser_context) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const auto it = worker_watchers_.find(browser_context);
-  return it != worker_watchers_.end() ? it->second.get() : nullptr;
-}
-
-BrowserChildProcessWatcher&
-PerformanceManagerRegistryImpl::GetBrowserChildProcessWatcherForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return browser_child_process_watcher_;
-}
-
 void PerformanceManagerRegistryImpl::OnRenderProcessLaunched(
     content::RenderProcessHost* host) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

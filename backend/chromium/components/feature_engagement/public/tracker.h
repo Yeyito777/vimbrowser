@@ -22,7 +22,6 @@
 #include "components/feature_engagement/public/default_session_controller.h"
 #include "components/keyed_service/core/keyed_service.h"
 
-
 namespace base {
 class Clock;
 class CommandLine;
@@ -131,17 +130,10 @@ class Tracker : public KeyedService, public base::SupportsUserData {
     TriggerDetails(const TriggerDetails& trigger_details);
     ~TriggerDetails();
 
-    // Whether or not to show the help UI.
-    bool ShouldShowIph() const;
-
-    // Whether to show a snooze option in the help UI.
-    bool ShouldShowSnooze() const;
-
    private:
     bool should_trigger_iph_;
     bool should_show_snooze_;
   };
-
 
   // Invoked when the tracker has been initialized. The |success| parameter
   // indicates that the initialization was a success and the tracker is ready to
@@ -297,7 +289,6 @@ class Tracker : public KeyedService, public base::SupportsUserData {
   // will still be invoked with the result. The callback is guaranteed to be
   // invoked exactly one time.
   virtual void AddOnInitializedCallback(OnInitializedCallback callback) = 0;
-
 
   // Returns the configuration associated with the tracker for testing purposes.
   virtual const Configuration* GetConfigurationForTesting() const = 0;

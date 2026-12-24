@@ -25,9 +25,6 @@ class V8ContextDescription;
 
 namespace v8_memory {
 
-// Determines if the provided frame has a cross-process parent frame.
-[[nodiscard]] bool HasCrossProcessParent(const FrameNode* frame_node);
-
 // Determines if a string is a valid extension ID.
 // TODO(crbug.com/40136290): The extension ID should be strongly typed, with
 // built-in validation, mojo type-mapping, etc. Ideally this would be done
@@ -36,9 +33,6 @@ namespace v8_memory {
 
 // Returns true if an ExecutionContextToken corresponds to a worklet.
 [[nodiscard]] bool IsWorkletToken(const blink::ExecutionContextToken& token);
-
-// Returns true if an ExecutionContextToken corresponds to a worker.
-[[nodiscard]] bool IsWorkerToken(const blink::ExecutionContextToken& token);
 
 // Looks up the execution context corresponding to the given token. Note that
 // the ExecutionContextRegistry must be installed on the graph.

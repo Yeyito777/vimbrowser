@@ -30,7 +30,6 @@
 #include "build/build_config.h"
 #include "components/favicon/core/favicon_backend_delegate.h"
 #include "components/favicon/core/favicon_database.h"
-#include "components/favicon_base/favicon_usage_data.h"
 #include "components/history/core/browser/expire_history_backend.h"
 #include "components/history/core/browser/history_backend_notifier.h"
 #include "components/history/core/browser/history_types.h"
@@ -69,11 +68,6 @@ class URLDatabase;
 // Returns a formatted version of `url` with the HTTP/HTTPS scheme, port,
 // username/password, and any trivial subdomains (e.g., "www.", "m.") removed.
 std::u16string FormatUrlForRedirectComparison(const GURL& url);
-
-// Advances (if `day` >= 0) or backtracks (if `day` < 0) from `time` by
-// abs(`day`) calendar days in local timezone and returns the midnight of the
-// resulting day.
-base::Time MidnightNDaysLater(base::Time time, int days);
 
 // Keeps track of a queued HistoryDBTask. This class lives solely on the
 // DB thread.
@@ -228,7 +222,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
   // the refs owned by the delegate and any pending transaction, so it will
   // actually be deleted.
   void Closing();
-
 
   void ClearCachedDataForContextID(ContextID context_id);
 

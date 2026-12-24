@@ -18,23 +18,11 @@ namespace download {
 
 class DownloadDBConversions {
  public:
-  static DownloadEntry DownloadEntryFromProto(
-      const download_pb::DownloadEntry& proto);
-
-  static download_pb::DownloadEntry DownloadEntryToProto(
-      const DownloadEntry& entry);
-
   static DownloadSource DownloadSourceFromProto(
       download_pb::DownloadSource download_source);
 
   static download_pb::DownloadSource DownloadSourceToProto(
       DownloadSource download_source);
-
-  static std::vector<DownloadEntry> DownloadEntriesFromProto(
-      const download_pb::DownloadEntries& proto);
-
-  static download_pb::DownloadEntries DownloadEntriesToProto(
-      const std::vector<DownloadEntry>& entries);
 
   static download_pb::HttpRequestHeader HttpRequestHeaderToProto(
       const std::pair<std::string, std::string>& header);
@@ -63,9 +51,6 @@ class DownloadDBConversions {
 
   static DownloadDBEntry DownloadDBEntryFromProto(
       const download_pb::DownloadDBEntry& proto);
-
-  static DownloadDBEntry DownloadDBEntryFromDownloadEntry(
-      const DownloadEntry& entry);
 };
 
 }  // namespace download

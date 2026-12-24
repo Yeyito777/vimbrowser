@@ -417,10 +417,6 @@ size_t ClientDiscardableSharedMemoryManager::GetBytesAllocatedLocked() const {
   return heap_->GetSize() - heap_->GetFreelistSize();
 }
 
-void ClientDiscardableSharedMemoryManager::BackgroundPurge() {
-  PurgeUnlockedMemory(base::TimeDelta());
-}
-
 void ClientDiscardableSharedMemoryManager::ScheduledPurge(
     base::MemoryReductionTaskContext task_type) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);

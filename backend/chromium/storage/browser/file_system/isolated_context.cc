@@ -286,17 +286,6 @@ IsolatedContext::ScopedFSHandle IsolatedContext::RegisterFileSystemForPath(
   return ScopedFSHandle(new_id);
 }
 
-bool IsolatedContext::GetRegisteredPath(const std::string& filesystem_id,
-                                        base::FilePath* path) const {
-  DCHECK(path);
-  base::AutoLock locker(lock_);
-  auto found = instance_map_.find(filesystem_id);
-  if (found == instance_map_.end() || !found->second->IsSinglePathInstance())
-    return false;
-  *path = found->second->file_info().path;
-  return true;
-}
-
 bool IsolatedContext::CrackVirtualPath(const base::FilePath& virtual_path,
                                        std::string* id_or_name,
                                        FileSystemType* type,
@@ -394,11 +383,6 @@ bool IsolatedContext::GetDraggedFileInfo(
     return false;
   files->assign(found->second->files().begin(), found->second->files().end());
   return true;
-}
-
-base::FilePath IsolatedContext::CreateVirtualRootPath(
-    const std::string& filesystem_id) const {
-  return base::FilePath().AppendASCII(filesystem_id);
 }
 
 IsolatedContext::IsolatedContext() = default;

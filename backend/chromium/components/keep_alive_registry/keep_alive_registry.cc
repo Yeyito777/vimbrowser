@@ -21,14 +21,6 @@ bool KeepAliveRegistry::IsKeepingAlive() const {
   return registered_count_ > 0 && !(IsRestartAllowed() && is_restarting_);
 }
 
-bool KeepAliveRegistry::IsKeepingAliveOnlyByBrowserOrigin() const {
-  for (const auto& value : registered_keep_alives_) {
-    if (value.first != KeepAliveOrigin::BROWSER)
-      return false;
-  }
-  return true;
-}
-
 bool KeepAliveRegistry::IsRestartAllowed() const {
   return registered_count_ == restart_allowed_count_;
 }
@@ -45,46 +37,12 @@ void KeepAliveRegistry::RemoveObserver(KeepAliveStateObserver* observer) {
   observers_.RemoveObserver(observer);
 }
 
-bool KeepAliveRegistry::WouldRestartWithout(
-    const std::vector<KeepAliveOrigin>& origins) const {
-  int registered_count = 0;
-  int restart_allowed_count = 0;
-
-  for (auto origin : origins) {
-    auto counts_it = registered_keep_alives_.find(origin);
-    if (counts_it != registered_keep_alives_.end()) {
-      registered_count += counts_it->second;
-
-      counts_it = restart_allowed_keep_alives_.find(origin);
-      if (counts_it != restart_allowed_keep_alives_.end())
-        restart_allowed_count += counts_it->second;
-    } else {
-      // |registered_keep_alives_| is supposed to be a superset of
-      // |restart_allowed_keep_alives_|
-      DCHECK(restart_allowed_keep_alives_.find(origin) ==
-             restart_allowed_keep_alives_.end());
-    }
-  }
-
-  registered_count = registered_count_ - registered_count;
-  restart_allowed_count = restart_allowed_count_ - restart_allowed_count;
-
-  DCHECK_GE(registered_count, 0);
-  DCHECK_GE(restart_allowed_count, 0);
-
-  return registered_count == restart_allowed_count;
-}
-
 bool KeepAliveRegistry::IsShuttingDown() const {
   return is_shutting_down_;
 }
 
 void KeepAliveRegistry::SetIsShuttingDown(bool value) {
   is_shutting_down_ = value;
-}
-
-bool KeepAliveRegistry::IsRestarting() const {
-  return is_restarting_;
 }
 
 void KeepAliveRegistry::SetRestarting() {

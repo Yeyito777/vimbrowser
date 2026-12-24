@@ -15,8 +15,6 @@ extern const char kUserSecuritySignalsReporting[];
 
 extern const char kUserSecurityAuthenticatedReporting[];
 
-extern const char kPoliciesEverFetchedWithProfileId[];
-
 extern const char kSaasUsageDomainUrlsForBrowser[];
 
 extern const char kSaasUsageDomainUrlsForProfile[];

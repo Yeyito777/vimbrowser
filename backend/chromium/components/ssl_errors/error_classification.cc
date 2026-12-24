@@ -26,7 +26,6 @@
 #include "net/cert/x509_certificate.h"
 #include "url/gurl.h"
 
-
 using base::Time;
 using base::TimeTicks;
 
@@ -246,10 +245,6 @@ ClockState GetClockState(
   }
 
   NOTREACHED();
-}
-
-void SetBuildTimeForTesting(const base::Time& testing_time) {
-  g_testing_build_time.Get() = testing_time;
 }
 
 bool HostNameHasKnownTLD(const std::string& host_name) {

@@ -33,8 +33,6 @@
 
 #include "services/device/public/mojom/hid.mojom.h"
 
-
-
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
 #include "services/device/public/mojom/input_service.mojom.h"
 #endif
@@ -50,7 +48,6 @@ class SharedURLLoaderFactory;
 namespace device {
 
 class HidManagerImpl;
-
 
 class DeviceService;
 class GeolocationSystemPermissionManager;
@@ -93,9 +90,6 @@ class DeviceService : public mojom::DeviceService {
 
   void AddReceiver(mojo::PendingReceiver<mojom::DeviceService> receiver);
 
-  void SetSensorProviderImplForTesting(
-      std::unique_ptr<SensorProviderImpl> sensor_provider);
-
  private:
   // mojom::DeviceService implementation:
   void BindFingerprint(
@@ -110,13 +104,8 @@ class DeviceService : public mojom::DeviceService {
       mojo::PendingReceiver<mojom::InputDeviceManager> receiver) override;
 #endif
 
-
-
-
-
   void BindHidManager(
       mojo::PendingReceiver<mojom::HidManager> receiver) override;
-
 
   void BindPowerMonitor(
       mojo::PendingReceiver<mojom::PowerMonitor> receiver) override;
@@ -143,9 +132,6 @@ class DeviceService : public mojom::DeviceService {
   WakeLockProvider wake_lock_provider_;
 
   std::unique_ptr<HidManagerImpl> hid_manager_;
-
-
-
 };
 
 }  // namespace device

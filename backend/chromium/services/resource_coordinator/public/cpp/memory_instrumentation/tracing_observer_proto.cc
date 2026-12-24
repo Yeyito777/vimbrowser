@@ -185,10 +185,4 @@ void TracingObserverProto::MemoryMapsAsProtoInto(
   }
 }
 
-void TracingObserverProto::SetOnChromeDumpCallbackForTesting(
-    OnChromeDumpCallback callback) {
-  base::AutoLock lock(on_chrome_dump_callback_lock_);
-  on_chrome_dump_callback_for_testing_ = std::move(callback);
-}
-
 }  // namespace memory_instrumentation

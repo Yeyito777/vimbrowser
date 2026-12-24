@@ -1414,14 +1414,6 @@ bool Schema::Normalize(base::Value* value,
   return Validate(*value, strategy, out_error_path, out_error);
 }
 
-void Schema::MaskSensitiveValues(base::Value* value) const {
-  if (!valid()) {
-    return;
-  }
-
-  MaskSensitiveValuesRecursive(value);
-}
-
 // static
 base::expected<Schema, std::string> Schema::Parse(const std::string& content) {
   // Validate as a generic JSON schema, and ignore unknown attributes; they

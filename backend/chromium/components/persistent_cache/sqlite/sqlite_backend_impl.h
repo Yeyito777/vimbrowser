@@ -58,11 +58,6 @@ class COMPONENT_EXPORT(PERSISTENT_CACHE) SqliteBackendImpl : public Backend {
 
   const sqlite_vfs::SqliteVfsFileSet& file_set() const { return vfs_file_set_; }
 
-  // Executes `statement` on the underlying database. Returns a SQLite result
-  // code in case of error.
-  base::expected<void, int> ExecuteStatementForTesting(
-      base::cstring_view statement);
-
  private:
   FRIEND_TEST_ALL_PREFIXES(PersistentCacheTest, RecoveryFromTransientError);
 

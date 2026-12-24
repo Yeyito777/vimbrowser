@@ -24,12 +24,4 @@ bool IsCommonWord(std::string_view word) {
   return net::LookupStringInFixedSet(g_dafsa_params, word).has_value();
 }
 
-void SetCommonWordDAFSAForTesting(base::span<const uint8_t> dafsa) {
-  g_dafsa_params = dafsa;
-}
-
-void ResetCommonWordDAFSAForTesting() {
-  g_dafsa_params = kDafsa;
-}
-
 }  // namespace url_formatter::common_words

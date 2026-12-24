@@ -768,14 +768,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // See GetCachedStatement above for examples and error information.
   scoped_refptr<StatementRef> GetUniqueStatement(base::cstring_view sql);
 
-  // Returns a non-cached statement same as `GetUniqueStatement()`, except
-  // returns an invalid statement if the statement makes direct changes to the
-  // database file. This readonly check does not include changes made by
-  // application-defined functions. See more at:
-  // https://www.sqlite.org/c3ref/stmt_readonly.html.
-  scoped_refptr<Database::StatementRef> GetReadonlyStatement(
-      base::cstring_view sql);
-
   // Opens a blob for streaming. Returns nullopt on failure. Note that this
   // should only be called if the given table, column, and row is known to
   // exist --- everything else is an error. For a list of failure modes, see
@@ -803,13 +795,7 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Info querying -------------------------------------------------------------
 
-  // Returns true if the given structure exists.  Instead of test-then-create,
-  // callers should almost always prefer the "IF NOT EXISTS" version of the
-  // CREATE statement.
-  // TODO(https://crbug.com/341639215): these should take a `base::cstring`.
-  bool DoesIndexExist(std::string_view index_name);
   bool DoesTableExist(std::string_view table_name);
-  bool DoesViewExist(std::string_view table_name);
 
   // Returns true if a column with the given name exists in the given table.
   //
@@ -851,11 +837,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // last sqlite operation.
   const char* GetErrorMessage() const;
 
-  // Return a reproducible representation of the schema equivalent to
-  // running the following statement at a sqlite3 command-line:
-  //   SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY 1, 2, 3, 4;
-  std::string GetSchema();
-
   // Returns |true| if there is an error expecter (see SetErrorExpecter), and
   // that expecter returns |true| when passed |error|.  Clients which provide an
   // |error_callback| should use IsExpectedSqliteError() to check for unexpected
@@ -887,17 +868,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // the existence of specific files.
   static base::FilePath WriteAheadLogPath(const base::FilePath& db_path);
 
-  // Computes the path of a database's shared memory (SHM) file.
-  //
-  // The SHM file is used to coordinate between multiple processes using the
-  // same database in WAL mode. Thus, this file only exists for databases using
-  // WAL and not opened in exclusive mode.
-  //
-  // This is intended for internal use and tests. To preserve our ability to
-  // iterate on our SQLite configuration, features must avoid relying on
-  // the existence of specific files.
-  static base::FilePath SharedMemoryFilePath(const base::FilePath& db_path);
-
   // Internal state accessed by other classes in //sql.
   base::WeakPtr<Database> GetWeakPtr(InternalApiToken);
   sqlite3* db(InternalApiToken) const { return db_; }
@@ -905,10 +875,6 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Interface with sql::test::ScopedErrorExpecter.
   using ScopedErrorExpecterCallback = base::RepeatingCallback<bool(int)>;
-  static void SetScopedErrorExpecter(ScopedErrorExpecterCallback* expecter,
-                                     base::PassKey<test::ScopedErrorExpecter>);
-  static void ResetScopedErrorExpecter(
-      base::PassKey<test::ScopedErrorExpecter>);
 
  private:
   // Statement accesses StatementRef which we don't want to expose to everybody

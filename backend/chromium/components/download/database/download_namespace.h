@@ -20,11 +20,6 @@ enum class DownloadNamespace {
 // Converts a namespace to its string representation.
 std::string DownloadNamespaceToString(DownloadNamespace download_namespace);
 
-// Converts a string representation of a namespace to its namespace, or
-// NAMESPACE_UNKNOWN if the string doesn't map to one.
-DownloadNamespace DownloadNamespaceFromString(
-    const std::string& namespace_string);
-
 }  // namespace download
 
 #endif  // COMPONENTS_DOWNLOAD_DATABASE_DOWNLOAD_NAMESPACE_H_

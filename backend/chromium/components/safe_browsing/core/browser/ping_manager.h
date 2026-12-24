@@ -103,8 +103,6 @@ class PingManager : public KeyedService {
     std::vector<std::string> ReadAndDeleteReports();
 
    private:
-    // The directory that the files will be written in.
-    base::FilePath dir_path_;
   };
 
   explicit PingManager(
@@ -217,10 +215,6 @@ class PingManager : public KeyedService {
       ClientSafeBrowsingReportRequest::ReportType report_type,
       scoped_refptr<net::HttpResponseHeaders> headers);
 
-  // Track outstanding SafeBrowsing report fetchers for clean up.
-  // We add "detail" fetchers in this set.
-  Reports safebrowsing_reports_;
-
   // Used to issue network requests.
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
 
@@ -245,11 +239,6 @@ class PingManager : public KeyedService {
   // Pulls the page load token.
   base::RepeatingCallback<ChromeUserPopulation::PageLoadToken(GURL)>
       get_page_load_token_callback_;
-
-  // Launches HaTS surveys.
-  std::unique_ptr<SafeBrowsingHatsDelegate> hats_delegate_;
-
-  base::SequenceBound<Persister> persister_;
 
   // Determines whether the user has opted in to send persisted reports.
   base::RepeatingCallback<bool()> get_should_send_persisted_report_;

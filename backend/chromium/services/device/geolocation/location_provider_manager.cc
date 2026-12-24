@@ -102,10 +102,6 @@ LocationProviderManager::~LocationProviderManager() {
   WifiPollingPolicy::Shutdown();
 }
 
-bool LocationProviderManager::HasPermissionBeenGrantedForTest() const {
-  return is_permission_granted_;
-}
-
 void LocationProviderManager::OnPermissionGranted() {
   is_permission_granted_ = true;
 
@@ -340,6 +336,5 @@ LocationProviderManager::NewSystemLocationProvider() {
   return nullptr;
 #endif
 }
-
 
 }  // namespace device

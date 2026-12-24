@@ -151,11 +151,4 @@ QuotaDeviceInfoHelper* GetDefaultDeviceInfoHelper() {
   return singleton.get();
 }
 
-double GetIncognitoQuotaRatioLowerBound_ForTesting() {
-  return kIncognitoQuotaRatioLowerBound;
-}
-double GetIncognitoQuotaRatioUpperBound_ForTesting() {
-  return kIncognitoQuotaRatioUpperBound;
-}
-
 }  // namespace storage

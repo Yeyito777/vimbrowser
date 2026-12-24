@@ -207,20 +207,6 @@ bool DictionaryValueUpdate::GetDictionaryWithoutPathExpansion(
   return true;
 }
 
-bool DictionaryValueUpdate::GetListWithoutPathExpansion(
-    std::string_view key,
-    base::ListValue** out_value) {
-  RecordKey(key);
-  base::ListValue* list = value_->FindList(key);
-  if (!list) {
-    return false;
-  }
-  if (out_value) {
-    *out_value = list;
-  }
-  return true;
-}
-
 bool DictionaryValueUpdate::Remove(std::string_view path) {
   std::string_view current_path(path);
   base::DictValue* current_dictionary = value_;
@@ -257,10 +243,6 @@ bool DictionaryValueUpdate::RemoveWithoutPathExpansion(std::string_view key,
 
 base::DictValue* DictionaryValueUpdate::AsDict() {
   RecordSplitPath(std::vector<std::string_view>());
-  return value_;
-}
-
-const base::DictValue* DictionaryValueUpdate::AsConstDict() const {
   return value_;
 }
 

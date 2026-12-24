@@ -134,7 +134,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobUrlRegistry {
   // causes the renderer to be terminated.
   using URLStoreCreationHook =
       base::RepeatingCallback<void(BlobUrlRegistry*, mojo::ReceiverId)>;
-  static void SetURLStoreCreationHookForTesting(URLStoreCreationHook* hook);
 
   base::WeakPtr<BlobUrlRegistry> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();

@@ -37,20 +37,8 @@ class SESSIONS_EXPORT SessionIdGenerator {
   // locally (even across browser restarts). Must be preceded by Init().
   SessionID NewUnique();
 
-  // Calls this method after restoring a session passing the
-  // `highest_restored_id` to ensure that the next ID will not conflict with the
-  // existing ones.
-  void SetHighestRestoredID(SessionID highest_restored_id);
-
-  // Preference name used to persist the last ID.
-  static std::string GetLastValuePrefNameForTest();
-
   // Internal random function injection for tests.
   using RandomGenerator = base::RepeatingCallback<SessionID::id_type()>;
-  void SetRandomGeneratorForTest(const RandomGenerator& rand_generator);
-
-  // Used for test only, verify the SessionIdGenerator is initialized.
-  bool IsInitializedForTest() const;
 
  private:
   friend struct base::DefaultSingletonTraits<SessionIdGenerator>;

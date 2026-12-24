@@ -38,13 +38,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabase
   SharedProtoDatabase(const SharedProtoDatabase&) = delete;
   SharedProtoDatabase& operator=(const SharedProtoDatabase&) = delete;
 
-  // Always returns a SharedProtoDatabaseClient pointer, but that should ONLY
-  // be used if the callback returns success.
-  std::unique_ptr<SharedProtoDatabaseClient> GetClientForTesting(
-      ProtoDbType db_type,
-      bool create_if_missing,
-      SharedClientInitCallback callback);
-
   // A version of GetClient that returns the client in a callback instead of
   // giving back a client instance immediately.
   void GetClientAsync(
@@ -52,9 +45,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabase
       bool create_if_missing,
       base::OnceCallback<void(std::unique_ptr<SharedProtoDatabaseClient>,
                               Enums::InitStatus)> callback);
-
-  void GetDatabaseInitStatusAsync(const std::string& client_db_id,
-                                  Callbacks::InitStatusCallback callback);
 
   void UpdateClientMetadataAsync(
       const std::string& client_db_id,
@@ -106,10 +96,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabase
     scoped_refptr<base::SequencedTaskRunner> task_runner;
     std::string client_db_id;
   };
-
-  // Make sure to give enough time after startup so that we have less chance of
-  // affecting startup or navigations.
-  static const base::TimeDelta kDelayToClearObsoleteDatabase;
 
   void Shutdown();
 
@@ -165,8 +151,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabase
       Callbacks::UpdateCallback done);
 
   LevelDB* GetLevelDBForTesting() const;
-
-  void SetDeleteObsoleteDelayForTesting(base::TimeDelta delay);
 
   scoped_refptr<base::SequencedTaskRunner> database_task_runner_for_testing()
       const {

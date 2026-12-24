@@ -26,7 +26,6 @@
 #endif
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_OPENBSD)
-#include "components/policy/core/common/policy_paths.h"
 #endif
 
 

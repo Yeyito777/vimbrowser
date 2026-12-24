@@ -28,7 +28,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 
-
 namespace {
 const char kProcessType[] = "type";
 
@@ -129,7 +128,6 @@ BrowserStartupMetricRecorder& GetBrowser() {
   return instance;
 }
 
-
 void BrowserStartupMetricRecorder::ResetSessionForTesting() {
   GetCommon().ResetSessionForTesting();
   // Reset global ticks that will be recorded multiple times when multiple
@@ -150,21 +148,11 @@ void BrowserStartupMetricRecorder::SetNonBrowserUIDisplayed() {
   main_window_startup_interrupted_ = true;
 }
 
-void BrowserStartupMetricRecorder::SetBackgroundModeEnabled() {
-  main_window_startup_interrupted_ = true;
-}
-
 void BrowserStartupMetricRecorder::RecordMessageLoopStartTicks(
     base::TimeTicks ticks) {
   DCHECK(message_loop_start_ticks_.is_null());
   message_loop_start_ticks_ = ticks;
   DCHECK(!message_loop_start_ticks_.is_null());
-}
-
-base::TimeTicks BrowserStartupMetricRecorder::GetWebContentsStartTicks() const {
-  return web_contents_start_ticks_.is_null()
-             ? GetCommon().application_start_ticks_
-             : web_contents_start_ticks_;
 }
 
 void BrowserStartupMetricRecorder::RecordBrowserMainMessageLoopStart(
@@ -237,114 +225,6 @@ void BrowserStartupMetricRecorder::RecordBrowserMainLoopFirstIdle(
       GetCommon().application_start_ticks_, ticks);
 }
 
-void BrowserStartupMetricRecorder::RecordBrowserWindowDisplay(
-    base::TimeTicks ticks) {
-  DCHECK(!ticks.is_null());
-
-  // Return if it has already been recorded.
-  if (!browser_window_display_ticks_.is_null()) {
-    return;
-  }
-
-  // The value will be recorded in appropriate histograms after the startup
-  // temperature is evaluated.
-  //
-  // Note: In some cases (e.g. launching with --silent-launch), the first
-  // browser window is displayed after the startup temperature is evaluated. In
-  // these cases, the value will not be recorded, which is the desired behavior
-  // for a non-conventional launch.
-  browser_window_display_ticks_ = ticks;
-
-  EmitBrowserWindowDisplayHistogram();
-}
-
-void BrowserStartupMetricRecorder::RecordBrowserWindowFirstPaintTicks(
-    base::TimeTicks ticks) {
-  DCHECK(!ticks.is_null());
-
-  if (!browser_window_first_paint_ticks_.is_null()) {
-    return;
-  }
-
-  browser_window_first_paint_ticks_ = ticks;
-}
-
-void BrowserStartupMetricRecorder::RecordFirstWebContentsNonEmptyPaint(
-    base::TimeTicks now,
-    base::TimeTicks render_process_host_init_time) {
-  const base::TimeTicks web_contents_start_ticks = GetWebContentsStartTicks();
-  DCHECK(!web_contents_start_ticks.is_null());
-  GetCommon().AssertFirstCallInSession(FROM_HERE);
-
-  if (!ShouldLogStartupHistogram()) {
-    return;
-  }
-
-  EmitHistogramWithTemperatureAndTraceEvent(
-      &base::UmaHistogramLongTimes100,
-      "Startup.FirstWebContents.NonEmptyPaint3", web_contents_start_ticks, now);
-
-  EmitHistogramWithTemperature(
-      &base::UmaHistogramLongTimes100,
-      "Startup.BrowserMessageLoopStart.To.NonEmptyPaint2",
-      now - message_loop_start_ticks_);
-}
-
-void BrowserStartupMetricRecorder::RecordFirstWebContentsMainNavigationStart(
-    base::TimeTicks ticks) {
-  const base::TimeTicks web_contents_start_ticks = GetWebContentsStartTicks();
-  DCHECK(!web_contents_start_ticks.is_null());
-  GetCommon().AssertFirstCallInSession(FROM_HERE);
-
-  if (!ShouldLogStartupHistogram()) {
-    return;
-  }
-
-  EmitHistogramWithTemperatureAndTraceEvent(
-      &base::UmaHistogramLongTimes100,
-      "Startup.FirstWebContents.MainNavigationStart", web_contents_start_ticks,
-      ticks);
-}
-
-void BrowserStartupMetricRecorder::RecordFirstWebContentsMainNavigationFinished(
-    base::TimeTicks ticks) {
-  const base::TimeTicks web_contents_start_ticks = GetWebContentsStartTicks();
-  DCHECK(!web_contents_start_ticks.is_null());
-  GetCommon().AssertFirstCallInSession(FROM_HERE);
-
-  if (!ShouldLogStartupHistogram()) {
-    return;
-  }
-
-  EmitHistogramWithTemperatureAndTraceEvent(
-      &base::UmaHistogramLongTimes100,
-      "Startup.FirstWebContents.MainNavigationFinished",
-      web_contents_start_ticks, ticks);
-}
-
-void BrowserStartupMetricRecorder::RecordBrowserWindowFirstPaint(
-    base::TimeTicks ticks) {
-  static bool is_first_call = true;
-  if (!is_first_call || ticks.is_null()) {
-    return;
-  }
-  is_first_call = false;
-  RecordBrowserWindowFirstPaintTicks(ticks);
-  if (!ShouldLogStartupHistogram()) {
-    return;
-  }
-
-  base::TimeTicks latency_origin = GetApplicationStartTicksForStartup();
-  if (latency_origin.is_null()) {
-    return;
-  }
-  DCHECK(!latency_origin.is_null());
-
-  EmitHistogramWithTemperatureAndTraceEvent(&base::UmaHistogramLongTimes100,
-                                            "Startup.BrowserWindow.FirstPaint",
-                                            latency_origin, ticks);
-}
-
 void BrowserStartupMetricRecorder::RecordFirstRunSentinelCreation(
     FirstRunSentinelCreationResult result) {
   base::UmaHistogramEnumeration("FirstRun.Sentinel.Created", result);
@@ -355,39 +235,6 @@ void BrowserStartupMetricRecorder::RecordHardFaultHistogram() {
 
 bool BrowserStartupMetricRecorder::ShouldLogStartupHistogram() const {
   return !WasMainWindowStartupInterrupted();
-}
-
-StartupTemperature BrowserStartupMetricRecorder::GetStartupTemperature() const {
-  return g_startup_temperature;
-}
-
-bool BrowserStartupMetricRecorder::IsFirstRun() const {
-  return is_first_run_;
-}
-
-base::TimeTicks
-BrowserStartupMetricRecorder::GetApplicationStartTicksForStartup() const {
-  return GetCommon().application_start_ticks_;
-}
-
-
-void BrowserStartupMetricRecorder::RecordExternalStartupMetric(
-    const char* histogram_name,
-    base::TimeTicks completion_ticks,
-    bool set_non_browser_ui_displayed) {
-  DCHECK(!GetCommon().application_start_ticks_.is_null());
-
-  if (!ShouldLogStartupHistogram()) {
-    return;
-  }
-
-  EmitHistogramWithTemperatureAndTraceEvent(
-      &base::UmaHistogramMediumTimes, histogram_name,
-      GetCommon().application_start_ticks_, completion_ticks);
-
-  if (set_non_browser_ui_displayed) {
-    SetNonBrowserUIDisplayed();
-  }
 }
 
 }  // namespace startup_metric_utils

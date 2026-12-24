@@ -52,14 +52,6 @@ class DefaultSearchPolicyHandler : public ConfigurationPolicyHandler {
   bool DefaultSearchURLIsValid(const PolicyMap& policies,
                                const base::Value** url_value,
                                std::string* url_string);
-
-  // Make sure that the |path| is present in |prefs_|.  If not, set it to
-  // a blank string.
-  void EnsureStringPrefExists(PrefValueMap* prefs, const std::string& path);
-
-  // Make sure that the |path| is present in |prefs_| and is a List.  If
-  // not, set it to an empty list.
-  void EnsureListPrefExists(PrefValueMap* prefs, const std::string& path);
 };
 
 }  // namespace policy

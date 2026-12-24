@@ -50,36 +50,6 @@ base::Value ContentSettingToValue(ContentSetting setting) {
   return base::Value(setting);
 }
 
-
-std::unique_ptr<base::Value> ToNullableUniquePtrValue(base::Value value) {
-  if (value.is_none()) {
-    return nullptr;
-  }
-  return base::Value::ToUniquePtrValue(std::move(value));
-}
-
-base::Value FromNullableUniquePtrValue(std::unique_ptr<base::Value> value) {
-  if (!value) {
-    return base::Value();
-  }
-  return base::Value::FromUniquePtrValue(std::move(value));
-}
-
-bool PatternAppliesToSingleOrigin(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern) {
-  // Default settings and other patterns apply to multiple origins.
-  if (!primary_pattern.MatchesSingleOrigin()) {
-    return false;
-  }
-  // Embedded content settings only match when |url| is embedded in another
-  // origin, so ignore non-wildcard secondary patterns.
-  if (secondary_pattern != ContentSettingsPattern::Wildcard()) {
-    return false;
-  }
-  return true;
-}
-
 ContentSetting ToContentSetting(PermissionOption option) {
   switch (option) {
     case PermissionOption::kAllowed:

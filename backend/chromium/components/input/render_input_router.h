@@ -57,7 +57,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
                     scoped_refptr<base::SingleThreadTaskRunner> task_runner);
 
   void SetupInputRouter(float device_scale_factor);
-  void SetFlingScheduler(std::unique_ptr<FlingSchedulerBase> fling_scheduler);
 
   void BindRenderInputRouterInterfaces(
       mojo::PendingRemote<blink::mojom::RenderInputRouterClient> remote);
@@ -74,14 +73,9 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
   void ProgressFlingIfNeeded(base::TimeTicks current_time);
   void StopFling();
 
-  bool IsAnyScrollGestureInProgress() const;
-
   blink::mojom::FrameWidgetInputHandler* GetFrameWidgetInputHandler();
 
   void SetView(RenderWidgetHostViewInput* view);
-
-  void SetBeginFrameSourceForFlingScheduler(
-      viz::BeginFrameSource* begin_frame_source);
 
   // Sets the value of the delay before the renderer is considered hung.
   // Already running timers won't be affected.
@@ -194,10 +188,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
 
   size_t in_flight_event_count() const { return in_flight_event_count_; }
 
-  void SetInputTargetClientForTesting(
-      mojo::Remote<viz::mojom::InputTargetClient> input_target_client);
-  void SetWidgetInputHandlerForTesting(
-      mojo::Remote<blink::mojom::WidgetInputHandler> widget_input_handler);
   FlingSchedulerBase* GetFlingSchedulerForTesting() {
     return fling_scheduler_.get();
   }

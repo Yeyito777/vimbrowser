@@ -85,11 +85,6 @@ class SignedWebBundleId {
   static SignedWebBundleId CreateForPublicKey(
       const EcdsaP256PublicKey& public_key);
 
-  static SignedWebBundleId CreateForProxyMode(
-      base::span<const uint8_t, kProxyModeKeyLength> data);
-
-  static SignedWebBundleId CreateRandomForProxyMode();
-
   SignedWebBundleId(const SignedWebBundleId& other);
   SignedWebBundleId& operator=(const SignedWebBundleId& other);
 

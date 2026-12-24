@@ -37,38 +37,6 @@ TabModalDialogManager::~TabModalDialogManager() {
   CloseDialog(DismissalCause::kTabHelperDestroyed, false, std::u16string());
 }
 
-void TabModalDialogManager::BrowserActiveStateChanged() {
-  if (delegate_->IsWebContentsForemost())
-    OnVisibilityChanged(content::Visibility::VISIBLE);
-  else
-    HandleTabSwitchAway(DismissalCause::kBrowserSwitched);
-}
-
-void TabModalDialogManager::CloseDialogWithReason(DismissalCause reason) {
-  CloseDialog(reason, false, std::u16string());
-}
-
-void TabModalDialogManager::SetDialogShownCallbackForTesting(
-    base::OnceClosure callback) {
-  dialog_shown_ = std::move(callback);
-}
-
-bool TabModalDialogManager::IsShowingDialogForTesting() const {
-  return !!dialog_;
-}
-
-void TabModalDialogManager::ClickDialogButtonForTesting(
-    bool accept,
-    const std::u16string& user_input) {
-  DCHECK(!!dialog_);
-  CloseDialog(DismissalCause::kDialogButtonClicked, accept, user_input);
-}
-
-void TabModalDialogManager::SetDialogDismissedCallbackForTesting(
-    DialogDismissedCallback callback) {
-  dialog_dismissed_ = std::move(callback);
-}
-
 void TabModalDialogManager::RunJavaScriptDialog(
     content::WebContents* alerting_web_contents,
     content::RenderFrameHost* render_frame_host,

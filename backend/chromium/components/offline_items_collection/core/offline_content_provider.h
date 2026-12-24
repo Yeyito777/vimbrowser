@@ -37,7 +37,6 @@ class OfflineContentProvider {
   using SingleItemCallback =
       base::OnceCallback<void(const std::optional<OfflineItem>&)>;
   using RenameCallback = base::OnceCallback<void(RenameResult)>;
-  using DownloadRenameCallback = base::OnceCallback<RenameCallback>;
 
   // Used by GetVisualsForItem to specify which visuals are needed.
   struct GetVisualsOptions {

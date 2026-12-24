@@ -102,12 +102,6 @@ std::ostream& operator<<(std::ostream& os, SqliteResultCode sqlite_result_code);
 COMPONENT_EXPORT(SQL)
 std::ostream& operator<<(std::ostream& os, SqliteErrorCode sqlite_error_code);
 
-// Called by unit tests.
-//
-// DCHECKs the representation invariants of the mapping table used to convert
-// SQLite result codes to logging-friendly values.
-COMPONENT_EXPORT(SQL) void CheckSqliteLoggedResultCodeForTesting();
-
 }  // namespace sql
 
 #endif  // SQL_SQLITE_RESULT_CODE_H_

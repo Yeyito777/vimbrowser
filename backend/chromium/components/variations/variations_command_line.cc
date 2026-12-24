@@ -119,20 +119,6 @@ VariationsCommandLine VariationsCommandLine::GetForCurrentProcess() {
   return result;
 }
 
-VariationsCommandLine VariationsCommandLine::GetForCommandLine(
-    const base::CommandLine& command_line) {
-  VariationsCommandLine result;
-  result.field_trial_states =
-      command_line.GetSwitchValueASCII(::switches::kForceFieldTrials);
-  result.field_trial_params =
-      command_line.GetSwitchValueASCII(switches::kForceFieldTrialParams);
-  result.enable_features =
-      command_line.GetSwitchValueASCII(::switches::kEnableFeatures);
-  result.disable_features =
-      command_line.GetSwitchValueASCII(::switches::kDisableFeatures);
-  return result;
-}
-
 std::string VariationsCommandLine::ToString() const {
   std::string output;
   output.append(
@@ -162,17 +148,6 @@ void VariationsCommandLine::ApplyToCommandLine(
     command_line.AppendSwitchASCII(::switches::kDisableFeatures,
                                    disable_features);
   }
-}
-
-void VariationsCommandLine::ApplyToFeatureAndFieldTrialList(
-    base::FeatureList* feature_list) const {
-  if (!field_trial_params.empty()) {
-    variations::AssociateParamsFromString(field_trial_params);
-  }
-  if (!field_trial_states.empty()) {
-    base::FieldTrialList::CreateTrialsFromString(field_trial_states);
-  }
-  feature_list->InitFromCommandLine(enable_features, disable_features);
 }
 
 std::optional<VariationsCommandLine> VariationsCommandLine::ReadFromFile(

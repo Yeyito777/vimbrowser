@@ -47,9 +47,6 @@ class COMPONENT_EXPORT(STORAGE_COMMON) VirtualPath {
   static std::vector<base::FilePath::StringType> GetComponents(
       const base::FilePath& path);
 
-  static std::vector<std::string> GetComponentsUTF8Unsafe(
-      const base::FilePath& path);
-
   // Returns a path name ensuring that it begins with kRoot and all path
   // separators are forward slashes /.
   static base::FilePath::StringType GetNormalizedFilePath(

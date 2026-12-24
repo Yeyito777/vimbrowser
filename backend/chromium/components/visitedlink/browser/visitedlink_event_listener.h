@@ -54,10 +54,6 @@ class VisitedLinkEventListener
   void Reset(bool invalidate_hashes) override;
   void UpdateOriginSalts() override;
 
-  // Sets a custom timer to use for coalescing events for testing.
-  // |coalesce_timer_override| must outlive this.
-  void SetCoalesceTimerForTest(base::OneShotTimer* coalesce_timer_override);
-
   // content::RenderProcessHostCreationObserver:
   void OnRenderProcessHostCreated(content::RenderProcessHost* rph) override;
 

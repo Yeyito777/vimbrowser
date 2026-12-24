@@ -43,9 +43,6 @@ class SecurityInterstitialPage {
   // Called when the interstitial is committed.
   void OnInterstitialShown();
 
-  // Prevents creating the actual interstitial view for testing.
-  void DontCreateViewForTesting();
-
   // Returns the HTML for the error page.
   virtual std::string GetHTMLContents();
 

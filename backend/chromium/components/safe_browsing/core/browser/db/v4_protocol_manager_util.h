@@ -36,13 +36,6 @@ struct V4ProtocolConfig;
 // hash).
 using PrefixSize = size_t;
 
-// The minimum expected size (in bytes) of a hash-prefix.
-const PrefixSize kMinHashPrefixLength = 4;
-
-// The maximum expected size (in bytes) of a hash-prefix. This represents the
-// length of a SHA256 hash.
-const PrefixSize kMaxHashPrefixLength = 32;
-
 // A hash prefix sent by the SafeBrowsing PVer4 service.
 using HashPrefixStr = std::string;
 
@@ -51,16 +44,6 @@ using FullHashStr = HashPrefixStr;
 
 using ListUpdateRequest = FetchThreatListUpdatesRequest::ListUpdateRequest;
 using ListUpdateResponse = FetchThreatListUpdatesResponse::ListUpdateResponse;
-
-void SetSbV4UrlPrefixForTesting(const char* url_prefix);
-
-// Returns the URL to use for sending threat reports and other Safe Browsing
-// hits back to Safe Browsing service.
-std::string GetReportUrl(
-    const V4ProtocolConfig& config,
-    const std::string& method,
-    const ExtendedReportingLevel* reporting_level = nullptr,
-    const bool is_enhanced_protection = false);
 
 // Used to specify the type of check to perform in CheckBrowseUrl function.
 enum class CheckBrowseUrlType {
@@ -174,10 +157,6 @@ enum class SBThreatType {
 
 using SBThreatTypeSet = base::flat_set<SBThreatType>;
 
-// Return true if |set| only contains types that are valid for CheckBrowseUrl().
-// Intended for use in DCHECK().
-bool SBThreatTypeSetIsValidForCheckBrowseUrl(const SBThreatTypeSet& set);
-
 // Shorthand for creating an SBThreatTypeSet from a list of SBThreatTypes. Use
 // like CreateSBThreatTypeSet({SB_THREAT_TYPE_URL_PHISHING,
 //                             SB_THREAT_TYPE_URL_MALWARE})
@@ -218,21 +197,7 @@ class ListIdentifier {
 std::ostream& operator<<(std::ostream& os, const ListIdentifier& id);
 
 PlatformType GetCurrentPlatformType();
-ListIdentifier GetChromeExtMalwareId();
 ListIdentifier GetChromeUrlApiId();
-ListIdentifier GetUrlBillingId();
-ListIdentifier GetUrlCsdDownloadAllowlistId();
-ListIdentifier GetUrlCsdAllowlistId();
-ListIdentifier GetUrlHighConfidenceAllowlistId();
-ListIdentifier GetUrlMalBinId();
-ListIdentifier GetUrlMalwareId();
-ListIdentifier GetUrlSocEngId();
-ListIdentifier GetUrlSubresourceFilterId();
-ListIdentifier GetUrlSuspiciousSiteId();
-ListIdentifier GetUrlUwsId();
-
-// Returns the basename of the store file, without the ".store" extension.
-std::string GetUmaSuffixForStore(const base::FilePath& file_path);
 
 // Represents the state of each store.
 using StoreStateMap = std::unordered_map<ListIdentifier, std::string>;
@@ -328,26 +293,9 @@ class V4ProtocolManagerUtil {
                                           const std::string& query,
                                           std::vector<std::string>* paths);
 
-  // Given a URL, returns all the patterns we need to check.
-  static void GeneratePatternsToCheck(const GURL& url,
-                                      std::vector<std::string>* urls);
-
   // Returns a FullHashStr for the basic host+path pattern for a given URL after
   // canonicalization. Not intended for general use.
   static FullHashStr GetFullHash(const GURL& url);
-
-  // Generates a Pver4 request URL and sets the appropriate header values.
-  // |request_base64| is the serialized request protocol buffer encoded in
-  // base 64.
-  // |method_name| is the name of the method to call, as specified in the proto,
-  // |config| is an instance of V4ProtocolConfig that stores the client config,
-  // |gurl| is set to the value of the PVer4 request URL,
-  // |headers| is populated with the appropriate header values.
-  static void GetRequestUrlAndHeaders(const std::string& request_base64,
-                                      const std::string& method_name,
-                                      const V4ProtocolConfig& config,
-                                      GURL* gurl,
-                                      net::HttpRequestHeaders* headers);
 
   // Worker function for calculating the backoff times.
   // |multiplier| is doubled for each consecutive error after the
@@ -357,28 +305,8 @@ class V4ProtocolManagerUtil {
   static base::TimeDelta GetNextBackOffInterval(size_t* error_count,
                                                 size_t* multiplier);
 
-  // Generate the set of FullHashes to check for |url|.
-  static void UrlToFullHashes(const GURL& url,
-                              std::vector<FullHashStr>* full_hashes);
-
-  static bool FullHashToHashPrefix(const FullHashStr& full_hash,
-                                   PrefixSize prefix_size,
-                                   HashPrefixStr* hash_prefix);
-
-  static bool FullHashToSmallestHashPrefix(const FullHashStr& full_hash,
-                                           HashPrefixStr* hash_prefix);
-
   static bool FullHashMatchesHashPrefix(const FullHashStr& full_hash,
                                         const HashPrefixStr& hash_prefix);
-
-  static void SetClientInfoFromConfig(ClientInfo* client_info,
-                                      const V4ProtocolConfig& config);
-
-  // Stores the client state values for each of the lists in |store_state_map|
-  // into |list_client_states|.
-  static void GetListClientStatesFromStoreStateMap(
-      const std::unique_ptr<StoreStateMap>& store_state_map,
-      std::vector<std::string>* list_client_states);
 
  private:
   V4ProtocolManagerUtil() = default;
@@ -388,26 +316,6 @@ class V4ProtocolManagerUtil {
                            TestGetRequestUrlAndUpdateHeaders);
   FRIEND_TEST_ALL_PREFIXES(V4ProtocolManagerUtilTest, UrlParsing);
   FRIEND_TEST_ALL_PREFIXES(V4ProtocolManagerUtilTest, CanonicalizeUrl);
-
-  // Composes a URL using |prefix|, |method| (e.g.: encodedFullHashes).
-  // |request_base64|, |client_id|, |version| and |key_param|. |prefix|
-  // should contain the entire url prefix including scheme, host and path.
-  static std::string ComposeUrl(const std::string& prefix,
-                                const std::string& method,
-                                const std::string& request_base64,
-                                const std::string& key_param);
-
-  // Sets the HTTP headers expected by a standard PVer4 request.
-  static void UpdateHeaders(net::HttpRequestHeaders* headers);
-
-  // Given a URL, returns all the hosts we need to check.  They are returned
-  // in order of size (i.e. b.c is first, then a.b.c).
-  static void GenerateHostsToCheck(const GURL& url,
-                                   std::vector<std::string>* hosts);
-
-  // Given a URL, returns all the paths we need to check.
-  static void GeneratePathsToCheck(const GURL& url,
-                                   std::vector<std::string>* paths);
 
   static std::string RemoveConsecutiveChars(std::string_view str, const char c);
 };

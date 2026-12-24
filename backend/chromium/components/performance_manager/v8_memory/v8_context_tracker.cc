@@ -79,11 +79,6 @@ V8ContextTracker::GetExecutionContextState(
   return data_store_->Get(token);
 }
 
-const V8ContextTracker::V8ContextState* V8ContextTracker::GetV8ContextState(
-    const blink::V8ContextToken& token) const {
-  return data_store_->Get(token);
-}
-
 void V8ContextTracker::OnV8ContextCreated(
     base::PassKey<ProcessNodeImpl> key,
     ProcessNodeImpl* process_node,
@@ -247,26 +242,8 @@ void V8ContextTracker::OnRemoteIframeAttachedForTesting(
                              std::move(iframe_attribution_data));
 }
 
-void V8ContextTracker::OnRemoteIframeDetachedForTesting(
-    FrameNodeImpl* parent_frame_node,
-    const blink::RemoteFrameToken& remote_frame_token) {
-  OnRemoteIframeDetachedImpl(parent_frame_node, remote_frame_token);
-}
-
 size_t V8ContextTracker::GetExecutionContextCountForTesting() const {
   return data_store_->GetExecutionContextDataCount();
-}
-
-size_t V8ContextTracker::GetV8ContextCountForTesting() const {
-  return data_store_->GetV8ContextDataCount();
-}
-
-size_t V8ContextTracker::GetDestroyedExecutionContextCountForTesting() const {
-  return data_store_->GetDestroyedExecutionContextDataCount();
-}
-
-size_t V8ContextTracker::GetDetachedV8ContextCountForTesting() const {
-  return data_store_->GetDetachedV8ContextDataCount();
 }
 
 void V8ContextTracker::OnBeforeExecutionContextRemoved(

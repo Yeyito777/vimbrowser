@@ -34,20 +34,6 @@ void GamepadDataFetcherManager::AddFactory(GamepadDataFetcherFactory* factory) {
   }
 }
 
-void GamepadDataFetcherManager::RemoveSourceFactory(GamepadSource source) {
-  if (provider_)
-    provider_->RemoveSourceGamepadDataFetcher(source);
-
-  for (auto it = factories_.begin(); it != factories_.end();) {
-    if ((*it)->source() == source) {
-      delete (*it);
-      it = factories_.erase(it);
-    } else {
-      ++it;
-    }
-  }
-}
-
 void GamepadDataFetcherManager::InitializeProvider(GamepadProvider* provider) {
   DCHECK(!provider_);
 

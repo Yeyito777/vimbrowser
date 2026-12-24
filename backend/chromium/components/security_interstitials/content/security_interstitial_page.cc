@@ -58,10 +58,6 @@ void SecurityInterstitialPage::OnInterstitialShown() {
   }
 }
 
-void SecurityInterstitialPage::DontCreateViewForTesting() {
-  create_view_ = false;
-}
-
 bool SecurityInterstitialPage::ShouldDisplayURL() const {
   return true;
 }

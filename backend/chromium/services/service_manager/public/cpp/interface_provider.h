@@ -83,9 +83,6 @@ class SERVICE_MANAGER_PUBLIC_CPP_EXPORT InterfaceProvider {
   // Binds this InterfaceProvider to an actual mojom::InterfaceProvider pipe.
   void Bind(mojo::PendingRemote<mojom::InterfaceProvider> interface_provider);
 
-  // Sets a closure to be run when the remote InterfaceProvider pipe is closed.
-  void SetConnectionLostClosure(base::OnceClosure connection_lost_closure);
-
   base::WeakPtr<InterfaceProvider> GetWeakPtr();
 
   // Binds a passed in pending receiver to an implementation of the interface in

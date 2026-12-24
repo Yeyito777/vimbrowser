@@ -425,9 +425,4 @@ WifiDataProviderLinux::CreatePollingPolicy() {
       kNoWifiPollingIntervalMilliseconds>>();
 }
 
-std::unique_ptr<WifiDataProviderCommon::WlanApiInterface>
-WifiDataProviderLinux::CreateWlanApiForTesting(scoped_refptr<dbus::Bus> bus) {
-  return std::make_unique<NetworkManagerWlanApi>(bus);
-}
-
 }  // namespace device

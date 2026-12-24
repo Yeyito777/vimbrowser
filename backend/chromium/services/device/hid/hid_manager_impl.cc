@@ -44,11 +44,6 @@ void HidManagerImpl::SetHidServiceForTesting(
   GetHidService() = std::move(hid_service);
 }
 
-// static
-bool HidManagerImpl::IsHidServiceTesting() {
-  return GetHidService() != nullptr;
-}
-
 void HidManagerImpl::AddReceiver(
     mojo::PendingReceiver<mojom::HidManager> receiver) {
   receivers_.Add(this, std::move(receiver));

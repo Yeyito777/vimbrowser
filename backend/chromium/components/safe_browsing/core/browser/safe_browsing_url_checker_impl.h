@@ -15,7 +15,6 @@
 #include "components/safe_browsing/core/browser/db/database_manager.h"
 #include "components/safe_browsing/core/browser/hashprefix_realtime/hash_realtime_service.h"
 #include "components/safe_browsing/core/browser/referring_app_info.h"
-#include "components/safe_browsing/core/browser/safe_browsing_lookup_mechanism_runner.h"
 #include "components/safe_browsing/core/browser/url_checker_delegate.h"
 #include "components/safe_browsing/core/common/hashprefix_realtime/hash_realtime_utils.h"
 #include "components/safe_browsing/core/common/proto/realtimeapi.pb.h"
@@ -164,9 +163,6 @@ class SafeBrowsingUrlCheckerImpl : public mojom::SafeBrowsingUrlChecker {
    private:
     // Used in the mojo interface case.
     CheckUrlCallback callback_;
-
-    // Used in the native call case.
-    NativeCheckUrlCallback native_callback_;
   };
 
   struct KickOffLookupMechanismResult {
@@ -285,8 +281,6 @@ class SafeBrowsingUrlCheckerImpl : public mojom::SafeBrowsingUrlChecker {
   const security_interstitials::UnsafeResource::RenderProcessId
       render_process_id_ =
           security_interstitials::UnsafeResource::kNoRenderProcessId;
-  const security_interstitials::UnsafeResource::RenderFrameToken
-      render_frame_token_;
   const security_interstitials::UnsafeResource::FrameTreeNodeId
       frame_tree_node_id_ =
           security_interstitials::UnsafeResource::kNoFrameTreeNodeId;
@@ -321,19 +315,6 @@ class SafeBrowsingUrlCheckerImpl : public mojom::SafeBrowsingUrlChecker {
 
   // The task runner for the UI thread.
   scoped_refptr<base::SequencedTaskRunner> ui_task_runner_;
-
-  // This object is used to perform real time url check. Can only be accessed in
-  // UI thread.
-  base::WeakPtr<RealTimeUrlLookupServiceBase> url_lookup_service_on_ui_;
-
-  // This object is used to perform the hash-prefix real-time lookup. It can
-  // only be accessed on the UI thread.
-  base::WeakPtr<HashRealTimeService> hash_realtime_service_on_ui_;
-
-  // This is created when a specific mechanism check needs to be run, and is
-  // destroyed once the check completes. This handles running the check and
-  // responding back to this class once the check is complete or has timed out.
-  std::unique_ptr<SafeBrowsingLookupMechanismRunner> lookup_mechanism_runner_;
 
   // What kind of hash-prefix real-time lookup is enabled for this request, if
   // any.

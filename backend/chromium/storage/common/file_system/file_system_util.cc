@@ -104,17 +104,6 @@ std::vector<base::FilePath::StringType> VirtualPath::GetComponents(
   return components;
 }
 
-std::vector<std::string> VirtualPath::GetComponentsUTF8Unsafe(
-    const base::FilePath& path) {
-  std::vector<base::FilePath::StringType> stringtype_components =
-      VirtualPath::GetComponents(path);
-  std::vector<std::string> components;
-  components.reserve(stringtype_components.size());
-  for (const auto& component : stringtype_components)
-    components.push_back(base::FilePath(component).AsUTF8Unsafe());
-  return components;
-}
-
 base::FilePath::StringType VirtualPath::GetNormalizedFilePath(
     const base::FilePath& path) {
   base::FilePath::StringType normalized_path = path.value();

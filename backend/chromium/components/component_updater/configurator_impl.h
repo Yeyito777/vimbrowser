@@ -72,12 +72,6 @@ class ConfiguratorImpl {
   // download urls are returned.
   std::string GetDownloadPreference() const;
 
-  // True means that this client can handle delta updates.
-  bool EnabledDeltas() const;
-
-  // True is the component updates are enabled.
-  bool EnabledComponentUpdates() const;
-
   // True means that the background downloader can be used for downloading
   // non on-demand components.
   bool EnabledBackgroundDownloader() const;

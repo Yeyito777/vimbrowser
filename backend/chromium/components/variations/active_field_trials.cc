@@ -126,15 +126,4 @@ void GetFieldTrialActiveGroupIdsAsStrings(
   AppendActiveGroupIdsAsStrings(name_group_ids, output);
 }
 
-namespace test {
-
-void TestGetFieldTrialActiveGroupIds(
-    std::string_view suffix,
-    const base::FieldTrial::ActiveGroups& active_groups,
-    std::vector<ActiveGroupId>* name_group_ids) {
-  GetFieldTrialActiveGroupIdsForActiveGroups(suffix, active_groups,
-                                             name_group_ids);
-}
-
-}  // namespace test
 }  // namespace variations

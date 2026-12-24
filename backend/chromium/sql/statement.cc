@@ -461,18 +461,6 @@ void Statement::BindBlob(int param_index, base::span<const uint8_t> blob) {
   BindBlob(param_index, base::MakeRefCounted<base::RefCountedBytes>(blob));
 }
 
-void Statement::BindBlobForStreaming(int param_index, uint64_t size) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!is_valid()) {
-    return;
-  }
-
-  // SQLite param indexes start at 1.
-  CHECK_EQ(SQLITE_OK, sqlite3_bind_zeroblob(ref_->stmt(), param_index + 1,
-                                            base::checked_cast<int>(size)));
-}
-
 int Statement::ColumnCount() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -578,17 +566,6 @@ base::span<const uint8_t> Statement::ColumnBlob(int column_index) {
 
 std::string Statement::ColumnBlobAsString(int column_index) {
   return std::string(base::as_string_view(ColumnBlob(column_index)));
-}
-
-std::optional<std::u16string> Statement::ColumnBlobAsString16(
-    int column_index) {
-  base::span<const uint8_t> bytes = ColumnBlob(column_index);
-  if (bytes.size() % 2 != 0) {
-    return std::nullopt;
-  }
-  std::u16string result(bytes.size() / 2, 0);
-  base::as_writable_byte_span(result).copy_from_nonoverlapping(bytes);
-  return result;
 }
 
 std::vector<uint8_t> Statement::ColumnBlobAsVector(int column_index) {

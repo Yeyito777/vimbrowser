@@ -13,16 +13,6 @@ class WebContents;
 
 namespace webapps {
 
-// A Java counterpart will be generated for this enum.
-// GENERATED_JAVA_ENUM_PACKAGE: org.chromium.components.webapps
-enum class InstallTrigger {
-  AMBIENT_BADGE,
-  API,
-  AUTOMATIC_PROMPT,
-  MENU,
-  CREATE_SHORTCUT,
-};
-
 // Sources for triggering webapp installation. Each install source must map to
 // one web_app::Source::Type that is calculated in the method
 // `web_app::ConvertExternalInstallSourceToSource`.

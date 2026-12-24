@@ -169,31 +169,8 @@ class CookieSettingsBase {
   static bool IsAnyTpcdMetadataAllowMechanism(
       const ThirdPartyCookieAllowMechanism& mechanism);
 
-  // Returns true if the allow mechanism corresponds to the 1P (AKA First Party,
-  // Top-level) DT (Deprecation Trial).
-  static bool Is1PDtRelatedAllowMechanism(
-      const ThirdPartyCookieAllowMechanism& mechanism);
-
   static ThirdPartyCookieAllowMechanism TpcdMetadataSourceToAllowMechanism(
       const mojom::TpcdMetadataRuleSource& source);
-
-  // MetadataSourceType exposes 3PCD metadata rule sources in UKM. It should
-  // match FirstPartyMetadataSource in tools/metrics/histograms/enums.xml.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class MetadataSourceType {
-    None = 0,
-    FirstPartyDt = 1,
-    ThirdPartyDt = 2,
-    CriticalSector = 3,
-    CriticalSectorTld = 4,
-    Cuj = 5,
-    OtherMetadata = 6,
-    Heuristics = 7,
-  };
-
-  static MetadataSourceType AllowMechanismToMetadataSourceType(
-      const ThirdPartyCookieAllowMechanism& allow_mechanism);
 
   class CookieSettingWithMetadata {
    public:

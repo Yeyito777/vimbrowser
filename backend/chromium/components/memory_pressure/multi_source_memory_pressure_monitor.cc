@@ -84,12 +84,4 @@ void MultiSourceMemoryPressureMonitor::SetSystemEvaluator(
   system_evaluator_ = std::move(evaluator);
 }
 
-void MultiSourceMemoryPressureMonitor::SetDispatchCallbackForTesting(
-    const DispatchCallback& callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Must be called before `Start()`.
-  DCHECK(!system_evaluator_);
-  dispatch_callback_ = callback;
-}
-
 }  // namespace memory_pressure

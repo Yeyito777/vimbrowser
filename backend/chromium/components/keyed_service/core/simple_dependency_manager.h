@@ -20,10 +20,6 @@ class KEYED_SERVICE_EXPORT SimpleDependencyManager : public DependencyManager {
   SimpleDependencyManager(const SimpleDependencyManager&) = delete;
   SimpleDependencyManager& operator=(const SimpleDependencyManager&) = delete;
 
-  // Called by each owners of SimpleFactoryKey before it is destroyed in order
-  // to destroy all services associated with |key|.
-  void DestroyKeyedServices(SimpleFactoryKey* key);
-
   static SimpleDependencyManager* GetInstance();
 
   // Registers profile-specific preferences for all services via |registry|.
@@ -34,11 +30,6 @@ class KEYED_SERVICE_EXPORT SimpleDependencyManager : public DependencyManager {
 
   // Create services for key.
   void CreateServices(SimpleFactoryKey* key);
-
-  // Create services for test key - these contexts will not create
-  // services for any SimpleKeyedBaseFactories that return true from
-  // ServiceIsNULLWhileTesting().
-  void CreateServicesForTest(SimpleFactoryKey* key);
 
   // Marks |context| as live (i.e., not stale).  This method can be called as a
   // safeguard against |AssertContextWasntDestroyed()| checks going off due to

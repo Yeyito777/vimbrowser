@@ -163,15 +163,6 @@ bool OriginTrialPolicyImpl::SetDisabledTokens(
   return true;
 }
 
-void OriginTrialPolicyImpl::SetAllowOnlyDeprecationTrials(
-    bool allow_only_deprecation_trials) {
-  allow_only_deprecation_trials_ = allow_only_deprecation_trials;
-}
-
-bool OriginTrialPolicyImpl::GetAllowOnlyDeprecationTrials() const {
-  return allow_only_deprecation_trials_;
-}
-
 const std::set<std::string>*
 OriginTrialPolicyImpl::GetDisabledTokensForTesting() const {
   return &disabled_tokens_;

@@ -44,9 +44,6 @@ std::optional<ActionType> NameToActionType(const std::string& name);
 // `clear_*` action name.
 std::string GetActionBrowsingDataTypeName(const std::string& action);
 
-// Returns the ActionTypes based on the IdleTimeoutActions pref value.
-std::vector<ActionType> GetActionTypesFromPrefs(PrefService* prefs);
-
 }  // namespace enterprise_idle
 
 #endif  // COMPONENTS_ENTERPRISE_IDLE_ACTION_TYPE_H_

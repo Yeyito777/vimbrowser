@@ -24,8 +24,6 @@ namespace dbus_utils {
 
 // The result of a signal callback.
 template <typename... Args>
-using ConnectToSignalResult =
-    base::expected<std::tuple<Args...>, MessageFormatError>;
 
 // The result of a signal callback, with the signature specified as a literal.
 template <SignatureLiteral ArgsSignature>

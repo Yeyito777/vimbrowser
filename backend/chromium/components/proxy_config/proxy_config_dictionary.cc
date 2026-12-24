@@ -72,10 +72,6 @@ bool ProxyConfigDictionary::GetBypassList(std::string* out) const {
   return GetString(kProxyBypassList, out);
 }
 
-bool ProxyConfigDictionary::HasBypassList() const {
-  return dict_.Find(kProxyBypassList);
-}
-
 const base::DictValue& ProxyConfigDictionary::GetDictionary() const {
   return dict_;
 }
@@ -136,24 +132,6 @@ base::DictValue ProxyConfigDictionary::CreateDictionary(
   if (!bypass_list.empty())
     dict.Set(kProxyBypassList, base::Value(bypass_list));
   return dict;
-}
-
-// static
-void ProxyConfigDictionary::EncodeAndAppendProxyServer(
-    const std::string& url_scheme,
-    const net::ProxyServer& server,
-    std::string* spec) {
-  if (!server.is_valid())
-    return;
-
-  if (!spec->empty())
-    *spec += ';';
-
-  if (!url_scheme.empty()) {
-    *spec += url_scheme;
-    *spec += "=";
-  }
-  *spec += net::ProxyServerToProxyUri(server);
 }
 
 bool ProxyConfigDictionary::GetString(const char* key, std::string* out) const {

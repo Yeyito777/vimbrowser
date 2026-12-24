@@ -36,10 +36,6 @@ class SafeSearchService : public KeyedService {
   // synchronously.
   bool CheckSafeSearchURL(const GURL& url, CheckSafeSearchCallback callback);
 
-  // Creates a SafeSearch URLChecker using a given URLLoaderFactory for testing.
-  void SetSafeSearchURLCheckerForTest(
-      std::unique_ptr<safe_search_api::URLChecker> safe_search_url_checker);
-
  private:
   const raw_ptr<content::BrowserContext> browser_context_;
   std::unique_ptr<safe_search_api::URLChecker> safe_search_url_checker_;

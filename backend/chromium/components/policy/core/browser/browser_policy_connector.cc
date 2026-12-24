@@ -115,12 +115,6 @@ void BrowserPolicyConnector::SetPolicyProviderForTesting(
   g_testing_provider = provider;
 }
 
-// static
-void BrowserPolicyConnector::SetPolicyServiceForTesting(
-    PolicyService* policy_service) {
-  g_testing_policy_service = policy_service;
-}
-
 void BrowserPolicyConnector::NotifyWhenResourceBundleReady(
     base::OnceClosure closure) {
   DCHECK(!ui::ResourceBundle::HasSharedInstance());

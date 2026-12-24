@@ -47,11 +47,9 @@ regressions. 3 steps:
     my_param = base::FeatureParam<int>(&kMyFeature, "my_param", 0).Get();
   }
 
-
 (2) Use the config:
 
   int x = omnibox_feature_configs::MyFeature::Get().my_param;
-
 
 (3) Override the config in tests:
 
@@ -213,13 +211,6 @@ struct ContextualSearch : Config<ContextualSearch> {
   DECLARE_FEATURE(kOpenLensActionUITweaks);
   DECLARE_FEATURE(kSuggestionsFulfilledByLensSupported);
   DECLARE_FEATURE(kLoadingSuggestionsAnimation);
-
-  // Whether to use contextual search features, for example the lens action.
-  bool IsContextualSearchEnabled() const;
-
-  // Whether to enable prefetching to support this feature's synchronous
-  // match production requirement.
-  bool IsEnabledWithPrefetch() const;
 
   // Whether to make contextual suggestions exclusive; that is, remove
   // other kinds of zero suggest matches when there are any contextual
@@ -507,10 +498,6 @@ struct SearchAggregatorProvider : Config<SearchAggregatorProvider> {
   FRIEND_TEST_ALL_PREFIXES(::EnterpriseSearchManagerProviderInjectionTest,
                            Verify);
 
-  bool AreMockEnginesValid() const;
-  std::vector<base::Value> CreateMockSearchEngines() const;
-  base::DictValue CreateMockSearchAggregator(bool featured_by_policy) const;
-
   // The search engine name, shown in the Omnibox.
   std::string name;
   // The shortcut the user enters to trigger the search.
@@ -581,8 +568,6 @@ struct OmniboxUrlSuggestionsOnFocus : Config<OmniboxUrlSuggestionsOnFocus> {
   int prefetch_most_visited_sites_delay_ms;
   // Max number of URLs that will be requested from history.
   size_t max_requested_urls_from_history;
-
-  bool MostVisitedPrefetchingEnabled() const;
 };
 
 // Enables the HaTS for On-Focus ZPS so that it may show up for a user.

@@ -245,12 +245,6 @@ bool HidBlocklist::IsKnownSecurityKey(uint16_t vendor_id, uint16_t product_id) {
                                VendorProduct{vendor_id, product_id});
 }
 
-// static
-base::span<const HidBlocklist::VendorProduct>
-HidBlocklist::GetKnownSecurityKeysForTesting() {
-  return kKnownSecurityKeys;
-}
-
 HidBlocklist::HidBlocklist() {
 #if DCHECK_IS_ON()
   for (const auto& entry : kStaticEntries)

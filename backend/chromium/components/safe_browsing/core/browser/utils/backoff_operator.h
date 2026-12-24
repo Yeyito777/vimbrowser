@@ -54,37 +54,6 @@ class BackoffOperator {
 
   // Resets the error count and ends backoff mode.
   void ResetFailures();
-
-  // Count of consecutive failures to complete requests. When it reaches
-  // |max_backoff_reset_duration_in_seconds_|, we enter the backoff mode. It
-  // gets reset when we complete a request successfully or when the backoff
-  // reset timer fires.
-  size_t consecutive_failures_ = 0;
-
-  // If true, represents that one or more requests did complete successfully
-  // since the last backoff, or backoff mode was never enabled. If false and
-  // backoff mode is re-enabled, the backoff duration is increased exponentially
-  // (capped at |max_backoff_reset_duration_in_seconds_|).
-  bool did_successful_request_since_last_backoff_ = true;
-
-  // The current duration of backoff. Increases exponentially until it reaches
-  // |max_backoff_reset_duration_in_seconds_|.
-  size_t next_backoff_duration_secs_ = 0;
-
-  // If this timer is running, backoff is in effect.
-  base::OneShotTimer backoff_timer_;
-
-  // The last time when |backoff_timer_| starts to run.
-  base::Time last_backoff_start_time_;
-
-  // The number of consecutive failures that trigger backoff mode.
-  size_t num_failures_to_enforce_backoff_;
-
-  // The initial and minimum backoff mode duration.
-  size_t min_backoff_reset_duration_in_seconds_;
-
-  // The maximum duration that backoff mode can last.
-  size_t max_backoff_reset_duration_in_seconds_;
 };
 
 }  // namespace safe_browsing

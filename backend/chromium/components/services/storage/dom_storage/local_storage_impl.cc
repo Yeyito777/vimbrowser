@@ -426,16 +426,6 @@ void LocalStorageImpl::SetDatabaseOpenCallbackForTesting(
   RunWhenConnected(std::move(callback));
 }
 
-void LocalStorageImpl::OverrideDeleteStaleStorageAreasDelayForTesting(
-    const base::TimeDelta& delay) {
-  delete_stale_storage_areas_delay_ = delay;
-}
-
-void LocalStorageImpl::ForceFakeOpenStorageAreaForTesting(
-    const blink::StorageKey& storage_key) {
-  areas_[storage_key] = std::make_unique<StorageAreaHolder>(this, storage_key);
-}
-
 LocalStorageImpl::~LocalStorageImpl() {
   ShutDown();
   base::trace_event::MemoryDumpManager::GetInstance()->UnregisterDumpProvider(

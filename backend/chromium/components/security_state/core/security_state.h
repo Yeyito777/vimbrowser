@@ -77,18 +77,6 @@ enum SecurityLevel {
   SECURITY_LEVEL_COUNT
 };
 
-// The ContentStatus enum is used to describe content on the page that
-// has significantly different security properties than the main page
-// load. Content can be passive content that is displayed (such as
-// images) or active content that is run (such as scripts or iframes).
-enum ContentStatus {
-  CONTENT_STATUS_UNKNOWN,
-  CONTENT_STATUS_NONE,
-  CONTENT_STATUS_DISPLAYED,
-  CONTENT_STATUS_RAN,
-  CONTENT_STATUS_DISPLAYED_AND_RAN,
-};
-
 // Describes whether the page contains malicious resources such as
 // malware or phishing attacks.
 //
@@ -234,16 +222,9 @@ bool HasMajorCertificateError(
 // Returns true for a valid |url| with a cryptographic scheme, e.g., HTTPS, WSS.
 bool IsSchemeCryptographic(const GURL& url);
 
-// Returns true for a valid |url| with localhost or file:// scheme origin.
-bool IsOriginLocalhostOrFile(const GURL& url);
-
 // Returns true if the page has a valid SSL certificate. Only SECURE is
 // considered valid.
 bool IsSslCertificateValid(security_state::SecurityLevel security_level);
-
-// Returns the given prefix suffixed with a dot and the current security level.
-std::string GetSecurityLevelHistogramName(
-    const std::string& prefix, security_state::SecurityLevel level);
 
 // Returns the given prefix suffixed with a dot and the given Safety Tip status.
 std::string GetSafetyTipHistogramName(const std::string& prefix,

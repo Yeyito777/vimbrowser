@@ -152,9 +152,6 @@ class COMPONENT_EXPORT(PERSISTENT_CACHE) PersistentCacheCollection {
   // lower-case letters, and select punctuation.
   static base::FilePath BaseNameFromCacheId(const std::string& cache_id);
 
-  // Returns a string holding all valid characters for a cache id.
-  static std::string GetAllAllowedCharactersInCacheIds();
-
   // Must outlive `persistent_caches_`.
   BackendStorage backend_storage_ GUARDED_BY_CONTEXT(sequence_checker_);
 

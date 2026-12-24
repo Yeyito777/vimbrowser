@@ -38,7 +38,6 @@ using VarDict = Dict<dbus_utils::Variant>;
 
 using internal::SystemdUnitCallback;
 using internal::SystemdUnitStatus;
-using SystemdUnitCallbacks = std::vector<SystemdUnitCallback>;
 
 namespace {
 

@@ -208,12 +208,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
   // a message loop. `callback` is invoked on the caller thread.
   void ResolveURL(const FileSystemURL& url, ResolveURLCallback callback);
 
-  // Deletes the filesystem for the given `storage_key` and `type`. This should
-  // be called on the IO thread.
-  void DeleteFileSystem(const blink::StorageKey& storage_key,
-                        FileSystemType type,
-                        StatusCallback callback);
-
   // Creates new FileStreamReader instance to read a file pointed by the given
   // filesystem URL `url` starting from `offset`. `expected_modification_time`
   // specifies the expected last modification if the value is non-null, the
@@ -335,9 +329,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
                                       const GURL& filesystem_root,
                                       const std::string& filesystem_name,
                                       base::File::Error error);
-  void OnGetBucketForDeleteFileSystem(FileSystemType type,
-                                      StatusCallback callback,
-                                      QuotaErrorOr<BucketInfo> result);
   // OnGetOrCreateBucket is the callback for calling
   // QuotaManagerProxy::GetOrCreateDefault.
   void OnGetOrCreateBucket(const blink::StorageKey& storage_key,

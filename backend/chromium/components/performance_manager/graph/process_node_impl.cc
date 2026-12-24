@@ -264,13 +264,6 @@ ProcessNode::NodeSetView<FrameNodeImpl*> ProcessNodeImpl::frame_nodes() const {
   return NodeSetView<FrameNodeImpl*>(frame_nodes_);
 }
 
-ProcessNode::NodeSetView<WorkerNodeImpl*> ProcessNodeImpl::worker_nodes()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  return NodeSetView<WorkerNodeImpl*>(worker_nodes_);
-}
-
 perfetto::Track ProcessNodeImpl::tracing_track() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return tracing_track_;

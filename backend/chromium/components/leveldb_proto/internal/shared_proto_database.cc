@@ -83,21 +83,6 @@ SharedProtoDatabase::SharedProtoDatabase(const std::string& client_db_id,
   DETACH_FROM_SEQUENCE(on_task_runner_);
 }
 
-// All init functionality runs on the same SequencedTaskRunner, so any caller of
-// this after a database Init will receive the correct status of the database.
-// PostTaskAndReply is used to ensure that we call the Init callback on its
-// original calling thread.
-void SharedProtoDatabase::GetDatabaseInitStatusAsync(
-    const std::string& client_db_id,
-    Callbacks::InitStatusCallback callback) {
-  DCHECK(base::SequencedTaskRunner::HasCurrentDefault());
-  task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&SharedProtoDatabase::RunInitCallback, this,
-                     std::move(callback),
-                     base::SequencedTaskRunner::GetCurrentDefault()));
-}
-
 void SharedProtoDatabase::RunInitCallback(
     Callbacks::InitStatusCallback callback,
     scoped_refptr<base::SequencedTaskRunner> callback_task_runner) {
@@ -572,23 +557,6 @@ void SharedProtoDatabase::GetClientAsync(
                      std::move(current_task_runner)));
 }
 
-// TODO(thildebr): Need to pass the client name into this call as well, and use
-// it with the pending requests too so we can clean up the database.
-std::unique_ptr<SharedProtoDatabaseClient>
-SharedProtoDatabase::GetClientForTesting(ProtoDbType db_type,
-                                         bool create_if_missing,
-                                         SharedClientInitCallback callback) {
-  DCHECK(base::SequencedTaskRunner::HasCurrentDefault());
-  auto current_task_runner = base::SequencedTaskRunner::GetCurrentDefault();
-  auto client = GetClientInternal(db_type);
-  task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&SharedProtoDatabase::Init, this, create_if_missing,
-                     client->client_db_id(), std::move(callback),
-                     std::move(current_task_runner)));
-  return client;
-}
-
 std::unique_ptr<SharedProtoDatabaseClient>
 SharedProtoDatabase::GetClientInternal(ProtoDbType db_type) {
   return base::WrapUnique(new SharedProtoDatabaseClient(
@@ -607,12 +575,6 @@ void SharedProtoDatabase::DestroyObsoleteSharedProtoDatabaseClients(
       std::make_unique<ProtoLevelDBWrapper>(task_runner_, db_.get());
   SharedProtoDatabaseClient::DestroyObsoleteSharedProtoDatabaseClients(
       std::move(db_wrapper), std::move(done));
-}
-
-void SharedProtoDatabase::SetDeleteObsoleteDelayForTesting(
-    base::TimeDelta delay) {
-  base::AutoLock lock(delete_obsolete_delay_lock_);
-  delete_obsolete_delay_ = delay;
 }
 
 LevelDB* SharedProtoDatabase::GetLevelDBForTesting() const {

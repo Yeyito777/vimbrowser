@@ -62,18 +62,6 @@ ProcessNodeImpl* BrowserChildProcessWatcher::GetChildProcessNode(
   return it != tracked_process_nodes_.end() ? it->second.get() : nullptr;
 }
 
-void BrowserChildProcessWatcher::CreateChildProcessNodeForTesting(
-    const content::ChildProcessData& data) {
-  CHECK(!tracked_process_nodes_.contains(BrowserChildProcessHostId(data.id)));
-  BrowserChildProcessLaunchedAndConnected(data);
-}
-
-void BrowserChildProcessWatcher::DeleteChildProcessNodeForTesting(
-    const content::ChildProcessData& data) {
-  CHECK(tracked_process_nodes_.contains(BrowserChildProcessHostId(data.id)));
-  BrowserChildProcessHostDisconnected(data);
-}
-
 void BrowserChildProcessWatcher::DeleteBrowserProcessNodeForTesting() {
   CHECK(browser_process_node_);
   NodeBase* node_base = browser_process_node_.release();

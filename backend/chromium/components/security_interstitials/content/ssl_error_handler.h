@@ -167,18 +167,12 @@ class SSLErrorHandler : public content::WebContentsUserData<SSLErrorHandler>,
   static void SetClientCallbackOnInterstitialsShown(
       OnBlockingPageShownCallback callback);
 
-  // Testing methods.
-  static void ResetConfigForTesting();
   static void SetInterstitialDelayForTesting(const base::TimeDelta& delay);
-  // The callback pointer must remain valid for the duration of error handling.
-  static void SetInterstitialTimerStartedCallbackForTesting(
-      TimerStartedCallback* callback);
   static void SetClockForTesting(base::Clock* testing_clock);
   static void SetReportNetworkConnectivityCallbackForTesting(
       base::OnceClosure callback);
   static void SetEnterpriseManagedForTesting(bool enterprise_managed);
   static bool IsEnterpriseManagedFlagSetForTesting();
-  static std::string GetHistogramNameForTesting();
   static int GetErrorAssistantProtoVersionIdForTesting();
   static void SetOSReportsCaptivePortalForTesting(
       bool os_reports_captive_portal);

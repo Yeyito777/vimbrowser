@@ -15,10 +15,7 @@
 
 namespace feed {
 
-namespace switches {
-// Specifies whether RssLinkReader is enabled.
-inline constexpr char kEnableRssLinkReader[] = "enable-rss-link-reader";
-}
+namespace switches {}
 
 COMPONENT_EXPORT(COMPONENTS_FEED_FEATURE_LIST)
 extern const char kFeedHeaderRemovalTreatmentParam[];

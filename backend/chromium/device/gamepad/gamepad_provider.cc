@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "device/gamepad/gamepad_provider.h"
 
 #include <stddef.h>
@@ -221,13 +220,6 @@ void GamepadProvider::AddGamepadDataFetcher(
                                 base::Unretained(this), std::move(fetcher)));
 }
 
-void GamepadProvider::RemoveSourceGamepadDataFetcher(GamepadSource source) {
-  polling_thread_->task_runner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GamepadProvider::DoRemoveSourceGamepadDataFetcher,
-                     base::Unretained(this), source));
-}
-
 void GamepadProvider::PlayEffectOnPollingThread(
     uint32_t pad_index,
     mojom::GamepadHapticEffectType type,
@@ -301,18 +293,6 @@ void GamepadProvider::DoAddGamepadDataFetcher(
 
   InitializeDataFetcher(fetcher.get());
   data_fetchers_.push_back(std::move(fetcher));
-}
-
-void GamepadProvider::DoRemoveSourceGamepadDataFetcher(GamepadSource source) {
-  DCHECK(polling_thread_->task_runner()->BelongsToCurrentThread());
-
-  for (auto it = data_fetchers_.begin(); it != data_fetchers_.end();) {
-    if ((*it)->source() == source) {
-      it = data_fetchers_.erase(it);
-    } else {
-      ++it;
-    }
-  }
 }
 
 void GamepadProvider::SendPauseHint(bool paused) {

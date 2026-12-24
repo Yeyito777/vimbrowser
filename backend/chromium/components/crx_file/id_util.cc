@@ -60,19 +60,6 @@ std::string GenerateIdFromHex(const std::string& input) {
   return output;
 }
 
-std::string GenerateIdForPath(const base::FilePath& path) {
-  base::FilePath new_path = MaybeNormalizePath(path);
-  return GenerateId(base::as_byte_span(new_path.value()));
-}
-
-std::string HashedIdInHex(const std::string& id) {
-  return base::HexEncode(base::SHA1Hash(base::as_byte_span(id)));
-}
-
-base::FilePath MaybeNormalizePath(const base::FilePath& path) {
-  return path;
-}
-
 bool IdIsValid(std::string_view id) {
   // Verify that the id is legal.
   if (id.size() != (crx_file::id_util::kIdSize * 2)) {

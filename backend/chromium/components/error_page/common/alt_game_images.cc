@@ -14,7 +14,6 @@
 #include "base/notimplemented.h"
 #include "base/rand_util.h"
 #include "base/strings/string_util.h"
-#include "components/error_page/common/alt_game_image_data.h"
 #include "components/error_page/common/error_page_switches.h"
 
 namespace error_page {

@@ -124,13 +124,9 @@ class COMPONENT_EXPORT(INPUT) PassthroughTouchEventQueue {
 
   void OnHasTouchEventHandlers(bool has_handlers);
 
-  bool IsPendingAckTouchStart() const;
-
   void SetAckTimeoutEnabled(bool enabled);
 
   void SetIsMobileOptimizedSite(bool mobile_optimized_site);
-
-  bool IsAckTimeoutEnabled() const;
 
   bool Empty() const;
 
@@ -249,9 +245,6 @@ class COMPONENT_EXPORT(INPUT) PassthroughTouchEventQueue {
                                  DispatchToRendererCallback& dispatch_callback);
 
   void AckCompletedEvents();
-
-  bool IsTimeoutRunningForTesting() const;
-  size_t SizeForTesting() const;
 
   // Handles touch event forwarding and ack'ed event dispatch.
   raw_ptr<PassthroughTouchEventQueueClient> client_;

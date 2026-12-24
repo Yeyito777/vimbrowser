@@ -376,31 +376,4 @@ void SiteIsolationPolicy::IsolateNewOAuthURL(
       kShouldPersist);
 }
 
-// static
-bool SiteIsolationPolicy::ShouldPdfCompositorBeEnabledForOopifs() {
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(crbug.com/40657857): Always enable on Android, at which point, this
-  // method should go away.
-  //
-  // Only use the PDF compositor when one of the site isolation modes that
-  // forces OOPIFs is on. This includes:
-  // - Full site isolation, which may be forced on.
-  // - Password-triggered site isolation for high-memory devices
-  // - Isolated origins specified via command line, enterprise policy, or field
-  //   trials.
-  return content::SiteIsolationPolicy::UseDedicatedProcessesForAllSites() ||
-         IsIsolationForPasswordSitesEnabled() ||
-         content::SiteIsolationPolicy::AreIsolatedOriginsEnabled();
-#else
-  // Always use the PDF compositor on non-mobile platforms.
-  return true;
-#endif
-}
-
-// static
-void SiteIsolationPolicy::SetDisallowMemoryThresholdCachingForTesting(
-    bool disallow_caching) {
-  g_disallow_memory_threshold_caching_for_testing = disallow_caching;
-}
-
 }  // namespace site_isolation

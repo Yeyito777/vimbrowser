@@ -16,8 +16,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/language/core/common/language_util.h"
-#include "components/language/core/common/locale_util.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -25,8 +23,6 @@
 #include "ui/base/l10n/l10n_util.h"
 
 namespace language {
-
-const char kFallbackInputMethodLocale[] = "en-US";
 
 void LanguagePrefs::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
@@ -53,33 +49,6 @@ LanguagePrefs::LanguagePrefs(PrefService* user_prefs) : prefs_(user_prefs) {
 
 LanguagePrefs::~LanguagePrefs() {
   pref_change_registrar_.RemoveAll();
-}
-
-void LanguagePrefs::GetAcceptLanguagesList(
-    std::vector<std::string>* languages) const {
-  DCHECK(languages);
-  DCHECK(languages->empty());
-  const std::string& key = language::prefs::kAcceptLanguages;
-
-  *languages = base::SplitString(prefs_->GetString(key), ",",
-                                 base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-}
-
-void LanguagePrefs::GetUserSelectedLanguagesList(
-    std::vector<std::string>* languages) const {
-  DCHECK(languages);
-  DCHECK(languages->empty());
-  const std::string& key = language::prefs::kSelectedLanguages;
-  *languages = base::SplitString(prefs_->GetString(key), ",",
-                                 base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-}
-
-void LanguagePrefs::SetUserSelectedLanguagesList(
-    const std::vector<std::string>& languages) {
-  std::vector<std::string> filtered_languages =
-      l10n_util::KeepAcceptedLanguages(languages);
-  std::string languages_str = base::JoinString(filtered_languages, ",");
-  prefs_->SetString(language::prefs::kSelectedLanguages, languages_str);
 }
 
 void LanguagePrefs::GetDeduplicatedUserLanguages(
@@ -117,11 +86,6 @@ void LanguagePrefs::UpdateAcceptLanguagesPref() {
                       deduplicated_languages_string);
 }
 
-
-bool LanguagePrefs::IsForcedLanguage(const std::string& language) {
-  return forced_languages_set_.find(language) != forced_languages_set_.end();
-}
-
 void LanguagePrefs::InitializeSelectedLanguagesPref() {
   // Initializes user-selected languages if they're empty.
   // This is important so that previously saved languages aren't overwritten.
@@ -129,11 +93,6 @@ void LanguagePrefs::InitializeSelectedLanguagesPref() {
     prefs_->SetString(language::prefs::kSelectedLanguages,
                       prefs_->GetString(language::prefs::kAcceptLanguages));
   }
-}
-
-void ResetLanguagePrefs(PrefService* prefs) {
-  prefs->ClearPref(language::prefs::kSelectedLanguages);
-  prefs->ClearPref(language::prefs::kAcceptLanguages);
 }
 
 std::string GetFirstLanguage(std::string_view language_list) {

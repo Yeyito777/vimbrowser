@@ -44,11 +44,6 @@ class AppModalDialogManager : public content::JavaScriptDialogManager {
 
   AppModalViewFactory* view_factory() { return &view_factory_; }
 
-  // JavaScript dialogs may be opened by an extensions/app, thus they need
-  // access to extensions functionality. This sets a client interface to
-  // access //extensions.
-  void SetExtensionsClient(std::unique_ptr<ExtensionsClient> extensions_client);
-
   void SetDelegate(std::unique_ptr<AppModalDialogManagerDelegate> delegate);
 
   // Gets the title for a dialog.

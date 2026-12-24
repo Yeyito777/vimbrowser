@@ -43,12 +43,6 @@ class KEYED_SERVICE_EXPORT DependencyGraph {
   [[nodiscard]] bool GetDestructionOrder(
       std::vector<raw_ptr<DependencyNode, VectorExperimental>>* order);
 
-  // Returns representation of the dependency graph in graphviz format.
-  std::string DumpAsGraphviz(
-      const std::string& toplevel_name,
-      const base::RepeatingCallback<std::string(DependencyNode*)>&
-          node_name_callback) const;
-
  private:
   typedef std::multimap<DependencyNode*,
                         raw_ptr<DependencyNode, CtnExperimental>>

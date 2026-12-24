@@ -86,10 +86,6 @@ LockState PersistentCache::Abandon() {
   return backend_->Abandon();
 }
 
-Backend* PersistentCache::GetBackendForTesting() {
-  return backend_.get();
-}
-
 std::optional<base::ElapsedTimer> PersistentCache::MaybeGetTimerForHistogram() {
   std::optional<base::ElapsedTimer> timer;
 

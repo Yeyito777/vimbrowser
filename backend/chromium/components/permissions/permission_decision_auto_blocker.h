@@ -112,14 +112,6 @@ class PermissionDecisionAutoBlocker : public PermissionDecisionAutoBlockerBase,
   base::Time GetEmbargoStartTime(const GURL& request_origin,
                                  ContentSettingsType permission);
 
-  // Returns the current number of dismisses recorded for |permission| type at
-  // |url|.
-  int GetDismissCount(const GURL& url, ContentSettingsType permission);
-
-  // Returns the current number of ignores recorded for |permission|
-  // type at |url|.
-  int GetIgnoreCount(const GURL& url, ContentSettingsType permission);
-
   // Returns a set of urls currently under embargo for |content_type|.
   std::set<GURL> GetEmbargoedOrigins(ContentSettingsType content_type);
 
@@ -147,8 +139,6 @@ class PermissionDecisionAutoBlocker : public PermissionDecisionAutoBlockerBase,
   // Add and remove observers that want to receive embargo status updates.
   void AddObserver(Observer* obs);
   void RemoveObserver(Observer* obs);
-
-  static const char* GetPromptDismissCountKeyForTesting();
 
   void SetClockForTesting(base::Clock* clock);
 

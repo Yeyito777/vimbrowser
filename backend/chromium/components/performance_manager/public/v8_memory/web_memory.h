@@ -26,14 +26,6 @@ namespace v8_memory {
 // a compromised renderer invoking the API without them.
 class WebMeasureMemorySecurityChecker {
  public:
-  // A callback that starts the memory measurement if the security check
-  // succeeds. The FrameNode that requested the measurement is included as a
-  // WeakPtr parameter because the security check might be done on another
-  // sequence, and the frame might be destroyed before the callback is invoked
-  // on the PM sequence.
-  using MeasureMemoryCallback =
-      base::OnceCallback<void(base::WeakPtr<FrameNode>)>;
-
   virtual ~WebMeasureMemorySecurityChecker() = default;
 
   // Creates a WebMeasureMemorySecurityChecker for production use.

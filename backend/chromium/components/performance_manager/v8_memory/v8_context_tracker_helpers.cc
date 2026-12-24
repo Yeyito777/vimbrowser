@@ -41,16 +41,6 @@ bool IsSynchronousIframeAttributionDataExpected(
 
 }  // namespace
 
-bool HasCrossProcessParent(const FrameNode* frame_node) {
-  DCHECK(frame_node);
-  if (frame_node->IsMainFrame())
-    return false;
-  const ProcessNode* process = frame_node->GetProcessNode();
-  const ProcessNode* parent_process =
-      frame_node->GetParentFrameNode()->GetProcessNode();
-  return process != parent_process;
-}
-
 bool IsValidExtensionId(const std::string& s) {
   // Must be a 32-character string with lowercase letters between a and p,
   // inclusive.
@@ -67,12 +57,6 @@ bool IsWorkletToken(const blink::ExecutionContextToken& token) {
   return token.Is<blink::AnimationWorkletToken>() ||
          token.Is<blink::AudioWorkletToken>() ||
          token.Is<blink::PaintWorkletToken>();
-}
-
-bool IsWorkerToken(const blink::ExecutionContextToken& token) {
-  return token.Is<blink::DedicatedWorkerToken>() ||
-         token.Is<blink::ServiceWorkerToken>() ||
-         token.Is<blink::SharedWorkerToken>();
 }
 
 const execution_context::ExecutionContext* GetExecutionContext(

@@ -26,7 +26,6 @@
 #include "components/security_interstitials/content/bad_clock_blocking_page.h"
 #include "components/security_interstitials/content/blocked_interception_blocking_page.h"
 #include "components/security_interstitials/content/captive_portal_blocking_page.h"
-#include "components/security_interstitials/content/captive_portal_helper.h"
 #include "components/security_interstitials/content/mitm_software_blocking_page.h"
 #include "components/security_interstitials/content/security_blocking_page_factory.h"
 #include "components/security_interstitials/content/security_interstitial_page.h"
@@ -547,20 +546,9 @@ void SSLErrorHandler::HandleSSLError(
 }
 
 // static
-void SSLErrorHandler::ResetConfigForTesting() {
-  GetConfig().ResetForTesting();
-}
-
-// static
 void SSLErrorHandler::SetInterstitialDelayForTesting(
     const base::TimeDelta& delay) {
   GetConfig().SetInterstitialDelayForTesting(delay);
-}
-
-// static
-void SSLErrorHandler::SetInterstitialTimerStartedCallbackForTesting(
-    TimerStartedCallback* callback) {
-  GetConfig().SetTimerStartedCallbackForTesting(callback);
 }
 
 // static
@@ -573,11 +561,6 @@ void SSLErrorHandler::SetReportNetworkConnectivityCallbackForTesting(
     base::OnceClosure closure) {
   GetConfig().SetReportNetworkConnectivityCallbackForTesting(
       std::move(closure));
-}
-
-// static
-std::string SSLErrorHandler::GetHistogramNameForTesting() {
-  return kHistogram;
 }
 
 // static

@@ -88,24 +88,6 @@ void PerformanceManagerImpl::Destroy(
 }
 
 // static
-std::unique_ptr<FrameNodeImpl> PerformanceManagerImpl::CreateFrameNode(
-    ProcessNodeImpl* process_node,
-    PageNodeImpl* page_node,
-    FrameNodeImpl* parent_frame_node,
-    FrameNodeImpl* outer_document_for_fenced_frame,
-    int render_frame_id,
-    const blink::LocalFrameToken& frame_token,
-    content::BrowsingInstanceId browsing_instance_id,
-    content::SiteInstanceGroupId site_instance_group_id,
-    bool is_current,
-    bool is_active) {
-  return CreateNodeImpl<FrameNodeImpl>(
-      process_node, page_node, parent_frame_node,
-      outer_document_for_fenced_frame, render_frame_id, frame_token,
-      browsing_instance_id, site_instance_group_id, is_current, is_active);
-}
-
-// static
 std::unique_ptr<PageNodeImpl> PerformanceManagerImpl::CreatePageNode(
     base::WeakPtr<content::WebContents> web_contents,
     const std::string& browser_context_id,

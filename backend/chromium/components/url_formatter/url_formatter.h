@@ -139,14 +139,6 @@ std::u16string FormatUrl(const GURL& url,
                          size_t* prefix_end,
                          size_t* offset_for_adjustment);
 
-std::u16string FormatUrlWithOffsets(
-    const GURL& url,
-    FormatUrlTypes format_types,
-    base::UnescapeRule::Type unescape_rules,
-    url::Parsed* new_parsed,
-    size_t* prefix_end,
-    std::vector<size_t>* offsets_for_adjustment);
-
 // This function is like those above except it takes |adjustments| rather
 // than |offset[s]_for_adjustment|.  |adjustments| will be set to reflect all
 // the transformations that happened to |url| to convert it into the returned
@@ -173,9 +165,6 @@ inline std::u16string FormatUrl(const GURL& url) {
 // format flag including kFormatUrlOmitTrailingSlashOnBareHostname.
 bool CanStripTrailingSlash(const GURL& url);
 
-// Formats the host in |url| and appends it to |output|.
-void AppendFormattedHost(const GURL& url, std::u16string* output);
-
 // Converts the given host name to unicode characters. This can be called for
 // any host name, if the input is not IDN or is invalid in some way, we'll just
 // return the ASCII source so it is still usable.
@@ -197,11 +186,6 @@ std::string StripWWW(const std::string& host);
 
 // Strips a "m." prefix from |host| if present.
 std::string StripMobilePrefix(const std::string& text);
-
-// If the |host| component of |url| begins with a "www." prefix (and meets the
-// conditions described for StripWWW), then updates |host| to strip the "www."
-// prefix.
-void StripWWWFromHostComponent(const std::string& url, url::Component* host);
 
 // Returns skeleton strings computed from |host| for spoof checking.
 Skeletons GetSkeletons(const std::u16string& host);

@@ -14,8 +14,6 @@
 
 namespace leveldb_proto {
 
-const char* const kFeatureEngagementName = "FeatureEngagement";
-
 // The enum values are used to index into the shared database. Do not rearrange
 // or reuse the integer values. Add new database types at the end of the enum,
 // and update the string mapping in ProtoDbTypeToString(). Also update the

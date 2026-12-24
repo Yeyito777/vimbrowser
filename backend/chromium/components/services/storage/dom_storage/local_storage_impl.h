@@ -94,11 +94,6 @@ class LocalStorageImpl : public base::trace_event::MemoryDumpProvider,
   // is already opened, |callback| is invoked immediately.
   void SetDatabaseOpenCallbackForTesting(base::OnceClosure callback);
 
-  void OverrideDeleteStaleStorageAreasDelayForTesting(
-      const base::TimeDelta& delay);
-
-  void ForceFakeOpenStorageAreaForTesting(const blink::StorageKey& storage_key);
-
  private:
   friend class DOMStorageBrowserTest;
 

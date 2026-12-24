@@ -31,11 +31,9 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "base/mac/mac_util.h"
 #endif
-
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 #include <sys/utsname.h>
@@ -46,7 +44,6 @@ constexpr char kUserAgentProductAndVersion[] = "user-agent-product";
 namespace embedder_support {
 
 namespace {
-
 
 const blink::UserAgentBrandList GetUserAgentBrandList(
     const std::string& major_version,
@@ -112,7 +109,6 @@ std::string GetUserAgentInternal() {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(kHeadless)) {
     product.insert(0, "Headless");
   }
-
 
   return ShouldSendUserAgentUnifiedPlatform()
              ? BuildUnifiedPlatformUserAgentFromProduct(product)
@@ -241,7 +237,6 @@ std::string GetOSVersion(IncludeAndroidBuildNumber include_android_build_number,
 
 #endif
 
-
   base::StringAppendF(&os_version,
 #if BUILDFLAG(IS_MAC)
                       "%d_%d_%d", os_major_version, os_minor_version,
@@ -298,16 +293,6 @@ std::string GetUserAgent() {
   }
 
   return GetUserAgentInternal();
-}
-
-const blink::UserAgentBrandList GetUserAgentBrandMajorVersionList(
-    std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
-  return GetUserAgentBrandMajorVersionListInternal(additional_brand_version);
-}
-
-const blink::UserAgentBrandList GetUserAgentBrandFullVersionList(
-    std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
-  return GetUserAgentBrandFullVersionListInternal(additional_brand_version);
 }
 
 // Generate a pseudo-random permutation of the following brand/version pairs:
@@ -410,8 +395,6 @@ std::string GetPlatformVersion() {
   }
 #endif
 
-
-
   int32_t major, minor, bugfix = 0;
   base::SysInfo::OperatingSystemVersionNumbers(&major, &minor, &bugfix);
   return base::StringPrintf("%d.%d.%d", major, minor, bugfix);
@@ -475,11 +458,6 @@ std::vector<std::string> GetFormFactorsClientHint(
       is_mobile ? blink::kMobileFormFactor : blink::kDesktopFormFactor};
 
   return form_factors;
-}
-
-
-std::string GetUnifiedPlatformForTesting() {
-  return GetUnifiedPlatform();
 }
 
 // Return the CPU architecture in Windows/Mac/POSIX/Fuchsia and the empty string
@@ -559,7 +537,6 @@ std::string BuildModelInfo() {
 
   return std::string();
 }
-
 
 std::string BuildUserAgentFromOSAndProduct(const std::string& os_info,
                                            const std::string& product) {

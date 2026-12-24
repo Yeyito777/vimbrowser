@@ -28,24 +28,6 @@ int g_seconds_delay_after_show = 5;
 
 }  // anonymous namespace
 
-// static
-void SiteEngagementService::Helper::SetSecondsBetweenUserInputCheck(
-    int seconds) {
-  g_seconds_to_pause_engagement_detection = seconds;
-}
-
-// static
-void SiteEngagementService::Helper::SetSecondsTrackingDelayAfterNavigation(
-    int seconds) {
-  g_seconds_delay_after_navigation = seconds;
-}
-
-// static
-void SiteEngagementService::Helper::SetSecondsTrackingDelayAfterShow(
-    int seconds) {
-  g_seconds_delay_after_show = seconds;
-}
-
 SiteEngagementService::Helper::~Helper() {
   if (web_contents()) {
     input_tracker_.Stop();
@@ -76,11 +58,6 @@ void SiteEngagementService::Helper::PeriodicTracker::Stop() {
 
 bool SiteEngagementService::Helper::PeriodicTracker::IsTimerRunning() {
   return pause_timer_->IsRunning();
-}
-
-void SiteEngagementService::Helper::PeriodicTracker::SetPauseTimerForTesting(
-    std::unique_ptr<base::OneShotTimer> timer) {
-  pause_timer_ = std::move(timer);
 }
 
 void SiteEngagementService::Helper::PeriodicTracker::StartTimer(

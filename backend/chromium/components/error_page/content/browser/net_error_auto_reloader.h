@@ -65,14 +65,6 @@ class NetErrorAutoReloader
   void OnConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType type) override;
 
-  // Returns the delay applied when scheduling the next auto-reload of a page
-  // after it's already been auto-reloaded `reload_count` times.
-  static base::TimeDelta GetNextReloadDelayForTesting(size_t reload_count);
-
-  // Permanently unsubscribes this object from receiving OnConnectionChanged
-  // notifications. Used in tests which want to drive this behavior explicitly.
-  void DisableConnectionChangeObservationForTesting();
-
   // Returns the timer used internally to schedule the next auto-reload task,
   // or null if no auto-reload task is currently scheduled.
   std::optional<base::OneShotTimer>& next_reload_timer_for_testing() {

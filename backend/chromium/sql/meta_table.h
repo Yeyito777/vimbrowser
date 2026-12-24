@@ -53,11 +53,6 @@ class COMPONENT_EXPORT(SQL) MetaTable {
   // Returns true if the 'meta' table exists.
   static bool DoesTableExist(Database* db);
 
-  // Deletes the 'meta' table if it exists, returning false if an internal error
-  // occurred during the deletion and true otherwise (no matter whether the
-  // table existed).
-  static bool DeleteTableForTesting(Database* db);
-
   // If the current version of the database is less than
   // `lowest_supported_version`, or the current version is less than the
   // database's least compatible version, razes the database. To only enforce
@@ -77,10 +72,6 @@ class COMPONENT_EXPORT(SQL) MetaTable {
       int lowest_supported_version,
       int current_version);
 
-  // Used to tuck some data into the meta table about mmap status. The value
-  // represents how much data in bytes has successfully been read from the
-  // database, or `kMmapFailure` or `kMmapSuccess`.
-  static bool GetMmapStatus(Database* db, int64_t* status);
   static bool SetMmapStatus(Database* db, int64_t status);
 
   // Initializes the MetaTableHelper, providing the `Database` pointer and

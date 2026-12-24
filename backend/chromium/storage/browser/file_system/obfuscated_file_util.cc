@@ -105,12 +105,6 @@ void TouchDirectory(SandboxDirectoryDatabase* db, FileId dir_id) {
     NOTREACHED();
 }
 
-enum IsolatedOriginStatus {
-  kIsolatedOriginMatch,
-  kIsolatedOriginDontMatch,
-  kIsolatedOriginStatusMax,
-};
-
 }  // namespace
 
 // Implementing the DatabaseKey for the directories_ map.

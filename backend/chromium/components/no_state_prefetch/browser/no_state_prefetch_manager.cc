@@ -37,7 +37,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_histograms.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_history.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager_delegate.h"
-#include "components/no_state_prefetch/browser/no_state_prefetch_utils.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_controller.h"
@@ -208,15 +207,6 @@ NoStatePrefetchManager::StartPrefetchingFromLinkRelPrerender(
       session_storage_namespace);
 }
 
-void NoStatePrefetchManager::CancelAllPrerenders() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  while (!active_prefetches_.empty()) {
-    NoStatePrefetchContents* no_state_prefetch_contents =
-        active_prefetches_.front()->contents();
-    no_state_prefetch_contents->Destroy(FINAL_STATUS_CANCELLED);
-  }
-}
-
 void NoStatePrefetchManager::DestroyAllContents(FinalStatus final_status) {
   DeleteOldWebContents();
   while (!active_prefetches_.empty()) {
@@ -276,21 +266,6 @@ NoStatePrefetchManager::GetNoStatePrefetchContentsForRoute(int child_id,
   RenderViewHost* render_view_host = RenderViewHost::FromID(child_id, route_id);
   web_contents = WebContents::FromRenderViewHost(render_view_host);
   return web_contents ? GetNoStatePrefetchContents(web_contents) : nullptr;
-}
-
-std::vector<WebContents*>
-NoStatePrefetchManager::GetAllNoStatePrefetchingContentsForTesting() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::vector<WebContents*> result;
-
-  for (const auto& prefetch : active_prefetches_) {
-    WebContents* contents = prefetch->contents()->no_state_prefetch_contents();
-    if (contents) {
-      result.push_back(contents);
-    }
-  }
-
-  return result;
 }
 
 bool NoStatePrefetchManager::HasRecentlyBeenNavigatedTo(Origin origin,
@@ -389,11 +364,6 @@ void NoStatePrefetchManager::NoStatePrefetchData::OnHandleCanceled(
     // This will eventually remove this object from |active_prefetches_|.
     contents_->Destroy(FINAL_STATUS_CANCELLED);
   }
-}
-
-std::unique_ptr<NoStatePrefetchContents>
-NoStatePrefetchManager::NoStatePrefetchData::ReleaseContents() {
-  return std::move(contents_);
 }
 
 void NoStatePrefetchManager::SourceNavigatedAway(
@@ -791,13 +761,6 @@ void NoStatePrefetchManager::SetPrefetchFinalStatusForUrl(
   }
 }
 
-void NoStatePrefetchManager::OnPrefetchUsed(const GURL& url) {
-  // Loading a prefetched URL resets the revalidation bypass. Remove all
-  // matching urls from the prefetch list for more accurate metrics.
-  std::erase_if(prefetches_,
-                [url](const NavigationRecord& r) { return r.url == url; });
-}
-
 void NoStatePrefetchManager::CleanUpOldNavigations(
     std::vector<NavigationRecord>* navigations,
     base::TimeDelta max_age) {
@@ -905,25 +868,6 @@ void NoStatePrefetchManager::RenderProcessHostDestroyed(
 
 base::WeakPtr<NoStatePrefetchManager> NoStatePrefetchManager::AsWeakPtr() {
   return weak_factory_.GetWeakPtr();
-}
-
-void NoStatePrefetchManager::ClearPrefetchInformationForTesting() {
-  prefetches_.clear();
-}
-
-std::unique_ptr<NoStatePrefetchHandle>
-NoStatePrefetchManager::StartPrefetchingWithPreconnectFallbackForTesting(
-    Origin origin,
-    const GURL& url,
-    const std::optional<url::Origin>& initiator_origin) {
-  return StartPrefetchingWithPreconnectFallback(
-      origin, url, content::Referrer(), initiator_origin, gfx::Rect(), nullptr);
-}
-
-void NoStatePrefetchManager::SetNoStatePrefetchContentsFactoryForTest(
-    NoStatePrefetchContents::Factory* no_state_prefetch_contents_factory) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  no_state_prefetch_contents_factory_.reset(no_state_prefetch_contents_factory);
 }
 
 }  // namespace prerender

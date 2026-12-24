@@ -76,8 +76,6 @@ class HidBlocklist final {
                            const VendorProduct&) = default;
   };
 
-  static base::span<const VendorProduct> GetKnownSecurityKeysForTesting();
-
  private:
   // Friend NoDestructor to permit access to the private constructor.
   friend class base::NoDestructor<HidBlocklist>;

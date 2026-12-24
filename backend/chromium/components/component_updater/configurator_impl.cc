@@ -28,7 +28,6 @@
 #include "net/base/network_change_notifier.h"
 #include "url/gurl.h"
 
-
 namespace component_updater {
 
 ConfiguratorImpl::ConfiguratorImpl(
@@ -111,16 +110,6 @@ base::flat_map<std::string, std::string> ConfiguratorImpl::ExtraRequestParams()
 std::string ConfiguratorImpl::GetDownloadPreference() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::string();
-}
-
-bool ConfiguratorImpl::EnabledDeltas() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return deltas_enabled_;
-}
-
-bool ConfiguratorImpl::EnabledComponentUpdates() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return true;
 }
 
 bool ConfiguratorImpl::EnabledBackgroundDownloader() const {

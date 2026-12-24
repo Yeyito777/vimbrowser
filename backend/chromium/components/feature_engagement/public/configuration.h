@@ -18,10 +18,6 @@
 
 namespace feature_engagement {
 
-
-// Max number of days for storing client side event data, ~10 years.
-constexpr uint32_t kMaxStoragePeriod = 365 * 10;
-
 // A ComparatorType describes the relationship between two numbers.
 enum ComparatorType {
   ANY = 0,  // Will always yield true.
@@ -285,7 +281,6 @@ class Configuration {
   // Convenience aliases for typical implementations of Configuration.
   using ConfigMap = std::map<std::string, FeatureConfig>;
   using GroupConfigMap = std::map<std::string, GroupConfig>;
-  using EventPrefixSet = std::unordered_set<std::string>;
 
   Configuration(const Configuration&) = delete;
   Configuration& operator=(const Configuration&) = delete;
@@ -323,7 +318,6 @@ class Configuration {
 
   // Returns the list of the names of all registered groups.
   virtual const std::vector<std::string> GetRegisteredGroups() const = 0;
-
 
  protected:
   Configuration() = default;

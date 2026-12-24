@@ -30,14 +30,6 @@ Tracker::TriggerDetails::TriggerDetails(const TriggerDetails& trigger_details) =
 
 Tracker::TriggerDetails::~TriggerDetails() = default;
 
-bool Tracker::TriggerDetails::ShouldShowIph() const {
-  return should_trigger_iph_;
-}
-
-bool Tracker::TriggerDetails::ShouldShowSnooze() const {
-  return should_show_snooze_;
-}
-
 // vimbrowser: IPH is never configured (see internal/noop_tracker.cc).
 ConfigurationProviderList Tracker::GetDefaultConfigurationProviders() {
   return {};

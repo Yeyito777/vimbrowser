@@ -84,10 +84,6 @@ class Status {
   // equivalent Web Crypto usage.
   static Status ErrorJwkUnrecognizedUse();
 
-  // The "key_ops" parameter was specified, however one of the values in the
-  // array couldn't be converted to an equivalent Web Crypto usage.
-  static Status ErrorJwkUnrecognizedKeyop();
-
   // The "use" parameter was specified, however it is incompatible with that
   // specified by the Web Crypto import operation.
   static Status ErrorJwkUseInconsistent();
@@ -200,14 +196,8 @@ class Status {
   // Only values of 3 and 65537 are allowed.
   static Status ErrorGenerateKeyPublicExponent();
 
-  // The modulus bytes were empty when importing an RSA public key.
-  static Status ErrorImportRsaEmptyModulus();
-
   // The modulus length was unsupported when generating an RSA key pair.
   static Status ErrorGenerateRsaUnsupportedModulus();
-
-  // The exponent bytes were empty when importing an RSA public key.
-  static Status ErrorImportRsaEmptyExponent();
 
   // An unextractable key was used by an operation which exports the key data.
   static Status ErrorKeyNotExtractable();

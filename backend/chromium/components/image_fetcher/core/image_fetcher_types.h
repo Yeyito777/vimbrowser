@@ -32,12 +32,6 @@ using ImageDataFetcherCallback =
 
 #if defined(__OBJC__)
 
-// Callback that informs of the download of an image encoded in `data` and the
-// associated metadata. If an error prevented a http response,
-// `metadata.http_response_code` will be RESPONSE_CODE_INVALID.
-using ImageDataFetcherBlock = void (^)(NSData* data,
-                                       const RequestMetadata& metadata);
-
 #endif  // defined(__OBJC__)
 
 }  // namespace image_fetcher

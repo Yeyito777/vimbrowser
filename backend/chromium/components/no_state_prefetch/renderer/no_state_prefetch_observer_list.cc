@@ -20,36 +20,6 @@ const char kNoStatePrefetchObserverListKey[] =
 }  // namespace
 
 // static
-void NoStatePrefetchObserverList::AddObserverForFrame(
-    content::RenderFrame* render_frame,
-    NoStatePrefetchObserver* observer) {
-  auto* observer_list = static_cast<NoStatePrefetchObserverList*>(
-      render_frame->GetUserData(kNoStatePrefetchObserverListKey));
-  if (!observer_list) {
-    observer_list = new NoStatePrefetchObserverList();
-    render_frame->SetUserData(kNoStatePrefetchObserverListKey,
-                              base::WrapUnique(observer_list));
-  }
-
-  observer_list->AddObserver(observer);
-}
-
-// static
-void NoStatePrefetchObserverList::RemoveObserverForFrame(
-    content::RenderFrame* render_frame,
-    NoStatePrefetchObserver* observer) {
-  auto* observer_list = static_cast<NoStatePrefetchObserverList*>(
-      render_frame->GetUserData(kNoStatePrefetchObserverListKey));
-  DCHECK(observer_list);
-
-  // Delete the NoStatePrefetchObserverList instance when the last observer is
-  // removed.
-  if (observer_list->RemoveObserver(observer)) {
-    render_frame->RemoveUserData(kNoStatePrefetchObserverListKey);
-  }
-}
-
-// static
 void NoStatePrefetchObserverList::SetIsNoStatePrefetchingForFrame(
     content::RenderFrame* render_frame,
     bool is_no_state_prefetching) {

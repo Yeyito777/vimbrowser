@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/fragment_directive/css_selector_fragment_anchor.h"
 
 #include "base/feature_list.h"
-#include "components/shared_highlighting/core/common/fragment_directives_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_scroll_into_view_options.h"
 #include "third_party/blink/renderer/core/dom/element.h"

@@ -76,29 +76,6 @@ void UploadList::Clear(const base::Time& begin,
       base::BindOnce(&UploadList::OnClearComplete, this));
 }
 
-void UploadList::CancelLoadCallback() {
-  load_callback_.Reset();
-}
-
-void UploadList::RequestSingleUploadAsync(const std::string& local_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ThreadPool::PostTask(
-      FROM_HERE, kLoadingTaskTraits,
-      base::BindOnce(&UploadList::RequestSingleUpload, this, local_id));
-}
-
-std::vector<const UploadList::UploadInfo*> UploadList::GetUploads(
-    size_t max_count) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  std::vector<const UploadInfo*> uploads;
-  const size_t copied_size = std::min(uploads_.size(), max_count);
-  uploads.reserve(copied_size);
-  for (size_t i = 0; i < copied_size; ++i) {
-    uploads.push_back(uploads_[i].get());
-  }
-  return uploads;
-}
-
 void UploadList::OnLoadComplete(
     std::vector<std::unique_ptr<UploadInfo>> uploads) {
   uploads_ = std::move(uploads);

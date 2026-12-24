@@ -60,13 +60,6 @@ class UrlLanguageHistogram : public KeyedService {
   // not enough data points.
   std::vector<LanguageInfo> GetTopLanguages() const;
 
-  // Returns the estimated frequency for the given language or 0 if the language
-  // is not among the top languages kept in the histogram.
-  float GetLanguageFrequency(const std::string& language_code) const;
-
-  // Informs the histogram that a page with the given language has been visited.
-  void OnPageVisited(const std::string& language_code);
-
   // Reflect in the histogram that history from |begin| to |end| gets cleared.
   void ClearHistory(base::Time begin, base::Time end);
 

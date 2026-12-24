@@ -19,8 +19,6 @@ BASE_DECLARE_FEATURE(kDocumentProvider);
 // popup).
 BASE_DECLARE_FEATURE(kAiModeOmniboxEntryPoint);
 
-extern const char kDefaultTypedNavigationsToHttpsTimeoutParam[];
-
 // Enable debug logs that can be read from an internals page.
 BASE_DECLARE_FEATURE(kOmniboxDebugLogs);
 

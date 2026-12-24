@@ -150,13 +150,6 @@ class PROXY_CONFIG_EXPORT PrefProxyConfigTrackerImpl
       net::ProxyConfigWithAnnotation* config);
 
  protected:
-  // Get the proxy configuration currently defined by preferences.
-  // Status is indicated in the return value.
-  // Writes the configuration to |config| unless the return value is
-  // CONFIG_UNSET, in which case |config| and |config_source| are not touched.
-  ProxyPrefs::ConfigState GetProxyConfig(
-      net::ProxyConfigWithAnnotation* config);
-
   // Called when there's a change in prefs proxy config.
   // Subclasses can extend it for changes in other sources of proxy config.
   // Checks new config against old config, and if there was no change, does

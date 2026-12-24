@@ -142,12 +142,6 @@ class V4GetHashProtocolManagerFactory;
 
 class V4GetHashProtocolManager {
  public:
-  // Invoked when GetFullHashesWithApis completes.
-  // Parameters:
-  //   - The API threat metadata for the given URL.
-  using ThreatMetadataForApiCallback =
-      base::OnceCallback<void(const ThreatMetadata& md)>;
-
   V4GetHashProtocolManager(const V4GetHashProtocolManager&) = delete;
   V4GetHashProtocolManager& operator=(const V4GetHashProtocolManager&) = delete;
 
@@ -164,30 +158,9 @@ class V4GetHashProtocolManager {
   static void RegisterFactory(
       std::unique_ptr<V4GetHashProtocolManagerFactory> factory);
 
-  // Retrieve the full hash for a set of prefixes, and invoke the callback
-  // argument when the results are retrieved. The callback may be invoked
-  // synchronously. |list_client_states| is needed for reporting the current
-  // state of the lists on the client; it does not affect the response from the
-  // server.
-  virtual void GetFullHashes(const FullHashToStoreAndHashPrefixesMap
-                                 full_hash_to_matching_hash_prefixes,
-                             const std::vector<std::string>& list_client_states,
-                             FullHashCallback callback);
-
-  // Retrieve the full hash and API metadata for the origin of |url|, and invoke
-  // the callback argument when the results are retrieved. The callback may be
-  // invoked synchronously.
-  virtual void GetFullHashesWithApis(
-      const GURL& url,
-      const std::vector<std::string>& list_client_states,
-      ThreatMetadataForApiCallback api_callback);
-
   // Callback when the request completes
   void OnURLLoaderComplete(network::SimpleURLLoader* url_loader,
                            std::optional<std::string> response_body);
-
-  // Populates the protobuf with the FullHashCache data.
-  void CollectFullHashCacheInfo(FullHashCacheInfo* full_hash_cache_info);
 
  protected:
   friend class GetHashProtocolManagerFactoryWithTestUrlLoader;
@@ -237,31 +210,6 @@ class V4GetHashProtocolManager {
                                    int response_code,
                                    const std::string& data);
 
-  // Looks up the cached results for full hashes in
-  // |full_hash_to_store_and_hash_prefixes|. Fills |prefixes_to_request| with
-  // the prefixes that need to be requested. Fills |cached_full_hash_infos|
-  // with the cached results.
-  // Note: It is valid for both |prefixes_to_request| and
-  // |cached_full_hash_infos| to be empty after this function finishes.
-  void GetFullHashCachedResults(
-      const FullHashToStoreAndHashPrefixesMap&
-          full_hash_to_store_and_hash_prefixes,
-      const base::Time& now,
-      std::vector<HashPrefixStr>* prefixes_to_request,
-      std::vector<FullHashInfo>* cached_full_hash_infos);
-
-  // Fills a FindFullHashesRequest protocol buffer for a request.
-  // Returns the serialized and base 64 encoded request as a string.
-  // |prefixes_to_request| is the list of hash prefixes to get full hashes for.
-  // |list_client_states| is the client_state of each of the lists being synced.
-  std::string GetHashRequest(
-      const std::vector<HashPrefixStr>& prefixes_to_request,
-      const std::vector<std::string>& list_client_states);
-
-  void GetHashUrlAndHeaders(const std::string& request_base64,
-                            GURL* gurl,
-                            net::HttpRequestHeaders* headers) const;
-
   // Updates internal state for each GetHash response error, assuming that
   // the current time is |now|.
   void HandleGetHashError(const base::Time& now);
@@ -274,13 +222,6 @@ class V4GetHashProtocolManager {
                         full_hash_to_store_and_hash_prefixes,
                     const std::vector<FullHashInfo>& full_hash_infos,
                     std::vector<FullHashInfo>* merged_full_hash_infos);
-
-  // Calls |api_callback| with an object of ThreatMetadata that contains
-  // permission API metadata for full hashes in those |full_hash_infos| that
-  // have a full hash in |full_hashes|.
-  void OnFullHashForApi(ThreatMetadataForApiCallback api_callback,
-                        const std::vector<FullHashStr>& full_hashes,
-                        const std::vector<FullHashInfo>& full_hash_infos);
 
   // Parses a FindFullHashesResponse protocol buffer and fills the results in
   // |full_hash_infos| and |negative_cache_expire|. |response_data| is a
@@ -298,9 +239,6 @@ class V4GetHashProtocolManager {
 
   // Resets the gethash error counter and multiplier.
   void ResetGetHashErrors();
-
-  // Overrides the clock used to check the time.
-  void SetClockForTests(base::Clock* clock);
 
   // Updates the state of the full hash cache upon receiving a valid response
   // from the server.
@@ -344,9 +282,6 @@ class V4GetHashProtocolManager {
 
   // The URLLoaderFactory we use to issue network requests.
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
-
-  // Records number of cache hits since the beginning of this session.
-  int number_of_hits_ = 0;
 
   // The clock used to vend times.
   raw_ptr<base::Clock> clock_;

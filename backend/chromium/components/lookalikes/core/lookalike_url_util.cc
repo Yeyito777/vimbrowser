@@ -1320,16 +1320,6 @@ bool IsAllowedByEnterprisePolicy(const PrefService* pref_service,
   return false;
 }
 
-void SetEnterpriseAllowlistForTesting(PrefService* pref_service,
-                                      const std::vector<std::string>& hosts) {
-  base::ListValue list;
-  for (const auto& host : hosts) {
-    list.Append(host);
-  }
-  pref_service->SetList(prefs::kLookalikeWarningAllowlistDomains,
-                        std::move(list));
-}
-
 bool HasOneCharacterSwap(const std::u16string& str1,
                          const std::u16string& str2) {
   if (str1.size() != str2.size()) {
@@ -1410,15 +1400,6 @@ bool IsHeuristicEnabledForHostname(
     }
   }
   return false;
-}
-
-void SetComboSquattingParamsForTesting(const ComboSquattingParams& params) {
-  *GetComboSquattingParams() = params;
-}
-
-void ResetComboSquattingParamsForTesting() {
-  ComboSquattingParams* params = GetComboSquattingParams();
-  *params = {kBrandNamesForCSQ, kSkeletonsOfPopularKeywordsForCSQ};
 }
 
 ComboSquattingType GetComboSquattingType(

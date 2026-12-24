@@ -9,10 +9,6 @@
 
 namespace prefs {
 
-// The file path of the Speech On-Device API (SODA) binary.
-inline constexpr std::string_view kSodaBinaryPath =
-    "accessibility.captions.soda_binary_path";
-
 // The file path of the en-US Speech On-Device API (SODA) configuration file.
 inline constexpr std::string_view kSodaEnUsConfigPath =
     "accessibility.captions.soda_en_us_config_path";
@@ -80,22 +76,6 @@ inline constexpr std::string_view kSodaZhCnConfigPath =
 // The file path of the zh-TW Speech On-Device API (SODA) configuration file.
 inline constexpr std::string_view kSodaZhTwConfigPath =
     "accessibility.captions.soda_zh_tw_config_path";
-
-// The file path of the nb-NO Speech On-Device API (SODA) configuration file.
-inline constexpr std::string_view kSodaNbNoConfigPath =
-    "accessibility.captions.soda_nb_no_config_path";
-
-// The file path of the da-DK Speech On-Device API (SODA) configuration file.
-inline constexpr std::string_view kSodaDaDkConfigPath =
-    "accessibility.captions.soda_da_dk_config_path";
-
-// The file path of the nl-NL Speech On-Device API (SODA) configuration file.
-inline constexpr std::string_view kSodaNlNlConfigPath =
-    "accessibility.captions.soda_nl_nl_config_path";
-
-// The file path of the sv-SE Speech On-Device API (SODA) configuration file.
-inline constexpr std::string_view kSodaSvSeConfigPath =
-    "accessibility.captions.soda_sv_se_config_path";
 
 // The scheduled deletion time of the en-US Speech On-Device API (SODA)
 // configuration file.
@@ -181,31 +161,6 @@ inline constexpr std::string_view kSodaZhCnScheduledDeletionTime =
 // configuration file.
 inline constexpr std::string_view kSodaZhTwScheduledDeletionTime =
     "accessibility.captions.soda_zh_tw_scheduled_deletion_time";
-
-// The scheduled deletion time of the nb-NO Speech On-Device API (SODA)
-// configuration file.
-inline constexpr std::string_view kSodaNbNoScheduledDeletionTime =
-    "accessibility.captions.soda_nb_no_scheduled_deletion_time";
-
-// The scheduled deletion time of the da-DK Speech On-Device API (SODA)
-// configuration file.
-inline constexpr std::string_view kSodaDaDkScheduledDeletionTime =
-    "accessibility.captions.soda_da_dk_scheduled_deletion_time";
-
-// The scheduled deletion time of the nl-NL Speech On-Device API (SODA)
-// configuration file.
-inline constexpr std::string_view kSodaNlNlScheduledDeletionTime =
-    "accessibility.captions.soda_nl_nl_scheduled_deletion_time";
-
-// The scheduled deletion time of the sv-SE Speech On-Device API (SODA)
-// configuration file.
-inline constexpr std::string_view kSodaSvSeScheduledDeletionTime =
-    "accessibility.captions.soda_sv_se_scheduled_deletion_time";
-
-// The list of Speech On-Device API (SODA) language packs installed or
-// registered to be installed.
-inline constexpr std::string_view kSodaRegisteredLanguagePacks =
-    "accessibility.captions.soda_registered_language_packs";
 
 }  // namespace prefs
 

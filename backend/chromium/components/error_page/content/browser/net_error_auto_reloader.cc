@@ -267,19 +267,6 @@ void NetErrorAutoReloader::OnConnectionChanged(
   }
 }
 
-// static
-base::TimeDelta NetErrorAutoReloader::GetNextReloadDelayForTesting(
-    size_t reload_count) {
-  return GetNextReloadDelay(reload_count);
-}
-
-void NetErrorAutoReloader::DisableConnectionChangeObservationForTesting() {
-  if (connection_tracker_) {
-    connection_tracker_->RemoveNetworkConnectionObserver(this);
-    connection_tracker_ = nullptr;
-  }
-}
-
 void NetErrorAutoReloader::SetInitialConnectionType(
     net::NetworkChangeNotifier::ConnectionType type) {
   // NOTE: Tests may call `DisableConnectionChangeObservationForTesting` to null

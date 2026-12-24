@@ -50,11 +50,6 @@ bool NoStatePrefetchHandle::IsPrefetching() const {
          !prefetch_data_->contents()->prefetching_has_been_cancelled();
 }
 
-bool NoStatePrefetchHandle::IsFinishedLoading() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return prefetch_data_ && prefetch_data_->contents()->has_finished_loading();
-}
-
 NoStatePrefetchContents* NoStatePrefetchHandle::contents() const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return prefetch_data_ ? prefetch_data_->contents() : nullptr;
@@ -76,12 +71,6 @@ void NoStatePrefetchHandle::OnPrefetchStop(
   if (observer_) {
     observer_->OnPrefetchStop(this);
   }
-}
-
-bool NoStatePrefetchHandle::RepresentingSamePrefetchAs(
-    NoStatePrefetchHandle* other) const {
-  return other && other->prefetch_data_ && prefetch_data_ &&
-         prefetch_data_.get() == other->prefetch_data_.get();
 }
 
 }  // namespace prerender

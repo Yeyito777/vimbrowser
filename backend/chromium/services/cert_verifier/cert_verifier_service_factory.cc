@@ -264,19 +264,6 @@ void CertVerifierServiceFactoryImpl::GetNewCertVerifier(
   service_impl->SetCertVerifierServiceFactory(weak_factory_.GetWeakPtr());
 }
 
-void CertVerifierServiceFactoryImpl::GetNewCertVerifierForTesting(
-    mojo::PendingReceiver<mojom::CertVerifierService> service_receiver,
-    mojo::PendingReceiver<mojom::CertVerifierServiceUpdater> updater_receiver,
-    mojo::PendingRemote<mojom::CertVerifierServiceClient> client,
-    mojom::CertVerifierCreationParamsPtr creation_params,
-    scoped_refptr<CertNetFetcherURLLoader>* cert_net_fetcher_ptr) {
-  InitializeRootStoreDataIfNecessary();
-  GetNewCertVerifierImpl(std::move(service_receiver),
-                         std::move(updater_receiver), std::move(client),
-                         std::move(creation_params), proc_params_,
-                         cert_net_fetcher_ptr);
-}
-
 void CertVerifierServiceFactoryImpl::UpdateCRLSet(
     mojo_base::BigBuffer crl_set,
     mojom::CertVerifierServiceFactory::UpdateCRLSetCallback callback) {

@@ -21,13 +21,6 @@ PrefServiceFactory::PrefServiceFactory()
 
 PrefServiceFactory::~PrefServiceFactory() = default;
 
-void PrefServiceFactory::SetUserPrefsFile(
-    const base::FilePath& prefs_file,
-    base::SequencedTaskRunner* task_runner) {
-  user_prefs_ =
-      base::MakeRefCounted<JsonPrefStore>(prefs_file, nullptr, task_runner);
-}
-
 std::unique_ptr<PrefService> PrefServiceFactory::Create(
     scoped_refptr<PrefRegistry> pref_registry) {
   auto pref_notifier = std::make_unique<PrefNotifierImpl>();

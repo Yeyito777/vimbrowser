@@ -76,9 +76,6 @@ class ContentSettingsPref {
 
   size_t GetNumExceptions();
 
-  // Tries to lock |lock_|. If successful, returns true and releases the lock.
-  bool TryLockForTesting() const;
-
   void SetClockForTesting(const base::Clock* clock);
 
  private:

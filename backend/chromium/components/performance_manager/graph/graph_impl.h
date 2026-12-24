@@ -93,25 +93,10 @@ class GraphImpl : public Graph {
 #endif
   GraphRegistered* GetRegisteredObject(uintptr_t type_id) override;
 
-  // Helper function for safely downcasting to the implementation. This also
-  // casts away constness. This will CHECK on an invalid cast.
-  static GraphImpl* FromGraph(const Graph* graph);
-
   SystemNodeImpl* GetSystemNodeImpl() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return system_node_.get();
   }
-  NodeSetView<ProcessNodeImpl*> GetAllProcessNodeImpls() const;
-  NodeSetView<FrameNodeImpl*> GetAllFrameNodeImpls() const;
-  NodeSetView<PageNodeImpl*> GetAllPageNodeImpls() const;
-  NodeSetView<WorkerNodeImpl*> GetAllWorkerNodeImpls() const;
-
-  // Retrieves the process node with PID |pid|, if any.
-  ProcessNodeImpl* GetProcessNodeByPid(base::ProcessId pid);
-
-  // Retrieves the frame node with the routing ids of the process and the frame.
-  FrameNodeImpl* GetFrameNodeById(RenderProcessHostId render_process_id,
-                                  int render_frame_id);
 
   // Returns true if |node| is in this graph.
   bool NodeInGraph(const NodeBase* node) const;
@@ -180,7 +165,6 @@ class GraphImpl : public Graph {
 
   // Returns a new serialization ID.
   friend class NodeBase;
-  int64_t GetNextNodeSerializationId();
 
   // Process PID map for use by ProcessNodeImpl.
   friend class ProcessNodeImpl;

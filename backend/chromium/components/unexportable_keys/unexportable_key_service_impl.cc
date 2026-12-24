@@ -128,13 +128,6 @@ UnexportableKeyServiceImpl::UnexportableKeyServiceImpl(
 UnexportableKeyServiceImpl::~UnexportableKeyServiceImpl() = default;
 
 // static
-bool UnexportableKeyServiceImpl::IsUnexportableKeyProviderSupported(
-    crypto::UnexportableKeyProvider::Config config) {
-  return UnexportableKeyTaskManager::GetUnexportableKeyProvider(
-             std::move(config)) != nullptr;
-}
-
-// static
 bool UnexportableKeyServiceImpl::IsStatefulUnexportableKeyProviderSupported(
     crypto::UnexportableKeyProvider::Config config) {
   std::unique_ptr<crypto::UnexportableKeyProvider> provider =

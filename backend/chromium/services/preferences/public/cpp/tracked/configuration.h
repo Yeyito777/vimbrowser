@@ -30,8 +30,5 @@ std::vector<mojom::TrackedPreferenceMetadataPtr> ConstructTrackedConfiguration(
   return result;
 }
 
-std::vector<mojom::TrackedPreferenceMetadataPtr> CloneTrackedConfiguration(
-    const std::vector<mojom::TrackedPreferenceMetadataPtr>& configuration);
-
 }  // namespace prefs
 #endif  // SERVICES_PREFERENCES_PUBLIC_CPP_TRACKED_CONFIGURATION_H_

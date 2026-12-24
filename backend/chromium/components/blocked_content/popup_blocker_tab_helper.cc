@@ -10,7 +10,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "components/back_forward_cache/back_forward_cache_disable.h"
-#include "components/blocked_content/list_item_position.h"
 #include "components/blocked_content/popup_navigation_delegate.h"
 #include "components/blocked_content/popup_tracker.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
@@ -104,63 +103,8 @@ void PopupBlockerTabHelper::AddBlockedPopup(
   raw_delegate->OnPopupBlocked(web_contents(), GetBlockedPopupsCount());
 }
 
-void PopupBlockerTabHelper::ShowBlockedPopup(
-    int32_t id,
-    WindowOpenDisposition disposition) {
-  auto it = blocked_popups_.find(id);
-  if (it == blocked_popups_.end())
-    return;
-
-  BlockedRequest* popup = it->second.get();
-
-  std::optional<WindowOpenDisposition> updated_disposition;
-  if (disposition != WindowOpenDisposition::CURRENT_TAB)
-    updated_disposition = disposition;
-
-  PopupNavigationDelegate::NavigateResult result =
-      popup->delegate->NavigateWithGesture(popup->window_features,
-                                           updated_disposition);
-  if (result.navigated_or_inserted_contents) {
-    auto* tracker = blocked_content::PopupTracker::CreateForWebContents(
-        result.navigated_or_inserted_contents, web_contents(),
-        result.disposition);
-    tracker->set_is_trusted(true);
-  }
-
-  switch (popup->block_type) {
-    case PopupBlockType::kNotBlocked:
-      NOTREACHED();
-    case PopupBlockType::kNoGesture:
-      LogAction(Action::kClickedThroughNoGesture);
-      break;
-    case PopupBlockType::kAbusive:
-      LogAction(Action::kClickedThroughAbusive);
-      break;
-  }
-
-  blocked_popups_.erase(id);
-  if (blocked_popups_.empty())
-    HidePopupNotification();
-}
-
-void PopupBlockerTabHelper::ShowAllBlockedPopups() {
-  PopupIdMap blocked_popups = GetBlockedPopupRequests();
-  for (const auto& elem : blocked_popups) {
-    ShowBlockedPopup(elem.first, WindowOpenDisposition::CURRENT_TAB);
-  }
-}
-
 size_t PopupBlockerTabHelper::GetBlockedPopupsCount() const {
   return blocked_popups_.size();
-}
-
-PopupBlockerTabHelper::PopupIdMap
-PopupBlockerTabHelper::GetBlockedPopupRequests() {
-  PopupIdMap result;
-  for (const auto& it : blocked_popups_) {
-    result[it.first] = it.second->delegate->GetURL();
-  }
-  return result;
 }
 
 // static

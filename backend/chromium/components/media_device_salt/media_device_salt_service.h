@@ -42,11 +42,6 @@ class MediaDeviceSaltService : public KeyedService {
                    content::StoragePartition::StorageKeyMatcherFunction matcher,
                    base::OnceClosure done_closure);
 
-  // Deletes the salt for the given `storage_key`. `done_closure` is invoked
-  // after the operation is complete.
-  void DeleteSalt(const blink::StorageKey& storage_key,
-                  base::OnceClosure done_closure);
-
   // Returns all the storage keys that have an associated salt (via `callback`).
   void GetAllStorageKeys(
       base::OnceCallback<void(std::vector<blink::StorageKey>)> callback);

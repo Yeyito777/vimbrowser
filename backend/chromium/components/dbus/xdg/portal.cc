@@ -193,8 +193,4 @@ void RequestXdgDesktopPortal(dbus::Bus* bus, PortalSetupCallback callback) {
   GetPortalRegistrar()->Request(bus, std::move(callback));
 }
 
-void SetPortalStateForTesting(PortalRegistrarState state) {
-  GetPortalRegistrar()->SetStateForTesting(state);  // IN-TEST
-}
-
 }  // namespace dbus_xdg

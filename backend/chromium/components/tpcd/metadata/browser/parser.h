@@ -62,7 +62,6 @@ class Parser {
 
   static constexpr char const* kMetadataFeatureParamName = "Metadata";
 
-  static constexpr char const* kSourceUnspecified = "SOURCE_UNSPECIFIED";
   static constexpr char const* kSourceTest = "SOURCE_TEST";
   inline static bool IsTestEntry(const MetadataEntry& metadata_entry) {
     return metadata_entry.source() == kSourceTest;
@@ -86,11 +85,6 @@ class Parser {
 
   static bool IsValidMetadata(const Metadata& metadata);
 
-  // Start Parser testing methods:
-  MetadataEntries GetInstalledMetadataForTesting();
-  void ResetStatesForTesting();
-  MetadataEntries ParseMetadataFromFeatureParamForTesting(
-      const base::FieldTrialParams& params);
   // End Parser testing methods.
 
   MetadataSource get_metadata_source() { return metadata_source_; }
@@ -104,14 +98,5 @@ class Parser {
   SEQUENCE_CHECKER(sequence_checker_);
 };
 
-namespace helpers {
-MetadataEntry* AddEntryToMetadata(
-    Metadata& metadata,
-    const std::string& primary_pattern_spec,
-    const std::string& secondary_pattern_spec,
-    const std::string& source = Parser::kSourceTest,
-    const std::optional<uint32_t>& dtrp = std::nullopt,
-    const std::optional<uint32_t>& dtrp_override = std::nullopt);
-}  // namespace helpers
 }  // namespace tpcd::metadata
 #endif  // COMPONENTS_TPCD_METADATA_BROWSER_PARSER_H_

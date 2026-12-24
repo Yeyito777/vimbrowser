@@ -67,29 +67,6 @@ bool MetaTable::DoesTableExist(sql::Database* db) {
 }
 
 // static
-bool MetaTable::DeleteTableForTesting(sql::Database* db) {
-  DCHECK(db);
-  return db->Execute("DROP TABLE IF EXISTS meta");
-}
-
-// static
-bool MetaTable::GetMmapStatus(Database* db, int64_t* status) {
-  DCHECK(db);
-  DCHECK(status);
-
-  // It is fine for the status to be missing entirely, but any error prevents
-  // memory-mapping.
-  Statement select;
-  if (!PrepareGetStatement(kMmapStatusKey, *db, select)) {
-    *status = 0;
-    return true;
-  }
-
-  *status = select.ColumnInt64(0);
-  return select.Succeeded();
-}
-
-// static
 bool MetaTable::SetMmapStatus(Database* db, int64_t status) {
   DCHECK(db);
   DCHECK(status == kMmapFailure || status == kMmapSuccess || status >= 0);

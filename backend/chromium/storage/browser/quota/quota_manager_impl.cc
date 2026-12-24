@@ -1199,17 +1199,6 @@ void QuotaManagerImpl::GetUsageInfo(GetUsageInfoCallback callback) {
   get_usage_info->Start();
 }
 
-void QuotaManagerImpl::GetUsageAndQuotaForWebApps(
-    const StorageKey& storage_key,
-    UsageAndQuotaCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(callback, base::NotFatalUntil::M148);
-
-  GetUsageAndQuotaWithBreakdown(
-      storage_key,
-      base::BindOnce(&DidGetUsageAndQuotaStripBreakdown, std::move(callback)));
-}
-
 void QuotaManagerImpl::GetUsageAndQuotaWithBreakdown(
     const StorageKey& storage_key,
     UsageAndQuotaWithBreakdownCallback callback) {
@@ -1561,23 +1550,6 @@ void QuotaManagerImpl::PerformStorageCleanup(
   deleter->Start();
 }
 
-void QuotaManagerImpl::DeleteHostData(const std::string& host,
-                                      StatusCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  EnsureDatabaseOpened();
-
-  if (host.empty() || client_types_.empty()) {
-    std::move(callback).Run(blink::mojom::QuotaStatusCode::kOk);
-    return;
-  }
-  auto buckets_deleter = std::make_unique<BucketSetDataDeleter>(
-      this, base::BindOnce(&QuotaManagerImpl::DidDeleteBuckets,
-                           weak_factory_.GetWeakPtr(), std::move(callback)));
-  auto* buckets_deleter_ptr = buckets_deleter.get();
-  bucket_set_data_deleters_[buckets_deleter_ptr] = std::move(buckets_deleter);
-  GetBucketsForHost(host, buckets_deleter_ptr->GetBucketDeletionCallback());
-}
-
 void QuotaManagerImpl::DeleteStorageKeyData(
     const blink::StorageKey& storage_key,
     StatusCallback callback) {
@@ -1751,20 +1723,6 @@ void QuotaManagerImpl::GetBucketsModifiedBetween(base::Time begin,
           begin, end),
       base::BindOnce(&QuotaManagerImpl::DidGetModifiedBetween,
                      weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-bool QuotaManagerImpl::ResetUsageTracker() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  UsageTracker* previous_usage_tracker = GetUsageTracker();
-  CHECK(previous_usage_tracker, base::NotFatalUntil::M148);
-  if (previous_usage_tracker->IsWorking()) {
-    return false;
-  }
-
-  usage_tracker_ = std::make_unique<UsageTracker>(
-      this, client_types_, special_storage_policy_.get());
-  return true;
 }
 
 QuotaManagerImpl::~QuotaManagerImpl() {
@@ -2374,20 +2332,6 @@ std::optional<int64_t> QuotaManagerImpl::GetQuotaOverrideForStorageKey(
     return std::nullopt;
   }
   return devtools_overrides_[storage_key].quota_size;
-}
-
-void QuotaManagerImpl::CorruptDatabaseForTesting(
-    base::OnceCallback<void(const base::FilePath&)> corrupter,
-    base::OnceCallback<void(QuotaError)> callback) {
-  PostTaskAndReplyWithResultForDBThread(
-      base::BindOnce(
-          [](base::OnceCallback<void(const base::FilePath&)> corrupter,
-             QuotaDatabase* database) {
-            return database->CorruptForTesting(  // IN-TEST
-                std::move(corrupter));
-          },
-          std::move(corrupter)),
-      std::move(callback));
 }
 
 void QuotaManagerImpl::ReportHistogram() {

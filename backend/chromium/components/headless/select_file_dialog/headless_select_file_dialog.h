@@ -32,11 +32,6 @@ class COMPONENT_EXPORT(HEADLESS) HeadlessSelectFileDialogFactory
   // Creates the factory and sets it into ui::SelectFileDialog.
   static void SetUp();
 
-  // Registers a one time callback that would be called when the next Select
-  // File Dialog comes up. This can only be called after SetUp().
-  static void SetSelectFileDialogOnceCallbackForTests(
-      SelectFileDialogCallback callback);
-
  private:
   friend class HeadlessSelectFileDialog;
 

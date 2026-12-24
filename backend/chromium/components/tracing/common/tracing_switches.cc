@@ -108,11 +108,6 @@ const char kTraceStartupOwner[] = "trace-startup-owner";
 // Repeat internable data for each TraceEvent in the perfetto proto format.
 const char kPerfettoDisableInterning[] = "perfetto-disable-interning";
 
-// Configures the size of the shared memory buffer used for tracing. Value is
-// provided in kB. Defaults to 4096. Should be a multiple of the SMB page size
-// (currently 32kB on Desktop or 4kB on Android).
-const char kTraceSmbSize[] = "trace-smb-size";
-
 // This is only used when we did not set buffer size in trace config and will be
 // used for all trace sessions. If not provided, we will use the default value
 // provided in perfetto_config.cc

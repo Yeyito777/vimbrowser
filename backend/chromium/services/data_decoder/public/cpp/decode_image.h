@@ -58,18 +58,6 @@ void DecodeImage(DataDecoder* data_decoder,
                  const gfx::Size& desired_image_frame_size,
                  DecodeImageCallback callback);
 
-// Helper function to decode an animation via the data_decoder service. Any
-// image with multiple frames is considered an animation, so long as the frames
-// are all the same size.
-//
-// This always uses an isolated instance of the Data Decoder service. To use a
-// shared instance, call the signature below which takes a DataDecoder.
-void DecodeAnimationIsolated(
-    base::span<const uint8_t> encoded_bytes,
-    bool shrink_to_fit,
-    uint64_t max_size_in_bytes,
-    mojom::ImageDecoder::DecodeAnimationCallback callback);
-
 // Same as above but uses |data_decoder| to potentially share a service instance
 // with other operations. |callback| will only be invoked if |data_decoder| is
 // still alive by the time the decode operation is complete.

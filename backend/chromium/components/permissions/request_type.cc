@@ -23,127 +23,10 @@ namespace permissions {
 
 namespace {
 
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-// TODO(crbug.com/335848275): Migrate the icons in 2 steps.
-// 1 - Copy contents of refresh icons into current non-refresh icons.
-// 2 - In a separate change, remove the refresh icons.
-const gfx::VectorIcon& GetIconIdDesktop(RequestType type) {
-  switch (type) {
-    case RequestType::kArSession:
-    case RequestType::kVrSession:
-      return vector_icons::kVrHeadsetChromeRefreshIcon;
-    case RequestType::kCameraPanTiltZoom:
-    case RequestType::kCameraStream:
-      return vector_icons::kVideocamChromeRefreshIcon;
-    case RequestType::kCapturedSurfaceControl:
-      return vector_icons::kTouchpadMouseIcon;
-    case RequestType::kClipboard:
-      return vector_icons::kContentPasteIcon;
-    case RequestType::kDiskQuota:
-      return vector_icons::kFolderChromeRefreshIcon;
-    case RequestType::kGeolocation:
-      return vector_icons::kLocationOnChromeRefreshIcon;
-    case RequestType::kHandTracking:
-      return vector_icons::kHandGestureIcon;
-    case RequestType::kIdleDetection:
-      return vector_icons::kDevicesIcon;
-    case RequestType::kKeyboardLock:
-      return vector_icons::kKeyboardLockIcon;
-    case RequestType::kLocalFonts:
-      return vector_icons::kFontDownloadChromeRefreshIcon;
-    case RequestType::kLocalNetwork:
-    case RequestType::kLocalNetworkAccess:
-      return vector_icons::kRouterIcon;
-    case RequestType::kLoopbackNetwork:
-      return vector_icons::kDesktopWindowsIcon;
-    case RequestType::kMicStream:
-      return vector_icons::kMicChromeRefreshIcon;
-    case RequestType::kMidiSysex:
-      return vector_icons::kMidiChromeRefreshIcon;
-    case RequestType::kMultipleDownloads:
-      return vector_icons::kFileDownloadChromeRefreshIcon;
-    case RequestType::kNotifications:
-      return vector_icons::kNotificationsChromeRefreshIcon;
-    case RequestType::kPointerLock:
-      return vector_icons::kPointerLockIcon;
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-    case RequestType::kProtectedMediaIdentifier:
-      // This icon is provided by ChromePermissionsClient::GetOverrideIconId.
-      NOTREACHED();
-#endif
-    case RequestType::kRegisterProtocolHandler:
-      return vector_icons::kProtocolHandlerIcon;
-    case RequestType::kSensors:
-      return vector_icons::kSensorsChromeRefreshIcon;
-    case RequestType::kWebAppInstallation:
-      return vector_icons::kInstallDesktopIcon;
-    case RequestType::kStorageAccess:
-    case RequestType::kTopLevelStorageAccess:
-      return vector_icons::kStorageAccessIcon;
-    case RequestType::kWindowManagement:
-      return vector_icons::kSelectWindowChromeRefreshIcon;
-    case RequestType::kFileSystemAccess:
-      return vector_icons::kFolderIcon;
-    case RequestType::kIdentityProvider:
-      // TODO(crbug.com/40252825): provide a dedicated icon.
-      return vector_icons::kFolderIcon;
-  }
-  NOTREACHED();
-}
-
-const gfx::VectorIcon& GetBlockedIconIdDesktop(RequestType type) {
-  switch (type) {
-    case RequestType::kGeolocation:
-      return vector_icons::kLocationOffChromeRefreshIcon;
-    case RequestType::kNotifications:
-      return vector_icons::kNotificationsOffChromeRefreshIcon;
-    case RequestType::kArSession:
-    case RequestType::kVrSession:
-      return vector_icons::kVrHeadsetOffChromeRefreshIcon;
-    case RequestType::kCameraStream:
-      return vector_icons::kVideocamOffChromeRefreshIcon;
-    case RequestType::kCapturedSurfaceControl:
-      return vector_icons::kTouchpadMouseOffIcon;
-    case RequestType::kClipboard:
-      return vector_icons::kContentPasteOffIcon;
-    case RequestType::kHandTracking:
-      return vector_icons::kHandGestureOffIcon;
-    case RequestType::kIdleDetection:
-      return vector_icons::kDevicesOffIcon;
-    case RequestType::kLocalNetwork:
-    case RequestType::kLocalNetworkAccess:
-      return vector_icons::kRouterOffIcon;
-    case RequestType::kLoopbackNetwork:
-      return vector_icons::kDesktopAccessDisabledIcon;
-    case RequestType::kMicStream:
-      return vector_icons::kMicOffChromeRefreshIcon;
-    case RequestType::kMidiSysex:
-      return vector_icons::kMidiOffChromeRefreshIcon;
-    case RequestType::kSensors:
-      return vector_icons::kSensorsOffChromeRefreshIcon;
-    case RequestType::kStorageAccess:
-      return vector_icons::kStorageAccessOffIcon;
-    case RequestType::kIdentityProvider:
-      // TODO(crbug.com/40252825): use a dedicated icon
-      return gfx::VectorIcon::EmptyIcon();
-    case RequestType::kKeyboardLock:
-      return vector_icons::kKeyboardLockOffIcon;
-    case RequestType::kPointerLock:
-      return vector_icons::kPointerLockOffIcon;
-    case RequestType::kWebAppInstallation:
-      return vector_icons::kInstallDesktopOffIcon;
-    default:
-      NOTREACHED();
-  }
-}
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
 }  // namespace
-
-bool IsRequestablePermissionType(ContentSettingsType content_settings_type) {
-  return !!ContentSettingsTypeToRequestTypeIfExists(content_settings_type);
-}
 
 std::optional<RequestType> ContentSettingsTypeToRequestTypeIfExists(
     ContentSettingsType content_settings_type) {
@@ -220,14 +103,6 @@ std::optional<RequestType> ContentSettingsTypeToRequestTypeIfExists(
       return RequestType::kWebAppInstallation;
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   }
-}
-
-RequestType ContentSettingsTypeToRequestType(
-    ContentSettingsType content_settings_type) {
-  std::optional<RequestType> request_type =
-      ContentSettingsTypeToRequestTypeIfExists(content_settings_type);
-  CHECK(request_type);
-  return *request_type;
 }
 
 std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
@@ -320,101 +195,7 @@ bool IsConfirmationChipSupported(RequestType for_request_type) {
   return kRequestsWithChip.contains(for_request_type);
 }
 
-IconId GetIconId(RequestType type) {
-  IconId override_id = PermissionsClient::Get()->GetOverrideIconId(type);
-  if (!override_id.is_empty()) {
-    return override_id;
-  }
-  return GetIconIdDesktop(type);
-}
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-IconId GetBlockedIconId(RequestType type) {
-  return GetBlockedIconIdDesktop(type);
-}
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-const char* PermissionKeyForRequestType(permissions::RequestType request_type) {
-  switch (request_type) {
-    case permissions::RequestType::kArSession:
-      return "ar_session";
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kCameraPanTiltZoom:
-      return "camera_pan_tilt_zoom";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kCameraStream:
-      return "camera_stream";
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kCapturedSurfaceControl:
-      return "captured_surface_control";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kClipboard:
-      return "clipboard";
-    case permissions::RequestType::kDiskQuota:
-      return "disk_quota";
-    case permissions::RequestType::kFileSystemAccess:
-      return "file_system";
-    case permissions::RequestType::kGeolocation:
-      return "geolocation";
-    case permissions::RequestType::kHandTracking:
-      return "hand_tracking";
-    case permissions::RequestType::kIdleDetection:
-      return "idle_detection";
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kKeyboardLock:
-      return "keyboard_lock";
-    case permissions::RequestType::kLocalFonts:
-      return "local_fonts";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kLocalNetworkAccess:
-      return "local_network_access";
-    case permissions::RequestType::kLocalNetwork:
-      return "local_network";
-    case permissions::RequestType::kLoopbackNetwork:
-      return "loopback_network";
-    case permissions::RequestType::kMicStream:
-      return "mic_stream";
-    case permissions::RequestType::kMidiSysex:
-      return "midi_sysex";
-    case permissions::RequestType::kMultipleDownloads:
-      return "multiple_downloads";
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kNfcDevice:
-      return "nfc_device";
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kNotifications:
-      return "notifications";
-    case permissions::RequestType::kSensors:
-      return "sensors";
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kPointerLock:
-      return "pointer_lock";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-    case permissions::RequestType::kProtectedMediaIdentifier:
-      return "protected_media_identifier";
-#endif
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kRegisterProtocolHandler:
-      return "register_protocol_handler";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kStorageAccess:
-      return "storage_access";
-    case permissions::RequestType::kTopLevelStorageAccess:
-      return "top_level_storage_access";
-    case permissions::RequestType::kVrSession:
-      return "vr_session";
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kWebAppInstallation:
-      return "web_app_installation";
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    case permissions::RequestType::kWindowManagement:
-      return "window_management";
-    case permissions::RequestType::kIdentityProvider:
-      return "identity_provider";
-  }
-
-  return nullptr;
-}
 
 }  // namespace permissions

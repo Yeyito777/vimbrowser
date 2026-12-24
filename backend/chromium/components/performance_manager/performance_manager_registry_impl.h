@@ -97,18 +97,9 @@ class PerformanceManagerRegistryImpl
   // on the UI thread.
   WorkerNodeImpl* FindWorkerNodeForToken(const blink::WorkerToken& token);
 
-  // Returns the WorkerWatcher for `browser_context`, or nullptr if there is
-  // none. Tests can call methods on the WorkerWatcher to simulate workers.
-  WorkerWatcher* GetWorkerWatcherForTesting(
-      content::BrowserContext* browser_context);
-
  private:
   friend class TestBrowserChildProcess;
   friend void DeleteBrowserProcessNodeForTesting();
-
-  // Allow unit tests to register simulated child processes with
-  // BrowserChildProcessWatcher.
-  BrowserChildProcessWatcher& GetBrowserChildProcessWatcherForTesting();
 
   // content::RenderProcessHostCreationObserver:
   void OnRenderProcessLaunched(content::RenderProcessHost* host) override;

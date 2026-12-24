@@ -111,9 +111,6 @@ class FrameNodeImpl
 
   // Getters for non-const properties. These are not thread safe.
   NodeSetView<FrameNodeImpl*> child_frame_nodes() const;
-  NodeSetView<PageNodeImpl*> opened_page_nodes() const;
-  NodeSetView<PageNodeImpl*> embedded_page_nodes() const;
-  NodeSetView<WorkerNodeImpl*> child_worker_nodes() const;
 
   // Setters are not thread safe.
   // Updates the IsCurrent() property on both `previous_frame_node` and
@@ -161,9 +158,6 @@ class FrameNodeImpl
                        PageNodeImpl* page_node);
   void RemoveEmbeddedPage(base::PassKey<PageNodeImpl> key,
                           PageNodeImpl* page_node);
-
-  // Returns true if the mojom::DocumentCoordinationUnit connection is bound.
-  bool IsDocumentCoordinationUnitBoundForTesting() const;
 
  private:
   friend class ProcessNodeImpl;
@@ -222,17 +216,10 @@ class FrameNodeImpl
   // tracking is maintained.
   void SeverPageRelationshipsAndMaybeReparent();
 
-  // This is not quite the same as GetMainFrame, because there can be multiple
-  // main frames while the main frame is navigating. This explicitly walks up
-  // the tree to find the main frame that corresponds to this frame tree node,
-  // even if it is not current.
-  FrameNodeImpl* GetFrameTreeRoot() const;
-
   void TraceEdges();
 
   bool HasFrameNodeInAncestors(FrameNodeImpl* frame_node) const;
   bool HasFrameNodeInDescendants(FrameNodeImpl* frame_node) const;
-  bool HasFrameNodeInTree(FrameNodeImpl* frame_node) const;
 
   // Sets the `is_current_` property. Returns true if its value changed as a
   // result of this call.

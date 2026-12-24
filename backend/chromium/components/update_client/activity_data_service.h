@@ -14,7 +14,6 @@
 namespace update_client {
 
 const int kDateFirstTime = -1;
-const int kDaysFirstTime = -1;
 const int kDateUnknown = -2;
 const int kDaysUnknown = -2;
 

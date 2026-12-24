@@ -60,18 +60,6 @@ class PerformanceManagerImpl : public PerformanceManager {
   // Unregisters |instance| and arranges for its deletion.
   static void Destroy(std::unique_ptr<PerformanceManager> instance);
 
-  // Creates a new node of the requested type and adds it to the graph.
-  static std::unique_ptr<FrameNodeImpl> CreateFrameNode(
-      ProcessNodeImpl* process_node,
-      PageNodeImpl* page_node,
-      FrameNodeImpl* parent_frame_node,
-      FrameNodeImpl* outer_document_for_fenced_frame,
-      int render_frame_id,
-      const blink::LocalFrameToken& frame_token,
-      content::BrowsingInstanceId browsing_instance_id,
-      content::SiteInstanceGroupId site_instance_group_id,
-      bool is_current,
-      bool is_active);
   static std::unique_ptr<PageNodeImpl> CreatePageNode(
       base::WeakPtr<content::WebContents> web_contents,
       const std::string& browser_context_id,

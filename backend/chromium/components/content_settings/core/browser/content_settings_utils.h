@@ -50,10 +50,6 @@ const char kChromeUIUntrustedScheme[] = "chrome-untrusted";
 
 std::string ContentSettingToString(ContentSetting setting);
 
-// Converts a content setting string to the corresponding ContentSetting.
-// Returns true if |name| specifies a valid content setting, false otherwise.
-bool ContentSettingFromString(const std::string& name, ContentSetting* setting);
-
 PatternPair ParsePatternString(const std::string& pattern_str);
 
 std::string CreatePatternString(
@@ -72,9 +68,6 @@ bool IsMorePermissive(ContentSetting a, ContentSetting b);
 // option |b|.
 bool IsMorePermissive(PermissionOption a, PermissionOption b);
 
-// Returns whether or not the supplied constraint should be persistently stored.
-bool IsConstraintPersistent(const ContentSettingConstraints& constraints);
-
 // Returns whether the given type supports tracking last_visit timestamps.
 bool CanTrackLastVisit(ContentSettingsType type);
 
@@ -83,10 +76,6 @@ base::Time GetCoarseVisitedTime(base::Time time);
 
 // Returns a TimeDelta representing a week.
 base::TimeDelta GetCoarseVisitedTimePrecision();
-
-// Returns whether ContentSettingsType is an eligible permission for
-// auto-revocation as unused permission.
-bool IsPermissionEligibleForAutoRevocation(ContentSettingsType type);
 
 // Returns whether ContentSettingsType with the provided value can be
 // auto-revoked as unused permission. If this returns true, then

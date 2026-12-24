@@ -10,7 +10,6 @@ source_set("pref_names") {
 
 source_set("safety_check") {
   sources = [
-    "safety_check.cc",
     "safety_check.h",
     "update_check_helper.cc",
     "update_check_helper.h",

@@ -203,7 +203,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
 
   std::vector<RenderWidgetHostViewInput*>
   GetRenderWidgetHostViewInputsForTests() const;
-  RenderWidgetTargeter* GetRenderWidgetTargeterForTests();
 
   // Tells the fling controller of the last_fling_start_target_ to stop
   // flinging.
@@ -232,17 +231,11 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
 
   bool HasEventsPendingDispatch() const;
 
-  size_t TouchEventAckQueueLengthForTesting() const;
-  size_t RegisteredViewCountForTesting() const;
-
   void set_route_to_root_for_devtools(bool route) {
     route_to_root_for_devtools_ = route;
   }
 
   void SetAutoScrollInProgress(bool is_autoscroll_in_progress);
-
-  RenderWidgetHostViewInput* GetLastMouseMoveTargetForTest();
-  RenderWidgetHostViewInput* GetLastMouseMoveRootViewForTest();
 
  protected:
   friend class base::RefCounted<RenderWidgetHostInputEventRouter>;

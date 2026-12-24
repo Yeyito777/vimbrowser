@@ -97,12 +97,6 @@ SensorInfoLinux* PlatformSensorProviderLinux::GetSensorDevice(
   return sensor->second.get();
 }
 
-void PlatformSensorProviderLinux::SetSensorDeviceManagerForTesting(
-    std::unique_ptr<SensorDeviceManager> sensor_device_manager) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  sensor_device_manager_.reset(sensor_device_manager.release());
-}
-
 void PlatformSensorProviderLinux::OnDeviceAdded(
     mojom::SensorType type,
     std::unique_ptr<SensorInfoLinux> sensor_device) {

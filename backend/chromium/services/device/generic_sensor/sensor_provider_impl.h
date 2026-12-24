@@ -35,10 +35,6 @@ class SensorProviderImpl final : public mojom::SensorProvider {
 
   void Bind(mojo::PendingReceiver<mojom::SensorProvider> receiver);
 
-  size_t GetVirtualProviderCountForTesting() const;
-  const VirtualPlatformSensorProvider* GetLastVirtualSensorProviderForTesting()
-      const;
-
  private:
   // mojom::SensorProvider implementation.
   void GetSensor(mojom::SensorType type, GetSensorCallback callback) override;

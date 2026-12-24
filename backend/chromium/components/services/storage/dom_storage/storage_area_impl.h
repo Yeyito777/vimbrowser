@@ -45,7 +45,6 @@ class StorageAreaImpl : public blink::mojom::StorageArea,
                         public AsyncDomStorageDatabase::Committer {
  public:
   using ValueMap = std::map<std::vector<uint8_t>, std::vector<uint8_t>>;
-  using ValueMapCallback = base::OnceCallback<void(std::unique_ptr<ValueMap>)>;
   using Change =
       std::pair<std::vector<uint8_t>, std::optional<std::vector<uint8_t>>>;
   using KeysOnlyMap = std::map<std::vector<uint8_t>, size_t>;
@@ -167,10 +166,6 @@ class StorageAreaImpl : public blink::mojom::StorageArea,
   // Adds memory statistics to |pmd| for memory infra.
   void OnMemoryDump(const std::string& name,
                     base::trace_event::ProcessMemoryDump* pmd);
-
-  // Sets cache mode to either store only keys or keys and values. See
-  // SetCacheMode().
-  void SetCacheModeForTesting(CacheMode cache_mode);
 
   // blink::mojom::StorageArea:
   void AddObserver(

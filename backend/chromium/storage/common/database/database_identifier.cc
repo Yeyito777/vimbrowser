@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "storage/common/database/database_identifier.h"
 
 #include <stddef.h>
@@ -214,16 +213,6 @@ std::string GetIdentifierFromOrigin(const url::Origin& origin) {
 // static
 url::Origin GetOriginFromIdentifier(const std::string& identifier) {
   return url::Origin::Create(DatabaseIdentifier::Parse(identifier).ToOrigin());
-}
-
-// static
-GURL GetOriginURLFromIdentifier(const std::string& identifier) {
-  return DatabaseIdentifier::Parse(identifier).ToOrigin();
-}
-
-// static
-bool IsValidOriginIdentifier(const std::string& identifier) {
-  return GetOriginURLFromIdentifier(identifier).is_valid();
 }
 
 }  // namespace storage

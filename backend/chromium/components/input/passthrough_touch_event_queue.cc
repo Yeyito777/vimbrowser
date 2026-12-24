@@ -210,17 +210,6 @@ void PassthroughTouchEventQueue::OnHasTouchEventHandlers(bool has_handlers) {
   has_handlers_ = has_handlers;
 }
 
-bool PassthroughTouchEventQueue::IsPendingAckTouchStart() const {
-  if (outstanding_touches_.empty())
-    return false;
-
-  for (auto& iter : outstanding_touches_) {
-    if (iter.event.GetType() == WebInputEvent::Type::kTouchStart)
-      return true;
-  }
-  return false;
-}
-
 void PassthroughTouchEventQueue::SetAckTimeoutEnabled(bool enabled) {
   if (timeout_handler_)
     timeout_handler_->SetEnabled(enabled);
@@ -230,10 +219,6 @@ void PassthroughTouchEventQueue::SetIsMobileOptimizedSite(
     bool mobile_optimized_site) {
   if (timeout_handler_)
     timeout_handler_->SetUseMobileTimeout(mobile_optimized_site);
-}
-
-bool PassthroughTouchEventQueue::IsAckTimeoutEnabled() const {
-  return timeout_handler_ && timeout_handler_->IsEnabled();
 }
 
 bool PassthroughTouchEventQueue::Empty() const {
@@ -504,14 +489,6 @@ void PassthroughTouchEventQueue::UpdateTouchConsumerStates(
   } else if (event.IsTouchSequenceEnd()) {
     maybe_has_handler_for_current_sequence_ = false;
   }
-}
-
-size_t PassthroughTouchEventQueue::SizeForTesting() const {
-  return outstanding_touches_.size();
-}
-
-bool PassthroughTouchEventQueue::IsTimeoutRunningForTesting() const {
-  return timeout_handler_ && timeout_handler_->IsTimeoutTimerRunning();
 }
 
 }  // namespace input

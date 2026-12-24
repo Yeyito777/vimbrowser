@@ -115,34 +115,12 @@ base::FilePath SqliteVfsFileSet::GetWalJournalVirtualFilePath() const {
   return sql::Database::WriteAheadLogPath(GetDbVirtualFilePath());
 }
 
-// static
-std::string_view SqliteVfsFileSet::GetVirtualFileHistogramVariant(
-    const base::FilePath& virtual_file_path) {
-  auto base_name = virtual_file_path.BaseName();
-  if (base_name.value() == kDbFileName) {
-    return "DbFile";
-  }
-  auto db_path = base::FilePath(kDbFileName);
-  if (base_name == sql::Database::JournalPath(db_path)) {
-    return "JournalFile";
-  }
-  if (base_name == sql::Database::WriteAheadLogPath(db_path)) {
-    return "WalJournalFile";
-  }
-  NOTREACHED();
-}
-
 const base::File& SqliteVfsFileSet::GetDbFile() const {
   return db_file_->GetFile();
 }
 
 const base::File& SqliteVfsFileSet::GetJournalFile() const {
   return journal_file_->GetFile();
-}
-
-const base::File& SqliteVfsFileSet::GetWalJournalFile() const {
-  CHECK(wal_journal_mode());
-  return wal_journal_file_->GetFile();
 }
 
 LockState SqliteVfsFileSet::Abandon() {

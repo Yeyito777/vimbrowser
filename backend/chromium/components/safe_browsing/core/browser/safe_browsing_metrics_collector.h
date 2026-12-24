@@ -137,24 +137,12 @@ class SafeBrowsingMetricsCollector : public KeyedService {
   static void LogSafeBrowsingNotificationRevocationSourceHistogram(
       NotificationRevocationSource source);
 
-  // Checks the last logging time. If the time is longer than a day ago, log
-  // immediately. Otherwise, schedule the next logging with delay.
-  void StartLogging();
-
   // Adds |event_type| and the current timestamp to pref.
   void AddSafeBrowsingEventToPref(EventType event_type);
-
-  // Uses |threat_source| to choose which EventType should be passed into
-  // AddSafeBrowsingEventToPref
-  void AddBypassEventToPref(ThreatSource threat_source);
 
   // Gets the latest event timestamp of the |event_type|. Returns nullopt if
   // the |event_type| didn't happen in the past.
   std::optional<base::Time> GetLatestEventTimestamp(EventType event_type);
-
-  // Gets the latest event timestamp for security sensitive events. Returns
-  // nullopt if a security sensitive event didn't happen in the past.
-  virtual std::optional<base::Time> GetLatestSecuritySensitiveEventTimestamp();
 
   // KeyedService:
   // Called before the actual deletion of the object.

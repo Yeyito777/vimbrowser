@@ -6,14 +6,8 @@
 
 namespace shared_highlighting {
 
-const char kAnchorDelimiter = '#';
-
 const char kFragmentsUrlDelimiter[] = ":~:";
 const int kFragmentsUrlDelimiterLength = strlen(kFragmentsUrlDelimiter);
-
-const char kTextDirectiveParameterName[] = "text=";
-const size_t kTextDirectiveParameterNameLength =
-    strlen(kTextDirectiveParameterName);
 
 const char kSelectorDirectiveParameterName[] = "selector(";
 const int kSelectorDirectiveParameterNameLength =
@@ -30,9 +24,6 @@ const char kSelectorDirectiveTypePrefix[] = "type=";
 const int kSelectorDirectiveTypePrefixLength =
     strlen(kSelectorDirectiveTypePrefix);
 
-const char kSelectorJoinDelimeter[] = "&";
-const int kSelectorJoinDelimeterLength = strlen(kSelectorJoinDelimeter);
-
 const char kTypeCssSelector[] = "CssSelector";
 
 const char kFragmentPrefixKey[] = "prefix";
@@ -42,8 +33,5 @@ const char kFragmentSuffixKey[] = "suffix";
 
 // Light purple.
 const int kFragmentTextBackgroundColorARGB = 0xFFE9D2FD;
-
-// Black.
-const int kFragmentTextForegroundColorARGB = 0xFF000000;
 
 }  // namespace shared_highlighting

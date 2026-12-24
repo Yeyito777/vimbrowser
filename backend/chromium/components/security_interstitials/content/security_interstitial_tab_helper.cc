@@ -157,11 +157,6 @@ bool SecurityInterstitialTabHelper::IsDisplayingInterstitial() const {
   return !blocking_documents_for_committed_navigations_.empty();
 }
 
-bool SecurityInterstitialTabHelper::HasPendingOrActiveInterstitial() const {
-  return !blocking_documents_for_pending_navigations_.empty() ||
-         IsDisplayingInterstitial();
-}
-
 bool SecurityInterstitialTabHelper::IsInterstitialCommittedForFrame(
     content::FrameTreeNodeId frame_tree_node_id) const {
   return blocking_documents_for_committed_navigations_.contains(

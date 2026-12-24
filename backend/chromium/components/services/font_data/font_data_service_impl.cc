@@ -4,7 +4,6 @@
 
 #include "components/services/font_data/font_data_service_impl.h"
 
-
 #include <algorithm>
 #include <utility>
 
@@ -50,10 +49,6 @@ enum class FontDataServiceIPC {
   kLegacyMakeTypeface = 3,
   kMaxValue = kLegacyMakeTypeface,
 };
-
-// Value is arbitrary. The number should be small to conserve memory but large
-// enough to fit a meaningful amount of fonts.
-constexpr int kMemoryMapCacheSize = 128;
 
 base::SequencedTaskRunner* GetFontDataServiceTaskRunner() {
   static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>>

@@ -78,18 +78,6 @@ class FilesScanData final {
  private:
   void OnExpandPathsDone(PathsToScanResult result);
 
-  // The file paths given as input for a scan. This does not include any
-  // expansion of directories.
-  std::vector<base::FilePath> base_paths_;
-
-  // The following members contain the result of an `ExpandPaths()` call.
-  ExpandedPathsIndexes expanded_paths_indexes_;
-  std::vector<base::FilePath> expanded_paths_;
-
-  // Called after the `ExpandPaths()` operation is done to tell callers its
-  // results can be used.
-  base::OnceClosure expand_paths_done_closure_;
-
   base::WeakPtrFactory<FilesScanData> weak_ptr_factory_{this};
 };
 

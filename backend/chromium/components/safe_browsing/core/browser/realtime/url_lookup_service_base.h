@@ -44,9 +44,6 @@ class PrefService;
 
 namespace safe_browsing {
 
-// Suffix for metrics when there is no URL lookup service.
-constexpr char kNoRealTimeURLLookupService[] = ".None";
-
 using RTLookupResponseCallback =
     base::OnceCallback<void(bool, bool, std::unique_ptr<RTLookupResponse>)>;
 
@@ -434,9 +431,6 @@ class RealTimeUrlLookupServiceBase : public KeyedService {
   // and in unit tests. If non-null, guaranteed to outlive this object by
   // contract.
   raw_ptr<WebUIDelegate> webui_delegate_ = nullptr;
-
-  // Unowned object used for getting the supported intelligent scan model type.
-  raw_ptr<IntelligentScanDelegate> intelligent_scan_delegate_;
 
   // True if Shutdown() has already been called, or started running. This allows
   // us to skip unnecessary calls to SendRequest().

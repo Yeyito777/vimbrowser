@@ -114,10 +114,6 @@ class V8ContextTracker final
   const ExecutionContextState* GetExecutionContextState(
       const blink::ExecutionContextToken& token) const;
 
-  // Returns V8ContextState for the given token, nullptr if none exists.
-  const V8ContextState* GetV8ContextState(
-      const blink::V8ContextToken& token) const;
-
   //////////////////////////////////////////////////////////////////////////////
   // The following functions handle inbound IPC, and are only meant to be
   // called from ProcessNodeImpl and FrameNodeImpl (hence the use of PassKey).
@@ -190,15 +186,8 @@ class V8ContextTracker final
       const blink::RemoteFrameToken& remote_frame_token,
       mojom::IframeAttributionDataPtr iframe_attribution_data);
 
-  void OnRemoteIframeDetachedForTesting(
-      FrameNodeImpl* parent_frame_node,
-      const blink::RemoteFrameToken& remote_frame_token);
-
   // System wide metrics.
   size_t GetExecutionContextCountForTesting() const;
-  size_t GetV8ContextCountForTesting() const;
-  size_t GetDestroyedExecutionContextCountForTesting() const;
-  size_t GetDetachedV8ContextCountForTesting() const;
 
  private:
   // Implementation of execution_context::ExecutionContextObserverDefaultImpl.

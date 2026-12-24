@@ -30,9 +30,6 @@ using UsageInfoEntries = std::vector<UsageInfo>;
 // Common callback types that are used throughout in the quota module.
 using UsageCallback =
     base::OnceCallback<void(int64_t usage, int64_t unlimited_usage)>;
-using QuotaCallback =
-    base::OnceCallback<void(blink::mojom::QuotaStatusCode status,
-                            int64_t quota)>;
 using UsageWithBreakdownCallback =
     base::OnceCallback<void(int64_t usage,
                             blink::mojom::UsageBreakdownPtr usage_breakdown)>;
@@ -42,8 +39,6 @@ using GetBucketsCallback =
 using GetStorageKeysCallback =
     base::OnceCallback<void(const std::set<blink::StorageKey>& storage_keys)>;
 using GetUsageInfoCallback = base::OnceCallback<void(UsageInfoEntries)>;
-using GetBucketCallback =
-    base::OnceCallback<void(const std::optional<BucketLocator>& bucket_info)>;
 
 // Simple template wrapper for a callback queue.
 template <typename CallbackType, typename... Args>

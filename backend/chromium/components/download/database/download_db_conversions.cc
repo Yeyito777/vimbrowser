@@ -27,37 +27,6 @@ base::Time FromMillisecondsToTime(int64_t time_ms) {
 
 }  // namespace
 
-DownloadEntry DownloadDBConversions::DownloadEntryFromProto(
-    const download_pb::DownloadEntry& proto) {
-  DownloadEntry entry;
-  entry.guid = proto.guid();
-  entry.request_origin = proto.request_origin();
-  entry.download_source = DownloadSourceFromProto(proto.download_source());
-  entry.ukm_download_id = proto.ukm_download_id();
-  entry.bytes_wasted = proto.bytes_wasted();
-  entry.fetch_error_body = proto.fetch_error_body();
-  for (const auto& header : proto.request_headers()) {
-    entry.request_headers.emplace_back(HttpRequestHeaderFromProto(header));
-  }
-  return entry;
-}
-
-download_pb::DownloadEntry DownloadDBConversions::DownloadEntryToProto(
-    const DownloadEntry& entry) {
-  download_pb::DownloadEntry proto;
-  proto.set_guid(entry.guid);
-  proto.set_request_origin(entry.request_origin);
-  proto.set_download_source(DownloadSourceToProto(entry.download_source));
-  proto.set_ukm_download_id(entry.ukm_download_id);
-  proto.set_bytes_wasted(entry.bytes_wasted);
-  proto.set_fetch_error_body(entry.fetch_error_body);
-  for (const auto& header : entry.request_headers) {
-    auto* proto_header = proto.add_request_headers();
-    *proto_header = HttpRequestHeaderToProto(header);
-  }
-  return proto;
-}
-
 // static
 DownloadSource DownloadDBConversions::DownloadSourceFromProto(
     download_pb::DownloadSource download_source) {
@@ -124,24 +93,6 @@ download_pb::DownloadSource DownloadDBConversions::DownloadSourceToProto(
       return download_pb::DownloadSource::TOOLBAR_MENU;
   }
   NOTREACHED();
-}
-
-std::vector<DownloadEntry> DownloadDBConversions::DownloadEntriesFromProto(
-    const download_pb::DownloadEntries& proto) {
-  std::vector<DownloadEntry> entries;
-  for (int i = 0; i < proto.entries_size(); i++)
-    entries.push_back(DownloadEntryFromProto(proto.entries(i)));
-  return entries;
-}
-
-download_pb::DownloadEntries DownloadDBConversions::DownloadEntriesToProto(
-    const std::vector<DownloadEntry>& entries) {
-  download_pb::DownloadEntries proto;
-  for (size_t i = 0; i < entries.size(); i++) {
-    download_pb::DownloadEntry* proto_entry = proto.add_entries();
-    *proto_entry = DownloadEntryToProto(entries[i]);
-  }
-  return proto;
 }
 
 // static
@@ -335,24 +286,6 @@ download_pb::DownloadDBEntry DownloadDBConversions::DownloadDBEntryToProto(
     proto.set_allocated_download_info(download_info.release());
   }
   return proto;
-}
-
-DownloadDBEntry DownloadDBConversions::DownloadDBEntryFromDownloadEntry(
-    const DownloadEntry& entry) {
-  DownloadDBEntry db_entry;
-  DownloadInfo download_info;
-  download_info.guid = entry.guid;
-
-  UkmInfo ukm_info(entry.download_source, entry.ukm_download_id);
-
-  InProgressInfo in_progress_info;
-  in_progress_info.fetch_error_body = entry.fetch_error_body;
-  in_progress_info.request_headers = entry.request_headers;
-
-  download_info.ukm_info = ukm_info;
-  download_info.in_progress_info = in_progress_info;
-  db_entry.download_info = download_info;
-  return db_entry;
 }
 
 }  // namespace download

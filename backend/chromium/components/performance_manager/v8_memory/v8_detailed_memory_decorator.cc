@@ -630,12 +630,6 @@ void SetBindV8DetailedMemoryReporterCallbackForTesting(  // IN-TEST
   g_test_bind_callback = callback;
 }
 
-void DestroyV8DetailedMemoryDecoratorForTesting(Graph* graph) {
-  auto* decorator = V8DetailedMemoryDecorator::GetFromGraph(graph);
-  if (decorator)
-    graph->TakeFromGraph(decorator);
-}
-
 }  // namespace internal
 
 ////////////////////////////////////////////////////////////////////////////////

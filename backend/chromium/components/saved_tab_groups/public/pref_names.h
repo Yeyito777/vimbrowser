@@ -27,12 +27,6 @@ inline constexpr char kLocallyClosedRemoteTabGroupIds[] =
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-// Drops all account-keyed pref entries for accounts that are *not* listed in
-// `available_gaia_ids`.
-void KeepAccountSettingsPrefsOnlyForUsers(
-    PrefService* pref_service,
-    const std::vector<signin::GaiaIdHash>& available_gaia_ids);
-
 }  // namespace tab_groups::prefs
 
 #endif  // COMPONENTS_SAVED_TAB_GROUPS_PUBLIC_PREF_NAMES_H_

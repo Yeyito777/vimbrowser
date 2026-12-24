@@ -185,16 +185,6 @@ void DEVICE_EVENT_LOG_EXPORT AddEntry(const char* file,
                                       LogLevel level,
                                       const std::string& event);
 
-// For backwards compatibility with network_event_log. Combines |event| and
-// |description| and calls AddEntry().
-void DEVICE_EVENT_LOG_EXPORT
-AddEntryWithDescription(const char* file,
-                        int line,
-                        LogType type,
-                        LogLevel level,
-                        const std::string& event,
-                        const std::string& description);
-
 // Outputs the log to a formatted string.
 // |order| determines which order to output the events.
 // |format| is a comma-separated string that determines which elements to show.
@@ -222,8 +212,6 @@ void DEVICE_EVENT_LOG_EXPORT ClearAll();
 // Clear entries from the device event log between the given times.
 void DEVICE_EVENT_LOG_EXPORT Clear(const base::Time& begin,
                                    const base::Time& end);
-
-DEVICE_EVENT_LOG_EXPORT extern const LogLevel kDefaultLogLevel;
 
 int DEVICE_EVENT_LOG_EXPORT GetCountByLevelForTesting(LogLevel level);
 

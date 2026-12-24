@@ -29,19 +29,6 @@ std::optional<ContentSetting> ParseContentSettingValue(
 // a valid content setting. Otherwise, returns an empty value.
 base::Value ContentSettingToValue(ContentSetting setting);
 
-// Adaptor for converting from the new way of base::Value to the old one.
-// Like base::Value::ToUniquePtrValue but converts NONE-type values to nullptr.
-std::unique_ptr<base::Value> ToNullableUniquePtrValue(base::Value value);
-// Adaptor for converting from the old way of base::Value to the new one.
-// Like base::Value::FromUniquePtrValue but converts nullptr to NONE-type value.
-base::Value FromNullableUniquePtrValue(std::unique_ptr<base::Value> value);
-
-// Whether |primary_pattern| and |secondary_pattern| pair applies to a single
-// origin.
-bool PatternAppliesToSingleOrigin(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern);
-
 // Converts a PermissionOption enum to a ContentSetting.
 ContentSetting ToContentSetting(PermissionOption option);
 

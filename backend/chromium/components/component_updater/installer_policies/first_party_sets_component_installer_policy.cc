@@ -22,7 +22,6 @@
 #include "components/component_updater/component_updater_paths.h"
 #include "net/cookies/cookie_util.h"
 
-
 namespace {
 
 using SetsReadyOnceCallback = ::component_updater::
@@ -188,17 +187,6 @@ FirstPartySetsComponentInstallerPolicy::GetInstallerAttributes() const {
 // static
 void FirstPartySetsComponentInstallerPolicy::ResetForTesting() {
   GetConfigPathInstance().reset();
-}
-
-// static
-void FirstPartySetsComponentInstallerPolicy::WriteComponentForTesting(
-    base::Version version,
-    const base::FilePath& install_dir,
-    std::string_view contents) {
-  CHECK(base::WriteFile(GetInstalledPath(install_dir), contents));
-
-  GetConfigPathInstance() =
-      std::make_pair(GetInstalledPath(install_dir), std::move(version));
 }
 
 }  // namespace component_updater

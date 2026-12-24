@@ -27,8 +27,6 @@ class PrefService;
 
 namespace language {
 
-extern const char kFallbackInputMethodLocale[];
-
 class LanguagePrefs {
  public:
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
@@ -39,19 +37,6 @@ class LanguagePrefs {
   LanguagePrefs& operator=(const LanguagePrefs&) = delete;
 
   ~LanguagePrefs();
-
-  // Gets the language settings list containing combination of policy-forced and
-  // user-selected languages. Language settings list follows the Chrome internal
-  // format.
-  void GetAcceptLanguagesList(std::vector<std::string>* languages) const;
-  // Gets the user-selected language settings list. Languages are expected to be
-  // in the Chrome internal format.
-  void GetUserSelectedLanguagesList(std::vector<std::string>* languages) const;
-  // Updates the user-selected language settings list. Languages are expected to
-  // be in the Chrome internal format.
-  void SetUserSelectedLanguagesList(const std::vector<std::string>& languages);
-  // Returns true if the target language is forced through policy.
-  bool IsForcedLanguage(const std::string& language);
 
 #if BUILDFLAG(IS_ANDROID)
   // Get the ULP languages from a preference. This is an unfiltered list of
@@ -83,8 +68,6 @@ class LanguagePrefs {
   raw_ptr<PrefService> prefs_;  // Weak.
   PrefChangeRegistrar pref_change_registrar_;
 };
-
-void ResetLanguagePrefs(PrefService* prefs);
 
 // Given a comma separated list of locales, return the first.
 std::string GetFirstLanguage(std::string_view language_list);

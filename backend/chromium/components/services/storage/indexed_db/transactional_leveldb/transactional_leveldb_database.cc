@@ -193,10 +193,6 @@ void TransactionalLevelDBDatabase::Compact(std::string_view start,
   db()->CompactRange(&start_slice, &stop_slice);
 }
 
-void TransactionalLevelDBDatabase::CompactAll() {
-  db()->CompactRange(nullptr, nullptr);
-}
-
 leveldb::ReadOptions TransactionalLevelDBDatabase::DefaultReadOptions() {
   leveldb::ReadOptions read_options;
   // Always verify checksums on leveldb blocks for IndexedDB databases, which

@@ -113,8 +113,6 @@ class NoStatePrefetchLinkManager : public KeyedService,
 
   bool IsEmpty() const;
 
-  bool TriggerIsRunningForTesting(LinkTrigger* link_trigger) const;
-
   // Returns a count of currently running triggers.
   size_t CountRunningTriggers() const;
 

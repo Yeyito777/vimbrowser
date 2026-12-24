@@ -18,12 +18,6 @@ class NoStatePrefetchObserver;
 
 class NoStatePrefetchObserverList : public base::SupportsUserData::Data {
  public:
-  static void AddObserverForFrame(content::RenderFrame* render_frame,
-                                  NoStatePrefetchObserver* observer);
-
-  static void RemoveObserverForFrame(content::RenderFrame* render_frame,
-                                     NoStatePrefetchObserver* observer);
-
   static void SetIsNoStatePrefetchingForFrame(
       content::RenderFrame* render_frame,
       bool is_no_state_prefetching);

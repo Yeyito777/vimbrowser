@@ -71,8 +71,6 @@ class HidCollection {
     return feature_reports_;
   }
 
-  // Exposed for testing.
-  void AddChildForTesting(std::unique_ptr<HidCollection> child);
   void AddReportItem(const HidReportDescriptorItem::Tag tag,
                      uint32_t report_info,
                      const HidItemStateTable& state);

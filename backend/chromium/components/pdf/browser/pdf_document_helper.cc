@@ -36,30 +36,6 @@ void PDFDocumentHelper::BindPdfHost(
   pdf_helper->pdf_host_receivers_.Bind(rfh, std::move(pdf_host));
 }
 
-// static
-PDFDocumentHelper* PDFDocumentHelper::MaybeGetForWebContents(
-    content::WebContents* contents) {
-  PDFDocumentHelper* pdf_helper = nullptr;
-
-  // Iterate through each of the render frame hosts, because the frame
-  // associated to a PDFDocumentHelper is not guaranteed to be a specific frame.
-  // For example, if kPdfOopif feature is enabled, the frame is the top frame.
-  // If kPdfOopif is disabled, it is a child frame.
-  contents->ForEachRenderFrameHostWithAction(
-      [&pdf_helper](content::RenderFrameHost* rfh) {
-        auto* possible_pdf_helper =
-            PDFDocumentHelper::GetForCurrentDocument(rfh);
-        if (possible_pdf_helper) {
-          pdf_helper = possible_pdf_helper;
-          return content::RenderFrameHost::FrameIterationAction::kStop;
-        }
-
-        return content::RenderFrameHost::FrameIterationAction::kContinue;
-      });
-
-  return pdf_helper;
-}
-
 PDFDocumentHelper::PDFDocumentHelper(
     content::RenderFrameHost* rfh,
     std::unique_ptr<PDFDocumentHelperClient> client)
@@ -243,15 +219,6 @@ void PDFDocumentHelper::GetMostVisiblePageIndex(
     return;
   }
   remote_pdf_client_->GetMostVisiblePageIndex(std::move(callback));
-}
-
-void PDFDocumentHelper::RegisterForDocumentLoadComplete(
-    base::OnceClosure callback) {
-  if (is_document_load_complete_) {
-    std::move(callback).Run();
-    return;
-  }
-  document_load_complete_callbacks_.push_back(std::move(callback));
 }
 
 void PDFDocumentHelper::OnSelectionEvent(ui::SelectionEventType event) {

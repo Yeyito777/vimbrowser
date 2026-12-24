@@ -83,22 +83,6 @@ WebViewPlugin::~WebViewPlugin() {
   DCHECK(!weak_factory_.HasWeakPtrs());
 }
 
-void WebViewPlugin::ReplayReceivedData(WebPlugin* plugin) {
-  if (!response_.IsNull()) {
-    plugin->DidReceiveResponse(response_);
-    for (auto it = data_.begin(); it != data_.end(); ++it) {
-      plugin->DidReceiveData(*it);
-    }
-  }
-  // We need to transfer the |focused_| to new plugin after it loaded.
-  if (focused_)
-    plugin->UpdateFocus(true, blink::mojom::FocusType::kNone);
-  if (finished_loading_)
-    plugin->DidFinishLoading();
-  if (error_)
-    plugin->DidFailLoading(*error_);
-}
-
 WebPluginContainer* WebViewPlugin::Container() const {
   return container_;
 }

@@ -47,8 +47,6 @@
 #include "third_party/skia/include/core/SkTraceMemoryDump.h"
 #include "ui/gl/trace_util.h"
 
-class SkDiscardableMemory;
-
 namespace viz {
 
 ContextProviderCommandBuffer::ContextProviderCommandBuffer(

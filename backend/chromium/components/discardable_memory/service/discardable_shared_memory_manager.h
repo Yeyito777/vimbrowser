@@ -95,10 +95,6 @@ class DISCARDABLE_MEMORY_EXPORT DiscardableSharedMemoryManager
   // allocated for client to the OS.
   void ClientRemoved(int client_id);
 
-  // The maximum number of bytes of memory that may be allocated. This will
-  // cause memory usage to be reduced if currently above |limit|.
-  void SetMemoryLimit(size_t limit);
-
   // Reduce memory usage if above current memory limit.
   void EnforceMemoryPolicy();
 

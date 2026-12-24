@@ -67,9 +67,6 @@ class DISCARDABLE_MEMORY_EXPORT ClientDiscardableSharedMemoryManager
                     base::trace_event::ProcessMemoryDump* pmd) override
       LOCKS_EXCLUDED(lock_);
 
-  // Purge all unlocked memory that was allocated by this manager.
-  void BackgroundPurge();
-
   // Change the state of this to either backgrounded or foregrounded. These
   // states should match the state that is found in |RenderThreadImpl|. We
   // initially set the state to backgrounded, since we may not know the state we

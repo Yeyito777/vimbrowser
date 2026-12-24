@@ -56,9 +56,6 @@ class COMPONENTS_PREFS_EXPORT PrefChangeRegistrar final : public PrefObserver {
   void Add(std::string_view path, NamedChangeCallback obs);
   void Add(std::string_view path, NamedChangeAsViewCallback obs);
 
-  void AddMultiple(const std::initializer_list<std::string_view>& paths,
-                   base::RepeatingClosure obs);
-
   // Removes the pref observer registered for |path|.
   void Remove(std::string_view path);
 

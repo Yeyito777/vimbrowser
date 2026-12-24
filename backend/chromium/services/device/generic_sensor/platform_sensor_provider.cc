@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "services/device/generic_sensor/platform_sensor_provider.h"
 
 #include <utility>
@@ -171,15 +170,6 @@ void PlatformSensorProvider::NotifySensorCreated(
   }
 }
 
-std::vector<mojom::SensorType>
-PlatformSensorProvider::GetPendingRequestTypes() {
-  std::vector<mojom::SensorType> request_types;
-  for (auto const& entry : requests_map_) {
-    request_types.push_back(entry.first);
-  }
-  return request_types;
-}
-
 SensorReadingSharedBuffer*
 PlatformSensorProvider::GetSensorReadingSharedBufferForType(
     mojom::SensorType type) {
@@ -198,6 +188,5 @@ PlatformSensorProvider::GetSensorReadingSharedBufferForType(
                     0);
   return &buffer;
 }
-
 
 }  // namespace device

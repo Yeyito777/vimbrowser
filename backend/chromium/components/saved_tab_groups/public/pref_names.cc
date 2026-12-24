@@ -6,8 +6,6 @@
 
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/public/base/gaia_id_hash.h"
-#include "components/sync/base/account_pref_utils.h"
 
 namespace tab_groups::prefs {
 
@@ -18,13 +16,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
 
   registry->RegisterDictionaryPref(prefs::kLocallyClosedRemoteTabGroupIds,
                                    base::DictValue());
-}
-
-void KeepAccountSettingsPrefsOnlyForUsers(
-    PrefService* pref_service,
-    const std::vector<signin::GaiaIdHash>& available_gaia_ids) {
-  syncer::KeepAccountKeyedPrefValuesOnlyForUsers(
-      pref_service, prefs::kLocallyClosedRemoteTabGroupIds, available_gaia_ids);
 }
 
 }  // namespace tab_groups::prefs

@@ -151,11 +151,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   void BindBlob(int param_index, std::vector<uint8_t> blob);
   void BindBlob(int param_index, base::span<const uint8_t> value);
 
-  // Reserves `size` bytes of space for a blob. The actual bytes should be set
-  // via a `StreamingBlobHandle`. This method will assert if `size` is too big
-  // for the database, which by default means > 1GB.
-  void BindBlobForStreaming(int param_index, uint64_t size);
-
   // Serializes a `base::Time` in full fidelity (the number of microseconds
   // since the Windows epic in UTC). This form of binding is preferred over
   // `t.ToInternalValue()` or `t.ToDeltaSinceWindowsEpoch().InMicroseconds()`.
@@ -248,11 +243,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   // These convenience methods convert BLOB column data to various C++ types.
   std::string ColumnBlobAsString(int column_index);
   std::vector<uint8_t> ColumnBlobAsVector(int column_index);
-
-  // This will return false if the underlying blob does not have an even
-  // number of bytes. Otherwise, it will return true and copy the contents of
-  // the blob to `result`. It does no validation on the contents of the blob.
-  std::optional<std::u16string> ColumnBlobAsString16(int column_index);
 
   // Diagnostics --------------------------------------------------------------
 

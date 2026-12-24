@@ -40,9 +40,6 @@ class KEYED_SERVICE_EXPORT DependencyManager {
       DependencyManager* dependency_manager2,
       void* context2);
 
-  // Returns the dependency graph for Keyed Services Factory testing purposes.
-  DependencyGraph& GetDependencyGraphForTesting();
-
   // After this function is called, any KeyedServiceFactory trying to register
   // itself will cause a DCHECK. It should have been registered in the
   // appropriate `EnsureBrowserContextKeyedServiceFactoriesBuilt()` function.
@@ -78,10 +75,6 @@ class KEYED_SERVICE_EXPORT DependencyManager {
   // If |is_testing_context| then the service will not be started unless the
   // method KeyedServiceBaseFactory::ServiceIsNULLWhileTesting() return false.
   void CreateContextServices(void* context, bool is_testing_context);
-
-  // Called upon destruction of |context| to destroy all services associated
-  // with it.
-  void DestroyContextServices(void* context);
 
   // Runtime assertion called as a part of GetServiceForContext() to check if
   // |context| is considered stale. This will NOTREACHED() to avoid a potential
