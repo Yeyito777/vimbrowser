@@ -172,7 +172,8 @@ or directly:
 build directory's `Release/` directory before execing the binary. CEF needs
 that runtime directory for `icudtl.dat`, pak files, locales, and shared
 libraries. On Linux, keep `vimbrowser-helper` next to `vimbrowser`. CEF uses
-the helper for renderers, the GPU and utility processes. The installed
+the helper for renderers, the GPU and utility processes. MuseScore downloads
+load `libvimbrowser-musescore.so` from the same directory. The installed
 launcher also passes
 `--profile-dir /home/yeyito/.runtime/vimbrowser-yeyito` so the user's main
 browser profile has durable tabs/state plus Chromium cookies, IndexedDB,

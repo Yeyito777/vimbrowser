@@ -90,7 +90,22 @@ SET_CEF_TARGET_OUT_DIR()
 include(scripts/cef-runtime.cmake)
 
 # Keep the downloader's native headers and compile options local to this file.
-add_library(vimbrowser_musescore STATIC
+# On Linux it is a library of its own that the shell loads for a download, so
+# that curl, librsvg and their dependencies aren't loaded at every start.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_library(vimbrowser_musescore MODULE)
+  target_compile_definitions(vimbrowser_musescore PRIVATE VIMBROWSER_MUSESCORE_LIBRARY)
+  set_target_properties(vimbrowser_musescore PROPERTIES
+    PREFIX "lib"
+    OUTPUT_NAME "vimbrowser-musescore"
+    LIBRARY_OUTPUT_DIRECTORY "${CEF_TARGET_OUT_DIR}"
+    CXX_VISIBILITY_PRESET hidden
+  )
+  install(TARGETS vimbrowser_musescore LIBRARY DESTINATION bin)
+else()
+  add_library(vimbrowser_musescore STATIC)
+endif()
+target_sources(vimbrowser_musescore PRIVATE
   src/musescore_downloader.cc
   src/musescore_downloader.h
 )
@@ -127,6 +142,7 @@ set(VIMBROWSER_SRCS
   src/ipc_server.h
   src/json_output.cc
   src/json_output.h
+  src/musescore_page.cc
   src/origin_text.h
   src/shortcuts.c
   src/shortcuts.h
@@ -306,7 +322,6 @@ else()
   target_link_libraries(vimbrowser PRIVATE
     libcef_lib
     libcef_dll_wrapper
-    vimbrowser_musescore
     ${CEF_STANDARD_LIBS}
   )
 
@@ -315,7 +330,7 @@ else()
     SET_EXECUTABLE_TARGET_PROPERTIES(vimbrowser-helper)
     target_include_directories(vimbrowser-helper PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(vimbrowser-helper PRIVATE libcef_lib ${CEF_STANDARD_LIBS})
-    add_dependencies(vimbrowser vimbrowser-helper)
+    add_dependencies(vimbrowser vimbrowser-helper vimbrowser_musescore)
     install(TARGETS vimbrowser-helper RUNTIME DESTINATION bin)
 
     set_target_properties(vimbrowser vimbrowser-helper PROPERTIES
@@ -326,6 +341,7 @@ else()
 
     vimbrowser_sync_runtime(vimbrowser)
   else()
+    target_link_libraries(vimbrowser PRIVATE vimbrowser_musescore)
     COPY_FILES(vimbrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR}" "${CEF_TARGET_OUT_DIR}")
     COPY_FILES(vimbrowser "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
   endif()
