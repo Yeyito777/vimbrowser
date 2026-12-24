@@ -18,7 +18,6 @@
 #include "build/build_config.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/events/event_constants.h"
-#include "ui/events/features.h"
 #include "ui/events/gesture_detection/gesture_listeners.h"
 #include "ui/events/velocity_tracker/motion_event.h"
 
@@ -88,23 +87,18 @@ class GestureDetector::TimeoutGestureHandler {
       return;
     }
 
-    bool compensate_timeouts = false;
-    if (base::FeatureList::IsEnabled(kCompensateGestureDetectorTimeouts)) {
-      bool has_only_positive_compensated_delays = true;
-      for (TimeoutEvent event : timeouts_to_start_) {
-        if ((timeout_delays_[event] - event_processing_delay).is_negative()) {
-          has_only_positive_compensated_delays = false;
-          break;
-        }
+    bool has_only_positive_compensated_delays = true;
+    for (TimeoutEvent event : timeouts_to_start_) {
+      if ((timeout_delays_[event] - event_processing_delay).is_negative()) {
+        has_only_positive_compensated_delays = false;
+        break;
       }
-      // As confirmed by field reports: https://crbug.com/456494259, we can have
-      // non-positive `event_processing_delay`, which can happen when event
-      // timestamps in `MotionEvent` are malformed.
-      compensate_timeouts =
-          event_processing_delay.is_positive() &&
-          (has_only_positive_compensated_delays ||
-           kCompensateGestureTimeoutsForLongDelayedSequences.Get());
     }
+    // As confirmed by field reports: https://crbug.com/456494259, we can have
+    // non-positive `event_processing_delay`, which can happen when event
+    // timestamps in `MotionEvent` are malformed.
+    const bool compensate_timeouts = event_processing_delay.is_positive() &&
+                                     has_only_positive_compensated_delays;
 
     for (TimeoutEvent event : timeouts_to_start_) {
       base::TimeDelta timeout_delay = timeout_delays_[event];
@@ -530,8 +524,7 @@ void GestureDetector::OnLongPressTimeout() {
 }
 
 void GestureDetector::OnTapTimeout() {
-  if (base::FeatureList::IsEnabled(kFixDoubleClickNotWorking) &&
-      unconfirmed_tap_was_converted_to_tap_) {
+  if (unconfirmed_tap_was_converted_to_tap_) {
     unconfirmed_tap_was_converted_to_tap_ = false;
     return;
   }
@@ -694,9 +687,6 @@ const MotionEvent* GestureDetector::GetSourcePointerDownEvent(
 
 void GestureDetector::OnUnconfirmedTapConvertedToTap() {
   unconfirmed_tap_was_converted_to_tap_ = true;
-  if (!base::FeatureList::IsEnabled(kFixDoubleClickNotWorking)) {
-    timeout_handler_->StopTimeout(TAP);
-  }
 }
 
 void GestureDetector::SetGestureTimeoutHandlerTaskRunnerForTesting(  // IN-TEST

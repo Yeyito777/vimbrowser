@@ -169,12 +169,6 @@ TouchDispositionGestureFilter::TouchDispositionGestureFilter(
       needs_fling_ending_event_(false),
       needs_scroll_ending_event_(false) {
   DCHECK(client_);
-  if (base::FeatureList::IsEnabled(
-          features::kCompensateGestureScrollUpdateLatency)) {
-    scroll_update_compensator_.emplace(
-        base::Milliseconds(features::kCompensationExpectedLatencyMs.Get()),
-        base::Milliseconds(features::kCompensationAcceptableLatencyMs.Get()));
-  }
 }
 
 TouchDispositionGestureFilter::~TouchDispositionGestureFilter() {
@@ -321,19 +315,6 @@ void TouchDispositionGestureFilter::FilterAndSendPacket(
   }
   int gesture_end_index = -1;
 
-  //  If we are in a scroll (at least one GestureScrollUpdate was sent), and
-  //  there are no gestures, send an empty gesture scroll update.
-  if (base::FeatureList::IsEnabled(features::kSendEmptyGestureScrollUpdate) &&
-      first_gsu_sent_ &&
-      packet.gesture_source() == GestureEventDataPacket::TOUCH_MOVE &&
-      packet.gesture_count() == 0) {
-    TRACE_EVENT("input", "EmptyGestureScrollUpdate");
-    SendGesture(CreateGesture(EventType::kGestureScrollUpdate,
-                              packet.unique_touch_event_id(),
-                              packet.tool_type(), packet),
-                packet);
-  }
-
   for (size_t i = 0; i < packet.gesture_count(); ++i) {
     const GestureEventData& gesture = packet.gesture(i);
     DCHECK_GE(gesture.details.type(), EventType::kGestureTypeStart);
@@ -344,9 +325,8 @@ void TouchDispositionGestureFilter::FilterAndSendPacket(
       // Send the gesture begin and end events when the touch start event is
       // consumed. For every touch press and release, the gesture begin and end
       // events are always generated.
-      if (base::FeatureList::IsEnabled(features::kEnableGestureBeginEndTypes) &&
-          (gesture.details.type() == EventType::kGestureBegin ||
-           gesture.details.type() == EventType::kGestureEnd)) {
+      if (gesture.details.type() == EventType::kGestureBegin ||
+          gesture.details.type() == EventType::kGestureEnd) {
         SendGesture(gesture, packet);
       }
       continue;

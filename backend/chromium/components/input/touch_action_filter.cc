@@ -11,7 +11,6 @@
 #include "base/trace_event/trace_event.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "ui/base/ui_base_features.h"
-#include "ui/events/blink/blink_features.h"
 
 using blink::WebInputEvent;
 using blink::WebGestureEvent;
@@ -246,9 +245,7 @@ FilterGestureEventResult TouchActionFilter::FilterGestureEvent(
 
     case WebInputEvent::Type::kGestureTapDown:
       gesture_sequence_in_progress_ = true;
-      allow_cursor_control_ =
-          !::features::IsTouchTextEditingRedesignEnabled() ||
-          gesture_event->data.tap_down.tap_down_count <= 1;
+      allow_cursor_control_ = true;
       // In theory, the num_of_active_touches_ should be > 0 at this point. But
       // crash reports suggest otherwise.
       if (num_of_active_touches_ <= 0)
