@@ -411,7 +411,8 @@ struct ArraySerializer<MojomType, MaybeConstUserType, UserTypeIterator> {
       decltype(auto) next = input->GetNext();
       SerializeCaller<Element>::Run(next, data_fragment,
                                     validate_params->element_validate_params);
-      data_fragment.EncodeTo(&fragment->at(i));
+      fragment->at(i).Set(data_fragment.is_null() ? nullptr
+                                                  : data_fragment.data());
 
       MOJO_INTERNAL_CHECK_SERIALIZATION(
           SendValidation::kDefault,

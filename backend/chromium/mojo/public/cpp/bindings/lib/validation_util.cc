@@ -15,45 +15,6 @@
 namespace mojo {
 namespace internal {
 
-namespace {
-
-// `offset` is what a null field encodes as zero.
-template <typename Offset>
-bool ValidateFieldIsPresent(const Offset* offset,
-                            int field_index,
-                            ValidationContext* validation_context) {
-  if (*offset || field_index == kNullableField) {
-    return true;
-  }
-  ReportNonNullableValidationError(validation_context,
-                                   VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-                                   field_index);
-  return false;
-}
-
-bool ValidateDepth(ValidationContext* validation_context) {
-  if (validation_context->ExceedsMaxDepth()) {
-    ReportValidationError(validation_context,
-                          VALIDATION_ERROR_MAX_RECURSION_DEPTH);
-    return false;
-  }
-  return true;
-}
-
-bool ValidateDepthAndPointer(const uint64_t* offset,
-                             ValidationContext* validation_context) {
-  if (!ValidateDepth(validation_context)) {
-    return false;
-  }
-  if (!ValidateEncodedPointer(offset)) {
-    ReportValidationError(validation_context, VALIDATION_ERROR_ILLEGAL_POINTER);
-    return false;
-  }
-  return true;
-}
-
-}  // namespace
-
 void ReportNonNullableValidationError(ValidationContext* validation_context,
                                       ValidationError error,
                                       int field_index) {
@@ -201,48 +162,6 @@ bool ValidateMessageIsResponse(const Message* message,
   return true;
 }
 
-bool ValidateStructField(const uint64_t* field,
-                         int field_index,
-                         ValidationContext* validation_context,
-                         StructValidator* validate) {
-  if (!ValidateFieldIsPresent(field, field_index, validation_context)) {
-    return false;
-  }
-  ValidationContext::ScopedDepthTracker depth_tracker(validation_context);
-  return ValidateDepthAndPointer(field, validation_context) &&
-         validate(DecodePointer(field), validation_context);
-}
-
-bool ValidateContainerField(const uint64_t* field,
-                            int field_index,
-                            ValidationContext* validation_context,
-                            const ContainerValidateParams* validate_params,
-                            ContainerValidator* validate) {
-  return ValidateFieldIsPresent(field, field_index, validation_context) &&
-         ValidateDepthAndPointer(field, validation_context) &&
-         validate(DecodePointer(field), validation_context, validate_params);
-}
-
-bool ValidateNonInlinedUnionField(const uint64_t* field,
-                                  int field_index,
-                                  ValidationContext* validation_context,
-                                  UnionValidator* validate) {
-  return ValidateFieldIsPresent(field, field_index, validation_context) &&
-         ValidateDepthAndPointer(field, validation_context) &&
-         validate(DecodePointer(field), validation_context, /*inlined=*/false);
-}
-
-bool ValidateInlinedUnionField(const void* field,
-                               int field_index,
-                               ValidationContext* validation_context,
-                               UnionValidator* validate) {
-  // Unions start with their size, which is zero for a null union.
-  return ValidateFieldIsPresent(static_cast<const uint32_t*>(field),
-                                field_index, validation_context) &&
-         ValidateDepth(validation_context) &&
-         validate(field, validation_context, /*inlined=*/true);
-}
-
 bool IsHandleOrInterfaceValid(const AssociatedInterface_Data& input) {
   return input.handle.is_valid();
 }
@@ -355,40 +274,6 @@ bool ValidateHandleOrInterface(const Handle_Data& input,
 
   ReportValidationError(validation_context, VALIDATION_ERROR_ILLEGAL_HANDLE);
   return false;
-}
-
-bool ValidateRequiredHandleOrInterface(
-    const AssociatedInterface_Data& input,
-    int field_index,
-    ValidationContext* validation_context) {
-  return ValidateHandleOrInterfaceNonNullable(input, field_index,
-                                              validation_context) &&
-         ValidateHandleOrInterface(input, validation_context);
-}
-
-bool ValidateRequiredHandleOrInterface(
-    const AssociatedEndpointHandle_Data& input,
-    int field_index,
-    ValidationContext* validation_context) {
-  return ValidateHandleOrInterfaceNonNullable(input, field_index,
-                                              validation_context) &&
-         ValidateHandleOrInterface(input, validation_context);
-}
-
-bool ValidateRequiredHandleOrInterface(const Interface_Data& input,
-                                       int field_index,
-                                       ValidationContext* validation_context) {
-  return ValidateHandleOrInterfaceNonNullable(input, field_index,
-                                              validation_context) &&
-         ValidateHandleOrInterface(input, validation_context);
-}
-
-bool ValidateRequiredHandleOrInterface(const Handle_Data& input,
-                                       int field_index,
-                                       ValidationContext* validation_context) {
-  return ValidateHandleOrInterfaceNonNullable(input, field_index,
-                                              validation_context) &&
-         ValidateHandleOrInterface(input, validation_context);
 }
 
 }  // namespace internal
