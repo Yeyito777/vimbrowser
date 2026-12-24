@@ -61,7 +61,6 @@ QuicSessionAttempt::QuicSessionAttempt(
     int cert_verify_flags,
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
-    bool retry_on_alternate_network_before_handshake,
     bool use_dns_aliases,
     std::set<std::string> dns_aliases,
     std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle,
@@ -77,8 +76,6 @@ QuicSessionAttempt::QuicSessionAttempt(
       dns_resolution_end_time_(dns_resolution_end_time),
       was_alternative_service_recently_broken_(
           pool()->WasQuicRecentlyBroken(key().session_key())),
-      retry_on_alternate_network_before_handshake_(
-          retry_on_alternate_network_before_handshake),
       use_dns_aliases_(use_dns_aliases),
       dns_aliases_(std::move(dns_aliases)),
       crypto_client_config_handle_(std::move(crypto_client_config_handle)),
@@ -104,7 +101,6 @@ QuicSessionAttempt::QuicSessionAttempt(
       cert_verify_flags_(cert_verify_flags),
       was_alternative_service_recently_broken_(
           pool()->WasQuicRecentlyBroken(key().session_key())),
-      retry_on_alternate_network_before_handshake_(false),
       use_dns_aliases_(false),
       proxy_stream_(std::move(proxy_stream)),
       http_user_agent_settings_(http_user_agent_settings),
@@ -186,14 +182,12 @@ int QuicSessionAttempt::DoCreateSession() {
     if (http_user_agent_settings_) {
       user_agent = http_user_agent_settings_->GetUserAgent();
     }
-    // Proxied connections are not on any specific network.
-    network_ = handles::kInvalidNetworkHandle;
     rv = pool()->CreateSessionOnProxyStream(
         base::BindOnce(&QuicSessionAttempt::OnCreateSessionComplete,
                        weak_ptr_factory_.GetWeakPtr()),
         key(), quic_version_, cert_verify_flags_, require_confirmation,
         std::move(local_endpoint_), std::move(ip_endpoint_),
-        std::move(proxy_stream_), std::move(user_agent), net_log(), network_);
+        std::move(proxy_stream_), std::move(user_agent), net_log());
   } else {
     if (base::FeatureList::IsEnabled(net::features::kAsyncQuicSession)) {
       return pool()->CreateSessionAsync(
@@ -201,16 +195,14 @@ int QuicSessionAttempt::DoCreateSession() {
                          weak_ptr_factory_.GetWeakPtr()),
           key(), quic_version_, cert_verify_flags_, require_confirmation,
           ip_endpoint_, metadata_, dns_resolution_start_time_,
-          dns_resolution_end_time_, net_log(), network_,
-          session_creation_initiator_, connection_management_config_);
+          dns_resolution_end_time_, net_log(), session_creation_initiator_,
+          connection_management_config_);
     }
     rv = pool()->CreateSessionSync(
         key(), quic_version_, cert_verify_flags_, require_confirmation,
         ip_endpoint_, metadata_, dns_resolution_start_time_,
-        dns_resolution_end_time_, net_log(), &session_, &network_,
+        dns_resolution_end_time_, net_log(), &session_,
         session_creation_initiator_, connection_management_config_);
-
-    DVLOG(1) << "Created session on network: " << network_;
   }
   if (rv == ERR_QUIC_PROTOCOL_ERROR) {
     DCHECK(!session_);
@@ -293,60 +285,6 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
     UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ConnectAfterBroken", rv == OK);
   }
 
-  if (retry_on_alternate_network_before_handshake_ && session_ &&
-      !session_->OneRttKeysAvailable() &&
-      network_ == pool()->default_network()) {
-    if (session_->error() == quic::QUIC_NETWORK_IDLE_TIMEOUT ||
-        session_->error() == quic::QUIC_HANDSHAKE_TIMEOUT ||
-        session_->error() == quic::QUIC_PACKET_WRITE_ERROR) {
-      // Retry the connection on an alternate network if crypto handshake failed
-      // with network idle time out or handshake time out.
-      DCHECK(network_ != handles::kInvalidNetworkHandle);
-      network_ = pool()->FindAlternateNetwork(network_);
-      connection_retried_ = network_ != handles::kInvalidNetworkHandle;
-      UMA_HISTOGRAM_BOOLEAN(
-          "Net.QuicStreamFactory.AttemptMigrationBeforeHandshake",
-          connection_retried_);
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.QuicStreamFactory.AttemptMigrationBeforeHandshake."
-          "FailedConnectionType",
-          NetworkChangeNotifier::GetNetworkConnectionType(
-              pool()->default_network()),
-          NetworkChangeNotifier::ConnectionType::CONNECTION_LAST + 1);
-      if (connection_retried_) {
-        UMA_HISTOGRAM_ENUMERATION(
-            "Net.QuicStreamFactory.MigrationBeforeHandshake.NewConnectionType",
-            NetworkChangeNotifier::GetNetworkConnectionType(network_),
-            NetworkChangeNotifier::ConnectionType::CONNECTION_LAST + 1);
-        net_log().AddEvent(
-            NetLogEventType::QUIC_SESSION_POOL_JOB_RETRY_ON_ALTERNATE_NETWORK);
-        // Notify requests that connection on the default network failed.
-        delegate_->OnConnectionFailedOnDefaultNetwork();
-        DVLOG(1) << "Retry connection on alternate network: " << network_;
-        session_ = nullptr;
-        next_state_ = State::kCreateSession;
-        return OK;
-      }
-    }
-  }
-
-  if (connection_retried_) {
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicStreamFactory.MigrationBeforeHandshake2",
-                          rv == OK);
-    if (rv == OK) {
-      UMA_HISTOGRAM_BOOLEAN(
-          "Net.QuicStreamFactory.NetworkChangeDuringMigrationBeforeHandshake",
-          network_ == pool()->default_network());
-    } else {
-      base::UmaHistogramSparse(
-          "Net.QuicStreamFactory.MigrationBeforeHandshakeFailedReason", -rv);
-    }
-  } else if (network_ != handles::kInvalidNetworkHandle &&
-             network_ != pool()->default_network()) {
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicStreamFactory.ConnectionOnNonDefaultNetwork",
-                          rv == OK);
-  }
-
   if (rv != OK) {
     // Reset `session_` to avoid dangling pointer.
     ResetSession();
@@ -377,16 +315,14 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
 }
 
 void QuicSessionAttempt::OnCreateSessionComplete(
-    base::expected<CreateSessionResult, int> result) {
+    base::expected<QuicChromiumClientSession*, int> result) {
   CHECK_EQ(next_state_, State::kCreateSessionComplete);
   base::UmaHistogramTimes(
       base::StrCat({"Net.QuicSessionAttempt.CreateSessionTime.",
                     result.has_value() ? "Success" : "Failure"}),
       base::TimeTicks::Now() - start_time_);
   if (result.has_value()) {
-    session_ = result->session;
-    network_ = result->network;
-    DVLOG(1) << "Created session on network: " << network_;
+    session_ = result.value();
   } else {
     if (result.error() == ERR_QUIC_PROTOCOL_ERROR) {
       HistogramProtocolErrorLocation(

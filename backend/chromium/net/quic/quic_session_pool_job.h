@@ -79,7 +79,6 @@ class QuicSessionPool::Job : public QuicSessionAttempt::Delegate {
   QuicSessionPool* GetQuicSessionPool() override;
   const QuicSessionAliasKey& GetKey() override;
   const NetLogWithSource& GetNetLog() override;
-  void OnConnectionFailedOnDefaultNetwork() override;
   void OnQuicSessionCreationComplete(int rv) override;
 
  protected:

@@ -82,9 +82,6 @@ class HttpStreamFactory::Job
     // Invoked when |job| fails to create a stream.
     virtual void OnStreamFailed(Job* job, int status) = 0;
 
-    // Invoked when |job| fails on the default network.
-    virtual void OnFailedOnDefaultNetwork(Job* job) = 0;
-
     // Invoked when |job| has a certificate error for the HttpStreamRequest.
     virtual void OnCertificateError(Job* job,
                                     int status,
@@ -294,9 +291,6 @@ class HttpStreamFactory::Job
   // created. It's called with the result of either failed session creation or
   // an attempted crypto connection.
   void OnQuicSessionCreated(int result);
-
-  // Invoked when the underlying connection fails on the default network.
-  void OnFailedOnDefaultNetwork(int result);
 
   // Each of these methods corresponds to a State value.  Those with an input
   // argument receive the result from the previous state.  If a method returns

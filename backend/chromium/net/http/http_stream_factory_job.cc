@@ -866,7 +866,6 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
       request_info_.secure_dns_policy, require_dns_https_alpn,
       server_cert_verifier_flags, request_info_.url, net_log_,
       &net_error_details_, initiator, management_config_,
-      base::BindOnce(&Job::OnFailedOnDefaultNetwork, ptr_factory_.GetWeakPtr()),
       io_callback_);
   if (rv == OK) {
     using_existing_quic_session_ = true;
@@ -911,12 +910,6 @@ void HttpStreamFactory::Job::OnQuicSessionCreated(int result) {
   DCHECK(expect_on_quic_session_created_);
   expect_on_quic_session_created_ = false;
   delegate_->OnConnectionInitialized(this, result);
-}
-
-void HttpStreamFactory::Job::OnFailedOnDefaultNetwork(int result) {
-  DCHECK(job_type_ == ALTERNATIVE || job_type_ == DNS_ALPN_H3);
-  DCHECK(using_quic_);
-  delegate_->OnFailedOnDefaultNetwork(this);
 }
 
 int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {

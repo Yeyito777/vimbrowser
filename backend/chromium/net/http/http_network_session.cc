@@ -302,26 +302,9 @@ base::Value HttpNetworkSession::QuicInfoToValue() const {
            quic_params->close_sessions_on_ip_change);
   dict.Set("goaway_sessions_on_ip_change",
            quic_params->goaway_sessions_on_ip_change);
-  dict.Set("migrate_sessions_on_network_change_v2",
-           quic_params->migrate_sessions_on_network_change_v2);
-  dict.Set("migrate_sessions_early_v2", quic_params->migrate_sessions_early_v2);
   dict.Set("retransmittable_on_wire_timeout_milliseconds",
            static_cast<int>(
                quic_params->retransmittable_on_wire_timeout.InMilliseconds()));
-  dict.Set("retry_on_alternate_network_before_handshake",
-           quic_params->retry_on_alternate_network_before_handshake);
-  dict.Set("migrate_idle_sessions", quic_params->migrate_idle_sessions);
-  dict.Set(
-      "idle_session_migration_period_seconds",
-      static_cast<int>(quic_params->idle_session_migration_period.InSeconds()));
-  dict.Set("max_time_on_non_default_network_seconds",
-           static_cast<int>(
-               quic_params->max_time_on_non_default_network.InSeconds()));
-  dict.Set("max_num_migrations_to_non_default_network_on_write_error",
-           quic_params->max_migrations_to_non_default_network_on_write_error);
-  dict.Set(
-      "max_num_migrations_to_non_default_network_on_path_degrading",
-      quic_params->max_migrations_to_non_default_network_on_path_degrading);
   dict.Set("allow_server_migration", quic_params->allow_server_migration);
   dict.Set("estimate_initial_rtt", quic_params->estimate_initial_rtt);
   dict.Set("initial_rtt_for_handshake_milliseconds",

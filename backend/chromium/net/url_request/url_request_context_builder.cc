@@ -308,10 +308,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
     quic_params->close_sessions_on_ip_change = false;
     quic_params->goaway_sessions_on_ip_change = false;
 
-    // QUIC connection migration should not be enabled when binding a context
-    // to a network.
-    quic_params->migrate_sessions_on_network_change_v2 = false;
-
     // Objects used by network sessions for this context shouldn't listen to
     // network changes.
     http_network_session_params_.ignore_ip_address_changes = true;

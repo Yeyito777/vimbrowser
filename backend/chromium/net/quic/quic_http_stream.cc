@@ -94,10 +94,6 @@ int QuicHttpStream::InitializeStream(bool can_send_early,
   stream_net_log.AddEventReferencingSource(
       NetLogEventType::HTTP_STREAM_REQUEST_BOUND_TO_QUIC_SESSION,
       quic_session()->net_log().source());
-  stream_net_log.AddEventWithIntParams(
-      NetLogEventType::QUIC_CONNECTION_MIGRATION_MODE,
-      "connection_migration_mode",
-      static_cast<int>(quic_session()->connection_migration_mode()));
 
   stream_net_log_ = stream_net_log;
   can_send_early_ = can_send_early;
@@ -362,8 +358,6 @@ QuicHttpStream::GetQuicConnectionDetails() const {
     details.error.connection_wire_error = connection_wire_error_;
     details.error.ietf_application_error = ietf_application_error_;
   }
-  details.connection_migration_info =
-      quic_session()->GetConnectionMigrationInfoSinceInit();
   return details;
 }
 
@@ -485,11 +479,6 @@ int QuicHttpStream::DoRequestStreamComplete(int rv) {
   if (!stream_->IsOpen()) {
     session_error_ = ERR_CONNECTION_CLOSED;
     return GetResponseStatus();
-  }
-
-  if (request_info_->load_flags &
-      LOAD_DISABLE_CONNECTION_MIGRATION_TO_CELLULAR) {
-    stream_->DisableConnectionMigrationToCellularNetwork();
   }
 
   DCHECK(response_info_ == nullptr);

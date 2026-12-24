@@ -35,7 +35,6 @@
 #include "net/base/ip_endpoint.h"
 #include "net/base/net_export.h"
 #include "net/base/network_change_notifier.h"
-#include "net/base/network_handle.h"
 #include "net/base/proxy_chain.h"
 #include "net/base/proxy_server.h"
 #include "net/base/reconnect_notifier.h"
@@ -48,7 +47,6 @@
 #include "net/quic/network_connection.h"
 #include "net/quic/quic_chromium_client_session.h"
 #include "net/quic/quic_clock_skew_detector.h"
-#include "net/quic/quic_connectivity_monitor.h"
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_crypto_client_config_handle.h"
 #include "net/quic/quic_endpoint.h"
@@ -113,15 +111,6 @@ const int kMaxRecentCryptoConfigs = 100;
 // Default number of entries in the QUIC session cache.
 const size_t kDefaultQuicSessionCacheSize = 1024;
 
-enum QuicPlatformNotification {
-  NETWORK_CONNECTED,
-  NETWORK_MADE_DEFAULT,
-  NETWORK_DISCONNECTED,
-  NETWORK_SOON_TO_DISCONNECT,
-  NETWORK_IP_ADDRESS_CHANGED,
-  NETWORK_NOTIFICATION_MAX
-};
-
 enum AllActiveSessionsGoingAwayReason {
   kClockSkewDetected,
   kIPAddressChanged,
@@ -175,7 +164,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
               NetErrorDetails* net_error_details,
               MultiplexedSessionCreationInitiator session_creation_initiator,
               std::optional<ConnectionManagementConfig> management_config,
-              CompletionOnceCallback failed_on_default_network_callback,
               CompletionOnceCallback callback);
 
   // This function must be called after Request() returns ERR_IO_PENDING.
@@ -226,11 +214,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
 
   void OnRequestComplete(int rv);
 
-  // Called when the original connection created on the default network for
-  // |this| fails and a new connection has been created on the alternate
-  // network.
-  void OnConnectionFailedOnDefaultNetwork();
-
   // Helper method that calls |pool_|'s GetTimeDelayForWaitingJob(). It
   // returns the amount of time waiting job should be delayed.
   base::TimeDelta GetTimeDelayForWaitingJob() const;
@@ -278,7 +261,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
   QuicSessionKey session_key_;
   NetLogWithSource net_log_;
   CompletionOnceCallback callback_;
-  CompletionOnceCallback failed_on_default_network_callback_;
   raw_ptr<NetErrorDetails> net_error_details_;  // Unowned.
   std::unique_ptr<QuicChromiumClientSession::Handle> session_;
   bool added_to_job_ = false;
@@ -301,7 +283,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
 // Manages a pool of QuicChromiumClientSessions.
 class NET_EXPORT_PRIVATE QuicSessionPool
     : public NetworkChangeNotifier::IPAddressObserver,
-      public NetworkChangeNotifier::NetworkObserver,
       public CertDatabase::Observer,
       public CertVerifier::Observer {
  public:
@@ -398,15 +379,12 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   void ClearCachedStatesInCryptoConfig(
       const base::RepeatingCallback<bool(const GURL&)>& origin_filter);
 
-  // Helper method that connects a DatagramClientSocket. Socket is
-  // bound to the default network if the |network| param is
-  // handles::kInvalidNetworkHandle. This method calls
+  // Helper method that connects a DatagramClientSocket. This method calls
   // DatagramClientSocket::ConnectAsync and always completes asynchronously,
   // implicitly returning ERR_IO_PENDING.
   void ConnectAndConfigureSocket(CompletionOnceCallback callback,
                                  DatagramClientSocket* socket,
                                  IPEndPoint addr,
-                                 handles::NetworkHandle network,
                                  const SocketTag& socket_tag);
 
   // Helper method that configures a DatagramClientSocket once
@@ -424,23 +402,14 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   void DoCallback(CompletionOnceCallback callback, int rv);
 
-  // Helper method that configures a DatagramClientSocket. Socket is
-  // bound to the default network if the |network| param is
-  // handles::kInvalidNetworkHandle. This method calls
+  // Helper method that configures a DatagramClientSocket. This method calls
   // DatagramClientSocket::Connect and completes synchronously. Returns
   // net_error code.
   // TODO(liza): Remove this once QuicSessionPool::Job calls
   // ConnectAndConfigureSocket.
   int ConfigureSocket(DatagramClientSocket* socket,
                       IPEndPoint addr,
-                      handles::NetworkHandle network,
                       const SocketTag& socket_tag);
-
-  // Finds an alternative to |old_network| from the platform's list of connected
-  // networks. Returns handles::kInvalidNetworkHandle if no
-  // alternative is found.
-  handles::NetworkHandle FindAlternateNetwork(
-      handles::NetworkHandle old_network);
 
   // Creates a datagram socket. |source| is the NetLogSource for the entity
   // trying to create the socket, if it has one.
@@ -454,12 +423,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // IP address changes.
   void OnIPAddressChanged(
       NetworkChangeNotifier::IPAddressChangeType change_type) override;
-
-  // NetworkChangeNotifier::NetworkObserver methods:
-  void OnNetworkConnected(handles::NetworkHandle network) override;
-  void OnNetworkDisconnected(handles::NetworkHandle network) override;
-  void OnNetworkSoonToDisconnect(handles::NetworkHandle network) override;
-  void OnNetworkMadeDefault(handles::NetworkHandle network) override;
 
   // CertDatabase::Observer methods:
 
@@ -490,8 +453,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   QuicChromiumConnectionHelper* helper() { return helper_.get(); }
 
   quic::QuicAlarmFactory* alarm_factory() { return alarm_factory_.get(); }
-
-  handles::NetworkHandle default_network() const { return default_network_; }
 
   // Returns the stored DNS aliases for the session key.
   const std::set<std::string>& GetDnsAliasesForSessionKey(
@@ -596,7 +557,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_end_time,
       const NetLogWithSource& net_log,
       raw_ptr<QuicChromiumClientSession>* session,
-      handles::NetworkHandle* network,
       MultiplexedSessionCreationInitiator preconnet_origin,
       std::optional<ConnectionManagementConfig> connection_management_config);
   // Note: QUIC session create methods that complete asynchronously, we can't
@@ -604,7 +564,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // pointers outlive `this` since we use nested callbacks in these methods. See
   // the commit description of crrev.com/c/5858326.
   using CreateSessionCallback = base::OnceCallback<void(
-      base::expected<QuicSessionAttempt::CreateSessionResult, int>)>;
+      base::expected<QuicChromiumClientSession*, int>)>;
   int CreateSessionAsync(
       CreateSessionCallback callback,
       QuicSessionAliasKey key,
@@ -616,7 +576,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
       const NetLogWithSource& net_log,
-      handles::NetworkHandle network,
       MultiplexedSessionCreationInitiator session_creation_initiator,
       std::optional<ConnectionManagementConfig> connection_management_config);
   int CreateSessionOnProxyStream(
@@ -629,8 +588,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       IPEndPoint proxy_peer_address,
       std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
       std::string user_agent,
-      const NetLogWithSource& net_log,
-      handles::NetworkHandle network);
+      const NetLogWithSource& net_log);
   void FinishCreateSession(
       CreateSessionCallback callback,
       QuicSessionAliasKey key,
@@ -643,13 +601,11 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_end_time,
       quic::QuicPacketLength session_max_packet_length,
       const NetLogWithSource& net_log,
-      handles::NetworkHandle network,
       std::unique_ptr<DatagramClientSocket> socket,
       MultiplexedSessionCreationInitiator session_creation_initiator,
       std::optional<ConnectionManagementConfig> connection_management_config,
       int rv);
-  base::expected<QuicSessionAttempt::CreateSessionResult, int>
-  CreateSessionHelper(
+  base::expected<QuicChromiumClientSession*, int> CreateSessionHelper(
       QuicSessionAliasKey key,
       quic::ParsedQuicVersion quic_version,
       int cert_verify_flags,
@@ -660,7 +616,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_end_time,
       quic::QuicPacketLength session_max_packet_length,
       const NetLogWithSource& net_log,
-      handles::NetworkHandle network,
       std::unique_ptr<DatagramClientSocket> socket,
       MultiplexedSessionCreationInitiator session_creation_initiator,
       std::optional<ConnectionManagementConfig> connection_management_config);
@@ -670,8 +625,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
                        QuicChromiumClientSession* session,
                        std::set<std::string> dns_aliases);
 
-  // Go away all active sessions. May disable session's connectivity monitoring
-  // based on the |reason|.
+  // Go away all active sessions.
   void MarkAllActiveSessionsGoingAway(AllActiveSessionsGoingAwayReason reason);
 
   void ConfigureInitialRttEstimate(
@@ -695,15 +649,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   // Helper methods.
   bool WasQuicRecentlyBroken(const QuicSessionKey& session_key) const;
-
-  // Helper method to initialize the following migration options and check
-  // pre-requisites:
-  // - |params_.migrate_sessions_on_network_change_v2|
-  // - |params_.migrate_sessions_early_v2|
-  // - |params_.migrate_idle_sessions|
-  // - |params_.retry_on_alternate_network_before_handshake|
-  // If pre-requisites are not met, turn off the corresponding options.
-  void InitializeMigrationOptions();
 
   // Initializes the cached state associated with |server_id| in
   // |crypto_config_| with the information in |server_info|.
@@ -743,14 +688,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // |recent_crypto_config_map_|, an MRU cache.
   void OnAllCryptoClientRefReleased(
       QuicCryptoClientConfigMap::iterator& map_iterator);
-
-  // Called when a network change happens.
-  // Collect platform notification metrics, and if the change affects the
-  // original default network interface, collect connectivity degradation
-  // metrics from |connectivity_monitor_| and add to histograms.
-  void CollectDataOnPlatformNotification(
-      enum QuicPlatformNotification notification,
-      handles::NetworkHandle affected_network) const;
 
   std::unique_ptr<QuicCryptoClientConfigHandle> GetCryptoConfigForTesting(
       QuicCryptoClientConfigKey key);
@@ -845,11 +782,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   int yield_after_packets_;
   quic::QuicTime::Delta yield_after_duration_;
 
-  // If |migrate_sessions_early_v2_| is true, tracks the current default
-  // network, and is updated OnNetworkMadeDefault.
-  // Otherwise, always set to NetworkChangeNotifier::kInvalidNetwork.
-  handles::NetworkHandle default_network_;
-
   // Local address of socket that was created in CreateSession.
   IPEndPoint local_address_;
   // True if we need to check HttpServerProperties if QUIC was supported last
@@ -858,8 +790,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   bool prefer_aes_gcm_recorded_ = false;
 
   NetworkConnection network_connection_;
-
-  QuicConnectivityMonitor connectivity_monitor_;
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_ = nullptr;
 

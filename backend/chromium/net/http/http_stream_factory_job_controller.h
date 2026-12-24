@@ -105,9 +105,6 @@ class HttpStreamFactory::JobController
   // Invoked when |job| fails to create a stream.
   void OnStreamFailed(Job* job, int status) override;
 
-  // Invoked when |job| fails on the default network.
-  void OnFailedOnDefaultNetwork(Job* job) override;
-
   // Invoked when |job| has a certificate error for the Request.
   void OnCertificateError(Job* job,
                           int status,
@@ -210,14 +207,10 @@ class HttpStreamFactory::JobController
   // Called when all Jobs complete. Reports alternative service brokenness to
   // HttpServerProperties if apply and resets net errors afterwards:
   // - report broken if the main job has no error and the alternative job has an
-  //   error;
-  // - report broken until default network change if the main job has no error,
-  //   the alternative job has no error, but the alternative job failed on the
-  //   default network.
+  //   error.
   void MaybeReportBrokenAlternativeService(
       const AlternativeService& alt_service,
       int alt_job_net_error,
-      bool alt_job_failed_on_default_network,
       const std::string& histogram_name_for_failure);
 
   void MaybeNotifyFactoryOfCompletion();
@@ -236,9 +229,7 @@ class HttpStreamFactory::JobController
 
   // Reset error status to default value for Jobs:
   // - reset |main_job_net_error_| and |alternative_job_net_error_| and
-  //   |dns_alpn_h3_job_net_error_| to OK;
-  // - reset |alternative_job_failed_on_default_network_| and
-  //   |dns_alpn_h3_job_failed_on_default_network_| to false.
+  //   |dns_alpn_h3_job_net_error_| to OK.
   void ResetErrorStatusForJobs();
 
   AdvertisedAlternativeService GetAdvertisedAltSvcFor(
@@ -342,12 +333,8 @@ class HttpStreamFactory::JobController
   int main_job_net_error_ = OK;
   // Net error code of the alternative job. Set to OK by default.
   int alternative_job_net_error_ = OK;
-  // Set to true if the alternative job failed on the default network.
-  bool alternative_job_failed_on_default_network_ = false;
   // Net error code of the DNS HTTPS ALPN job. Set to OK by default.
   int dns_alpn_h3_job_net_error_ = OK;
-  // Set to true if the DNS HTTPS ALPN job failed on the default network.
-  bool dns_alpn_h3_job_failed_on_default_network_ = false;
 
   // True if a Job has ever been bound to the |request_|.
   bool job_bound_ = false;

@@ -36,7 +36,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
       HostResolver* host_resolver,
       QuicSessionAliasKey key,
       std::unique_ptr<CryptoClientConfigHandle> client_config_handle,
-      bool retry_on_alternate_network_before_handshake,
       RequestPriority priority,
       bool use_dns_aliases,
       bool require_dns_https_alpn,
@@ -84,7 +83,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
   const bool use_dns_aliases_;
   const bool require_dns_https_alpn_;
   const int cert_verify_flags_;
-  const bool retry_on_alternate_network_before_handshake_;
   bool host_resolution_finished_ = false;
   HostResolverEndpointResult endpoint_result_;
   CompletionOnceCallback callback_;

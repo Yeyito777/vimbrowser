@@ -96,29 +96,7 @@ void BrokenAlternativeServices::Clear() {
   recently_broken_alternative_services_.Clear();
 }
 
-void BrokenAlternativeServices::MarkBrokenUntilDefaultNetworkChanges(
-    const BrokenAlternativeService& broken_alternative_service) {
-  DCHECK(!broken_alternative_service.alternative_service.host.empty());
-  DCHECK_NE(NextProto::kProtoUnknown,
-            broken_alternative_service.alternative_service.protocol);
-
-  // The brokenness will expire on the default network change or based on
-  // timer.
-  broken_alternative_services_on_default_network_.insert(
-      broken_alternative_service);
-  MarkBrokenImpl(broken_alternative_service);
-}
-
 void BrokenAlternativeServices::MarkBroken(
-    const BrokenAlternativeService& broken_alternative_service) {
-  // The brokenness expires based only on the timer, not on the default network
-  // change.
-  broken_alternative_services_on_default_network_.erase(
-      broken_alternative_service);
-  MarkBrokenImpl(broken_alternative_service);
-}
-
-void BrokenAlternativeServices::MarkBrokenImpl(
     const BrokenAlternativeService& broken_alternative_service) {
   // Empty host means use host of origin, callers are supposed to substitute.
   DCHECK(!broken_alternative_service.alternative_service.host.empty());
@@ -202,8 +180,7 @@ void BrokenAlternativeServices::Confirm(
             broken_alternative_service.alternative_service.protocol);
 
   // Remove |broken_alternative_service| from
-  // |broken_alternative_service_list_|, |broken_alternative_service_map_| and
-  // |broken_alternative_services_on_default_network_|.
+  // |broken_alternative_service_list_| and |broken_alternative_service_map_|.
   auto map_it =
       broken_alternative_service_map_.find(broken_alternative_service);
   if (map_it != broken_alternative_service_map_.end()) {
@@ -216,17 +193,6 @@ void BrokenAlternativeServices::Confirm(
   if (it != recently_broken_alternative_services_.end()) {
     recently_broken_alternative_services_.Erase(it);
   }
-
-  broken_alternative_services_on_default_network_.erase(
-      broken_alternative_service);
-}
-
-bool BrokenAlternativeServices::OnDefaultNetworkChanged() {
-  bool changed = !broken_alternative_services_on_default_network_.empty();
-  while (!broken_alternative_services_on_default_network_.empty()) {
-    Confirm(*broken_alternative_services_on_default_network_.begin());
-  }
-  return changed;
 }
 
 void BrokenAlternativeServices::SetBrokenAndRecentlyBrokenAlternativeServices(

@@ -348,12 +348,6 @@ void QuicChromiumClientStream::Handle::OnFinRead() {
     stream_->OnFinRead();
 }
 
-void QuicChromiumClientStream::Handle::
-    DisableConnectionMigrationToCellularNetwork() {
-  if (stream_)
-    stream_->DisableConnectionMigrationToCellularNetwork();
-}
-
 void QuicChromiumClientStream::Handle::SetPriority(
     const quic::QuicStreamPriority& priority) {
   if (stream_) {
@@ -462,12 +456,6 @@ bool QuicChromiumClientStream::Handle::IsFirstStream() const {
   if (!stream_)
     return is_first_stream_;
   return stream_->IsFirstStream();
-}
-
-bool QuicChromiumClientStream::Handle::can_migrate_to_cellular_network() {
-  if (!stream_)
-    return false;
-  return stream_->can_migrate_to_cellular_network();
 }
 
 const NetLogWithSource& QuicChromiumClientStream::Handle::net_log() const {
@@ -909,10 +897,6 @@ void QuicChromiumClientStream::NotifyHandleOfDataAvailableLater() {
 void QuicChromiumClientStream::NotifyHandleOfDataAvailable() {
   if (handle_)
     handle_->OnDataAvailable();
-}
-
-void QuicChromiumClientStream::DisableConnectionMigrationToCellularNetwork() {
-  can_migrate_to_cellular_network_ = false;
 }
 
 quic::QuicPacketLength

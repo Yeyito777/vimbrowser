@@ -343,16 +343,6 @@ void HttpServerProperties::MarkAlternativeServiceBroken(
   MaybeQueueWriteProperties();
 }
 
-void HttpServerProperties::
-    MarkAlternativeServiceBrokenUntilDefaultNetworkChanges(
-        const AlternativeService& alternative_service,
-        const NetworkAnonymizationKey& network_anonymization_key) {
-  broken_alternative_services_.MarkBrokenUntilDefaultNetworkChanges(
-      BrokenAlternativeService(alternative_service, network_anonymization_key,
-                               use_network_anonymization_key_));
-  MaybeQueueWriteProperties();
-}
-
 void HttpServerProperties::MarkAlternativeServiceRecentlyBroken(
     const AlternativeService& alternative_service,
     const NetworkAnonymizationKey& network_anonymization_key) {
@@ -392,12 +382,6 @@ void HttpServerProperties::ConfirmAlternativeService(
   // For persisting, we only care about the value returned by
   // IsAlternativeServiceBroken. If that value changes, then call persist.
   if (old_value != new_value)
-    MaybeQueueWriteProperties();
-}
-
-void HttpServerProperties::OnDefaultNetworkChanged() {
-  bool changed = broken_alternative_services_.OnDefaultNetworkChanged();
-  if (changed)
     MaybeQueueWriteProperties();
 }
 

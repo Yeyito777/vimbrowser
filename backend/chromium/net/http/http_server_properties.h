@@ -317,13 +317,6 @@ class NET_EXPORT HttpServerProperties
       const AlternativeService& alternative_service,
       const NetworkAnonymizationKey& network_anonymization_key);
 
-  // Marks |alternative_service| as broken in the context of
-  // |network_anonymization_key| until the default network changes.
-  // |alternative_service.host| must not be empty.
-  void MarkAlternativeServiceBrokenUntilDefaultNetworkChanges(
-      const AlternativeService& alternative_service,
-      const NetworkAnonymizationKey& network_anonymization_key);
-
   // Marks |alternative_service| as recently broken in the context of
   // |network_anonymization_key|. |alternative_service.host| must not be empty.
   void MarkAlternativeServiceRecentlyBroken(
@@ -349,11 +342,6 @@ class NET_EXPORT HttpServerProperties
   void ConfirmAlternativeService(
       const AlternativeService& alternative_service,
       const NetworkAnonymizationKey& network_anonymization_key);
-
-  // Called when the default network changes.
-  // Clears all the alternative services that were marked broken until the
-  // default network changed.
-  void OnDefaultNetworkChanged();
 
   // Returns all alternative service mappings as human readable strings.
   // Empty alternative service hostnames will be printed as such.
