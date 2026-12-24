@@ -595,16 +595,14 @@ void CompositeEditCommand::SplitTextNodeContainingElement(Text* text,
       ASSERT_NO_EDITING_ABORT);
 }
 
-void CompositeEditCommand::InsertTextIntoNode(
-    Text* node,
-    unsigned offset,
-    const String& text,
-    PasswordEchoBehavior password_echo_behavior) {
+void CompositeEditCommand::InsertTextIntoNode(Text* node,
+                                              unsigned offset,
+                                              const String& text) {
   // InsertIntoTextNodeCommand is never aborted.
   if (!text.empty()) {
-    ApplyCommandToComposite(MakeGarbageCollected<InsertIntoTextNodeCommand>(
-                                node, offset, text, password_echo_behavior),
-                            ASSERT_NO_EDITING_ABORT);
+    ApplyCommandToComposite(
+        MakeGarbageCollected<InsertIntoTextNodeCommand>(node, offset, text),
+        ASSERT_NO_EDITING_ABORT);
   }
 }
 
@@ -617,22 +615,17 @@ void CompositeEditCommand::DeleteTextFromNode(Text* node,
       ASSERT_NO_EDITING_ABORT);
 }
 
-void CompositeEditCommand::ReplaceTextInNode(
-    Text* node,
-    unsigned offset,
-    unsigned count,
-    const String& replacement_text,
-    PasswordEchoBehavior password_echo_behavior) {
+void CompositeEditCommand::ReplaceTextInNode(Text* node,
+                                             unsigned offset,
+                                             unsigned count,
+                                             const String& replacement_text) {
   // SetCharacterDataCommand is never aborted.
-  ApplyCommandToComposite(
-      MakeGarbageCollected<SetCharacterDataCommand>(
-          node, offset, count, replacement_text, password_echo_behavior),
-      ASSERT_NO_EDITING_ABORT);
+  ApplyCommandToComposite(MakeGarbageCollected<SetCharacterDataCommand>(
+                              node, offset, count, replacement_text),
+                          ASSERT_NO_EDITING_ABORT);
 }
 
-Position CompositeEditCommand::ReplaceSelectedTextInNode(
-    const String& text,
-    PasswordEchoBehavior password_echo_behavior) {
+Position CompositeEditCommand::ReplaceSelectedTextInNode(const String& text) {
   const Position& start = EndingSelection().Start();
   const Position& end = EndingSelection().End();
   auto* text_node = DynamicTo<Text>(start.ComputeContainerNode());
@@ -642,7 +635,7 @@ Position CompositeEditCommand::ReplaceSelectedTextInNode(
 
   ReplaceTextInNode(text_node, start.OffsetInContainerNode(),
                     end.OffsetInContainerNode() - start.OffsetInContainerNode(),
-                    text, password_echo_behavior);
+                    text);
 
   return Position(text_node, start.OffsetInContainerNode() + text.length());
 }
@@ -830,8 +823,7 @@ void CompositeEditCommand::RebalanceWhitespaceOnTextSubstring(Text* text_node,
       should_emit_nbs_pbefore_end);
 
   if (string != rebalanced_string) {
-    ReplaceTextInNode(text_node, upstream, length, rebalanced_string,
-                      EditCommand::PasswordEchoBehavior::kDoNotEcho);
+    ReplaceTextInNode(text_node, upstream, length, rebalanced_string);
   }
 }
 
@@ -879,8 +871,7 @@ void CompositeEditCommand::
   if (!container_text_node)
     return;
   ReplaceTextInNode(container_text_node, pos.OffsetInContainerNode(), 1,
-                    NonBreakingSpaceString(),
-                    EditCommand::PasswordEchoBehavior::kDoNotEcho);
+                    NonBreakingSpaceString());
 }
 
 void CompositeEditCommand::RebalanceWhitespace() {
@@ -931,8 +922,7 @@ void CompositeEditCommand::DeleteInsignificantText(Text* text_node,
     return DeleteTextFromNode(text_node, start, end - start);
   }
   // Replace the text between start and end with collapsed version.
-  return ReplaceTextInNode(text_node, start, end - start, string,
-                           EditCommand::PasswordEchoBehavior::kDoNotEcho);
+  return ReplaceTextInNode(text_node, start, end - start, string);
 }
 
 void CompositeEditCommand::DeleteInsignificantText(const Position& start,
@@ -1665,8 +1655,7 @@ void CompositeEditCommand::MoveParagraphs(
   if (should_preserve_style == kDoNotPreserveStyle)
     options |= ReplaceSelectionCommand::kMatchStyle;
   ApplyCommandToComposite(MakeGarbageCollected<ReplaceSelectionCommand>(
-                              GetDocument(), fragment, options,
-                              EditCommand::PasswordEchoBehavior::kDoNotEcho),
+                              GetDocument(), fragment, options),
                           editing_state);
   if (editing_state->IsAborted())
     return;
