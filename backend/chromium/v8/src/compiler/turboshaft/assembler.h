@@ -4880,8 +4880,8 @@ class AssemblerOpInterface : public Next {
     return ReduceIfReachableWasmTypeCast(object, rtt, config);
   }
 
-  V<Object> AnyConvertExtern(V<Object> input, bool is_shared) {
-    return ReduceIfReachableAnyConvertExtern(input, is_shared);
+  V<Object> AnyConvertExtern(V<Object> input) {
+    return ReduceIfReachableAnyConvertExtern(input);
   }
 
   V<Object> ExternConvertAny(V<Object> input) {
@@ -4897,55 +4897,27 @@ class AssemblerOpInterface : public Next {
 
   V<Any> StructGet(V<WasmStructNullable> object, const wasm::StructType* type,
                    wasm::ModuleTypeIndex type_index, int field_index,
-                   bool is_signed, CheckForNull null_check,
-                   std::optional<AtomicMemoryOrder> memory_order) {
+                   bool is_signed, CheckForNull null_check) {
     return ReduceIfReachableStructGet(object, type, type_index, field_index,
-                                      is_signed, null_check, memory_order);
+                                      is_signed, null_check);
   }
 
   void StructSet(V<WasmStructNullable> object, V<Any> value,
                  const wasm::StructType* type, wasm::ModuleTypeIndex type_index,
                  int field_index, CheckForNull null_check,
-                 std::optional<AtomicMemoryOrder> memory_order,
                  WriteBarrierKind write_barrier) {
     ReduceIfReachableStructSet(object, value, type, type_index, field_index,
-                               null_check, memory_order, write_barrier);
-  }
-
-  V<Any> StructAtomicRMW(V<WasmStructNullable> object, V<Any> value,
-                         OptionalV<Any> expected,
-                         StructAtomicRMWOp::BinOp bin_op,
-                         const wasm::StructType* type,
-                         wasm::ModuleTypeIndex type_index, int field_index,
-                         CheckForNull null_check,
-                         AtomicMemoryOrder memory_order) {
-    return ReduceIfReachableStructAtomicRMW(object, value, expected, bin_op,
-                                            type, type_index, field_index,
-                                            null_check, memory_order);
-  }
-
-  V<Any> ArrayAtomicRMW(V<WasmArrayNullable> array, V<Word32> index,
-                        V<Any> value, OptionalV<Any> expected,
-                        ArrayAtomicRMWOp::BinOp bin_op,
-                        wasm::ValueType element_type,
-                        AtomicMemoryOrder memory_order) {
-    return ReduceIfReachableArrayAtomicRMW(array, index, value, expected,
-                                           bin_op, element_type, memory_order);
+                               null_check, write_barrier);
   }
 
   V<Any> ArrayGet(V<WasmArrayNullable> array, V<Word32> index,
-                  const wasm::ArrayType* array_type, bool is_signed,
-                  std::optional<AtomicMemoryOrder> memory_order) {
-    return ReduceIfReachableArrayGet(array, index, array_type, is_signed,
-                                     memory_order);
+                  const wasm::ArrayType* array_type, bool is_signed) {
+    return ReduceIfReachableArrayGet(array, index, array_type, is_signed);
   }
 
   void ArraySet(V<WasmArrayNullable> array, V<Word32> index, V<Any> value,
-                wasm::ValueType element_type,
-                std::optional<AtomicMemoryOrder> memory_order,
-                WriteBarrierKind write_barrier) {
-    ReduceIfReachableArraySet(array, index, value, element_type, memory_order,
-                              write_barrier);
+                wasm::ValueType element_type, WriteBarrierKind write_barrier) {
+    ReduceIfReachableArraySet(array, index, value, element_type, write_barrier);
   }
 
   V<Word32> ArrayLength(V<WasmArrayNullable> array, CheckForNull null_check) {
@@ -4953,16 +4925,13 @@ class AssemblerOpInterface : public Next {
   }
 
   V<WasmArray> WasmAllocateArray(V<Map> rtt, ConstOrV<Word32> length,
-                                 const wasm::ArrayType* array_type,
-                                 bool is_shared) {
-    return ReduceIfReachableWasmAllocateArray(rtt, resolve(length), array_type,
-                                              is_shared);
+                                 const wasm::ArrayType* array_type) {
+    return ReduceIfReachableWasmAllocateArray(rtt, resolve(length), array_type);
   }
 
   V<WasmStruct> WasmAllocateStruct(V<Map> rtt,
-                                   const wasm::StructType* struct_type,
-                                   bool is_shared) {
-    return ReduceIfReachableWasmAllocateStruct(rtt, struct_type, is_shared);
+                                   const wasm::StructType* struct_type) {
+    return ReduceIfReachableWasmAllocateStruct(rtt, struct_type);
   }
 
   V<WasmFuncRef> WasmRefFunc(V<Object> wasm_instance, uint32_t function_index) {

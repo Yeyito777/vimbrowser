@@ -70,15 +70,6 @@ TNode<NativeContext> WasmBuiltinsAssembler::LoadContextFromInstanceData(
                           kHeapObjectTag)));
 }
 
-TNode<WasmTrustedInstanceData>
-WasmBuiltinsAssembler::LoadSharedPartFromInstanceData(
-    TNode<WasmTrustedInstanceData> trusted_data) {
-  return CAST(LoadProtectedPointerFromObject(
-      trusted_data,
-      IntPtrConstant(WasmTrustedInstanceData::kProtectedSharedPartOffset -
-                     kHeapObjectTag)));
-}
-
 TNode<FixedArray> WasmBuiltinsAssembler::LoadTablesFromInstanceData(
     TNode<WasmTrustedInstanceData> trusted_data) {
   return LoadObjectField<FixedArray>(trusted_data,
@@ -217,11 +208,6 @@ TF_BUILTIN(WasmMethodWrapper, WasmBuiltinsAssembler) {
       CallBuiltin(Builtin::kCallFunctionForwardVarargs, context, target,
                   already_on_stack, start_index, receiver, receiver);
   args.PopAndReturn(CAST(result));
-}
-
-TNode<BoolT> WasmBuiltinsAssembler::InSharedSpace(TNode<HeapObject> object) {
-  TNode<IntPtrT> address = BitcastTaggedToWord(object);
-  return IsPageFlagSet(address, MemoryChunk::kInSharedHeap);
 }
 
 #include "src/codegen/undef-code-stub-assembler-macros.inc"

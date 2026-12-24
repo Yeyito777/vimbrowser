@@ -396,33 +396,6 @@ void LiftoffAssembler::LoadTaggedPointer(Register dst, Register src_addr,
   LoadTaggedField(dst, MemOperand(src_addr, offset_reg, offset_imm), r0);
 }
 
-void LiftoffAssembler::AtomicLoadTaggedPointer(Register dst, Register src_addr,
-                                               Register offset_reg,
-                                               int32_t offset_imm,
-                                               AtomicMemoryOrder memory_order,
-                                               uint32_t* protected_load_pc,
-                                               bool needs_shift) {
-  // TODO(rezvan): pass memory_order when implementing AcqRel semantic for
-  // shared-everything-thread proposal.
-  if (memory_order != AtomicMemoryOrder::kSeqCst) {
-    UNIMPLEMENTED();
-  }
-  unsigned shift_amount = !needs_shift ? 0 : COMPRESS_POINTERS_BOOL ? 2 : 3;
-  if (offset_reg != no_reg && shift_amount != 0) {
-    ShiftLeftU64(ip, offset_reg, Operand(shift_amount));
-    offset_reg = ip;
-  }
-  if (protected_load_pc) *protected_load_pc = pc_offset();
-#if V8_COMPRESS_POINTERS
-  LoadU32(dst, MemOperand(src_addr, offset_reg, offset_imm), r0);
-  lwsync();
-  DecompressTagged(dst, dst);
-#else
-  LoadU64(dst, MemOperand(src_addr, offset_reg, offset_imm), r0);
-  lwsync();
-#endif
-}
-
 void LiftoffAssembler::LoadProtectedPointer(Register dst, Register src_addr,
                                             int32_t offset) {
   static_assert(!V8_ENABLE_SANDBOX_BOOL);
@@ -451,46 +424,6 @@ void LiftoffAssembler::StoreTaggedPointer(
     }
     return;
   }
-
-  Label exit;
-  JumpIfSmi(src, &exit);
-  // NOTE: to_condition(kZero) is the equality condition (eq)
-  // This line verifies the masked address is equal to dst_addr,
-  // not that it is zero!
-  CheckPageFlag(dst_addr, ip, MemoryChunk::kPointersFromHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  CheckPageFlag(src, ip, MemoryChunk::kPointersToHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  mov(ip, Operand(offset_imm));
-  add(ip, ip, dst_addr);
-  if (offset_reg != no_reg) {
-    add(ip, ip, offset_reg);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, ip, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
-void LiftoffAssembler::AtomicStoreTaggedPointer(
-    Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
-    LiftoffRegList pinned, AtomicMemoryOrder memory_order,
-    uint32_t* protected_store_pc) {
-  // TODO(rezvan): pass memory_order when implementing AcqRel semantic for
-  // shared-everything-thread proposal.
-  if (memory_order != AtomicMemoryOrder::kSeqCst) {
-    UNIMPLEMENTED();
-  }
-  MemOperand dst_op = MemOperand(dst_addr, offset_reg, offset_imm);
-  if (protected_store_pc) *protected_store_pc = pc_offset();
-  lwsync();
-  if (COMPRESS_POINTERS_BOOL) {
-    StoreU32(src, dst_op, r0);
-  } else {
-    StoreU64(src, dst_op, r0);
-  }
-  sync();
-
-  if (v8_flags.disable_write_barriers) return;
 
   Label exit;
   JumpIfSmi(src, &exit);
@@ -930,48 +863,6 @@ void LiftoffAssembler::AtomicExchange(
   }
 }
 
-void LiftoffAssembler::AtomicExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister value, LiftoffRegister result, uint32_t* protected_load_pc,
-    LiftoffRegList pinned) {
-  Register offset = r0;
-  if (offset_imm != 0) {
-    mov(offset, Operand(offset_imm));
-    if (offset_reg != no_reg) add(offset, offset, offset_reg);
-    mr(ip, offset);
-    offset = ip;
-  } else if (offset_reg != no_reg) {
-    offset = offset_reg;
-  }
-  MemOperand dst = MemOperand(offset, dst_addr);
-  if (protected_load_pc) *protected_load_pc = pc_offset();
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-      MacroAssembler::AtomicExchange<uint32_t>(dst, value.gp(), result.gp());
-  } else {
-      MacroAssembler::AtomicExchange<uint64_t>(dst, value.gp(), result.gp());
-  }
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-    AddS64(result.gp(), result.gp(), kPtrComprCageBaseRegister);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(value.gp(), &exit);
-  CheckPageFlag(dst_addr, ip, MemoryChunk::kPointersFromHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  CheckPageFlag(value.gp(), ip, MemoryChunk::kPointersToHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  mov(ip, Operand(offset_imm));
-  add(ip, ip, dst_addr);
-  if (offset_reg != no_reg) {
-    add(ip, ip, offset_reg);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, ip, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 void LiftoffAssembler::AtomicCompareExchange(
     Register dst_addr, Register offset_reg, uintptr_t offset_imm,
     LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
@@ -1060,41 +951,7 @@ void LiftoffAssembler::AtomicCompareExchange(
   }
 }
 
-void LiftoffAssembler::AtomicCompareExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
-    uint32_t* protected_load_pc, LiftoffRegList pinned) {
-  AtomicCompareExchange(
-      dst_addr, offset_reg, offset_imm, expected, new_value, result,
-      COMPRESS_POINTERS_BOOL ? StoreType::kI32Store : StoreType::kI64Store,
-      protected_load_pc, false);
-
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-    AddS64(result.gp(), result.gp(), kPtrComprCageBaseRegister);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(new_value.gp(), &exit);
-  CheckPageFlag(dst_addr, ip, MemoryChunk::kPointersFromHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  CheckPageFlag(new_value.gp(), ip,
-                MemoryChunk::kPointersToHereAreInterestingMask,
-                to_condition(kZero), &exit);
-  mov(ip, Operand(offset_imm));
-  add(ip, ip, dst_addr);
-  if (offset_reg != no_reg) {
-    add(ip, ip, offset_reg);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, ip, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 void LiftoffAssembler::AtomicFence() { sync(); }
-
-void LiftoffAssembler::Pause() { isync(); }
 
 void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
                                            uint32_t caller_slot_idx,

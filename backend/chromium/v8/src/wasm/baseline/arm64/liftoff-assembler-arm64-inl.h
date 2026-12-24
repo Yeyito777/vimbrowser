@@ -1041,26 +1041,6 @@ void LiftoffAssembler::AtomicLoad(LiftoffRegister dst, Register src_addr,
   }
 }
 
-void LiftoffAssembler::AtomicLoadTaggedPointer(Register dst, Register src_addr,
-                                               Register offset_reg,
-                                               int32_t offset_imm,
-                                               AtomicMemoryOrder memory_order,
-                                               uint32_t* protected_load_pc,
-                                               bool needs_shift) {
-  UseScratchRegisterScope temps(this);
-  Register src_reg = liftoff::CalculateActualAddress(this, temps, src_addr,
-                                                     offset_reg, offset_imm);
-  if (protected_load_pc != nullptr) {
-    *protected_load_pc = pc_offset();
-  }
-#if V8_COMPRESS_POINTERS
-  Ldar(dst.W(), src_reg);
-  DecompressTagged(dst, dst);
-#else
-  Ldar(dst.X(), src_reg);
-#endif
-}
-
 void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
                                    uintptr_t offset_imm, LiftoffRegister src,
                                    StoreType type, uint32_t* protected_store_pc,
@@ -1092,44 +1072,6 @@ void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
     default:
       UNREACHABLE();
   }
-}
-
-void LiftoffAssembler::AtomicStoreTaggedPointer(
-    Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
-    LiftoffRegList pinned, AtomicMemoryOrder memory_order,
-    uint32_t* protected_store_pc) {
-  UseScratchRegisterScope temps(this);
-  Register dst_reg = liftoff::CalculateActualAddress(this, temps, dst_addr,
-                                                     offset_reg, offset_imm);
-  if (protected_store_pc != nullptr) {
-    *protected_store_pc = pc_offset();
-  }
-  if (COMPRESS_POINTERS_BOOL) {
-    Stlr(src.W(), dst_reg);
-  } else {
-    Stlr(src, dst_reg);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // The write barrier.
-  Label exit;
-  JumpIfSmi(src, &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(src, MemoryChunk::kPointersToHereAreInterestingMask, kZero,
-                &exit);
-  // TODO(mliedtke): It would be great to reuse this calculation from the
-  // liftoff::CalculateActualAddress above.
-  Operand offset_op = offset_reg.is_valid() ? Operand(offset_reg.W(), UXTW)
-                                            : Operand(offset_imm);
-  if (offset_reg.is_valid() && offset_imm) {
-    Register effective_offset = temps.AcquireX();
-    Add(effective_offset.W(), offset_reg.W(), offset_imm);
-    offset_op = effective_offset;
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
 }
 
 void LiftoffAssembler::AtomicAdd(Register dst_addr, Register offset_reg,
@@ -1191,68 +1133,6 @@ void LiftoffAssembler::AtomicExchange(Register dst_addr, Register offset_reg,
                                       Endianness /* endianness */) {
   liftoff::AtomicBinop(this, dst_addr, offset_reg, offset_imm, value, result,
                        type, protected_load_pc, liftoff::Binop::kExchange);
-}
-
-void LiftoffAssembler::AtomicExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister value, LiftoffRegister result, uint32_t* protected_load_pc,
-    LiftoffRegList pinned) {
-  // Perform the atomic exchange.
-  {
-    UseScratchRegisterScope temps(this);
-    Register actual_addr = liftoff::CalculateActualAddress(
-        this, temps, dst_addr, offset_reg, offset_imm);
-    if (CpuFeatures::IsSupported(LSE)) {
-      CpuFeatureScope scope(this, LSE);
-      if (protected_load_pc) *protected_load_pc = pc_offset();
-      if constexpr (COMPRESS_POINTERS_BOOL) {
-        swpal(value.gp().W(), result.gp().W(), MemOperand(actual_addr));
-        add(result.gp().X(), result.gp().X(), kPtrComprCageBaseRegister);
-      } else {
-        swpal(value.gp(), result.gp(), MemOperand(actual_addr));
-      }
-    } else {
-      DCHECK_NE(value, result);
-      Label retry;
-      Bind(&retry);
-      UseScratchRegisterScope temps(this);
-      Register store_result = temps.AcquireW();
-      if (protected_load_pc) *protected_load_pc = pc_offset();
-      if constexpr (COMPRESS_POINTERS_BOOL) {
-        ldaxr(result.gp().W(), actual_addr);
-        stlxr(store_result.W(), value.gp().W(), actual_addr);
-      } else {
-        ldaxr(result.gp().X(), actual_addr);
-        stlxr(store_result.W(), value.gp().X(), actual_addr);
-      }
-      Cbnz(store_result.W(), &retry);
-      if constexpr (COMPRESS_POINTERS_BOOL) {
-        add(result.gp().X(), result.gp().X(), kPtrComprCageBaseRegister);
-      }
-    }
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(value.gp(), &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(value.gp(), MemoryChunk::kPointersToHereAreInterestingMask,
-                kZero, &exit);
-  // TODO(mliedtke): It would be great to reuse this calculation from the
-  // liftoff::CalculateActualAddress above.
-  UseScratchRegisterScope temps(this);
-  Operand offset_op = offset_reg.is_valid() ? Operand(offset_reg.W(), UXTW)
-                                            : Operand(offset_imm);
-  if (offset_reg.is_valid() && offset_imm) {
-    Register effective_offset = temps.AcquireX();
-    Add(effective_offset.W(), offset_reg.W(), offset_imm);
-    offset_op = effective_offset;
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
 }
 
 void LiftoffAssembler::AtomicCompareExchange(
@@ -1351,43 +1231,7 @@ void LiftoffAssembler::AtomicCompareExchange(
   }
 }
 
-void LiftoffAssembler::AtomicCompareExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
-    uint32_t* protected_load_pc, LiftoffRegList pinned) {
-  AtomicCompareExchange(
-      dst_addr, offset_reg, offset_imm, expected, new_value, result,
-      COMPRESS_POINTERS_BOOL ? StoreType::kI32Store : StoreType::kI64Store,
-      protected_load_pc, false);
-
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-    add(result.gp().X(), result.gp().X(), kPtrComprCageBaseRegister);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(new_value.gp(), &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(new_value.gp(), MemoryChunk::kPointersToHereAreInterestingMask,
-                kZero, &exit);
-  UseScratchRegisterScope temps(this);
-  Operand offset_op = offset_reg.is_valid() ? Operand(offset_reg.W(), UXTW)
-                                            : Operand(offset_imm);
-  if (offset_reg.is_valid() && offset_imm) {
-    Register effective_offset = temps.AcquireX();
-    Add(effective_offset.W(), offset_reg.W(), offset_imm);
-    offset_op = effective_offset;
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 void LiftoffAssembler::AtomicFence() { Dmb(InnerShareable, BarrierAll); }
-
-void LiftoffAssembler::Pause() { Isb(); }
 
 void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
                                            uint32_t caller_slot_idx,

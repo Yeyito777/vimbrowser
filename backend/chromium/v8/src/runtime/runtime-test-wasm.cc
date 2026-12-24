@@ -643,11 +643,10 @@ bool ValidateFunctionNowIfNeeded(Isolate* isolate,
   Zone validation_zone(isolate->allocator(), ZONE_NAME);
   wasm::WasmDetectedFeatures unused_detected_features;
   const wasm::WasmFunction* func = &module->functions[func_index];
-  bool is_shared = module->type(func->sig_index).is_shared;
   base::Vector<const uint8_t> wire_bytes = native_module->wire_bytes();
-  wasm::FunctionBody body{
-      func->sig, func->code.offset(), wire_bytes.begin() + func->code.offset(),
-      wire_bytes.begin() + func->code.end_offset(), is_shared};
+  wasm::FunctionBody body{func->sig, func->code.offset(),
+                          wire_bytes.begin() + func->code.offset(),
+                          wire_bytes.begin() + func->code.end_offset()};
   if (ValidateFunctionBody(&validation_zone, native_module->enabled_features(),
                            module, &unused_detected_features, body)
           .failed()) {
@@ -1005,7 +1004,7 @@ RUNTIME_FUNCTION(Runtime_BuildRefTypeBitfield) {
   wasm::ValueType t =
       module->has_type(type_index)
           ? wasm::ValueType::Ref(module->heap_type(type_index))
-          : wasm::ValueType::Ref(type_index, false, wasm::RefTypeKind::kStruct);
+          : wasm::ValueType::Ref(type_index, wasm::RefTypeKind::kStruct);
   return Smi::FromInt(t.raw_bit_field());
 }
 

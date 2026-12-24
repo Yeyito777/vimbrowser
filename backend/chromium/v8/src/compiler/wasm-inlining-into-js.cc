@@ -190,7 +190,7 @@ class WasmIntoJSInlinerImpl : private wasm::Decoder {
     DCHECK(input.type.is_reference_to(wasm::GenericKind::kExtern) ||
            input.type.is_reference_to(wasm::GenericKind::kNoExtern));
     wasm::ValueType result_type = wasm::ValueType::Generic(
-        wasm::GenericKind::kAny, input.type.nullability(), kNotShared);
+        wasm::GenericKind::kAny, input.type.nullability());
     Node* internalized = gasm_.WasmAnyConvertExtern(input.node);
     return TypeNode(internalized, result_type);
   }
@@ -198,7 +198,7 @@ class WasmIntoJSInlinerImpl : private wasm::Decoder {
   Value ParseExternConvertAny(Value input) {
     DCHECK(input.type.is_ref());
     wasm::ValueType result_type = wasm::ValueType::Generic(
-        wasm::GenericKind::kExtern, input.type.nullability(), kNotShared);
+        wasm::GenericKind::kExtern, input.type.nullability());
     Node* internalized = gasm_.WasmExternConvertAny(input.node);
     return TypeNode(internalized, result_type);
   }
@@ -245,7 +245,6 @@ class WasmIntoJSInlinerImpl : private wasm::Decoder {
     SetSourcePosition(gasm_.effect());
   }
 
-  // TODO(14616): Implement for shared types.
   Value ParseRefCast(Value input, bool null_succeeds) {
     auto [heap_index, length] = read_i33v<ValidationTag>(pc_);
     pc_ += length;
@@ -270,7 +269,7 @@ class WasmIntoJSInlinerImpl : private wasm::Decoder {
       TFGraph* graph = mcgraph_->graph();
       wasm::ValueType result_type = wasm::ValueType::Generic(
           wasm::GenericKind::kArray,
-          null_succeeds ? wasm::kNullable : wasm::kNonNullable, kNotShared);
+          null_succeeds ? wasm::kNullable : wasm::kNonNullable);
       Node* type_guard =
           graph->NewNode(mcgraph_->common()->TypeGuard(
                              Type::Wasm(result_type, module_, graph->zone())),

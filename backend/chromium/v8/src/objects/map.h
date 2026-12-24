@@ -73,7 +73,6 @@ enum InstanceType : uint16_t;
   V(JSObject)                         \
   V(JSObjectFast)                     \
   V(JSRegExp)                         \
-  V(JSSynchronizationPrimitive)       \
   V(JSTypedArray)                     \
   V(JSWeakCollection)                 \
   V(JSWeakRef)                        \
@@ -484,7 +483,6 @@ class Map : public TorqueGeneratedMap<Map, HeapObject> {
   inline bool has_nonextensible_elements() const;
   inline bool has_sealed_elements() const;
   inline bool has_frozen_elements() const;
-  inline bool has_shared_array_elements() const;
 
   // Weakly checks whether a map is detached from all transition trees. If this
   // returns true, the map is guaranteed to be detached. If it returns false,

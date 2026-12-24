@@ -422,25 +422,6 @@ Tagged<JSAny> JSObject::RawFastPropertyAt(PtrComprCageBase cage_base,
   }
 }
 
-// The SeqCst versions of RawFastPropertyAt are used for atomically accessing
-// shared struct fields.
-Tagged<JSAny> JSObject::RawFastPropertyAt(FieldIndex index,
-                                          SeqCstAccessTag tag) const {
-  PtrComprCageBase cage_base = GetPtrComprCageBase(*this);
-  return RawFastPropertyAt(cage_base, index, tag);
-}
-
-Tagged<JSAny> JSObject::RawFastPropertyAt(PtrComprCageBase cage_base,
-                                          FieldIndex index,
-                                          SeqCstAccessTag tag) const {
-  if (index.is_inobject()) {
-    return TaggedField<JSAny>::SeqCst_Load(cage_base, *this, index.offset());
-  } else {
-    return property_array(cage_base)->get(cage_base,
-                                          index.outobject_array_index(), tag);
-  }
-}
-
 std::optional<Tagged<Object>> JSObject::RawInobjectPropertyAt(
     PtrComprCageBase cage_base, Tagged<Map> original_map,
     FieldIndex index) const {
@@ -486,15 +467,6 @@ void JSObject::RawFastInobjectPropertyAtPut(FieldIndex index,
   CONDITIONAL_WRITE_BARRIER(*this, offset, value, mode);
 }
 
-void JSObject::RawFastInobjectPropertyAtPut(FieldIndex index,
-                                            Tagged<Object> value,
-                                            SeqCstAccessTag tag) {
-  DCHECK(index.is_inobject());
-  DCHECK(IsShared(value));
-  SEQ_CST_WRITE_FIELD(*this, index.offset(), value);
-  CONDITIONAL_WRITE_BARRIER(*this, index.offset(), value, UPDATE_WRITE_BARRIER);
-}
-
 void JSObject::FastPropertyAtPut(FieldIndex index, Tagged<Object> value,
                                  WriteBarrierMode mode) {
   if (index.is_inobject()) {
@@ -502,15 +474,6 @@ void JSObject::FastPropertyAtPut(FieldIndex index, Tagged<Object> value,
   } else {
     DCHECK_EQ(UPDATE_WRITE_BARRIER, mode);
     property_array()->set(index.outobject_array_index(), value);
-  }
-}
-
-void JSObject::FastPropertyAtPut(FieldIndex index, Tagged<Object> value,
-                                 SeqCstAccessTag tag) {
-  if (index.is_inobject()) {
-    RawFastInobjectPropertyAtPut(index, value, tag);
-  } else {
-    property_array()->set(index.outobject_array_index(), value, tag);
   }
 }
 
@@ -540,50 +503,6 @@ void JSObject::WriteToField(InternalIndex descriptor, PropertyDetails details,
   } else {
     FastPropertyAtPut(index, value);
   }
-}
-
-Tagged<Object> JSObject::RawFastInobjectPropertyAtSwap(FieldIndex index,
-                                                       Tagged<Object> value,
-                                                       SeqCstAccessTag tag) {
-  DCHECK(index.is_inobject());
-  DCHECK(IsShared(value));
-  int offset = index.offset();
-  Tagged<Object> old_value = SEQ_CST_SWAP_FIELD(*this, offset, value);
-  CONDITIONAL_WRITE_BARRIER(*this, offset, value, UPDATE_WRITE_BARRIER);
-  return old_value;
-}
-
-Tagged<Object> JSObject::RawFastPropertyAtSwap(FieldIndex index,
-                                               Tagged<Object> value,
-                                               SeqCstAccessTag tag) {
-  if (index.is_inobject()) {
-    return RawFastInobjectPropertyAtSwap(index, value, tag);
-  }
-  return property_array()->Swap(index.outobject_array_index(), value, tag);
-}
-
-Tagged<Object> JSObject::RawFastInobjectPropertyAtCompareAndSwap(
-    FieldIndex index, Tagged<Object> expected, Tagged<Object> value,
-    SeqCstAccessTag tag) {
-  DCHECK(index.is_inobject());
-  DCHECK(IsShared(value));
-  Tagged<Object> previous_value =
-      SEQ_CST_COMPARE_AND_SWAP_FIELD(*this, index.offset(), expected, value);
-  if (previous_value == expected) {
-    CONDITIONAL_WRITE_BARRIER(*this, index.offset(), value,
-                              UPDATE_WRITE_BARRIER);
-  }
-  return previous_value;
-}
-
-Tagged<Object> JSObject::RawFastPropertyAtCompareAndSwapInternal(
-    FieldIndex index, Tagged<Object> expected, Tagged<Object> value,
-    SeqCstAccessTag tag) {
-  if (index.is_inobject()) {
-    return RawFastInobjectPropertyAtCompareAndSwap(index, expected, value, tag);
-  }
-  return property_array()->CompareAndSwap(index.outobject_array_index(),
-                                          expected, value, tag);
 }
 
 int JSObject::GetInObjectPropertyOffset(int index) {
@@ -839,10 +758,6 @@ DEF_GETTER(JSObject, HasAnyNonextensibleElements, bool) {
 
 DEF_GETTER(JSObject, HasSealedElements, bool) {
   return IsSealedElementsKind(GetElementsKind(cage_base));
-}
-
-DEF_GETTER(JSObject, HasSharedArrayElements, bool) {
-  return GetElementsKind(cage_base) == SHARED_ARRAY_ELEMENTS;
 }
 
 DEF_GETTER(JSObject, HasNonextensibleElements, bool) {

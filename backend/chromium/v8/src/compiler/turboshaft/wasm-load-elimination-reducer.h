@@ -174,11 +174,6 @@ class WasmMemoryContentTable
     Invalidate(field_offset(set.type, set.field_index), set.type_index);
   }
 
-  void Invalidate(const StructAtomicRMWOp& rmw_op) {
-    Invalidate(field_offset(rmw_op.type, rmw_op.field_index),
-               rmw_op.type_index);
-  }
-
   // Invalidates all Keys that are not known as non-aliasing.
   enum class EntriesWithOffsets { kInvalidate, kKeep };
   template <EntriesWithOffsets offsets = EntriesWithOffsets::kInvalidate>
@@ -479,7 +474,6 @@ class WasmLoadEliminationAnalyzer {
   void ProcessPhi(OpIndex op_idx, const PhiOp& op);
 
 #if V8_ENABLE_WEBASSEMBLY
-  void ProcessAtomicRMW(OpIndex op_idx, const StructAtomicRMWOp& op);
 #endif
 
   void DcheckWordBinop(OpIndex op_idx, const WordBinopOp& binop);
@@ -557,8 +551,7 @@ class WasmLoadEliminationReducer : public Next {
 
   OpIndex REDUCE_INPUT_GRAPH(StructGet)(OpIndex ig_index,
                                         const StructGetOp& op) {
-    // Atomic loads are never eliminated (not even on unshared objects).
-    if (v8_flags.turboshaft_wasm_load_elimination && !op.is_atomic()) {
+    if (v8_flags.turboshaft_wasm_load_elimination) {
       OpIndex ig_replacement_index = analyzer_.Replacement(ig_index);
       if (ig_replacement_index.valid()) {
         OpIndex replacement = Asm().MapToNewGraph(ig_replacement_index);
@@ -614,12 +607,6 @@ void WasmLoadEliminationAnalyzer::ProcessBlock(const Block& block,
         break;
       case Opcode::kStructSet:
         ProcessStructSet(op_idx, op.Cast<StructSetOp>());
-        break;
-      case Opcode::kStructAtomicRMW:
-        ProcessAtomicRMW(op_idx, op.Cast<StructAtomicRMWOp>());
-        break;
-      case Opcode::kArrayAtomicRMW:
-        // Nothing to be done. We don't eliminate loads on wasm arrays at all.
         break;
       case Opcode::kArrayLength:
         ProcessArrayLength(op_idx, op.Cast<ArrayLengthOp>());
@@ -762,9 +749,6 @@ bool RepIsCompatible(RegisterRepresentation actual,
 
 void WasmLoadEliminationAnalyzer::ProcessStructGet(OpIndex op_idx,
                                                    const StructGetOp& get) {
-  // TODO(mliedtke): struct.atomic.get also participates in load-elimination by
-  // providing values that can be used to load-eliminate struct.get operations
-  // for the same field. Is this the desired behavior?
   OpIndex existing = memory_.Find(get);
   if (existing.valid()) {
     const Operation& replacement = graph_.Get(existing);
@@ -799,11 +783,6 @@ void WasmLoadEliminationAnalyzer::ProcessStructSet(OpIndex op_idx,
   if (non_aliasing_objects_.HasKeyFor(value)) {
     non_aliasing_objects_.Set(value, false);
   }
-}
-
-void WasmLoadEliminationAnalyzer::ProcessAtomicRMW(
-    OpIndex op_idx, const StructAtomicRMWOp& op) {
-  memory_.Invalidate(op);
 }
 
 void WasmLoadEliminationAnalyzer::ProcessArrayLength(

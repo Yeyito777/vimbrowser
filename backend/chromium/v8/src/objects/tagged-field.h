@@ -49,17 +49,6 @@ class TaggedMember : public TaggedMemberBase {
                             WriteBarrierMode mode = UPDATE_WRITE_BARRIER);
   inline void Release_Store_no_write_barrier(Tagged<T> value);
 
-  inline Tagged<T> SeqCst_Load() const;
-  inline void SeqCst_Store(HeapObjectLayout* host, Tagged<T> value,
-                           WriteBarrierMode mode = UPDATE_WRITE_BARRIER);
-  inline void SeqCst_Store_no_write_barrier(Tagged<T> value);
-
-  inline Tagged<T> SeqCst_Swap(HeapObjectLayout* host, Tagged<T> value,
-                               WriteBarrierMode mode = UPDATE_WRITE_BARRIER);
-  inline Tagged<T> SeqCst_CompareAndSwap(
-      HeapObjectLayout* host, Tagged<T> expected_value, Tagged<T> value,
-      WriteBarrierMode mode = UPDATE_WRITE_BARRIER);
-
  private:
   inline void WriteBarrier(HeapObjectLayout* host, Tagged<T> value,
                            WriteBarrierMode mode);
@@ -194,31 +183,14 @@ class TaggedField : public AllStatic {
   static inline PtrType Acquire_Load(PtrComprCageBase cage_base,
                                      Tagged<HeapObject> host, int offset = 0);
 
-  static inline PtrType SeqCst_Load(Tagged<HeapObject> host, int offset = 0);
-  static inline PtrType SeqCst_Load(PtrComprCageBase cage_base,
-                                    Tagged<HeapObject> host, int offset = 0);
-
   static inline void Release_Store(Tagged<HeapObject> host, PtrType value);
   static inline void Release_Store(Tagged<HeapObject> host, int offset,
                                    PtrType value);
-
-  static inline void SeqCst_Store(Tagged<HeapObject> host, PtrType value);
-  static inline void SeqCst_Store(Tagged<HeapObject> host, int offset,
-                                  PtrType value);
-
-  static inline PtrType SeqCst_Swap(Tagged<HeapObject> host, int offset,
-                                    PtrType value);
-  static inline PtrType SeqCst_Swap(PtrComprCageBase cage_base,
-                                    Tagged<HeapObject> host, int offset,
-                                    PtrType value);
 
   static inline Tagged_t Release_CompareAndSwap(Tagged<HeapObject> host,
                                                 PtrType old, PtrType value);
   static inline Tagged_t Relaxed_CompareAndSwap(Tagged<HeapObject> host,
                                                 PtrType old, PtrType value);
-  static inline PtrType SeqCst_CompareAndSwap(Tagged<HeapObject> host,
-                                              int offset, PtrType old,
-                                              PtrType value);
 
   // Note: Use these *_Map_Word methods only when loading a MapWord from a
   // MapField.

@@ -335,13 +335,13 @@ HeapType NullSentinelImpl(HeapType type) {
   };
   for (StandardType candidate : candidates) {
     if (SubtypeLookup(candidate, standard)) {
-      return HeapType::Generic(ToGenericKind(candidate), type.is_shared());
+      return HeapType::Generic(ToGenericKind(candidate));
     }
   }
   if (type.is_string_view()) {
     // TODO(12868): This special case reflects unresolved discussion. If string
     // views aren't nullable, they shouldn't really show up here at all.
-    return HeapType::Generic(GenericKind::kNone, type.is_shared());
+    return HeapType::Generic(GenericKind::kNone);
   }
   UNREACHABLE();
 }
@@ -361,7 +361,6 @@ bool ValidSubtypeDefinition(ModuleTypeIndex subtype_index,
   const TypeDefinition& supertype = module->type(supertype_index);
   if (subtype.kind != supertype.kind) return false;
   if (supertype.is_final) return false;
-  if (subtype.is_shared != supertype.is_shared) return false;
   switch (subtype.kind) {
     case TypeDefinition::kFunction:
       return ValidFunctionSubtypeDefinition(subtype_index, supertype_index,
@@ -381,7 +380,6 @@ std::optional<bool> IsSubtypeOf_CommonImpl(ValueTypeBase subtype,
                                            ValueTypeBase supertype) {
   DCHECK(!subtype.is_numeric() && !supertype.is_numeric());
 
-  if (subtype.is_shared() != supertype.is_shared()) return false;
   if (subtype.is_bottom()) return true;
   if (supertype.has_index()) {
     if (subtype.has_index()) {
@@ -494,8 +492,6 @@ namespace {
 HeapType CommonAncestor(HeapType type1, HeapType type2,
                         const WasmModule* module) {
   DCHECK(type1.has_index() && type2.has_index());
-  bool both_shared = type1.is_shared();
-  if (both_shared != type2.is_shared()) return HeapType{kWasmTop};
 
   ModuleTypeIndex type_index1 = type1.ref_index();
   ModuleTypeIndex type_index2 = type2.ref_index();
@@ -522,21 +518,19 @@ HeapType CommonAncestor(HeapType type1, HeapType type2,
   RefTypeKind kind1 = type1.ref_type_kind();
   if (type_index1 != kNoSuperType) {
     DCHECK_EQ(kind1, type2.ref_type_kind());
-    return HeapType::Index(type_index1, both_shared, kind1);
+    return HeapType::Index(type_index1, kind1);
   }
   // No indexed type was found as common ancestor, so we can treat both types
   // as generic.
   StandardType generic_ancestor = CommonAncestorLookup(
       UpcastToStandardType(type1), UpcastToStandardType(type2));
-  return HeapType::Generic(ToGenericKind(generic_ancestor), both_shared);
+  return HeapType::Generic(ToGenericKind(generic_ancestor));
 }
 
 // Returns the least common ancestor of an abstract heap type {type1}, and
 // another heap type {type2}.
 HeapType CommonAncestorWithAbstract(HeapType heap1, HeapType heap2) {
   DCHECK(heap1.is_abstract_ref());
-  bool is_shared = heap1.is_shared();
-  if (is_shared != heap2.is_shared()) return HeapType{kWasmTop};
 
   // If {heap2} is an indexed type, then {heap1} could be a subtype of it if
   // it is a none-type. In that case, {heap2} is the common ancestor.
@@ -548,7 +542,7 @@ HeapType CommonAncestorWithAbstract(HeapType heap1, HeapType heap2) {
   // indexed struct is "rounded up" to structref).
   StandardType generic_ancestor = CommonAncestorLookup(
       UpcastToStandardType(heap1), UpcastToStandardType(heap2));
-  return HeapType::Generic(ToGenericKind(generic_ancestor), is_shared);
+  return HeapType::Generic(ToGenericKind(generic_ancestor));
 }
 
 Exactness UnionExactness(ValueType type1, ValueType type2,
@@ -651,8 +645,7 @@ ValueType ToTopType(ValueType type) {
   };
   for (StandardType candidate : candidates) {
     if (SubtypeLookup(standard, candidate)) {
-      return ValueType::Generic(ToGenericKind(candidate), kNullable,
-                                type.is_shared());
+      return ValueType::Generic(ToGenericKind(candidate), kNullable);
     }
   }
   if (type.is_string_view()) {

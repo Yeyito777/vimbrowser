@@ -302,11 +302,6 @@ bool LookupIterator::ExtendingNonExtensible(DirectHandle<JSReceiver> receiver) {
   // They are not supposed to be ever leaked to user JS code.
   CHECK(!IsMaybeReadOnlyJSObjectMap(receiver_map));
 
-  // Shared objects have fixed layout. No properties may be added to them, not
-  // even private symbols.
-  if (IsAlwaysSharedSpaceJSObjectMap(receiver_map)) {
-    return true;
-  }
   // Extending non-extensible objects with private fields is currently allowed,
   // but we're disallowing it soon.
   DCHECK(!receiver_map->is_extensible());

@@ -18,8 +18,6 @@
 #include "src/objects/field-type.h"
 #include "src/objects/hash-table-inl.h"
 #include "src/objects/heap-number-inl.h"
-#include "src/objects/js-shared-array-inl.h"
-#include "src/objects/js-struct-inl.h"
 #include "src/objects/map-updater.h"
 #include "src/objects/ordered-hash-table.h"
 #include "src/objects/property-details.h"
@@ -656,7 +654,6 @@ void LookupIterator::PrepareTransitionToDataProperty(
   DCHECK_IMPLIES(IsJSProxy(*receiver, isolate_), name()->IsAnyPrivate());
   DCHECK_IMPLIES(!receiver.is_identical_to(GetStoreTarget<JSReceiver>()),
                  name()->IsAnyPrivateName());
-  DCHECK(!IsAlwaysSharedSpaceJSObject(*receiver));
   if (state_ == TRANSITION) return;
 
   if (!IsElement() && name()->IsAnyPrivate()) {
@@ -1154,32 +1151,12 @@ Handle<Object> LookupIterator::GetDataValue(
   return indirect_handle(FetchValue(allocation_policy), isolate_);
 }
 
-DirectHandle<Object> LookupIterator::GetDataValue(SeqCstAccessTag tag) const {
-  DCHECK_EQ(DATA, state_);
-  // Currently only shared structs and arrays support sequentially consistent
-  // access.
-  DCHECK(IsJSSharedStruct(*holder_, isolate_) ||
-         IsJSSharedArray(*holder_, isolate_));
-  DirectHandle<JSObject> holder = GetHolder<JSObject>();
-  if (IsElement(*holder)) {
-    ElementsAccessor* accessor = holder->GetElementsAccessor(isolate_);
-    return accessor->GetAtomic(isolate_, holder, number_, kSeqCstAccess);
-  }
-  DCHECK_EQ(PropertyLocation::kField, property_details_.location());
-  DCHECK_EQ(PropertyKind::kData, property_details_.kind());
-  FieldIndex field_index =
-      FieldIndex::ForDetails(holder->map(isolate_), property_details_);
-  return JSObject::FastPropertyAt(
-      isolate_, holder, property_details_.representation(), field_index, tag);
-}
-
 void LookupIterator::WriteDataValue(DirectHandle<Object> value,
                                     bool initializing_store) {
   DCHECK_EQ(DATA, state_);
   // WriteDataValueToWasmObject() must be used instead for writing to
   // WasmObjects.
   DCHECK(!IsWasmObject(*holder_, isolate_));
-  DCHECK_IMPLIES(IsJSSharedStruct(*holder_), IsShared(*value));
 
   DirectHandle<JSReceiver> holder = GetHolder<JSReceiver>();
   if (IsElement(*holder)) {
@@ -1230,73 +1207,6 @@ void LookupIterator::WriteDataValue(DirectHandle<Object> value,
       dictionary->ValueAtPut(dictionary_entry(), *value);
     }
   }
-}
-
-void LookupIterator::WriteDataValue(DirectHandle<Object> value,
-                                    SeqCstAccessTag tag) {
-  DCHECK_EQ(DATA, state_);
-  // Currently only shared structs and arrays support sequentially consistent
-  // access.
-  DCHECK(IsJSSharedStruct(*holder_, isolate_) ||
-         IsJSSharedArray(*holder_, isolate_));
-  DirectHandle<JSObject> holder = GetHolder<JSObject>();
-  if (IsElement(*holder)) {
-    ElementsAccessor* accessor = holder->GetElementsAccessor(isolate_);
-    accessor->SetAtomic(holder, number_, *value, kSeqCstAccess);
-    return;
-  }
-  DCHECK_EQ(PropertyLocation::kField, property_details_.location());
-  DCHECK_EQ(PropertyKind::kData, property_details_.kind());
-  DisallowGarbageCollection no_gc;
-  FieldIndex field_index =
-      FieldIndex::ForDescriptor(holder->map(isolate_), descriptor_number());
-  holder->FastPropertyAtPut(field_index, *value, tag);
-}
-
-DirectHandle<Object> LookupIterator::SwapDataValue(DirectHandle<Object> value,
-                                                   SeqCstAccessTag tag) {
-  DCHECK_EQ(DATA, state_);
-  // Currently only shared structs and arrays support sequentially consistent
-  // access.
-  DCHECK(IsJSSharedStruct(*holder_, isolate_) ||
-         IsJSSharedArray(*holder_, isolate_));
-  DirectHandle<JSObject> holder = GetHolder<JSObject>();
-  if (IsElement(*holder)) {
-    ElementsAccessor* accessor = holder->GetElementsAccessor(isolate_);
-    return accessor->SwapAtomic(isolate_, holder, number_, *value,
-                                kSeqCstAccess);
-  }
-  DCHECK_EQ(PropertyLocation::kField, property_details_.location());
-  DCHECK_EQ(PropertyKind::kData, property_details_.kind());
-  DisallowGarbageCollection no_gc;
-  FieldIndex field_index =
-      FieldIndex::ForDescriptor(holder->map(isolate_), descriptor_number());
-  return direct_handle(holder->RawFastPropertyAtSwap(field_index, *value, tag),
-                       isolate_);
-}
-
-DirectHandle<Object> LookupIterator::CompareAndSwapDataValue(
-    DirectHandle<Object> expected, DirectHandle<Object> value,
-    SeqCstAccessTag tag) {
-  DCHECK_EQ(DATA, state_);
-  // Currently only shared structs and arrays support sequentially consistent
-  // access.
-  DCHECK(IsJSSharedStruct(*holder_, isolate_) ||
-         IsJSSharedArray(*holder_, isolate_));
-  DisallowGarbageCollection no_gc;
-  DirectHandle<JSObject> holder = GetHolder<JSObject>();
-  if (IsElement(*holder)) {
-    ElementsAccessor* accessor = holder->GetElementsAccessor(isolate_);
-    return accessor->CompareAndSwapAtomic(isolate_, holder, number_, *expected,
-                                          *value, kSeqCstAccess);
-  }
-  DCHECK_EQ(PropertyLocation::kField, property_details_.location());
-  DCHECK_EQ(PropertyKind::kData, property_details_.kind());
-  FieldIndex field_index =
-      FieldIndex::ForDescriptor(holder->map(isolate_), descriptor_number());
-  return direct_handle(holder->RawFastPropertyAtCompareAndSwap(
-                           field_index, *expected, *value, tag),
-                       isolate_);
 }
 
 template <bool is_element>
