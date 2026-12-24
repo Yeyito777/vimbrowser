@@ -1,0 +1,119 @@
+#pragma once
+
+// VIMBROWSER_SANDBOX=1 runs web content in Chromium's sandbox. Chromium goes on
+// without a namespace or without its system call filter when the kernel lacks
+// one, so check for all of them first: asked for, the sandbox is whole or the
+// browser does not start.
+
+#include <cstdlib>
+#include <string>
+#include <string_view>
+
+#if defined(__linux__)
+#include <linux/seccomp.h>
+#include <sched.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <cstring>
+#endif
+
+namespace vimbrowser {
+
+struct SandboxChoice {
+  bool enabled = false;
+  std::string error;  // Why the browser cannot start as asked.
+};
+
+#if defined(__linux__)
+// Runs in a child process, as it changes the caller. Returns errno or 0.
+inline int TryNamespaces(int types) {
+  const pid_t child = fork();
+  if (child < 0) {
+    return errno;
+  }
+  if (child == 0) {
+    // The user namespace comes first and gives the rights to create the others.
+    if (unshare(CLONE_NEWUSER) != 0 || (types && unshare(types) != 0)) {
+      _exit(errno);
+    }
+    _exit(0);
+  }
+  int status = 0;
+  while (waitpid(child, &status, 0) < 0) {
+    if (errno != EINTR) {
+      return errno;
+    }
+  }
+  return WIFEXITED(status) ? WEXITSTATUS(status) : ECHILD;
+}
+
+inline std::string MissingSandboxSupport() {
+  if (geteuid() == 0) {
+    return "Chromium's sandbox does not work as root";
+  }
+  if (const int error = TryNamespaces(0)) {
+    return std::string("this kernel refuses unprivileged user namespaces (") +
+           std::strerror(error) +
+           "; see the sysctls kernel.unprivileged_userns_clone, "
+           "user.max_user_namespaces and "
+           "kernel.apparmor_restrict_unprivileged_userns)";
+  }
+  if (const int error = TryNamespaces(CLONE_NEWPID | CLONE_NEWNET)) {
+    return std::string("this kernel refuses process and network namespaces "
+                       "inside a user namespace (") +
+           std::strerror(error) +
+           "; AppArmor's kernel.apparmor_restrict_unprivileged_userns does that)";
+  }
+  // A null filter is refused with EFAULT if, and only if, filters are supported.
+  if (prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, nullptr) != -1 ||
+      errno != EFAULT ||
+      syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC,
+              nullptr) != -1 ||
+      errno != EFAULT) {
+    return "this kernel has no system call filters (CONFIG_SECCOMP_FILTER)";
+  }
+  return {};
+}
+#endif
+
+inline SandboxChoice ChooseSandbox(int argc, char* const argv[]) {
+  const char* const wish = std::getenv("VIMBROWSER_SANDBOX");
+  const std::string_view value = wish ? wish : "";
+  if (value.empty() || value == "0") {
+    return {};
+  }
+  if (value != "1") {
+    return {false, "VIMBROWSER_SANDBOX must be 0 or 1"};
+  }
+#if defined(__linux__)
+  for (int i = 1; i < argc; ++i) {
+    const std::string_view arg(argv[i]);
+    if (arg == "--") {
+      break;
+    }
+    // Chromium also accepts one dash, and a value on any switch.
+    const std::string_view name =
+        arg.substr(0, arg.find('=')).substr(arg.starts_with("--") ? 2 : 1);
+    for (const std::string_view off :
+         {"no-sandbox", "no-zygote", "no-zygote-sandbox", "disable-gpu-sandbox",
+          "disable-namespace-sandbox", "disable-seccomp-filter-sandbox",
+          "single-process", "in-process-gpu"}) {
+      if (arg.starts_with('-') && name == off) {
+        return {false, "VIMBROWSER_SANDBOX=1 contradicts --" + std::string(off)};
+      }
+    }
+  }
+  if (std::string missing = MissingSandboxSupport(); !missing.empty()) {
+    return {false, "VIMBROWSER_SANDBOX=1: " + missing};
+  }
+  return {true, {}};
+#else
+  return {false, "VIMBROWSER_SANDBOX=1 works on Linux only"};
+#endif
+}
+
+}  // namespace vimbrowser
