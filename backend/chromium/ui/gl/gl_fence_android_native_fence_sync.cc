@@ -11,12 +11,12 @@
 #include "build/build_config.h"
 #include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_fence_handle.h"
-#include "ui/gl/gl_surface_egl.h"
 
 #if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <unistd.h>
 
 #include "base/posix/eintr_wrapper.h"
+#include "ui/gl/gl_utils.h"
 #endif
 
 namespace gl {
@@ -28,7 +28,7 @@ GLFenceAndroidNativeFenceSync::~GLFenceAndroidNativeFenceSync() = default;
 // static
 std::unique_ptr<GLFenceAndroidNativeFenceSync>
 GLFenceAndroidNativeFenceSync::CreateInternal(EGLenum type, EGLint* attribs) {
-  DCHECK(GLSurfaceEGL::GetGLDisplayEGL()->IsAndroidNativeFenceSyncSupported());
+  DCHECK(GetDefaultDisplayEGL()->IsAndroidNativeFenceSyncSupported());
 
   // Can't use MakeUnique, the no-args constructor is private.
   auto fence = base::WrapUnique(new GLFenceAndroidNativeFenceSync());
@@ -57,7 +57,7 @@ GLFenceAndroidNativeFenceSync::CreateFromGpuFence(
 }
 
 std::unique_ptr<gfx::GpuFence> GLFenceAndroidNativeFenceSync::GetGpuFence() {
-  DCHECK(GLSurfaceEGL::GetGLDisplayEGL()->IsAndroidNativeFenceSyncSupported());
+  DCHECK(GetDefaultDisplayEGL()->IsAndroidNativeFenceSyncSupported());
 
   const EGLint sync_fd = eglDupNativeFenceFDANDROID(display_, sync_);
 

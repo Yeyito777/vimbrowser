@@ -28,6 +28,7 @@
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
@@ -232,8 +233,7 @@ DCompSurfaceImageBacking::DCompSurfaceImageBacking(
                                       format.EstimatedSizeInBytes(size),
                                       /*is_thread_safe=*/false),
       gl_surface_(scoped_refptr(
-          new D3DTextureGLSurfaceEGL(gl::GLSurfaceEGL::GetGLDisplayEGL(),
-                                     size))),
+          new D3DTextureGLSurfaceEGL(gl::GetDefaultDisplayEGL(), size))),
       dcomp_surface_(std::move(dcomp_surface)) {
   const bool has_scanout = usage.Has(SHARED_IMAGE_USAGE_SCANOUT);
   const bool write_only = !usage.Has(SHARED_IMAGE_USAGE_DISPLAY_READ) &&

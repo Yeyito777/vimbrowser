@@ -27,8 +27,6 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gfx/vsync_provider.h"
 #include "ui/gl/gl_surface_egl.h"
-#include "ui/ozone/common/egl_util.h"
-#include "ui/ozone/common/gl_ozone_egl.h"
 #include "ui/ozone/common/gl_surface_egl_readback.h"
 #include "ui/ozone/platform/headless/headless_window.h"
 #include "ui/ozone/platform/headless/headless_window_manager.h"
@@ -174,7 +172,7 @@ class TestPixmap : public gfx::NativePixmap {
   viz::SharedImageFormat format_;
 };
 
-class GLOzoneEGLHeadless : public GLOzoneEGL {
+class GLOzoneEGLHeadless : public GLOzone {
  public:
   GLOzoneEGLHeadless(const base::FilePath& base_path) : base_path_(base_path) {}
 
@@ -184,6 +182,25 @@ class GLOzoneEGLHeadless : public GLOzoneEGL {
   ~GLOzoneEGLHeadless() override = default;
 
   // GLOzone:
+  EGLNativeDisplayType GetNativeDisplay() override {
+    return EGL_DEFAULT_DISPLAY;
+  }
+
+  bool CanImportNativePixmap(viz::SharedImageFormat format) override {
+    return false;
+  }
+
+  std::unique_ptr<NativePixmapGLBinding> ImportNativePixmap(
+      scoped_refptr<gfx::NativePixmap> pixmap,
+      viz::SharedImageFormat plane_format,
+      std::optional<int> plane_index,
+      gfx::Size plane_size,
+      const gfx::ColorSpace& color_space,
+      GLenum target,
+      GLuint texture_id) override {
+    return nullptr;
+  }
+
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
       gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
@@ -196,17 +213,6 @@ class GLOzoneEGLHeadless : public GLOzoneEGL {
       const gfx::Size& size) override {
     return gl::InitializeGLSurface(
         base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(display, size));
-  }
-
- protected:
-  // GLOzoneEGL:
-  gl::EGLDisplayPlatform GetNativeDisplay() override {
-    return gl::EGLDisplayPlatform(EGL_DEFAULT_DISPLAY);
-  }
-
-  bool LoadGLES2Bindings(
-      const gl::GLImplementationParts& implementation) override {
-    return LoadANGLEBindings();
   }
 
  private:
@@ -224,22 +230,8 @@ HeadlessSurfaceFactory::HeadlessSurfaceFactory(base::FilePath base_path)
 
 HeadlessSurfaceFactory::~HeadlessSurfaceFactory() = default;
 
-std::vector<gl::GLImplementationParts>
-HeadlessSurfaceFactory::GetAllowedGLImplementations() {
-  return std::vector<gl::GLImplementationParts>{
-      gl::GLImplementationParts(gl::kGLImplementationEGLANGLE),
-  };
-}
-
-GLOzone* HeadlessSurfaceFactory::GetGLOzone(
-    const gl::GLImplementationParts& implementation) {
-  switch (implementation.gl) {
-    case gl::kGLImplementationEGLANGLE:
-      return swiftshader_implementation_.get();
-
-    default:
-      return nullptr;
-  }
+GLOzone* HeadlessSurfaceFactory::GetGLOzone() {
+  return swiftshader_implementation_.get();
 }
 
 std::unique_ptr<SurfaceOzoneCanvas>

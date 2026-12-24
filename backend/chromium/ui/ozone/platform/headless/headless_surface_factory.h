@@ -24,8 +24,7 @@ class HeadlessSurfaceFactory : public SurfaceFactoryOzone {
   ~HeadlessSurfaceFactory() override;
 
   // SurfaceFactoryOzone:
-  std::vector<gl::GLImplementationParts> GetAllowedGLImplementations() override;
-  GLOzone* GetGLOzone(const gl::GLImplementationParts& implementation) override;
+  GLOzone* GetGLOzone() override;
   std::unique_ptr<SurfaceOzoneCanvas> CreateCanvasForWidget(
       gfx::AcceleratedWidget widget) override;
   scoped_refptr<gfx::NativePixmap> CreateNativePixmap(

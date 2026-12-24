@@ -25,6 +25,7 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/presenter.h"
 #include "ui/ozone/common/egl_util.h"
 #include "ui/ozone/common/gl_ozone_egl.h"
@@ -99,8 +100,7 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   ~GLOzoneEGLGbm() override = default;
 
   bool CanImportNativePixmap(viz::SharedImageFormat format) override {
-    if (!gl::GLSurfaceEGL::GetGLDisplayEGL()
-             ->ext->b_EGL_EXT_image_dma_buf_import) {
+    if (!gl::GetDefaultDisplayEGL()->ext->b_EGL_EXT_image_dma_buf_import) {
       return false;
     }
 

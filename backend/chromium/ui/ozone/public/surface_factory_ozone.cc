@@ -24,18 +24,14 @@ SurfaceFactoryOzone::SurfaceFactoryOzone() = default;
 
 SurfaceFactoryOzone::~SurfaceFactoryOzone() = default;
 
-std::vector<gl::GLImplementationParts>
-SurfaceFactoryOzone::GetAllowedGLImplementations() {
-  return std::vector<gl::GLImplementationParts>();
-}
-
-GLOzone* SurfaceFactoryOzone::GetGLOzone(
-    const gl::GLImplementationParts& implementation) {
+GLOzone* SurfaceFactoryOzone::GetGLOzone() {
   return nullptr;
 }
 
 GLOzone* SurfaceFactoryOzone::GetCurrentGLOzone() {
-  return GetGLOzone(gl::GetGLImplementationParts());
+  return gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE
+             ? GetGLOzone()
+             : nullptr;
 }
 
 std::unique_ptr<PlatformWindowSurface>

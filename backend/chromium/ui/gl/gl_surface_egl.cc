@@ -4,172 +4,27 @@
 
 #include "ui/gl/gl_surface_egl.h"
 
-#include <stddef.h>
-#include <stdint.h>
-
-#include <array>
 #include <memory>
 #include <utility>
 #include <vector>
 
-#include "base/compiler_specific.h"
-#include "base/containers/heap_array.h"
 #include "base/logging.h"
-#include "base/memory/raw_ptr.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gl/egl_util.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
-#include "ui/gl/gl_display_egl_util.h"
-#include "ui/gl/gl_features.h"
 #include "ui/gl/gl_surface_presentation_helper.h"
-#include "ui/gl/gl_utils.h"
-#include "ui/gl/scoped_make_current.h"
 
 using ui::GetLastEGLErrorString;
 
 namespace gl {
 
-namespace {
-
-bool ValidateEglConfig(EGLDisplay display,
-                       const EGLint* config_attribs,
-                       EGLint* num_configs) {
-  if (!eglChooseConfig(display,
-                       config_attribs,
-                       NULL,
-                       0,
-                       num_configs)) {
-    LOG(ERROR) << "eglChooseConfig failed with error "
-               << GetLastEGLErrorString();
-    return false;
-  }
-  if (*num_configs == 0) {
-    return false;
-  }
-  return true;
-}
-
-EGLConfig ChooseConfig(EGLDisplay display,
-                       bool surfaceless,
-                       bool offscreen,
-                       EGLint visual_id) {
-  // Choose an EGL configuration.
-  // On X this is only used for PBuffer surfaces.
-
-  std::vector<EGLint> renderable_types;
-  renderable_types.push_back(EGL_OPENGL_ES3_BIT);
-  renderable_types.push_back(EGL_OPENGL_ES2_BIT);
-
-  EGLint alpha_size = 8;
-  EGLint buffer_size = 32;
-
-  // Some platforms (eg. X11) may want to set custom values for alpha and buffer
-  // sizes.
-  if (auto* util = GLDisplayEglUtil::GetInstance()) {
-    util->ChoosePlatformCustomAlphaAndBufferSize(&alpha_size, &buffer_size);
-  }
-
-  EGLint surface_type = EGL_DONT_CARE;
-  if (!surfaceless) {
-    if (offscreen) {
-      surface_type = EGL_PBUFFER_BIT;
-    } else {
-      surface_type = EGL_WINDOW_BIT | EGL_PBUFFER_BIT;
-    }
-  }
-
-  for (auto renderable_type : renderable_types) {
-    const auto config_attribs = std::to_array<EGLint>(
-        {EGL_BUFFER_SIZE, buffer_size, EGL_ALPHA_SIZE, alpha_size,
-         EGL_BLUE_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_RED_SIZE, 8,
-         EGL_RENDERABLE_TYPE, renderable_type, EGL_SURFACE_TYPE, surface_type,
-         EGL_NONE});
-
-    EGLint num_configs;
-    EGLint config_size = 1;
-    EGLConfig config = nullptr;
-    EGLConfig* config_data = &config;
-    // Validate if there are any configs for given attribs.
-    if (!ValidateEglConfig(display, config_attribs.data(), &num_configs)) {
-      // Try the next renderable_type
-      continue;
-    }
-
-    auto matching_configs = base::HeapArray<EGLConfig>::Uninit(num_configs);
-    if (visual_id >= 0) {
-      config_size = num_configs;
-      config_data = matching_configs.data();
-    }
-
-    if (!eglChooseConfig(display, config_attribs.data(), config_data,
-                         config_size, &num_configs)) {
-      LOG(ERROR) << "eglChooseConfig failed with error "
-                 << GetLastEGLErrorString();
-      return config;
-    }
-
-    if (visual_id >= 0) {
-      for (int i = 0; i < num_configs; i++) {
-        EGLint id;
-        if (eglGetConfigAttrib(display, matching_configs[i],
-                               EGL_NATIVE_VISUAL_ID, &id) &&
-            id == visual_id) {
-          config = matching_configs[i];
-          break;
-        }
-      }
-    }
-    return config;
-  }
-
-  LOG(ERROR) << "No suitable EGL configs found.";
-  return nullptr;
-}
-
-}  // namespace
-
-GLSurfaceEGL::GLSurfaceEGL(GLDisplayEGL* display) : display_(display) {
-  DCHECK(display_);
-}
-
-GLDisplayEGL* GLSurfaceEGL::GetGLDisplay() {
-  return display_;
-}
-
-EGLConfig GLSurfaceEGL::GetConfig() {
-  if (!config_) {
-    config_ = ChooseConfig(display_->GetDisplay(), IsSurfaceless(),
-                           IsOffscreen(), GetNativeVisualID());
-  }
-  return config_;
-}
-
-EGLint GLSurfaceEGL::GetNativeVisualID() const {
-  return -1;
-}
-
-EGLDisplay GLSurfaceEGL::GetEGLDisplay() {
-  return display_->GetDisplay();
-}
-
-// static
-GLDisplayEGL* GLSurfaceEGL::GetGLDisplayEGL() {
-  return GetDefaultDisplayEGL();
-}
-
-GLSurfaceEGL::~GLSurfaceEGL() {
-  // InvalidateWeakPtrs should be called from the concrete dtors.
-  CHECK(!HasWeakPtrs());
-}
-
 NativeViewGLSurfaceEGL::NativeViewGLSurfaceEGL(
     GLDisplayEGL* display,
     EGLNativeWindowType window,
     std::unique_ptr<gfx::VSyncProvider> vsync_provider)
-    : GLSurfaceEGL(display),
+    : GLSurface(display),
       window_(window),
       vsync_provider_(std::move(vsync_provider)) {
   CHECK(vsync_provider_);
@@ -349,7 +204,8 @@ gfx::SwapResult NativeViewGLSurfaceEGL::PostSubBuffer(
 
   GLSurfacePresentationHelper::ScopedSwapBuffers scoped_swap_buffers(
       presentation_helper_.get(), std::move(callback));
-  if (!eglPostSubBufferNV(GetEGLDisplay(), surface_, x, y, width, height)) {
+  if (!eglPostSubBufferNV(display_->GetDisplay(), surface_, x, y, width,
+                          height)) {
     DVLOG(1) << "eglPostSubBufferNV failed with error "
              << GetLastEGLErrorString();
     scoped_swap_buffers.set_result(gfx::SwapResult::SWAP_FAILED);
@@ -360,7 +216,7 @@ gfx::SwapResult NativeViewGLSurfaceEGL::PostSubBuffer(
 bool NativeViewGLSurfaceEGL::OnMakeCurrent(GLContext* context) {
   if (presentation_helper_)
     presentation_helper_->OnMakeCurrent(context, this);
-  return GLSurfaceEGL::OnMakeCurrent(context);
+  return GLSurface::OnMakeCurrent(context);
 }
 
 void NativeViewGLSurfaceEGL::SetVSyncEnabled(bool enabled) {
@@ -379,7 +235,7 @@ NativeViewGLSurfaceEGL::~NativeViewGLSurfaceEGL() {
 
 PbufferGLSurfaceEGL::PbufferGLSurfaceEGL(GLDisplayEGL* display,
                                          const gfx::Size& size)
-    : GLSurfaceEGL(display), size_(size), surface_(nullptr) {
+    : GLSurface(display), size_(size), surface_(nullptr) {
   // Some implementations of Pbuffer do not support having a 0 size. For such
   // cases use a (1, 1) surface.
   if (size_.GetArea() == 0)
@@ -500,7 +356,7 @@ PbufferGLSurfaceEGL::~PbufferGLSurfaceEGL() {
 }
 
 SurfacelessEGL::SurfacelessEGL(GLDisplayEGL* display, const gfx::Size& size)
-    : GLSurfaceEGL(display), size_(size) {}
+    : GLSurface(display), size_(size) {}
 
 bool SurfacelessEGL::Initialize() {
   return true;

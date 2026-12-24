@@ -5,7 +5,10 @@
 #ifndef UI_GL_GL_SURFACE_H_
 #define UI_GL_GL_SURFACE_H_
 
+#include <EGL/egl.h>
+
 #include "base/functional/callback.h"
+#include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
 #include "build/build_config.h"
@@ -17,14 +20,6 @@
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gl_implementation.h"
-
-#if BUILDFLAG(IS_OZONE)
-#include "ui/gfx/native_pixmap.h"
-#endif
-
-#if BUILDFLAG(IS_APPLE)
-#include "ui/gfx/mac/io_surface.h"
-#endif
 
 namespace gfx {
 class ColorSpace;
@@ -38,7 +33,7 @@ class GLContext;
 // specific management.
 class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
  public:
-  GLSurface();
+  explicit GLSurface(GLDisplayEGL* display);
 
   GLSurface(const GLSurface&) = delete;
   GLSurface& operator=(const GLSurface&) = delete;
@@ -57,7 +52,7 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
   virtual bool Resize(const gfx::Size& size,
                       float scale_factor,
                       const gfx::ColorSpace& color_space,
-                      bool has_alpha);
+                      bool has_alpha) = 0;
 
   // Returns true if this surface is offscreen.
   virtual bool IsOffscreen() = 0;
@@ -78,11 +73,10 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
   virtual gfx::Size GetSize() = 0;
 
   // Get the underlying platform specific surface "handle".
-  virtual void* GetHandle() = 0;
+  virtual EGLSurface GetHandle() = 0;
 
   // Returns whether or not the surface supports PostSubBuffer.
   virtual bool SupportsPostSubBuffer();
-
 
   // Copy part of the backbuffer to the frontbuffer. If it returns SWAP_FAILED,
   // it is possible that the context is no longer current.
@@ -93,17 +87,15 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
                                         PresentationCallback callback,
                                         gfx::FrameData data);
 
-
   // Called after a context is made current with this surface. Returns false
   // on error.
   virtual bool OnMakeCurrent(GLContext* context);
 
-  // Get the platform specific display on which this surface resides, if
-  // available.
-  virtual GLDisplayEGL* GetGLDisplay();
+  // Get the display on which this surface resides.
+  GLDisplayEGL* GetGLDisplay();
 
-  // Get the platfrom specific configuration for this surface, if available.
-  virtual void* GetConfig();
+  // Get the configuration for this surface, or null if none is suitable.
+  EGLConfig GetConfig();
 
   // Set vsync to enabled or disabled. If supported, vsync is enabled by
   // default. Does nothing if vsync cannot be changed.
@@ -113,10 +105,9 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
 
   virtual gfx::SurfaceOrigin GetOrigin() const;
 
-
   static GLSurface* GetCurrent();
 
-  virtual void SetCurrent();
+  void SetCurrent();
 
   base::WeakPtr<GLSurface> AsWeakPtr();
 
@@ -124,11 +115,16 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
   virtual ~GLSurface();
 
   void InvalidateWeakPtrs();
-  bool HasWeakPtrs();
 
+  const raw_ptr<GLDisplayEGL> display_;
 
  private:
   static void ClearCurrent();
+
+  // The X11 visual that the configuration has to have, or -1.
+  virtual EGLint GetNativeVisualID() const;
+
+  EGLConfig config_ = nullptr;
 
   friend class base::RefCounted<GLSurface>;
   friend class GLContext;

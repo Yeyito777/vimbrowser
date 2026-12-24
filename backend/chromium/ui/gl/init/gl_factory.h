@@ -16,7 +16,6 @@
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/init/gl_init_export.h"
-#include "ui/gl/presenter.h"
 
 namespace gl {
 
@@ -25,7 +24,6 @@ class GLShareGroup;
 class GLSurface;
 
 struct GLContextAttribs;
-struct GLVersionInfo;
 
 namespace init {
 
@@ -41,20 +39,9 @@ GL_INIT_EXPORT GLDisplayEGL* InitializeGLNoExtensionsOneOff(bool init_bindings);
 // command line switch.
 GL_INIT_EXPORT bool InitializeStaticGLBindingsOneOff();
 
-// Initialize plaiform dependent extension settings, including bindings,
-// capabilities, etc.
-GL_INIT_EXPORT bool InitializeExtensionSettingsOneOffPlatform(
-    GLDisplayEGL* display);
-
 // Clears GL bindings and resets GL implementation.
 // Calling this function a second time on the same |display| is a no-op.
 GL_INIT_EXPORT void ShutdownGL(GLDisplayEGL* display, bool due_to_fallback);
-
-// Return information about the GL window system binding implementation.
-// Returns true if the information was retrieved successfully.
-GL_INIT_EXPORT bool GetGLWindowSystemBindingInfo(
-    const GLVersionInfo& gl_info,
-    GLWindowSystemBindingInfo* info);
 
 // Creates a GL context that is compatible with the given surface.
 // |share_group|, if non-null, is a group of contexts which the internally
@@ -64,17 +51,9 @@ GL_INIT_EXPORT scoped_refptr<GLContext> CreateGLContext(
     GLSurface* compatible_surface,
     const GLContextAttribs& attribs);
 
+#if BUILDFLAG(IS_OZONE)
 // Creates a GL surface that renders directly to a view.
 GL_INIT_EXPORT scoped_refptr<GLSurface> CreateViewGLSurface(
-    GLDisplayEGL* display,
-    gfx::AcceleratedWidget window);
-
-#if BUILDFLAG(IS_OZONE)
-// Creates a GL surface that renders directly into a window with surfaceless
-// semantics - there is no default framebuffer and the primary surface must
-// be presented as an overlay. If surfaceless mode is not supported or
-// enabled it will return a null pointer.
-GL_INIT_EXPORT scoped_refptr<Presenter> CreateSurfacelessViewGLSurface(
     GLDisplayEGL* display,
     gfx::AcceleratedWidget window);
 #endif  // BUILDFLAG(IS_OZONE)
@@ -83,11 +62,6 @@ GL_INIT_EXPORT scoped_refptr<Presenter> CreateSurfacelessViewGLSurface(
 GL_INIT_EXPORT scoped_refptr<GLSurface> CreateOffscreenGLSurface(
     GLDisplayEGL* display,
     const gfx::Size& size);
-
-// Set platform dependent disabled extensions and re-initialize extension
-// bindings.
-GL_INIT_EXPORT void SetDisabledExtensionsPlatform(
-    const std::string& disabled_extensions);
 
 }  // namespace init
 }  // namespace gl

@@ -99,7 +99,7 @@ EGLDisplay GetPlatformANGLEDisplay(
 
 EGLDisplay GetDisplayFromType(
     DisplayType display_type,
-    EGLDisplayPlatform native_display,
+    EGLNativeDisplayType display,
     const std::vector<std::string>& enabled_angle_features,
     const std::vector<std::string>& disabled_angle_features,
     uint64_t system_device_id) {
@@ -114,15 +114,9 @@ EGLDisplay GetDisplayFromType(
     extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_ID_HIGH_ANGLE);
     extra_display_attribs.push_back(high_part);
   }
-  EGLNativeDisplayType display = native_display.GetDisplay();
   switch (display_type) {
-    case DEFAULT: {
-      if (native_display.GetPlatform() != 0) {
-        return eglGetPlatformDisplay(native_display.GetPlatform(),
-                                     reinterpret_cast<void*>(display), nullptr);
-      }
+    case DEFAULT:
       return eglGetDisplay(display);
-    }
     case ANGLE_OPENGL:
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
@@ -287,13 +281,12 @@ bool GLDisplayEGL::IsAndroidNativeFenceSyncSupported() {
   return egl_android_native_fence_sync_supported_;
 }
 
-bool GLDisplayEGL::Initialize(bool supports_angle,
-                              std::vector<DisplayType> init_displays,
-                              EGLDisplayPlatform native_display) {
+bool GLDisplayEGL::Initialize(const std::vector<DisplayType>& init_displays,
+                              EGLNativeDisplayType native_display) {
   if (display_ != EGL_NO_DISPLAY)
     return true;
 
-  if (!InitializeDisplay(supports_angle, init_displays, native_display)) {
+  if (!InitializeDisplay(init_displays, native_display)) {
     return false;
   }
   InitializeCommon();
@@ -301,21 +294,21 @@ bool GLDisplayEGL::Initialize(bool supports_angle,
   return true;
 }
 
+#if BUILDFLAG(IS_LINUX)
 bool GLDisplayEGL::InitializeExtensionSettings() {
   if (display_ == EGL_NO_DISPLAY)
     return false;
   ext->UpdateConditionalExtensionSettings(display_);
   return true;
 }
+#endif  // BUILDFLAG(IS_LINUX)
 
 // InitializeDisplay is necessary because the static binding code
 // needs a full Display init before it can query the Display extensions.
-bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
-                                     std::vector<DisplayType> init_displays,
-                                     EGLDisplayPlatform native_display) {
+bool GLDisplayEGL::InitializeDisplay(
+    const std::vector<DisplayType>& init_displays,
+    EGLNativeDisplayType native_display) {
   TRACE_EVENT("gpu,startup", "gl::GLDisplayEGL::InitializeDisplay");
-  if (display_ != EGL_NO_DISPLAY)
-    return true;
 
   bool supports_egl_debug = g_driver_egl.client_ext.b_EGL_KHR_debug;
   if (supports_egl_debug) {
@@ -345,15 +338,12 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
     }
 
     // Init ANGLE platform now that we have the global display.
-    if (supports_angle) {
-      if (!angle::InitializePlatform(display,
-                                     g_driver_egl.fn.eglGetProcAddressFn)) {
-        LOG(ERROR) << "ANGLE Platform initialization failed.";
-      }
-
-      SetANGLEImplementation(
-          GetANGLEImplementationFromDisplayType(display_type));
+    if (!angle::InitializePlatform(display,
+                                   g_driver_egl.fn.eglGetProcAddressFn)) {
+      LOG(ERROR) << "ANGLE Platform initialization failed.";
     }
+
+    SetANGLEImplementation(GetANGLEImplementationFromDisplayType(display_type));
 
     {
       TRACE_EVENT("gpu,startup", "eglInitializeFn display");

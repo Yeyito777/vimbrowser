@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/task/single_thread_task_runner.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/ozone/common/egl_util.h"
 
 namespace ui {
 namespace {

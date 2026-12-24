@@ -54,7 +54,6 @@ class PlatformWindowSurface;
 // 1) Accelerated Drawing (GL path):
 //
 // The following functions are specific to GL:
-//  - GetAllowedGLImplementations
 //  - GetGLOzone (along with the associated GLOzone)
 //
 // 2) Software Drawing (Skia):
@@ -72,16 +71,10 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   SurfaceFactoryOzone(const SurfaceFactoryOzone&) = delete;
   SurfaceFactoryOzone& operator=(const SurfaceFactoryOzone&) = delete;
 
-  // Returns a list of allowed GL implementations. The default implementation
-  // will be the first item.
-  virtual std::vector<gl::GLImplementationParts> GetAllowedGLImplementations();
+  // Returns the platform's GLOzone, or null if it has none.
+  virtual GLOzone* GetGLOzone();
 
-  // Returns the GLOzone to use for the specified GL implementation, or null if
-  // GL implementation doesn't exist.
-  virtual GLOzone* GetGLOzone(const gl::GLImplementationParts& implementation);
-
-  // Returns the current GLOzone based on the OzonePlatform and
-  // GLImplementationParts currently in use.
+  // Returns the platform's GLOzone if this process uses GL, or null.
   GLOzone* GetCurrentGLOzone();
 
   // Creates a rendering and presentation API agnostic surface for a platform

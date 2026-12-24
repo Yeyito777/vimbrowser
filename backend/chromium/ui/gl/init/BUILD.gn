@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//ui/gl/features.gni")
 
 component("init") {
   output_name = "gl_init"
@@ -30,15 +29,9 @@ component("init") {
     "//mojo/public/cpp/bindings",
     "//ui/base:features",
     "//ui/gfx",
-    "//ui/gl:buildflags",
   ]
 
   public_deps = [ "//ui/gl" ]
-
-  if (use_static_angle) {
-    sources += [ "gl_initializer_angle.cc" ]
-    deps += [ "//third_party/angle:libGLESv2_thin_static" ]
-  }
 
   if (is_win && !use_ozone) {
     sources += [
@@ -61,7 +54,6 @@ component("init") {
     sources += [
       "gl_factory_ozone.cc",
       "gl_initializer_ozone.cc",
-      "ozone_util.h",
     ]
 
     deps += [ "//ui/ozone" ]
