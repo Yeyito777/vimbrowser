@@ -163,9 +163,13 @@ pdf_enable_xfa=false
 # (spirv-tools itself stays; SwiftShader needs it.)
 dawn_enable_vulkan_validation_layers=false
 dawn_enable_spirv_validation=false
-# Off in official Chrome builds: experimental ANGLE-on-WebGPU backend, ANGLE
-# frame capture tooling, the viz debugger, wasm fuzzers, unsafe developer code.
+# Off in official Chrome builds: experimental ANGLE-on-WebGPU backend, ANGLE's
+# backend that draws nothing, ANGLE frame capture tooling, the viz debugger,
+# wasm fuzzers, unsafe developer code, and the IPC fuzzer's message dumps, which
+# add two pointers to every Mojo message on macOS.
 angle_enable_wgpu=false
+angle_enable_null=false
+enable_ipc_fuzzer=false
 angle_has_frame_capture=false
 use_viz_debugger=false
 v8_wasm_random_fuzzers=false
