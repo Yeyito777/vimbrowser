@@ -21,7 +21,6 @@
 #include "base/strings/string_util.h"
 #include "base/timer/elapsed_timer.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
-#include "content/browser/fenced_frame/fenced_frame.h"
 #include "content/browser/network/cross_origin_embedder_policy_reporter.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/navigation_controller_impl.h"
@@ -53,23 +52,6 @@ using FrameTreeNodeIdMap = absl::flat_hash_map<FrameTreeNodeId, FrameTreeNode*>;
 
 base::LazyInstance<FrameTreeNodeIdMap>::DestructorAtExit
     g_frame_tree_node_id_map = LAZY_INSTANCE_INITIALIZER;
-
-FencedFrame* FindFencedFrame(const FrameTreeNode* frame_tree_node) {
-  // TODO(crbug.com/40053214): Consider having a pointer to `FencedFrame` in
-  // `FrameTreeNode` or having a map between them.
-
-  // Try and find the `FencedFrame` that `frame_tree_node` represents.
-  DCHECK(frame_tree_node->parent());
-  std::vector<FencedFrame*> fenced_frames =
-      frame_tree_node->parent()->GetFencedFrames();
-  for (FencedFrame* fenced_frame : fenced_frames) {
-    if (frame_tree_node->frame_tree_node_id() ==
-        fenced_frame->GetOuterDelegateFrameTreeNodeId()) {
-      return fenced_frame;
-    }
-  }
-  return nullptr;
-}
 
 }  // namespace
 
@@ -206,11 +188,7 @@ void FrameTreeNode::DestroyInnerFrameTreeIfExists() {
       // be NOTREACHED.
       break;
     case FrameType::kFencedFrameRoot:
-      // If we are representing a `FencedFrame` object, we need to destroy it
-      // alongside ourself.
-      if (FencedFrame* doomed_fenced_frame = FindFencedFrame(this)) {
-        parent()->DestroyFencedFrame(*doomed_fenced_frame);
-      }
+      // Nothing creates fenced frame trees.
       break;
     case FrameType::kGuestMainFrame:
       parent()->DestroyGuestPage(this);

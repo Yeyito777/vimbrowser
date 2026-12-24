@@ -532,10 +532,6 @@ mojom("mojom_platform") {
           cpp = "::blink::FencedFrame::SharedStorageBudgetMetadata"
         },
         {
-          mojom = "blink.mojom.ReportingDestination"
-          cpp = "::blink::FencedFrame::ReportingDestination"
-        },
-        {
           mojom = "blink.mojom.DeprecatedFencedFrameMode"
           cpp = "::blink::FencedFrame::DeprecatedFencedFrameMode"
         },
@@ -1123,7 +1119,6 @@ mojom("mojom_core") {
     "broadcastchannel/broadcast_channel.mojom",
 
     # Depends on frame_policy.mojom.
-    "fenced_frame/fenced_frame.mojom",
     "navigation/navigation_params.mojom",
 
     # Note that service_worker_object.mojom and service_worker.mojom depend on

@@ -37,26 +37,6 @@ bool EnumTraits<blink::mojom::Opaque, blink::FencedFrame::Opaque>::FromMojom(
 }
 
 // static
-blink::mojom::ReportingDestination
-EnumTraits<blink::mojom::ReportingDestination,
-           blink::FencedFrame::ReportingDestination>::
-    ToMojom(blink::FencedFrame::ReportingDestination input) {
-  switch (input) {
-    case blink::FencedFrame::ReportingDestination::kBuyer:
-      return blink::mojom::ReportingDestination::kBuyer;
-    case blink::FencedFrame::ReportingDestination::kSeller:
-      return blink::mojom::ReportingDestination::kSeller;
-    case blink::FencedFrame::ReportingDestination::kComponentSeller:
-      return blink::mojom::ReportingDestination::kComponentSeller;
-    case blink::FencedFrame::ReportingDestination::kSharedStorageSelectUrl:
-      return blink::mojom::ReportingDestination::kSharedStorageSelectUrl;
-    case blink::FencedFrame::ReportingDestination::kDirectSeller:
-      return blink::mojom::ReportingDestination::kDirectSeller;
-  }
-  NOTREACHED();
-}
-
-// static
 blink::mojom::DeprecatedFencedFrameMode
 EnumTraits<blink::mojom::DeprecatedFencedFrameMode,
            blink::FencedFrame::DeprecatedFencedFrameMode>::
@@ -81,31 +61,6 @@ bool EnumTraits<blink::mojom::DeprecatedFencedFrameMode,
       return true;
     case blink::mojom::DeprecatedFencedFrameMode::kOpaqueAds:
       *out = blink::FencedFrame::DeprecatedFencedFrameMode::kOpaqueAds;
-      return true;
-  }
-  NOTREACHED();
-}
-
-// static
-bool EnumTraits<blink::mojom::ReportingDestination,
-                blink::FencedFrame::ReportingDestination>::
-    FromMojom(blink::mojom::ReportingDestination input,
-              blink::FencedFrame::ReportingDestination* out) {
-  switch (input) {
-    case blink::mojom::ReportingDestination::kBuyer:
-      *out = blink::FencedFrame::ReportingDestination::kBuyer;
-      return true;
-    case blink::mojom::ReportingDestination::kSeller:
-      *out = blink::FencedFrame::ReportingDestination::kSeller;
-      return true;
-    case blink::mojom::ReportingDestination::kComponentSeller:
-      *out = blink::FencedFrame::ReportingDestination::kComponentSeller;
-      return true;
-    case blink::mojom::ReportingDestination::kSharedStorageSelectUrl:
-      *out = blink::FencedFrame::ReportingDestination::kSharedStorageSelectUrl;
-      return true;
-    case blink::mojom::ReportingDestination::kDirectSeller:
-      *out = blink::FencedFrame::ReportingDestination::kDirectSeller;
       return true;
   }
   NOTREACHED();

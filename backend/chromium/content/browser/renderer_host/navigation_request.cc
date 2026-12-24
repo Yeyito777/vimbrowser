@@ -702,9 +702,6 @@ network::mojom::RequestDestination GetDestinationFromFrameTreeNode(
     // Main frames are handled above.
     case blink::FrameOwnerElementType::kNone:
       NOTREACHED();
-    case blink::FrameOwnerElementType::kFencedframe:
-      // Fenced frames are handled above.
-      NOTREACHED();
   }
 }
 

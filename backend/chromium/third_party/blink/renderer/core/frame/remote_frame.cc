@@ -1168,8 +1168,4 @@ void RemoteFrame::CreateRemoteChildren(
   // Add any new code above the AddCreateRemoteChildrenEvent call.
 }
 
-void RemoteFrame::ForwardFencedFrameEventToEmbedder(const String& event_type) {
-  // There is no fenced frame element to receive it.
-}
-
 }  // namespace blink

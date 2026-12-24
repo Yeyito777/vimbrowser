@@ -35,14 +35,6 @@ enum class Opaque {
   kOpaque,
 };
 
-enum ReportingDestination {
-  kBuyer,
-  kSeller,
-  kComponentSeller,
-  kSharedStorageSelectUrl,
-  kDirectSeller,
-};
-
 // TODO(crbug.com/1347953): Decompose this into flags that directly control the
 // behavior of the frame, e.g. sandbox flags. We do not want mode to exist as a
 // concept going forward.

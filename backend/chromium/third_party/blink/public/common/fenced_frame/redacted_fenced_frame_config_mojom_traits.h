@@ -28,16 +28,6 @@ struct BLINK_COMMON_EXPORT
 
 template <>
 struct BLINK_COMMON_EXPORT
-    EnumTraits<blink::mojom::ReportingDestination,
-               blink::FencedFrame::ReportingDestination> {
-  static blink::mojom::ReportingDestination ToMojom(
-      blink::FencedFrame::ReportingDestination input);
-  static bool FromMojom(blink::mojom::ReportingDestination input,
-                        blink::FencedFrame::ReportingDestination* out);
-};
-
-template <>
-struct BLINK_COMMON_EXPORT
     EnumTraits<blink::mojom::DeprecatedFencedFrameMode,
                blink::FencedFrame::DeprecatedFencedFrameMode> {
   static blink::mojom::DeprecatedFencedFrameMode ToMojom(

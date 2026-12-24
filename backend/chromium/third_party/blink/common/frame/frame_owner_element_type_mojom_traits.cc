@@ -21,8 +21,6 @@ blink::mojom::FrameOwnerElementType EnumTraits<
       return blink::mojom::FrameOwnerElementType::kEmbed;
     case blink::FrameOwnerElementType::kFrame:
       return blink::mojom::FrameOwnerElementType::kFrame;
-    case blink::FrameOwnerElementType::kFencedframe:
-      return blink::mojom::FrameOwnerElementType::kFencedframe;
     case blink::FrameOwnerElementType::kNone:
       return blink::mojom::FrameOwnerElementType::kNone;
   }
@@ -45,9 +43,6 @@ bool EnumTraits<blink::mojom::FrameOwnerElementType,
       return true;
     case blink::mojom::FrameOwnerElementType::kFrame:
       *output = blink::FrameOwnerElementType::kFrame;
-      return true;
-    case blink::mojom::FrameOwnerElementType::kFencedframe:
-      *output = blink::FrameOwnerElementType::kFencedframe;
       return true;
     case blink::mojom::FrameOwnerElementType::kNone:
       *output = blink::FrameOwnerElementType::kFrame;

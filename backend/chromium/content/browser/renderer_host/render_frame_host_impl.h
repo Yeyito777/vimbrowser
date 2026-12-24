@@ -245,7 +245,6 @@ class BrowsingContextState;
 class CodeCacheHostImpl;
 class CrossOriginEmbedderPolicyReporter;
 class CrossOriginOpenerPolicyAccessReportManager;
-class FencedFrame;
 class FileSystemManagerImpl;
 class FrameTree;
 class FrameTreeNode;
@@ -1788,13 +1787,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void NavigationRequestCancelled(NavigationRequest* navigation_request,
                                   NavigationDiscardReason reason);
 
-  // Return fenced frames owned by |this|. The returned vector is in the order
-  // the fenced frames were added (most recent at end).
-  std::vector<FencedFrame*> GetFencedFrames() const;
-
-  // Called when a fenced frame needs to be destroyed.
-  void DestroyFencedFrame(FencedFrame& fenced_frame);
-
   void TakeGuestOwnership(std::unique_ptr<GuestPageHolderImpl> guest_page);
   void DestroyGuestPage(const FrameTreeNode* child_frame_tree_node);
   GuestPageHolderImpl* FindGuestPageHolder(
@@ -2349,39 +2341,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
                        const std::string& srcdoc_value) override;
   void ReceivedDelegatedCapability(
       blink::mojom::DelegatedCapability delegated_capability) override;
-  void SendFencedFrameReportingBeacon(
-      const std::string& event_data,
-      const std::string& event_type,
-      const std::vector<blink::FencedFrame::ReportingDestination>& destinations,
-      bool cross_origin_exposed) override;
-  void SendFencedFrameReportingBeaconToCustomURL(
-      const GURL& destination_url,
-      bool cross_origin_exposed) override;
-  void SetFencedFrameAutomaticBeaconReportEventData(
-      blink::mojom::AutomaticBeaconType event_type,
-      const std::string& event_data,
-      const std::vector<blink::FencedFrame::ReportingDestination>& destinations,
-      bool once,
-      bool cross_origin_exposed) override;
-  void DisableUntrustedNetworkInFencedFrame(
-      DisableUntrustedNetworkInFencedFrameCallback callback) override;
-  void ExemptUrlFromNetworkRevocationForTesting(
-      const GURL& exempted_url,
-      ExemptUrlFromNetworkRevocationForTestingCallback callback) override;
   void SendLegacyTechEvent(
       const std::string& type,
       blink::mojom::LegacyTechEventCodeLocationPtr code_location) override;
-  void SendPrivateAggregationRequestsForFencedFrameEvent(
-      const std::string& event_type) override;
-  void CreateFencedFrame(
-      mojo::PendingAssociatedReceiver<blink::mojom::FencedFrameOwnerHost>
-          pending_receiver,
-      blink::mojom::RemoteFrameInterfacesFromRendererPtr
-          remote_frame_interfaces,
-      const blink::RemoteFrameToken& frame_token,
-      const base::UnguessableToken& devtools_frame_token) override;
-  void ForwardFencedFrameEventAndUserActivationToEmbedder(
-      const std::string& event_type) override;
   void OnViewTransitionOptInChanged(blink::mojom::ViewTransitionSameOriginOptIn
                                         view_transition_opt_in) override;
   void StartDragging(blink::mojom::DragDataPtr drag_data,
@@ -3981,11 +3943,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // document commits first.
   void ClosePageTimeout(ClosePageSource source);
 
-  // Checks a renderer's request to send a fenced frame reporting beacon, which
-  // may terminate a misbehaving renderer. No frame has reporting metadata, so a
-  // valid request ends with a console warning.
-  void RejectFencedFrameReporting(bool cross_origin_exposed);
-
   // Indicates whether this frame has third-party storage
   // partitioning enabled. This depends on the deprecation trial (which can
   // block), content browser client (which can block), and base feature (which
@@ -4021,13 +3978,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // media stream. Called when this render frame is deleted or when the process
   // is gone.
   void CleanUpMediaStreams();
-
-  // Mark network as having been disabled for `nonce` in the active fenced frame
-  // properties once it was disabled in the network service, and resolve the
-  // `callback` which came from the window.fence.disableUntrustedNetwork call.
-  void RevokeNetworkForNonceCallback(
-      base::UnguessableToken nonce,
-      DisableUntrustedNetworkInFencedFrameCallback callback);
 
   // Notifies the RenderProcessHost instance that this frame started to commit
   // navigation. This signal is used to increase the priority of the renderer
@@ -4781,10 +4731,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       service_worker_clients_;
   // Keeps the track of the latest ServiceWorkerClient.
   base::WeakPtr<ServiceWorkerClient> last_committed_service_worker_client_;
-
-  // The fenced frames owned by this document, ordered with newer fenced frames
-  // being appended to the end.
-  std::vector<std::unique_ptr<FencedFrame>> fenced_frames_;
 
   // The guest frame trees owned by this document.
   std::vector<std::unique_ptr<GuestPageHolderImpl>> guest_pages_;

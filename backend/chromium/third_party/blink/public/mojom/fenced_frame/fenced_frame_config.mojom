@@ -14,14 +14,6 @@ import "ui/gfx/geometry/mojom/geometry.mojom";
 import "url/mojom/url.mojom";
 import "url/mojom/origin.mojom";
 
-enum ReportingDestination {
-  kBuyer,
-  kSeller,
-  kComponentSeller,
-  kSharedStorageSelectUrl,
-  kDirectSeller,
-};
-
 // The fenced frame config's "mode" describes a set of functionalities that it
 // should have. (In the future, the concept of a "mode" will be removed, and
 // replaced with individual fields controlling each functionality.)
@@ -41,19 +33,6 @@ enum DeprecatedFencedFrameMode {
 // frame-specific privacy policies.
 enum Opaque {
   kOpaque
-};
-
-// Unlike event-level reporting through reportEvent(), automatic beacons only
-// support a few specified types. Once the event type string is validated in
-// setReportEventDataForAutomaticBeacons(), they are converted into an enum
-// and used as the key in the automatic beacon info mapping stored in the
-// browser.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum AutomaticBeaconType {
-  kDeprecatedTopNavigation = 0,
-  kTopNavigationStart = 1,
-  kTopNavigationCommit = 2
 };
 
 union PotentiallyOpaqueURL {

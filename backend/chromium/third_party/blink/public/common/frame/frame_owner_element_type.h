@@ -14,8 +14,7 @@ enum class FrameOwnerElementType {
   kObject,
   kEmbed,
   kFrame,
-  kFencedframe,
-  kMaxValue = kFencedframe,
+  kMaxValue = kFrame,
 };
 
 }  // namespace blink
