@@ -17,7 +17,6 @@ bool StructTraits<gpu::mojom::GpuFeatureInfoDataView, gpu::GpuFeatureInfo>::
          data.ReadEnabledGpuDriverBugWorkarounds(
              &out->enabled_gpu_driver_bug_workarounds) &&
          data.ReadDisabledExtensions(&out->disabled_extensions) &&
-         data.ReadDisabledWebglExtensions(&out->disabled_webgl_extensions) &&
          data.ReadAppliedGpuBlocklistEntries(
              &out->applied_gpu_blocklist_entries) &&
          gpu::GpuBlocklist::AreEntryIndicesValid(

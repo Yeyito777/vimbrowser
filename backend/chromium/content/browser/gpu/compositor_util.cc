@@ -349,10 +349,9 @@ std::vector<std::string> GetDriverBugWorkaroundsImpl(GpuFeatureInfoType type) {
     workarounds.push_back(gpu::GpuDriverBugWorkaroundTypeToString(
         static_cast<gpu::GpuDriverBugWorkaroundType>(workaround)));
   }
-  // Tell clients about the disabled extensions and disabled WebGL
-  // extensions as well, to avoid confusion. Do this in a way that's
-  // compatible with the current reporting of driver bug workarounds
-  // to DevTools and Telemetry, and from there to the GPU tests.
+  // Tell clients about the disabled extensions as well, to avoid confusion. Do
+  // this in a way that's compatible with the current reporting of driver bug
+  // workarounds to DevTools and Telemetry, and from there to the GPU tests.
   //
   // This code must be kept in sync with
   // GpuBenchmarking::GetGpuDriverBugWorkarounds.
@@ -361,12 +360,6 @@ std::vector<std::string> GetDriverBugWorkaroundsImpl(GpuFeatureInfoType type) {
                                     base::TRIM_WHITESPACE,
                                     base::SPLIT_WANT_NONEMPTY)) {
     workarounds.push_back("disabled_extension_" + ext);
-  }
-  for (auto ext : base::SplitString(gpu_feature_info.disabled_webgl_extensions,
-                                    " ",
-                                    base::TRIM_WHITESPACE,
-                                    base::SPLIT_WANT_NONEMPTY)) {
-    workarounds.push_back("disabled_webgl_extension_" + ext);
   }
   return workarounds;
 }

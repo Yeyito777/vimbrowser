@@ -216,17 +216,10 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     out->gpu_startup_dialog = prefs.gpu_startup_dialog();
     out->disable_gpu_watchdog = prefs.disable_gpu_watchdog();
     out->gpu_sandbox_start_early = prefs.gpu_sandbox_start_early();
-    out->enable_low_latency_dxva = prefs.enable_low_latency_dxva();
-    out->enable_zero_copy_dxgi_video = prefs.enable_zero_copy_dxgi_video();
-    out->enable_nv12_dxgi_video = prefs.enable_nv12_dxgi_video();
     out->disable_software_rasterizer = prefs.disable_software_rasterizer();
     out->log_gpu_control_list_decisions =
         prefs.log_gpu_control_list_decisions();
-    out->compile_shader_always_succeeds =
-        prefs.compile_shader_always_succeeds();
     out->disable_gl_error_limit = prefs.disable_gl_error_limit();
-    out->disable_glsl_translator = prefs.disable_glsl_translator();
-    out->disable_shader_name_hashing = prefs.disable_shader_name_hashing();
     out->enable_gpu_command_logging = prefs.enable_gpu_command_logging();
     out->enable_gpu_debugging = prefs.enable_gpu_debugging();
     out->enable_gpu_service_logging_gpu =
@@ -234,15 +227,11 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     out->enable_gpu_driver_debug_logging =
         prefs.enable_gpu_driver_debug_logging();
     out->disable_gpu_program_cache = prefs.disable_gpu_program_cache();
-    out->enforce_gl_minimums = prefs.enforce_gl_minimums();
     out->force_gpu_mem_discardable_limit_bytes =
         prefs.force_gpu_mem_discardable_limit_bytes();
     out->force_max_texture_size = prefs.force_max_texture_size();
     out->gpu_program_cache_size = prefs.gpu_program_cache_size();
     out->disable_gpu_shader_disk_cache = prefs.disable_gpu_shader_disk_cache();
-    out->enable_threaded_texture_mailboxes =
-        prefs.enable_threaded_texture_mailboxes();
-    out->gl_shader_interm_output = prefs.gl_shader_interm_output();
     out->enable_gpu_service_logging = prefs.enable_gpu_service_logging();
 
     out->ignore_gpu_blocklist = prefs.ignore_gpu_blocklist();
@@ -283,7 +272,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     if (!prefs.ReadDisabledDawnFeaturesList(&out->disabled_dawn_features_list))
       return false;
 
-    out->enable_perf_data_collection = prefs.enable_perf_data_collection();
 
 #if BUILDFLAG(IS_OZONE)
     if (!prefs.ReadMessagePumpType(&out->message_pump_type))
@@ -316,32 +304,14 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   static bool gpu_sandbox_start_early(const gpu::GpuPreferences& prefs) {
     return prefs.gpu_sandbox_start_early;
   }
-  static bool enable_low_latency_dxva(const gpu::GpuPreferences& prefs) {
-    return prefs.enable_low_latency_dxva;
-  }
-  static bool enable_zero_copy_dxgi_video(const gpu::GpuPreferences& prefs) {
-    return prefs.enable_zero_copy_dxgi_video;
-  }
-  static bool enable_nv12_dxgi_video(const gpu::GpuPreferences& prefs) {
-    return prefs.enable_nv12_dxgi_video;
-  }
   static bool disable_software_rasterizer(const gpu::GpuPreferences& prefs) {
     return prefs.disable_software_rasterizer;
   }
   static bool log_gpu_control_list_decisions(const gpu::GpuPreferences& prefs) {
     return prefs.log_gpu_control_list_decisions;
   }
-  static bool compile_shader_always_succeeds(const gpu::GpuPreferences& prefs) {
-    return prefs.compile_shader_always_succeeds;
-  }
   static bool disable_gl_error_limit(const gpu::GpuPreferences& prefs) {
     return prefs.disable_gl_error_limit;
-  }
-  static bool disable_glsl_translator(const gpu::GpuPreferences& prefs) {
-    return prefs.disable_glsl_translator;
-  }
-  static bool disable_shader_name_hashing(const gpu::GpuPreferences& prefs) {
-    return prefs.disable_shader_name_hashing;
   }
   static bool enable_gpu_command_logging(const gpu::GpuPreferences& prefs) {
     return prefs.enable_gpu_command_logging;
@@ -359,9 +329,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   static bool disable_gpu_program_cache(const gpu::GpuPreferences& prefs) {
     return prefs.disable_gpu_program_cache;
   }
-  static bool enforce_gl_minimums(const gpu::GpuPreferences& prefs) {
-    return prefs.enforce_gl_minimums;
-  }
   static uint32_t force_gpu_mem_discardable_limit_bytes(
       const gpu::GpuPreferences& prefs) {
     return prefs.force_gpu_mem_discardable_limit_bytes;
@@ -374,13 +341,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   }
   static bool disable_gpu_shader_disk_cache(const gpu::GpuPreferences& prefs) {
     return prefs.disable_gpu_shader_disk_cache;
-  }
-  static bool enable_threaded_texture_mailboxes(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.enable_threaded_texture_mailboxes;
-  }
-  static bool gl_shader_interm_output(const gpu::GpuPreferences& prefs) {
-    return prefs.gl_shader_interm_output;
   }
   static bool enable_gpu_service_logging(const gpu::GpuPreferences& prefs) {
     return prefs.enable_gpu_service_logging;
@@ -455,9 +415,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   static const std::vector<std::string>& disabled_dawn_features_list(
       const gpu::GpuPreferences& prefs) {
     return prefs.disabled_dawn_features_list;
-  }
-  static bool enable_perf_data_collection(const gpu::GpuPreferences& prefs) {
-    return prefs.enable_perf_data_collection;
   }
 #if BUILDFLAG(IS_OZONE)
   static base::MessagePumpType message_pump_type(

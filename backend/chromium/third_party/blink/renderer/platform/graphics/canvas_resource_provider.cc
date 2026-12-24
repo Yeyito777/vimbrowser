@@ -914,7 +914,7 @@ void CanvasResourceProviderSharedImage::RasterRecord(
   const bool can_use_lcd_text = GetAlphaType() == kOpaque_SkAlphaType;
   const auto& caps =
       context_provider_wrapper_->ContextProvider().GetCapabilities();
-  bool use_msaa = !caps.msaa_is_slow && !caps.avoid_stencil_buffers;
+  bool use_msaa = !caps.msaa_is_slow;
   ri->BeginRasterCHROMIUM(
       background_color, needs_clear,
       /*msaa_sample_count=*/use_msaa ? 1 : 0,

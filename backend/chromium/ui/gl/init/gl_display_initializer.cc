@@ -59,17 +59,14 @@ void GetEGLInitDisplays(bool supports_angle_d3d,
     return;
   }
 
-  if (supports_angle_metal && use_angle_default &&
-      !GetGlWorkarounds().disable_metal) {
+  if (supports_angle_metal && use_angle_default) {
     AddInitDisplay(init_displays, ANGLE_METAL);
   }
 
   if (supports_angle_d3d) {
     if (use_angle_default) {
       // Default mode for ANGLE - try D3D11, else try D3D9
-      if (!GetGlWorkarounds().disable_d3d11) {
-        AddInitDisplay(init_displays, ANGLE_D3D11);
-      }
+      AddInitDisplay(init_displays, ANGLE_D3D11);
       AddInitDisplay(init_displays, ANGLE_D3D9);
     } else {
       if (requested_renderer == kANGLEImplementationD3D11Name) {

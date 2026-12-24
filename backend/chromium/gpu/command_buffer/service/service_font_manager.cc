@@ -117,8 +117,7 @@ class ServiceFontManager::SkiaDiscardableManager
         &crash_key, base::StringPrintf(kFormatString, type, fontSize));
     NOTREACHED();
 #else
-    if (dump_count_ < kMaxDumps && base::RandIntInclusive(1, 100) == 1 &&
-        !font_manager_->disable_oopr_debug_crash_dump()) {
+    if (dump_count_ < kMaxDumps && base::RandIntInclusive(1, 100) == 1) {
       crash_reporter::ScopedCrashKeyString auto_clear(
           &crash_key, base::StringPrintf(kFormatString, type, fontSize));
       base::debug::DumpWithoutCrashing();
@@ -149,13 +148,11 @@ class ServiceFontManager::SkiaDiscardableManager
   scoped_refptr<ServiceFontManager> font_manager_;
 };
 
-ServiceFontManager::ServiceFontManager(Client* client,
-                                       bool disable_oopr_debug_crash_dump)
+ServiceFontManager::ServiceFontManager(Client* client)
     : client_(client),
       client_thread_id_(base::PlatformThread::CurrentId()),
       strike_client_(std::make_unique<SkStrikeClient>(
-          sk_make_sp<SkiaDiscardableManager>(this))),
-      disable_oopr_debug_crash_dump_(disable_oopr_debug_crash_dump) {}
+          sk_make_sp<SkiaDiscardableManager>(this))) {}
 
 ServiceFontManager::~ServiceFontManager() {
   DCHECK(destroyed_);

@@ -197,14 +197,10 @@ gles2::ProgramCache* GpuChannelManager::program_cache() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   if (!program_cache_.get()) {
-    const GpuDriverBugWorkarounds& workarounds = gpu_driver_bug_workarounds_;
-    bool disable_disk_cache =
-        gpu_preferences_.disable_gpu_shader_disk_cache ||
-        workarounds.disable_program_disk_cache;
-
     // Use the EGL blob cache extension for the passthrough decoder.
     program_cache_ = std::make_unique<gles2::PassthroughProgramCache>(
-        gpu_preferences_.gpu_program_cache_size, disable_disk_cache);
+        gpu_preferences_.gpu_program_cache_size,
+        gpu_preferences_.disable_gpu_shader_disk_cache);
   }
   return program_cache_.get();
 }

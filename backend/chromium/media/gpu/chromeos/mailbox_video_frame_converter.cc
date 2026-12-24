@@ -278,9 +278,7 @@ MailboxVideoFrameConverter::GenerateSharedImage(
 
   // These SharedImages might also be used for zero-copy import into WebGPU to
   // serve as the sources of WebGPU reads (e.g., for video effects processing).
-  if (origin_frame->metadata().is_webgpu_compatible &&
-      !shared_image_interface_->GetCapabilities()
-           .disable_webgpu_shared_images) {
+  if (origin_frame->metadata().is_webgpu_compatible) {
     shared_image_usage |= gpu::SHARED_IMAGE_USAGE_WEBGPU_READ;
   }
 

@@ -7,11 +7,9 @@
 
 import json
 import os
-import platform
 import sys
 import zlib
 from optparse import OptionParser
-from subprocess import call
 
 _LICENSE = """// Copyright 2019 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
@@ -28,62 +26,13 @@ _DO_NOT_EDIT_WARNING = """// This file is auto-generated from
 """
 
 _OS_TYPE_MAP = {
-    'win': 'kOsWin',
     'macosx': 'kOsMacosx',
-    'android': 'kOsAndroid',
     'linux': 'kOsLinux',
-    'chromeos': 'kOsChromeOS',
+    'android': 'kOsAndroid',
     'fuchsia': 'kOsFuchsia',
     '': 'kOsAny',
   }
 
-INTEL_DRIVER_VERSION_SCHEMA = '''
-The version format of Intel graphics driver is AA.BB.CC.DDDD (legacy schema)
-and AA.BB.CCC.DDDD (new schema).
-
-AA.BB: You are free to specify the real number here, but they are meaningless
-when comparing two version numbers. Usually it's okay to leave it to "0.0".
-
-CC or CCC: It's meaningful to indicate different branches. Different CC means
-different branch, while all CCCs share the same branch.
-
-DDDD: It's always meaningful.
-'''
-
-NVIDIA_DRIVER_VERSION_SCHEMA = '''
-The version format used by Nvidia is ABC.DE, where A-E are any digit.  When
-queried by Chrome, it will detect XX.XX.XXXA.BCDE, where 'X' is any digit and
-can be ignored.  Chrome will re-format this to ABC.DE, and compare to the
-version listed here.
-
-So, Chrome might detect 26.21.0014.4575, which would be given here as 445.75 in
-the Nvidia version schema.  The 26.21.001 is ignored.
-'''
-
-
-def check_intel_driver_version(version):
-  ver_list = version.split('.')
-  if len(ver_list) != 4:
-    return False
-  for ver in ver_list:
-    if not ver.isdigit():
-      return False
-  return True
-
-def check_nvidia_driver_version(version):
-  ver_list = version.split('.')
-  # Allow "456" to match "456.*", so allow a single-entry list.
-  if len(ver_list) == 0 or len(ver_list) > 2:
-    return False
-  if len(ver_list) == 2 and len(ver_list[1]) != 2:
-    return False
-  # Must start with three digits, whether it's "456.*" or "456.78".
-  if len(ver_list[0]) != 3:
-    return False
-  for ver in ver_list:
-    if not ver.isdigit():
-      return False
-  return True
 
 def load_software_rendering_list_features(feature_type_filename):
   header_file = open(feature_type_filename, 'r')
@@ -216,18 +165,12 @@ def write_gl_strings(entry_id, is_exception, exception_id, data,
 def write_version(version_info, name_tag, data_file):
   op = ''
   style = ''
-  schema = ''
-  version1 = ''
-  version2 = ''
+  value = ''
   if version_info:
     op = version_info['op']
     if 'style' in version_info:
       style = version_info['style']
-    if 'schema' in version_info:
-      schema = version_info['schema']
-    version1 = version_info['value']
-    if 'value2' in version_info:
-      version2 = version_info['value2']
+    value = version_info['value']
   data_file.write('{')
   op_map = {
     '=': 'kEQ',
@@ -235,8 +178,6 @@ def write_version(version_info, name_tag, data_file):
     '<=': 'kLE',
     '>': 'kGT',
     '>=': 'kGE',
-    'any': 'kAny',
-    'between': 'kBetween',
     '': 'kUnknown',
   }
   assert op in op_map
@@ -248,17 +189,7 @@ def write_version(version_info, name_tag, data_file):
   }
   assert style in style_map
   data_file.write('GpuControlList::kVersionStyle%s, ' % style_map[style])
-  schema_map = {
-    'common': 'Common',
-    'intel_driver': 'IntelDriver',
-    'nvidia_driver': 'NvidiaDriver',
-    '': 'Common',
-  }
-  assert schema in schema_map
-  data_file.write('GpuControlList::kVersionSchema%s, ' % schema_map[schema])
-  write_string(version1, data_file)
-  data_file.write(', ')
-  write_string(version2, data_file)
+  write_string(value, data_file)
   data_file.write('},  // %s\n' % name_tag)
 
 
@@ -310,89 +241,6 @@ def write_string_value(string, name_tag, data_file):
   data_file.write(',  // %s\n' % name_tag)
 
 
-def write_boolean_value(value, name_tag, data_file):
-  data_file.write('%s,  // %s\n' % (str(value).lower(), name_tag))
-
-
-def write_integer_value(value, name_tag, data_file):
-  data_file.write('%s,  // %s\n' % (str(value), name_tag))
-
-
-def write_device_list(entry_id, device_id, device_revision, is_exception,
-                      exception_id, unique_symbol_id, data_file,
-                      data_helper_file):
-  if device_id:
-    # It's one of the three ways to specify devices:
-    #  1) only specify device IDs
-    #  2) specify one device ID, associated with multiple revisions
-    #  3) specify k device IDs associated with k device revisions.
-    device_size = len(device_id)
-    if device_size == 1 and device_revision and len(device_revision) > 1:
-      device_size = len(device_revision)
-      for ii in range(device_size - 1):
-        device_id.append(device_id[0])
-    if device_revision is None:
-      device_revision = []
-      for ii in range(device_size):
-        device_revision.append('0x0')
-    assert len(device_id) == len(device_revision)
-    var_name = 'kDevicesFor%sEntry%d' % (unique_symbol_id, entry_id)
-    if is_exception:
-      var_name += 'Exception' + str(exception_id)
-    # define the list
-    data_helper_file.write(
-        'static const std::array<GpuControlList::Device, %d> %s = {{\n' %
-        (len(device_id), var_name))
-    for ii in range(device_size):
-      data_helper_file.write('{%s, %s},\n' %
-                             (device_id[ii], device_revision[ii]))
-    data_helper_file.write('}};\n\n')
-    # reference the list
-    data_file.write('base::span(%s),  // Devices\n' % var_name)
-  else:
-    assert not device_revision
-    data_file.write('base::span<const GpuControlList::Device>(),  // Devices\n')
-
-
-def write_machine_model_info(entry_id, is_exception, exception_id,
-                             machine_model_name, machine_model_version,
-                             data_file, data_helper_file):
-  model_name_var_name = None
-  if machine_model_name:
-    assert isinstance(machine_model_name, list)
-    model_name_var_name = 'kMachineModelNameForEntry' + str(entry_id)
-    if is_exception:
-      model_name_var_name += 'Exception' + str(exception_id)
-    data_helper_file.write(
-        'static const std::array<const char* const, %d> %s = {{\n' %
-        (len(machine_model_name), model_name_var_name))
-    for item in machine_model_name:
-      write_string(item, data_helper_file)
-      data_helper_file.write(',\n')
-    data_helper_file.write('}};\n\n')
-  var_name = None
-  if machine_model_name or machine_model_version:
-    var_name = 'kMachineModelInfoForEntry' + str(entry_id)
-    if is_exception:
-      var_name += 'Exception' + str(exception_id)
-    # define machine model info
-    data_helper_file.write(
-      'static const GpuControlList::MachineModelInfo %s = {\n' % var_name)
-    if machine_model_name:
-      data_helper_file.write('base::span(%s),  // machine model names\n' %
-                             model_name_var_name)
-    else:
-      data_helper_file.write(
-          'base::span<const char* const>(),  // machine model names\n')
-    write_version(machine_model_version, 'machine model version',
-                  data_helper_file)
-    data_helper_file.write('};\n\n')
-    # reference the machine model info
-    data_file.write('&%s,  // machine model info\n' % var_name)
-  else:
-    data_file.write('nullptr,  // machine model info\n')
-
-
 def write_os_type(os_type, data_file):
   assert os_type in _OS_TYPE_MAP
   data_file.write('GpuControlList::%s,  // os_type\n' % _OS_TYPE_MAP[os_type])
@@ -400,9 +248,6 @@ def write_os_type(os_type, data_file):
 
 def write_multi_gpu_category(multi_gpu_category, data_file):
   suffix_for_category = {
-    'primary': 'Primary',
-    'secondary': 'Secondary',
-    'npu': 'Npu',
     'active': 'Active',
     'any': 'Any',
     '': 'None',
@@ -416,9 +261,6 @@ def write_multi_gpu_category(multi_gpu_category, data_file):
 def write_multi_gpu_style(multi_gpu_style, data_file):
   suffix_for_style = {
     'optimus': 'Optimus',
-    'amd_switchable': 'AMDSwitchable',
-    'amd_switchable_discrete': 'AMDSwitchableDiscrete',
-    'amd_switchable_integrated': 'AMDSwitchableIntegrated',
     '': 'None',
   }
   assert multi_gpu_style in suffix_for_style
@@ -440,19 +282,6 @@ def write_gl_type(gl_type, data_file):
                   suffix_for_type[gl_type])
 
 
-def write_supported_or_not(feature_value, feature_name, data_file):
-  if feature_value is None:
-    feature_value = 'dont_care'
-  suffix_for_value = {
-    'supported': 'Supported',
-    'unsupported': 'Unsupported',
-    'dont_care': 'DontCare',
-  }
-  assert feature_value in suffix_for_value
-  data_file.write('GpuControlList::k%s,  // %s\n' %
-                  (suffix_for_value[feature_value], feature_name))
-
-
 def write_conditions(entry_id, is_exception, exception_id, entry,
                      unique_symbol_id, data_file, data_helper_file,
                      _data_exception_file):
@@ -460,7 +289,6 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
   os_version = None
   vendor_id = 0
   device_id = None
-  device_revision = None
   multi_gpu_category = ''
   multi_gpu_style = ''
   intel_gpu_series_list = None
@@ -469,22 +297,11 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
   driver_version = None
   gl_renderer = ''
   gl_vendor = ''
-  gl_extensions = ''
   gl_version_string = ''
   gl_type = ''
   gl_version = None
-  pixel_shader_version = None
-  d3d11_feature_level = None
-  in_process_gpu = False
-  gl_reset_notification_strategy = None
   direct_rendering_version = None
-  gpu_count = None
-  hardware_overlay = None
-  test_group = 0
-  machine_model_name = None
-  machine_model_version = None
   exception_count = 0
-  subpixel_font_rendering = None
   # process the entry
   for key in entry:
     if key == 'id':
@@ -494,16 +311,10 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
     if key == 'description':
       assert not is_exception
       continue
-    if key == 'driver_update_url':
-      assert not is_exception
-      continue
     if key == 'features':
       assert not is_exception
       continue
     if key == 'disabled_extensions':
-      assert not is_exception
-      continue
-    if key == 'disabled_webgl_extensions':
       assert not is_exception
       continue
     if key == 'comment':
@@ -523,8 +334,6 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
       vendor_id = int(entry[key], 0)
     elif key == 'device_id':
       device_id = entry[key]
-    elif key == 'device_revision':
-      device_revision = entry[key]
     elif key == 'multi_gpu_category':
       multi_gpu_category = entry[key]
     elif key == 'multi_gpu_style':
@@ -547,32 +356,8 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
       gl_type = entry[key]
     elif key == 'gl_version':
       gl_version = entry[key]
-    elif key == 'gl_extensions':
-      gl_extensions = entry[key]
-    elif key == 'pixel_shader_version':
-      pixel_shader_version = entry[key]
-    elif key == 'd3d11_feature_level':
-      d3d11_feature_level = entry[key]
-    elif key == 'in_process_gpu':
-      assert entry[key]
-      in_process_gpu = True
-    elif key == 'gl_reset_notification_strategy':
-      gl_reset_notification_strategy = entry[key]
     elif key == 'direct_rendering_version':
       direct_rendering_version = entry[key]
-    elif key == 'gpu_count':
-      gpu_count = entry[key]
-    elif key == 'hardware_overlay':
-      hardware_overlay = entry[key]
-    elif key == 'test_group':
-      assert entry[key] > 0
-      test_group = entry[key]
-    elif key == 'machine_model_name':
-      machine_model_name = entry[key]
-    elif key == 'machine_model_version':
-      machine_model_version = entry[key]
-    elif key == 'subpixel_font_rendering':
-      subpixel_font_rendering = entry[key]
     elif key == 'exceptions':
       assert not is_exception
       assert exception_count == 0
@@ -583,8 +368,8 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
   write_version(os_version, 'os_version', data_file)
   data_file.write(format(vendor_id, '#04x'))
   data_file.write(',  // vendor_id\n')
-  write_device_list(entry_id, device_id, device_revision, is_exception,
-                    exception_id, unique_symbol_id, data_file,
+  write_number_list(entry_id, 'uint32_t', 'DeviceIds', device_id,
+                    is_exception, exception_id, unique_symbol_id, data_file,
                     data_helper_file)
   write_multi_gpu_category(multi_gpu_category, data_file)
   write_multi_gpu_style(multi_gpu_style, data_file)
@@ -592,29 +377,6 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
   if driver_vendor != '' or driver_version != None:
     if multi_gpu_category != '':
       assert vendor_id != 0, 'Need vendor_id in entry with id: '+ str(entry_id)
-    if driver_version and driver_version.get('schema') == 'intel_driver':
-      assert os_type == 'win', 'Intel driver schema is only for Windows'
-      is_intel = (format(vendor_id, '#04x') == '0x8086' or
-                  intel_gpu_series_list or
-                  intel_gpu_generation or
-                  'Intel' in driver_vendor)
-      assert is_intel, 'Intel driver schema is only for Intel GPUs'
-      valid_version = check_intel_driver_version(driver_version['value'])
-      if 'value2' in driver_version:
-        valid_version = (valid_version and
-                         check_intel_driver_version(driver_version['value2']))
-      assert valid_version, INTEL_DRIVER_VERSION_SCHEMA
-
-    if driver_version and driver_version.get('schema') == 'nvidia_driver':
-      assert os_type == 'win', 'Nvidia driver schema is only for Windows'
-      is_nvidia = (format(vendor_id, '#04x') == '0x10de')
-      assert is_nvidia, 'Nvidia driver schema is only for Nvidia GPUs'
-      valid_version = check_nvidia_driver_version(driver_version['value'])
-      if 'value2' in driver_version:
-        valid_version = (valid_version and
-                         check_nvidia_driver_version(driver_version['value2']))
-      assert valid_version, NVIDIA_DRIVER_VERSION_SCHEMA
-
     write_driver_info(entry_id, is_exception, exception_id, driver_vendor,
                       driver_version, unique_symbol_id,
                       data_file, data_helper_file)
@@ -622,49 +384,26 @@ def write_conditions(entry_id, is_exception, exception_id, entry,
     data_file.write('nullptr,  // driver info\n')
   # group GL strings
   gl_strings = None
-  if (gl_vendor != '' or gl_renderer != '' or gl_extensions != '' or
-      gl_version_string != ''):
-    gl_strings = [gl_vendor, gl_renderer, gl_extensions, gl_version_string]
+  if gl_vendor != '' or gl_renderer != '' or gl_version_string != '':
+    gl_strings = [gl_vendor, gl_renderer, gl_version_string]
   write_gl_strings(entry_id, is_exception, exception_id, gl_strings,
                    unique_symbol_id, data_file, data_helper_file)
-  # group machine model info
-  write_machine_model_info(entry_id, is_exception, exception_id,
-                           machine_model_name, machine_model_version,
-                           data_file, data_helper_file)
   write_intel_conditions(entry_id, is_exception, exception_id,
                          intel_gpu_series_list, intel_gpu_generation,
                          data_file, data_helper_file)
   # group a bunch of less used conditions
   if gl_type != '' or gl_version != None:
-    if gl_type == 'gles':
-      assert os_type == 'android'
-    elif gl_type == 'angle_gl':
-      assert os_type == 'linux'
-    elif gl_type in ('angle_gles', 'angle_vulkan'):
-      assert os_type in ('android', 'linux', 'chromeos')
-  if (gl_type != '' or gl_version != None or pixel_shader_version != None or
-      d3d11_feature_level != None or
-      in_process_gpu or gl_reset_notification_strategy != None or
-      direct_rendering_version != None or gpu_count != None or
-      hardware_overlay != None or test_group != 0 or
-      subpixel_font_rendering != None):
+    assert os_type == 'linux'
+  if gl_type != '' or gl_version != None or direct_rendering_version != None:
     write_entry_more_data(entry_id, is_exception, exception_id, gl_type,
-                          gl_version, pixel_shader_version, d3d11_feature_level,
-                          in_process_gpu,
-                          gl_reset_notification_strategy,
-                          direct_rendering_version, gpu_count, hardware_overlay,
-                          test_group, subpixel_font_rendering,
-                          data_file, data_helper_file)
+                          gl_version, direct_rendering_version, data_file,
+                          data_helper_file)
   else:
     data_file.write('nullptr,  // more conditions\n')
 
 
 def write_entry_more_data(entry_id, is_exception, exception_id, gl_type,
-                          gl_version, pixel_shader_version, d3d11_feature_level,
-                          in_process_gpu,
-                          gl_reset_notification_strategy,
-                          direct_rendering_version, gpu_count, hardware_overlay,
-                          test_group, subpixel_font_rendering, data_file,
+                          gl_version, direct_rendering_version, data_file,
                           data_helper_file):
   # write more data
 
@@ -681,20 +420,8 @@ def write_entry_more_data(entry_id, is_exception, exception_id, gl_type,
       'static const GpuControlList::More %s = {\n' % var_name)
   write_gl_type(gl_type, data_helper_file)
   write_version(gl_version, 'gl_version', data_helper_file)
-  write_version(pixel_shader_version, 'pixel_shader_version', data_helper_file)
-  write_version(d3d11_feature_level, 'd3d11_feature_level', data_helper_file)
-  write_boolean_value(in_process_gpu, 'in_process_gpu', data_helper_file)
-  if not gl_reset_notification_strategy:
-    gl_reset_notification_strategy = '0'
-  data_helper_file.write('%s,  // gl_reset_notification_strategy\n' %
-                         gl_reset_notification_strategy)
   write_version(direct_rendering_version, 'direct_rendering_version',
                 data_helper_file)
-  write_version(gpu_count, 'gpu_count', data_helper_file)
-  write_supported_or_not(hardware_overlay, 'hardware_overlay', data_helper_file)
-  write_integer_value(test_group, 'test_group', data_helper_file)
-  write_supported_or_not(subpixel_font_rendering, 'subpixel_font_rendering',
-                         data_helper_file)
   data_helper_file.write('};\n\n')
   # reference more data in entry
   data_file.write('&%s,  // more data\n' % var_name)
@@ -788,9 +515,6 @@ def write_entry(entry, total_feature_set, feature_name_prefix,
   entry_id = entry['id']
   data_file.write('%d,  // id\n' % entry_id)
   description = entry['description']
-  if 'driver_update_url' in entry:
-    description += (' Please update your graphics driver via this link: ' +
-                    entry['driver_update_url'])
   data_file.write('"%s",\n' % description)
   # Features
   if 'features' in entry:
@@ -804,10 +528,6 @@ def write_entry(entry, total_feature_set, feature_name_prefix,
   # Disabled extensions
   write_disabled_extension_list('DisabledExtensions', entry_id,
                                 entry.get('disabled_extensions', None),
-                                data_file, data_helper_file)
-  # Disabled WebGL extensions
-  write_disabled_extension_list('DisabledWebGLExtensions', entry_id,
-                                entry.get('disabled_webgl_extensions', None),
                                 data_file, data_helper_file)
   # webkit_bugs are skipped because there is only one entry that has it.
   # cr_bugs
@@ -847,14 +567,6 @@ def write_entry(entry, total_feature_set, feature_name_prefix,
   data_file.write('},\n')
 
 
-def format_files(generated_files):
-  formatter = "clang-format"
-  if platform.system() == "Windows":
-    formatter += ".bat"
-  for filename in generated_files:
-    call([formatter, "-i", "-style=chromium", filename])
-
-
 def write_header_file_guard(out_file, filename, path, begin):
   token = (path.upper().replace('/', '_') + '_' +
            filename.upper().replace('.', '_') + '_')
@@ -868,7 +580,7 @@ def process_json_file(json_filepath, list_tag,
                       feature_header_filename, total_features, feature_tag,
                       output_header_filepath, output_data_filepath,
                       output_helper_filepath, output_exception_filepath, path,
-                      export_tag, git_format, os_filter, unique_symbol_id):
+                      export_tag, os_filter, unique_symbol_id):
   output_header_filename = os.path.basename(output_header_filepath)
   output_helper_filename = os.path.basename(output_helper_filepath)
   output_exception_filename = os.path.basename(output_exception_filepath)
@@ -948,9 +660,6 @@ def process_json_file(json_filepath, list_tag,
   data_header_file.write('}  // namespace gpu\n')
   write_header_file_guard(data_header_file, output_header_filename, path, False)
   data_header_file.close()
-  if git_format:
-    format_files([output_header_filepath, output_data_filepath,
-                  output_helper_filepath, output_exception_filepath])
 
 
 def process_software_rendering_list(script_dir, output_dir, os_filter):
@@ -969,7 +678,6 @@ def process_software_rendering_list(script_dir, output_dir, os_filter):
       os.path.join(output_dir, 'software_rendering_list_exceptions_autogen.h'),
       'gpu/config',
       'GPU_CONFIG_EXPORT ',
-      False,
       os_filter,
       'Software')
 
@@ -990,58 +698,8 @@ def process_gpu_driver_bug_list(script_dir, output_dir, os_filter):
       os.path.join(output_dir, 'gpu_driver_bug_list_exceptions_autogen.h'),
       'gpu/config',
       'GPU_CONFIG_EXPORT ',
-      False,
       os_filter,
       'Workarounds')
-
-
-def process_gpu_control_list_testing(script_dir, output_dir):
-  total_features = ['test_feature_0', 'test_feature_1', 'test_feature_2']
-  process_json_file(
-      os.path.join(script_dir, 'gpu_control_list_testing.json'),
-      'GpuControlListTesting',
-      'gpu_control_list_testing_data.h',
-      total_features,
-      '',
-      os.path.join(output_dir, 'gpu_control_list_testing_autogen.h'),
-      os.path.join(output_dir, 'gpu_control_list_testing_autogen.cc'),
-      os.path.join(output_dir,
-                   'gpu_control_list_testing_arrays_and_structs_autogen.h'),
-      os.path.join(output_dir, 'gpu_control_list_testing_exceptions_autogen.h'),
-      'gpu/config',
-      '',
-      True,
-      None,
-      'GpuControlTesting')
-
-
-def write_test_entry_enums(input_json_filepath, output_entry_enums_filepath,
-                           path, list_tag):
-  json_file = open(input_json_filepath, 'rb')
-  json_data = json.load(json_file)
-  json_file.close()
-
-  output_entry_enums_filename = os.path.basename(output_entry_enums_filepath)
-  enum_file = open(output_entry_enums_filepath, 'w')
-  enum_file.write(_LICENSE)
-  enum_file.write(_DO_NOT_EDIT_WARNING)
-  write_header_file_guard(enum_file, output_entry_enums_filename, path, True)
-  enum_file.write('namespace gpu {\n')
-  enum_file.write('enum %sEntryEnum {\n' % list_tag)
-  entry_count = len(json_data['entries'])
-  for index in range(entry_count):
-    entry = json_data['entries'][index]
-    entry_id = entry['id']
-    description = entry['description']
-    assert(index + 1 == int(entry_id))
-    description = 'k' + description
-    description = description.replace('.', '_')
-    enum_file.write('  %s = %d,\n' % (description, index))
-  enum_file.write('};\n')
-  enum_file.write('}  // namespace gpu\n')
-  write_header_file_guard(enum_file, output_entry_enums_filename, path, False)
-  enum_file.close()
-  format_files([output_entry_enums_filepath])
 
 
 def main(argv):
@@ -1050,9 +708,6 @@ def main(argv):
                     help="output directory for SoftwareRenderingList and "
                     "GpuDriverBugList data files. "
                     "If unspecified, these files are not generated.")
-  parser.add_option("--skip-testing-data", action="store_false",
-                    dest="generate_testing_data", default=True,
-                    help="skip testing data generation.")
   parser.add_option("--os-filter",
                     help="only output entries applied to the specified os.")
   (options, _) = parser.parse_args(args=argv)
@@ -1064,16 +719,6 @@ def main(argv):
         script_dir, options.output_dir, options.os_filter)
     process_gpu_driver_bug_list(
         script_dir, options.output_dir, options.os_filter)
-
-  if options.generate_testing_data:
-    # Testing data files are generated by calling the script manually.
-    process_gpu_control_list_testing(script_dir, script_dir)
-    write_test_entry_enums(
-        os.path.join(script_dir, 'gpu_control_list_testing.json'),
-        os.path.join(script_dir,
-                     'gpu_control_list_testing_entry_enums_autogen.h'),
-        'gpu/config',
-        'GpuControlListTesting')
 
 
 if __name__ == '__main__':

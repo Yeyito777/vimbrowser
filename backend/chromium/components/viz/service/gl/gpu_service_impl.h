@@ -152,7 +152,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
                   const std::string& key,
                   const std::string& data) override;
-  void WakeUpGpu() override;
   void GpuSwitched() override;
   void DisplayAdded() override;
   void DisplayRemoved() override;
@@ -308,7 +307,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   void OnBackgroundCleanupGpuMainThread();
 
-  void WakeUpGpuOnMainThread();
 
   // Update overlay info and HDR status on the GPU process and send the updated
   // info back to the browser process if there is a change.

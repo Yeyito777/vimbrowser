@@ -42,7 +42,6 @@ interface GpuInfo {
   basicInfoForHardwareGpu: any[];
   compositorInfo: any[];
   dawnInfo?: string[];
-  devicePerfInfo: any[];
   diagnostics?: any[];
   displayInfo: any[];
   featureStatus: FeatureStatus;

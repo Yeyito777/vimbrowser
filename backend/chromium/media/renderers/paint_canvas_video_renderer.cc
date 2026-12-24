@@ -1606,14 +1606,13 @@ bool PaintCanvasVideoRenderer::MultiPlaneChannelFormatSupported(
   const auto& caps = raster_context_provider->ContextCapabilities();
   const auto& shared_image_caps =
       raster_context_provider->SharedImageInterface()->GetCapabilities();
-  // If one-component shared images or RG textures are unsupported, then no
-  // channel formats are supported.
-  if (shared_image_caps.disable_one_component_textures || !caps.texture_rg) {
+  // If RG textures are unsupported, then no channel formats are supported.
+  if (!caps.texture_rg) {
     return false;
   }
   switch (channel_format) {
     case viz::SharedImageFormat::ChannelFormat::k8:
-      return !shared_image_caps.disable_r8_shared_images;
+      return true;
     case viz::SharedImageFormat::ChannelFormat::k10:
     case viz::SharedImageFormat::ChannelFormat::k16:
       return caps.texture_norm16;

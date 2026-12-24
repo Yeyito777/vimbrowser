@@ -21,22 +21,6 @@ class GLDisplay;
 GL_EXPORT void Crash();
 GL_EXPORT void Hang();
 
-// Defines a set of workarounds that can be passed to ui/gl using the
-// SetGlWorkarounds function below.
-struct GlWorkarounds {
-  bool disable_d3d11 = false;
-  bool disable_metal = false;
-  bool disable_direct_composition_video_overlays = false;
-  bool disable_vp_auto_hdr = false;
-};
-
-// Obtains the global GlWorkarounds. For use by ui/gl code to determine which
-// workarounds have been set by a call to SetGlWorkarounds.
-GL_EXPORT const GlWorkarounds& GetGlWorkarounds();
-
-// Sets the GlWorkarounds. This should be called from the code hosting ui/gl.
-GL_EXPORT void SetGlWorkarounds(const GlWorkarounds& workarounds);
-
 // The following functions expose functionalities from GLDisplayManagerEGL
 // and GLDisplayManagerX11 for access outside the ui/gl module. This is because
 // the two GLDisplayManager classes are singletons and in component build,

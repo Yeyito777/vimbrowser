@@ -465,7 +465,7 @@ VideoToolboxVideoDecoder::GetSupportedVideoDecoderConfigs(
   // TODO(crbug.com/40227557): Test support for other H.264 profiles.
   // TODO(crbug.com/40227557): Exclude resolutions that are not accelerated.
   // TODO(crbug.com/40227557): Check if higher resolutions are supported.
-  if (!gpu_workarounds.disable_accelerated_h264_decode && SupportsH264()) {
+  if (SupportsH264()) {
     supported.emplace_back(
         /*profile_min=*/H264PROFILE_BASELINE,
         /*profile_max=*/H264PROFILE_HIGH,
@@ -475,7 +475,7 @@ VideoToolboxVideoDecoder::GetSupportedVideoDecoderConfigs(
         /*require_encrypted=*/false);
   }
 
-  if (!gpu_workarounds.disable_accelerated_vp9_decode && SupportsVP9()) {
+  if (SupportsVP9()) {
     supported.emplace_back(
         /*profile_min=*/VP9PROFILE_PROFILE0,
         /*profile_max=*/VP9PROFILE_PROFILE0,
@@ -483,18 +483,16 @@ VideoToolboxVideoDecoder::GetSupportedVideoDecoderConfigs(
         /*coded_size_max=*/kLegacyMaxSize,
         /*allow_encrypted=*/false,
         /*require_encrypted=*/false);
-    if (!gpu_workarounds.disable_accelerated_vp9_profile2_decode) {
-      supported.emplace_back(
-          /*profile_min=*/VP9PROFILE_PROFILE2,
-          /*profile_max=*/VP9PROFILE_PROFILE2,
-          /*coded_size_min=*/kMinSize,
-          /*coded_size_max=*/kLegacyMaxSize,
-          /*allow_encrypted=*/false,
-          /*require_encrypted=*/false);
-    }
+    supported.emplace_back(
+        /*profile_min=*/VP9PROFILE_PROFILE2,
+        /*profile_max=*/VP9PROFILE_PROFILE2,
+        /*coded_size_min=*/kMinSize,
+        /*coded_size_max=*/kLegacyMaxSize,
+        /*allow_encrypted=*/false,
+        /*require_encrypted=*/false);
   }
 
-  if (!gpu_workarounds.disable_accelerated_av1_decode && SupportsAV1()) {
+  if (SupportsAV1()) {
     supported.emplace_back(
         /*profile_min=*/AV1PROFILE_PROFILE_MAIN,
         /*profile_max=*/AV1PROFILE_PROFILE_MAIN,
@@ -505,7 +503,7 @@ VideoToolboxVideoDecoder::GetSupportedVideoDecoderConfigs(
   }
 
 #if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-  if (!gpu_workarounds.disable_accelerated_hevc_decode && SupportsHEVC()) {
+  if (SupportsHEVC()) {
     // HEVC hardware decoding is limited to kMinSize, but because we allow the
     // OS software decoder we report the minimum possible HEVC encode size.
     constexpr gfx::Size kHevcMinSize(16, 16);

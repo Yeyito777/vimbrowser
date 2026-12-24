@@ -299,7 +299,7 @@ GpuDataManagerImplPrivate::GpuDataManagerImplPrivate(GpuDataManagerImpl* owner)
 
   if (command_line->HasSwitch(switches::kSingleProcess) ||
       command_line->HasSwitch(switches::kInProcessGPU)) {
-    AppendGpuCommandLine(command_line, GPU_PROCESS_KIND_SANDBOXED);
+    AppendGpuCommandLine(command_line);
   }
 
 #if BUILDFLAG(IS_MAC)
@@ -478,7 +478,7 @@ void GpuDataManagerImplPrivate::RequestMojoMediaVideoCapabilities() {
   using VEAProfileCallback = base::OnceCallback<void(
       const media::VideoEncodeAccelerator::SupportedProfiles&)>;
   GpuProcessHost::CallOnUI(
-      FROM_HERE, GPU_PROCESS_KIND_SANDBOXED, /*force_create=*/false,
+      FROM_HERE, /*force_create=*/false,
       base::BindOnce(
           [](VEAProfileCallback update_vea_profiles_callback,
              GpuProcessHost* host) {
@@ -518,10 +518,6 @@ bool GpuDataManagerImplPrivate::IsEssentialGpuInfoAvailable() const {
   return IsGpuFeatureInfoAvailable();
 }
 
-bool GpuDataManagerImplPrivate::IsDx12VulkanVersionAvailable() const {
-  return true;
-}
-
 bool GpuDataManagerImplPrivate::IsGpuFeatureInfoAvailable() const {
   return gpu_feature_info_.IsInitialized();
 }
@@ -536,7 +532,7 @@ gpu::GpuFeatureStatus GpuDataManagerImplPrivate::GetFeatureStatus(
 void GpuDataManagerImplPrivate::RequestVideoMemoryUsageStatsUpdate(
     GpuDataManager::VideoMemoryUsageStatsCallback callback) const {
   GpuProcessHost::CallOnUI(
-      FROM_HERE, GPU_PROCESS_KIND_SANDBOXED, /*force_create=*/false ,
+      FROM_HERE, /*force_create=*/false,
       base::BindOnce(&RequestVideoMemoryUsageStats, std::move(callback)));
 }
 
@@ -752,14 +748,13 @@ void GpuDataManagerImplPrivate::SetGpuCompositingDisabled() {
 }
 
 void GpuDataManagerImplPrivate::AppendGpuCommandLine(
-    base::CommandLine* command_line,
-    GpuProcessKind kind) const {
+    base::CommandLine* command_line) const {
   DCHECK(command_line);
   const base::CommandLine* browser_command_line =
       base::CommandLine::ForCurrentProcess();
 
   gpu::GpuPreferences gpu_prefs = GetGpuPreferencesFromCommandLine();
-  UpdateGpuPreferences(&gpu_prefs, kind);
+  UpdateGpuPreferences(&gpu_prefs);
 
   command_line->AppendSwitchASCII(switches::kGpuPreferences,
                                   gpu_prefs.ToSwitchValue());
@@ -788,8 +783,7 @@ void GpuDataManagerImplPrivate::AppendGpuCommandLine(
 }
 
 void GpuDataManagerImplPrivate::UpdateGpuPreferences(
-    gpu::GpuPreferences* gpu_preferences,
-    GpuProcessKind kind) const {
+    gpu::GpuPreferences* gpu_preferences) const {
   DCHECK(gpu_preferences);
 
   gpu_preferences->gpu_program_cache_size = gpu::GetDefaultGpuDiskCacheSize();
@@ -799,9 +793,7 @@ void GpuDataManagerImplPrivate::UpdateGpuPreferences(
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
   gpu_preferences->gpu_startup_dialog =
-      (kind == GPU_PROCESS_KIND_SANDBOXED &&
-       command_line->HasSwitch(switches::kGpuStartupDialog));
-
+      command_line->HasSwitch(switches::kGpuStartupDialog);
 
 #if BUILDFLAG(IS_OZONE)
   gpu_preferences->message_pump_type = ui::OzonePlatform::GetInstance()
@@ -894,8 +886,7 @@ void GpuDataManagerImplPrivate::HandleGpuSwitch() {
   // Notify observers in the browser process.
   ui::GpuSwitchingManager::GetInstance()->NotifyGpuSwitched();
   // Pass the notification to the GPU process to notify observers there.
-  GpuProcessHost::CallOnUI(FROM_HERE, GPU_PROCESS_KIND_SANDBOXED,
-                           /*force_create=*/false ,
+  GpuProcessHost::CallOnUI(FROM_HERE, /*force_create=*/false,
                            base::BindOnce([](GpuProcessHost* host) {
                              if (host) {
                                host->gpu_service()->GpuSwitched();
@@ -910,8 +901,7 @@ void GpuDataManagerImplPrivate::OnDisplayAdded(
   // Notify observers in the browser process.
   ui::GpuSwitchingManager::GetInstance()->NotifyDisplayAdded();
   // Pass the notification to the GPU process to notify observers there.
-  GpuProcessHost::CallOnUI(FROM_HERE, GPU_PROCESS_KIND_SANDBOXED,
-                           /*force_create=*/false ,
+  GpuProcessHost::CallOnUI(FROM_HERE, /*force_create=*/false,
                            base::BindOnce([](GpuProcessHost* host) {
                              if (host)
                                host->gpu_service()->DisplayAdded();
@@ -925,8 +915,7 @@ void GpuDataManagerImplPrivate::OnDisplaysRemoved(
   // Notify observers in the browser process.
   ui::GpuSwitchingManager::GetInstance()->NotifyDisplayRemoved();
   // Pass the notification to the GPU process to notify observers there.
-  GpuProcessHost::CallOnUI(FROM_HERE, GPU_PROCESS_KIND_SANDBOXED,
-                           /*force_create=*/false ,
+  GpuProcessHost::CallOnUI(FROM_HERE, /*force_create=*/false,
                            base::BindOnce([](GpuProcessHost* host) {
                              if (host)
                                host->gpu_service()->DisplayRemoved();
@@ -941,8 +930,7 @@ void GpuDataManagerImplPrivate::OnDisplayMetricsChanged(
   // Notify observers in the browser process.
   ui::GpuSwitchingManager::GetInstance()->NotifyDisplayMetricsChanged();
   // Pass the notification to the GPU process to notify observers there.
-  GpuProcessHost::CallOnUI(FROM_HERE, GPU_PROCESS_KIND_SANDBOXED,
-                           /*force_create=*/false ,
+  GpuProcessHost::CallOnUI(FROM_HERE, /*force_create=*/false,
                            base::BindOnce([](GpuProcessHost* host) {
                              if (host)
                                host->gpu_service()->DisplayMetricsChanged();

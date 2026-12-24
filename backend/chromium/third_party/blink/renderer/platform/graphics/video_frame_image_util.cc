@@ -121,11 +121,6 @@ bool ShouldCreateAcceleratedImages(
     return false;
   }
 
-  if (raster_context_provider->GetGpuFeatureInfo().IsWorkaroundEnabled(
-          DISABLE_IMAGEBITMAP_FROM_VIDEO_USING_GPU)) {
-    return false;
-  }
-
   return true;
 }
 

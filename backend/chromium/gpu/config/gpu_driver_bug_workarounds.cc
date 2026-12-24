@@ -28,8 +28,6 @@ void IntSetToWorkarounds(const std::vector<int32_t>& enabled_workarounds,
   }
   if (workarounds->webgl_or_caps_max_texture_size_limit_4096) {
     workarounds->webgl_or_caps_max_texture_size = 4096;
-  } else if (workarounds->webgl_or_caps_max_texture_size_limit_8192) {
-    workarounds->webgl_or_caps_max_texture_size = 8192;
   }
 
   if (workarounds->max_3d_array_texture_size_1024)

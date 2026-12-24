@@ -2853,8 +2853,7 @@ void LayerTreeHostImpl::UpdateRasterCapabilities() {
   // GPU compositing + rasterization is enabled if we get this far.
   raster_caps_.use_gpu_rasterization = true;
 
-  raster_caps_.can_use_msaa =
-      !context_caps.msaa_is_slow && !context_caps.avoid_stencil_buffers;
+  raster_caps_.can_use_msaa = !context_caps.msaa_is_slow;
 
   raster_caps_.tile_format =
       settings_.use_rgba_4444

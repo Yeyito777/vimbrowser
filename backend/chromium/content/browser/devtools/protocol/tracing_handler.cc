@@ -828,9 +828,8 @@ void TracingHandler::Start(
 
     base::ProcessId browser_pid = base::Process::Current().Pid();
     pids.insert(browser_pid);
-    if (auto* gpu_process_host =
-            GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED,
-                                /* force_create */ false)) {
+    if (auto* gpu_process_host = GpuProcessHost::Get(
+            /* force_create */ false)) {
       base::ProcessId gpu_pid = gpu_process_host->process_id();
       if (gpu_pid != base::kNullProcessId) {
         pids.insert(gpu_pid);
