@@ -1,9 +1,11 @@
 #pragma once
 
-// VIMBROWSER_SANDBOX=1 runs web content in Chromium's sandbox. On Linux Chromium
-// goes on without a namespace or without its system call filter when the kernel
-// lacks one, so check for all of them first: asked for, the sandbox is whole or
-// the browser does not start.
+// Web content runs in Chromium's sandbox by default on Linux x64, and with
+// VIMBROWSER_SANDBOX=1 elsewhere; 0 turns it off. On Linux Chromium ends without
+// user namespaces and goes on without some other parts, so check first what the
+// kernel can do. If something is missing, a sandbox that was asked for is an
+// error, and the default gives way and the window says so. The GPU process can
+// still end up without its filter, see docs/engine.md.
 
 #include <cstdlib>
 #include <string>
@@ -30,8 +32,16 @@ namespace vimbrowser {
 
 struct SandboxChoice {
   bool enabled = false;
-  std::string error;  // Why the browser cannot start as asked.
+  std::string error;    // Why the browser cannot start as asked.
+  std::string warning;  // Why it starts without the default sandbox.
 };
+
+// The Linux arm64 build is the A26 phone's, which runs as root without a zygote.
+#if defined(__linux__) && defined(__x86_64__)
+inline constexpr bool kSandboxByDefault = true;
+#else
+inline constexpr bool kSandboxByDefault = false;
+#endif
 
 #if defined(__linux__)
 // Runs in a child process, as it changes the caller. Returns errno or 0.
@@ -106,11 +116,11 @@ inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
                                    [[maybe_unused]] const std::string& exe_dir) {
   const char* const wish = std::getenv("VIMBROWSER_SANDBOX");
   const std::string_view value = wish ? wish : "";
-  if (value.empty() || value == "0") {
+  if (value == "0" || (value.empty() && !kSandboxByDefault)) {
     return {};
   }
-  if (value != "1") {
-    return {false, "VIMBROWSER_SANDBOX must be 0 or 1"};
+  if (!value.empty() && value != "1") {
+    return {false, "VIMBROWSER_SANDBOX must be 0 or 1", {}};
   }
 #if defined(__linux__) || defined(__APPLE__)
   for (int i = 1; i < argc; ++i) {
@@ -126,7 +136,10 @@ inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
           "disable-namespace-sandbox", "disable-seccomp-filter-sandbox",
           "single-process", "in-process-gpu"}) {
       if (arg.starts_with('-') && name == off) {
-        return {false, "VIMBROWSER_SANDBOX=1 contradicts --" + std::string(off)};
+        return {false,
+                "--" + std::string(off) +
+                    " contradicts the sandbox; VIMBROWSER_SANDBOX=0 turns it off",
+                {}};
       }
     }
   }
@@ -136,11 +149,14 @@ inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
   const std::string missing = MissingSandboxSupport(exe_dir);
 #endif
   if (!missing.empty()) {
-    return {false, "VIMBROWSER_SANDBOX=1: " + missing};
+    if (value.empty()) {
+      return {false, {}, "running without the sandbox: " + missing};
+    }
+    return {false, "VIMBROWSER_SANDBOX=1: " + missing, {}};
   }
-  return {true, {}};
+  return {true, {}, {}};
 #else
-  return {false, "VIMBROWSER_SANDBOX=1 works on Linux and macOS only"};
+  return {false, "VIMBROWSER_SANDBOX=1 works on Linux and macOS only", {}};
 #endif
 }
 

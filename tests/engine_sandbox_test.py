@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""VIMBROWSER_SANDBOX=1: which process is confined how, as the kernel sees it.
+"""The default sandbox: which process is confined how, as the kernel sees it.
 
 Reads the state of every process and then makes real system calls inside live
 processes with ptrace: a compromised renderer can make the same ones. The same
 calls must work without the sandbox, or they would prove nothing.
+
+Where the kernel cannot do it, the browser starts without the sandbox and says
+so, unless VIMBROWSER_SANDBOX=1 asked for it.
 """
 import argparse
 import ctypes
 import os
 from pathlib import Path
 import platform
+import shlex
 import signal
 import struct
 import subprocess
@@ -199,8 +203,15 @@ PAGE = """<!doctype html><title>loading</title><canvas></canvas><script>
 </script>"""
 
 
+def ask(value):
+    """Set VIMBROWSER_SANDBOX for the browsers started from here on."""
+    os.environ.pop("VIMBROWSER_SANDBOX", None)
+    if value is not None:
+        os.environ["VIMBROWSER_SANDBOX"] = value
+
+
 def session(binary, scratch, sandbox):
-    os.environ["VIMBROWSER_SANDBOX"] = "1" if sandbox else "0"
+    ask(None if sandbox else "0")
     secret = scratch / "secret"
     secret.write_text("secret")
     page = scratch / "page.html"
@@ -233,12 +244,39 @@ def session(binary, scratch, sandbox):
                 assert len(result) == 6 and not any(map(refused, result.values())), (role, result)
 
 
+def without(limit):
+    """A command that runs another where the kernel refuses one kind of namespace.
+
+    Limits hold in all inner namespaces, and the user namespace of a normal user
+    takes the single one left.
+    """
+    script = (f"echo {int('user' in limit)} > /proc/sys/user/{limit} && "
+              'exec unshare --user --map-user=1000 --map-group=1000 "$@"')
+    return ("unshare", "--user", "--map-root-user", "sh", "-c", script, "sh")
+
+
+def check_fallback(binary, scratch):
+    """The default gives way to a kernel without support, and says why."""
+    launcher = scratch / "vimbrowser"
+    launcher.write_text(f'#!/bin/sh\nexec {shlex.join(without("max_user_namespaces"))} '
+                        f'{shlex.quote(str(binary))} "$@"\n')
+    launcher.chmod(0o755)
+    ask(None)
+    with launch(launcher, url="data:text/html,<title>ready</title>") as b:
+        until(lambda: b.json("status").get("title") == "ready", "page without a sandbox")
+        assert all(p["switch"] and not p["filter"]
+                   for processes in inspect(b).values() for p in processes)
+        log = (b.profile / "browser.log").read_text(errors="replace")
+        assert "running without the sandbox: this kernel refuses unprivileged user" in log, log
+
+
 def check_refusals(binary, scratch):
     """Asked for and not possible is an error, before a profile is touched."""
     def start(value, *args, wrapper=()):
+        ask(value)
         profile = scratch / "unused"
         env = dict(os.environ, HOME=str(scratch), VIMBROWSER_PROFILE_DIR=str(profile),
-                   VIMBROWSER_DWM_SAVE_ARGV="off", VIMBROWSER_SANDBOX=value)
+                   VIMBROWSER_DWM_SAVE_ARGV="off")
         env.pop("DISPLAY", None)
         result = subprocess.run([*wrapper, binary, *args], env=env, capture_output=True,
                                 text=True, timeout=10)
@@ -248,16 +286,12 @@ def check_refusals(binary, scratch):
     assert "must be 0 or 1" in start("yes")
     for switch in ("--no-sandbox", "-no-sandbox", "--no-zygote", "--disable-gpu-sandbox",
                    "--disable-namespace-sandbox", "--disable-seccomp-filter-sandbox=1"):
-        assert "contradicts" in start("1", switch), switch
+        for value in ("1", None):
+            assert "contradicts" in start(value, switch), (value, switch)
     assert "root" in start("1", wrapper=("unshare", "--user", "--map-root-user"))
-    # Kernels that refuse one kind of namespace: limits hold in all inner ones,
-    # and the user namespace of a normal user takes the single one left.
     for limit, message in (("max_user_namespaces", "refuses unprivileged user namespaces"),
                            ("max_pid_namespaces", "refuses process and network namespaces")):
-        script = (f"echo {int('user' in limit)} > /proc/sys/user/{limit} && "
-                  'exec unshare --user --map-user=1000 --map-group=1000 "$@"')
-        assert message in start("1", wrapper=("unshare", "--user", "--map-root-user",
-                                              "sh", "-c", script, "sh")), limit
+        assert message in start("1", wrapper=without(limit)), limit
 
 
 def main():
@@ -268,9 +302,10 @@ def main():
         raise SystemExit("this test knows the registers of x86-64 only")
     with tempfile.TemporaryDirectory(prefix="vb-sandbox-") as tmp:
         check_refusals(binary, Path(tmp))
+        check_fallback(binary, Path(tmp))
         for sandbox in (False, True):
             session(binary, Path(tmp), sandbox)
-    print("PASS sandbox: namespaces, filters, privileges, files, sockets, refusals")
+    print("PASS sandbox: namespaces, filters, privileges, files, sockets, refusals, fallback")
 
 
 if __name__ == "__main__":

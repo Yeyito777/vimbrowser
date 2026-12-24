@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "config.h"
 #include "include/cef_app.h"
@@ -10,7 +11,8 @@ namespace vimbrowser {
 
 class App final : public CefApp, public CefBrowserProcessHandler {
 public:
-  App(WindowSession session, bool disable_gpu, bool sandbox);
+  // The window shows `warning` until its next message.
+  App(WindowSession session, bool disable_gpu, bool sandbox, std::string warning);
 
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override {
     return this;
@@ -27,6 +29,7 @@ private:
   std::unique_ptr<WindowSession> session_;
   const bool disable_gpu_;
   const bool sandbox_;
+  const std::string warning_;
   const bool a26_shell_;
 
   IMPLEMENT_REFCOUNTING(App);
