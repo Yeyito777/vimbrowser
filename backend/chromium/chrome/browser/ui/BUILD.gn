@@ -700,8 +700,6 @@ static_library("ui") {
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
       "frame/window_frame_util.h",
-      "views/external_protocol_dialog.cc",
-      "views/external_protocol_dialog.h",
     ]
     deps += [
       "//chrome/browser/lifetime:termination_notification",

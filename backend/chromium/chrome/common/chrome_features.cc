@@ -948,9 +948,6 @@ BASE_FEATURE(kActorFormFillingServiceEnableAddress,
 BASE_FEATURE(kActorFormFillingServiceEnableCreditCard,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables the `google-chrome://` URI scheme.
-BASE_FEATURE(kGoogleChromeScheme, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Force Privacy Guide to be available even if it would be unavailable
 // otherwise. This is meant for development and test purposes only.
 BASE_FEATURE(kPrivacyGuideForceAvailable, base::FEATURE_DISABLED_BY_DEFAULT);

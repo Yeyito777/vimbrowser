@@ -612,21 +612,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       bool first_auth_attempt,
       content::LoginDelegate::LoginAuthRequiredCallback auth_required_callback)
       override;
-  bool HandleExternalProtocol(
-      const GURL& url,
-      content::WebContents::Getter web_contents_getter,
-      content::FrameTreeNodeId frame_tree_node_id,
-      content::NavigationUIData* navigation_data,
-      bool is_primary_main_frame,
-      bool is_in_fenced_frame_tree,
-      network::mojom::WebSandboxFlags sandbox_flags,
-      ui::PageTransition page_transition,
-      bool has_user_gesture,
-      const std::optional<url::Origin>& initiating_origin,
-      content::RenderFrameHost* initiator_document,
-      const net::IsolationInfo& isolation_info,
-      mojo::PendingRemote<network::mojom::URLLoaderFactory>* out_factory)
-      override;
   std::unique_ptr<content::VideoOverlayWindow>
   CreateWindowForVideoPictureInPicture(
       content::VideoPictureInPictureWindowController* controller) override;

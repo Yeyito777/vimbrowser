@@ -75,7 +75,6 @@
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/enterprise/reporting/prefs.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
-#include "chrome/browser/external_protocol/external_protocol_handler.h"
 #include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/font_family_cache.h"
 #include "chrome/browser/headless/headless_mode_util.h"
@@ -134,7 +133,6 @@
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/login/http_auth_coordinator.h"
 #include "chrome/browser/ui/prefs/pref_watcher.h"
-#include "chrome/browser/ui/startup/google_chrome_scheme_util.h"
 #include "chrome/browser/ui/tab_contents/chrome_web_contents_view_delegate.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/webid/identity_dialog_controller.h"
@@ -263,7 +261,6 @@
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/sms_fetcher.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
-#include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_view_delegate.h"
@@ -302,7 +299,6 @@
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
-#include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
@@ -598,165 +594,6 @@ GetNoStatePrefetchCanceler(
       ->AddNoStatePrefetchCancelerReceiver(
           canceler.InitWithNewPipeAndPassReceiver());
   return canceler;
-}
-
-bool ShouldHonorPolicies() {
-  bool management_check_required = false;
-
-#if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::GetInstance() &&
-      base::FeatureList::IsEnabled(
-          policy::features::kUseManagementServiceForSensitivePolicies)) {
-    management_check_required = true;
-  }
-#endif
-
-  if (management_check_required) {
-    return policy::ManagementServiceFactory::GetForPlatform()
-               ->GetManagementAuthorityTrustworthiness() >=
-           policy::ManagementAuthorityTrustworthiness::TRUSTED;
-  }
-  return true;
-}
-
-// Used by Enterprise policy. Disable blocking of navigations toward external
-// applications from a sandboxed iframe.
-// https://chromestatus.com/feature/5680742077038592
-const char kDisableSandboxExternalProtocolSwitch[] =
-    "disable-sandbox-external-protocols";
-
-void LaunchURL(
-    base::WeakPtr<ChromeContentBrowserClient> client,
-    const GURL& url,
-    content::WebContents::Getter web_contents_getter,
-    ui::PageTransition page_transition,
-    bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
-    network::mojom::WebSandboxFlags sandbox_flags,
-    bool has_user_gesture,
-    const std::optional<url::Origin>& initiating_origin,
-    content::WeakDocumentPtr initiator_document,
-    mojo::PendingRemote<network::mojom::URLLoaderFactory>* out_factory) {
-  // If there is no longer a WebContents, the request may have raced with tab
-  // closing. Don't fire the external request. (It may have been a prerender.)
-  content::WebContents* web_contents = web_contents_getter.Run();
-  if (!web_contents) {
-    return;
-  }
-
-  // Do not launch external requests attached to unswapped no-state prefetchers.
-  prerender::NoStatePrefetchContents* no_state_prefetch_contents =
-      prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
-          web_contents);
-  if (no_state_prefetch_contents) {
-    no_state_prefetch_contents->Destroy(
-        prerender::FINAL_STATUS_UNSUPPORTED_SCHEME);
-    return;
-  }
-
-  // Do not launch external requests for schemes that have a handler registered.
-  custom_handlers::ProtocolHandlerRegistry* protocol_handler_registry =
-      ProtocolHandlerRegistryFactory::GetForBrowserContext(
-          web_contents->GetBrowserContext());
-  if (protocol_handler_registry &&
-      protocol_handler_registry->IsHandledProtocol(url.GetScheme())) {
-    return;
-  }
-
-  // Sandbox flags
-  // =============
-  //
-  // Navigations to external protocol in iframe can be seen as "top-level"
-  // navigations somehow, because they cause the user to switch from Chrome's
-  // page toward a different application.
-  //
-  // Internally in Chrome, they are seen as aborted iframe navigation, so the
-  // regular sandbox logic do not really apply.
-  //
-  // This block adds an extra logic, gating external protocol in iframes to have
-  // one of:
-  // - 'allow-top-navigation'
-  // - 'allow-top-navigation-to-custom-protocols'
-  // - 'allow-top-navigation-by-user-navigation' + user-activation
-  // - 'allow-popups'
-  //
-  // See https://crbug.com/1148777
-  if (!is_primary_main_frame) {
-    using SandboxFlags = network::mojom::WebSandboxFlags;
-    auto allow = [&](SandboxFlags flag) {
-      return (sandbox_flags & flag) == SandboxFlags::kNone;
-    };
-    bool allowed = (allow(SandboxFlags::kTopNavigationToCustomProtocols)) ||
-                   (allow(SandboxFlags::kTopNavigationByUserActivation) &&
-                    has_user_gesture);
-
-    if (!allowed) {
-      content::RenderFrameHost* rfh = web_contents->GetPrimaryMainFrame();
-      if (client) {
-        client->LogWebFeatureForCurrentPage(
-            rfh, blink::mojom::WebFeature::kExternalProtocolBlockedBySandbox);
-      }
-
-      if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
-              kDisableSandboxExternalProtocolSwitch)) {
-        if (base::FeatureList::IsEnabled(
-                features::kSandboxExternalProtocolBlocked)) {
-          rfh->AddMessageToConsole(
-              blink::mojom::ConsoleMessageLevel::kError,
-              "Navigation to external protocol blocked by sandbox, because it "
-              "doesn't contain any of: "
-              "'allow-top-navigation-to-custom-protocols', "
-              "'allow-top-navigation-by-user-activation', "
-              "'allow-top-navigation', or "
-              "'allow-popups'. See "
-              "https://chromestatus.com/feature/5680742077038592 and "
-              "https://chromeenterprise.google/policies/"
-              "#SandboxExternalProtocolBlocked");
-          return;
-        }
-
-        if (base::FeatureList::IsEnabled(
-                features::kSandboxExternalProtocolBlockedWarning)) {
-          rfh->AddMessageToConsole(
-              blink::mojom::ConsoleMessageLevel::kError,
-              "After Chrome M103, navigation toward external protocol "
-              "will be blocked by sandbox, if it doesn't contain any of:"
-              "'allow-top-navigation-to-custom-protocols', "
-              "'allow-top-navigation-by-user-activation', "
-              "'allow-top-navigation', or "
-              "'allow-popups'. See "
-              "https://chromestatus.com/feature/5680742077038592 and "
-              "https://chromeenterprise.google/policies/"
-              "#SandboxExternalProtocolBlocked");
-        }
-      }
-    }
-  }
-
-  bool is_allowlisted = false;
-  PolicyBlocklistService* service =
-      ChromePolicyBlocklistServiceFactory::GetForProfile(
-          Profile::FromBrowserContext(web_contents->GetBrowserContext()));
-  if (ShouldHonorPolicies() && service) {
-    const policy::URLBlocklist::URLBlocklistState url_state =
-        service->GetURLBlocklistState(url);
-    is_allowlisted =
-        url_state == policy::URLBlocklist::URLBlocklistState::URL_IN_ALLOWLIST;
-  }
-
-  // If the URL is in allowlist, we launch it without asking the user and
-  // without any additional security checks. Since the URL is allowlisted,
-  // we assume it can be executed.
-  if (is_allowlisted) {
-    ExternalProtocolHandler::LaunchUrlWithoutSecurityCheck(
-        url, web_contents, std::move(initiator_document));
-  } else {
-    ExternalProtocolHandler::LaunchUrl(
-        url, std::move(web_contents_getter), page_transition, has_user_gesture,
-        is_in_fenced_frame_tree, initiating_origin,
-        std::move(initiator_document)
-    );
-  }
 }
 
 void MaybeAppendSecureOriginsAllowlistSwitch(base::CommandLine* cmdline) {
@@ -1841,9 +1678,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
               prefs::kSharedArrayBufferUnrestrictedAccessAllowed)) {
         command_line->AppendSwitch(
             switches::kSharedArrayBufferUnrestrictedAccessAllowed);
-      }
-      if (!prefs->GetBoolean(prefs::kSandboxExternalProtocolBlocked)) {
-        command_line->AppendSwitch(kDisableSandboxExternalProtocolSwitch);
       }
 
       if (prefs->HasPrefPath(prefs::kAllowDinosaurEasterEgg) &&
@@ -3756,58 +3590,6 @@ ChromeContentBrowserClient::CreateLoginDelegate(
       web_contents, browser_context, auth_info, request_id,
       is_request_for_primary_main_frame_navigation, is_request_for_navigation,
       url, response_headers, std::move(auth_required_callback));
-}
-
-bool ChromeContentBrowserClient::HandleExternalProtocol(
-    const GURL& url,
-    content::WebContents::Getter web_contents_getter,
-    content::FrameTreeNodeId frame_tree_node_id,
-    content::NavigationUIData* navigation_data,
-    bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
-    network::mojom::WebSandboxFlags sandbox_flags,
-    ui::PageTransition page_transition,
-    bool has_user_gesture,
-    const std::optional<url::Origin>& initiating_origin,
-    content::RenderFrameHost* initiator_document,
-    const net::IsolationInfo& isolation_info,
-    mojo::PendingRemote<network::mojom::URLLoaderFactory>* out_factory) {
-  CHECK(content::BrowserThread::CurrentlyOn(content::BrowserThread::UI));
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-  // Handle the google-chrome:// scheme (and chromium://).
-  // If the scheme is present, we strip it and navigate to the inner URL.
-  // This avoids launching a new browser instance via the OS handler.
-  if (std::optional<GURL> new_url =
-          startup::ExtractGoogleChromeSchemeInnerUrl(url)) {
-    if (startup::ValidateUrl(*new_url)) {
-      auto* web_contents = web_contents_getter.Run();
-      if (web_contents) {
-        content::OpenURLParams params(
-            *new_url,
-            content::Referrer(web_contents->GetLastCommittedURL(),
-                              network::mojom::ReferrerPolicy::kDefault),
-            WindowOpenDisposition::NEW_FOREGROUND_TAB, page_transition,
-            /*is_renderer_initiated=*/false);
-        params.initiator_origin = initiating_origin;
-        web_contents->OpenURL(params, /*navigation_handle_callback=*/{});
-        return true;
-      }
-    }
-  }
-#endif
-
-  auto weak_initiator_document = initiator_document
-                                     ? initiator_document->GetWeakDocumentPtr()
-                                     : content::WeakDocumentPtr();
-
-  // On Android, populate the `out_factory` param.
-  LaunchURL(weak_factory_.GetWeakPtr(), url, std::move(web_contents_getter),
-            page_transition, is_primary_main_frame, is_in_fenced_frame_tree,
-            sandbox_flags, has_user_gesture, initiating_origin,
-            std::move(weak_initiator_document), out_factory);
-  return true;
 }
 
 std::unique_ptr<content::VideoOverlayWindow>

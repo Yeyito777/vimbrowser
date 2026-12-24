@@ -276,10 +276,6 @@ static_library("browser") {
     "expired_flags_list.h",
     "external_protocol/constants.cc",
     "external_protocol/constants.h",
-    "external_protocol/external_protocol_handler.cc",
-    "external_protocol/external_protocol_handler.h",
-    "external_protocol/external_protocol_observer.cc",
-    "external_protocol/external_protocol_observer.h",
     "file_select_helper.cc",
     "file_select_helper.h",
     "first_party_sets/first_party_sets_navigation_throttle.cc",
@@ -719,7 +715,6 @@ static_library("browser") {
     # TODO(crbug.com/353332589): Remove this circular dependency once the following
     # headers get componentized:
     # c/b/custom_handlers/protocol_handler_registry_factory.h"
-    # c/b/external_protocol/external_protocol_handler.h"
     # c/b/profiles/profile_io_data.h"
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following

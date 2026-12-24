@@ -26,7 +26,6 @@ source_set("startup_tab") {
 # Shell startup has no Chrome window, launcher, or first-run tab provider.
 source_set("startup") {
   sources = [
-    "google_chrome_scheme_util.h",
     "session_startup.h",
   ]
   public_deps = [
@@ -38,7 +37,6 @@ source_set("startup") {
 
 source_set("impl") {
   sources = [
-    "google_chrome_scheme_util.cc",
     "session_startup.cc",
   ]
   deps = [
@@ -46,16 +44,10 @@ source_set("impl") {
     "//base",
     "//chrome/browser:browser_process",
     "//chrome/browser:browser_public_dependencies",
-    "//chrome/browser:shell_integration",
-    "//chrome/browser/headless",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
     "//chrome/common",
-    "//chrome/common:chrome_features",
     "//chrome/common:constants",
     "//components/prefs",
-    "//content/public/browser",
-    "//content/public/common",
-    "//url",
   ]
 }
