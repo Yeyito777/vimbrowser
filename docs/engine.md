@@ -254,6 +254,18 @@ one of those headers, a separate output with
 small changes. Keep a build without the prefixes in the test rotation to
 catch missing direct includes.
 
+For Linux x64, the build script uses packed relative relocations on
+hosts with [glibc 2.36 or later](https://sourceware.org/pipermail/glibc-cvs/2022q2/078146.html).
+Set `GN_DEFINES=vimbrowser_linux_relr=false` when targeting a loader without
+RELR support. This only changes the loader requirement for packed relocations.
+Check the versions needed by the shell and its other libraries separately.
+
+The stripped Linux x64 release retains frame pointers and uses them for
+native stack collection. For a profiler that needs unwind tables, pass
+`GN_DEFINES=exclude_unwind_tables=false`. Debug, sanitizer and profiling
+builds keep their normal defaults. The Linux backend suite checks native
+stack frames on both the main thread and a worker.
+
 The Linux source filter is derived from a full **unfiltered** build. Regenerate
 it after changing dependencies. A source file can supply a symbol to a build
 tool or to a separately shipped library even when the main framework never
