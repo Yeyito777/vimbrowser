@@ -97,8 +97,6 @@
 #include "net/http/http_server_properties_manager.h"
 #include "pdf/buildflags.h"
 
-#include "cef/libcef/browser/prefs/browser_prefs.h"
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
@@ -854,8 +852,6 @@ void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
 void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                               const std::string& locale) {
   RegisterProfilePrefs(registry, locale);
-
-  browser_prefs::RegisterProfilePrefs(registry);
 
 }
 

@@ -14,7 +14,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/observer_list.h"
-#include "chrome/browser/status_icons/status_icon_menu_model.h"
 #include "content/public/browser/media_stream_request.h"
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
@@ -23,12 +22,6 @@
 namespace content {
 class WebContents;
 }  // namespace content
-
-namespace gfx {
-class ImageSkia;
-}  // namespace gfx
-
-class StatusIcon;
 
 // Interface to display custom UI during screen-capture (tab/window/screen).
 class MediaStreamUI {
@@ -52,14 +45,12 @@ class MediaStreamUI {
       const std::optional<gfx::Rect>& region_capture_rect) {}
 };
 
-// Keeps track of which WebContents are capturing media streams. Used to display
-// indicators (e.g. in the tab strip, via notifications) and to make resource
-// allocation decisions (e.g. WebContents capturing streams are not discarded).
+// Keeps track of which WebContents are capturing media streams. Used to
+// make resource allocation decisions.
 //
 // Owned by MediaCaptureDevicesDispatcher, which is a singleton.
 class MediaStreamCaptureIndicator
-    : public base::RefCountedThreadSafe<MediaStreamCaptureIndicator>,
-      public StatusIconMenuModel::Delegate {
+    : public base::RefCountedThreadSafe<MediaStreamCaptureIndicator> {
  public:
   enum MediaType {
     kUnknown = 0,
@@ -106,9 +97,6 @@ class MediaStreamCaptureIndicator
       const std::u16string application_title = std::u16string(),
       std::optional<content::DesktopMediaID> media_id = std::nullopt);
 
-  // Overrides from StatusIconMenuModel::Delegate implementation.
-  void ExecuteCommand(int command_id, int event_flags) override;
-
   // Returns true if |web_contents| is capturing video (e.g., webcam).
   bool IsCapturingVideo(content::WebContents* web_contents) const;
 
@@ -144,7 +132,7 @@ class MediaStreamCaptureIndicator
   friend class WebContentsDeviceUsage;
 
   friend class base::RefCountedThreadSafe<MediaStreamCaptureIndicator>;
-  ~MediaStreamCaptureIndicator() override;
+  ~MediaStreamCaptureIndicator();
 
   // Following functions/variables are executed/accessed only on UI thread.
 
@@ -152,30 +140,12 @@ class MediaStreamCaptureIndicator
   // when WebContents is being destroyed.
   void UnregisterWebContents(content::WebContents* web_contents);
 
-  // Updates the status tray menu. Called by WebContentsDeviceUsage.
-  void UpdateNotificationUserInterface();
-
-  // Helpers to create and destroy status tray icon. Called from
-  // UpdateNotificationUserInterface().
-  void MaybeCreateStatusTrayIcon(bool audio, bool video);
-  void MaybeDestroyStatusTrayIcon();
-
-  // Gets the status icon image and the string to use as the tooltip.
-  void GetStatusTrayIconInfo(bool audio,
-                             bool video,
-                             gfx::ImageSkia* image,
-                             std::u16string* tool_tip);
-
   // Checks if |web_contents| or any inner WebContents in its tree is using
   // a device for capture. The type of capture is specified using |pred|.
   using WebContentsDeviceUsagePredicate =
       base::FunctionRef<bool(const WebContentsDeviceUsage*)>;
   bool CheckUsage(content::WebContents* web_contents,
                   const WebContentsDeviceUsagePredicate& pred) const;
-
-  // Reference to our status icon - owned by the StatusTray. If null,
-  // the platform doesn't support status icons.
-  raw_ptr<StatusIcon> status_icon_ = nullptr;
 
   // A map that contains the usage counts of the opened capture devices for each
   // WebContents instance.
@@ -187,13 +157,6 @@ class MediaStreamCaptureIndicator
   // AddDevices or RemoveDevices is called. We need this because the device_id
   // are not unique.
   static int g_stop_callback_id_;
-
-  // A vector which maps command IDs to their associated WebContents
-  // instance. This is rebuilt each time the status tray icon context menu is
-  // updated.
-  typedef std::vector<raw_ptr<content::WebContents, VectorExperimental>>
-      CommandTargets;
-  CommandTargets command_targets_;
 
   base::ObserverList<Observer, /* check_empty =*/true> observers_;
 };

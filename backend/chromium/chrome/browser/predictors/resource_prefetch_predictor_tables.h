@@ -75,7 +75,6 @@ class ResourcePrefetchPredictorTables : public sqlite_proto::TableManager {
 
   // sqlite_proto::TableManager:
   void CreateOrClearTablesIfNecessary() override;
-  void LogDatabaseStats() override;
 
   static bool DropTablesIfOutdated(sql::Database* db);
   static int GetDatabaseVersion(sql::Database* db);

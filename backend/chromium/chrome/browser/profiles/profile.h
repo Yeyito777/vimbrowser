@@ -255,10 +255,6 @@ class Profile : public content::BrowserContext {
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetURLLoaderFactory() = 0;
 
-  // Return whether two profiles are the same or one is the OffTheRecord version
-  // of the other.
-  virtual bool IsSameOrParent(Profile* profile) = 0;
-
   // Returns the time the profile was started. This is not the time the profile
   // was created, rather it is the time the user started chrome and logged into
   // this profile. For the single profile case, this corresponds to the time

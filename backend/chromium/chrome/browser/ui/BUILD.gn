@@ -170,7 +170,6 @@ static_library("ui") {
     "//chrome/browser/profiles:profile_util_impl",
     "//chrome/browser/resources",
     "//chrome/browser/resources:dev_ui_resources",
-    "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
