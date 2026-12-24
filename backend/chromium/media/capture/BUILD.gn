@@ -6,7 +6,6 @@ import("//build/config/apple/mobile_config.gni")
 import("//build/config/ui.gni")
 import("//media/media_options.gni")
 import("//testing/test.gni")
-import("//third_party/webrtc/webrtc.gni")
 
 group("capture") {
   public_deps = [
@@ -227,14 +226,6 @@ component("capture_lib") {
       "video/linux/video_capture_device_linux.cc",
       "video/linux/video_capture_device_linux.h",
     ]
-    if (rtc_use_pipewire) {
-      sources += [
-        "video/linux/video_capture_device_factory_webrtc.cc",
-        "video/linux/video_capture_device_factory_webrtc.h",
-        "video/linux/video_capture_device_webrtc.cc",
-        "video/linux/video_capture_device_webrtc.h",
-      ]
-    }
     deps += [ "//gpu/command_buffer/client" ]
   }
 
