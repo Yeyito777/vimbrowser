@@ -291,10 +291,6 @@ class CONTENT_EXPORT MediaStreamManager
 
   void OnCaptureConfigurationChanged(const base::UnguessableToken& session_id);
 
-  void OnRegionCaptureRectChanged(
-      const base::UnguessableToken& session_id,
-      const std::optional<gfx::Rect>& region_capture_rect);
-
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
   // Determines whether the captured surface (tab/window) should be focused.
   // This can be called at most once, and only within the first 1s of the

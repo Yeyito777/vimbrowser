@@ -71,9 +71,6 @@ class VideoCaptureControllerEventHandler {
   virtual void OnNewCaptureVersion(const VideoCaptureControllerID& id,
                                    media::CaptureVersion capture_version) = 0;
 
-  virtual void OnFrameWithEmptyRegionCapture(
-      const VideoCaptureControllerID& id) = 0;
-
   // The capture session has ended and no more frames will be sent.
   virtual void OnEnded(const VideoCaptureControllerID& id) = 0;
 
