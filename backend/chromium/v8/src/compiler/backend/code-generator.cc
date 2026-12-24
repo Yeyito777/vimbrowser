@@ -445,8 +445,11 @@ void CodeGenerator::AssembleCode() {
   if (!handlers_.empty()) {
     handler_table_offset_ = HandlerTable::EmitReturnTableStart(masm());
     for (size_t i = 0; i < handlers_.size(); ++i) {
-      HandlerTable::EmitReturnEntry(masm(), handlers_[i].pc_offset,
-                                    handlers_[i].handler->pos());
+      // C calls inside a try block (fast API calls) have no handler label. The
+      // function is deoptimized if one of them throws.
+      int pos = handlers_[i].handler != nullptr ? handlers_[i].handler->pos()
+                                                : HandlerTable::kLazyDeopt;
+      HandlerTable::EmitReturnEntry(masm(), handlers_[i].pc_offset, pos);
     }
   }
 
