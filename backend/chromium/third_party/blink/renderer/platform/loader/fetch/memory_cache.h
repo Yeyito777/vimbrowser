@@ -228,17 +228,6 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
                            ChangeMemoryCacheSize);
 };
 
-// Sets the global cache, used to swap in a test instance. Saves the old
-// MemoryCache object and restores it in the destructor..
-class PLATFORM_EXPORT ScopedMemoryCacheForTesting {
- public:
-  explicit ScopedMemoryCacheForTesting(Persistent<MemoryCache>);
-  ~ScopedMemoryCacheForTesting();
-
- private:
-  Persistent<MemoryCache> stored_cache_;
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_FETCH_MEMORY_CACHE_H_

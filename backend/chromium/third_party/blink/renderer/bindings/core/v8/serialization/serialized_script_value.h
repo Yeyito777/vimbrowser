@@ -317,24 +317,6 @@ class CORE_EXPORT SerializedScriptValue
   // interfaces not exposed in all realms.
   bool CanDeserializeIn(ExecutionContext*);
 
-  // Testing hook to allow overriding whether a value can be deserialized in a
-  // particular execution context. Callers are responsible for assuring thread
-  // safety, and resetting this after the test.
-  using CanDeserializeInCallback =
-      base::RepeatingCallback<bool(const SerializedScriptValue&,
-                                   ExecutionContext*,
-                                   bool can_deserialize)>;
-  static void OverrideCanDeserializeInForTesting(CanDeserializeInCallback);
-  struct ScopedOverrideCanDeserializeInForTesting {
-    explicit ScopedOverrideCanDeserializeInForTesting(
-        CanDeserializeInCallback callback) {
-      OverrideCanDeserializeInForTesting(std::move(callback));
-    }
-    ~ScopedOverrideCanDeserializeInForTesting() {
-      OverrideCanDeserializeInForTesting({});
-    }
-  };
-
   // Derive from Attachments to define collections of objects to serialize in
   // modules. They can be registered using GetOrCreateAttachment().
   class Attachment {

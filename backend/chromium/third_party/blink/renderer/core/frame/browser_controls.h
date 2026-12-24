@@ -34,7 +34,6 @@ class CORE_EXPORT BrowserControls final
   float UnreportedSizeAdjustment();
   // The amount that browser controls are currently shown.
   float ContentOffset();
-  float BottomContentOffset();
 
   float TopHeight() const { return params_.top_controls_height; }
   float TopMinHeight() const { return params_.top_controls_min_height; }
