@@ -18,8 +18,9 @@ Add --prediction to verify local origin and LCP learning. Includes --diagnostics
 Add --features plain, inline or forced to verify that worker features and
 parameters reach the renderer using a Perfetto event. Includes --diagnostics.
 On Linux add --check-policy to build a throwaway copy of the shell with CEF platform
-policy enabled. Managed and recommended JSON files exercise enforcement,
-live reload, fallback and user override in the test profile.
+policy enabled. Managed and recommended JSON files exercise enforcement and
+live reload. Whether a page sees the PDF viewer shows which value of
+AlwaysOpenPdfExternally won: managed, then the profile's own, then recommended.
 Add --stress-policy N for N pairs of fresh Linux profiles. Each removes the
 managed file as soon as CEF reads it, with a newer or older remaining file.
 This mode needs the original CMake cache, distribution, and build tools.
@@ -45,6 +46,9 @@ import urllib.request
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
 from engine_harness import MAC, launch, release_binary
 
+
+# Relative to the shell's profile directory.
+PREFERENCES = 'cef/Default/Preferences'
 
 PROBE = """
 async function probe() {
@@ -215,33 +219,20 @@ async function imageLoads() {
   return Promise.race([loaded, new Promise(resolve =>
       setTimeout(() => resolve(false), 1000))]);
 }
-async function policyLayer() {
-  const frame = document.createElement('iframe');
-  frame.src = '/policy-layer';
-  const actual = await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(Error('no policy layer response')), 5000);
-    const receive = event => {
-      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
-      removeEventListener('message', receive);
-      clearTimeout(timeout);
-      resolve(event.data);
-    };
-    addEventListener('message', receive);
-    document.body.append(frame);
-  });
-  frame.remove();
-  return actual;
-}
-async function expectPolicyLayer(expected) {
-  const actual = await policyLayer();
-  if (actual !== expected) throw Error('expected ' + expected + ', got ' + actual);
+async function pdfViewer(expected, layer) {
+  const limit = performance.now() + 20000;
+  while (navigator.pdfViewerEnabled !== expected) {
+    if (performance.now() > limit) throw Error(layer + ' preference did not apply');
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
 }
 async function check() {
   if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
   if (CHECK_POLICY) {
     // The frame's image setting may be cached. Cookie access, in contrast,
     // consults the browser's current content settings on each request.
-    await expectPolicyLayer('managed');
+    if (navigator.pdfViewerEnabled !== MANAGED_VIEWER)
+      throw Error('managed preference did not win at startup');
     document.cookie = 'policy_probe=blocked; Path=/';
     if (document.cookie.includes('policy_probe')) throw Error('cookie allowed with policy');
     const reply = await fetch('/unblock', {method: 'POST'});
@@ -252,15 +243,11 @@ async function check() {
       document.cookie = 'policy_probe=allowed; Path=/';
       await new Promise(resolve => setTimeout(resolve, 200));
     }
-    await expectPolicyLayer('recommended');
+    await pdfViewer(!MANAGED_VIEWER, 'lower');
     // Adding the first file to the now-empty managed directory must work
     // without recreating the profile or losing the recommended layer.
     if (!(await fetch('/restore', {method: 'POST'})).ok) throw Error('restore failed');
-    const deadline = performance.now() + 20000;
-    while (await policyLayer() !== 'managed') {
-      if (performance.now() > deadline) throw Error('policy restore timed out');
-      await new Promise(resolve => setTimeout(resolve, 250));
-    }
+    await pdfViewer(MANAGED_VIEWER, 'restored managed');
   }
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
   // Blink can submit the cookie write asynchronously. Reading it back checks
@@ -322,6 +309,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == '/':
             body = PAGE.replace('OTHER_PORT', str(self.server.other.server_port))
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
+            body = body.replace('MANAGED_VIEWER', json.dumps(not managed_pdf(self.server)))
             body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
         elif self.path == '/bounce':
@@ -338,7 +326,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(bytes(range(256)) * 512)
             return
         elif self.path == '/policy-layer' and self.server.policy:
-            body, mime = '<!doctype html><title>policy</title>', 'text/html'
+            body, mime = ("<!doctype html><title>policy</title><script>fetch('/policy-layer', "
+                          "{method: 'POST', body: navigator.pdfViewerEnabled})</script>"), 'text/html'
         elif self.path == '/wide':
             self.server.wide_requests += 1
             self.send_response(200)
@@ -453,8 +442,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if self.path == '/restore' and self.server.policy:
             self.server.policy.write_text(json.dumps({
-                'HomepageLocation': 'https://managed.test/',
+                'AlwaysOpenPdfExternally': managed_pdf(self.server),
             }))
+            self.send_response(204)
+            self.end_headers()
+            return
+        if self.path == '/policy-layer' and self.server.policy:
+            self.server.layers.put(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
             self.send_response(204)
             self.end_headers()
             return
@@ -495,9 +489,42 @@ def validate(data):
         print(f'PASS {name} user agent, languages, client hints, cookies, API exposure')
 
 
+def managed_pdf(server):
+    # Every layer differs from the one below it, so each transition is visible.
+    # The engine default is False and the recommended value is True.
+    return server.user_pdf is False
+
+
+def stored_pdf(profile):
+    path = Path(profile) / PREFERENCES
+    return json.loads(path.read_text()).get('plugins', {}).get('always_open_pdf_externally')
+
+
+def check_stored_preference(release, profile, server):
+    # Neither policy file may have touched the profile's own value.
+    if stored_pdf(profile) is not server.user_pdf:
+        raise RuntimeError(f'Policy changed the stored preference: {stored_pdf(profile)}')
+    print('PASS policy leaves the stored user preference alone')
+    if server.user_pdf is None:
+        return
+    # Clearing the user's value in the same profile exposes the recommended one.
+    server.policy.unlink()
+    path = Path(profile) / PREFERENCES
+    data = json.loads(path.read_text())
+    del data['plugins']['always_open_pdf_externally']
+    path.write_text(json.dumps(data))
+    (Path(profile) / 'state').unlink(missing_ok=True)
+    with launch(release_binary(release), fixture=profile, debugging=False,
+                url=f'http://127.0.0.1:{server.server_port}/policy-layer',
+                screen='1280x900x24'):
+        if server.layers.get(timeout=30):
+            raise RuntimeError('Recommended preference did not return after a reset')
+    print('PASS recommended preference applies again after a reset')
+
+
 def build_policy_shell(build, tmp):
     # The production shell never accepts a policy path from the command line.
-    # Exercise the embedder API without adding such a switch or editing the tree.
+    # Set the embedder's path without adding such a switch or editing the tree.
     cache = (build / 'CMakeCache.txt').read_text().splitlines()
     cef = next(line.split('=', 1)[1] for line in cache if line.startswith('CEF_ROOT:'))
     repo = Path(__file__).resolve().parents[1]
@@ -511,45 +538,6 @@ def build_policy_shell(build, tmp):
         raise RuntimeError('Cannot locate CEF settings in the test shell')
     main.write_text(source.replace(marker, marker +
         '\n  SetCefString(&settings.chrome_policy_id, config.profile_dir + "/policies");'))
-    # The throwaway shell probes the profile PrefService through CEF's real
-    # UI-thread request context. No production JS bridge or test switch.
-    client = tmp / 'src/browser_client.cc'
-    source = client.read_text()
-    marker = 'void BrowserClient::OnLoadEnd('
-    if source.count(marker) != 1:
-        raise RuntimeError('Cannot locate the test shell load callback')
-    pos = source.index('{', source.index(marker)) + 1
-    fixture = """
-  if (browser && frame && !frame->IsMain() &&
-      frame->GetURL().ToString().find("/policy-layer") != std::string::npos) {
-    auto context = browser->GetHost()->GetRequestContext();
-    auto homepage = [&] {
-      auto pref = context->GetPreference("homepage");
-      return pref ? pref->GetString().ToString() : std::string();
-    };
-    auto value = CefValue::Create();
-    value->SetString("https://user.test/");
-    CefString error;
-    std::string result = "invalid";
-    if (homepage() == "https://managed.test/" &&
-        !context->CanSetPreference("homepage") &&
-        !context->SetPreference("homepage", value, error) &&
-        homepage() == "https://managed.test/") {
-      result = "managed";
-    } else if (homepage() == "https://recommended.test/" &&
-               context->CanSetPreference("homepage") &&
-               context->SetPreference("homepage", value, error) &&
-               homepage() == "https://user.test/" &&
-               context->SetPreference("homepage", nullptr, error) &&
-               homepage() == "https://recommended.test/") {
-      result = "recommended";
-    }
-    frame->ExecuteJavaScript("parent.postMessage('" + result + "', location.origin)",
-                             frame->GetURL(), 0);
-  }
-"""
-    client.write_text('#include "include/cef_request_context.h"\n' +
-                      source[:pos] + fixture + source[pos:])
     out = tmp / 'build'
     subprocess.run(['cmake', '-S', tmp, '-B', out, '-GNinja', '-DBUILD_TESTING=OFF',
                     f'-DCEF_ROOT={cef}'], check=True)
@@ -1094,13 +1082,18 @@ def run(release, profile, server):
         server.policy.parent.mkdir(parents=True)
         server.policy.write_text(json.dumps({
             'DefaultImagesSetting': 2, 'DefaultCookiesSetting': 2,
-            'HomepageLocation': 'https://managed.test/',
+            'AlwaysOpenPdfExternally': managed_pdf(server),
         }))
         recommended = server.policy.parents[1] / 'recommended'
         recommended.mkdir()
         (recommended / 'test.json').write_text(json.dumps({
-            'HomepageLocation': 'https://recommended.test/',
+            'AlwaysOpenPdfExternally': True,
         }))
+        if server.user_pdf is not None:
+            preferences = Path(profile) / PREFERENCES
+            preferences.parent.mkdir(parents=True, exist_ok=True)
+            preferences.write_text(json.dumps({
+                'plugins': {'always_open_pdf_externally': server.user_pdf}}))
         if server.handoff:
             # Deleting the older of two files leaves max(mtime) unchanged.
             older = server.policy if server.handoff == 'older' else recommended / 'test.json'
@@ -1151,7 +1144,8 @@ def run(release, profile, server):
                 print('PASS Web Audio rendering, Clear Key CDM and background sync')
             if server.policy:
                 print('PASS Linux image and cookie policy enforcement and live cookie reload')
-                print('PASS managed homepage lock, recommended fallback, user override, reset and live restore')
+                lower = 'recommended' if server.user_pdf is None else 'user'
+                print(f'PASS managed preference wins, {lower} preference follows, live restore')
             else:
                 print('PASS image loading with default policy')
             if (server.other.preflights != {'/allowed', '/denied'}
@@ -1163,6 +1157,7 @@ def run(release, profile, server):
             print('PASS no persistent browser histogram files')
             if server.diagnostics:
                 check_diagnostics(app.port, url, server, profile)
+            if server.diagnostics or server.policy:
                 for key in ('escape', ':', 'q', 'enter'):
                     subprocess.run([server.ipc, 'key', key], env=env,
                                    timeout=5, check=True, stdout=subprocess.DEVNULL)
@@ -1171,8 +1166,11 @@ def run(release, profile, server):
                 print('PASS clean browser shutdown')
                 if server.prediction:
                     check_prediction_database(profile)
-            return
-        raise RuntimeError(f'No result, browser exit status {app.process.poll()}')
+            break
+        else:
+            raise RuntimeError(f'No result, browser exit status {app.process.poll()}')
+    if server.policy:
+        check_stored_preference(release, profile, server)
 
 
 if __name__ == '__main__':
@@ -1214,11 +1212,20 @@ if __name__ == '__main__':
         for host in (server, other):
             threading.Thread(target=host.serve_forever, daemon=True).start()
         try:
-            cases = ['older', 'newer'] * args.stress_policy if args.stress_policy else [None]
-            for handoff in cases:
+            # Each pair covers a stored user preference and an untouched profile.
+            layers = (False, None)
+            if args.stress_policy:
+                cases = [(handoff, layers[(pair + position) % 2])
+                         for pair in range(args.stress_policy)
+                         for position, handoff in enumerate(('older', 'newer'))]
+            else:
+                cases = [(None, user) for user in (layers if args.check_policy else (None,))]
+            for handoff, user_pdf in cases:
                 with tempfile.TemporaryDirectory(
                         dir='/tmp' if MAC else None, ignore_cleanup_errors=MAC) as profile:
                     server.handoff = handoff
+                    server.user_pdf = user_pdf
+                    server.layers = queue.Queue()
                     if args.check_policy or args.stress_policy:
                         server.policy = Path(profile) / 'policies/managed/test.json'
                     server.sync_received = threading.Event()

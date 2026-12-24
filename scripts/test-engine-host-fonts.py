@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Run python3 scripts/test-engine-host-fonts.py build-ci after Linux CI.
 
-Build a disposable shell against the same CEF distribution. Only that test
-shell exposes the font probe. Use real CEF profile preferences and measure
-layout in existing documents, including a second site and a separate context.
-Requires CMake, Ninja, Xvfb and DejaVu fonts.
+Per-script font preferences come only from a profile's Preferences file.
+Seed several profiles, measure layout in each of them and on a second site,
+restart, and check that values persist and that removing one restores the
+default. Requires Xvfb, DejaVu fonts and the backend sources.
 """
 import argparse
 import http.server
@@ -12,187 +12,118 @@ import json
 import os
 from pathlib import Path
 import runpy
-import shutil
 import subprocess
 import tempfile
 import threading
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = runpy.run_path(str(ROOT / "scripts/test-engine-host.py"))
+MONO, SANS = "DejaVu Sans Mono", "DejaVu Sans"
+# CSS generic families and the preference that supplies each of them.
+FAMILIES = {"cursive": "cursive", "fantasy": "fantasy", "monospace": "fixed",
+            "math": "math", "sans-serif": "sansserif", "serif": "serif",
+            "initial": "standard"}
 
-# Inserted at the start of HandleSyncIpcCommand in the temporary copy only.
-# No general pref setter or test-only switch enters the shipped binary.
-PROBE = r"""
-  if (argv.size() == 3 && argv[0] == "font-probe") {
-    uint64_t id = 0;
-    std::string error;
-    if (!ParseUint64Arg(argv[1], &id)) return "ERR bad id";
-    auto browser = BrowserForTabId(id, &error);
-    if (!browser || !browser->GetHost()) return "ERR missing browser";
-    auto ctx = browser->GetHost()->GetRequestContext();
-    if (!ctx) return "ERR missing context";
-    const std::string base = "webkit.webprefs.fonts.serif.";
-    if (argv[2] == "enumerate") {
-      const auto root = ctx->GetAllPreferences(true);
-      auto values = root;
-      for (const auto* key : {"webkit", "webprefs", "fonts"}) {
-        if (!values) return "ERR missing font tree";
-        values = values->GetDictionary(key);
-      }
-      for (const auto* key : {"cursive", "fantasy", "fixed", "math",
-                              "sansserif", "serif", "standard"}) {
-        auto fonts = values ? values->GetDictionary(key) : nullptr;
-        if (!fonts || fonts->GetSize() != 152)
-          return std::string("ERR incomplete ") + key + " size " +
-                 std::to_string(fonts ? fonts->GetSize() : 0);
-      }
-      if (ctx->HasPreference(base + "XXXX")) return "ERR invalid script";
-      return "complete";
-    }
-    const bool japanese = argv[2].starts_with("jp-");
-    const std::string name = base + (japanese ? "Jpan" : "Cyrl");
-    if (!ctx->HasPreference(name) || !ctx->CanSetPreference(name))
-      return "ERR unavailable font";
-    if (argv[2] != "get" && argv[2] != "jp-get") {
-      CefRefPtr<CefValue> value;
-      if (argv[2] == "mono" || argv[2] == "jp-mono" || argv[2] == "sans") {
-        value = CefValue::Create();
-        value->SetString(argv[2] == "sans" ? "DejaVu Sans" : "DejaVu Sans Mono");
-      } else if (argv[2] != "reset" && argv[2] != "jp-reset") {
-        return "ERR unexpected operation";
-      }
-      CefString reason;
-      if (!ctx->SetPreference(name, value, reason))
-        return "ERR " + reason.ToString();
-    }
-    auto value = ctx->GetPreference(name);
-    if (!value || value->GetType() != VTYPE_STRING) return "ERR bad font";
-    return "font=" + value->GetString().ToString();
-  }
-"""
-
-# Keep the original nodes alive. A reload or a recreated document fails the test.
-DOCUMENT = """(() => {
-  document.documentElement.lang = 'ru';
-  const nodes = ['serif', '"DejaVu Sans Mono"', '"DejaVu Sans"'].map(font => {
-    const s = document.createElement('span');
-    s.style.cssText = 'font: 48px ' + font + ';display:inline-block';
-    s.textContent = 'Ширина и ритм 12345';
-    document.body.appendChild(s);
-    return s;
-  });
-  window.widths = () => nodes.map(s => s.getBoundingClientRect().width).join(',');
-  return widths();
-})()"""
+WIDTHS = """((cases) => JSON.stringify(cases.map(([lang, font]) => {
+  const s = document.createElement('span');
+  s.lang = lang;
+  s.style.cssText = 'font-size:48px;display:inline-block;font-family:' + font;
+  s.textContent = 'Ширина и ритм 12345';
+  document.body.appendChild(s);
+  const width = s.getBoundingClientRect().width;
+  s.remove();
+  return width;
+})))"""
 
 
-def build_probe(build, tmp):
-    cache = (build / "CMakeCache.txt").read_text().splitlines()
-    cef = next(line.split("=", 1)[1] for line in cache if line.startswith("CEF_ROOT:"))
-    source = tmp / "source"
-    shutil.copytree(ROOT / "src", source / "src")
-    shutil.copy2(ROOT / "CMakeLists.txt", source)
-    (source / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
-    ipc = source / "src/browser_window_ipc.cc"
-    text = ipc.read_text()
-    marker = "std::string BrowserWindow::HandleSyncIpcCommand("
-    if text.count(marker) != 1:
-        raise AssertionError("locate the test shell IPC handler")
-    pos = text.index("{", text.index(marker)) + 1
-    ipc.write_text(text[:pos] + PROBE + text[pos:])
-    out = tmp / "build"
-    subprocess.run(["cmake", "-G", "Ninja", "-S", source, "-B", out,
-                    "-DBUILD_TESTING=OFF", "-DCEF_ROOT=" + cef], check=True)
-    subprocess.run(["cmake", "--build", out, "--target", "vimbrowser", "vimbrowser-ipc"],
-                   check=True)
-    release = out / "Release"
-    if not (release / "libcef.so").samefile(build / "Release/libcef.so"):
-        import filecmp
-        if not filecmp.cmp(release / "libcef.so", build / "Release/libcef.so", shallow=False):
-            raise AssertionError("test shell and CI artifacts differ")
-    return release
+def script_names():
+    source = ROOT / "backend/chromium/chrome/common/pref_font_script_names-inl.h"
+    names = [line.split('"')[1] for line in source.read_text().splitlines()
+             if "EXPAND_SCRIPT_FONT(" in line and '"' in line]
+    if len(names) != 152 or len(set(names)) != 152:
+        raise AssertionError(f"expected 152 font scripts, found {len(names)}")
+    return names
+
+
+def language_scripts():
+    # Script subtags that Blink accepts in a lang attribute.
+    source = ROOT / "backend/chromium/third_party/blink/renderer/platform/text/locale_to_script_mapping.cc"
+    table = source.read_text().split("kScriptNameCodeList[] = {", 1)[1].split("};", 1)[0]
+    return {line.split('"')[1].title() for line in table.splitlines() if '{"' in line}
+
+
+def seed(root, name, fonts):
+    path = root / "cef" / name / "Preferences"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"webkit": {"webprefs": {"fonts": fonts}}}))
+
+
+def fonts(root, name):
+    data = json.loads((root / "cef" / name / "Preferences").read_text())
+    return data.get("webkit", {}).get("webprefs", {}).get("fonts", {})
 
 
 def check(ipc, until, url, restart):
-    def js(tab, code):
-        return json.loads(ipc("js", tab, code))["result"]
-
-    def new(site, isolated=False):
-        command = ("open-focus-context-tab", "fonts") if isolated else ("open-focus-tab",)
+    def new(site, context=None):
+        command = ("open-focus-context-tab", context) if context else ("open-focus-tab",)
         tab = str(json.loads(ipc(*command, site + "fonts"))["active_tabid"])
-        until(lambda: js(tab, "document.title") == "host-storage-test")
-        js(tab, DOCUMENT)
+        until(lambda: json.loads(ipc("js", tab, "document.title"))["result"] == "host-storage-test")
         return tab
 
-    def widths(tab):
-        return tuple(map(float, js(tab, "widths()").split(",")))
+    def widths(tab, *cases):
+        reply = json.loads(ipc("js", tab, WIDTHS + "(" + json.dumps(cases) + ")"))
+        return json.loads(reply["result"])
 
-    def pref(tab, action, expected=None):
-        response = ipc("font-probe", tab, action).strip()
-        if expected is not None and response != "font=" + expected:
-            raise AssertionError((tab, action, response, expected))
-        return response
+    def serif(tab):
+        value, mono, sans = widths(tab, ("ru", "serif"), ("ru", f'"{MONO}"'), ("ru", f'"{SANS}"'))
+        return "mono" if value == mono else "sans" if value == sans else value
 
-    def expect(tab, column):
-        def ready():
-            values = widths(tab)
-            return values[0] == values[column]
-        try:
-            until(ready)
-        except AssertionError as exc:
-            raise AssertionError(f"tab {tab} widths {widths(tab)} expected column {column}") from exc
+    def expect(tab, wanted):
+        if serif(tab) != wanted:
+            raise AssertionError(f"serif for Russian is {serif(tab)}, expected {wanted}")
 
     other = url.replace("127.0.0.1", "localhost")
-    main, peer = new(url), new(other)
-    named = new(url, isolated=True)
-    original = widths(main)
-    if len(set(original)) != 3 or widths(peer) != original:
-        raise AssertionError(f"need distinct serif, mono and sans metrics, got {original}")
-    pref(main, "get", "")
-    mono, sans = "DejaVu Sans Mono", "DejaVu Sans"
+    plain = new(url, "plain")
+    original = serif(plain)
+    if original in ("mono", "sans"):
+        raise AssertionError(f"the default serif font is {original}")
+    # Japanese has a localized default. Other scripts use the shell's font.
+    japanese, = widths(plain, ("ja", "serif"))
+    if japanese == original:
+        raise AssertionError("missing localized Japanese default")
+    main = new(url)
+    expect(main, "mono")
+    value, mono = widths(main, ("ja", "serif"), ("ja", f'"{MONO}"'))
+    if value != mono:
+        raise AssertionError("the stored Japanese font did not replace the default")
+    expect(new(other), "mono")
+    # The restart follows a reset of this profile's own value.
+    expect(new(url, "named"), original if restart else "sans")
+    expect(new(other, "named"), original if restart else "sans")
     if restart:
-        pref(named, "get", mono)
-        expect(named, 1)
-        pref(named, "reset", "")
-        until(lambda: widths(named) == original)
         return
 
-    pref(named, "get", "")
-    japanese = pref(main, "jp-get")
-    if not japanese.startswith("font=") or japanese == "font=":
-        raise AssertionError(f"missing localized Japanese default: {japanese}")
-    pref(main, "jp-mono", mono)
-    pref(main, "jp-reset", japanese[5:])
-    pref(main, "mono", mono)
-    expect(main, 1)
-    expect(peer, 1)
-    if widths(named) != original:
-        raise AssertionError("font leaked into named context")
-    pref(named, "sans", sans)
-    expect(named, 2)
-    enumeration = pref(main, "enumerate")
-    if enumeration != "complete":
-        raise AssertionError(f"missing registered font scripts: {enumeration}")
-    pref(main, "reset", "")
-    until(lambda: widths(main) == original and widths(peer) == original)
-    expect(named, 2)
-    pref(named, "mono", mono)
-    expect(named, 1)
-    expect(new(other, isolated=True), 1)
-    if widths(main) != original:
-        raise AssertionError("font leaked from named context")
-    print(f"PASS live updates, two sites, two profiles, localized default {japanese}, "
-          f"1,064 keys, widths {original}", flush=True)
+    # The shell chooses the font for the common script, Zyyy.
+    scripts = sorted(language_scripts().intersection(script_names()) - {"Zyyy"})
+    if len(scripts) < 98:
+        raise AssertionError(f"only {len(scripts)} scripts are reachable from a page")
+    tab = new(url, "scripts")
+    sans, = widths(tab, ("en", f'"{SANS}"'))
+    cases = [("und-" + script, family) for family in FAMILIES for script in scripts]
+    wrong = [case for case, width in zip(cases, widths(tab, *cases)) if width != sans]
+    if wrong:
+        raise AssertionError(f"{len(wrong)} script fonts did not reach the page: {wrong[:8]}")
+    print(f"PASS two sites, profile isolation, localized default, {len(cases)} script fonts", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     args = parser.parse_args()
+    release = args.build.resolve() / "Release"
     with tempfile.TemporaryDirectory(prefix="vb-fonts-") as path, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), HOST["Page"]) as server:
         tmp = Path(path)
-        release = build_probe(args.build.resolve(), tmp)
         env = dict(os.environ)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}/"
@@ -203,12 +134,26 @@ def main():
             env["DISPLAY"] = f":{int(xvfb.stdout.readline())}"
             for language in ("en-US", "en-GB"):
                 root = tmp / language
-                root.mkdir()
                 env.update(VIMBROWSER_PROFILE_DIR=str(root), VIMBROWSER_IPC=str(root / "ipc.sock"))
+                seeds = {"Default": {"serif": {"Cyrl": MONO, "Jpan": MONO}},
+                         "contexts-named": {"serif": {"Cyrl": SANS}},
+                         "contexts-scripts": {family: dict.fromkeys(script_names(), SANS)
+                                              for family in FAMILIES.values()}}
+                for name, values in seeds.items():
+                    seed(root, name, values)
                 for restart in (False, True):
                     HOST["exercise"](release, root, env, url, restart,
                                      probe=lambda *args: check(*args, restart),
                                      extra_args=("--lang=" + language,))
+                    for name, values in seeds.items():
+                        if fonts(root, name) != values:
+                            raise AssertionError(f"{name} did not keep its fonts: {fonts(root, name)}")
+                    if not restart:
+                        path = root / "cef/contexts-named/Preferences"
+                        data = json.loads(path.read_text())
+                        del data["webkit"]["webprefs"]["fonts"]["serif"]
+                        path.write_text(json.dumps(data))
+                        seeds["contexts-named"] = {}
                 print(f"PASS {language} restart, isolated persistence and reset", flush=True)
         finally:
             server.shutdown()
