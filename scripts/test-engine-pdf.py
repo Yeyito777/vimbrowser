@@ -389,13 +389,28 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                 return first if not differing(first, grab()) else None
 
             place = "JSON.stringify(viewer.viewport_.position)"
-            for label, step in (("down", 7), ("up", -5)):
+
+            def repaint(zoom, position):
+                # Zooming in and back keeps the position and repaints everything.
+                js(f"""viewer.viewport_.setZoom({zoom + 0.2}); viewer.viewport_.setZoom({zoom});
+                    viewer.viewport_.setPosition({position}); 0""", fid)
+                assert js(place, fid) == position
+
+            # Start from pixels painted at the top left, then take that edge of
+            # the page out of view and back. Its rounding must not change on the
+            # way, so each zoom puts the edge at a fraction of a pixel. The pages
+            # are wider than the view at the second one.
+            for zoom, label, x, y in ((0.7, "down", 0, 7), (0.7, "up", 0, -8),
+                                      (2.35, "right", 7, 0), (2.35, "left", -8, 0)):
+                if label in ("down", "right"):
+                    js("viewer.viewport_.setPosition({x: 0, y: 0}); 0", fid)
+                    repaint(zoom, '{"x":0,"y":0}')
                 # The plugin frees its paint buffer after two idle seconds.
                 time.sleep(2.5)
                 before = wait("page settled", settled)
                 js(f"""window.steps = 0;
                     window.tick = () => {{
-                        viewer.viewport_.scrollBy({{x: 0, y: {step}}});
+                        viewer.viewport_.scrollBy({{x: {x}, y: {y}}});
                         if (++window.steps < 30) requestAnimationFrame(tick);
                     }};
                     tick(); 0""", fid)
@@ -403,9 +418,8 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                 scrolled = wait(f"page settled after scrolling {label}", settled)
                 assert differing(before, scrolled) > 1000, "scrolling changed nothing"
                 position = js(place, fid)
-                js(f"""viewer.viewport_.setZoom(0.9); viewer.viewport_.setZoom(0.7);
-                    viewer.viewport_.setPosition({position}); 0""", fid)
-                assert js(place, fid) == position
+                assert (position == '{"x":0,"y":0}') == (label in ("up", "left")), position
+                repaint(zoom, position)
                 wait(f"scrolling {label} matches a full repaint at scale {scale}",
                      lambda: differing(scrolled, grab()) < 50)
 
