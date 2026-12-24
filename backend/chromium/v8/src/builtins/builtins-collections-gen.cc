@@ -1799,7 +1799,7 @@ TF_BUILTIN(MapPrototypeGetOrInsert, CollectionsBuiltinsAssembler) {
       };
 
   ApplyAtEntry<OrderedHashMap> load_at_existing_entry =
-      [this, value, &res](const TNode<OrderedHashMap> tbl,
+      [this, &res](const TNode<OrderedHashMap> tbl,
                           const TNode<IntPtrT> entry_start) {
         res = CAST(LoadValueFromOrderedHashMapEntry(tbl, entry_start));
       };
