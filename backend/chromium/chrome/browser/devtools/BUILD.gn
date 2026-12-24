@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//content/browser/devtools/features.gni")
-import("//printing/buildflags/buildflags.gni")
 
 if (enable_devtools_frontend) {
   import("//chrome/common/features.gni")
@@ -160,7 +159,6 @@ static_library("devtools") {
       "//components/language/core/browser",
       "//components/viz/host",
       "//content/public/common",
-      "//printing/buildflags",
       "//ui/shell_dialogs",
     ]
   }

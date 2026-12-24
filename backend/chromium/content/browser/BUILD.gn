@@ -20,7 +20,6 @@ import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//net/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//services/network/public/cpp/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/public/public_features.gni")
@@ -181,7 +180,6 @@ source_set("browser") {
     "//mojo/public/js:resources",
     "//net",
     "//net:extras",
-    "//printing/buildflags",
     "//services/audio",
     "//services/audio/public/cpp",
     "//services/audio/public/mojom",

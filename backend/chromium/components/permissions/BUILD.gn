@@ -18,7 +18,6 @@ source_set("permissions_common") {
     "//base",
     "//components/content_settings/core/common",
   ]
-  public_deps = [ "//printing/buildflags" ]
 }
 
 source_set("permissions") {

@@ -58,7 +58,6 @@ CC_FILE_BEGIN = """
 #include "extensions/common/features/permission_feature.h"
 #include "extensions/common/mojom/context_type.mojom.h"
 #include "extensions/common/mojom/feature_session_type.mojom.h"
-#include "printing/buildflags/buildflags.h"
 
 namespace extensions {
 
