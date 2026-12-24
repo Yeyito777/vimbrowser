@@ -49,14 +49,6 @@ class WebGLRenderbuffer final : public WebGLObject {
   GLsizei Width() const { return width_; }
   GLsizei Height() const { return height_; }
 
-  // Returns:
-  //   -1 if the renderbuffer *used to be* multisampled and *is now*
-  //     single-sampled
-  //   0 if the renderbuffer's multisample state hasn't changed
-  //   1 if the renderbuffer *used to be* single-sampled and *is now*
-  //     multisampled
-  int UpdateMultisampleState(bool multisampled);
-
   bool HasEverBeenBound() const { return Object() && has_ever_been_bound_; }
   void SetHasEverBeenBound() { has_ever_been_bound_ = true; }
 
@@ -70,7 +62,6 @@ class WebGLRenderbuffer final : public WebGLObject {
 
   GLenum internal_format_;
   GLsizei width_, height_;
-  bool is_multisampled_;
 
   bool has_ever_been_bound_;
 };

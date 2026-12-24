@@ -1692,10 +1692,6 @@ EGL_FUNCTIONS = [
       'EGLDisplay dpy, EGLSurface surface, '
       'EGLuint64CHROMIUM* ust, EGLuint64CHROMIUM* msc, '
       'EGLuint64CHROMIUM* sbc', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglHandleGPUSwitchANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglInitialize'],
   'arguments': 'EGLDisplay dpy, EGLint* major, EGLint* minor', },
@@ -1752,14 +1748,6 @@ EGL_FUNCTIONS = [
   'names': ['eglQuerySurfacePointerANGLE'],
   'arguments':
       'EGLDisplay dpy, EGLSurface surface, EGLint attribute, void** value', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglReacquireHighPowerGPUANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy, EGLContext ctx' },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglReleaseHighPowerGPUANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy, EGLContext ctx' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglReleaseTexImage'],
   'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint buffer', },
@@ -1816,7 +1804,6 @@ EGL_FUNCTIONS = [
 
 # EGL client extensions that may not add a function but are still queried.
 EGL_CLIENT_EXTENSIONS_EXTRA = [
-  'EGL_ANGLE_display_power_preference',
   'EGL_ANGLE_no_error',
   'EGL_ANGLE_platform_angle',
   'EGL_ANGLE_platform_angle_d3d',

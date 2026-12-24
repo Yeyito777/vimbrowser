@@ -510,11 +510,7 @@ bool DawnSharedContext::Initialize(
   wgpu::RequestAdapterOptions adapter_options;
   adapter_options.backendType = backend_type;
   adapter_options.forceFallbackAdapter = force_fallback_adapter;
-  if (workarounds.force_high_performance_gpu) {
-    adapter_options.powerPreference = wgpu::PowerPreference::HighPerformance;
-  } else {
-    adapter_options.powerPreference = wgpu::PowerPreference::LowPower;
-  }
+  adapter_options.powerPreference = wgpu::PowerPreference::LowPower;
   adapter_options.nextInChain = &toggles_desc;
 
 

@@ -114,8 +114,6 @@ void DriverEGL::InitializeStaticBindings(
   fn.eglGetSyncValuesCHROMIUMFn =
       reinterpret_cast<eglGetSyncValuesCHROMIUMProc>(
           get_proc_address("eglGetSyncValuesCHROMIUM"));
-  fn.eglHandleGPUSwitchANGLEFn = reinterpret_cast<eglHandleGPUSwitchANGLEProc>(
-      get_proc_address("eglHandleGPUSwitchANGLE"));
   fn.eglInitializeFn =
       reinterpret_cast<eglInitializeProc>(get_proc_address("eglInitialize"));
   fn.eglLockVulkanQueueANGLEFn = reinterpret_cast<eglLockVulkanQueueANGLEProc>(
@@ -145,12 +143,6 @@ void DriverEGL::InitializeStaticBindings(
   fn.eglQuerySurfacePointerANGLEFn =
       reinterpret_cast<eglQuerySurfacePointerANGLEProc>(
           get_proc_address("eglQuerySurfacePointerANGLE"));
-  fn.eglReacquireHighPowerGPUANGLEFn =
-      reinterpret_cast<eglReacquireHighPowerGPUANGLEProc>(
-          get_proc_address("eglReacquireHighPowerGPUANGLE"));
-  fn.eglReleaseHighPowerGPUANGLEFn =
-      reinterpret_cast<eglReleaseHighPowerGPUANGLEProc>(
-          get_proc_address("eglReleaseHighPowerGPUANGLE"));
   fn.eglReleaseTexImageFn = reinterpret_cast<eglReleaseTexImageProc>(
       get_proc_address("eglReleaseTexImage"));
   fn.eglSetBlobCacheFuncsANDROIDFn =
@@ -192,8 +184,6 @@ void ClientExtensionsEGL::InitializeClientExtensionSettings() {
   [[maybe_unused]] gfx::ExtensionSet extensions(
       gfx::MakeExtensionSet(client_extensions));
 
-  b_EGL_ANGLE_display_power_preference =
-      gfx::HasExtension(extensions, "EGL_ANGLE_display_power_preference");
   b_EGL_ANGLE_feature_control =
       gfx::HasExtension(extensions, "EGL_ANGLE_feature_control");
   b_EGL_ANGLE_no_error = gfx::HasExtension(extensions, "EGL_ANGLE_no_error");
@@ -274,8 +264,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
   b_EGL_ANGLE_metal_shared_event_sync =
       gfx::HasExtension(extensions, "EGL_ANGLE_metal_shared_event_sync");
   b_EGL_ANGLE_no_error = gfx::HasExtension(extensions, "EGL_ANGLE_no_error");
-  b_EGL_ANGLE_power_preference =
-      gfx::HasExtension(extensions, "EGL_ANGLE_power_preference");
   b_EGL_ANGLE_query_surface_pointer =
       gfx::HasExtension(extensions, "EGL_ANGLE_query_surface_pointer");
   b_EGL_ANGLE_robust_resource_initialization =
@@ -565,10 +553,6 @@ EGLBoolean EGLApiBase::eglGetSyncValuesCHROMIUMFn(EGLDisplay dpy,
   return driver_->fn.eglGetSyncValuesCHROMIUMFn(dpy, surface, ust, msc, sbc);
 }
 
-void EGLApiBase::eglHandleGPUSwitchANGLEFn(EGLDisplay dpy) {
-  driver_->fn.eglHandleGPUSwitchANGLEFn(dpy);
-}
-
 EGLBoolean EGLApiBase::eglInitializeFn(EGLDisplay dpy,
                                        EGLint* major,
                                        EGLint* minor) {
@@ -647,15 +631,6 @@ EGLBoolean EGLApiBase::eglQuerySurfacePointerANGLEFn(EGLDisplay dpy,
                                                      void** value) {
   return driver_->fn.eglQuerySurfacePointerANGLEFn(dpy, surface, attribute,
                                                    value);
-}
-
-void EGLApiBase::eglReacquireHighPowerGPUANGLEFn(EGLDisplay dpy,
-                                                 EGLContext ctx) {
-  driver_->fn.eglReacquireHighPowerGPUANGLEFn(dpy, ctx);
-}
-
-void EGLApiBase::eglReleaseHighPowerGPUANGLEFn(EGLDisplay dpy, EGLContext ctx) {
-  driver_->fn.eglReleaseHighPowerGPUANGLEFn(dpy, ctx);
 }
 
 EGLBoolean EGLApiBase::eglReleaseTexImageFn(EGLDisplay dpy,

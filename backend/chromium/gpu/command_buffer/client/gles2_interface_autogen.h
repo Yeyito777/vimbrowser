@@ -697,7 +697,6 @@ virtual void LoseContextCHROMIUM(GLenum current, GLenum other) = 0;
 virtual void DrawBuffersEXT(GLsizei count, const GLenum* bufs) = 0;
 virtual GLuint GetLastFlushIdCHROMIUM() = 0;
 virtual void SetActiveURLCHROMIUM(const char* url) = 0;
-virtual void ContextVisibilityHintCHROMIUM(GLboolean visibility) = 0;
 virtual GLenum GetGraphicsResetStatusKHR() = 0;
 virtual void InvalidateReadbackBufferShadowDataCHROMIUM(GLuint buffer_id) = 0;
 virtual void FramebufferTextureMultiviewOVR(GLenum target,

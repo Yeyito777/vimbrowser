@@ -269,36 +269,35 @@
   OP(LoseContextCHROMIUM)                                      /* 510 */ \
   OP(DrawBuffersEXTImmediate)                                  /* 511 */ \
   OP(SetActiveURLCHROMIUM)                                     /* 512 */ \
-  OP(ContextVisibilityHintCHROMIUM)                            /* 513 */ \
-  OP(SetReadbackBufferShadowAllocationINTERNAL)                /* 514 */ \
-  OP(FramebufferTextureMultiviewOVR)                           /* 515 */ \
-  OP(MaxShaderCompilerThreadsKHR)                              /* 516 */ \
-  OP(CreateAndTexStorage2DSharedImageINTERNALImmediate)        /* 517 */ \
-  OP(BeginSharedImageAccessDirectCHROMIUM)                     /* 518 */ \
-  OP(EndSharedImageAccessDirectCHROMIUM)                       /* 519 */ \
-  OP(CopySharedImageToTextureINTERNALImmediate)                /* 520 */ \
-  OP(EnableiOES)                                               /* 521 */ \
-  OP(DisableiOES)                                              /* 522 */ \
-  OP(BlendEquationiOES)                                        /* 523 */ \
-  OP(BlendEquationSeparateiOES)                                /* 524 */ \
-  OP(BlendFunciOES)                                            /* 525 */ \
-  OP(BlendFuncSeparateiOES)                                    /* 526 */ \
-  OP(ColorMaskiOES)                                            /* 527 */ \
-  OP(ProvokingVertexANGLE)                                     /* 528 */ \
-  OP(FramebufferTexturePixelLocalStorageANGLE)                 /* 529 */ \
-  OP(FramebufferPixelLocalClearValuefvANGLEImmediate)          /* 530 */ \
-  OP(FramebufferPixelLocalClearValueivANGLEImmediate)          /* 531 */ \
-  OP(FramebufferPixelLocalClearValueuivANGLEImmediate)         /* 532 */ \
-  OP(BeginPixelLocalStorageANGLEImmediate)                     /* 533 */ \
-  OP(EndPixelLocalStorageANGLEImmediate)                       /* 534 */ \
-  OP(PixelLocalStorageBarrierANGLE)                            /* 535 */ \
-  OP(FramebufferPixelLocalStorageInterruptANGLE)               /* 536 */ \
-  OP(FramebufferPixelLocalStorageRestoreANGLE)                 /* 537 */ \
-  OP(GetFramebufferPixelLocalStorageParameterfvANGLE)          /* 538 */ \
-  OP(GetFramebufferPixelLocalStorageParameterivANGLE)          /* 539 */ \
-  OP(ClipControlEXT)                                           /* 540 */ \
-  OP(PolygonModeANGLE)                                         /* 541 */ \
-  OP(PolygonOffsetClampEXT)                                    /* 542 */
+  OP(SetReadbackBufferShadowAllocationINTERNAL)                /* 513 */ \
+  OP(FramebufferTextureMultiviewOVR)                           /* 514 */ \
+  OP(MaxShaderCompilerThreadsKHR)                              /* 515 */ \
+  OP(CreateAndTexStorage2DSharedImageINTERNALImmediate)        /* 516 */ \
+  OP(BeginSharedImageAccessDirectCHROMIUM)                     /* 517 */ \
+  OP(EndSharedImageAccessDirectCHROMIUM)                       /* 518 */ \
+  OP(CopySharedImageToTextureINTERNALImmediate)                /* 519 */ \
+  OP(EnableiOES)                                               /* 520 */ \
+  OP(DisableiOES)                                              /* 521 */ \
+  OP(BlendEquationiOES)                                        /* 522 */ \
+  OP(BlendEquationSeparateiOES)                                /* 523 */ \
+  OP(BlendFunciOES)                                            /* 524 */ \
+  OP(BlendFuncSeparateiOES)                                    /* 525 */ \
+  OP(ColorMaskiOES)                                            /* 526 */ \
+  OP(ProvokingVertexANGLE)                                     /* 527 */ \
+  OP(FramebufferTexturePixelLocalStorageANGLE)                 /* 528 */ \
+  OP(FramebufferPixelLocalClearValuefvANGLEImmediate)          /* 529 */ \
+  OP(FramebufferPixelLocalClearValueivANGLEImmediate)          /* 530 */ \
+  OP(FramebufferPixelLocalClearValueuivANGLEImmediate)         /* 531 */ \
+  OP(BeginPixelLocalStorageANGLEImmediate)                     /* 532 */ \
+  OP(EndPixelLocalStorageANGLEImmediate)                       /* 533 */ \
+  OP(PixelLocalStorageBarrierANGLE)                            /* 534 */ \
+  OP(FramebufferPixelLocalStorageInterruptANGLE)               /* 535 */ \
+  OP(FramebufferPixelLocalStorageRestoreANGLE)                 /* 536 */ \
+  OP(GetFramebufferPixelLocalStorageParameterfvANGLE)          /* 537 */ \
+  OP(GetFramebufferPixelLocalStorageParameterivANGLE)          /* 538 */ \
+  OP(ClipControlEXT)                                           /* 539 */ \
+  OP(PolygonModeANGLE)                                         /* 540 */ \
+  OP(PolygonOffsetClampEXT)                                    /* 541 */
 
 enum CommandId {
   kOneBeforeStartPoint =

@@ -27,8 +27,6 @@
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/common/content_export.h"
 #include "media/base/supported_video_decoder_config.h"
-#include "ui/display/display_observer.h"
-#include "ui/gl/gpu_preference.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "media/video/video_encode_accelerator.h"
@@ -105,8 +103,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
 
   base::ListValue GetLogMessages() const;
 
-  void HandleGpuSwitch();
-
   void BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                               gpu::DomainGuilt guilt);
   bool Are3DAPIsBlocked(const GURL& top_origin_url,
@@ -126,11 +122,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   bool IsGpuProcessUsingHardwareGpu() const;
 
   void SetApplicationVisible(bool is_visible);
-
-  void OnDisplayAdded(const display::Display& new_display);
-  void OnDisplaysRemoved(const display::Displays& removed_displays);
-  void OnDisplayMetricsChanged(const display::Display& display,
-                               uint32_t changed_metrics);
 
 #if BUILDFLAG(IS_LINUX)
   bool IsGpuMemoryBufferNV12Supported();
@@ -254,7 +245,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   // Order of gpu process fallback states, used as a stack.
   std::vector<gpu::GpuMode> fallback_modes_;
 
-  std::optional<display::ScopedOptionalDisplayObserver> display_observer_;
 
   // Used to tell if the gpu was disabled by an explicit call to
   // DisableHardwareAcceleration(), rather than by fallback.

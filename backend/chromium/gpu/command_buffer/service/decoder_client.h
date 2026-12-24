@@ -12,7 +12,6 @@
 #include "base/containers/span.h"
 #include "gpu/command_buffer/service/gpu_command_buffer_service_export.h"
 #include "gpu/ipc/common/gpu_disk_cache_type.h"
-#include "ui/gl/gpu_preference.h"
 #include "url/gurl.h"
 
 namespace gpu {
@@ -23,9 +22,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT DecoderClient {
 
   // Prints a message (error/warning) to the console.
   virtual void OnConsoleMessage(int32_t id, const std::string& message) = 0;
-
-  // Notifies the renderer process that the active GPU changed.
-  virtual void OnGpuSwitched() {}
 
   // Cache a blob (i.e. shader intermediates, shader bytecodes, pipelines, etc)
   // to persistent storage.

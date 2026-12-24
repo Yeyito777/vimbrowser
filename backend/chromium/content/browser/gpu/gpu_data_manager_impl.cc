@@ -260,11 +260,6 @@ base::ListValue GpuDataManagerImpl::GetLogMessages() const {
   return private_->GetLogMessages();
 }
 
-void GpuDataManagerImpl::HandleGpuSwitch() {
-  base::AutoLock auto_lock(lock_);
-  private_->HandleGpuSwitch();
-}
-
 void GpuDataManagerImpl::BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                                                 gpu::DomainGuilt guilt) {
   base::AutoLock auto_lock(lock_);
@@ -315,24 +310,6 @@ bool GpuDataManagerImpl::IsGpuProcessUsingHardwareGpu() const {
 void GpuDataManagerImpl::SetApplicationVisible(bool is_visible) {
   base::AutoLock auto_lock(lock_);
   private_->SetApplicationVisible(is_visible);
-}
-
-void GpuDataManagerImpl::OnDisplayAdded(const display::Display& new_display) {
-  base::AutoLock auto_lock(lock_);
-  private_->OnDisplayAdded(new_display);
-}
-
-void GpuDataManagerImpl::OnDisplaysRemoved(
-    const display::Displays& removed_displays) {
-  base::AutoLock auto_lock(lock_);
-  private_->OnDisplaysRemoved(removed_displays);
-}
-
-void GpuDataManagerImpl::OnDisplayMetricsChanged(
-    const display::Display& display,
-    uint32_t changed_metrics) {
-  base::AutoLock auto_lock(lock_);
-  private_->OnDisplayMetricsChanged(display, changed_metrics);
 }
 
 #if BUILDFLAG(IS_LINUX)

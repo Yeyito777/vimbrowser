@@ -130,7 +130,6 @@ MOCK_METHOD5(GetSyncValuesCHROMIUM,
                         EGLuint64CHROMIUM* ust,
                         EGLuint64CHROMIUM* msc,
                         EGLuint64CHROMIUM* sbc));
-MOCK_METHOD1(HandleGPUSwitchANGLE, void(EGLDisplay dpy));
 MOCK_METHOD3(Initialize,
              EGLBoolean(EGLDisplay dpy, EGLint* major, EGLint* minor));
 MOCK_METHOD1(LockVulkanQueueANGLE, void(EGLDisplay dpy));
@@ -173,8 +172,6 @@ MOCK_METHOD4(QuerySurfacePointerANGLE,
                         EGLSurface surface,
                         EGLint attribute,
                         void** value));
-MOCK_METHOD2(ReacquireHighPowerGPUANGLE, void(EGLDisplay dpy, EGLContext ctx));
-MOCK_METHOD2(ReleaseHighPowerGPUANGLE, void(EGLDisplay dpy, EGLContext ctx));
 MOCK_METHOD3(ReleaseTexImage,
              EGLBoolean(EGLDisplay dpy, EGLSurface surface, EGLint buffer));
 MOCK_METHOD3(SetBlobCacheFuncsANDROID,

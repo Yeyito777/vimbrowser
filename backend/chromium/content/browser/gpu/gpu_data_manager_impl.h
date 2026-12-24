@@ -28,7 +28,6 @@
 #include "media/base/supported_video_decoder_config.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "third_party/blink/public/mojom/gpu/gpu.mojom.h"
-#include "ui/display/display_observer.h"
 #include "ui/gfx/gpu_extra_info.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -136,9 +135,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   // Returns a base::ListValue with the log messages.
   base::ListValue GetLogMessages() const;
 
-  // Called when switching GPUs.
-  void HandleGpuSwitch();
-
   // Maintenance of domains requiring explicit user permission before
   // using client-facing 3D APIs (WebGL), either because the domain has caused
   // the GPU to reset, or because too many GPU resets have been observed
@@ -180,12 +176,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   // State tracking allows us to customize GPU process launch depending on
   // whether we are in the foreground or background.
   void SetApplicationVisible(bool is_visible);
-
-  // DisplayObserver overrides.
-  void OnDisplayAdded(const display::Display& new_display) override;
-  void OnDisplaysRemoved(const display::Displays& removed_displays) override;
-  void OnDisplayMetricsChanged(const display::Display& display,
-                               uint32_t changed_metrics) override;
 
 #if BUILDFLAG(IS_LINUX)
   bool IsGpuMemoryBufferNV12Supported();

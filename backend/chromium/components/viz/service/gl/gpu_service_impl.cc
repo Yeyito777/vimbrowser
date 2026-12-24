@@ -69,7 +69,6 @@
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/gl_utils.h"
-#include "ui/gl/gpu_switching_manager.h"
 #include "ui/gl/init/create_gr_gl_interface.h"
 #include "ui/gl/init/gl_factory.h"
 #include "url/gurl.h"
@@ -622,60 +621,6 @@ void GpuServiceImpl::CloseChannel(int32_t client_id) {
     return;
   }
   gpu_channel_manager_->RemoveChannel(client_id);
-}
-
-void GpuServiceImpl::GpuSwitched() {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::GpuSwitched, weak_ptr_));
-    return;
-  }
-  DVLOG(1) << "GPU: GPU has switched";
-
-  if (watchdog_thread_)
-    watchdog_thread_->ReportProgress();
-
-  if (!in_host_process()) {
-    ui::GpuSwitchingManager::GetInstance()->NotifyGpuSwitched();
-  }
-  GpuServiceImpl::UpdateGPUInfoGL();
-}
-
-void GpuServiceImpl::DisplayAdded() {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::DisplayAdded, weak_ptr_));
-    return;
-  }
-  DVLOG(1) << "GPU: A monitor is plugged in";
-
-  if (!in_host_process())
-    ui::GpuSwitchingManager::GetInstance()->NotifyDisplayAdded();
-}
-
-void GpuServiceImpl::DisplayRemoved() {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::DisplayRemoved, weak_ptr_));
-    return;
-  }
-  DVLOG(1) << "GPU: A monitor is unplugged ";
-
-  if (!in_host_process())
-    ui::GpuSwitchingManager::GetInstance()->NotifyDisplayRemoved();
-}
-
-void GpuServiceImpl::DisplayMetricsChanged() {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&GpuServiceImpl::DisplayMetricsChanged, weak_ptr_));
-    return;
-  }
-  DVLOG(1) << "GPU: Display Metrics changed";
-
-  if (!in_host_process())
-    ui::GpuSwitchingManager::GetInstance()->NotifyDisplayMetricsChanged();
 }
 
 void GpuServiceImpl::DestroyAllChannels() {

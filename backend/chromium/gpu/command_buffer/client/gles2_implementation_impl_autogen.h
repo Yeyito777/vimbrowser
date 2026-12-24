@@ -3088,14 +3088,6 @@ void GLES2Implementation::DrawBuffersEXT(GLsizei count, const GLenum* bufs) {
   CheckGLError();
 }
 
-void GLES2Implementation::ContextVisibilityHintCHROMIUM(GLboolean visibility) {
-  GPU_CLIENT_SINGLE_THREAD_CHECK();
-  GPU_CLIENT_LOG("[" << GetLogPrefix() << "] glContextVisibilityHintCHROMIUM("
-                     << GLES2Util::GetStringBool(visibility) << ")");
-  helper_->ContextVisibilityHintCHROMIUM(visibility);
-  CheckGLError();
-}
-
 void GLES2Implementation::FramebufferTextureMultiviewOVR(GLenum target,
                                                          GLenum attachment,
                                                          GLuint texture,

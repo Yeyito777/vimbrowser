@@ -305,14 +305,6 @@ class GLES2InterfaceForTests : public gpu::gles2::GLES2InterfaceStub,
   void DrawingBufferClientRestorePixelPackBufferBinding() override {
     state_.pixel_pack_buffer_binding = saved_state_.pixel_pack_buffer_binding;
   }
-  bool DrawingBufferClientUserAllocatedMultisampledRenderbuffers() override {
-    // Not unit tested yet. Tested with end-to-end tests.
-    return false;
-  }
-  void DrawingBufferClientForceLostContextWithAutoRecovery(
-      const char* reason) override {
-    // Not unit tested yet. Tested with end-to-end tests.
-  }
   void DrawingBufferClientInterruptPixelLocalStorage() override {
     // Not unit tested yet. Tested with end-to-end tests.
   }

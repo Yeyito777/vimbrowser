@@ -69,7 +69,6 @@ class CommandBufferClientMessageFilter
 
   // mojom::CommandBufferClient:
   void OnConsoleMessage(const std::string& message) override;
-  void OnGpuSwitched() override;
   void OnDestroyed(gpu::error::ContextLostReason reason,
                    gpu::error::Error error) override;
   void OnReturnData(const std::vector<uint8_t>& data) override;
@@ -136,13 +135,6 @@ void CommandBufferClientMessageFilter::OnConsoleMessage(
   base::AutoLock auto_lock(proxy_lock_);
   if (proxy_) {
     proxy_->OnConsoleMessage(message);
-  }
-}
-
-void CommandBufferClientMessageFilter::OnGpuSwitched() {
-  base::AutoLock auto_lock(proxy_lock_);
-  if (proxy_) {
-    proxy_->OnGpuSwitched();
   }
 }
 
@@ -326,10 +318,6 @@ void CommandBufferProxyImpl::OnConsoleMessage(const std::string& message) {
     gpu_control_client_->OnGpuControlErrorMessage(message.c_str(), /*id=*/0);
 }
 
-void CommandBufferProxyImpl::OnGpuSwitched() {
-  if (gpu_control_client_)
-    gpu_control_client_->OnGpuSwitched();
-}
 void CommandBufferProxyImpl::OnSignalAck(uint32_t id,
                                          const CommandBuffer::State& state) {
   base::AutoLockMaybe lock(lock_.get());
