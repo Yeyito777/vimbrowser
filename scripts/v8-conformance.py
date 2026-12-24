@@ -28,6 +28,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -71,6 +72,23 @@ dcheck_always_on=true
 symbol_level=1
 v8_enable_debugging_features=true
 v8_target_cpu="arm64"
+""",
+    # The shipping V8 with builtins laid out after a profile, which is expected
+    # in tools/builtins-pgo/profiles/x64.profile.
+    "pgo": """
+dcheck_always_on=false
+symbol_level=0
+v8_enable_maglev_graph_printer=false
+v8_enable_regexp_diagnostics=false
+v8_enable_builtins_optimization=true
+""",
+    # Shipping settings plus counters in each builtin, to make a profile.
+    "profiling": """
+dcheck_always_on=false
+symbol_level=0
+v8_enable_maglev_graph_printer=false
+v8_enable_regexp_diagnostics=false
+v8_enable_builtins_profiling=true
 """,
     "asan": """
 dcheck_always_on=false
@@ -143,13 +161,14 @@ class OriginRecorder : public Next {
   template <class... Args>                                           \\
   OpIndex Reduce##Name(Args... args) {                               \\
     OpIndex result = Next::Reduce##Name(args...);                    \\
-    (*recorded_origins)[result] = Asm().current_operation_origin();     \\
+    recorded_origins->emplace(result, Asm().current_operation_origin()); \\
     return result;                                                   \\
   }
   TURBOSHAFT_OPERATION_LIST(RECORD)
 #undef RECORD
 };
 """
+OFFICIAL_RELEASE = r"#if !defined\(DEBUG\) && defined\(OFFICIAL_BUILD\)"
 ADAPTATIONS = [
     (UNITTESTS + "compiler/graph-unittest.h",
      r'#include "src/compiler/node-origin-table.h"\n', ""),
@@ -181,7 +200,7 @@ ADAPTATIONS = [
      "compiler/backend/turboshaft-instruction-selector-unittest.cc",
      r"      InstructionSelector::kDisableTraceTurboJson,\n", ""),
     # Our graphs don't keep the origin of each operation, so the tests record
-    # it themselves with a reducer below the ones under test.
+    # it themselves with a reducer that all operations go through.
     (UNITTESTS + "compiler/turboshaft/reducer-test.h",
      r"#include <map>\n", "#include <fstream>\n#include <map>\n"),
     (UNITTESTS + "compiler/turboshaft/reducer-test.h",
@@ -191,7 +210,7 @@ ADAPTATIONS = [
      r"    Assembler<GraphVisitor, Reducers\.\.\.> phase\(",
      "    std::map<OpIndex, OpIndex> origins;\n"
      "    recorded_origins = &origins;\n"
-     "    Assembler<GraphVisitor, Reducers..., OriginRecorder> phase("),
+     "    Assembler<GraphVisitor, OriginRecorder, Reducers...> phase("),
     (UNITTESTS + "compiler/turboshaft/reducer-test.h",
      r"OpIndex origin = graph_->operation_origins\(\)\[index\];",
      "auto it = origins.find(index);\n"
@@ -215,6 +234,13 @@ ADAPTATIONS = [
      r"(\w+)\.SerializeWeakReferencesAndDeferred\(\);",
      r"\1.SerializeWeakReferencesAndEmbedderData();\n"
      r"  \1.FinalizeSerialization();"),
+    # Release builds of ours drop messages of failed checks, as official ones do.
+    *((UNITTESTS + name, pattern, "#ifndef DEBUG") for name, pattern in (
+        ("base/logging-unittest.cc", OFFICIAL_RELEASE),
+        ("base/utils/random-number-generator-unittest.cc", OFFICIAL_RELEASE),
+        ("sandbox/bytecode-verifier-unittest.cc", r"#ifdef OFFICIAL_BUILD"))),
+    (UNITTESTS + "flags/flag-definitions-unittest.cc",
+     r'"(Check failed: !IsFrozen\\\\\(\\\\\))"', r'DEBUG_BOOL ? "\1" : ""'),
     # Our histograms record nothing, so there is no event to observe.
     ("test/cctest/test-api.cc", r"TEST\(EventLogging\) \{.*?\n\}\n", ""),
 ]
@@ -703,6 +729,9 @@ def fails_without(work, command, flags):
       code = subprocess.run(keep, cwd=work.v8(side), timeout=300,
                             stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL).returncode
+      if code in (-signal.SIGABRT, -signal.SIGTRAP):
+        # A failed check aborts in upstream's release build and traps in ours.
+        code = "check failed"
     except subprocess.TimeoutExpired:
       code = "timeout"
     result[side] = code
