@@ -94,11 +94,18 @@ The sandbox needs unprivileged user namespaces, not the setuid
 | Process | With the sandbox |
 | --- | --- |
 | Renderer, storage, Widevine and other services | own user, process and network namespaces, empty root, system call filter |
-| GPU | system call filter, and a broker that opens a fixed list of files. The drivers need the real `/dev` and `/sys` |
+| GPU | system call filter, and a broker that opens a fixed list of files, or none: see below. The drivers need the real `/dev` and `/sys` |
 | Zygote | namespaces and an empty root, no filter: it forks the processes above |
 | Plain zygote | none. It forks the GPU process, which confines itself after it has loaded its drivers |
 | Network, audio, video capture | none, as in Chrome on Linux. They reach the network, the sound server and cameras for the others |
 | Browser | none |
+
+The GPU process confines itself after it has loaded its driver, and only while it
+has a single thread. Mesa's drivers start their own, so on an AMD GPU it always
+runs without the filter, and with software rendering it sometimes does.
+Chromium only logs `InitializeSandbox() called with multiple threads`.
+`--gpu-sandbox-start-early` confines it first, but then it cannot load the
+driver and the browser draws in software.
 
 `--enable-features=NetworkServiceSandbox,AudioServiceSandbox` also puts a filter
 and a broker around the network and audio services. Chrome has both off on

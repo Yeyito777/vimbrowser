@@ -14,6 +14,7 @@ import signal
 import struct
 import subprocess
 import tempfile
+import time
 
 import psutil
 
@@ -180,12 +181,14 @@ def check_confined(found):
                 assert p["namespaces"] and not p["root"], note
             elif role in ("GPU", "broker"):
                 # Needs the real /dev and drivers: a filter and a broker with a
-                # list of files instead of namespaces.
-                assert p["filter"] and not p["privileges"] and not p["capabilities"], note
+                # list of files instead of namespaces. Chromium goes on without
+                # both if threads run already, as they do with Mesa's drivers.
+                assert not p["privileges"] and not p["capabilities"], note
+                assert p["filter"] or (role == "GPU" and "broker" not in found), note
             else:
                 assert p["namespaces"] and not p["root"], note
                 assert p["filter"] and not p["privileges"] and not p["capabilities"], note
-    assert {"renderer", "GPU", "broker", "zygote", "zygote (plain)",
+    assert {"renderer", "GPU", "zygote", "zygote (plain)",
             "network.mojom.NetworkService", "storage.mojom.StorageService"} <= set(found), set(found)
 
 
@@ -203,20 +206,28 @@ def session(binary, scratch, sandbox):
     page = scratch / "page.html"
     page.write_text(PAGE)
     with launch(binary, url=page.as_uri(),
-                switches=("--alsa-output-device=null",
+                switches=("--alsa-output-device=null", "--enable-logging=stderr",
                           "--autoplay-policy=no-user-gesture-required")) as b:
         until(lambda: b.json("status").get("title") == "ready", "page")
         until(lambda: "audio.mojom.AudioService" in inspect(b), "audio service")
         found = inspect(b)
         if sandbox:
+            time.sleep(1)  # The GPU process confines itself a moment after its start.
+            found = inspect(b)
             check_confined(found)
+            gpu_confined = found["GPU"][0]["filter"]
+            if not gpu_confined:
+                log = (b.profile / "browser.log").read_text(errors="replace")
+                assert "called with multiple threads in process gpu-process" in log, log
+                print("NOTE the GPU process has threads already and runs without its filter",
+                      flush=True)
         else:
             assert all(p["switch"] and not p["filter"] and not p["any namespace"]
                        for processes in found.values() for p in processes), found
         for role in ("GPU", "storage.mojom.StorageService", "renderer"):
             result = attempts(found[role][0]["pid"], secret, b.process.pid)
             print(f"{'sandboxed' if sandbox else 'plain'} {role}: {result}", flush=True)
-            if sandbox:
+            if sandbox and (role != "GPU" or gpu_confined):
                 assert all(map(refused, result.values())), (role, result)
             else:
                 assert len(result) == 6 and not any(map(refused, result.values())), (role, result)
