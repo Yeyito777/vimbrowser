@@ -554,6 +554,8 @@ class VIEWS_EXPORT Textfield : public View,
   // A callback function to periodically update the cursor node_data.
   void UpdateCursorVisibility();
 
+  void SetCursorColor(SkColor color);
+
   // Returns true if a context menu for this view is showing.
   bool IsMenuShowing() const;
 
@@ -918,8 +920,10 @@ class VIEWS_EXPORT Textfield : public View,
   std::unique_ptr<ViewsTextServicesContextMenu> text_services_context_menu_;
   std::unique_ptr<views::MenuRunner> context_menu_runner_;
 
-  // View containing the text cursor.
+  // View containing the text cursor. It gets a layer when the cursor first
+  // shows.
   raw_ptr<View> cursor_view_ = nullptr;
+  SkColor cursor_color_ = SK_ColorBLACK;
 
 #if BUILDFLAG(IS_MAC)
   // Used to track active password input sessions.

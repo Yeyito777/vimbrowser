@@ -216,10 +216,6 @@ Textfield::Textfield()
   set_drag_controller(this);
   GetViewAccessibility().set_needs_ax_tree_manager(true);
   auto cursor_view = std::make_unique<View>();
-  cursor_view->SetPaintToLayer(ui::LAYER_SOLID_COLOR);
-  cursor_view->layer()->SetName("Textfield::CursorView");
-  // The sidebar is made of read-only textfields, which never show a cursor.
-  cursor_view->layer()->SetLeavesCcTreeWhenHidden(true);
   cursor_view->GetViewAccessibility().SetIsIgnored(true);
   cursor_view_ = AddChildView(std::move(cursor_view));
   GetRenderText()->SetFontList(GetDefaultFontList());
@@ -422,9 +418,11 @@ bool Textfield::HasSelection(bool primary_only) const {
 }
 
 SkColor Textfield::GetTextColor() const {
-  return text_color_.value_or(
-      GetColorProvider()->GetColor(TypographyProvider::Get().GetColorId(
-          style::CONTEXT_TEXTFIELD, GetTextStyle())));
+  if (text_color_) {
+    return *text_color_;
+  }
+  return GetColorProvider()->GetColor(TypographyProvider::Get().GetColorId(
+      style::CONTEXT_TEXTFIELD, GetTextStyle()));
 }
 
 void Textfield::SetTextColor(SkColor color) {
@@ -435,10 +433,12 @@ void Textfield::SetTextColor(SkColor color) {
 }
 
 SkColor Textfield::GetBackgroundColor() const {
-  return background_color_.value_or(
-      GetColorProvider()->GetColor(GetReadOnly() || !GetEnabledInViewsSubtree()
-                                       ? ui::kColorTextfieldBackgroundDisabled
-                                       : ui::kColorTextfieldBackground));
+  if (background_color_) {
+    return *background_color_;
+  }
+  return GetColorProvider()->GetColor(GetReadOnly() || !GetEnabledInViewsSubtree()
+                                   ? ui::kColorTextfieldBackgroundDisabled
+                                   : ui::kColorTextfieldBackground);
 }
 
 void Textfield::SetBackgroundColor(SkColor color) {
@@ -457,8 +457,10 @@ void Textfield::SetBackgroundEnabled(bool enabled) {
 }
 
 SkColor Textfield::GetSelectionTextColor() const {
-  return selection_text_color_.value_or(
-      GetColorProvider()->GetColor(ui::kColorTextfieldSelectionForeground));
+  if (selection_text_color_) {
+    return *selection_text_color_;
+  }
+  return GetColorProvider()->GetColor(ui::kColorTextfieldSelectionForeground);
 }
 
 void Textfield::SetSelectionTextColor(SkColor color) {
@@ -467,8 +469,10 @@ void Textfield::SetSelectionTextColor(SkColor color) {
 }
 
 SkColor Textfield::GetSelectionBackgroundColor() const {
-  return selection_background_color_.value_or(
-      GetColorProvider()->GetColor(ui::kColorTextfieldSelectionBackground));
+  if (selection_background_color_) {
+    return *selection_background_color_;
+  }
+  return GetColorProvider()->GetColor(ui::kColorTextfieldSelectionBackground);
 }
 
 void Textfield::SetSelectionBackgroundColor(SkColor color) {
@@ -586,7 +590,7 @@ size_t Textfield::GetCursorPosition() const {
 void Textfield::SetColor(SkColor value) {
   GetRenderText()->SetColor(value);
   ReapplyAppliedColors();
-  cursor_view_->layer()->SetColor(value);
+  SetCursorColor(value);
   OnPropertyChanged(
       ui::metadata::MakeUniquePropertyKey(&model_, kTextfieldTextColor),
       PropertyEffects::kPaint);
@@ -1238,7 +1242,7 @@ void Textfield::OnThemeChanged() {
   render_text->set_selection_color(GetSelectionTextColor());
   render_text->set_selection_background_focused_color(
       GetSelectionBackgroundColor());
-  cursor_view_->layer()->SetColor(GetTextColor());
+  SetCursorColor(GetTextColor());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2790,13 +2794,30 @@ void Textfield::UpdateAccessibleValue() {
 #endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 }
 
+void Textfield::SetCursorColor(SkColor color) {
+  cursor_color_ = color;
+  if (cursor_view_->layer()) {
+    cursor_view_->layer()->SetColor(color);
+  }
+}
+
 void Textfield::UpdateCursorVisibility() {
-  cursor_view_->SetVisible(ShouldShowCursor());
+  const bool show = ShouldShowCursor();
+  if (show && !cursor_view_->layer()) {
+    // Most textfields, like the rows of the sidebar, never show a cursor.
+    cursor_view_->SetPaintToLayer(ui::LAYER_SOLID_COLOR);
+    cursor_view_->layer()->SetName("Textfield::CursorView");
+    cursor_view_->layer()->SetLeavesCcTreeWhenHidden(true);
+    cursor_view_->layer()->SetColor(cursor_color_);
+  }
+  cursor_view_->SetVisible(show);
 #if BUILDFLAG(IS_MAC)
   // If we called SetVisible(true) above we want the cursor layer to be opaque.
   // If we called SetVisible(false), making the layer opaque has no effect on
   // its visibility.
-  cursor_view_->layer()->SetOpacity(kOpaque);
+  if (cursor_view_->layer()) {
+    cursor_view_->layer()->SetOpacity(kOpaque);
+  }
 #endif
   if (ShouldBlinkCursor()) {
     StartBlinkingCursor();
