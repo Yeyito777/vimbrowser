@@ -12,24 +12,15 @@
 
 #include "base/check_op.h"
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_base.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_macros_local.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/task/lazy_thread_pool_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
-#include "net/base/features.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/load_flags.h"
 #include "net/base/load_timing_info.h"
@@ -38,9 +29,9 @@
 #include "net/http/http_response_headers.h"
 #include "net/http/http_response_info.h"
 #include "net/http/http_status_code.h"
+#include "net/nqe/network_quality_estimator_params.h"
 #include "net/nqe/network_quality_estimator_util.h"
 #include "net/nqe/throughput_analyzer.h"
-#include "net/nqe/weighted_observation.h"
 #include "net/url_request/url_request.h"
 #include "net/url_request/url_request_context.h"
 #include "url/gurl.h"
@@ -65,13 +56,10 @@ bool RequestSchemeIsHTTPOrHTTPS(const URLRequest& request) {
   return request.url().is_valid() && request.url().SchemeIsHTTPOrHTTPS();
 }
 
-nqe::internal::NetworkID DoGetCurrentNetworkID(
-    NetworkQualityEstimatorParams* params) {
-  nqe::internal::NetworkID network_id(
-      NetworkChangeNotifier::GetConnectionType(), std::string(), INT32_MIN);
-
-  return network_id;
-}
+// Minimum duration between two consecutive computations of effective connection
+// type, as a performance optimization.
+constexpr base::TimeDelta kEffectiveConnectionTypeRecomputationInterval =
+    base::Seconds(10);
 
 const char* CategoryToString(nqe::internal::ObservationCategory category) {
   switch (category) {
@@ -86,71 +74,22 @@ const char* CategoryToString(nqe::internal::ObservationCategory category) {
   }
 }
 
-base::TimeTicks GetStartTimeFromThreshold(int threshold) {
-  if (threshold < 0) {
-    return base::TimeTicks();
-  }
-  return base::TimeTicks::Now() - base::Seconds(threshold);
-}
-
-base::TimeTicks GetHTTPStartTime() {
-  static const int threshold = -1;
-  return GetStartTimeFromThreshold(threshold);
-}
-
-base::TimeTicks GetTransportStartTime() {
-  static const int threshold =
-      -1;
-  return GetStartTimeFromThreshold(threshold);
-}
-
-base::TimeTicks GetEndToEndStartTime() {
-  static const int threshold =
-      -1;
-  return GetStartTimeFromThreshold(threshold);
-}
-
-void RecordFallbackSuccess(std::string_view category, bool fallback_success) {
-  base::UmaHistogramBoolean(
-      base::StrCat({"NQE.RTT.HittingThreshold.", category, ".FallbackSuccess"}),
-      fallback_success);
-}
-
 }  // namespace
 
 NetworkQualityEstimator::NetworkQualityEstimator(
-    std::unique_ptr<NetworkQualityEstimatorParams> params,
+    std::optional<EffectiveConnectionType> forced_effective_connection_type,
     NetLog* net_log)
-    : params_(std::move(params)),
+    : forced_effective_connection_type_(forced_effective_connection_type),
       tick_clock_(base::DefaultTickClock::GetInstance()),
       last_connection_change_(tick_clock_->NowTicks()),
       current_network_id_(nqe::internal::NetworkID(
           NetworkChangeNotifier::ConnectionType::CONNECTION_UNKNOWN,
           std::string(),
           INT32_MIN)),
-      http_downstream_throughput_kbps_observations_(
-          params_.get(),
-          tick_clock_,
-          params_->weight_multiplier_per_second(),
-          1.0 /*params_->weight_multiplier_per_signal_strength_level()*/),
-      rtt_ms_observations_{
-          ObservationBuffer(
-              params_.get(),
-              tick_clock_,
-              params_->weight_multiplier_per_second(),
-              1.0 /*params_->weight_multiplier_per_signal_strength_level()*/),
-          ObservationBuffer(
-              params_.get(),
-              tick_clock_,
-              params_->weight_multiplier_per_second(),
-              1.0 /*params_->weight_multiplier_per_signal_strength_level()*/),
-          ObservationBuffer(
-              params_.get(),
-              tick_clock_,
-              params_->weight_multiplier_per_second(),
-              1.0 /*params_->weight_multiplier_per_signal_strength_level()*/)},
-      effective_connection_type_recomputation_interval_(
-          base::Seconds(10)),
+      http_downstream_throughput_kbps_observations_(tick_clock_),
+      rtt_ms_observations_{ObservationBuffer(tick_clock_),
+                           ObservationBuffer(tick_clock_),
+                           ObservationBuffer(tick_clock_)},
       net_log_(NetLogWithSource::Make(
           net_log,
           net::NetLogSourceType::NETWORK_QUALITY_ESTIMATOR)),
@@ -162,7 +101,7 @@ NetworkQualityEstimator::NetworkQualityEstimator(
       std::make_unique<nqe::internal::NetworkQualityStore>();
   NetworkChangeNotifier::AddConnectionTypeObserver(this);
   throughput_analyzer_ = std::make_unique<nqe::internal::ThroughputAnalyzer>(
-      this, params_.get(), base::SingleThreadTaskRunner::GetCurrentDefault(),
+      this, base::SingleThreadTaskRunner::GetCurrentDefault(),
       base::BindRepeating(
           &NetworkQualityEstimator::OnNewThroughputObservationAvailable,
           weak_ptr_factory_.GetWeakPtr()),
@@ -170,7 +109,7 @@ NetworkQualityEstimator::NetworkQualityEstimator(
 
   watcher_factory_ = std::make_unique<nqe::internal::SocketWatcherFactory>(
       base::SingleThreadTaskRunner::GetCurrentDefault(),
-      params_->min_socket_watcher_notification_interval(),
+      NetworkQualityEstimatorParams::kMinSocketWatcherNotificationInterval,
       // OnUpdatedTransportRTTAvailable() may be called via PostTask() by
       // socket watchers that live on a different thread than the current thread
       // (i.e., base::SingleThreadTaskRunner::GetCurrentDefault()).
@@ -196,40 +135,30 @@ NetworkQualityEstimator::NetworkQualityEstimator(
 void NetworkQualityEstimator::AddDefaultEstimates() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (!params_->add_default_platform_observations())
-    return;
+  const nqe::internal::NetworkQuality default_observation =
+      NetworkQualityEstimatorParams::DefaultObservation(
+          current_network_id_.type);
 
-  if (params_->DefaultObservation(current_network_id_.type).http_rtt() !=
-      nqe::internal::InvalidRTT()) {
-    Observation rtt_observation(
-        params_->DefaultObservation(current_network_id_.type)
-            .http_rtt()
-            .InMilliseconds(),
-        tick_clock_->NowTicks(), INT32_MIN,
-        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_HTTP_FROM_PLATFORM);
-    AddAndNotifyObserversOfRTT(rtt_observation);
+  if (default_observation.http_rtt() != nqe::internal::InvalidRTT()) {
+    AddAndNotifyObserversOfRTT(Observation(
+        default_observation.http_rtt().InMilliseconds(),
+        tick_clock_->NowTicks(),
+        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_HTTP_FROM_PLATFORM));
   }
 
-  if (params_->DefaultObservation(current_network_id_.type).transport_rtt() !=
-      nqe::internal::InvalidRTT()) {
-    Observation rtt_observation(
-        params_->DefaultObservation(current_network_id_.type)
-            .transport_rtt()
-            .InMilliseconds(),
-        tick_clock_->NowTicks(), INT32_MIN,
-        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_TRANSPORT_FROM_PLATFORM);
-    AddAndNotifyObserversOfRTT(rtt_observation);
+  if (default_observation.transport_rtt() != nqe::internal::InvalidRTT()) {
+    AddAndNotifyObserversOfRTT(Observation(
+        default_observation.transport_rtt().InMilliseconds(),
+        tick_clock_->NowTicks(),
+        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_TRANSPORT_FROM_PLATFORM));
   }
 
-  if (params_->DefaultObservation(current_network_id_.type)
-          .downstream_throughput_kbps() !=
+  if (default_observation.downstream_throughput_kbps() !=
       nqe::internal::INVALID_RTT_THROUGHPUT) {
-    Observation throughput_observation(
-        params_->DefaultObservation(current_network_id_.type)
-            .downstream_throughput_kbps(),
-        tick_clock_->NowTicks(), INT32_MIN,
-        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_HTTP_FROM_PLATFORM);
-    AddAndNotifyObserversOfThroughput(throughput_observation);
+    AddAndNotifyObserversOfThroughput(Observation(
+        default_observation.downstream_throughput_kbps(),
+        tick_clock_->NowTicks(),
+        NETWORK_QUALITY_OBSERVATION_SOURCE_DEFAULT_HTTP_FROM_PLATFORM));
   }
 }
 
@@ -272,46 +201,34 @@ bool NetworkQualityEstimator::IsHangingRequest(
   // the end to end RTT estimate to determine if the request is hanging.
   // If `observed_http_rtt` is within a fixed multiplier of `end_to_end_rtt_`,
   // then `observed_http_rtt` is determined to be not a hanging-request RTT.
-  if (params_->use_end_to_end_rtt() && end_to_end_rtt_.has_value() &&
+  if (end_to_end_rtt_.has_value() &&
       end_to_end_rtt_observation_count_at_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() &&
-      params_->hanging_request_http_rtt_upper_bound_transport_rtt_multiplier() >
-          0 &&
+          NetworkQualityEstimatorParams::kHttpRttTransportRttMinCount &&
       observed_http_rtt <
-          params_->hanging_request_http_rtt_upper_bound_transport_rtt_multiplier() *
+          NetworkQualityEstimatorParams::kHangingRequestTransportRttMultiplier *
               end_to_end_rtt_.value()) {
     return false;
   }
 
-  DCHECK_LT(
-      0,
-      params_->hanging_request_http_rtt_upper_bound_transport_rtt_multiplier());
-
   if (transport_rtt_observation_count_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() &&
+          NetworkQualityEstimatorParams::kHttpRttTransportRttMinCount &&
       (observed_http_rtt <
-       params_->hanging_request_http_rtt_upper_bound_transport_rtt_multiplier() *
+       NetworkQualityEstimatorParams::kHangingRequestTransportRttMultiplier *
            GetTransportRTT().value_or(base::Seconds(10)))) {
     // If there are sufficient number of transport RTT samples available, use
     // the transport RTT estimate to determine if the request is hanging.
     return false;
   }
 
-  DCHECK_LT(
-      0, params_->hanging_request_http_rtt_upper_bound_http_rtt_multiplier());
-
   if (observed_http_rtt <
-      params_->hanging_request_http_rtt_upper_bound_http_rtt_multiplier() *
+      NetworkQualityEstimatorParams::kHangingRequestHttpRttMultiplier *
           GetHttpRTT().value_or(base::Seconds(10))) {
     // Use the HTTP RTT estimate to determine if the request is hanging.
     return false;
   }
 
-  if (observed_http_rtt <=
-      params_->hanging_request_upper_bound_min_http_rtt()) {
-    return false;
-  }
-  return true;
+  return observed_http_rtt >
+         NetworkQualityEstimatorParams::kHangingRequestMinHttpRtt;
 }
 
 void NetworkQualityEstimator::NotifyHeadersReceived(URLRequest& request) {
@@ -380,12 +297,9 @@ void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
   }
 
   Observation http_rtt_observation(observed_http_rtt.InMilliseconds(), time,
-                                   current_network_id_.signal_strength,
                                    NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP);
   AddAndNotifyObserversOfRTT(http_rtt_observation);
   throughput_analyzer_->NotifyBytesRead(request, time);
-  throughput_analyzer_->NotifyExpectedResponseContentSize(
-      request, request.GetExpectedContentSize());
 }
 
 void NetworkQualityEstimator::NotifyBytesRead(const URLRequest& request) {
@@ -422,28 +336,6 @@ void NetworkQualityEstimator::NotifyURLRequestDestroyed(
   throughput_analyzer_->NotifyRequestCompleted(request);
 }
 
-void NetworkQualityEstimator::AddRTTObserver(RTTObserver* rtt_observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  rtt_observer_list_.AddObserver(rtt_observer);
-}
-
-void NetworkQualityEstimator::RemoveRTTObserver(RTTObserver* rtt_observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  rtt_observer_list_.RemoveObserver(rtt_observer);
-}
-
-void NetworkQualityEstimator::AddThroughputObserver(
-    ThroughputObserver* throughput_observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  throughput_observer_list_.AddObserver(throughput_observer);
-}
-
-void NetworkQualityEstimator::RemoveThroughputObserver(
-    ThroughputObserver* throughput_observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  throughput_observer_list_.RemoveObserver(throughput_observer);
-}
-
 SocketPerformanceWatcherFactory*
 NetworkQualityEstimator::GetSocketPerformanceWatcherFactory() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -451,63 +343,11 @@ NetworkQualityEstimator::GetSocketPerformanceWatcherFactory() {
   return watcher_factory_.get();
 }
 
-void NetworkQualityEstimator::SetUseLocalHostRequestsForTesting(
-    bool use_localhost_requests) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  use_localhost_requests_ = use_localhost_requests;
-  watcher_factory_->SetUseLocalHostRequestsForTesting(use_localhost_requests_);
-  throughput_analyzer_->SetUseLocalHostRequestsForTesting(
-      use_localhost_requests_);
-}
-
-void NetworkQualityEstimator::SetUseSmallResponsesForTesting(
-    bool use_small_responses) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  params_->SetUseSmallResponsesForTesting(use_small_responses);
-}
-
-void NetworkQualityEstimator::DisableOfflineCheckForTesting(
-    bool disable_offline_check) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  disable_offline_check_ = disable_offline_check;
-}
-
-void NetworkQualityEstimator::ReportEffectiveConnectionTypeForTesting(
-    EffectiveConnectionType effective_connection_type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  event_creator_.MaybeAddNetworkQualityChangedEventToNetLog(
-      effective_connection_type_,
-      params_->TypicalNetworkQuality(effective_connection_type));
-
-  for (auto& observer : effective_connection_type_observer_list_)
-    observer.OnEffectiveConnectionTypeChanged(effective_connection_type);
-
-  network_quality_store_->Add(current_network_id_,
-                              nqe::internal::CachedNetworkQuality(
-                                  tick_clock_->NowTicks(), network_quality_,
-                                  effective_connection_type));
-}
-
-void NetworkQualityEstimator::ReportRTTsAndThroughputForTesting(
-    base::TimeDelta http_rtt,
-    base::TimeDelta transport_rtt,
-    int32_t downstream_throughput_kbps) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  for (auto& observer : rtt_and_throughput_estimates_observer_list_)
-    observer.OnRTTOrThroughputEstimatesComputed(http_rtt, transport_rtt,
-                                                downstream_throughput_kbps);
-}
-
 bool NetworkQualityEstimator::RequestProvidesRTTObservation(
     const URLRequest& request) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  bool private_network_request =
-      nqe::internal::IsRequestForPrivateHost(request, net_log_);
-
-  return (use_localhost_requests_ || !private_network_request) &&
+  return !nqe::internal::IsRequestForPrivateHost(request, net_log_) &&
          // Verify that response headers are received, so it can be ensured that
          // response is not cached.
          !request.response_info().response_time.is_null() &&
@@ -538,7 +378,6 @@ void NetworkQualityEstimator::OnConnectionTypeChanged(
   for (auto& rtt_ms_observation : rtt_ms_observations_)
     rtt_ms_observation.Clear();
 
-  current_network_id_.signal_strength = INT32_MIN;
   network_quality_ = nqe::internal::NetworkQuality();
   end_to_end_rtt_ = std::nullopt;
   effective_connection_type_ = EFFECTIVE_CONNECTION_TYPE_UNKNOWN;
@@ -558,14 +397,8 @@ void NetworkQualityEstimator::OnConnectionTypeChanged(
 void NetworkQualityEstimator::GatherEstimatesForNextConnectionType() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  ContinueGatherEstimatesForNextConnectionType(GetCurrentNetworkID());
-}
-
-void NetworkQualityEstimator::ContinueGatherEstimatesForNextConnectionType(
-    const nqe::internal::NetworkID& network_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // Update the local state as part of preparation for the new connection.
-  current_network_id_ = network_id;
+  current_network_id_ = GetCurrentNetworkID();
 
   // Read any cached estimates for the new network. If cached estimates are
   // unavailable, add the default estimates.
@@ -628,11 +461,6 @@ void NetworkQualityEstimator::ComputeEffectiveConnectionType() {
   new_throughput_observations_since_last_ect_computation_ = 0;
 }
 
-std::optional<net::EffectiveConnectionType>
-NetworkQualityEstimator::GetOverrideECT() const {
-  return std::nullopt;
-}
-
 void NetworkQualityEstimator::ClampKbpsBasedOnEct() {
   // No need to clamp when ECT is unknown or if the connection speed is fast.
   if (effective_connection_type_ == EFFECTIVE_CONNECTION_TYPE_UNKNOWN ||
@@ -641,78 +469,24 @@ void NetworkQualityEstimator::ClampKbpsBasedOnEct() {
     return;
   }
 
-  if (params_->upper_bound_typical_kbps_multiplier() <= 0.0)
-    return;
-
-  DCHECK_LT(0, params_->TypicalNetworkQuality(effective_connection_type_)
-                   .downstream_throughput_kbps());
-  // For a given ECT, upper bound on Kbps can't be less than the typical Kbps
-  // for that ECT.
-  DCHECK_LE(1.0, params_->upper_bound_typical_kbps_multiplier());
-
   DCHECK(effective_connection_type_ == EFFECTIVE_CONNECTION_TYPE_SLOW_2G ||
          effective_connection_type_ == EFFECTIVE_CONNECTION_TYPE_2G ||
          effective_connection_type_ == EFFECTIVE_CONNECTION_TYPE_3G);
 
   // Put an upper bound on Kbps.
-  network_quality_.set_downstream_throughput_kbps(
-      std::min(network_quality_.downstream_throughput_kbps(),
-               static_cast<int>(
-                   params_->TypicalNetworkQuality(effective_connection_type_)
-                       .downstream_throughput_kbps() *
-                   params_->upper_bound_typical_kbps_multiplier())));
-}
-
-void NetworkQualityEstimator::AdjustHttpRttBasedOnRTTCounts(
-    base::TimeDelta* http_rtt) const {
-  if (!params_->adjust_rtt_based_on_rtt_counts())
-    return;
-
-  // This is needed only when RTT from TCP sockets or
-  // QUIC/H2 connections is unavailable.
-  if (transport_rtt_observation_count_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() ||
-      end_to_end_rtt_observation_count_at_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count()) {
-    return;
-  }
-
-  // We prefer to use the cached value if it's available and the network change
-  // happened recently.
-  base::TimeDelta time_since_connection_change =
-      tick_clock_->NowTicks() - last_connection_change_;
-  if (cached_estimate_applied_ &&
-      time_since_connection_change <= base::Minutes(1)) {
-    return;
-  }
-
-  // If there are not enough transport RTT samples, end-to-end RTT samples and
-  // the cached estimates are unavailble/too stale, then the computed value of
-  // HTTP RTT can't be trusted due to hanging GETs. In that case, return the
-  // typical HTTP RTT for a fast connection.
-  if (current_network_id_.type == net::NetworkChangeNotifier::CONNECTION_NONE) {
-    return;
-  }
-
-  base::TimeDelta upper_bound_http_rtt =
-      params_->TypicalNetworkQuality(net::EFFECTIVE_CONNECTION_TYPE_4G)
-          .http_rtt();
-  if (upper_bound_http_rtt > *http_rtt) {
-    return;
-  }
-
-  DCHECK_LE(upper_bound_http_rtt, *http_rtt);
-  *http_rtt = upper_bound_http_rtt;
+  network_quality_.set_downstream_throughput_kbps(std::min(
+      network_quality_.downstream_throughput_kbps(),
+      static_cast<int>(
+          NetworkQualityEstimatorParams::TypicalNetworkQuality(
+              effective_connection_type_)
+              .downstream_throughput_kbps() *
+          NetworkQualityEstimatorParams::kUpperBoundTypicalKbpsMultiplier)));
 }
 
 EffectiveConnectionType NetworkQualityEstimator::GetEffectiveConnectionType()
     const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  std::optional<net::EffectiveConnectionType> override_ect = GetOverrideECT();
-  if (override_ect) {
-    return override_ect.value();
-  }
   return effective_connection_type_;
 }
 
@@ -725,46 +499,25 @@ void NetworkQualityEstimator::UpdateHttpRttUsingAllRttValues(
   // Use transport RTT to clamp the lower bound on HTTP RTT.
   // To improve accuracy, the transport RTT estimate is used only when the
   // transport RTT estimate was computed using at least
-  // `params_->http_rtt_transport_rtt_min_count()` observations.
+  // `kHttpRttTransportRttMinCount` observations.
   if (*http_rtt != nqe::internal::InvalidRTT() &&
       transport_rtt != nqe::internal::InvalidRTT() &&
       transport_rtt_observation_count_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() &&
-      params_->lower_bound_http_rtt_transport_rtt_multiplier() > 0) {
-    *http_rtt =
-        std::max(*http_rtt,
-                 transport_rtt *
-                     params_->lower_bound_http_rtt_transport_rtt_multiplier());
+          NetworkQualityEstimatorParams::kHttpRttTransportRttMinCount) {
+    *http_rtt = std::max(*http_rtt, transport_rtt);
   }
 
-  // Put lower bound on `http_rtt` using `end_to_end_rtt`.
+  // Put lower and upper bound on `http_rtt` using `end_to_end_rtt`.
   if (*http_rtt != nqe::internal::InvalidRTT() &&
-      params_->use_end_to_end_rtt() &&
       end_to_end_rtt != nqe::internal::InvalidRTT() &&
       end_to_end_rtt_observation_count_at_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() &&
-      params_->lower_bound_http_rtt_transport_rtt_multiplier() > 0) {
+          NetworkQualityEstimatorParams::kHttpRttTransportRttMinCount) {
+    *http_rtt = std::max(*http_rtt, end_to_end_rtt);
     *http_rtt =
-        std::max(*http_rtt,
-                 end_to_end_rtt *
-                     params_->lower_bound_http_rtt_transport_rtt_multiplier());
+        std::min(*http_rtt, end_to_end_rtt *
+                                NetworkQualityEstimatorParams::
+                                    kUpperBoundHttpRttEndToEndRttMultiplier);
   }
-
-  // Put upper bound on `http_rtt` using `end_to_end_rtt`.
-  if (*http_rtt != nqe::internal::InvalidRTT() &&
-      params_->use_end_to_end_rtt() &&
-      end_to_end_rtt != nqe::internal::InvalidRTT() &&
-      end_to_end_rtt_observation_count_at_last_ect_computation_ >=
-          params_->http_rtt_transport_rtt_min_count() &&
-      params_->upper_bound_http_rtt_endtoend_rtt_multiplier() > 0) {
-    *http_rtt = std::min(
-        *http_rtt, end_to_end_rtt *
-                       params_->upper_bound_http_rtt_endtoend_rtt_multiplier());
-  }
-
-  // Put upper bound on `http_rtt` if there is not enough HTTP RTT samples
-  // available.
-  AdjustHttpRttBasedOnRTTCounts(http_rtt);
 }
 
 EffectiveConnectionType
@@ -782,105 +535,50 @@ NetworkQualityEstimator::GetRecentEffectiveConnectionTypeUsingMetrics(
   *end_to_end_rtt = nqe::internal::InvalidRTT();
   *downstream_throughput_kbps = nqe::internal::INVALID_RTT_THROUGHPUT;
 
-  auto forced_ect =
-      params_->GetForcedEffectiveConnectionType(current_network_id_.type);
-  if (forced_ect) {
-    *http_rtt = params_->TypicalNetworkQuality(forced_ect.value()).http_rtt();
-    *transport_rtt =
-        params_->TypicalNetworkQuality(forced_ect.value()).transport_rtt();
-    *downstream_throughput_kbps =
-        params_->TypicalNetworkQuality(forced_ect.value())
-            .downstream_throughput_kbps();
-    return forced_ect.value();
+  if (forced_effective_connection_type_) {
+    const nqe::internal::NetworkQuality typical_quality =
+        NetworkQualityEstimatorParams::TypicalNetworkQuality(
+            *forced_effective_connection_type_);
+    *http_rtt = typical_quality.http_rtt();
+    *transport_rtt = typical_quality.transport_rtt();
+    *downstream_throughput_kbps = typical_quality.downstream_throughput_kbps();
+    return *forced_effective_connection_type_;
   }
 
   // If the device is currently offline, then return
   // EFFECTIVE_CONNECTION_TYPE_OFFLINE.
-  if (current_network_id_.type == NetworkChangeNotifier::CONNECTION_NONE &&
-      !disable_offline_check_) {
+  if (current_network_id_.type == NetworkChangeNotifier::CONNECTION_NONE) {
     return EFFECTIVE_CONNECTION_TYPE_OFFLINE;
   }
 
-  if (force_report_wifi_as_slow_2g_for_testing_ &&
-      current_network_id_.type == NetworkChangeNotifier::CONNECTION_WIFI) {
-    return EFFECTIVE_CONNECTION_TYPE_SLOW_2G;
-  }
-
-  if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_HTTP,
-                    GetHTTPStartTime(), http_rtt, nullptr)) {
-    bool fallback_success = true;
-    if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_HTTP,
-                      base::TimeTicks(), http_rtt, nullptr)) {
-      *http_rtt = nqe::internal::InvalidRTT();
-      fallback_success = false;
-    }
-    RecordFallbackSuccess("HTTP", fallback_success);
-  }
-
-  if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_TRANSPORT,
-                    GetTransportStartTime(), transport_rtt,
-                    transport_rtt_observation_count)) {
-    bool fallback_success = true;
-    if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_TRANSPORT,
-                      base::TimeTicks(), transport_rtt,
-                      transport_rtt_observation_count)) {
-      *transport_rtt = nqe::internal::InvalidRTT();
-      fallback_success = false;
-    }
-    RecordFallbackSuccess("Transport", fallback_success);
-  }
-
-  if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_END_TO_END,
-                    GetEndToEndStartTime(), end_to_end_rtt,
-                    end_to_end_rtt_observation_count)) {
-    bool fallback_success = true;
-    if (!GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_END_TO_END,
-                      base::TimeTicks(), end_to_end_rtt,
-                      end_to_end_rtt_observation_count)) {
-      *end_to_end_rtt = nqe::internal::InvalidRTT();
-      fallback_success = false;
-    }
-    RecordFallbackSuccess("EndToEnd", fallback_success);
-  }
+  *http_rtt = GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_HTTP, nullptr);
+  *transport_rtt = GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_TRANSPORT,
+                                transport_rtt_observation_count);
+  *end_to_end_rtt = GetRecentRTT(nqe::internal::OBSERVATION_CATEGORY_END_TO_END,
+                                 end_to_end_rtt_observation_count);
 
   UpdateHttpRttUsingAllRttValues(http_rtt, *transport_rtt, *end_to_end_rtt);
 
-  if (!GetRecentDownlinkThroughputKbps(base::TimeTicks(),
-                                       downstream_throughput_kbps)) {
-    *downstream_throughput_kbps = nqe::internal::INVALID_RTT_THROUGHPUT;
-  }
+  *downstream_throughput_kbps =
+      http_downstream_throughput_kbps_observations_.GetPercentile(50, nullptr)
+          .value_or(nqe::internal::INVALID_RTT_THROUGHPUT);
 
   if (*http_rtt == nqe::internal::InvalidRTT()) {
     return EFFECTIVE_CONNECTION_TYPE_UNKNOWN;
   }
 
-  if (*http_rtt == nqe::internal::InvalidRTT() &&
-      *transport_rtt == nqe::internal::InvalidRTT() &&
-      *downstream_throughput_kbps == nqe::internal::INVALID_RTT_THROUGHPUT) {
-    // None of the metrics are available.
-    return EFFECTIVE_CONNECTION_TYPE_UNKNOWN;
-  }
-
   // Search from the slowest connection type to the fastest to find the
   // EffectiveConnectionType that best matches the current connection's
-  // performance. The match is done by comparing RTT and throughput.
-  for (size_t i = 0; i < EFFECTIVE_CONNECTION_TYPE_LAST; ++i) {
-    EffectiveConnectionType type = static_cast<EffectiveConnectionType>(i);
-    if (i == EFFECTIVE_CONNECTION_TYPE_UNKNOWN)
-      continue;
-
-    const bool estimated_http_rtt_is_higher_than_threshold =
-        *http_rtt != nqe::internal::InvalidRTT() &&
-        params_->ConnectionThreshold(type).http_rtt() !=
-            nqe::internal::InvalidRTT() &&
-        *http_rtt >= params_->ConnectionThreshold(type).http_rtt();
-
-    if (estimated_http_rtt_is_higher_than_threshold)
+  // performance. The match is done by comparing the HTTP RTT.
+  for (EffectiveConnectionType type :
+       {EFFECTIVE_CONNECTION_TYPE_SLOW_2G, EFFECTIVE_CONNECTION_TYPE_2G,
+        EFFECTIVE_CONNECTION_TYPE_3G}) {
+    if (*http_rtt >= kHttpRttEffectiveConnectionTypeThresholds[type]) {
       return type;
+    }
   }
   // Return the fastest connection type.
-  return static_cast<EffectiveConnectionType>(EFFECTIVE_CONNECTION_TYPE_LAST -
-                                              1);
+  return EFFECTIVE_CONNECTION_TYPE_4G;
 }
 
 void NetworkQualityEstimator::AddEffectiveConnectionTypeObserver(
@@ -928,61 +626,14 @@ void NetworkQualityEstimator::RemoveRTTAndThroughputEstimatesObserver(
   rtt_and_throughput_estimates_observer_list_.RemoveObserver(observer);
 }
 
-bool NetworkQualityEstimator::GetRecentRTT(
+base::TimeDelta NetworkQualityEstimator::GetRecentRTT(
     nqe::internal::ObservationCategory observation_category,
-    const base::TimeTicks& start_time,
-    base::TimeDelta* rtt,
     size_t* observations_count) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  *rtt = GetRTTEstimateInternal(start_time, observation_category, 50,
-                                observations_count);
-  return (*rtt != nqe::internal::InvalidRTT());
-}
-
-bool NetworkQualityEstimator::GetRecentDownlinkThroughputKbps(
-    const base::TimeTicks& start_time,
-    int32_t* kbps) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  *kbps = GetDownlinkThroughputKbpsEstimateInternal(start_time, 50);
-  return (*kbps != nqe::internal::INVALID_RTT_THROUGHPUT);
-}
-
-base::TimeDelta NetworkQualityEstimator::GetRTTEstimateInternal(
-    base::TimeTicks start_time,
-    nqe::internal::ObservationCategory observation_category,
-    int percentile,
-    size_t* observations_count) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(nqe::internal::OBSERVATION_CATEGORY_COUNT,
-            std::size(rtt_ms_observations_));
-
-  // RTT observations are sorted by duration from shortest to longest, thus
-  // a higher percentile RTT will have a longer RTT than a lower percentile.
-  switch (observation_category) {
-    case nqe::internal::OBSERVATION_CATEGORY_HTTP:
-    case nqe::internal::OBSERVATION_CATEGORY_TRANSPORT:
-    case nqe::internal::OBSERVATION_CATEGORY_END_TO_END:
-      return base::Milliseconds(
-          rtt_ms_observations_[observation_category]
-              .GetPercentile(start_time, current_network_id_.signal_strength,
-                             percentile, observations_count)
-              .value_or(nqe::internal::INVALID_RTT_THROUGHPUT));
-    case nqe::internal::OBSERVATION_CATEGORY_COUNT:
-      NOTREACHED();
-  }
-}
-
-int32_t NetworkQualityEstimator::GetDownlinkThroughputKbpsEstimateInternal(
-    const base::TimeTicks& start_time,
-    int percentile) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Throughput observations are sorted by kbps from slowest to fastest,
-  // thus a higher percentile throughput will be faster than a lower one.
-  return http_downstream_throughput_kbps_observations_
-      .GetPercentile(start_time, current_network_id_.signal_strength,
-                     100 - percentile, nullptr)
-      .value_or(nqe::internal::INVALID_RTT_THROUGHPUT);
+  return base::Milliseconds(
+      rtt_ms_observations_[observation_category]
+          .GetPercentile(50, observations_count)
+          .value_or(nqe::internal::INVALID_RTT_THROUGHPUT));
 }
 
 nqe::internal::NetworkID NetworkQualityEstimator::GetCurrentNetworkID() const {
@@ -991,14 +642,12 @@ nqe::internal::NetworkID NetworkQualityEstimator::GetCurrentNetworkID() const {
   // TODO(tbansal): crbug.com/498068 Add NetworkQualityEstimatorAndroid class
   // that overrides this method on the Android platform.
 
-  return DoGetCurrentNetworkID(params_.get());
+  return nqe::internal::NetworkID(NetworkChangeNotifier::GetConnectionType(),
+                                  std::string(), INT32_MIN);
 }
 
 bool NetworkQualityEstimator::ReadCachedNetworkQualityEstimate() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!params_->persistent_cache_reading_enabled())
-    return false;
 
   nqe::internal::CachedNetworkQuality cached_network_quality;
 
@@ -1028,14 +677,17 @@ bool NetworkQualityEstimator::ReadCachedNetworkQualityEstimate() {
   if (network_quality.http_rtt().InMilliseconds() ==
       nqe::internal::INVALID_RTT_THROUGHPUT) {
     network_quality.set_http_rtt(
-        params_->TypicalNetworkQuality(effective_connection_type).http_rtt());
+        NetworkQualityEstimatorParams::TypicalNetworkQuality(
+            effective_connection_type)
+            .http_rtt());
     update_network_quality_store = true;
   }
 
   if (network_quality.transport_rtt().InMilliseconds() ==
       nqe::internal::INVALID_RTT_THROUGHPUT) {
     network_quality.set_transport_rtt(
-        params_->TypicalNetworkQuality(effective_connection_type)
+        NetworkQualityEstimatorParams::TypicalNetworkQuality(
+            effective_connection_type)
             .transport_rtt());
     update_network_quality_store = true;
   }
@@ -1043,7 +695,8 @@ bool NetworkQualityEstimator::ReadCachedNetworkQualityEstimate() {
   if (network_quality.downstream_throughput_kbps() ==
       nqe::internal::INVALID_RTT_THROUGHPUT) {
     network_quality.set_downstream_throughput_kbps(
-        params_->TypicalNetworkQuality(effective_connection_type)
+        NetworkQualityEstimatorParams::TypicalNetworkQuality(
+            effective_connection_type)
             .downstream_throughput_kbps());
     update_network_quality_store = true;
   }
@@ -1057,17 +710,17 @@ bool NetworkQualityEstimator::ReadCachedNetworkQualityEstimate() {
 
   Observation http_rtt_observation(
       network_quality.http_rtt().InMilliseconds(), tick_clock_->NowTicks(),
-      INT32_MIN, NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP_CACHED_ESTIMATE);
+      NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP_CACHED_ESTIMATE);
   AddAndNotifyObserversOfRTT(http_rtt_observation);
 
   Observation transport_rtt_observation(
       network_quality.transport_rtt().InMilliseconds(), tick_clock_->NowTicks(),
-      INT32_MIN, NETWORK_QUALITY_OBSERVATION_SOURCE_TRANSPORT_CACHED_ESTIMATE);
+      NETWORK_QUALITY_OBSERVATION_SOURCE_TRANSPORT_CACHED_ESTIMATE);
   AddAndNotifyObserversOfRTT(transport_rtt_observation);
 
   Observation througphput_observation(
       network_quality.downstream_throughput_kbps(), tick_clock_->NowTicks(),
-      INT32_MIN, NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP_CACHED_ESTIMATE);
+      NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP_CACHED_ESTIMATE);
   AddAndNotifyObserversOfThroughput(througphput_observation);
 
   ComputeEffectiveConnectionType();
@@ -1088,13 +741,11 @@ void NetworkQualityEstimator::SetTickClockForTesting(
 
 void NetworkQualityEstimator::OnUpdatedTransportRTTAvailable(
     SocketPerformanceWatcherFactory::Protocol protocol,
-    const base::TimeDelta& rtt,
-    const std::optional<nqe::internal::IPHash>& host) {
+    const base::TimeDelta& rtt) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_LT(nqe::internal::INVALID_RTT_THROUGHPUT, rtt.InMilliseconds());
   Observation observation(rtt.InMilliseconds(), tick_clock_->NowTicks(),
-                          current_network_id_.signal_strength,
-                          ProtocolSourceToObservationSource(protocol), host);
+                          ProtocolSourceToObservationSource(protocol));
   AddAndNotifyObserversOfRTT(observation);
 }
 
@@ -1149,10 +800,6 @@ void NetworkQualityEstimator::AddAndNotifyObserversOfRTT(
           NETWORK_QUALITY_OBSERVATION_SOURCE_TRANSPORT_CACHED_ESTIMATE) {
     MaybeComputeEffectiveConnectionType();
   }
-  for (auto& observer : rtt_observer_list_) {
-    observer.OnRTTObservation(observation.value(), observation.timestamp(),
-                              observation.source());
-  }
 }
 
 void NetworkQualityEstimator::AddAndNotifyObserversOfThroughput(
@@ -1180,10 +827,6 @@ void NetworkQualityEstimator::AddAndNotifyObserversOfThroughput(
           NETWORK_QUALITY_OBSERVATION_SOURCE_TRANSPORT_CACHED_ESTIMATE) {
     MaybeComputeEffectiveConnectionType();
   }
-  for (auto& observer : throughput_observer_list_) {
-    observer.OnThroughputObservation(
-        observation.value(), observation.timestamp(), observation.source());
-  }
 }
 
 void NetworkQualityEstimator::OnNewThroughputObservationAvailable(
@@ -1196,7 +839,6 @@ void NetworkQualityEstimator::OnNewThroughputObservationAvailable(
   DCHECK_NE(nqe::internal::INVALID_RTT_THROUGHPUT, downstream_kbps);
 
   Observation throughput_observation(downstream_kbps, tick_clock_->NowTicks(),
-                                     current_network_id_.signal_strength,
                                      NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP);
   AddAndNotifyObserversOfThroughput(throughput_observation);
 }
@@ -1208,13 +850,13 @@ bool NetworkQualityEstimator::ShouldComputeEffectiveConnectionType() const {
 
   const base::TimeTicks now = tick_clock_->NowTicks();
   // Recompute effective connection type only if
-  // `effective_connection_type_recomputation_interval_` has passed since it was
+  // `kEffectiveConnectionTypeRecomputationInterval` has passed since it was
   // last computed or a connection change event was observed since the last
   // computation. Strict inequalities are used to ensure that effective
   // connection type is recomputed on connection change events even if the clock
   // has not updated.
   if (now - last_effective_connection_type_computation_ >=
-      effective_connection_type_recomputation_interval_) {
+      kEffectiveConnectionTypeRecomputationInterval) {
     return true;
   }
 
@@ -1245,7 +887,7 @@ bool NetworkQualityEstimator::ShouldComputeEffectiveConnectionType() const {
 
   if ((new_rtt_observations_since_last_ect_computation_ +
        new_throughput_observations_since_last_ect_computation_) >=
-      params_->count_new_observations_received_compute_ect()) {
+      NetworkQualityEstimatorParams::kCountNewObservationsReceivedComputeEct) {
     return true;
   }
   return false;
@@ -1264,12 +906,9 @@ void NetworkQualityEstimator::
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_NE(EFFECTIVE_CONNECTION_TYPE_LAST, effective_connection_type_);
 
-  std::optional<net::EffectiveConnectionType> override_ect = GetOverrideECT();
-
   // TODO(tbansal): Add hysteresis in the notification.
   for (auto& observer : effective_connection_type_observer_list_)
-    observer.OnEffectiveConnectionTypeChanged(
-        override_ect ? override_ect.value() : effective_connection_type_);
+    observer.OnEffectiveConnectionTypeChanged(effective_connection_type_);
   // Add the estimates of the current network to the cache store.
   network_quality_store_->Add(current_network_id_,
                               nqe::internal::CachedNetworkQuality(
@@ -1295,11 +934,6 @@ void NetworkQualityEstimator::NotifyEffectiveConnectionTypeObserverIfPresent(
   if (!effective_connection_type_observer_list_.HasObserver(observer))
     return;
 
-  std::optional<net::EffectiveConnectionType> override_ect = GetOverrideECT();
-  if (override_ect) {
-    observer->OnEffectiveConnectionTypeChanged(override_ect.value());
-    return;
-  }
   if (effective_connection_type_ == EFFECTIVE_CONNECTION_TYPE_UNKNOWN)
     return;
   observer->OnEffectiveConnectionTypeChanged(effective_connection_type_);
@@ -1353,7 +987,8 @@ void NetworkQualityEstimator::OnPrefsRead(
 
     nqe::internal::CachedNetworkQuality cached_network_quality(
         tick_clock_->NowTicks(),
-        params_->TypicalNetworkQuality(effective_connection_type),
+        NetworkQualityEstimatorParams::TypicalNetworkQuality(
+            effective_connection_type),
         effective_connection_type);
 
     network_quality_store_->Add(it.first, cached_network_quality);
@@ -1428,8 +1063,9 @@ bool NetworkQualityEstimator::ShouldAddObservation(
 bool NetworkQualityEstimator::ShouldSocketWatcherNotifyRTT(
     base::TimeTicks now) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return (now - last_socket_watcher_rtt_notification_ >=
-          params_->socket_watchers_min_notification_interval());
+  return (
+      now - last_socket_watcher_rtt_notification_ >=
+      NetworkQualityEstimatorParams::kSocketWatchersMinNotificationInterval);
 }
 
 void NetworkQualityEstimator::RecordSpdyPingLatency(
@@ -1439,7 +1075,6 @@ void NetworkQualityEstimator::RecordSpdyPingLatency(
   DCHECK_LT(nqe::internal::INVALID_RTT_THROUGHPUT, rtt.InMilliseconds());
 
   Observation observation(rtt.InMilliseconds(), tick_clock_->NowTicks(),
-                          current_network_id_.signal_strength,
                           NETWORK_QUALITY_OBSERVATION_SOURCE_H2_PINGS);
   AddAndNotifyObserversOfRTT(observation);
 }

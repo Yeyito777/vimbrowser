@@ -4,6 +4,8 @@
 
 #include "net/extras/sqlite/sqlite_persistent_shared_dictionary_store.h"
 
+#include <map>
+
 #include "base/containers/span.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/files/file_path.h"
@@ -247,10 +249,8 @@ class SQLitePersistentSharedDictionaryStore::Backend
 
   // The following methods call *Impl() method in the background task runner,
   // and call the passed `callback` with the result in the client task runner.
-  DEFINE_CROSS_SEQUENCE_CALL_METHOD(GetTotalDictionarySize)
   DEFINE_CROSS_SEQUENCE_CALL_METHOD(RegisterDictionary)
   DEFINE_CROSS_SEQUENCE_CALL_METHOD(GetDictionaries)
-  DEFINE_CROSS_SEQUENCE_CALL_METHOD(GetAllDictionaries)
   DEFINE_CROSS_SEQUENCE_CALL_METHOD(GetUsageInfo)
   DEFINE_CROSS_SEQUENCE_CALL_METHOD(GetOriginsBetween)
   DEFINE_CROSS_SEQUENCE_CALL_METHOD(ClearAllDictionaries)
@@ -281,7 +281,6 @@ class SQLitePersistentSharedDictionaryStore::Backend
       uint64_t max_count_per_site);
   DictionaryListOrError GetDictionariesImpl(
       const SharedDictionaryIsolationKey& isolation_key);
-  DictionaryMapOrError GetAllDictionariesImpl();
   UsageInfoOrError GetUsageInfoImpl();
   OriginListOrError GetOriginsBetweenImpl(const base::Time start_time,
                                           const base::Time end_time);
@@ -858,83 +857,6 @@ SQLitePersistentSharedDictionaryStore::Backend::GetDictionariesImpl(
                         expiration_time - response_time, match, match_dest, id,
                         last_used_time, size, *sha256_hash,
                         *disk_cache_key_token, primary_key_in_database);
-  }
-  return base::ok(std::move(result));
-}
-
-SQLitePersistentSharedDictionaryStore::DictionaryMapOrError
-SQLitePersistentSharedDictionaryStore::Backend::GetAllDictionariesImpl() {
-  CHECK(background_task_runner()->RunsTasksInCurrentSequence());
-  if (!InitializeDatabase()) {
-    return base::unexpected(Error::kFailedToInitializeDatabase);
-  }
-
-  static constexpr char kQuery[] =
-      // clang-format off
-      "SELECT "
-          "primary_key,"
-          "frame_origin,"
-          "top_frame_site,"
-          "match,"
-          "match_dest,"
-          "id,"
-          "url,"
-          "last_fetch_time,"
-          "res_time,"
-          "exp_time,"
-          "last_used_time,"
-          "size,"
-          "sha256,"
-          "token_high,"
-          "token_low FROM dictionaries "
-          "ORDER BY primary_key";
-  // clang-format on
-
-  if (!db()->IsSQLValid(kQuery)) {
-    return base::unexpected(Error::kInvalidSql);
-  }
-
-  std::map<SharedDictionaryIsolationKey, std::vector<SharedDictionaryInfo>>
-      result;
-  sql::Statement statement(db()->GetCachedStatement(SQL_FROM_HERE, kQuery));
-
-  while (statement.Step()) {
-    const int64_t primary_key_in_database = statement.ColumnInt64(0);
-    const std::string frame_origin_string = statement.ColumnString(1);
-    const std::string top_frame_site_string = statement.ColumnString(2);
-    const std::string match = statement.ColumnString(3);
-    const std::string match_dest = statement.ColumnString(4);
-    const std::string id = statement.ColumnString(5);
-    const std::string url_string = statement.ColumnString(6);
-    const base::Time last_fetch_time = statement.ColumnTime(7);
-    const base::Time response_time = statement.ColumnTime(8);
-    const base::Time expiration_time = statement.ColumnTime(9);
-    const base::Time last_used_time = statement.ColumnTime(10);
-    const size_t size = statement.ColumnInt64(11);
-
-    std::optional<SHA256HashValue> sha256_hash =
-        ToSHA256HashValue(statement.ColumnBlob(12));
-    if (!sha256_hash) {
-      LOG(WARNING) << "Invalid hash";
-      continue;
-    }
-
-    std::optional<base::UnguessableToken> disk_cache_key_token =
-        ToUnguessableToken(statement.ColumnInt64(13),
-                           statement.ColumnInt64(14));
-    if (!disk_cache_key_token) {
-      LOG(WARNING) << "Invalid token";
-      continue;
-    }
-
-    url::Origin frame_origin = url::Origin::Create(GURL(frame_origin_string));
-    SchemefulSite top_frame_site = SchemefulSite(GURL(top_frame_site_string));
-
-    result[SharedDictionaryIsolationKey(frame_origin, top_frame_site)]
-        .emplace_back(GURL(url_string), last_fetch_time, response_time,
-                      expiration_time - response_time, match, match_dest, id,
-                      last_used_time, size, *sha256_hash, *disk_cache_key_token,
-                      primary_key_in_database);
   }
   return base::ok(std::move(result));
 }
@@ -1752,13 +1674,6 @@ SQLitePersistentSharedDictionaryStore::
   backend_->Close();
 }
 
-void SQLitePersistentSharedDictionaryStore::GetTotalDictionarySize(
-    base::OnceCallback<void(SizeOrError)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  backend_->GetTotalDictionarySize(
-      WrapCallbackWithWeakPtrCheck(GetWeakPtr(), std::move(callback)));
-}
-
 void SQLitePersistentSharedDictionaryStore::RegisterDictionary(
     const SharedDictionaryIsolationKey& isolation_key,
     SharedDictionaryInfo dictionary_info,
@@ -1779,13 +1694,6 @@ void SQLitePersistentSharedDictionaryStore::GetDictionaries(
   backend_->GetDictionaries(
       WrapCallbackWithWeakPtrCheck(GetWeakPtr(), std::move(callback)),
       isolation_key);
-}
-
-void SQLitePersistentSharedDictionaryStore::GetAllDictionaries(
-    base::OnceCallback<void(DictionaryMapOrError)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  backend_->GetAllDictionaries(
-      WrapCallbackWithWeakPtrCheck(GetWeakPtr(), std::move(callback)));
 }
 
 void SQLitePersistentSharedDictionaryStore::GetUsageInfo(

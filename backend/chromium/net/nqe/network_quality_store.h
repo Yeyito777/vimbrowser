@@ -69,10 +69,6 @@ class NET_EXPORT_PRIVATE NetworkQualityStore {
   void RemoveNetworkQualitiesCacheObserver(
       NetworkQualitiesCacheObserver* observer);
 
-  // If `disable_offline_check` is set to true, the offline check is disabled
-  // when storing the network quality.
-  void DisableOfflineCheckForTesting(bool disable_offline_check);
-
  private:
   // Maximum size of the store that holds network quality estimates.
   // A smaller size may reduce the cache hit rate due to frequent evictions.

@@ -11,17 +11,12 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 
-#include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/sequence_checker.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "net/base/net_export.h"
 #include "net/base/network_change_notifier.h"
 #include "net/log/net_log_with_source.h"
@@ -31,7 +26,6 @@
 #include "net/nqe/event_creator.h"
 #include "net/nqe/network_id.h"
 #include "net/nqe/network_quality.h"
-#include "net/nqe/network_quality_estimator_params.h"
 #include "net/nqe/network_quality_observation.h"
 #include "net/nqe/network_quality_observation_source.h"
 #include "net/nqe/network_quality_store.h"
@@ -65,48 +59,12 @@ class URLRequest;
 class NET_EXPORT_PRIVATE NetworkQualityEstimator
     : public NetworkChangeNotifier::ConnectionTypeObserver {
  public:
-  // Observes measurements of round trip time.
-  class NET_EXPORT_PRIVATE RTTObserver {
-   public:
-    RTTObserver(const RTTObserver&) = delete;
-    RTTObserver& operator=(const RTTObserver&) = delete;
-
-    // Will be called when a new RTT observation is available. The round trip
-    // time is specified in milliseconds. The time when the observation was
-    // taken and the source of the observation are provided.
-    virtual void OnRTTObservation(int32_t rtt_ms,
-                                  const base::TimeTicks& timestamp,
-                                  NetworkQualityObservationSource source) = 0;
-
-   protected:
-    RTTObserver() = default;
-    virtual ~RTTObserver() = default;
-  };
-
-  // Observes measurements of throughput.
-  class NET_EXPORT_PRIVATE ThroughputObserver {
-   public:
-    ThroughputObserver(const ThroughputObserver&) = delete;
-    ThroughputObserver& operator=(const ThroughputObserver&) = delete;
-
-    // Will be called when a new throughput observation is available.
-    // Throughput is specified in kilobits per second.
-    virtual void OnThroughputObservation(
-        int32_t throughput_kbps,
-        const base::TimeTicks& timestamp,
-        NetworkQualityObservationSource source) = 0;
-
-   protected:
-    ThroughputObserver() = default;
-    virtual ~ThroughputObserver() = default;
-  };
-
-  // Creates a new NetworkQualityEstimator.
-  // `params` contains the
-  // configuration parameters relevant to network quality estimator. The caller
-  // must guarantee that `net_log` outlives `this`.
+  // Creates a new NetworkQualityEstimator. If
+  // `forced_effective_connection_type` is set, that type and its typical values
+  // are always reported. The caller must guarantee that `net_log` outlives
+  // `this`.
   NetworkQualityEstimator(
-      std::unique_ptr<NetworkQualityEstimatorParams> params,
+      std::optional<EffectiveConnectionType> forced_effective_connection_type,
       NetLog* net_log);
 
   NetworkQualityEstimator(const NetworkQualityEstimator&) = delete;
@@ -181,48 +139,7 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Notifies NetworkQualityEstimator that `request` will be destroyed.
   void NotifyURLRequestDestroyed(const URLRequest& request);
 
-  // Adds `rtt_observer` to the list of round trip time observers. Must be
-  // called on the IO thread.
-  void AddRTTObserver(RTTObserver* rtt_observer);
-
-  // Removes `rtt_observer` from the list of round trip time observers if it
-  // is on the list of observers. Must be called on the IO thread.
-  void RemoveRTTObserver(RTTObserver* rtt_observer);
-
-  // Adds `throughput_observer` to the list of throughput observers. Must be
-  // called on the IO thread.
-  void AddThroughputObserver(ThroughputObserver* throughput_observer);
-
-  // Removes `throughput_observer` from the list of throughput observers if it
-  // is on the list of observers. Must be called on the IO thread.
-  void RemoveThroughputObserver(ThroughputObserver* throughput_observer);
-
   SocketPerformanceWatcherFactory* GetSocketPerformanceWatcherFactory();
-
-  // `use_localhost_requests` should only be true when testing against local
-  // HTTP server and allows the requests to local host to be used for network
-  // quality estimation.
-  void SetUseLocalHostRequestsForTesting(bool use_localhost_requests);
-
-  // `use_small_responses` should only be true when testing.
-  // Allows the responses smaller than `kMinTransferSizeInBits` to be used for
-  // network quality estimation.
-  void SetUseSmallResponsesForTesting(bool use_small_responses);
-
-  // If `disable_offline_check` is set to true, then the device offline check is
-  // disabled when computing the effective connection type or when writing the
-  // prefs.
-  void DisableOfflineCheckForTesting(bool disable_offline_check);
-
-  // Reports `effective_connection_type` to all
-  // EffectiveConnectionTypeObservers.
-  void ReportEffectiveConnectionTypeForTesting(
-      EffectiveConnectionType effective_connection_type);
-
-  // Reports the RTTs and throughput to all RTTAndThroughputEstimatesObservers.
-  void ReportRTTsAndThroughputForTesting(base::TimeDelta http_rtt,
-                                         base::TimeDelta transport_rtt,
-                                         int32_t downstream_throughput_kbps);
 
   // Adds and removes `observer` from the list of cache observers.
   void AddNetworkQualitiesCacheObserver(
@@ -238,9 +155,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
       const std::map<nqe::internal::NetworkID,
                      nqe::internal::CachedNetworkQuality> read_prefs);
 
-  const NetworkQualityEstimatorParams* params() { return params_.get(); }
-
-
   // Notifies `this` of round trip ping latency reported by H2 connections.
   virtual void RecordSpdyPingLatency(const HostPortPair& host_port_pair,
                                      base::TimeDelta rtt);
@@ -253,42 +167,25 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   void OnConnectionTypeChanged(
       NetworkChangeNotifier::ConnectionType type) override;
 
-  // Returns true if median RTT across all samples that belong to
-  // `observation_category` is available and sets `rtt` to the median of RTT
-  // observations since `start_time`. Virtualized for testing. `rtt` should not
-  // be null. If `observations_count` is not null, then it is set to the number
-  // of RTT observations that were used for computing the RTT estimate.
-  [[nodiscard]] virtual bool GetRecentRTT(
+  // Returns the median RTT across all samples that belong to
+  // `observation_category`, or InvalidRTT() if there is none. If
+  // `observations_count` is not null, then it is set to the number of RTT
+  // observations that were used for computing the RTT estimate.
+  base::TimeDelta GetRecentRTT(
       nqe::internal::ObservationCategory observation_category,
-      const base::TimeTicks& start_time,
-      base::TimeDelta* rtt,
       size_t* observations_count) const;
-
-  // Returns true if median downstream throughput is available and sets `kbps`
-  // to the median of downstream throughput (in kilobits per second)
-  // observations since `start_time`. Virtualized for testing. `kbps`
-  // should not be null. Virtualized for testing.
-  // TODO(tbansal): Change it to return throughput as int32.
-  [[nodiscard]] virtual bool GetRecentDownlinkThroughputKbps(
-      const base::TimeTicks& start_time,
-      int32_t* kbps) const;
 
   // Overrides the tick clock used by `this` for testing.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
   // Returns the effective type of the current connection based on the
-  // samples observed. May use HTTP RTT, transport RTT and
-  // downstream throughput to compute the effective connection type based on
-  // `http_rtt_metric`, `transport_rtt_metric` and
-  // `downstream_throughput_kbps_metric`, respectively. `http_rtt`,
-  // `transport_rtt` and `downstream_throughput_kbps` must be non-null.
-  // `http_rtt`, `transport_rtt` and `downstream_throughput_kbps` are
-  // set to the expected HTTP RTT, transport RTT and downstream throughput (in
-  // kilobits per second) based on observations taken since `start_time`.
+  // samples observed. `http_rtt`, `transport_rtt`, `end_to_end_rtt` and
+  // `downstream_throughput_kbps` must be non-null. They are set to the expected
+  // RTTs and downstream throughput (in kilobits per second).
   // If `transport_rtt_observation_count` is not null, then it is set to the
   // number of transport RTT observations that were available when computing the
   // effective connection type.
-  virtual EffectiveConnectionType GetRecentEffectiveConnectionTypeUsingMetrics(
+  EffectiveConnectionType GetRecentEffectiveConnectionTypeUsingMetrics(
       base::TimeDelta* http_rtt,
       base::TimeDelta* transport_rtt,
       base::TimeDelta* end_to_end_rtt,
@@ -300,29 +197,7 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Protected for testing.
   void OnUpdatedTransportRTTAvailable(
       SocketPerformanceWatcherFactory::Protocol protocol,
-      const base::TimeDelta& rtt,
-      const std::optional<nqe::internal::IPHash>& host);
-
-  // Returns an estimate of network quality at the specified `percentile`.
-  // Only the observations later than `start_time` are taken into account.
-  // `percentile` must be between 0 and 100 (both inclusive) with higher
-  // percentiles indicating less performant networks. For example, if
-  // `percentile` is 90, then the network is expected to be faster than the
-  // returned estimate with 0.9 probability. Similarly, network is expected to
-  // be slower than the returned estimate with 0.1 probability.
-  // Virtualized for testing.
-  // `observation_category` is the category of observations which should be used
-  // for computing the RTT estimate.
-  // If `observations_count` is not null, then it is set to the number of RTT
-  // observations that were available when computing the RTT estimate.
-  virtual base::TimeDelta GetRTTEstimateInternal(
-      base::TimeTicks start_time,
-      nqe::internal::ObservationCategory observation_category,
-      int percentile,
-      size_t* observations_count) const;
-  int32_t GetDownlinkThroughputKbpsEstimateInternal(
-      const base::TimeTicks& start_time,
-      int percentile) const;
+      const base::TimeDelta& rtt);
 
   // Notifies the observers of RTT or throughput estimates computation.
   virtual void NotifyObserversOfRTTOrThroughputComputed() const;
@@ -351,10 +226,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // if there is a change in its value.
   void ComputeEffectiveConnectionType();
 
-  // Returns a non-null value if the value of the effective connection type has
-  // been overridden for testing.
-  virtual std::optional<net::EffectiveConnectionType> GetOverrideECT() const;
-
   // Observer list for RTT or throughput estimates. Protected for testing.
   base::ObserverList<RTTAndThroughputEstimatesObserver>::Unchecked
       rtt_and_throughput_estimates_observer_list_;
@@ -363,38 +234,14 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   base::ObserverList<EffectiveConnectionTypeObserver>::Unchecked
       effective_connection_type_observer_list_;
 
-  // Params to configure the network quality estimator.
-  const std::unique_ptr<NetworkQualityEstimatorParams> params_;
+  // Set by --force-effective-connection-type.
+  const std::optional<EffectiveConnectionType>
+      forced_effective_connection_type_;
 
   // Number of end to end RTT samples available when the ECT was last computed.
   size_t end_to_end_rtt_observation_count_at_last_ect_computation_ = 0;
 
  private:
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           AdaptiveRecomputationEffectiveConnectionType);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest, StoreObservations);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest, TestAddObservation);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           DefaultObservationsOverridden);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest, ComputedPercentiles);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest, TestGetMetricsSince);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           UnknownEffectiveConnectionType);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           TypicalNetworkQualities);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           OnPrefsReadWithReadingDisabled);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           ForceEffectiveConnectionTypeThroughFieldTrial);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           ObservationDiscardedIfCachedEstimateAvailable);
-  FRIEND_TEST_ALL_PREFIXES(NetworkQualityEstimatorTest,
-                           TestRttThroughputObservers);
-
-  // Returns the RTT value to be used when the valid RTT is unavailable. Readers
-  // should discard RTT if it is set to the value returned by `InvalidRTT()`.
-  static const base::TimeDelta InvalidRTT();
-
   // Records a downstream throughput observation to the observation buffer if
   // a valid observation is available. `downstream_kbps` is the downstream
   // throughput in kilobits per second.
@@ -438,12 +285,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   void NotifyEffectiveConnectionTypeObserverIfPresent(
       MayBeDangling<EffectiveConnectionTypeObserver> observer) const;
 
-  // Records NQE accuracy metrics. `measuring_duration` should belong to the
-  // vector returned by AccuracyRecordingIntervals().
-  // RecordAccuracyAfterMainFrame should be called `measuring_duration` after a
-  // main frame request is observed.
-  void RecordAccuracyAfterMainFrame(base::TimeDelta measuring_duration) const;
-
   // Updates the provided `http_rtt` based on all provided RTT values.
   void UpdateHttpRttUsingAllRttValues(
       base::TimeDelta* http_rtt,
@@ -456,14 +297,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Gathers metrics for the next connection type. Called when there is a change
   // in the connection type.
   void GatherEstimatesForNextConnectionType();
-
-  // Invoked to continue GatherEstimatesForNextConnectionType work after getting
-  // network id. If `get_network_id_asynchronously_` is set, the network id is
-  // fetched on a worker thread. Otherwise, GatherEstimatesForNextConnectionType
-  // calls this directly. This is a workaround for https://crbug.com/821607
-  // where net::GetWifiSSID() call gets stuck.
-  void ContinueGatherEstimatesForNextConnectionType(
-      const nqe::internal::NetworkID& network_id);
 
   // Updates the value of `cached_estimate_applied_` if `observation` is
   // computed from a cached estimate. `buffer` is the observation buffer to
@@ -478,22 +311,9 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // observations.
   bool ShouldSocketWatcherNotifyRTT(base::TimeTicks now);
 
-  // When RTT counts are low, it may be impossible to predict accurate ECT. In
-  // that case, we just give the highest value.
-  void AdjustHttpRttBasedOnRTTCounts(base::TimeDelta* http_rtt) const;
-
   // Clamps the throughput estimate based on the current effective connection
   // type.
   void ClampKbpsBasedOnEct();
-
-  // Determines if the requests to local host can be used in estimating the
-  // network quality. Set to true only for tests.
-  bool use_localhost_requests_ = false;
-
-  // When set to true, the device offline check is disabled when computing the
-  // effective connection type or when writing the prefs. Set to true only for
-  // testing.
-  bool disable_offline_check_ = false;
 
   // Tick clock used by the network quality estimator.
   raw_ptr<const base::TickClock> tick_clock_;
@@ -516,10 +336,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   std::array<ObservationBuffer, nqe::internal::OBSERVATION_CATEGORY_COUNT>
       rtt_ms_observations_;
 
-  // Observer lists for round trip times and throughput measurements.
-  base::ObserverList<RTTObserver>::Unchecked rtt_observer_list_;
-  base::ObserverList<ThroughputObserver>::Unchecked throughput_observer_list_;
-
   std::unique_ptr<nqe::internal::SocketWatcherFactory> watcher_factory_;
 
   // Takes throughput measurements, and passes them back to `this` through the
@@ -527,10 +343,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // `downstream_throughput_kbps_observations_`, which are later used for
   // estimating the throughput.
   std::unique_ptr<nqe::internal::ThroughputAnalyzer> throughput_analyzer_;
-
-  // Minimum duration between two consecutive computations of effective
-  // connection type. Set to non-zero value as a performance optimization.
-  const base::TimeDelta effective_connection_type_recomputation_interval_;
 
   // Time when the effective connection type was last computed.
   base::TimeTicks last_effective_connection_type_computation_;
@@ -558,7 +370,7 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
   // Current effective connection type. It is updated on connection change
   // events. It is also updated every time there is network traffic (provided
   // the last computation was more than
-  // `effective_connection_type_recomputation_interval_` ago).
+  // `kEffectiveConnectionTypeRecomputationInterval` ago).
   EffectiveConnectionType effective_connection_type_ =
       EFFECTIVE_CONNECTION_TYPE_UNKNOWN;
 
@@ -578,11 +390,6 @@ class NET_EXPORT_PRIVATE NetworkQualityEstimator
 
   // Time when the last RTT observation from a socket watcher was received.
   base::TimeTicks last_socket_watcher_rtt_notification_;
-
-  std::optional<base::TimeTicks> last_signal_strength_check_timestamp_;
-
-
-  bool force_report_wifi_as_slow_2g_for_testing_ = false;
 
   base::WeakPtrFactory<NetworkQualityEstimator> weak_ptr_factory_{this};
 };

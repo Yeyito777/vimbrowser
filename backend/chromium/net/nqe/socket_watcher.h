@@ -5,8 +5,6 @@
 #ifndef NET_NQE_SOCKET_WATCHER_H_
 #define NET_NQE_SOCKET_WATCHER_H_
 
-#include <optional>
-
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
@@ -31,8 +29,7 @@ namespace {
 
 typedef base::RepeatingCallback<void(
     SocketPerformanceWatcherFactory::Protocol protocol,
-    const base::TimeDelta& rtt,
-    const std::optional<nqe::internal::IPHash>& host)>
+    const base::TimeDelta& rtt)>
     OnUpdatedRTTAvailableCallback;
 
 typedef base::RepeatingCallback<bool(base::TimeTicks)> ShouldNotifyRTTCallback;
@@ -50,16 +47,13 @@ class NET_EXPORT_PRIVATE SocketWatcher : public SocketPerformanceWatcher {
   // observation is available. `address` is the IPAddress that the socket may
   // connect to. `min_notification_interval` is the minimum interval between
   // consecutive notifications to this socket watcher.
-  // `allow_rtt_private_address` is true if `updated_rtt_observation_callback`
-  // should be called when RTT observation from a socket connected to private
-  // address is received. `tick_clock` is guaranteed to be non-null.
+  // `tick_clock` is guaranteed to be non-null.
   // `should_notify_rtt_callback` callback should be called back on
   // `task_runner` by the created socket watchers to check if RTT observation
   // should be taken and notified.
   SocketWatcher(SocketPerformanceWatcherFactory::Protocol protocol,
                 const IPAddress& address,
                 base::TimeDelta min_notification_interval,
-                bool allow_rtt_private_address,
                 scoped_refptr<base::SingleThreadTaskRunner> task_runner,
                 OnUpdatedRTTAvailableCallback updated_rtt_observation_callback,
                 ShouldNotifyRTTCallback should_notify_rtt_callback,
@@ -91,10 +85,6 @@ class NET_EXPORT_PRIVATE SocketWatcher : public SocketPerformanceWatcher {
   // Minimum interval betweeen consecutive incoming notifications.
   const base::TimeDelta rtt_notifications_minimum_interval_;
 
-  // True if socket watchers constructed by this factory can use the RTT from
-  // the sockets that are connected to the private addresses.
-  const bool allow_rtt_private_address_;
-
   // True if the RTT observations from this socket can be notified using
   // `updated_rtt_observation_callback_`.
   const bool run_rtt_callback_;
@@ -109,9 +99,6 @@ class NET_EXPORT_PRIVATE SocketWatcher : public SocketPerformanceWatcher {
   // True if the first RTT notification from the QUIC connection has been
   // received.
   bool first_quic_rtt_notification_received_ = false;
-
-  // A unique identifier for the remote host that this socket connects to.
-  const std::optional<IPHash> host_;
 };
 
 }  // namespace nqe::internal

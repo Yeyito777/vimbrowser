@@ -16,29 +16,17 @@
 
 namespace net::nqe::internal {
 
-ObservationBuffer::ObservationBuffer(
-    const NetworkQualityEstimatorParams* params,
-    const base::TickClock* tick_clock,
-    double weight_multiplier_per_second,
-    double weight_multiplier_per_signal_level)
-    : params_(params),
-      weight_multiplier_per_second_(weight_multiplier_per_second),
-      weight_multiplier_per_signal_level_(weight_multiplier_per_signal_level),
+ObservationBuffer::ObservationBuffer(const base::TickClock* tick_clock)
+    : weight_multiplier_per_second_(pow(
+          0.5,
+          1.0 /
+              NetworkQualityEstimatorParams::kObservationHalfLife.InSeconds())),
       tick_clock_(tick_clock) {
-  DCHECK_LT(0u, params_->observation_buffer_size());
-  DCHECK_LE(0.0, weight_multiplier_per_second_);
-  DCHECK_GE(1.0, weight_multiplier_per_second_);
-  DCHECK_LE(0.0, weight_multiplier_per_signal_level_);
-  DCHECK_GE(1.0, weight_multiplier_per_signal_level_);
-  DCHECK(params_);
   DCHECK(tick_clock_);
 }
 
 ObservationBuffer::ObservationBuffer(const ObservationBuffer& other)
-    : params_(other.params_),
-      weight_multiplier_per_second_(other.weight_multiplier_per_second_),
-      weight_multiplier_per_signal_level_(
-          other.weight_multiplier_per_signal_level_),
+    : weight_multiplier_per_second_(other.weight_multiplier_per_second_),
       tick_clock_(other.tick_clock_) {
   DCHECK(other.observations_.empty());
 }
@@ -60,15 +48,13 @@ void ObservationBuffer::AddObservationOutOfOrder(
 
 std::optional<Observation> ObservationBuffer::AddObservation(
     const Observation& observation) {
-  DCHECK_LE(observations_.size(), params_->observation_buffer_size());
-
-  DCHECK(observation.signal_strength() == INT32_MIN ||
-         (observation.signal_strength() >= 0 &&
-          observation.signal_strength() <= 4));
+  DCHECK_LE(observations_.size(),
+            NetworkQualityEstimatorParams::kObservationBufferSize);
 
   std::optional<Observation> evicted_observation;
 
-  if (observations_.size() == params_->observation_buffer_size()) {
+  if (observations_.size() ==
+      NetworkQualityEstimatorParams::kObservationBufferSize) {
     // If the buffer is full and the new observation is older than the oldest
     // existing observation, then the new observation is effectively evicted.
     if (observation.timestamp() < observations_.front().timestamp()) {
@@ -85,26 +71,21 @@ std::optional<Observation> ObservationBuffer::AddObservation(
     AddObservationOutOfOrder(observation);
   }
 
-  DCHECK_LE(observations_.size(), params_->observation_buffer_size());
+  DCHECK_LE(observations_.size(),
+            NetworkQualityEstimatorParams::kObservationBufferSize);
   return evicted_observation;
 }
 
 std::optional<int32_t> ObservationBuffer::GetPercentile(
-    base::TimeTicks begin_timestamp,
-    int32_t current_signal_strength,
     int percentile,
     size_t* observations_count) const {
-  DCHECK(current_signal_strength == INT32_MIN ||
-         (current_signal_strength >= 0 && current_signal_strength <= 4));
-
   // Stores weighted observations in increasing order by value.
   std::vector<WeightedObservation> weighted_observations;
 
   // Total weight of all observations in `weighted_observations`.
   double total_weight = 0.0;
 
-  ComputeWeightedObservations(begin_timestamp, current_signal_strength,
-                              &weighted_observations, &total_weight);
+  ComputeWeightedObservations(&weighted_observations, &total_weight);
 
   if (observations_count) {
     // `observations_count` may be null.
@@ -141,33 +122,16 @@ void ObservationBuffer::RemoveObservationsWithSource(
 }
 
 void ObservationBuffer::ComputeWeightedObservations(
-    const base::TimeTicks& begin_timestamp,
-    int32_t current_signal_strength,
     std::vector<WeightedObservation>* weighted_observations,
     double* total_weight) const {
-  DCHECK_GE(Capacity(), Size());
-
   weighted_observations->clear();
   double total_weight_observations = 0.0;
   base::TimeTicks now = tick_clock_->NowTicks();
 
   for (const auto& observation : observations_) {
-    if (observation.timestamp() < begin_timestamp)
-      continue;
-
     base::TimeDelta time_since_sample_taken = now - observation.timestamp();
-    double time_weight =
+    double weight =
         pow(weight_multiplier_per_second_, time_since_sample_taken.InSeconds());
-
-    double signal_strength_weight = 1.0;
-    if (current_signal_strength >= 0 && observation.signal_strength() >= 0) {
-      int32_t signal_strength_weight_diff =
-          std::abs(current_signal_strength - observation.signal_strength());
-      signal_strength_weight =
-          pow(weight_multiplier_per_signal_level_, signal_strength_weight_diff);
-    }
-
-    double weight = time_weight * signal_strength_weight;
     weight = std::clamp(weight, DBL_MIN, 1.0);
 
     weighted_observations->push_back(
@@ -181,15 +145,6 @@ void ObservationBuffer::ComputeWeightedObservations(
 
   DCHECK_LE(0.0, *total_weight);
   DCHECK(weighted_observations->empty() || 0.0 < *total_weight);
-
-  // `weighted_observations` may have a smaller size than `observations_`
-  // since the former contains only the observations later than
-  // `begin_timestamp`.
-  DCHECK_GE(observations_.size(), weighted_observations->size());
-}
-
-size_t ObservationBuffer::Capacity() const {
-  return params_->observation_buffer_size();
 }
 
 }  // namespace net::nqe::internal

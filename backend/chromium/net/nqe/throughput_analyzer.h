@@ -29,7 +29,6 @@ class TickClock;
 
 namespace net {
 
-class NetworkQualityEstimatorParams;
 class NetworkQualityEstimator;
 class URLRequest;
 
@@ -50,17 +49,9 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
  public:
   // `throughput_observation_callback` is called on the `task_runner` when
   // `this` has a new throughput observation.
-  // `use_local_host_requests_for_tests` should only be true when testing
-  // against local HTTP server and allows the requests to local host to be
-  // used for network quality estimation. `use_smaller_responses_for_tests`
-  // should only be true when testing, and allows the responses smaller than
-  // `kMinTransferSizeInBits` or shorter than
-  // `kMinRequestDurationMicroseconds` to be used for network quality
-  // estimation.
   // Virtualized for testing.
   ThroughputAnalyzer(
       const NetworkQualityEstimator* network_quality_estimator,
-      const NetworkQualityEstimatorParams* params,
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       ThroughputObservationCallback throughput_observation_callback,
       const base::TickClock* tick_clock,
@@ -81,20 +72,8 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   // Notifies `this` that `request` has completed.
   void NotifyRequestCompleted(const URLRequest& request);
 
-  // Notifies `this` that `request` has an expected response body size in octets
-  // (8-bit bytes). `expected_content_size` is an estimate of total body length
-  // based on the Content-Length header field when available or a general size
-  // estimate when the Content-Length is not provided.
-  void NotifyExpectedResponseContentSize(const URLRequest& request,
-                                         int64_t expected_content_size);
-
   // Notifies `this` of a change in connection type.
   void OnConnectionTypeChanged();
-
-  // `use_localhost_requests` should only be true when testing against local
-  // HTTP server and allows the requests to local host to be used for network
-  // quality estimation.
-  void SetUseLocalHostRequestsForTesting(bool use_localhost_requests);
 
   // Returns true if throughput is currently tracked by a throughput
   // observation window.
@@ -111,11 +90,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   virtual int64_t GetBitsReceived() const;
 
  protected:
-  // Exposed for testing.
-  bool disable_throughput_measurements_for_testing() const {
-    return disable_throughput_measurements_;
-  }
-
   // Removes hanging requests from `requests_`. If any hanging requests are
   // detected to be in-flight, the observation window is ended. Protected for
   // testing.
@@ -128,11 +102,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
  private:
   friend class TestThroughputAnalyzer;
 
-  // Mapping from URL request to the expected content size of the response body
-  // for that request. The map tracks all inflight requests. If the expected
-  // content size is not available, the value is set to the default value.
-  typedef std::unordered_map<const URLRequest*, int64_t> ResponseContentSizes;
-
   // Mapping from URL request to the last time data was received for that
   // request.
   typedef std::unordered_map<const URLRequest*, base::TimeTicks> Requests;
@@ -142,12 +111,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   // computation.
   typedef std::unordered_set<raw_ptr<const URLRequest, CtnExperimental>>
       AccuracyDegradingRequests;
-
-  // Updates the response content size map for `request`. Also keeps the total
-  // response content size counter updated. Adds an new entry if there is no
-  // matching record in the map.
-  void UpdateResponseContentSize(const URLRequest* request,
-                                 int64_t response_size);
 
   // Returns true if downstream throughput can be recorded. In that case,
   // `downstream_kbps` is set to the computed downstream throughput (in
@@ -182,9 +145,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   // Guaranteed to be non-null during the duration of `this`.
   const raw_ptr<const NetworkQualityEstimator> network_quality_estimator_;
 
-  // Guaranteed to be non-null during the duration of `this`.
-  const raw_ptr<const NetworkQualityEstimatorParams> params_;
-
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 
   // Called every time a new throughput observation is available.
@@ -214,13 +174,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   // throughput computation. These requests are used in throughput computation.
   Requests requests_;
 
-  // Container that holds inflight request sizes. These requests are used in
-  // computing the total of response content size for all inflight requests.
-  ResponseContentSizes response_content_sizes_;
-
-  // The running total of response content size for all inflight requests.
-  int64_t total_response_content_size_ = 0;
-
   // Last time when the check for hanging requests was run.
   base::TimeTicks last_hanging_request_check_;
 
@@ -229,10 +182,6 @@ class NET_EXPORT_PRIVATE ThroughputAnalyzer {
   // analyzer has lost track of the requests that degrade throughput computation
   // accuracy.
   bool disable_throughput_measurements_ = false;
-
-  // Determines if the requests to local host can be used in estimating the
-  // network quality. Set to true only for tests.
-  bool use_localhost_requests_for_tests_ = false;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

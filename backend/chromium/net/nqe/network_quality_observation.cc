@@ -11,23 +11,9 @@ namespace net::nqe::internal {
 
 Observation::Observation(int32_t value,
                          base::TimeTicks timestamp,
-                         int32_t signal_strength,
                          NetworkQualityObservationSource source)
-    : Observation(value, timestamp, signal_strength, source, std::nullopt) {}
-
-Observation::Observation(int32_t value,
-                         base::TimeTicks timestamp,
-                         int32_t signal_strength,
-                         NetworkQualityObservationSource source,
-                         const std::optional<IPHash>& host)
-    : value_(value),
-      timestamp_(timestamp),
-      signal_strength_(signal_strength),
-      source_(source),
-      host_(host) {
+    : value_(value), timestamp_(timestamp), source_(source) {
   DCHECK(!timestamp_.is_null());
-  DCHECK(signal_strength_ == INT32_MIN ||
-         (signal_strength_ >= 0 && signal_strength_ <= 4));
 }
 
 Observation::Observation(const Observation& other) = default;

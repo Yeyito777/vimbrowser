@@ -5,17 +5,13 @@
 #include "services/network/network_quality_estimator_manager.h"
 
 #include <algorithm>
-#include <map>
-#include <string>
+#include <optional>
 #include <utility>
 
 #include "base/check_op.h"
 #include "base/command_line.h"
-#include "base/metrics/field_trial_params.h"
-#include "build/build_config.h"
-#include "net/base/features.h"
+#include "net/nqe/effective_connection_type.h"
 #include "net/nqe/network_quality_estimator.h"
-#include "net/nqe/network_quality_estimator_params.h"
 #include "services/network/public/cpp/network_switches.h"
 
 namespace {
@@ -76,22 +72,15 @@ NetworkQualityEstimatorManager::NetworkQualityEstimatorManager(
     net::NetLog* net_log) {
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
 
-  std::map<std::string, std::string> network_quality_estimator_params;
+  std::optional<net::EffectiveConnectionType> forced_effective_connection_type;
   if (command_line->HasSwitch(switches::kForceEffectiveConnectionType)) {
-    const std::string force_ect_value = command_line->GetSwitchValueASCII(
-        switches::kForceEffectiveConnectionType);
-
-    if (!force_ect_value.empty()) {
-      network_quality_estimator_params[net::kForceEffectiveConnectionType] =
-          force_ect_value;
-    }
+    forced_effective_connection_type = net::GetEffectiveConnectionTypeForName(
+        command_line->GetSwitchValueASCII(
+            switches::kForceEffectiveConnectionType));
   }
 
   network_quality_estimator_ = std::make_unique<net::NetworkQualityEstimator>(
-      std::make_unique<net::NetworkQualityEstimatorParams>(
-          network_quality_estimator_params),
-      net_log);
-
+      forced_effective_connection_type, net_log);
 
   network_quality_estimator_->AddEffectiveConnectionTypeObserver(this);
   network_quality_estimator_->AddRTTAndThroughputEstimatesObserver(this);

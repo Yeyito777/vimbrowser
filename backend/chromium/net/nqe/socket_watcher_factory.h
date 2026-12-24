@@ -6,7 +6,6 @@
 #define NET_NQE_SOCKET_WATCHER_FACTORY_H_
 
 #include <memory>
-#include <optional>
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
@@ -29,8 +28,7 @@ namespace {
 
 typedef base::RepeatingCallback<void(
     SocketPerformanceWatcherFactory::Protocol protocol,
-    const base::TimeDelta& rtt,
-    const std::optional<nqe::internal::IPHash>& host)>
+    const base::TimeDelta& rtt)>
     OnUpdatedRTTAvailableCallback;
 
 typedef base::RepeatingCallback<bool(base::TimeTicks)> ShouldNotifyRTTCallback;
@@ -68,10 +66,6 @@ class SocketWatcherFactory : public SocketPerformanceWatcherFactory {
       const Protocol protocol,
       const IPAddress& address) override;
 
-  void SetUseLocalHostRequestsForTesting(bool use_localhost_requests) {
-    allow_rtt_private_address_ = use_localhost_requests;
-  }
-
   // Overrides the tick clock used by `this` for testing.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
@@ -81,10 +75,6 @@ class SocketWatcherFactory : public SocketPerformanceWatcherFactory {
   // Minimum interval betweeen consecutive notifications to the socket watchers
   // created by this factory.
   const base::TimeDelta min_notification_interval_;
-
-  // True if socket watchers constructed by this factory can use the RTT from
-  // the sockets that are connected to the private addresses.
-  bool allow_rtt_private_address_ = false;
 
   // Called every time a new RTT observation is available.
   OnUpdatedRTTAvailableCallback updated_rtt_observation_callback_;

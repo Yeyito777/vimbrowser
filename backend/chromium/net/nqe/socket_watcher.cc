@@ -13,41 +13,10 @@
 
 namespace net::nqe::internal {
 
-namespace {
-
-// Generate a compact representation for `ip_addr`. For IPv4, all 32 bits
-// are used and for IPv6, the first 64 bits are used as the remote host
-// identifier.
-std::optional<IPHash> CalculateIPHash(const IPAddress& ip_addr) {
-  IPAddressBytes bytes = ip_addr.bytes();
-
-  // For IPv4, the first four bytes are taken. For IPv6, the first 8 bytes are
-  // taken. For IPv4MappedIPv6, the last 4 bytes are taken.
-  int index_min = ip_addr.IsIPv4MappedIPv6() ? 12 : 0;
-  int index_max;
-  if (ip_addr.IsIPv4MappedIPv6())
-    index_max = 16;
-  else
-    index_max = ip_addr.IsIPv4() ? 4 : 8;
-
-  DCHECK_LE(index_min, index_max);
-  DCHECK_GE(8, index_max - index_min);
-
-  uint64_t result = 0ULL;
-  for (int i = index_min; i < index_max; ++i) {
-    result = result << 8;
-    result |= bytes[i];
-  }
-  return result;
-}
-
-}  // namespace
-
 SocketWatcher::SocketWatcher(
     SocketPerformanceWatcherFactory::Protocol protocol,
     const IPAddress& address,
     base::TimeDelta min_notification_interval,
-    bool allow_rtt_private_address,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     OnUpdatedRTTAvailableCallback updated_rtt_observation_callback,
     ShouldNotifyRTTCallback should_notify_rtt_callback,
@@ -57,11 +26,8 @@ SocketWatcher::SocketWatcher(
       updated_rtt_observation_callback_(updated_rtt_observation_callback),
       should_notify_rtt_callback_(should_notify_rtt_callback),
       rtt_notifications_minimum_interval_(min_notification_interval),
-      allow_rtt_private_address_(allow_rtt_private_address),
-      run_rtt_callback_(allow_rtt_private_address ||
-                        address.IsPubliclyRoutable()),
-      tick_clock_(tick_clock),
-      host_(CalculateIPHash(address)) {
+      run_rtt_callback_(address.IsPubliclyRoutable()),
+      tick_clock_(tick_clock) {
   DCHECK(tick_clock_);
   DCHECK(last_rtt_notification_.is_null());
 }
@@ -100,7 +66,7 @@ void SocketWatcher::OnUpdatedRTTAvailable(const base::TimeDelta& rtt) {
   // https://cs.chromium.org/chromium/src/net/socket/tcp_socket_posix.cc?rcl=7ad660e34f2a996e381a85b2a515263003b0c171&l=106.
   // Connections to private address eg localhost because they typically have
   // small rtt.
-  if (!allow_rtt_private_address_ && rtt <= base::Microseconds(1)) {
+  if (rtt <= base::Microseconds(1)) {
     return;
   }
 
@@ -115,7 +81,7 @@ void SocketWatcher::OnUpdatedRTTAvailable(const base::TimeDelta& rtt) {
   last_rtt_notification_ = tick_clock_->NowTicks();
   task_runner_->PostTask(
       FROM_HERE,
-      base::BindOnce(updated_rtt_observation_callback_, protocol_, rtt, host_));
+      base::BindOnce(updated_rtt_observation_callback_, protocol_, rtt));
 }
 
 void SocketWatcher::OnConnectionChanged() {
