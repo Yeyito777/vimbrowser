@@ -92,7 +92,6 @@
 
 // Per-platform #include blocks, in alphabetical order.
 
-#include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
 #include "chrome/browser/new_tab_page/chrome_colors/chrome_colors_factory.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
@@ -137,7 +136,6 @@ void RegisterVimbrowserProfileServices() {
   // ---------------------------------------------------------------------------
   // Common factory registrations (Please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
-  apps::AppServiceProxyFactory::GetInstance();
   BookmarkModelFactory::GetInstance();
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   CaptivePortalServiceFactory::GetInstance();

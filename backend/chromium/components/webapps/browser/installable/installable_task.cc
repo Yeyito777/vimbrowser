@@ -44,7 +44,6 @@ void InstallableTask::RunCallback() {
         std::move(errors_),
         page_data_->manifest_url(),
         page_data_->GetManifest(),
-        page_data_->WebPageMetadata(),
         page_data_->primary_icon_url(),
         page_data_->primary_icon(),
         page_data_->primary_icon_purpose() ==
@@ -62,10 +61,9 @@ void InstallableTask::ResetWithError(InstallableStatusCode code) {
   // Manifest is assumed to be non-null, so we create an empty one here.
   if (callback_) {
     blink::mojom::Manifest manifest;
-    mojom::WebPageMetadata metadata;
     std::move(callback_).Run(InstallableData(
         /*errors=*/{code}, /*manifest_url=*/GURL(), /*manifest=*/manifest,
-        /*metadata=*/metadata, /*primary_icon_url=*/GURL(),
+        /*primary_icon_url=*/GURL(),
         /*primary_icon=*/nullptr,
         /*has_maskable_primary_icon=*/false,
         /*screenshots=*/std::vector<Screenshot>(),
@@ -87,13 +85,6 @@ void InstallableTask::IncrementStateAndWorkOnNextTask() {
     case kCheckEligibility:
       if (params_.check_eligibility) {
         CheckEligibility();
-        return;
-      }
-      break;
-    case kFetchWebPageMetadata:
-      if (params_.fetch_metadata) {
-        fetcher_->FetchWebPageMetadata(base::BindOnce(
-            &InstallableTask::OnFetchedData, base::Unretained(this)));
         return;
       }
       break;

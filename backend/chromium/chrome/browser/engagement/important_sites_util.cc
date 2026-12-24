@@ -12,26 +12,17 @@
 #include <utility>
 
 #include "base/metrics/histogram_macros.h"
-#include "base/values.h"
-#include "build/build_config.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/webapps/installable/installable_utils.h"
-#include "chrome/common/pref_names.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/url_and_title.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/pref_registry/pref_registry_syncable.h"
-#include "components/prefs/pref_service.h"
-#include "components/prefs/scoped_user_pref_update.h"
-#include "components/site_engagement/content/site_engagement_score.h"
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "components/site_engagement/core/mojom/site_engagement_details.mojom.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 #include "third_party/blink/public/mojom/site_engagement/site_engagement.mojom.h"
 #include "url/gurl.h"
 #include "url/origin.h"
@@ -45,15 +36,6 @@ using bookmarks::BookmarkModel;
 using bookmarks::UrlAndTitle;
 using ImportantDomainInfo = ImportantSitesUtil::ImportantDomainInfo;
 using ImportantReason = ImportantSitesUtil::ImportantReason;
-
-// Note: These values are stored on both the per-site content settings
-// dictionary and the dialog preference dictionary.
-
-static const char kTimeLastIgnored[] = "TimeLastIgnored";
-static const int kSuppressionExpirationTimeDays = 30 * 5;
-
-static const char kNumTimesIgnoredName[] = "NumTimesIgnored";
-static const int kTimesIgnoredForSuppression = 3;
 
 // These are the maximum # of bookmarks we can use as signals. If the user has
 // <= kMaxBookmarks, then we just use those bookmarks. Otherwise we filter all
@@ -80,35 +62,10 @@ static const int kMaxBookmarks = 5;
         static_cast<int>(ImportantReason::REASON_BOUNDARY));                   \
   } while (0)
 
-void RecordIgnore(base::DictValue& dict) {
-  int times_ignored = dict.FindInt(kNumTimesIgnoredName).value_or(0);
-  dict.Set(kNumTimesIgnoredName, ++times_ignored);
-  dict.Set(kTimeLastIgnored, base::Time::Now().InSecondsFSinceUnixEpoch());
-}
-
-// If we should suppress the item with the given dictionary ignored record.
-bool ShouldSuppressItem(base::DictValue& dict) {
-  std::optional<double> last_ignored_time = dict.FindDouble(kTimeLastIgnored);
-  if (last_ignored_time) {
-    base::TimeDelta diff =
-        base::Time::Now() -
-        base::Time::FromSecondsSinceUnixEpoch(*last_ignored_time);
-    if (diff >= base::Days(kSuppressionExpirationTimeDays)) {
-      dict.Set(kNumTimesIgnoredName, 0);
-      dict.Remove(kTimeLastIgnored);
-      return false;
-    }
-  }
-
-  std::optional<int> times_ignored = dict.FindInt(kNumTimesIgnoredName);
-  return times_ignored && *times_ignored >= kTimesIgnoredForSuppression;
-}
-
 void MaybePopulateImportantInfoForReason(
     const GURL& origin,
     std::set<GURL>* visited_origins,
     ImportantReason reason,
-    std::optional<std::string> app_name,
     std::map<std::string, ImportantDomainInfo>* output) {
   if (!origin.is_valid() || !visited_origins->insert(origin).second)
     return;
@@ -124,7 +81,6 @@ void MaybePopulateImportantInfoForReason(
     info.registerable_domain = registerable_domain;
     info.example_origin = origin;
   }
-  info.app_name = app_name;
 }
 
 // Returns the score associated with the given reason. The order of
@@ -171,28 +127,6 @@ bool CompareDescendingImportantInfo(
   return a.second.engagement_score > b.second.engagement_score;
 }
 
-absl::flat_hash_set<std::string> GetSuppressedImportantDomains(
-    Profile* profile) {
-  HostContentSettingsMap* map =
-      HostContentSettingsMapFactory::GetForProfile(profile);
-  absl::flat_hash_set<std::string> ignoring_domains;
-  for (ContentSettingPatternSource& site :
-       map->GetSettingsForOneType(ContentSettingsType::IMPORTANT_SITE_INFO)) {
-    GURL origin(site.primary_pattern.ToString());
-    if (!origin.is_valid() || ignoring_domains.contains(origin.GetHost())) {
-      continue;
-    }
-
-    if (!site.setting_value.is_dict())
-      continue;
-
-    if (ShouldSuppressItem(site.setting_value.GetDict())) {
-      ignoring_domains.insert(origin.GetHost());
-    }
-  }
-  return ignoring_domains;
-}
-
 // Inserts origins with some engagement measure into the map, including a site
 // engagement cutoff and recent launches from home screen.
 void PopulateInfoMapWithEngagement(
@@ -210,8 +144,7 @@ void PopulateInfoMapWithEngagement(
   for (const auto& detail : engagement_details) {
     if (detail.installed_bonus > 0) {
       MaybePopulateImportantInfoForReason(detail.origin, &content_origins,
-                                          ImportantReason::HOME_SCREEN,
-                                          std::nullopt, output);
+                                          ImportantReason::HOME_SCREEN, output);
     }
 
     (*engagement_map)[detail.origin] = detail.total_score;
@@ -253,8 +186,7 @@ void PopulateInfoMapWithContentTypeAllowed(
       continue;
     GURL url(site.primary_pattern.ToString());
 
-    MaybePopulateImportantInfoForReason(url, &content_origins, reason,
-                                        std::nullopt, output);
+    MaybePopulateImportantInfoForReason(url, &content_origins, reason, output);
   }
 }
 
@@ -300,8 +232,7 @@ void PopulateInfoMapWithBookmarks(
   std::set<GURL> content_origins;
   for (const UrlAndTitle& bookmark : result_bookmarks) {
     MaybePopulateImportantInfoForReason(bookmark.url, &content_origins,
-                                        ImportantReason::BOOKMARKS,
-                                        std::nullopt, output);
+                                        ImportantReason::BOOKMARKS, output);
   }
 }
 
@@ -327,31 +258,6 @@ std::string ImportantSitesUtil::GetRegisterableDomainOrIPFromHost(
   return registerable_domain;
 }
 
-bool ImportantSitesUtil::IsDialogDisabled(Profile* profile) {
-  PrefService* service = profile->GetPrefs();
-  ScopedDictPrefUpdate update(service, prefs::kImportantSitesDialogHistory);
-
-  return ShouldSuppressItem(update.Get());
-}
-
-void ImportantSitesUtil::RegisterProfilePrefs(
-    user_prefs::PrefRegistrySyncable* registry) {
-  registry->RegisterDictionaryPref(prefs::kImportantSitesDialogHistory);
-}
-
-// static
-std::set<std::string> ImportantSitesUtil::GetInstalledRegisterableDomains(
-    Profile* profile) {
-  std::set<GURL> installed_origins = GetOriginsWithInstalledWebApps(profile);
-  std::set<std::string> registerable_domains;
-
-  for (auto& origin : installed_origins) {
-    registerable_domains.emplace(
-        ImportantSitesUtil::GetRegisterableDomainOrIP(origin));
-  }
-  return registerable_domains;
-}
-
 std::vector<ImportantDomainInfo>
 ImportantSitesUtil::GetImportantRegisterableDomains(Profile* profile,
                                                     size_t max_results) {
@@ -372,9 +278,6 @@ ImportantSitesUtil::GetImportantRegisterableDomains(Profile* profile,
 
   PopulateInfoMapWithBookmarks(profile, engagement_map, &important_info);
 
-  absl::flat_hash_set<std::string> suppressed_domains =
-      GetSuppressedImportantDomains(profile);
-
   std::vector<std::pair<std::string, ImportantDomainInfo>> items = {
       std::make_move_iterator(important_info.begin()),
       std::make_move_iterator(important_info.end())};
@@ -385,10 +288,6 @@ ImportantSitesUtil::GetImportantRegisterableDomains(Profile* profile,
   for (auto& [domain, domain_info] : items) {
     if (final_list.size() >= max_results)
       return final_list;
-    if (suppressed_domains.contains(domain)) {
-      continue;
-    }
-
     int32_t reason_bitfield = domain_info.reason_bitfield;
     final_list.push_back(std::move(domain_info));
     RECORD_UMA_FOR_IMPORTANT_REASON(
@@ -397,76 +296,6 @@ ImportantSitesUtil::GetImportantRegisterableDomains(Profile* profile,
   }
 
   return final_list;
-}
-
-void ImportantSitesUtil::RecordExcludedAndIgnoredImportantSites(
-    Profile* profile,
-    const std::vector<std::string>& excluded_sites,
-    const std::vector<int32_t>& excluded_sites_reason_bitfield,
-    const std::vector<std::string>& ignored_sites,
-    const std::vector<int32_t>& ignored_sites_reason_bitfield) {
-  // First, record the metrics for excluded and ignored sites.
-  for (int32_t reason_bitfield : excluded_sites_reason_bitfield) {
-    RECORD_UMA_FOR_IMPORTANT_REASON(
-        "Storage.ImportantSites.CBDChosenReason",
-        "Storage.ImportantSites.CBDChosenReasonCount", reason_bitfield);
-  }
-  for (int32_t reason_bitfield : ignored_sites_reason_bitfield) {
-    RECORD_UMA_FOR_IMPORTANT_REASON(
-        "Storage.ImportantSites.CBDIgnoredReason",
-        "Storage.ImportantSites.CBDIgnoredReasonCount", reason_bitfield);
-  }
-
-  HostContentSettingsMap* map =
-      HostContentSettingsMapFactory::GetForProfile(profile);
-
-  // We use the ignored sites to update our ignore counter only if the user
-  // chose to exclude a site.
-  if (!excluded_sites.empty()) {
-    for (const std::string& ignored_site : ignored_sites) {
-      GURL origin("http://" + ignored_site);
-      base::Value dict = map->GetWebsiteSetting(
-          origin, origin, ContentSettingsType::IMPORTANT_SITE_INFO);
-
-      if (!dict.is_dict())
-        dict = base::Value(base::Value::Type::DICT);
-
-      RecordIgnore(dict.GetDict());
-
-      map->SetWebsiteSettingDefaultScope(
-          origin, origin, ContentSettingsType::IMPORTANT_SITE_INFO,
-          std::move(dict));
-    }
-  } else {
-    // Record that the user did not interact with the dialog.
-    PrefService* service = profile->GetPrefs();
-    ScopedDictPrefUpdate update(service, prefs::kImportantSitesDialogHistory);
-    RecordIgnore(update.Get());
-  }
-
-  // We clear our ignore counter for sites that the user chose.
-  for (const std::string& excluded_site : excluded_sites) {
-    GURL origin("http://" + excluded_site);
-    base::DictValue dict;
-    dict.Set(kNumTimesIgnoredName, 0);
-    dict.Remove(kTimeLastIgnored);
-    map->SetWebsiteSettingDefaultScope(origin, origin,
-                                       ContentSettingsType::IMPORTANT_SITE_INFO,
-                                       base::Value(std::move(dict)));
-  }
-}
-
-void ImportantSitesUtil::MarkOriginAsImportantForTesting(Profile* profile,
-                                                         const GURL& origin) {
-  SiteEngagementScore::SetParamValuesForTesting();
-  // First get data from site engagement.
-  SiteEngagementService* site_engagement_service =
-      SiteEngagementService::Get(profile);
-  site_engagement_service->ResetBaseScoreForURL(
-      origin, SiteEngagementScore::GetMediumEngagementBoundary());
-  double score = site_engagement_service->GetScore(origin);
-  DCHECK(SiteEngagementService::IsEngagementAtLeast(
-      score, blink::mojom::EngagementLevel::MEDIUM));
 }
 
 }  // namespace site_engagement

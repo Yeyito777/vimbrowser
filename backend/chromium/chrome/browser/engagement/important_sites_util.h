@@ -5,21 +5,13 @@
 #ifndef CHROME_BROWSER_ENGAGEMENT_IMPORTANT_SITES_UTIL_H_
 #define CHROME_BROWSER_ENGAGEMENT_IMPORTANT_SITES_UTIL_H_
 
-#include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "build/build_config.h"
-#include "components/browsing_data/core/browsing_data_utils.h"
 #include "url/gurl.h"
 
 class Profile;
-
-namespace user_prefs {
-class PrefRegistrySyncable;
-}
 
 namespace site_engagement {
 
@@ -27,12 +19,6 @@ namespace site_engagement {
 // All methods should be used on the UI thread.
 class ImportantSitesUtil {
  public:
-#if BUILDFLAG(IS_ANDROID)
-  static const int kMaxImportantSites = 5;
-#else
-  static const int kMaxImportantSites = 10;
-#endif
-
   struct ImportantDomainInfo {
     ImportantDomainInfo();
     ~ImportantDomainInfo();
@@ -44,8 +30,6 @@ class ImportantSitesUtil {
     GURL example_origin;
     double engagement_score = 0;
     int32_t reason_bitfield = 0;
-    // Only set if the domain belongs to an installed app.
-    std::optional<std::string> app_name;
   };
 
   // Do not change the values here, as they are used for UMA histograms.
@@ -66,10 +50,6 @@ class ImportantSitesUtil {
 
   static std::string GetRegisterableDomainOrIPFromHost(std::string_view host);
 
-  static bool IsDialogDisabled(Profile* profile);
-
-  static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
-
   // This returns the top |<=max_results| important registrable domains. This
   // uses site engagement and notifications to generate the list. |max_results|
   // is assumed to be small.
@@ -79,27 +59,6 @@ class ImportantSitesUtil {
   static std::vector<ImportantDomainInfo> GetImportantRegisterableDomains(
       Profile* profile,
       size_t max_results);
-
-  static std::set<std::string> GetInstalledRegisterableDomains(
-      Profile* profile);
-
-  // Record the sites that the user explicitly chose to exclude from clearing
-  // (in the Clear Browsing Dialog) and the sites they ignored. This records
-  // metrics for excluded and ignored sites and suppresses any 'ignored' sites
-  // from appearing in our important sites list if they were ignored 3 times in
-  // a row.
-  static void RecordExcludedAndIgnoredImportantSites(
-      Profile* profile,
-      const std::vector<std::string>& excluded_sites,
-      const std::vector<int32_t>& excluded_sites_reason_bitfield,
-      const std::vector<std::string>& ignored_sites,
-      const std::vector<int32_t>& ignored_sites_reason_bitfield);
-
-  // This marks the given origin as important for testing. Note: This changes
-  // the score requirements for the Site Engagement Service, so ONLY call for
-  // testing.
-  static void MarkOriginAsImportantForTesting(Profile* profile,
-                                              const GURL& origin);
 };
 
 }  // namespace site_engagement

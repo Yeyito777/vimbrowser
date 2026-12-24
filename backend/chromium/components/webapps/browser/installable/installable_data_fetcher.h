@@ -10,8 +10,6 @@
 #include "components/webapps/browser/installable/installable_icon_fetcher.h"
 #include "components/webapps/browser/installable/installable_logging.h"
 #include "components/webapps/browser/installable/installable_page_data.h"
-#include "components/webapps/common/web_page_metadata.mojom.h"
-#include "components/webapps/common/web_page_metadata_agent.mojom.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom.h"
 #include "url/gurl.h"
@@ -35,7 +33,6 @@ class InstallableDataFetcher {
   ~InstallableDataFetcher();
 
   void FetchManifest(FetcherCallback finish_callback);
-  void FetchWebPageMetadata(FetcherCallback finish_callback);
   void CheckAndFetchBestPrimaryIcon(FetcherCallback finish_callback,
                                     bool prefer_maskable,
                                     bool fetch_favicon);
@@ -46,11 +43,6 @@ class InstallableDataFetcher {
                         blink::mojom::ManifestRequestResult result,
                         const GURL& manifest_url,
                         blink::mojom::ManifestPtr manifest);
-
-  void OnDidGetWebPageMetadata(
-      mojo::AssociatedRemote<mojom::WebPageMetadataAgent> metadata_agent,
-      FetcherCallback finish_callback,
-      mojom::WebPageMetadataPtr web_page_metadata);
 
   void OnScreenshotFetched(GURL screenshot_url, const SkBitmap& bitmap);
 

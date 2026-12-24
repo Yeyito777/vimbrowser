@@ -39,7 +39,6 @@ source_set("system") {
       "system_media_capture_permissions_mac.mm",
       "system_permission_settings_mac.cc",
     ]
-    deps += [ "//chrome//browser/web_applications" ]
   } else {
     sources += [ "system_permission_settings_default.cc" ]
   }

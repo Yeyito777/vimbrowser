@@ -68,12 +68,11 @@ class InstallableTask {
   enum State {
     kInactive = 0,
     kCheckEligibility = 1,
-    kFetchWebPageMetadata = 2,
-    kFetchManifest = 3,
-    kCheckInstallability = 4,
-    kFetchPrimaryIcon = 5,
-    kFetchScreenshots = 6,
-    kComplete = 7,
+    kFetchManifest = 2,
+    kCheckInstallability = 3,
+    kFetchPrimaryIcon = 4,
+    kFetchScreenshots = 5,
+    kComplete = 6,
     kMaxState
   };
   // The current running evaluation state. The order of the |State| enum above

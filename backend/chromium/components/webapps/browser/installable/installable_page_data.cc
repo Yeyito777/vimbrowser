@@ -14,11 +14,6 @@ using IconPurpose = blink::mojom::ManifestImageResource_Purpose;
 InstallablePageData::ManifestProperty::ManifestProperty() = default;
 InstallablePageData::ManifestProperty::~ManifestProperty() = default;
 
-InstallablePageData::WebPageMetadataProperty::WebPageMetadataProperty() =
-    default;
-InstallablePageData::WebPageMetadataProperty::~WebPageMetadataProperty() =
-    default;
-
 InstallablePageData::IconProperty::IconProperty() = default;
 InstallablePageData::IconProperty::~IconProperty() = default;
 
@@ -29,14 +24,12 @@ InstallablePageData::IconProperty& InstallablePageData::IconProperty::operator=(
 
 InstallablePageData::InstallablePageData()
     : manifest_(std::make_unique<ManifestProperty>()),
-      web_page_metadata_(std::make_unique<WebPageMetadataProperty>()),
       primary_icon_(std::make_unique<IconProperty>()) {}
 
 InstallablePageData::~InstallablePageData() = default;
 
 void InstallablePageData::Reset() {
   manifest_ = std::make_unique<ManifestProperty>();
-  web_page_metadata_ = std::make_unique<WebPageMetadataProperty>();
   primary_icon_ = std::make_unique<IconProperty>();
   screenshots_.clear();
   is_screenshots_fetch_complete_ = false;
@@ -50,13 +43,6 @@ void InstallablePageData::OnManifestFetched(blink::mojom::ManifestPtr manifest,
   manifest_->url = manifest_url;
   manifest_->error = error_code;
   manifest_->fetched = true;
-}
-
-void InstallablePageData::OnPageMetadataFetched(
-    mojom::WebPageMetadataPtr web_page_metadata) {
-  CHECK(!web_page_metadata_->fetched);
-  web_page_metadata_->metadata = std::move(web_page_metadata);
-  web_page_metadata_->fetched = true;
 }
 
 void InstallablePageData::OnPrimaryIconFetched(const GURL& icon_url,
@@ -85,11 +71,6 @@ void InstallablePageData::OnScreenshotsDownloaded(
 const blink::mojom::Manifest& InstallablePageData::GetManifest() const {
   DCHECK(manifest_->manifest);
   return *manifest_->manifest;
-}
-
-const mojom::WebPageMetadata& InstallablePageData::WebPageMetadata() const {
-  DCHECK(web_page_metadata_->metadata);
-  return *web_page_metadata_->metadata;
 }
 
 }  // namespace webapps

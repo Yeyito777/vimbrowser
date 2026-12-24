@@ -119,12 +119,6 @@
 
 
 
-#include "chrome/browser/web_applications/web_app.h"
-#include "chrome/browser/web_applications/web_app_command_scheduler.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_registrar.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
-#include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/storage_partition_config.h"
 
 
@@ -822,20 +816,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
             TracingDataType::kNetworkErrorLogging));
   }
 
-//////////////////////////////////////////////////////////////////////////////
-// DATA_TYPE_WEB_APP_DATA
-
-//////////////////////////////////////////////////////////////////////////////
-// Remove web app history.
-  if (remove_mask & constants::DATA_TYPE_HISTORY &&
-      web_app::AreWebAppsEnabled(profile_)) {
-    auto* web_app_provider =
-        web_app::WebAppProvider::GetForLocalAppsUnchecked(profile_);
-    web_app_provider->scheduler().ClearWebAppBrowsingData(
-        delete_begin, delete_end,
-        CreateTaskCompletionClosure(TracingDataType::kWebAppHistory));
-  }
-
   //////////////////////////////////////////////////////////////////////////////
   // Remove external protocol data.
   if (remove_mask & constants::DATA_TYPE_EXTERNAL_PROTOCOL_DATA &&
@@ -865,55 +845,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
           (constants::DATA_TYPE_SITE_DATA | constants::DATA_TYPE_HISTORY) &&
       filter_builder->MatchesMostOriginsAndDomains()) {
     login_detection::prefs::RemoveLoginDetectionData(prefs);
-  }
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Isolated Web Apps.
-  // If no StoragePartition was specified in the filter, make additional
-  // BrowsingDataRemover::Remove* calls for each StoragePartition of Isolated
-  // Web Apps (IWA) that match the filter.
-  //
-  // The data types specified in `remove_mask` will be removed from the primary
-  // StoragePartition of an IWA, and all Controlled Frame StoragePartitions if
-  // DATA_TYPE_CONTROLLED_FRAME is specified in `remove_mask`.
-  if (!filter_builder->GetStoragePartitionConfig().has_value() &&
-      content::AreIsolatedWebAppsEnabled(profile_)) {
-    const web_app::WebAppRegistrar& web_app_registrar =
-        web_app::WebAppProvider::GetForLocalAppsUnchecked(profile_)
-            ->registrar_unsafe();
-    for (const web_app::WebApp& web_app :
-         web_app_registrar.GetAppsIncludingStubs()) {
-      if (!filter.Run(web_app.scope())) {
-        continue;
-      }
-      std::vector<content::StoragePartitionConfig> partitions =
-          web_app_registrar.GetIsolatedWebAppStoragePartitionConfigs(
-              web_app.app_id());
-      for (const content::StoragePartitionConfig& partition : partitions) {
-        // Only delete data types that live on a StoragePartition.
-        uint64_t iwa_remove_mask =
-            content::BrowsingDataRemover::DATA_TYPE_ON_STORAGE_PARTITION &
-            remove_mask;
-
-        // COOKIES are a domain-scoped datatype. ISOLATED_WEB_APP_COOKIES are
-        // attributed to the Isolated Web App's origin, so we're tracking them
-        // as a separate origin-scoped datatype. A deletion request for an
-        // app's ISOLATED_WEB_APP_COOKIES is implemented as a deletion request
-        // for COOKIES for all domains on the app's StoragePartition.
-        if (remove_mask & constants::DATA_TYPE_ISOLATED_WEB_APP_COOKIES) {
-          iwa_remove_mask |= content::BrowsingDataRemover::DATA_TYPE_COOKIES;
-        }
-
-        // We can't wait for the `RemoveWithFilter` call to finish because
-        // BrowsingDataRemover doesn't support nested Remove calls.
-        auto iwa_filter_builder = content::BrowsingDataFilterBuilder::Create(
-            content::BrowsingDataFilterBuilder::Mode::kPreserve);
-        iwa_filter_builder->SetStoragePartitionConfig(partition);
-        profile_->GetBrowsingDataRemover()->RemoveWithFilter(
-            delete_begin, delete_end, iwa_remove_mask, origin_type_mask,
-            std::move(iwa_filter_builder));
-      }
-    }
   }
 
   //////////////////////////////////////////////////////////////////////////////
@@ -1064,8 +995,6 @@ const char* ChromeBrowsingDataRemoverDelegate::GetHistogramSuffix(
       return "FaviconCacheExpiration";
     case TracingDataType::kSecurePaymentConfirmationCredentials:
       return "SecurePaymentConfirmationCredentials";
-    case TracingDataType::kWebAppHistory:
-      return "WebAppHistory";
     case TracingDataType::kWebAuthnCredentials:
       return "WebAuthnCredentials";
     case TracingDataType::kWebrtcVideoPerfHistory:

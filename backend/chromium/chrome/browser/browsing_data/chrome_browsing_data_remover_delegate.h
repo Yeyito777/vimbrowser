@@ -122,7 +122,7 @@ class ChromeBrowsingDataRemoverDelegate
     // kAccountCompromisedCredentials = 39, deprecated
     kFaviconCacheExpiration = 40,
     kSecurePaymentConfirmationCredentials = 41,
-    kWebAppHistory = 42,
+    // kWebAppHistory = 42, deprecated
     kWebAuthnCredentials = 43,
     kWebrtcVideoPerfHistory = 44,
     kMediaDeviceSalts = 45,

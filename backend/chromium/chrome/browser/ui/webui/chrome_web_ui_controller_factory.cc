@@ -49,15 +49,8 @@
 
 #include "base/memory/ref_counted_memory.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/types/expected_macros.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"
-#include "chrome/browser/web_applications/web_app_icon_manager.h"
-#include "chrome/browser/web_applications/web_app_install_info.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
 #include "media/base/media_switches.h"
-#include "ui/gfx/codec/png_codec.h"
-#include "ui/gfx/image/image_skia_rep.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 #include "chrome/browser/devtools/devtools_ui_bindings.h"
@@ -107,64 +100,6 @@ WebUIFactoryFunction GetWebUIFactoryFunction(Profile* profile,
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 }
 
-// Reads favicons for the IWA represented by `page_url` in all available sizes
-// from the disk.
-// `callback` is always run asynchronously for consistency with how extensions
-// favicons are read.
-void ReadIsolatedWebAppFaviconsFromDisk(
-    Profile* profile,
-    const GURL& page_url,
-    favicon_base::FaviconResultsCallback callback) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  auto callback_async = base::BindOnce(
-      [](favicon_base::FaviconResultsCallback callback,
-         std::vector<favicon_base::FaviconRawBitmapResult>
-             favicon_bitmap_results) {
-        base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-            FROM_HERE, base::BindOnce(std::move(callback),
-                                      std::move(favicon_bitmap_results)));
-      },
-      std::move(callback));
-
-  auto* web_app_provider = web_app::WebAppProvider::GetForWebApps(profile);
-  if (!web_app_provider) {
-    std::move(callback_async).Run(/*favicon_bitmap_results=*/{});
-    return;
-  }
-
-  ASSIGN_OR_RETURN(
-      auto url_info, web_app::IsolatedWebAppUrlInfo::Create(page_url),
-      [&](auto) {
-        std::move(callback_async).Run(/*favicon_bitmap_results=*/{});
-      });
-
-  web_app_provider->icon_manager().ReadFavicons(
-      url_info.app_id(), /*purpose=*/web_app::IconPurpose::ANY,
-      base::BindOnce([](gfx::ImageSkia image_skia) {
-        std::vector<favicon_base::FaviconRawBitmapResult>
-            favicon_bitmap_results;
-
-        for (const gfx::ImageSkiaRep& image_rep : image_skia.image_reps()) {
-          if (std::optional<std::vector<uint8_t>> data =
-                  gfx::PNGCodec::EncodeBGRASkBitmap(
-                      image_rep.GetBitmap(), /*discard_transparency=*/false)) {
-            favicon_base::FaviconRawBitmapResult bitmap_result;
-            bitmap_result.bitmap_data =
-                base::MakeRefCounted<base::RefCountedBytes>(std::move(*data));
-            bitmap_result.pixel_size =
-                gfx::Size(image_rep.pixel_width(), image_rep.pixel_height());
-            // Leave |bitmap_result|'s icon URL as the default of GURL().
-            bitmap_result.icon_type = favicon_base::IconType::kFavicon;
-
-            favicon_bitmap_results.push_back(std::move(bitmap_result));
-          }
-        }
-
-        return favicon_bitmap_results;
-      }).Then(std::move(callback_async)));
-}
-
 }  // namespace
 
 WebUI::TypeID ChromeWebUIControllerFactory::GetWebUIType(
@@ -201,7 +136,12 @@ void ChromeWebUIControllerFactory::GetFaviconForURL(
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
   if (page_url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    ReadIsolatedWebAppFaviconsFromDisk(profile, page_url, std::move(callback));
+    // There are no isolated web apps, so there is no icon either. The answer
+    // is asynchronous, as for any other page.
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(std::move(callback),
+                       std::vector<favicon_base::FaviconRawBitmapResult>()));
     return;
   }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||

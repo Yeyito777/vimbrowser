@@ -7,15 +7,8 @@
 
 #include <string>
 
-#include "base/files/file_path.h"
 #include "base/functional/callback.h"
 #include "base/memory/ref_counted.h"
-#include "build/build_config.h"
-#include "url/gurl.h"
-
-namespace base {
-class CommandLine;
-}
 
 namespace shell_integration {
 
@@ -62,29 +55,6 @@ DefaultWebClientSetPermission GetDefaultBrowserSetPermission();
 // application for specific schemes outside of the default browser.
 DefaultWebClientSetPermission GetDefaultSchemeClientSetPermission();
 
-// Returns true if the running browser can be set as the default browser,
-// whether user interaction is needed or not. Use
-// GetDefaultWebClientSetPermission() if this distinction is important.
-bool CanSetAsDefaultBrowser();
-
-// Returns a string representing the application to be launched given the
-// scheme of the requested url. This string may be a name or a path, but
-// neither is guaranteed and it should only be used as a display string.
-// Returns an empty string on failure.
-std::u16string GetApplicationNameForScheme(const GURL& url);
-
-
-#if BUILDFLAG(IS_MAC)
-// Returns a vector which containing all the application paths that can be used
-// to launch the requested URL.
-// Returns an empty vector if no application is found.
-std::vector<base::FilePath> GetAllApplicationPathsForURL(const GURL& url);
-
-// Returns true if the application at `path` can be used to launch the given
-// `url`.
-bool CanApplicationHandleURL(const base::FilePath& app_path, const GURL& url);
-#endif
-
 // Chrome's default web client state as a browser as a scheme client. If the
 // current install mode is not default, the brand's other modes are
 // checked. This allows callers to take specific action in case the current mode
@@ -109,79 +79,14 @@ enum DefaultWebClientState {
 // to open HTML files in a text editor and FTP links with an FTP client.)
 DefaultWebClientState GetDefaultBrowser();
 
-// Returns true if Firefox is likely to be the default browser for the current
-// user. This method is very fast so it can be invoked in the UI thread.
-bool IsFirefoxDefaultBrowser();
-
-
 // Attempt to determine if this instance of Chrome is the default client
 // application for the given scheme and return the appropriate state.
 DefaultWebClientState IsDefaultClientForScheme(const std::string& scheme);
-
-
-#if BUILDFLAG(IS_MAC)
-// Returns a `DefaultWebClientState` indicating whether this instance of Chrome
-// is the default app for `type`. `type` must be a UTType identifier,
-// e.g., "com.adobe.pdf".
-DefaultWebClientState IsDefaultHandlerForUTType(const std::string& type);
-
-// Sets Chrome as the default app for `type` (only for the current user). `type`
-// must be a UTType identifier, e.g., "com.adobe.pdf".
-bool SetAsDefaultHandlerForUTType(const std::string& type);
-#endif  // BUILDFLAG(IS_MAC)
-
-// Is the current instance of Chrome running in App mode.
-bool IsRunningInAppMode();
-
-// Set up command line arguments for launching a URL or an app.
-// The new command line reuses the current process's user data directory (and
-// login profile, for ChromeOS).
-// If |extension_app_id| is non-empty, the arguments use kAppId=<id>.
-// Otherwise, kApp=<url> is used.
-base::CommandLine CommandLineArgsForLauncher(
-    const GURL& url,
-    const std::string& extension_app_id,
-    const base::FilePath& profile_path,
-    const std::string& run_on_os_login_mode);
-
-// Set up command line arguments for launching chrome at the given url using the
-// given profile. All arguments must be non-empty and valid.
-base::CommandLine CommandLineArgsForUrlShortcut(
-    const base::FilePath& chrome_exe_program,
-    const base::FilePath& profile_path,
-    const GURL& url);
-
-// Append command line arguments for launching a new chrome.exe process
-// based on the current process.
-// The new command line reuses the current process's user data directory and
-// profile.
-void AppendProfileArgs(const base::FilePath& profile_path,
-                       base::CommandLine* command_line);
-
-// Gets the name of the Chrome Apps menu folder in which to place app
-// shortcuts. This is needed for Mac and Linux.
-std::u16string GetAppShortcutsSubdirName();
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-// Returns the URL scheme for google-chrome:// URLs.
-// This varies based on channel, branding, and platform to ensure that
-// different installations do not collide. For example:
-// - "google-chrome" for Google Chrome stable
-// - "chromium" for Chromium
-// - returns an empty string "" for all non-stable side-by-side installs.
-std::string GetDirectLaunchUrlScheme();
-#endif
 
 // The type of callback used to communicate processing state to consumers of
 // DefaultBrowserWorker and DefaultSchemeClientWorker.
 using DefaultWebClientWorkerCallback =
     base::OnceCallback<void(DefaultWebClientState)>;
-
-// The type of callback used to communicate processing state to consumers of
-// DefaultBrowserWorker and DefaultSchemeClientWorker.
-using DefaultSchemeHandlerWorkerCallback =
-    base::OnceCallback<void(DefaultWebClientState, const std::u16string&)>;
 
 //  Helper objects that handle checking if Chrome is the default browser
 //  or application for a url scheme on Windows and Linux, and also setting
@@ -269,8 +174,6 @@ class DefaultBrowserWorker : public DefaultWebClientWorker {
   DefaultBrowserWorker(const DefaultBrowserWorker&) = delete;
   DefaultBrowserWorker& operator=(const DefaultBrowserWorker&) = delete;
 
-  static void DisableSetAsDefaultForTesting();
-
  protected:
   ~DefaultBrowserWorker() override;
 
@@ -280,8 +183,6 @@ class DefaultBrowserWorker : public DefaultWebClientWorker {
 
   // Set Chrome as the default browser.
   void SetAsDefaultImpl(base::OnceClosure on_finished_callback) override;
-
-  static bool g_disable_set_as_default_for_testing;
 };
 
 // Worker for checking and setting the default client application
@@ -291,51 +192,24 @@ class DefaultBrowserWorker : public DefaultWebClientWorker {
 class DefaultSchemeClientWorker : public DefaultWebClientWorker {
  public:
   explicit DefaultSchemeClientWorker(const std::string& scheme);
-  explicit DefaultSchemeClientWorker(const GURL& url);
 
   DefaultSchemeClientWorker(const DefaultSchemeClientWorker&) = delete;
   DefaultSchemeClientWorker& operator=(const DefaultSchemeClientWorker&) =
       delete;
 
-  // Checks to see if Chrome is the default application for the |url_|.
-  // The provided callback will be run to communicate the default state to the
-  // caller, and also return the name of the default client if available.
-  void StartCheckIsDefaultAndGetDefaultClientName(
-      DefaultSchemeHandlerWorkerCallback callback);
-
-
   const std::string& scheme() const { return scheme_; }
-  const GURL& url() const { return url_; }
 
  protected:
   ~DefaultSchemeClientWorker() override;
 
-  // Communicates the result via |callback|.
-  void OnCheckIsDefaultAndGetDefaultClientValueComplete(
-      DefaultWebClientState state,
-      std::u16string client_value,
-      DefaultSchemeHandlerWorkerCallback callback);
-
  private:
-  // Checks whether Chrome is the default client for |url_|. This also returns
-  // the default client name if available.
-  void CheckIsDefaultAndGetDefaultClientName(
-      DefaultSchemeHandlerWorkerCallback callback);
-
-
   // Check if Chrome is the default handler for this scheme.
   DefaultWebClientState CheckIsDefaultImpl() override;
-
-  // Gets the default client name for |scheme_|. Always called on a blocking
-  // sequence.
-  virtual std::u16string GetDefaultClientNameImpl();
-
 
   // Set Chrome as the default handler for this scheme.
   void SetAsDefaultImpl(base::OnceClosure on_finished_callback) override;
 
   const std::string scheme_;
-  const GURL url_;
 };
 
 namespace internal {

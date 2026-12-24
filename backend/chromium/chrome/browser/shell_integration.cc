@@ -6,34 +6,16 @@
 
 #include <utility>
 
-#include "base/command_line.h"
-#include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/i18n/file_util_icu.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/string_util.h"
+#include "base/metrics/histogram.h"
+#include "base/notreached.h"
 #include "base/strings/stringprintf.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/task/lazy_thread_pool_task_runner.h"
-#include "base/task/single_thread_task_runner_thread_mode.h"
 #include "base/task/task_traits.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "build/branding_buildflags.h"
-#include "build/build_config.h"
-#include "chrome/browser/policy/policy_path_parser.h"
-#include "chrome/common/chrome_paths.h"
-#include "chrome/common/chrome_switches.h"
-#include "components/prefs/pref_service.h"
-#include "components/version_info/version_info.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/common/content_switches.h"
-
-
-
-#include "chrome/common/channel_info.h"
-#include "chrome/grit/branded_strings.h"
-#include "ui/base/l10n/l10n_util.h"
 
 using content::BrowserThread;
 
@@ -87,94 +69,6 @@ DefaultWebClientSetPermission GetDefaultBrowserSetPermission() {
 DefaultWebClientSetPermission GetDefaultSchemeClientSetPermission() {
   return GetDefaultWebClientSetPermission(
       internal::WebClientSetMethod::kDefaultSchemeHandler);
-}
-
-bool CanSetAsDefaultBrowser() {
-  return GetDefaultBrowserSetPermission() != SET_DEFAULT_NOT_ALLOWED;
-}
-
-base::CommandLine CommandLineArgsForLauncher(
-    const GURL& url,
-    const std::string& extension_app_id,
-    const base::FilePath& profile_path,
-    const std::string& run_on_os_login_mode) {
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::MAY_BLOCK);
-  base::CommandLine new_cmd_line(base::CommandLine::NO_PROGRAM);
-
-  AppendProfileArgs(
-      extension_app_id.empty() ? base::FilePath() : profile_path,
-      &new_cmd_line);
-
-  // If |extension_app_id| is present, we use the kAppId switch rather than
-  // the kApp switch (the launch url will be read from the extension app
-  // during launch.
-  if (!extension_app_id.empty()) {
-    new_cmd_line.AppendSwitchASCII(switches::kAppId, extension_app_id);
-    // Add --enable-automation switch to support app launches against a browser
-    // process already running with --enable-automation. If not present, app
-    // launches will fail as process hand-off is prohibited in automation mode.
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            switches::kEnableAutomation)) {
-      new_cmd_line.AppendSwitch(switches::kEnableAutomation);
-    }
-  } else {
-    // Use '--app=url' instead of just 'url' to launch the browser with minimal
-    // chrome.
-    // Note: Do not change this flag!  Old Gears shortcuts will break if you do!
-    new_cmd_line.AppendSwitchASCII(switches::kApp, url.spec());
-  }
-
-  if (!run_on_os_login_mode.empty()) {
-    new_cmd_line.AppendSwitchASCII(switches::kAppRunOnOsLoginMode,
-                                   run_on_os_login_mode);
-  }
-
-  return new_cmd_line;
-}
-
-base::CommandLine CommandLineArgsForUrlShortcut(
-    const base::FilePath& chrome_exe_program,
-    const base::FilePath& profile_path,
-    const GURL& url) {
-  CHECK(!chrome_exe_program.empty());
-  CHECK(!profile_path.empty());
-  CHECK(url.is_valid());
-  base::CommandLine new_cmd_line(chrome_exe_program);
-  AppendProfileArgs(profile_path, &new_cmd_line);
-  new_cmd_line.AppendSwitch(switches::kIgnoreProfileDirectoryIfNotExists);
-  new_cmd_line.AppendArg(url.spec());
-
-  return new_cmd_line;
-}
-
-void AppendProfileArgs(const base::FilePath& profile_path,
-                       base::CommandLine* command_line) {
-  DCHECK(command_line);
-  const base::CommandLine& cmd_line = *base::CommandLine::ForCurrentProcess();
-
-  // Use the same UserDataDir for new launches that we currently have set.
-  base::FilePath user_data_dir =
-      cmd_line.GetSwitchValuePath(switches::kUserDataDir);
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  policy::path_parser::CheckUserDataDirPolicy(&user_data_dir);
-#endif
-  if (!user_data_dir.empty()) {
-    // Make sure user_data_dir is an absolute path.
-    user_data_dir = base::MakeAbsoluteFilePath(user_data_dir);
-    if (!user_data_dir.empty() && base::PathExists(user_data_dir))
-      command_line->AppendSwitchPath(switches::kUserDataDir, user_data_dir);
-  }
-
-  if (!profile_path.empty())
-    command_line->AppendSwitchPath(switches::kProfileDirectory,
-                                   profile_path.BaseName());
-}
-
-std::u16string GetAppShortcutsSubdirName() {
-  if (chrome::GetChannel() == version_info::Channel::CANARY)
-    return l10n_util::GetStringUTF16(IDS_APP_SHORTCUTS_SUBDIR_NAME_CANARY);
-  return l10n_util::GetStringUTF16(IDS_APP_SHORTCUTS_SUBDIR_NAME);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -262,32 +156,22 @@ DefaultBrowserWorker::DefaultBrowserWorker()
 
 DefaultBrowserWorker::~DefaultBrowserWorker() = default;
 
-// static
-bool DefaultBrowserWorker::g_disable_set_as_default_for_testing = false;
-
-// static
-void DefaultBrowserWorker::DisableSetAsDefaultForTesting() {
-  g_disable_set_as_default_for_testing = true;
-}
-
 DefaultWebClientState DefaultBrowserWorker::CheckIsDefaultImpl() {
   return GetDefaultBrowser();
 }
 
 void DefaultBrowserWorker::SetAsDefaultImpl(
     base::OnceClosure on_finished_callback) {
-  if (!g_disable_set_as_default_for_testing) {
-    switch (GetDefaultBrowserSetPermission()) {
-      case SET_DEFAULT_NOT_ALLOWED:
-        // This is a no-op on channels where set-default is not allowed, but not
-        // an error.
-        break;
-      case SET_DEFAULT_UNATTENDED:
-        SetAsDefaultBrowser();
-        break;
-      case SET_DEFAULT_INTERACTIVE:
-        break;
-    }
+  switch (GetDefaultBrowserSetPermission()) {
+    case SET_DEFAULT_NOT_ALLOWED:
+      // This is a no-op on channels where set-default is not allowed, but not
+      // an error.
+      break;
+    case SET_DEFAULT_UNATTENDED:
+      SetAsDefaultBrowser();
+      break;
+    case SET_DEFAULT_INTERACTIVE:
+      break;
   }
   std::move(on_finished_callback).Run();
 }
@@ -299,65 +183,17 @@ void DefaultBrowserWorker::SetAsDefaultImpl(
 DefaultSchemeClientWorker::DefaultSchemeClientWorker(const std::string& scheme)
     : DefaultWebClientWorker("DefaultSchemeClient"), scheme_(scheme) {}
 
-DefaultSchemeClientWorker::DefaultSchemeClientWorker(const GURL& url)
-    : DefaultWebClientWorker("DefaultSchemeClient"),
-      scheme_(url.GetScheme()),
-      url_(url) {}
-
-void DefaultSchemeClientWorker::StartCheckIsDefaultAndGetDefaultClientName(
-    DefaultSchemeHandlerWorkerCallback callback) {
-  g_sequenced_task_runner.Get()->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &DefaultSchemeClientWorker::CheckIsDefaultAndGetDefaultClientName,
-          this, std::move(callback)));
-}
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // DefaultSchemeClientWorker, protected:
 
 DefaultSchemeClientWorker::~DefaultSchemeClientWorker() = default;
 
-void DefaultSchemeClientWorker::
-    OnCheckIsDefaultAndGetDefaultClientValueComplete(
-        DefaultWebClientState state,
-        std::u16string client_value,
-        DefaultSchemeHandlerWorkerCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!callback.is_null() && IsValidDefaultWebClientState(state)) {
-    std::move(callback).Run(state, client_value);
-  }
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 // DefaultSchemeClientWorker, private:
-
-void DefaultSchemeClientWorker::CheckIsDefaultAndGetDefaultClientName(
-    DefaultSchemeHandlerWorkerCallback callback) {
-  DCHECK(!url_.is_empty());
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::MAY_BLOCK);
-
-  DefaultWebClientState state = CheckIsDefaultImpl();
-  std::u16string program_name = GetDefaultClientNameImpl();
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(&DefaultSchemeClientWorker::
-                         OnCheckIsDefaultAndGetDefaultClientValueComplete,
-                     this, state, program_name, std::move(callback)));
-}
-
 
 DefaultWebClientState DefaultSchemeClientWorker::CheckIsDefaultImpl() {
   return IsDefaultClientForScheme(scheme_);
 }
-
-std::u16string DefaultSchemeClientWorker::GetDefaultClientNameImpl() {
-  return GetApplicationNameForScheme(url_);
-}
-
 
 void DefaultSchemeClientWorker::SetAsDefaultImpl(
     base::OnceClosure on_finished_callback) {

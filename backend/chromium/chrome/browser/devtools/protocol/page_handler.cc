@@ -9,7 +9,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
-#include "chrome/browser/web_applications/web_app_helpers.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "third_party/blink/public/common/manifest/manifest_util.h"
 #include "ui/gfx/image/image.h"
@@ -286,9 +285,9 @@ void PageHandler::OnDidGetManifest(std::unique_ptr<GetAppIdCallback> callback,
   if (data.manifest->id.is_valid()) {
     CHECK(data.manifest->start_url.is_valid());
     current_app_id_str = data.manifest->id.spec();
+    // The id a page without one would get: its start URL without the fragment.
     recommended_manifest_id_path_only =
-        web_app::GenerateManifestIdFromStartUrlOnly(data.manifest->start_url)
-            .PathForRequest();
+        data.manifest->start_url.PathForRequest();
   } else {
     CHECK(!data.manifest->start_url.is_valid());
   }

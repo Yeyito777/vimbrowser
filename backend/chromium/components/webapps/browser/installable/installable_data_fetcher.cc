@@ -56,37 +56,6 @@ void InstallableDataFetcher::OnDidGetManifest(
   std::move(finish_callback).Run(error);
 }
 
-void InstallableDataFetcher::FetchWebPageMetadata(
-    FetcherCallback finish_callback) {
-  if (page_data_->web_page_metadata_fetched()) {
-    // Stop and run the callback if metadata is already fetched.
-    std::move(finish_callback).Run(InstallableStatusCode::NO_ERROR_DETECTED);
-    return;
-  }
-
-  // Send a message to the renderer to retrieve information about the page.
-  mojo::AssociatedRemote<mojom::WebPageMetadataAgent> metadata_agent;
-  web_contents()
-      ->GetPrimaryMainFrame()
-      ->GetRemoteAssociatedInterfaces()
-      ->GetInterface(&metadata_agent);
-  // Bind the InterfacePtr into the callback so that it's kept alive until
-  // there's either a connection error or a response.
-  auto* web_page_metadata_proxy = metadata_agent.get();
-  web_page_metadata_proxy->GetWebPageMetadata(
-      base::BindOnce(&InstallableDataFetcher::OnDidGetWebPageMetadata,
-                     weak_ptr_factory_.GetWeakPtr(), std::move(metadata_agent),
-                     std::move(finish_callback)));
-}
-
-void InstallableDataFetcher::OnDidGetWebPageMetadata(
-    mojo::AssociatedRemote<mojom::WebPageMetadataAgent> metadata_agent,
-    FetcherCallback finish_callback,
-    mojom::WebPageMetadataPtr web_page_metadata) {
-  page_data_->OnPageMetadataFetched(std::move(web_page_metadata));
-  std::move(finish_callback).Run(InstallableStatusCode::NO_ERROR_DETECTED);
-}
-
 void InstallableDataFetcher::CheckAndFetchBestPrimaryIcon(
     FetcherCallback finish_callback,
     bool prefer_maskable,

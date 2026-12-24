@@ -7,16 +7,10 @@
 #include <AppKit/AppKit.h>
 #include <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-#include "base/apple/bridging.h"
 #include "base/apple/bundle_locations.h"
 #include "base/apple/foundation_util.h"
-#include "base/apple/scoped_cftyperef.h"
-#include "base/mac/mac_util.h"
 #include "base/strings/sys_string_conversions.h"
 #include "build/branding_buildflags.h"
-#include "chrome/common/channel_info.h"
-#include "components/version_info/version_info.h"
-#import "net/base/apple/url_conversions.h"
 
 namespace shell_integration {
 
@@ -36,21 +30,6 @@ NSString* GetBundleIdForDefaultAppForScheme(NSString* scheme) {
 
   NSBundle* default_app_bundle = [NSBundle bundleWithURL:default_app_url];
   return default_app_bundle.bundleIdentifier;
-}
-
-// Returns the bundle ID of the default client application for `type`, or nil on
-// failure.
-NSString* GetBundleIdForDefaultAppForUTType(NSString* type) {
-  UTType* uttype = [UTType typeWithIdentifier:type];
-  if (!uttype) {
-    return nil;
-  }
-  NSURL* default_app_url =
-      [NSWorkspace.sharedWorkspace URLForApplicationToOpenContentType:uttype];
-  if (!default_app_url) {
-    return nil;
-  }
-  return [NSBundle bundleWithURL:default_app_url].bundleIdentifier;
 }
 
 }  // namespace
@@ -127,72 +106,6 @@ bool SetAsDefaultClientForScheme(const std::string& scheme) {
   return true;
 }
 
-bool SetAsDefaultHandlerForUTType(const std::string& type) {
-  if (type.empty()) {
-    return false;
-  }
-  UTType* uttype = [UTType typeWithIdentifier:base::SysUTF8ToNSString(type)];
-  if (!uttype) {
-    return false;
-  }
-  NSURL* app_bundle = base::apple::OuterBundleURL();
-  if (!app_bundle) {
-    return false;
-  }
-  [NSWorkspace.sharedWorkspace setDefaultApplicationAtURL:app_bundle
-                                        toOpenContentType:uttype
-                                        completionHandler:^(NSError*){
-                                        }];
-  return true;
-}
-
-std::u16string GetApplicationNameForScheme(const GURL& url) {
-  NSURL* ns_url = net::NSURLWithGURL(url);
-  if (!ns_url) {
-    return {};
-  }
-
-  NSURL* app_url =
-      [NSWorkspace.sharedWorkspace URLForApplicationToOpenURL:ns_url];
-  if (!app_url) {
-    return std::u16string();
-  }
-
-  NSString* app_display_name =
-      [NSFileManager.defaultManager displayNameAtPath:app_url.path];
-  return base::SysNSStringToUTF16(app_display_name);
-}
-
-std::vector<base::FilePath> GetAllApplicationPathsForURL(const GURL& url) {
-  NSURL* ns_url = net::NSURLWithGURL(url);
-  if (!ns_url) {
-    return {};
-  }
-
-  NSArray* app_urls =
-      [NSWorkspace.sharedWorkspace URLsForApplicationsToOpenURL:ns_url];
-  if (app_urls.count == 0) {
-    return {};
-  }
-
-  std::vector<base::FilePath> app_paths;
-  app_paths.reserve(app_urls.count);
-  for (NSURL* app_url in app_urls) {
-    app_paths.push_back(base::apple::NSURLToFilePath(app_url));
-  }
-  return app_paths;
-}
-
-bool CanApplicationHandleURL(const base::FilePath& app_path, const GURL& url) {
-  NSURL* ns_item_url = net::NSURLWithGURL(url);
-  NSURL* ns_app_url = base::apple::FilePathToNSURL(app_path);
-  Boolean result = FALSE;
-  LSCanURLAcceptURL(base::apple::NSToCFPtrCast(ns_item_url),
-                    base::apple::NSToCFPtrCast(ns_app_url), kLSRolesAll,
-                    kLSAcceptDefault, &result);
-  return result;
-}
-
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
 // Returns true if `other_identifier` is another instance (or channel) of
 // Chrome, given Chrome bundle ID `chrome_identifier`.
@@ -243,13 +156,6 @@ DefaultWebClientState GetDefaultBrowser() {
 }
 
 // Returns true if Firefox is the default browser for the current user.
-bool IsFirefoxDefaultBrowser() {
-  return [GetBundleIdForDefaultAppForScheme(@"http")
-      isEqualToString:@"org.mozilla.firefox"];
-}
-
-// Attempt to determine if this instance of Chrome is the default client
-// application for the given scheme and return the appropriate state.
 DefaultWebClientState IsDefaultClientForScheme(const std::string& scheme) {
   if (scheme.empty()) {
     return UNKNOWN_DEFAULT;
@@ -266,56 +172,6 @@ DefaultWebClientState IsDefaultClientForScheme(const std::string& scheme) {
       GetBundleIdForDefaultAppForScheme(base::SysUTF8ToNSString(scheme));
   return [default_browser isEqualToString:my_identifier] ? IS_DEFAULT
                                                          : NOT_DEFAULT;
-}
-
-DefaultWebClientState IsDefaultHandlerForUTType(const std::string& type) {
-  if (type.empty()) {
-    return UNKNOWN_DEFAULT;
-  }
-  NSString* my_identifier = base::apple::OuterBundle().bundleIdentifier;
-  if (!my_identifier) {
-    return UNKNOWN_DEFAULT;
-  }
-  NSString* default_app =
-      GetBundleIdForDefaultAppForUTType(base::SysUTF8ToNSString(type));
-  if (!default_app) {
-    return UNKNOWN_DEFAULT;
-  }
-  if ([default_app isEqualToString:my_identifier]) {
-    return IS_DEFAULT;
-  }
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  if (IsAnotherChromeChannel(my_identifier, default_app)) {
-    return OTHER_MODE_IS_DEFAULT;
-  }
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  return NOT_DEFAULT;
-}
-
-std::string GetDirectLaunchUrlScheme() {
-  // IMPORTANT: This logic is duplicated in build/apple/tweak_info_plist.py
-  // to configure the Info.plist at build time, and in
-  // chrome/installer/mac/signing/modification.py to remove it for non-stable
-  // channels during signing. Ensure all are kept in sync.
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  if (!chrome::IsSideBySideCapable()) {
-    // If the current Chrome build is not capable of side-by-side installation
-    // (e.g., it's a standard stable release), then its URL scheme should
-    // simply be "google-chrome" without any channel suffix.
-    return "google-chrome";
-  }
-  switch (chrome::GetChannel()) {
-    case version_info::Channel::CANARY:
-    case version_info::Channel::DEV:
-    case version_info::Channel::BETA:
-      return "";
-    case version_info::Channel::STABLE:
-    case version_info::Channel::UNKNOWN:
-      return "google-chrome";
-  }
-#else
-  return "chromium";
-#endif
 }
 
 namespace internal {

@@ -13,14 +13,6 @@ enum class InstallableCriteria {
   // The page is installable if it has a valid manifest that contains valid
   // icons.
   kValidManifestWithIcons,
-  // Check the manifest valid ignoring the display setting.
-  kValidManifestIgnoreDisplay,
-  // The page can be installable if required info (name, icon, display mode...)
-  // is provided implicitly with meta tags, favicon, etc.
-  kImplicitManifestFieldsHTML,
-  // Page at the root level of an origin can be installable without manifest
-  // if required info is provided implicitly.
-  kNoManifestAtRootScope
 };
 
 // This struct specifies the work to be done by the InstallableManager.
@@ -43,10 +35,6 @@ struct InstallableParams {
   // conforming to the primary icon size parameters.
   bool valid_primary_icon = false;
 
-  // Whether to fetch web page metadata for installable checks if manifest is
-  // not available.
-  bool fetch_metadata = false;
-
   // Whether to prefer an icon with purpose 'maskable' for the primary icon.
   // An icon with purpose 'any' is still required for a valid manifest.
   bool prefer_maskable_icon = false;
@@ -55,7 +43,7 @@ struct InstallableParams {
   // available.
   bool fetch_favicon = false;
 
-  // Check whether the site manifest and web page metadata provided sufficient
+  // Check whether the site manifest provided sufficient
   // info for installing the web app.
   InstallableCriteria installable_criteria = InstallableCriteria::kDoNotCheck;
 

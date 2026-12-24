@@ -10,8 +10,6 @@
 #include "base/strings/string_util.h"
 #include "components/security_state/content/security_state_tab_helper.h"
 #include "components/security_state/core/security_state.h"
-#include "components/webapps/browser/features.h"
-#include "components/webapps/common/web_app_id.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
@@ -19,7 +17,6 @@
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "third_party/blink/public/common/manifest/manifest_icon_selector.h"
 #include "third_party/blink/public/common/manifest/manifest_util.h"
-#include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "url/origin.h"
 
 namespace webapps {
@@ -33,86 +30,19 @@ using IconPurpose = blink::mojom::ManifestImageResource_Purpose;
 // size for triggering banners.
 const int kMinimumPrimaryIconSizeInPx = 144;
 
-InstallableStatusCode HasManifestOrAtRootScope(
-    InstallableCriteria criteria,
-    const blink::mojom::Manifest& manifest,
-    const GURL& manifest_url,
-    const GURL& site_url) {
-  switch (criteria) {
-    case InstallableCriteria::kDoNotCheck:
-      return InstallableStatusCode::NO_ERROR_DETECTED;
-    case InstallableCriteria::kNoManifestAtRootScope:
-      if (site_url.GetWithoutFilename().GetPath().length() <= 1) {
-        return InstallableStatusCode::NO_ERROR_DETECTED;
-      }
-      break;
-    case InstallableCriteria::kImplicitManifestFieldsHTML:
-    case InstallableCriteria::kValidManifestIgnoreDisplay:
-    case InstallableCriteria::kValidManifestWithIcons:
-      break;
-  }
-  // This occurs when there is an error parsing the manifest, a network issue,
-  // or a CORS / opaque origin issue.
-  if (blink::IsEmptyManifest(manifest)) {
-    return InstallableStatusCode::MANIFEST_PARSING_OR_NETWORK_ERROR;
-  }
-
-  if (manifest_url.is_empty()) {
-    return InstallableStatusCode::NO_MANIFEST;
-  }
-
-  return InstallableStatusCode::NO_ERROR_DETECTED;
-}
-
-bool HasValidStartUrl(const blink::mojom::Manifest& manifest,
-                      const mojom::WebPageMetadata& metadata,
-                      const GURL& site_url,
-                      InstallableCriteria criteria) {
+bool HasValidStartUrl(const blink::mojom::Manifest& manifest) {
   // Since the id is generated from the start_url, either both are valid or both
   // are invalid. If has_valid_specified_start_url is specified, then the
   // start_url must be valid.
   CHECK((!manifest.start_url.is_valid() && !manifest.id.is_valid() &&
          !manifest.has_valid_specified_start_url) ||
         (manifest.start_url.is_valid() && manifest.id.is_valid()));
-  switch (criteria) {
-    case InstallableCriteria::kValidManifestIgnoreDisplay:
-    case InstallableCriteria::kValidManifestWithIcons:
-      return manifest.has_valid_specified_start_url;
-    case InstallableCriteria::kDoNotCheck:
-      return true;
-    case InstallableCriteria::kImplicitManifestFieldsHTML:
-      return manifest.start_url.is_valid() ||
-             metadata.application_url.is_valid();
-    case InstallableCriteria::kNoManifestAtRootScope:
-      return manifest.start_url.is_valid() ||
-             metadata.application_url.is_valid() ||
-             site_url.GetWithoutFilename().GetPath().length() <= 1;
-  }
+  return manifest.has_valid_specified_start_url;
 }
 
-bool IsManifestNameValid(const blink::mojom::Manifest& manifest) {
+bool HasValidName(const blink::mojom::Manifest& manifest) {
   return (manifest.name && !manifest.name->empty()) ||
          (manifest.short_name && !manifest.short_name->empty());
-}
-
-bool IsWebPageMetadataContainValidName(const mojom::WebPageMetadata& metadata) {
-  return !metadata.application_name.empty() || !metadata.title.empty();
-}
-
-bool HasValidName(const blink::mojom::Manifest& manifest,
-                  const mojom::WebPageMetadata& metadata,
-                  InstallableCriteria criteria) {
-  switch (criteria) {
-    case InstallableCriteria::kDoNotCheck:
-      return true;
-    case InstallableCriteria::kValidManifestWithIcons:
-    case InstallableCriteria::kValidManifestIgnoreDisplay:
-      return IsManifestNameValid(manifest);
-    case InstallableCriteria::kImplicitManifestFieldsHTML:
-    case InstallableCriteria::kNoManifestAtRootScope:
-      return IsManifestNameValid(manifest) ||
-             IsWebPageMetadataContainValidName(metadata);
-  }
 }
 
 // Returns whether |manifest| specifies a supported icon that has
@@ -130,34 +60,6 @@ bool DoesManifestContainRequiredIcon(const blink::mojom::Manifest& manifest) {
       .has_value();
 }
 
-bool HasNonDefaultFavicon(content::WebContents* web_contents) {
-  if (!web_contents) {
-    return false;
-  }
-  for (const auto& favicon_url : web_contents->GetFaviconURLs()) {
-    if (!favicon_url->is_default_icon) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool HasValidIcon(content::WebContents* web_contents,
-                  const blink::mojom::Manifest& manifest,
-                  InstallableCriteria criteria) {
-  switch (criteria) {
-    case webapps::InstallableCriteria::kDoNotCheck:
-      return true;
-    case webapps::InstallableCriteria::kValidManifestWithIcons:
-    case webapps::InstallableCriteria::kValidManifestIgnoreDisplay:
-      return DoesManifestContainRequiredIcon(manifest);
-    case webapps::InstallableCriteria::kImplicitManifestFieldsHTML:
-    case webapps::InstallableCriteria::kNoManifestAtRootScope:
-      return DoesManifestContainRequiredIcon(manifest) ||
-             HasNonDefaultFavicon(web_contents);
-  }
-}
-
 bool IsInstallableDisplayMode(blink::mojom::DisplayMode display_mode) {
   // Note: The 'enabling' of these display modes is checked in the
   // manifest_parser.cc, as that contains checks for origin trials etc.
@@ -169,11 +71,7 @@ bool IsInstallableDisplayMode(blink::mojom::DisplayMode display_mode) {
          display_mode == blink::mojom::DisplayMode::kTabbed;
 }
 
-}  // namespace
-
-InstallableStatusCode InstallableEvaluator::GetDisplayError(
-    const blink::mojom::Manifest& manifest,
-    InstallableCriteria criteria) {
+InstallableStatusCode GetDisplayError(const blink::mojom::Manifest& manifest) {
   blink::mojom::DisplayMode display_mode_to_evaluate = manifest.display;
   InstallableStatusCode error_type_if_invalid =
       InstallableStatusCode::MANIFEST_DISPLAY_NOT_SUPPORTED;
@@ -188,25 +86,13 @@ InstallableStatusCode InstallableEvaluator::GetDisplayError(
         InstallableStatusCode::MANIFEST_DISPLAY_OVERRIDE_NOT_SUPPORTED;
   }
 
-  switch (criteria) {
-    case InstallableCriteria::kValidManifestWithIcons:
-      if (!IsInstallableDisplayMode(display_mode_to_evaluate)) {
-        return error_type_if_invalid;
-      }
-      break;
-    case InstallableCriteria::kImplicitManifestFieldsHTML:
-    case InstallableCriteria::kNoManifestAtRootScope:
-      if (display_mode_to_evaluate == blink::mojom::DisplayMode::kBrowser) {
-        return error_type_if_invalid;
-      }
-      break;
-    case InstallableCriteria::kValidManifestIgnoreDisplay:
-      break;
-    case InstallableCriteria::kDoNotCheck:
-      NOTREACHED();
+  if (!IsInstallableDisplayMode(display_mode_to_evaluate)) {
+    return error_type_if_invalid;
   }
   return InstallableStatusCode::NO_ERROR_DETECTED;
 }
+
+}  // namespace
 
 InstallableEvaluator::InstallableEvaluator(content::WebContents* web_contents,
                                            const InstallablePageData& data,
@@ -234,34 +120,33 @@ std::vector<InstallableStatusCode> InstallableEvaluator::CheckInstallability()
     return errors;
   }
 
-  InstallableStatusCode error = HasManifestOrAtRootScope(
-      criteria_, page_data_->GetManifest(), page_data_->manifest_url(),
-      web_contents_->GetLastCommittedURL());
-  if (error != InstallableStatusCode::NO_ERROR_DETECTED) {
-    errors.push_back(error);
+  const blink::mojom::Manifest& manifest = page_data_->GetManifest();
+  // This occurs when there is an error parsing the manifest, a network issue,
+  // or a CORS / opaque origin issue.
+  if (blink::IsEmptyManifest(manifest)) {
+    errors.push_back(InstallableStatusCode::MANIFEST_PARSING_OR_NETWORK_ERROR);
+    return errors;
+  }
+  if (page_data_->manifest_url().is_empty()) {
+    errors.push_back(InstallableStatusCode::NO_MANIFEST);
     return errors;
   }
 
-  if (!HasValidStartUrl(page_data_->GetManifest(),
-                        page_data_->WebPageMetadata(),
-                        web_contents_->GetLastCommittedURL(), criteria_)) {
+  if (!HasValidStartUrl(manifest)) {
     errors.push_back(InstallableStatusCode::START_URL_NOT_VALID);
   }
 
-  if (!HasValidName(page_data_->GetManifest(), page_data_->WebPageMetadata(),
-                    criteria_)) {
+  if (!HasValidName(manifest)) {
     errors.push_back(
         InstallableStatusCode::MANIFEST_MISSING_NAME_OR_SHORT_NAME);
   }
 
-  InstallableStatusCode display_error = InstallableEvaluator::GetDisplayError(
-      page_data_->GetManifest(), criteria_);
+  InstallableStatusCode display_error = GetDisplayError(manifest);
   if (display_error != InstallableStatusCode::NO_ERROR_DETECTED) {
     errors.push_back(display_error);
   }
 
-  if (!HasValidIcon(web_contents_.get(), page_data_->GetManifest(),
-                    criteria_)) {
+  if (!DoesManifestContainRequiredIcon(manifest)) {
     errors.push_back(InstallableStatusCode::MANIFEST_MISSING_SUITABLE_ICON);
   }
 

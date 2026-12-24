@@ -27,7 +27,6 @@ source_set("file_system_access") {
   ]
 
   public_deps += [
-    "//chrome/browser/web_applications",
     "//components/permissions",
     "//components/permissions:permissions_common",
   ]

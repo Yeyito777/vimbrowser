@@ -147,10 +147,6 @@ source_set("impl") {
   if (enable_pdf) {
     deps += [ "//chrome/browser/pdf:pdf_pref_names" ]
   }
-
-  if (is_mac) {
-    deps += [ "//chrome/browser/web_applications" ]
-  }
 }
 
 # There are users of this util such as //c/b/ash/app_restore. If it's part of

@@ -15,12 +15,6 @@
 #include "content/public/browser/web_contents.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/web_applications/web_app.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_registrar.h"
-#include "chrome/browser/web_applications/web_app_tab_helper.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
-
 namespace {
 
 policy::DeveloperToolsPolicyHandler::Availability GetDevToolsAvailability(
@@ -80,72 +74,11 @@ bool IsInspectionAllowed(Profile* profile, content::WebContents* web_contents) {
     case Availability::kDisallowed:
       return false;
     case Availability::kAllowed:
+    // This only restricts extensions and web apps, which do not exist here.
+    case Availability::kDisallowedForForceInstalledExtensions:
       return true;
-    case Availability::kDisallowedForForceInstalledExtensions: {
-// This policy only restricts extensions and web apps. Regular pages are
-// allowed.
-      if (web_app::AreWebAppsEnabled(profile)) {
-        const webapps::AppId* app_id =
-            web_app::WebAppTabHelper::GetAppId(web_contents);
-        auto* web_app_provider =
-            web_app::WebAppProvider::GetForWebContents(web_contents);
-        if (app_id && web_app_provider) {
-          const web_app::WebApp* web_app =
-              web_app_provider->registrar_unsafe().GetAppById(*app_id);
-          if (web_app && (web_app->IsKioskInstalledApp() ||
-                          web_app->IsIwaPolicyInstalledApp())) {
-            return false;
-          }
-        }
-      }
-      // If it's not a restricted extension or web app, it's allowed.
-      return true;
-    }
     default:
       NOTREACHED();
-  }
-}
-
-bool IsInspectionAllowed(Profile* profile, const web_app::WebApp* web_app) {
-  if (web_app) {
-    policy::DeveloperToolsPolicyChecker* checker =
-        policy::DeveloperToolsPolicyCheckerFactory::GetForBrowserContext(
-            profile);
-    auto url_availability =
-        checker->GetDevToolsAvailabilityForUrl(web_app->start_url());
-    switch (url_availability) {
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::kAllowed:
-        return true;
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::
-          kDisallowed:
-        return false;
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::kNotSet:
-        // The URL is not covered by the URL-based policies, so we fall back to
-        // the general enum-based policy.
-        break;
-    }
-  }
-  using Availability = policy::DeveloperToolsPolicyHandler::Availability;
-  Availability availability =
-      policy::DeveloperToolsPolicyHandler::GetEffectiveAvailability(profile);
-  switch (availability) {
-    case Availability::kDisallowed:
-      return false;
-    case Availability::kAllowed:
-      return true;
-    case Availability::kDisallowedForForceInstalledExtensions: {
-      if (!web_app) {
-        return true;
-      }
-      // DevTools should be blocked for Kiosk apps and policy-installed IWAs.
-      if (web_app->IsKioskInstalledApp() ||
-          web_app->IsIwaPolicyInstalledApp()) {
-        return false;
-      }
-      return true;
-    }
-    default:
-      NOTREACHED() << "Unknown developer tools policy";
   }
 }
 

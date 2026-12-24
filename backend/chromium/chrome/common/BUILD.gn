@@ -171,7 +171,6 @@ static_library("common_lib") {
     "//components/prefs",
     "//components/safe_browsing:buildflags",
     "//components/safe_search_api",
-    "//components/services/app_service",
     "//components/strings",
     "//components/supervised_user/core/common",
     "//components/url_formatter",
@@ -421,27 +420,6 @@ static_library("constants") {
   }
 }
 
-if (is_mac) {
-  source_set("app_mode_app_support") {
-    sources = [
-      "mac/app_mode_chrome_locator.h",
-      "mac/app_mode_chrome_locator.mm",
-      "mac/app_mode_common.h",
-      "mac/app_mode_common.mm",
-    ]
-
-    configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-    deps = [
-      ":constants",
-      "//components/version_info",
-      "//mojo/core/embedder",
-    ]
-
-    public_deps = [ "//base" ]
-  }
-}
-
 mojom("mojo_bindings") {
   disable_variants = true
 
@@ -456,26 +434,6 @@ mojom("mojo_bindings") {
   ]
 
   deps = []
-
-  cpp_typemaps = []
-
-  if (is_mac) {
-    sources += [ "mac/app_shim.mojom" ]
-    cpp_typemaps += [
-      {
-        types = [
-          {
-            mojom = "chrome.mojom.FeatureState"
-            cpp = "::variations::VariationsCommandLine"
-            move_only = true
-          },
-        ]
-        traits_headers = [ "mac/app_shim_mojom_traits.h" ]
-        traits_sources = [ "mac/app_shim_mojom_traits.cc" ]
-        traits_public_deps = [ "//components/variations:command_line" ]
-      },
-    ]
-  }
 
   enabled_features = []
 
