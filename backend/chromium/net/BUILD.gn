@@ -802,8 +802,6 @@ component("net") {
     "proxy_resolution/resolve_host_request.cc",
     "proxy_resolution/resolve_host_request.h",
     "quic/address_utils.h",
-    "quic/crypto/proof_source_chromium.cc",
-    "quic/crypto/proof_source_chromium.h",
     "quic/crypto/proof_verifier_chromium.cc",
     "quic/crypto/proof_verifier_chromium.h",
     "quic/dedicated_web_transport_http3_client.cc",
