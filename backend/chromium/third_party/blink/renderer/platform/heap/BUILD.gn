@@ -71,6 +71,7 @@ blink_platform_sources("heap") {
     "trace_traits.h",
     "visitor.h",
     "weak_cell.h",
+    "write_barrier.cc",
     "write_barrier.h",
   ]
 
