@@ -82,14 +82,6 @@ DecomposedTransform AccumulateDecomposedTransforms(
   return out;
 }
 
-Transform TransformBetweenRects(const RectF& src, const RectF& dst) {
-  DCHECK(!src.IsEmpty());
-  Transform result;
-  result.Translate(dst.origin() - src.origin());
-  result.Scale(dst.width() / src.width(), dst.height() / src.height());
-  return result;
-}
-
 AxisTransform2d OrthoProjectionTransform(float left,
                                          float right,
                                          float bottom,

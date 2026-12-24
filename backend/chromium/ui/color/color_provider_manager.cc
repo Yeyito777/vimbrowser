@@ -70,15 +70,6 @@ ColorProviderManager& ColorProviderManager::Get() {
 }
 
 // static
-ColorProviderManager& ColorProviderManager::GetForTesting() {
-  std::optional<GlobalManager>& manager = GetGlobalManager();
-  if (!manager.has_value()) {
-    manager.emplace();
-  }
-  return manager.value();
-}
-
-// static
 void ColorProviderManager::ResetForTesting() {
   GetGlobalManager().reset();
 }

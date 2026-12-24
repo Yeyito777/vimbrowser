@@ -98,9 +98,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
       const ui::AXCoordinateSystem coordinate_system,
       const ui::AXClippingBehavior clipping_behavior,
       ui::AXOffscreenResult* offscreen_result) const override;
-  gfx::NativeViewAccessible HitTestSync(
-      int screen_physical_pixel_x,
-      int screen_physical_pixel_y) const override;
   gfx::NativeViewAccessible GetFocus() const override;
   ui::AXPlatformNode* GetFromNodeID(int32_t id) override;
   bool AccessibilityPerformAction(const ui::AXActionData& data) override;
@@ -130,8 +127,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
   gfx::RectF RelativeToContainerBounds(
       const gfx::RectF& bounds,
       ui::AXOffscreenResult* offscreen_result) const;
-
-  virtual gfx::Point ScreenToDIPPoint(const gfx::Point& screen_point) const;
 
  protected:
   explicit ViewAXPlatformNodeDelegate(View* view);

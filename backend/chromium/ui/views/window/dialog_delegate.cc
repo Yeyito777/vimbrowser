@@ -525,10 +525,6 @@ bool DialogDelegate::Close() {
   return true;
 }
 
-void DialogDelegate::SetButtonRowInsets(const gfx::Insets& insets) {
-  GetDialogClientView()->SetButtonRowInsets(insets);
-}
-
 void DialogDelegate::AcceptDialog() {
   // Copy the dialog widget name onto the stack so it appears in crash dumps.
   DEBUG_ALIAS_FOR_CSTR(last_widget_name, GetWidget()->GetName().c_str(), 64);

@@ -167,11 +167,6 @@ Range BreakList<T>::GetRange(
 }
 
 template<class T>
-bool BreakList<T>::EqualsValueForTesting(T value) const {
-  return breaks_.size() == 1 && breaks_[0] == Break(0, value);
-}
-
-template<class T>
 bool BreakList<T>::EqualsForTesting(const std::vector<Break>& breaks) const {
   if (breaks_.size() != breaks.size())
     return false;

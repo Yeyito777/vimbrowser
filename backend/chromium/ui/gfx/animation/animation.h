@@ -67,10 +67,6 @@ class ANIMATION_EXPORT Animation : public AnimationContainerElement {
   // Sets the delegate.
   void set_delegate(AnimationDelegate* delegate) { delegate_ = delegate; }
 
-  // Sets the container used to manage the timer. A value of NULL results in
-  // creating a new AnimationContainer.
-  void SetContainer(AnimationContainer* container);
-
   bool is_animating() const { return is_animating_; }
 
   base::TimeDelta timer_interval() const { return timer_interval_; }

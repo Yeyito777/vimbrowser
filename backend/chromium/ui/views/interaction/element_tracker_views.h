@@ -79,18 +79,6 @@ class VIEWS_EXPORT ElementTrackerViews
   // TrackedElement from ElementTracker, call, AsA<>, etc. Use if you know that
   // the element(s) in question are guaranteed to be Views.
 
-  // Returns the corresponding TrackedElementViews for the given view, or
-  // null if none exists. Note that views which are not visible or not added to
-  // a Widget may not have associated elements, and that the returned object
-  // may be transient.
-  //
-  // For the non-const version, if `assign_temporary_id` is set and `view` does
-  // not have an identifier, ui::ElementTracker::kTemporaryIdentifier will be
-  // assigned.
-  TrackedElementViews* GetElementForView(View* view,
-                                         bool assign_temporary_id = false);
-  const TrackedElementViews* GetElementForView(const View* view) const;
-
   // ----------
   // The following methods are used by View and derived classes to send events
   // to ElementTracker. ElementTrackerViews maintains additional observers and

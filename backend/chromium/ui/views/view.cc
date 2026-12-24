@@ -1011,24 +1011,6 @@ void View::SetUseDefaultFillLayout(bool value) {
 
 // Attributes ------------------------------------------------------------------
 
-const View* View::GetViewByID(int id) const {
-  if (id == id_) {
-    return const_cast<View*>(this);
-  }
-
-  internal::ScopedChildrenLock lock(this);
-  for (views::View* child : children_) {
-    if (const View* view = child->GetViewByID(id)) {
-      return view;
-    }
-  }
-  return nullptr;
-}
-
-View* View::GetViewByID(int id) {
-  return const_cast<View*>(const_cast<const View*>(this)->GetViewByID(id));
-}
-
 void View::SetID(int id) {
   if (id == id_) {
     return;
@@ -1037,26 +1019,6 @@ void View::SetID(int id) {
   id_ = id;
 
   OnPropertyChanged(&id_, PropertyEffects::kNone);
-}
-
-const View* View::GetViewByElementId(ui::ElementIdentifier element_id) const {
-  if (element_id == GetProperty(kElementIdentifierKey)) {
-    return const_cast<View*>(this);
-  }
-
-  internal::ScopedChildrenLock lock(this);
-  for (views::View* child : children_) {
-    if (const View* view = child->GetViewByElementId(element_id)) {
-      return view;
-    }
-  }
-
-  return nullptr;
-}
-
-View* View::GetViewByElementId(ui::ElementIdentifier element_id) {
-  return const_cast<View*>(
-      const_cast<const View*>(this)->GetViewByElementId(element_id));
 }
 
 void View::SetGroup(int gid) {
@@ -1253,15 +1215,6 @@ void View::ConvertRectToScreen(const View* src, gfx::Rect* rect) {
   gfx::Point new_origin = rect->origin();
   views::View::ConvertPointToScreen(src, &new_origin);
   rect->set_origin(new_origin);
-}
-
-// static
-gfx::Rect View::ConvertRectFromScreen(const View* dst, const gfx::Rect& rect) {
-  gfx::Point local_origin = rect.origin();
-  ConvertPointFromScreen(dst, &local_origin);
-  gfx::Rect local_rect = rect;
-  local_rect.set_origin(local_origin);
-  return local_rect;
 }
 
 gfx::Rect View::ConvertRectToParent(const gfx::Rect& rect) const {

@@ -162,11 +162,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   bool GetString16Attribute(ax::mojom::StringAttribute attribute,
                             std::u16string* value) const;
 
-  const std::string& GetInheritedStringAttribute(
-      ax::mojom::StringAttribute attribute) const;
-  bool GetInheritedStringAttribute(ax::mojom::StringAttribute attribute,
-                                   std::string* value) const;
-
   bool HasIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   const std::vector<int32_t>& GetIntListAttribute(
       ax::mojom::IntListAttribute attribute) const;
@@ -178,8 +173,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
       ax::mojom::StringListAttribute attribute) const;
   bool GetStringListAttribute(ax::mojom::StringListAttribute attribute,
                               std::vector<std::string>* value) const;
-
-  const base::StringPairs& GetHtmlAttributes() const;
 
   AXTextAttributes GetTextAttributes() const;
 
@@ -199,50 +192,10 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // Returns the table or ARIA grid if inside one.
   AXPlatformNodeBase* GetTable() const;
 
-  // If inside an HTML or ARIA table, returns the object containing the caption.
-  // Returns nullptr if not inside a table, or if there is no
-  // caption.
-  AXPlatformNodeBase* GetTableCaption() const;
-
-  // If inside a table or ARIA grid, returns the cell found at the given index.
-  // Indices are in row major order and each cell is counted once regardless of
-  // its span. Returns nullptr if the cell is not found or if not inside a
-  // table.
-  AXPlatformNodeBase* GetTableCell(int index) const;
-
-  // If inside a table or ARIA grid, returns the cell at the given row and
-  // column (0-based). Works correctly with cells that span multiple rows or
-  // columns. Returns nullptr if the cell is not found or if not inside a
-  // table.
-  AXPlatformNodeBase* GetTableCell(int row, int column) const;
-
   // If inside a table or ARIA grid, returns the zero-based index of the cell.
   // Indices are in row major order and each cell is counted once regardless of
   // its span. Returns std::nullopt if not a cell or if not inside a table.
   std::optional<int> GetTableCellIndex() const;
-
-  // If inside a table or ARIA grid, returns the physical column number for the
-  // current cell. In contrast to logical columns, physical columns always start
-  // from 0 and have no gaps in their numbering. Logical columns can be set
-  // using aria-colindex. Returns std::nullopt if not a cell or if not inside a
-  // table.
-  std::optional<int> GetTableColumn() const;
-
-  // If inside a table or ARIA grid, returns the number of physical columns.
-  // Returns std::nullopt if not inside a table.
-  std::optional<int> GetTableColumnCount() const;
-
-  // If inside a table or ARIA grid, returns the number of physical columns that
-  // this cell spans. Returns std::nullopt if not a cell or if not inside a
-  // table.
-  std::optional<int> GetTableColumnSpan() const;
-
-  // If inside a table or ARIA grid, returns the physical row number for the
-  // current cell. In contrast to logical rows, physical rows always start from
-  // 0 and have no gaps in their numbering. Logical rows can be set using
-  // aria-rowindex. Returns std::nullopt if not a cell or if not inside a
-  // table.
-  std::optional<int> GetTableRow() const;
 
   // If inside a table or ARIA grid, returns the number of physical rows.
   // Returns std::nullopt if not inside a table.
@@ -251,14 +204,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // If inside a table or ARIA grid, returns the number of ARIA rows.
   // Returns std::nullopt if not inside a table.
   std::optional<int> GetTableAriaRowCount() const;
-
-  // If inside a table or ARIA grid, returns the number of physical rows that
-  // this cell spans. Returns std::nullopt if not a cell or if not inside a
-  // table.
-  std::optional<int> GetTableRowSpan() const;
-
-  // Returns the font size converted to points, if available.
-  std::optional<float> GetFontSizeInPoints() const;
 
   // See `AXNode::HasVisibleCaretOrSelection`.
   bool HasVisibleCaretOrSelection() const;
@@ -336,15 +281,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // Get a node given its unique id or null in the case that the id is unknown.
   static AXPlatformNode* GetFromUniqueId(int32_t unique_id);
 
-  // This method finds text boundaries in the text used for platform text APIs.
-  // Implementations may use side-channel data such as line or word indices to
-  // produce appropriate results.
-  // Returns -1 if the requested boundary has not been found.
-  virtual int FindTextBoundary(ax::mojom::TextBoundary boundary,
-                               int offset,
-                               ax::mojom::MoveDirection direction,
-                               ax::mojom::TextAffinity affinity) const;
-
   enum ScrollType {
     TopLeft,
     BottomRight,
@@ -355,26 +291,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
     Anywhere,
   };
   bool ScrollToNode(ScrollType scroll_type);
-
-  TextAttributeList ComputeTextAttributes() const;
-
-  // Get the number of items selected. It checks kMultiselectable and uses
-  // GetSelectedItems to get the selected number.
-  int GetSelectionCount() const;
-
-  // If this object is a container that supports selectable children, returns
-  // the selected item at the provided index.
-  AXPlatformNodeBase* GetSelectedItem(int selected_index) const;
-
-  // If this object is a container that supports selectable children,
-  // returns the number of selected items in this container.
-  // |out_selected_items| could be set to nullptr if the caller just
-  // needs to know the number of items selected.
-  // |max_items| represents the number that the caller expects as a
-  // maximum. For a single selection list box, it will be 1.
-  int GetSelectedItems(
-      int max_items,
-      std::vector<AXPlatformNodeBase*>* out_selected_items = nullptr) const;
 
   // Uses the delegate to calculate this node's PosInSet.
   std::optional<int> GetPosInSet() const;
@@ -394,16 +310,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // AXPlatformNode overrides.
   void Init(AXPlatformNodeDelegate& delegate) override;
 
-  std::u16string GetRoleDescriptionFromImageAnnotationStatusOrFromAttribute()
-      const;
-
-  // Return true if a kImage corresponds to an image map (has children).
-  // Cannot be called on nodes with a role other than kImage.
-  bool IsImageWithMap() const;
-
-  // Return true if a descendant of this has a kComment.
-  static bool DescendantHasComment(const AXPlatformNodeBase* node);
-
   // Cast a gfx::NativeViewAccessible to an AXPlatformNodeBase if it is one,
   // or return NULL if it's not an instance of this class.
   static AXPlatformNodeBase* FromNativeViewAccessible(
@@ -415,50 +321,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // Windows.
   virtual void Dispose();
 
-  // Sets the hypertext selection in this object if possible.
-  bool SetHypertextSelection(int start_offset, int end_offset);
-
   using PlatformAttributeList = std::vector<std::wstring>;
-
-  // Compute the attributes exposed via platform accessibility objects and put
-  // them into an attribute list, |attributes|. Currently only used by
-  // IAccessible2 on Windows and ATK on Aura Linux.
-  void ComputeAttributes(PlatformAttributeList* attributes);
-
-  // If the string attribute |attribute| is present, add its value as an
-  // IAccessible2 attribute with the name |name|.
-  void AddAttributeToList(const ax::mojom::StringAttribute attribute,
-                          const char* name,
-                          PlatformAttributeList* attributes);
-
-  // If the bool attribute |attribute| is present, add its value as an
-  // IAccessible2 attribute with the name |name|.
-  void AddAttributeToList(const ax::mojom::BoolAttribute attribute,
-                          const char* name,
-                          PlatformAttributeList* attributes);
-
-  // If the int attribute |attribute| is present, add its value as an
-  // IAccessible2 attribute with the name |name|.
-  void AddAttributeToList(const ax::mojom::IntAttribute attribute,
-                          const char* name,
-                          PlatformAttributeList* attributes);
-
-  // A helper to add the given string value to |attributes|.
-  virtual void AddAttributeToList(const char* name,
-                                  const std::string& value,
-                                  PlatformAttributeList* attributes);
-
-  // A virtual method that subclasses use to actually add the attribute to
-  // |attributes|.
-  virtual void AddAttributeToList(const char* name,
-                                  const char* value,
-                                  PlatformAttributeList* attributes);
-
-  // Escapes characters in text attribute values as required by the platform.
-  // It's okay for input to be the same as output. The default implementation
-  // does nothing to the input value.
-  virtual void SanitizeTextAttributeValue(const std::string& input,
-                                          std::string* output) const;
 
   // Compute the hypertext for this node to be exposed via IA2 and ATK This
   // method is responsible for properly embedding children using the special
@@ -492,8 +355,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
                                    int* selection_end,
                                    bool caret_only = false);
 
-  int GetCaretOffset();
-
   // Functions for retrieving offsets for hyperlinks and hypertext.
   // Return -1 in case of failure.
   int32_t GetHyperlinkIndexFromChild(AXPlatformNodeBase* child);
@@ -511,20 +372,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // cannot be found in the accessibility tree.
   int GetHypertextOffsetFromEndpoint(AXPlatformNodeBase* endpoint_object,
                                      int endpoint_offset);
-
-  bool IsSameHypertextCharacter(const AXLegacyHypertext& old_hypertext,
-                                size_t old_char_index,
-                                size_t new_char_index);
-  void ComputeHypertextRemovedAndInserted(
-      const AXLegacyHypertext& old_hypertext,
-      size_t* start,
-      size_t* old_len,
-      size_t* new_len);
-
-  // Based on the characteristics of this object, such as its role and the
-  // presence of a multiselectable attribute, returns the maximum number of
-  // selectable children that this object could potentially contain.
-  int GetMaxSelectableItems() const;
 
  private:
   //
@@ -546,12 +393,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   bool IsText(const std::u16string& text,
               size_t index,
               bool is_indexed_from_end = false);
-
-  // Compute value for object attribute details-roles on aria-details nodes.
-  std::string ComputeDetailsRoles() const;
-
-  // Is there an aria-describedby that points to a role="tooltip".
-  bool IsDescribedByTooltip() const;
 };
 
 }  // namespace ui

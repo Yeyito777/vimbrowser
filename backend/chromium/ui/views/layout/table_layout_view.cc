@@ -52,11 +52,6 @@ TableLayoutView& TableLayoutView::SetLinkedColumnSizeLimit(int size_limit) {
   return *this;
 }
 
-TableLayoutView& TableLayoutView::SetMinimumSize(const gfx::Size& size) {
-  table_layout_->SetMinimumSize(size);
-  return *this;
-}
-
 BEGIN_METADATA(TableLayoutView)
 END_METADATA
 

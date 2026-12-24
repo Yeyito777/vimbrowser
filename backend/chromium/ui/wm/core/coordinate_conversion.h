@@ -46,12 +46,6 @@ void ConvertPointFromScreen(const aura::Window* window,
 COMPONENT_EXPORT(UI_WM)
 void ConvertRectToScreen(const aura::Window* window, gfx::Rect* rect);
 
-// Converts |rect| from virtual screen coordinates to the |window|'s
-// coordinates.
-COMPONENT_EXPORT(UI_WM)
-void ConvertRectFromScreen(const aura::Window* window,
-                           gfx::Rect* rect_in_screen);
-
 }  // namespace wm
 
 #endif  // UI_WM_CORE_COORDINATE_CONVERSION_H_

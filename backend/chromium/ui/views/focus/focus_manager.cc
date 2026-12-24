@@ -20,7 +20,6 @@
 #include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/views/bubble/bubble_dialog_delegate_view.h"
-#include "ui/views/cascading_property.h"
 #include "ui/views/focus/focus_manager_delegate.h"
 #include "ui/views/focus/focus_search.h"
 #include "ui/views/focus/native_view_focus_manager.h"
@@ -136,12 +135,6 @@ bool FocusManager::OnKeyEvent(const ui::KeyEvent& event) {
         if (potential_owner->GetOwnedGroup() == focused_view_->GetGroup()) {
           group_owner = potential_owner;
           break;
-        }
-      }
-      if (!group_owner) {
-        if (View* parent_group_view =
-                GetCascadingRadioGroupView(focused_view_)) {
-          group_owner = parent_group_view;
         }
       }
       // Default to the parent if no other owner is found.

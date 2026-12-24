@@ -51,11 +51,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   static DesktopWindowTreeHostPlatform* GetHostForWidget(
       gfx::AcceleratedWidget widget);
 
-  // Get all open top-level windows. This includes windows that may not be
-  // visible. This list is sorted in their stacking order, i.e. the first window
-  // is the topmost window.
-  static aura::Window::Windows GetAllOpenWindows();
-
   // Runs the |func| callback for each content-window, and deallocates the
   // internal list of open windows.
   static void CleanUpWindowList(void (*func)(aura::Window* window));

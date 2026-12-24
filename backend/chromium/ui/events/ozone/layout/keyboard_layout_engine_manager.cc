@@ -20,10 +20,4 @@ void KeyboardLayoutEngineManager::SetKeyboardLayoutEngine(
   keyboard_layout_engine_ = keyboard_layout_engine;
 }
 
-// static
-void KeyboardLayoutEngineManager::ResetKeyboardLayoutEngine() {
-  DCHECK(keyboard_layout_engine_);
-  keyboard_layout_engine_ = nullptr;
-}
-
 }  // namespace ui

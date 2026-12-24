@@ -633,16 +633,6 @@ Vector2dF Transform::To2dTranslation() const {
                    ClampFloatGeometry(matrix_.rc(1, 3)));
 }
 
-Vector3dF Transform::To3dTranslation() const {
-  if (!full_matrix_) [[likely]] {
-    return Vector3dF(ClampFloatGeometry(axis_2d_.translation().x()),
-                     ClampFloatGeometry(axis_2d_.translation().y()), 0);
-  }
-  return Vector3dF(ClampFloatGeometry(matrix_.rc(0, 3)),
-                   ClampFloatGeometry(matrix_.rc(1, 3)),
-                   ClampFloatGeometry(matrix_.rc(2, 3)));
-}
-
 Vector2dF Transform::To2dScale() const {
   if (!full_matrix_) [[likely]] {
     return Vector2dF(ClampFloatGeometry(axis_2d_.scale().x()),

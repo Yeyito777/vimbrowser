@@ -54,11 +54,4 @@ void ConvertRectToScreen(const aura::Window* window, gfx::Rect* rect) {
   rect->set_origin(origin);
 }
 
-void ConvertRectFromScreen(const aura::Window* window,
-                           gfx::Rect* rect_in_screen) {
-  gfx::Point origin = rect_in_screen->origin();
-  ConvertPointFromScreen(window, &origin);
-  rect_in_screen->set_origin(origin);
-}
-
 }  // namespace wm

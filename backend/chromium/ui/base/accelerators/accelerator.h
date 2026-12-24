@@ -130,10 +130,6 @@ class COMPONENT_EXPORT(UI_BASE) Accelerator {
   constexpr bool IsRepeat() const { return (modifiers_ & EF_IS_REPEAT) != 0; }
 
 #if BUILDFLAG(USE_BLINK)
-  // Returns true if the specified accelerator is one of the following
-  // multimedia keys: Next Track key, Previous Track key, Stop Media key,
-  // Play/Pause Media key, without any modifiers.
-  bool IsMediaKey() const;
 #endif
 
   // Returns a string with the localized shortcut if any.

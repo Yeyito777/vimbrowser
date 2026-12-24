@@ -175,10 +175,6 @@ class COMPONENT_EXPORT(UI_DATA_PACK) DataPack : public ResourceHandle {
   bool LoadFromFileRegion(base::File file,
                           const base::MemoryMappedFile::Region& region);
 
-  // Loads a pack file from |buffer|, returning false on error.
-  // Data is not copied, |buffer| should stay alive during |DataPack| lifetime.
-  bool LoadFromBuffer(base::span<const uint8_t> buffer);
-
   // ResourceHandle implementation:
   bool HasResource(uint16_t resource_id) const override;
   std::optional<std::string_view> GetStringView(

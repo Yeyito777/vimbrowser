@@ -52,19 +52,9 @@ DISPLAY_UTIL_EXPORT int64_t GenerateDisplayID(uint16_t manufacturer_id,
 DISPLAY_UTIL_EXPORT gfx::ColorSpace GetColorSpaceFromEdid(
     const display::EdidParser& edid_parser);
 
-// Returns true if one of following conditions is met.
-// 1) id1 is internal.
-// 2) output index of id1 < output index of id2 and id2 isn't internal.
-DISPLAY_UTIL_EXPORT bool CompareDisplayIds(int64_t id1, int64_t id2);
-
 // Returns true if the `display_id` is internal.
 DISPLAY_UTIL_EXPORT bool IsInternalDisplayId(int64_t display_id);
 
-// Returns true if the system has at least one internal display.
-DISPLAY_UTIL_EXPORT bool HasInternalDisplay();
-
-// Gets/Sets the set of ids of displays corresponding to internal panel.
-DISPLAY_UTIL_EXPORT const base::flat_set<int64_t>& GetInternalDisplayIds();
 // This overwrites anything that was previously added to this set.
 DISPLAY_UTIL_EXPORT void SetInternalDisplayIds(
     base::flat_set<int64_t> display_ids);
@@ -84,17 +74,6 @@ DISPLAY_UTIL_EXPORT gfx::ColorSpace GetForcedDisplayColorProfile();
 // Indicates if a display color profile is being explicitly enforced from the
 // command line via "--force-color-profile".
 DISPLAY_UTIL_EXPORT bool HasForceDisplayColorProfile();
-
-
-DISPLAY_UTIL_EXPORT int ConnectorIndex8(int device_index, int display_index);
-
-// A connector's index is a combination of:
-// 1) |display_index| the display's index in DRM       bits 0-7
-// 2) |device_index| the display's DRM's index         bits 8-15
-// e.g. - A 3rd display in a 2nd DRM would produce a connector index == 0x0102
-//        (since display index == 2 and DRM index == 1)
-DISPLAY_UTIL_EXPORT uint16_t ConnectorIndex16(uint8_t device_index,
-                                              uint8_t display_index);
 
 }  // namespace display
 

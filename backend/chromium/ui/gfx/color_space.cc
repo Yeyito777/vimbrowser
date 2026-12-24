@@ -333,15 +333,6 @@ bool ColorSpace::IsAffectedBySDRWhiteLevel() const {
   }
 }
 
-bool ColorSpace::FullRangeEncodedValues() const {
-  return transfer_ == TransferID::LINEAR_HDR ||
-         transfer_ == TransferID::SRGB_HDR ||
-         transfer_ == TransferID::CUSTOM_HDR ||
-         transfer_ == TransferID::SCRGB_LINEAR_80_NITS ||
-         transfer_ == TransferID::BT1361_ECG ||
-         transfer_ == TransferID::IEC61966_2_4;
-}
-
 bool ColorSpace::operator<(const ColorSpace& other) const {
   if (primaries_ < other.primaries_)
     return true;

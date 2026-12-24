@@ -71,10 +71,6 @@ class OzonePlatformX11 : public OzonePlatform,
     return surface_factory_ozone_.get();
   }
 
-  std::unique_ptr<SystemInputInjector> CreateSystemInputInjector() override {
-    return nullptr;
-  }
-
   GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
     return gpu_platform_support_host_.get();
   }
@@ -115,8 +111,7 @@ class OzonePlatformX11 : public OzonePlatform,
   std::unique_ptr<InputMethod> CreateInputMethod(
       ImeKeyEventDispatcher* ime_key_event_dispatcher,
       gfx::AcceleratedWidget widget) override {
-    return std::make_unique<InputMethodAuraLinux>(ime_key_event_dispatcher,
-                                                  widget);
+    return std::make_unique<InputMethodAuraLinux>(ime_key_event_dispatcher);
   }
 
   PlatformMenuUtils* GetPlatformMenuUtils() override {

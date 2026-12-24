@@ -255,10 +255,6 @@ bool DataPack::LoadFromFileRegion(
       .has_value();
 }
 
-bool DataPack::LoadFromBuffer(base::span<const uint8_t> buffer) {
-  return LoadImpl(std::make_unique<BufferDataSource>(buffer)).has_value();
-}
-
 base::expected<void, DataPack::FailureReason>
 DataPack::SanityCheckFileAndRegisterResources(size_t margin_to_skip,
                                               const uint8_t* data,

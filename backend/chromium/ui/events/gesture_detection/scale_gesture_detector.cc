@@ -332,10 +332,6 @@ float ScaleGestureDetector::GetAngleChange() const {
   return angle_change_sum * inverse_valid_point_count;
 }
 
-base::TimeDelta ScaleGestureDetector::GetTimeDelta() const {
-  return curr_time_ - prev_time_;
-}
-
 base::TimeTicks ScaleGestureDetector::GetEventTime() const {
   return curr_time_;
 }

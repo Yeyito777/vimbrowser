@@ -660,9 +660,6 @@ class VIEWS_EXPORT WidgetDelegate {
   gfx::Rect GetDesiredWidgetBounds();
 
   void SetAccessibleTitle(std::u16string title);
-  void SetCanFullscreen(bool can_fullscreen);
-  void SetCanMaximize(bool can_maximize);
-  void SetCanMinimize(bool can_minimize);
   void SetCanResize(bool can_resize);
   void SetFocusTraversesOut(bool focus_traverses_out);
   void SetIcon(ui::ImageModel icon);
@@ -685,10 +682,6 @@ class VIEWS_EXPORT WidgetDelegate {
     SetContentsViewImpl(std::move(contents));
     return raw_contents;
   }
-
-  // A convenience wrapper that does all three of SetCanMaximize,
-  // SetCanMinimize, and SetCanResize.
-  void SetHasWindowSizeControls(bool has_controls);
 
   void RegisterWidgetInitializedCallback(base::OnceClosure callback);
 
@@ -723,7 +716,6 @@ class VIEWS_EXPORT WidgetDelegate {
 
   bool owned_by_widget() const { return owned_by_widget_; }
 
-  void set_internal_name(std::string name) { params_.internal_name = name; }
   std::string internal_name() const { return params_.internal_name; }
 
   void set_use_desktop_widget_override(bool use_desktop_widget_override) {
@@ -896,8 +888,6 @@ class VIEWS_EXPORT WidgetDelegateView : public WidgetDelegate, public View {
                            WidgetDelegateView);
 
   WidgetDelegateView();
-
-  static WdvPassKey CreatePassKey() { return WdvPassKey(); }
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, WidgetDelegateView, View)

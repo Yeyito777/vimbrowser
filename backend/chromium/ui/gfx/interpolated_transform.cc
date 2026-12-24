@@ -11,12 +11,6 @@
 #include "ui/gfx/animation/tween.h"
 #include "ui/gfx/geometry/transform_util.h"
 
-namespace {
-
-static const double EPSILON = 1e-6;
-
-} // namespace
-
 namespace ui {
 
 ///////////////////////////////////////////////////////////////////////////////

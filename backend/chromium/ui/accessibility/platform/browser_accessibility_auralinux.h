@@ -35,18 +35,12 @@ class BrowserAccessibilityAuraLinux : public BrowserAccessibility {
 
   gfx::NativeViewAccessible GetNativeViewAccessible() override;
 
-  TextAttributeList ComputeTextAttributes() const override;
-
   void SetIsPrimaryWebContentsForWindow() override;
-  bool IsPrimaryWebContentsForWindow() const override;
 
  private:
 
   AXPlatformNode::Pointer platform_node_;
 };
-
-COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityAuraLinux* ToBrowserAccessibilityAuraLinux(
-    BrowserAccessibility* obj);
 
 }  // namespace ui
 

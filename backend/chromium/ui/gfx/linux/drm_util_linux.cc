@@ -96,27 +96,6 @@ viz::SharedImageFormat GetSharedImageFormatFromFourCCFormat(int format) {
   }
 }
 
-bool IsValidDrmFormat(uint32_t current_format) {
-  switch (current_format) {
-    case DRM_FORMAT_R8:
-    case DRM_FORMAT_GR88:
-    case DRM_FORMAT_ABGR8888:
-    case DRM_FORMAT_XBGR8888:
-    case DRM_FORMAT_ARGB8888:
-    case DRM_FORMAT_XRGB8888:
-    case DRM_FORMAT_ARGB2101010:
-    case DRM_FORMAT_ABGR2101010:
-    case DRM_FORMAT_RGB565:
-    case DRM_FORMAT_NV12:
-    case DRM_FORMAT_YVU420:
-    case DRM_FORMAT_P010:
-    case DRM_FORMAT_ABGR16161616F:
-      return true;
-    default:
-      return false;
-  }
-}
-
 const char* DrmFormatToString(uint32_t format) {
 #define STRINGIFY(V) \
   case V:            \

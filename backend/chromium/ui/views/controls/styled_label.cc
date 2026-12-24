@@ -154,16 +154,6 @@ void StyledLabel::SetDefaultTextStyle(int text_style) {
                     PropertyEffects::kPreferredSizeChanged);
 }
 
-void StyledLabel::SetDefaultEnabledColorId(
-    std::optional<ui::ColorId> enabled_color_id) {
-  if (default_enabled_color_id_ == enabled_color_id) {
-    return;
-  }
-
-  default_enabled_color_id_ = enabled_color_id;
-  OnPropertyChanged(&default_enabled_color_id_, PropertyEffects::kPaint);
-}
-
 int StyledLabel::GetLineHeight() const {
   return line_height_.value_or(TypographyProvider::Get().GetLineHeight(
       text_context_, default_text_style_));
@@ -176,10 +166,6 @@ void StyledLabel::SetLineHeight(int line_height) {
 
   line_height_ = line_height;
   OnPropertyChanged(&line_height_, PropertyEffects::kPreferredSizeChanged);
-}
-
-bool StyledLabel::GetAutoColorReadabilityEnabled() const {
-  return auto_color_readability_enabled_;
 }
 
 void StyledLabel::SetAutoColorReadabilityEnabled(bool auto_color_readability) {

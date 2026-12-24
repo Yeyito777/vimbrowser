@@ -144,15 +144,6 @@ void ElementTrackerMac::NotifyMenuItemHidden(NSMenu* menu,
   }
 }
 
-NSMenu* ElementTrackerMac::GetRootMenuForContext(ElementContext context) {
-  for (auto& [menu, data] : root_menu_to_data_) {
-    if (data.context() == context) {
-      return menu;
-    }
-  }
-  return nullptr;
-}
-
 ElementTrackerMac::ElementTrackerMac() = default;
 ElementTrackerMac::~ElementTrackerMac() = default;
 

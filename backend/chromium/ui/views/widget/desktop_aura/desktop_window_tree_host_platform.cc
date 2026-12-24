@@ -220,15 +220,6 @@ DesktopWindowTreeHostPlatform* DesktopWindowTreeHostPlatform::GetHostForWidget(
 }
 
 // static
-aura::Window::Windows DesktopWindowTreeHostPlatform::GetAllOpenWindows() {
-  aura::Window::Windows windows(open_windows().size());
-  std::ranges::transform(
-      open_windows(), windows.begin(),
-      DesktopWindowTreeHostPlatform::GetContentWindowForWidget);
-  return windows;
-}
-
-// static
 void DesktopWindowTreeHostPlatform::CleanUpWindowList(
     void (*func)(aura::Window* window)) {
   if (!open_windows_) {

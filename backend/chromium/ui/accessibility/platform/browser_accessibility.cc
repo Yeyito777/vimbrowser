@@ -139,15 +139,20 @@ AXPlatformNode* BrowserAccessibility::GetAXPlatformNode() const {
 }
 
 size_t BrowserAccessibility::PlatformChildCount() const {
-  size_t announcement_node_count = 0u;
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  if (HasExtraAnnouncementNodes()) {
-    // The extra announcement nodes are not part of the internal tree, but they
-    // are part of the platform tree.
-    announcement_node_count = manager()->TreeExtraAnnouncementNodesCount();
+  // We need to explicitly check for leafiness here instead of relying on
+  // `AXNode::IsLeaf()` because Android has a different notion of this concept.
+  if (IsLeaf()) {
+    return 0u;
   }
-  return announcement_node_count + PlatformChildCountWithoutAnnouncementNodes();
+  if (AXTreeManager::ForChildTree(*node())) {
+    // A child tree might not be connected yet, or might not be hosting platform
+    // objects.
+    return manager()->GetFromAXNode(
+               node()->GetFirstUnignoredChildCrossingTreeBoundary())
+               ? 1u
+               : 0u;
+  }
+  return node()->GetUnignoredChildCountCrossingTreeBoundary();
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetParent() const {
@@ -156,15 +161,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetParent() const {
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetFirstChild() const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  if (HasExtraAnnouncementNodes()) {
-    CHECK(manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal));
-
-    return manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal);
-  }
   // We need to explicitly check for leafiness here instead of relying on
   // `AXNode::IsLeaf()` because Android has a different notion of this concept.
   if (IsLeaf())
@@ -174,16 +170,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetFirstChild() const {
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetLastChild() const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  if (HasExtraAnnouncementNodes()) {
-    CHECK(manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal));
-
-    return manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal);
-  }
-
   // We need to explicitly check for leafiness here instead of relying on
   // `AXNode::IsLeaf()` because Android has a different notion of this concept.
   if (IsLeaf())
@@ -193,44 +179,11 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetLastChild() const {
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetNextSibling() const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  BrowserAccessibility* parent = PlatformGetParent();
-  size_t next_child_index = node()->GetUnignoredIndexInParent() + 1;
-  if (!manager()->TreeHasExtraAnnouncementNodes() || !parent ||
-      next_child_index < parent->InternalChildCount()) {
-    return InternalGetNextSibling();
-  }
-
-  // The InternalChildCount() will not include extra announcement nodes, but
-  // the PlatformChildCount() will. Therefore if the next sibling is at one of
-  // the extra node indices, we'll need to get it via PlatformGetChild().
-  if (next_child_index < parent->PlatformChildCount()) {
-    return parent->PlatformGetChild(next_child_index);
-  }
-
-  return nullptr;
+  return InternalGetNextSibling();
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetPreviousSibling() const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  BrowserAccessibility* parent = PlatformGetParent();
-  size_t child_index = node()->GetUnignoredIndexInParent();
-  if (!manager()->TreeHasExtraAnnouncementNodes() || !parent ||
-      child_index < parent->InternalChildCount()) {
-    return InternalGetPreviousSibling();
-  }
-
-  // The InternalChildCount() will not include extra announcement nodes, but
-  // the PlatformChildCount() will. Therefore if the previous sibling is at
-  // one of the extra node indices, we'll need to get it via
-  // PlatformGetChild().
-  if (child_index < parent->PlatformChildCount()) {
-    return parent->PlatformGetChild(child_index - 1);
-  }
-
-  return nullptr;
+  return InternalGetPreviousSibling();
 }
 
 BrowserAccessibility::PlatformChildIterator
@@ -262,29 +215,6 @@ bool BrowserAccessibility::HasDefaultAction() const {
 
 BrowserAccessibility* BrowserAccessibility::PlatformGetChild(
     size_t child_index) const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  if (HasExtraAnnouncementNodes() && child_index >= InternalChildCount()) {
-    if (child_index >= PlatformChildCount()) {
-      return nullptr;
-    }
-
-    BrowserAccessibility* high_priority_node =
-        manager()->GetExtraAnnouncementNodeFromNode(
-            this, ax::mojom::AriaNotificationPriority::kHigh);
-    CHECK(high_priority_node);
-    if (high_priority_node->GetIndexInParent() == child_index) {
-      return high_priority_node;
-    }
-    BrowserAccessibility* normal_priority_node =
-        manager()->GetExtraAnnouncementNodeFromNode(
-            this, ax::mojom::AriaNotificationPriority::kNormal);
-    CHECK(normal_priority_node);
-    if (normal_priority_node->GetIndexInParent() == child_index) {
-      return normal_priority_node;
-    }
-  }
-
   // We need to explicitly check for leafiness here instead of relying on
   // `AXNode::IsLeaf()` because Android has a different notion of this concept.
   if (IsLeaf())
@@ -313,15 +243,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetSelectionContainer()
 }
 
 BrowserAccessibility* BrowserAccessibility::PlatformDeepestLastChild() const {
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  if (HasExtraAnnouncementNodes()) {
-    CHECK(manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal));
-
-    return manager()->GetExtraAnnouncementNodeFromNode(
-        this, ax::mojom::AriaNotificationPriority::kNormal);
-  }
   // We need to explicitly check for leafiness here instead of relying on
   // `AXNode::IsLeaf()` because Android has a different notion of this concept.
   if (IsLeaf())
@@ -414,50 +335,6 @@ gfx::Rect BrowserAccessibility::GetBoundsRect(
     AXOffscreenResult* offscreen_result) const {
   return RelativeToAbsoluteBounds(gfx::RectF(), coordinate_system,
                                   clipping_behavior, offscreen_result);
-}
-
-gfx::Rect BrowserAccessibility::GetHypertextRangeBoundsRect(
-    const int start_offset,
-    const int end_offset,
-    const AXCoordinateSystem coordinate_system,
-    const AXClippingBehavior clipping_behavior,
-    AXOffscreenResult* offscreen_result) const {
-  int effective_start_offset = start_offset;
-  int effective_end_offset = end_offset;
-
-  if (effective_start_offset == effective_end_offset)
-    return gfx::Rect();
-  if (effective_start_offset > effective_end_offset)
-    std::swap(effective_start_offset, effective_end_offset);
-
-  const std::u16string& text_str = GetHypertext();
-  if (effective_start_offset < 0 ||
-      effective_start_offset >= static_cast<int>(text_str.size())) {
-    return gfx::Rect();
-  }
-  if (effective_end_offset < 0 ||
-      effective_end_offset > static_cast<int>(text_str.size())) {
-    return gfx::Rect();
-  }
-
-  if (coordinate_system == AXCoordinateSystem::kFrame) {
-    NOTIMPLEMENTED();
-    return gfx::Rect();
-  }
-
-  // Obtain bounds in root frame coordinates.
-  gfx::Rect bounds = GetRootFrameHypertextRangeBoundsRect(
-      effective_start_offset, effective_end_offset - effective_start_offset,
-      clipping_behavior, offscreen_result);
-
-  if (coordinate_system == AXCoordinateSystem::kScreenDIPs ||
-      coordinate_system == AXCoordinateSystem::kScreenPhysicalPixels) {
-    // Convert to screen coordinates.
-    bounds.Offset(
-        manager()->GetViewBoundsInScreenCoordinates().OffsetFromOrigin());
-  }
-
-  return bounds;
 }
 
 gfx::Rect BrowserAccessibility::GetRootFrameHypertextRangeBoundsRect(
@@ -755,17 +632,6 @@ bool BrowserAccessibility::IsAtomicTextField() const {
 
 bool BrowserAccessibility::IsNonAtomicTextField() const {
   return GetData().IsNonAtomicTextField();
-}
-
-// |offset| could either be a text character or a child index in case of
-// non-text objects.
-// Currently, to be safe, we convert to text leaf equivalents and we don't use
-// tree positions.
-// TODO(nektar): Remove this function once selection fixes in Blink are
-// thoroughly tested and convert to tree positions.
-BrowserAccessibility::AXPosition
-BrowserAccessibility::CreatePositionForSelectionAt(int offset) const {
-  return CreateTextPositionAt(offset)->AsDomSelectionPosition();
 }
 
 std::u16string BrowserAccessibility::GetNameAsString16() const {
@@ -1112,18 +978,6 @@ std::unique_ptr<ChildIterator> BrowserAccessibility::ChildrenEnd() const {
   return std::make_unique<PlatformChildIterator>(PlatformChildrenEnd());
 }
 
-gfx::NativeViewAccessible BrowserAccessibility::HitTestSync(
-    int physical_pixel_x,
-    int physical_pixel_y) const {
-  BrowserAccessibility* accessible = manager_->CachingAsyncHitTest(
-      gfx::Point(physical_pixel_x, physical_pixel_y));
-  if (!accessible) {
-    return gfx::NativeViewAccessible();
-  }
-
-  return accessible->GetNativeViewAccessible();
-}
-
 gfx::NativeViewAccessible BrowserAccessibility::GetFocus() const {
   BrowserAccessibility* focused = manager()->GetFocus();
   if (!focused) {
@@ -1151,15 +1005,6 @@ std::optional<size_t> BrowserAccessibility::GetIndexInParent() const {
     return std::nullopt;
   }
   return node()->GetUnignoredIndexInParent();
-}
-
-AXPlatformNode* BrowserAccessibility::GetTableCaption() const {
-  AXNode* caption = node()->GetTableCaption();
-  if (caption) {
-    return const_cast<BrowserAccessibility*>(this)->GetFromNodeID(
-        caption->id());
-  }
-  return nullptr;
 }
 
 bool BrowserAccessibility::AccessibilityPerformAction(
@@ -1788,15 +1633,6 @@ std::string BrowserAccessibility::ToString() const {
   return GetData().ToString();
 }
 
-bool BrowserAccessibility::SetHypertextSelection(int start_offset,
-                                                 int end_offset) {
-  // TODO(nektar): Move to `AXNode` as soon as hypertext computation is fully
-  // migrated to that class.
-  manager()->SetSelection(AXRange(CreatePositionForSelectionAt(start_offset),
-                                  CreatePositionForSelectionAt(end_offset)));
-  return true;
-}
-
 BrowserAccessibility* BrowserAccessibility::PlatformGetRootOfChildTree() const {
   std::string child_tree_id;
   if (!GetStringAttribute(ax::mojom::StringAttribute::kChildTreeId,
@@ -1813,228 +1649,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetRootOfChildTree() const {
       child_manager->GetBrowserAccessibilityRoot()->PlatformGetParent() == this)
     return child_manager->GetBrowserAccessibilityRoot();
   return nullptr;
-}
-
-TextAttributeList BrowserAccessibility::ComputeTextAttributes() const {
-  return TextAttributeList();
-}
-
-BrowserAccessibility* BrowserAccessibility::GetExtraAnnouncementNode(
-    ax::mojom::AriaNotificationPriority priority_property) const {
-  if (!manager() || !manager()->GetBrowserAccessibilityRoot()) {
-    return nullptr;
-  }
-
-  // On some platforms, we rely on extra announcement nodes to support aria
-  // notify.
-  CHECK(manager_->ShouldExposeExtraAnnouncementNodes());
-  return manager()->GetExtraAnnouncementNodeFromNode(
-      manager()->GetBrowserAccessibilityRoot(), priority_property);
-}
-
-TextAttributeMap BrowserAccessibility::GetSpellingAndGrammarAttributes() const {
-  // TODO(crbug.com/40672441): This is one of the few methods that won't be
-  // moved to `AXNode` in the foreseeable future because the functionality it
-  // provides is not immediately needed in Views.
-
-  TextAttributeMap spelling_attributes;
-  if (IsText()) {
-    const std::vector<int32_t>& marker_types =
-        GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerTypes);
-    const std::vector<int32_t>& highlight_types =
-        GetIntListAttribute(ax::mojom::IntListAttribute::kHighlightTypes);
-    const std::vector<int>& marker_starts =
-        GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerStarts);
-    const std::vector<int>& marker_ends =
-        GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerEnds);
-
-    CHECK_EQ(marker_types.size(), highlight_types.size());
-    CHECK_EQ(marker_types.size(), marker_starts.size());
-    CHECK_EQ(marker_types.size(), marker_ends.size());
-
-    for (size_t i = 0; i < marker_types.size(); ++i) {
-      const bool is_highlight =
-          marker_types[i] &
-          static_cast<int32_t>(ax::mojom::MarkerType::kHighlight);
-      const bool is_spelling_error =
-          (marker_types[i] &
-           static_cast<int32_t>(ax::mojom::MarkerType::kSpelling)) ||
-          (is_highlight &&
-           highlight_types[i] ==
-               static_cast<int32_t>(ax::mojom::HighlightType::kSpellingError));
-      const bool is_grammar_error =
-          (marker_types[i] &
-           static_cast<int32_t>(ax::mojom::MarkerType::kGrammar)) ||
-          (is_highlight &&
-           highlight_types[i] ==
-               static_cast<int32_t>(ax::mojom::HighlightType::kGrammarError));
-
-      if (!is_spelling_error && !is_grammar_error && !is_highlight) {
-        continue;
-      }
-
-      TextAttributeList start_attributes;
-      if (is_spelling_error && is_grammar_error)
-        start_attributes.push_back(
-            std::make_pair("invalid", "spelling,grammar"));
-      else if (is_spelling_error)
-        start_attributes.push_back(std::make_pair("invalid", "spelling"));
-      else if (is_grammar_error)
-        start_attributes.push_back(std::make_pair("invalid", "grammar"));
-      else if (is_highlight) {
-        // If there's a highlight with a different type (i.e. not spelling or
-        // grammar error), it's added as ("mark","true").
-        start_attributes.push_back(std::make_pair("mark", "true"));
-      }
-
-      int start_offset = marker_starts[i];
-      int end_offset = marker_ends[i];
-      spelling_attributes[start_offset] = start_attributes;
-      spelling_attributes[end_offset] = TextAttributeList();
-    }
-  }
-
-  // In the case of a native text field, text marker information, such as
-  // misspellings, need to be collected from all the text field's descendants
-  // and exposed on the text field itself. Otherwise, assistive software (AT)
-  // won't be able to see them because the native field's descendants are an
-  // implementation detail that is hidden from AT.
-  if (IsAtomicTextField() && !node()->GetValueForControl().empty()) {
-    int start_offset = 0;
-    // Note that in PDFs, static_text will always be null. This is because text
-    // fields are not given descendants by `PdfAccessibilityTreeBuilder`.
-    for (BrowserAccessibility* static_text =
-             BrowserAccessibilityManager::NextTextOnlyObject(
-                 InternalGetFirstChild());
-         static_text; static_text = static_text->InternalGetNextSibling()) {
-      DCHECK(static_text->IsDescendantOf(this));
-      TextAttributeMap text_spelling_attributes =
-          static_text->GetSpellingAndGrammarAttributes();
-      for (auto& attribute : text_spelling_attributes) {
-        spelling_attributes[start_offset + attribute.first] =
-            std::move(attribute.second);
-      }
-      start_offset += static_cast<int>(static_text->GetHypertext().length());
-    }
-  }
-
-  return spelling_attributes;
-}
-
-bool BrowserAccessibility::HasExtraAnnouncementNodes() const {
-  CHECK(manager_);
-  if (!manager_->ShouldExposeExtraAnnouncementNodes()) {
-    return false;
-  }
-  return this == manager_->GetBrowserAccessibilityRoot() && node()->tree() &&
-         manager()->TreeHasExtraAnnouncementNodes();
-}
-
-size_t BrowserAccessibility::PlatformChildCountWithoutAnnouncementNodes()
-    const {
-  // We need to explicitly check for leafiness here instead of relying on
-  // `AXNode::IsLeaf()` because Android has a different notion of this concept.
-  if (IsLeaf()) {
-    return 0u;
-  }
-  if (AXTreeManager::ForChildTree(*node())) {
-    // A child tree might not be connected yet, or might not be hosting platform
-    // objects.
-    return manager()->GetFromAXNode(
-               node()->GetFirstUnignoredChildCrossingTreeBoundary())
-               ? 1u
-               : 0u;
-  }
-  return node()->GetUnignoredChildCountCrossingTreeBoundary();
-}
-
-// static
-void BrowserAccessibility::MergeSpellingAndGrammarIntoTextAttributes(
-    const TextAttributeMap& spelling_attributes,
-    int start_offset,
-    TextAttributeMap* text_attributes) {
-  if (!text_attributes) {
-    NOTREACHED();
-  }
-
-  TextAttributeList prev_attributes;
-  for (const auto& spelling_attribute : spelling_attributes) {
-    int offset = start_offset + spelling_attribute.first;
-    auto iterator = text_attributes->find(offset);
-    if (iterator == text_attributes->end()) {
-      text_attributes->emplace(offset, prev_attributes);
-      iterator = text_attributes->find(offset);
-    } else {
-      prev_attributes = iterator->second;
-    }
-
-    TextAttributeList& existing_attributes = iterator->second;
-    // There might be a spelling attribute already in the list of text
-    // attributes, originating from "aria-invalid", that is being overwritten
-    // by a spelling marker. If it already exists, prefer it over this
-    // automatically computed attribute.
-    if (!HasInvalidAttribute(existing_attributes)) {
-      // Does not exist -- insert our own.
-      existing_attributes.insert(existing_attributes.end(),
-                                 spelling_attribute.second.begin(),
-                                 spelling_attribute.second.end());
-    }
-  }
-}
-
-TextAttributeMap BrowserAccessibility::ComputeTextAttributeMap(
-    const TextAttributeList& default_attributes) const {
-  // TODO(crbug.com/40672441): This is one of the few methods that won't be
-  // moved to `AXNode` in the foreseeable future because the functionality it
-  // provides is not immediately needed in Views.
-
-  TextAttributeMap attributes_map;
-  if (IsLeaf()) {
-    attributes_map[0] = default_attributes;
-    const TextAttributeMap spelling_attributes =
-        GetSpellingAndGrammarAttributes();
-    MergeSpellingAndGrammarIntoTextAttributes(
-        spelling_attributes, 0 /* start_offset */, &attributes_map);
-    return attributes_map;
-  }
-
-  DCHECK(PlatformChildCount());
-
-  int start_offset = 0;
-  for (const auto& child : PlatformChildren()) {
-    TextAttributeList attributes(child.ComputeTextAttributes());
-
-    if (attributes_map.empty()) {
-      attributes_map[start_offset] = attributes;
-    } else {
-      // Only add the attributes for this child if we are at the start of a new
-      // style span.
-      TextAttributeList previous_attributes = attributes_map.rbegin()->second;
-      // Must check the size, otherwise if attributes is a subset of
-      // prev_attributes, they would appear to be equal.
-      if (!std::ranges::equal(attributes, previous_attributes)) {
-        attributes_map[start_offset] = attributes;
-      }
-    }
-
-    if (child.IsText()) {
-      const TextAttributeMap spelling_attributes =
-          child.GetSpellingAndGrammarAttributes();
-      MergeSpellingAndGrammarIntoTextAttributes(spelling_attributes,
-                                                start_offset, &attributes_map);
-      start_offset += child.GetHypertext().length();
-    } else {
-      start_offset += 1;
-    }
-  }
-
-  return attributes_map;
-}
-
-// static
-bool BrowserAccessibility::HasInvalidAttribute(
-    const TextAttributeList& attributes) {
-  return std::ranges::contains(attributes, "invalid", &TextAttribute::first);
 }
 
 static bool HasListAncestor(const BrowserAccessibility* node) {

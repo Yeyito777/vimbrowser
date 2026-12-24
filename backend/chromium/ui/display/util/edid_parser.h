@@ -36,23 +36,11 @@ class DISPLAY_UTIL_EXPORT EdidParser {
 
   uint16_t manufacturer_id() const { return manufacturer_id_; }
   uint16_t product_id() const { return product_id_; }
-  std::string block_zero_serial_number_hash() const {
-    return block_zero_serial_number_hash_.value_or("");
-  }
-  std::string descriptor_block_serial_number_hash() const {
-    return descriptor_block_serial_number_hash_.value_or("");
-  }
   gfx::Size max_image_size() const {
     return max_image_size_.value_or(gfx::Size());
   }
   const std::string& display_name() const { return display_name_; }
-  const gfx::Size& active_pixel_size() const { return active_pixel_size_; }
-  int32_t week_of_manufacture() const {
-    return week_of_manufacture_.value_or(0);
-  }
   int32_t year_of_manufacture() const { return year_of_manufacture_; }
-  bool has_overscan_flag() const { return overscan_flag_.has_value(); }
-  bool overscan_flag() const { return overscan_flag_.value(); }
   double gamma() const { return gamma_; }
   int32_t bits_per_channel() const { return bits_per_channel_; }
   const SkColorSpacePrimaries& primaries() const { return primaries_; }
@@ -72,26 +60,12 @@ class DISPLAY_UTIL_EXPORT EdidParser {
   const std::optional<uint16_t>& vsync_rate_min() const {
     return vsync_rate_min_;
   }
-  // Returns a 32-bit identifier for this display |manufacturer_id_| and
-  // |product_id_|.
-  uint32_t GetProductCode() const;
 
   // Generates a unique display id out of a mix of |manufacturer_id_|, hashed
   // |display_name_| if available, and |output_index|.
   // Here, uniqueness is heavily based on the connector's index to which the
   // display is attached to.
   int64_t GetIndexBasedDisplayId(uint8_t output_index) const;
-
-  // Generates a unique display ID out of a mix of |manufacturer_id_|,
-  // |product_id_|, |display_name_|, |week_of_manufacture_|,
-  // |year_of_manufacture_|, |max_image_size_|,
-  // |block_zero_serial_number_hash_|, and
-  // |descriptor_block_serial_number_hash_|. Note that a hash will be produced
-  // regardless of whether or not some (or all) of the fields are
-  // missing/empty/default.
-  // Here, uniqueness is solely based on a display's EDID and is not guaranteed
-  // due to known EDIDs' completeness and correctness issues.
-  int64_t GetEdidBasedDisplayId() const;
 
   // Bitmask of audio formats supported by the display.
   enum : uint32_t {
@@ -100,25 +74,6 @@ class DISPLAY_UTIL_EXPORT EdidParser {
     kAudioBitstreamDtsHd = 1u << 2,      // Compressed DTS-HD bitstream.
   };
   uint32_t audio_formats() const { return audio_formats_; }
-
-  // Splits the |product_code| (as returned by GetDisplayId()) into its
-  // constituents |manufacturer_id| and |product_id|.
-  static void SplitProductCodeInManufacturerIdAndProductId(
-      int64_t product_code,
-      uint16_t* manufacturer_id,
-      uint16_t* product_id);
-  // Extracts the three letter Manufacturer ID out of |manufacturer_id|.
-  static std::string ManufacturerIdToString(uint16_t manufacturer_id);
-  // Extracts the 2 Byte Product ID as hex out of |product_id|.
-  static std::string ProductIdToString(uint16_t product_id);
-
-  // Returns true if the display is a tiled display and the tile (which all have
-  // their own EDID) specified that its content will stretch to fit the entire
-  // display across all tiles if the tile is the only tile being transmitted.
-  // Returns false if the display is not tiled, if EDID does not have a
-  // DisplayID tiled display block, or specifies a different behavior (e.g.
-  // clone).
-  bool TileCanScaleToFit() const;
 
   const std::vector<uint8_t>& edid_blob() const { return edid_blob_; }
 

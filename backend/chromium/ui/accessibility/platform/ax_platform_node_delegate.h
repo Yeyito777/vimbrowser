@@ -28,7 +28,6 @@
 #include "ui/accessibility/ax_offscreen_result.h"
 #include "ui/accessibility/ax_position.h"
 #include "ui/accessibility/ax_text_attributes.h"
-#include "ui/accessibility/ax_text_utils.h"
 #include "ui/accessibility/ax_tree.h"
 #include "ui/accessibility/ax_tree_id.h"
 #include "ui/accessibility/platform/ax_platform_node.h"
@@ -148,8 +147,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // between empty string and missing value is important.
   bool GetString16Attribute(ax::mojom::StringAttribute attribute,
                             std::u16string* value) const;
-  const std::string& GetInheritedStringAttribute(
-      ax::mojom::StringAttribute attribute) const;
   bool HasIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   const std::vector<int32_t>& GetIntListAttribute(
       ax::mojom::IntListAttribute attribute) const;
@@ -163,13 +160,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // in cases where a const reference would suffice.
   bool GetStringListAttribute(ax::mojom::StringListAttribute attribute,
                               std::vector<std::string>* value) const;
-  const base::StringPairs& GetHtmlAttributes() const;
   AXTextAttributes GetTextAttributes() const;
-  AXStates GetStates() const;
   bool HasState(ax::mojom::State state) const;
   bool HasAction(ax::mojom::Action action) const;
-  bool HasDefaultActionVerb() const;
-  std::vector<ax::mojom::Action> GetSupportedActions() const;
   bool HasTextStyle(ax::mojom::TextStyle text_style) const;
   ax::mojom::NameFrom GetNameFrom() const;
   ax::mojom::DescriptionFrom GetDescriptionFrom() const;
@@ -355,22 +348,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // `AXNode`.
   const std::map<int, int>& GetHypertextOffsetToHyperlinkChildIndex() const;
 
-  // Set the selection in the hypertext of this node. Depending on the
-  // implementation, this may mean the new selection will span multiple nodes.
-  virtual bool SetHypertextSelection(int start_offset, int end_offset);
-
-  // Compute the text attributes map for the node associated with this
-  // delegate, given a set of default text attributes that apply to the entire
-  // node. A text attribute map associates a list of text attributes with a
-  // given hypertext offset in this node.
-  virtual TextAttributeMap ComputeTextAttributeMap(
-      const TextAttributeList& default_attributes) const;
-
-  // Get the inherited font family name for text attributes. We need this
-  // because inheritance works differently between the different delegate
-  // implementations.
-  std::string GetInheritedFontFamilyName() const;
-
   // Returns the bounds of this node in the coordinate system indicated. If the
   // clipping behavior is set to clipped, clipping is applied. If an offscreen
   // result address is provided, it will be populated depending on whether the
@@ -392,18 +369,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
       AXOffscreenResult* offscreen_result = nullptr) const;
 
   // Return the bounds of the text range given by text offsets relative to
-  // GetHypertext in the coordinate system indicated. If the clipping behavior
-  // is set to clipped, clipping is applied. If an offscreen result address is
-  // provided, it will be populated depending on whether the returned bounding
-  // box is onscreen or offscreen.
-  virtual gfx::Rect GetHypertextRangeBoundsRect(
-      const int start_offset,
-      const int end_offset,
-      const AXCoordinateSystem coordinate_system,
-      const AXClippingBehavior clipping_behavior,
-      AXOffscreenResult* offscreen_result = nullptr) const;
-
-  // Return the bounds of the text range given by text offsets relative to
   // GetInnerText in the coordinate system indicated. If the clipping behavior
   // is set to clipped, clipping is applied. If an offscreen result address is
   // provided, it will be populated depending on whether the returned bounding
@@ -414,21 +379,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
       const AXCoordinateSystem coordinate_system,
       const AXClippingBehavior clipping_behavior,
       AXOffscreenResult* offscreen_result = nullptr) const;
-
-  // Do a *synchronous* hit test of the given location in global screen physical
-  // pixel coordinates, and the node within this node's subtree (inclusive)
-  // that's hit, if any.
-  //
-  // If the result is anything other than this object or NULL, it will be
-  // hit tested again recursively - that allows hit testing to work across
-  // implementation classes. It's okay to take advantage of this and return
-  // only an immediate child and not the deepest descendant.
-  //
-  // This function is mainly used by accessibility debugging software.
-  // Platforms with touch accessibility use a different asynchronous interface.
-  virtual gfx::NativeViewAccessible HitTestSync(
-      int screen_physical_pixel_x,
-      int screen_physical_pixel_y) const;
 
   // Returns the node within this node's subtree (inclusive) that currently has
   // focus, or return nullptr if this subtree is not connected to the top
@@ -459,18 +409,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // Get a node in the platform AX tree given the ID of its
   // corresponding node in the Blink AX tree.
   virtual AXPlatformNode* GetFromNodeID(int32_t id);
-
-  // Given a node ID attribute (one where IsNodeIdIntAttribute is true), return
-  // a target nodes for which this delegate's node has that relationship
-  // attribute or NULL if there is no such relationship.
-  virtual AXPlatformNode* GetTargetNodeForRelation(
-      ax::mojom::IntAttribute attr);
-
-  // Given a node ID attribute (one where IsNodeIdIntListAttribute is true),
-  // return a vector of all target nodes for which this delegate's node has that
-  // relationship attribute.
-  virtual std::vector<AXPlatformNode*> GetTargetNodesForRelation(
-      ax::mojom::IntListAttribute attr);
 
   // Given an attribute which could be used to establish a reverse relationship
   // between this node and a set of other nodes (AKA the source nodes), return
@@ -524,7 +462,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::vector<int32_t> GetRowHeaderNodeIds(int row_index) const;
   virtual std::vector<int32_t> GetRowNodeIds() const;
   virtual std::vector<AXNodeID> GetTableUniqueCellIds() const;
-  virtual AXPlatformNode* GetTableCaption() const;
 
   //
   // Nodes with a table row-like role.
@@ -544,7 +481,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::optional<int> GetTableCellAriaColIndex() const;
   virtual std::optional<int> GetTableCellAriaRowIndex() const;
   virtual std::optional<int32_t> GetCellId(int row_index, int col_index) const;
-  virtual std::optional<int32_t> CellIndexToId(int cell_index) const;
 
   // Returns true if this node is a cell or a row/column header in an ARIA grid
   // or treegrid.
@@ -584,7 +520,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::u16string GetLocalizedStringForRoleDescription() const;
 
   virtual void SetIsPrimaryWebContentsForWindow();
-  virtual bool IsPrimaryWebContentsForWindow() const;
 
   //
   // Testing.

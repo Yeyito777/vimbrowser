@@ -121,14 +121,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
       ax::mojom::AriaNotificationPriority priority_property,
       ax::mojom::AriaNotificationInterrupt interrupt_property,
       const std::string& type) {}
-  // Performs the platform-specific check to determine if we should use extra
-  // announcement nodes for ARIA notifications.
-  virtual bool ShouldExposeExtraAnnouncementNodes() const;
-  virtual BrowserAccessibility* GetExtraAnnouncementNodeFromNode(
-      const BrowserAccessibility* node,
-      ax::mojom::AriaNotificationPriority priority_property) const;
-  virtual bool TreeHasExtraAnnouncementNodes() const;
-  virtual size_t TreeExtraAnnouncementNodesCount() const;
 
   virtual void FireSourceEvent(ax::mojom::Event event_type,
                                BrowserAccessibility* node,
@@ -283,8 +275,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   static BrowserAccessibility* PreviousInTreeOrder(
       const BrowserAccessibility* object,
       bool can_wrap_to_last_element);
-  static BrowserAccessibility* NextTextOnlyObject(
-      const BrowserAccessibility* object);
 
   // If the two objects provided have a common ancestor returns both the
   // common ancestor and the child indices of the two subtrees in which the
@@ -421,16 +411,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // after it's updated the internal data structure.
   virtual void SendLocationChangeEvents(
       const std::vector<AXLocationChange>& changes);
-
-  // Given the data from an atomic update, collect the nodes that need updating
-  // assuming that this platform is one where plain text node content is
-  // directly included in parents' hypertext.
-  void CollectChangedNodesAndParentsForAtomicUpdate(
-      AXTree* tree,
-      const std::vector<AXTreeObserver::Change>& changes,
-      absl::flat_hash_set<AXPlatformNode*>* nodes_needing_update);
-
-  bool ShouldFireEventForNode(BrowserAccessibility* node) const;
 
   virtual std::unique_ptr<BrowserAccessibility> CreateBrowserAccessibility(
       AXNode* node);

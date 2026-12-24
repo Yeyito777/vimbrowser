@@ -804,21 +804,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
 
   // Attributes ----------------------------------------------------------------
 
-  // Recursively descends the view tree starting at this view, and returns
-  // the first child that it encounters that has the given ID.
-  // Returns NULL if no matching child view is found.
-  const View* GetViewByID(int id) const;
-  View* GetViewByID(int id);
-
-  // Searches this view and the descendants of this View for a View with the
-  // given identifier and returns the first matching View, or null if none.
-  //
-  // Prefer using ElementTrackerViews or BrowserElements[Views] unless you need
-  // to specifically search a subtree of the Views hierarchy.
-  virtual View* GetViewByElementId(ui::ElementIdentifier element_id);
-  virtual const View* GetViewByElementId(
-      ui::ElementIdentifier element_id) const;
-
   // Gets and sets the ID for this view. ID should be unique within the subtree
   // that you intend to search for it. 0 is the default ID for views.
   int GetID() const { return id_; }
@@ -932,11 +917,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
 
   // Converts a rect from a View's coordinate system to that of the screen.
   static void ConvertRectToScreen(const View* src, gfx::Rect* rect);
-
-  // Converts a rect from the screen coordinate system to that View's
-  // coordinate system.
-  [[nodiscard]] static gfx::Rect ConvertRectFromScreen(const View* dst,
-                                                       const gfx::Rect& rect);
 
   // Applies transformation on the rectangle, which is in the view's coordinate
   // system, to convert it into the parent's coordinate system.

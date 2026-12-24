@@ -154,8 +154,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
   void set_arrow(Arrow arrow) { arrow_ = arrow; }
   Arrow arrow() const { return arrow_; }
 
-  bool visible_arrow() const { return visible_arrow_; }
-
   // Sets whether to draw the border stroke. Passing `nullopt` uses the default
   // behavior (see comments on `ShouldDrawStroke()` below).
   void set_draw_border_stroke(std::optional<bool> draw_border_stroke) {

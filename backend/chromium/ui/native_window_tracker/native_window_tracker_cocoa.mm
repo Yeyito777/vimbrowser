@@ -62,10 +62,6 @@ NativeWindowTrackerCocoa::NativeWindowTrackerCocoa(
 
 NativeWindowTrackerCocoa::~NativeWindowTrackerCocoa() = default;
 
-bool NativeWindowTrackerCocoa::WasNativeWindowDestroyed() const {
-  return [objc_storage_->tracker wasNSWindowClosed];
-}
-
 // static
 std::unique_ptr<NativeWindowTracker> NativeWindowTracker::Create(
     gfx::NativeWindow window) {

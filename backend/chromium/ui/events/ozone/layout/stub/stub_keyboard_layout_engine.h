@@ -32,7 +32,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) StubKeyboardLayoutEngine
               int flags,
               DomKey* dom_key,
               KeyboardCode* key_code) const override;
-  void SetInitCallbackForTest(base::OnceClosure closure) override;
 
  private:
   std::vector<CustomLookupEntry> custom_lookup_;

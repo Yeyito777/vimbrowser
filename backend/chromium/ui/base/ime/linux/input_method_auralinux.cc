@@ -44,10 +44,8 @@ namespace ui {
 
 InputMethodAuraLinux::InputMethodAuraLinux(
 
-    ImeKeyEventDispatcher* ime_key_event_dispatcher,
-    gfx::AcceleratedWidget widget)
+    ImeKeyEventDispatcher* ime_key_event_dispatcher)
     : InputMethodBase(ime_key_event_dispatcher),
-      widget_(widget),
       text_input_type_(TEXT_INPUT_TYPE_NONE),
       is_sync_mode_(false),
       composition_changed_(false) {

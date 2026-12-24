@@ -734,7 +734,7 @@ void FlexLayout::UpdateLayoutFromChildren(
   int min_cross_size =
       std::max(minimum_cross_axis_size(),
                CalculateMargin(data.interior_margin.cross_leading(),
-                               data.interior_margin.cross_trailing(), 0));
+                               data.interior_margin.cross_trailing()));
   data.total_size = NormalizedSize(0, min_cross_size);
 
   std::vector<Inset1D> cross_spacings(data.num_children());

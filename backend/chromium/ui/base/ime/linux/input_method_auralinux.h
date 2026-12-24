@@ -23,8 +23,8 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) InputMethodAuraLinux
     : public InputMethodBase,
       public LinuxInputMethodContextDelegate {
  public:
-  explicit InputMethodAuraLinux(ImeKeyEventDispatcher* ime_key_event_dispatcher,
-                                gfx::AcceleratedWidget widget);
+  explicit InputMethodAuraLinux(
+      ImeKeyEventDispatcher* ime_key_event_dispatcher);
   InputMethodAuraLinux(const InputMethodAuraLinux&) = delete;
   InputMethodAuraLinux& operator=(const InputMethodAuraLinux&) = delete;
   ~InputMethodAuraLinux() override;
@@ -75,8 +75,6 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) InputMethodAuraLinux
   void UpdateContextFocusState();
   void ResetContext();
   bool IgnoringNonKeyInput() const;
-
-  const gfx::AcceleratedWidget widget_;
 
   std::unique_ptr<LinuxInputMethodContext> context_;
 

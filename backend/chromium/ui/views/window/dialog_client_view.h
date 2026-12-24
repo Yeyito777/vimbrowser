@@ -63,8 +63,6 @@ class VIEWS_EXPORT DialogClientView : public ClientView,
   MdTextButton* cancel_button() const { return cancel_button_; }
   View* extra_view() const { return extra_view_; }
 
-  void SetButtonRowInsets(const gfx::Insets& insets);
-
   // View implementation:
   gfx::Size CalculatePreferredSize(
       const SizeBounds& available_size) const override;

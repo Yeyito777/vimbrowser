@@ -56,15 +56,6 @@ SizeF ConvertSizeToPixels(const SizeF& size_in_dips,
   return ScaleSize(size_in_dips, device_scale_factor);
 }
 
-RectF ConvertRectToDips(const Rect& rect_in_pixels, float device_scale_factor) {
-  return ScaleRect(RectF(rect_in_pixels), 1.f / device_scale_factor);
-}
-
-RectF ConvertRectToDips(const RectF& rect_in_pixels,
-                        float device_scale_factor) {
-  return ScaleRect(rect_in_pixels, 1.f / device_scale_factor);
-}
-
 RectF ConvertRectToPixels(const Rect& rect_in_dips, float device_scale_factor) {
   return ScaleRect(RectF(rect_in_dips), device_scale_factor);
 }

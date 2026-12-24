@@ -57,18 +57,6 @@ struct COLOR_SPACE_EXPORT HDRStaticMetadata {
     return ((max == rhs.max) && (max_avg == rhs.max_avg) && (min == rhs.min) &&
             supported_eotf_mask == rhs.supported_eotf_mask);
   }
-
-  bool IsEotfSupported(Eotf eotf) const {
-    return (supported_eotf_mask & EotfMask({eotf})) != 0;
-  }
-
-  static uint8_t EotfMask(std::vector<Eotf> eotfs) {
-    int eotf_mask = 0;
-    for (const Eotf eotf : eotfs) {
-      eotf_mask |= (1 << static_cast<int>(eotf));
-    }
-    return base::checked_cast<uint8_t>(eotf_mask);
-  }
 };
 
 }  // namespace gfx

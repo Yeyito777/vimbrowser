@@ -153,8 +153,6 @@ component("accessibility_internal") {
     "ax_serializable_tree.h",
     "ax_table_info.cc",
     "ax_table_info.h",
-    "ax_text_utils.cc",
-    "ax_text_utils.h",
     "ax_tree.cc",
     "ax_tree.h",
     "ax_tree_combiner.cc",

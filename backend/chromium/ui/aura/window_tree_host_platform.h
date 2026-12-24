@@ -36,8 +36,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
 
   ~WindowTreeHostPlatform() override;
 
-  static WindowTreeHostPlatform* GetHostForWindow(aura::Window* window);
-
   gfx::AcceleratedWidget GetAcceleratedWidget() override;
   void ShowImpl() override;
   void HideImpl() override;
@@ -89,7 +87,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
                             ui::PlatformWindowState new_state) override;
   void OnLostCapture() override;
   void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) override;
-  void OnAcceleratedWidgetDestroyed() override;
   void OnActivationChanged(bool active) override;
   void OnCursorUpdate() override;
   void OnOcclusionStateChanged(

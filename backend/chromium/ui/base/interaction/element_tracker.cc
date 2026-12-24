@@ -77,20 +77,8 @@ class ElementTracker::ElementData {
     return elements_;
   }
 
-  Subscription AddElementShownCallback(Callback callback) {
-    return shown_callbacks_.Add(callback);
-  }
-
-  Subscription AddElementActivatedCallback(Callback callback) {
-    return activated_callbacks_.Add(callback);
-  }
-
   Subscription AddElementHiddenCallback(Callback callback) {
     return hidden_callbacks_.Add(callback);
-  }
-
-  Subscription AddCustomEventCallback(Callback callback) {
-    return custom_event_callbacks_.Add(callback);
   }
 
   void NotifyElementShown(raw_ptr<TrackedElement, CtnExperimental>& element) {
@@ -234,90 +222,6 @@ ElementTrackerFrameworkDelegate* ElementTracker::GetFrameworkDelegate() {
   return static_cast<ElementTrackerFrameworkDelegate*>(GetElementTracker());
 }
 
-TrackedElement* ElementTracker::GetFirstMatchingElement(
-    ElementIdentifier id,
-    ElementContext context) {
-  const auto it = element_data_.find(LookupKey(Unwrap(id), context));
-  if (it == element_data_.end() || it->second.num_elements() == 0)
-    return nullptr;
-  return it->second.elements().front();
-}
-
-TrackedElement* ElementTracker::GetElementInAnyContext(ElementIdentifier id) {
-  for (const auto& [key, data] : element_data_) {
-    if (key.first == Unwrap(id) && !data.elements().empty()) {
-      return data.elements().front();
-    }
-  }
-  return nullptr;
-}
-
-ElementTracker::Contexts ElementTracker::GetAllContextsForTesting() const {
-  Contexts result;
-  for (const auto& [key, data] : element_data_) {
-    const ElementContext context = key.second;
-    // The null context is used for registering "in any context" callbacks, but
-    // is not actually a valid context.
-    if (context) {
-      result.insert(context);
-    }
-  }
-  return result;
-}
-
-ElementTracker::ElementList ElementTracker::GetAllElementsForTesting(
-    std::optional<ElementContext> in_context) {
-  ElementList result;
-  for (const auto& [key, data] : element_data_) {
-    if (!in_context.has_value() || in_context.value() == key.second) {
-      std::copy(data.elements().begin(), data.elements().end(),
-                std::back_inserter(result));
-    }
-  }
-  return result;
-}
-
-ElementTracker::Subscription
-ElementTracker::AddAnyElementShownCallbackForTesting(Callback callback) {
-  return any_element_shown_callbacks_.Add(std::move(callback));
-}
-
-ElementTracker::Subscription ElementTracker::AddElementShownCallback(
-    ElementIdentifier id,
-    ElementContext context,
-    Callback callback) {
-  DCHECK(id);
-  DCHECK(context);
-  return GetOrAddElementData(Unwrap(id), context)
-      ->AddElementShownCallback(callback);
-}
-
-ElementTracker::Subscription
-ElementTracker::AddElementShownInAnyContextCallback(ElementIdentifier id,
-                                                    Callback callback) {
-  DCHECK(id);
-  return GetOrAddElementData(Unwrap(id), ElementContext())
-      ->AddElementShownCallback(callback);
-}
-
-ElementTracker::Subscription ElementTracker::AddElementActivatedCallback(
-    ElementIdentifier id,
-    ElementContext context,
-    Callback callback) {
-  DCHECK(id);
-  DCHECK(context);
-  return GetOrAddElementData(Unwrap(id), context)
-      ->AddElementActivatedCallback(callback);
-}
-
-ElementTracker::Subscription
-ElementTracker::AddElementActivatedInAnyContextCallback(ElementIdentifier id,
-                                                        Callback callback) {
-  DCHECK(id);
-  return GetOrAddElementData(Unwrap(id), ElementContext())
-      ->AddElementActivatedCallback(callback);
-}
-
 ElementTracker::Subscription ElementTracker::AddElementHiddenCallback(
     ElementIdentifier id,
     ElementContext context,
@@ -326,64 +230,6 @@ ElementTracker::Subscription ElementTracker::AddElementHiddenCallback(
   DCHECK(context);
   return GetOrAddElementData(Unwrap(id), context)
       ->AddElementHiddenCallback(callback);
-}
-
-ElementTracker::Subscription
-ElementTracker::AddElementHiddenInAnyContextCallback(ElementIdentifier id,
-                                                     Callback callback) {
-  DCHECK(id);
-  return GetOrAddElementData(Unwrap(id), ElementContext())
-      ->AddElementHiddenCallback(callback);
-}
-
-ElementTracker::Subscription ElementTracker::AddCustomEventCallback(
-    CustomElementEventType event_type,
-    ElementContext context,
-    Callback callback) {
-  DCHECK(event_type);
-  DCHECK(context);
-  // Because custom event callbacks are indexed by event type (and because we
-  // use the same underlying type for both element ids and custom events), we
-  // can store both in the same lookup table.
-  return GetOrAddElementData(Unwrap(event_type), context)
-      ->AddCustomEventCallback(callback);
-}
-
-ElementTracker::Subscription ElementTracker::AddCustomEventInAnyContextCallback(
-    CustomElementEventType event_type,
-    Callback callback) {
-  DCHECK(event_type);
-  // Because custom event callbacks are indexed by event type (and because we
-  // use the same underlying type for both element ids and custom events), we
-  // can store both in the same lookup table.
-  return GetOrAddElementData(Unwrap(event_type), ElementContext())
-      ->AddCustomEventCallback(callback);
-}
-
-ElementTracker::Subscription ElementTracker::AddCustomEventCallback(
-    CustomElementEventType event_type,
-    ElementIdentifier id,
-    ElementContext context,
-    Callback callback) {
-  DCHECK(event_type);
-  DCHECK(context);
-  // Because custom event callbacks are indexed by event type (and because we
-  // use the same underlying type for both element ids and custom events), we
-  // can store both in the same lookup table.
-  return GetOrAddElementData(Unwrap(event_type), context)
-      ->AddCustomEventCallback(FilterCallback(std::move(callback), id));
-}
-
-ElementTracker::Subscription ElementTracker::AddCustomEventInAnyContextCallback(
-    CustomElementEventType event_type,
-    ElementIdentifier id,
-    Callback callback) {
-  DCHECK(event_type);
-  // Because custom event callbacks are indexed by event type (and because we
-  // use the same underlying type for both element ids and custom events), we
-  // can store both in the same lookup table.
-  return GetOrAddElementData(Unwrap(event_type), ElementContext())
-      ->AddCustomEventCallback(FilterCallback(std::move(callback), id));
 }
 
 ElementTracker::ElementTracker()

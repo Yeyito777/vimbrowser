@@ -488,15 +488,6 @@ void BubbleFrameView::UpdateMainImage() {
   }
 }
 
-void BubbleFrameView::SetProgress(std::optional<double> progress) {
-  bool visible = progress.has_value();
-  progress_indicator_->SetVisible(visible);
-  progress_indicator_->GetViewAccessibility().SetIsIgnored(!visible);
-  if (progress) {
-    progress_indicator_->SetValue(progress.value());
-  }
-}
-
 std::optional<double> BubbleFrameView::GetProgress() const {
   if (progress_indicator_->GetVisible()) {
     return progress_indicator_->GetValue();
@@ -765,10 +756,6 @@ void BubbleFrameView::SetRoundedCorners(const gfx::RoundedCornersF& radii) {
 
 void BubbleFrameView::SetArrow(BubbleBorder::Arrow arrow) {
   bubble_border_->set_arrow(arrow);
-}
-
-bool BubbleFrameView::GetDisplayVisibleArrow() const {
-  return bubble_border_->visible_arrow();
 }
 
 void BubbleFrameView::SetBackgroundColor(ui::ColorVariant color) {

@@ -37,26 +37,10 @@ class EVENTS_DEVICES_EXPORT DeviceHotplugEventObserver {
   virtual void OnMouseDevicesUpdated(
       const std::vector<InputDevice>& devices) = 0;
 
-  // On a hotplug event this is called with the list of available pointing
-  // sticks. The set of pointing sticks may not have changed.
-  virtual void OnPointingStickDevicesUpdated(
-      const std::vector<InputDevice>& devices) = 0;
-
   // On a hotplug event this is called with the list of available touchpads. The
   // set of touchpads may not have changed.
   virtual void OnTouchpadDevicesUpdated(
       const std::vector<TouchpadDevice>& devices) = 0;
-
-  // On a hotplug event this is called with the list of available graphics
-  // tablets. The set of graphics tablets may not have changed.
-  virtual void OnGraphicsTabletDevicesUpdated(
-      const std::vector<InputDevice>& devices) = 0;
-
-  // On a hotplug event this is called with the list of the available
-  // uncategorized input devices, which means not touchscreens, keyboards, mice
-  // and touchpads.
-  virtual void OnUncategorizedDevicesUpdated(
-      const std::vector<InputDevice>& devices) = 0;
 
   // On completion of the initial startup scan. This means all of the above
   // OnDevicesUpdated() methods have been called with a complete list.

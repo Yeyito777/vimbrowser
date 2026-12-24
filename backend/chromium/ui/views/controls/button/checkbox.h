@@ -39,9 +39,6 @@ class VIEWS_EXPORT Checkbox : public LabelButton {
   virtual void SetChecked(bool checked);
   bool GetChecked() const;
 
-  [[nodiscard]] base::CallbackListSubscription AddCheckedChangedCallback(
-      PropertyChangedCallback callback);
-
   void SetMultiLine(bool multi_line);
   bool GetMultiLine() const;
 

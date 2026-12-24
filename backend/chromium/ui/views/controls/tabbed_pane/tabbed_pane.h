@@ -113,9 +113,6 @@ class VIEWS_EXPORT TabbedPane : public FlexLayoutView {
   // Gets the style of the tab strip.
   TabStripStyle GetStyle() const;
 
-  // Returns the tab at the given index.
-  TabbedPaneTab* GetTabAt(size_t index);
-
   // Updates the view's accessible name based on the currently selected tab's
   // title.
   void UpdateAccessibleName();

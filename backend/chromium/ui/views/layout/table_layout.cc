@@ -387,17 +387,10 @@ TableLayout& TableLayout::SetLinkedColumnSizeLimit(int size_limit) {
   return *this;
 }
 
-TableLayout& TableLayout::SetMinimumSize(const gfx::Size& size) {
-  minimum_size_ = size;
-  OnLayoutChanged();
-  return *this;
-}
-
 ProposedLayout TableLayout::CalculateProposedLayout(
     const SizeBounds& size_bounds) const {
   ProposedLayout layout;
   layout.host_size = SizeRowsAndColumns(size_bounds);
-  layout.host_size.SetToMax(minimum_size_);
 
   for (View* child : GetChildViewsInPaintOrder(host_view())) {
     if (!child->GetProperty(kViewIgnoredByLayoutKey)) {

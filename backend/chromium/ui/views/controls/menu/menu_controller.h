@@ -113,10 +113,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // WARNING: this may be NULL.
   Widget* owner() { return owner_; }
 
-  // Selects a menu-item and opens its sub-menu (if one exists) if not already
-  // so. Clears any selections within the submenu if it is already open.
-  void SelectItemAndOpenSubmenu(MenuItemView* item);
-
   // Gets the anchor position which is used to show this menu.
   MenuAnchorPosition GetAnchorPosition() { return state_.anchor; }
 

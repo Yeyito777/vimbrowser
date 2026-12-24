@@ -40,10 +40,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeMac
   AXPlatformNodeMac();
   ~AXPlatformNodeMac() override;
 
-  void AddAttributeToList(const char* name,
-                          const char* value,
-                          PlatformAttributeList* attributes) override;
-
  private:
   friend AXPlatformNode::Pointer AXPlatformNode::Create(
       AXPlatformNodeDelegate& delegate);

@@ -35,7 +35,6 @@
 #include "ui/gfx/text_utils.h"
 #include "ui/strings/grit/ui_strings.h"
 #include "ui/views/accessibility/view_accessibility.h"
-#include "ui/views/accessibility/views_utilities_aura.h"
 #include "ui/views/background.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/focus/focus_manager.h"
@@ -234,10 +233,6 @@ void Label::SetTextStyleRange(int style, const gfx::Range& range) {
   full_text_->ApplyWeight(details.weight, range);
   ClearDisplayText();
   PreferredSizeChanged();
-}
-
-bool Label::GetAutoColorReadabilityEnabled() const {
-  return auto_color_readability_enabled_;
 }
 
 void Label::SetAutoColorReadabilityEnabled(

@@ -101,14 +101,6 @@ class VIEWS_EXPORT TooltipStateManager : public aura::WindowObserver {
                                  const base::TimeDelta show_delay,
                                  const base::TimeDelta hide_delay);
 
-  // For tests only.
-  bool IsWillShowTooltipTimerRunningForTesting() const {
-    return will_show_tooltip_timer_.IsRunning();
-  }
-  bool IsWillHideTooltipTimerRunningForTesting() const {
-    return will_hide_tooltip_timer_.IsRunning();
-  }
-
   // The current position of the tooltip. This position is relative to the
   // `tooltip_parent_window_` and in that window's coordinate space.
   gfx::Point position_;

@@ -73,9 +73,6 @@ class AX_BASE_EXPORT AXActionHandlerRegistry final {
 
   AXActionHandlerRegistry();
 
-  // Get or create a ax tree id keyed on |handler|.
-  AXTreeID GetOrCreateAXTreeID(AXActionHandlerBase* handler);
-
   // Maps an accessibility tree to its frame via ids.
   std::map<AXTreeID, FrameID> ax_tree_to_frame_id_map_;
 

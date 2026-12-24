@@ -192,10 +192,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
                                  const skcms_TransferFunction& fn);
   static ColorSpace CreateCustom(const skcms_Matrix3x3& to_XYZD50,
                                  TransferID transfer);
-  static constexpr ColorSpace CreateXYZD50() {
-    return ColorSpace(PrimaryID::XYZ_D50, TransferID::LINEAR, MatrixID::RGB,
-                      RangeID::FULL);
-  }
 
   // Extended sRGB matches sRGB for values in [0, 1], and extends the transfer
   // function to all real values.
@@ -209,13 +205,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
   static constexpr ColorSpace CreateSRGBLinear() {
     return ColorSpace(PrimaryID::BT709, TransferID::LINEAR_HDR, MatrixID::RGB,
                       RangeID::FULL);
-  }
-
-  // scRGB uses the same primaries as sRGB but has a linear transfer function
-  // for all real values, and an SDR white level of 80 nits.
-  static constexpr ColorSpace CreateSCRGBLinear80Nits() {
-    return ColorSpace(PrimaryID::BT709, TransferID::SCRGB_LINEAR_80_NITS,
-                      MatrixID::RGB, RangeID::FULL);
   }
 
   // HDR10 uses BT.2020 primaries with SMPTE ST 2084 PQ transfer function.
@@ -269,9 +258,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
   // its SDR white level set to |sdr_white_level|. Otherwise return |this|
   // unmodified.
   ColorSpace GetWithSdrWhiteLevel(float sdr_white_level) const;
-
-  // Returns true if the encoded values can be outside of the 0.0-1.0 range.
-  bool FullRangeEncodedValues() const;
 
   // Returns the color space's content color usage category (sRGB, WCG, or HDR).
   ContentColorUsage GetContentColorUsage() const;

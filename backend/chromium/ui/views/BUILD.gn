@@ -740,13 +740,6 @@ component("views") {
       "accessibility/view_ax_platform_node_delegate.h",
     ]
 
-    if (use_aura) {
-      sources += [
-        "accessibility/views_utilities_aura.cc",
-        "accessibility/views_utilities_aura.h",
-      ]
-    }
-
     if (is_mac) {
       sources += [
         "accessibility/view_ax_platform_node_delegate_mac.h",

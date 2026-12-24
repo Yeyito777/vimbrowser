@@ -120,15 +120,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
     return Transform(sx, sy, 0, 0);
   }
 
-  // Accurately rotate by 90, 180 or 270 degrees about the z axis.
-  static constexpr Transform Make90degRotation() {
-    return Affine(0, 1, -1, 0, 0, 0);
-  }
-  static constexpr Transform Make180degRotation() { return MakeScale(-1); }
-  static constexpr Transform Make270degRotation() {
-    return Affine(0, -1, 1, 0, 0, 0);
-  }
-
   // Resets this transform to the identity transform.
   void MakeIdentity() {
     full_matrix_ = false;
@@ -407,10 +398,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   // Returns the x and y translation components of the matrix, clamped with
   // ClampFloatGeometry().
   Vector2dF To2dTranslation() const;
-
-  // Returns the x, y and z translation components of the matrix, clampe with
-  // ClampFloatGeometry().
-  Vector3dF To3dTranslation() const;
 
   // Returns the x and y scale components of the matrix, clamped with
   // ClampFloatGeometry().

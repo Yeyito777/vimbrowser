@@ -33,8 +33,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatform {
     // Returns the effective process-wide accessibility mode.
     virtual AXMode GetAccessibilityMode() = 0;
 
-    // Extended properties were used. Enable AXMode::kExtendedProperties.
-    virtual void OnExtendedPropertiesUsedInWebContent() {}
     // An a11y action was used in web content.
     virtual void OnActionFromAssistiveTech() {}
 
@@ -86,8 +84,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatform {
   bool IsCaretBrowsingEnabled();
   void SetCaretBrowsingState(bool enabled);
 
-  // Extended properties were used. Enable AXMode::kExtendedProperties.
-  void OnExtendedPropertiesUsedInWebContent();
   // An a11y action was used in web content.
   void OnActionFromAssistiveTech();
 

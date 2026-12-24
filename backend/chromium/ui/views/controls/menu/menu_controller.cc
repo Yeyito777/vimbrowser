@@ -619,18 +619,6 @@ bool MenuController::IsContextMenu() const {
   return state_.menu_type == MenuType::kContextMenu;
 }
 
-void MenuController::SelectItemAndOpenSubmenu(MenuItemView* item) {
-  DCHECK(item);
-  SetSelection(item, SELECTION_OPEN_SUBMENU | SELECTION_UPDATE_IMMEDIATELY);
-
-  // If `item` has not a submenu, hot track `item`'s initial focusable button
-  // if any.
-  if (!item->HasSubmenu()) {
-    View* hot_view = GetInitialFocusableView(item, /*forward=*/true);
-    SetHotTrackedButton(Button::AsButton(hot_view));
-  }
-}
-
 bool MenuController::OnMousePressed(SubmenuView* source,
                                     const ui::MouseEvent& event) {
   // We should either have no current_mouse_event_target_, or should have a

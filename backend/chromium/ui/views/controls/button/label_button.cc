@@ -158,10 +158,6 @@ void LabelButton::SetText(std::u16string_view text) {
   SetTextInternal(text);
 }
 
-void LabelButton::SetLabelStyle(views::style::TextStyle text_style) {
-  label_->SetTextStyle(text_style);
-}
-
 void LabelButton::SetTextColor(ButtonState for_state, ui::ColorVariant color) {
   button_state_colors_[for_state] = color;
   if (for_state == STATE_DISABLED) {

@@ -93,12 +93,6 @@ class ElementTrackerViews::ElementDataViews : public ViewObserver {
     }
   }
 
-  TrackedElementViews* GetElementForView(View* view) {
-    const auto it = view_data_lookup_.find(view);
-    CHECK(it != view_data_lookup_.end());
-    return it->second->element.get();
-  }
-
   void NotifyViewActivated(View* view) {
     const auto it = view_data_lookup_.find(view);
     CHECK(it != view_data_lookup_.end());
@@ -277,37 +271,6 @@ ui::ElementContext ElementTrackerViews::GetContextForWidget(Widget* widget) {
     }
   }
   return ui::ElementContext(primary, base::PassKey<ElementTrackerViews>());
-}
-
-TrackedElementViews* ElementTrackerViews::GetElementForView(
-    View* view,
-    bool assign_temporary_id) {
-  ui::ElementIdentifier identifier = view->GetProperty(kElementIdentifierKey);
-  if (!identifier) {
-    if (!assign_temporary_id) {
-      return nullptr;
-    }
-
-    // We shouldn't be assigning temporary IDs to views which are not yet on
-    // widgets (how did we even get a reference to the view?)
-    DCHECK(view->GetWidget());
-    identifier = ui::ElementTracker::kTemporaryIdentifier;
-    view->SetProperty(kElementIdentifierKey, identifier);
-  }
-  const auto it = element_data_.find(identifier);
-  if (it == element_data_.end()) {
-    DCHECK(!assign_temporary_id);
-    return nullptr;
-  }
-  return it->second.GetElementForView(view);
-}
-
-const TrackedElementViews* ElementTrackerViews::GetElementForView(
-    const View* view) const {
-  // Const casts are justified as `assign_temporary_id` = false will not result
-  // in any modification to existing data.
-  return const_cast<ElementTrackerViews*>(this)->GetElementForView(
-      const_cast<View*>(view), false);
 }
 
 void ElementTrackerViews::RegisterView(ui::ElementIdentifier element_id,

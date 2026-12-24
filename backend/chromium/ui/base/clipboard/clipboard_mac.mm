@@ -225,18 +225,6 @@ bool ClipboardMac::IsFormatAvailable(
   return [types containsObject:format.ToNSString()];
 }
 
-bool ClipboardMac::IsMarkedByOriginatorAsConfidential() const {
-  DCHECK(CalledOnValidThread());
-
-  NSPasteboardType type =
-      [GetPasteboard() availableTypeFromArray:@[ kUTTypeConfidentialData ]];
-
-  if (type)
-    return true;
-
-  return false;
-}
-
 void ClipboardMac::Clear(ClipboardBuffer buffer) {
   ClearInternal(buffer, GetPasteboard());
 }

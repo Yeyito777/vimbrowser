@@ -67,34 +67,6 @@ constexpr int kXkbKeycodeOffset = 8;
 // (=0xFFFFFFFF) to represent invalid XKB keycode.
 // Currently, 0 is returned for backward compatibility.
 
-// Converts XKB keycode to evdev code, based on the mapping
-// usually available at /usr/share/X11/xkb/keycodes/evdev.
-// See also
-// https://xkbcommon.org/doc/current/xkbcommon_8h.html#ac29aee92124c08d1953910ab28ee1997
-// for the reference of the history of key mapping.
-// Returns KEY_RESERVED for unknown XKB keycode mapping.
-int XkbKeycodeToEvdevCode(uint32_t xkb_keycode) {
-  // There's no mapping from XKB keycode in range [0-7] (inclusive)
-  // to evdev. Return KEY_RESERVED as an error.
-  if (xkb_keycode < kXkbKeycodeOffset)
-    return KEY_RESERVED;
-  return static_cast<int>(xkb_keycode - kXkbKeycodeOffset);
-}
-
-// Converts evdev code into XKB keycode.
-// Returns KeycodeConverter::InvalidNativeKeycode() if the given code is in
-// the invalid range or KEY_RESERVED.
-uint32_t EvdevCodeToXkbKeycode(int evdev_code) {
-  if (evdev_code < 0 || evdev_code > KEY_MAX || evdev_code == KEY_RESERVED)
-    return KeycodeConverter::InvalidNativeKeycode();
-
-  // TODO(crbug.com/40151699): Move this to EvdevCodeToDomCode on
-  // migration.
-  if (evdev_code == KEY_PLAYCD)
-    evdev_code = KEY_PLAY;
-  return static_cast<uint32_t>(evdev_code + kXkbKeycodeOffset);
-}
-
 #endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace
@@ -122,33 +94,7 @@ int KeycodeConverter::DomCodeToNativeKeycode(DomCode code) {
 }
 
 #if BUILDFLAG(IS_LINUX)
-// static
-DomCode KeycodeConverter::XkbKeycodeToDomCode(uint32_t xkb_keycode) {
-  // Currently XKB keycode is the native keycode.
-  // TODO(crbug.com/40151699): Replace with evdev.
-  return NativeKeycodeToDomCode(static_cast<int>(xkb_keycode));
-}
 
-// static
-uint32_t KeycodeConverter::DomCodeToXkbKeycode(DomCode code) {
-  // Currently XKB keycode is the native keycode.
-  // TODO(crbug.com/40151699): Replace with evdev.
-  return static_cast<uint32_t>(DomCodeToNativeKeycode(code));
-}
-
-// static
-DomCode KeycodeConverter::EvdevCodeToDomCode(int evdev_code) {
-  // Currently XKB keycode is the native keycode.
-  // TODO(crbug.com/40151699): Replace with evdev.
-  return XkbKeycodeToDomCode(EvdevCodeToXkbKeycode(evdev_code));
-}
-
-// static
-int KeycodeConverter::DomCodeToEvdevCode(DomCode code) {
-  // Currently XKB keycode is the native keycode.
-  // TODO(crbug.com/40151699): Replace with evdev.
-  return XkbKeycodeToEvdevCode(DomCodeToXkbKeycode(code));
-}
 #endif
 
 

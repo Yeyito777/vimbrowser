@@ -444,9 +444,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
     return texture_layer_.get() || surface_layer_.get();
   }
 
-  // Show a solid color instead of delegated or surface contents.
-  void SetShowSolidColorContent();
-
   // Reorder the children to have all children inside |new_leading_children| to
   // be at the front of the children vector, and the remaining children will
   // stay in their relative order. |this| must be a parent of all the Layer*
@@ -516,9 +513,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // ContentLayerClient implementation.
   scoped_refptr<cc::DisplayItemList> PaintContentsToDisplayList() override;
   bool FillsBoundsCompletely() const override;
-
-  cc::Layer* cc_layer_for_testing() { return cc_layer_; }
-  const cc::Layer* cc_layer_for_testing() const { return cc_layer_; }
 
   // TextureLayerClient implementation.
   bool PrepareTransferableResource(
@@ -623,7 +617,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   cc::Layer* GetCcLayer() const override;
   LayerThreadedAnimationDelegate* GetThreadedAnimationDelegate() override;
   LayerAnimatorCollection* GetLayerAnimatorCollection() override;
-  float GetRefreshRate() const override;
 
   // Creates a corresponding composited layer for |type_|.
   void CreateCcLayer();

@@ -123,13 +123,6 @@ DialogClientView::~DialogClientView() {
   }
 }
 
-void DialogClientView::SetButtonRowInsets(const gfx::Insets& insets) {
-  button_row_insets_ = insets;
-  if (GetWidget()) {
-    UpdateDialogButtons();
-  }
-}
-
 gfx::Size DialogClientView::CalculatePreferredSize(
     const SizeBounds& available_size) const {
   const gfx::Insets& content_margins = GetDialogDelegate()->margins();

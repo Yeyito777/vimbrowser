@@ -56,13 +56,6 @@ KeyEvent Accelerator::ToKeyEvent() const {
 }
 
 #if BUILDFLAG(USE_BLINK)
-bool Accelerator::IsMediaKey() const {
-  if (modifiers_ != EF_NONE) {
-    return false;
-  }
-
-  return ui::MediaKeysListener::IsMediaKeycode(key_code_);
-}
 #endif
 
 std::vector<std::u16string> Accelerator::GetShortcutVectorRepresentation()

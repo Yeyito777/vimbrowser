@@ -246,10 +246,6 @@ AnimationSequenceBlock& AnimationBuilder::Once() {
   return NewSequence(false);
 }
 
-AnimationSequenceBlock& AnimationBuilder::Repeatedly() {
-  return NewSequence(true);
-}
-
 void AnimationBuilder::AddLayerAnimationElement(
     base::PassKey<AnimationSequenceBlock>,
     AnimationKey key,

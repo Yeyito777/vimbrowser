@@ -141,13 +141,9 @@ class DISPLAY_EXPORT Display final {
   int PanelRotationAsDegree() const;
 
   TouchSupport touch_support() const { return touch_support_; }
-  void set_touch_support(TouchSupport support) { touch_support_ = support; }
 
   AccelerometerSupport accelerometer_support() const {
     return accelerometer_support_;
-  }
-  void set_accelerometer_support(AccelerometerSupport support) {
-    accelerometer_support_ = support;
   }
 
   // Utility functions that just return the size of display and work area.
@@ -203,11 +199,6 @@ class DISPLAY_EXPORT Display final {
   // resumed). Use this if you want to check if the display is detected by the
   // system.
   bool detected() const { return detected_; }
-  void set_detected(bool detected) { detected_ = detected; }
-
-  // [Deprecated] Use `display::GetInternalDisplayIds()`.
-  // Gets an id of display corresponding to internal panel.
-  static int64_t InternalDisplayId();
 
   // The color spaces used by the display.
   const gfx::DisplayColorSpaces& GetColorSpaces() const;

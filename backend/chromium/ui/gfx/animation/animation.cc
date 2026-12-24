@@ -84,25 +84,6 @@ gfx::Rect Animation::CurrentValueBetween(const gfx::Rect& start_bounds,
                                  target_bounds);
 }
 
-void Animation::SetContainer(AnimationContainer* container) {
-  if (container == container_.get())
-    return;
-
-  if (is_animating_)
-    container_->Stop(this);
-
-  if (container)
-    container_ = container;
-  else
-    container_ = new AnimationContainer();
-
-  if (delegate_)
-    delegate_->AnimationContainerWasSet(container_.get());
-
-  if (is_animating_)
-    container_->Start(this);
-}
-
 bool Animation::ShouldRenderRichAnimation() {
   if (rich_animation_rendering_mode_ == RichAnimationRenderMode::PLATFORM)
     return ShouldRenderRichAnimationImpl();

@@ -24,8 +24,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) KeyboardLayoutEngineManager {
   static void SetKeyboardLayoutEngine(
       KeyboardLayoutEngine* keyboard_layout_engine);
 
-  static void ResetKeyboardLayoutEngine();
-
   static KeyboardLayoutEngine* GetKeyboardLayoutEngine() {
     // Must run in a context with a KeyboardLayoutEngine.
     // Hint: Tests can use ui::ScopedKeyboardLayout to create one.

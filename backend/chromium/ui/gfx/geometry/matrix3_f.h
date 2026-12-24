@@ -19,14 +19,10 @@ class COMPONENT_EXPORT(GEOMETRY) Matrix3F {
   ~Matrix3F();
 
   static Matrix3F Zeros();
-  static Matrix3F Ones();
   static Matrix3F Identity();
   static Matrix3F FromOuterProduct(const Vector3dF& a, const Vector3dF& bt);
 
   bool IsEqual(const Matrix3F& rhs) const;
-
-  // Element-wise comparison with given precision.
-  bool IsNear(const Matrix3F& rhs, float precision) const;
 
   float get(int i, int j) const {
     return data_[MatrixToArrayCoords(i, j)];
@@ -61,12 +57,6 @@ class COMPONENT_EXPORT(GEOMETRY) Matrix3F {
       data_[MatrixToArrayCoords(0, i)],
       data_[MatrixToArrayCoords(1, i)],
       data_[MatrixToArrayCoords(2, i)]);
-  }
-
-  void set_column(int i, const Vector3dF& c) {
-    data_[MatrixToArrayCoords(0, i)] = c.x();
-    data_[MatrixToArrayCoords(1, i)] = c.y();
-    data_[MatrixToArrayCoords(2, i)] = c.z();
   }
 
   // Produces a new matrix by adding the elements of |rhs| to this matrix

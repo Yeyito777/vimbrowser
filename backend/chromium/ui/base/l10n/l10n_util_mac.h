@@ -64,17 +64,6 @@ NSString* GetNSStringF(int message_id,
                        const std::u16string& b,
                        std::vector<size_t>* offsets);
 
-// Same as GetNSString, but runs the result through FixUpWindowsStyleLabel
-// before returning it.
-COMPONENT_EXPORT(UI_BASE) NSString* GetNSStringWithFixup(int message_id);
-
-// Get a resource string using |number| with a locale-specific plural rule.
-// |message_id| points to a message in the ICU syntax.
-// See http://userguide.icu-project.org/formatparse/messages and
-// go/plurals (Google internal).
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetPluralNSStringF(int message_id, int number);
-
 #endif  // __OBJC__
 
 }  // namespace l10n_util

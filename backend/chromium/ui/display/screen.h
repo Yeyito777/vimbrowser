@@ -152,12 +152,6 @@ class DISPLAY_EXPORT Screen {
   virtual std::unique_ptr<ScreenSaverSuspender> SuspendScreenSaver();
 #endif  // BUILDFLAG(IS_LINUX)
 
-  // Returns whether the screensaver is currently running.
-  virtual bool IsScreenSaverActive() const;
-
-  // Calculates idle time.
-  virtual base::TimeDelta CalculateIdleTime() const;
-
   // Adds/Removes display observers.
   virtual void AddObserver(DisplayObserver* observer) = 0;
   virtual void RemoveObserver(DisplayObserver* observer) = 0;
@@ -193,11 +187,6 @@ class DISPLAY_EXPORT Screen {
  protected:
  private:
   friend class ScopedDisplayForNewWindows;
-
-  // Used to temporarily override the value from SetDisplayForNewWindows() by
-  // creating an instance of ScopedDisplayForNewWindows. Call with
-  // |kInvalidDisplayId| to unset.
-  void SetScopedDisplayForNewWindows(int64_t display_id);
 
   static gfx::NativeWindow GetWindowForView(gfx::NativeView view);
 

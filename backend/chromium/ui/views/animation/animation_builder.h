@@ -137,7 +137,6 @@ class VIEWS_EXPORT AnimationBuilder {
 
   // Creates a new sequence (that optionally repeats).
   AnimationSequenceBlock& Once();
-  AnimationSequenceBlock& Repeatedly();
 
   // Adds an animation element `element` for `key` at `start` to `values`.
   void AddLayerAnimationElement(

@@ -895,10 +895,6 @@ TabbedPane::TabStripStyle TabbedPane::GetStyle() const {
   return tab_strip_->GetStyle();
 }
 
-TabbedPaneTab* TabbedPane::GetTabAt(size_t index) {
-  return tab_strip_->GetTabAtIndex(index);
-}
-
 void TabbedPane::UpdateAccessibleName() {
   if (const TabbedPaneTab* const selected_tab = GetSelectedTab()) {
     GetViewAccessibility().SetName(

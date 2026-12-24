@@ -53,7 +53,6 @@ class ChromeViewsDelegate : public views::ViewsDelegate {
 #if BUILDFLAG(IS_MAC)
   ui::ContextFactory* GetContextFactory() override;
 #endif
-  std::string GetApplicationName() override;
 
  private:
 

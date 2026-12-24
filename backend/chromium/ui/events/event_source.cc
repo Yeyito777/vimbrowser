@@ -72,12 +72,6 @@ class EventSource::EventRewriterContinuationImpl
     return source_->DeliverEventToSink(const_cast<Event*>(event));
   }
 
-  EventDispatchDetails DiscardEvent() override {
-    ui::EventDispatchDetails details;
-    details.event_discarded = true;
-    return details;
-  }
-
  private:
   const raw_ptr<EventSource> source_;
   raw_ptr<EventRewriter, DanglingUntriaged> rewriter_;

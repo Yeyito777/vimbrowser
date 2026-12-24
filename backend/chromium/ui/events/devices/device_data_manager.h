@@ -39,13 +39,6 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   static DeviceDataManager* GetInstance();
   static bool HasInstance();
 
-  // Configures the touch devices. |transforms| contains the transform for each
-  // device and display pair.
-  void ConfigureTouchDevices(
-      const std::vector<ui::TouchDeviceTransform>& transforms);
-
-  void ApplyTouchTransformer(int touch_device_id, float* x, float* y);
-
   // Gets the display that touches from |touch_device_id| should be sent to.
   int64_t GetTargetDisplayForTouchDevice(int touch_device_id) const;
 
@@ -72,16 +65,9 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
       const std::vector<TouchscreenDevice>& devices) override;
   void OnKeyboardDevicesUpdated(
       const std::vector<KeyboardDevice>& devices) override;
-  void OnMouseDevicesUpdated(
-      const std::vector<InputDevice>& devices) override;
-  void OnPointingStickDevicesUpdated(
-      const std::vector<InputDevice>& devices) override;
+  void OnMouseDevicesUpdated(const std::vector<InputDevice>& devices) override;
   void OnTouchpadDevicesUpdated(
       const std::vector<TouchpadDevice>& devices) override;
-  void OnGraphicsTabletDevicesUpdated(
-      const std::vector<InputDevice>& devices) override;
-  void OnUncategorizedDevicesUpdated(
-      const std::vector<InputDevice>& devices) override;
   void OnDeviceListsComplete() override;
   void OnStylusStateChanged(StylusState state) override;
 
@@ -89,9 +75,6 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   friend class DeviceDataManagerTest;
   friend class DeviceDataManagerTestApi;
 
-  void ClearTouchDeviceAssociations();
-  void UpdateTouchInfoFromTransform(
-      const ui::TouchDeviceTransform& touch_device_transform);
   void UpdateTouchMap();
 
   void NotifyObserversTouchscreenDeviceConfigurationChanged();

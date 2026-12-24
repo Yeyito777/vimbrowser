@@ -24,9 +24,6 @@ class EventRewriterContinuation {
   // Send an event directly to the sink, bypassing any later rewriters.
   [[nodiscard]] virtual EventDispatchDetails SendEventFinally(
       const Event* event) = 0;
-
-  // Discard an event, bypassing any later rewriters.
-  [[nodiscard]] virtual EventDispatchDetails DiscardEvent() = 0;
 };
 
 }  // namespace ui

@@ -76,11 +76,6 @@ class VIEWS_EXPORT ViewsDelegate {
   // not generally null-check.
   static ViewsDelegate* GetInstance();
 
-  // Call this method to set a factory callback that will be used to construct
-  // NativeWidget implementations overriding the platform defaults.
-  void set_native_widget_factory(NativeWidgetFactory factory) {
-    native_widget_factory_ = std::move(factory);
-  }
   const NativeWidgetFactory& native_widget_factory() const {
     return native_widget_factory_;
   }
@@ -144,10 +139,6 @@ class VIEWS_EXPORT ViewsDelegate {
   // Returns the context factory for new windows.
   virtual ui::ContextFactory* GetContextFactory();
 #endif
-
-  // Returns the user-visible name of the application.
-  virtual std::string GetApplicationName();
-
 
  protected:
   ViewsDelegate();

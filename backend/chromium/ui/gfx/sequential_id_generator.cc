@@ -48,13 +48,6 @@ bool SequentialIDGenerator::HasGeneratedIDFor(uint32_t number) const {
   return number_to_id_.find(number) != number_to_id_.end();
 }
 
-void SequentialIDGenerator::ReleaseNumber(uint32_t number) {
-  if (number_to_id_.count(number) > 0U) {
-    UpdateNextAvailableIDAfterRelease(number_to_id_[number]);
-    Remove(number, &number_to_id_, &id_to_number_);
-  }
-}
-
 void SequentialIDGenerator::ReleaseID(uint32_t id) {
   if (id_to_number_.count(id) > 0U) {
     UpdateNextAvailableIDAfterRelease(id);

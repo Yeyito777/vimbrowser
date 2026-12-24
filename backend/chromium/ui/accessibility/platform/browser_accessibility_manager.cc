@@ -110,26 +110,6 @@ AXTreeUpdate BrowserAccessibilityManager::GetEmptyDocument() {
   return update;
 }
 
-bool BrowserAccessibilityManager::ShouldExposeExtraAnnouncementNodes() const {
-  return false;
-}
-
-BrowserAccessibility*
-BrowserAccessibilityManager::GetExtraAnnouncementNodeFromNode(
-    const BrowserAccessibility* node,
-    ax::mojom::AriaNotificationPriority priority_property) const {
-  return nullptr;
-}
-
-bool BrowserAccessibilityManager::TreeHasExtraAnnouncementNodes() const {
-  return false;
-}
-
-size_t BrowserAccessibilityManager::TreeExtraAnnouncementNodesCount() const {
-  NOTREACHED() << "This method should be overridden by the platform "
-               << "implementation if it has extra announcement nodes.";
-}
-
 void BrowserAccessibilityManager::FireFocusEventsIfNeeded() {
   if (!CanFireEvents())
     return;
@@ -1228,16 +1208,6 @@ BrowserAccessibility* BrowserAccessibilityManager::PreviousInTreeOrder(
 }
 
 // static
-BrowserAccessibility* BrowserAccessibilityManager::NextTextOnlyObject(
-    const BrowserAccessibility* object) {
-  BrowserAccessibility* next_object = NextInTreeOrder(object);
-  while (next_object && !next_object->IsText())
-    next_object = NextInTreeOrder(next_object);
-
-  return next_object;
-}
-
-// static
 bool BrowserAccessibilityManager::FindIndicesInCommonParent(
     const BrowserAccessibility& object1,
     const BrowserAccessibility& object2,
@@ -1590,90 +1560,6 @@ void BrowserAccessibilityManager::SetPageScaleFactor(float page_scale_factor) {
 
 float BrowserAccessibilityManager::GetPageScaleFactor() const {
   return page_scale_factor_;
-}
-
-void BrowserAccessibilityManager::CollectChangedNodesAndParentsForAtomicUpdate(
-    AXTree* tree,
-    const std::vector<AXTreeObserver::Change>& changes,
-    absl::flat_hash_set<AXPlatformNode*>* nodes_needing_update) {
-  // The nodes that need to be updated are all of the nodes that were changed,
-  // plus some parents.
-  for (const auto& change : changes) {
-    const AXNode* changed_node = change.node;
-    DCHECK(changed_node);
-
-    if (!changed_node->IsIgnored()) {
-      BrowserAccessibility* obj = GetFromAXNode(changed_node);
-      if (obj) {
-        nodes_needing_update->insert(obj->GetAXPlatformNode());
-      }
-    }
-
-    const AXNode* parent = changed_node->GetUnignoredParent();
-    if (!parent)
-      continue;
-
-    // Update changed nodes' parents, including their hypertext:
-    // Any child that changes, whether text or not, can affect the parent's
-    // hypertext. Hypertext uses embedded object characters to represent
-    // child objects, and the AXHyperText caches relevant object at
-    // each embedded object character offset.
-    if (changed_node->data().role != ax::mojom::Role::kInlineTextBox) {
-      BrowserAccessibility* parent_obj = GetFromAXNode(parent);
-      if (parent_obj) {
-        nodes_needing_update->insert(parent_obj->GetAXPlatformNode());
-      }
-    }
-
-    // When a node is editable, update the editable root too.
-    if (!changed_node->HasState(ax::mojom::State::kEditable))
-      continue;
-    const AXNode* editable_root = changed_node;
-    while (editable_root->parent() &&
-           editable_root->parent()->HasState(ax::mojom::State::kEditable)) {
-      editable_root = editable_root->parent();
-    }
-
-    BrowserAccessibility* editable_root_obj = GetFromAXNode(editable_root);
-    if (editable_root_obj)
-      nodes_needing_update->insert(editable_root_obj->GetAXPlatformNode());
-  }
-}
-
-bool BrowserAccessibilityManager::ShouldFireEventForNode(
-    BrowserAccessibility* node) const {
-  node = RetargetBrowserAccessibilityForEvents(
-      node, RetargetEventType::RetargetEventTypeGenerated);
-  if (!node || !node->CanFireEvents() || !delegate_) {
-    return false;
-  }
-
-  if (!delegate_->AccessibilityIsWebContentSource()) {
-    // What follows is only applicable to web content sourced managers, so
-    // return true.
-    return true;
-  }
-
-  // If the root delegate isn't the main-frame, this may be a new frame that
-  // hasn't yet been swapped in or added to the frame tree. Suppress firing
-  // events until then.
-  AXPlatformTreeManagerDelegate* root_delegate = GetDelegateFromRootManager();
-  if (!root_delegate)
-    return false;
-  if (!root_delegate->AccessibilityIsRootFrame())
-    return false;
-
-  // Don't fire events when this document might be stale as the user has
-  // started navigating to a new document.
-  if (user_is_navigating_away_)
-    return false;
-
-  // Inline text boxes are an internal implementation detail, we don't
-  // expose them to the platform.
-  if (node->GetRole() == ax::mojom::Role::kInlineTextBox)
-    return false;
-
-  return true;
 }
 
 std::unique_ptr<BrowserAccessibility>

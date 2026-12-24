@@ -263,17 +263,11 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
 
   static bool IsInitialized();
 
-  // Returns the current ozone platform name.
-  // Some tests may skip based on the platform name.
-  static std::string GetPlatformNameForTest();
-  static bool RunningOnWaylandForTest();
-
   // Factory getters to override in subclasses. The returned objects will be
   // injected into the appropriate layer at startup. Subclasses should not
   // inject these objects themselves. Ownership is retained by OzonePlatform.
   virtual ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() = 0;
   virtual ui::GpuPlatformSupportHost* GetGpuPlatformSupportHost() = 0;
-  virtual std::unique_ptr<SystemInputInjector> CreateSystemInputInjector() = 0;
   virtual std::unique_ptr<PlatformWindow> CreatePlatformWindow(
       PlatformWindowDelegate* delegate,
       PlatformWindowInitProperties properties) = 0;
@@ -349,7 +343,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   virtual void DumpState(std::ostream& out) const {}
 
  protected:
-  bool has_initialized_ui() const { return initialized_ui_; }
   bool has_initialized_gpu() const { return initialized_gpu_; }
 
   bool single_process() const { return single_process_; }

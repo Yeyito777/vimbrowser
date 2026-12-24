@@ -792,16 +792,6 @@ std::u16string AXNode::GetString16Attribute(
   return std::u16string();
 }
 
-const std::string& AXNode::GetInheritedStringAttribute(
-    ax::mojom::StringAttribute attribute) const {
-  for (const AXNode* current_node = this; current_node;
-       current_node = current_node->GetParent()) {
-    if (current_node->HasStringAttribute(attribute))
-      return current_node->GetStringAttribute(attribute);
-  }
-  return base::EmptyString();
-}
-
 bool AXNode::HasIntListAttribute(ax::mojom::IntListAttribute attribute) const {
   if (data().HasIntListAttribute(attribute)) {
     return true;
@@ -1123,31 +1113,6 @@ std::optional<int> AXNode::GetTableAriaRowCount() const {
   return std::make_optional(table_info->aria_row_count);
 }
 
-AXNode* AXNode::GetTableCellFromIndex(int index) const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  const AXTableInfo* table_info = GetAncestorTableInfo();
-  if (!table_info)
-    return nullptr;
-
-  // There is a table but there is no cell with the given index.
-  if (index < 0 ||
-      static_cast<size_t>(index) >= table_info->unique_cell_ids.size()) {
-    return nullptr;
-  }
-
-  return tree_->GetFromId(
-      table_info->unique_cell_ids[static_cast<size_t>(index)]);
-}
-
-AXNode* AXNode::GetTableCaption() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  const AXTableInfo* table_info = GetAncestorTableInfo();
-  if (!table_info)
-    return nullptr;
-
-  return tree_->GetFromId(table_info->caption_id);
-}
-
 AXNode* AXNode::GetTableCellFromCoords(int row_index, int col_index) const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   const AXTableInfo* table_info = GetAncestorTableInfo();
@@ -1232,20 +1197,6 @@ AXNode::GetExtraMacNodes() const {
 }
 
 #if BUILDFLAG(IS_LINUX)
-AXNode* AXNode::GetExtraAnnouncementNode(
-    ax::mojom::AriaNotificationPriority priority_property) const {
-  if (!tree_->extra_announcement_nodes()) {
-    tree_->CreateExtraAnnouncementNodes();
-  }
-
-  switch (priority_property) {
-    case ax::mojom::AriaNotificationPriority::kHigh:
-      return &tree_->extra_announcement_nodes()->AssertiveNode();
-    case ax::mojom::AriaNotificationPriority::kNormal:
-      return &tree_->extra_announcement_nodes()->PoliteNode();
-  }
-  NOTREACHED();
-}
 #endif  // BUILDFLAG(IS_LINUX)
 
 bool AXNode::IsGenerated() const {

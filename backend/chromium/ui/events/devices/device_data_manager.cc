@@ -76,33 +76,6 @@ bool DeviceDataManager::HasInstance() {
   return instance_ != nullptr;
 }
 
-void DeviceDataManager::ConfigureTouchDevices(
-    const std::vector<ui::TouchDeviceTransform>& transforms) {
-  ClearTouchDeviceAssociations();
-  for (const TouchDeviceTransform& transform : transforms)
-    UpdateTouchInfoFromTransform(transform);
-  are_touchscreen_target_displays_valid_ = true;
-}
-
-void DeviceDataManager::ClearTouchDeviceAssociations() {
-  touch_map_.clear();
-  for (TouchscreenDevice& touchscreen_device : touchscreen_devices_)
-    touchscreen_device.target_display_id = display::kInvalidDisplayId;
-}
-
-void DeviceDataManager::UpdateTouchInfoFromTransform(
-    const ui::TouchDeviceTransform& touch_device_transform) {
-  DCHECK_GE(touch_device_transform.device_id, 0);
-
-  touch_map_[touch_device_transform.device_id] = touch_device_transform;
-  for (TouchscreenDevice& touchscreen_device : touchscreen_devices_) {
-    if (touchscreen_device.id == touch_device_transform.device_id) {
-      touchscreen_device.target_display_id = touch_device_transform.display_id;
-      return;
-    }
-  }
-}
-
 void DeviceDataManager::UpdateTouchMap() {
   // Remove all entries for devices from the |touch_map_| that are not currently
   // connected.
@@ -122,18 +95,6 @@ void DeviceDataManager::ApplyTouchRadiusScale(int touch_device_id,
   auto iter = touch_map_.find(touch_device_id);
   if (iter != touch_map_.end())
     *radius = (*radius) * iter->second.radius_scale;
-}
-
-void DeviceDataManager::ApplyTouchTransformer(int touch_device_id,
-                                              float* x,
-                                              float* y) {
-  auto iter = touch_map_.find(touch_device_id);
-  if (iter != touch_map_.end()) {
-    const gfx::Transform& trans = iter->second.transform;
-    gfx::PointF point = trans.MapPoint(gfx::PointF(*x, *y));
-    *x = point.x();
-    *y = point.y();
-  }
 }
 
 const std::vector<TouchscreenDevice>& DeviceDataManager::GetTouchscreenDevices()
@@ -196,15 +157,6 @@ void DeviceDataManager::OnMouseDevicesUpdated(
   NotifyObserversMouseDeviceConfigurationChanged();
 }
 
-void DeviceDataManager::OnPointingStickDevicesUpdated(
-    const std::vector<InputDevice>& devices) {
-  if (std::ranges::equal(devices, pointing_stick_devices_, InputDeviceEquals)) {
-    return;
-  }
-  pointing_stick_devices_ = devices;
-  NotifyObserversPointingStickDeviceConfigurationChanged();
-}
-
 void DeviceDataManager::OnTouchpadDevicesUpdated(
     const std::vector<TouchpadDevice>& devices) {
   if (std::ranges::equal(devices, touchpad_devices_, InputDeviceEquals)) {
@@ -212,25 +164,6 @@ void DeviceDataManager::OnTouchpadDevicesUpdated(
   }
   touchpad_devices_ = devices;
   NotifyObserversTouchpadDeviceConfigurationChanged();
-}
-
-void DeviceDataManager::OnGraphicsTabletDevicesUpdated(
-    const std::vector<InputDevice>& devices) {
-  if (std::ranges::equal(devices, graphics_tablet_devices_,
-                         InputDeviceEquals)) {
-    return;
-  }
-  graphics_tablet_devices_ = devices;
-  NotifyObserversGraphicsTabletDeviceConfigurationChanged();
-}
-
-void DeviceDataManager::OnUncategorizedDevicesUpdated(
-    const std::vector<InputDevice>& devices) {
-  if (std::ranges::equal(devices, uncategorized_devices_, InputDeviceEquals)) {
-    return;
-  }
-  uncategorized_devices_ = devices;
-  NotifyObserversUncategorizedDeviceConfigurationChanged();
 }
 
 void DeviceDataManager::OnDeviceListsComplete() {

@@ -411,37 +411,7 @@ AXPlatformNodeDelegate::GetHypertextOffsetToHyperlinkChildIndex() const {
   return *empty_map;
 }
 
-bool AXPlatformNodeDelegate::SetHypertextSelection(int start_offset,
-                                                   int end_offset) {
-  AXActionData action_data;
-  action_data.action = ax::mojom::Action::kSetSelection;
-  action_data.anchor_node_id = action_data.focus_node_id = GetData().id;
-  action_data.anchor_offset = start_offset;
-  action_data.focus_offset = end_offset;
-  return AccessibilityPerformAction(action_data);
-}
-
-TextAttributeMap AXPlatformNodeDelegate::ComputeTextAttributeMap(
-    const TextAttributeList& default_attributes) const {
-  TextAttributeMap attributes_map;
-  attributes_map[0] = default_attributes;
-  return attributes_map;
-}
-
-std::string AXPlatformNodeDelegate::GetInheritedFontFamilyName() const {
-  return GetInheritedStringAttribute(ax::mojom::StringAttribute::kFontFamily);
-}
-
 gfx::Rect AXPlatformNodeDelegate::GetBoundsRect(
-    const AXCoordinateSystem coordinate_system,
-    const AXClippingBehavior clipping_behavior,
-    AXOffscreenResult* offscreen_result) const {
-  return gfx::Rect();
-}
-
-gfx::Rect AXPlatformNodeDelegate::GetHypertextRangeBoundsRect(
-    const int start_offset,
-    const int end_offset,
     const AXCoordinateSystem coordinate_system,
     const AXClippingBehavior clipping_behavior,
     AXOffscreenResult* offscreen_result) const {
@@ -455,12 +425,6 @@ gfx::Rect AXPlatformNodeDelegate::GetInnerTextRangeBoundsRect(
     const AXClippingBehavior clipping_behavior,
     AXOffscreenResult* offscreen_result) const {
   return gfx::Rect();
-}
-
-gfx::NativeViewAccessible AXPlatformNodeDelegate::HitTestSync(
-    int screen_physical_pixel_x,
-    int screen_physical_pixel_y) const {
-  return gfx::NativeViewAccessible();
 }
 
 gfx::NativeViewAccessible AXPlatformNodeDelegate::GetFocus() const {
@@ -491,47 +455,6 @@ bool AXPlatformNodeDelegate::HasVisibleCaretOrSelection() const {
 
 AXPlatformNode* AXPlatformNodeDelegate::GetFromNodeID(int32_t id) {
   return nullptr;
-}
-
-AXPlatformNode* AXPlatformNodeDelegate::GetTargetNodeForRelation(
-    ax::mojom::IntAttribute attr) {
-  DCHECK(IsNodeIdIntAttribute(attr));
-
-  if (!HasIntAttribute(attr)) {
-    return nullptr;
-  }
-
-  AXPlatformNode* node = GetFromNodeID(GetIntAttribute(attr));
-  if (!IsValidRelationTarget(node)) {
-    return nullptr;
-  }
-
-  return node;
-}
-
-std::vector<AXPlatformNode*> AXPlatformNodeDelegate::GetTargetNodesForRelation(
-    ax::mojom::IntListAttribute attr) {
-  DCHECK(IsNodeIdIntListAttribute(attr));
-  if (!HasIntListAttribute(attr)) {
-    return std::vector<AXPlatformNode*>();
-  }
-
-  // If we use std::set to eliminate duplicates, the resulting set will be
-  // sorted by the id and we will lose the original order which may be of
-  // interest to ATs. The number of ids should be small.
-
-  std::vector<AXPlatformNode*> nodes;
-  const std::vector<int32_t>& target_ids = GetIntListAttribute(attr);
-
-  for (int32_t target_id : target_ids) {
-    AXPlatformNode* target = GetFromNodeID(target_id);
-    if (IsValidRelationTarget(target) &&
-        !std::ranges::contains(nodes, target)) {
-      nodes.push_back(target);
-    }
-  }
-
-  return nodes;
 }
 
 std::vector<AXPlatformNode*>
@@ -724,15 +647,6 @@ bool AXPlatformNodeDelegate::GetString16Attribute(
   return found;
 }
 
-const std::string& AXPlatformNodeDelegate::GetInheritedStringAttribute(
-    ax::mojom::StringAttribute attribute) const {
-  if (node_)
-    return node_->GetInheritedStringAttribute(attribute);
-
-  NOTIMPLEMENTED();
-  return GetData().GetStringAttribute(attribute);
-}
-
 bool AXPlatformNodeDelegate::HasIntListAttribute(
     ax::mojom::IntListAttribute attribute) const {
   if (node_)
@@ -781,20 +695,10 @@ bool AXPlatformNodeDelegate::GetStringListAttribute(
   return found;
 }
 
-const base::StringPairs& AXPlatformNodeDelegate::GetHtmlAttributes() const {
-  if (node_)
-    return node_->GetHtmlAttributes();
-  return GetData().html_attributes;
-}
-
 AXTextAttributes AXPlatformNodeDelegate::GetTextAttributes() const {
   if (node_)
     return node_->GetTextAttributes();
   return GetData().GetTextAttributes();
-}
-
-AXStates AXPlatformNodeDelegate::GetStates() const {
-  return node_ ? node_->GetStates() : GetData().GetStates();
 }
 
 bool AXPlatformNodeDelegate::HasState(ax::mojom::State state) const {
@@ -825,41 +729,6 @@ gfx::Rect AXPlatformNodeDelegate::GetClippedRootFrameBoundsRect(
     AXOffscreenResult* offscreen_result) const {
   return GetBoundsRect(AXCoordinateSystem::kRootFrame,
                        AXClippingBehavior::kClipped, offscreen_result);
-}
-
-bool AXPlatformNodeDelegate::HasDefaultActionVerb() const {
-  return GetData().GetDefaultActionVerb() !=
-         ax::mojom::DefaultActionVerb::kNone;
-}
-
-std::vector<ax::mojom::Action> AXPlatformNodeDelegate::GetSupportedActions()
-    const {
-  static constexpr auto kActionsThatCanBeExposed =
-      base::MakeFixedFlatSet<ax::mojom::Action>(
-          {ax::mojom::Action::kDecrement, ax::mojom::Action::kIncrement,
-           ax::mojom::Action::kScrollUp, ax::mojom::Action::kScrollDown,
-           ax::mojom::Action::kScrollLeft, ax::mojom::Action::kScrollRight,
-           ax::mojom::Action::kScrollForward,
-           ax::mojom::Action::kScrollBackward});
-  std::vector<ax::mojom::Action> supported_actions;
-
-  // The default action must be listed at index 0.
-  // TODO(crbug.com/40869533): Do this only if (HasDefaultActionVerb()), After
-  // some time tracking the DCHECK at
-  // BrowserAccessibilityManager::DoDefaultAction()
-  supported_actions.push_back(ax::mojom::Action::kDoDefault);
-
-  // Users expect to be able to bring a context menu on any object via e.g.
-  // right click, so we make the context menu action available to any object
-  // unconditionally.
-  supported_actions.push_back(ax::mojom::Action::kShowContextMenu);
-
-  for (const auto& item : kActionsThatCanBeExposed) {
-    if (HasAction(item))
-      supported_actions.push_back(item);
-  }
-
-  return supported_actions;
 }
 
 bool AXPlatformNodeDelegate::HasTextStyle(
@@ -979,10 +848,6 @@ std::vector<int32_t> AXPlatformNodeDelegate::GetTableUniqueCellIds() const {
   return {};
 }
 
-AXPlatformNode* AXPlatformNodeDelegate::GetTableCaption() const {
-  return nullptr;
-}
-
 bool AXPlatformNodeDelegate::IsTableRow() const {
   if (node_)
     return node_->IsTableRow();
@@ -1051,17 +916,6 @@ std::optional<int32_t> AXPlatformNodeDelegate::GetCellId(int row_index,
                                                          int col_index) const {
   if (node_) {
     AXNode* cell = node()->GetTableCellFromCoords(row_index, col_index);
-    if (!cell)
-      return std::nullopt;
-    return cell->id();
-  }
-  return std::nullopt;
-}
-
-std::optional<int32_t> AXPlatformNodeDelegate::CellIndexToId(
-    int cell_index) const {
-  if (node_) {
-    AXNode* cell = node()->GetTableCellFromIndex(cell_index);
     if (!cell)
       return std::nullopt;
     return cell->id();
@@ -1140,10 +994,6 @@ std::u16string AXPlatformNodeDelegate::GetLocalizedStringForRoleDescription()
 }
 
 void AXPlatformNodeDelegate::SetIsPrimaryWebContentsForWindow() {}
-
-bool AXPlatformNodeDelegate::IsPrimaryWebContentsForWindow() const {
-  return false;
-}
 
 bool AXPlatformNodeDelegate::IsReadOnlySupported() const {
   if (node_)

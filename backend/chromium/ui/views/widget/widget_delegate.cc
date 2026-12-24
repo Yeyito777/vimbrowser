@@ -307,28 +307,6 @@ void WidgetDelegate::SetAccessibleTitle(std::u16string title) {
   }
 }
 
-void WidgetDelegate::SetCanFullscreen(bool can_fullscreen) {
-  bool old_can_fullscreen =
-      std::exchange(params_.can_fullscreen, can_fullscreen);
-  if (GetWidget() && params_.can_fullscreen != old_can_fullscreen) {
-    GetWidget()->OnSizeConstraintsChanged();
-  }
-}
-
-void WidgetDelegate::SetCanMaximize(bool can_maximize) {
-  bool old_can_maximize = std::exchange(params_.can_maximize, can_maximize);
-  if (GetWidget() && params_.can_maximize != old_can_maximize) {
-    GetWidget()->OnSizeConstraintsChanged();
-  }
-}
-
-void WidgetDelegate::SetCanMinimize(bool can_minimize) {
-  bool old_can_minimize = std::exchange(params_.can_minimize, can_minimize);
-  if (GetWidget() && params_.can_minimize != old_can_minimize) {
-    GetWidget()->OnSizeConstraintsChanged();
-  }
-}
-
 void WidgetDelegate::SetCanResize(bool can_resize) {
   bool old_can_resize = std::exchange(params_.can_resize, can_resize);
   if (GetWidget() && params_.can_resize != old_can_resize) {
@@ -385,13 +363,6 @@ void WidgetDelegate::SetTitle(const std::u16string& title) {
 
 void WidgetDelegate::SetTitle(int title_message_id) {
   SetTitle(l10n_util::GetStringUTF16(title_message_id));
-}
-
-void WidgetDelegate::SetHasWindowSizeControls(bool has_controls) {
-  SetCanFullscreen(has_controls);
-  SetCanMaximize(has_controls);
-  SetCanMinimize(has_controls);
-  SetCanResize(has_controls);
 }
 
 void WidgetDelegate::RegisterWidgetInitializedCallback(

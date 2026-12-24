@@ -47,8 +47,6 @@ class VIEWS_EXPORT RadioButton : public Checkbox {
   SkPath GetFocusRingPath() const override;
 
  private:
-  void GetViewsInGroupFromParent(int group, Views* views);
-
   bool select_on_focus_ = true;
 };
 

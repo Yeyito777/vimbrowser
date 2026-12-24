@@ -213,7 +213,3 @@ void ChromeViewsDelegate::OnBeforeWidgetInit(
 
   params->native_widget = CreateNativeWidget(params, delegate);
 }
-
-std::string ChromeViewsDelegate::GetApplicationName() {
-  return std::string(version_info::GetProductName());
-}

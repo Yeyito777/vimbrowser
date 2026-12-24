@@ -28,9 +28,6 @@ namespace l10n_util {
 // Takes normalized locale as `locale`. Returns language part (before '-').
 COMPONENT_EXPORT(UI_BASE) std::string_view GetLanguage(std::string_view locale);
 
-// Takes normalized locale as `locale`. Returns country part (after '-').
-COMPONENT_EXPORT(UI_BASE) std::string_view GetCountry(std::string_view locale);
-
 enum class CheckLocaleMode {
   // Checks that the localization data is present on disk. It is the default,
   // but potentially costly.
@@ -62,12 +59,6 @@ std::optional<std::string> CheckAndResolveLocale(
 COMPONENT_EXPORT(UI_BASE)
 std::string GetApplicationLocale(std::string_view pref_locale,
                                  bool set_icu_locale = true);
-
-// Returns true if a display name for |locale| is available in the locale
-// |display_locale|.
-COMPONENT_EXPORT(UI_BASE)
-bool IsLocaleNameTranslated(std::string_view locale,
-                            std::string_view display_locale);
 
 // This method returns the display name of the `locale` code in `display_locale`
 // without the country. For example, for `locale` = "en-US" and `display_locale`

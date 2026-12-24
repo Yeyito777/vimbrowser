@@ -207,34 +207,8 @@ gfx::ColorSpace GetColorSpaceFromEdid(const display::EdidParser& edid_parser) {
       /*custom_primary_matrix=*/nullptr, &transfer);
 }
 
-bool CompareDisplayIds(int64_t id1, int64_t id2) {
-  if (id1 == id2)
-    return false;
-  // Output index is stored in the first 8 bits. See GetDisplayIdFromEDID
-  // in edid_parser.cc.
-  int index_1 = id1 & 0xFF;
-  int index_2 = id2 & 0xFF;
-  DCHECK_NE(index_1, index_2) << id1 << " and " << id2;
-  bool first_is_internal = IsInternalDisplayId(id1);
-  bool second_is_internal = IsInternalDisplayId(id2);
-  if (first_is_internal && !second_is_internal)
-    return true;
-  if (!first_is_internal && second_is_internal)
-    return false;
-  return index_1 < index_2;
-}
-
 bool IsInternalDisplayId(int64_t display_id) {
   return internal_display_ids()->contains(display_id);
-}
-
-const base::flat_set<int64_t>& GetInternalDisplayIds() {
-  return *internal_display_ids();
-}
-
-// static
-bool HasInternalDisplay() {
-  return !GetInternalDisplayIds().empty();
 }
 
 void SetInternalDisplayIds(base::flat_set<int64_t> display_ids) {
@@ -292,17 +266,6 @@ gfx::ColorSpace GetForcedDisplayColorProfile() {
 bool HasForceDisplayColorProfile() {
   return base::CommandLine::ForCurrentProcess()->HasSwitch(
       /*switches::kForceDisplayColorProfile=*/"force-color-profile");
-}
-
-
-int ConnectorIndex8(int device_index, int display_index) {
-  DCHECK_LT(device_index, 16);
-  DCHECK_LT(display_index, 16);
-  return ((device_index << 4) + display_index) & 0xFF;
-}
-
-uint16_t ConnectorIndex16(uint8_t device_index, uint8_t display_index) {
-  return ((device_index << 8) + display_index) & 0xFFFF;
 }
 
 }  // namespace display

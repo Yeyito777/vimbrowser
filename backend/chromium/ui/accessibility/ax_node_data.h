@@ -235,9 +235,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   void SetValue(const std::string& value);
   void SetValue(const std::u16string& value);
 
-  // Returns the field of state bits.
-  AXStates GetStates() const { return state; }
-
   // Returns true if the given enum bit is 1.
   bool HasState(ax::mojom::State a_state) const {
     return ui::HasState(state, a_state);

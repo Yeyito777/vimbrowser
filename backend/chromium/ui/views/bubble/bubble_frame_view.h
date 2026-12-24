@@ -109,9 +109,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
   // Signals that the main image may have changed and needs to be fetched again.
   void UpdateMainImage();
 
-  // Updates the current progress value of |progress_indicator_|. If progress is
-  // absent, hides |the progress_indicator|.
-  void SetProgress(std::optional<double> progress);
   // Returns the current progress value of |progress_indicator_| if
   // |progress_indicator_| is visible.
   std::optional<double> GetProgress() const;
@@ -153,8 +150,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
 
   // Set the arrow of the bubble border.
   void SetArrow(BubbleBorder::Arrow arrow);
-
-  bool GetDisplayVisibleArrow() const;
 
   // Set the background color of the bubble border.
   void SetBackgroundColor(ui::ColorVariant color);

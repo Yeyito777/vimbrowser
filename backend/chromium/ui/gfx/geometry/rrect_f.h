@@ -177,8 +177,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) RRectF {
  private:
   void GetAllRadii(base::span<SkVector, 4> radii) const;
 
-  gfx::RoundedCornersF GetRoundedCorners() const;
-
   SkRRect skrrect_;
 };
 

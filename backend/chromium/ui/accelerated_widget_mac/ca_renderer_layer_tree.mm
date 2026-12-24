@@ -574,10 +574,6 @@ void CARendererLayerTree::RootLayer::DowngradeAVLayersToCALayers() {
   }
 }
 
-id CARendererLayerTree::ContentsForSolidColorForTesting(SkColor4f color) {
-  return SolidColorContents::Get(color)->GetContents();
-}
-
 IOSurfaceRef CARendererLayerTree::GetContentIOSurface() const {
   size_t clip_count = root_layer_.clip_and_sorting_layers_.size();
   if (clip_count != 1) {

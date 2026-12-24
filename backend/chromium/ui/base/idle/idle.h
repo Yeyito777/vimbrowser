@@ -25,17 +25,8 @@ enum IdleState {
 COMPONENT_EXPORT(UI_BASE_IDLE) void InitIdleMonitor();
 #endif
 
-// Calculate Idle time in seconds.
-COMPONENT_EXPORT(UI_BASE_IDLE) int CalculateIdleTime();
-
 // Checks synchronously if Idle state is IDLE_STATE_LOCKED.
 COMPONENT_EXPORT(UI_BASE_IDLE) bool CheckIdleStateIsLocked();
-
-// Adds a callback that will be run when the screen lock state changes.
-// The returned subscription can be destroyed to remove the callback.
-COMPONENT_EXPORT(UI_BASE_IDLE)
-base::CallbackListSubscription AddScreenLockCallback(
-    base::RepeatingCallback<void(bool)> callback);
 
 }  // namespace ui
 
