@@ -779,7 +779,9 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
     frame_color_overlay_.Release()->Destroy();
 
   if (IsLocalRoot()) {
-    performance_monitor_->Shutdown();
+    if (performance_monitor_) {
+      performance_monitor_->Shutdown();
+    }
 
     if (ad_tracker_)
       ad_tracker_->Shutdown();
@@ -1976,8 +1978,12 @@ LocalFrame::LocalFrame(
   // it with that of the local root after `Initialize()`.
   probe_sink_ = MakeGarbageCollected<CoreProbeSink>();
   if (IsLocalRoot()) {
-    performance_monitor_ =
-        MakeGarbageCollected<PerformanceMonitor>(this, isolate);
+    if (!page.IsSVGImage()) {
+      // It observes every task. Images have no scripts to attribute tasks to
+      // and nobody to report to.
+      performance_monitor_ =
+          MakeGarbageCollected<PerformanceMonitor>(this, isolate);
+    }
 
     inspector_issue_reporter_ = MakeGarbageCollected<InspectorIssueReporter>(
         &page.GetInspectorIssueStorage());
