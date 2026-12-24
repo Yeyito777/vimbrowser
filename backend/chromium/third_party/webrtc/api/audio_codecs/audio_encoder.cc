@@ -15,7 +15,6 @@
 #include <memory>
 #include <optional>
 
-#include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/call/bitrate_allocation.h"
 #include "rtc_base/buffer.h"
@@ -26,10 +25,6 @@ namespace webrtc {
 
 // TODO(peah): Rationale
 static_assert(AudioEncoder::kMaxNumberOfChannels <= 255, "");
-
-ANAStats::ANAStats() = default;
-ANAStats::~ANAStats() = default;
-ANAStats::ANAStats(const ANAStats&) = default;
 
 AudioEncoder::EncodedInfo::EncodedInfo() = default;
 AudioEncoder::EncodedInfo::EncodedInfo(const EncodedInfo&) = default;
@@ -82,7 +77,7 @@ AudioEncoder::ReclaimContainedEncoders() {
   return {};
 }
 
-bool AudioEncoder::EnableAudioNetworkAdaptor(absl::string_view /*config*/) {
+bool AudioEncoder::EnableAudioNetworkAdaptor() {
   return false;
 }
 
@@ -115,9 +110,5 @@ void AudioEncoder::OnReceivedOverhead(size_t /* overhead_bytes_per_packet */) {}
 
 void AudioEncoder::SetReceiverFrameLengthRange(int /* min_frame_length_ms */,
                                                int /* max_frame_length_ms */) {}
-
-ANAStats AudioEncoder::GetANAStats() const {
-  return ANAStats();
-}
 
 }  // namespace webrtc

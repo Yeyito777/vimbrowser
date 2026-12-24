@@ -368,20 +368,6 @@ rtc_library("webrtc_opus_wrapper") {
   }
 }
 
-if (rtc_enable_protobuf) {
-  proto_library("ana_debug_dump_proto") {
-    visibility += webrtc_default_visibility
-    sources = [ "audio_network_adaptor/debug_dump.proto" ]
-    deps = [ ":ana_config_proto" ]
-    proto_out_dir = "modules/audio_coding/audio_network_adaptor"
-  }
-  proto_library("ana_config_proto") {
-    visibility += [ "*" ]
-    sources = [ "audio_network_adaptor/config.proto" ]
-    proto_out_dir = "modules/audio_coding/audio_network_adaptor"
-  }
-}
-
 rtc_library("audio_network_adaptor_config") {
   visibility += webrtc_default_visibility
   sources = [
@@ -393,30 +379,8 @@ rtc_library("audio_network_adaptor_config") {
 rtc_library("audio_network_adaptor") {
   visibility += webrtc_default_visibility
   sources = [
-    "audio_network_adaptor/audio_network_adaptor_impl.cc",
-    "audio_network_adaptor/audio_network_adaptor_impl.h",
-    "audio_network_adaptor/bitrate_controller.cc",
-    "audio_network_adaptor/bitrate_controller.h",
-    "audio_network_adaptor/channel_controller.cc",
-    "audio_network_adaptor/channel_controller.h",
-    "audio_network_adaptor/controller.cc",
-    "audio_network_adaptor/controller.h",
-    "audio_network_adaptor/controller_manager.cc",
-    "audio_network_adaptor/controller_manager.h",
-    "audio_network_adaptor/debug_dump_writer.cc",
-    "audio_network_adaptor/debug_dump_writer.h",
-    "audio_network_adaptor/dtx_controller.cc",
-    "audio_network_adaptor/dtx_controller.h",
-    "audio_network_adaptor/event_log_writer.cc",
-    "audio_network_adaptor/event_log_writer.h",
-    "audio_network_adaptor/fec_controller_plr_based.cc",
-    "audio_network_adaptor/fec_controller_plr_based.h",
-    "audio_network_adaptor/frame_length_controller.cc",
-    "audio_network_adaptor/frame_length_controller.h",
-    "audio_network_adaptor/frame_length_controller_v2.cc",
-    "audio_network_adaptor/frame_length_controller_v2.h",
-    "audio_network_adaptor/include/audio_network_adaptor.h",
-    "audio_network_adaptor/util/threshold_curve.h",
+    "audio_network_adaptor/audio_network_adaptor.cc",
+    "audio_network_adaptor/audio_network_adaptor.h",
   ]
 
   public_deps +=  # no-presubmit-check TODO(webrtc:8603)
@@ -424,27 +388,11 @@ rtc_library("audio_network_adaptor") {
 
   deps = [
     "../../api:array_view",
-    "../../api/audio_codecs:audio_codecs_api",
-    "../../api/environment",
     "../../api/rtc_event_log",
-    "../../common_audio",
     "../../logging:rtc_event_audio",
     "../../rtc_base:checks",
-    "../../rtc_base:logging",
-    "../../rtc_base:protobuf_utils",
-    "../../rtc_base:safe_conversions",
-    "../../rtc_base/system:file_wrapper",
-    "../../system_wrappers",
     "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
-
-  if (rtc_enable_protobuf) {
-    deps += [
-      ":ana_config_proto",
-      ":ana_debug_dump_proto",
-    ]
-  }
 }
 
 rtc_library("neteq") {
@@ -683,21 +631,6 @@ if (rtc_include_tests) {
   }
   if (!build_with_mozilla && !build_with_chromium) {
     audio_coding_deps += [ ":red" ]
-  }
-
-  rtc_source_set("mocks") {
-    testonly = true
-    sources = [
-      "audio_network_adaptor/mock/mock_audio_network_adaptor.h",
-      "audio_network_adaptor/mock/mock_controller.h",
-      "audio_network_adaptor/mock/mock_controller_manager.h",
-      "audio_network_adaptor/mock/mock_debug_dump_writer.h",
-    ]
-    deps = [
-      ":audio_network_adaptor",
-      "../../api/audio_codecs:audio_codecs_api",
-      "../../test:test_support",
-    ]
   }
 
   if (!build_with_chromium) {
@@ -1193,16 +1126,6 @@ if (rtc_include_tests) {
         "acm2/acm_resampler_unittest.cc",
         "acm2/audio_coding_module_unittest.cc",
         "acm2/call_statistics_unittest.cc",
-        "audio_network_adaptor/audio_network_adaptor_impl_unittest.cc",
-        "audio_network_adaptor/bitrate_controller_unittest.cc",
-        "audio_network_adaptor/channel_controller_unittest.cc",
-        "audio_network_adaptor/controller_manager_unittest.cc",
-        "audio_network_adaptor/dtx_controller_unittest.cc",
-        "audio_network_adaptor/event_log_writer_unittest.cc",
-        "audio_network_adaptor/fec_controller_plr_based_unittest.cc",
-        "audio_network_adaptor/frame_length_controller_unittest.cc",
-        "audio_network_adaptor/frame_length_controller_v2_unittest.cc",
-        "audio_network_adaptor/util/threshold_curve_unittest.cc",
         "codecs/builtin_audio_decoder_factory_unittest.cc",
         "codecs/builtin_audio_encoder_factory_unittest.cc",
         "codecs/cng/audio_encoder_cng_unittest.cc",
@@ -1273,7 +1196,6 @@ if (rtc_include_tests) {
         ":audio_network_adaptor_config",
         ":g711",
         ":legacy_encoded_audio_frame",
-        ":mocks",
         ":neteq",
         ":neteq_input_audio_tools",
         ":neteq_test_tools",

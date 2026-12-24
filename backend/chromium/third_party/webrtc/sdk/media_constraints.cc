@@ -103,8 +103,6 @@ const char MediaConstraints::kAutoGainControl[] = "googAutoGainControl";
 const char MediaConstraints::kNoiseSuppression[] = "googNoiseSuppression";
 const char MediaConstraints::kHighpassFilter[] = "googHighpassFilter";
 const char MediaConstraints::kAudioMirroring[] = "googAudioMirroring";
-const char MediaConstraints::kAudioNetworkAdaptorConfig[] =
-    "googAudioNetworkAdaptorConfig";
 const char MediaConstraints::kInitAudioRecordingOnSend[] =
     "InitAudioRecordingOnSend";
 
@@ -184,14 +182,6 @@ void CopyConstraintsIntoAudioOptions(const MediaConstraints* constraints,
                              &options->highpass_filter);
   ConstraintToOptional<bool>(constraints, MediaConstraints::kAudioMirroring,
                              &options->stereo_swapping);
-  ConstraintToOptional<std::string>(
-      constraints, MediaConstraints::kAudioNetworkAdaptorConfig,
-      &options->audio_network_adaptor_config);
-  // When `kAudioNetworkAdaptorConfig` is defined, it both means that audio
-  // network adaptor is desired, and provides the config string.
-  if (options->audio_network_adaptor_config) {
-    options->audio_network_adaptor = true;
-  }
   ConstraintToOptional<bool>(constraints,
                              MediaConstraints::kInitAudioRecordingOnSend,
                              &options->init_recording_on_send);

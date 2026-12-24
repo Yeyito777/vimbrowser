@@ -65,7 +65,6 @@ class AudioSendStream : public AudioSender {
     double total_input_energy = 0.0;
     double total_input_duration = 0.0;
 
-    ANAStats ana_statistics;
     AudioProcessingStats apm_statistics;
 
     int64_t target_bitrate_bps = 0;
@@ -135,9 +134,8 @@ class AudioSendStream : public AudioSender {
     // created by the congestion controller.
     bool include_in_congestion_control_allocation = false;
 
-    // Defines whether to turn on audio network adaptor, and defines its config
-    // string.
-    std::optional<std::string> audio_network_adaptor_config;
+    // Whether the encoder adapts its frame length to the network.
+    bool audio_network_adaptor = false;
 
     struct SendCodecSpec {
       SendCodecSpec(int payload_type, const SdpAudioFormat& format);

@@ -168,7 +168,6 @@ class ChannelSend : public ChannelSendInterface,
   void SetCsrcs(ArrayView<const uint32_t> csrcs) override;
 
   // Stats.
-  ANAStats GetANAStatistics() const override;
 
   // Used by AudioSendStream.
   RtpRtcpInterface* GetRtpRtcp() const override;
@@ -938,11 +937,6 @@ void ChannelSend::ProcessAndEncodeAudio(
         bitrate_accountant_.UpdateBpsEstimate(DataSize::Bytes(encoded_bytes),
                                               TimeDelta::Millis(10));
       });
-}
-
-ANAStats ChannelSend::GetANAStatistics() const {
-  RTC_DCHECK_RUN_ON(worker_thread_);
-  return audio_coding_->GetANAStats();
 }
 
 RtpRtcpInterface* ChannelSend::GetRtpRtcp() const {

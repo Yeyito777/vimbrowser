@@ -88,7 +88,6 @@
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/network/sent_packet.h"
 #include "rtc_base/network_route.h"
@@ -100,15 +99,6 @@
 #include "rtc_base/thread_annotations.h"
 #include "rtc_base/trace_event.h"
 #include "system_wrappers/include/metrics.h"
-
-#if WEBRTC_ENABLE_PROTOBUF
-#ifdef WEBRTC_ANDROID_PLATFORM_BUILD
-#include "external/webrtc/webrtc/modules/audio_coding/audio_network_adaptor/config.pb.h"
-#else
-#include "modules/audio_coding/audio_network_adaptor/config.pb.h"
-#endif
-
-#endif
 
 #if defined(WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE)
 #include "api/audio/create_audio_device_module.h"
@@ -192,17 +182,6 @@ bool VerifyUniquePayloadTypes(const std::vector<Codec>& codecs) {
   return absl::c_adjacent_find(payload_types) == payload_types.end();
 }
 
-std::optional<std::string> GetAudioNetworkAdaptorConfig(
-    const AudioOptions& options) {
-  if (options.audio_network_adaptor && *options.audio_network_adaptor &&
-      options.audio_network_adaptor_config) {
-    // Turn on audio network adaptor only when `options_.audio_network_adaptor`
-    // equals true and `options_.audio_network_adaptor_config` has a value.
-    return options.audio_network_adaptor_config;
-  }
-  return std::nullopt;
-}
-
 // Returns its smallest positive argument. If neither argument is positive,
 // returns an arbitrary nonpositive value.
 int MinPositive(int a, int b) {
@@ -249,38 +228,9 @@ std::optional<int> ComputeSendBitrate(int max_send_bitrate_bps,
   }
 }
 
-struct AdaptivePtimeConfig {
-  bool enabled = false;
-  DataRate min_payload_bitrate = DataRate::KilobitsPerSec(16);
-  // Value is chosen to ensure FEC can be encoded, see LBRR_WB_MIN_RATE_BPS in
-  // libopus.
-  DataRate min_encoder_bitrate = DataRate::KilobitsPerSec(16);
-  bool use_slow_adaptation = true;
-
-  std::optional<std::string> audio_network_adaptor_config;
-
-  std::unique_ptr<StructParametersParser> Parser() {
-    return StructParametersParser::Create(            //
-        "enabled", &enabled,                          //
-        "min_payload_bitrate", &min_payload_bitrate,  //
-        "min_encoder_bitrate", &min_encoder_bitrate,  //
-        "use_slow_adaptation", &use_slow_adaptation);
-  }
-
-  explicit AdaptivePtimeConfig(const FieldTrialsView& trials) {
-    Parser()->Parse(trials.Lookup("WebRTC-Audio-AdaptivePtime"));
-#if WEBRTC_ENABLE_PROTOBUF
-    audio_network_adaptor::config::ControllerManager config;
-    auto* frame_length_controller =
-        config.add_controllers()->mutable_frame_length_controller_v2();
-    frame_length_controller->set_min_payload_bitrate_bps(
-        min_payload_bitrate.bps());
-    frame_length_controller->set_use_slow_adaptation(use_slow_adaptation);
-    config.add_controllers()->mutable_bitrate_controller();
-    audio_network_adaptor_config = config.SerializeAsString();
-#endif
-  }
-};
+// Lowest target bitrate of a stream with adaptive ptime. The value is chosen to
+// ensure FEC can be encoded, see LBRR_WB_MIN_RATE_BPS in libopus.
+constexpr int kAdaptivePtimeMinEncoderBitrateBps = 16000;
 
 // TODO(tommi): Constructing a receive stream could be made simpler.
 // Move some of this boiler plate code into the config structs themselves.
@@ -844,13 +794,11 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
       std::optional<RtcpFeedbackType> rtcp_cc_ack_type,
       int max_send_bitrate_bps,
       int rtcp_report_interval_ms,
-      const std::optional<std::string>& audio_network_adaptor_config,
       Call* call,
       Transport* send_transport,
       const scoped_refptr<AudioEncoderFactory>& encoder_factory,
       const CryptoOptions& crypto_options)
       : env_(env),
-        adaptive_ptime_config_(env_.field_trials()),
         call_(call),
         config_(send_transport),
         max_send_bitrate_bps_(max_send_bitrate_bps),
@@ -873,9 +821,6 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
     rtp_parameters_.encodings[0].ssrc = ssrc;
     rtp_parameters_.rtcp.cname = c_name;
     rtp_parameters_.header_extensions = extensions;
-
-    audio_network_adaptor_config_from_options_ = audio_network_adaptor_config;
-    UpdateAudioNetworkAdaptorConfig();
 
     if (send_codec_spec) {
       UpdateSendCodecSpec(*send_codec_spec);
@@ -942,19 +887,6 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
       scoped_refptr<FrameEncryptorInterface> frame_encryptor) {
     RTC_DCHECK_RUN_ON(&worker_thread_checker_);
     config_.frame_encryptor = frame_encryptor;
-    ReconfigureAudioSendStream(nullptr);
-  }
-
-  void SetAudioNetworkAdaptorConfig(
-      const std::optional<std::string>& audio_network_adaptor_config) {
-    RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-    if (audio_network_adaptor_config_from_options_ ==
-        audio_network_adaptor_config) {
-      return;
-    }
-    audio_network_adaptor_config_from_options_ = audio_network_adaptor_config;
-    UpdateAudioNetworkAdaptorConfig();
-    UpdateAllowedBitrateRange();
     ReconfigureAudioSendStream(nullptr);
   }
 
@@ -1134,9 +1066,8 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
         config_.rtp.rtcp_mode == RtcpMode::kReducedSize;
 
     if (reconfigure_send_stream) {
-      // Changing adaptive_ptime may update the audio network adaptor config
-      // used.
-      UpdateAudioNetworkAdaptorConfig();
+      config_.audio_network_adaptor =
+          rtp_parameters_.encodings[0].adaptive_ptime;
       UpdateAllowedBitrateRange();
       ReconfigureAudioSendStream(std::move(callback));
     } else {
@@ -1185,9 +1116,8 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
     }
 
     if (rtp_parameters_.encodings[0].adaptive_ptime) {
-      config_.min_bitrate_bps = std::min(
-          config_.min_bitrate_bps,
-          static_cast<int>(adaptive_ptime_config_.min_encoder_bitrate.bps()));
+      config_.min_bitrate_bps = std::min(config_.min_bitrate_bps,
+                                         kAdaptivePtimeMinEncoderBitrateBps);
     }
   }
 
@@ -1224,17 +1154,6 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
     }
   }
 
-  void UpdateAudioNetworkAdaptorConfig() {
-    if (adaptive_ptime_config_.enabled ||
-        rtp_parameters_.encodings[0].adaptive_ptime) {
-      config_.audio_network_adaptor_config =
-          adaptive_ptime_config_.audio_network_adaptor_config;
-      return;
-    }
-    config_.audio_network_adaptor_config =
-        audio_network_adaptor_config_from_options_;
-  }
-
   void ReconfigureAudioSendStream(SetParametersCallback callback) {
     RTC_DCHECK_RUN_ON(&worker_thread_checker_);
     RTC_DCHECK(stream_);
@@ -1244,7 +1163,6 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
   int NumPreferredChannels() const override { return num_encoded_channels_; }
 
   const Environment env_;
-  const AdaptivePtimeConfig adaptive_ptime_config_;
   SequenceChecker worker_thread_checker_;
   RaceChecker audio_capture_race_checker_;
   Call* call_ = nullptr;
@@ -1262,9 +1180,6 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
   int max_send_bitrate_bps_;
   RtpParameters rtp_parameters_;
   std::optional<AudioCodecSpec> audio_codec_spec_;
-  // TODO(webrtc:11717): Remove this once audio_network_adaptor in AudioOptions
-  // has been removed.
-  std::optional<std::string> audio_network_adaptor_config_from_options_;
   std::atomic<int> num_encoded_channels_{-1};
 };
 
@@ -1307,12 +1222,6 @@ bool WebRtcVoiceSendChannel::SetOptions(const AudioOptions& options) {
   // they go back to the engine default.
   options_.SetAll(options);
   engine()->ApplyOptions(options_);
-
-  std::optional<std::string> audio_network_adaptor_config =
-      GetAudioNetworkAdaptorConfig(options_);
-  for (auto& it : send_streams_) {
-    it.second->SetAudioNetworkAdaptorConfig(audio_network_adaptor_config);
-  }
 
   RTC_LOG(LS_INFO) << "Set voice send channel options. Current options: "
                    << options_.ToString();
@@ -1623,13 +1532,11 @@ bool WebRtcVoiceSendChannel::AddSendStream(const StreamParams& sp) {
     return false;
   }
 
-  std::optional<std::string> audio_network_adaptor_config =
-      GetAudioNetworkAdaptorConfig(options_);
   WebRtcAudioSendStream* stream = new WebRtcAudioSendStream(
       env_, ssrc, mid_, sp.cname, sp.id, send_codec_spec_, ExtmapAllowMixed(),
       send_rtp_extensions_, rtcp_cc_ack_type_, max_send_bitrate_bps_,
-      audio_config_.rtcp_report_interval_ms, audio_network_adaptor_config,
-      call_, transport(), engine()->encoder_factory_, crypto_options_);
+      audio_config_.rtcp_report_interval_ms, call_, transport(),
+      engine()->encoder_factory_, crypto_options_);
   send_streams_.insert(std::make_pair(ssrc, stream));
   if (ssrc_list_changed_callback_) {
     std::set<uint32_t> ssrcs_in_use;
@@ -1842,7 +1749,6 @@ bool WebRtcVoiceSendChannel::GetStats(VoiceMediaSendInfo* info) {
     sinfo.audio_level = stats.audio_level;
     sinfo.total_input_energy = stats.total_input_energy;
     sinfo.total_input_duration = stats.total_input_duration;
-    sinfo.ana_statistics = stats.ana_statistics;
     sinfo.apm_statistics = stats.apm_statistics;
     sinfo.report_block_datas = std::move(stats.report_block_datas);
 

@@ -695,10 +695,7 @@ rtc_library("rtc_audio_video") {
   }
 
   if (rtc_enable_protobuf) {
-    deps += [
-      "../modules/audio_coding:ana_config_proto",
-      "../modules/audio_processing/aec_dump:aec_dump_impl",
-    ]
+    deps += [ "../modules/audio_processing/aec_dump:aec_dump_impl" ]
   } else {
     deps += [ "../modules/audio_processing/aec_dump:null_aec_dump_factory" ]
   }
