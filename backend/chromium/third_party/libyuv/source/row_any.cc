@@ -713,10 +713,11 @@ ANY21(SobelXYRow_Any_LSX, SobelXYRow_LSX, 0, 1, 1, 4, 15)
 
 // Any 2 planes to 1 with stride
 // width is measured in source pixels. 4 bytes contains 2 pixels
+// AVX2 reads 64 bytes of each row, so the rows are 64 apart.
 #define ANY21S(NAMEANY, ANY_SIMD, SBPP, BPP, MASK)                        \
   void NAMEANY(const uint8_t* src_yuy2, int stride_yuy2, uint8_t* dst_uv, \
                int width) {                                               \
-    SIMD_ALIGNED(uint8_t vin[32 * 2]);                                    \
+    SIMD_ALIGNED(uint8_t vin[64 * 2]);                                    \
     SIMD_ALIGNED(uint8_t vout[32]);                                       \
     memset(vin, 0, sizeof(vin)); /* for msan */                           \
     int awidth = (width + 1) / 2;                                         \
@@ -727,8 +728,8 @@ ANY21(SobelXYRow_Any_LSX, SobelXYRow_LSX, 0, 1, 1, 4, 15)
     }                                                                     \
     ptrdiff_t np = n;                                                     \
     memcpy(vin, src_yuy2 + np * SBPP, r * SBPP);                          \
-    memcpy(vin + 32, src_yuy2 + stride_yuy2 + np * SBPP, r * SBPP);       \
-    ANY_SIMD(vin, 32, vout, MASK + 1);                                    \
+    memcpy(vin + 64, src_yuy2 + stride_yuy2 + np * SBPP, r * SBPP);       \
+    ANY_SIMD(vin, 64, vout, MASK + 1);                                    \
     memcpy(dst_uv + np * BPP, vout, r * BPP);                             \
   }
 
