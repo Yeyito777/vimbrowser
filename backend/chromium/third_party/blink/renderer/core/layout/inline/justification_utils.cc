@@ -266,9 +266,12 @@ std::optional<LayoutUnit> ApplyJustificationInternal(
   // Compute the spacing to justify.
   ShapeResultSpacing spacing(line_text,
                              target == JustificationTarget::kSvgText);
-  ShapeResultSpacing::ExpansionSetup spacing_setup(space, &spacing);
-  SetupJustificationOpportunity(line_info.Results(), end_offset,
-                                line_info.BaseDirection(), spacing_setup);
+  {
+    // The destructor of `ExpansionSetup` computes the expansion.
+    ShapeResultSpacing::ExpansionSetup spacing_setup(space, &spacing);
+    SetupJustificationOpportunity(line_info.Results(), end_offset,
+                                  line_info.BaseDirection(), spacing_setup);
+  }
   const bool is_ruby = target == JustificationTarget::kRubyText ||
                        target == JustificationTarget::kRubyBase;
   if (!spacing.HasExpansion()) {
