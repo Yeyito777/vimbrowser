@@ -74,7 +74,25 @@ int InitCpuFlags(void);
 // Detect CPU has SSE2 etc.
 // Test_flag parameter should be one of kCpuHas constants above.
 // Returns non-zero if instruction set is detected
+//
+// Flags that every CPU for this build has are answered at compile time, so the
+// versions they always replace are left out. LIBYUV_REQUIRE_AVX2 is for builds
+// that check for AVX2 when they start.
+#if defined(__x86_64__) && defined(LIBYUV_REQUIRE_AVX2)
+#define LIBYUV_CPU_BASELINE                                                \
+  (kCpuHasX86 | kCpuHasSSE2 | kCpuHasSSSE3 | kCpuHasSSE41 | kCpuHasSSE42 | \
+   kCpuHasAVX | kCpuHasAVX2 | kCpuHasFMA3 | kCpuHasF16C)
+#elif defined(__x86_64__)
+#define LIBYUV_CPU_BASELINE (kCpuHasX86 | kCpuHasSSE2)
+#elif defined(__aarch64__)
+#define LIBYUV_CPU_BASELINE (kCpuHasARM | kCpuHasNEON)
+#else
+#define LIBYUV_CPU_BASELINE 0
+#endif
 static __inline int TestCpuFlag(int test_flag) {
+  if ((test_flag & ~LIBYUV_CPU_BASELINE) == 0) {
+    return test_flag;
+  }
   LIBYUV_API extern int cpu_info_;
 #ifdef __ATOMIC_RELAXED
   int cpu_info = __atomic_load_n(&cpu_info_, __ATOMIC_RELAXED);
