@@ -16,8 +16,6 @@
 #include <string>
 
 #include "base/containers/span.h"
-#include "base/debug/crash_logging.h"
-#include "base/debug/dump_without_crashing.h"
 #include "base/trace_event/trace_event.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
@@ -76,12 +74,6 @@ void DriverEGL::InitializeStaticBindings(
   fn.eglDupNativeFenceFDANDROIDFn =
       reinterpret_cast<eglDupNativeFenceFDANDROIDProc>(
           get_proc_address("eglDupNativeFenceFDANDROID"));
-  fn.eglGetCompositorTimingANDROIDFn =
-      reinterpret_cast<eglGetCompositorTimingANDROIDProc>(
-          get_proc_address("eglGetCompositorTimingANDROID"));
-  fn.eglGetCompositorTimingSupportedANDROIDFn =
-      reinterpret_cast<eglGetCompositorTimingSupportedANDROIDProc>(
-          get_proc_address("eglGetCompositorTimingSupportedANDROID"));
   fn.eglGetConfigAttribFn = reinterpret_cast<eglGetConfigAttribProc>(
       get_proc_address("eglGetConfigAttrib"));
   fn.eglGetCurrentContextFn = reinterpret_cast<eglGetCurrentContextProc>(
@@ -94,26 +86,12 @@ void DriverEGL::InitializeStaticBindings(
       reinterpret_cast<eglGetDisplayProc>(get_proc_address("eglGetDisplay"));
   fn.eglGetErrorFn =
       reinterpret_cast<eglGetErrorProc>(get_proc_address("eglGetError"));
-  fn.eglGetFrameTimestampsANDROIDFn =
-      reinterpret_cast<eglGetFrameTimestampsANDROIDProc>(
-          get_proc_address("eglGetFrameTimestampsANDROID"));
-  fn.eglGetFrameTimestampSupportedANDROIDFn =
-      reinterpret_cast<eglGetFrameTimestampSupportedANDROIDProc>(
-          get_proc_address("eglGetFrameTimestampSupportedANDROID"));
-  fn.eglGetMscRateANGLEFn = reinterpret_cast<eglGetMscRateANGLEProc>(
-      get_proc_address("eglGetMscRateANGLE"));
-  fn.eglGetNextFrameIdANDROIDFn =
-      reinterpret_cast<eglGetNextFrameIdANDROIDProc>(
-          get_proc_address("eglGetNextFrameIdANDROID"));
   fn.eglGetPlatformDisplayFn = reinterpret_cast<eglGetPlatformDisplayProc>(
       get_proc_address("eglGetPlatformDisplay"));
   fn.eglGetProcAddressFn = reinterpret_cast<eglGetProcAddressProc>(
       get_proc_address("eglGetProcAddress"));
   fn.eglGetSyncAttribKHRFn = reinterpret_cast<eglGetSyncAttribKHRProc>(
       get_proc_address("eglGetSyncAttribKHR"));
-  fn.eglGetSyncValuesCHROMIUMFn =
-      reinterpret_cast<eglGetSyncValuesCHROMIUMProc>(
-          get_proc_address("eglGetSyncValuesCHROMIUM"));
   fn.eglInitializeFn =
       reinterpret_cast<eglInitializeProc>(get_proc_address("eglInitialize"));
   fn.eglLockVulkanQueueANGLEFn = reinterpret_cast<eglLockVulkanQueueANGLEProc>(
@@ -140,9 +118,6 @@ void DriverEGL::InitializeStaticBindings(
       get_proc_address("eglQueryStringiANGLE"));
   fn.eglQuerySurfaceFn = reinterpret_cast<eglQuerySurfaceProc>(
       get_proc_address("eglQuerySurface"));
-  fn.eglQuerySurfacePointerANGLEFn =
-      reinterpret_cast<eglQuerySurfacePointerANGLEProc>(
-          get_proc_address("eglQuerySurfacePointerANGLE"));
   fn.eglReleaseTexImageFn = reinterpret_cast<eglReleaseTexImageProc>(
       get_proc_address("eglReleaseTexImage"));
   fn.eglSetBlobCacheFuncsANDROIDFn =
@@ -233,8 +208,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
       gfx::HasExtension(extensions, "EGL_ANDROID_create_native_client_buffer");
   b_EGL_ANDROID_front_buffer_auto_refresh =
       gfx::HasExtension(extensions, "EGL_ANDROID_front_buffer_auto_refresh");
-  b_EGL_ANDROID_get_frame_timestamps =
-      gfx::HasExtension(extensions, "EGL_ANDROID_get_frame_timestamps");
   b_EGL_ANDROID_native_fence_sync =
       gfx::HasExtension(extensions, "EGL_ANDROID_native_fence_sync");
   b_EGL_ANGLE_context_virtualization =
@@ -247,8 +220,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
       extensions, "EGL_ANGLE_create_context_passthrough_shaders");
   b_EGL_ANGLE_create_context_webgl_compatibility = gfx::HasExtension(
       extensions, "EGL_ANGLE_create_context_webgl_compatibility");
-  b_EGL_ANGLE_d3d_share_handle_client_buffer =
-      gfx::HasExtension(extensions, "EGL_ANGLE_d3d_share_handle_client_buffer");
   b_EGL_ANGLE_device_vulkan =
       gfx::HasExtension(extensions, "EGL_ANGLE_device_vulkan");
   b_EGL_ANGLE_display_semaphore_share_group =
@@ -264,28 +235,18 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
   b_EGL_ANGLE_metal_shared_event_sync =
       gfx::HasExtension(extensions, "EGL_ANGLE_metal_shared_event_sync");
   b_EGL_ANGLE_no_error = gfx::HasExtension(extensions, "EGL_ANGLE_no_error");
-  b_EGL_ANGLE_query_surface_pointer =
-      gfx::HasExtension(extensions, "EGL_ANGLE_query_surface_pointer");
   b_EGL_ANGLE_robust_resource_initialization =
       gfx::HasExtension(extensions, "EGL_ANGLE_robust_resource_initialization");
-  b_EGL_ANGLE_surface_d3d_texture_2d_share_handle = gfx::HasExtension(
-      extensions, "EGL_ANGLE_surface_d3d_texture_2d_share_handle");
   b_EGL_ANGLE_surface_orientation =
       gfx::HasExtension(extensions, "EGL_ANGLE_surface_orientation");
-  b_EGL_ANGLE_sync_control_rate =
-      gfx::HasExtension(extensions, "EGL_ANGLE_sync_control_rate");
   b_EGL_ANGLE_vulkan_image =
       gfx::HasExtension(extensions, "EGL_ANGLE_vulkan_image");
   b_EGL_ANGLE_wait_until_work_scheduled =
       gfx::HasExtension(extensions, "EGL_ANGLE_wait_until_work_scheduled");
-  b_EGL_ANGLE_window_fixed_size =
-      gfx::HasExtension(extensions, "EGL_ANGLE_window_fixed_size");
   b_EGL_ARM_implicit_external_sync =
       gfx::HasExtension(extensions, "EGL_ARM_implicit_external_sync");
   b_EGL_CHROMIUM_create_context_bind_generates_resource = gfx::HasExtension(
       extensions, "EGL_CHROMIUM_create_context_bind_generates_resource");
-  b_EGL_CHROMIUM_sync_control =
-      gfx::HasExtension(extensions, "EGL_CHROMIUM_sync_control");
   b_EGL_EXT_create_context_robustness =
       gfx::HasExtension(extensions, "EGL_EXT_create_context_robustness");
   b_EGL_EXT_gl_colorspace_display_p3 =
@@ -450,24 +411,6 @@ EGLint EGLApiBase::eglDupNativeFenceFDANDROIDFn(EGLDisplay dpy,
   return driver_->fn.eglDupNativeFenceFDANDROIDFn(dpy, sync);
 }
 
-EGLBoolean EGLApiBase::eglGetCompositorTimingANDROIDFn(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint numTimestamps,
-    EGLint* names,
-    EGLnsecsANDROID* values) {
-  return driver_->fn.eglGetCompositorTimingANDROIDFn(
-      dpy, surface, numTimestamps, names, values);
-}
-
-EGLBoolean EGLApiBase::eglGetCompositorTimingSupportedANDROIDFn(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint timestamp) {
-  return driver_->fn.eglGetCompositorTimingSupportedANDROIDFn(dpy, surface,
-                                                              timestamp);
-}
-
 EGLBoolean EGLApiBase::eglGetConfigAttribFn(EGLDisplay dpy,
                                             EGLConfig config,
                                             EGLint attribute,
@@ -495,37 +438,6 @@ EGLint EGLApiBase::eglGetErrorFn(void) {
   return driver_->fn.eglGetErrorFn();
 }
 
-EGLBoolean EGLApiBase::eglGetFrameTimestampsANDROIDFn(EGLDisplay dpy,
-                                                      EGLSurface surface,
-                                                      EGLuint64KHR frameId,
-                                                      EGLint numTimestamps,
-                                                      EGLint* timestamps,
-                                                      EGLnsecsANDROID* values) {
-  return driver_->fn.eglGetFrameTimestampsANDROIDFn(
-      dpy, surface, frameId, numTimestamps, timestamps, values);
-}
-
-EGLBoolean EGLApiBase::eglGetFrameTimestampSupportedANDROIDFn(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint timestamp) {
-  return driver_->fn.eglGetFrameTimestampSupportedANDROIDFn(dpy, surface,
-                                                            timestamp);
-}
-
-EGLBoolean EGLApiBase::eglGetMscRateANGLEFn(EGLDisplay dpy,
-                                            EGLSurface surface,
-                                            EGLint* numerator,
-                                            EGLint* denominator) {
-  return driver_->fn.eglGetMscRateANGLEFn(dpy, surface, numerator, denominator);
-}
-
-EGLBoolean EGLApiBase::eglGetNextFrameIdANDROIDFn(EGLDisplay dpy,
-                                                  EGLSurface surface,
-                                                  EGLuint64KHR* frameId) {
-  return driver_->fn.eglGetNextFrameIdANDROIDFn(dpy, surface, frameId);
-}
-
 EGLDisplay EGLApiBase::eglGetPlatformDisplayFn(EGLenum platform,
                                                void* native_display,
                                                const EGLAttrib* attrib_list) {
@@ -543,14 +455,6 @@ EGLBoolean EGLApiBase::eglGetSyncAttribKHRFn(EGLDisplay dpy,
                                              EGLint attribute,
                                              EGLint* value) {
   return driver_->fn.eglGetSyncAttribKHRFn(dpy, sync, attribute, value);
-}
-
-EGLBoolean EGLApiBase::eglGetSyncValuesCHROMIUMFn(EGLDisplay dpy,
-                                                  EGLSurface surface,
-                                                  EGLuint64CHROMIUM* ust,
-                                                  EGLuint64CHROMIUM* msc,
-                                                  EGLuint64CHROMIUM* sbc) {
-  return driver_->fn.eglGetSyncValuesCHROMIUMFn(dpy, surface, ust, msc, sbc);
 }
 
 EGLBoolean EGLApiBase::eglInitializeFn(EGLDisplay dpy,
@@ -623,14 +527,6 @@ EGLBoolean EGLApiBase::eglQuerySurfaceFn(EGLDisplay dpy,
                                          EGLint attribute,
                                          EGLint* value) {
   return driver_->fn.eglQuerySurfaceFn(dpy, surface, attribute, value);
-}
-
-EGLBoolean EGLApiBase::eglQuerySurfacePointerANGLEFn(EGLDisplay dpy,
-                                                     EGLSurface surface,
-                                                     EGLint attribute,
-                                                     void** value) {
-  return driver_->fn.eglQuerySurfacePointerANGLEFn(dpy, surface, attribute,
-                                                   value);
 }
 
 EGLBoolean EGLApiBase::eglReleaseTexImageFn(EGLDisplay dpy,

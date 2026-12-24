@@ -18,7 +18,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/service/sequence_id.h"
 #include "gpu/ipc/common/surface_handle.h"
-#include "ui/gl/gl_surface_format.h"
 
 namespace base {
 class SingleThreadTaskRunner;
@@ -74,7 +73,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
   const gpu::GpuFeatureInfo& GetGpuFeatureInfo();
   bool IsOffscreen();
   gpu::SurfaceHandle GetSurfaceHandle();
-  scoped_refptr<gl::GLSurface> CreateGLSurface(gl::GLSurfaceFormat format);
+  scoped_refptr<gl::GLSurface> CreateGLSurface();
 #if BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> CreatePresenter();
 #endif

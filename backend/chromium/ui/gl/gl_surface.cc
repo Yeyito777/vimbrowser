@@ -6,10 +6,8 @@
 
 #include "base/check.h"
 #include "base/notimplemented.h"
-#include "base/notreached.h"
 #include "ui/gfx/swap_result.h"
 #include "ui/gl/gl_context.h"
-#include "ui/gl/gl_surface_format.h"
 
 namespace gl {
 
@@ -24,10 +22,6 @@ constinit thread_local GLSurface* current_surface = nullptr;
 GLSurface::GLSurface() = default;
 
 bool GLSurface::Initialize() {
-  return Initialize(GLSurfaceFormat());
-}
-
-bool GLSurface::Initialize(GLSurfaceFormat format) {
   return true;
 }
 
@@ -39,27 +33,8 @@ bool GLSurface::Resize(const gfx::Size& size,
   return false;
 }
 
-bool GLSurface::Recreate() {
-  NOTIMPLEMENTED();
-  return false;
-}
-
 bool GLSurface::SupportsPostSubBuffer() {
   return false;
-}
-
-bool GLSurface::SupportsAsyncSwap() {
-  return false;
-}
-
-unsigned int GLSurface::GetBackingFramebufferObject() {
-  return 0;
-}
-
-void GLSurface::SwapBuffersAsync(SwapCompletionCallback completion_callback,
-                                 PresentationCallback presentation_callback,
-                                 gfx::FrameData data) {
-  NOTREACHED();
 }
 
 gfx::SwapResult GLSurface::PostSubBuffer(int x,
@@ -71,23 +46,8 @@ gfx::SwapResult GLSurface::PostSubBuffer(int x,
   return gfx::SwapResult::SWAP_FAILED;
 }
 
-void GLSurface::PostSubBufferAsync(int x,
-                                   int y,
-                                   int width,
-                                   int height,
-                                   SwapCompletionCallback completion_callback,
-                                   PresentationCallback presentation_callback,
-                                   gfx::FrameData data) {
-  NOTREACHED();
-}
-
 bool GLSurface::OnMakeCurrent(GLContext* context) {
   return true;
-}
-
-void* GLSurface::GetShareHandle() {
-  NOTIMPLEMENTED();
-  return NULL;
 }
 
 GLDisplayEGL* GLSurface::GetGLDisplay() {
@@ -97,10 +57,6 @@ GLDisplayEGL* GLSurface::GetGLDisplay() {
 
 void* GLSurface::GetConfig() {
   NOTIMPLEMENTED();
-  return NULL;
-}
-
-gfx::VSyncProvider* GLSurface::GetVSyncProvider() {
   return NULL;
 }
 
@@ -114,32 +70,8 @@ gfx::SurfaceOrigin GLSurface::GetOrigin() const {
   return gfx::SurfaceOrigin::kBottomLeft;
 }
 
-bool GLSurface::SupportsSwapTimestamps() const {
-  return false;
-}
-
-void GLSurface::SetEnableSwapTimestamps() {
-  NOTREACHED();
-}
-
-int GLSurface::GetBufferCount() const {
-  return 2;
-}
-
-bool GLSurface::SupportsPlaneGpuFences() const {
-  return false;
-}
-
-EGLTimestampClient* GLSurface::GetEGLTimestampClient() {
-  return nullptr;
-}
-
 GLSurface* GLSurface::GetCurrent() {
   return current_surface;
-}
-
-bool GLSurface::IsCurrent() {
-  return GetCurrent() == this;
 }
 
 GLSurface::~GLSurface() {
@@ -171,7 +103,7 @@ bool GLSurface::HasWeakPtrs() {
 }
 
 scoped_refptr<GLSurface> InitializeGLSurface(scoped_refptr<GLSurface> surface) {
-  if (!surface->Initialize(GLSurfaceFormat())) {
+  if (!surface->Initialize()) {
     return nullptr;
   }
   return surface;

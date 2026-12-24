@@ -25,7 +25,6 @@
 #include "ui/gfx/mac/mtl_shared_event_fence.h"
 #endif
 
-
 namespace gfx {
 class ColorSpace;
 class GpuFence;
@@ -66,8 +65,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
       base::OnceCallback<void(gfx::SwapCompletionResult)>;
 
   Presenter();
-
-  virtual bool SupportsPlaneGpuFences() const;
 
   virtual void SetVSyncDisplayID(int64_t display_id) {}
 
@@ -111,14 +108,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
 #if BUILDFLAG(IS_APPLE)
   virtual void SetMaxPendingSwaps(int max_pending_swaps) {}
 #endif
-
-  // Android specific. Request to not clean-up surface control tree, relying on
-  // Android to do so after app switching animation is done.
-  virtual void PreserveChildSurfaceControls() {}
-
-
-  // Tells the presenter to rely on implicit sync when presenting buffers.
-  virtual void SetRelyOnImplicitSync() {}
 
  protected:
   friend class base::RefCounted<Presenter>;

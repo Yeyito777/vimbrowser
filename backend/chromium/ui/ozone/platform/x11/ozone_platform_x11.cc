@@ -122,7 +122,7 @@ class OzonePlatformX11 : public OzonePlatform,
     return clipboard_.get();
   }
 
-  PlatformGLEGLUtility* GetPlatformGLEGLUtility() override {
+  gl::GLDisplayEglUtil* GetGLDisplayEglUtil() override {
     if (!gl_egl_utility_)
       gl_egl_utility_ = std::make_unique<GLEGLUtilityX11>();
     return gl_egl_utility_.get();

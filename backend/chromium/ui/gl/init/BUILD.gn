@@ -59,8 +59,6 @@ component("init") {
     defines += [ "GL_SILENCE_DEPRECATION" ]
   } else if (use_ozone) {
     sources += [
-      "gl_display_egl_util_ozone.cc",
-      "gl_display_egl_util_ozone.h",
       "gl_factory_ozone.cc",
       "gl_initializer_ozone.cc",
       "ozone_util.h",

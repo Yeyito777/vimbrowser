@@ -129,7 +129,7 @@ PlatformClipboard* OzonePlatform::GetPlatformClipboard() {
   return nullptr;
 }
 
-PlatformGLEGLUtility* OzonePlatform::GetPlatformGLEGLUtility() {
+gl::GLDisplayEglUtil* OzonePlatform::GetGLDisplayEglUtil() {
   return nullptr;
 }
 

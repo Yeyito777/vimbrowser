@@ -71,14 +71,6 @@ EGLBoolean eglDestroySurfaceFn(EGLDisplay dpy, EGLSurface surface) override;
 EGLBoolean eglDestroySyncFn(EGLDisplay dpy, EGLSync sync) override;
 EGLBoolean eglDestroySyncKHRFn(EGLDisplay dpy, EGLSyncKHR sync) override;
 EGLint eglDupNativeFenceFDANDROIDFn(EGLDisplay dpy, EGLSyncKHR sync) override;
-EGLBoolean eglGetCompositorTimingANDROIDFn(EGLDisplay dpy,
-                                           EGLSurface surface,
-                                           EGLint numTimestamps,
-                                           EGLint* names,
-                                           EGLnsecsANDROID* values) override;
-EGLBoolean eglGetCompositorTimingSupportedANDROIDFn(EGLDisplay dpy,
-                                                    EGLSurface surface,
-                                                    EGLint timestamp) override;
 EGLBoolean eglGetConfigAttribFn(EGLDisplay dpy,
                                 EGLConfig config,
                                 EGLint attribute,
@@ -88,22 +80,6 @@ EGLDisplay eglGetCurrentDisplayFn(void) override;
 EGLSurface eglGetCurrentSurfaceFn(EGLint readdraw) override;
 EGLDisplay eglGetDisplayFn(EGLNativeDisplayType display_id) override;
 EGLint eglGetErrorFn(void) override;
-EGLBoolean eglGetFrameTimestampsANDROIDFn(EGLDisplay dpy,
-                                          EGLSurface surface,
-                                          EGLuint64KHR frameId,
-                                          EGLint numTimestamps,
-                                          EGLint* timestamps,
-                                          EGLnsecsANDROID* values) override;
-EGLBoolean eglGetFrameTimestampSupportedANDROIDFn(EGLDisplay dpy,
-                                                  EGLSurface surface,
-                                                  EGLint timestamp) override;
-EGLBoolean eglGetMscRateANGLEFn(EGLDisplay dpy,
-                                EGLSurface surface,
-                                EGLint* numerator,
-                                EGLint* denominator) override;
-EGLBoolean eglGetNextFrameIdANDROIDFn(EGLDisplay dpy,
-                                      EGLSurface surface,
-                                      EGLuint64KHR* frameId) override;
 EGLDisplay eglGetPlatformDisplayFn(EGLenum platform,
                                    void* native_display,
                                    const EGLAttrib* attrib_list) override;
@@ -113,11 +89,6 @@ EGLBoolean eglGetSyncAttribKHRFn(EGLDisplay dpy,
                                  EGLSyncKHR sync,
                                  EGLint attribute,
                                  EGLint* value) override;
-EGLBoolean eglGetSyncValuesCHROMIUMFn(EGLDisplay dpy,
-                                      EGLSurface surface,
-                                      EGLuint64CHROMIUM* ust,
-                                      EGLuint64CHROMIUM* msc,
-                                      EGLuint64CHROMIUM* sbc) override;
 EGLBoolean eglInitializeFn(EGLDisplay dpy,
                            EGLint* major,
                            EGLint* minor) override;
@@ -154,10 +125,6 @@ EGLBoolean eglQuerySurfaceFn(EGLDisplay dpy,
                              EGLSurface surface,
                              EGLint attribute,
                              EGLint* value) override;
-EGLBoolean eglQuerySurfacePointerANGLEFn(EGLDisplay dpy,
-                                         EGLSurface surface,
-                                         EGLint attribute,
-                                         void** value) override;
 EGLBoolean eglReleaseTexImageFn(EGLDisplay dpy,
                                 EGLSurface surface,
                                 EGLint buffer) override;

@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/command_line.h"
-#include "base/debug/crash_logging.h"
 #include "base/logging.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
@@ -63,8 +62,9 @@ EGLDisplay GetPlatformANGLEDisplay(
   display_attribs.push_back(EGL_PLATFORM_ANGLE_TYPE_ANGLE);
   display_attribs.push_back(static_cast<EGLAttrib>(platform_type));
 
-  GLDisplayEglUtil::GetInstance()->GetPlatformExtraDisplayAttribs(
-      platform_type, &display_attribs);
+  if (auto* util = GLDisplayEglUtil::GetInstance()) {
+    util->GetPlatformExtraDisplayAttribs(platform_type, &display_attribs);
+  }
 
   std::vector<const char*> enabled_features_attribs =
       GetAttribArrayFromStringVector(enabled_features);
@@ -367,17 +367,6 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
       }
     }
 
-    std::ostringstream display_type_string;
-    auto gl_implementation = GetGLImplementationParts();
-    display_type_string << GetGLImplementationGLName(gl_implementation);
-    if (gl_implementation.gl == kGLImplementationEGLANGLE) {
-      display_type_string << ":" << DisplayTypeString(display_type);
-    }
-
-    static auto* egl_display_type_key = base::debug::AllocateCrashKeyString(
-        "egl-display-type", base::debug::CrashKeySize::Size32);
-    base::debug::SetCrashKeyString(egl_display_type_key,
-                                   display_type_string.str());
     display_ = display;
     display_type_ = display_type;
     ext->InitializeExtensionSettings(display);

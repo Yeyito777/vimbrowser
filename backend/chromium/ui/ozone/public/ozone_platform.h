@@ -29,6 +29,10 @@ namespace mojo {
 class BinderMap;
 }  // namespace mojo
 
+namespace gl {
+class GLDisplayEglUtil;
+}
+
 namespace ui {
 enum class DomCode : uint32_t;
 enum class PlatformKeyboardHookTypes;
@@ -41,7 +45,6 @@ class InputController;
 class KeyEvent;
 class OverlayManagerOzone;
 class PlatformClipboard;
-class PlatformGLEGLUtility;
 class PlatformGlobalShortcutListener;
 class PlatformGlobalShortcutListenerDelegate;
 class PlatformKeyboardHook;
@@ -298,7 +301,7 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   virtual std::unique_ptr<InputMethod> CreateInputMethod(
       ImeKeyEventDispatcher* ime_key_event_dispatcher,
       gfx::AcceleratedWidget widget) = 0;
-  virtual PlatformGLEGLUtility* GetPlatformGLEGLUtility();
+  virtual gl::GLDisplayEglUtil* GetGLDisplayEglUtil();
   virtual PlatformMenuUtils* GetPlatformMenuUtils();
   virtual PlatformUtils* GetPlatformUtils();
   virtual PlatformGlobalShortcutListener* GetPlatformGlobalShortcutListener(

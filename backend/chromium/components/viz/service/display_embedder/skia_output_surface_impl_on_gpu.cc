@@ -1941,16 +1941,11 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForGL() {
     }
     presenter->SetVSyncDisplayID(renderer_settings_.display_id);
 #else
-    gl::GLSurfaceFormat format;
-    gl_surface_ = dependency_->CreateGLSurface(format);
+    gl_surface_ = dependency_->CreateGLSurface();
     if (!gl_surface_) {
       return false;
     }
     DCHECK(!gl_surface_->IsSurfaceless());
-
-    if (gl_surface_->SupportsSwapTimestamps()) {
-      gl_surface_->SetEnableSwapTimestamps();
-    }
 #endif
 
     if (!MakeCurrent(/*need_framebuffer=*/true)) {

@@ -24,7 +24,7 @@ class GL_EXPORT NativeViewGLSurfaceEGLX11 : public NativeViewGLSurfaceEGL,
       delete;
 
   // NativeViewGLSurfaceEGL overrides.
-  bool Initialize(GLSurfaceFormat format) override;
+  bool Initialize() override;
   void Destroy() override;
   gfx::SwapResult SwapBuffers(PresentationCallback callback,
                               gfx::FrameData data) override;
@@ -36,9 +36,6 @@ class GL_EXPORT NativeViewGLSurfaceEGLX11 : public NativeViewGLSurfaceEGL,
   x11::Connection* GetXNativeConnection() const;
 
  private:
-  // NativeViewGLSurfaceEGL overrides:
-  std::unique_ptr<gfx::VSyncProvider> CreateVsyncProviderInternal() override;
-
   // x11::EventObserver:
   void OnEvent(const x11::Event& xev) override;
 

@@ -89,7 +89,7 @@ class DCompSurfaceImageBacking::D3DTextureGLSurfaceEGL
   D3DTextureGLSurfaceEGL& operator=(const D3DTextureGLSurfaceEGL&) = delete;
 
   // Implement GLSurface.
-  bool Initialize(gl::GLSurfaceFormat format) override {
+  bool Initialize() override {
     if (display_->GetDisplay() == EGL_NO_DISPLAY) {
       LOG(ERROR)
           << "Trying to create D3DTextureGLSurfaceEGL with invalid display.";
@@ -242,7 +242,7 @@ DCompSurfaceImageBacking::DCompSurfaceImageBacking(
   DCHECK(write_only);
   DCHECK(dcomp_surface_);
 
-  bool success = gl_surface_->Initialize(gl::GLSurfaceFormat());
+  bool success = gl_surface_->Initialize();
   DCHECK(success);
 }
 

@@ -47,11 +47,6 @@
 #include "base/apple/foundation_util.h"
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"           // nogncheck
-#include "ui/ozone/public/platform_gl_egl_utility.h"  // nogncheck
-#endif
-
 #if !BUILDFLAG(USE_DAWN) && BUILDFLAG(SKIA_USE_DAWN)
 #error "SKIA_USE_DAWN used without USE_DAWN is not supposed to work."
 #endif

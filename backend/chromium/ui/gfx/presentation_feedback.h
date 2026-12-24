@@ -15,9 +15,8 @@
 
 namespace gfx {
 
-// The feedback for gl::GLSurface methods |SwapBuffers|, |SwapBuffersAsync|,
-// |SwapBuffersWithBounds|, |PostSubBuffer|, |PostSubBufferAsync|,
-// |CommitOverlayPlanes|,|CommitOverlayPlanesAsync|, etc.
+// The feedback for gl::GLSurface::SwapBuffers() and PostSubBuffer(), and
+// gl::Presenter::Present().
 struct PresentationFeedback {
   enum Flags {
     // The presentation was synchronized to VSYNC.
@@ -89,10 +88,6 @@ struct PresentationFeedback {
   // next rendering update. On Android this corresponds to the SurfaceFlinger
   // latch time.
   base::TimeTicks latch_timestamp;
-
-  // The time when write operations have completed, corresponding to the time
-  // when rendering on the GPU finished.
-  base::TimeTicks writes_done_timestamp;
 
 #if BUILDFLAG(IS_APPLE)
   gfx::CALayerResult ca_layer_error_code = gfx::kCALayerSuccess;

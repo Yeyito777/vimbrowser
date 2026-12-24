@@ -28,8 +28,7 @@ scoped_refptr<gl::Presenter> ImageTransportSurface::CreatePresenter(
 // static
 scoped_refptr<gl::GLSurface> ImageTransportSurface::CreateNativeGLSurface(
     gl::GLDisplayEGL* display,
-    SurfaceHandle surface_handle,
-    gl::GLSurfaceFormat format) {
+    SurfaceHandle surface_handle) {
   DCHECK_NE(surface_handle, kNullSurfaceHandle);
   return nullptr;
 }

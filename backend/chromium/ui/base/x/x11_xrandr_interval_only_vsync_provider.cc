@@ -89,8 +89,4 @@ bool XrandrIntervalOnlyVSyncProvider::SupportGetVSyncParametersIfAvailable()
   return true;
 }
 
-bool XrandrIntervalOnlyVSyncProvider::IsHWClock() const {
-  return false;
-}
-
 }  // namespace ui
