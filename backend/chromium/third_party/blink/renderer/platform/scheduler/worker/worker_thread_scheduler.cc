@@ -91,7 +91,6 @@ WorkerThreadScheduler::WorkerThreadScheduler(
     WorkerSchedulerProxy* proxy)
     : NonMainThreadSchedulerBase(sequence_manager,
                                  TaskType::kWorkerThreadTaskQueueDefault),
-      thread_type_(thread_type),
       idle_helper_queue_(GetHelper().NewTaskQueue(
           TaskQueue::Spec(base::sequence_manager::QueueName::WORKER_IDLE_TQ))),
       idle_helper_(&GetHelper(),

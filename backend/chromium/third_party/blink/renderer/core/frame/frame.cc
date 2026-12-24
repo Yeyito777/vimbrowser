@@ -326,7 +326,6 @@ void Frame::NotifyUserActivationInFrameTree(
     // If we are contained in a frame that owns a document picture-in-picture
     // window, then also activate same-origin frames in the document
     // picture-in-picture window.
-    auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
     if (local_top_frame) {
       LocalDOMWindow* pip_window =
           PictureInPictureController::GetDocumentPictureInPictureWindow(

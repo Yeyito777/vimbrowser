@@ -1215,20 +1215,6 @@ void Pack<WebGLImageConversion::kDataFormatA8,
 }
 
 template <>
-void Pack<WebGLImageConversion::kDataFormatA8,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[3]);
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
 void Pack<WebGLImageConversion::kDataFormatR8,
           WebGLImageConversion::kAlphaDoNothing,
           uint8_t,
@@ -1237,20 +1223,6 @@ void Pack<WebGLImageConversion::kDataFormatR8,
                    unsigned pixels_per_row) {
   for (unsigned i = 0; i < pixels_per_row; ++i) {
     destination[0] = source[0];
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatR8,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0]);
     source += 4;
     destination += 1;
   }
@@ -1267,21 +1239,6 @@ void Pack<WebGLImageConversion::kDataFormatR8,
     float scale_factor = source[3] / 255.0f;
     uint8_t source_r =
         static_cast<uint8_t>(static_cast<float>(source[0]) * scale_factor);
-    destination[0] = source_r;
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatR8,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t source_r = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
     destination[0] = source_r;
     source += 4;
     destination += 1;
@@ -1315,22 +1272,6 @@ void Pack<WebGLImageConversion::kDataFormatR8,
 }
 
 template <>
-void Pack<WebGLImageConversion::kDataFormatR8,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    uint8_t source_r = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    destination[0] = source_r;
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
 void Pack<WebGLImageConversion::kDataFormatRA8,
           WebGLImageConversion::kAlphaDoNothing,
           uint8_t,
@@ -1340,21 +1281,6 @@ void Pack<WebGLImageConversion::kDataFormatRA8,
   for (unsigned i = 0; i < pixels_per_row; ++i) {
     destination[0] = source[0];
     destination[1] = source[3];
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRA8,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[3]);
     source += 4;
     destination += 2;
   }
@@ -1373,21 +1299,6 @@ void Pack<WebGLImageConversion::kDataFormatRA8,
         static_cast<uint8_t>(static_cast<float>(source[0]) * scale_factor);
     destination[0] = source_r;
     destination[1] = source[3];
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRA8,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[3]);
     source += 4;
     destination += 2;
   }
@@ -1421,23 +1332,6 @@ void Pack<WebGLImageConversion::kDataFormatRA8,
 }
 
 template <>
-void Pack<WebGLImageConversion::kDataFormatRA8,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    uint8_t source_r = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    destination[0] = source_r;
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[3]);
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
 void Pack<WebGLImageConversion::kDataFormatRGB8,
           WebGLImageConversion::kAlphaDoNothing,
           uint8_t,
@@ -1448,22 +1342,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB8,
     destination[0] = source[0];
     destination[1] = source[1];
     destination[2] = source[2];
-    source += 4;
-    destination += 3;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGB8,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1]);
-    destination[2] = ClampAndScaleFloat<uint8_t>(source[2]);
     source += 4;
     destination += 3;
   }
@@ -1487,22 +1365,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB8,
     destination[0] = source_r;
     destination[1] = source_g;
     destination[2] = source_b;
-    source += 4;
-    destination += 3;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGB8,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
-    destination[2] = ClampAndScaleFloat<uint8_t>(source[2] * source[3]);
     source += 4;
     destination += 3;
   }
@@ -1532,23 +1394,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB8,
 }
 
 template <>
-void Pack<WebGLImageConversion::kDataFormatRGB8,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
-    destination[2] = ClampAndScaleFloat<uint8_t>(source[2] * scale_factor);
-    source += 4;
-    destination += 3;
-  }
-}
-
-template <>
 void Pack<WebGLImageConversion::kDataFormatRGBA8,
           WebGLImageConversion::kAlphaDoPremultiply,
           uint8_t,
@@ -1567,23 +1412,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA8,
     destination[1] = source_g;
     destination[2] = source_b;
     destination[3] = source[3];
-    source += 4;
-    destination += 4;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA8,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
-    destination[2] = ClampAndScaleFloat<uint8_t>(source[2] * source[3]);
-    destination[3] = ClampAndScaleFloat<uint8_t>(source[3]);
     source += 4;
     destination += 4;
   }
@@ -1623,24 +1451,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA8,
 }
 
 template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA8,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
-    destination[2] = ClampAndScaleFloat<uint8_t>(source[2] * scale_factor);
-    destination[3] = ClampAndScaleFloat<uint8_t>(source[3]);
-    source += 4;
-    destination += 4;
-  }
-}
-
-template <>
 void Pack<WebGLImageConversion::kDataFormatRGBA4444,
           WebGLImageConversion::kAlphaDoNothing,
           uint8_t,
@@ -1658,25 +1468,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA4444,
   for (unsigned i = 0; i < pixels_per_row; ++i) {
     *destination = (((source[0] & 0xF0) << 8) | ((source[1] & 0xF0) << 4) |
                     (source[2] & 0xF0) | (source[3] >> 4));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA4444,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2]);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF0) << 8) | ((g & 0xF0) << 4) | (b & 0xF0) | (a >> 4));
     source += 4;
     destination += 1;
   }
@@ -1706,25 +1497,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA4444,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRGBA4444,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * source[3]);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF0) << 8) | ((g & 0xF0) << 4) | (b & 0xF0) | (a >> 4));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA4444,
           WebGLImageConversion::kAlphaDoUnmultiply,
           uint8_t,
           uint16_t>(const uint8_t* source,
@@ -1740,26 +1512,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA4444,
         static_cast<uint8_t>(static_cast<float>(source[2]) * scale_factor);
     *destination = (((source_r & 0xF0) << 8) | ((source_g & 0xF0) << 4) |
                     (source_b & 0xF0) | (source[3] >> 4));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA4444,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * scale_factor);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF0) << 8) | ((g & 0xF0) << 4) | (b & 0xF0) | (a >> 4));
     source += 4;
     destination += 1;
   }
@@ -1790,25 +1542,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA5551,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRGBA5551,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2]);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF8) << 8) | ((g & 0xF8) << 3) | ((b & 0xF8) >> 2) | (a >> 7));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA5551,
           WebGLImageConversion::kAlphaDoPremultiply,
           uint8_t,
           uint16_t>(const uint8_t* source,
@@ -1831,25 +1564,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA5551,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRGBA5551,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * source[3]);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF8) << 8) | ((g & 0xF8) << 3) | ((b & 0xF8) >> 2) | (a >> 7));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA5551,
           WebGLImageConversion::kAlphaDoUnmultiply,
           uint8_t,
           uint16_t>(const uint8_t* source,
@@ -1865,26 +1579,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA5551,
         static_cast<uint8_t>(static_cast<float>(source[2]) * scale_factor);
     *destination = (((source_r & 0xF8) << 8) | ((source_g & 0xF8) << 3) |
                     ((source_b & 0xF8) >> 2) | (source[3] >> 7));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA5551,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * scale_factor);
-    uint8_t a = ClampAndScaleFloat<uint8_t>(source[3]);
-    *destination =
-        (((r & 0xF8) << 8) | ((g & 0xF8) << 3) | ((b & 0xF8) >> 2) | (a >> 7));
     source += 4;
     destination += 1;
   }
@@ -1915,23 +1609,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB565,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRGB565,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2]);
-    *destination = (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGB565,
           WebGLImageConversion::kAlphaDoPremultiply,
           uint8_t,
           uint16_t>(const uint8_t* source,
@@ -1954,23 +1631,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB565,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRGB565,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * source[3]);
-    *destination = (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGB565,
           WebGLImageConversion::kAlphaDoUnmultiply,
           uint8_t,
           uint16_t>(const uint8_t* source,
@@ -1986,24 +1646,6 @@ void Pack<WebGLImageConversion::kDataFormatRGB565,
         static_cast<uint8_t>(static_cast<float>(source[2]) * scale_factor);
     *destination = (((source_r & 0xF8) << 8) | ((source_g & 0xFC) << 3) |
                     ((source_b & 0xF8) >> 3));
-    source += 4;
-    destination += 1;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGB565,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    uint8_t r = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    uint8_t g = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
-    uint8_t b = ClampAndScaleFloat<uint8_t>(source[2] * scale_factor);
-    *destination = (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3));
     source += 4;
     destination += 1;
   }
@@ -2453,23 +2095,6 @@ void Pack<WebGLImageConversion::kDataFormatRGBA16,
   }
 }
 
-template <>
-void Pack<WebGLImageConversion::kDataFormatRGBA16,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint16_t>(const float* source,
-                    uint16_t* destination,
-                    unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint16_t>(source[0] * source[3]);
-    destination[1] = ClampAndScaleFloat<uint16_t>(source[1] * source[3]);
-    destination[2] = ClampAndScaleFloat<uint16_t>(source[2] * source[3]);
-    destination[3] = ClampAndScaleFloat<uint16_t>(source[3]);
-    source += 4;
-    destination += 4;
-  }
-}
-
 // Can not be targeted by DOM uploads, so does not need to support float
 // input data.
 
@@ -2614,21 +2239,6 @@ void Pack<WebGLImageConversion::kDataFormatRG8,
 
 template <>
 void Pack<WebGLImageConversion::kDataFormatRG8,
-          WebGLImageConversion::kAlphaDoNothing,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1]);
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRG8,
           WebGLImageConversion::kAlphaDoPremultiply,
           uint8_t,
           uint8_t>(const uint8_t* source,
@@ -2640,21 +2250,6 @@ void Pack<WebGLImageConversion::kDataFormatRG8,
         static_cast<uint8_t>(static_cast<float>(source[0]) * scale_factor);
     destination[1] =
         static_cast<uint8_t>(static_cast<float>(source[1]) * scale_factor);
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRG8,
-          WebGLImageConversion::kAlphaDoPremultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * source[3]);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * source[3]);
     source += 4;
     destination += 2;
   }
@@ -2674,22 +2269,6 @@ void Pack<WebGLImageConversion::kDataFormatRG8,
         static_cast<uint8_t>(static_cast<float>(source[0]) * scale_factor);
     destination[1] =
         static_cast<uint8_t>(static_cast<float>(source[1]) * scale_factor);
-    source += 4;
-    destination += 2;
-  }
-}
-
-template <>
-void Pack<WebGLImageConversion::kDataFormatRG8,
-          WebGLImageConversion::kAlphaDoUnmultiply,
-          float,
-          uint8_t>(const float* source,
-                   uint8_t* destination,
-                   unsigned pixels_per_row) {
-  for (unsigned i = 0; i < pixels_per_row; ++i) {
-    float scale_factor = source[3] ? 1.0f / source[3] : 1.0f;
-    destination[0] = ClampAndScaleFloat<uint8_t>(source[0] * scale_factor);
-    destination[1] = ClampAndScaleFloat<uint8_t>(source[1] * scale_factor);
     source += 4;
     destination += 2;
   }
