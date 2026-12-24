@@ -12,7 +12,6 @@ mojom("mojom") {
   ]
 
   public_deps = [
-    ":mojom_xml_parser",
     "//mojo/public/mojom/base",
     "//sandbox/policy/mojom",
     "//services/network/public/mojom:mojom_structured_headers",
@@ -20,10 +19,4 @@ mojom("mojom") {
     "//ui/gfx/geometry/mojom",
     "//url/mojom:url_mojom_gurl",
   ]
-}
-
-mojom("mojom_xml_parser") {
-  sources = [ "xml_parser.mojom" ]
-
-  public_deps = [ "//mojo/public/mojom/base" ]
 }

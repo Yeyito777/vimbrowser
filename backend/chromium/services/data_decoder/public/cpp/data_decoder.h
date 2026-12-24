@@ -17,7 +17,6 @@
 #include "net/http/structured_headers.h"
 #include "services/data_decoder/public/cpp/service_provider.h"
 #include "services/data_decoder/public/mojom/data_decoder_service.mojom.h"
-#include "services/data_decoder/public/mojom/xml_parser.mojom.h"
 
 namespace data_decoder {
 
@@ -137,26 +136,6 @@ class DataDecoder {
   static void ParseStructuredHeaderDictionaryIsolated(
       const std::string& header,
       StructuredHeaderParseDictionaryCallback callback);
-
-  // Parses the potentially unsafe XML string in |xml| using this
-  // DataDecoder's service instance. The Value provided to the callback
-  // is a structured tree representing the XML document. See
-  // ../mojom/xml_parser.mojom for details on the structure, and
-  // safe_xml_parser.h for utilities to access parsed data.
-  //
-  // Note that |callback| will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void ParseXml(const std::string& xml,
-                mojom::XmlParser::WhitespaceBehavior whitespace_behavior,
-                ValueParseCallback callback);
-
-  // Parses the potentially unsafe XML string in |xml|. This static helper
-  // uses a dedicated instance of the Data Decoder service on applicable
-  // platforms.
-  static void ParseXmlIsolated(
-      const std::string& xml,
-      mojom::XmlParser::WhitespaceBehavior whitespace_behavior,
-      ValueParseCallback callback);
 
  private:
   // The amount of idle time to tolerate on a DataDecoder instance. If the

@@ -23,9 +23,4 @@ void FakeDataDecoderService::BindStructuredHeadersParser(
   FAIL();
 }
 
-void FakeDataDecoderService::BindXmlParser(
-    mojo::PendingReceiver<data_decoder::mojom::XmlParser> receiver) {
-  FAIL();
-}
-
 }  // namespace data_decoder

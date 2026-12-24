@@ -30,9 +30,7 @@ source_set("cpp") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":safe_xml_parser",
     ":service_provider",
-    ":xml_dom",
     "//base",
     "//net",
     "//services/data_decoder/public/mojom",
@@ -51,22 +49,4 @@ source_set("cpp") {
   }
 
   defines = [ "IS_DATA_DECODER_PUBLIC_IMPL" ]
-}
-
-source_set("safe_xml_parser") {
-  public = [ "safe_xml_parser.h" ]
-
-  sources = [ "safe_xml_parser.cc" ]
-
-  public_deps = [ "//base" ]
-  deps = [ "//services/data_decoder/public/mojom:mojom_xml_parser" ]
-}
-
-source_set("xml_dom") {
-  public = [ "xml_dom.h" ]
-
-  sources = []
-
-  public_deps = [ "//base" ]
-  deps = [ "//third_party/abseil-cpp:absl" ]
 }

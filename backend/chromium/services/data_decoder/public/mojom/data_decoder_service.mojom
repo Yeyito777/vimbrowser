@@ -7,7 +7,6 @@ module data_decoder.mojom;
 import "sandbox/policy/mojom/sandbox.mojom";
 import "services/data_decoder/public/mojom/image_decoder.mojom";
 import "services/data_decoder/public/mojom/structured_headers_parser.mojom";
-import "services/data_decoder/public/mojom/xml_parser.mojom";
 
 // The main interface to the Data Decoder service.
 //
@@ -19,9 +18,6 @@ import "services/data_decoder/public/mojom/xml_parser.mojom";
 interface DataDecoderService {
   // Binds an interface which can be used to decode compressed image data.
   BindImageDecoder(pending_receiver<ImageDecoder> receiver);
-
-  // Binds an interface which can be used to parse XML data.
-  BindXmlParser(pending_receiver<XmlParser> reciever);
 
   // Binds an interface which can be used to parse structured headers.
   BindStructuredHeadersParser(

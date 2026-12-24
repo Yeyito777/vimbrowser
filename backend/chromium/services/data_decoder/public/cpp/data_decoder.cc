@@ -21,7 +21,6 @@
 #include "build/build_config.h"
 #include "net/http/structured_headers.h"
 #include "services/data_decoder/public/mojom/structured_headers_parser.mojom.h"
-#include "services/data_decoder/public/mojom/xml_parser.mojom.h"
 
 #if !BUILDFLAG(USE_BLINK)
 #include "services/data_decoder/data_decoder_service.h"  // nogncheck
@@ -321,41 +320,6 @@ void DataDecoder::ParseStructuredHeaderDictionaryIsolated(
              StructuredHeaderParseDictionaryCallback callback,
              base::expected<net::structured_headers::Dictionary, std::string>
                  result) { std::move(callback).Run(std::move(result)); },
-          std::move(decoder), std::move(callback)));
-}
-
-void DataDecoder::ParseXml(
-    const std::string& xml,
-    mojom::XmlParser::WhitespaceBehavior whitespace_behavior,
-    ValueParseCallback callback) {
-  auto request =
-      base::MakeRefCounted<ValueParseRequest<mojom::XmlParser, base::Value>>(
-          std::move(callback), cancel_requests_);
-  GetService()->BindXmlParser(request->BindRemote());
-  request->remote()->Parse(
-      xml, whitespace_behavior,
-      base::BindOnce(&ValueParseRequest<mojom::XmlParser,
-                                        base::Value>::OnServiceValueOrError,
-                     request));
-}
-
-// static
-void DataDecoder::ParseXmlIsolated(
-    const std::string& xml,
-    mojom::XmlParser::WhitespaceBehavior whitespace_behavior,
-    ValueParseCallback callback) {
-  auto decoder = std::make_unique<DataDecoder>();
-  auto* raw_decoder = decoder.get();
-
-  // We bind the DataDecoder's ownership into the result callback to ensure that
-  // it stays alive until the operation is complete.
-  raw_decoder->ParseXml(
-      xml, whitespace_behavior,
-      base::BindOnce(
-          [](std::unique_ptr<DataDecoder>, ValueParseCallback callback,
-             ValueOrError result) {
-            std::move(callback).Run(std::move(result));
-          },
           std::move(decoder), std::move(callback)));
 }
 

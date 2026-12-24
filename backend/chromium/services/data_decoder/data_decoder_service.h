@@ -10,7 +10,6 @@
 #include "services/data_decoder/public/mojom/data_decoder_service.mojom.h"
 #include "services/data_decoder/public/mojom/image_decoder.mojom.h"
 #include "services/data_decoder/public/mojom/structured_headers_parser.mojom.h"
-#include "services/data_decoder/public/mojom/xml_parser.mojom.h"
 
 namespace data_decoder {
 
@@ -36,7 +35,6 @@ class DataDecoderService : public mojom::DataDecoderService {
       mojo::PendingReceiver<mojom::ImageDecoder> receiver) override;
   void BindStructuredHeadersParser(
       mojo::PendingReceiver<mojom::StructuredHeadersParser> receiver) override;
-  void BindXmlParser(mojo::PendingReceiver<mojom::XmlParser> receiver) override;
 
   // In-process instances (e.g. on iOS or in tests) may have multiple concurrent
   // remote DataDecoderService clients.

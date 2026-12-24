@@ -9,7 +9,6 @@
 #include "services/data_decoder/public/mojom/data_decoder_service.mojom.h"
 #include "services/data_decoder/public/mojom/image_decoder.mojom.h"
 #include "services/data_decoder/public/mojom/structured_headers_parser.mojom.h"
-#include "services/data_decoder/public/mojom/xml_parser.mojom.h"
 
 namespace data_decoder {
 
@@ -28,8 +27,6 @@ class FakeDataDecoderService : public mojom::DataDecoderService {
   void BindStructuredHeadersParser(
       mojo::PendingReceiver<data_decoder::mojom::StructuredHeadersParser>
           receiver) override;
-  void BindXmlParser(
-      mojo::PendingReceiver<data_decoder::mojom::XmlParser> receiver) override;
 };
 
 }  // namespace data_decoder
