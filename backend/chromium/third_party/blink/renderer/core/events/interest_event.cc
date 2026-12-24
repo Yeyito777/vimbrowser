@@ -15,7 +15,6 @@ namespace blink {
 InterestEvent::InterestEvent(const AtomicString& type,
                              const InterestEventInit* initializer)
     : Event(type, initializer) {
-  DCHECK(RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
   if (initializer->hasSource()) {
     source_ = initializer->source();
   }
@@ -25,9 +24,7 @@ InterestEvent::InterestEvent(const AtomicString& type,
                              Element* source,
                              Event::Cancelable cancelable)
     : Event(type, Bubbles::kNo, cancelable, ComposedMode::kComposed),
-      source_(source) {
-  DCHECK(RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
-}
+      source_(source) {}
 
 Element* InterestEvent::source() const {
   Element* source = source_.Get();

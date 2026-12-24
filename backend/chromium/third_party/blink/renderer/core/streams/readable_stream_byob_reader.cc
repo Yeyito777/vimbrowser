@@ -120,36 +120,34 @@ ScriptPromise<ReadableStreamReadResult> ReadableStreamBYOBReader::read(
 
   uint64_t min = 1;
 
-  if (RuntimeEnabledFeatures::ReadableStreamBYOBReaderReadMinOptionEnabled()) {
-    // 4. If options["min"] is 0, return a promise rejected with a TypeError
-    // exception.
-    if (options->min() == 0) {
-      exception_state.ThrowTypeError("min cannot be 0");
+  // 4. If options["min"] is 0, return a promise rejected with a TypeError
+  // exception.
+  if (options->min() == 0) {
+    exception_state.ThrowTypeError("min cannot be 0");
+    return EmptyPromise();
+  }
+
+  if (view->GetType() != DOMArrayBufferView::kTypeDataView) {
+    // 5. If view has a [[TypedArrayName]] internal slot,
+    //   1. If options["min"] > view.[[ArrayLength]], return a promise
+    //      rejected with a RangeError exception.
+    size_t array_length = view->byteLength() / view->TypeSize();
+    if (options->min() > array_length) {
+      exception_state.ThrowRangeError(
+          "min cannot be larger than view's length");
       return EmptyPromise();
     }
-
-    if (view->GetType() != DOMArrayBufferView::kTypeDataView) {
-      // 5. If view has a [[TypedArrayName]] internal slot,
-      //   1. If options["min"] > view.[[ArrayLength]], return a promise
-      //      rejected with a RangeError exception.
-      size_t array_length = view->byteLength() / view->TypeSize();
-      if (options->min() > array_length) {
-        exception_state.ThrowRangeError(
-            "min cannot be larger than view's length");
-        return EmptyPromise();
-      }
-    } else {
-      // 6. Otherwise (i.e., it is a DataView),
-      //   1. If options["min"] > view.[[ByteLength]], return a promise
-      //      rejected with a RangeError exception.
-      if (options->min() > view->byteLength()) {
-        exception_state.ThrowRangeError(
-            "min cannot be larger than view's byteLength");
-        return EmptyPromise();
-      }
+  } else {
+    // 6. Otherwise (i.e., it is a DataView),
+    //   1. If options["min"] > view.[[ByteLength]], return a promise
+    //      rejected with a RangeError exception.
+    if (options->min() > view->byteLength()) {
+      exception_state.ThrowRangeError(
+          "min cannot be larger than view's byteLength");
+      return EmptyPromise();
     }
-    min = options->min();
   }
+  min = options->min();
 
   // 7. If this.[[stream]] is undefined, return a promise rejected with a
   // TypeError exception.

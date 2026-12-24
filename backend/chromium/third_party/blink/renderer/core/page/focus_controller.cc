@@ -346,9 +346,7 @@ Element* InvokerForOpenPopover(const Node* node) {
 const Element* InclusiveAncestorOpenPopoverWithInvoker(const Element* element) {
   for (const Element* current = element; current;
        current = FlatTreeTraversal::ParentElement(*current)) {
-    if (RuntimeEnabledFeatures::
-            OpenPopoverInvokerRestrictToSameTreeScopeEnabled() &&
-        element->GetTreeScope() != current->GetTreeScope()) {
+    if (element->GetTreeScope() != current->GetTreeScope()) {
       break;
     }
     if (InvokerForOpenPopover(current)) {
@@ -458,29 +456,22 @@ class FocusNavigation final {
 
   const Element* NextInDomOrder(const Element& current) {
     Element* next;
-    if (RuntimeEnabledFeatures::PseudoElementsFocusableEnabled()) {
-      if (Element* maybe_next =
-              GetNextForCarouselPseudoInFocusOrder(current, root_)) {
-        return maybe_next;
-      }
-      next = PreAdjustNextForCarouselFocusOrder(current, root_);
-      // We skip every ::scroll-marker we find inside scroller,
-      // since we only want to get to it from ::scroll-marker-group.
-      // Also, we skip ::scroll-marker-group(after), as its location in
-      // DOM order is different from carousel focus order.
-      while (next &&
-             (!IsOwnedByRoot(*next) || next->IsScrollMarkerPseudoElement() ||
-              next->IsScrollMarkerGroupAfterPseudoElement() ||
-              InsideInactiveColumnTab(*next))) {
-        next = ElementTraversal::NextIncludingPseudo(*next, root_);
-      }
-      next = PostAdjustNextForCarouselFocusOrder(current, next);
-    } else {
-      next = ElementTraversal::Next(current, root_);
-      while (next && !IsOwnedByRoot(*next)) {
-        next = ElementTraversal::Next(*next, root_);
-      }
+    if (Element* maybe_next =
+            GetNextForCarouselPseudoInFocusOrder(current, root_)) {
+      return maybe_next;
     }
+    next = PreAdjustNextForCarouselFocusOrder(current, root_);
+    // We skip every ::scroll-marker we find inside scroller,
+    // since we only want to get to it from ::scroll-marker-group.
+    // Also, we skip ::scroll-marker-group(after), as its location in
+    // DOM order is different from carousel focus order.
+    while (next &&
+           (!IsOwnedByRoot(*next) || next->IsScrollMarkerPseudoElement() ||
+            next->IsScrollMarkerGroupAfterPseudoElement() ||
+            InsideInactiveColumnTab(*next))) {
+      next = ElementTraversal::NextIncludingPseudo(*next, root_);
+    }
+    next = PostAdjustNextForCarouselFocusOrder(current, next);
     return next;
   }
 
@@ -497,35 +488,25 @@ class FocusNavigation final {
 
   const Element* PreviousInDomOrder(const Element& current) {
     Element* previous;
-    if (RuntimeEnabledFeatures::PseudoElementsFocusableEnabled()) {
-      if (Element* maybe_previous =
-              GetPreviousForCarouselPseudoInFocusOrder(current, root_)) {
-        return maybe_previous;
-      }
-      previous = PreAdjustPreviousForCarouselFocusOrder(current, root_);
-      if (previous == root_) {
-        return nullptr;
-      }
-      // We skip every ::scroll-marker we find inside scroller,
-      // since we only want to get to it from ::scroll-marker-group.
-      // Also, we skip ::scroll-marker-group(after), as its location in
-      // DOM order is different from carousel focus order.
-      while (previous && (!IsOwnedByRoot(*previous) ||
-                          previous->IsScrollMarkerPseudoElement() ||
-                          previous->IsScrollMarkerGroupAfterPseudoElement() ||
-                          InsideInactiveColumnTab(*previous))) {
-        previous = ElementTraversal::PreviousIncludingPseudo(*previous, root_);
-      }
-      previous = PostAdjustPreviousForCarouselFocusOrder(current, previous);
-    } else {
-      previous = ElementTraversal::Previous(current, root_);
-      if (previous == root_) {
-        return nullptr;
-      }
-      while (previous && !IsOwnedByRoot(*previous)) {
-        previous = ElementTraversal::Previous(*previous, root_);
-      }
+    if (Element* maybe_previous =
+            GetPreviousForCarouselPseudoInFocusOrder(current, root_)) {
+      return maybe_previous;
     }
+    previous = PreAdjustPreviousForCarouselFocusOrder(current, root_);
+    if (previous == root_) {
+      return nullptr;
+    }
+    // We skip every ::scroll-marker we find inside scroller,
+    // since we only want to get to it from ::scroll-marker-group.
+    // Also, we skip ::scroll-marker-group(after), as its location in
+    // DOM order is different from carousel focus order.
+    while (previous && (!IsOwnedByRoot(*previous) ||
+                        previous->IsScrollMarkerPseudoElement() ||
+                        previous->IsScrollMarkerGroupAfterPseudoElement() ||
+                        InsideInactiveColumnTab(*previous))) {
+      previous = ElementTraversal::PreviousIncludingPseudo(*previous, root_);
+    }
+    previous = PostAdjustPreviousForCarouselFocusOrder(current, previous);
     return previous;
   }
 
@@ -1982,7 +1963,6 @@ FocusController::FindScopeOwnerSlotOrScrollMarkerOrReadingFlowContainer(
     element = scroll_marker->UltimateOriginatingElement().parentElement();
   }
   if (element && element->IsPseudoElement()) {
-    DCHECK(RuntimeEnabledFeatures::PseudoElementsFocusableEnabled());
     return nullptr;
   }
   while (element) {

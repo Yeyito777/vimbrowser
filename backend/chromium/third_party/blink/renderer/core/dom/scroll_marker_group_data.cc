@@ -374,11 +374,9 @@ void ScrollMarkerGroupData::ApplyPendingScrollMarker() {
   }
   // Notify all scroll markers in the group that their
   // :target-before and :target-after pseudo-elements have changed.
-  if (RuntimeEnabledFeatures::CSSScrollMarkerTargetBeforeAfterEnabled()) {
-    for (Element* scroll_marker : focus_group_) {
-      scroll_marker->PseudoStateChanged(CSSSelector::kPseudoTargetBefore);
-      scroll_marker->PseudoStateChanged(CSSSelector::kPseudoTargetAfter);
-    }
+  for (Element* scroll_marker : focus_group_) {
+    scroll_marker->PseudoStateChanged(CSSSelector::kPseudoTargetBefore);
+    scroll_marker->PseudoStateChanged(CSSSelector::kPseudoTargetAfter);
   }
 
   // Update IsInsideInactiveColumnTab bits on LayoutObjects inside columns.

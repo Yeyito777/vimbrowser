@@ -94,7 +94,7 @@ void CookieJar::SetCookie(const String& value) {
   // A new pipe reaches the network service by way of the browser, so a request
   // the page sends right after this write could overtake it and go out without
   // the cookie. Wait for the first answer; later writes keep their order.
-  if (RuntimeEnabledFeatures::AsyncSetCookieEnabled() && backend_answered_) {
+  if (backend_answered_) {
     backend_->SetCookieFromString(
         cookie_url, document_->SiteForCookies(), document_->TopFrameOrigin(),
         document_->GetExecutionContext()->GetStorageAccessApiStatus(),

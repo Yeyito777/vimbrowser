@@ -518,16 +518,12 @@ void PerformanceResourceTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
   builder.AddString("initiatorType", initiatorType());
   builder.AddString("deliveryType", deliveryType());
   builder.AddString("nextHopProtocol", nextHopProtocol());
-  if (RuntimeEnabledFeatures::RenderBlockingStatusEnabled()) {
-    builder.AddString("renderBlockingStatus",
-                      renderBlockingStatus().AsStringView());
-  }
+  builder.AddString("renderBlockingStatus",
+                    renderBlockingStatus().AsStringView());
   if (RuntimeEnabledFeatures::ResourceTimingContentTypeEnabled()) {
     builder.AddString("contentType", contentType());
   }
-  if (RuntimeEnabledFeatures::ResourceTimingContentEncodingEnabled()) {
-    builder.AddString("contentEncoding", contentEncoding());
-  }
+  builder.AddString("contentEncoding", contentEncoding());
   builder.AddNumber("workerStart", workerStart());
   if (RuntimeEnabledFeatures::ServiceWorkerStaticRouterTimingInfoEnabled(
           ExecutionContext::From(builder.GetScriptState()))) {

@@ -150,48 +150,44 @@ void PageAnimator::ServiceScriptedAnimations(
   // For each fully active Document doc in docs, run the reveal steps for doc.
   // Not currently in spec but comes from monkeypatch in:
   // https://drafts.csswg.org/css-view-transitions-2/#monkey-patch-to-html
-  if (RuntimeEnabledFeatures::PageRevealEventEnabled()) {
-    // The event will be dispatched if the filter returns true. The sequencing
-    // here is important:
-    // 1. Resolve the view transition based on @view-transition and set it to
-    //    the event. This happens in the filter so before the event is fired.
-    // 2. Dispatch the pagereveal event
-    // 3. Activate the view transition
-    auto page_reveal_event_filter =
-        BindRepeating([](const LocalDOMWindow* window, Event* event) {
-          PageRevealEvent* page_reveal = DynamicTo<PageRevealEvent>(event);
-          if (!page_reveal) {
-            return false;
-          }
+  // The event will be dispatched if the filter returns true. The sequencing
+  // here is important:
+  // 1. Resolve the view transition based on @view-transition and set it to
+  //    the event. This happens in the filter so before the event is fired.
+  // 2. Dispatch the pagereveal event
+  // 3. Activate the view transition
+  auto page_reveal_event_filter = BindRepeating([](const LocalDOMWindow* window,
+                                                   Event* event) {
+    PageRevealEvent* page_reveal = DynamicTo<PageRevealEvent>(event);
+    if (!page_reveal) {
+      return false;
+    }
 
-          // pagereveal is only fired on Documents.
-          CHECK(window);
-          CHECK(window->document());
-          CHECK(!window->HasBeenRevealed());
+    // pagereveal is only fired on Documents.
+    CHECK(window);
+    CHECK(window->document());
+    CHECK(!window->HasBeenRevealed());
 
-          if (auto* supplement =
-                  window->document()->GetViewTransitionsIfExists()) {
-            DOMViewTransition* view_transition =
-                supplement->ResolveCrossDocumentViewTransition();
-            page_reveal->SetViewTransition(view_transition);
-          }
+    if (auto* supplement = window->document()->GetViewTransitionsIfExists()) {
+      DOMViewTransition* view_transition =
+          supplement->ResolveCrossDocumentViewTransition();
+      page_reveal->SetViewTransition(view_transition);
+    }
 
-          return true;
-        });
+    return true;
+  });
 
-    for (ScriptedAnimationController* controller : active_controllers) {
-      LocalDOMWindow* window = controller->GetWindow();
-      bool pagereveal_dispatched =
-          controller->DispatchEvents(blink::BindRepeating(
-              page_reveal_event_filter, WrapPersistent(window)));
+  for (ScriptedAnimationController* controller : active_controllers) {
+    LocalDOMWindow* window = controller->GetWindow();
+    bool pagereveal_dispatched = controller->DispatchEvents(
+        blink::BindRepeating(page_reveal_event_filter, WrapPersistent(window)));
 
-      if (pagereveal_dispatched) {
-        window->SetHasBeenRevealed(true);
-        if (ViewTransition* transition =
-                ViewTransitionUtils::GetTransition(*window->document());
-            transition && transition->IsForNavigationOnNewDocument()) {
-          transition->ActivateFromSnapshot();
-        }
+    if (pagereveal_dispatched) {
+      window->SetHasBeenRevealed(true);
+      if (ViewTransition* transition =
+              ViewTransitionUtils::GetTransition(*window->document());
+          transition && transition->IsForNavigationOnNewDocument()) {
+        transition->ActivateFromSnapshot();
       }
     }
   }

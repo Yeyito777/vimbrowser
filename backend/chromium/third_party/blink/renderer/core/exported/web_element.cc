@@ -396,22 +396,20 @@ SkBitmap WebElement::ImageContents() {
   if (!image)
     return {};
   scoped_refptr<SVGImageForContainer> svg_image_for_container;
-  if (RuntimeEnabledFeatures::SvgFallBackToContainerSizeEnabled()) {
-    if (auto* svg_image = blink::DynamicTo<SVGImage>(*image)) {
-      // Adapted from ImageElementBase::GetSourceImageFromCanvas.
-      Element* element = Unwrap<Element>();
-      const ComputedStyle* style = element->GetComputedStyle();
-      auto preferred_color_scheme = element->GetDocument()
-                                        .GetStyleEngine()
-                                        .ResolveColorSchemeForEmbedding(style);
-      const SVGImageViewInfo* view_info =
-          SVGImageForContainer::CreateViewInfo(*svg_image, *element);
-      const gfx::SizeF image_size = SVGImageForContainer::ConcreteObjectSize(
-          *svg_image, view_info, gfx::SizeF(GetClientSize()));
-      if (!image_size.IsEmpty()) {
-        svg_image_for_container = SVGImageForContainer::Create(
-            *svg_image, image_size, 1, view_info, preferred_color_scheme);
-      }
+  if (auto* svg_image = blink::DynamicTo<SVGImage>(*image)) {
+    // Adapted from ImageElementBase::GetSourceImageFromCanvas.
+    Element* element = Unwrap<Element>();
+    const ComputedStyle* style = element->GetComputedStyle();
+    auto preferred_color_scheme =
+        element->GetDocument().GetStyleEngine().ResolveColorSchemeForEmbedding(
+            style);
+    const SVGImageViewInfo* view_info =
+        SVGImageForContainer::CreateViewInfo(*svg_image, *element);
+    const gfx::SizeF image_size = SVGImageForContainer::ConcreteObjectSize(
+        *svg_image, view_info, gfx::SizeF(GetClientSize()));
+    if (!image_size.IsEmpty()) {
+      svg_image_for_container = SVGImageForContainer::Create(
+          *svg_image, image_size, 1, view_info, preferred_color_scheme);
     }
   }
   if (svg_image_for_container) {

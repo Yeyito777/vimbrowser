@@ -21,18 +21,9 @@ AtomicString EventTargetToString(EventTarget* target) {
         builder.Append("#");
         builder.Append(element->GetIdAttribute());
       } else if (element->hasAttribute(html_names::kSrcAttr)) {
-        // TODO(crbug.com/40887145): Remove this kill switch after feature roll
-        // out, since it's just guarding a tiny compat change.
-        if (RuntimeEnabledFeatures::
-                EventTargetStringIdentifierUsesQuotesEnabled()) {
-          builder.Append("[src=\"");
-          builder.Append(element->getAttribute(html_names::kSrcAttr));
-          builder.Append("\"]");
-        } else {
-          builder.Append("[src=");
-          builder.Append(element->getAttribute(html_names::kSrcAttr));
-          builder.Append("]");
-        }
+        builder.Append("[src=\"");
+        builder.Append(element->getAttribute(html_names::kSrcAttr));
+        builder.Append("\"]");
       }
     }
     return builder.ToAtomicString();

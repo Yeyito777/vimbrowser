@@ -479,17 +479,15 @@ void ScrollableArea::ScrollToScrollInitialTarget(
 }
 
 void ScrollableArea::ApplyScrollStart() {
-  if (RuntimeEnabledFeatures::CSSScrollInitialTargetEnabled()) {
-    if (const LayoutObject* scroll_initial_target = GetScrollInitialTarget()) {
-      if (auto* box = GetLayoutBox()) {
-        UseCounter::Count(box->GetDocument(),
-                          WebFeature::kCSSScrollInitialTarget);
-      }
-      ScrollToScrollInitialTarget(scroll_initial_target);
-      // scroll-initial-target takes precedence over scroll-start, so we should
-      // return here.
-      return;
+  if (const LayoutObject* scroll_initial_target = GetScrollInitialTarget()) {
+    if (auto* box = GetLayoutBox()) {
+      UseCounter::Count(box->GetDocument(),
+                        WebFeature::kCSSScrollInitialTarget);
     }
+    ScrollToScrollInitialTarget(scroll_initial_target);
+    // scroll-initial-target takes precedence over scroll-start, so we should
+    // return here.
+    return;
   }
 }
 
@@ -1251,17 +1249,12 @@ mojom::blink::ScrollBehavior ScrollableArea::SelectScrollBehaviorForSnapReason(
     case PerformSnapReason::kScroll:
       return mojom::blink::ScrollBehavior::kSmooth;
     case PerformSnapReason::kLayout:
-      if (RuntimeEnabledFeatures::
-              AuthorSpecifiedLayoutScrollSnapBehaviorEnabled()) {
-        // If simply tracking previously snapped targets due to a layout change,
-        // do it instantaneously. Otherwise, use author-specified scroll
-        // behavior.
-        return current_snap_targets == previous_snap_targets
-                   ? mojom::blink::ScrollBehavior::kInstant
-                   : ScrollBehaviorStyle();
-      } else {
-        return mojom::blink::ScrollBehavior::kInstant;
-      }
+      // If simply tracking previously snapped targets due to a layout change,
+      // do it instantaneously. Otherwise, use author-specified scroll
+      // behavior.
+      return current_snap_targets == previous_snap_targets
+                 ? mojom::blink::ScrollBehavior::kInstant
+                 : ScrollBehaviorStyle();
   }
   NOTREACHED();
 }
@@ -1386,7 +1379,6 @@ bool ScrollableArea::ScrollOffsetIsNoop(const ScrollOffset& offset) const {
 }
 
 void ScrollableArea::EnqueueScrollSnapChangeEvent() const {
-  DCHECK(RuntimeEnabledFeatures::CSSScrollSnapChangeEventEnabled());
   Node* target_node = EventTargetNode();
   if (!target_node) {
     return;
@@ -1400,7 +1392,6 @@ void ScrollableArea::EnqueueScrollSnapChangeEvent() const {
 }
 
 void ScrollableArea::EnqueueScrollSnapChangingEvent() const {
-  DCHECK(RuntimeEnabledFeatures::CSSScrollSnapChangingEventEnabled());
   Node* target_node = EventTargetNode();
   if (!target_node) {
     return;

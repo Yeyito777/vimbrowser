@@ -90,19 +90,17 @@ void TreeScopeAdopter::MoveTreeToNewScope(Node& root) const {
     // 3-2. If inclusiveDescendant's custom element registry is a global custom
     // element registry then set inclusiveDescendant's custom element registry
     // to document's effective global custom element registry.
-    if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-      // If the original document is using scoped custom element registry, we
-      // need to make sure the new document is also prepared to run SCER related
-      // operations.
-      if (old_document.ScopedCustomElementRegistryUsed()) {
-        new_document.SetScopedCustomElementRegistryUsed();
-      }
-      if (will_move_to_new_document) {
-        auto* registry = element->customElementRegistry();
-        if (!registry || registry->IsGlobalRegistry()) {
-          element->SetCustomElementRegistry(
-              new_document.EffectiveGlobalCustomElementRegistry());
-        }
+    // If the original document is using scoped custom element registry, we
+    // need to make sure the new document is also prepared to run SCER related
+    // operations.
+    if (old_document.ScopedCustomElementRegistryUsed()) {
+      new_document.SetScopedCustomElementRegistryUsed();
+    }
+    if (will_move_to_new_document) {
+      auto* registry = element->customElementRegistry();
+      if (!registry || registry->IsGlobalRegistry()) {
+        element->SetCustomElementRegistry(
+            new_document.EffectiveGlobalCustomElementRegistry());
       }
     }
 
@@ -140,14 +138,11 @@ void TreeScopeAdopter::MoveShadowTreeToNewDocument(
   // inclusiveDescendant's custom element registry to document's effective
   // global custom element registry.
   auto* shadow_root_registry = shadow_root.customElementRegistry();
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-    if ((!shadow_root_registry &&
-         !shadow_root.ShouldKeepCustomElementRegistryNull()) ||
-        (shadow_root_registry && shadow_root_registry->IsGlobalRegistry())) {
-      shadow_root_registry =
-          new_document.EffectiveGlobalCustomElementRegistry();
-      shadow_root.SetCustomElementRegistry(shadow_root_registry);
-    }
+  if ((!shadow_root_registry &&
+       !shadow_root.ShouldKeepCustomElementRegistryNull()) ||
+      (shadow_root_registry && shadow_root_registry->IsGlobalRegistry())) {
+    shadow_root_registry = new_document.EffectiveGlobalCustomElementRegistry();
+    shadow_root.SetCustomElementRegistry(shadow_root_registry);
   }
 
   if (shadow_root_registry) {
@@ -206,7 +201,6 @@ void TreeScopeAdopter::WillMoveTreeToNewDocument(Node& root) const {
       // the scope change.
       auto* registry = element->customElementRegistry();
       if (old_document.ScopedCustomElementRegistryUsed()) {
-        DCHECK(RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled());
         if (registry && registry == old_document.customElementRegistry()) {
           element->SetCustomElementRegistry(element->customElementRegistry(),
                                             /*explicitly_set=*/true);

@@ -468,11 +468,6 @@ FileSystemHandle* V8ScriptValueDeserializerForModules::ReadFileSystemHandle(
 }
 
 RTCDataChannel* V8ScriptValueDeserializerForModules::ReadRTCDataChannel() {
-  if (!RuntimeEnabledFeatures::TransferableRTCDataChannelEnabled(
-          ExecutionContext::From(GetScriptState()))) {
-    return nullptr;
-  }
-
   uint32_t index;
   if (!ReadUint32(&index)) {
     return nullptr;

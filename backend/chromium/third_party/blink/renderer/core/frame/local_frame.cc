@@ -3012,11 +3012,9 @@ bool LocalFrame::IsCapturingMedia() const {
 
 SystemClipboard* LocalFrame::GetSystemClipboard() {
   // PagePopup uses the SystemClipboard associated with its OwnerElement.
-  if (RuntimeEnabledFeatures::PagePopupCopyPasteEnabled()) {
-    if (auto* owner = PagePopupOwner()) {
-      if (auto* frame = owner->GetDocument().GetFrame()) {
-        return frame->GetSystemClipboard();
-      }
+  if (auto* owner = PagePopupOwner()) {
+    if (auto* frame = owner->GetDocument().GetFrame()) {
+      return frame->GetSystemClipboard();
     }
   }
 

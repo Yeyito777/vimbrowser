@@ -473,7 +473,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
     for (Node* node = result.InnerNode(); node; node = node->parentNode()) {
       if (HTMLElement* element = DynamicTo<HTMLElement>(node);
           element && element->InterestForElement()) {
-        CHECK(RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
         data.opened_from_interest_for = true;
         data.interest_for_node_id = element->GetDomNodeId();
         break;
@@ -719,18 +718,16 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
   }
 
   // TODO(crbug.com/40589293): Merge with the equivalent block in
-  // HTMLAnchorElement. The logic is nearly identical aside from runtime flag
-  // checks. Consider using a templated helper once the flag is removed.
+  // HTMLAnchorElement. The logic is nearly identical. Consider using a
+  // templated helper.
   if (auto* anchor = DynamicTo<SVGAElement>(result.URLElement())) {
-    if (RuntimeEnabledFeatures::SvgAnchorElementDownloadAttributeEnabled()) {
-      // Extract suggested filename for same-origin URLS for saving file.
-      const SecurityOrigin* origin =
-          selected_frame->GetSecurityContext()->GetSecurityOrigin();
-      const KURL& complete_url = anchor->LegacyHrefURL(anchor->GetDocument());
-      if (origin->CanReadContent(complete_url)) {
-        data.suggested_filename =
-            anchor->FastGetAttribute(svg_names::kDownloadAttr).Utf8();
-      }
+    // Extract suggested filename for same-origin URLS for saving file.
+    const SecurityOrigin* origin =
+        selected_frame->GetSecurityContext()->GetSecurityOrigin();
+    const KURL& complete_url = anchor->LegacyHrefURL(anchor->GetDocument());
+    if (origin->CanReadContent(complete_url)) {
+      data.suggested_filename =
+          anchor->FastGetAttribute(svg_names::kDownloadAttr).Utf8();
     }
 
     // If the anchor wants to suppress the referrer, update the referrerPolicy
