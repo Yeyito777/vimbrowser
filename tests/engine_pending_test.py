@@ -32,13 +32,21 @@ def busy_renderer(cdp):
         info = cdp.call("SystemInfo.getProcessInfo")["processInfo"]
         return {p["id"]: p["cpuTime"] for p in info if p["type"] == "renderer"}
 
+    seen = []
+
     def found():
         before = times()
         time.sleep(0.5)
-        used = {pid: t - before[pid] for pid, t in times().items() if pid in before}
-        busy = [pid for pid, t in used.items() if t > 0.2]
-        return busy if len(busy) == 1 else None
-    return until(found, "one busy renderer")[0]
+        used = sorted((round(t - before[pid], 2), pid)
+                      for pid, t in times().items() if pid in before)
+        seen.append(used)
+        # On a loaded machine it may not get a whole core.
+        others = used[-2][0] if len(used) > 1 else 0
+        return used and used[-1][0] > max(0.1, 3 * others) and used[-1][1]
+    try:
+        return until(found, "one busy renderer")
+    except AssertionError as error:
+        raise AssertionError(f"{error}; seconds used: {seen}") from None
 
 
 def end_page(cdp, how, url, away):
