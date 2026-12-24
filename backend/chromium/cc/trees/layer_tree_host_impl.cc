@@ -4570,10 +4570,6 @@ ScrollbarSet LayerTreeHostImpl::ScrollbarsFor(ElementId id) const {
   return active_tree_->ScrollbarsFor(id);
 }
 
-bool LayerTreeHostImpl::IsFluentOverlayScrollbar() const {
-  return settings().enable_fluent_overlay_scrollbar;
-}
-
 void LayerTreeHostImpl::SetTreePriority(TreePriority priority) {
   if (global_tile_state_.tree_priority == priority) {
     return;

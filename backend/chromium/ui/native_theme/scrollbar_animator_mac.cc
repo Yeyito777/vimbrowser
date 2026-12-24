@@ -70,8 +70,6 @@ OverlayScrollbarAnimatorMac::OverlayScrollbarAnimatorMac(
       thumb_width_expanded_(thumb_width_expanded),
       thumb_width_unexpanded_(thumb_width_unexpanded),
       thumb_width_(thumb_width_unexpanded),
-      animations_enabled_(
-          base::FeatureList::IsEnabled(features::kScrollbarAnimations)),
       task_runner_(task_runner),
       weak_factory_(this) {}
 
@@ -174,8 +172,7 @@ void OverlayScrollbarAnimatorMac::ExpandThumbAnimationStart() {
       base::BindRepeating(
           &OverlayScrollbarAnimatorMac::ExpandThumbAnimationTicked,
           weak_factory_.GetWeakPtr()),
-      animations_enabled_ ? kAnimationDuration : base::TimeDelta(),
-      task_runner_);
+      kAnimationDuration, task_runner_);
   expand_thumb_animation_->Start();
 }
 
@@ -195,8 +192,7 @@ void OverlayScrollbarAnimatorMac::FadeInTrackAnimationStart() {
       base::BindRepeating(
           &OverlayScrollbarAnimatorMac::FadeInTrackAnimationTicked,
           weak_factory_.GetWeakPtr()),
-      animations_enabled_ ? kAnimationDuration : base::TimeDelta(),
-      task_runner_);
+      kAnimationDuration, task_runner_);
   fade_in_track_animation_->Start();
 }
 
@@ -216,16 +212,10 @@ void OverlayScrollbarAnimatorMac::FadeOutTimerUpdate() {
     start_scrollbar_fade_out_timer_.reset();
     return;
   }
-  // If animations aren't enabled, we will only hide the scrollbar if the
-  // mouse was previously over it.
-  if (!animations_enabled_ && thumb_width_ != thumb_width_expanded_) {
-    return;
-  }
-
   if (!start_scrollbar_fade_out_timer_) {
     start_scrollbar_fade_out_timer_ =
         std::make_unique<base::RetainingOneShotTimer>(
-            FROM_HERE, animations_enabled_ ? kFadeOutDelay : base::TimeDelta(),
+            FROM_HERE, kFadeOutDelay,
             base::BindRepeating(
                 &OverlayScrollbarAnimatorMac::FadeOutAnimationStart,
                 weak_factory_.GetWeakPtr()));
@@ -242,8 +232,7 @@ void OverlayScrollbarAnimatorMac::FadeOutAnimationStart() {
   fade_out_animation_ = std::make_unique<ScrollbarAnimationTimerMac>(
       base::BindRepeating(&OverlayScrollbarAnimatorMac::FadeOutAnimationTicked,
                           weak_factory_.GetWeakPtr()),
-      animations_enabled_ ? kAnimationDuration : base::TimeDelta(),
-      task_runner_);
+      kAnimationDuration, task_runner_);
   fade_out_animation_->Start();
 }
 

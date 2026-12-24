@@ -225,15 +225,6 @@ InputHandler::ScrollStatus InputHandler::ScrollBegin(ScrollState* scroll_state,
     // still need to walk up the scroll tree looking for the first node that
     // can consume delta from the scroll state.
     scrolling_node = FindNodeToLatch(scroll_state, starting_node, type);
-
-    // When using fluent overlay scrollbars and a subscroller receives a scroll
-    // event, but the scroll chains up to a different node, we want to flash the
-    // scrollbars to show that the node is scrollable.
-    if (scrolling_node &&
-        compositor_delegate_->GetSettings().enable_fluent_overlay_scrollbar &&
-        scrolling_node->element_id != starting_node->element_id) {
-      compositor_delegate_->WillScrollContent(starting_node->element_id);
-    }
   }
 
   if (!scrolling_node) {
@@ -1529,9 +1520,7 @@ void InputHandler::LimitDeltaToScrollerSize(const ScrollState& scroll_state,
       scroll_state.delta_granularity() ==
           ui::ScrollGranularity::kScrollByPage ||
       scroll_state.delta_granularity() ==
-          ui::ScrollGranularity::kScrollByDocument ||
-      !base::FeatureList::IsEnabled(
-          features::kLimitScrollDeltaToScrollerSize)) {
+          ui::ScrollGranularity::kScrollByDocument) {
     return;
   }
   gfx::SizeF scroller_size = gfx::SizeF(scroll_node.container_bounds);

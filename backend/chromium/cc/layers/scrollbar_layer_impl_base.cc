@@ -137,9 +137,7 @@ void ScrollbarLayerImplBase::SetScrollLayerLength(float scroll_layer_length) {
   scroll_layer_length_ = scroll_layer_length;
   property_changed_for_other_reasons_ = true;
   NoteLayerPropertyChanged();
-  if (GetScrollbarAnimator() == LayerTreeSettings::AURA_OVERLAY &&
-      // We don't show fluent scrollbars when the contents change size.
-      !IsFluentOverlayScrollbarEnabled()) {
+  if (GetScrollbarAnimator() == LayerTreeSettings::AURA_OVERLAY) {
     layer_tree_impl()->RequestShowScrollbars(scroll_element_id_);
   }
 }
@@ -300,10 +298,6 @@ ScrollbarLayerImplBase::GetScrollbarAnimator() const {
   return layer_tree_impl()->settings().scrollbar_animator;
 }
 
-float ScrollbarLayerImplBase::GetIdleThicknessScale() const {
-  return layer_tree_impl()->settings().idle_thickness_scale;
-}
-
 void ScrollbarLayerImplBase::SetHasFindInPageTickmarks(
     bool has_find_in_page_tickmarks) {
   if (has_find_in_page_tickmarks_ == has_find_in_page_tickmarks) {
@@ -328,10 +322,6 @@ bool ScrollbarLayerImplBase::JumpOnTrackClick() const {
 
 bool ScrollbarLayerImplBase::IsFluentScrollbarEnabled() const {
   return layer_tree_impl()->settings().enable_fluent_scrollbar;
-}
-
-bool ScrollbarLayerImplBase::IsFluentOverlayScrollbarEnabled() const {
-  return layer_tree_impl()->settings().enable_fluent_overlay_scrollbar;
 }
 
 int32_t ScrollbarLayerImplBase::ThumbLength() const {

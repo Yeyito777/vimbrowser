@@ -243,13 +243,8 @@ SkColor4f WebThemeEngineDefault::GetScrollbarThumbColor(
 }
 
 void WebThemeEngineDefault::GetOverlayScrollbarStyle(ScrollbarStyle* style) {
-  if (!base::FeatureList::IsEnabled(features::kScrollbarAnimations)) {
-    style->fade_out_delay = base::TimeDelta::Max();
-    style->fade_out_duration = base::TimeDelta();
-  } else {
-    style->fade_out_delay = ui::GetOverlayScrollbarFadeDelay();
-    style->fade_out_duration = ui::GetOverlayScrollbarFadeDuration();
-  }
+  style->fade_out_delay = ui::GetOverlayScrollbarFadeDelay();
+  style->fade_out_duration = ui::GetOverlayScrollbarFadeDuration();
   style->idle_thickness_scale = ui::kOverlayScrollbarIdleThicknessScale;
   // The other fields in this struct are used only on Android to draw solid
   // color scrollbars. On other platforms the scrollbars are painted in

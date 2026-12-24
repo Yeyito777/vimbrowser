@@ -317,7 +317,7 @@ void ScrollbarAnimationController::DidMouseMove(
     // Do not fade in scrollbar when user interacting with the content below
     // scrollbar. Fluent scrollbars never leave invisibility due to pointer
     // moves.
-    if (is_mouse_down_ || client_->IsFluentOverlayScrollbar()) {
+    if (is_mouse_down_) {
       return;
     }
     need_trigger_scrollbar_fade_in_ = MouseIsNearAnyScrollbar();
@@ -333,7 +333,7 @@ void ScrollbarAnimationController::DidMouseMove(
     if (MouseIsNearAnyScrollbar()) {
       Show();
       StopAnimation();
-    } else if (!is_animating_ || client_->IsFluentOverlayScrollbar()) {
+    } else if (!is_animating_) {
       PostDelayedAnimation(AnimationChange::kFadeOut);
     }
   }
