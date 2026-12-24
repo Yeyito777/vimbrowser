@@ -48,7 +48,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool/environment_config.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
@@ -546,24 +545,6 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
 #endif
   }
 
-  // The hang watcher needs to be created once the feature list is available
-  // but before the IO thread is started.
-  base::ScopedClosureRunner unregister_thread_closure;
-  if (base::HangWatcher::IsEnabled()) {
-    base::HangWatcher::CreateHangWatcherInstance();
-    unregister_thread_closure = base::HangWatcher::RegisterThread(
-        base::HangWatcher::ThreadType::kMainThread);
-
-    // If the process is unsandboxed the HangWatcher can start now. Otherwise,
-    // the sandbox can't be initialized with multiple threads, so the
-    // HangWatcher will be started after the sandbox is initialized.
-    if (IsUnsandboxedSandboxType(SandboxTypeFromCommandLine(*command_line))) {
-      base::HangWatcher::GetInstance()->Start();
-    } else {
-      main_params.hang_watcher_not_started_time = base::TimeTicks::Now();
-    }
-  }
-
   for (const MainFunction& main_function : kMainFunctions) {
     if (process_type == main_function.name) {
       return main_function.function(std::move(main_params));
@@ -621,32 +602,6 @@ NO_STACK_PROTECTOR int RunOtherNamedProcessTypeMain(
   // Create the memory coordinator as early as possible to support
   // MemoryConsumers that register very early in the process lifetime.
   ChildMemoryCoordinator child_memory_coordinator;
-
-  // The hang watcher needs to be started once the feature list is available
-  // but before the IO thread is started.
-  base::ScopedClosureRunner unregister_thread_closure;
-  if (base::HangWatcher::IsEnabled()) {
-    base::HangWatcher::CreateHangWatcherInstance();
-    unregister_thread_closure = base::HangWatcher::RegisterThread(
-        base::HangWatcher::ThreadType::kMainThread);
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    // On Linux/ChromeOS, the HangWatcher can't start until after the sandbox is
-    // initialized, because the sandbox can't be started with multiple threads.
-    // TODO(mpdenton): start the HangWatcher after the sandbox is initialized.
-    // Currently there are no sandboxed processes that aren't launched from the
-    // zygote so this doesn't disable the HangWatcher anywhere.
-    const bool start_hang_watcher_now = IsUnsandboxedSandboxType(
-        SandboxTypeFromCommandLine(*main_function_params.command_line));
-#else
-    const bool start_hang_watcher_now = true;
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    if (start_hang_watcher_now) {
-      base::HangWatcher::GetInstance()->Start();
-    } else {
-      main_function_params.hang_watcher_not_started_time =
-          base::TimeTicks::Now();
-    }
-  }
 
   for (const MainFunction& main_function : kMainFunctions) {
     if (process_type == main_function.name) {
@@ -1036,22 +991,6 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
         delegate_->PostEarlyInitialization(invoked_in_browser);
     if (post_early_initialization_exit_code.has_value())
       return post_early_initialization_exit_code.value();
-
-    // The hang watcher needs to be started once the feature list is available
-    // but before the IO thread is started.
-    if (base::HangWatcher::IsEnabled()) {
-      base::HangWatcher::CreateHangWatcherInstance();
-
-      // Register the main thread to the HangWatcher and never unregister it. It
-      // is safe to keep this scope up to the end of the process since the
-      // HangWatcher is a leaky instance.
-      base::ScopedClosureRunner unregister_thread_closure(
-          base::HangWatcher::RegisterThread(
-              base::HangWatcher::ThreadType::kMainThread));
-      std::ignore = unregister_thread_closure.Release();
-
-      base::HangWatcher::GetInstance()->Start();
-    }
 
     // WebView may have already initialized perfetto, so check if we should do
     // it here.

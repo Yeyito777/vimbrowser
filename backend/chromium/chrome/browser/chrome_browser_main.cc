@@ -6,24 +6,22 @@
 
 #include <memory>
 #include <string>
-#include <tuple>
 #include <utility>
 
 #include "base/at_exit.h"
 #include "base/base_switches.h"
 #include "base/check.h"
 #include "base/command_line.h"
-#include "base/debug/leak_annotations.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/task/current_thread.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
-#include "base/threading/hang_watcher.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/values.h"
@@ -226,16 +224,6 @@ OSStatus KeychainCallback(SecKeychainEvent keychain_event,
   return noErr;
 }
 #endif
-
-void StartWatchingForProcessShutdownHangs() {
-  // This HangWatcher scope is covering the shutdown phase up to the end of the
-  // process. Intentionally leak this instance so that it is not destroyed
-  // before process termination.
-  base::HangWatcher::SetShuttingDown();
-  auto* watcher = new base::WatchHangsInScope(base::Seconds(30));
-  ANNOTATE_LEAKING_OBJECT_PTR(watcher);
-  std::ignore = watcher;
-}
 
 }  // namespace
 
@@ -714,21 +702,11 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
   // disconnects DBus services in its PostDestroyThreads.
   UpgradeDetector::GetInstance()->Shutdown();
 
-  // Start watching hangs up to the end of the process.
-  StartWatchingForProcessShutdownHangs();
-
-  // Two different types of hang detection cannot attempt to upload crashes at
-  // the same time or they would interfere with each other. Do not start the
-  // ShutdownWatcher if the HangWatcher is already collecting crash.
-  // TODO(crbug.com/40840897): Migrate away from ShutdownWatcher and its old
-  // timing.
-  if (!base::HangWatcher::IsCrashReportingEnabled()) {
-    // Start watching for jank during shutdown. It gets disarmed when
-    // |shutdown_watcher_| object is destructed.
-    constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(300)};
-    shutdown_watcher_ = std::make_unique<ShutdownWatcherHelper>();
-    shutdown_watcher_->Arm(kShutdownHangDelay);
-  }
+  // Start watching for jank during shutdown. It gets disarmed when
+  // |shutdown_watcher_| object is destructed.
+  constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(300)};
+  shutdown_watcher_ = std::make_unique<ShutdownWatcherHelper>();
+  shutdown_watcher_->Arm(kShutdownHangDelay);
 
   performance_manager_->PostMainMessageLoopRun();
 

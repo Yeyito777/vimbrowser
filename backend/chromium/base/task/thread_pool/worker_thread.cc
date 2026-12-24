@@ -18,7 +18,6 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/task/thread_pool/environment_config.h"
 #include "base/task/thread_pool/worker_thread_observer.h"
-#include "base/threading/hang_watcher.h"
 #include "base/time/time.h"
 #include "base/time/time_override.h"
 #include "base/trace_event/trace_event.h"
@@ -381,27 +380,11 @@ void WorkerThread::RunWorker() {
 
   delegate()->OnMainEntry(this);
 
-  // Background threads can take an arbitrary amount of time to complete, do not
-  // watch them for hangs. Ignore priority boosting for now.
-  const bool watch_for_hangs =
-      base::HangWatcher::IsThreadPoolHangWatchingEnabled() &&
-      GetDesiredThreadType() != ThreadType::kBackground;
-
-  // If this process has a HangWatcher register this thread for watching.
-  base::ScopedClosureRunner unregister_for_hang_watching;
-  if (watch_for_hangs) {
-    unregister_for_hang_watching = base::HangWatcher::RegisterThread(
-        base::HangWatcher::ThreadType::kThreadPoolThread);
-  }
-
   while (!ShouldExit()) {
 #if BUILDFLAG(IS_APPLE)
     apple::ScopedNSAutoreleasePool autorelease_pool;
 #endif
-    std::optional<WatchHangsInScope> hang_watch_scope;
-
     TRACE_EVENT_END0("base", "WorkerThread active");
-    hang_watch_scope.reset();
     delegate()->WaitForWork();
     TRACE_EVENT_BEGIN("base", "WorkerThread active",
                       perfetto::TerminatingFlow::FromPointer(
@@ -410,10 +393,6 @@ void WorkerThread::RunWorker() {
     // Don't GetWork() in the case where we woke up for Cleanup().
     if (ShouldExit()) {
       break;
-    }
-
-    if (watch_for_hangs) {
-      hang_watch_scope.emplace();
     }
 
     // Thread type needs to be updated before GetWork.
@@ -437,13 +416,6 @@ void WorkerThread::RunWorker() {
       // Alias pointer for investigation of memory corruption. crbug.com/1218384
       TaskSource* task_source_before_move = task_source.get();
       base::debug::Alias(&task_source_before_move);
-
-      // We emplace the hang_watch_scope here so that each hang watch scope
-      // covers one GetWork (or SwapProcessedTask) as well as one
-      // RunAndPopNextTask.
-      if (watch_for_hangs) {
-        hang_watch_scope.emplace();
-      }
 
       RegisteredTaskSource new_task_source =
           delegate()->SwapProcessedTask(std::move(task_source), this);

@@ -24,7 +24,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
-#include "base/threading/hang_watcher.h"
 
 namespace base::mac {
 
@@ -49,14 +48,6 @@ ScopedAuthorizationRef GetAuthorizationRightsWithPrompt(
   if (!authorization) {
     return authorization;
   }
-
-  // Never consider the current WatchHangsInScope as hung. There was most likely
-  // one created in ThreadControllerWithMessagePumpImpl::DoWork(). The current
-  // hang watching deadline is not valid since the user can take unbounded time
-  // to answer the password prompt. HangWatching will resume when the next task
-  // or event is pumped in MessagePumpCFRunLoop so there is not need to
-  // reactivate it. You can see the function comments for more details.
-  base::HangWatcher::InvalidateActiveExpectations();
 
   AuthorizationFlags flags = kAuthorizationFlagDefaults |
                              kAuthorizationFlagInteractionAllowed |

@@ -7,7 +7,6 @@
 #include "base/feature_list.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_client.h"
@@ -84,7 +83,7 @@ void Thread::CreateAndSetCompositorThread() {
   compositor_thread->GetTaskRunner()->PostTask(
       FROM_HERE,
       base::BindOnce(
-          &scheduler::CompositorThread::InitializeHangWatcherAndThreadName,
+          &scheduler::CompositorThread::InitializeThreadName,
           // It is safe to use base::Unretained here because
           // `compositor_thread_instance.get()` points to an object that will be
           // std::move'd into the std::unique_ptr managed by

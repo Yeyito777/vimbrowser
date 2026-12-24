@@ -15,7 +15,6 @@
 #include "base/power_monitor/power_monitor.h"
 #include "base/run_loop.h"
 #include "base/task/single_thread_task_executor.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "base/timer/hi_res_timer_manager.h"
@@ -225,19 +224,6 @@ int UtilityMain(MainFunctionParams parameters) {
   if (parameters.needs_startup_tracing_after_sandbox_init) {
     tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
                                         /*will_trace_thread_restart=*/false);
-  }
-
-  // Start the HangWatcher now that the sandbox is engaged, if it hasn't
-  // already been started.
-  if (base::HangWatcher::IsEnabled() &&
-      !base::HangWatcher::GetInstance()->IsStarted()) {
-    DCHECK(parameters.hang_watcher_not_started_time.has_value());
-    base::TimeDelta uncovered_hang_watcher_time =
-        base::TimeTicks::Now() -
-        parameters.hang_watcher_not_started_time.value();
-    base::UmaHistogramTimes("HangWatcher.UtilityProcess.UncoveredStartupTime",
-                            uncovered_hang_watcher_time);
-    base::HangWatcher::GetInstance()->Start();
   }
 
 #endif

@@ -758,8 +758,6 @@ component("base") {
     "third_party/nspr/prtime.cc",
     "third_party/nspr/prtime.h",
     "thread_annotations.h",
-    "threading/hang_watcher.cc",
-    "threading/hang_watcher.h",
     "threading/platform_thread.cc",
     "threading/platform_thread.h",
     "threading/platform_thread_metrics.cc",

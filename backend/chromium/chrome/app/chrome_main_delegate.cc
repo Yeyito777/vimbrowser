@@ -33,7 +33,6 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
-#include "base/threading/hang_watcher.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "build/build_config.h"
@@ -423,14 +422,6 @@ bool IsCanaryDev() {
          channel == version_info::Channel::DEV;
 }
 
-bool IsHangWatcherCrashReportingEnabled() {
-  const auto channel = chrome::GetChannel();
-  const bool canary_dev_beta = (channel == version_info::Channel::CANARY ||
-                                channel == version_info::Channel::DEV ||
-                                channel == version_info::Channel::BETA);
-  return canary_dev_beta || base::ShouldRecordSubsampledMetric(0.01);
-}
-
 }  // namespace
 
 
@@ -566,24 +557,6 @@ void ChromeMainDelegate::CommonEarlyInitialization() {
 
   if (is_browser_process) {
   }
-
-  // Initialize the HangWatcher.
-  base::HangWatcher::ProcessType hang_watcher_process_type;
-  if (process_type.empty()) {
-    hang_watcher_process_type = base::HangWatcher::ProcessType::kBrowserProcess;
-  } else if (process_type == switches::kGpuProcess) {
-    hang_watcher_process_type = base::HangWatcher::ProcessType::kGPUProcess;
-  } else if (process_type == switches::kRendererProcess) {
-    hang_watcher_process_type =
-        base::HangWatcher::ProcessType::kRendererProcess;
-  } else if (process_type == switches::kUtilityProcess) {
-    hang_watcher_process_type = base::HangWatcher::ProcessType::kUtilityProcess;
-  } else {
-    hang_watcher_process_type = base::HangWatcher::ProcessType::kUnknownProcess;
-  }
-
-  base::HangWatcher::InitializeOnMainThread(
-      hang_watcher_process_type, IsHangWatcherCrashReportingEnabled());
 
   base::features::Init();
 }

@@ -23,7 +23,6 @@
 #include "base/synchronization/lock_metrics_recorder.h"
 #include "base/task/sequence_manager/tasks.h"
 #include "base/task/task_features.h"
-#include "base/threading/hang_watcher.h"
 #include "base/time/tick_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -280,7 +279,6 @@ void ThreadControllerWithMessagePumpImpl::OnBeginWorkItem() {
 
 void ThreadControllerWithMessagePumpImpl::OnBeginWorkItemImpl(
     LazyNow& lazy_now) {
-  hang_watch_scope_.emplace();
   work_id_provider_->IncrementWorkId();
   run_level_tracker_.OnWorkStarted(lazy_now);
   main_thread_only().task_source->OnBeginWork();
@@ -294,9 +292,6 @@ void ThreadControllerWithMessagePumpImpl::OnEndWorkItem(int run_level_depth) {
 void ThreadControllerWithMessagePumpImpl::OnEndWorkItemImpl(
     LazyNow& lazy_now,
     int run_level_depth) {
-  // Work completed, begin a new hang watch until the next task (watching the
-  // pump's overhead).
-  hang_watch_scope_.emplace();
   work_id_provider_->IncrementWorkId();
   run_level_tracker_.OnWorkEnded(lazy_now, run_level_depth);
 }
@@ -305,13 +300,6 @@ void ThreadControllerWithMessagePumpImpl::BeforeWait() {
   // DoWork is guaranteed to be called after native work batches and before
   // wait.
   CHECK(!do_work_needed_before_wait_);
-
-  // In most cases, DoIdleWork() will already have cleared the
-  // `hang_watch_scope_` but in some cases where the native side of the
-  // MessagePump impl is instrumented, it's possible to get a BeforeWait()
-  // outside of a DoWork cycle (e.g. message_pump_win.cc :
-  // MessagePumpForUI::HandleWorkMessage).
-  hang_watch_scope_.reset();
 
   work_id_provider_->IncrementWorkId();
   LazyNow lazy_now(time_source_);
@@ -547,10 +535,6 @@ void ThreadControllerWithMessagePumpImpl::DoIdleWork() {
     return;
   }
   work_id_provider_->IncrementWorkId();
-  // This is mostly redundant with the identical call in BeforeWait (upcoming)
-  // but some uninstrumented MessagePump impls don't call BeforeWait so it must
-  // also be done here.
-  hang_watch_scope_.reset();
 
   // All return paths below are truly idle.
   on_idle.emplace(time_source_, run_level_tracker_);
@@ -599,7 +583,6 @@ void ThreadControllerWithMessagePumpImpl::Run(bool application_tasks_allowed,
   // true here. We can't use InTopLevelDoWork() in Quit() as this call may be
   // outside top-level DoWork but still in Run().
   main_thread_only().quit_pending = false;
-  hang_watch_scope_.emplace();
   if (application_tasks_allowed && !main_thread_only().task_execution_allowed) {
     // Allow nested task execution as explicitly requested.
     DCHECK(RunLoop::IsNestedOnCurrentThread());
@@ -613,13 +596,6 @@ void ThreadControllerWithMessagePumpImpl::Run(bool application_tasks_allowed,
   run_level_tracker_.OnRunLoopEnded();
   main_thread_only().quit_pending = false;
 
-  // If this was a nested loop, hang watch the remainder of the task which
-  // caused it. Otherwise, stop watching as we're no longer running.
-  if (RunLoop::IsNestedOnCurrentThread()) {
-    hang_watch_scope_.emplace();
-  } else {
-    hang_watch_scope_.reset();
-  }
   work_id_provider_->IncrementWorkId();
 
   // Work outside of a `RunLoop` may have mutual exclusion or ordering

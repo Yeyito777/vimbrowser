@@ -13,7 +13,6 @@
 #include "base/lazy_instance.h"
 #include "base/path_service.h"
 #include "base/strings/string_split.h"
-#include "base/threading/threading_features.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 #include "cef/libcef/browser/main_runner.h"
 #include "cef/libcef/common/cef_switches.h"

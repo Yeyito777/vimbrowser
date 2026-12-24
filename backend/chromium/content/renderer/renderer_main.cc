@@ -25,7 +25,6 @@
 #include "base/system/sys_info.h"
 #include "base/task/sequence_manager/sequence_manager.h"
 #include "base/task/thread_pool.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "base/threading/platform_thread_metrics.h"
 #include "base/time/time.h"
@@ -242,20 +241,6 @@ int RendererMain(MainFunctionParams parameters) {
       if (client) {
         client->PostSandboxInitialized();
       }
-    }
-
-    // Start the HangWatcher now that the sandbox is engaged, if it hasn't
-    // already been started.
-    if (base::HangWatcher::IsEnabled() &&
-        !base::HangWatcher::GetInstance()->IsStarted()) {
-      DCHECK(parameters.hang_watcher_not_started_time.has_value());
-      base::TimeDelta uncovered_hang_watcher_time =
-          base::TimeTicks::Now() -
-          parameters.hang_watcher_not_started_time.value();
-      base::UmaHistogramTimes(
-          "HangWatcher.RendererProcess.UncoveredStartupTime",
-          uncovered_hang_watcher_time);
-      base::HangWatcher::GetInstance()->Start();
     }
 
 

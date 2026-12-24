@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread_metrics.h"
 #include "base/threading/thread.h"
 #include "base/trace_event/memory_dump_manager.h"
@@ -36,27 +35,6 @@ namespace {
 
 const char kThreadName[] = "VizCompositorThread";
 
-class VizCompositorThread : public base::Thread {
- public:
-  using ParentType = base::Thread;
-  VizCompositorThread() : ParentType(kThreadName) {}
-
- private:
-  void Init() override {
-    ParentType::Init();
-    if (base::HangWatcher::IsCompositorThreadHangWatchingEnabled()) {
-      unregister_thread_closure_ = base::HangWatcher::RegisterThread(
-          base::HangWatcher::ThreadType::kCompositorThread);
-    }
-  }
-  void CleanUp() override {
-    unregister_thread_closure_.RunAndReset();
-    ParentType::CleanUp();
-  }
-
-  base::ScopedClosureRunner unregister_thread_closure_;
-};
-
 std::unique_ptr<VizCompositorThreadType> CreateAndStartCompositorThread() {
   const base::ThreadType thread_type = base::ThreadType::kPresentation;
 
@@ -66,10 +44,10 @@ std::unique_ptr<VizCompositorThreadType> CreateAndStartCompositorThread() {
   auto* platform = ui::OzonePlatform::GetInstance();
   thread_options.message_pump_type =
       platform->GetPlatformProperties().message_pump_type_for_viz_compositor;
-  thread = std::make_unique<VizCompositorThread>();
+  thread = std::make_unique<base::Thread>(kThreadName);
 #endif
   if (!thread)
-    thread = std::make_unique<VizCompositorThread>();
+    thread = std::make_unique<base::Thread>(kThreadName);
 
 #if BUILDFLAG(IS_MAC)
   // The feature kCADisplayLink needs the thread type NS_RUNLOOP to run on the

@@ -29,7 +29,6 @@
 #include "base/task/current_thread.h"
 #include "base/task/single_thread_task_executor.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
-#include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "base/threading/platform_thread_metrics.h"
 #include "base/threading/thread.h"
@@ -294,19 +293,6 @@ int GpuMain(MainFunctionParams parameters) {
   auto* client = GetContentClient()->gpu();
   if (client) {
     client->PostSandboxInitialized();
-  }
-
-  // Start the HangWatcher now that the sandbox is engaged, if it hasn't already
-  // been started.
-  if (base::HangWatcher::IsEnabled() &&
-      !base::HangWatcher::GetInstance()->IsStarted()) {
-    DCHECK(parameters.hang_watcher_not_started_time.has_value());
-    base::TimeDelta uncovered_hang_watcher_time =
-        base::TimeTicks::Now() -
-        parameters.hang_watcher_not_started_time.value();
-    base::UmaHistogramTimes("HangWatcher.GpuProcess.UncoveredStartupTime",
-                            uncovered_hang_watcher_time);
-    base::HangWatcher::GetInstance()->Start();
   }
 
 

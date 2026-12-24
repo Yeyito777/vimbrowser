@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/no_destructor.h"
 #include "base/process/process.h"
-#include "base/threading/hang_watcher.h"
 #include "base/time/time.h"
 #include "base/types/strong_alias.h"
 #include "build/build_config.h"
@@ -126,24 +125,12 @@ void SessionEnding() {
   // to kill us soon. Either way we don't care about that here.
   base::ScopedAllowBlocking allow_blocking;
 
-  // Two different types of hang detection cannot attempt to upload crashes at
-  // the same time or they would interfere with each other.
-  std::optional<ShutdownWatcherHelper> shutdown_watcher;
-  std::optional<base::WatchHangsInScope> watch_hangs_scope;
-  if (base::HangWatcher::IsCrashReportingEnabled()) {
-    // TODO(crbug.com/40840897): Migrate away from ShutdownWatcher and its old
-    // timing.
-    base::HangWatcher::SetShuttingDown();
-    constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(30)};
-    watch_hangs_scope.emplace(kShutdownHangDelay);
-  } else {
-    // Start watching for hang during shutdown, and crash it if takes too long.
-    // We disarm when |shutdown_watcher| object is destroyed, which is when we
-    // exit this function.
-    constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(90)};
-    shutdown_watcher.emplace();
-    shutdown_watcher->Arm(kShutdownHangDelay);
-  }
+  // Start watching for hang during shutdown, and crash it if takes too long.
+  // We disarm when |shutdown_watcher| object is destroyed, which is when we
+  // exit this function.
+  constexpr base::TimeDelta kShutdownHangDelay{base::Seconds(90)};
+  ShutdownWatcherHelper shutdown_watcher;
+  shutdown_watcher.Arm(kShutdownHangDelay);
 
   browser_shutdown::OnShutdownStarting(
       browser_shutdown::ShutdownType::kEndSession);

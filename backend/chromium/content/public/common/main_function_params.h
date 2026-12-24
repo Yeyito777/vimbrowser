@@ -53,10 +53,6 @@ struct CONTENT_EXPORT MainFunctionParams {
   // tracing after initializing the sandbox.
   bool needs_startup_tracing_after_sandbox_init = false;
 
-  // If non-null, this is the time the HangWatcher would have started if not
-  // delayed until after sandbox initialization.
-  std::optional<base::TimeTicks> hang_watcher_not_started_time;
-
   // Used by BrowserTestBase. If set, BrowserMainLoop runs this task instead of
   // the main message loop.
   base::OnceClosure ui_task;

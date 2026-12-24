@@ -5,7 +5,6 @@
 #include "base/threading/thread_restrictions.h"
 
 #include "base/check.h"
-#include "base/threading/hang_watcher.h"
 #include "base/trace_event/interned_args_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
@@ -263,11 +262,6 @@ ScopedAllowBaseSyncPrimitivesOutsideBlockingScope::
         ctx.event()->set_source_location_iid(
             base::trace_event::InternedSourceLocation::Get(&ctx, from_here));
       });
-
-  // Since this object is used to indicate that sync primitives will be used to
-  // wait for an event ignore the current operation for hang watching purposes
-  // since the wait time duration is unknown.
-  base::HangWatcher::InvalidateActiveExpectations();
 }
 
 ScopedAllowBaseSyncPrimitivesOutsideBlockingScope::
