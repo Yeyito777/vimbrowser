@@ -224,7 +224,6 @@ interface CommandBufferClient {
   // identifies the specific request being acknowledged.
   OnSignalAck(uint32 signal_id, CommandBufferState state);
 };
-};
 
 // DeferredRequests are batched locally by clients and sent to the service only
 // when flushing the channel via GpuChannelHost's EnsureFlush or VerifyFlush.
