@@ -20,8 +20,6 @@
 #include "base/files/file_util.h"
 #include "base/files/memory_mapped_file.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/metrics_hashes.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -29,7 +27,6 @@
 #include "third_party/icu/source/common/unicode/putil.h"
 #include "third_party/icu/source/common/unicode/uclean.h"
 #include "third_party/icu/source/common/unicode/udata.h"
-#include "third_party/icu/source/common/unicode/utrace.h"
 
 
 
@@ -208,24 +205,6 @@ void InitializeIcuTimeZone() {
 #endif  // BUILDFLAG(IS_FUSCHIA)
 }
 
-enum class ICUCreateInstance {
-  kCharacterBreakIterator = 0,
-  kWordBreakIterator = 1,
-  kLineBreakIterator = 2,
-  kLineBreakIteratorTypeLoose = 3,
-  kLineBreakIteratorTypeNormal = 4,
-  kLineBreakIteratorTypeStrict = 5,
-  kSentenceBreakIterator = 6,
-  kTitleBreakIterator = 7,
-  kThaiBreakEngine = 8,
-  kLaoBreakEngine = 9,
-  kBurmeseBreakEngine = 10,
-  kKhmerBreakEngine = 11,
-  kChineseJapaneseBreakEngine = 12,
-
-  kMaxValue = kChineseJapaneseBreakEngine
-};
-
 // Common initialization to run regardless of how ICU is initialized.
 // There are multiple exposed InitializeIcu* functions. This should be called
 // as at the end of (the last functions in the sequence of) these functions.
@@ -234,8 +213,6 @@ bool DoCommonInitialization() {
   // add a boolean argument to this function to init the default tz only
   // when requested.
   InitializeIcuTimeZone();
-
-  utrace_setLevel(UTRACE_VERBOSE);
   return true;
 }
 
