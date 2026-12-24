@@ -133,18 +133,12 @@ bool PrefixSelector::GetTextFromRange(const gfx::Range& range,
   return false;
 }
 
-void PrefixSelector::OnInputMethodChanged() {
-  ClearText();
-}
-
 bool PrefixSelector::ChangeTextDirectionAndLayoutAlignment(
     base::i18n::TextDirection direction) {
   return true;
 }
 
 void PrefixSelector::ExtendSelectionAndDelete(size_t before, size_t after) {}
-
-void PrefixSelector::EnsureCaretNotInRect(const gfx::Rect& rect) {}
 
 bool PrefixSelector::IsTextEditCommandEnabled(
     ui::TextEditCommand command) const {

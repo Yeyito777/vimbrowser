@@ -34,7 +34,6 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) InputMethodAuraLinux
   void OnTextInputTypeChanged(TextInputClient* client) override;
   void OnCaretBoundsChanged(const TextInputClient* client) override;
   void CancelComposition(const TextInputClient* client) override;
-  VirtualKeyboardController* GetVirtualKeyboardController() override;
 
   void OnCommit(const std::u16string& text) override;
   void OnConfirmCompositionText(bool keep_selection) override;
