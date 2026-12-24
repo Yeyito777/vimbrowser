@@ -18,7 +18,7 @@
 #endif
 
 // Based on CHECK_WILL_STREAM() defined in base/check.h
-#if defined(OFFICIAL_BUILD) && !defined(DCHECK_ALWAYS_ON)
+#if !defined(DCHECK_ALWAYS_ON)
 
 [[noreturn]] inline _LIBCPP_HIDE_FROM_ABI void __libcpp_hardening_failure() {
   __builtin_trap();
@@ -31,6 +31,6 @@
 
 #  define _LIBCPP_ASSERTION_HANDLER(message) _LIBCPP_VERBOSE_ABORT("%s", message)
 
-#endif // defined(NDEBUG) && defined(OFFICIAL_BUILD) && !defined(DCHECK_ALWAYS_ON) 
+#endif // !defined(DCHECK_ALWAYS_ON)
 
 #endif // _LIBCPP___ASSERTION_HANDLER
