@@ -1446,6 +1446,10 @@ bool Page::IsOrdinary() const {
   return is_ordinary_;
 }
 
+bool Page::IsSVGImage() const {
+  return GetChromeClient().IsIsolatedSVGChromeClient();
+}
+
 void Page::AddAutoplayFlags(int32_t value) {
   autoplay_flags_ |= value;
 }

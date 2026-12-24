@@ -100,6 +100,7 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   // An "ordinary" PageScheduler is responsible for a fully-featured page
   // owned by a web view.
   virtual bool IsOrdinary() const;
+  bool IsSVGImage() const { return delegate_ && delegate_->IsSVGImage(); }
 
   MainThreadSchedulerImpl* GetMainThreadScheduler() const;
   AgentGroupSchedulerImpl& GetAgentGroupScheduler() override;
