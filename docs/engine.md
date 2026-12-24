@@ -104,6 +104,10 @@ and the bounds of individual characters using
 `python3 tests/engine_text_breaking_test.py "$after" --control "$before"`
 with two browser executables.
 
+Optimized JavaScript calls some DOM methods, such as `performance.now()`,
+directly. `tests/engine_fast_call_test.py` compiles such calls inside `try`
+blocks, in the page and in workers, with and without exceptions.
+
 Workers skip the window and document templates when reading the V8
 snapshot. Main frames, iframes and isolated worlds still need them.
 `tests/engine_v8_test.py` exercises these contexts and reloads a page
