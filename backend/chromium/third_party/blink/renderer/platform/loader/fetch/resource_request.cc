@@ -99,8 +99,6 @@ ResourceRequestHead::ResourceRequestHead(const KURL& url)
       download_to_blob_(false),
       use_stream_on_response_(false),
       keepalive_(false),
-      browsing_topics_(false),
-      ad_auction_headers_(false),
       allow_stale_response_(false),
       skip_service_worker_(false),
       download_to_cache_only_(false),
@@ -220,8 +218,6 @@ std::unique_ptr<ResourceRequest> ResourceRequestHead::CreateRedirectRequest(
   request->SetTargetAddressSpace(GetTargetAddressSpace());
   request->SetCredentialsMode(GetCredentialsMode());
   request->SetKeepalive(GetKeepalive());
-  request->SetBrowsingTopics(GetBrowsingTopics());
-  request->SetAdAuctionHeaders(GetAdAuctionHeaders());
   request->SetPriority(Priority());
   request->SetPriorityIncremental(PriorityIncremental());
 

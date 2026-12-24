@@ -2322,7 +2322,7 @@ class CONTENT_EXPORT NavigationRequest
   const scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory_;
 
   // A bundle of URLLoaderFactory to facilitate loading subresources.
-  // It is shared between prefetch, topics, keep-alive, and fetchLater, and
+  // It is shared between prefetch, keep-alive, and fetchLater, and
   // moves to the document when it commits.
   scoped_refptr<blink::URLLoaderFactoryBundle>
       subresource_proxying_factory_bundle_;
@@ -2837,35 +2837,10 @@ class CONTENT_EXPORT NavigationRequest
   // at RenderFrameHostImpl::must_be_replaced().
   bool force_new_compositor_ = false;
 
-  // Whether the ongoing navigation resource request is eligible for topics
-  // calculation. This is set before the initial request and each subsequent
-  // redirect. If `topics_eligible_` is true, the request headers will contain
-  // the "Sec-Browsing-Topics" header, and if the corresponding response headers
-  // contain "Observe-Browsing-Topics: ?1", a topic observation will be stored.
-  bool topics_eligible_ = false;
-
-  // Whether this navigation request is an iframe navigation for which the
-  // adAuctionHeaders attribute is set. Only requests with this attribute may be
-  // eligible for ad auction headerse, but not all requests with this attribute
-  // are eligible. `ad_auction_headers_eligible_`, below, indicates whether or
-  // not this request is eligible.
-  const bool has_ad_auction_headers_attribute_ = false;
-
-  // Whether the ongoing navigation resource request should have its Ad Auction
-  // response headers examined for interception. This is set before the initial
-  // request for iframe navigations that provide the `adAuctionHeaders`
-  // attribute. On redirect or error, this is always set to false. If this is
-  // set to true, the request headers will contain the "Sec-Ad-Auction-Fetch:
-  // ?1" header, and several response headers will be intercepted. See
-  // content/browser/interest_group/ad_auction_headers_util.h for more details.
-  bool ad_auction_headers_eligible_ = false;
-
   // A WeakPtr for the BindContext associated with the browser routing loader
   // factory for the committing document. This will be set in
   // `CommitNavigation()`, and can become null if the corresponding factory is
-  // destroyed. Upon `DidCommitNavigation()`,
-  // `subresource_proxying_url_loader_service_bind_context_` will be notified
-  // with the committed document.
+  // destroyed.
   base::WeakPtr<SubresourceProxyingURLLoaderService::BindContext>
       subresource_proxying_url_loader_service_bind_context_;
 

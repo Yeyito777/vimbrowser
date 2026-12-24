@@ -1502,12 +1502,6 @@ InterestGroupManager* StoragePartitionImpl::GetInterestGroupManager() {
   return nullptr;
 }
 
-BrowsingTopicsSiteDataManager*
-StoragePartitionImpl::GetBrowsingTopicsSiteDataManager() {
-  // vimbrowser: Topics is removed.
-  return nullptr;
-}
-
 leveldb_proto::ProtoDatabaseProvider*
 StoragePartitionImpl::GetProtoDatabaseProvider() {
   if (!proto_database_provider_) {

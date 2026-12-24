@@ -23,11 +23,8 @@
 
 namespace {
 
-const std::array<network::mojom::PermissionsPolicyFeature, 5>
+const std::array<network::mojom::PermissionsPolicyFeature, 3>
     kDefinedOptInFeatures = {
-        network::mojom::PermissionsPolicyFeature::kBrowsingTopics,
-        network::mojom::PermissionsPolicyFeature::
-            kBrowsingTopicsBackwardCompatible,
         network::mojom::PermissionsPolicyFeature::kSharedStorage,
         network::mojom::PermissionsPolicyFeature::kRunAdAuction,
         network::mojom::PermissionsPolicyFeature::kJoinAdInterestGroup};

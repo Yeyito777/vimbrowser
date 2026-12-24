@@ -304,16 +304,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   const network::mojom::ContentSecurityPolicy* csp_attribute() const {
     return attributes_->parsed_csp_attribute.get();
   }
-  // Tracks iframe's 'browsingtopics' attribute, indicating whether the
-  // navigation requests on this frame should calculate and send the
-  // `Sec-Browsing-Topics` header.
-  bool browsing_topics() const { return attributes_->browsing_topics; }
-
-  // Tracks iframe's 'adauctionheaders' attribute, indicating whether the
-  // navigation request on this frame should calculate and send the
-  // 'Sec-Ad-Auction-Fetch` header.
-  bool ad_auction_headers() const { return attributes_->ad_auction_headers; }
-
   const std::optional<std::string> html_id() const { return attributes_->id; }
   // This tracks iframe's 'name' attribute instead of window.name, which is
   // tracked in FrameReplicationState. See the comment for frame_name() for

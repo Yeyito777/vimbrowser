@@ -145,23 +145,9 @@ BASE_FEATURE(kBoostRenderBlockingStyleLoadingTaskPriority,
 BASE_FEATURE(kBoostNonRenderBlockingStyleLoadingTaskPriority,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables calling the Topics API through Javascript (i.e.
-// document.browsingTopics()). For this feature to take effect, the main Topics
-// feature has to be enabled first (i.e. `kBrowsingTopics` is enabled, and,
-// either a valid Origin Trial token exists or `kPrivacySandboxAdsAPIsOverride`
-// is enabled.)
-BASE_FEATURE(kBrowsingTopicsDocumentAPI, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Decoupled with the main `kBrowsingTopics` feature, so it allows us to
 // decouple the server side configs.
 BASE_FEATURE(kBrowsingTopicsParameters, base::FEATURE_ENABLED_BY_DEFAULT);
-// The number of epochs from where to calculate the topics to give to a
-// requesting contexts.
-BASE_FEATURE_PARAM(int,
-                   kBrowsingTopicsNumberOfEpochsToExpose,
-                   &kBrowsingTopicsParameters,
-                   "number_of_epochs_to_expose",
-                   3);
 // The taxonomy version. This only affects the topics classification that occurs
 // during this browser session, and doesn't affect the pre-existing epochs.
 BASE_FEATURE_PARAM(int,

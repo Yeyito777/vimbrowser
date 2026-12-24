@@ -59,8 +59,6 @@ component("cpp") {
   sources = [
     "avail_language_header_parser.cc",
     "avail_language_header_parser.h",
-    "browsing_topics_parser.cc",
-    "browsing_topics_parser.h",
     "constants.cc",
     "constants.h",
     "content_language_parser.cc",

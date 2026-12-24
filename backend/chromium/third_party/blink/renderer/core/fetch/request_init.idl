@@ -22,8 +22,6 @@ dictionary RequestInit {
     DOMString integrity;
     boolean keepalive;
     FetchPriority priority;
-    [RuntimeEnabled=TopicsAPI, Exposed=Window] boolean browsingTopics;
-    [RuntimeEnabled=AdInterestGroupAPI, Exposed=Window] boolean adAuctionHeaders;
     AbortSignal? signal;
     [RuntimeEnabled=FetchUploadStreaming] RequestDuplex duplex;
     [RuntimeEnabled=LocalNetworkAccessPermissionPolicy] IPAddressSpace targetAddressSpace;

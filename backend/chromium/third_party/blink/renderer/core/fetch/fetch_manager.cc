@@ -1134,9 +1134,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
     request.SetFetchRetryOptions(fetch_request_data_->RetryOptions().value());
   }
 
-  request.SetBrowsingTopics(fetch_request_data_->BrowsingTopics());
-  request.SetAdAuctionHeaders(fetch_request_data_->AdAuctionHeaders());
-
   request.SetOriginalDestination(fetch_request_data_->OriginalDestination());
 
   request.SetServiceWorkerRaceNetworkRequestToken(

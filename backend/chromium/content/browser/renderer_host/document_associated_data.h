@@ -117,7 +117,7 @@ class DocumentAssociatedData : public base::SupportsUserData {
     confidence_level_ = confidence_level;
   }
 
-  // The factories behind this document's prefetch, topics, keepalive and
+  // The factories behind this document's prefetch, keepalive and
   // fetchLater requests, which all go through the browser process.
   using ProxyingContext = SubresourceProxyingURLLoaderService::BindContext;
   blink::URLLoaderFactoryBundle* proxying_factories() const {

@@ -139,14 +139,6 @@ class CORE_EXPORT PreloadRequest {
     return render_blocking_behavior_;
   }
 
-  // Set whether the preload request is eligible for the Browsing Topics API.
-  //
-  // See https://github.com/patcg-individual-drafts/topics/blob/main/README.md
-  // for the latest version of the Topics API explainer.
-  void SetBrowsingTopicsEligible(bool flag) {
-    browsing_topics_eligible_ = flag;
-  }
-
   std::optional<float> GetResourceWidth() const { return resource_width_; }
   std::optional<float> GetResourceHeight() const { return resource_height_; }
 
@@ -195,7 +187,6 @@ class CORE_EXPORT PreloadRequest {
   const ResourceFetcher::IsImageSet is_image_set_;
   bool is_lazy_load_image_enabled_ = false;
   base::TimeTicks creation_time_ = base::TimeTicks::Now();
-  bool browsing_topics_eligible_ = false;
 };
 
 typedef Vector<std::unique_ptr<PreloadRequest>> PreloadRequestStream;

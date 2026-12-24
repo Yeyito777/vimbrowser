@@ -143,13 +143,6 @@ class CORE_EXPORT FetchRequestData final
   bool Keepalive() const { return keepalive_; }
   void SetKeepalive(bool b) { keepalive_ = b; }
 
-  bool BrowsingTopics() const { return browsing_topics_; }
-  void SetBrowsingTopics(bool b) { browsing_topics_ = b; }
-
-  bool AdAuctionHeaders() const { return ad_auction_headers_; }
-  void SetAdAuctionHeaders(bool b) { ad_auction_headers_ = b; }
-
-
   bool IsHistoryNavigation() const { return is_history_navigation_; }
   void SetIsHistoryNavigation(bool b) { is_history_navigation_ = b; }
 
@@ -231,8 +224,6 @@ class CORE_EXPORT FetchRequestData final
   network::mojom::RequestDestination original_destination_ =
       network::mojom::RequestDestination::kEmpty;
   bool keepalive_ = false;
-  bool browsing_topics_ = false;
-  bool ad_auction_headers_ = false;
   bool is_history_navigation_ = false;
   bool is_reload_navigation_ = false;
   std::optional<network::FetchRetryOptions> retry_options_;

@@ -32,7 +32,6 @@ mojom("mojom_platform") {
     "blob/file_backed_blob_factory.mojom",
     "blob/serialized_blob.mojom",
     "browser_interface_broker.mojom",
-    "browsing_topics/browsing_topics.mojom",
     "cache_storage/cache_storage.mojom",
     "call_stack_generator/call_stack_generator.mojom",
     "choosers/color_chooser.mojom",
