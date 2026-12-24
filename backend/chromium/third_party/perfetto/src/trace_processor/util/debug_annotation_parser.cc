@@ -304,8 +304,7 @@ DebugAnnotationParser::ParseResult DebugAnnotationParser::ParseNestedValueArgs(
           uint32_t count = 0;
           auto keys = item.decoder.dict_keys();
           auto values = item.decoder.dict_values();
-          for (; keys; ++keys, ++values, ++count) {
-            PERFETTO_DCHECK(values);
+          for (; keys && values; ++keys, ++values, ++count) {
             protozero::ConstChars k = *keys;
             nested_storage.emplace_back(NestedItem{
                 SanitizeDebugAnnotationName(k.ToStdStringView()),

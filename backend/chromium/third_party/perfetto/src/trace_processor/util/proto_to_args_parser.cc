@@ -385,6 +385,12 @@ base::Status ProtoToArgsParser::ParseSimpleField(
     const protozero::Field& field,
     Delegate& delegate) {
   using FieldDescriptorProto = protos::pbzero::FieldDescriptorProto;
+  // The number in a length delimited field is a pointer to its data.
+  if (field.type() == protozero::proto_utils::ProtoWireType::kLengthDelimited &&
+      descriptor.type() != FieldDescriptorProto::TYPE_BYTES &&
+      descriptor.type() != FieldDescriptorProto::TYPE_STRING) {
+    return base::OkStatus();
+  }
   switch (descriptor.type()) {
     case FieldDescriptorProto::TYPE_INT32:
     case FieldDescriptorProto::TYPE_SFIXED32:
