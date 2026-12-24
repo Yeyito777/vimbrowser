@@ -106,6 +106,9 @@ enable_cdm_host_verification=true
 enable_cdm_storage_id=true
 alternate_cdm_storage_id_key="968b476909da4373b08903c28e859454"
 enable_rlz=true
+# Symbols were more than a third of the framework. The linker keeps an unstripped
+# copy with the same UUID next to it: "Chromium Embedded Framework.unstripped".
+enable_stripping=true
 EOF
   else
     # This is a native build. Pack libcef's relocations when the loader
