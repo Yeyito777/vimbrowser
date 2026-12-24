@@ -50,7 +50,9 @@ float ResolveViewportDimension(const Length& dimension,
 
 LayoutSVGViewportContainer::LayoutSVGViewportContainer(
     SVGViewportContainerElement* node)
-    : LayoutSVGContainer(node) {}
+    : LayoutSVGContainer(node) {
+  SetKind(kKindSVGViewportContainer);
+}
 
 SVGLayoutResult LayoutSVGViewportContainer::UpdateSVGLayout(
     const SVGLayoutInfo& layout_info) {

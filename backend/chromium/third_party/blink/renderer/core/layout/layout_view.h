@@ -100,7 +100,7 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
     return "LayoutView";
   }
 
-  bool IsLayoutView() const final {
+  bool IsLayoutView() const {
     NOT_DESTROYED();
     return true;
   }

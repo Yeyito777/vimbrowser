@@ -227,7 +227,7 @@ class CORE_EXPORT LayoutBlock : public LayoutBox {
     return Children();
   }
 
-  bool IsLayoutBlock() const final {
+  bool IsLayoutBlock() const {
     NOT_DESTROYED();
     return true;
   }

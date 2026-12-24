@@ -13,7 +13,9 @@
 
 namespace blink {
 
-LayoutTableRow::LayoutTableRow(Element* element) : LayoutBlock(element) {}
+LayoutTableRow::LayoutTableRow(Element* element) : LayoutBlock(element) {
+  SetKind(kKindTableRow);
+}
 
 LayoutTableRow* LayoutTableRow::CreateAnonymousWithParent(
     const LayoutObject& parent) {

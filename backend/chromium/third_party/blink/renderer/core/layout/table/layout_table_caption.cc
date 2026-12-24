@@ -9,7 +9,9 @@
 namespace blink {
 
 LayoutTableCaption::LayoutTableCaption(Element* element)
-    : LayoutBlockFlow(element) {}
+    : LayoutBlockFlow(element) {
+  SetKind(kKindTableCaption);
+}
 
 LayoutTable* LayoutTableCaption::Table() const {
   NOT_DESTROYED();

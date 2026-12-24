@@ -79,7 +79,7 @@ class CORE_EXPORT LayoutTableColumn : public LayoutBox {
   }
 
  protected:
-  bool IsLayoutTableCol() const final {
+  bool IsLayoutTableCol() const {
     NOT_DESTROYED();
     return true;
   }

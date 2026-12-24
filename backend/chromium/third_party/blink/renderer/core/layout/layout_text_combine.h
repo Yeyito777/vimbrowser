@@ -108,7 +108,7 @@ class CORE_EXPORT LayoutTextCombine final : public LayoutBlockFlow {
   static bool IsSupportedMode(WritingMode mode);
 
  private:
-  bool IsLayoutTextCombine() const final {
+  bool IsLayoutTextCombine() const {
     NOT_DESTROYED();
     return true;
   }

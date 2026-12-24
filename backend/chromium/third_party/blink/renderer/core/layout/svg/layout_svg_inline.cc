@@ -60,6 +60,8 @@ bool LayoutSVGInline::IsChildAllowed(LayoutObject* child,
 }
 
 LayoutSVGInline::LayoutSVGInline(Element* element) : LayoutInline(element) {
+  AddTypes(kTypeSVG);
+  SetKind(kKindSVGInline);
   SetAlwaysCreateLineBoxes();
 }
 

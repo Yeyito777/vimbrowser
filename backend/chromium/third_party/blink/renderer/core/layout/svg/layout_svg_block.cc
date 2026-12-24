@@ -39,6 +39,7 @@ LayoutSVGBlock::LayoutSVGBlock(ContainerNode* node)
     : LayoutBlockFlow(node),
       needs_transform_update_(true),
       transform_uses_reference_box_(false) {
+  AddTypes(kTypeSVG);
   DCHECK(IsA<SVGElement>(node));
 }
 

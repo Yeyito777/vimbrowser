@@ -1370,7 +1370,7 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
     return *rare_data_.Get();
   }
 
-  bool IsBox() const final {
+  bool IsBox() const {
     NOT_DESTROYED();
     return true;
   }

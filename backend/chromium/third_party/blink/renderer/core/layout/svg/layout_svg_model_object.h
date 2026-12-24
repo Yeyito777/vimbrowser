@@ -73,7 +73,7 @@ class LayoutSVGModelObject : public LayoutObject {
     return To<SVGElement>(LayoutObject::GetNode());
   }
 
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }

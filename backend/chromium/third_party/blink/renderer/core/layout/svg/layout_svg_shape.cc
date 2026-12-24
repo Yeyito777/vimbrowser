@@ -78,7 +78,9 @@ LayoutSVGShape::LayoutSVGShape(SVGGeometryElement* node)
       // Default is true, so we grab a AffineTransform object once from
       // SVGGeometryElement.
       needs_transform_update_(true),
-      transform_uses_reference_box_(false) {}
+      transform_uses_reference_box_(false) {
+  SetKind(kKindSVGShape);
+}
 
 LayoutSVGShape::~LayoutSVGShape() = default;
 

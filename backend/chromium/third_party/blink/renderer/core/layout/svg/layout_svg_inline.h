@@ -39,11 +39,11 @@ class LayoutSVGInline : public LayoutInline {
     NOT_DESTROYED();
     return kNoPaintLayer;
   }
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }
-  bool IsSVGInline() const final {
+  bool IsSVGInline() const {
     NOT_DESTROYED();
     return true;
   }

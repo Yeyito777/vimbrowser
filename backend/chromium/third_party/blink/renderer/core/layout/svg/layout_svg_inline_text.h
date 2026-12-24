@@ -72,11 +72,11 @@ class LayoutSVGInlineText final : public LayoutText {
 
   gfx::RectF ObjectBoundingBox() const override;
 
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }
-  bool IsSVGInlineText() const final {
+  bool IsSVGInlineText() const {
     NOT_DESTROYED();
     return true;
   }

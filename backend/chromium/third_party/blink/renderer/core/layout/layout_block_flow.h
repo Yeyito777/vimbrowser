@@ -67,7 +67,7 @@ class CORE_EXPORT LayoutBlockFlow : public LayoutBlock {
 
   static LayoutBlockFlow* CreateAnonymous(Document*, const ComputedStyle*);
 
-  bool IsLayoutBlockFlow() const final {
+  bool IsLayoutBlockFlow() const {
     NOT_DESTROYED();
     return true;
   }

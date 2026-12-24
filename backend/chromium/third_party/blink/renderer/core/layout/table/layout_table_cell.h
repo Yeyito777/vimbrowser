@@ -102,7 +102,7 @@ class CORE_EXPORT LayoutTableCell : public LayoutBlockFlow {
   unsigned ColSpan() const;
 
  private:
-  bool IsTableCell() const final {
+  bool IsTableCell() const {
     NOT_DESTROYED();
     return true;
   }

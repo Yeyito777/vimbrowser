@@ -96,6 +96,7 @@ struct SameSizeAsLayoutInline : public LayoutBoxModelObject {
 ASSERT_SIZE(LayoutInline, SameSizeAsLayoutInline);
 
 LayoutInline::LayoutInline(Element* element) : LayoutBoxModelObject(element) {
+  AddTypes(kTypeInline);
   SetChildrenInline(true);
 }
 

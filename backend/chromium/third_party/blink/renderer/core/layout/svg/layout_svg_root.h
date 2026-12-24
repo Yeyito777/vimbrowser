@@ -133,11 +133,11 @@ class CORE_EXPORT LayoutSVGRoot final : public LayoutReplaced {
     return &content_.Children();
   }
 
-  bool IsSVG() const final {
+  bool IsSVG() const {
     NOT_DESTROYED();
     return true;
   }
-  bool IsSVGRoot() const final {
+  bool IsSVGRoot() const {
     NOT_DESTROYED();
     return true;
   }

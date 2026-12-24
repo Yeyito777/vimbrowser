@@ -824,17 +824,17 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return node && node->IsPseudoElement();
   }
 
-  virtual bool IsBoxModelObject() const {
+  bool IsBoxModelObject() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & (kTypeBox | kTypeInline);
   }
-  virtual bool IsBox() const {
+  bool IsBox() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeBox;
   }
-  virtual bool IsText() const {
+  bool IsText() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeText;
   }
   virtual bool IsBR() const {
     NOT_DESTROYED();
@@ -868,9 +868,9 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutListItem() const {
+  bool IsLayoutListItem() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindListItem;
   }
   virtual bool IsInlineListItem() const {
     NOT_DESTROYED();
@@ -880,25 +880,25 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutOutsideListMarker() const {
+  bool IsLayoutOutsideListMarker() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindOutsideListMarker;
   }
-  virtual bool IsLayoutTextCombine() const {
+  bool IsLayoutTextCombine() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTextCombine;
   }
-  virtual bool IsLayoutTableCol() const {
+  bool IsLayoutTableCol() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTableCol;
   }
   virtual bool IsListMarkerImage() const {
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsMathML() const {
+  bool IsMathML() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindMathML;
   }
   virtual bool IsMathMLRoot() const {
     NOT_DESTROYED();
@@ -940,17 +940,17 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutReplaced() const {
+  bool IsLayoutReplaced() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeReplaced;
   }
   virtual bool IsLayoutCustomScrollbarPart() const {
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutView() const {
+  bool IsLayoutView() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindView;
   }
   virtual bool IsRuby() const {
     NOT_DESTROYED();
@@ -958,25 +958,25 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   }
   bool IsInlineRuby() const;
   bool IsInlineRubyText() const;
-  virtual bool IsTable() const {
+  bool IsTable() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTable;
   }
-  virtual bool IsTableCaption() const {
+  bool IsTableCaption() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTableCaption;
   }
-  virtual bool IsTableCell() const {
+  bool IsTableCell() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTableCell;
   }
-  virtual bool IsTableRow() const {
+  bool IsTableRow() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTableRow;
   }
-  virtual bool IsTableSection() const {
+  bool IsTableSection() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindTableSection;
   }
   virtual bool IsTextArea() const {
     NOT_DESTROYED();
@@ -1006,21 +1006,21 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutBlock() const {
+  bool IsLayoutBlock() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeBlock;
   }
-  virtual bool IsLayoutBlockFlow() const {
+  bool IsLayoutBlockFlow() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeBlockFlow;
   }
-  virtual bool IsLayoutInline() const {
+  bool IsLayoutInline() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeInline;
   }
-  virtual bool IsLayoutEmbeddedContent() const {
+  bool IsLayoutEmbeddedContent() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindEmbeddedContent;
   }
 
   bool IsTextControl() const {
@@ -1174,37 +1174,37 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // FIXME: Until all SVG layoutObjects can be subclasses of
   // LayoutSVGModelObject we have to add SVG layoutObject methods to
   // LayoutObject with an NOTREACHED() default implementation.
-  virtual bool IsSVG() const {
+  bool IsSVG() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.types_ & kTypeSVG;
   }
-  virtual bool IsSVGRoot() const {
+  bool IsSVGRoot() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGRoot;
   }
   bool IsSVGChild() const {
     NOT_DESTROYED();
     return IsSVG() && !IsSVGRoot();
   }
-  virtual bool IsSVGContainer() const {
+  bool IsSVGContainer() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ >= kKindSVGContainer;
   }
   virtual bool IsSVGTransformableContainer() const {
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsSVGViewportContainer() const {
+  bool IsSVGViewportContainer() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGViewportContainer;
   }
-  virtual bool IsSVGHiddenContainer() const {
+  bool IsSVGHiddenContainer() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ >= kKindSVGHiddenContainer;
   }
-  virtual bool IsSVGShape() const {
+  bool IsSVGShape() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGShape;
   }
   virtual bool IsSVGTextPath() const {
     NOT_DESTROYED();
@@ -1214,33 +1214,33 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsSVGInline() const {
+  bool IsSVGInline() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGInline;
   }
-  virtual bool IsSVGInlineText() const {
+  bool IsSVGInlineText() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGInlineText;
   }
   virtual bool IsSVGImage() const {
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsSVGForeignObject() const {
+  bool IsSVGForeignObject() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGForeignObject;
   }
-  virtual bool IsSVGResourceContainer() const {
+  bool IsSVGResourceContainer() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGResourceContainer;
   }
   virtual bool IsSVGFilterPrimitive() const {
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsSVGText() const {
+  bool IsSVGText() const {
     NOT_DESTROYED();
-    return false;
+    return bitfields_.kind_ == kKindSVGText;
   }
 
   // FIXME: Those belong into a SVG specific base-class for all layoutObjects
@@ -3732,6 +3732,51 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   unsigned is_in_detached_non_dom_tree_ : 1 = false;
 #endif
 
+ protected:
+  // What the object is, for IsBox() and the like. Layout and paint ask so often
+  // that virtual calls took 3% of the main thread while loading a page.
+  enum Type : unsigned {
+    kTypeBox = 1 << 0,
+    kTypeText = 1 << 1,
+    kTypeInline = 1 << 2,
+    kTypeBlock = 1 << 3,
+    kTypeBlockFlow = 1 << 4,
+    kTypeReplaced = 1 << 5,
+    kTypeSVG = 1 << 6,
+  };
+  static constexpr unsigned kTypeBits = 7;
+
+  // The rest of it, at most one for each object. The SVG containers come last:
+  // the hidden ones include the resources.
+  enum Kind : unsigned {
+    kKindNone,
+    kKindView,
+    kKindEmbeddedContent,
+    kKindTable,
+    kKindTableCell,
+    kKindTableRow,
+    kKindTableSection,
+    kKindTableCaption,
+    kKindTableCol,
+    kKindTextCombine,
+    kKindListItem,
+    kKindOutsideListMarker,
+    kKindMathML,
+    kKindSVGRoot,
+    kKindSVGShape,
+    kKindSVGText,
+    kKindSVGInline,
+    kKindSVGInlineText,
+    kKindSVGForeignObject,
+    kKindSVGContainer,
+    kKindSVGViewportContainer,
+    kKindSVGHiddenContainer,
+    kKindSVGResourceContainer,
+  };
+  static constexpr unsigned kKindBits = 5;
+  static_assert(kKindSVGResourceContainer < 1 << kKindBits);
+
+ private:
 #define ADD_BOOLEAN_BITFIELD(field_name_, MethodNameBase)               \
  public:                                                                \
   bool MethodNameBase() const { return field_name_; }                   \
@@ -3845,7 +3890,9 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
           may_be_non_contiguous_ifc_(false),
           has_svg_text_descendants_(false),
           is_multicol_container_(false),
-          contains_selection_focus_(false) {}
+          contains_selection_focus_(false),
+          types_(0),
+          kind_(kKindNone) {}
 
     // Typically indicates that this object has had its style changed, and
     // requires a "full" layout.
@@ -4205,12 +4252,24 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     // Whether the selection focus is inside this element.
     // Used for text-overflow ellipsis.
     ADD_BOOLEAN_BITFIELD(contains_selection_focus_, ContainsSelectionFocus);
+
+   public:
+    // See Type and Kind.
+    unsigned types_ : kTypeBits;
+    unsigned kind_ : kKindBits;
   };
 
 #undef ADD_BOOLEAN_BITFIELD
 
   LayoutObjectBitfields bitfields_;
 
+ protected:
+  // Every class adds its own type and kind in the constructor, and hides the
+  // question with a plain `return true` for those who know the class.
+  void AddTypes(unsigned types) { bitfields_.types_ |= types; }
+  void SetKind(Kind kind) { bitfields_.kind_ = kind; }
+
+ private:
   void SetSelfNeedsFullLayout(bool b) {
     NOT_DESTROYED();
     bitfields_.SetSelfNeedsFullLayout(b);

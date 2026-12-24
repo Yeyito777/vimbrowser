@@ -98,6 +98,7 @@ struct SameSizeAsLayoutBlockFlow : public LayoutBlock {
 ASSERT_SIZE(LayoutBlockFlow, SameSizeAsLayoutBlockFlow);
 
 LayoutBlockFlow::LayoutBlockFlow(ContainerNode* node) : LayoutBlock(node) {
+  AddTypes(kTypeBlockFlow);
   if (AllowsInlineChildren(*this)) {
     SetChildrenInline(true);
   }

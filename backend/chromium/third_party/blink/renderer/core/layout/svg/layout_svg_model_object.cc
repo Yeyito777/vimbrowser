@@ -42,7 +42,9 @@
 namespace blink {
 
 LayoutSVGModelObject::LayoutSVGModelObject(SVGElement* node)
-    : LayoutObject(node) {}
+    : LayoutObject(node) {
+  AddTypes(kTypeSVG);
+}
 
 bool LayoutSVGModelObject::IsChildAllowed(LayoutObject* child,
                                           const ComputedStyle&) const {

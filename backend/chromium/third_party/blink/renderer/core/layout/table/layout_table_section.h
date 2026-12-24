@@ -78,7 +78,7 @@ class CORE_EXPORT LayoutTableSection : public LayoutBlock {
   unsigned NumRows() const;
 
  private:
-  bool IsTableSection() const final {
+  bool IsTableSection() const {
     NOT_DESTROYED();
     return true;
   }

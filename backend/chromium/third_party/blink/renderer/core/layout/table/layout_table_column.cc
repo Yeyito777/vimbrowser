@@ -48,6 +48,7 @@ bool TableHasColumnsWithBackground(LayoutTable* table) {
 }  // namespace
 
 LayoutTableColumn::LayoutTableColumn(Element* element) : LayoutBox(element) {
+  SetKind(kKindTableCol);
   UpdateFromElement();
 }
 

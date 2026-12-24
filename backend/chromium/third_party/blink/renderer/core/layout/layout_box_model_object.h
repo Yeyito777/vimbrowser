@@ -494,7 +494,7 @@ class CORE_EXPORT LayoutBoxModelObject : public LayoutObject {
   void CreateLayerAfterStyleChange();
 
   LayoutUnit ComputedCSSPadding(const Length&) const;
-  bool IsBoxModelObject() const final {
+  bool IsBoxModelObject() const {
     NOT_DESTROYED();
     return true;
   }

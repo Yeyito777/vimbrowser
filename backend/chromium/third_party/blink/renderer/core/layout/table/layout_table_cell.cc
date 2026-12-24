@@ -21,6 +21,7 @@
 namespace blink {
 
 LayoutTableCell::LayoutTableCell(Element* element) : LayoutBlockFlow(element) {
+  SetKind(kKindTableCell);
   UpdateColAndRowSpanFlags();
 }
 

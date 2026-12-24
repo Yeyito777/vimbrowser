@@ -62,7 +62,7 @@ class LayoutSVGViewportContainer final : public LayoutSVGContainer {
   AffineTransform ComputeViewboxTransform() const;
 
  private:
-  bool IsSVGViewportContainer() const final {
+  bool IsSVGViewportContainer() const {
     NOT_DESTROYED();
     return true;
   }

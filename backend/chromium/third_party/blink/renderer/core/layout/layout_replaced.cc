@@ -67,7 +67,9 @@ namespace blink {
 const int LayoutReplaced::kDefaultWidth = 300;
 const int LayoutReplaced::kDefaultHeight = 150;
 
-LayoutReplaced::LayoutReplaced(Element* element) : LayoutBox(element) {}
+LayoutReplaced::LayoutReplaced(Element* element) : LayoutBox(element) {
+  AddTypes(kTypeReplaced);
+}
 
 LayoutReplaced::~LayoutReplaced() = default;
 

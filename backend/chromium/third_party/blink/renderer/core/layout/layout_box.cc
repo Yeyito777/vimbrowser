@@ -476,6 +476,7 @@ void LayoutBoxRareData::Trace(Visitor* visitor) const {
 }
 
 LayoutBox::LayoutBox(ContainerNode* node) : LayoutBoxModelObject(node) {
+  AddTypes(kTypeBox);
   if (blink::IsA<HTMLLegendElement>(node))
     SetIsHTMLLegendElement();
 }

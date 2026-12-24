@@ -40,7 +40,9 @@ LayoutSVGContainer::LayoutSVGContainer(SVGElement* node)
       needs_transform_update_(true),
       transform_uses_reference_box_(false),
       has_non_isolated_blending_descendants_(false),
-      has_non_isolated_blending_descendants_dirty_(false) {}
+      has_non_isolated_blending_descendants_dirty_(false) {
+  SetKind(kKindSVGContainer);
+}
 
 LayoutSVGContainer::~LayoutSVGContainer() = default;
 

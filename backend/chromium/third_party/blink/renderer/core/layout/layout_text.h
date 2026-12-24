@@ -419,7 +419,7 @@ class CORE_EXPORT LayoutText : public LayoutObject {
   void SetVariableLengthTransformResult(wtf_size_t original_length,
                                         const TextOffsetMap& offset_map);
 
-  bool IsText() const final {
+  bool IsText() const {
     NOT_DESTROYED();
     return true;
   }

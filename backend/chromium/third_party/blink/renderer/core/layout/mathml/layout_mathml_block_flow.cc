@@ -8,6 +8,7 @@ namespace blink {
 
 LayoutMathMLBlockFlow::LayoutMathMLBlockFlow(Element* element)
     : LayoutBlockFlow(element) {
+  SetKind(kKindMathML);
   DCHECK(element);
 }
 
