@@ -160,6 +160,11 @@ UScriptCode GetScriptOfBrowserLocale(const std::string& locale) {
   if (locale == "ja") {
     return USCRIPT_JAPANESE;
   }
+  // The locales this browser ships. Asking ICU would load its table of likely
+  // scripts for every language at every start.
+  if (locale == "en-US" || locale == "en-GB") {
+    return USCRIPT_LATIN;
+  }
 
   UScriptCode code = USCRIPT_INVALID_CODE;
   UErrorCode err = U_ZERO_ERROR;
