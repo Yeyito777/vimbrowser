@@ -60,9 +60,6 @@
 #include "cc/layers/surface_layer_impl.h"
 #include "cc/layers/viewport.h"
 #include "cc/metrics/compositor_frame_reporting_controller.h"
-#include "cc/metrics/frame_sequence_metrics.h"
-#include "cc/metrics/frame_sequence_tracker.h"
-#include "cc/metrics/lcd_text_metrics_reporter.h"
 #include "cc/metrics/submit_info.h"
 #include "cc/paint/display_item_list.h"
 #include "cc/paint/paint_worklet_job.h"
@@ -170,22 +167,6 @@ constexpr size_t kContainsSrgbCacheSize = 3;
 static_assert(kContainsSrgbCacheSize ==
                   gfx::DisplayColorSpaces::kConfigCount / 2,
               "sRGB cache must match the size of DisplayColorSpaces");
-
-void AccumulateInvalidatedArea(
-    LayerImpl* layer,
-    base::CheckedNumeric<uint32_t>& total_invalidated_area_out) {
-  const Region invalidation_region = layer->GetInvalidationRegionForDebugging();
-  if (invalidation_region.IsEmpty() || !layer->draws_content()) {
-    return;
-  }
-
-  for (gfx::Rect rect : invalidation_region) {
-    total_invalidated_area_out +=
-        MathUtil::MapEnclosingClippedRect(layer->ScreenSpaceTransform(), rect)
-            .size()
-            .GetCheckedArea();
-  }
-}
 
 bool IsMobileOptimized(LayerTreeImpl* active_tree) {
   return util::IsMobileOptimized(active_tree->min_page_scale_factor(),
@@ -298,7 +279,6 @@ void LayerTreeHostImpl::DidUpdateScrollAnimationCurve() {
   // input event will not be added as a swap promise and we won't get any swap
   // results.
   NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHostImpl::DidStartPinchZoom() {
@@ -468,7 +448,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
                                   this,
                                   settings_.enable_image_animation_resync),
       frame_trackers_(settings.single_thread_proxy_scheduler),
-      lcd_text_metrics_reporter_(LCDTextMetricsReporter::CreateIfNeeded(this)),
       has_input_resetter_(
           GetTaskRunner(),
           base::BindRepeating(&LayerTreeHostImpl::ResetHasInputForFrameInterval,
@@ -484,9 +463,8 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       << "can be enabled";
 
   compositor_frame_reporting_controller_ =
-      std::make_unique<CompositorFrameReportingController>(
-          /*should_report_histograms=*/!settings.single_thread_proxy_scheduler,
-          id);
+      std::make_unique<CompositorFrameReportingController>(id, &frame_sorter_,
+                                                           &frame_trackers_);
 
   resource_provider_ = std::make_unique<viz::ClientResourceProvider>(
       task_runner_provider_->MainThreadTaskRunner(),
@@ -518,13 +496,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       settings.top_controls_hide_threshold);
 
   SetDebugState(settings.initial_debug_state);
-  compositor_frame_reporting_controller_->SetFrameSorter(&frame_sorter_);
-  compositor_frame_reporting_controller_->SetFrameSequenceTrackerCollection(
-      &frame_trackers_);
-
-  if (settings_.is_layer_tree_for_ui) {
-    total_invalidated_area_ = 0u;
-  }
 }
 
 LayerTreeHostImpl::~LayerTreeHostImpl() {
@@ -561,10 +532,6 @@ LayerTreeHostImpl::~LayerTreeHostImpl() {
 
   mutator_host_->ClearMutators();
   mutator_host_->SetMutatorHostClient(nullptr);
-
-  // CFRC needs to unregister the frame trackers from the frame_sorter
-  // observer set before being cleaned up.
-  compositor_frame_reporting_controller_->ClearFrameSequenceTrackerCollection();
 }
 
 InputHandler& LayerTreeHostImpl::GetInputHandler() {
@@ -611,17 +578,7 @@ void LayerTreeHostImpl::BeginMainFrameAborted(
   }
 }
 
-void LayerTreeHostImpl::ReadyToCommit(
-    bool scroll_and_viewport_changes_synced,
-    const BeginMainFrameMetrics* begin_main_frame_metrics,
-    bool commit_timeout) {
-  if (((begin_main_frame_metrics &&
-        begin_main_frame_metrics->should_measure_smoothness) ||
-       commit_timeout) &&
-      !frame_sorter_.first_contentful_paint_received()) {
-    frame_sorter_.OnFirstContentfulPaintReceived();
-  }
-
+void LayerTreeHostImpl::ReadyToCommit(bool scroll_and_viewport_changes_synced) {
   // Notify the browser controls manager that we have processed any
   // controls constraint update.
   if (scroll_and_viewport_changes_synced && browser_controls_manager()) {
@@ -766,10 +723,6 @@ void LayerTreeHostImpl::CommitComplete() {
       mutator_host_->HasSmilAnimation()) {
     frame_trackers_.StartSequence(
         FrameSequenceTrackerType::kMainThreadAnimation);
-    if (mutator_host_->HasViewTransition()) {
-      frame_trackers_.StartSequence(
-          FrameSequenceTrackerType::kSETMainThreadAnimation);
-    }
   }
 }
 
@@ -1126,16 +1079,6 @@ LayerTreeHostImpl::CreateLatencyInfoSwapPromiseMonitor(
   return std::make_unique<LatencyInfoSwapPromiseMonitor>(latency, this);
 }
 
-std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-LayerTreeHostImpl::GetScopedEventMetricsMonitor(
-    EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) {
-  return events_metrics_manager_.GetScopedMonitor(std::move(done_callback));
-}
-
-void LayerTreeHostImpl::DidScrollForMetrics() {
-  return events_metrics_manager_.set_did_scroll(true);
-}
-
 void LayerTreeHostImpl::NotifyInputEvent(bool is_fling) {
   has_input_for_frame_interval_ = true;
   has_input_resetter_.Schedule();
@@ -1441,10 +1384,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
         have_missing_animated_tiles |=
             layer->screen_space_transform_is_animating();
       }
-
-      if (settings_.is_layer_tree_for_ui) {
-        AccumulateInvalidatedArea(layer, total_invalidated_area_.value());
-      }
     }
     frame->activation_dependencies.insert(
         frame->activation_dependencies.end(),
@@ -1559,13 +1498,6 @@ void LayerTreeHostImpl::InvalidateContentOnImplSide() {
 
   if (!CommitsToActiveTree()) {
     CreatePendingTree();
-    if (frame_trackers_.GetScrollingThread() ==
-        FrameInfo::SmoothEffectDrivingThread::kRaster) {
-      // If scrolling via raster, take EventMetrics and associate
-      // them with newly-created pending tree.
-      pending_tree()->AppendEventMetricsFromRasterThread(
-          events_metrics_manager_.TakeSavedEventsMetrics());
-    }
     AnimatePendingTreeAfterCommit();
   }
 
@@ -2092,13 +2024,6 @@ void LayerTreeHostImpl::DidPresentCompositorFrame(
       frame_token, std::move(activated_callbacks), details);
 }
 
-void LayerTreeHostImpl::DidNotNeedBeginFrame() {
-  frame_trackers_.NotifyPauseFrameProduction();
-  if (lcd_text_metrics_reporter_) {
-    lcd_text_metrics_reporter_->NotifyPauseFrameProduction();
-  }
-}
-
 void LayerTreeHostImpl::ReclaimResources(
     std::vector<viz::ReturnedResource> resources) {
   resource_provider_->ReceiveReturnsFromParent(std::move(resources));
@@ -2268,7 +2193,7 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
 
   metadata.is_handling_interaction = IsHandlingInteraction();
 
-  auto active_types = FrameSequenceTrackerActiveTypes();
+  const ActiveTrackers active_types = frame_trackers_.GetActiveTrackers();
   metadata.is_handling_animation = HasMainThreadAnimation(active_types) ||
                                    HasCompositorThreadAnimation(active_types);
 
@@ -2453,33 +2378,12 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
 
     active_tree()->ResetAllChangeTracking();
 
-    // Drop pending event metrics for UI when the frame has no damage because
-    // it could leave the event metrics pending indefinitely and also breaks the
-    // association between input events and screen updates.
-    // See b/297940877.
-    if (settings_.is_layer_tree_for_ui) {
-      std::ignore = active_tree()->TakeEventsMetrics();
-      std::ignore = active_tree()->TakeRasterEventsMetrics();
-      std::ignore = events_metrics_manager_.TakeSavedEventsMetrics();
-    }
-
     return std::nullopt;
   }
 
   layer_tree_frame_sink_->set_source_frame_number(
       active_tree_->source_frame_number());
 
-  bool drawn_with_new_layer_tree = true;
-  if (last_draw_active_tree_begin_frame_args_.IsValid()) {
-    // If the active tree's BFA are the same as the last frame that we drew,
-    // then we are reusing a tree. If we are not, then we know we are
-    // activating a new layer in the tree.
-    drawn_with_new_layer_tree =
-        active_tree_->CreatedBeginFrameArgs().frame_id !=
-        last_draw_active_tree_begin_frame_args_.frame_id;
-  }
-  last_draw_active_tree_begin_frame_args_ =
-      active_tree_->CreatedBeginFrameArgs();
   auto compositor_frame = GenerateCompositorFrame(frame);
   const auto frame_token = compositor_frame.metadata.frame_token;
   frame->frame_token = frame_token;
@@ -2488,25 +2392,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   const viz::BeginFrameId begin_frame_ack_frame_id =
       compositor_frame.metadata.begin_frame_ack.frame_id;
 #endif
-
-  EventMetricsSet events_metrics(
-      active_tree()->TakeEventsMetrics(),
-      events_metrics_manager_.TakeSavedEventsMetrics(),
-      active_tree()->TakeRasterEventsMetrics());
-
-  std::optional<float> normalized_invalidated_area;
-  if (settings_.is_layer_tree_for_ui) {
-    CHECK(total_invalidated_area_.has_value());
-
-    const gfx::Rect& output_rect =
-        active_tree()->RootRenderSurface()->content_rect();
-    normalized_invalidated_area =
-        static_cast<float>(
-            total_invalidated_area_.value().ValueOrDefault(UINT_MAX)) /
-        output_rect.size().GetArea();
-
-    total_invalidated_area_ = 0;
-  }
 
   // Dump property trees and layers if VerboseLogEnabled().
   VERBOSE_LOG() << "Submitting a frame:\n"
@@ -2547,7 +2432,7 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   }
 
 #if DCHECK_IS_ON()
-  // The throughput computation (in |FrameSequenceTracker|) depends on the
+  // The frame reporting (in CompositorFrameReportingController) depends on the
   // compositor-frame submission to happen while a BeginFrameArgs is 'active'
   // (i.e. between calls to WillBeginImplFrame() and DidFinishImplFrame()).
   // Verify that this is the case.
@@ -2570,16 +2455,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
       !mutator_host_->HasSmilAnimation()) {
     frame_trackers_.StopSequence(
         FrameSequenceTrackerType::kMainThreadAnimation);
-    frame_trackers_.StopSequence(
-        FrameSequenceTrackerType::kSETMainThreadAnimation);
-  } else if (!mutator_host_->HasViewTransition()) {
-    frame_trackers_.StopSequence(
-        FrameSequenceTrackerType::kSETMainThreadAnimation);
-  }
-
-  if (lcd_text_metrics_reporter_) {
-    lcd_text_metrics_reporter_->NotifySubmitFrame(
-        frame->origin_begin_main_frame_args);
   }
 
   // Clears the list of swap promises after calling DidSwap on each of them to
@@ -2646,10 +2521,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
       submit_time,
       frame->checkerboarded_needs_raster,
       frame->checkerboarded_needs_record,
-      std::move(events_metrics),
-      drawn_with_new_layer_tree,
-      active_tree_->did_raster_inducing_scroll(),
-      normalized_invalidated_area,
   };
 }
 
@@ -3059,9 +2930,6 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
 
   impl_thread_phase_ = ImplThreadPhase::INSIDE_IMPL_FRAME;
   current_begin_frame_tracker_.Start(args);
-  frame_trackers_.NotifyBeginImplFrame(args);
-  compositor_frame_reporting_controller_->SetNeedsRasterPropertiesAnimated(
-      paint_worklet_tracker_.HasInputPropertiesAnimatedOnImpl());
   if (!GetSettings().is_layer_tree_for_ui) {
     devtools_instrumentation::DidBeginFrame(id_, args.frame_time,
                                             args.frame_id.sequence_number);
@@ -3102,7 +2970,6 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
 }
 
 void LayerTreeHostImpl::DidFinishImplFrame(const viz::BeginFrameArgs& args) {
-  frame_trackers_.NotifyFrameEnd(current_begin_frame_tracker_.Current(), args);
   impl_thread_phase_ = ImplThreadPhase::IDLE;
   current_begin_frame_tracker_.Finish();
   if (input_delegate_) {
@@ -3131,14 +2998,6 @@ void LayerTreeHostImpl::DidNotProduceFrame(const viz::BeginFrameAck& ack,
       "Frame Sequence Number", ack.frame_id.sequence_number);
   if (layer_tree_frame_sink_) {
     layer_tree_frame_sink_->DidNotProduceFrame(ack, reason);
-  }
-  if (reason == FrameSkippedReason::kNoDamage) {
-    // While scrolling, we save all event metrics. It is possible that this
-    // results in a 0 delta scroll, which has no damage. We drop the metrics
-    // here so that they are terminated now. This prevents them from being
-    // incorrectly associated with a future produced frame. So that jank
-    // measurements have accurate deltas.
-    events_metrics_manager_.DropSavedEventMetricsForNoFrameUpdate();
   }
 }
 
@@ -3312,7 +3171,7 @@ void LayerTreeHostImpl::DidLoseLayerTreeFrameSink() {
   }
   has_valid_layer_tree_frame_sink_ = false;
   client_->DidLoseLayerTreeFrameSinkOnImplThread();
-  frame_sorter_.Reset(/*reset_fcp=*/false);
+  frame_sorter_.Reset();
 }
 
 bool LayerTreeHostImpl::OnlyExpandTopControlsAtPageTop() const {
@@ -3577,20 +3436,8 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
   visible_ = visible;
 
   if (!visible_) {
-    frame_sorter_.Reset(/*reset_fcp=*/false);
-
-    // When page is invisible, throw away corresponding EventsMetrics since
-    // these metrics will be incorrect due to duration of page being invisible.
-    active_tree()->TakeEventsMetrics();
-    active_tree()->TakeRasterEventsMetrics();
-    events_metrics_manager_.TakeSavedEventsMetrics();
-    if (pending_tree()) {
-      pending_tree()->TakeEventsMetrics();
-      pending_tree()->TakeRasterEventsMetrics();
-    }
+    frame_sorter_.Reset();
   }
-  // Notify reporting controller of transition between visible and invisible
-  compositor_frame_reporting_controller_->SetVisible(visible_);
   DidVisibilityChange(this, visible_);
 
   UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
@@ -3620,7 +3467,6 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
 
 void LayerTreeHostImpl::SetNeedsOneBeginImplFrame() {
   NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
   client_->SetNeedsOneBeginImplFrameOnImplThread();
 }
 
@@ -3631,7 +3477,6 @@ void LayerTreeHostImpl::SetNeedsRedraw(bool animation_only,
   }
 
   NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 
   client_->SetNeedsRedrawOnImplThread();
 }
@@ -3866,9 +3711,6 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
 
   // Release any context visibility before we destroy the LayerTreeFrameSink.
   SetContextVisibility(false);
-
-  // Destroy the submit-frame trackers before destroying the frame sink.
-  frame_trackers_.ClearAll();
 
   // Detach from the old LayerTreeFrameSink and reset |layer_tree_frame_sink_|
   // pointer as this surface is going to be destroyed independent of if binding
@@ -4114,13 +3956,6 @@ void LayerTreeHostImpl::WillScrollContent(ElementId element_id) {
       animation_controller->WillUpdateScroll();
     }
   }
-
-  // Whenever we are scrolling, we want to save the metrics. It is possible for
-  // the event to result in a 0 delta change. However we want to associate it
-  // with the subsequent frame. Otherwise this event will be attributed to jank.
-  //
-  // If there are on going animations, we may still submit a frame.
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHostImpl::DidScrollContent(ElementId element_id,
@@ -4584,14 +4419,6 @@ bool LayerTreeHostImpl::AnimateLayers(base::TimeTicks monotonic_time,
         FrameSequenceTrackerType::kCompositorRasterAnimation);
     frame_trackers_.StopSequence(
         FrameSequenceTrackerType::kCompositorNativeAnimation);
-  }
-
-  if (animated && mutator_host_->HasViewTransition()) {
-    frame_trackers_.StartSequence(
-        FrameSequenceTrackerType::kSETCompositorAnimation);
-  } else {
-    frame_trackers_.StopSequence(
-        FrameSequenceTrackerType::kSETCompositorAnimation);
   }
 
   return animated;
@@ -5399,7 +5226,7 @@ void LayerTreeHostImpl::ShowScrollbarsForImplScroll(ElementId element_id) {
 void LayerTreeHostImpl::SetActiveURL(const GURL& url) {
   tile_manager_.set_active_url(url);
   has_observed_first_scroll_delay_ = false;
-  frame_sorter_.Reset(/*reset_fcp=*/true);
+  frame_sorter_.Reset();
 }
 
 void LayerTreeHostImpl::NotifyDidPresentCompositorFrameOnImplThread(

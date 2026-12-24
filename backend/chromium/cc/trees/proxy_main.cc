@@ -203,11 +203,6 @@ void ProxyMain::BeginMainFrame(
                       perfetto::protos::pbzero::MainFramePipeline::
                           AbortedOnMainReason::NOT_VISIBLE);
                 });
-    // Since the commit is deferred due to the page becoming invisible, the
-    // metrics are not meaningful anymore (as the page might become visible in
-    // any arbitrary time in the future and cause an arbitrarily large latency).
-    // Discard event metrics.
-    layer_tree_host_->ClearEventsMetrics();
     std::vector<std::unique_ptr<SwapPromise>> empty_swap_promises;
     reason = CommitEarlyOutReason::kAbortedNotVisible;
     ImplThreadTaskRunner()->PostTask(
@@ -271,10 +266,8 @@ void ProxyMain::BeginMainFrame(
   // Check now if we should stop deferring commits due to a timeout. We
   // may also stop deferring in layer_tree_host_->BeginMainFrame, but update
   // the status at this point to keep scroll in sync.
-  bool commit_timeout = false;
   if (IsDeferringCommits() && base::TimeTicks::Now() > commits_restart_time_) {
     StopDeferringCommits(ReasonToTimeoutTrigger(*paint_holding_reason_));
-    commit_timeout = true;
   }
 
   bool blocking = block_on_next_commit_;
@@ -435,11 +428,6 @@ void ProxyMain::BeginMainFrame(
     std::vector<std::unique_ptr<SwapPromise>> swap_promises =
         layer_tree_host_->GetSwapPromiseManager()->TakeSwapPromises();
 
-    // Since the commit has been aborted due to no updates, handling of events
-    // on the main frame had no effect and no metrics should be reported for
-    // such events.
-    layer_tree_host_->ClearEventsMetrics();
-
     // We can only be here if !skip_commits, so we did do a scroll and
     // viewport sync.
     reason = CommitEarlyOutReason::kFinishedNoUpdates;
@@ -498,8 +486,7 @@ void ProxyMain::BeginMainFrame(
                                   completion_event, std::move(commit_state),
                                   &unsafe_state, begin_main_frame_start_time,
                                   scroll_and_viewport_changes_synced,
-                                  (blocking ? &commit_timestamps : nullptr),
-                                  commit_timeout));
+                                  (blocking ? &commit_timestamps : nullptr)));
     if (blocking)
       layer_tree_host_->WaitForProtectedSequenceCompletion();
   }

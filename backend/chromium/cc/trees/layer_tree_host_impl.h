@@ -36,11 +36,8 @@
 #include "cc/input/input_handler.h"
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/layer_collections.h"
-#include "cc/metrics/event_metrics.h"
-#include "cc/metrics/events_metrics_manager.h"
-#include "cc/metrics/frame_sequence_metrics.h"
-#include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/metrics/frame_sequence_tracker_collection.h"
+#include "cc/metrics/frame_sorter.h"
 #include "cc/metrics/submit_info.h"
 #include "cc/paint/paint_worklet_job.h"
 #include "cc/scheduler/begin_frame_tracker.h"
@@ -91,7 +88,6 @@ class DebugRectHistory;
 class EvictionTilePriorityQueue;
 class ImageAnimationController;
 class ImageDecodeCache;
-class LCDTextMetricsReporter;
 class LatencyInfoSwapPromiseMonitor;
 class LayerImpl;
 class LayerTreeFrameSink;
@@ -223,10 +219,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       const viz::BeginFrameArgs& args,
       bool next_bmf,
       bool scroll_and_viewport_changes_synced);
-  virtual void ReadyToCommit(
-      bool scroll_and_viewport_changes_synced,
-      const BeginMainFrameMetrics* begin_main_frame_metrics,
-      bool commit_timeout);
+  virtual void ReadyToCommit(bool scroll_and_viewport_changes_synced);
   virtual void BeginCommit(int source_frame_number,
                            BeginMainFrameTraceId trace_id);
   virtual void FinishCommit(CommitState& commit_state,
@@ -275,10 +268,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void SetNeedsAnimateInput() override;
   std::unique_ptr<LatencyInfoSwapPromiseMonitor>
   CreateLatencyInfoSwapPromiseMonitor(ui::LatencyInfo* latency) override;
-  std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-  GetScopedEventMetricsMonitor(
-      EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) override;
-  void DidScrollForMetrics() override;
   void NotifyInputEvent(bool is_fling) override;
   bool HasAnimatedScrollbars() const override;
   // Already overridden for BrowserControlsOffsetManagerClient which declares a
@@ -314,8 +303,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool HasScrollLinkedAnimation(ElementId for_scroller) const override;
 
   void DetachInputDelegateAndRenderFrameObserver();
-
-  FrameSequenceTrackerCollection& frame_trackers() { return frame_trackers_; }
 
   // VisualDeviceViewportSize is the size of the global viewport across all
   // compositors that are part of the scene that this compositor contributes to
@@ -400,8 +387,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   virtual DrawResult PrepareToDraw(FrameData* frame);
 
   // If there is no damage, returns `std::nullopt`; otherwise, returns
-  // information about the submitted frame including submit time and a set of
-  // `EventMetrics` for the frame.
+  // information about the submitted frame.
   virtual std::optional<SubmitInfo> DrawLayers(FrameData* frame);
 
   // Must be called if and only if PrepareToDraw was called.
@@ -442,8 +428,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void OnPageScaleUpdated();
 
   DrawMode GetDrawMode() const;
-
-  void DidNotNeedBeginFrame();
 
   bool PrioritizeNewContentDueToCheckerboarding() const {
     return prioritize_new_content_due_to_checkerboarding_;
@@ -743,10 +727,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void UpdateImageDecodingHints(
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
           decoding_mode_map);
-
-  ActiveFrameSequenceTrackers FrameSequenceTrackerActiveTypes() {
-    return frame_trackers_.FrameSequenceTrackerActiveTypes();
-  }
 
   void RenewTreePriorityForTesting() { RenewTreePriority(); }
 
@@ -1077,7 +1057,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   size_t max_memory_needed_bytes_ = 0;
 
   gfx::Rect viewport_damage_rect_;
-  std::optional<base::CheckedNumeric<uint32_t>> total_invalidated_area_ = 0;
 
   std::unique_ptr<MutatorHost> mutator_host_;
   std::unique_ptr<MutatorEvents> mutator_events_;
@@ -1159,12 +1138,12 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   PresentationTimeCallbackBuffer presentation_time_callbacks_;
 
-  // `compositor_frame_reporting_controller_` is an observer of
-  // `frame_sorter_` so it must be declared last and deleted first.
+  // `compositor_frame_reporting_controller_` uses `frame_sorter_` and
+  // `frame_trackers_` so it must be declared last and deleted first.
   FrameSorter frame_sorter_;
+  FrameSequenceTrackerCollection frame_trackers_;
   std::unique_ptr<CompositorFrameReportingController>
       compositor_frame_reporting_controller_;
-  FrameSequenceTrackerCollection frame_trackers_;
 
   // PaintWorklet painting is controlled from the LayerTreeHostImpl, dispatched
   // to the worklet thread via |paint_worklet_painter_|.
@@ -1180,10 +1159,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Responsible for storing animated custom property values and for
   // invalidating PaintWorklets as the property values change.
   AnimatedPaintWorkletTracker paint_worklet_tracker_;
-
-  EventsMetricsManager events_metrics_manager_;
-
-  std::unique_ptr<LCDTextMetricsReporter> lcd_text_metrics_reporter_;
 
   bool has_input_for_frame_interval_ = false;
   DelayedUniqueNotifier has_input_resetter_;
@@ -1213,10 +1188,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   std::unordered_map<uint32_t, viz::ViewTransitionElementResourceRects>
       view_transition_content_rects_;
-
-  // Last drawn frame's BeginFrameArgs, used to check whether the active tree
-  // was reused.
-  viz::BeginFrameArgs last_draw_active_tree_begin_frame_args_;
 
   // When true, we are expected to get a new local surface id with the next
   // commit.

@@ -28,7 +28,6 @@
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/input_handler.h"
 #include "cc/input/main_thread_scrolling_reason.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
 #include "components/input/features.h"
 #include "services/tracing/public/cpp/perfetto/macros.h"
@@ -299,7 +298,6 @@ void InputHandlerProxy::WillShutdown() {
 
 void InputHandlerProxy::HandleInputEventWithLatencyInfo(
     std::unique_ptr<blink::WebCoalescedInputEvent> event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     EventDispositionCallback callback) {
   int64_t trace_id = event->latency_info().trace_id();
   TRACE_EVENT("input,benchmark,latencyInfo", "LatencyInfo.Flow",
@@ -329,7 +327,7 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
   }
 
   auto event_with_callback = std::make_unique<EventWithCallback>(
-      std::move(event), std::move(callback), std::move(metrics));
+      std::move(event), std::move(callback));
 
   enum {
     NO_SCROLL_PINCH = 0,
@@ -348,10 +346,6 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
                                         base::SampleMetadataScope::kProcess);
     DispatchSingleInputEvent(std::move(event_with_callback));
     return;
-  } else if (event_with_callback->event().IsGestureScroll() &&
-             event_with_callback->metrics()) {
-    event_with_callback->metrics()->AsScroll()->set_begin_frame_args(
-        current_begin_frame_args_);
   }
 
   base::ScopedSampleMetadata metadata(
@@ -461,7 +455,6 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
 
 void InputHandlerProxy::ContinueScrollBeginAfterMainThreadHitTest(
     std::unique_ptr<blink::WebCoalescedInputEvent> event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     EventDispositionCallback callback,
     cc::ElementId hit_test_result) {
   DCHECK_EQ(event->Event().GetType(),
@@ -490,14 +483,8 @@ void InputHandlerProxy::ContinueScrollBeginAfterMainThreadHitTest(
     gesture_event->data.scroll_begin.main_thread_hit_tested_reasons =
         main_thread_hit_test_reasons;
 
-    if (metrics) {
-      // The event is going to be re-processed on the compositor thread; so,
-      // reset timstamps of following dispatch stages.
-      metrics->ResetToDispatchStage(
-          cc::EventMetrics::DispatchStage::kArrivedInRendererCompositor);
-    }
     auto event_with_callback = std::make_unique<EventWithCallback>(
-        std::move(event), std::move(callback), std::move(metrics));
+        std::move(event), std::move(callback));
 
     DispatchSingleInputEvent(std::move(event_with_callback));
   } else {
@@ -507,8 +494,7 @@ void InputHandlerProxy::ContinueScrollBeginAfterMainThreadHitTest(
     WebInputEventAttribution attribution =
         PerformEventAttribution(event->Event());
     std::move(callback).Run(DROP_EVENT, std::move(event),
-                            /*overscroll_params=*/nullptr, attribution,
-                            std::move(metrics));
+                            /*overscroll_params=*/nullptr, attribution);
   }
 
   // We do not call `SetNeedsAnimateInput` here, as it is set when this event
@@ -701,8 +687,7 @@ void InputHandlerProxy::InjectScrollbarGestureScroll(
     const gfx::PointF& position_in_widget,
     const cc::InputHandlerPointerResult& pointer_result,
     const ui::LatencyInfo& latency_info,
-    const base::TimeTicks original_timestamp,
-    const cc::EventMetrics* original_metrics) {
+    const base::TimeTicks original_timestamp) {
   gfx::Vector2dF scroll_delta = pointer_result.scroll_delta;
 
   std::unique_ptr<WebGestureEvent> synthetic_gesture_event =
@@ -734,7 +719,6 @@ void InputHandlerProxy::InjectScrollbarGestureScroll(
   DCHECK(!scrollbar_latency_info.FindLatency(
       ui::INPUT_EVENT_LATENCY_RENDERING_SCHEDULED_IMPL_COMPONENT, nullptr));
 
-  std::unique_ptr<cc::EventMetrics> metrics;
   if (type == WebInputEvent::Type::kGestureScrollUpdate) {
     // For injected GSUs, add a scroll update component to the latency info
     // so that it is properly classified as a scroll. If the last injected
@@ -745,23 +729,6 @@ void InputHandlerProxy::InjectScrollbarGestureScroll(
             ? ui::INPUT_EVENT_LATENCY_FIRST_SCROLL_UPDATE_ORIGINAL_COMPONENT
             : ui::INPUT_EVENT_LATENCY_SCROLL_UPDATE_ORIGINAL_COMPONENT,
         original_timestamp);
-    metrics = cc::ScrollUpdateEventMetrics::CreateFromExisting(
-        synthetic_gesture_event->GetTypeAsUiEventType(),
-        synthetic_gesture_event->GetScrollInputType(),
-        /*is_inertial=*/false,
-        last_injected_gesture_was_begin_
-            ? cc::ScrollUpdateEventMetrics::ScrollUpdateType::kStarted
-            : cc::ScrollUpdateEventMetrics::ScrollUpdateType::kContinued,
-        synthetic_gesture_event->data.scroll_update.delta_y,
-        cc::EventMetrics::DispatchStage::kArrivedInRendererCompositor,
-        original_metrics);
-  } else {
-    metrics = cc::ScrollEventMetrics::CreateFromExisting(
-        synthetic_gesture_event->GetTypeAsUiEventType(),
-        synthetic_gesture_event->GetScrollInputType(),
-        /*is_inertial=*/false,
-        cc::EventMetrics::DispatchStage::kArrivedInRendererCompositor,
-        original_metrics);
   }
 
   last_injected_gesture_was_begin_ =
@@ -770,7 +737,7 @@ void InputHandlerProxy::InjectScrollbarGestureScroll(
   auto gesture_event_with_callback_update = std::make_unique<EventWithCallback>(
       std::make_unique<WebCoalescedInputEvent>(
           std::move(synthetic_gesture_event), scrollbar_latency_info),
-      base::DoNothing(), std::move(metrics));
+      base::DoNothing());
 
   bool needs_animate_input = compositor_event_queue_->empty();
   compositor_event_queue_->Queue(std::move(gesture_event_with_callback_update));
@@ -792,31 +759,6 @@ InputHandlerProxy::EventDisposition
 InputHandlerProxy::RouteToTypeSpecificHandler(
     EventWithCallback* event_with_callback) {
   DCHECK(input_handler_);
-
-  cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback;
-  if (event_with_callback->metrics()) {
-    event_with_callback->WillStartProcessingForMetrics();
-    if (cc::ScrollEventMetrics* scroll =
-            event_with_callback->metrics()->AsScroll()) {
-      scroll->set_dispatch_args(
-          cc::ScrollUpdateEventMetrics::DispatchBeginFrameArgs::From(
-              current_begin_frame_args_));
-    }
-    done_callback = base::BindOnce(
-        [](EventWithCallback* event, bool handled) {
-          event->DidCompleteProcessingForMetrics();
-          bool keep_metrics =
-              handled ||
-              cc::EventMetrics::ShouldKeepEvenWithoutCausingFrameUpdate(
-                  event->metrics()->type());
-          std::unique_ptr<cc::EventMetrics> result =
-              keep_metrics ? event->TakeMetrics() : nullptr;
-          return result;
-        },
-        event_with_callback);
-  }
-  auto scoped_event_monitor =
-      input_handler_->GetScopedEventMetricsMonitor(std::move(done_callback));
 
   const WebInputEvent& event = event_with_callback->event();
   if (event.IsGestureScroll() &&
@@ -841,7 +783,6 @@ InputHandlerProxy::RouteToTypeSpecificHandler(
     case WebInputEvent::Type::kGestureScrollUpdate:
       return HandleGestureScrollUpdate(
           static_cast<const WebGestureEvent&>(event),
-          event_with_callback->metrics(),
           event_with_callback->latency_info().trace_id());
 
     case WebInputEvent::Type::kGestureScrollEnd:
@@ -1213,7 +1154,6 @@ InputHandlerProxy::EventDisposition InputHandlerProxy::HandleGestureScrollBegin(
 InputHandlerProxy::EventDisposition
 InputHandlerProxy::HandleGestureScrollUpdate(
     const WebGestureEvent& gesture_event,
-    cc::EventMetrics* metrics,
     int64_t trace_id) {
   TRACE_EVENT("input", "InputHandlerProxy::HandleGestureScrollUpdate",
               "trace_id", trace_id, "dx",
@@ -1290,9 +1230,6 @@ InputHandlerProxy::HandleGestureScrollUpdate(
         gesture_event, scroll_result,
         input_handler_->LatchedScrollerElementId());
   }
-
-  if (metrics && scroll_result.needs_main_thread_repaint)
-    metrics->set_requires_main_thread_update();
 
   return scroll_result.did_scroll ? DID_HANDLE : DROP_EVENT;
 }
@@ -1897,10 +1834,10 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerDown(
   const cc::InputHandlerPointerResult pointer_result =
       input_handler_->MouseDown(
           position, HasScrollbarJumpKeyModifier(event_with_callback->event()));
-  InjectScrollbarGestureScroll(
-      WebInputEvent::Type::kGestureScrollBegin, position, pointer_result,
-      event_with_callback->latency_info(),
-      event_with_callback->event().TimeStamp(), event_with_callback->metrics());
+  InjectScrollbarGestureScroll(WebInputEvent::Type::kGestureScrollBegin,
+                               position, pointer_result,
+                               event_with_callback->latency_info(),
+                               event_with_callback->event().TimeStamp());
 
   // Don't need to inject GSU if the scroll offset is zero (this can be the case
   // where mouse down occurs on the thumb).
@@ -1908,8 +1845,7 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerDown(
     InjectScrollbarGestureScroll(WebInputEvent::Type::kGestureScrollUpdate,
                                  position, pointer_result,
                                  event_with_callback->latency_info(),
-                                 event_with_callback->event().TimeStamp(),
-                                 event_with_callback->metrics());
+                                 event_with_callback->event().TimeStamp());
   }
 
   if (event_with_callback) {
@@ -1934,8 +1870,7 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerMove(
       InjectScrollbarGestureScroll(WebInputEvent::Type::kGestureScrollEnd,
                                    position, mouseup_result,
                                    event_with_callback->latency_info(),
-                                   event_with_callback->event().TimeStamp(),
-                                   event_with_callback->metrics());
+                                   event_with_callback->event().TimeStamp());
     }
   }
 
@@ -1948,8 +1883,7 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerMove(
       InjectScrollbarGestureScroll(WebInputEvent::Type::kGestureScrollUpdate,
                                    position, pointer_result,
                                    event_with_callback->latency_info(),
-                                   event_with_callback->event().TimeStamp(),
-                                   event_with_callback->metrics());
+                                   event_with_callback->event().TimeStamp());
     }
     if (event_with_callback) {
       event_with_callback->SetScrollbarManipulationHandledOnCompositorThread();
@@ -1968,8 +1902,7 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerUp(
     InjectScrollbarGestureScroll(WebInputEvent::Type::kGestureScrollEnd,
                                  position, pointer_result,
                                  event_with_callback->latency_info(),
-                                 event_with_callback->event().TimeStamp(),
-                                 event_with_callback->metrics());
+                                 event_with_callback->event().TimeStamp());
     if (event_with_callback) {
       event_with_callback->SetScrollbarManipulationHandledOnCompositorThread();
     }

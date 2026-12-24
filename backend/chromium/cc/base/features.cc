@@ -56,40 +56,4 @@ BASE_FEATURE(kSlimDirectReceiverIpc, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kOverscrollEffectOnNonRootScrollers,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kScrollJankV4Metric, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(double,
-                   kScrollJankV4MetricStabilityCorrection,
-                   &kScrollJankV4Metric,
-                   "stability_correction",
-                   0.05);
-
-BASE_FEATURE_PARAM(double,
-                   kScrollJankV4MetricDiscountFactor,
-                   &kScrollJankV4Metric,
-                   "discount_factor",
-                   0.01);
-
-BASE_FEATURE_PARAM(double,
-                   kScrollJankV4MetricFastScrollContinuityThreshold,
-                   &kScrollJankV4Metric,
-                   "fast_scroll_continuity_threshold_pixels",
-                   3.0);
-
-BASE_FEATURE_PARAM(double,
-                   kScrollJankV4MetricFlingContinuityThreshold,
-                   &kScrollJankV4Metric,
-                   "fling_continuity_threshold_pixels",
-                   0.2);
-
-BASE_FEATURE(kHandleNonDamagingInputsInScrollJankV4Metric,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-constexpr const char kEmitForAllScrolls[] = "emit_for_all_scrolls";
-constexpr const char kEmitForDamagingScrolls[] = "emit_for_damaging_scrolls";
-const base::FeatureParam<std::string> kHistogramEmissionPolicy(
-    &kHandleNonDamagingInputsInScrollJankV4Metric,
-    "histogram_emission_policy",
-    kEmitForDamagingScrolls);
-
 }  // namespace features

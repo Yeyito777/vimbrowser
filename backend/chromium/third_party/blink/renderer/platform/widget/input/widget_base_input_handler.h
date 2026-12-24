@@ -22,7 +22,6 @@
 
 namespace cc {
 struct ElementId;
-class EventMetrics;
 }  // namespace cc
 
 namespace ui {
@@ -55,11 +54,9 @@ class PLATFORM_EXPORT WidgetBaseInputHandler {
       std::unique_ptr<InputHandlerProxy::DidOverscrollParams>,
       std::optional<WebTouchAction>)>;
 
-  // Handle input events from the input event provider. `metrics` contains
-  // information used in reporting latency metrics in case the event causes
-  // any updates. `callback` will be called when the event is handled.
+  // Handle input events from the input event provider. `callback` will be
+  // called when the event is handled.
   void HandleInputEvent(const blink::WebCoalescedInputEvent& coalesced_event,
-                        std::unique_ptr<cc::EventMetrics> metrics,
                         HandledEventCallback callback);
 
   void InjectScrollbarGestureScroll(const gfx::Vector2dF& delta,
@@ -93,15 +90,13 @@ class PLATFORM_EXPORT WidgetBaseInputHandler {
       const WebCoalescedInputEvent& coalesced_event);
 
   // Creates and handles scroll gestures based on parameters from
-  // `injected_scroll_params`. `input_event`, `original_latency_info`, and
-  // `original_metrics` are the original event causing gesture scrolls, its
-  // latency info, and its metrics, respectively, used in generating new
-  // gestures along with their latency info and metrics.
+  // `injected_scroll_params`. `input_event` and `original_latency_info` are the
+  // original event causing gesture scrolls and its latency info, used in
+  // generating new gestures along with their latency info.
   void HandleInjectedScrollGestures(
       Vector<InjectScrollGestureParams> injected_scroll_params,
       const WebInputEvent& input_event,
-      const ui::LatencyInfo& original_latency_info,
-      const cc::EventMetrics* original_metrics);
+      const ui::LatencyInfo& original_latency_info);
 
   raw_ptr<WidgetBase> widget_;
 

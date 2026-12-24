@@ -506,8 +506,7 @@ void WebPagePopupImpl::SetHandlingInputEvent(bool handling) {
 
 void WebPagePopupImpl::ProcessInputEventSynchronouslyForTesting(
     const WebCoalescedInputEvent& event) {
-  widget_base_->input_handler().HandleInputEvent(event, nullptr,
-                                                 base::DoNothing());
+  widget_base_->input_handler().HandleInputEvent(event, base::DoNothing());
 }
 
 void WebPagePopupImpl::DispatchNonBlockingEventForTesting(

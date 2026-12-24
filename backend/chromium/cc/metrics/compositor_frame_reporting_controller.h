@@ -6,7 +6,6 @@
 #define CC_METRICS_COMPOSITOR_FRAME_REPORTING_CONTROLLER_H_
 
 #include <array>
-#include <map>
 #include <memory>
 #include <vector>
 
@@ -16,12 +15,8 @@
 #include "base/time/time.h"
 #include "cc/cc_export.h"
 #include "cc/metrics/compositor_frame_reporter.h"
-#include "cc/metrics/event_metrics.h"
-#include "cc/metrics/frame_sequence_metrics.h"
-#include "cc/metrics/frame_sorter.h"
-#include "cc/metrics/predictor_jank_tracker.h"
-#include "cc/metrics/scroll_jank_dropped_frame_tracker.h"
-#include "cc/metrics/scroll_jank_v4_processor.h"
+#include "cc/metrics/frame_info.h"
+#include "cc/metrics/frame_sequence_tracker_collection.h"
 
 namespace viz {
 class FrameTimingDetails;
@@ -29,14 +24,13 @@ class FrameTimingDetails;
 
 namespace cc {
 struct BeginMainFrameMetrics;
-struct FrameInfo;
+class FrameSorter;
+struct SubmitInfo;
 
 // This is used for managing simultaneous CompositorFrameReporter instances
 // in the case that the compositor has high latency. Calling one of the
 // event functions will begin recording the time of the corresponding
-// phase and trace it. If the frame is eventually submitted, then the
-// recorded times of each phase will be reported in UMA.
-// See CompositorFrameReporter.
+// phase and trace it. See CompositorFrameReporter.
 class CC_EXPORT CompositorFrameReportingController {
  public:
   // Used as indices for accessing CompositorFrameReporters.
@@ -49,8 +43,11 @@ class CC_EXPORT CompositorFrameReportingController {
     kNumPipelineStages
   };
 
-  CompositorFrameReportingController(bool should_report_histograms,
-                                     int layer_tree_host_id);
+  // `frame_sorter` and `frame_sequence_trackers` must outlive this.
+  CompositorFrameReportingController(
+      int layer_tree_host_id,
+      FrameSorter* frame_sorter,
+      const FrameSequenceTrackerCollection* frame_sequence_trackers);
   virtual ~CompositorFrameReportingController();
 
   CompositorFrameReportingController(
@@ -59,8 +56,7 @@ class CC_EXPORT CompositorFrameReportingController {
       const CompositorFrameReportingController&) = delete;
 
   // Events to signal Beginning/Ending of phases.
-  virtual void WillBeginImplFrame(const viz::BeginFrameArgs& args,
-                                  bool will_throttle_main);
+  virtual void WillBeginImplFrame(const viz::BeginFrameArgs& args);
   virtual void WillBeginMainFrame(const viz::BeginFrameArgs& args);
   virtual void BeginMainFrameAborted(const viz::BeginFrameId& id,
                                      CommitEarlyOutReason reason);
@@ -70,13 +66,12 @@ class CC_EXPORT CompositorFrameReportingController {
   virtual void WillActivate();
   virtual void DidActivate();
   virtual void DidSubmitCompositorFrame(
-      SubmitInfo& submit_info,
+      const SubmitInfo& submit_info,
       const viz::BeginFrameId& current_frame_id,
       const viz::BeginFrameId& last_activated_frame_id);
   virtual void DidNotProduceFrame(const viz::BeginFrameId& id,
                                   FrameSkippedReason skip_reason);
-  virtual void OnFinishImplFrame(const viz::BeginFrameId& id,
-                                 bool waiting_for_main);
+  virtual void OnFinishImplFrame(const viz::BeginFrameId& id);
   virtual void DidPresentCompositorFrame(
       uint32_t frame_token,
       const viz::FrameTimingDetails& details);
@@ -96,38 +91,11 @@ class CC_EXPORT CompositorFrameReportingController {
     return reporters_;
   }
 
-  void SetFrameSorter(FrameSorter* frame_sorter) {
-    global_trackers_.frame_sorter = frame_sorter;
-  }
-
-  void SetFrameSequenceTrackerCollection(
-      FrameSequenceTrackerCollection* frame_sequence_trackers) {
-    if (global_trackers_.frame_sorter) {
-      global_trackers_.frame_sorter->AddObserver(frame_sequence_trackers);
-    }
-    global_trackers_.frame_sequence_trackers = frame_sequence_trackers;
-  }
-
-  void ClearFrameSequenceTrackerCollection() {
-    if (global_trackers_.frame_sorter &&
-        global_trackers_.frame_sequence_trackers) {
-      global_trackers_.frame_sorter->RemoveObserver(
-          global_trackers_.frame_sequence_trackers);
-    }
-    global_trackers_.frame_sequence_trackers = nullptr;
-  }
-
   void BeginMainFrameStarted(base::TimeTicks begin_main_frame_start_time) {
     begin_main_frame_start_time_ = begin_main_frame_start_time;
   }
 
-  void SetNeedsRasterPropertiesAnimated(bool needs_raster_properties_animated) {
-    needs_raster_properties_animated_ = needs_raster_properties_animated;
-  }
-
   bool HasReporterAt(PipelineStage stage) const;
-
-  void SetVisible(bool visible);
 
  protected:
   struct SubmittedCompositorFrame {
@@ -150,6 +118,12 @@ class CC_EXPORT CompositorFrameReportingController {
   using SmoothEffectDrivingThread =
       CompositorFrameReporter::SmoothEffectDrivingThread;
 
+  std::unique_ptr<CompositorFrameReporter> CreateReporter(
+      const ActiveTrackers& active_trackers,
+      const viz::BeginFrameArgs& args,
+      SmoothThread smooth_thread,
+      SmoothEffectDrivingThread scrolling_thread) const;
+
   void AdvanceReporterStage(PipelineStage start, PipelineStage target);
   bool CanSubmitImplFrame(const viz::BeginFrameId& id) const;
   bool CanSubmitMainFrame(const viz::BeginFrameId& id) const;
@@ -168,12 +142,6 @@ class CC_EXPORT CompositorFrameReportingController {
   // instances should still be created for these frames. The following
   // functions accomplish this.
   void ProcessSkippedFramesIfNecessary(const viz::BeginFrameArgs& args);
-  void MaybePassEventMetricsFromDroppedFrames(
-      CompositorFrameReporter& reporter,
-      uint32_t frame_token,
-      bool next_reporter_from_same_frame);
-  void StoreEventMetricsFromDroppedFrames(CompositorFrameReporter& reporter,
-                                          uint32_t frame_token);
   void CreateReportersForDroppedFrames(const viz::BeginFrameArgs& old_args,
                                        const viz::BeginFrameArgs& new_args);
 
@@ -182,22 +150,15 @@ class CC_EXPORT CompositorFrameReportingController {
   void SetPartialUpdateDeciderWhenWaitingOnMain(
       std::unique_ptr<CompositorFrameReporter>& reporter);
 
-  const bool should_report_histograms_;
   const int layer_tree_host_id_;
 
   viz::BeginFrameId last_submitted_frame_id_;
 
   bool next_activate_has_invalidation_ = false;
 
-  // Must outlive `reporters_` and `submitted_compositor_frames_` (which also
-  // have reporters), since destroying the reporters can flush frames to
-  // `global_trackers_`.
-  GlobalMetricsTrackers global_trackers_;
-
-  std::unique_ptr<PredictorJankTracker> predictor_jank_tracker_;
-  std::unique_ptr<ScrollJankDroppedFrameTracker>
-      scroll_jank_dropped_frame_tracker_;
-  std::unique_ptr<ScrollJankV4Processor> scroll_jank_v4_processor_;
+  // The reporters add their frame to `frame_sorter_` when they're destroyed.
+  const raw_ptr<FrameSorter> frame_sorter_;
+  const raw_ptr<const FrameSequenceTrackerCollection> frame_sequence_trackers_;
 
   std::array<std::unique_ptr<CompositorFrameReporter>,
              PipelineStage::kNumPipelineStages>
@@ -224,24 +185,6 @@ class CC_EXPORT CompositorFrameReportingController {
   raw_ptr<const base::TickClock> tick_clock_ =
       base::DefaultTickClock::GetInstance();
 
-  // When a frame with events metrics fails to be presented, its events metrics
-  // will be added to this map. The first following presented frame will get
-  // these metrics and report them. The key of map is submission frame token.
-  // Frame token is chosen over BeginFrameId as key due to the fact that frames
-  // can drop while a long running main still eventually presents, in which
-  // cases its more appropriate to check against frame_token instead of
-  // BeginFrameId.
-  std::map<uint32_t, EventMetricsSet> events_metrics_from_dropped_frames_;
-
-  // Reporting controller needs to track transition of the page from invisible
-  // to visible in order to discard EventsMetrics impacted by duration of page
-  // being invisible
-  bool visible_ = true;
-  bool waiting_for_did_present_after_visible_ = false;
-
-  // Indicates whether or not we expect the next frame to contain an animation
-  // which requires impl invalidation.
-  bool needs_raster_properties_animated_ = false;
 };
 
 }  // namespace cc

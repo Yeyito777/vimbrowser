@@ -91,8 +91,7 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
                                  const ThreadUnsafeCommitState* unsafe_state,
                                  base::TimeTicks main_thread_start_time,
                                  bool scroll_and_viewport_changes_synced,
-                                 CommitTimestamps* commit_timestamps,
-                                 bool commit_timeout = false);
+                                 CommitTimestamps* commit_timestamps);
   void QueueImageDecodeOnImpl(int request_id,
                               std::unique_ptr<DrawImage> image,
                               bool speculative);
@@ -167,7 +166,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
       const viz::BeginFrameArgs& last_activated_args) override;
   void DidNotProduceFrame(const viz::BeginFrameAck& ack,
                           FrameSkippedReason reason) override;
-  void WillNotReceiveBeginFrame() override;
   void ScheduledActionSendBeginMainFrame(
       const viz::BeginFrameArgs& args) override;
   DrawResult ScheduledActionDrawIfPossible() override;

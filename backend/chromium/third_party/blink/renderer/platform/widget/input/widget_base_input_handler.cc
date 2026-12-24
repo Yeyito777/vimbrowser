@@ -15,7 +15,6 @@
 #include "base/time/time.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/paint/element_id.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
 #include "cc/trees/layer_tree_host.h"
@@ -290,7 +289,6 @@ WebInputEventResult WidgetBaseInputHandler::HandleTouchEvent(
 
 void WidgetBaseInputHandler::HandleInputEvent(
     const WebCoalescedInputEvent& coalesced_event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     HandledEventCallback callback) {
   const WebInputEvent& input_event = coalesced_event.Event();
 
@@ -322,28 +320,6 @@ void WidgetBaseInputHandler::HandleInputEvent(
       ui::LatencyComponentType::INPUT_EVENT_LATENCY_RENDERER_MAIN_COMPONENT);
   cc::LatencyInfoSwapPromiseMonitor latency_info_swap_promise_monitor(
       &swap_latency_info, widget_->LayerTreeHost()->GetSwapPromiseManager());
-  std::unique_ptr<cc::EventMetrics> cloned_metrics;
-  cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback;
-  if (metrics) {
-    // Create a clone of `metrics` before moving it to the following callback.
-    // This would later be useful in creating `cc::EventMetrics` objects for
-    // injected scroll events.
-    cloned_metrics = metrics->Clone();
-    metrics->SetDispatchStageTimestamp(
-        cc::EventMetrics::DispatchStage::kRendererMainStarted);
-    done_callback = base::BindOnce(
-        [](std::unique_ptr<cc::EventMetrics> metrics, bool handled) {
-          metrics->SetDispatchStageTimestamp(
-              cc::EventMetrics::DispatchStage::kRendererMainFinished);
-          std::unique_ptr<cc::EventMetrics> result =
-              handled ? std::move(metrics) : nullptr;
-          return result;
-        },
-        std::move(metrics));
-  }
-  auto event_metrics_monitor =
-      widget_->LayerTreeHost()->GetScopedEventMetricsMonitor(
-          std::move(done_callback));
 
   bool prevent_default = false;
   bool show_virtual_keyboard_for_mouse = false;
@@ -430,11 +406,6 @@ void WidgetBaseInputHandler::HandleInputEvent(
     }
   }
 
-  // Handling |input_event| is finished and further down, we might start
-  // handling injected scroll events. So, stop monitoring EventMetrics for
-  // |input_event| to avoid nested monitors.
-  event_metrics_monitor = nullptr;
-
   LogAllPassiveEventListenersUma(input_event, processed);
 
   // If this RawKeyDown event corresponds to a browser keyboard shortcut and
@@ -453,7 +424,7 @@ void WidgetBaseInputHandler::HandleInputEvent(
   if (handling_state.injected_scroll_params().size()) {
     HandleInjectedScrollGestures(
         std::move(handling_state.injected_scroll_params()), input_event,
-        coalesced_event.latency_info(), cloned_metrics.get());
+        coalesced_event.latency_info());
   }
 
   // Send gesture scroll events and their dispositions to the compositor thread,
@@ -557,8 +528,7 @@ void WidgetBaseInputHandler::InjectScrollbarGestureScroll(
 void WidgetBaseInputHandler::HandleInjectedScrollGestures(
     Vector<InjectScrollGestureParams> injected_scroll_params,
     const WebInputEvent& input_event,
-    const ui::LatencyInfo& original_latency_info,
-    const cc::EventMetrics* original_metrics) {
+    const ui::LatencyInfo& original_latency_info) {
   DCHECK(injected_scroll_params.size());
 
   base::TimeTicks original_timestamp;
@@ -585,7 +555,6 @@ void WidgetBaseInputHandler::HandleInjectedScrollGestures(
             params.type, input_event.TimeStamp(), position, params.scroll_delta,
             params.granularity);
 
-    std::unique_ptr<cc::EventMetrics> metrics;
     if (params.type == WebInputEvent::Type::kGestureScrollUpdate) {
       if (input_event.GetType() != WebInputEvent::Type::kGestureScrollUpdate) {
         scrollbar_latency_info.AddLatencyNumberWithTimestamp(
@@ -606,21 +575,6 @@ void WidgetBaseInputHandler::HandleInjectedScrollGestures(
                 ui::INPUT_EVENT_LATENCY_SCROLL_UPDATE_ORIGINAL_COMPONENT,
                 nullptr));
       }
-      metrics = cc::ScrollUpdateEventMetrics::CreateFromExisting(
-          gesture_event->GetTypeAsUiEventType(),
-          ui::ScrollInputType::kScrollbar, /*is_inertial=*/false,
-          last_injected_gesture_was_begin_
-              ? cc::ScrollUpdateEventMetrics::ScrollUpdateType::kStarted
-              : cc::ScrollUpdateEventMetrics::ScrollUpdateType::kContinued,
-          params.scroll_delta.y(),
-          cc::EventMetrics::DispatchStage::kRendererCompositorFinished,
-          original_metrics);
-    } else {
-      metrics = cc::ScrollEventMetrics::CreateFromExisting(
-          gesture_event->GetTypeAsUiEventType(),
-          ui::ScrollInputType::kScrollbar, /*is_inertial=*/false,
-          cc::EventMetrics::DispatchStage::kRendererCompositorFinished,
-          original_metrics);
     }
 
     if (params.type == WebInputEvent::Type::kGestureScrollBegin) {
@@ -635,27 +589,6 @@ void WidgetBaseInputHandler::HandleInjectedScrollGestures(
       cc::LatencyInfoSwapPromiseMonitor latency_info_swap_promise_monitor(
           &scrollbar_latency_info,
           widget_->LayerTreeHost()->GetSwapPromiseManager());
-      cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback;
-      if (metrics) {
-        metrics->SetDispatchStageTimestamp(
-            cc::EventMetrics::DispatchStage::kRendererMainStarted);
-        // Since we don't need `metrics` for this event beyond this point (i.e.
-        // we don't intend to add further breakdowns to the metrics while
-        // processing the event, at least for now), it is safe to move the
-        // metrics object to the callback.
-        done_callback = base::BindOnce(
-            [](std::unique_ptr<cc::EventMetrics> metrics, bool handled) {
-              metrics->SetDispatchStageTimestamp(
-                  cc::EventMetrics::DispatchStage::kRendererMainFinished);
-              std::unique_ptr<cc::EventMetrics> result =
-                  handled ? std::move(metrics) : nullptr;
-              return result;
-            },
-            std::move(metrics));
-      }
-      auto event_metrics_monitor =
-          widget_->LayerTreeHost()->GetScopedEventMetricsMonitor(
-              std::move(done_callback));
       widget_->client()->HandleInputEvent(
           WebCoalescedInputEvent(*gesture_event, scrollbar_latency_info));
     }

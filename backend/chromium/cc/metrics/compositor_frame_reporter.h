@@ -6,66 +6,36 @@
 #define CC_METRICS_COMPOSITOR_FRAME_REPORTER_H_
 
 #include <array>
-#include <bitset>
 #include <deque>
 #include <memory>
 #include <optional>
 #include <queue>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
+#include "base/memory/weak_ptr.h"
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
 #include "cc/base/devtools_instrumentation.h"
 #include "cc/cc_export.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/metrics/frame_info.h"
-#include "cc/metrics/frame_sequence_metrics.h"
 #include "cc/metrics/frame_sequence_tracker_collection.h"
-#include "cc/metrics/predictor_jank_tracker.h"
-#include "cc/metrics/scroll_jank_dropped_frame_tracker.h"
-#include "cc/metrics/scroll_jank_v4_processor.h"
 #include "cc/scheduler/scheduler.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_timing_details.h"
 
-namespace viz {
-class FrameTimingDetails;
-}
-
 namespace cc {
 class FrameSorter;
 
-struct GlobalMetricsTrackers {
-  // RAW_PTR_EXCLUSION: Renderer performance: visible in sampling profiler
-  // stacks.
-  RAW_PTR_EXCLUSION FrameSequenceTrackerCollection* frame_sequence_trackers =
-      nullptr;
-  RAW_PTR_EXCLUSION PredictorJankTracker* predictor_jank_tracker = nullptr;
-  RAW_PTR_EXCLUSION ScrollJankDroppedFrameTracker*
-      scroll_jank_dropped_frame_tracker = nullptr;
-  RAW_PTR_EXCLUSION ScrollJankV4Processor* scroll_jank_v4_processor = nullptr;
-  RAW_PTR_EXCLUSION FrameSorter* frame_sorter = nullptr;
-};
-
-// This is used for tracing and reporting the duration of pipeline stages within
-// a single frame.
+// Records the pipeline stages of a single frame.
 //
-// For each stage in the frame pipeline, calling StartStage will start tracing
-// that stage (and end any currently running stages).
-//
-// If the tracked frame is presented (i.e. the frame termination status is
-// kPresentedFrame), then the duration of each stage along with the total
-// latency will be reported to UMA. If the tracked frame is not presented (i.e.
-// the frame termination status is kDidNotPresentFrame or
-// kReplacedByNewReporter), then the duration is reported under
-// CompositorLatency.DroppedFrame.*.
-// The format of each stage reported to UMA is
-// "CompositorLatency.[DroppedFrame.][Interaction_name.].<StageName>".
+// For each stage in the frame pipeline, calling StartStage will start that
+// stage (and end any currently running stage). When the reporter is destroyed,
+// it reports the frame as a "PipelineReporter" trace event, tells DevTools if
+// the frame was dropped, and adds its final state to the `FrameSorter`.
 class CC_EXPORT CompositorFrameReporter {
  public:
   enum class FrameTerminationStatus {
@@ -89,16 +59,6 @@ class CC_EXPORT CompositorFrameReporter {
     kUnknown
   };
 
-  // These values are used for indexing the UMA histograms.
-  enum class FrameReportType {
-    kNonDroppedFrame = 0,
-    kMissedDeadlineFrame = 1,
-    kDroppedFrame = 2,
-    kCompositorOnlyFrame = 3,
-    kMaxValue = kCompositorOnlyFrame
-  };
-
-  // These values are used for indexing the UMA histograms.
   enum class StageType {
     kBeginImplFrameToSendBeginMainFrame = 0,
     kSendBeginMainFrameToCommit = 1,
@@ -107,8 +67,6 @@ class CC_EXPORT CompositorFrameReporter {
     kActivation = 4,
     kEndActivateToSubmitCompositorFrame = 5,
     kSubmitCompositorFrameToPresentationCompositorFrame = 6,
-    kTotalLatency = 7,
-    kStageTypeCount
   };
 
   // Note that the values of `VizBreakdown` enum should be defined in order,
@@ -116,8 +74,6 @@ class CC_EXPORT CompositorFrameReporter {
   // earlier in `VizBreakdown`) for traces to record them correctly. The only
   // exception is `kSwapStartToSwapEnd` and its breakdowns as we either record
   // the former or the latter in a trace, but not both.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
   enum class VizBreakdown {
     kSubmitToReceiveCompositorFrame = 0,
     kReceivedCompositorFrameToStartDraw = 1,
@@ -132,8 +88,7 @@ class CC_EXPORT CompositorFrameReporter {
     kLatchToSwapEnd = 7,
 
     kSwapEndToPresentationCompositorFrame = 8,
-    kBreakdownCount,
-    kMaxValue = kBreakdownCount
+    kBreakdownCount
   };
 
   enum class BlinkBreakdown {
@@ -150,9 +105,6 @@ class CC_EXPORT CompositorFrameReporter {
     kBeginMainSentToStarted = 10,
     kBreakdownCount
   };
-
-  // To distinguish between impl and main reporter
-  enum class ReporterType { kImpl = 0, kMain = 1 };
 
   struct CC_EXPORT StageData {
     StageType stage_type;
@@ -214,8 +166,7 @@ class CC_EXPORT CompositorFrameReporter {
    public:
     class Iterator {
      public:
-      Iterator(const ProcessedVizBreakdown* owner,
-               bool skip_swap_start_to_swap_end);
+      explicit Iterator(const ProcessedVizBreakdown* owner);
       ~Iterator();
 
       bool IsValid() const;
@@ -223,7 +174,6 @@ class CC_EXPORT CompositorFrameReporter {
       VizBreakdown GetBreakdown() const;
       base::TimeTicks GetStartTime() const;
       base::TimeTicks GetEndTime() const;
-      base::TimeDelta GetDuration() const;
 
      private:
       bool HasValue() const;
@@ -232,7 +182,6 @@ class CC_EXPORT CompositorFrameReporter {
       // RAW_PTR_EXCLUSION: Renderer performance: visible in sampling profiler
       // stacks.
       RAW_PTR_EXCLUSION const ProcessedVizBreakdown* owner_;
-      const bool skip_swap_start_to_swap_end_;
 
       size_t index_ = 0;
     };
@@ -244,13 +193,9 @@ class CC_EXPORT CompositorFrameReporter {
     ProcessedVizBreakdown(const ProcessedVizBreakdown&) = delete;
     ProcessedVizBreakdown& operator=(const ProcessedVizBreakdown&) = delete;
 
-    // Returns a new iterator for the Viz breakdowns. If buffer ready breakdowns
-    // are available, `skip_swap_start_to_swap_end_if_breakdown_available` can
-    // be used to skip `kSwapStartToSwapEnd` breakdown.
-    Iterator CreateIterator(
-        bool skip_swap_start_to_swap_end_if_breakdown_available) const;
-
-    base::TimeTicks swap_start() const { return swap_start_; }
+    // Returns a new iterator for the Viz breakdowns. It skips
+    // `kSwapStartToSwapEnd` if buffer ready breakdowns are available.
+    Iterator CreateIterator() const;
 
    private:
     std::array<std::optional<std::pair<base::TimeTicks, base::TimeTicks>>,
@@ -258,32 +203,24 @@ class CC_EXPORT CompositorFrameReporter {
         list_;
 
     bool buffer_ready_available_ = false;
-    base::TimeTicks swap_start_;
   };
 
   CompositorFrameReporter(const ActiveTrackers& active_trackers,
                           const viz::BeginFrameArgs& args,
-                          bool should_report_histograms,
                           SmoothThread smooth_thread,
                           FrameInfo::SmoothEffectDrivingThread scrolling_thread,
                           int layer_tree_host_id,
-                          const GlobalMetricsTrackers& trackers);
+                          FrameSorter* frame_sorter);
   ~CompositorFrameReporter();
 
   CompositorFrameReporter(const CompositorFrameReporter& reporter) = delete;
   CompositorFrameReporter& operator=(const CompositorFrameReporter& reporter) =
       delete;
 
-  // Name for `CompositorFrameReporter::StageType`, possibly suffixed with the
-  // name of the appropriate breakdown.
-  static const char* GetStageName(
-      StageType stage_type,
-      std::optional<VizBreakdown> viz_breakdown = std::nullopt,
-      std::optional<BlinkBreakdown> blink_breakdown = std::nullopt);
+  static const char* GetStageName(StageType stage_type);
 
   // Name for the viz breakdowns which are shown in traces as substages under
-  // PipelineReporter -> SubmitCompositorFrameToPresentationCompositorFrame or
-  // EventLatency -> SubmitCompositorFrameToPresentationCompositorFrame.
+  // PipelineReporter -> SubmitCompositorFrameToPresentationCompositorFrame.
   static const char* GetVizBreakdownName(VizBreakdown breakdown);
 
   // Creates and returns a clone of the reporter, only if it is currently in the
@@ -293,8 +230,6 @@ class CC_EXPORT CompositorFrameReporter {
   // or complete updates.
   std::unique_ptr<CompositorFrameReporter> CopyReporterAtBeginImplStage();
 
-  // Note that the started stage may be reported to UMA. If the histogram is
-  // intended to be reported then the histograms.xml file must be updated too.
   void StartStage(StageType stage_type, base::TimeTicks start_time);
   void TerminateFrame(FrameTerminationStatus termination_status,
                       base::TimeTicks termination_time);
@@ -302,22 +237,13 @@ class CC_EXPORT CompositorFrameReporter {
                          base::TimeTicks begin_main_start);
   void SetVizBreakdown(const viz::FrameTimingDetails& viz_breakdown);
 
-  void AddEventsMetrics(EventMetrics::List events_metrics);
-
-  // Erase and return all EventMetrics objects from our list.
-  EventMetrics::List TakeEventsMetrics();
-
-  void set_normalized_invalidated_area(
-      std::optional<float> normalized_invalidated_area);
-
   size_t stage_history_size_for_testing() const {
     return stage_history_.size();
   }
 
-  void OnFinishImplFrame(base::TimeTicks timestamp, bool waiting_for_main);
+  void OnFinishImplFrame(base::TimeTicks timestamp);
   void OnAbortBeginMainFrame(base::TimeTicks timestamp);
   void OnDidNotProduceFrame(FrameSkippedReason skip_reason);
-  void EnableCompositorOnlyReporting();
   bool did_finish_impl_frame() const { return did_finish_impl_frame_; }
   base::TimeTicks impl_frame_finish_time() const {
     return impl_frame_finish_time_;
@@ -370,11 +296,6 @@ class CC_EXPORT CompositorFrameReporter {
 
   void set_is_forked(bool is_forked) { is_forked_ = is_forked; }
   void set_is_backfill(bool is_backfill) { is_backfill_ = is_backfill; }
-  void set_created_new_tree(bool new_tree) { created_new_tree_ = new_tree; }
-  void set_want_new_tree(bool want_new_tree) { want_new_tree_ = want_new_tree; }
-  void set_invalidate_raster_scroll(bool invalidate_raster_scroll) {
-    invalidate_raster_scroll_ = invalidate_raster_scroll;
-  }
 
   const viz::BeginFrameId& frame_id() const { return args_.frame_id; }
 
@@ -383,46 +304,11 @@ class CC_EXPORT CompositorFrameReporter {
   // created from this reporter using |CopyReporterAtBeginImplStage()|.
   void AdoptReporter(std::unique_ptr<CompositorFrameReporter> cloned_reporter);
 
-  // Called after the frame corresponding to this reporter was successfully
-  // presented. It doesn't get called when the frame is dropped or not submitted
-  // at all.
-  void DidSuccessfullyPresentFrame();
-
   // If this is a cloned reporter, then this returns a weak-ptr to the original
   // reporter this was cloned from (using |CopyReporterAtBeginImplStage()|).
 
   CompositorFrameReporter* partial_update_decider() const {
     return partial_update_decider_.get();
-  }
-  using FrameReportTypes =
-      std::bitset<static_cast<size_t>(FrameReportType::kMaxValue) + 1>;
-
-  ReporterType get_reporter_type() { return reporter_type_; }
-
-  void set_reporter_type_to_impl() { reporter_type_ = ReporterType::kImpl; }
-  void set_reporter_type_to_main() { reporter_type_ = ReporterType::kMain; }
-
-  std::vector<std::unique_ptr<EventMetrics>>& events_metrics_for_testing() {
-    return events_metrics_;
-  }
-
-  // Erase and return only the EventMetrics objects which depend on main thread
-  // updates (see comments on EventMetrics::requires_main_thread_update_).
-  EventMetrics::List TakeMainBlockedEventsMetrics();
-
-  bool will_throttle_main() const { return will_throttle_main_; }
-  void set_will_throttle_main(bool will_throttle_main) {
-    will_throttle_main_ = will_throttle_main;
-  }
-  bool waiting_for_main() const { return waiting_for_main_; }
-  void waiting_for_main(bool waiting_for_main) {
-    waiting_for_main_ = waiting_for_main;
-  }
-  void set_active_tree_staleness(bool active_tree_staleness) {
-    active_tree_staleness_ = active_tree_staleness;
-  }
-  void set_frame_skipped_reason_v4(std::optional<FrameSkippedReason> reason) {
-    frame_skipped_reason_v4_ = reason;
   }
 
  protected:
@@ -434,43 +320,7 @@ class CC_EXPORT CompositorFrameReporter {
   void TerminateReporter();
   void EndCurrentStage(base::TimeTicks end_time);
 
-  void ReportCompositorLatencyMetrics() const;
-  void ReportStageHistogramWithBreakdown(
-      const StageData& stage,
-      FrameSequenceTrackerType frame_sequence_tracker_type =
-          FrameSequenceTrackerType::kMaxType) const;
-  void ReportCompositorLatencyBlinkBreakdowns(
-      FrameSequenceTrackerType frame_sequence_tracker_type) const;
-  void ReportCompositorLatencyVizBreakdowns(
-      FrameSequenceTrackerType frame_sequence_tracker_type,
-      StageType stage_type) const;
-  void ReportCompositorLatencyHistogram(
-      FrameSequenceTrackerType intraction_type,
-      StageType stage_type,
-      std::optional<VizBreakdown> viz_breakdown,
-      std::optional<BlinkBreakdown> blink_breakdown,
-      base::TimeDelta time_delta) const;
-
-  void DropEventMetricsWhichDidNotCauseFrameUpdate();
-
-  void ReportEventLatencyMetrics() const;
   void ReportCompositorLatencyTraceEvents(const FrameInfo& info) const;
-  void ReportEventLatencyTraceEvents() const;
-  void ReportScrollJankMetrics();
-  void ReportScrollJankV1Metrics();
-  void ReportScrollJankV4Metrics();
-
-  void ReportPaintMetric() const;
-
-  void EnableReportType(FrameReportType report_type) {
-    report_types_.set(static_cast<size_t>(report_type));
-  }
-  bool TestReportType(FrameReportType report_type) const {
-    return report_types_.test(static_cast<size_t>(report_type));
-  }
-
-  // This method is only used for DCheck
-  base::TimeDelta SumOfStageHistory() const;
 
   // Terminating reporters in partial_update_dependents_ after a limit.
   void DiscardOldPartialUpdateReporters();
@@ -480,9 +330,6 @@ class CC_EXPORT CompositorFrameReporter {
   FrameInfo GenerateFrameInfo() const;
 
   base::WeakPtr<CompositorFrameReporter> GetWeakPtr();
-
-  // Whether UMA histograms should be reported or not.
-  const bool should_report_histograms_;
 
   const viz::BeginFrameArgs args_;
 
@@ -494,25 +341,8 @@ class CC_EXPORT CompositorFrameReporter {
   viz::FrameTimingDetails viz_breakdown_;
   base::TimeTicks viz_start_time_;
 
-  // Stage data is recorded here. On destruction these stages will be reported
-  // to UMA if the termination status is |kPresentedFrame|. Reported data will
-  // be divided based on the frame submission status.
+  // Stage data is recorded here. On destruction these stages will be traced.
   std::vector<StageData> stage_history_;
-
-  // List of metrics for events affecting this frame.
-  EventMetrics::List events_metrics_;
-
-  // Whether metrics which didn't cause a frame update have already been removed
-  // from `events_metrics_`. This should only become true at the very end of a
-  // reporter's lifetime when it's being terminated so that these metrics
-  // wouldn't affect UMA metrics like EventLatency.TotalLatency.
-  bool dropped_non_damaging_events_metrics_ = false;
-
-  // Total invalidated (repainted) area of a frame, normalized by the frame's
-  // output size.
-  std::optional<float> paint_metric_;
-
-  FrameReportTypes report_types_;
 
   base::TimeTicks frame_termination_time_;
   base::TimeTicks begin_main_frame_start_;
@@ -577,33 +407,9 @@ class CC_EXPORT CompositorFrameReporter {
   std::queue<std::unique_ptr<CompositorFrameReporter>>
       owned_partial_update_dependents_;
 
-  // Indicates whether or not an impl-side invalidation was necessary for a
-  // raster-dependent effect, and whether or not it occurred.
-  bool want_new_tree_ = false;
-  bool created_new_tree_ = false;
-
-  bool invalidate_raster_scroll_ = false;
-
-  // Main thread can be throttled separately from Compositor thread work. We
-  // can also be scheduled to not wait for the Main thread at all. We denote
-  // these as partial updates where we do not give Main a chance to respond.
-  // These frames should not be considered dropped.
-  bool will_throttle_main_ = false;
-  bool waiting_for_main_ = true;
-  // The difference of `viz::BeginFrameId.sequence_number` of the current frame
-  // and the current `active_tree`. Denotes how stale updates from the
-  // Main-thread are.
-  uint64_t active_tree_staleness_ = 0;
-  // Similar to above, we may skip the entire production of a Compositor thread
-  // if there is no damage. We need to account for Main thread itself
-  // producing no damage. Such as when a rAF is completely offscreen. We track
-  // this separately from `frame_skipped_reason_` so as to not shift the V3
-  // metrics
-  std::optional<FrameSkippedReason> frame_skipped_reason_v4_;
-
-  const GlobalMetricsTrackers global_trackers_;
-
-  ReporterType reporter_type_;
+  // RAW_PTR_EXCLUSION: Renderer performance: visible in sampling profiler
+  // stacks.
+  RAW_PTR_EXCLUSION FrameSorter* const frame_sorter_;
 
   base::WeakPtrFactory<CompositorFrameReporter> weak_factory_{this};
 };

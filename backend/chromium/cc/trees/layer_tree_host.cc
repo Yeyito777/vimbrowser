@@ -326,19 +326,6 @@ SwapPromiseManager* LayerTreeHost::GetSwapPromiseManager() {
   return &swap_promise_manager_;
 }
 
-std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-LayerTreeHost::GetScopedEventMetricsMonitor(
-    EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) {
-  DCHECK(IsMainThread());
-  return events_metrics_manager_.GetScopedMonitor(std::move(done_callback));
-}
-
-void LayerTreeHost::ClearEventsMetrics() {
-  // Take events metrics and drop them.
-  DCHECK(IsMainThread());
-  events_metrics_manager_.TakeSavedEventsMetrics();
-}
-
 const LayerTreeSettings& LayerTreeHost::GetSettings() const {
   DCHECK(IsMainThread());
   return settings_;
@@ -431,8 +418,6 @@ std::unique_ptr<CommitState> LayerTreeHost::ActivateCommitState() {
   DCHECK(pending_commit_state());
 
   // Pull state not stored directly on LayerTreeHost
-  pending_commit_state()->event_metrics =
-      events_metrics_manager_.TakeSavedEventsMetrics();
   pending_commit_state()->swap_promises =
       GetSwapPromiseManager()->TakeSwapPromises();
   pending_commit_state()->ui_resource_request_queue =
@@ -736,7 +721,6 @@ void LayerTreeHost::SetNeedsAnimate(bool urgent) {
   DCHECK(IsMainThread());
   proxy_->SetNeedsAnimate(urgent);
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::SetNeedsAnimateIfNotInsideMainFrame() {
@@ -750,14 +734,12 @@ void LayerTreeHost::SetNeedsUpdateLayers() {
   DCHECK(IsMainThread());
   proxy_->SetNeedsUpdateLayers();
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::SetNeedsCommit() {
   DCHECK(IsMainThread());
   proxy_->SetNeedsCommit();
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::OnCommitRequested() {
@@ -833,12 +815,6 @@ void LayerTreeHost::SetVisible(bool visible) {
   if (visible_ == visible)
     return;
   visible_ = visible;
-  // If the page becomes invisible, corresponding metrics will be discarded
-  // because they are invalid. The metrics will be measured when the page
-  // becomes visible again.
-  if (!visible_) {
-    ClearEventsMetrics();
-  }
   proxy_->SetVisible(visible);
 }
 

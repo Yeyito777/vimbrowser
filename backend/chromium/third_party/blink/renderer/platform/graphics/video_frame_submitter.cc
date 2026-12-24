@@ -52,16 +52,6 @@ BASE_FEATURE(kUseVideoFrameSinkBundle, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kClearVideoFrameResourcesInBackground,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Builds a cc::FrameInfo representing a video frame, which is considered
-// Compositor-only.
-cc::FrameInfo CreateFrameInfo(cc::FrameInfo::FrameFinalState final_state) {
-  cc::FrameInfo frame_info;
-  frame_info.final_state = final_state;
-  frame_info.smooth_thread = cc::FrameInfo::SmoothThread::kSmoothCompositor;
-  frame_info.main_thread_response = cc::FrameInfo::MainThreadResponse::kMissing;
-  return frame_info;
-}
-
 void RecordUmaPreSubmitBufferingDelay(bool is_media_stream,
                                       base::TimeDelta delay) {
   if (is_media_stream) {
@@ -150,9 +140,7 @@ VideoFrameSubmitter::VideoFrameSubmitter(
     : context_provider_callback_(context_provider_callback),
       resource_provider_(std::move(resource_provider)),
       roughness_reporter_(std::make_unique<cc::VideoPlaybackRoughnessReporter>(
-          std::move(roughness_reporting_callback))),
-      frame_trackers_(false) {
-  frame_sorter_.AddObserver(&frame_trackers_);
+          std::move(roughness_reporting_callback))) {
   DETACH_FROM_THREAD(thread_checker_);
 }
 
@@ -183,8 +171,6 @@ void VideoFrameSubmitter::StartRendering() {
   if (compositor_frame_sink_) {
     compositor_frame_sink_->SetNeedsBeginFrame(IsDrivingFrameUpdates());
   }
-
-  frame_trackers_.StartSequence(cc::FrameSequenceTrackerType::kVideo);
 }
 
 void VideoFrameSubmitter::StopRendering() {
@@ -193,9 +179,6 @@ void VideoFrameSubmitter::StopRendering() {
   DCHECK(video_frame_provider_);
 
   is_rendering_ = false;
-
-  frame_trackers_.StopSequence(cc::FrameSequenceTrackerType::kVideo);
-  frame_sorter_.Reset(/*reset_fcp=*/false);
 
   UpdateSubmissionState();
 }
@@ -386,54 +369,44 @@ void VideoFrameSubmitter::OnBeginFrame(
     auto pending_frame = pending_frames_.find(frame_token);
     const bool has_frame_token = pending_frame != pending_frames_.end();
 
-    auto final_state = cc::FrameInfo::FrameFinalState::kNoUpdateDesired;
-    if (!has_frame_token || !pending_frame->second.is_manual_source) {
-      if (presentation_failure) {
-        final_state = cc::FrameInfo::FrameFinalState::kDropped;
+    if (!presentation_failure &&
+        (!has_frame_token || !pending_frame->second.is_manual_source)) {
+      // We assume that presentation feedback is reliable if
+      // 1. (kHWCompletion) OS told us that the frame was shown at that time
+      //  or
+      // 2. (kVSync) at least presentation time is aligned with vsyncs
+      // intervals
+      uint32_t reliable_feedback_mask =
+          gfx::PresentationFeedback::kHWCompletion |
+          gfx::PresentationFeedback::kVSync;
+      bool reliable_timestamp = feedback.flags & reliable_feedback_mask;
+      roughness_reporter_->FramePresented(frame_token, feedback.timestamp,
+                                          reliable_timestamp);
+      // Compute the delta between the time the frame was received by the
+      // compositor and when it was presented.
+      auto delta_between_receive_and_present =
+          details.presentation_feedback.timestamp -
+          details.received_compositor_frame_timestamp;
+
+      // We compute the average delta between frames being received at the
+      // compositor to them being presented using an exponential moving
+      // average with a smoothing factor
+      // emea_smoothing_factor_for_average_delta_ which defaults to 0.2.
+      // The exponential moving average formula for reference is as below:
+      // EMEA_Delta = (Delta_New * smoothing_factor) +
+      //     (EMEA_PreviousDelta * (1 - smoothing_factor)
+      if (average_delta_between_receive_and_present_.is_zero()) {
+        average_delta_between_receive_and_present_ =
+            delta_between_receive_and_present;
       } else {
-        final_state = cc::FrameInfo::FrameFinalState::kPresentedAll;
+        // Smoothing factor for the exponential moving average for the delta.
+        constexpr double emea_smoothing_factor_for_average_delta = 0.2;
 
-        // We assume that presentation feedback is reliable if
-        // 1. (kHWCompletion) OS told us that the frame was shown at that time
-        //  or
-        // 2. (kVSync) at least presentation time is aligned with vsyncs
-        // intervals
-        uint32_t reliable_feedback_mask =
-            gfx::PresentationFeedback::kHWCompletion |
-            gfx::PresentationFeedback::kVSync;
-        bool reliable_timestamp = feedback.flags & reliable_feedback_mask;
-        roughness_reporter_->FramePresented(frame_token, feedback.timestamp,
-                                            reliable_timestamp);
-        // Compute the delta between the time the frame was received by the
-        // compositor and when it was presented.
-        auto delta_between_receive_and_present =
-            details.presentation_feedback.timestamp -
-            details.received_compositor_frame_timestamp;
-
-        // We compute the average delta between frames being received at the
-        // compositor to them being presented using an exponential moving
-        // average with a smoothing factor
-        // emea_smoothing_factor_for_average_delta_ which defaults to 0.2.
-        // The exponential moving average formula for reference is as below:
-        // EMEA_Delta = (Delta_New * smoothing_factor) +
-        //     (EMEA_PreviousDelta * (1 - smoothing_factor)
-        if (average_delta_between_receive_and_present_.is_zero()) {
-          average_delta_between_receive_and_present_ =
-              delta_between_receive_and_present;
-        } else {
-          // Smoothing factor for the exponential moving average for the delta.
-          constexpr double emea_smoothing_factor_for_average_delta = 0.2;
-
-          average_delta_between_receive_and_present_ =
-              delta_between_receive_and_present *
-                  emea_smoothing_factor_for_average_delta +
-              average_delta_between_receive_and_present_ *
-                  (1 - emea_smoothing_factor_for_average_delta);
-        }
-      }
-      if (has_frame_token && pending_frame->second.was_decoded_with_end_time) {
-        frame_sorter_.AddFrameResult(pending_frame->second.begin_frame_args,
-                                     CreateFrameInfo(final_state));
+        average_delta_between_receive_and_present_ =
+            delta_between_receive_and_present *
+                emea_smoothing_factor_for_average_delta +
+            average_delta_between_receive_and_present_ *
+                (1 - emea_smoothing_factor_for_average_delta);
       }
     }
 
@@ -477,12 +450,6 @@ void VideoFrameSubmitter::OnBeginFrame(
                        TRACE_EVENT_SCOPE_THREAD, "frame_expected_display_time",
                        frame_expected_display_time);
 
-  frame_trackers_.NotifyBeginImplFrame(args);
-  frame_sorter_.AddNewFrame(args);
-
-  absl::Cleanup end_frame = [this, &args] {
-    frame_trackers_.NotifyFrameEnd(args, args);
-  };
   absl::Cleanup roughness_processing = [this] {
     roughness_reporter_->ProcessFrameWindow();
   };
@@ -492,9 +459,6 @@ void VideoFrameSubmitter::OnBeginFrame(
   viz::BeginFrameAck current_begin_frame_ack(args, false);
   if (args.type == viz::BeginFrameArgs::MISSED || !is_rendering_) {
     compositor_frame_sink_->DidNotProduceFrame(current_begin_frame_ack);
-    frame_sorter_.AddFrameResult(
-        args,
-        CreateFrameInfo(cc::FrameInfo::FrameFinalState::kNoUpdateDesired));
     return;
   }
 
@@ -505,9 +469,6 @@ void VideoFrameSubmitter::OnBeginFrame(
   if (!video_frame_provider_ ||
       !video_frame_provider_->UpdateCurrentFrame(deadline_min, deadline_max)) {
     compositor_frame_sink_->DidNotProduceFrame(current_begin_frame_ack);
-    frame_sorter_.AddFrameResult(
-        args,
-        CreateFrameInfo(cc::FrameInfo::FrameFinalState::kNoUpdateDesired));
     return;
   }
 
@@ -516,9 +477,6 @@ void VideoFrameSubmitter::OnBeginFrame(
   auto video_frame = video_frame_provider_->GetCurrentFrame();
   if (!SubmitFrame(current_begin_frame_ack, std::move(video_frame))) {
     compositor_frame_sink_->DidNotProduceFrame(current_begin_frame_ack);
-    frame_sorter_.AddFrameResult(
-        args,
-        CreateFrameInfo(cc::FrameInfo::FrameFinalState::kNoUpdateDesired));
     return;
   }
 
@@ -886,9 +844,6 @@ viz::CompositorFrame VideoFrameSubmitter::CreateCompositorFrame(
         PendingFrameInfo{
             .capture_begin_time = video_frame->metadata().capture_begin_time,
             .rtp_timestamp = video_frame->metadata().rtp_timestamp,
-            .begin_frame_args = last_begin_frame_args_,
-            .was_decoded_with_end_time =
-                video_frame->metadata().decode_end_time.has_value(),
             .is_manual_source = begin_frame_ack.frame_id.source_id ==
                                 viz::BeginFrameArgs::kManualSourceId});
     if (video_frame->metadata().capture_begin_time.has_value()) {

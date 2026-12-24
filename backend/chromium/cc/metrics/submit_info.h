@@ -5,10 +5,10 @@
 #ifndef CC_METRICS_SUBMIT_INFO_H_
 #define CC_METRICS_SUBMIT_INFO_H_
 
-#include <optional>
+#include <stdint.h>
 
+#include "base/time/time.h"
 #include "cc/cc_export.h"
-#include "cc/metrics/event_metrics.h"
 
 namespace cc {
 
@@ -17,11 +17,7 @@ struct CC_EXPORT SubmitInfo {
   SubmitInfo(uint32_t frame_token,
              base::TimeTicks time,
              bool checkerboarded_needs_raster,
-             bool checkerboarded_needs_record,
-             EventMetricsSet events_metrics,
-             bool drawn_with_new_layer_tree,
-             bool invalidate_raster_scroll,
-             std::optional<float> normalized_invalidated_area);
+             bool checkerboarded_needs_record);
 
   SubmitInfo(uint32_t frame_token, base::TimeTicks time);
 
@@ -37,13 +33,6 @@ struct CC_EXPORT SubmitInfo {
   base::TimeTicks time;
   bool checkerboarded_needs_raster = false;
   bool checkerboarded_needs_record = false;
-  EventMetricsSet events_metrics;
-  bool drawn_with_new_layer_tree = true;
-  bool invalidate_raster_scroll = false;
-
-  // total_invalidated_area / output_area of frame.
-  std::optional<float> normalized_invalidated_area;
-
 };
 
 }  // namespace cc

@@ -13,8 +13,7 @@
 #include "cc/input/actively_scrolling_type.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/browser_controls_state.h"
-#include "cc/metrics/events_metrics_manager.h"
-#include "cc/metrics/frame_sequence_metrics.h"
+#include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/paint/element_id.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
 #include "cc/trees/scroll_node.h"
@@ -147,10 +146,6 @@ class CompositorDelegateForInput {
                                      base::TimeDelta delayed_by) = 0;
   virtual std::unique_ptr<LatencyInfoSwapPromiseMonitor>
   CreateLatencyInfoSwapPromiseMonitor(ui::LatencyInfo* latency) = 0;
-  virtual std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-  GetScopedEventMetricsMonitor(
-      EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) = 0;
-  virtual void DidScrollForMetrics() = 0;
   virtual double PredictViewportBoundsDelta(
       double current_bounds_delta,
       gfx::Vector2dF scroll_distance) const = 0;

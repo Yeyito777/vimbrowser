@@ -28,7 +28,6 @@ class TickClock;
 }
 
 namespace cc {
-class EventMetrics;
 }
 
 namespace ui {
@@ -56,7 +55,6 @@ class InputHandlerProxyMomentumScrollJankTest;
 class InputHandlerProxyForceHandlingOnMainThread;
 class TestInputHandlerProxy;
 class UnifiedScrollingInputHandlerProxyTest;
-class InputHandlerProxyEventMetricsTest;
 }  // namespace test
 
 class CompositorThreadEventQueue;
@@ -143,12 +141,10 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
       EventDisposition,
       std::unique_ptr<blink::WebCoalescedInputEvent> event,
       std::unique_ptr<DidOverscrollParams>,
-      const blink::WebInputEventAttribution&,
-      std::unique_ptr<cc::EventMetrics> metrics)>;
+      const blink::WebInputEventAttribution&)>;
   // Virtual for mocking in tests.
   virtual void HandleInputEventWithLatencyInfo(
       std::unique_ptr<blink::WebCoalescedInputEvent> event,
-      std::unique_ptr<cc::EventMetrics> metrics,
       EventDispositionCallback callback);
 
   // In scroll unification, a scroll begin event may initially return unhandled
@@ -158,21 +154,18 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   // method.
   void ContinueScrollBeginAfterMainThreadHitTest(
       std::unique_ptr<blink::WebCoalescedInputEvent> event,
-      std::unique_ptr<cc::EventMetrics> metrics,
       EventDispositionCallback callback,
       cc::ElementId hit_tests_result);
 
   // Handles creating synthetic gesture events. It is currently used for
   // creating gesture event equivalents for mouse events on a composited
-  // scrollbar. `original_metrics` contains metrics for the original mouse event
-  // and is used to generated metrics for the new gesture event.
+  // scrollbar.
   void InjectScrollbarGestureScroll(
       const blink::WebInputEvent::Type type,
       const gfx::PointF& position_in_widget,
       const cc::InputHandlerPointerResult& pointer_result,
       const ui::LatencyInfo& latency_info,
-      const base::TimeTicks now,
-      const cc::EventMetrics* original_metrics);
+      const base::TimeTicks now);
 
   // Attempts to perform attribution of the given WebInputEvent to a target
   // frame. Intended for simple impl-side hit testing.
@@ -238,7 +231,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   friend class test::InputHandlerProxyEventQueueTest;
   friend class test::InputHandlerProxyMomentumScrollJankTest;
   friend class test::InputHandlerProxyForceHandlingOnMainThread;
-  friend class test::InputHandlerProxyEventMetricsTest;
 
   void DispatchSingleInputEvent(std::unique_ptr<EventWithCallback>);
   void DispatchQueuedInputEvents(bool frame_aligned);
@@ -250,7 +242,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
       const blink::WebGestureEvent& event);
   EventDisposition HandleGestureScrollUpdate(
       const blink::WebGestureEvent& event,
-      cc::EventMetrics* metrics,
       int64_t trace_id);
   EventDisposition HandleGestureScrollEnd(const blink::WebGestureEvent& event);
   EventDisposition HandleTouchStart(EventWithCallback* event_with_callback);

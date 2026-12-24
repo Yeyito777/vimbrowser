@@ -463,10 +463,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   const cc::LayerTreeSettings& GetLayerTreeSettings() const;
 
-  size_t saved_events_metrics_count_for_testing() const {
-    return host_->saved_events_metrics_count_for_testing();
-  }
-
   const cc::LayerTreeHost* host_for_testing() const { return host_.get(); }
 
   void AddSimpleBeginFrameObserver(

@@ -23,7 +23,6 @@
 #include "cc/input/overscroll_behavior.h"
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/layer_list_iterator.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/resources/ui_resource_client.h"
 #include "cc/trees/browser_controls_params.h"
 #include "cc/trees/layer_tree_host.h"
@@ -701,11 +700,6 @@ class CC_EXPORT LayerTreeImpl {
       std::unique_ptr<PendingPageScaleAnimation> pending_animation);
   std::unique_ptr<PendingPageScaleAnimation> TakePendingPageScaleAnimation();
 
-  void AppendEventsMetricsFromMainThread(EventMetrics::List events_metrics);
-  void AppendEventMetricsFromRasterThread(EventMetrics::List event_metrics);
-  EventMetrics::List TakeEventsMetrics();
-  EventMetrics::List TakeRasterEventsMetrics();
-
   // Requests that we force send RenderFrameMetadata with the next frame.
   void RequestForceSendMetadata() { force_send_metadata_request_ = true; }
   bool TakeForceSendMetadataRequest();
@@ -719,9 +713,6 @@ class CC_EXPORT LayerTreeImpl {
   }
   void set_have_scroll_event_handlers(bool have_event_handlers) {
     have_scroll_event_handlers_ = have_event_handlers;
-  }
-  bool did_raster_inducing_scroll() const {
-    return did_raster_inducing_scroll_;
   }
 
   // See LayerTreeHost.
@@ -777,14 +768,6 @@ class CC_EXPORT LayerTreeImpl {
   }
 
   void clear_delegated_ink_metadata() { delegated_ink_metadata_.reset(); }
-
-  size_t events_metrics_from_main_thread_count_for_testing() const {
-    return events_metrics_from_main_thread_.size();
-  }
-
-  size_t events_metrics_from_raster_thread_count_for_testing() const {
-    return event_metrics_from_raster_thread_.size();
-  }
 
   bool device_viewport_rect_changed() const {
     return device_viewport_rect_changed_;
@@ -923,8 +906,6 @@ class CC_EXPORT LayerTreeImpl {
 
   bool have_scroll_event_handlers_ : 1 = false;
 
-  bool did_raster_inducing_scroll_ : 1 = false;
-
   // Contains the physical rect of the device viewport, to be used in
   // determining what needs to be drawn.
   bool device_viewport_rect_changed_ : 1 = false;
@@ -1017,11 +998,6 @@ class CC_EXPORT LayerTreeImpl {
   std::vector<PresentationTimeCallbackBuffer::Callback> presentation_callbacks_;
   std::vector<PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails>
       successful_presentation_callbacks_;
-
-  // Event metrics that are reported back from the main thread.
-  EventMetrics::List events_metrics_from_main_thread_;
-  // Event metrics that are reported back from the raster thread.
-  EventMetrics::List event_metrics_from_raster_thread_;
 
   std::unique_ptr<gfx::DelegatedInkMetadata> delegated_ink_metadata_;
 

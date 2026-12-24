@@ -5,136 +5,110 @@
 #ifndef CC_METRICS_FRAME_SEQUENCE_TRACKER_COLLECTION_H_
 #define CC_METRICS_FRAME_SEQUENCE_TRACKER_COLLECTION_H_
 
-#include <map>
-#include <memory>
-#include <utility>
-#include <vector>
+#include <stddef.h>
 
-#include "base/containers/flat_map.h"
-#include "base/memory/raw_ptr.h"
+#include <array>
+#include <bitset>
+#include <map>
+#include <optional>
+
+#include "base/time/time.h"
 #include "cc/cc_export.h"
 #include "cc/metrics/frame_info.h"
-#include "cc/metrics/frame_sequence_metrics.h"
-#include "cc/metrics/frame_sorter.h"
-
-namespace viz {
-struct BeginFrameArgs;
-}  // namespace viz
 
 namespace cc {
-class FrameSequenceTracker;
 
-typedef uint16_t ActiveFrameSequenceTrackers;
+// The smooth effects a compositor can be running.
+enum class FrameSequenceTrackerType {
+  kCompositorAnimation,
+  kMainThreadAnimation,
+  kPinchZoom,
+  kRAF,
+  kTouchScroll,
+  kWheelScroll,
+  kScrollbarScroll,
+  kCanvasAnimation,
+  kJSAnimation,
+  kCompositorRasterAnimation,
+  kCompositorNativeAnimation,
+  kMaxType
+};
 
-// Used for notifying attached FrameSequenceTracker's of begin-frames and
-// submitted frames.
-class CC_EXPORT FrameSequenceTrackerCollection : public FrameSorterObserver {
+using ActiveTrackers =
+    std::bitset<static_cast<size_t>(FrameSequenceTrackerType::kMaxType)>;
+
+inline bool HasMainThreadAnimation(const ActiveTrackers& trackers) {
+  return trackers.test(static_cast<size_t>(
+             FrameSequenceTrackerType::kMainThreadAnimation)) ||
+         trackers.test(
+             static_cast<size_t>(FrameSequenceTrackerType::kCanvasAnimation)) ||
+         trackers.test(
+             static_cast<size_t>(FrameSequenceTrackerType::kJSAnimation)) ||
+         trackers.test(static_cast<size_t>(FrameSequenceTrackerType::kRAF));
+}
+
+inline bool HasCompositorThreadAnimation(const ActiveTrackers& trackers) {
+  return trackers.test(static_cast<size_t>(
+             FrameSequenceTrackerType::kCompositorAnimation)) ||
+         trackers.test(static_cast<size_t>(
+             FrameSequenceTrackerType::kCompositorRasterAnimation)) ||
+         trackers.test(static_cast<size_t>(
+             FrameSequenceTrackerType::kCompositorNativeAnimation));
+}
+
+// Knows which smooth effects (scrolls, animations, pinches) are running, and
+// which thread drives them. A frame that misses an update of a running effect
+// is a dropped frame.
+class CC_EXPORT FrameSequenceTrackerCollection {
  public:
   explicit FrameSequenceTrackerCollection(bool is_single_threaded);
-  ~FrameSequenceTrackerCollection() override;
+  ~FrameSequenceTrackerCollection();
 
   FrameSequenceTrackerCollection(const FrameSequenceTrackerCollection&) =
       delete;
   FrameSequenceTrackerCollection& operator=(
       const FrameSequenceTrackerCollection&) = delete;
 
-  // Creates a new tracker for the specified sequence-type if one doesn't
-  // already exist. Returns the associated FrameSequenceTracker instance.
-  FrameSequenceTracker* StartSequence(FrameSequenceTrackerType type);
-  FrameSequenceTracker* StartScrollSequence(
+  // These do nothing if the sequence is already running.
+  void StartSequence(FrameSequenceTrackerType type);
+  void StartScrollSequence(
       FrameSequenceTrackerType type,
       FrameInfo::SmoothEffectDrivingThread scrolling_thread);
 
-  // Schedules |tracker| for destruction. This is preferred instead of outright
-  // desrtruction of the tracker, since this ensures that the actual tracker
-  // instance is destroyed *after* the presentation-feedbacks have been received
-  // for all submitted frames.
+  // Does nothing if the sequence isn't running. `type` can be `kMaxType`, for
+  // scrolls that aren't tracked.
   void StopSequence(FrameSequenceTrackerType type);
-
-  // Removes all trackers. This also immediately destroys all trackers that had
-  // been scheduled for destruction, even if there are pending
-  // presentation-feedbacks. This is typically used if the client no longer
-  // expects to receive presentation-feedbacks for the previously submitted
-  // frames (e.g. when the gpu process dies).
-  void ClearAll();
-
-  // Notifies all trackers of various events.
-  void NotifyBeginImplFrame(const viz::BeginFrameArgs& args);
-  void NotifyPauseFrameProduction();
-  void NotifyFrameEnd(const viz::BeginFrameArgs& args,
-                      const viz::BeginFrameArgs& main_args);
-
-  // Return the type of each active frame tracker, encoded into a 16 bit
-  // integer with the bit at each position corresponding to the enum value of
-  // each type.
-  ActiveFrameSequenceTrackers FrameSequenceTrackerActiveTypes() const;
-
-  FrameSequenceTracker* GetRemovalTrackerForTesting(
-      FrameSequenceTrackerType type);
-
-  void AddSortedFrame(const viz::BeginFrameArgs& args,
-                      const FrameInfo& frame_info) override;
 
   ActiveTrackers GetActiveTrackers() const;
   FrameInfo::SmoothThread GetSmoothThreadAtTime(
       base::TimeTicks timestamp) const;
   FrameInfo::SmoothEffectDrivingThread GetScrollThreadAtTime(
       base::TimeTicks timestamp) const;
-  FrameInfo::SmoothEffectDrivingThread GetScrollingThread() const;
+  FrameInfo::SmoothEffectDrivingThread GetScrollingThread() const {
+    return scrolling_thread_;
+  }
   FrameInfo::SmoothThread GetSmoothThread() const;
 
-  void UpdateSmoothThreadHistory(
-      FrameInfo::SmoothEffectDrivingThread thread_type,
-      int modifier);
-
  private:
-  friend class CompositorFrameReportingControllerTest;
-  friend class FrameSequenceTrackerTest;
+  using DrivingThread = FrameInfo::SmoothEffectDrivingThread;
 
-  FrameSequenceTracker* StartSequenceInternal(
-      FrameSequenceTrackerType type,
-      FrameInfo::SmoothEffectDrivingThread scrolling_thread);
-
-  void SetScrollingThread(FrameInfo::SmoothEffectDrivingThread thread);
-
-  void RecreateTrackers(const viz::BeginFrameArgs& args);
-  // Destroy the trackers that are ready to be terminated.
-  void DestroyTrackers();
-
-  // Ask all trackers to report their metrics if there is any, must be the first
-  // thing in the destructor.
-  void CleanUp();
+  // Sets or clears the thread that drives `type`.
+  void SetSequence(FrameSequenceTrackerType type,
+                   std::optional<DrivingThread> thread);
+  void SetScrollingThread(DrivingThread thread);
 
   const bool is_single_threaded_;
 
-  // The callsite can use the type to manipulate the tracker.
-  base::flat_map<
-      std::pair<FrameSequenceTrackerType, FrameInfo::SmoothEffectDrivingThread>,
-      std::unique_ptr<FrameSequenceTracker>>
-      frame_trackers_;
+  // The thread that drives each running sequence.
+  std::array<std::optional<DrivingThread>,
+             static_cast<size_t>(FrameSequenceTrackerType::kMaxType)>
+      sequences_;
+  DrivingThread scrolling_thread_ = DrivingThread::kUnknown;
 
-  std::vector<std::unique_ptr<FrameSequenceTracker>> removal_trackers_;
-  ActiveTrackers active_trackers_;
-  FrameInfo::SmoothEffectDrivingThread scrolling_thread_ =
-      FrameInfo::SmoothEffectDrivingThread::kUnknown;
-
-  base::flat_map<
-      std::pair<FrameSequenceTrackerType, FrameInfo::SmoothEffectDrivingThread>,
-      std::unique_ptr<FrameSequenceMetrics>>
-      accumulated_metrics_;
-
-  // Tracks how many smoothness effects are driven by each thread.
-  size_t main_thread_driving_smoothness_ = 0;
-  size_t compositor_thread_driving_smoothness_ = 0;
-  size_t raster_thread_driving_smoothness_ = 0;
-
-  // Sorted history of smooththread. Element i indicating the smooththread
-  // from timestamp of element i-1 until timestamp of element i.
+  // Sorted histories of the last 3 seconds. The value of element i was current
+  // from the timestamp of element i-1 until the timestamp of element i.
   std::map<base::TimeTicks, FrameInfo::SmoothThread> smooth_thread_history_;
-  // Sorted history of scrollthread. Element i indicating the smooththread
-  // from timestamp of element i-1 until timestamp of element i.
-  std::map<base::TimeTicks, FrameInfo::SmoothEffectDrivingThread>
-      scroll_thread_history_;
+  std::map<base::TimeTicks, DrivingThread> scroll_thread_history_;
 };
 
 }  // namespace cc

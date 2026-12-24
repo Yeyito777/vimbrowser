@@ -4855,9 +4855,6 @@ void LocalFrameView::BeginFrameTiming() {
 }
 
 std::unique_ptr<cc::BeginMainFrameMetrics> LocalFrameView::TakeFrameTiming() {
-  if (frame_timing_) {
-    frame_timing_->should_measure_smoothness = reached_first_contentful_paint_;
-  }
   return std::move(frame_timing_);
 }
 
@@ -4866,9 +4863,6 @@ void LocalFrameView::EndFrameTiming() {
 }
 
 void LocalFrameView::OnFirstContentfulPaint() {
-  if (auto* root = frame_->LocalFrameRoot().View()) {
-    root->reached_first_contentful_paint_ = true;
-  }
   if (frame_->IsMainFrame()) {
     // Restart commits that may have been deferred.
     GetPage()->GetChromeClient().StopDeferringCommits(

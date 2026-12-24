@@ -27,7 +27,6 @@
 #include "cc/layers/layer.h"
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/paint/draw_image.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/begin_main_frame_trace_id.h"
@@ -132,7 +131,6 @@ struct CC_EXPORT CommitState {
   PropertyChangeForcesCommitCriteria property_change_forces_commit_criteria =
       PropertyChangeForcesCommitCriteria::kNone;
   BeginMainFrameTraceId trace_id{0};
-  EventMetrics::List event_metrics;
 
   // Latency information for work done in ProxyMain::BeginMainFrame. The
   // unique_ptr is allocated in RequestMainFrameUpdate, and passed to Blink's

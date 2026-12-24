@@ -4,31 +4,16 @@
 
 #include "cc/metrics/submit_info.h"
 
-#include <optional>
-#include <utility>
-
-#include "base/time/time.h"
-#include "cc/metrics/event_metrics.h"
-#include "ui/gfx/geometry/rect.h"
-
 namespace cc {
 
 SubmitInfo::SubmitInfo(uint32_t frame_token,
                        base::TimeTicks time,
                        bool checkerboarded_needs_raster,
-                       bool checkerboarded_needs_record,
-                       EventMetricsSet events_metrics,
-                       bool drawn_with_new_layer_tree,
-                       bool invalidate_raster_scroll,
-                       std::optional<float> normalized_invalidated_area)
+                       bool checkerboarded_needs_record)
     : frame_token(frame_token),
       time(time),
       checkerboarded_needs_raster(checkerboarded_needs_raster),
-      checkerboarded_needs_record(checkerboarded_needs_record),
-      events_metrics(std::move(events_metrics)),
-      drawn_with_new_layer_tree(drawn_with_new_layer_tree),
-      invalidate_raster_scroll(invalidate_raster_scroll),
-      normalized_invalidated_area(normalized_invalidated_area) {}
+      checkerboarded_needs_record(checkerboarded_needs_record) {}
 
 SubmitInfo::SubmitInfo(uint32_t frame_token, base::TimeTicks time)
     : frame_token(frame_token), time(time) {}

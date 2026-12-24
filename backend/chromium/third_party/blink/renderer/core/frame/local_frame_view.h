@@ -1146,7 +1146,6 @@ class CORE_EXPORT LocalFrameView final
 
   Member<LocalFrame> frame_;
   std::unique_ptr<cc::BeginMainFrameMetrics> frame_timing_;
-  bool reached_first_contentful_paint_ = false;
 
   bool can_have_scrollbars_;
   bool invalidation_disallowed_ = false;

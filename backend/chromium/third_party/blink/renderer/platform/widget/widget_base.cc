@@ -1434,7 +1434,7 @@ void WidgetBase::QueueSyntheticEvent(
   WebInputEventAttribution attribution;
   widget_input_handler_manager_->input_event_queue()->HandleEvent(
       std::move(event), MainThreadEventQueue::DispatchType::kNonBlocking,
-      mojom::blink::InputEventResultState::kNotConsumed, attribution, nullptr,
+      mojom::blink::InputEventResultState::kNotConsumed, attribution,
       HandledEventCallback(), !uses_input_handler);
 }
 
@@ -1671,8 +1671,6 @@ LCDTextPreference WidgetBase::ComputeLCDTextPreference() const {
   }
   // Prefer compositing if the device scale is high enough that losing subpixel
   // antialiasing won't have a noticeable effect on text quality.
-  // Note: We should keep kHighDPIDeviceScaleFactorThreshold in
-  // cc/metrics/lcd_text_metrics_reporter.cc the same as the value below.
   if (screen_infos_.current().device_scale_factor >= 1.5f) {
     return LCDTextPreference::kIgnored;
   }

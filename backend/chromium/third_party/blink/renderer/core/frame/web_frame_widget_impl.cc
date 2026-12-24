@@ -2823,8 +2823,7 @@ void WebFrameWidgetImpl::SetHandlingInputEvent(bool handling) {
 void WebFrameWidgetImpl::ProcessInputEventSynchronouslyForTesting(
     const WebCoalescedInputEvent& event,
     WidgetBaseInputHandler::HandledEventCallback callback) {
-  widget_base_->input_handler().HandleInputEvent(event, nullptr,
-                                                 std::move(callback));
+  widget_base_->input_handler().HandleInputEvent(event, std::move(callback));
 }
 
 void WebFrameWidgetImpl::ProcessInputEventSynchronouslyForTesting(

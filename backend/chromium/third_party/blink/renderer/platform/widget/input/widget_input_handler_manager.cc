@@ -29,7 +29,6 @@
 #include "base/types/pass_key.h"
 #include "cc/base/features.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "components/viz/common/features.h"
@@ -308,7 +307,6 @@ void WidgetInputHandlerManager::AddInterface(
 
 bool WidgetInputHandlerManager::HandleInputEvent(
     const WebCoalescedInputEvent& event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     HandledEventCallback handled_callback) {
   WidgetBaseInputHandler::HandledEventCallback blink_callback = base::BindOnce(
       [](HandledEventCallback callback,
@@ -324,8 +322,7 @@ bool WidgetInputHandlerManager::HandleInputEvent(
                                 touch_action);
       },
       std::move(handled_callback));
-  widget_->input_handler().HandleInputEvent(event, std::move(metrics),
-                                            std::move(blink_callback));
+  widget_->input_handler().HandleInputEvent(event, std::move(blink_callback));
 
   if (!widget_) {
     // The `HandleInputEvent()` call above might result in deletion of
@@ -633,68 +630,6 @@ void WidgetInputHandlerManager::DispatchEvent(
     event->EventPointer()->SetTimeStamp(base::TimeTicks::Now());
   }
 
-  // TODO(b/224960731): Fix tests and add
-  // `DCHECK(!arrived_in_browser_main_timestamp.is_null())`.
-  //  We expect that `arrived_in_browser_main_timestamp` is always
-  //  found, but there are a lot of tests where this component is not set.
-  //  Currently EventMetrics knows how to handle null timestamp, so we
-  //  don't process it here.
-  const base::TimeTicks arrived_in_browser_main_timestamp =
-      event->Event()
-          .GetEventLatencyMetadata()
-          .arrived_in_browser_main_timestamp;
-  std::unique_ptr<cc::EventMetrics> metrics;
-  if (event->Event().IsGestureScroll()) {
-    const auto& gesture_event =
-        static_cast<const WebGestureEvent&>(event->Event());
-    const bool is_inertial = gesture_event.InertialPhase() ==
-                             WebGestureEvent::InertialPhaseState::kMomentum;
-    //'scrolls_blocking_touch_dispatched_to_renderer' can be null. It is set
-    // by the Browser only if the corresponding TouchMove was blocking.
-    base::TimeTicks blocking_touch_dispatched_to_renderer_timestamp =
-        event->Event()
-            .GetEventLatencyMetadata()
-            .scrolls_blocking_touch_dispatched_to_renderer;
-
-    if (gesture_event.GetType() == WebInputEvent::Type::kGestureScrollUpdate) {
-      metrics = cc::ScrollUpdateEventMetrics::Create(
-          gesture_event.GetTypeAsUiEventType(),
-          gesture_event.GetScrollInputType(), is_inertial,
-          has_seen_first_gesture_scroll_update_after_begin_
-              ? cc::ScrollUpdateEventMetrics::ScrollUpdateType::kContinued
-              : cc::ScrollUpdateEventMetrics::ScrollUpdateType::kStarted,
-          gesture_event.data.scroll_update.delta_y, event->Event().TimeStamp(),
-          arrived_in_browser_main_timestamp,
-          blocking_touch_dispatched_to_renderer_timestamp,
-          base::IdType64<class ui::LatencyInfo>(
-              event->latency_info().trace_id()));
-      has_seen_first_gesture_scroll_update_after_begin_ = true;
-    } else {
-      metrics = cc::ScrollEventMetrics::Create(
-          gesture_event.GetTypeAsUiEventType(),
-          gesture_event.GetScrollInputType(), is_inertial,
-          event->Event().TimeStamp(), arrived_in_browser_main_timestamp,
-          blocking_touch_dispatched_to_renderer_timestamp,
-          base::IdType64<class ui::LatencyInfo>(
-              event->latency_info().trace_id()));
-      has_seen_first_gesture_scroll_update_after_begin_ = false;
-    }
-  } else if (WebInputEvent::IsPinchGestureEventType(event_type)) {
-    const auto& gesture_event =
-        static_cast<const WebGestureEvent&>(event->Event());
-    metrics = cc::PinchEventMetrics::Create(
-        gesture_event.GetTypeAsUiEventType(),
-        gesture_event.GetScrollInputType(), event->Event().TimeStamp(),
-        base::IdType64<class ui::LatencyInfo>(
-            event->latency_info().trace_id()));
-  } else {
-    metrics = cc::EventMetrics::Create(event->Event().GetTypeAsUiEventType(),
-                                       event->Event().TimeStamp(),
-                                       arrived_in_browser_main_timestamp,
-                                       base::IdType64<class ui::LatencyInfo>(
-                                           event->latency_info().trace_id()));
-  }
-
   if (uses_input_handler_) {
     // If the input_handler_proxy has disappeared ensure we just ack event.
     if (!input_handler_proxy_) {
@@ -715,14 +650,13 @@ void WidgetInputHandlerManager::DispatchEvent(
     // either ACK the event as handled to the browser or forward it to the main
     // thread.
     input_handler_proxy_->HandleInputEventWithLatencyInfo(
-        std::move(event), std::move(metrics),
+        std::move(event),
         base::BindOnce(
             &WidgetInputHandlerManager::DidHandleInputEventSentToCompositor,
             this, std::move(callback)));
   } else {
     DCHECK(!input_handler_proxy_);
-    DispatchDirectlyToWidget(std::move(event), std::move(metrics),
-                             std::move(callback));
+    DispatchDirectlyToWidget(std::move(event), std::move(callback));
   }
 }
 
@@ -875,7 +809,6 @@ void WidgetInputHandlerManager::BindChannel(
 
 void WidgetInputHandlerManager::DispatchDirectlyToWidget(
     std::unique_ptr<WebCoalescedInputEvent> event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     mojom::blink::WidgetInputHandler::DispatchEventCallback callback) {
   // This path should only be taken by non-frame WidgetBase that don't use a
   // compositor (e.g. popups, plugins). Events bounds for a frame WidgetBase
@@ -898,14 +831,12 @@ void WidgetInputHandlerManager::DispatchDirectlyToWidget(
       &WidgetInputHandlerManager::DidHandleInputEventSentToMainFromWidgetBase,
       this, std::move(callback));
 
-  widget_->input_handler().HandleInputEvent(*event, std::move(metrics),
-                                            std::move(send_callback));
+  widget_->input_handler().HandleInputEvent(*event, std::move(send_callback));
   InputEventsDispatched(/*raf_aligned=*/false);
 }
 
 void WidgetInputHandlerManager::FindScrollTargetReply(
     std::unique_ptr<WebCoalescedInputEvent> event,
-    std::unique_ptr<cc::EventMetrics> metrics,
     mojom::blink::WidgetInputHandler::DispatchEventCallback browser_callback,
     cc::ElementId hit_test_result) {
   TRACE_EVENT1("input", "WidgetInputHandlerManager::FindScrollTargetReply",
@@ -924,7 +855,7 @@ void WidgetInputHandlerManager::FindScrollTargetReply(
   }
 
   input_handler_proxy_->ContinueScrollBeginAfterMainThreadHitTest(
-      std::move(event), std::move(metrics),
+      std::move(event),
       base::BindOnce(
           &WidgetInputHandlerManager::DidHandleInputEventSentToCompositor, this,
           std::move(browser_callback)),
@@ -947,8 +878,7 @@ void WidgetInputHandlerManager::DidHandleInputEventSentToCompositor(
     InputHandlerProxy::EventDisposition event_disposition,
     std::unique_ptr<WebCoalescedInputEvent> event,
     std::unique_ptr<InputHandlerProxy::DidOverscrollParams> overscroll_params,
-    const WebInputEventAttribution& attribution,
-    std::unique_ptr<cc::EventMetrics> metrics) {
+    const WebInputEventAttribution& attribution) {
   TRACE_EVENT1("input",
                "WidgetInputHandlerManager::DidHandleInputEventSentToCompositor",
                "Disposition", event_disposition);
@@ -1000,9 +930,9 @@ void WidgetInputHandlerManager::DidHandleInputEventSentToCompositor(
     gfx::PointF event_position =
         static_cast<const WebGestureEvent&>(event->Event()).PositionInWidget();
 
-    ElementAtPointCallback result_callback = base::BindOnce(
-        &WidgetInputHandlerManager::FindScrollTargetReply, this,
-        std::move(event), std::move(metrics), std::move(callback));
+    ElementAtPointCallback result_callback =
+        base::BindOnce(&WidgetInputHandlerManager::FindScrollTargetReply, this,
+                       std::move(event), std::move(callback));
 
     main_thread_task_runner_->PostTask(
         FROM_HERE,
@@ -1057,8 +987,7 @@ void WidgetInputHandlerManager::DidHandleInputEventSentToCompositor(
         &WidgetInputHandlerManager::DidHandleInputEventSentToMain, this,
         std::move(callback), touch_action);
     input_event_queue_->HandleEvent(std::move(event), dispatch_type, ack_state,
-                                    attribution, std::move(metrics),
-                                    std::move(handled_event));
+                                    attribution, std::move(handled_event));
     return;
   }
 

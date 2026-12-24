@@ -7,16 +7,10 @@
 #include <memory>
 #include <utility>
 
-#include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_macros.h"
 #include "cc/metrics/compositor_frame_reporter.h"
-#include "cc/metrics/frame_sequence_tracker_collection.h"
-#include "cc/metrics/scroll_jank_dropped_frame_tracker.h"
-#include "cc/metrics/scroll_jank_v4_processor.h"
-#include "cc/scheduler/scheduler_state_machine.h"
+#include "cc/metrics/submit_info.h"
 #include "components/viz/common/frame_timing_details.h"
 #include "components/viz/common/quads/compositor_frame_metadata.h"
-#include "services/tracing/public/cpp/perfetto/macros.h"
 
 namespace cc {
 
@@ -24,19 +18,12 @@ using StageType = CompositorFrameReporter::StageType;
 using FrameTerminationStatus = CompositorFrameReporter::FrameTerminationStatus;
 
 CompositorFrameReportingController::CompositorFrameReportingController(
-    bool should_report_histograms,
-    int layer_tree_host_id)
-    : should_report_histograms_(should_report_histograms),
-      layer_tree_host_id_(layer_tree_host_id),
-      predictor_jank_tracker_(std::make_unique<PredictorJankTracker>()),
-      scroll_jank_dropped_frame_tracker_(
-          std::make_unique<ScrollJankDroppedFrameTracker>()),
-      scroll_jank_v4_processor_(std::make_unique<ScrollJankV4Processor>()) {
-  global_trackers_.predictor_jank_tracker = predictor_jank_tracker_.get();
-  global_trackers_.scroll_jank_dropped_frame_tracker =
-      scroll_jank_dropped_frame_tracker_.get();
-  global_trackers_.scroll_jank_v4_processor = scroll_jank_v4_processor_.get();
-}
+    int layer_tree_host_id,
+    FrameSorter* frame_sorter,
+    const FrameSequenceTrackerCollection* frame_sequence_trackers)
+    : layer_tree_host_id_(layer_tree_host_id),
+      frame_sorter_(frame_sorter),
+      frame_sequence_trackers_(frame_sequence_trackers) {}
 
 CompositorFrameReportingController::~CompositorFrameReportingController() {
   base::TimeTicks now = Now();
@@ -49,27 +36,6 @@ CompositorFrameReportingController::~CompositorFrameReportingController() {
   for (auto& pair : submitted_compositor_frames_) {
     pair.reporter->TerminateFrame(FrameTerminationStatus::kDidNotPresentFrame,
                                   Now());
-  }
-
-  if (global_trackers_.frame_sorter) {
-    if (global_trackers_.frame_sequence_trackers) {
-      global_trackers_.frame_sorter->RemoveObserver(
-          global_trackers_.frame_sequence_trackers);
-    }
-  }
-}
-
-void CompositorFrameReportingController::SetVisible(bool visible) {
-  if (visible_ == visible) {
-    return;
-  }
-
-  visible_ = visible;
-  if (visible_) {
-    // Note:`waiting_for_did_present_after_visible_` will be set to false
-    // inside `CompositorFrameReportingController::DidPresentCompositorFrame`
-    // after `events_metrics_from_dropped_frames_` is clear
-    waiting_for_did_present_after_visible_ = true;
   }
 }
 
@@ -101,21 +67,30 @@ void CompositorFrameReportingController::ProcessSkippedFramesIfNecessary(
       previous_frame.frame_id.source_id == args.frame_id.source_id) {
     CreateReportersForDroppedFrames(previous_frame, args);
   }
-  FrameSequenceTrackerCollection* trackers =
-      global_trackers_.frame_sequence_trackers;
   last_started_compositor_frame_.args = args;
-  if (trackers) {
-    last_started_compositor_frame_.scrolling_thread =
-        trackers->GetScrollingThread();
-    last_started_compositor_frame_.active_trackers =
-        trackers->GetActiveTrackers();
-    last_started_compositor_frame_.smooth_thread = trackers->GetSmoothThread();
-  }
+  last_started_compositor_frame_.scrolling_thread =
+      frame_sequence_trackers_->GetScrollingThread();
+  last_started_compositor_frame_.active_trackers =
+      frame_sequence_trackers_->GetActiveTrackers();
+  last_started_compositor_frame_.smooth_thread =
+      frame_sequence_trackers_->GetSmoothThread();
+}
+
+std::unique_ptr<CompositorFrameReporter>
+CompositorFrameReportingController::CreateReporter(
+    const ActiveTrackers& active_trackers,
+    const viz::BeginFrameArgs& args,
+    SmoothThread smooth_thread,
+    SmoothEffectDrivingThread scrolling_thread) const {
+  auto reporter = std::make_unique<CompositorFrameReporter>(
+      active_trackers, args, smooth_thread, scrolling_thread,
+      layer_tree_host_id_, frame_sorter_);
+  reporter->set_tick_clock(tick_clock_);
+  return reporter;
 }
 
 void CompositorFrameReportingController::WillBeginImplFrame(
-    const viz::BeginFrameArgs& args,
-    bool will_throttle_main) {
+    const viz::BeginFrameArgs& args) {
   ProcessSkippedFramesIfNecessary(args);
 
   base::TimeTicks begin_time = Now();
@@ -135,25 +110,13 @@ void CompositorFrameReportingController::WillBeginImplFrame(
                                Now());
     }
   }
-  FrameSequenceTrackerCollection* trackers =
-      global_trackers_.frame_sequence_trackers;
-  ActiveTrackers active_trackers;
-  FrameInfo::SmoothEffectDrivingThread scrolling_thread =
-      FrameInfo::SmoothEffectDrivingThread::kUnknown;
-  FrameInfo::SmoothThread smooth_thread = FrameInfo::SmoothThread::kSmoothNone;
-  if (trackers) {
-    active_trackers = trackers->GetActiveTrackers();
-    scrolling_thread = trackers->GetScrollingThread();
-    smooth_thread = trackers->GetSmoothThread();
-  }
-  auto reporter = std::make_unique<CompositorFrameReporter>(
-      active_trackers, args, should_report_histograms_, smooth_thread,
-      scrolling_thread, layer_tree_host_id_, global_trackers_);
-  reporter->set_tick_clock(tick_clock_);
+  // ProcessSkippedFramesIfNecessary() just stored the current state.
+  auto reporter =
+      CreateReporter(last_started_compositor_frame_.active_trackers, args,
+                     last_started_compositor_frame_.smooth_thread,
+                     last_started_compositor_frame_.scrolling_thread);
   reporter->StartStage(StageType::kBeginImplFrameToSendBeginMainFrame,
                        begin_time);
-  reporter->set_want_new_tree(needs_raster_properties_animated_);
-  reporter->set_will_throttle_main(will_throttle_main);
   reporters_[PipelineStage::kBeginImplFrame] = std::move(reporter);
 }
 
@@ -175,29 +138,21 @@ void CompositorFrameReportingController::WillBeginMainFrame(
     // beginMain frame before next BeginImplFrame (Not reached the ImplFrame
     // deadline yet). So will start a new reporter at BeginMainFrame, and use
     // the state(s) from the ImplFrame where necessary.
-    FrameSequenceTrackerCollection* trackers =
-        global_trackers_.frame_sequence_trackers;
-    ActiveTrackers active_trackers;
-    FrameInfo::SmoothEffectDrivingThread scrolling_thread =
-        FrameInfo::SmoothEffectDrivingThread::kUnknown;
-    FrameInfo::SmoothThread smooth_thread =
-        FrameInfo::SmoothThread::kSmoothNone;
+    std::unique_ptr<CompositorFrameReporter> reporter;
     if (args.frame_id == last_started_compositor_frame_.args.frame_id) {
       // TODO(crbug.com/40207819): Instead of replacing all current information
       // with the older information from when the impl-frame started, merge the
       // two sets of information that makes sense.
-      scrolling_thread = last_started_compositor_frame_.scrolling_thread;
-      active_trackers = last_started_compositor_frame_.active_trackers;
-      smooth_thread = last_started_compositor_frame_.smooth_thread;
-    } else if (trackers) {
-      active_trackers = trackers->GetActiveTrackers();
-      scrolling_thread = trackers->GetScrollingThread();
-      smooth_thread = trackers->GetSmoothThread();
+      reporter =
+          CreateReporter(last_started_compositor_frame_.active_trackers, args,
+                         last_started_compositor_frame_.smooth_thread,
+                         last_started_compositor_frame_.scrolling_thread);
+    } else {
+      reporter =
+          CreateReporter(frame_sequence_trackers_->GetActiveTrackers(), args,
+                         frame_sequence_trackers_->GetSmoothThread(),
+                         frame_sequence_trackers_->GetScrollingThread());
     }
-    auto reporter = std::make_unique<CompositorFrameReporter>(
-        active_trackers, args, should_report_histograms_, smooth_thread,
-        scrolling_thread, layer_tree_host_id_, global_trackers_);
-    reporter->set_tick_clock(tick_clock_);
     reporter->StartStage(StageType::kSendBeginMainFrameToCommit, Now());
     reporters_[PipelineStage::kBeginMainFrame] = std::move(reporter);
   }
@@ -253,7 +208,7 @@ void CompositorFrameReportingController::DidActivate() {
 }
 
 void CompositorFrameReportingController::DidSubmitCompositorFrame(
-    SubmitInfo& submit_info,
+    const SubmitInfo& submit_info,
     const viz::BeginFrameId& current_frame_id,
     const viz::BeginFrameId& last_activated_frame_id) {
   const auto& active = reporters_[PipelineStage::kActivate];
@@ -269,8 +224,6 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
       (last_submitted_frame_id_.source_id ==
            viz::BeginFrameArgs::kManualSourceId &&
        active && active->frame_id() == last_activated_frame_id);
-  uint64_t active_tree_staleness = current_frame_id.sequence_number -
-                                   last_activated_frame_id.sequence_number;
 
   // It is possible to submit a CompositorFrame containing outputs from two
   // different begin-frames: an begin-main-frame that was blocked on the
@@ -346,10 +299,6 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
   }
 
 #if DCHECK_IS_ON()
-  if (!submit_info.events_metrics.main_event_metrics.empty()) {
-    DCHECK(main_reporter);
-  }
-
   if (impl_reporter) {
     DCHECK_EQ(impl_reporter->frame_id(), current_frame_id);
     if (main_reporter) {
@@ -358,79 +307,28 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
   }
 #endif
 
-  // When |impl_reporter| does not exist, but there are still impl-side metrics,
-  // merge the main and impl metrics and pass the combined vector into
-  // |main_reporter|.
-  if (!impl_reporter &&
-      !submit_info.events_metrics.impl_event_metrics.empty()) {
-    DCHECK(main_reporter);
-    // If there are impl events, there must be a reporter with
-    // |current_frame_id|.
-    DCHECK_EQ(main_reporter->frame_id(), current_frame_id);
-    submit_info.events_metrics.main_event_metrics.reserve(
-        submit_info.events_metrics.main_event_metrics.size() +
-        submit_info.events_metrics.impl_event_metrics.size() +
-        submit_info.events_metrics.raster_event_metrics.size());
-    submit_info.events_metrics.main_event_metrics.insert(
-        submit_info.events_metrics.main_event_metrics.end(),
-        std::make_move_iterator(
-            submit_info.events_metrics.impl_event_metrics.begin()),
-        std::make_move_iterator(
-            submit_info.events_metrics.impl_event_metrics.end()));
-    submit_info.events_metrics.main_event_metrics.insert(
-        submit_info.events_metrics.main_event_metrics.end(),
-        std::make_move_iterator(
-            submit_info.events_metrics.raster_event_metrics.begin()),
-        std::make_move_iterator(
-            submit_info.events_metrics.raster_event_metrics.end()));
-  }
-
-  // Set the normalized invalidated area (used to calculate paint metric) on the
-  // main reporter, when impl reporter is missing.
-  if (!impl_reporter && submit_info.normalized_invalidated_area) {
-    DCHECK(main_reporter);
-    DCHECK_EQ(main_reporter->frame_id(), current_frame_id);
-    main_reporter->set_normalized_invalidated_area(
-        submit_info.normalized_invalidated_area);
-  }
-
   if (main_reporter) {
     main_reporter->StartStage(
         StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
         submit_info.time);
-    main_reporter->AddEventsMetrics(
-        std::move(submit_info.events_metrics.main_event_metrics));
     main_reporter->set_checkerboarded_needs_raster(
         submit_info.checkerboarded_needs_raster);
     main_reporter->set_checkerboarded_needs_record(
         submit_info.checkerboarded_needs_record);
-    main_reporter->set_reporter_type_to_main();
     submitted_compositor_frames_.emplace_back(submit_info.frame_token,
                                               std::move(main_reporter));
   }
 
   if (impl_reporter) {
-    impl_reporter->EnableCompositorOnlyReporting();
     impl_reporter->StartStage(
         StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
         submit_info.time);
-    impl_reporter->AddEventsMetrics(
-        std::move(submit_info.events_metrics.impl_event_metrics));
-    impl_reporter->AddEventsMetrics(
-        std::move(submit_info.events_metrics.raster_event_metrics));
     impl_reporter->set_checkerboarded_needs_raster(
         submit_info.checkerboarded_needs_raster);
     impl_reporter->set_checkerboarded_needs_record(
         submit_info.checkerboarded_needs_record);
     impl_reporter->set_is_accompanied_by_main_thread_update(
         is_activated_frame_new);
-    impl_reporter->set_active_tree_staleness(active_tree_staleness);
-    impl_reporter->set_reporter_type_to_impl();
-    impl_reporter->set_created_new_tree(submit_info.drawn_with_new_layer_tree);
-    impl_reporter->set_normalized_invalidated_area(
-        submit_info.normalized_invalidated_area);
-    impl_reporter->set_invalidate_raster_scroll(
-        submit_info.invalidate_raster_scroll);
     submitted_compositor_frames_.emplace_back(submit_info.frame_token,
                                               std::move(impl_reporter));
   }
@@ -488,96 +386,12 @@ void CompositorFrameReportingController::
 }
 
 void CompositorFrameReportingController::OnFinishImplFrame(
-    const viz::BeginFrameId& id,
-    bool waiting_for_main) {
+    const viz::BeginFrameId& id) {
   for (auto& reporter : reporters_) {
     if (reporter && reporter->frame_id() == id) {
-      reporter->OnFinishImplFrame(Now(), waiting_for_main);
+      reporter->OnFinishImplFrame(Now());
       return;
     }
-  }
-}
-
-void CompositorFrameReportingController::MaybePassEventMetricsFromDroppedFrames(
-    CompositorFrameReporter& reporter,
-    uint32_t frame_token,
-    bool next_reporter_from_same_frame) {
-  // If there are outstanding metrics from dropped frames older than this
-  // frame, this frame would be the first frame presented after those
-  // dropped frames. So, this frame is the one presenting updates from those
-  // frames to the user and should report metrics for them. Note that since
-  // reporters for submitted but dropped frames are terminated before any
-  // following frame being presented, all events metrics that should
-  // potentially be included in this presented frame are already in
-  // `events_metrics_from_dropped_frames_`.
-  // The implicit assumption is that submitted_frame->frame_token will never
-  // be equal to it->first
-  if ((reporter.get_reporter_type() ==
-           CompositorFrameReporter::ReporterType::kMain &&
-       !next_reporter_from_same_frame) ||
-      (reporter.get_reporter_type() ==
-       CompositorFrameReporter::ReporterType::kImpl)) {
-    // Just take all the events.
-    for (auto it = events_metrics_from_dropped_frames_.begin();
-         it != events_metrics_from_dropped_frames_.end() &&
-         frame_token > it->first;
-         it = events_metrics_from_dropped_frames_.erase(it)) {
-      reporter.AddEventsMetrics(std::move(it->second.main_event_metrics));
-      reporter.AddEventsMetrics(std::move(it->second.impl_event_metrics));
-      reporter.AddEventsMetrics(std::move(it->second.raster_event_metrics));
-    }
-  } else {
-    // Main with accompanying impl - just take main events and don't remove them
-    // from list, impl reporter will erase them.
-    for (auto it = events_metrics_from_dropped_frames_.begin();
-         it != events_metrics_from_dropped_frames_.end() &&
-         frame_token > it->first;
-         it++) {
-      reporter.AddEventsMetrics(std::move(it->second.main_event_metrics));
-    }
-  }
-}
-
-void CompositorFrameReportingController::StoreEventMetricsFromDroppedFrames(
-    CompositorFrameReporter& reporter,
-    uint32_t frame_token) {
-  // If the frame didn't end up being presented, keep its metrics around to
-  // be reported with the first following presented frame.
-  auto main_reporter_events_metrics = reporter.TakeMainBlockedEventsMetrics();
-  auto remaining_reporter_events_metrics = reporter.TakeEventsMetrics();
-  EventMetricsSet& frame_events_metrics =
-      events_metrics_from_dropped_frames_[frame_token];
-
-  switch (reporter.get_reporter_type()) {
-    case CompositorFrameReporter::ReporterType::kImpl:
-      // Impl events marked with `requires_main_thread` go to main list.
-      frame_events_metrics.main_event_metrics.insert(
-          frame_events_metrics.main_event_metrics.end(),
-          std::make_move_iterator(main_reporter_events_metrics.begin()),
-          std::make_move_iterator(main_reporter_events_metrics.end()));
-      // Remaining events go to impl list.
-      frame_events_metrics.impl_event_metrics.insert(
-          frame_events_metrics.impl_event_metrics.end(),
-          std::make_move_iterator(remaining_reporter_events_metrics.begin()),
-          std::make_move_iterator(remaining_reporter_events_metrics.end()));
-      break;
-    case CompositorFrameReporter::ReporterType::kMain:
-      // TODO(b/291088394): Handle events from a "main" reporter that is marked
-      // as main because it had updates from the latest begin main frame. In
-      // such a case even when scrolling on impl the events will go to the
-      // "main" reporter and then if the frame corresponding to this gets
-      // dropped then the events would actually be passed to a main reporter
-      // instead of impl reporter if it was present. All events from main
-      // reporter go to main events list.
-      frame_events_metrics.main_event_metrics.insert(
-          frame_events_metrics.main_event_metrics.end(),
-          std::make_move_iterator(main_reporter_events_metrics.begin()),
-          std::make_move_iterator(main_reporter_events_metrics.end()));
-      frame_events_metrics.main_event_metrics.insert(
-          frame_events_metrics.main_event_metrics.end(),
-          std::make_move_iterator(remaining_reporter_events_metrics.begin()),
-          std::make_move_iterator(remaining_reporter_events_metrics.end()));
-      break;
   }
 }
 
@@ -613,21 +427,6 @@ void CompositorFrameReportingController::DidPresentCompositorFrame(
     reporter->TerminateFrame(termination_status,
                              details.presentation_feedback.timestamp);
 
-    // If the page was transitioned from invisible to visible, need to throw
-    // away EventsMetrics from `events_metrics_from_dropped_frames_` because
-    // these measurement would be invalid due to the duration of page being
-    // invisible.
-    if (waiting_for_did_present_after_visible_) {
-      waiting_for_did_present_after_visible_ = false;
-      // The implicit assumption is that submitted_frame->frame_token will never
-      // be equal to it->first
-      for (auto it = events_metrics_from_dropped_frames_.begin();
-           it != events_metrics_from_dropped_frames_.end() &&
-           submitted_frame->frame_token > it->first;
-           it = events_metrics_from_dropped_frames_.erase(it)) {
-      }
-    }
-
     if (termination_status == FrameTerminationStatus::kPresentedFrame) {
       // For presented frames, if `reporter` was cloned from another reporter,
       // and the original reporter is still alive, then check whether the cloned
@@ -641,27 +440,10 @@ void CompositorFrameReportingController::DidPresentCompositorFrame(
       // necessary for frames with failed presentation as we can say for sure
       // that they are dropped and nothing will change their fate.
 
-      CompositorFrameReporter* reporter_ptr = reporter.get();
       if (CompositorFrameReporter* orig_reporter =
               reporter->partial_update_decider()) {
         orig_reporter->AdoptReporter(std::move(reporter));
       }
-
-      // Pass dropped events only after the potential adoption has already taken
-      // place, as we don't want to pass the events from previously dropped
-      // frames to the adopter.
-      auto next = submitted_frame + 1;
-      bool next_reporter_from_same_frame =
-          next != submitted_compositor_frames_.end() &&
-          submitted_frame->frame_token == next->frame_token;
-      MaybePassEventMetricsFromDroppedFrames(*reporter_ptr,
-                                             submitted_frame->frame_token,
-                                             next_reporter_from_same_frame);
-
-      reporter_ptr->DidSuccessfullyPresentFrame();
-    } else {
-      StoreEventMetricsFromDroppedFrames(*reporter,
-                                         submitted_frame->frame_token);
     }
 
     if (feedback_failed) {
@@ -819,38 +601,7 @@ void CompositorFrameReportingController::CreateReportersForDroppedFrames(
     return;
   }
 
-  // Due to scheduling we can be told `DidNotProduceFrame` for Main-threaded
-  // effects, without having a need for `WillBeginImplFrame`. We want to reflect
-  // the `FrameSkippedReason` in the backfill reporters. As they may actually
-  // have been `NoUpdateDesired` and not `Dropped`.
-  std::optional<FrameSkippedReason> skipped_reason;
-  for (auto& stage_reporter : reporters_) {
-    if (stage_reporter && stage_reporter->frame_id() == old_args.frame_id) {
-      bool main_not_expected = !stage_reporter->will_throttle_main() &&
-                               !stage_reporter->waiting_for_main();
-      bool waiting_on_main = stage_reporter->has_frame_skip_reason() &&
-                             stage_reporter->frame_skip_reason() ==
-                                 FrameSkippedReason::kWaitingOnMain;
-      // WaitingOnMain can be inaccurate. It can be due to scheduling, or we
-      // could have not actually waited for main, but had no Compositor thread
-      // damage. If we were not waiting, treat this as NoDamage for the V4
-      // metric.
-      if (main_not_expected && waiting_on_main) {
-        skipped_reason = FrameSkippedReason::kNoDamage;
-      } else if (stage_reporter->has_frame_skip_reason()) {
-        skipped_reason = stage_reporter->frame_skip_reason();
-      }
-      break;
-    }
-  }
-
   auto timestamp = old_args.frame_time + old_args.interval;
-  FrameSequenceTrackerCollection* trackers =
-      global_trackers_.frame_sequence_trackers;
-  ActiveTrackers active_trackers;
-  FrameInfo::SmoothEffectDrivingThread scrolling_thread =
-      FrameInfo::SmoothEffectDrivingThread::kUnknown;
-  FrameInfo::SmoothThread smooth_thread = FrameInfo::SmoothThread::kSmoothNone;
   for (uint32_t i = 1; i < interval; ++i, timestamp += old_args.interval) {
     auto args = viz::BeginFrameArgs::Create(
         BEGINFRAME_FROM_HERE, old_args.frame_id.source_id,
@@ -863,21 +614,15 @@ void CompositorFrameReportingController::CreateReportersForDroppedFrames(
     // Set the scrolling thread based on the global frame sequence trackers
     // rather than the `scrolling_thread_` member, because the scrolling thread
     // might have changed for a skipped or backfilled frame.
-    if (trackers) {
-      active_trackers = trackers->GetActiveTrackers();
-      scrolling_thread = trackers->GetScrollThreadAtTime(timestamp);
-      smooth_thread = trackers->GetSmoothThreadAtTime(timestamp);
-    }
-    auto reporter = std::make_unique<CompositorFrameReporter>(
-        active_trackers, args, should_report_histograms_, smooth_thread,
-        scrolling_thread, layer_tree_host_id_, global_trackers_);
-    reporter->set_tick_clock(tick_clock_);
+    auto reporter = CreateReporter(
+        frame_sequence_trackers_->GetActiveTrackers(), args,
+        frame_sequence_trackers_->GetSmoothThreadAtTime(timestamp),
+        frame_sequence_trackers_->GetScrollThreadAtTime(timestamp));
     reporter->StartStage(StageType::kBeginImplFrameToSendBeginMainFrame,
                          timestamp);
     reporter->TerminateFrame(FrameTerminationStatus::kDidNotPresentFrame,
                              args.deadline);
     reporter->set_is_backfill(true);
-    reporter->set_frame_skipped_reason_v4(skipped_reason);
   }
 }
 
