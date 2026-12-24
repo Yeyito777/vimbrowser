@@ -369,7 +369,6 @@ WebPagePopupImpl::WebPagePopupImpl(
 
   // Creating new WindowAgentFactory because page popup content is owned by the
   // user agent and should be isolated from the main frame.
-
   auto* frame = MakeGarbageCollected<LocalFrame>(
       local_frame_client_, *page_,
       /* FrameOwner* */ nullptr, /* Frame* parent */ nullptr,
@@ -1069,11 +1068,6 @@ void WebPagePopupImpl::EmulatedToScreenRect(gfx::Rect& screen_rect) {
   screen_rect.set_y(opener_original_widget_screen_origin_.y() +
                     (screen_rect.y() - opener_widget_screen_origin_.y()) *
                         opener_emulator_scale_);
-}
-
-std::unique_ptr<cc::LayerTreeFrameSink>
-WebPagePopupImpl::AllocateNewLayerTreeFrameSink() {
-  return nullptr;
 }
 
 void WebPagePopupImpl::ExecuteEditCommand(const String& command,

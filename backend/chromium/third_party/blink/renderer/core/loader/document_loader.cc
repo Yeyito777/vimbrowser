@@ -2353,6 +2353,10 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
   }
 
   AgentClusterKey agent_cluster_key = agent_cluster_key_;
+  // Note: this code must be kept in sync with
+  // WindowAgentFactory::GetAgentForOrigin(), as the two conditions below hand
+  // out universal WindowAgent objects, and thus override the AgentClusterKey
+  // provided by the browser process.
   if (HasPotentialUniversalAccessPrivilege(frame_.Get()) ||
       security_origin->IsLocal()) {
     // In this case we either have AllowUniversalAccessFromFileURLs enabled, or

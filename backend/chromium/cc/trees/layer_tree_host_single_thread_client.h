@@ -12,9 +12,6 @@ namespace cc {
 
 class LayerTreeHostSingleThreadClient {
  public:
-  // Tells single-threaded web tests that a new commit needs to be scheduled.
-  virtual void ScheduleAnimationForWebTests() {}
-
   // Called whenever the begin frame interval changes. This interval can be used
   // for animations.
   virtual void FrameIntervalUpdated(base::TimeDelta interval) {}
