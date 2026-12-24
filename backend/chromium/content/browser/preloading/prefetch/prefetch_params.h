@@ -103,9 +103,6 @@ inline constexpr size_t kMaxNumberOfImmediatePrefetchesPerPage = 50;
 // The max number of non-immediate prefetches allowed.
 inline constexpr size_t kMaxNumberOfNonImmediatePrefetchesPerPage = 2;
 
-// Returns true if NIK prefetch scope is enabled. See crbug.com/1502326
-bool PrefetchNIKScopeEnabled();
-
 size_t GetPrefetchDataPipeTeeBodySizeLimit();
 
 }  // namespace content

@@ -269,33 +269,6 @@ struct PrefetchServingHandle::OnGotPrefetchToServeState final {
 
 void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
     std::unique_ptr<OnGotPrefetchToServeState> state) && {
-  // If the cookies need to be matched, fetch them and confirm that they're
-  // correct.
-  if (base::FeatureList::IsEnabled(features::kPrefetchCookieIndices)) {
-    if (!state->cookies_matched.has_value()) {
-      WebContents* web_contents =
-          WebContents::FromFrameTreeNodeId(state->frame_tree_node_id);
-      if (!web_contents || !IsValid()) {
-        // We can't confirm that the cookies matched. But probably everything is
-        // being torn down, anyway.
-        state->cookies_matched = false;
-      } else if (!VariesOnCookieIndices()) {
-        state->cookies_matched = true;
-      } else {
-        std::move(*this).StartCookieValidation(std::move(state));
-        // Fetching the cookies asynchronously. Continue later.
-        return;
-      }
-    }
-
-    CHECK(state->cookies_matched.has_value());
-    if (!state->cookies_matched.value()) {
-      // Cookies did not match, but needed to. We're done here.
-      std::move(state->callback).Run({});
-      return;
-    }
-  }
-
   // If probing hasn't happened yet, do it if necessary.
   if (!state->probe_result.has_value()) {
     // TODO(crbug.com/40274818): Should we check for existence of an
@@ -365,9 +338,6 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
     state->cookie_copy_complete_if_required = true;
   }
 
-  // All prerequisites should now be complete.
-  CHECK(!base::FeatureList::IsEnabled(features::kPrefetchCookieIndices) ||
-        state->cookies_matched.value_or(false));
   CHECK(PrefetchProbeResultIsSuccess(state->probe_result.value()));
   CHECK(state->cookie_copy_complete_if_required);
 

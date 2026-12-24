@@ -546,11 +546,8 @@ PrefetchContainer::PrepareUpdateHeaders(const GURL& url) const {
   // `Sec-Purpose`:
   AddSecPurposeHeader(updates_for_resource_request.modified_headers, url,
                       request());
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchFixHeaderUpdatesOnRedirect)) {
-    AddSecPurposeHeader(updates_for_follow_redirect.modified_headers, url,
-                        request());
-  }
+  AddSecPurposeHeader(updates_for_follow_redirect.modified_headers, url,
+                      request());
 
   // ------------------------------------------------------------------------
   // `Sec-Speculation-Tags`:
@@ -558,13 +555,10 @@ PrefetchContainer::PrepareUpdateHeaders(const GURL& url) const {
       blink::kSecSpeculationTagsHeaderName);
   AddSpeculationTagsHeader(updates_for_resource_request.modified_headers, url,
                            request());
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchFixHeaderUpdatesOnRedirect)) {
-    updates_for_follow_redirect.removed_headers.push_back(
-        blink::kSecSpeculationTagsHeaderName);
-    AddSpeculationTagsHeader(updates_for_follow_redirect.modified_headers, url,
-                             request());
-  }
+  updates_for_follow_redirect.removed_headers.push_back(
+      blink::kSecSpeculationTagsHeaderName);
+  AddSpeculationTagsHeader(updates_for_follow_redirect.modified_headers, url,
+                           request());
 
   // ------------------------------------------------------------------------
   // Embedder headers:
@@ -589,39 +583,27 @@ PrefetchContainer::PrepareUpdateHeaders(const GURL& url) const {
   }
 
   // ------------------------------------------------------------------------
-  // WebContents override (`User-Agent`):
-  // TODO(crbug.com/441612842): Support User-Agent overrides, which is applied
-  // for the initial request by
-  // `MaybeApplyOverrideForWebContentsUserAgentHeader()`.
-
-  // ------------------------------------------------------------------------
   // Client Hints:
   // DevTools overrides (User-Agent Client Hints):
   // Remove any existing client hints headers, then (re-)add the new client
   // hints that are appropriate for the redirect.
-  if (base::FeatureList::IsEnabled(features::kPrefetchClientHints)) {
-    const auto& client_hints = network::GetClientHintToNameMap();
-    updates_for_resource_request.removed_headers.reserve(
-        updates_for_resource_request.removed_headers.size() +
-        client_hints.size());
-    for (const auto& [_, header] : client_hints) {
-      updates_for_resource_request.removed_headers.push_back(header);
-    }
-    AddClientHintsHeaders(url::Origin::Create(url),
-                          &updates_for_resource_request.modified_headers);
-
-    if (base::FeatureList::IsEnabled(
-            features::kPrefetchFixHeaderUpdatesOnRedirect)) {
-      updates_for_follow_redirect.removed_headers.reserve(
-          updates_for_follow_redirect.removed_headers.size() +
-          client_hints.size());
-      for (const auto& [_, header] : client_hints) {
-        updates_for_follow_redirect.removed_headers.push_back(header);
-      }
-      AddClientHintsHeaders(url::Origin::Create(url),
-                            &updates_for_follow_redirect.modified_headers);
-    }
+  const auto& client_hints = network::GetClientHintToNameMap();
+  updates_for_resource_request.removed_headers.reserve(
+      updates_for_resource_request.removed_headers.size() +
+      client_hints.size());
+  for (const auto& [_, header] : client_hints) {
+    updates_for_resource_request.removed_headers.push_back(header);
   }
+  AddClientHintsHeaders(url::Origin::Create(url),
+                        &updates_for_resource_request.modified_headers);
+
+  updates_for_follow_redirect.removed_headers.reserve(
+      updates_for_follow_redirect.removed_headers.size() + client_hints.size());
+  for (const auto& [_, header] : client_hints) {
+    updates_for_follow_redirect.removed_headers.push_back(header);
+  }
+  AddClientHintsHeaders(url::Origin::Create(url),
+                        &updates_for_follow_redirect.modified_headers);
 
   // ------------------------------------------------------------------------
   // Devtools override (`User-Agent`, `Accept-Language`, non-UA Client Hints):
@@ -631,11 +613,8 @@ PrefetchContainer::PrepareUpdateHeaders(const GURL& url) const {
     MaybeApplyOverrideForDevtoolsUserAgentHeader(
         &updates_for_resource_request.modified_headers);
 
-    if (base::FeatureList::IsEnabled(
-            features::kPrefetchFixHeaderUpdatesOnRedirect)) {
-      MaybeApplyOverrideForDevtoolsUserAgentHeader(
-          &updates_for_follow_redirect.modified_headers);
-    }
+    MaybeApplyOverrideForDevtoolsUserAgentHeader(
+        &updates_for_follow_redirect.modified_headers);
   }
 
   return std::make_tuple(std::move(updates_for_resource_request),
@@ -658,17 +637,14 @@ void PrefetchContainer::UpdateResourceRequest(
       &should_clear_upload);
   CHECK(!should_clear_upload);
 
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchFixHeaderUpdatesOnRedirect)) {
-    // Probably this code block is anyway no-op when
-    // `kPrefetchFixHeaderUpdatesOnRedirect` is disabled, but is guarded by the
-    // flag to avoid unexpected behavior changes, just in case.
-    for (const std::string& name : update_headers_params.removed_headers) {
-      resource_request_->cors_exempt_headers.RemoveHeader(name);
-    }
-    resource_request_->cors_exempt_headers.MergeFrom(
-        update_headers_params.modified_cors_exempt_headers);
+  // Probably this code block is anyway no-op when
+  // `kPrefetchFixHeaderUpdatesOnRedirect` is disabled, but is guarded by the
+  // flag to avoid unexpected behavior changes, just in case.
+  for (const std::string& name : update_headers_params.removed_headers) {
+    resource_request_->cors_exempt_headers.RemoveHeader(name);
   }
+  resource_request_->cors_exempt_headers.MergeFrom(
+      update_headers_params.modified_cors_exempt_headers);
 
   resource_request_->UpdateOnRedirect(redirect_info);
 }
@@ -1145,9 +1121,7 @@ void PrefetchContainer::MakeInitialResourceRequest() {
   // Request headers. Headers should be applied in the following order, and the
   // latter (if any) should override the former.
   // [1] Chromium's default headers
-  // [2] WebContents overrides
-  //     (`MaybeApplyOverrideForWebContentsUserAgentHeader()`)
-  // [3] DevTools overrides
+  // [2] DevTools overrides
   //     (implemented in `MaybeApplyOverrideForDevtoolsUserAgentHeader()`)
 
   // ------------------------------------------------------------------------
@@ -1190,10 +1164,6 @@ void PrefetchContainer::MakeInitialResourceRequest() {
 
   // TODO(crbug.com/444065296): The following headers are an initial guess.
   // Validate them against the actual navigation's header.
-
-  // ------------------------------------------------------------------------
-  // [3] `User-Agent` override:
-  MaybeApplyOverrideForWebContentsUserAgentHeader(*resource_request);
 
   // ------------------------------------------------------------------------
   // [2] Client Hints:
@@ -1255,64 +1225,9 @@ PrefetchContainer::GetNoVarySearchHint() const {
   return request().no_vary_search_hint();
 }
 
-bool PrefetchContainer::ShouldApplyUserAgentOverride(
-    const GURL& request_url) const {
-  if (!base::FeatureList::IsEnabled(
-          features::kPreloadingRespectUserAgentOverride)) {
-    return false;
-  }
-
-  WebContents* referring_web_contents =
-      request().referring_web_contents().get();
-  if (!referring_web_contents) {
-    return false;
-  }
-  // The empty `ua_string_override` means no registered UA overrides.
-  if (const blink::UserAgentOverride& ua_override =
-          referring_web_contents->GetUserAgentOverride();
-      ua_override.ua_string_override.empty()) {
-    return false;
-  }
-  raw_ptr<WebContentsDelegate> delegate = referring_web_contents->GetDelegate();
-  NavigationController::UserAgentOverrideOption option =
-      delegate ? delegate->ShouldOverrideUserAgentForPreloading(request_url)
-               : NavigationController::UA_OVERRIDE_INHERIT;
-  // Use the primary main frame of initiator's WebContents to guess if we should
-  // apply UA overrides in this prefetch request. Note that this decision is
-  // independent with that of policy checking on ClientHints headers. This is an
-  // estimation, i.e., can lead to wrong choices in some cases.
-  auto* render_frame_host = referring_web_contents->GetPrimaryMainFrame();
-  CHECK(render_frame_host);
-  auto& nav_controller = static_cast<NavigationControllerImpl&>(
-      render_frame_host->GetController());
-  return nav_controller.ShouldOverrideUserAgentInNextNavigation(option);
-}
-
-void PrefetchContainer::MaybeApplyOverrideForWebContentsUserAgentHeader(
-    network::ResourceRequest& resource_request) {
-  if (!ShouldApplyUserAgentOverride(resource_request.url)) {
-    return;
-  }
-  WebContents* referring_web_contents =
-      request_->referring_web_contents().get();
-  if (!referring_web_contents) {
-    return;
-  }
-  // TODO(crbug.com/444065296): This is an initial guess, because e.g.
-  // `referring_web_contents` might be different from the navigation target's
-  // WebContents. Validate this against the actual navigation's header.
-  const blink::UserAgentOverride& ua_override =
-      referring_web_contents->GetUserAgentOverride();
-  CHECK(!ua_override.ua_string_override.empty());
-  resource_request.headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
-                                     ua_override.ua_string_override);
-}
-
 void PrefetchContainer::MaybeApplyOverrideForDevtoolsUserAgentHeader(
     net::HttpRequestHeaders* request_headers) const {
-  if (!base::FeatureList::IsEnabled(
-          features::kPrefetchDevtoolsUserAgentOverride) ||
-      !request_headers || !request().referring_web_contents()) {
+  if (!request_headers || !request().referring_web_contents()) {
     return;
   }
 
@@ -1346,9 +1261,6 @@ void PrefetchContainer::MaybeApplyOverrideForDevtoolsUserAgentHeader(
 void PrefetchContainer::AddClientHintsHeaders(
     const url::Origin& origin,
     net::HttpRequestHeaders* request_headers) const {
-  if (!base::FeatureList::IsEnabled(features::kPrefetchClientHints)) {
-    return;
-  }
   if (!request().browser_context()) {
     return;
   }
@@ -1358,9 +1270,7 @@ void PrefetchContainer::AddClientHintsHeaders(
     return;
   }
 
-  auto* referring_ftn = base::FeatureList::IsEnabled(
-                            features::kPrefetchDevtoolsUserAgentOverride) &&
-                                request().referring_web_contents()
+  auto* referring_ftn = request().referring_web_contents()
                             ? FrameTreeNode::From(RenderFrameHostImpl::FromID(
                                   request()
                                       .referring_web_contents()
@@ -1396,14 +1306,9 @@ void PrefetchContainer::AddClientHintsHeaders(
   // revisited if we ever supported prefetching in another site's partition,
   // such as in a subframe.)
   const bool is_cross_site = request().IsCrossSiteRequest(origin);
-  const auto cross_site_behavior =
-      features::kPrefetchClientHintsCrossSiteBehavior.Get();
-  if (!is_cross_site ||
-      cross_site_behavior ==
-          features::PrefetchClientHintsCrossSiteBehavior::kAll) {
+  if (!is_cross_site) {
     request_headers->MergeFrom(client_hints_headers);
-  } else if (cross_site_behavior ==
-             features::PrefetchClientHintsCrossSiteBehavior::kLowEntropy) {
+  } else {
     for (const auto& [ch, header] : network::GetClientHintToNameMap()) {
       if (blink::IsClientHintSentByDefault(ch)) {
         std::optional<std::string> header_value =

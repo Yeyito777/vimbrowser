@@ -40,11 +40,8 @@ std::string PrefetchProxyServerExperimentGroup() {
 }
 
 bool PrefetchAllowAllDomains() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-             features::kPrefetchUseContentRefactor, "allow_all_domains",
-             false) ||
-         base::CommandLine::ForCurrentProcess()->HasSwitch(
-             "isolated-prerender-allow-all-domains");
+  return base::CommandLine::ForCurrentProcess()->HasSwitch(
+      "isolated-prerender-allow-all-domains");
 }
 
 bool PrefetchAllowAllDomainsForExtendedPreloading() {
@@ -64,52 +61,25 @@ bool PrefetchServiceSendDecoyRequestForIneligblePrefetch(
     return true;
   }
 
-  if (base::GetFieldTrialParamByFeatureAsBool(
-          features::kPrefetchUseContentRefactor,
-          "disable_decoys_based_on_user_settings", true) &&
-      disabled_based_on_user_settings) {
-    return false;
-  }
-
-  double probability = base::GetFieldTrialParamByFeatureAsDouble(
-      features::kPrefetchUseContentRefactor,
-      "ineligible_decoy_request_probability", 1.0);
-
-  // Clamp to [0.0, 1.0].
-  probability = std::max(0.0, probability);
-  probability = std::min(1.0, probability);
-
-  // RandDouble returns [0.0, 1.0) so don't use <= here since that may return
-  // true when the probability is supposed to be 0 (i.e.: always false).
-  return base::RandDouble() < probability;
+  return !disabled_based_on_user_settings;
 }
 
 base::TimeDelta PrefetchTimeoutDuration() {
-  return base::Milliseconds(base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchUseContentRefactor, "prefetch_timeout_ms",
-      10 * 1000 /* 10 seconds */));
+  return base::Milliseconds(10 * 1000);
 }
 
 size_t PrefetchMainframeBodyLengthLimit() {
-  return 1024 * base::GetFieldTrialParamByFeatureAsInt(
-                    features::kPrefetchUseContentRefactor,
-                    "max_mainframe_body_length_kb", 5 * 1024);
+  return 1024 * 5 * 1024;
 }
 
 bool PrefetchStartsSpareRenderer() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-             "isolated-prerender-start-spare-renderer") ||
-         base::GetFieldTrialParamByFeatureAsBool(
-             features::kPrefetchUseContentRefactor, "start_spare_renderer",
-             true);
+  return true;
 }
 
 base::TimeDelta PrefetchContainerDefaultTtlInPrefetchService() {
   // A value of 0 or less, indicates that |PrefetchService| should keep the
   // prefetch forever.
-  return base::Seconds(base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchUseContentRefactor, "prefetch_container_lifetime_s",
-      10 * 60 /* 10 minutes */));
+  return base::Seconds(10 * 60);
 }
 
 bool PrefetchServiceHTMLOnly() {
@@ -128,8 +98,7 @@ bool ShouldPrefetchBypassProxyForTestHost(std::string_view host) {
 }
 
 base::TimeDelta PrefetchCacheableDuration() {
-  return base::Seconds(base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchUseContentRefactor, "cacheable_duration", 300));
+  return base::Seconds(300);
 }
 
 bool PrefetchProbingEnabled() {
@@ -185,38 +154,18 @@ int PrefetchCanaryCheckRetries() {
 
 base::TimeDelta PrefetchBlockUntilHeadTimeout(
     const PrefetchType& prefetch_type) {
-  int timeout_in_milliseconds = 0;
   switch (prefetch_type.GetEagerness()) {
     case blink::mojom::SpeculationEagerness::kImmediate:
-      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-          features::kPrefetchUseContentRefactor,
-          "block_until_head_timeout_immediate_prefetch", 1000);
-      break;
     case blink::mojom::SpeculationEagerness::kEager:
-      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-          features::kPrefetchUseContentRefactor,
-          "block_until_head_timeout_eager_prefetch", 1000);
-      break;
+      return base::Seconds(1);
     case blink::mojom::SpeculationEagerness::kModerate:
-      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-          features::kPrefetchUseContentRefactor,
-          "block_until_head_timeout_moderate_prefetch", 0);
-      break;
     case blink::mojom::SpeculationEagerness::kConservative:
-      timeout_in_milliseconds = base::GetFieldTrialParamByFeatureAsInt(
-          features::kPrefetchUseContentRefactor,
-          "block_until_head_timeout_conservative_prefetch", 0);
-      break;
+      return base::TimeDelta();
   }
-  return base::Milliseconds(timeout_in_milliseconds);
-}
-
-bool PrefetchNIKScopeEnabled() {
-  return base::FeatureList::IsEnabled(features::kPrefetchNIKScope);
 }
 
 size_t GetPrefetchDataPipeTeeBodySizeLimit() {
-  return static_cast<size_t>(features::kPrefetchReusableBodySizeLimit.Get());
+  return static_cast<size_t>(4194304);
 }
 
 }  // namespace content

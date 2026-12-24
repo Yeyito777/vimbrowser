@@ -12,11 +12,8 @@ namespace content {
 // static
 void ContaminationDelayNavigationThrottle::MaybeCreateAndAdd(
     NavigationThrottleRegistry& registry) {
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchStateContaminationMitigation)) {
-    registry.AddThrottle(
-        std::make_unique<ContaminationDelayNavigationThrottle>(registry));
-  }
+  registry.AddThrottle(
+      std::make_unique<ContaminationDelayNavigationThrottle>(registry));
 }
 
 ContaminationDelayNavigationThrottle::~ContaminationDelayNavigationThrottle() =
