@@ -31,12 +31,6 @@ namespace features {
 // `RuntimeEnabledFeatures)`, they should still be ordered in this section based
 // on the identifier name of the generated feature.
 
-// Controls the capturing of the Ad-Auction-Signals header, and the maximum
-// allowed Ad-Auction-Signals header value.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kAdAuctionSignals);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                               kAdAuctionSignalsMaxSizeBytes);
-
 // Avoids copying ResourceRequest::TrustedParams when possible.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kAvoidTrustedParamsCopies);
 
@@ -81,7 +75,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 // iframes (instead of requiring fenced frames). This is only intended to be
 // enabled as part of the FLEDGE origin trial.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kAllowURNsInIframes);
-
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kDisplayWarningDeprecateURNIframesUseFencedFrames);
@@ -142,43 +135,11 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kBoostNonRenderBlockingStyleLoadingTaskPriority);
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kBrowsingTopicsBypassIPIsPubliclyRoutableCheck);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBrowsingTopicsDocumentAPI);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBrowsingTopicsParameters);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kBrowsingTopicsTimePeriodPerEpoch);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     int,
     kBrowsingTopicsNumberOfEpochsToExpose);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsNumberOfTopTopicsPerEpoch);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsUseRandomTopicProbabilityPercent);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kBrowsingTopicsMaxEpochIntroductionDelay);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kBrowsingTopicsEpochRetentionDuration);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kBrowsingTopicsMaxEpochPhaseOutTimeOffset);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsNumberOfEpochsOfObservationDataToUseForFiltering);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextDomainsToKeepPerTopic);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextEntriesToLoadPerEpoch);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kBrowsingTopicsMaxNumberOfApiUsageContextDomainsToStorePerPageLoad);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
                                                kBrowsingTopicsTaxonomyVersion);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
@@ -187,9 +148,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     std::string,
     kBrowsingTopicsPrioritizedTopicsList);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kBrowsingTopicsFirstTimeoutRetryDelay);
 constexpr int kBrowsingTopicsTaxonomyVersionDefault = 2;
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kCacheStorageCodeCacheHintHeader);
@@ -431,181 +389,11 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 // FLEDGE ad serving runtime flag/JS API.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledge);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeBiddingAndAuctionServer);
-// Public key URL to use for the default bidding and auction Coordinator.
-// Overrides the JSON config for the default coordinator if both are specified.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(std::string,
-                                               kFledgeBiddingAndAuctionKeyURL);
-// JSON config specifying supported coordinator origins and their public key
-// URLs.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    std::string,
-    kFledgeBiddingAndAuctionKeyConfig);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeOriginScopedKeys);
-// JSON config specifying supported coordinator origins and their public key
-// URLs.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(std::string,
-                                               kFledgeOriginScopedKeyConfig);
 
 // Block partial responses (206, 416) for requests without a Range header.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBlockPartialResponseWithoutRange);
 
-// Configures FLEDGE to consider k-anonymity. If both
-// kFledgeConsiderKAnonymity and kFledgeEnforceKAnonymity are on it will be
-// enforced; if only kFledgeConsiderKAnonymity is on it will be simulated.
-//
-// Turning on kFledgeEnforceKAnonymity alone does nothing.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeConsiderKAnonymity);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeEnforceKAnonymity);
-
-// Configures a limit on the number of `selectableBuyerAndSellerReportingIds`
-// per ad. This is implemented with two parameters, a hard limit and a soft
-// limit, intended to ensure that interest groups joined or updated before a
-// reduction in the limit don't immediately become unusable. The hard limit is
-// enforced both when an interest group is joined or updated, and also anytime
-// the interest group is deserialized. The soft limit is only enforced when an
-// interest group is joined or updated. To execute a reduction in the limit, the
-// soft limit would first be changed to reflect the new value, and only after
-// the "maximum interest group TTL" amount of time has passed, the hard limit
-// would be lowered to match. Except during such a reduction, the hard limit and
-// soft limits should always match. Increases in the limit can be applied to
-// both the hard and soft limits simultaneously. The hard limit should always be
-// greater than or equal to the soft limit. For each parameter, a negative value
-// indicates that that no limit should be enforced.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFledgeLimitSelectableBuyerAndSellerReportingIds);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeSelectableBuyerAndSellerReportingIdsSoftLimit);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeSelectableBuyerAndSellerReportingIdsHardLimit);
-
-// Controls the max interest group lifetime in milliseconds. If
-// kFledgeMaxGroupLifetimeFeature is enabled, then the max interest group
-// lifetime will be kFledgeMaxGroupLifetimeFeature; otherwise, it will be 30
-// days.
-//
-// *WARNING*: Some UMA histograms assume a particular max lifetime for the
-// purposes of choosing appropriate bucketing, such as
-// Ads.InterestGroup.Auction.GroupFreshness*. As bucketing should not be changed
-// for an existing metric, consider adding a new metric with new bucketing if
-// increasing this value.
-//
-// NOTE: This value is only enforced when interest groups are joined -- the
-// lifetimes of groups already in the database will not be affected.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeMaxGroupLifetimeFeature);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                               kFledgeMaxGroupLifetime);
-// The join/bid/win metadata storage max history length is controlled by a
-// separate feature param. This is because metadata is included in B&A requests
-// sent to servers, so increasing the length of metadata history sent increases
-// the number of bytes sent over the network, necessitating special care.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kFledgeMaxGroupLifetimeForMetadata);
-
-// Decide whether to enable forDebuggingOnly report sampling based on user's
-// third party cookie setting.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFledgeEnableSampleDebugReportOnCookieSetting);
-
-// Run sampling of forDebuggingOnly reports and let generateBid() and scoreAd()
-// know fDO's lockout/cooldown status through their browser signals, to allow
-// ad techs experimenting with and adapting to the algorithm.
-// But whether sending all or only sampled forDebuggingOnly reports depends on
-// flag kFledgeEnableFilteringDebugReportStartingFrom.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeSampleDebugReports);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                               kFledgeDebugReportLockout);
-// Prevent ad techs who accidentally call the API repeatedly for all users,
-// from locking themselves out of sending any more debug reports for years.
-// This is accomplished by most of the time putting that ad tech in a shorter
-// cooldown period, and only some time (e.g., 10% of the time) putting it in a
-// restricted cooldown period.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kFledgeDebugReportRestrictedCooldown);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                               kFledgeDebugReportShortCooldown);
-// Gives a 1/(kFledgeDebugReportSamplingRandomMax+1) chance of allowing sending
-// forDebuggingOnly reports.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeDebugReportSamplingRandomMax);
-// Gives a 1/(kFledgeDebugReportSamplingRestrictedCooldownRandomMax+1) chance of
-// putting an ad tech in a restricted cooldown period.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeDebugReportSamplingRestrictedCooldownRandomMax);
-// Sets the time when to enable filtering debug reports. It's the time delta
-// since windows epoch. Lockout and cooldown collected before this time will be
-// ignored. This avoids locking out ad techs who used forDebuggingOnly API
-// before filtering was enabled. Set to zero to disable filtering debug reports.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kFledgeEnableFilteringDebugReportStartingFrom);
-
-// If kFledgeCustomMaxAuctionAdComponents is enabled, the limit on number of
-// component ads will be taken from `kFledgeCustomMaxAuctionAdComponentsValue`
-// (up to kMaxAdAuctionAdComponentsConfigLimit) rather than default.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeCustomMaxAuctionAdComponentsValue);
-
-// Feature params for feature kFledgeRealTimeReporting.
-// Epsilon of FLEDGE real time reporting's Rappor noise algorithm.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(double,
-                                               kFledgeRealTimeReportingEpsilon);
-// Total number of buckets supported for FLEDGE real time reporting. Supported
-// buckets will be [0, kFledgeRealTimeReportingNumBuckets). Platform
-// contribution buckets will start from kFledgeRealTimeReportingNumBuckets.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeRealTimeReportingNumBuckets);
-// The priorityWeight of FLEDGE real time reporting's platform contributions.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    double,
-    kFledgeRealTimeReportingPlatformContributionPriority);
-// The number of FLEDGE real time reports (`kFledgeRealTimeReportingMaxReports`)
-// allowed to be sent per reporting origin per page per
-// `kFledgeRealTimeReportingWindow`.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                               kFledgeRealTimeReportingWindow);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeRealTimeReportingMaxReports);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFledgeEnforcePermissionPolicyContributeOnEvent);
-
-// Feature flag to disable locally hosted ad auction.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFledgeDisableLocalAdsAuctions);
-
-// Feature flag to limit on the number of
-// `selectableBuyerAndSellerReportingIds` for which the browser fetches k-anon
-// keys.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFledgeLimitSelectableBuyerAndSellerReportingIdsFetchedFromKAnon);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kFledgeSelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit);
-
-// Feature flag to truncate the set of `selectableBuyerAndSellerReportingIds`
-// to only those for which k-anon status was fetched, as limited by the
-// kFledgeSelectableBuyerAndSellerReportingIdsFetchedFromKAnonLimit parameter
-// defined above.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFledgeTruncateSelectableBuyerAndSellerReportingIdsToKAnonLimit);
-
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceWebContentsDarkMode);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kForceDarkForegroundLightnessThresholdParam);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kForceDarkBackgroundLightnessThresholdParam);
 
 // Forces the attribute powerPreference to be set to "high-performance" for
 // WebGL contexts.
@@ -622,8 +410,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kFrequencyCappingForOverlayPopupDetection);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kGMSCoreEmoji);
 
 // If enabled, then display audio track permission failures are ignored.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
@@ -938,9 +724,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kMHTML_Improvements);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kMixedContentAutoupgrade);
 
-// Disables forced frame updates for web tests. Used by web test runner only.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kNoForcedFrameUpdatesForWebTests);
-
 // Don't throttle frames that are same-agent with with a visible frame.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kNoThrottlingVisibleAgent);
 
@@ -981,31 +764,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kUseAncestorRenderFrameForWorker);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kUseSandboxTokenForOriginDerivation);
 
-// Whether first-party to third-party different-bucket same-origin post messages
-// are blocked.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageFirstPartyToThirdPartyDifferentBucketSameOriginBlocked);
-// Whether first-party to third-party different-bucket same-origin post messages
-// are blocked when storage partitioning is enabled.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageFirstPartyToThirdPartyDifferentBucketSameOriginBlockedIfStorageIsPartitioned);
-// Whether third-party to first-party different-bucket same-origin post messages
-// are blocked.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageThirdPartyToFirstPartyDifferentBucketSameOriginBlocked);
-// Whether third-party to first-party different-bucket same-origin post messages
-// are blocked when storage partitioning is enabled.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageThirdPartyToFirstPartyDifferentBucketSameOriginBlockedIfStorageIsPartitioned);
-// Whether third-party to third-party different-bucket same-origin post messages
-// are blocked.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageThirdPartyToThirdPartyDifferentBucketSameOriginBlocked);
-// Whether third-party to third-party different-bucket same-origin post messages
-// are blocked when storage partitioning is enabled.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPostMessageThirdPartyToThirdPartyDifferentBucketSameOriginBlockedIfStorageIsPartitioned);
-
 // If enabled, inline scripts will be stream compiled using a background HTML
 // scanner.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrecompileInlineScripts);
@@ -1013,8 +771,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrecompileInlineScripts);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreferCompositingToLCDText);
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-// If enabled, font lookup tables will be prefetched on renderer startup.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrefetchFontLookupTables);
 #endif
 
 // Delay eager candidates until a short hover or a pointer down.
@@ -1022,19 +778,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingEagerHoverHeuristics);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     base::TimeDelta,
     kPreloadingEagerHoverHeuristicsDwellTime);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrivateAggregationApi);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kPrivateAggregationApiEnabledInSharedStorage);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kPrivateAggregationApiEnabledInProtectedAudience);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kPrivateAggregationApiDebugModeEnabledAtAll);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kPrivateAggregationApiProtectedAudienceAdditionalExtensions);
 
 // If set, HTMLDocumentParser processes data immediately rather than after a
 // delay. This is further controlled by the feature params starting with the
@@ -1063,18 +806,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     bool,
     kProcessHtmlDataImmediatelySubsequentChunks);
 
-// Data producer side for the V8 Crowdsourced Compile hints feature.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kProduceCompileHints2);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(double,
-                                               kProduceCompileHintsNoiseLevel);
-// The proportion of the clients producing data.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    double,
-    kProduceCompileHintsDataProductionLevel);
-// For forcing producing compile hints independent of the platform and
-// kProduceCompileHintsDataProductionLevel.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceProduceCompileHints);
-
 // Cache information about which functions are compiled and use it for eager-
 // compiling those functions when the same script is loaded again.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kLocalCompileHints);
@@ -1084,8 +815,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kLocalCompileHints);
 // https://crbug.com/1416925.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kQuoteEmptySecChUaStringHeadersConsistently);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kReducedReferrerGranularity);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kReleaseResourceDecodedDataOnMemoryPressure);
@@ -1113,12 +842,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     int,
     kMaxFCPDelayMsForRenderBlockingFonts);
-
-// Enable the optional renderSize field in the browserSignals parameter of
-// scoreAd function of Protected Audience API.
-// See explainer:
-// https://github.com/WICG/turtledove/blob/main/FLEDGE.md#23-scoring-bids
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kRenderSizeInScoreAdBrowserSignals);
 
 // Enables resampling input events on main thread.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kResamplingInputEvents);
@@ -1206,10 +929,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kSetIntervalWithoutClamp);
 
-// Enables WAL (write-ahead-logging) mode for the Shared Storage API SQLite
-// database backend.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kSharedStorageAPIEnableWALForDatabase);
-
 // Parameters for blink::features::kSkipTouchEventFilter.
 // Which event types will be always forwarded is controlled by the "type"
 // FeatureParam, which can be either "discrete" (default) or "all".
@@ -1221,8 +940,6 @@ BLINK_COMMON_EXPORT
 extern const char kSkipTouchEventFilterTypeParamValueAll[];
 BLINK_COMMON_EXPORT
 extern const char kSkipTouchEventFilterFilteringProcessParamName[];
-BLINK_COMMON_EXPORT
-extern const char kSkipTouchEventFilterFilteringProcessParamValueBrowser[];
 BLINK_COMMON_EXPORT
 extern const char
     kSkipTouchEventFilterFilteringProcessParamValueBrowserAndRenderer[];
@@ -1253,14 +970,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBoostRenderProcessForLoading);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     std::string,
     kBoostRenderProcessForLoadingTargetUrls);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kBoostRenderProcessForLoadingPrioritizePrerendering);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kBoostRenderProcessForLoadingPrioritizePrerenderingOnly);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     bool,
@@ -1347,12 +1056,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kVSyncEncoding);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kVisualRectMappingApplyLocalVisualViewportTransform);
 
-// Feature flag for controlling whether Web Bluetooth gatt.disconnect() can be
-// used to cancel an ongoing gatt.connect() and have it rejected with an ABORT
-// error. This makes the behavior match
-// https://webbluetoothcg.github.io/web-bluetooth/#dom-bluetoothremotegattserver-disconnect.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebBluetoothCancelConnect);
-
 // Feature flag for making use of VideoFrameMetadata::capture_begin_time
 // if set, instead of relating incoming media timestamps to local time in the
 // WebRTC track source.
@@ -1395,8 +1098,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebFontsCacheAwareTimeoutAdaption);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebRtcHideLocalIpsWithMdns);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebRtcIgnoreUnspecifiedColorSpace);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebRtcUseMinMaxVEADimensions);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebUSBTransferSizeLimit);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebviewAccelerateSmallCanvases);
 
