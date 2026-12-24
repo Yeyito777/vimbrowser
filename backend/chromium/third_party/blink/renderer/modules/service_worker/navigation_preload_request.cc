@@ -94,7 +94,6 @@ void NavigationPreloadRequest::OnTransferSizeUpdated(
 
 void NavigationPreloadRequest::OnComplete(
     const network::URLLoaderCompletionStatus& status) {
-  decoder_loader_.reset();
   if (status.error_code != net::OK) {
     WebString message;
     WebServiceWorkerError::Mode error_mode = WebServiceWorkerError::Mode::kNone;

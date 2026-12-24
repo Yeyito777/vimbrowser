@@ -343,7 +343,7 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   void LoadFailed(const ResourceError&);
 
-  void Trace(Visitor*) const override;
+  void Trace(Visitor*) const;
 
   // For automation driver-initiated navigations over the devtools protocol,
   // |devtools_navigation_token_| is used to tag the navigation. This navigation
