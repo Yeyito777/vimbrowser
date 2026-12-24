@@ -9,6 +9,7 @@
 
 #include "base/sequence_checker.h"
 #include "base/synchronization/waitable_event.h"
+#include "build/build_config.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/decoder.h"
 #include "media/base/key_systems_support_registration.h"
@@ -18,10 +19,13 @@
 #include "media/mojo/mojom/audio_decoder.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/mojo/mojom/video_decoder.mojom.h"
-#include "media/mojo/mojom/video_encode_accelerator.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "services/viz/public/mojom/gpu.mojom.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "media/mojo/mojom/video_encode_accelerator.mojom.h"
+#endif
 
 namespace content {
 
@@ -51,21 +55,27 @@ class RenderMediaClient : public media::MediaClient {
   RenderMediaClient();
   ~RenderMediaClient() override;
 
+#if BUILDFLAG(IS_MAC)
   void GetSupportedVideoEncoderConfigs();
+#endif  // BUILDFLAG(IS_MAC)
 
   void OnInterfaceFactoryDisconnected();
-  void OnGpuDisconnected();
   void OnAudioDecoderDisconnected();
   void OnVideoDecoderDisconnected();
+#if BUILDFLAG(IS_MAC)
+  void OnGpuDisconnected();
   void OnVideoEncoderDisconnected();
+#endif  // BUILDFLAG(IS_MAC)
 
   void OnGetSupportedAudioDecoderConfigs(
       const media::SupportedAudioDecoderConfigs& configs);
   void OnGetSupportedVideoDecoderConfigs(
       const media::SupportedVideoDecoderConfigs& configs,
       media::VideoDecoderType type);
+#if BUILDFLAG(IS_MAC)
   void OnGetSupportedVideoEncoderConfigs(
       const media::VideoEncodeAccelerator::SupportedProfiles& configs);
+#endif  // BUILDFLAG(IS_MAC)
 
   const scoped_refptr<base::SingleThreadTaskRunner> main_task_runner_;
   SEQUENCE_CHECKER(main_thread_sequence_checker_);
@@ -81,16 +91,9 @@ class RenderMediaClient : public media::MediaClient {
   // the RenderThread since it's always signaled from the RenderThread.
   [[maybe_unused]] base::WaitableEvent did_audio_decoder_update_;
 
-  // Used to indicate if optional video profile support information has been
-  // retrieved from the |video_encoder_for_supported_profiles_|.
-  [[maybe_unused]] bool did_video_encoder_update_ = false;
-
   [[maybe_unused]] mojo::Remote<media::mojom::InterfaceFactory>
       interface_factory_for_supported_profiles_
           GUARDED_BY_CONTEXT(main_thread_sequence_checker_);
-
-  [[maybe_unused]] mojo::Remote<viz::mojom::Gpu> gpu_for_supported_profiles_
-      GUARDED_BY_CONTEXT(main_thread_sequence_checker_);
 
   [[maybe_unused]] mojo::SharedRemote<media::mojom::VideoDecoder>
       video_decoder_for_supported_profiles_
@@ -100,10 +103,18 @@ class RenderMediaClient : public media::MediaClient {
       audio_decoder_for_supported_configs_
           GUARDED_BY_CONTEXT(main_thread_sequence_checker_);
 
-  [[maybe_unused]] mojo::SharedRemote<
-      media::mojom::VideoEncodeAcceleratorProvider>
+#if BUILDFLAG(IS_MAC)
+  // Used to indicate if optional video profile support information has been
+  // retrieved from the |video_encoder_for_supported_profiles_|.
+  bool did_video_encoder_update_ = false;
+
+  mojo::Remote<viz::mojom::Gpu> gpu_for_supported_profiles_
+      GUARDED_BY_CONTEXT(main_thread_sequence_checker_);
+
+  mojo::SharedRemote<media::mojom::VideoEncodeAcceleratorProvider>
       video_encoder_for_supported_profiles_
           GUARDED_BY_CONTEXT(main_thread_sequence_checker_);
+#endif  // BUILDFLAG(IS_MAC)
 };
 
 }  // namespace content

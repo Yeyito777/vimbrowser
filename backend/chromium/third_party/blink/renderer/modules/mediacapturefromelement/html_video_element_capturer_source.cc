@@ -21,10 +21,6 @@
 
 namespace {
 constexpr float kMinFramesPerSecond = 1.0;
-
-BASE_FEATURE(kUseVideoFrameRateForCaptureRate,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // anonymous namespace
 
 namespace blink {

@@ -13,6 +13,7 @@
 
 #include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
+#include "build/build_config.h"
 #include "components/viz/common/gpu/context_provider.h"
 #include "gpu/ipc/client/gpu_channel_host.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -34,9 +35,11 @@ class Gpu : public gpu::GpuChannelEstablishFactory {
 
   ~Gpu() override;
 
+#if BUILDFLAG(IS_MAC)
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver);
+#endif  // BUILDFLAG(IS_MAC)
 
   // gpu::GpuChannelEstablishFactory:
   void EstablishGpuChannel(

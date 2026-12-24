@@ -26,7 +26,6 @@
 #include "media/base/supported_video_decoder_config.h"
 #include "media/mojo/buildflags.h"
 #include "media/mojo/clients/mojo_codec_factory.h"
-#include "media/video/video_encode_accelerator.h"
 #include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
 #include "third_party/skia/include/core/SkTypes.h"
 
@@ -43,13 +42,22 @@ MojoGpuVideoAcceleratorFactories::Create(
     std::unique_ptr<MojoCodecFactory> codec_factory,
     bool enable_video_gpu_memory_buffers,
     bool enable_media_stream_gpu_memory_buffers,
-    bool enable_video_decode_accelerator,
-    bool enable_video_encode_accelerator) {
+    bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+    ,
+    bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+) {
   return base::WrapUnique(new MojoGpuVideoAcceleratorFactories(
       std::move(gpu_channel_host), main_thread_task_runner, task_runner,
       std::move(context_provider), std::move(codec_factory),
       enable_video_gpu_memory_buffers, enable_media_stream_gpu_memory_buffers,
-      enable_video_decode_accelerator, enable_video_encode_accelerator));
+      enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+      ));
 }
 
 MojoGpuVideoAcceleratorFactories::MojoGpuVideoAcceleratorFactories(
@@ -60,8 +68,12 @@ MojoGpuVideoAcceleratorFactories::MojoGpuVideoAcceleratorFactories(
     std::unique_ptr<MojoCodecFactory> codec_factory,
     bool enable_video_gpu_memory_buffers,
     bool enable_media_stream_gpu_memory_buffers,
-    bool enable_video_decode_accelerator,
-    bool enable_video_encode_accelerator)
+    bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+    ,
+    bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+    )
     : main_thread_task_runner_(main_thread_task_runner),
       task_runner_(task_runner),
       gpu_channel_host_(std::move(gpu_channel_host)),
@@ -70,8 +82,12 @@ MojoGpuVideoAcceleratorFactories::MojoGpuVideoAcceleratorFactories(
       enable_video_gpu_memory_buffers_(enable_video_gpu_memory_buffers),
       enable_media_stream_gpu_memory_buffers_(
           enable_media_stream_gpu_memory_buffers),
-      video_decode_accelerator_enabled_(enable_video_decode_accelerator),
-      video_encode_accelerator_enabled_(enable_video_encode_accelerator) {
+      video_decode_accelerator_enabled_(enable_video_decode_accelerator)
+#if BUILDFLAG(IS_MAC)
+      ,
+      video_encode_accelerator_enabled_(enable_video_encode_accelerator)
+#endif  // BUILDFLAG(IS_MAC)
+{
   DCHECK(main_thread_task_runner_);
   DCHECK(gpu_channel_host_);
 
@@ -124,6 +140,7 @@ void MojoGpuVideoAcceleratorFactories::NotifyDecoderSupportKnown(
   codec_factory_->NotifyDecoderSupportKnown(std::move(callback));
 }
 
+#if BUILDFLAG(IS_MAC)
 bool MojoGpuVideoAcceleratorFactories::IsEncoderSupportKnown() {
   return codec_factory_->IsEncoderSupportKnown();
 }
@@ -132,6 +149,7 @@ void MojoGpuVideoAcceleratorFactories::NotifyEncoderSupportKnown(
     base::OnceClosure callback) {
   codec_factory_->NotifyEncoderSupportKnown(std::move(callback));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 bool MojoGpuVideoAcceleratorFactories::CheckContextLost() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
@@ -161,9 +179,12 @@ void MojoGpuVideoAcceleratorFactories::DestroyContext() {
 bool MojoGpuVideoAcceleratorFactories::IsGpuVideoDecodeAcceleratorEnabled() {
   return video_decode_accelerator_enabled_;
 }
+
+#if BUILDFLAG(IS_MAC)
 bool MojoGpuVideoAcceleratorFactories::IsGpuVideoEncodeAcceleratorEnabled() {
   return video_encode_accelerator_enabled_;
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void MojoGpuVideoAcceleratorFactories::GetChannelToken(
     gpu::mojom::GpuChannel::GetChannelTokenCallback cb) {
@@ -188,8 +209,10 @@ void MojoGpuVideoAcceleratorFactories::OnChannelTokenReady(
   channel_token_ = token;
   channel_token_callbacks_.Notify(channel_token_);
   DCHECK(channel_token_callbacks_.empty());
+#if BUILDFLAG(IS_MAC)
   codec_factory_->OnChannelTokenReady(
       token, context_provider_->GetCommandBufferProxy()->route_id());
+#endif  // BUILDFLAG(IS_MAC)
 }
 
 int32_t MojoGpuVideoAcceleratorFactories::GetCommandBufferRouteId() {
@@ -233,6 +256,7 @@ MojoGpuVideoAcceleratorFactories::CreateVideoDecoder(
       this, media_log, request_overlay_info_cb, rendering_color_space_);
 }
 
+#if BUILDFLAG(IS_MAC)
 std::unique_ptr<media::VideoEncodeAccelerator>
 MojoGpuVideoAcceleratorFactories::CreateVideoEncodeAccelerator() {
   DCHECK(video_encode_accelerator_enabled_);
@@ -243,6 +267,7 @@ MojoGpuVideoAcceleratorFactories::CreateVideoEncodeAccelerator() {
 
   return codec_factory_->CreateVideoEncodeAccelerator();
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 bool MojoGpuVideoAcceleratorFactories::
     ShouldUseMappableSharedImagesForVideoFrames(bool for_media_stream) const {
@@ -339,10 +364,12 @@ MojoGpuVideoAcceleratorFactories::GetTaskRunner() {
   return task_runner_;
 }
 
+#if BUILDFLAG(IS_MAC)
 std::optional<media::VideoEncodeAccelerator::SupportedProfiles>
 MojoGpuVideoAcceleratorFactories::GetVideoEncodeAcceleratorSupportedProfiles() {
   return codec_factory_->GetVideoEncodeAcceleratorSupportedProfiles();
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 std::optional<media::SupportedVideoDecoderConfigs>
 MojoGpuVideoAcceleratorFactories::GetSupportedVideoDecoderConfigs() {

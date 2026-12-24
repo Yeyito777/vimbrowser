@@ -9,6 +9,7 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 
 namespace blink {
@@ -19,7 +20,9 @@ class GpuCodecSupportWaiter {
       media::GpuVideoAcceleratorFactories* gpu_factories);
 
   bool IsDecoderSupportKnown() const;
+#if BUILDFLAG(IS_MAC)
   bool IsEncoderSupportKnown() const;
+#endif  // BUILDFLAG(IS_MAC)
 
   std::optional<base::TimeDelta> wait_timeout_ms() const {
     return wait_timeout_ms_;

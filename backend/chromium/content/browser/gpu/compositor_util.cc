@@ -155,11 +155,12 @@ std::vector<GpuFeatureData> GetGpuFeatureData(
       "video_encode",
       SafeGetFeatureStatus(
           gpu_feature_info, gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_ENCODE,
-#if BUILDFLAG(IS_LINUX)
-          !base::FeatureList::IsEnabled(media::kAcceleratedVideoEncodeLinux)),
-#else
+#if BUILDFLAG(IS_MAC)
           command_line.HasSwitch(switches::kDisableAcceleratedVideoEncode)),
-#endif  // BUILDFLAG(IS_LINUX)
+#else
+          // Only macOS has an accelerated encoder.
+          /*is_disabled=*/true),
+#endif  // BUILDFLAG(IS_MAC)
       DisableInfo::Problem(
           "Accelerated video encode has been disabled, either via blocklist, "
           "about:flags or the command line."),

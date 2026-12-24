@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/modules/webcodecs/gpu_factories_retriever.h"
 
+#include "build/build_config.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
@@ -47,6 +48,7 @@ void OnSupportKnown(OutputCB result_cb,
 
 }  // namespace
 
+#if BUILDFLAG(IS_MAC)
 void RetrieveGpuFactoriesWithKnownEncoderSupport(OutputCB callback) {
   auto on_factories_received =
       [](OutputCB result_cb, media::GpuVideoAcceleratorFactories* factories) {
@@ -64,6 +66,7 @@ void RetrieveGpuFactoriesWithKnownEncoderSupport(OutputCB callback) {
 
   RetrieveGpuFactories(std::move(factories_callback));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void RetrieveGpuFactoriesWithKnownDecoderSupport(OutputCB callback) {
   auto on_factories_received =

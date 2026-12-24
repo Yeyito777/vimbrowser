@@ -148,10 +148,11 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
       const gpu::GpuDiskCacheHandle& handle) override;
   void CloseChannel(int32_t client_id) override;
 
-
+#if BUILDFLAG(IS_MAC)
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver) override;
+#endif  // BUILDFLAG(IS_MAC)
 
   void GetVideoMemoryUsageStats(
       GetVideoMemoryUsageStatsCallback callback) override;

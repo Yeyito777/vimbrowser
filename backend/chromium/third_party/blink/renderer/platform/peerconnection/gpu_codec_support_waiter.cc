@@ -9,6 +9,7 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
+#include "build/build_config.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/wtf/thread_safe_ref_counted.h"
 
@@ -48,13 +49,16 @@ GpuCodecSupportWaiter::GpuCodecSupportWaiter(
       wait_timeout_ms_(kRTCGpuCodecSupportWaiterTimeout) {}
 
 bool GpuCodecSupportWaiter::IsCodecSupportKnown(bool is_encoder) const {
-  if (is_encoder) {
-    if (gpu_factories_->IsEncoderSupportKnown()) {
-      return true;
-    }
-  } else if (gpu_factories_->IsDecoderSupportKnown()) {
+#if BUILDFLAG(IS_MAC)
+  if (is_encoder ? gpu_factories_->IsEncoderSupportKnown()
+                 : gpu_factories_->IsDecoderSupportKnown()) {
     return true;
   }
+#else
+  if (gpu_factories_->IsDecoderSupportKnown()) {
+    return true;
+  }
+#endif  // BUILDFLAG(IS_MAC)
 
   // crbug.com/1047994. GPU might not be initialized by the time it is queried
   // for supported codecs. Request support status notification and block
@@ -77,13 +81,15 @@ bool GpuCodecSupportWaiter::IsCodecSupportKnown(bool is_encoder) const {
           [](media::GpuVideoAcceleratorFactories* gpu_factories,
              scoped_refptr<RefCountedWaitableEvent> codec_support_known,
              bool is_encoder) {
+#if BUILDFLAG(IS_MAC)
             if (is_encoder) {
               gpu_factories->NotifyEncoderSupportKnown(
                   base::BindOnce(&OnCodecSupportKnown, codec_support_known));
-            } else {
-              gpu_factories->NotifyDecoderSupportKnown(
-                  base::BindOnce(&OnCodecSupportKnown, codec_support_known));
+              return;
             }
+#endif  // BUILDFLAG(IS_MAC)
+            gpu_factories->NotifyDecoderSupportKnown(
+                base::BindOnce(&OnCodecSupportKnown, codec_support_known));
           },
           gpu_factories_, codec_support_known, is_encoder));
 
@@ -99,8 +105,10 @@ bool GpuCodecSupportWaiter::IsDecoderSupportKnown() const {
   return IsCodecSupportKnown(/*is_encoder=*/false);
 }
 
+#if BUILDFLAG(IS_MAC)
 bool GpuCodecSupportWaiter::IsEncoderSupportKnown() const {
   return IsCodecSupportKnown(/*is_encoder=*/true);
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 }  // namespace blink

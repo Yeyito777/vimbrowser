@@ -3,9 +3,8 @@
 // found in the LICENSE file.
 //
 // This file contains an implementation of VaapiWrapper, used by
-// VaapiVideoDecodeAccelerator and VaapiH264Decoder for decode,
-// and VaapiVideoEncodeAccelerator for encode, to interface
-// with libva (VA-API library for hardware video codec).
+// VaapiVideoDecoder and the image processor to interface with libva (VA-API
+// library for hardware video codec).
 
 #ifndef MEDIA_GPU_VAAPI_VAAPI_WRAPPER_H_
 #define MEDIA_GPU_VAAPI_VAAPI_WRAPPER_H_
@@ -14,10 +13,8 @@
 #include <stdint.h>
 #include <va/va.h>
 
-#include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <vector>
 
 #include "base/atomic_ref_count.h"
@@ -35,7 +32,6 @@
 #include "media/gpu/media_gpu_export.h"
 #include "media/gpu/vaapi/vaapi_utils.h"
 #include "media/video/video_decode_accelerator.h"
-#include "media/video/video_encode_accelerator.h"
 #include "ui/gfx/geometry/size.h"
 
 namespace gfx {
@@ -64,7 +60,6 @@ namespace media {
 constexpr unsigned int kInvalidVaRtFormat = 0u;
 
 class VADisplayStateSingleton;
-class VideoFrame;
 class FrameResource;
 
 // Enum, function and callback type to allow VaapiWrapper to log errors in VA
@@ -164,10 +159,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
 
   enum CodecMode {
     kDecode,
-    kEncodeConstantBitrate,  // Encode with Constant Bitrate algorithm.
-    kEncodeConstantQuantizationParameter,  // Encode with Constant Quantization
-                                           // Parameter algorithm.
-    kEncodeVariableBitrate,  // Encode with variable bitrate algorithm.
     kVideoProcess,
     kCodecModeMax,
   };
@@ -176,15 +167,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   enum class SurfaceUsageHint : int32_t {
     kGeneric = VA_SURFACE_ATTRIB_USAGE_HINT_GENERIC,
     kVideoDecoder = VA_SURFACE_ATTRIB_USAGE_HINT_DECODER,
-    kVideoEncoder = VA_SURFACE_ATTRIB_USAGE_HINT_ENCODER,
-    kVideoProcessWrite = VA_SURFACE_ATTRIB_USAGE_HINT_VPP_WRITE,
-  };
-
-  using InternalFormats = struct {
-    bool yuv420 : 1;
-    bool yuv420_10 : 1;
-    bool yuv422 : 1;
-    bool yuv444 : 1;
   };
 
   // Returns the type of the underlying VA-API implementation.
@@ -219,52 +201,8 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   VaapiWrapper(const VaapiWrapper&) = delete;
   VaapiWrapper& operator=(const VaapiWrapper&) = delete;
 
-  // Returns the supported SVC scalability modes for specified profile.
-  static std::vector<SVCScalabilityMode> GetSupportedScalabilityModes(
-      VideoCodecProfile media_profile,
-      VAProfile va_profile);
-
-  // Return the supported video encode profiles.
-  static VideoEncodeAccelerator::SupportedProfiles GetSupportedEncodeProfiles();
-
   // Return the supported video decode profiles.
   static VideoDecodeAccelerator::SupportedProfiles GetSupportedDecodeProfiles();
-
-  // Return true when decoding using |va_profile| is supported.
-  static bool IsDecodeSupported(VAProfile va_profile);
-
-  // Returns the supported internal formats for decoding using |va_profile|. If
-  // decoding is not supported for that profile, returns InternalFormats{}.
-  static InternalFormats GetDecodeSupportedInternalFormats(
-      VAProfile va_profile);
-
-  // Returns true if |rt_format| is supported for decoding using |va_profile|.
-  // Returns false if |rt_format| or |va_profile| is not supported for decoding.
-  static bool IsDecodingSupportedForInternalFormat(VAProfile va_profile,
-                                                   unsigned int rt_format);
-  // Gets the minimum and maximum surface sizes allowed for |va_profile| in
-  // |codec_mode|. Returns true if both sizes can be obtained, false otherwise.
-  // Each dimension in |min_size| will be at least 1 (as long as this method
-  // returns true). Additionally, because of the initialization in
-  // VASupportedProfiles::FillProfileInfo_Locked(), the |max_size| is guaranteed
-  // to not be empty (as long as this method returns true).
-  static bool GetSupportedResolutions(VAProfile va_profile,
-                                      CodecMode codec_mode,
-                                      gfx::Size& min_size,
-                                      gfx::Size& max_size);
-
-  // Obtains a suitable FOURCC that can be used in vaCreateImage() +
-  // vaGetImage(). |rt_format| corresponds to the JPEG's subsampling format.
-  // |preferred_fourcc| is the FOURCC of the format preferred by the caller. If
-  // it is determined that the VAAPI driver can do the conversion from the
-  // internal format (|rt_format|), *|suitable_fourcc| is set to
-  // |preferred_fourcc|. Otherwise, it is set to a supported format. Returns
-  // true if a suitable FOURCC could be determined, false otherwise (e.g., if
-  // the |rt_format| is unsupported by the driver). If |preferred_fourcc| is not
-  // a supported image format, *|suitable_fourcc| is set to VA_FOURCC_I420.
-  static bool GetJpegDecodeSuitableImageFourCC(unsigned int rt_format,
-                                               uint32_t preferred_fourcc,
-                                               uint32_t* suitable_fourcc);
 
   // Checks the surface size is allowed for VPP. Returns true if the size is
   // supported, false otherwise.
@@ -276,55 +214,7 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // Returns the pixel formats supported by the VPP.
   static std::vector<Fourcc> GetVppSupportedFormats();
 
-  // Returns true if VPP supports the format conversion from a JPEG decoded
-  // internal surface to a FOURCC. |rt_format| corresponds to the JPEG's
-  // subsampling format. |fourcc| is the output surface's FOURCC.
-  static bool IsVppSupportedForJpegDecodedSurfaceToFourCC(
-      unsigned int rt_format,
-      uint32_t fourcc);
-
-  // Return true when JPEG encode is supported.
-  static bool IsJpegEncodeSupported();
-
-  // Return true when the specified image format is supported.
-  static bool IsImageFormatSupported(const VAImageFormat& format);
-
-  // Returns the list of VAImageFormats supported by the driver.
-  static const std::vector<VAImageFormat>& GetSupportedImageFormatsForTesting();
-
-  // Returns the list of supported profiles and entrypoints for a given |mode|.
-  static std::map<VAProfile, std::vector<VAEntrypoint>>
-  GetSupportedConfigurationsForCodecModeForTesting(CodecMode mode);
-
-  static VAEntrypoint GetDefaultVaEntryPoint(CodecMode mode, VAProfile profile);
-
   static uint32_t SharedImageFormatToVARTFormat(viz::SharedImageFormat format);
-
-  // Creates |num_surfaces| VASurfaceIDs of |va_format|, |size| and
-  // |surface_usage_hints| and, if successful, creates a |va_context_id_| of the
-  // same size. |surface_usage_hints| may affect an alignment and tiling of the
-  // created surface. Returns true if successful, with the created IDs in
-  // |va_surfaces|. The client is responsible for destroying |va_surfaces| via
-  // DestroyContextAndSurfaces() to free the allocated surfaces.
-  [[nodiscard]] virtual bool CreateContextAndSurfaces(
-      unsigned int va_format,
-      const gfx::Size& size,
-      const std::vector<SurfaceUsageHint>& surface_usage_hints,
-      size_t num_surfaces,
-      std::vector<VASurfaceID>* va_surfaces);
-
-  // Creates |num_surfaces| ScopedVASurfaces of |va_format| and |size| and, if
-  // successful, creates a |va_context_id_| of the same size. Returns an empty
-  // vector if creation failed. If |visible_size| is supplied, the returned
-  // ScopedVASurface's size is set to it. Otherwise, it's set to |size| (refer
-  // to CreateScopedVASurfaces() for details).
-  virtual std::vector<std::unique_ptr<ScopedVASurface>>
-  CreateContextAndScopedVASurfaces(
-      unsigned int va_format,
-      const gfx::Size& size,
-      const std::vector<SurfaceUsageHint>& usage_hints,
-      size_t num_surfaces,
-      const std::optional<gfx::Size>& visible_size);
 
   // Attempts to create a protected session that will be attached to the
   // decoding context to enable encrypted video decoding. If it cannot be
@@ -346,37 +236,15 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // used as part of recovering dead protected sessions.
   void DestroyProtectedSession();
 
-  // Releases the |va_surfaces| and destroys |va_context_id_|.
-  void DestroyContextAndSurfaces(std::vector<VASurfaceID> va_surfaces);
-
   // Creates a VAContextID of |size| (unless it's a Vpp context in which case
   // |size| is ignored and 0x0 is used instead). The client is responsible for
-  // releasing said context via DestroyContext() or DestroyContextAndSurfaces(),
-  // or it will be released on dtor.  If a valid |va_protected_session_id_|
-  // exists, it will be attached to the newly created |va_context_id_| as well.
+  // releasing said context via DestroyContext(), or it will be released on
+  // dtor. If a valid |va_protected_session_id_| exists, it will be attached to
+  // the newly created |va_context_id_| as well.
   [[nodiscard]] virtual bool CreateContext(const gfx::Size& size);
-
-  // Returns true iff a VAContextID has been created and hasn't been destroyed.
-  bool HasContext() const;
 
   // Destroys the context identified by |va_context_id_|.
   virtual void DestroyContext();
-
-  // Requests |num_surfaces| ScopedVASurfaces of size |size|, |va_rt_format| and
-  // optionally |va_fourcc|. Returns self-cleaning ScopedVASurfaces or empty
-  // vector if creation failed. If |visible_size| is supplied, the returned
-  // ScopedVASurfaces' size are set to it: for example, we may want to request a
-  // 16x16 surface to decode a 13x12 JPEG: we may want to keep track of the
-  // visible size 13x12 inside the ScopedVASurface to inform the surface's users
-  // that that's the only region with meaningful content. If |visible_size| is
-  // not supplied, we store |size| in the returned ScopedVASurfaces.
-  virtual std::vector<std::unique_ptr<ScopedVASurface>> CreateScopedVASurfaces(
-      unsigned int va_rt_format,
-      const gfx::Size& size,
-      const std::vector<SurfaceUsageHint>& usage_hints,
-      size_t num_surfaces,
-      const std::optional<gfx::Size>& visible_size,
-      const std::optional<uint32_t>& va_fourcc);
 
   // Creates a self-releasing ScopedVASurface from |frame|. The created object
   // shares the ownership of the underlying buffer represented by |frame|.
@@ -400,18 +268,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
       scoped_refptr<const gfx::NativePixmap> pixmap,
       bool protected_content = false);
 
-  // Creates a self-releasing ScopedVASurface from |buffers|. The ownership of
-  // the surface is transferred to the caller.  |buffers| should be a pointer
-  // array of size 1, with |buffer_size| corresponding to its size. |size|
-  // should be the desired surface dimensions (which does not need to map to
-  // |buffer_size| in any relevant way). |buffers| should be kept alive when
-  // using the VASurface and for accessing the data after the operation is
-  // complete.
-  std::unique_ptr<ScopedVASurface> CreateVASurfaceForUserPtr(
-      const gfx::Size& size,
-      uintptr_t* buffers,
-      size_t buffer_size);
-
   // Creates a self-releasing ScopedVASurface with specified usage hints. The
   // ownership of the surface is transferred to the caller. |size| should be
   // the desired surface dimensions.
@@ -425,10 +281,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // documentation.
   std::unique_ptr<NativePixmapAndSizeInfo> ExportVASurfaceAsNativePixmapDmaBuf(
       const ScopedVASurface& scoped_va_surface);
-
-  // Synchronize the VASurface explicitly. This is useful when sharing a surface
-  // between contexts.
-  [[nodiscard]] bool SyncSurface(VASurfaceID va_surface_id);
 
   // Calls SubmitBuffer_Locked() to request libva to allocate a new VABufferID
   // of |va_buffer_type| and |size|, and to map-and-copy the |data| into it. The
@@ -481,64 +333,9 @@ class MEDIA_GPU_EXPORT VaapiWrapper
                                                const VAImageFormat& format,
                                                const gfx::Size& size);
 
-  // Uploads contents of |frame| into |va_surface_id| for encode.
-  [[nodiscard]] virtual bool UploadVideoFrameToSurface(
-      const VideoFrame& frame,
-      VASurfaceID va_surface_id,
-      const gfx::Size& va_surface_size);
-
-  // Creates a buffer of |size| bytes to be used as encode output.
+  // Creates a buffer of |size| bytes.
   virtual std::unique_ptr<ScopedVABuffer> CreateVABuffer(VABufferType type,
                                                          size_t size);
-
-  // Gets the encoded frame linear size of the buffer with given |buffer_id|.
-  // |sync_surface_id| will be used as a sync point, i.e. it will have to become
-  // idle before starting the acquirement. |sync_surface_id| should be the
-  // source surface passed to the encode job. Returns 0 if it fails for any
-  // reason.
-  [[nodiscard]] virtual uint64_t GetEncodedChunkSize(
-      VABufferID buffer_id,
-      VASurfaceID sync_surface_id);
-
-  // Downloads the contents of the buffer with given |buffer_id| into a buffer
-  // of size |target_size|, pointed to by |target_ptr|. The number of bytes
-  // downloaded will be returned in |coded_data_size|. |sync_surface_id| will
-  // be used as a sync point, i.e. it will have to become idle before starting
-  // the download. |sync_surface_id| should be the source surface passed
-  // to the encode job. |sync_surface_id| will be nullopt when it has already
-  // been synced in GetEncodedChunkSize(). In the case vaSyncSurface()
-  // is not executed. Returns false if it fails for any reason. For example, the
-  // linear size of the resulted encoded frame is larger than |target_size|.
-  [[nodiscard]] virtual bool DownloadFromVABuffer(
-      VABufferID buffer_id,
-      std::optional<VASurfaceID> sync_surface_id,
-      uint8_t* target_ptr,
-      size_t target_size,
-      size_t* coded_data_size);
-
-  // Get the max number of reference frames for encoding supported by the
-  // driver.
-  // For H.264 encoding, the value represents the maximum number of reference
-  // frames for both the reference picture list 0 (bottom 16 bits) and the
-  // reference picture list 1 (top 16 bits).
-  [[nodiscard]] virtual bool GetVAEncMaxNumOfRefFrames(
-      VideoCodecProfile profile,
-      size_t* max_ref_frames);
-
-  // Gets packed headers are supported for encoding. This is called for
-  // H264 encoding. |packed_sps|, |packed_pps|, |packed_slice| and |packed_raw|
-  // stands for whether packed slice parameter set, packed picture parameter
-  // set, packed slice header and packed raw data is supported, respectively.
-  [[nodiscard]] virtual bool GetSupportedPackedHeaders(
-      VideoCodecProfile profile,
-      bool& packed_sps,
-      bool& packed_pps,
-      bool& packed_slice,
-      bool& packed_raw);
-
-  // Gets the minimum segment block size supported for AV1 encoding.
-  [[nodiscard]] bool GetMinAV1SegmentSize(VideoCodecProfile profile,
-                                          uint32_t& min_seg_size);
 
   // Blits |va_surface_src_id| into |va_surface_dst_id| applying pixel format
   // conversion, cropping and scaling if needed. |src_rect| and |dest_rect| are
@@ -571,9 +368,7 @@ class MEDIA_GPU_EXPORT VaapiWrapper
  private:
   friend class VaapiWrapperTest;
   friend class VaapiVideoDecoderTest;
-  friend class VaapiVideoEncodeAcceleratorTest;
 
-  FRIEND_TEST_ALL_PREFIXES(VaapiTest, LowQualityEncodingSetting);
   FRIEND_TEST_ALL_PREFIXES(VaapiTest, TooManyDecoderInstances);
   FRIEND_TEST_ALL_PREFIXES(VaapiUtilsTest, ScopedVAImage);
   FRIEND_TEST_ALL_PREFIXES(VaapiUtilsTest, BadScopedVAImage);
@@ -641,11 +436,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
                                        const VABufferDescriptor& va_buffer)
       EXCLUSIVE_LOCKS_REQUIRED(va_lock_);
 
-  // Queries whether |va_profile_| and |va_entrypoint_| support encoding quality
-  // setting and, if available, configures it to its maximum value, for lower
-  // consumption and maximum speed.
-  void MaybeSetLowQualityEncoding_Locked() EXCLUSIVE_LOCKS_REQUIRED(va_lock_);
-
   // If a protected session is active, attaches it to the decoding context.
   [[nodiscard]] bool MaybeAttachProtectedSession_Locked()
       EXCLUSIVE_LOCKS_REQUIRED(va_lock_);
@@ -674,14 +464,12 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // VA handles.
   // All valid after successful Initialize() and until Deinitialize().
   VAConfigID va_config_id_ GUARDED_BY_CONTEXT(sequence_checker_){VA_INVALID_ID};
-  // Created in CreateContext() or CreateContextAndSurfaces() and valid until
-  // DestroyContext() or DestroyContextAndSurfaces().
+  // Created in CreateContext() and valid until DestroyContext().
   VAContextID va_context_id_ GUARDED_BY_CONTEXT(sequence_checker_){
       VA_INVALID_ID};
 
-  // Profile and entrypoint configured for the corresponding |va_context_id_|.
+  // Profile configured for the corresponding |va_context_id_|.
   VAProfile va_profile_ GUARDED_BY_CONTEXT(sequence_checker_);
-  VAEntrypoint va_entrypoint_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Data queued up for HW codec, to be committed on next execution.
   // TODO(b/166646505): let callers manage the lifetime of these buffers.

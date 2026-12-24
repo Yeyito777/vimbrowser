@@ -47,7 +47,6 @@ mojom("mojom") {
     ":surfaces",
     "//cc/mojom:mojom_layer_trees",
     "//gpu/ipc/common:interfaces",
-    "//media/mojo/mojom:video_encode",
     "//mojo/public/mojom/base",
     "//services/viz/public/mojom/compositing:shared_image_format",
     "//services/viz/public/mojom/compositing/internal:singleplanar_format",

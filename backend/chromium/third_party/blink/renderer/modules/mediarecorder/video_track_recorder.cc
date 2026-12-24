@@ -33,8 +33,6 @@
 #include "media/muxers/muxer.h"
 #include "media/muxers/webm_muxer.h"
 #include "media/renderers/paint_canvas_video_renderer.h"
-#include "media/video/gpu_video_accelerator_factories.h"
-#include "media/video/video_encode_accelerator_adapter.h"
 #include "media/video/video_encoder_info.h"
 #include "media/video/vpx_video_encoder.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -58,6 +56,11 @@
 #include "third_party/libyuv/include/libyuv.h"
 #include "ui/gfx/geometry/size.h"
 
+#if BUILDFLAG(IS_MAC)
+#include "media/video/gpu_video_accelerator_factories.h"
+#include "media/video/video_encode_accelerator_adapter.h"
+#endif  // BUILDFLAG(IS_MAC)
+
 #if BUILDFLAG(ENABLE_OPENH264)
 #include "media/video/openh264_video_encoder.h"
 #endif  // #if BUILDFLAG(ENABLE_OPENH264)
@@ -65,9 +68,6 @@
 #if BUILDFLAG(ENABLE_LIBAOM)
 #include "media/video/av1_video_encoder.h"
 #endif  // BUILDFLAG(ENABLE_LIBAOM)
-
-using video_track_recorder::kVEAEncoderMinResolutionHeight;
-using video_track_recorder::kVEAEncoderMinResolutionWidth;
 
 namespace blink {
 
@@ -100,6 +100,11 @@ libyuv::RotationMode MediaVideoRotationToRotationMode(
 }
 
 namespace {
+
+#if BUILDFLAG(IS_MAC)
+// Hardware encoding of smaller frames than this isn't worth it.
+constexpr size_t kVEAEncoderMinResolutionWidth = 640;
+constexpr size_t kVEAEncoderMinResolutionHeight = 480;
 
 constexpr MediaTrackContainerType kVp8Types[] = {
     MediaTrackContainerType::kVideoMatroska,
@@ -178,6 +183,7 @@ media::VideoEncodeAccelerator::SupportedProfiles GetVEASupportedProfiles() {
   return gpu_factories->GetVideoEncodeAcceleratorSupportedProfiles().value_or(
       media::VideoEncodeAccelerator::SupportedProfiles());
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void UmaHistogramForCodecImpl(bool uses_acceleration, media::VideoCodec codec) {
   // These values are persisted to logs. Entries should not be renumbered and
@@ -296,6 +302,7 @@ std::optional<media::VideoCodecProfile> GetMediaVideoCodecProfile(
       GetMediaVideoCodecProfileForSwEncoder(codec_profile.codec).value());
 }
 
+#if BUILDFLAG(IS_MAC)
 MediaRecorderEncoderWrapper::CreateEncoderCB
 GetCreateHardwareVideoEncoderCallback(
     media::VideoCodec codec,
@@ -319,6 +326,7 @@ GetCreateHardwareVideoEncoderCallback(
       },
       required_encoder_type, CrossThreadUnretained(gpu_factories));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 MediaRecorderEncoderWrapper::CreateEncoderCB
 GetCreateSoftwareVideoEncoderCallback(media::VideoCodec codec) {
@@ -697,6 +705,7 @@ VideoTrackRecorderImpl::Encoder::ConvertToI420ForSoftwareEncoder(
 // static
 media::VideoCodec VideoTrackRecorderImpl::GetPreferredCodec(
     MediaTrackContainerType type) {
+#if BUILDFLAG(IS_MAC)
   for (const auto& supported_profile : GetVEASupportedProfiles()) {
     const media::VideoCodecProfile codec_profile = supported_profile.profile;
     for (auto& entry : kPreferredCodecAndVEAProfiles) {
@@ -717,6 +726,7 @@ media::VideoCodec VideoTrackRecorderImpl::GetPreferredCodec(
       }
     }
   }
+#endif  // BUILDFLAG(IS_MAC)
 
   if (type == MediaTrackContainerType::kVideoMp4 ||
       type == MediaTrackContainerType::kAudioMp4) {
@@ -732,6 +742,7 @@ bool VideoTrackRecorderImpl::CanUseAcceleratedEncoder(
     size_t width,
     size_t height,
     double framerate) {
+#if BUILDFLAG(IS_MAC)
   if (IsSoftwareEncoderAvailable(codec_profile.codec)) {
     if (width < kVEAEncoderMinResolutionWidth) {
       return false;
@@ -785,6 +796,7 @@ bool VideoTrackRecorderImpl::CanUseAcceleratedEncoder(
       return true;
     }
   }
+#endif  // BUILDFLAG(IS_MAC)
   return false;
 }
 
@@ -809,10 +821,12 @@ VideoTrackRecorderImpl::VideoTrackRecorderImpl(
   DCHECK(track_);
   DCHECK(track_->GetSourceType() == MediaStreamSource::kTypeVideo);
 
+#if BUILDFLAG(IS_MAC)
   // Start querying for encoder support known.
   NotifyEncoderSupportKnown(
       blink::BindOnce(&VideoTrackRecorderImpl::OnEncoderSupportKnown,
                       weak_factory_.GetWeakPtr()));
+#endif  // BUILDFLAG(IS_MAC)
 
   // OnVideoFrame() will be called on Render Main thread.
   ConnectToTrack(base::BindPostTask(
@@ -830,6 +844,7 @@ VideoTrackRecorderImpl::~VideoTrackRecorderImpl() {
                            num_video_transformation_changes_);
 }
 
+#if BUILDFLAG(IS_MAC)
 void VideoTrackRecorderImpl::OnEncoderSupportKnown() {
   TRACE_EVENT("media", "VideoTrackRecorderImpl::OnEncoderSupportKnown");
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_sequence_checker_);
@@ -847,6 +862,7 @@ void VideoTrackRecorderImpl::OnEncoderSupportKnown() {
   }
   incoming_frame_queue_.clear();
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void VideoTrackRecorderImpl::OnVideoFrame(
     bool allow_vea_encoder,
@@ -865,10 +881,8 @@ void VideoTrackRecorderImpl::OnVideoFrame(
   }
   last_transformation_ = frame_transformation;
 
-  if (encoder_support_known_) {
-    ProcessOneVideoFrame(allow_vea_encoder, std::move(video_frame),
-                         capture_time);
-  } else {
+#if BUILDFLAG(IS_MAC)
+  if (!encoder_support_known_) {
     // Return if encoder support isn't yet known. There's no limit of queued
     // frames implemented. In case it takes time for NotifyEncoderSupportKnown
     // to complete, the number of outstanding capture buffers is limited for
@@ -878,7 +892,11 @@ void VideoTrackRecorderImpl::OnVideoFrame(
     incoming_frame_queue_.push_back(
         MediaStreamFrame{.video_frame = std::move(video_frame),
                          .estimated_capture_time = capture_time});
+    return;
   }
+#endif  // BUILDFLAG(IS_MAC)
+
+  ProcessOneVideoFrame(allow_vea_encoder, std::move(video_frame), capture_time);
 }
 
 void VideoTrackRecorderImpl::ProcessOneVideoFrame(
@@ -937,6 +955,7 @@ void VideoTrackRecorderImpl::CreateMediaVideoEncoder(
   CHECK(codec_profile.profile.has_value());
 
   MediaRecorderEncoderWrapper::OnErrorCB on_error_cb;
+#if BUILDFLAG(IS_MAC)
   if (create_vea_encoder) {
     // If |on_error_cb| is called, then MediaRecorderEncoderWrapper with a
     // software encoder will be created.
@@ -947,7 +966,9 @@ void VideoTrackRecorderImpl::CreateMediaVideoEncoder(
         main_thread_task_runner_,
         CrossThreadBindOnce(&VideoTrackRecorderImpl::OnHardwareEncoderError,
                             weak_factory_.GetWeakPtr()));
-  } else {
+  } else
+#endif  // BUILDFLAG(IS_MAC)
+  {
     on_error_cb = BindPostTask(
         main_thread_task_runner_,
         CrossThreadBindOnce(
@@ -958,10 +979,13 @@ void VideoTrackRecorderImpl::CreateMediaVideoEncoder(
   encoder_ = SequenceBound<MediaRecorderEncoderWrapper>(
       encoding_task_runner, encoding_task_runner, *codec_profile.profile,
       bits_per_second_, is_screencast, create_vea_encoder,
+#if BUILDFLAG(IS_MAC)
       create_vea_encoder
           ? GetCreateHardwareVideoEncoderCallback(
                 codec_profile.codec, Platform::Current()->GetGpuFactories())
-          : GetCreateSoftwareVideoEncoderCallback(codec_profile.codec),
+          :
+#endif  // BUILDFLAG(IS_MAC)
+          GetCreateSoftwareVideoEncoderCallback(codec_profile.codec),
       BindPostTask(main_thread_task_runner_,
                    CrossThreadBindRepeating(
                        &CallbackInterface::OnEncodedVideo,
@@ -1015,6 +1039,7 @@ void VideoTrackRecorderImpl::InitializeEncoder(
   }
 }
 
+#if BUILDFLAG(IS_MAC)
 void VideoTrackRecorderImpl::OnHardwareEncoderError(
     media::EncoderStatus error_status) {
   std::move(error_status).DebugLog(3);
@@ -1028,6 +1053,7 @@ void VideoTrackRecorderImpl::OnHardwareEncoderError(
                            weak_factory_.GetWeakPtr(),
                            /*allow_vea_encoder=*/false)));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void VideoTrackRecorderImpl::ConnectToTrack(
     const VideoCaptureDeliverFrameCB& callback) {

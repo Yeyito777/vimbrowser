@@ -64,7 +64,6 @@
 #include "media/gpu/gpu_video_accelerator_util.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/clients/mojo_video_decoder.h"
-#include "media/mojo/mojom/video_encode_accelerator.mojom.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
 #include "ui/display/screen.h"
@@ -76,6 +75,9 @@
 #include "ui/gl/gpu_preference.h"
 #include "ui/gl/gpu_switching_manager.h"
 
+#if BUILDFLAG(IS_MAC)
+#include "media/mojo/mojom/video_encode_accelerator.mojom.h"
+#endif
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
 #endif
@@ -469,6 +471,7 @@ void GpuDataManagerImplPrivate::RequestMojoMediaVideoCapabilities() {
 
   GetUIThreadTaskRunner({})->PostTask(FROM_HERE, std::move(task));
 
+#if BUILDFLAG(IS_MAC)
   // Query VEA profiles to show in chrome://gpu
   auto update_vea_profiles_callback = base::BindPostTask(
       GetUIThreadTaskRunner({}),
@@ -515,6 +518,7 @@ void GpuDataManagerImplPrivate::RequestMojoMediaVideoCapabilities() {
                     std::move(vea_provider)));
           },
           std::move(update_vea_profiles_callback)));
+#endif  // BUILDFLAG(IS_MAC)
 }
 
 bool GpuDataManagerImplPrivate::IsEssentialGpuInfoAvailable() const {
@@ -720,12 +724,14 @@ void GpuDataManagerImplPrivate::UpdateMojoMediaVideoDecoderCapabilities(
   NotifyGpuInfoUpdate();
 }
 
+#if BUILDFLAG(IS_MAC)
 void GpuDataManagerImplPrivate::UpdateMojoMediaVideoEncoderCapabilities(
     const media::VideoEncodeAccelerator::SupportedProfiles& profiles) {
   gpu_info_.video_encode_accelerator_supported_profiles =
       media::GpuVideoAcceleratorUtil::ConvertMediaToGpuEncodeProfiles(profiles);
   NotifyGpuInfoUpdate();
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 gpu::GpuFeatureInfo GpuDataManagerImplPrivate::GetGpuFeatureInfo() const {
   return gpu_feature_info_;

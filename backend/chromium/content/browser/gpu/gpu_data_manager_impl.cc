@@ -193,12 +193,14 @@ void GpuDataManagerImpl::UpdateMojoMediaVideoDecoderCapabilities(
   private_->UpdateMojoMediaVideoDecoderCapabilities(configs);
 }
 
+#if BUILDFLAG(IS_MAC)
 void GpuDataManagerImpl::UpdateMojoMediaVideoEncoderCapabilities(
     const media::VideoEncodeAccelerator::SupportedProfiles&
         supported_profiles) {
   base::AutoLock auto_lock(lock_);
   private_->UpdateMojoMediaVideoEncoderCapabilities(supported_profiles);
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 gpu::GpuFeatureInfo GpuDataManagerImpl::GetGpuFeatureInfo() const {
   base::AutoLock auto_lock(lock_);

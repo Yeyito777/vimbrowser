@@ -10,6 +10,7 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/single_thread_task_runner.h"
+#include "build/build_config.h"
 #include "components/viz/host/gpu_host_impl.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/client/gpu_channel_host.h"
@@ -192,7 +193,7 @@ void GpuClient::SetEstablishGpuChannelCallbackForTesting(
   callback_for_testing_ = std::move(callback);
 }
 
-
+#if BUILDFLAG(IS_MAC)
 void GpuClient::CreateVideoEncodeAcceleratorProvider(
     mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
         vea_provider_receiver) {
@@ -201,5 +202,6 @@ void GpuClient::CreateVideoEncodeAcceleratorProvider(
         std::move(vea_provider_receiver));
   }
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 }  // namespace viz

@@ -27,92 +27,23 @@
 #include "media/gpu/macros.h"
 #include "media/video/video_encode_accelerator.h"
 
-#if BUILDFLAG(IS_MAC)
 #include "media/gpu/mac/vt_video_encode_accelerator_mac.h"
-#endif
-#if BUILDFLAG(USE_V4L2_CODEC)
-#include "media/gpu/v4l2/v4l2_video_encode_accelerator.h"
-#elif BUILDFLAG(USE_VAAPI)
-#include "media/gpu/vaapi/vaapi_video_encode_accelerator.h"
-#endif
 
 namespace media {
 
 namespace {
-#if BUILDFLAG(USE_V4L2_CODEC)
-std::unique_ptr<VideoEncodeAccelerator> CreateV4L2VEA() {
-  return nullptr;
-}
-#elif BUILDFLAG(USE_VAAPI)
-std::unique_ptr<VideoEncodeAccelerator> CreateVaapiVEA() {
-#if BUILDFLAG(IS_LINUX)
-  if (!base::FeatureList::IsEnabled(kAcceleratedVideoEncodeLinux)) {
-    return nullptr;
-  }
-#endif  // BUILDFLAG(IS_LINUX)
-  return base::WrapUnique<VideoEncodeAccelerator>(
-      new VaapiVideoEncodeAccelerator());
-}
-#endif
-
-
-#if BUILDFLAG(IS_MAC)
-std::unique_ptr<VideoEncodeAccelerator> CreateVTVEA() {
-  return base::WrapUnique<VideoEncodeAccelerator>(
-      new VTVideoEncodeAccelerator());
-}
-#endif
-
-
-
-using VEAFactoryFunction =
-    base::RepeatingCallback<std::unique_ptr<VideoEncodeAccelerator>()>;
-
-std::vector<VEAFactoryFunction> GetVEAFactoryFunctions(
-    const gpu::GpuPreferences& gpu_preferences,
-    const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
-    const gpu::GPUInfo::GPUDevice& gpu_device) {
-  // Array of VEAFactoryFunctions potentially usable on the current platform.
-  // This list is ordered by priority, from most to least preferred, if
-  // applicable. This list is composed once and then reused.
-  static base::NoDestructor<std::vector<VEAFactoryFunction>>
-      vea_factory_functions;
-  if (gpu_preferences.disable_accelerated_video_encode)
-    return *vea_factory_functions;
-  if (!vea_factory_functions->empty()) {
-    return *vea_factory_functions;
-  }
-
-#if BUILDFLAG(USE_VAAPI)
-  vea_factory_functions->push_back(base::BindRepeating(&CreateVaapiVEA));
-#elif BUILDFLAG(USE_V4L2_CODEC)
-  vea_factory_functions->push_back(base::BindRepeating(&CreateV4L2VEA));
-#endif
-
-#if BUILDFLAG(IS_MAC)
-  vea_factory_functions->push_back(base::BindRepeating(&CreateVTVEA));
-#endif
-  return *vea_factory_functions;
-}
 
 VideoEncodeAccelerator::SupportedProfiles GetSupportedProfilesInternal(
-    const gpu::GpuPreferences& gpu_preferences,
-    const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
-    const gpu::GPUInfo::GPUDevice& gpu_device) {
-  if (gpu_preferences.disable_accelerated_video_encode)
+    const gpu::GpuPreferences& gpu_preferences) {
+  if (gpu_preferences.disable_accelerated_video_encode) {
     return VideoEncodeAccelerator::SupportedProfiles();
+  }
 
   VideoEncodeAccelerator::SupportedProfiles profiles;
-  for (const auto& create_vea :
-       GetVEAFactoryFunctions(gpu_preferences, gpu_workarounds, gpu_device)) {
-    auto vea = std::move(create_vea).Run();
-    if (!vea) {
-      continue;
-    }
-    auto vea_profiles = vea->GetSupportedProfiles();
-    GpuVideoAcceleratorUtil::InsertUniqueEncodeProfiles(vea_profiles,
-                                                        &profiles);
-  }
+  GpuVideoAcceleratorUtil::InsertUniqueEncodeProfiles(
+      base::WrapUnique<VideoEncodeAccelerator>(new VTVideoEncodeAccelerator())
+          ->GetSupportedProfiles(),
+      &profiles);
   return profiles;
 }
 
@@ -133,43 +64,23 @@ GpuVideoEncodeAcceleratorFactory::CreateVEA(
   if (!media_log)
     media_log = std::make_unique<media::NullMediaLog>();
 
-  EncoderStatus initialization_err{
-      EncoderStatus::Codes::kEncoderInitializationError};
-  std::vector<VEAFactoryFunction> create_vea_functions =
-      GetVEAFactoryFunctions(gpu_preferences, gpu_workarounds, gpu_device);
-  for (const auto& create_vea : create_vea_functions) {
-    std::unique_ptr<VideoEncodeAccelerator> vea = create_vea.Run();
-    if (!vea) {
-      continue;
-    }
-
-    // If there are multiple VEA implementations, we need to ensure that the
-    // profile is supported before initializing VEA, otherwise it will lead to
-    // an unexpected initialization failure.
-    if (create_vea_functions.size() > 1) {
-      const auto profiles = vea->GetSupportedProfiles();
-      if (std::ranges::find(
-              profiles, config.output_profile,
-              &VideoEncodeAccelerator::SupportedProfile::profile) ==
-          profiles.end()) {
-        continue;
-      }
-    }
-
-    if (!get_command_buffer_helper_cb.is_null()) {
-      vea->SetCommandBufferHelperCB(get_command_buffer_helper_cb,
-                                    gpu_task_runner);
-    }
-    if (auto status = vea->Initialize(config, client, media_log->Clone());
-        !status.is_ok()) {
-      DLOG(ERROR) << "VEA initialize failed (" << config.AsHumanReadableString()
-                  << "): " << status.message();
-      initialization_err = status;
-      continue;
-    }
-    return vea;
+  if (gpu_preferences.disable_accelerated_video_encode) {
+    return EncoderStatus::Codes::kEncoderInitializationError;
   }
-  return std::move(initialization_err);
+
+  auto vea =
+      base::WrapUnique<VideoEncodeAccelerator>(new VTVideoEncodeAccelerator());
+  if (!get_command_buffer_helper_cb.is_null()) {
+    vea->SetCommandBufferHelperCB(get_command_buffer_helper_cb,
+                                  gpu_task_runner);
+  }
+  if (auto status = vea->Initialize(config, client, media_log->Clone());
+      !status.is_ok()) {
+    DLOG(ERROR) << "VEA initialize failed (" << config.AsHumanReadableString()
+                << "): " << status.message();
+    return std::move(status);
+  }
+  return vea;
 }
 
 // static
@@ -182,21 +93,7 @@ GpuVideoEncodeAcceleratorFactory::GetSupportedProfiles(
   // once per GPU process. It is assumed that |gpu_preferences| do not change
   // between calls.
   static base::NoDestructor<VideoEncodeAccelerator::SupportedProfiles> profiles(
-      GetSupportedProfilesInternal(gpu_preferences, gpu_workarounds,
-                                   gpu_device));
-
-#if BUILDFLAG(USE_V4L2_CODEC)
-  // V4L2-only: the encoder devices may not be visible at the time the GPU
-  // process is starting. If the capabilities vector is empty, try to query the
-  // devices again in the hope that they will have appeared in the meantime.
-  // TODO(crbug.com/948147): trigger query when an device add/remove event
-  // (e.g. via udev) has happened instead.
-  if (profiles->empty()) {
-    VLOGF(1) << "Supported profiles empty, querying again...";
-    *profiles = GetSupportedProfilesInternal(gpu_preferences, gpu_workarounds,
-                                             gpu_device);
-  }
-#endif
+      GetSupportedProfilesInternal(gpu_preferences));
 
   if (gpu_workarounds.disable_accelerated_av1_encode) {
     std::erase_if(*profiles, [](const auto& vea_profile) {

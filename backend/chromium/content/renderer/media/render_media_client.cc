@@ -47,7 +47,7 @@ void UpdateDecoderAudioTypesInternal(
 }
 #endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER)
 
-#if BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
+#if BUILDFLAG(IS_MAC)
 void UpdateEncoderVideoProfilesInternal(
     const media::VideoEncodeAccelerator::SupportedProfiles& supported_configs) {
   base::flat_set<media::VideoCodecProfile> media_profiles;
@@ -57,7 +57,7 @@ void UpdateEncoderVideoProfilesInternal(
   }
   media::UpdateDefaultEncoderSupportedVideoProfiles(media_profiles);
 }
-#endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
+#endif  // BUILDFLAG(IS_MAC)
 
 }  // namespace
 
@@ -177,7 +177,7 @@ bool RenderMediaClient::IsDecoderSupportedVideoType(
 
 bool RenderMediaClient::IsEncoderSupportedVideoType(
     const media::VideoType& type) {
-#if BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
+#if BUILDFLAG(IS_MAC)
   if (media::IsEncoderOptionalVideoType(type) && !did_video_encoder_update_) {
     DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
     // Currently only MediaRecorder will call this, which only support main
@@ -186,7 +186,7 @@ bool RenderMediaClient::IsEncoderSupportedVideoType(
     GetSupportedVideoEncoderConfigs();
     DCHECK(did_video_encoder_update_);
   }
-#endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
+#endif  // BUILDFLAG(IS_MAC)
 
   return GetContentClient()->renderer()->IsEncoderSupportedVideoType(type);
 }
@@ -207,9 +207,9 @@ RenderMediaClient::GetAudioRendererAlgorithmParameters(
       audio_parameters);
 }
 
+#if BUILDFLAG(IS_MAC)
 void RenderMediaClient::GetSupportedVideoEncoderConfigs() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-#if BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
   DCHECK(!did_video_encoder_update_);
   RenderThreadImpl::current()->BindHostReceiver(
       gpu_for_supported_profiles_.BindNewPipeAndPassReceiver());
@@ -234,8 +234,8 @@ void RenderMediaClient::GetSupportedVideoEncoderConfigs() {
     configs.clear();
   }
   OnGetSupportedVideoEncoderConfigs(configs);
-#endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void RenderMediaClient::OnInterfaceFactoryDisconnected() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
@@ -243,10 +243,12 @@ void RenderMediaClient::OnInterfaceFactoryDisconnected() {
   OnVideoDecoderDisconnected();
 }
 
+#if BUILDFLAG(IS_MAC)
 void RenderMediaClient::OnGpuDisconnected() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
   OnVideoEncoderDisconnected();
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void RenderMediaClient::OnAudioDecoderDisconnected() {
 #if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER)
@@ -261,12 +263,12 @@ void RenderMediaClient::OnVideoDecoderDisconnected() {
 #endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_DECODE_SUPPORT)
 }
 
+#if BUILDFLAG(IS_MAC)
 void RenderMediaClient::OnVideoEncoderDisconnected() {
-#if BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
   OnGetSupportedVideoEncoderConfigs(
       media::VideoEncodeAccelerator::SupportedProfiles());
-#endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void RenderMediaClient::OnGetSupportedVideoDecoderConfigs(
     const media::SupportedVideoDecoderConfigs& configs,
@@ -313,10 +315,10 @@ void RenderMediaClient::OnGetSupportedAudioDecoderConfigs(
 #endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER)
 }
 
+#if BUILDFLAG(IS_MAC)
 void RenderMediaClient::OnGetSupportedVideoEncoderConfigs(
     const media::VideoEncodeAccelerator::SupportedProfiles& configs) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
-#if BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
   if (did_video_encoder_update_) {
     return;
   }
@@ -325,8 +327,8 @@ void RenderMediaClient::OnGetSupportedVideoEncoderConfigs(
   did_video_encoder_update_ = true;
 
   video_encoder_for_supported_profiles_.reset();
-#endif  // BUILDFLAG(PLATFORM_HAS_OPTIONAL_HEVC_ENCODE_SUPPORT)
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 media::ExternalMemoryAllocator* RenderMediaClient::GetMediaAllocator() {
   return GetContentClient()->renderer()->GetMediaAllocator();
