@@ -40,9 +40,8 @@ class TypeInferenceAnalysis {
  public:
   explicit TypeInferenceAnalysis(const Graph& graph, Zone* phase_zone)
       : graph_(graph),
-        // TODO(nicohartmann@): Might put types back into phase_zone once we
-        // don't store them in the graph anymore.
-        types_(graph.op_id_count(), Type{}, graph.graph_zone(), &graph),
+        // The caller moves this table into its own, which must use the same zone.
+        types_(graph.op_id_count(), Type{}, phase_zone, &graph),
         table_(phase_zone),
         op_to_key_mapping_(phase_zone, &graph),
         block_to_snapshot_mapping_(graph.block_count(), std::nullopt,
