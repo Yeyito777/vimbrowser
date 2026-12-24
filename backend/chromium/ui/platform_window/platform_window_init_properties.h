@@ -81,7 +81,6 @@ struct COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowInitProperties {
   bool is_security_surface = false;
   bool visible_on_all_workspaces = false;
   bool remove_standard_frame = false;
-  std::string workspace;
   ZOrderLevel z_order = ZOrderLevel::kNormal;
 
   PlatformWindowShadowType shadow_type = PlatformWindowShadowType::kDefault;

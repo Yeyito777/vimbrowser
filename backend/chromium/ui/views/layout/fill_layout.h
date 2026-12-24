@@ -27,7 +27,6 @@ class VIEWS_EXPORT FillLayout : public LayoutManagerBase {
 
   ~FillLayout() override;
 
-
   bool include_insets() const { return include_insets_; }
   FillLayout& SetIncludeInsets(bool include_insets);
 

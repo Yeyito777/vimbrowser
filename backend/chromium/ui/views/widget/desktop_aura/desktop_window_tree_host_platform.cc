@@ -139,7 +139,6 @@ ui::PlatformWindowInitProperties ConvertWidgetInitParamsToInitProperties(
       properties.z_order == ui::ZOrderLevel::kSecuritySurface;
   properties.visible_on_all_workspaces = params.visible_on_all_workspaces;
   properties.remove_standard_frame = params.remove_standard_frame;
-  properties.workspace = params.workspace;
   properties.opacity = GetPlatformWindowOpacity(params.opacity);
   properties.shadow_type = GetPlatformWindowShadowType(params.shadow_type);
 

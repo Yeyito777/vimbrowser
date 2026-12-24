@@ -436,11 +436,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
     // TODO(crbug.com/40287810): can we use screen coordinates universally?
     gfx::Rect bounds;
 
-
-    // The initial workspace of the Widget. Default is "", which means the
-    // current workspace.
-    std::string workspace;
-
     // If set, this value is used as the Widget's NativeWidget implementation.
     // The Widget will not construct a default one.
     raw_ptr<NativeWidget> native_widget = nullptr;

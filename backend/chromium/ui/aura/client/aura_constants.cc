@@ -79,10 +79,6 @@ DEFINE_UI_CLASS_PROPERTY_KEY(int, kTopViewInset, 0)
 DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(gfx::ImageSkia, kWindowIconKey)
 DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(gfx::RoundedCornersF,
                                    kWindowRoundedCornersKey)
-DEFINE_UI_CLASS_PROPERTY_KEY(int,
-                             kWindowWorkspaceKey,
-                             kWindowWorkspaceUnassignedWorkspace)
-DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(std::string, kDeskUuidKey)
 DEFINE_UI_CLASS_PROPERTY_KEY(ui::ZOrderLevel,
                              kZOrderingKey,
                              ui::ZOrderLevel::kNormal)

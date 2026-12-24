@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/base64.h"
 #include "base/check_op.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/functional/callback.h"

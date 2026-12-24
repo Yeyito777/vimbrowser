@@ -379,17 +379,10 @@ void X11Window::Initialize(PlatformWindowInitProperties properties) {
     }
   }
 
-  workspace_ = std::nullopt;
   if (properties.visible_on_all_workspaces) {
     window_properties_.insert(x11::GetAtom("_NET_WM_STATE_STICKY"));
     connection_->SetProperty(xwindow_, x11::GetAtom("_NET_WM_DESKTOP"),
                              x11::Atom::CARDINAL, kAllWorkspaces);
-  } else if (!properties.workspace.empty()) {
-    int32_t workspace;
-    if (base::StringToInt(properties.workspace, &workspace)) {
-      connection_->SetProperty(xwindow_, x11::GetAtom("_NET_WM_DESKTOP"),
-                               x11::Atom::CARDINAL, workspace);
-    }
   }
 
   if (!properties.wm_class_name.empty() || !properties.wm_class_class.empty()) {
@@ -1089,7 +1082,6 @@ void X11Window::SetVisibleOnAllWorkspaces(bool always_visible) {
     }
   }
 
-  workspace_ = kAllWorkspaces;
   SendClientMessage(xwindow_, x_root_window_, x11::GetAtom("_NET_WM_DESKTOP"),
                     {static_cast<uint32_t>(new_desktop), 0, 0, 0, 0});
 }
@@ -1789,15 +1781,6 @@ void X11Window::ResetWindowRegion() {
   UpdateWindowRegion(std::move(xregion));
 }
 
-void X11Window::OnWorkspaceUpdated() {
-  int workspace;
-  if (GetWindowDesktop(xwindow_, &workspace)) {
-    workspace_ = workspace;
-  } else {
-    workspace_ = std::nullopt;
-  }
-}
-
 void X11Window::SetFlashFrameHint(bool flash_frame) {
   if (urgency_hint_set_ == flash_frame) {
     return;
@@ -2099,8 +2082,6 @@ void X11Window::HandleEvent(const x11::Event& xev) {
       OnWMStateUpdated();
     } else if (changed_atom == x11::GetAtom("_NET_FRAME_EXTENTS")) {
       OnFrameExtentsUpdated();
-    } else if (changed_atom == x11::GetAtom("_NET_WM_DESKTOP")) {
-      OnWorkspaceUpdated();
     }
   } else if (auto* selection = xev.As<x11::SelectionNotifyEvent>()) {
     OnXWindowSelectionEvent(*selection);

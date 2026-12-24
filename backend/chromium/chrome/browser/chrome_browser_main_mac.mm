@@ -37,7 +37,6 @@
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/base/resource/resource_handle.h"
 #include "ui/native_theme/native_theme_mac.h"
-#include "ui/views/cocoa/native_widget_mac_ns_window_host.h"
 
 // ChromeBrowserMainPartsMac ---------------------------------------------------
 
@@ -69,17 +68,6 @@ void ChromeBrowserMainPartsMac::PreCreateMainMessageLoop() {
   CHECK(ui::ResourceBundle::HasSharedInstance());
 
   ui::WarmScreenCapture();
-
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-
-  // AppKit only restores windows to their original spaces when relaunching
-  // apps after a restart, and puts them all on the current space when an app
-  // is manually quit and relaunched. If Chrome restarted itself, set a flag in
-  // Views to have it restore spaces.
-  views::NativeWidgetMacNSWindowHost::
-      SetMoveWindowsToOriginalSpacesUponRestoration(
-          local_state->GetBoolean(prefs::kWasRestarted));
 }
 
 void ChromeBrowserMainPartsMac::PostCreateMainMessageLoop() {

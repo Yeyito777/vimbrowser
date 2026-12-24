@@ -265,8 +265,6 @@ class X11Window : public PlatformWindow,
 
   void OnConfigureEvent(const x11::ConfigureNotifyEvent& event);
 
-  void OnWorkspaceUpdated();
-
   void OnWindowMapped();
 
   // Record the activation state.
@@ -390,10 +388,6 @@ class X11Window : public PlatformWindow,
   // Whether we used an ARGB visual for our window.
   bool visual_has_alpha_ = false;
 
-  // The workspace containing |xwindow_|.  This will be std::nullopt when
-  // _NET_WM_DESKTOP is unset.
-  std::optional<int> workspace_;
-
   // True if the window should stay on top of most other windows.
   bool is_always_on_top_ = false;
 
@@ -459,7 +453,6 @@ class X11Window : public PlatformWindow,
 
   // The window shape if the window is non-rectangular.
   std::unique_ptr<std::vector<x11::Rectangle>> window_shape_;
-
 
   // True if the window has title-bar / borders provided by the window manager.
   bool use_native_frame_ = false;

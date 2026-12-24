@@ -78,10 +78,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // widget; use a __bridge cast to convert to and from NSView*.
   static const char kMovedContentNSView[];
 
-  // Sets state as to whether windows, upon being restored, should be moved to
-  // the space that originally contained them.
-  static void SetMoveWindowsToOriginalSpacesUponRestoration(bool move);
-
   // Unique integer id handles are used to bridge between the
   // NativeWidgetMacNSWindowHost in one process and the NativeWidgetNSWindowHost
   // potentially in another.
@@ -218,11 +214,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // fullscreen or transitioning between fullscreen states.
   gfx::Rect GetRestoredBounds() const;
 
-  // An opaque blob of AppKit data which includes, among other things, a
-  // window's workspace and fullscreen state, and can be retrieved from or
-  // applied to a window.
-  const std::vector<uint8_t>& GetWindowStateRestorationData() const;
-
   // Set |parent_| and update the old and new parents' |children_|. It is valid
   // to set |new_parent| to nullptr. Propagate this to the BridgedNativeWidget.
   void SetParent(NativeWidgetMacNSWindowHost* new_parent);
@@ -357,9 +348,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   void OnWindowKeyStatusChanged(bool is_key,
                                 bool is_content_first_responder,
                                 bool full_keyboard_access_enabled) override;
-  void OnWindowStateRestorationDataChanged(
-      const std::vector<uint8_t>& data) override;
-  void OnVisibleOnAllWorkspacesChanged(bool visible) override;
   void OnSheetModalShown() override;
   void OnSheetModalClosed() override;
   void OnImmersiveFullscreenToolbarRevealChanged(bool is_revealed) override;
@@ -532,7 +520,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // The geometry of the window and its contents view, in screen coordinates.
   gfx::Rect window_bounds_in_screen_;
   gfx::Rect content_bounds_in_screen_;
-  std::vector<uint8_t> state_restoration_data_;
   bool is_visible_ = false;
   // This tracks -[NSWindow isOnActiveSpace].
   bool is_on_active_space_ = false;

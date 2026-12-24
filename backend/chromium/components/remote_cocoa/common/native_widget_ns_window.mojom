@@ -72,17 +72,6 @@ enum VisibilityTransition {
   kNone = 4,
 };
 
-struct StateRestorationData {
-  // An opaque blob of AppKit data which includes, among other things, a
-  // window's size and fullscreen state, and can be retrieved from or
-  // applied to a window.
-  array<uint8> appkit_restoration_data;
-
-  // If true, force the AppKit window restoration code to also restore the
-  // window to the space recorded within the `appkit_restoration_data`, above.
-  bool restore_space;
-};
-
 struct NativeWidgetNSWindowInitParams {
   ui.mojom.ModalType modal_type;
 
@@ -97,9 +86,6 @@ struct NativeWidgetNSWindowInitParams {
   // NSWindowCollectionBehaviorParticipatesInCycle (this is not the
   // default for NSWindows with NSWindowStyleMaskBorderless).
   bool force_into_collection_cycle;
-
-  // Optional data to restore as the window's UI state.
-  StateRestorationData? state_restoration_data;
 
   // If true, this window is functionally a tooltip, and shouldn't be presented
   // as a new window to the accessibility system.

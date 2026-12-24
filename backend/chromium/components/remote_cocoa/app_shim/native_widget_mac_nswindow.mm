@@ -118,7 +118,6 @@ void OrderChildWindow(NSWindow* child_window,
 + (Class)frameViewClassForStyleMask:(NSWindowStyleMask)windowStyle;
 - (BOOL)hasKeyAppearance;
 - (long long)_resizeDirectionForMouseLocation:(CGPoint)location;
-- (BOOL)_isConsideredOpenForPersistentState;
 - (void)_zoomToScreenEdge:(NSUInteger)edge;
 - (void)_removeFromGroups:(NSWindow*)window;
 - (BOOL)_isNonactivatingPanel;
@@ -139,7 +138,7 @@ struct NSEdgeAndCornerThicknesses {
 - (void)_regularMinimizeToDock;
 @end
 
-@interface NativeWidgetMacNSWindow () <NSKeyedArchiverDelegate>
+@interface NativeWidgetMacNSWindow ()
 - (ViewsNSWindowDelegate*)viewsNSWindowDelegate;
 - (BOOL)hasViewsMenuActive;
 - (id<NSAccessibility>)rootAccessibilityObject;
@@ -197,12 +196,9 @@ struct NSEdgeAndCornerThicknesses {
   CommandDispatcher* __strong _commandDispatcher;
   id<UserInterfaceItemCommandHandler> __strong _commandHandler;
   id<WindowTouchBarDelegate> __weak _touchBarDelegate;
-  NSData* __strong _lastSavedRestorableState;
   uint64_t _bridgedNativeWidgetId;
   // This field is not a raw_ptr<> because it requires @property rewrite.
   RAW_PTR_EXCLUSION remote_cocoa::NativeWidgetNSWindowBridge* _bridge;
-  BOOL _willUpdateRestorableState;
-  BOOL _willSaveRestorableStateAfterDelay;
   BOOL _isEnforcingNeverMadeVisible;
   BOOL _activationIndependence;
   BOOL _isTooltip;
@@ -282,7 +278,6 @@ struct NSEdgeAndCornerThicknesses {
   if (_isEnforcingNeverMadeVisible) {
     [self removeObserver:self forKeyPath:@"visible"];
   }
-  _willUpdateRestorableState = YES;
   [NSObject cancelPreviousPerformRequestsWithTarget:self];
 }
 
@@ -697,103 +692,6 @@ struct NSEdgeAndCornerThicknesses {
 
 - (NSTouchBar*)makeTouchBar {
   return _touchBarDelegate ? [_touchBarDelegate makeTouchBar] : nil;
-}
-
-// Called when the window is the delegate of the archiver passed to
-// |-encodeRestorableStateWithCoder:|, below. It prevents the archiver from
-// trying to encode the window or an NSView, say, to represent the first
-// responder. When AppKit calls |-encodeRestorableStateWithCoder:|, it
-// accomplishes the same thing by passing a custom coder.
-- (id)archiver:(NSKeyedArchiver*)archiver willEncodeObject:(id)object {
-  if (object == self)
-    return nil;
-  if ([object isKindOfClass:[NSView class]])
-    return nil;
-  return object;
-}
-
-- (void)saveRestorableState {
-  if (!_bridge || ![self _isConsideredOpenForPersistentState]) {
-    return;
-  }
-
-  // Certain conditions, such as in the Speedometer 3 benchmark, can trigger a
-  // rapid succession of calls to saveRestorableState. If there's no pending
-  // save of restorable state, save the state now. This ensures that the first
-  // new state change gets saved immediately. Then, set up to save again 500ms
-  // after the last request. This will coalesce a storm of restorable state
-  // saves into the first and last requests. This might ultimately result in a
-  // single save operation if the first and last states are identical.
-  //
-  // We take pains to save the first and last requests to ensure we get the
-  // expected state save on browser close. For example, if a browser window
-  // miniaturizes and then the browser quits within our 500ms delay, the
-  // miniaturized state may not get saved. Even if the call to
-  // -reallySaveRestorableState occurs in time, we might still be in trouble
-  // because the save has to cross the remote cocoa boundary (and so is
-  // dependent on a couple more turns of the run loop to get the save to take).
-  if (!_willSaveRestorableStateAfterDelay) {
-    [self reallySaveRestorableState];
-    _willSaveRestorableStateAfterDelay = YES;
-  }
-
-  [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                           selector:@selector
-                                           (reallySaveRestorableState)
-                                             object:nil];
-  [self performSelector:@selector(reallySaveRestorableState)
-             withObject:nil
-             afterDelay:0.5];
-}
-
-- (void)reallySaveRestorableState {
-  _willSaveRestorableStateAfterDelay = NO;
-
-  if (!_bridge) {
-    return;
-  }
-
-  _willUpdateRestorableState = NO;
-
-  // Create restorable state archives with secure encoding. See the article at
-  // https://sector7.computest.nl/post/2022-08-process-injection-breaking-all-macos-security-layers-with-a-single-vulnerability/
-  // for more details.
-  NSKeyedArchiver* encoder =
-      [[NSKeyedArchiver alloc] initRequiringSecureCoding:YES];
-  encoder.delegate = self;
-  [self encodeRestorableStateWithCoder:encoder];
-  [encoder finishEncoding];
-  NSData* restorableState = encoder.encodedData;
-
-  // Don't bother saving restorable state if it didn't actually change since
-  // the last save. This avoids an extra IPC when nothing has changed.
-  if ([restorableState isEqual:_lastSavedRestorableState]) {
-    return;
-  }
-  _lastSavedRestorableState = restorableState;
-
-  auto data_span = base::apple::NSDataToSpan(restorableState);
-  std::vector<uint8_t> data(data_span.size());
-  base::span<uint8_t>(data).copy_from(data_span);
-  _bridge->host()->OnWindowStateRestorationDataChanged(std::move(data));
-}
-
-// AppKit calls -invalidateRestorableState when a property of the window which
-// affects its restorable state changes.
-- (void)invalidateRestorableState {
-  [super invalidateRestorableState];
-  if ([self _isConsideredOpenForPersistentState]) {
-    if (_willUpdateRestorableState)
-      return;
-    _willUpdateRestorableState = YES;
-    [self performSelectorOnMainThread:@selector(saveRestorableState)
-                           withObject:nil
-                        waitUntilDone:NO
-                                modes:@[ NSDefaultRunLoopMode ]];
-  } else if (_willUpdateRestorableState) {
-    _willUpdateRestorableState = NO;
-    [NSObject cancelPreviousPerformRequestsWithTarget:self];
-  }
 }
 
 // On newer SDKs, _canMiniaturize respects NSWindowStyleMaskMiniaturizable in

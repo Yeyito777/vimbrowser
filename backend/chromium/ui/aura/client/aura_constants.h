@@ -41,13 +41,6 @@ constexpr int kResizeBehaviorCanMaximize = 1 << 1;
 constexpr int kResizeBehaviorCanMinimize = 1 << 2;
 constexpr int kResizeBehaviorCanFullscreen = 1 << 3;
 
-// A value used to represent an unassigned workspace for `kWindowWorkspaceKey`.
-constexpr int kWindowWorkspaceUnassignedWorkspace = -1;
-
-// A value used to represent a window being assigned to all workspaces for
-// `kWindowWorkspaceKey`.
-constexpr int kWindowWorkspaceVisibleOnAllWorkspaces = -2;
-
 // Alphabetical sort.
 
 // A property key to store whether accessibility touch exploration gets handled
@@ -85,9 +78,6 @@ AURA_EXPORT extern const WindowProperty<bool>* const kConstrainedWindowKey;
 
 // A property key to store if a window was created by a user gesture.
 AURA_EXPORT extern const WindowProperty<bool>* const kCreatedByUserGesture;
-
-// A property key to indicate the uuid of the desk this window belongs to.
-AURA_EXPORT extern const WindowProperty<std::string*>* const kDeskUuidKey;
 
 // A property key to indicate that a window should show that it deserves
 // attention.
@@ -200,10 +190,6 @@ AURA_EXPORT extern const WindowProperty<gfx::ImageSkia*>* const kWindowIconKey;
 // roundness.
 AURA_EXPORT extern const WindowProperty<gfx::RoundedCornersF*>* const
     kWindowRoundedCornersKey;
-
-// A property key to indicate a desk index of a workspace this window belongs
-// to. The default value is kWindowWorkspaceUnassignedWorkspace.
-AURA_EXPORT extern const WindowProperty<int>* const kWindowWorkspaceKey;
 
 // A property key to store the z-ordering.
 AURA_EXPORT extern const WindowProperty<ui::ZOrderLevel>* const kZOrderingKey;
