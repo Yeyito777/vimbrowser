@@ -21,7 +21,6 @@
 #include "base/numerics/byte_conversions.h"
 #include "base/task/bind_post_task.h"
 #include "base/trace_event/trace_event.h"
-#include "media/base/agtm.h"
 #include "media/base/decoder_buffer.h"
 #include "media/base/limits.h"
 #include "media/base/media_switches.h"
@@ -345,22 +344,6 @@ bool VpxVideoDecoder::VpxDecode(const DecoderBuffer* buffer,
   if (!vpx_image) {
     *video_frame = nullptr;
     return true;
-  }
-
-  static constexpr size_t kItut35HeaderSize = 7;
-  if (buffer->side_data() &&
-      buffer->side_data()->itu_t35_data.size() >= kItut35HeaderSize) {
-    auto side_data = buffer->side_data()->itu_t35_data.as_span();
-    static constexpr uint8_t kItut35CountryCodeExtensionMarker = 0xFF;
-    if (side_data.data()[0] == kItut35CountryCodeExtensionMarker) {
-      side_data = side_data.subspan(1u);
-    }
-    auto [country_code, payload] = side_data.split_at<1u>();
-    if (auto agtm = GetSerializedAgtmItutT35(country_code.data()[0], payload)) {
-      gfx::HDRMetadata hdr_metadata = config_.hdr_metadata();
-      hdr_metadata.setSerializedAgtm(agtm);
-      config_.set_hdr_metadata(hdr_metadata);
-    }
   }
 
   const vpx_image_t* vpx_image_alpha = nullptr;

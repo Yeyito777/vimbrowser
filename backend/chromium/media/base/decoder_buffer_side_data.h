@@ -39,9 +39,6 @@ struct MEDIA_EXPORT DecoderBufferSideData {
   std::vector<uint32_t> spatial_layers;
   base::HeapArray<uint8_t> alpha_data;
 
-  // ITU-T35 metadata.
-  base::HeapArray<uint8_t> itu_t35_data;
-
   // Duration of (audio) samples from the beginning and end of this frame
   // which should be discarded after decoding. A value of kInfiniteDuration
   // for the first value indicates the entire frame should be discarded; the
