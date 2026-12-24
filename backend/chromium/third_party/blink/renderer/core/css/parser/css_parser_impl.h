@@ -257,8 +257,14 @@ class CORE_EXPORT CSSParserImpl {
                                           StyleSheetContents*,
                                           CSSParserObserver&);
 
+  // Parses text that stays valid for the life of the process. The declarations
+  // of each rule are parsed when they are first used.
+  static void ParseMappedStyleSheet(base::span<const LChar>,
+                                    const CSSParserContext*,
+                                    StyleSheetContents*);
+
   static CSSPropertyValueSet* ParseDeclarationListForLazyStyle(
-      const String&,
+      StringView,
       wtf_size_t offset,
       const CSSParserContext*);
 

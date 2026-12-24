@@ -645,8 +645,27 @@ void CSSParserImpl::ParseStyleSheetForInspector(const String& string,
   style_sheet->SetHasSyntacticallyValidCSSHeader(first_rule_valid);
 }
 
+void CSSParserImpl::ParseMappedStyleSheet(base::span<const LChar> text,
+                                          const CSSParserContext* context,
+                                          StyleSheetContents* style_sheet) {
+  CSSParserImpl parser(context, style_sheet);
+  parser.lazy_state_ =
+      MakeGarbageCollected<CSSLazyParsingState>(context, text, style_sheet);
+  CSSParserTokenStream stream{StringView(text)};
+  bool first_rule_valid = parser.ConsumeRuleList(
+      stream, kTopLevelRules, /*allow_cdo_cdc_tokens=*/true,
+      CSSNestingType::kNone,
+      /*parent_rule_for_nesting=*/nullptr,
+      [style_sheet](StyleRuleBase* rule, wtf_size_t) {
+        if (!rule->IsCharsetRule()) {
+          style_sheet->ParserAppendRule(rule);
+        }
+      });
+  style_sheet->SetHasSyntacticallyValidCSSHeader(first_rule_valid);
+}
+
 CSSPropertyValueSet* CSSParserImpl::ParseDeclarationListForLazyStyle(
-    const String& string,
+    StringView string,
     wtf_size_t offset,
     const CSSParserContext* context) {
   // NOTE: Lazy parsing does not support nested rules (it happens

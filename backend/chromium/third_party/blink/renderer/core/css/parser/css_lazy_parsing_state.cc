@@ -20,6 +20,14 @@ CSSLazyParsingState::CSSLazyParsingState(const CSSParserContext* context,
       owning_contents_(contents),
       should_use_count_(context_->IsUseCounterRecordingEnabled()) {}
 
+CSSLazyParsingState::CSSLazyParsingState(const CSSParserContext* context,
+                                         base::span<const LChar> mapped_text,
+                                         StyleSheetContents* contents)
+    : context_(context),
+      mapped_text_(mapped_text),
+      owning_contents_(contents),
+      should_use_count_(context_->IsUseCounterRecordingEnabled()) {}
+
 const CSSParserContext* CSSLazyParsingState::Context() {
   DCHECK(owning_contents_);
   if (!should_use_count_) {

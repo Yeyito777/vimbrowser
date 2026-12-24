@@ -30,9 +30,13 @@
 
 #include "third_party/blink/renderer/core/css/css_default_style_sheets.h"
 
+#include "base/strings/string_util.h"
+#include "base/strings/string_view_util.h"
+#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/resources/grit/blink_resources.h"
 #include "third_party/blink/renderer/core/css/media_query_evaluator.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser.h"
+#include "third_party/blink/renderer/core/css/parser/css_parser_impl.h"
 #include "third_party/blink/renderer/core/css/rule_set.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"
@@ -60,6 +64,33 @@
 namespace blink {
 
 namespace {
+
+// Parses a sheet stored without compression. Its text is not copied: the rules
+// refer to the resource file, which all renderers share.
+StyleSheetContents* ParseMappedUASheet(int resource_id) {
+  base::span<const uint8_t> text =
+      Platform::Current()->GetMappedDataResource(resource_id);
+  DCHECK(base::IsStringASCII(base::as_string_view(text)));
+  auto* sheet = MakeGarbageCollected<StyleSheetContents>(
+      MakeGarbageCollected<CSSParserContext>(
+          kUASheetMode, SecureContextMode::kInsecureContext));
+  CSSParserImpl::ParseMappedStyleSheet(
+      text,
+      MakeGarbageCollected<CSSParserContext>(sheet->ParserContext(), sheet),
+      sheet);
+  LEAK_SANITIZER_IGNORE_OBJECT(sheet);
+  return sheet;
+}
+
+StyleSheetContents* ParseDefaultStyleSheet() {
+  StyleSheetContents* sheet = ParseMappedUASheet(IDR_UASTYLE_HTML_CSS);
+  // Rules of the theme follow in the same sheet, in its default namespace.
+  if (String extra_rules = LayoutTheme::GetTheme().ExtraDefaultStyleSheet()) {
+    sheet->ParseString(extra_rules);
+  }
+  return sheet;
+}
+
 String MaybeRemoveCSSImportant(String string) {
   const blink::StringView kImportantSuffix(" !important");
   return string.ends_with(kImportantSuffix)
@@ -118,15 +149,10 @@ const MediaQueryEvaluator& CSSDefaultStyleSheets::ScreenEval() {
 CSSDefaultStyleSheets::CSSDefaultStyleSheets()
     : media_controls_style_sheet_loader_(nullptr) {
   // Strict-mode rules.
-  String default_rules =
-      StrCat({UncompressResourceAsASCIIString(IDR_UASTYLE_HTML_CSS),
-              LayoutTheme::GetTheme().ExtraDefaultStyleSheet()});
-
-  default_style_sheet_ = ParseUASheet(default_rules);
+  default_style_sheet_ = ParseDefaultStyleSheet();
 
   // Quirks-mode rules.
-  String quirks_rules = UncompressResourceAsASCIIString(IDR_UASTYLE_QUIRKS_CSS);
-  quirks_style_sheet_ = ParseUASheet(quirks_rules);
+  quirks_style_sheet_ = ParseMappedUASheet(IDR_UASTYLE_QUIRKS_CSS);
 
   InitializeDefaultStyles();
 }
@@ -151,10 +177,7 @@ void CSSDefaultStyleSheets::Reset() {
   view_source_style_sheet_.Clear();
   json_style_sheet_.Clear();
   // Recreate the default style sheet to clean up possible SVG resources.
-  String default_rules =
-      StrCat({UncompressResourceAsASCIIString(IDR_UASTYLE_HTML_CSS),
-              LayoutTheme::GetTheme().ExtraDefaultStyleSheet()});
-  default_style_sheet_ = ParseUASheet(default_rules);
+  default_style_sheet_ = ParseDefaultStyleSheet();
 
   // Initialize the styles that have the lazily loaded style sheets.
   InitializeDefaultStyles();

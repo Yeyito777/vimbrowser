@@ -393,6 +393,12 @@ class BLINK_PLATFORM_EXPORT Platform {
     return std::string();
   }
 
+  // Returns the bytes of a resource stored without compression. They are mapped
+  // from the resource file and stay valid for the life of the process.
+  virtual base::span<const uint8_t> GetMappedDataResource(int resource_id) {
+    return {};
+  }
+
   // Decodes the in-memory audio file data and returns the linear PCM audio data
   // in the |destination_bus|.
   // Returns true on success.
