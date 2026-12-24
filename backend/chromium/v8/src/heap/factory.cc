@@ -403,11 +403,9 @@ DirectHandle<PrototypeSharedClosureInfo> Factory::NewPrototypeSharedClosureInfo(
 DirectHandle<EnumCache> Factory::NewEnumCache(DirectHandle<FixedArray> keys,
                                               DirectHandle<FixedArray> indices,
                                               AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kOld ||
-         allocation == AllocationType::kSharedOld);
-  DCHECK_EQ(allocation == AllocationType::kSharedOld,
-            HeapLayout::InAnySharedSpace(*keys) &&
-                HeapLayout::InAnySharedSpace(*indices));
+  DCHECK(allocation == AllocationType::kOld);
+  DCHECK(!HeapLayout::InReadOnlySpace(*keys) ||
+         !HeapLayout::InReadOnlySpace(*indices));
   auto result = NewStructInternal<EnumCache>(ENUM_CACHE_TYPE, allocation);
   DisallowGarbageCollection no_gc;
   result->set_keys(*keys);
@@ -981,15 +979,8 @@ StringTransitionStrategy Factory::ComputeInternalizationStrategyForString(
   if (HeapLayout::InYoungGeneration(*string)) {
     return StringTransitionStrategy::kCopy;
   }
-  // If the string table is shared, we need to copy if the string is not already
-  // in the shared heap.
-  if (v8_flags.shared_string_table && !HeapLayout::InAnySharedSpace(*string)) {
-    return StringTransitionStrategy::kCopy;
-  }
-  // If the string table is not shared and the string is in shared space, we
-  // need to copy the string to the local heap.
-  if (!v8_flags.shared_string_table && HeapLayout::InAnySharedSpace(*string)) {
-    DCHECK(v8_flags.shared_strings);
+  // The map of a read-only string cannot be changed.
+  if (HeapLayout::InReadOnlySpace(*string)) {
     return StringTransitionStrategy::kCopy;
   }
   DCHECK_NOT_NULL(internalized_map);
@@ -1002,9 +993,7 @@ StringTransitionStrategy Factory::ComputeInternalizationStrategyForString(
   if (!internalized_map->is_null()) {
     return StringTransitionStrategy::kInPlace;
   }
-  if (InstanceTypeChecker::IsInternalizedString(map)) {
-    return StringTransitionStrategy::kAlreadyTransitioned;
-  }
+  DCHECK(!InstanceTypeChecker::IsInternalizedString(map));
   return StringTransitionStrategy::kCopy;
 }
 
@@ -1029,43 +1018,6 @@ template DirectHandle<InternalizedString> Factory::InternalizeExternalString<
     ExternalOneByteString>(DirectHandle<String>);
 template DirectHandle<InternalizedString> Factory::InternalizeExternalString<
     ExternalTwoByteString>(DirectHandle<String>);
-
-StringTransitionStrategy Factory::ComputeSharingStrategyForString(
-    DirectHandle<String> string, MaybeDirectHandle<Map>* shared_map) {
-  DCHECK(v8_flags.shared_strings);
-  // TODO(pthier): Avoid copying LO-space strings. Update page flags instead.
-  if (!HeapLayout::InAnySharedSpace(*string)) {
-    return StringTransitionStrategy::kCopy;
-  }
-  DCHECK_NOT_NULL(shared_map);
-  DisallowGarbageCollection no_gc;
-  InstanceType instance_type = string->map()->instance_type();
-  if (InstanceTypeChecker::IsSharedString(instance_type)) {
-    return StringTransitionStrategy::kAlreadyTransitioned;
-  }
-  switch (instance_type) {
-    case SEQ_TWO_BYTE_STRING_TYPE:
-      *shared_map = shared_seq_two_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    case SEQ_ONE_BYTE_STRING_TYPE:
-      *shared_map = shared_seq_one_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    case EXTERNAL_TWO_BYTE_STRING_TYPE:
-      *shared_map = shared_external_two_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    case EXTERNAL_ONE_BYTE_STRING_TYPE:
-      *shared_map = shared_external_one_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    case UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-      *shared_map = shared_uncached_external_two_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    case UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-      *shared_map = shared_uncached_external_one_byte_string_map();
-      return StringTransitionStrategy::kInPlace;
-    default:
-      return StringTransitionStrategy::kCopy;
-  }
-}
 
 DirectHandle<String> Factory::NewSurrogatePairString(uint16_t lead,
                                                      uint16_t trail) {
@@ -2319,8 +2271,7 @@ Handle<Map> Factory::NewMapImpl(MetaMapProviderFunc&& meta_map_provider,
                      !Map::CanHaveFastTransitionableElementsKind(type),
                  IsDictionaryElementsKind(elements_kind) ||
                      IsTerminalElementsKind(elements_kind));
-  DCHECK(allocation_type == AllocationType::kMap ||
-         allocation_type == AllocationType::kSharedMap);
+  DCHECK(allocation_type == AllocationType::kMap);
   Tagged<HeapObject> result =
       allocator()->AllocateRawWith<HeapAllocator::kRetryOrFail>(
           Map::kSize, allocation_type);

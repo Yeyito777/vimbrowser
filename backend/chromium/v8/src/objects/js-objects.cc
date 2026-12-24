@@ -5105,15 +5105,8 @@ void JSObject::LazyRegisterPrototypeUser(DirectHandle<Map> user,
       break;
     }
     DirectHandle<Object> maybe_proto = PrototypeIterator::GetCurrent(iter);
-    // This checks for both proxies and shared objects.
-    //
     // Proxies on the prototype chain are not supported. They make it
     // impossible to make any assumptions about the prototype chain anyway.
-    //
-    // Objects in the shared heap have fixed layouts and their maps never
-    // change, so they don't need to be tracked as prototypes
-    // anyway. Additionally, registering users of shared objects is not
-    // threadsafe.
     if (!IsAnyObjectThatCanBeTrackedAsPrototype(*maybe_proto)) continue;
     DirectHandle<JSReceiver> proto = Cast<JSReceiver>(maybe_proto);
     DirectHandle<PrototypeInfo> proto_info =

@@ -123,7 +123,6 @@ class CORE_EXPORT V8ScriptValueDeserializer
   v8::MaybeLocal<v8::SharedArrayBuffer> GetSharedArrayBufferFromId(
       v8::Isolate*,
       uint32_t) override;
-  const v8::SharedValueConveyor* GetSharedValueConveyor(v8::Isolate*) override;
   void MaskDeserializationTimings(v8::Local<v8::Object> value);
 
   ScriptState* script_state_;

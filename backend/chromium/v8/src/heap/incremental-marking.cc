@@ -122,8 +122,7 @@ bool IncrementalMarking::CanBeStarted() const {
   // Only start incremental marking in a safe state:
   //   1) when incremental marking is turned on
   //   2) when we are currently not in a GC, and
-  //   3) when we are currently not serializing or deserializing the heap, and
-  //   4) not a shared heap.
+  //   3) when we are currently not serializing or deserializing the heap.
   return v8_flags.incremental_marking && heap_->gc_state() == Heap::NOT_IN_GC &&
          heap_->deserialization_complete() && !isolate()->serializer_enabled();
 }
@@ -291,17 +290,9 @@ void IncrementalMarking::StartBlackAllocation() {
   DCHECK(IsMajorMarking());
   black_allocation_ = true;
   heap()->allocator()->FreeLinearAllocationAreasAndResetFreeLists();
-  if (isolate()->is_shared_space_isolate()) {
-    isolate()->global_safepoint()->IterateSharedSpaceAndClientIsolates(
-        [](Isolate* client) {
-          client->heap()->FreeSharedLinearAllocationAreasAndResetFreeLists();
-        });
-  }
   heap()->safepoint()->IterateLocalHeaps([](LocalHeap* local_heap) {
     // The freelists of the underlying spaces must anyway be empty after the
-    // first call to FreeLinearAllocationAreasAndResetFreeLists(). However,
-    // don't call FreeLinearAllocationAreas(), since it also frees the
-    // shared-space areas.
+    // first call to FreeLinearAllocationAreasAndResetFreeLists().
     local_heap->FreeLinearAllocationAreasAndResetFreeLists();
   });
   StartPointerTableBlackAllocation();
@@ -335,16 +326,6 @@ void IncrementalMarking::StartPointerTableBlackAllocation() {
   heap()->trusted_pointer_space()->set_allocate_black(true);
 #endif  // V8_ENABLE_SANDBOX
   heap()->js_dispatch_table_space()->set_allocate_black(true);
-
-  // Enable black allocation for shared spaces we own.
-  if (isolate()->is_shared_space_isolate()) {
-#ifdef V8_COMPRESS_POINTERS
-    isolate()->shared_external_pointer_space()->set_allocate_black(true);
-#endif  // V8_COMPRESS_POINTERS
-#ifdef V8_ENABLE_SANDBOX
-    isolate()->shared_trusted_pointer_space()->set_allocate_black(true);
-#endif  // V8_ENABLE_SANDBOX
-  }
 }
 
 void IncrementalMarking::StopPointerTableBlackAllocation() {
@@ -357,16 +338,6 @@ void IncrementalMarking::StopPointerTableBlackAllocation() {
   heap()->trusted_pointer_space()->set_allocate_black(false);
 #endif  // V8_ENABLE_SANDBOX
   heap()->js_dispatch_table_space()->set_allocate_black(false);
-
-  // Disable black allocation for shared spaces we own.
-  if (isolate()->is_shared_space_isolate()) {
-#ifdef V8_COMPRESS_POINTERS
-    isolate()->shared_external_pointer_space()->set_allocate_black(false);
-#endif  // V8_COMPRESS_POINTERS
-#ifdef V8_ENABLE_SANDBOX
-    isolate()->shared_trusted_pointer_space()->set_allocate_black(false);
-#endif  // V8_ENABLE_SANDBOX
-  }
 }
 
 std::pair<v8::base::TimeDelta, size_t> IncrementalMarking::CppHeapStep(
@@ -417,19 +388,7 @@ bool IncrementalMarking::Stop() {
   current_local_marking_worklists_ = nullptr;
   current_trace_id_.reset();
 
-  if (isolate()->has_shared_space() && !isolate()->is_shared_space_isolate()) {
-    // When disabling local incremental marking in a client isolate (= worker
-    // isolate), the marking barrier needs to stay enabled when incremental
-    // marking in the shared heap is running.
-    const bool is_marking = isolate()
-                                ->shared_space_isolate()
-                                ->heap()
-                                ->incremental_marking()
-                                ->IsMajorMarking();
-    heap_->SetIsMarkingFlag(is_marking);
-  } else {
-    heap_->SetIsMarkingFlag(false);
-  }
+  heap_->SetIsMarkingFlag(false);
 
   is_compacting_ = false;
   FinishBlackAllocation();
@@ -449,23 +408,14 @@ bool IncrementalMarking::Stop() {
 }
 
 size_t IncrementalMarking::OldGenerationSizeOfObjects() const {
-  // TODO(v8:14140): This is different to Heap::OldGenerationSizeOfObjects() in
-  // that it only considers shared space for the shared space isolate. Consider
-  // adjusting the Heap version.
-  const bool is_shared_space_isolate =
-      heap_->isolate()->is_shared_space_isolate();
   size_t total = 0;
   PagedSpaceIterator spaces(heap_);
   for (PagedSpace* space = spaces.Next(); space != nullptr;
        space = spaces.Next()) {
-    if (space->identity() == SHARED_SPACE && !is_shared_space_isolate) continue;
     total += space->SizeOfObjects();
   }
   total += heap_->lo_space()->SizeOfObjects();
   total += heap_->code_lo_space()->SizeOfObjects();
-  if (heap_->shared_lo_space() && is_shared_space_isolate) {
-    total += heap_->shared_lo_space()->SizeOfObjects();
-  }
   return total;
 }
 
@@ -706,16 +656,8 @@ void IncrementalMarking::Step(v8::base::TimeDelta max_duration,
   // and the on_hold worklist.
 #ifndef V8_ATOMIC_OBJECT_FIELD_WRITES
   DCHECK(!v8_flags.concurrent_marking);
-  // Ensure that the isolate has no shared heap. Otherwise a shared GC might
-  // happen when trying to enter the safepoint.
-  std::optional<IsolateSafepointScope> safepoint_scope =
+  IsolateSafepointScope safepoint_scope =
       heap()->safepoint()->ReachSafepointWithoutTriggeringGC();
-  CHECK_IMPLIES(!isolate()->has_shared_space(), safepoint_scope.has_value());
-  if (!safepoint_scope.has_value()) {
-    // A safepoint was not established. Marking now may result in false
-    // positives. Bailout instead.
-    return;
-  }
 #endif
 
   if (V8_LIKELY(v8_flags.concurrent_marking)) {

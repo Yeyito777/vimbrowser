@@ -28,11 +28,6 @@
 #include "src/handles/maybe-handles-inl.h"
 #include "src/objects/code-inl.h"
 
-#ifdef DEBUG
-// For InWritableSharedSpace
-#include "src/objects/objects-inl.h"
-#endif
-
 namespace v8::internal::compiler::turboshaft {
 
 void Operation::Print() const { std::cout << *this << "\n"; }

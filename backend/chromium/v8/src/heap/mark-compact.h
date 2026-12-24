@@ -58,7 +58,6 @@ class RootMarkingVisitor final : public RootVisitor {
 class MarkCompactCollector final {
  public:
   class CustomRootBodyMarkingVisitor;
-  class SharedHeapObjectVisitor;
 
   enum class StartCompactionMode {
     kIncremental,
@@ -87,7 +86,6 @@ class MarkCompactCollector final {
   // Callback function for telling whether the object *p is an unmarked
   // heap object.
   static bool IsUnmarkedHeapObject(Heap* heap, FullObjectSlot p);
-  static bool IsUnmarkedSharedHeapObject(Heap* heap, FullObjectSlot p);
 
   template <MarkingWorklistProcessingMode mode =
                 MarkingWorklistProcessingMode::kDefault>
@@ -223,16 +221,7 @@ class MarkCompactCollector final {
   // Mark the stack roots and all objects reachable from them.
   void MarkRootsFromConservativeStack(RootVisitor* root_visitor);
 
-  // Mark all objects that are directly referenced from one of the clients
-  // heaps.
-  void MarkObjectsFromClientHeaps();
-  void MarkObjectsFromClientHeap(Isolate* client);
-
   void PinPreciseRootsIfNeeded();
-
-  // Updates pointers to shared objects from client heaps.
-  void UpdatePointersInClientHeaps();
-  void UpdatePointersInClientHeap(Isolate* client);
 
   // Update pointers in sandbox-related pointer tables.
   void UpdatePointersInPointerTables();
@@ -398,9 +387,6 @@ class MarkCompactCollector final {
   CollectorState state_;
 #endif
 
-  const bool uses_shared_heap_;
-  const bool is_shared_space_isolate_;
-
   // True if we are collecting slots to perform evacuation from evacuation
   // candidates.
   bool compacting_ = false;
@@ -462,7 +448,6 @@ class MarkCompactCollector final {
   friend class RecordMigratedSlotVisitor;
   friend class RootMarkingVisitor;
   friend class PrecisePagePinningVisitor;
-  friend class StringForwardingTableCleanerBase;
 };
 
 }  // namespace internal

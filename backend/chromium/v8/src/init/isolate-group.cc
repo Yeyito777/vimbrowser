@@ -77,12 +77,10 @@ class IsolateGroupAccessScope final {
 void IsolateGroup::BasePageTableEntry::SetMetadata(BasePage* metadata,
                                                    Isolate* isolate) {
   metadata_ = metadata;
-  // Read-only and shared pages can be accessed from any isolate, mark the entry
-  // with the sentinel.
-  if (metadata &&
-      (metadata->IsReadOnlyPage() || metadata->is_writable_shared())) {
-    isolate_ =
-        reinterpret_cast<Isolate*>(kReadOnlyOrSharedEntryIsolateSentinel);
+  // Read-only pages can be accessed from any isolate, mark the entry with the
+  // sentinel.
+  if (metadata && metadata->IsReadOnlyPage()) {
+    isolate_ = reinterpret_cast<Isolate*>(kReadOnlyEntryIsolateSentinel);
     return;
   }
   isolate_ = isolate;
@@ -369,15 +367,6 @@ void IsolateGroup::AddIsolate(Isolate* isolate) {
 
   optimizing_compile_task_executor_->EnsureStarted();
 
-  if (v8_flags.shared_heap) {
-    if (has_shared_space_isolate()) {
-      isolate->owns_shareable_data_ = false;
-    } else {
-      init_shared_space_isolate(isolate);
-      isolate->is_shared_space_isolate_ = true;
-      DCHECK(isolate->owns_shareable_data_);
-    }
-  }
 }
 
 void IsolateGroup::RemoveIsolate(Isolate* isolate) {
@@ -387,18 +376,6 @@ void IsolateGroup::RemoveIsolate(Isolate* isolate) {
     read_only_artifacts_.reset();
 
     optimizing_compile_task_executor_->Stop();
-
-    // We are removing the last isolate from the group. If this group has a
-    // shared heap, the last isolate has to be the shared space isolate.
-    DCHECK_EQ(has_shared_space_isolate(), isolate->is_shared_space_isolate());
-
-    if (isolate->is_shared_space_isolate()) {
-      CHECK_EQ(isolate, shared_space_isolate_);
-      shared_space_isolate_ = nullptr;
-    }
-  } else {
-    // The shared space isolate needs to be removed last.
-    DCHECK(!isolate->is_shared_space_isolate());
   }
 
   CHECK_EQ(isolates_.erase(isolate), 1);
@@ -449,7 +426,6 @@ IsolateGroup* IsolateGroup::New() {
 void IsolateGroup::ReleaseDefault() {
   IsolateGroup* group = GetDefault();
   CHECK_EQ(group->reference_count_.load(), 1);
-  CHECK(!group->has_shared_space_isolate());
   group->Release();
   default_isolate_group_ = nullptr;
 }

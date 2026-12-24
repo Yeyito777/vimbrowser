@@ -259,11 +259,7 @@ class InternalizedStringKey final : public StringTableKey {
   explicit InternalizedStringKey(DirectHandle<String> string, uint32_t hash)
       : StringTableKey(hash, string->length()), string_(string) {
     DCHECK_NE(0, length());
-    // When sharing the string table, it's possible that another thread already
-    // internalized the key, in which case StringTable::LookupKey will perform a
-    // redundant lookup and return the already internalized copy.
-    DCHECK_IMPLIES(!v8_flags.shared_string_table,
-                   !IsInternalizedString(*string));
+    DCHECK(!IsInternalizedString(*string));
     DCHECK(string->IsFlat());
     DCHECK(String::IsHashFieldComputed(hash));
   }
@@ -284,42 +280,17 @@ class InternalizedStringKey final : public StringTableKey {
         // In-place transition will be done in GetHandleForInsertion, when we
         // are sure that we are going to insert the string into the table.
         return;
-      case StringTransitionStrategy::kAlreadyTransitioned:
-        // We can see already internalized strings here only when sharing the
-        // string table and allowing concurrent internalization.
-        DCHECK(v8_flags.shared_string_table);
-        internalized_string_ = Cast<InternalizedString>(string_);
-        return;
     }
 
-    // Copying the string here is always threadsafe, as no instance type
-    // requiring a copy can transition any further.
     StringShape shape(*string_);
     // External strings get special treatment, to avoid copying their
-    // contents as long as they are not uncached or the string table is shared.
-    // If the string table is shared, another thread could lookup a string with
-    // the same content before this thread completes MakeThin (which sets the
-    // resource), resulting in a string table hit returning the string we just
-    // created that is not correctly initialized.
-    const bool can_move_resource =
-        !v8_flags.shared_string_table && !shape.IsUncachedExternal();
+    // contents as long as they are not uncached.
+    const bool can_move_resource = !shape.IsUncachedExternal();
     if (can_move_resource && shape.IsExternalOneByte()) {
-      // Shared external strings are always in-place internalizable.
-      // If this assumption is invalidated in the future, make sure that we
-      // fully initialize (copy contents) for shared external strings, as the
-      // original string is not transitioned to a ThinString (setting the
-      // resource) immediately.
-      DCHECK(!shape.IsShared());
       internalized_string_ =
           isolate->factory()->InternalizeExternalString<ExternalOneByteString>(
               string_);
     } else if (can_move_resource && shape.IsExternalTwoByte()) {
-      // Shared external strings are always in-place internalizable.
-      // If this assumption is invalidated in the future, make sure that we
-      // fully initialize (copy contents) for shared external strings, as the
-      // original string is not transitioned to a ThinString (setting the
-      // resource) immediately.
-      DCHECK(!shape.IsShared());
       internalized_string_ =
           isolate->factory()->InternalizeExternalString<ExternalTwoByteString>(
               string_);
@@ -334,16 +305,11 @@ class InternalizedStringKey final : public StringTableKey {
     DirectHandle<Map> internalized_map;
     // When preparing the string, the strategy was to in-place migrate it.
     if (maybe_internalized_map_.ToHandle(&internalized_map)) {
-      // It is always safe to overwrite the map. The only transition possible
-      // is another thread migrated the string to internalized already.
-      // Migrations to thin are impossible, as we only call this method on table
-      // misses inside the critical section.
       string_->set_map_safe_transition_no_write_barrier(isolate,
                                                         *internalized_map);
       return Cast<InternalizedString>(string_);
     }
-    // We prepared an internalized copy for the string or the string was already
-    // internalized.
+    // We prepared an internalized copy for the string.
     // In theory we could have created a copy of a SeqString in young generation
     // that has been promoted to old space by now. In that case we could
     // in-place migrate the original string instead of internalizing the copy
@@ -376,99 +342,24 @@ void SetInternalizedReference(Isolate* isolate, Tagged<String> string,
   DCHECK(!IsThinString(string));
   DCHECK(!IsInternalizedString(string));
   DCHECK(IsInternalizedString(internalized));
-  DCHECK(!internalized->HasInternalizedForwardingIndex(kAcquireLoad));
-  if (string->IsShared() || v8_flags.always_use_string_forwarding_table) {
-    if (!v8_flags.shared_string_table) {
-      // Shared Strings without a shared string table can't transition
-      // to a ThinString. We do nothing here.
-      return;
-    }
-    uint32_t field = string->raw_hash_field(kAcquireLoad);
-    // Don't use the forwarding table for strings that have an integer index.
-    // Using the hash field for the integer index is more beneficial than
-    // using it to store the forwarding index to the internalized string.
-    if (Name::IsIntegerIndex(field)) return;
-    // Check one last time if we already have an internalized forwarding index
-    // to prevent too many copies of the string in the forwarding table.
-    if (Name::IsInternalizedForwardingIndex(field)) return;
-
-    // If we already have an entry for an external resource in the table, update
-    // the entry instead of creating a new one. There is no guarantee that we
-    // will always update existing records instead of creating new ones, but
-    // races should be rare.
-    if (Name::IsForwardingIndex(field)) {
-      const int forwarding_index =
-          Name::ForwardingIndexValueBits::decode(field);
-      isolate->string_forwarding_table()->UpdateForwardString(forwarding_index,
-                                                              internalized);
-      // Update the forwarding index type to include internalized.
-      field = Name::IsInternalizedForwardingIndexBit::update(field, true);
-      string->set_raw_hash_field(field, kReleaseStore);
-    } else {
-      const int forwarding_index =
-          isolate->string_forwarding_table()->AddForwardString(string,
-                                                               internalized);
-      string->set_raw_hash_field(
-          String::CreateInternalizedForwardingIndex(forwarding_index),
-          kReleaseStore);
-    }
-  } else {
-    DCHECK(!string->HasForwardingIndex(kAcquireLoad));
-    string->MakeThin(isolate, internalized);
-  }
+  string->MakeThin(isolate, internalized);
 }
 
 }  // namespace
 
 DirectHandle<InternalizedString> StringTable::LookupString(
     Isolate* isolate, DirectHandle<String> string) {
-  // When sharing the string table, internalization is allowed to be concurrent
-  // from multiple Isolates, assuming that:
-  //
-  //  - All in-place internalizable strings (i.e. old-generation flat strings)
-  //    and internalized strings are in the shared heap.
-  //  - LookupKey supports concurrent access (see comment below).
-  //
-  // These assumptions guarantee the following properties:
-  //
-  //  - String::Flatten is not threadsafe but is only called on non-shared
-  //    strings, since non-flat strings are not shared.
-  //
-  //  - String::ComputeAndSetRawHash is threadsafe on flat strings. This is safe
-  //    because the characters are immutable and the same hash will be
-  //    computed. The hash field is set with relaxed memory order. A thread that
-  //    doesn't see the hash may do redundant work but will not be incorrect.
-  //
-  //  - In-place internalizable strings do not incur a copy regardless of string
-  //    table sharing. The map mutation is threadsafe even with relaxed memory
-  //    order, because for concurrent table lookups, the "losing" thread will be
-  //    correctly ordered by LookupKey's write mutex and see the updated map
-  //    during the re-lookup.
-  //
-  // For lookup misses, the internalized string map is the same map in RO space
-  // regardless of which thread is doing the lookup.
-  //
-  // For lookup hits, we use the StringForwardingTable for shared strings to
-  // delay the transition into a ThinString to the next stop-the-world GC.
   DirectHandle<InternalizedString> result;
   DirectHandle<String> flat_string =
       String::Flatten(isolate, indirect_handle(string, isolate));
   if (!TryCast<InternalizedString>(flat_string, &result)) {
     uint32_t raw_hash_field = flat_string->raw_hash_field(kAcquireLoad);
 
-    if (String::IsInternalizedForwardingIndex(raw_hash_field)) {
-      const int index =
-          String::ForwardingIndexValueBits::decode(raw_hash_field);
-      result = direct_handle(
-          isolate->string_forwarding_table()->GetForwardString(isolate, index),
-          isolate);
-    } else {
-      if (!Name::IsHashFieldComputed(raw_hash_field)) {
-        raw_hash_field = flat_string->EnsureRawHash();
-      }
-      InternalizedStringKey key(flat_string, raw_hash_field);
-      result = LookupKey(isolate, &key);
+    if (!Name::IsHashFieldComputed(raw_hash_field)) {
+      raw_hash_field = flat_string->EnsureRawHash();
     }
+    InternalizedStringKey key(flat_string, raw_hash_field);
+    result = LookupKey(isolate, &key);
   }
 
   if (*string != *result && !IsThinString(*string)) {
@@ -535,8 +426,6 @@ DirectHandle<InternalizedString> StringTable::LookupKey(IsolateT* isolate,
     DirectHandle<InternalizedString> result(
         Cast<InternalizedString>(current_table.GetKey(isolate, entry)),
         isolate);
-    DCHECK_IMPLIES(v8_flags.shared_string_table,
-                   HeapLayout::InAnySharedSpace(*result));
     return result;
   }
 
@@ -550,10 +439,9 @@ DirectHandle<InternalizedString> StringTable::LookupKey(IsolateT* isolate,
 
     // Don't allow allocations anymore until the string is internalized.
     DisallowGarbageCollection no_gc;
-    // Allocations above could have turned key into a ThinString in case of
-    // SharedHeap with SharedStrings. If so, we can simply deref it here to find
-    // the internalized string. Otherwise it's not a ThinString and we can
-    // continue inserting.
+    // Allocations above could have turned key into a ThinString. If so, we can
+    // simply deref it here to find the internalized string. Otherwise it's not
+    // a ThinString and we can continue inserting.
     if (key->IsThinString()) {
       return direct_handle(key->UnwrapThinString(), isolate);
     }
@@ -568,7 +456,6 @@ DirectHandle<InternalizedString> StringTable::LookupKey(IsolateT* isolate,
       // element.
       DirectHandle<InternalizedString> new_string =
           key->GetHandleForInsertion(isolate_);
-      DCHECK_IMPLIES(v8_flags.shared_string_table, new_string->IsShared());
       table.AddAt(isolate, entry, *new_string);
       return new_string;
     } else if (element == OffHeapStringHashSet::deleted_element()) {
@@ -576,7 +463,6 @@ DirectHandle<InternalizedString> StringTable::LookupKey(IsolateT* isolate,
       // overwrote a deleted element.
       DirectHandle<InternalizedString> new_string =
           key->GetHandleForInsertion(isolate_);
-      DCHECK_IMPLIES(v8_flags.shared_string_table, new_string->IsShared());
       table.OverwriteDeletedAt(isolate, entry, *new_string);
       return new_string;
     } else {
@@ -670,16 +556,7 @@ Address StringTable::Data::TryStringToIndexOrLookupExisting(
   // with the correct length.
   const bool is_source_hash_usable = start == 0 && length == source->length();
 
-  // First check if the string constains a forwarding index.
   uint32_t raw_hash_field = source->raw_hash_field(kAcquireLoad);
-  if (Name::IsInternalizedForwardingIndex(raw_hash_field) &&
-      is_source_hash_usable) {
-    const int index = Name::ForwardingIndexValueBits::decode(raw_hash_field);
-    Tagged<String> internalized =
-        isolate->string_forwarding_table()->GetForwardString(isolate, index);
-    return internalized.ptr();
-  }
-
   const HashSeed seed = HashSeed(isolate);
 
   CharBuffer<Char> buffer;
@@ -733,15 +610,7 @@ Address StringTable::Data::TryStringToIndexOrLookupExisting(
     internalized = Cast<InternalizedString>(
         string_table_data->table().GetKey(isolate, entry));
   }
-  // string can be internalized here, if another thread internalized it.
-  // If we found and entry in the string table and string is not internalized,
-  // there is no way that it can transition to internalized later on. So a last
-  // check here is sufficient.
-  if (!IsInternalizedString(string)) {
-    SetInternalizedReference(isolate, string, internalized);
-  } else {
-    DCHECK(v8_flags.shared_string_table);
-  }
+  SetInternalizedReference(isolate, string, internalized);
   return internalized.ptr();
 }
 
@@ -749,12 +618,7 @@ Address StringTable::Data::TryStringToIndexOrLookupExisting(
 Address StringTable::TryStringToIndexOrLookupExisting(Isolate* isolate,
                                                       Address raw_string) {
   Tagged<String> string = Cast<String>(Tagged<Object>(raw_string));
-  if (IsInternalizedString(string)) {
-    // string could be internalized, if the string table is shared and another
-    // thread internalized it.
-    DCHECK(v8_flags.shared_string_table);
-    return raw_string;
-  }
+  DCHECK(!IsInternalizedString(string));
 
   // Valid array indices are >= 0, so they cannot be mixed up with any of
   // the result sentinels, which are negative.
@@ -827,7 +691,6 @@ void StringTable::InsertForIsolateDeserialization(
           data->table().FindEntryOrInsertionEntry(isolate, &key, key.hash());
 
       DirectHandle<String> inserted_string = key.GetHandleForInsertion(isolate);
-      DCHECK_IMPLIES(v8_flags.shared_string_table, inserted_string->IsShared());
       data->table().AddAt(isolate, entry, *inserted_string);
     }
   }
@@ -847,7 +710,6 @@ void StringTable::InsertEmptyStringForBootstrapping(Isolate* isolate) {
 
     InternalIndex entry = data->table().FindInsertionEntry(isolate, hash);
 
-    DCHECK_IMPLIES(v8_flags.shared_string_table, empty_string->IsShared());
     data->table().AddAt(isolate, entry, *empty_string);
   }
   DCHECK_EQ(NumberOfElements(), 1);
@@ -888,12 +750,8 @@ void StringTable::DropOldData() {
   isolate_->heap()->safepoint()->AssertActive();
   DCHECK_NE(isolate_->heap()->gc_state(), Heap::NOT_IN_GC);
   // Resizing publishes a complete replacement. Only readers that entered
-  // before publication can still be using a retired table. For private
-  // tables a young GC already stops all such readers. Shared tables keep
-  // their existing owner-only, major-GC lifetime.
-  DCHECK(isolate_->OwnsStringTables());
-  DCHECK_IMPLIES(v8_flags.shared_string_table,
-                 isolate_->heap()->gc_state() == Heap::MARK_COMPACT);
+  // before publication can still be using a retired table. A young
+  // GC already stops all such readers.
   Data* data = data_.load(std::memory_order_relaxed);
   if (!data->PreviousData()) return;
   if (v8_flags.trace_gc_verbose) {

@@ -3377,7 +3377,7 @@ bool HeapSnapshotGenerator::GenerateSnapshot() {
   timer.Start();
 
   Isolate* isolate = heap_->isolate();
-  SafepointScope scope(isolate, kGlobalSafepointForSharedSpaceIsolate);
+  IsolateSafepointScope scope(isolate->heap());
 
   auto temporary_native_context_tags =
       v8_heap_explorer_.CollectTemporaryNativeContextTags();

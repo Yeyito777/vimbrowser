@@ -299,11 +299,9 @@ class IsolateData final {
   // Hot flags that are regularly checked.
   //
 
-  // These flags are regularly checked by write barriers.
-  // Only valid values are 0 or 1.
+  // This flag is regularly checked by write barriers. Only valid values are 0
+  // or 1.
   uint8_t is_marking_flag_ = false;
-  uint8_t is_shared_space_isolate_flag_ = false;
-  uint8_t uses_shared_heap_flag_ = false;
 
   // Storage for is_profiling and should_check_side_effects booleans.
   // This value is checked on every API callback/getter call.

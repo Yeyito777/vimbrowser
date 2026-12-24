@@ -103,7 +103,7 @@ class SlotAccessorForHeapObject {
         TrustedCast<ExposedTrustedObject>(value);
 
     InstanceType instance_type = value->map()->instance_type();
-    bool shared = HeapLayout::InAnySharedSpace(value);
+    bool shared = HeapLayout::InReadOnlySpace(value);
     IndirectPointerTag tag =
         IndirectPointerTagFromInstanceType(instance_type, shared);
     IndirectPointerSlot dest = object_->RawIndirectPointerField(offset_, tag);
@@ -788,21 +788,6 @@ Handle<HeapObject> Deserializer<IsolateT>::ReadObject(SnapshotSpace space) {
 
   AllocationType allocation = SpaceToAllocation(space);
 
-  // When sharing a string table, all in-place internalizable and internalized
-  // strings internalized strings are allocated in the shared heap.
-  //
-  // TODO(12007): When shipping, add a new SharedOld SnapshotSpace.
-  if (v8_flags.shared_string_table) {
-    InstanceType instance_type = map->instance_type();
-    if (InstanceTypeChecker::IsInternalizedString(instance_type) ||
-        String::IsInPlaceInternalizable(instance_type)) {
-      allocation = isolate()
-                       ->factory()
-                       ->RefineAllocationTypeForInPlaceInternalizableString(
-                           allocation, *map);
-    }
-  }
-
   // Filling an object's fields can cause GCs and heap walks, so this object has
   // to be in a 'sufficiently initialised' state by the time the next allocation
   // can happen. For this to be the case, the object is carefully deserialized
@@ -823,11 +808,8 @@ Handle<HeapObject> Deserializer<IsolateT>::ReadObject(SnapshotSpace space) {
   //     - We ensure this is the case by DCHECKing on object allocation that the
   //       previously allocated object has a valid size (see `Allocate`).
 
-  const InSharedSpace in_shared_space =
-      IsSharedAllocationType(allocation) ? kInSharedSpace : kNotInSharedSpace;
   Tagged<HeapObject> raw_obj =
-      Allocate(allocation, size_in_bytes,
-               HeapObject::RequiredAlignment(in_shared_space, *map));
+      Allocate(allocation, size_in_bytes, HeapObject::RequiredAlignment(*map));
   raw_obj->set_map_after_allocation(isolate_, *map);
   MemsetTagged(raw_obj->RawField(kTaggedSize),
                Smi::uninitialized_deserialization_value(), size_in_tagged - 1);

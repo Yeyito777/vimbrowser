@@ -309,9 +309,7 @@ class MainAllocator {
   bool in_gc() const { return local_heap_ == nullptr; }
 
   // Returns true when this LAB is used during GC and the space is in the heap
-  // that is currently collected. This is needed because a GC can directly
-  // promote new space objects into shared space (which might not be currently
-  // collected in worker isolates).
+  // that is currently collected.
   bool in_gc_for_space() const;
 
   Address extended_limit() const { return extended_limit_; }
@@ -326,8 +324,7 @@ class MainAllocator {
   // `space_heap()` as well.
   Heap* isolate_heap() const { return isolate_heap_; }
 
-  // Returns the space's heap. Note that this might differ from `isolate_heap()`
-  // for shared space in worker isolates.
+  // Returns the space's heap.
   V8_EXPORT_PRIVATE Heap* space_heap() const;
 
   // The current main or background thread's LocalHeap. nullptr for GC threads.

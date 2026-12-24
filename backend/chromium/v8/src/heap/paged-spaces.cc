@@ -131,16 +131,9 @@ void PagedSpaceBase::MergeCompactionSpace(CompactionSpace* other) {
     // We'll have to come up with a better solution for allocation stepping
     // before shipping, which will likely be using LocalHeap.
   }
-  const bool is_from_client_heap =
-      (other->destination_heap() ==
-       CompactionSpace::DestinationHeap::kSharedSpaceHeap);
-  DCHECK_IMPLIES(is_from_client_heap, identity() == SHARED_SPACE);
   for (auto p : other->GetNewPages()) {
-    heap()->NotifyOldGenerationExpansion(
-        heap()->main_thread_local_heap(), identity(), p,
-        is_from_client_heap
-            ? Heap::OldGenerationExpansionNotificationOrigin::kFromClientHeap
-            : Heap::OldGenerationExpansionNotificationOrigin::kFromSameHeap);
+    heap()->NotifyOldGenerationExpansion(heap()->main_thread_local_heap(),
+                                         identity(), p);
   }
 
   DCHECK_EQ(0u, other->Size());
@@ -462,8 +455,7 @@ size_t PagedSpaceBase::RelinkFreeListCategories(NormalPage* page) {
 void PagedSpaceBase::RefillFreeList() {
   // Any PagedSpace might invoke RefillFreeList.
   DCHECK(identity() == OLD_SPACE || identity() == CODE_SPACE ||
-         identity() == SHARED_SPACE || identity() == NEW_SPACE ||
-         identity() == TRUSTED_SPACE || identity() == SHARED_TRUSTED_SPACE);
+         identity() == NEW_SPACE || identity() == TRUSTED_SPACE);
   DCHECK_IMPLIES(identity() == NEW_SPACE, heap_->IsMainThread());
   DCHECK(!is_compaction_space());
 
@@ -493,9 +485,7 @@ void CompactionSpace::NotifyNewPage(NormalPage* page) {
   // allocating a new page for the client's compaction space we can get a black
   // allocated page. This is fine, since the page is not observed the main
   // isolate until it's merged.
-  DCHECK_IMPLIES(identity() != SHARED_SPACE ||
-                     destination_heap() != DestinationHeap::kSharedSpaceHeap,
-                 !page->is_black_allocated());
+  DCHECK(!page->is_black_allocated());
   new_pages_.push_back(page);
 }
 
@@ -529,24 +519,11 @@ void CompactionSpace::RefillFreeList() {
 CompactionSpaceCollection::CompactionSpaceCollection(
     Heap* heap, CompactionSpaceKind compaction_space_kind)
     : old_space_(heap, OLD_SPACE, Executability::NOT_EXECUTABLE,
-                 compaction_space_kind,
-                 CompactionSpace::DestinationHeap::kSameHeap),
+                 compaction_space_kind),
       code_space_(heap, CODE_SPACE, Executability::EXECUTABLE,
-                  compaction_space_kind,
-                  CompactionSpace::DestinationHeap::kSameHeap),
+                  compaction_space_kind),
       trusted_space_(heap, TRUSTED_SPACE, Executability::NOT_EXECUTABLE,
-                     compaction_space_kind,
-                     CompactionSpace::DestinationHeap::kSameHeap) {
-  if (heap->isolate()->has_shared_space()) {
-    const CompactionSpace::DestinationHeap dest_heap =
-        heap->isolate()->is_shared_space_isolate()
-            ? CompactionSpace::DestinationHeap::kSameHeap
-            : CompactionSpace::DestinationHeap::kSharedSpaceHeap;
-    shared_space_.emplace(heap->isolate()->shared_space_isolate()->heap(),
-                          SHARED_SPACE, Executability::NOT_EXECUTABLE,
-                          compaction_space_kind, dest_heap);
-  }
-}
+                     compaction_space_kind) {}
 
 // -----------------------------------------------------------------------------
 // OldSpace implementation

@@ -32,12 +32,6 @@ class HeapLayout final : public AllStatic {
   static V8_INLINE bool InYoungGeneration(const MemoryChunk* chunk,
                                           Tagged<HeapObject> object);
 
-  // Returns whether `object` is in a writable shared space. The is agnostic to
-  // how the shared space itself is managed.
-  static V8_INLINE bool InWritableSharedSpace(Tagged<HeapObject> object);
-  // Returns whether `object` is in a shared space.
-  static V8_INLINE bool InAnySharedSpace(Tagged<HeapObject> object);
-
   // Returns whether `object` is allocated in a large space which could be
   // either young or old generation large space.
   static V8_INLINE bool InAnyLargeSpace(Tagged<HeapObject> object);

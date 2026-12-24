@@ -367,28 +367,16 @@ class V8_EXPORT_PRIVATE PagedSpace : public PagedSpaceBase {
 
 class V8_EXPORT_PRIVATE CompactionSpace final : public PagedSpace {
  public:
-  // Specifies to which heap the compaction space should be merged.
-  enum class DestinationHeap {
-    // Should be merged to the same heap.
-    kSameHeap,
-    // Should be merged to the main isolate shared space.
-    kSharedSpaceHeap
-  };
-
   CompactionSpace(Heap* heap, AllocationSpace id, Executability executable,
-                  CompactionSpaceKind compaction_space_kind,
-                  DestinationHeap destination_heap)
+                  CompactionSpaceKind compaction_space_kind)
       : PagedSpace(heap, id, executable, FreeList::CreateFreeList(),
-                   compaction_space_kind),
-        destination_heap_(destination_heap) {
+                   compaction_space_kind) {
     DCHECK(is_compaction_space());
   }
 
   const std::vector<NormalPage*>& GetNewPages() { return new_pages_; }
 
   void RefillFreeList() final;
-
-  DestinationHeap destination_heap() const { return destination_heap_; }
 
  protected:
   void NotifyNewPage(NormalPage* page) final;
@@ -398,7 +386,6 @@ class V8_EXPORT_PRIVATE CompactionSpace final : public PagedSpace {
   // Pages that were allocated in this local space and need to be merged
   // to the main space.
   std::vector<NormalPage*> new_pages_;
-  const DestinationHeap destination_heap_;
 };
 
 // A collection of |CompactionSpace|s used by a single compaction task.
@@ -413,9 +400,6 @@ class CompactionSpaceCollection : public Malloced {
         return &old_space_;
       case CODE_SPACE:
         return &code_space_;
-      case SHARED_SPACE:
-        DCHECK(shared_space_);
-        return &*shared_space_;
       case TRUSTED_SPACE:
         return &trusted_space_;
       default:
@@ -427,7 +411,6 @@ class CompactionSpaceCollection : public Malloced {
  private:
   CompactionSpace old_space_;
   CompactionSpace code_space_;
-  std::optional<CompactionSpace> shared_space_;
   CompactionSpace trusted_space_;
 };
 
@@ -461,18 +444,6 @@ class CodeSpace final : public PagedSpace {
 };
 
 // -----------------------------------------------------------------------------
-// Shared space regular object space.
-
-class SharedSpace final : public PagedSpace {
- public:
-  // Creates a shared space object. The constructor does not allocate pages from
-  // OS.
-  explicit SharedSpace(Heap* heap)
-      : PagedSpace(heap, SHARED_SPACE, NOT_EXECUTABLE,
-                   FreeList::CreateFreeList(), CompactionSpaceKind::kNone) {}
-};
-
-// -----------------------------------------------------------------------------
 // Trusted space.
 // Essentially another old space that, when the sandbox is enabled, will be
 // located outside of the sandbox. As such an attacker cannot corrupt objects
@@ -484,15 +455,6 @@ class TrustedSpace final : public PagedSpace {
   // from OS.
   explicit TrustedSpace(Heap* heap)
       : PagedSpace(heap, TRUSTED_SPACE, NOT_EXECUTABLE,
-                   FreeList::CreateFreeList(), CompactionSpaceKind::kNone) {}
-};
-
-class SharedTrustedSpace final : public PagedSpace {
- public:
-  // Creates a trusted space object. The constructor does not allocate pages
-  // from OS.
-  explicit SharedTrustedSpace(Heap* heap)
-      : PagedSpace(heap, SHARED_TRUSTED_SPACE, NOT_EXECUTABLE,
                    FreeList::CreateFreeList(), CompactionSpaceKind::kNone) {}
 };
 

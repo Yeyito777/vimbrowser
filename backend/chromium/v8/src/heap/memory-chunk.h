@@ -50,9 +50,6 @@ class V8_EXPORT_PRIVATE MemoryChunk final {
   enum Flag : uintptr_t {
     NO_FLAGS = 0u,
 
-    // Chunk belongs to the writeable shared space.
-    IN_WRITABLE_SHARED_SPACE = 1u << 0,
-
     // These two flags are used in the write barrier to catch "interesting"
     // references.
     POINTERS_TO_HERE_ARE_INTERESTING = 1u << 1,
@@ -105,20 +102,13 @@ class V8_EXPORT_PRIVATE MemoryChunk final {
   static constexpr MainThreadFlags kIsInYoungGenerationMask =
       MainThreadFlags(FROM_PAGE) | MainThreadFlags(TO_PAGE);
   static constexpr MainThreadFlags kIsLargePageMask = LARGE_PAGE;
-  static constexpr MainThreadFlags kInSharedHeap = IN_WRITABLE_SHARED_SPACE;
   static constexpr MainThreadFlags kIncrementalMarking = INCREMENTAL_MARKING;
   static constexpr MainThreadFlags kSkipEvacuationSlotsRecordingMask =
       MainThreadFlags(kEvacuationCandidateMask) |
       MainThreadFlags(kIsInYoungGenerationMask);
-  static constexpr MainThreadFlags kIsBlackAllocatedOrWriteableSharedMask =
-      MainThreadFlags(BLACK_ALLOCATED) |
-      MainThreadFlags(IN_WRITABLE_SHARED_SPACE);
 
 #if !CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
   static constexpr MainThreadFlags kIsInReadOnlyHeapMask = READ_ONLY_HEAP;
-  static constexpr MainThreadFlags kIsReadOnlyOrSharedHeapMask =
-      MainThreadFlags(READ_ONLY_HEAP) |
-      MainThreadFlags(IN_WRITABLE_SHARED_SPACE);
 #endif  // !CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
 
 
@@ -175,26 +165,11 @@ class V8_EXPORT_PRIVATE MemoryChunk final {
 
   V8_INLINE bool IsMarking() const { return IsFlagSet(INCREMENTAL_MARKING); }
 
-  V8_INLINE bool InWritableSharedSpace() const {
-    return IsFlagSet(IN_WRITABLE_SHARED_SPACE);
-  }
-
   V8_INLINE bool IsBlackAllocated() const { return IsFlagSet(BLACK_ALLOCATED); }
-
-  V8_INLINE bool IsBlackAllocatedOrWritableShared() const {
-    return GetFlags() & kIsBlackAllocatedOrWriteableSharedMask;
-  }
 
   V8_INLINE bool InYoungGeneration() const {
     constexpr uintptr_t kYoungGenerationMask = FROM_PAGE | TO_PAGE;
     return GetFlags() & kYoungGenerationMask;
-  }
-
-  // Checks whether chunk is either in young gen or shared heap.
-  V8_INLINE bool IsYoungOrSharedChunk() const {
-    constexpr uintptr_t kYoungOrSharedChunkMask =
-        FROM_PAGE | TO_PAGE | IN_WRITABLE_SHARED_SPACE;
-    return GetFlags() & kYoungOrSharedChunkMask;
   }
 
   // Emits a memory barrier. For TSAN builds the other thread needs to perform

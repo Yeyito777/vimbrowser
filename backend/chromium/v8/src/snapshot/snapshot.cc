@@ -348,10 +348,7 @@ void Snapshot::SerializeDeserializeAndVerifyForTesting(
 
   // Test serialization.
   {
-    SafepointKind safepoint_kind = isolate->has_shared_space()
-                                       ? SafepointKind::kGlobal
-                                       : SafepointKind::kIsolate;
-    SafepointScope safepoint_scope(isolate, safepoint_kind);
+    IsolateSafepointScope safepoint_scope(isolate->heap());
     DisallowGarbageCollection no_gc;
 
     Snapshot::SerializerFlags flags(
@@ -405,7 +402,7 @@ v8::StartupData Snapshot::Create(
     Isolate* isolate, std::vector<Tagged<Context>>* contexts,
     const std::vector<SerializeEmbedderFieldsCallback>&
         embedder_fields_serializers,
-    const SafepointScope& safepoint_scope,
+    const IsolateSafepointScope& safepoint_scope,
     const DisallowGarbageCollection& no_gc, SerializerFlags flags) {
   TRACE_EVENT0("v8", "V8.SnapshotCreate");
   DCHECK_EQ(contexts->size(), embedder_fields_serializers.size());
@@ -1095,11 +1092,7 @@ StartupData SnapshotCreatorImpl::CreateBlob(
   Snapshot::ClearReconstructableDataForSerialization(
       isolate_,
       function_code_handling == SnapshotCreator::FunctionCodeHandling::kClear);
-
-  SafepointKind safepoint_kind = isolate_->has_shared_space()
-                                     ? SafepointKind::kGlobal
-                                     : SafepointKind::kIsolate;
-  SafepointScope safepoint_scope(isolate_, safepoint_kind);
+  IsolateSafepointScope safepoint_scope(isolate_->heap());
   DisallowGarbageCollection no_gc_from_here_on;
 
   // RO space is usually writable when serializing a snapshot s.t. preceding

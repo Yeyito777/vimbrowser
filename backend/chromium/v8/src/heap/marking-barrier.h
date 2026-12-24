@@ -32,10 +32,6 @@ class MarkingBarrier {
   void Deactivate();
   void PublishIfNeeded();
 
-  void ActivateShared();
-  void DeactivateShared();
-  void PublishSharedIfNeeded();
-
   static void ActivateAll(Heap* heap, bool is_compacting);
   static void DeactivateAll(Heap* heap);
   V8_EXPORT_PRIVATE static void PublishAll(Heap* heap);
@@ -59,7 +55,6 @@ class MarkingBarrier {
 
 #if DEBUG
   void AssertMarkingIsActivated() const;
-  void AssertSharedMarkingIsActivated() const;
 #endif  // DEBUG
 
 #if V8_VERIFY_WRITE_BARRIERS
@@ -67,8 +62,7 @@ class MarkingBarrier {
 #endif  // V8_VERIFY_WRITE_BARRIERS
 
  private:
-  inline void MarkValueShared(Tagged<HeapObject> value);
-  inline void MarkValueLocal(Tagged<HeapObject> value);
+  inline void MarkValue(Tagged<HeapObject> value);
 
   void RecordRelocSlot(Tagged<InstructionStream> host, RelocInfo* rinfo,
                        Tagged<HeapObject> target);
@@ -86,7 +80,6 @@ class MarkingBarrier {
   MarkCompactCollector* major_collector_;
   IncrementalMarking* incremental_marking_;
   std::unique_ptr<MarkingWorklists::Local> current_worklists_;
-  std::optional<MarkingWorklists::Local> shared_heap_worklists_;
   MarkingState marking_state_;
   std::unordered_map<MutablePage*, std::unique_ptr<TypedSlots>,
                      base::hash<MutablePage*>>
@@ -94,8 +87,6 @@ class MarkingBarrier {
   bool is_compacting_ = false;
   bool is_activated_ = false;
   const bool is_main_thread_barrier_;
-  const bool uses_shared_heap_;
-  const bool is_shared_space_isolate_;
 };
 
 }  // namespace internal

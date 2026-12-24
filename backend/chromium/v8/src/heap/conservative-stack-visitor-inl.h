@@ -76,8 +76,6 @@ Address ConservativeStackVisitorBase<ConcreteVisitor>::FindBasePtr(
   if (chunk == nullptr) {
     return kNullAddress;
   }
-  // This code can run from the shared heap isolate and the slot may point
-  // into a client heap isolate, so ignore the isolate check.
   const BasePage* chunk_metadata = chunk->MetadataNoIsolateCheck();
   DCHECK(chunk_metadata->Contains(maybe_inner_ptr));
 

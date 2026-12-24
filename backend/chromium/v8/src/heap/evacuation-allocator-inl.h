@@ -19,7 +19,6 @@ AllocationResult EvacuationAllocator::Allocate(AllocationSpace space,
                                                AllocationAlignment alignment) {
   // TODO(425150995): We should have uint versions for allocation to avoid
   // introducing OOBs via sign-extended ints along the way.
-  DCHECK_IMPLIES(!shared_space_allocator_, space != SHARED_SPACE);
   object_size = ALIGN_TO_ALLOCATION_ALIGNMENT(object_size);
   switch (space) {
     case NEW_SPACE:
@@ -34,10 +33,6 @@ AllocationResult EvacuationAllocator::Allocate(AllocationSpace space,
       return code_space_allocator()->AllocateRaw(object_size.value(), alignment,
                                                  AllocationOrigin::kGC,
                                                  AllocationHint());
-    case SHARED_SPACE:
-      return shared_space_allocator()->AllocateRaw(
-          object_size.value(), alignment, AllocationOrigin::kGC,
-          AllocationHint());
     case TRUSTED_SPACE:
       return trusted_space_allocator()->AllocateRaw(
           object_size.value(), alignment, AllocationOrigin::kGC,

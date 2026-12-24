@@ -3910,10 +3910,6 @@ void Shell::QuitOnce(v8::FunctionCallbackInfo<v8::Value>* info) {
 
   // When disposing the shared space isolate, the workers (client isolates) need
   // to be terminated first.
-  if (i_isolate->is_shared_space_isolate()) {
-    i_isolate->main_thread_local_isolate()->ExecuteMainThreadWhileParked(
-        [](const i::ParkedScope& parked) { WaitForRunningWorkers(parked); });
-  }
 
   // Reset thread-locals here only after stopping workers. They are still used
   // e.g. during heap verification in shared GCs.
@@ -6872,12 +6868,6 @@ class Serializer : public ValueSerializer::Delegate {
 
   void FreeBufferMemory(void* buffer) override { base::Free(buffer); }
 
-  bool AdoptSharedValueConveyor(Isolate* isolate,
-                                SharedValueConveyor&& conveyor) override {
-    data_->shared_value_conveyor_.emplace(std::move(conveyor));
-    return true;
-  }
-
  private:
   Maybe<bool> PrepareTransfer(Local<Context> context, Local<Value> transfer) {
     if (transfer->IsArray()) {
@@ -6992,14 +6982,6 @@ class Deserializer : public ValueDeserializer::Delegate {
     if (transfer_id >= data_->compiled_wasm_modules().size()) return {};
     return WasmModuleObject::FromCompiledModule(
         isolate_, data_->compiled_wasm_modules().at(transfer_id));
-  }
-
-  const SharedValueConveyor* GetSharedValueConveyor(Isolate* isolate) override {
-    DCHECK_NOT_NULL(data_);
-    if (data_->shared_value_conveyor()) {
-      return &data_->shared_value_conveyor().value();
-    }
-    return nullptr;
   }
 
  private:

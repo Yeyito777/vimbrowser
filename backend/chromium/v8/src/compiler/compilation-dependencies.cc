@@ -131,8 +131,7 @@ class PendingDependencies final {
     // in the shared or RO heaps. Shared and RO heap dependencies are designed
     // to never invalidate assumptions. See
     // DependentCode::DeoptimizeDependencyGroups for corresponding DCHECK.
-    if (HeapLayout::InWritableSharedSpace(*object) ||
-        HeapLayout::InReadOnlySpace(*object)) {
+    if (HeapLayout::InReadOnlySpace(*object)) {
       return;
     }
     deps_.LookupOrInsert(object, HandleValueHash(object))->value |= group;

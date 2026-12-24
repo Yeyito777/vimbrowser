@@ -22,7 +22,6 @@ void EvacuationVerifier::Run() {
   VerifyEvacuation(heap_->new_space());
   VerifyEvacuation(heap_->old_space());
   VerifyEvacuation(heap_->code_space());
-  if (heap_->shared_space()) VerifyEvacuation(heap_->shared_space());
 }
 
 void EvacuationVerifier::VisitPointers(Tagged<HeapObject> host,
@@ -69,9 +68,8 @@ void EvacuationVerifier::VisitEmbeddedPointer(Tagged<InstructionStream> host,
 }
 
 void EvacuationVerifier::VerifyRoots() {
-  heap_->IterateRootsIncludingClients(
-      this,
-      base::EnumSet<SkipRoot>{SkipRoot::kWeak, SkipRoot::kConservativeStack});
+  heap_->IterateRoots(this, base::EnumSet<SkipRoot>{
+                                SkipRoot::kWeak, SkipRoot::kConservativeStack});
 }
 
 void EvacuationVerifier::VerifyEvacuationOnPage(Address start, Address end) {

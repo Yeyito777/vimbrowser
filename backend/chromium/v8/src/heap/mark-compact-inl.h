@@ -94,19 +94,10 @@ void MarkCompactCollector::RecordSlot(MemoryChunk* host_chunk,
     DCHECK(OutsideSandbox(value_chunk->address()));
     RememberedSet<TRUSTED_TO_TRUSTED>::Insert<AccessMode::ATOMIC>(
         host_page, host_chunk->Offset(slot.address()));
-  } else if (V8_LIKELY(!value_page->is_writable_shared()) ||
-             host_page->heap()->isolate()->is_shared_space_isolate()) {
+  } else {
     DCHECK_EQ(host_page->heap(), value_page->heap());
     RememberedSet<OLD_TO_OLD>::Insert<AccessMode::ATOMIC>(
         host_page, host_chunk->Offset(slot.address()));
-  } else {
-    // The only case that we do not record are local->shared references from
-    // client heaps, see the following DCHECKs.
-    DCHECK(!host_page->heap()->isolate()->is_shared_space_isolate());
-    DCHECK(value_page->heap()->isolate()->is_shared_space_isolate());
-    DCHECK(value_page->is_writable_shared());
-    DCHECK_EQ(value_page->is_writable_shared(),
-              value_chunk->InWritableSharedSpace());
   }
 }
 

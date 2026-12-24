@@ -62,9 +62,6 @@ MemoryChunk::MainThreadFlags MutablePage::OldGenerationPageFlags(
     flags_to_set |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING |
                     MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING |
                     MemoryChunk::INCREMENTAL_MARKING;
-  } else if (IsAnyWritableSharedSpace(space)) {
-    // We need to track pointers into the SHARED_SPACE for OLD_TO_SHARED.
-    flags_to_set |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING;
   } else {
     flags_to_set |= MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING;
   }
@@ -99,20 +96,11 @@ MemoryChunk::MainThreadFlags MutablePage::ComputeInitialFlags(
         heap()->incremental_marking()->black_allocation()) {
       // Disable the write barrier for objects pointing to this page. We don't
       // need to trigger the barrier for pointers to old black-allocated pages,
-      // since those are never considered for evacuation. However, we have to
-      // keep the old->shared remembered set across multiple GCs, so those
-      // pointers still need to be recorded.
-      if (!IsAnyWritableSharedSpace(space)) {
-        flags &= ~MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING;
-      }
+      // since those are never considered for evacuation.
+      flags &= ~MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING;
       // And mark the page as black allocated.
       flags |= MemoryChunk::BLACK_ALLOCATED;
     }
-  }
-
-  // All pages of a shared heap need to be marked with this flag.
-  if (IsAnyWritableSharedSpace(space)) {
-    flags |= MemoryChunk::IN_WRITABLE_SHARED_SPACE;
   }
 
   return flags;
@@ -125,14 +113,8 @@ void MutablePage::SetOldGenerationPageFlags(MarkingMode marking_mode) {
   MemoryChunk::MainThreadFlags flags_to_clear = MemoryChunk::NO_FLAGS;
 
   if (marking_mode != MarkingMode::kMajorMarking) {
-    if (IsAnyWritableSharedSpace(owner)) {
-      // No need to track OLD_TO_NEW or OLD_TO_SHARED within the shared space.
-      flags_to_clear |= MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING |
-                        MemoryChunk::INCREMENTAL_MARKING;
-    } else {
-      flags_to_clear |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING |
-                        MemoryChunk::INCREMENTAL_MARKING;
-    }
+    flags_to_clear |= MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING |
+                      MemoryChunk::INCREMENTAL_MARKING;
   }
 
   SetFlagsNonExecutable(flags_to_set, flags_to_set);
@@ -167,12 +149,9 @@ void MutablePage::ReleaseAllocatedMemoryNeededForWritableChunk() {
   ReleaseSlotSet(OLD_TO_NEW_BACKGROUND);
   ReleaseSlotSet(OLD_TO_OLD);
   ReleaseSlotSet(TRUSTED_TO_CODE);
-  ReleaseSlotSet(OLD_TO_SHARED);
   ReleaseSlotSet(TRUSTED_TO_TRUSTED);
-  ReleaseSlotSet(TRUSTED_TO_SHARED_TRUSTED);
   ReleaseTypedSlotSet(OLD_TO_NEW);
   ReleaseTypedSlotSet(OLD_TO_OLD);
-  ReleaseTypedSlotSet(OLD_TO_SHARED);
 
   if (!is_large()) {
     NormalPage* page = static_cast<NormalPage*>(this);

@@ -1489,8 +1489,7 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   // non-computed case manually.
   TNode<Uint32T> LoadNameHashAssumeComputed(TNode<Name> name);
 
-  // Load the Name::RawHash() value of a name as an uint32 value. Follows
-  // through the forwarding table.
+  // Load the Name::RawHash() value of a name as an uint32 value.
   TNode<Uint32T> LoadNameRawHash(TNode<Name> name);
 
   // Load length field of a String object as Smi value.
@@ -2972,7 +2971,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> IsInternalizedStringInstanceType(TNode<Int32T> instance_type);
   TNode<BoolT> IsInternalizedStringMap(TNode<Map> map);
   TNode<BoolT> IsInternalizedString(TNode<HeapObject> object);
-  TNode<BoolT> IsSharedStringInstanceType(TNode<Int32T> instance_type);
 #ifdef V8_TEMPORAL_SUPPORT
   TNode<BoolT> IsTemporalInstantInstanceType(TNode<Int32T> instance_type);
 #endif  // V8_TEMPORAL_SUPPORT
@@ -3014,11 +3012,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> HasBuiltinSubclassingFlag() {
     return LoadRuntimeFlag(
         ExternalReference::address_of_builtin_subclassing_flag());
-  }
-
-  TNode<BoolT> HasSharedStringTableFlag() {
-    return LoadRuntimeFlag(
-        ExternalReference::address_of_shared_string_table_flag());
   }
 
   TNode<BoolT> IsAdditiveSafeIntegerFeedbackEnabled() {
@@ -3576,16 +3569,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
                             TVariable<IntPtrT>* var_name_index,
                             Label* if_not_found,
                             LookupMode mode = kFindExisting);
-  // Slow lookup for unique_names with forwarding index.
-  // Both resolving the actual hash and the lookup are handled via runtime.
-  template <typename Dictionary>
-  void NameDictionaryLookupWithForwardIndex(TNode<Dictionary> dictionary,
-                                            TNode<Name> unique_name,
-                                            Label* if_found,
-                                            TVariable<IntPtrT>* var_name_index,
-                                            Label* if_not_found,
-                                            LookupMode mode = kFindExisting);
-
   TNode<Word32T> ComputeSeededHash(TNode<IntPtrT> key);
 
   // Looks up an entry in a NameDictionaryBase successor. If the entry is found

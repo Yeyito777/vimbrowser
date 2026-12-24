@@ -28,7 +28,6 @@ class NewLargeObjectSpace;
 class OldLargeObjectSpace;
 class PagedSpace;
 class ReadOnlySpace;
-class SharedTrustedLargeObjectSpace;
 class Space;
 
 // Allocator for the main thread. All exposed functions internally call the
@@ -104,7 +103,6 @@ class V8_EXPORT_PRIVATE HeapAllocator final {
 
   // Free linear allocation areas and reset free-lists.
   void FreeLinearAllocationAreasAndResetFreeLists();
-  void FreeSharedLinearAllocationAreasAndResetFreeLists();
 
   void PauseAllocationObservers();
   void ResumeAllocationObservers();
@@ -126,9 +124,6 @@ class V8_EXPORT_PRIVATE HeapAllocator final {
   }
   MainAllocator* code_space_allocator() {
     return &code_space_allocator_.value();
-  }
-  MainAllocator* shared_space_allocator() {
-    return &shared_space_allocator_.value();
   }
 
   bool RetryCustomAllocate(CustomAllocationFunction allocate,
@@ -155,8 +150,6 @@ class V8_EXPORT_PRIVATE HeapAllocator final {
   V8_INLINE NewSpace* new_space() const;
   V8_INLINE NewLargeObjectSpace* new_lo_space() const;
   V8_INLINE OldLargeObjectSpace* lo_space() const;
-  V8_INLINE OldLargeObjectSpace* shared_lo_space() const;
-  V8_INLINE OldLargeObjectSpace* shared_trusted_lo_space() const;
   V8_INLINE PagedSpace* old_space() const;
   V8_INLINE ReadOnlySpace* read_only_space() const;
   V8_INLINE PagedSpace* trusted_space() const;
@@ -203,12 +196,6 @@ class V8_EXPORT_PRIVATE HeapAllocator final {
   std::optional<MainAllocator> old_space_allocator_;
   std::optional<MainAllocator> trusted_space_allocator_;
   std::optional<MainAllocator> code_space_allocator_;
-
-  // Allocators for the shared spaces.
-  std::optional<MainAllocator> shared_space_allocator_;
-  std::optional<MainAllocator> shared_trusted_space_allocator_;
-  OldLargeObjectSpace* shared_lo_space_;
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_space_;
 
   std::optional<Address> last_young_allocation_;
   Address* last_young_allocation_pointer_ = nullptr;
