@@ -508,17 +508,15 @@ void BrowserChildProcessHostImpl::RegisterCoordinatorClient(
                      memory_instrumentation::mojom::ClientProcess>
                      client_process,
                  memory_instrumentation::mojom::ProcessType process_type,
-                 base::ProcessId process_id,
-                 std::optional<std::string> service_name) {
+                 base::ProcessId process_id) {
                 GetMemoryInstrumentationRegistry()->RegisterClientProcess(
                     std::move(receiver), std::move(client_process),
-                    process_type, process_id, std::move(service_name));
+                    process_type, process_id);
               },
               std::move(receiver), std::move(client_process),
               GetCoordinatorClientProcessType(
                   static_cast<ProcessType>(data_.process_type)),
-              child_process_launcher_->GetProcess().Pid(),
-              delegate_->GetServiceName()));
+              child_process_launcher_->GetProcess().Pid()));
 }
 
 void BrowserChildProcessHostImpl::OnMemoryPressure(

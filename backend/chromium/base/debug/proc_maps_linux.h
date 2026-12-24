@@ -7,13 +7,11 @@
 
 #include <stdint.h>
 
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "base/base_export.h"
-#include "base/byte_size.h"
 
 namespace base::debug {
 
@@ -102,24 +100,6 @@ BASE_EXPORT bool ReadProcMaps(std::string* proc_maps);
 // and updates |regions| if and only if all of |input| was successfully parsed.
 BASE_EXPORT bool ParseProcMaps(std::string_view input,
                                std::vector<MappedMemoryRegion>* regions);
-
-struct SmapsRollup {
-  ByteSize rss;
-  ByteSize pss;
-  ByteSize pss_anon;
-  ByteSize pss_file;
-  ByteSize pss_shmem;
-  ByteSize private_dirty;
-  ByteSize swap;
-  ByteSize swap_pss;
-};
-
-// Attempts to read /proc/self/smaps_rollup. Returns nullopt on error.
-BASE_EXPORT std::optional<SmapsRollup> ReadAndParseSmapsRollup();
-
-// |smaps_rollup| should be the result of reading /proc/*/smaps_rollup.
-BASE_EXPORT std::optional<SmapsRollup> ParseSmapsRollupForTesting(
-    const std::string& smaps_rollup);
 
 }  // namespace base::debug
 

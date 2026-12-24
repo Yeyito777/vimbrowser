@@ -26,7 +26,7 @@ using OSMemDumpMap =
     base::flat_map<base::ProcessId,
                    memory_instrumentation::mojom::RawOSMemDumpPtr>;
 
-// Holds data for pending requests enqueued via RequestGlobalMemoryDump().
+// Holds data for pending requests of the coordinator.
 struct QueuedRequest {
   using RequestGlobalMemoryDumpInternalCallback = base::OnceCallback<void(
       mojom::RequestOutcome,
@@ -37,8 +37,6 @@ struct QueuedRequest {
     Args(MemoryDumpType dump_type,
          MemoryDumpLevelOfDetail level_of_detail,
          MemoryDumpDeterminism determinism,
-         const std::vector<std::string>& allocator_dump_names,
-         bool add_to_trace,
          base::ProcessId pid,
          bool memory_footprint_only);
     Args(const Args&);
@@ -47,12 +45,11 @@ struct QueuedRequest {
     const MemoryDumpType dump_type;
     const MemoryDumpLevelOfDetail level_of_detail;
     const MemoryDumpDeterminism determinism;
-    const std::vector<std::string> allocator_dump_names;
-    const bool add_to_trace;
     const base::ProcessId pid;
 
-    // If this member is |true|, then no MemoryDumpProviders are queried. The
-    // only other relevant member is |pid|.
+    // True for RequestPrivateMemoryFootprint(): no MemoryDumpProviders are
+    // queried, the only other relevant member is |pid| and the caller gets a
+    // GlobalMemoryDump. Otherwise the dump goes to the trace.
     const bool memory_footprint_only;
   };
 
@@ -75,8 +72,6 @@ struct QueuedRequest {
     ~Response();
 
     base::ProcessId process_id = base::kNullProcessId;
-    mojom::ProcessType process_type = mojom::ProcessType::OTHER;
-    std::optional<std::string> service_name;
     std::unique_ptr<base::trace_event::ProcessMemoryDump> chrome_dump;
     OSMemDumpMap os_dumps;
   };
@@ -95,12 +90,6 @@ struct QueuedRequest {
                : mojom::MemoryMapOption::NONE;
   }
 
-  std::vector<mojom::MemDumpFlags> memory_dump_flags() const;
-
-  bool should_return_summaries() const {
-    return args.dump_type == base::trace_event::MemoryDumpType::kSummaryOnly;
-  }
-
   const Args args;
   const uint64_t dump_guid;
   RequestGlobalMemoryDumpInternalCallback callback;
@@ -116,36 +105,6 @@ struct QueuedRequest {
   // this will only represent the last encountered error.
   mojom::RequestOutcome outcome = mojom::RequestOutcome::kSuccess;
   bool dump_in_progress = false;
-
-  // This field is set to |true| before a heap dump is requested, and set to
-  // |false| after the heap dump has been added to the trace.
-  bool heap_dump_in_progress = false;
-
-  // The time we started handling the request (does not including queuing
-  // time).
-  base::TimeTicks start_time;
-};
-
-// Holds data for pending requests enqueued via GetVmRegionsForHeapProfiler().
-struct QueuedVmRegionRequest {
-  QueuedVmRegionRequest(
-      uint64_t dump_guid,
-      mojom::HeapProfilerHelper::GetVmRegionsForHeapProfilerCallback callback);
-  ~QueuedVmRegionRequest();
-  const uint64_t dump_guid;
-  mojom::HeapProfilerHelper::GetVmRegionsForHeapProfilerCallback callback;
-
-  struct Response {
-    Response();
-    ~Response();
-
-    base::ProcessId process_id = base::kNullProcessId;
-    OSMemDumpMap os_dumps;
-    std::optional<std::string> service_name;
-  };
-
-  std::set<base::ProcessId> pending_responses;
-  std::map<base::ProcessId, Response> responses;
 };
 
 }  // namespace memory_instrumentation

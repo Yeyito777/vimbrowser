@@ -25,7 +25,6 @@ struct ClientProcessImpl::OSMemoryDumpArgs {
   OSMemoryDumpArgs(OSMemoryDumpArgs&&);
   ~OSMemoryDumpArgs();
   mojom::MemoryMapOption mmap_option;
-  OSMetrics::MemDumpFlagSet flags;
   std::vector<base::ProcessId> pids;
   RequestOSMemoryDumpCallback callback;
 };
@@ -158,16 +157,12 @@ void ClientProcessImpl::RequestGlobalMemoryDump_NoCallback(
 
 void ClientProcessImpl::RequestOSMemoryDump(
     mojom::MemoryMapOption mmap_option,
-    const std::vector<mojom::MemDumpFlags>& flags,
     const std::vector<base::ProcessId>& pids,
     RequestOSMemoryDumpCallback callback) {
   OSMemoryDumpArgs args;
   args.mmap_option = mmap_option;
   args.pids = pids;
   args.callback = std::move(callback);
-  for (const auto& flag : flags) {
-    args.flags.Put(flag);
-  }
 
 #if BUILDFLAG(IS_MAC)
   // If the most recent chrome memory dump hasn't finished, wait for that to
@@ -192,7 +187,7 @@ void ClientProcessImpl::PerformOSMemoryDump(OSMemoryDumpArgs args) {
     mojom::RawOSMemDumpPtr result = mojom::RawOSMemDump::New();
     result->platform_private_footprint = mojom::PlatformPrivateFootprint::New();
 
-    if (!OSMetrics::FillOSMemoryDump(handle, args.flags, result.get())) {
+    if (!OSMetrics::FillOSMemoryDump(handle, result.get())) {
       DLOG(ERROR) << "OS memory dump failed for pid " << pid
                   << " (FillOSMemoryDump)";
       outcome = mojom::RequestOutcome::kFillOsMemoryDumpFailed;
