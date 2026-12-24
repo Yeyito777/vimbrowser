@@ -51,11 +51,7 @@ class CORE_EXPORT CSSFontFaceSource
 
   virtual ~CSSFontFaceSource();
 
-  // Describes whether this a LocalFontFaceSource can be retrieved locally
-  // without blocking. If the local lookup needs to be done asynchronously
-  // because it takes longer or requires preparation steps, this return false.
-  // Allows for LocalFontFaceSource to operate in two modes: synchronous and
-  // asynchronously.
+  // Whether this is a LocalFontFaceSource, which is looked up at once.
   virtual bool IsLocalNonBlocking() const { return false; }
   virtual bool IsLoading() const { return false; }
   virtual bool IsLoaded() const { return true; }
@@ -104,11 +100,6 @@ class CORE_EXPORT CSSFontFaceSource
       const FontSelectionCapabilities&) = 0;
 
   void ClearTable() { font_data_table_.clear(); }
-
-  // Report the font lookup for metrics collection. Only used for local font
-  // face sources currently.
-  virtual void ReportFontLookup(const FontDescription& font_description,
-                                bool is_loading_fallback = false) {}
 
  private:
   using FontDataTable =

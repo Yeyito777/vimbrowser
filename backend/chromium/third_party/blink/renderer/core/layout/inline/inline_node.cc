@@ -389,15 +389,9 @@ void CollectInlinesInternal(ItemsBuilder* builder,
       builder->ClearNeedsLayout(layout_text);
     } else if (node->IsFloating()) {
       builder->AppendFloating(node);
-      if (builder->ShouldAbort())
-        return;
-
       builder->ClearInlineFragment(node);
     } else if (node->IsOutOfFlowPositioned()) {
       builder->AppendOutOfFlowPositioned(node);
-      if (builder->ShouldAbort())
-        return;
-
       builder->ClearInlineFragment(node);
     } else if (node->IsAtomicInline()) {
       if (node->IsLayoutOutsideListMarker()) {

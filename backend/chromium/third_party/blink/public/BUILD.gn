@@ -204,7 +204,6 @@ source_set("blink_headers") {
     "web/web_dom_file_system.h",
     "web/web_dom_media_stream_track.h",
     "web/web_dom_message_event.h",
-    "web/web_drag_status.h",
     "web/web_draggable_region.h",
     "web/web_element.h",
     "web/web_element_collection.h",

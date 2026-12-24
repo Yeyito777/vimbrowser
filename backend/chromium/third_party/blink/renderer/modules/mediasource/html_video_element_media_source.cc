@@ -39,16 +39,15 @@ VideoPlaybackQuality* HTMLVideoElementMediaSource::getVideoPlaybackQuality(
     HTMLVideoElement& video_element) {
   unsigned total = 0;
   unsigned dropped = 0;
-  unsigned corrupted = 0;
   WebMediaPlayer* web_media_player = video_element.GetWebMediaPlayer();
   if (web_media_player) {
     total = web_media_player->DecodedFrameCount();
     dropped = web_media_player->DroppedFrameCount();
-    corrupted = web_media_player->CorruptedFrameCount();
   }
 
   return MakeGarbageCollected<VideoPlaybackQuality>(video_element.GetDocument(),
-                                                    total, dropped, corrupted);
+                                                    total, dropped,
+                                                    /*corrupted=*/0);
 }
 
 }  // namespace blink

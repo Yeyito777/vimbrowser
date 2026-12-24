@@ -32,27 +32,8 @@ class FontUniqueNameLookup {
   FontUniqueNameLookup& operator=(const FontUniqueNameLookup&) = delete;
   virtual ~FontUniqueNameLookup() = default;
 
-  // Below: Methods for asynchronously retrieving the FontUniqueNameLookup
-  // table. Currently needed on Windows, on other platforms the implementation
-  // is synchronous.
-
-  // Determines whether fonts can be uniquely matched synchronously.
-  virtual bool IsFontUniqueNameLookupReadyForSyncLookup() { return true; }
-
-  // If fonts cannot be uniquely matched synchronously, send a Mojo IPC call to
-  // prepare the lookup table, and wait for the callback. Once the callback has
-  // been called, IsFontUniqueNameLookupReadyForSyncLookup() will become true.
-  // PrepareFontUniqueNameLookup() must not be called if
-  // IsFontUniqueNameLookupReadyForSyncLookup() is true already.
-  using NotifyFontUniqueNameLookupReady = base::OnceCallback<void()>;
-  virtual void PrepareFontUniqueNameLookup(
-      NotifyFontUniqueNameLookupReady callback) {
-    NOTREACHED();
-  }
-
   // Performs any global initialization needed for this renderer. This is called
-  // early in renderer startup, as opposed to PrepareFontUniqueNameLookup()
-  // which is called when sync lookup is first needed.
+  // early in renderer startup.
   virtual void Init() {}
 
  protected:
