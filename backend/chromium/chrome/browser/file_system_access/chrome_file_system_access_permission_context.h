@@ -18,7 +18,6 @@
 #include "base/time/clock.h"
 #include "base/time/default_clock.h"
 #include "base/types/expected.h"
-#include "chrome/browser/file_system_access/file_system_access_features.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_request_manager.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_observer.h"
@@ -257,8 +256,6 @@ class ChromeFileSystemAccessPermissionContext
 
   PersistedGrantStatus GetPersistedGrantStatusForTesting(
       const url::Origin& origin) {
-    CHECK(base::FeatureList::IsEnabled(
-        features::kFileSystemAccessPersistentPermissions));
     return GetPersistedGrantStatus(origin);
   }
 
@@ -329,13 +326,7 @@ class ChromeFileSystemAccessPermissionContext
   void SetOriginExtendedPermissionByUser(const url::Origin& origin);
   void RemoveOriginExtendedPermissionByUser(const url::Origin& origin);
 
-  // Called by FileSystemAccessTabHelper when a top-level frame was navigated
-  // away from `origin` to some other origin. Is virtual for testing purposes.
-  virtual void NavigatedAwayFromOrigin(const url::Origin& origin);
-
   content::BrowserContext* profile() const { return profile_; }
-
-  void TriggerTimersForTesting();
 
   void SetOriginHasExtendedPermissionForTesting(const url::Origin& origin);
 
@@ -425,9 +416,6 @@ class ChromeFileSystemAccessPermissionContext
   // origin (not including the default ID). If this limit is exceeded, evict
   // using LRU.
   void MaybeEvictEntries(base::DictValue& dict);
-
-  // Updates the permission grants once the origin's tab navigated away.
-  void MaybeCleanupPermissions(const url::Origin& origin);
 
   void CleanupPermissions(const url::Origin& origin);
 

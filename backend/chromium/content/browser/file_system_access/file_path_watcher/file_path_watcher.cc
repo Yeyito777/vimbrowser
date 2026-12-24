@@ -137,12 +137,7 @@ size_t FilePathWatcher::quota_limit() {
     return FilePathWatcher::quota_limit_override_for_testing_;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kFileSystemAccessObserverQuotaLimit)) {
-    return GetQuotaLimitImpl();
-  }
-
-  return std::numeric_limits<size_t>::max();
+  return GetQuotaLimitImpl();
 }
 
 }  // namespace content

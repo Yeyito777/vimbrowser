@@ -38,50 +38,6 @@ using InsecureDownloadStatus = download::DownloadItem::InsecureDownloadStatus;
 
 namespace {
 
-// Configuration for which extensions to warn/block. These parameters are set
-// differently for testing, so the listed defaults are only used when the flag
-// is manually enabled (and in unit tests).
-//
-// Extensions must be in lower case! Extensions are compared against save path
-// determined by Chrome prior to the user seeing a file picker.
-//
-// The extension list for each type (warn, block, silent block) can be
-// configured in two ways: as an allowlist, or as a blocklist. When the
-// extension list is a blocklist, extensions listed will trigger a
-// warning/block. If the extension list is configured as an allowlist, all
-// extensions EXCEPT those listed will trigger a warning/block.
-//
-// To make manual testing easier, the defaults are to have a small blocklist for
-// block/silent block, and a small allowlist for warnings. This means that
-// every mixed content download will at *least* generate a warning.
-const base::FeatureParam<bool> kTreatSilentBlockListAsAllowlist(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "TreatSilentBlockListAsAllowlist",
-    true);
-const base::FeatureParam<std::string> kSilentBlockExtensionList(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "SilentBlockExtensionList",
-    "silently_unblocked_for_testing");
-
-const base::FeatureParam<bool> kTreatBlockListAsAllowlist(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "TreatBlockListAsAllowlist",
-    false);
-const base::FeatureParam<std::string> kBlockExtensionList(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "BlockExtensionList",
-    "");
-
-// Note: this is an allowlist, so acts as a catch-all.
-const base::FeatureParam<bool> kTreatWarnListAsAllowlist(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "TreatWarnListAsAllowlist",
-    false);
-const base::FeatureParam<std::string> kWarnExtensionList(
-    &features::kTreatUnsafeDownloadsAsActive,
-    "WarnExtensionList",
-    "");
-
 const char kSafeExtensions[] =
     ("txt,css,json,csv,tsv,jpg,jpeg,png,gif,tif,tiff,ico,webp,aac,midi,ogg,"
      "wav,webm,mp3,webm,mp4,mpeg,mov,wmv");
@@ -506,13 +462,7 @@ InsecureDownloadStatus GetInsecureDownloadStatusForDownload(
     return InsecureDownloadStatus::SAFE;
   }
 
-  // As of M81, print a console message even if no other blocking is enabled.
-  if (!base::FeatureList::IsEnabled(features::kTreatUnsafeDownloadsAsActive)) {
-    return InsecureDownloadStatus::SAFE;
-  }
-
-  if (ContainsExtension(kSilentBlockExtensionList.Get(), data.extension_) !=
-      kTreatSilentBlockListAsAllowlist.Get()) {
+  if (!ContainsExtension("silently_unblocked_for_testing", data.extension_)) {
     // Only permit silent blocking when not initiated by an explicit user
     // action.  Otherwise, fall back to visible blocking.
     auto download_source = data.item_->GetDownloadSource();
@@ -522,16 +472,6 @@ InsecureDownloadStatus GetInsecureDownloadStatusForDownload(
     }
 
     return InsecureDownloadStatus::SILENT_BLOCK;
-  }
-
-  if (ContainsExtension(kBlockExtensionList.Get(), data.extension_) !=
-      kTreatBlockListAsAllowlist.Get()) {
-    return InsecureDownloadStatus::BLOCK;
-  }
-
-  if (ContainsExtension(kWarnExtensionList.Get(), data.extension_) !=
-      kTreatWarnListAsAllowlist.Get()) {
-    return InsecureDownloadStatus::WARN;
   }
 
   // The download is still mixed content, but we're not blocking it yet.

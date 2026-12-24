@@ -157,9 +157,7 @@ void FileSystemAccessDirectoryHandleImpl::GetFileResolved(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kFileSystemAccessDirectoryIterationBlocklistCheck) &&
-      manager()->permission_context()) {
+  if (manager()->permission_context()) {
     // While this directory handle already has obtained the permission and
     // checked for the blocklist, a child symlink file may have been created
     // since then, pointing to a blocklisted file or directory.  Check for
@@ -559,9 +557,7 @@ void FileSystemAccessDirectoryHandleImpl::DidReadDirectory(
   ++listener_holder->total_batch_count;
   listener_holder->has_received_final_batch = !has_more_entries;
 
-  if (base::FeatureList::IsEnabled(
-          features::kFileSystemAccessDirectoryIterationBlocklistCheck) &&
-      manager()->permission_context()) {
+  if (manager()->permission_context()) {
     // While this directory handle already has obtained the permission and
     // checked for the blocklist, a child symlink file may have been created
     // since then, pointing to a blocklisted file or directory. Before merging

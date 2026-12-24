@@ -82,8 +82,7 @@ size_t FilePathWatcher::GetQuotaLimitImpl() {
   // TODO(crbug.com/383148762): This is only applicable to the
   // `FilePathWatcherFSEvents` implementation. `FilePathWatcherKQueue` is unused
   // so this shouldn't matter.
-  return kMaxCreateFSEventCalls *
-         features::kFileSystemObserverQuotaLimitMacPercent.Get();
+  return kMaxCreateFSEventCalls * 0.2;
 }
 
 }  // namespace content
