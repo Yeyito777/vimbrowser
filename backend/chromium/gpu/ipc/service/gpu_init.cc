@@ -582,12 +582,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     if (gpu_preferences_.gr_context_type == GrContextType::kVulkan) {
       gpu_preferences_.gr_context_type = GrContextType::kGL;
     }
-  } else {
-    // TODO(crbug.com/40700374): It would be better to cleanly tear
-    // down and recreate the VkDevice on VK_ERROR_DEVICE_LOST. Until that
-    // happens, we will exit_on_context_lost to ensure there are no leaks.
-    gpu_feature_info_.enabled_gpu_driver_bug_workarounds.push_back(
-        EXIT_ON_CONTEXT_LOST);
   }
 
   // Collect GPU process info
