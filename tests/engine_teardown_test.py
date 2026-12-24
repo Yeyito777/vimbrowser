@@ -67,9 +67,9 @@ for (let i = 0; i < 40; i++) {
 main.offsetHeight; return JSON.stringify([main.childNodes.length, seen.size, parts.length]); })()"""
 SCENE = r"""(() => { document.querySelector('main').innerHTML = '<iframe id=a style="border:0;width:200px;height:100px"></iframe><iframe id=b style="border:0;width:200px;height:100px"></iframe><div style="width:50px;height:50px;background:#00f"></div>';
  for (const f of [a, b]) { f.style.display = 'block'; f.contentDocument.body.innerHTML = '<style>body{margin:0;background:#f00}</style><div style="will-change:transform;position:relative;height:300px;background:#0f0">x</div>'; } return 1; })()"""
-COST = r"""(() => { const html = '<ol>' + '<li>item <b>bold</b> <a href=#>link</a> text</li>'.repeat(5000) + '</ol>', lay = [], gone = [];
+COST = r"""(async () => { const html = '<ol>' + '<li>item <b>bold</b> <a href=#>link</a> text</li>'.repeat(5000) + '</ol>', lay = [], gone = [];
  for (let i = 0; i < 11; i++) { const f = document.createElement('iframe'); document.body.append(f); f.contentDocument.body.innerHTML = html; f.contentDocument.body.offsetHeight;
-  let start = performance.now(); f.contentDocument.body.style.fontSize = '17px'; f.contentDocument.body.offsetHeight; lay.push(performance.now() - start); start = performance.now(); f.remove(); gone.push(performance.now() - start); }
+  let start = performance.now(); f.contentDocument.body.style.fontSize = '17px'; f.contentDocument.body.offsetHeight; lay.push(performance.now() - start); start = performance.now(); f.remove(); gone.push(performance.now() - start); await new Promise(done => setTimeout(done)); }
  return JSON.stringify([lay, gone].map(times => times.sort((a, b) => a - b)[4])); })()"""
 
 
@@ -124,7 +124,9 @@ def main():
         until(lambda: colours(browser) == ["green", "blue", "white"], "the rest moved up")
         browser.js(tab, "b.remove(); 1")
         until(lambda: colours(browser) == ["blue", "white", "white"], "only the box")
-        layout, gone = json.loads(browser.js(tab, COST))
+        # Not one long call: on a busy machine or with ASan it takes longer than a command may.
+        browser.js(tab, "window.result = null; " + COST + ".then(r => result = r); 1")
+        layout, gone = json.loads(until(lambda: browser.js(tab, "window.result"), "the cost", 120))
         print(f"teardown: {gone:.1f} ms where layout takes {layout:.1f} ms")
         assert gone < COST_LIMIT * layout, (gone, layout)
 
