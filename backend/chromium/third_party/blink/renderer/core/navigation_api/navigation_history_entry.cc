@@ -18,7 +18,7 @@ NavigationHistoryEntry::NavigationHistoryEntry(
     LocalDOMWindow* window,
     const String& key,
     const String& id,
-    const KURL& url,
+    const String& url,
     int64_t document_sequence_number,
     scoped_refptr<SerializedScriptValue> state)
     : ExecutionContextClient(window),
@@ -46,7 +46,7 @@ int64_t NavigationHistoryEntry::index() {
 }
 
 KURL NavigationHistoryEntry::url() {
-  return DomWindow() && !url_.IsEmpty() ? url_ : NullUrl();
+  return DomWindow() && !url_.empty() ? KURL(url_) : NullUrl();
 }
 
 bool NavigationHistoryEntry::sameDocument() const {

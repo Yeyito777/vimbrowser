@@ -25,7 +25,7 @@ class CORE_EXPORT NavigationHistoryEntry final : public EventTarget,
   NavigationHistoryEntry(LocalDOMWindow*,
                          const String& key,
                          const String& id,
-                         const KURL& url,
+                         const String& url,
                          int64_t document_sequence_number,
                          scoped_refptr<SerializedScriptValue>);
   ~NavigationHistoryEntry() final = default;
@@ -55,7 +55,8 @@ class CORE_EXPORT NavigationHistoryEntry final : public EventTarget,
  private:
   String key_;
   String id_;
-  KURL url_;
+  // Parsed only if the page asks for it.
+  String url_;
   int64_t document_sequence_number_;
   scoped_refptr<SerializedScriptValue> state_;
 };
