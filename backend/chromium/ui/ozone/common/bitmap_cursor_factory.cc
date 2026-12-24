@@ -38,15 +38,4 @@ scoped_refptr<PlatformCursor> BitmapCursorFactory::CreateImageCursor(
   return base::MakeRefCounted<BitmapCursor>(type, bitmap, hotspot, scale);
 }
 
-scoped_refptr<PlatformCursor> BitmapCursorFactory::CreateAnimatedCursor(
-    mojom::CursorType type,
-    const std::vector<SkBitmap>& bitmaps,
-    const gfx::Point& hotspot,
-    float scale,
-    base::TimeDelta frame_delay) {
-  DCHECK_LT(0U, bitmaps.size());
-  return base::MakeRefCounted<BitmapCursor>(type, bitmaps, hotspot, frame_delay,
-                                            scale);
-}
-
 }  // namespace ui

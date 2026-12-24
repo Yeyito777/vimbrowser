@@ -135,9 +135,6 @@ bool StructTraits<display::mojom::DisplayDataView, display::Display>::Read(
   if (!data.ReadAccelerometerSupport(&out->accelerometer_support_))
     return false;
 
-  if (!data.ReadMaximumCursorSize(&out->maximum_cursor_size_))
-    return false;
-
   gfx::DisplayColorSpaces color_spaces = out->GetColorSpaces();
 
   if (!data.ReadColorSpaces(&color_spaces)) {

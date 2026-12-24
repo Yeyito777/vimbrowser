@@ -168,9 +168,7 @@ SkPath MakeCursorPath(const CursorShape& shape) {
 }
 
 // Draws `art` into the square from (0, 0) to (kCursorArtSize, kCursorArtSize).
-void DrawCursorArt(const CursorArt& art,
-                   SkColor cursor_color,
-                   SkCanvas* canvas) {
+void DrawCursorArt(const CursorArt& art, SkCanvas* canvas) {
   struct Draw {
     SkPath path;
     SkPaint paint;
@@ -185,10 +183,7 @@ void DrawCursorArt(const CursorArt& art,
     draw.matrix = SkMatrix::Translate(shape.x, shape.y) *
                   SkMatrix::Scale(shape.scale_x, shape.scale_y);
     draw.paint.setAntiAlias(true);
-    draw.paint.setColor(shape.takes_cursor_color &&
-                                cursor_color != ui::kDefaultCursorColor
-                            ? cursor_color
-                            : shape.color);
+    draw.paint.setColor(shape.color);
     if (shape.stroke_width > 0) {
       draw.paint.setStyle(SkPaint::kStroke_Style);
       draw.paint.setStrokeWidth(shape.stroke_width);
@@ -313,9 +308,7 @@ static_assert(std::size(kCursorResourceData) ==
 std::optional<ui::CursorData> GetCursorData(
     CursorType type,
     float scale,
-    std::optional<int> target_cursor_size_in_px,
-    display::Display::Rotation rotation,
-    SkColor color) {
+    display::Display::Rotation rotation) {
   DCHECK_NE(type, CursorType::kCustom);
 
   // Not every type has a drawing.
@@ -328,11 +321,6 @@ std::optional<ui::CursorData> GetCursorData(
   }
 
   const gfx::Size cursor_size_in_dp(kCursorArtSize, kCursorArtSize);
-  if (target_cursor_size_in_px) {
-    // If `target_cursor_size_in_px` presents, use it to calculate scale.
-    scale = static_cast<float>(target_cursor_size_in_px.value()) /
-            static_cast<float>(cursor_size_in_dp.height());
-  }
   const gfx::Size scaled_size = ScaleToRoundedSize(cursor_size_in_dp, scale);
 
   gfx::Point hotspot = gfx::ScaleToFlooredPoint(resource->hotspot, scale);
@@ -350,7 +338,7 @@ std::optional<ui::CursorData> GetCursorData(
   canvas.scale(static_cast<float>(scaled_size.width()) / kCursorArtSize,
                static_cast<float>(scaled_size.height()) / kCursorArtSize);
   canvas.clipRect(SkRect::MakeWH(kCursorArtSize, kCursorArtSize));
-  DrawCursorArt(resource->art, color, &canvas);
+  DrawCursorArt(resource->art, &canvas);
   bitmap.setImmutable();
 
   return ui::CursorData({std::move(bitmap)}, hotspot, scale);
@@ -400,51 +388,6 @@ void ScaleAndRotateCursorBitmapAndHotpoint(float scale,
   if (hotpoint) {
     *hotpoint = gfx::ScaleToFlooredPoint(*hotpoint, scale);
   }
-}
-
-SkBitmap GetColorAdjustedBitmap(const SkBitmap& bitmap, SkColor cursor_color) {
-  // Recolor the black and greyscale parts of the image based on
-  // `cursor_color`. Do not recolor pure white or tinted portions of the image,
-  // this ensures we do not impact the colored portions of cursors or the
-  // transition between the colored portion and white outline.
-  // TODO(b:376929449): Programmatically find a way to recolor the white
-  // parts in order to draw a black outline, but without impacting cursors
-  // like noDrop which contained tinted portions. Or, add new assets with
-  // black and white inverted for easier re-coloring.
-  SkBitmap recolored;
-  recolored.allocN32Pixels(bitmap.width(), bitmap.height());
-  recolored.eraseARGB(0, 0, 0, 0);
-  SkCanvas canvas(recolored);
-  canvas.drawImage(bitmap.asImage(), 0, 0);
-  color_utils::HSL cursor_hsl;
-  color_utils::SkColorToHSL(cursor_color, &cursor_hsl);
-  for (int y = 0; y < bitmap.height(); ++y) {
-    for (int x = 0; x < bitmap.width(); ++x) {
-      const SkColor color = bitmap.getColor(x, y);
-      // If the alpha is lower than 1, it's transparent, skip it.
-      if (SkColorGetA(color) < 1) {
-        continue;
-      }
-      // Convert to HSL: We want to change the hue and saturation, and
-      // map the lightness from 0-100 to cursor_hsl.l-100. This means that
-      // things which were black (l=0) become the cursor color lightness, and
-      // things which were white (l=100) stay white.
-      color_utils::HSL hsl;
-      color_utils::SkColorToHSL(color, &hsl);
-      // If it has color, do not change it.
-      if (hsl.s > 0.01) {
-        continue;
-      }
-      color_utils::HSL result;
-      result.h = cursor_hsl.h;
-      result.s = cursor_hsl.s;
-      result.l = hsl.l * (1 - cursor_hsl.l) + cursor_hsl.l;
-      SkPaint paint;
-      paint.setColor(color_utils::HSLToSkColor(result, SkColorGetA(color)));
-      canvas.drawRect(SkRect::MakeXYWH(x, y, 1, 1), paint);
-    }
-  }
-  return recolored;
 }
 
 }  // namespace wm
