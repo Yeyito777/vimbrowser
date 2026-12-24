@@ -92,16 +92,6 @@ void SetRestoreBounds(aura::Window* window, const gfx::Rect& bounds) {
   window->SetProperty(aura::client::kRestoreBoundsKey, bounds);
 }
 
-void SetIcon(aura::Window* window,
-             const aura::WindowProperty<gfx::ImageSkia*>* key,
-             const gfx::ImageSkia& value) {
-  if (value.isNull()) {
-    window->ClearProperty(key);
-  } else {
-    window->SetProperty(key, value);
-  }
-}
-
 bool FindLayersInOrder(
     const std::vector<raw_ptr<ui::Layer, VectorExperimental>>& children,
     const ui::Layer** first,
@@ -173,16 +163,6 @@ void NativeWidgetAura::RegisterNativeWidgetForWindow(
 }
 
 // static
-void NativeWidgetAura::AssignIconToAuraWindow(aura::Window* window,
-                                              const gfx::ImageSkia& window_icon,
-                                              const gfx::ImageSkia& app_icon) {
-  if (window) {
-    SetIcon(window, aura::client::kWindowIconKey, window_icon);
-    SetIcon(window, aura::client::kAppIconKey, app_icon);
-  }
-}
-
-// static
 void NativeWidgetAura::SetShadowElevationFromInitParams(
     aura::Window* window,
     const Widget::InitParams& params) {
@@ -242,8 +222,6 @@ void NativeWidgetAura::InitNativeWidget(Widget::InitParams params) {
   }
 
   window_->SetProperty(aura::client::kShowStateKey, params.show_state);
-  window_->SetProperty(aura::client::kRemoveStandardFrame,
-                       params.remove_standard_frame);
 
   if (params.type == Widget::InitParams::TYPE_BUBBLE) {
     wm::SetHideOnDeactivate(window_, true);
@@ -482,10 +460,7 @@ void NativeWidgetAura::CenterWindow(const gfx::Size& size) {
     // root.
     if (transient_parent_rect.height() >= size.height() ||
         transient_parent_rect.width() >= size.width()) {
-      int top_inset =
-          transient_parent->GetProperty(aura::client::kTopViewInset);
       window_bounds = transient_parent_rect;
-      window_bounds.Inset(gfx::Insets().set_top(top_inset));
     }
   }
 
@@ -524,9 +499,7 @@ bool NativeWidgetAura::SetWindowTitle(const std::u16string& title) {
 }
 
 void NativeWidgetAura::SetWindowIcons(const gfx::ImageSkia& window_icon,
-                                      const gfx::ImageSkia& app_icon) {
-  AssignIconToAuraWindow(window_, window_icon, app_icon);
-}
+                                      const gfx::ImageSkia& app_icon) {}
 
 void NativeWidgetAura::InitModalType(ui::mojom::ModalType modal_type) {
   if (modal_type != ui::mojom::ModalType::kNone) {
@@ -615,12 +588,7 @@ void NativeWidgetAura::SetBoundsConstrained(const gfx::Rect& bounds) {
 
   gfx::Rect new_bounds(bounds);
   if (window_->parent()) {
-    if (window_->parent()->GetProperty(wm::kUsesScreenCoordinatesKey)) {
-      new_bounds =
-          NativeWidgetPrivate::ConstrainBoundsToDisplayWorkArea(new_bounds);
-    } else {
-      new_bounds.AdjustToFit(gfx::Rect(window_->parent()->bounds().size()));
-    }
+    new_bounds.AdjustToFit(gfx::Rect(window_->parent()->bounds().size()));
   }
   SetBounds(new_bounds);
 }
@@ -829,14 +797,6 @@ void NativeWidgetAura::SetOpacity(float opacity) {
 void NativeWidgetAura::SetAspectRatio(const gfx::SizeF& aspect_ratio,
                                       const gfx::Size& excluded_margin) {
   DCHECK(!aspect_ratio.IsEmpty());
-  if (excluded_margin.width() > 0 || excluded_margin.height() > 0) {
-    NOTIMPLEMENTED_LOG_ONCE();
-  }
-  if (window_) {
-    // aura::client::kAspectRatio is owned, which allows for passing by value.
-    window_->SetProperty(aura::client::kAspectRatio, aspect_ratio);
-    // TODO(crbug.com/40887946): send `excluded_margin`.
-  }
 }
 
 void NativeWidgetAura::FlashFrame(bool flash) {
@@ -1119,7 +1079,6 @@ void NativeWidgetAura::OnWindowPropertyChanged(aura::Window* window,
   if (delegate_ && key == aura::client::kShowStateKey) {
     delegate_->OnNativeWidgetWindowShowStateChanged();
   }
-
 }
 
 void NativeWidgetAura::OnWindowAddedToRootWindow(aura::Window* window) {

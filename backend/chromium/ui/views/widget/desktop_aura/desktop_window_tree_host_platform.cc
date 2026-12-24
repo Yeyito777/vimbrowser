@@ -799,10 +799,6 @@ bool DesktopWindowTreeHostPlatform::ShouldCreateVisibilityController() const {
 
 void DesktopWindowTreeHostPlatform::UpdateWindowShapeIfNeeded(
     const ui::PaintContext& context) {
-  if (is_shape_explicitly_set_) {
-    return;
-  }
-
   SkPath clip_path = GetWindowMaskForClipping();
   if (clip_path.isEmpty()) {
     return;

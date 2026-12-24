@@ -187,15 +187,6 @@ component("accessibility_internal") {
     ":ax_base",
     "//skia",
   ]
-
-  if (use_aura) {
-    sources += [
-      "aura/aura_window_properties.cc",
-      "aura/aura_window_properties.h",
-    ]
-
-    public_deps += [ "//ui/aura" ]
-  }
 }
 
 fuzzer_test("ax_tree_fuzzer") {

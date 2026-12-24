@@ -276,27 +276,19 @@ struct TableLayout::ViewState {
   ViewState(View* view,
             size_t start_col,
             size_t start_row,
-            size_t col_span,
-            size_t row_span,
             LayoutAlignment h_align,
             LayoutAlignment v_align)
       : view(view),
         start_col(start_col),
         start_row(start_row),
-        col_span(col_span),
-        row_span(row_span),
         h_align(h_align),
         v_align(v_align) {
     DCHECK(view);
-    DCHECK_GT(col_span, 0u);
-    DCHECK_GT(row_span, 0u);
   }
 
   raw_ptr<View, DanglingUntriaged> view = nullptr;
   size_t start_col = 0;
   size_t start_row = 0;
-  size_t col_span = 0;
-  size_t row_span = 0;
   LayoutAlignment h_align = LayoutAlignment::kStart;
   LayoutAlignment v_align = LayoutAlignment::kStart;
 
@@ -414,23 +406,21 @@ ProposedLayout TableLayout::CalculateProposedLayout(
   }
 
   // Size each view.
-  for (const auto& view_state : view_states_by_row_span_) {
-    View* view = view_state->view;
+  for (const ViewState& view_state : view_states_) {
+    View* view = view_state.view;
     DCHECK(view);
     const gfx::Insets& insets = host_view()->GetInsets();
-    int x = columns_[view_state->start_col].location() + insets.left();
-    int width =
-        TotalSize(view_state->start_col, view_state->col_span, columns_);
-    CalculateLocationAndSize(view_state->width, view_state->h_align, &x,
-                             &width);
-    int y = rows_[view_state->start_row].location() + insets.top();
-    int height = TotalSize(view_state->start_row, view_state->row_span, rows_);
-    if (view_state->v_align == LayoutAlignment::kBaseline &&
-        view_state->baseline) {
-      y += rows_[view_state->start_row].max_ascent() - *view_state->baseline;
-      height = view_state->height;
+    int x = columns_[view_state.start_col].location() + insets.left();
+    int width = columns_[view_state.start_col].size();
+    CalculateLocationAndSize(view_state.width, view_state.h_align, &x, &width);
+    int y = rows_[view_state.start_row].location() + insets.top();
+    int height = rows_[view_state.start_row].size();
+    if (view_state.v_align == LayoutAlignment::kBaseline &&
+        view_state.baseline) {
+      y += rows_[view_state.start_row].max_ascent() - *view_state.baseline;
+      height = view_state.height;
     } else {
-      CalculateLocationAndSize(view_state->height, view_state->v_align, &y,
+      CalculateLocationAndSize(view_state.height, view_state.v_align, &y,
                                &height);
     }
 
@@ -445,11 +435,9 @@ ProposedLayout TableLayout::CalculateProposedLayout(
 }
 
 void TableLayout::SetViewStates() const {
-  view_states_by_row_span_.clear();
-  view_states_by_col_span_.clear();
+  view_states_.clear();
 
   size_t col = 0, row = 0;
-  std::vector<ViewState*> row_spans;
   for (View* child : GetChildViewsInPaintOrder(host_view())) {
     if (!IsChildIncludedInLayout(child)) {
       continue;
@@ -459,21 +447,6 @@ void TableLayout::SetViewStates() const {
     for (; row < rows_.size(); ++row) {
       SkipPadding(row, rows_);
       SkipPadding(col, columns_);
-      for (auto it = row_spans.begin(); it != row_spans.end();) {
-        if (col < (*it)->start_col) {
-          break;
-        }
-        const size_t last_row_of_span = (*it)->start_row + (*it)->row_span - 1;
-        if (row <= last_row_of_span) {
-          col = std::max(col, (*it)->start_col + (*it)->col_span);
-        }
-        if (row >= last_row_of_span) {
-          it = row_spans.erase(it);
-        } else {
-          ++it;
-        }
-        SkipPadding(col, columns_);
-      }
       if (col < columns_.size()) {
         break;
       }
@@ -483,10 +456,7 @@ void TableLayout::SetViewStates() const {
         << "There're not enough cells for layout. Did you forget to "
            "call AddRows()?";
 
-    // Construct a ViewState for this `child`.
-    const gfx::Size* span = child->GetProperty(kTableColAndRowSpanKey);
-    const size_t col_span = span ? static_cast<size_t>(span->width()) : 1;
-    const size_t row_span = span ? static_cast<size_t>(span->height()) : 1;
+    // Add a ViewState for this `child`.
     LayoutAlignment* const child_h_align =
         child->GetProperty(kTableHorizAlignKey);
     const LayoutAlignment h_align =
@@ -495,34 +465,10 @@ void TableLayout::SetViewStates() const {
         child->GetProperty(kTableVertAlignKey);
     const LayoutAlignment v_align =
         child_v_align ? *child_v_align : columns_[col].v_align();
-    auto view_state = std::make_unique<ViewState>(child, col, row, col_span,
-                                                  row_span, h_align, v_align);
-
-    // Add `view_state` to the relevant vectors.
-    ViewState* ptr;
-    {
-      auto it = std::ranges::lower_bound(view_states_by_row_span_,
-                                         view_state->row_span, std::less<>(),
-                                         &ViewState::row_span);
-      ptr = view_states_by_row_span_.insert(it, std::move(view_state))->get();
-    }
-    {
-      auto it =
-          std::ranges::lower_bound(view_states_by_col_span_, ptr->col_span,
-                                   std::less<>(), &ViewState::col_span);
-      view_states_by_col_span_.insert(it, ptr);
-    }
-    if (ptr->row_span > 1) {
-      DCHECK_LE(row + ptr->row_span, rows_.size())
-          << "row_span extends past trailing edge";
-      auto it = std::ranges::lower_bound(row_spans, ptr->start_col,
-                                         std::less<>(), &ViewState::start_col);
-      row_spans.insert(it, ptr);
-    }
+    view_states_.emplace_back(child, col, row, h_align, v_align);
 
     // Move past the end of this child, to prepare for the next loop iteration.
-    col += ptr->col_span;
-    DCHECK_LE(col, columns_.size()) << "col_span extends past trailing edge";
+    ++col;
   }
 }
 
@@ -537,7 +483,7 @@ gfx::Size TableLayout::SizeRowsAndColumns(const SizeBounds& bounds) const {
   // Calculate the preferred width of each of the columns. Some views'
   // preferred heights are derived from their width, as such we need to
   // calculate the size of the columns first.
-  CalculateSize(SizeCalculationType::kPreferred, view_states_by_col_span_);
+  CalculateSize(SizeCalculationType::kPreferred, view_states_);
   const gfx::Insets& insets = host_view()->GetInsets();
   pref.set_width(LayoutWidth() + insets.width());
 
@@ -550,49 +496,32 @@ gfx::Size TableLayout::SizeRowsAndColumns(const SizeBounds& bounds) const {
   // Reset the height of each row.
   ResetSizes(rows_);
 
-  for (auto& view_state : view_states_by_row_span_) {
-    if (view_state->v_align == LayoutAlignment::kBaseline) {
-      view_state->baseline = view_state->view->GetBaseline();
+  for (ViewState& view_state : view_states_) {
+    if (view_state.v_align == LayoutAlignment::kBaseline) {
+      view_state.baseline = view_state.view->GetBaseline();
     }
 
     // If the view is given a different width than its preferred width, requery
     // for the preferred height. This is necessary as the preferred height may
     // depend upon the width.
-    int actual_width =
-        TotalSize(view_state->start_col, view_state->col_span, columns_);
+    int actual_width = columns_[view_state.start_col].size();
     int x = 0;  // Not used in this stage.
-    CalculateLocationAndSize(view_state->width, view_state->h_align, &x,
+    CalculateLocationAndSize(view_state.width, view_state.h_align, &x,
                              &actual_width);
-    if (actual_width != view_state->width) {
-      view_state->height = view_state->view->GetHeightForWidth(actual_width);
+    if (actual_width != view_state.width) {
+      view_state.height = view_state.view->GetHeightForWidth(actual_width);
     }
-
-    view_state->remaining_height = view_state->height;
   }
 
   // Update the height/ascent/descent of each row from the views.
-  auto view_states_iterator = view_states_by_row_span_.begin();
-  for (; view_states_iterator != view_states_by_row_span_.end() &&
-         (*view_states_iterator)->row_span == 1;
-       ++view_states_iterator) {
-    auto& view_state = *view_states_iterator;
-    Row& row = rows_[view_state->start_row];
-    row.AdjustSize(view_state->remaining_height);
-    if (view_state->baseline.has_value() &&
-        *view_state->baseline <= view_state->height) {
-      row.AdjustSizeForBaseline(*view_state->baseline,
-                                view_state->height - *view_state->baseline);
+  for (const ViewState& view_state : view_states_) {
+    Row& row = rows_[view_state.start_row];
+    row.AdjustSize(view_state.height);
+    if (view_state.baseline.has_value() &&
+        *view_state.baseline <= view_state.height) {
+      row.AdjustSizeForBaseline(*view_state.baseline,
+                                view_state.height - *view_state.baseline);
     }
-    view_state->remaining_height = 0;
-  }
-
-  // Distribute the height of each view with a row_span > 1.
-  for (; view_states_iterator != view_states_by_row_span_.end();
-       ++view_states_iterator) {
-    auto& view_state = *view_states_iterator;
-    view_state->remaining_height -=
-        TotalSize(view_state->start_row, view_state->row_span, rows_);
-    DistributeRemainingHeight(*view_state);
   }
 
   // Update the location of each of the rows.
@@ -613,108 +542,9 @@ gfx::Size TableLayout::SizeRowsAndColumns(const SizeBounds& bounds) const {
   return pref;
 }
 
-void TableLayout::DistributeRemainingHeight(ViewState& view_state) const {
-  // Given the set S of rows in (view_state.start_row, view_state.row_span):
-  //   If any member of S is resizable,
-  //     space is distributed between the resizable members of S
-  //   Otherwise, space is distributed between all members of S
-  if (view_state.remaining_height <= 0) {
-    return;
-  }
-
-  // Determine the number of resizable rows the view touches.
-  const base::span<Row> rows_to_resize =
-      base::span(rows_).subspan(view_state.start_row, view_state.row_span);
-  const auto resizable_rows = static_cast<size_t>(
-      std::ranges::count_if(rows_to_resize, &Row::resizable));
-  size_t remaining_rows =
-      resizable_rows ? resizable_rows : rows_to_resize.size();
-  for (Row& row : rows_to_resize) {
-    if (!resizable_rows || row.resizable()) {
-      // We have to recompute the delta each pass through the loop, rather than
-      // computing it up front. Although this math appears equivalent to giving
-      // each view an equal share of the initial remaining height, if we did do
-      // that, we'd end up with a rounding error. Recomputing the delta like
-      // this avoids accumulating that rounding error. For example, if we have
-      // n=4 rows and h=22 height to distribute:
-      //   delta = ClampRound(22 / 4) = 6 -> h = 16, d = 3
-      //   delta = ClampRound(16 / 3) = 5 -> h = 11, d = 2
-      //   delta = ClampRound(11 / 2) = 6 -> h = 5, d = 1
-      //   delta = ClampRound(5 / 1) = 5 -> h = 0, d = 0
-      // which is an optimal distribution; if we instead computed the delta
-      // upfront as ClampRound(22 / 4) = 5, we'd end up with d = 2 at the end,
-      // and have to either leave a rounding error or stick that leftover into
-      // the last row.
-      const int delta = base::ClampRound(
-          static_cast<float>(view_state.remaining_height) / remaining_rows);
-      row.set_size(row.size() + delta);
-      view_state.remaining_height -= delta;
-      --remaining_rows;
-    }
-  }
-}
-
 void TableLayout::UnifyLinkedColumnSizes() const {
   for (auto& column : columns_) {
     column.UnifyLinkedColumnSizes(linked_column_size_limit_);
-  }
-}
-
-void TableLayout::DistributeRemainingWidth(ViewState& view_state) const {
-  // This is nearly the same as DistributeRemainingHeight(), but not identical.
-  // Rows have two states: resizable, or not. Columns have three: resizable,
-  // kUsePreferred, or not resizable. This results in slightly different
-  // handling for distributing unaccounted size.
-  int width = view_state.remaining_width;
-  if (width <= 0) {
-    return;
-  }
-
-  // Determine which columns are resizable, and which have a size type of
-  // kUsePreferred.
-  size_t resizable_columns = 0;
-  size_t pref_size_columns = 0;
-  size_t start_col = view_state.start_col;
-  size_t max_col = view_state.start_col + view_state.col_span;
-  float total_resize = 0;
-  for (size_t i = start_col; i < max_col; ++i) {
-    if (columns_[i].resizable()) {
-      total_resize += columns_[i].resize();
-      ++resizable_columns;
-    } else if (columns_[i].size_type() == ColumnSize::kUsePreferred) {
-      ++pref_size_columns;
-    }
-  }
-
-  if (resizable_columns > 0) {
-    // There are resizable columns, give them the remaining width. The extra
-    // width is distributed using the resize values of each column.
-    int remaining_width = width;
-    for (size_t i = start_col, resize_i = 0; i < max_col; ++i) {
-      if (columns_[i].resizable()) {
-        ++resize_i;
-        const int column_delta =
-            (resize_i == resizable_columns)
-                ? remaining_width
-                : base::ClampFloor(width * columns_[i].resize() / total_resize);
-        remaining_width -= column_delta;
-        columns_[i].set_size(columns_[i].size() + column_delta);
-      }
-    }
-  } else if (pref_size_columns > 0) {
-    // None of the columns are resizable, distribute the width among those
-    // that use the preferred size.
-    int column_delta = width / static_cast<int>(pref_size_columns);
-    for (size_t i = start_col; i < max_col; ++i) {
-      if (columns_[i].size_type() == ColumnSize::kUsePreferred) {
-        width -= column_delta;
-        // If there is slop, we're on the last row; give it all the slop.
-        if (width < column_delta) {
-          column_delta += width;
-        }
-        columns_[i].set_size(columns_[i].size() + column_delta);
-      }
-    }
   }
 }
 
@@ -724,63 +554,39 @@ int TableLayout::LayoutWidth() const {
       [](int size, const auto& elem) { return size + elem.size(); });
 }
 
-void TableLayout::CalculateSize(
-    SizeCalculationType type,
-    const std::vector<raw_ptr<ViewState, VectorExperimental>>& view_states)
-    const {
-  // Reset the size and remaining sizes.
-  for (views::TableLayout::ViewState* view_state : view_states) {
+void TableLayout::CalculateSize(SizeCalculationType type,
+                                std::vector<ViewState>& view_states) const {
+  // Reset the sizes.
+  for (ViewState& view_state : view_states) {
     gfx::Size size;
-    if (type == SizeCalculationType::kMinimum && CanUseMinimum(*view_state)) {
+    if (type == SizeCalculationType::kMinimum && CanUseMinimum(view_state)) {
       // If the min size is bigger than the preferred, use the preferred.
       // This relies on MINIMUM being calculated immediately after PREFERRED,
       // which the rest of this code relies on as well.
-      size = view_state->view->GetMinimumSize();
-      if (size.width() > view_state->width) {
-        size.set_width(view_state->width);
+      size = view_state.view->GetMinimumSize();
+      if (size.width() > view_state.width) {
+        size.set_width(view_state.width);
       }
-      if (size.height() > view_state->height) {
-        size.set_height(view_state->height);
+      if (size.height() > view_state.height) {
+        size.set_height(view_state.height);
       }
     } else {
-      size = view_state->view->GetPreferredSize({/* Unbounded */});
-      view_state->pref_size = size;
+      size = view_state.view->GetPreferredSize({/* Unbounded */});
+      view_state.pref_size = size;
     }
-    view_state->remaining_width = view_state->width = size.width();
-    view_state->remaining_height = view_state->height = size.height();
+    view_state.width = size.width();
+    view_state.height = size.height();
   }
 
   ResetSizes(columns_);
 
-  // Distribute the size of each view with a col span == 1.
-  auto view_state_iterator = view_states.begin();
-  for (; view_state_iterator != view_states.end() &&
-         (*view_state_iterator)->col_span == 1;
-       ++view_state_iterator) {
-    ViewState* view_state = *view_state_iterator;
-    Column& column = columns_[view_state->start_col];
-    column.AdjustSize(view_state->width);
-    view_state->remaining_width -= column.size();
+  // Distribute the size of each view.
+  for (const ViewState& view_state : view_states) {
+    columns_[view_state.start_col].AdjustSize(view_state.width);
   }
 
   // Make sure all linked columns have the same size.
   UnifyLinkedColumnSizes();
-
-  // Distribute the size of each view with a column span > 1.
-  for (; view_state_iterator != view_states.end(); ++view_state_iterator) {
-    ViewState* view_state = *view_state_iterator;
-
-    // Update the remaining_width from columns this view_state touches.
-    view_state->remaining_width -=
-        TotalSize(view_state->start_col, view_state->col_span, columns_);
-
-    // Distribute the remaining width.
-    DistributeRemainingWidth(*view_state);
-
-    // Update the size of linked columns.
-    // This may need to be combined with previous step.
-    UnifyLinkedColumnSizes();
-  }
 }
 
 void TableLayout::Resize(int delta) const {
@@ -821,15 +627,8 @@ void TableLayout::ResizeUsingMin(int total_delta) const {
   // Recalculate the sizes using the min.  We don't want to touch the proposed
   // widths and heights, so copy the ViewStates to a temporary location so
   // modifications to them aren't reflected in the members.
-  const size_t num_states = view_states_by_col_span_.size();
-  std::vector<ViewState> view_states(num_states);
-  std::vector<raw_ptr<ViewState, VectorExperimental>> view_state_ptrs(
-      num_states);
-  for (size_t i = 0; i < num_states; ++i) {
-    view_states[i] = *view_states_by_col_span_[i];
-    view_state_ptrs[i] = &view_states[i];
-  }
-  CalculateSize(SizeCalculationType::kMinimum, view_state_ptrs);
+  std::vector<ViewState> view_states = view_states_;
+  CalculateSize(SizeCalculationType::kMinimum, view_states);
 
   // Build up the set of columns that can be shrunk in |resize_data|, this
   // iteration also resets the size of the column back to the preferred size.
@@ -891,13 +690,8 @@ void TableLayout::ResizeUsingMin(int total_delta) const {
 }
 
 bool TableLayout::CanUseMinimum(const ViewState& view_state) const {
-  const auto begin =
-      columns_.cbegin() + static_cast<ptrdiff_t>(view_state.start_col);
-  return std::any_of(begin, begin + static_cast<ptrdiff_t>(view_state.col_span),
-                     [](const auto& col) {
-                       return col.resizable() &&
-                              col.size_type() != ColumnSize::kFixed;
-                     });
+  const Column& column = columns_[view_state.start_col];
+  return column.resizable() && column.size_type() != ColumnSize::kFixed;
 }
 
 }  // namespace views

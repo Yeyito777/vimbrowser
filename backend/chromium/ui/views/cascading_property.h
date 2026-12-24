@@ -68,9 +68,6 @@ VIEWS_EXPORT void SetCascadingRadioGroupView(
     View* view,
     const ui::ClassProperty<CascadingProperty<View*>*>* property_key);
 
-VIEWS_EXPORT extern const ui::ClassProperty<CascadingProperty<SkColor>*>* const
-    kCascadingBackgroundColor;
-
 VIEWS_EXPORT extern const ui::ClassProperty<CascadingProperty<View*>*>* const
     kCascadingRadioGroupView;
 
@@ -82,8 +79,6 @@ VIEWS_EXPORT View* GetCascadingRadioGroupView(View* view);
 
 }  // namespace views
 
-DECLARE_EXPORTED_UI_CLASS_PROPERTY_TYPE(VIEWS_EXPORT,
-                                        views::CascadingProperty<SkColor>*)
 DECLARE_EXPORTED_UI_CLASS_PROPERTY_TYPE(VIEWS_EXPORT,
                                         views::CascadingProperty<views::View*>*)
 

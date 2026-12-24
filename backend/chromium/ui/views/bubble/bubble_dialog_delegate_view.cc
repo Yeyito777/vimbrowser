@@ -696,16 +696,6 @@ gfx::Rect BubbleDialogDelegate::GetAnchorRect() const {
   }
 #endif
 
-  // Remove additional whitespace padding that was added to the view
-  // so that anchor_rect centers on the anchor and not skewed by the whitespace
-  BubbleFrameView* frame_view = GetBubbleFrameView();
-  if (anchor_view && frame_view && frame_view->GetDisplayVisibleArrow()) {
-    gfx::Insets* padding = anchor_view->GetProperty(kInternalPaddingKey);
-    if (padding != nullptr) {
-      anchor_rect_->Inset(*padding);
-    }
-  }
-
   return anchor_rect_.value();
 }
 
@@ -846,10 +836,7 @@ void BubbleDialogDelegate::SetAnchorView(View* anchor_view) {
       anchor_widget_ = nullptr;
     }
     if (anchor_view) {
-      anchor_widget_ = anchor_view->GetProperty(kWidgetForAnchoringKey);
-      if (!anchor_widget_) {
-        anchor_widget_ = anchor_view->GetWidget();
-      }
+      anchor_widget_ = anchor_view->GetWidget();
       if (anchor_widget_) {
         const bool visible = GetWidget() && GetWidget()->IsVisible();
         UpdateHighlightedButton(visible);

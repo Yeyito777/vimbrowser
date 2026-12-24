@@ -37,8 +37,6 @@
 
 namespace views {
 
-DEFINE_UI_CLASS_PROPERTY_KEY(bool, kStyledLabelCustomViewKey, false)
-
 StyledLabel::RangeStyleInfo::RangeStyleInfo() = default;
 StyledLabel::RangeStyleInfo::RangeStyleInfo(const RangeStyleInfo&) = default;
 StyledLabel::RangeStyleInfo& StyledLabel::RangeStyleInfo::operator=(
@@ -349,101 +347,63 @@ void StyledLabel::CalculateLayout(int width) const {
 
       const size_t position = text_.size() - remaining_string.size();
       std::vector<std::u16string> substrings;
-      // If the current range is not a custom_view, then we use
-      // ElideRectangleText() to determine the line wrapping. Note: if it is a
-      // custom_view, then the |position| should equal range.start() because the
-      // custom_view is treated as one unit.
-      if (position != range.start() ||
-          (current_range != style_ranges_.end() &&
-           !current_range->style_info.custom_view)) {
-        const gfx::Rect chunk_bounds(line_size.width(), 0,
-                                     content_width - line_size.width(),
-                                     line_height);
-        // If the start of the remaining text is inside a styled range, the font
-        // style may differ from the base font. The font specified by the range
-        // should be used when eliding text.
-        gfx::FontList text_font_list =
-            GetFontList((position >= range.start()) ? current_range->style_info
-                                                    : RangeStyleInfo());
-        int elide_result = gfx::ElideRectangleText(
-            remaining_string, text_font_list, chunk_bounds.width(),
-            chunk_bounds.height(), gfx::WRAP_LONG_WORDS, &substrings);
+      const gfx::Rect chunk_bounds(
+          line_size.width(), 0, content_width - line_size.width(), line_height);
+      // If the start of the remaining text is inside a styled range, the font
+      // style may differ from the base font. The font specified by the range
+      // should be used when eliding text.
+      gfx::FontList text_font_list =
+          GetFontList((position >= range.start()) ? current_range->style_info
+                                                  : RangeStyleInfo());
+      int elide_result = gfx::ElideRectangleText(
+          remaining_string, text_font_list, chunk_bounds.width(),
+          chunk_bounds.height(), gfx::WRAP_LONG_WORDS, &substrings);
 
-        if (substrings.empty()) {
-          // There is no room for anything. Since wrapping is enabled, this
-          // should only occur if there is insufficient vertical space
-          // remaining. ElideRectangleText() always adds a single character,
-          // even if there is no room horizontally.
-          DCHECK_NE(0, elide_result & gfx::INSUFFICIENT_SPACE_VERTICAL);
-          // There's no way to continue processing; clear |remaining_string| so
-          // the outer loop will terminate after this iteration completes.
-          remaining_string.clear();
+      if (substrings.empty()) {
+        // There is no room for anything. Since wrapping is enabled, this
+        // should only occur if there is insufficient vertical space
+        // remaining. ElideRectangleText() always adds a single character,
+        // even if there is no room horizontally.
+        DCHECK_NE(0, elide_result & gfx::INSUFFICIENT_SPACE_VERTICAL);
+        // There's no way to continue processing; clear |remaining_string| so
+        // the outer loop will terminate after this iteration completes.
+        remaining_string.clear();
+        break;
+      }
+
+      // Views are aligned to integer coordinates, but typesetting is not.
+      // This means that it's possible for an ElideRectangleText on a prior
+      // iteration to fit a word on the current line, which does not fit after
+      // that word is wrapped in a View for its chunk at the end of the line.
+      // In most cases, this will just wrap more words on to the next line.
+      // However, if the remaining chunk width is insufficient for the very
+      // _first_ word, that word will be incorrectly split. In this case,
+      // start a new line instead.
+      bool truncated_chunk =
+          line_size.width() != 0 &&
+          (elide_result & gfx::INSUFFICIENT_SPACE_FOR_FIRST_WORD) != 0;
+      if (substrings[0].empty() || truncated_chunk) {
+        // The entire line is \n, or nothing else fits on this line.  Wrap,
+        // unless this is the first line, in which case we strip leading
+        // whitespace and try again.
+        if ((line_size.width() != 0) ||
+            (layout_views_->views_per_line.size() > 1)) {
           break;
         }
-
-        // Views are aligned to integer coordinates, but typesetting is not.
-        // This means that it's possible for an ElideRectangleText on a prior
-        // iteration to fit a word on the current line, which does not fit after
-        // that word is wrapped in a View for its chunk at the end of the line.
-        // In most cases, this will just wrap more words on to the next line.
-        // However, if the remaining chunk width is insufficient for the very
-        // _first_ word, that word will be incorrectly split. In this case,
-        // start a new line instead.
-        bool truncated_chunk =
-            line_size.width() != 0 &&
-            (elide_result & gfx::INSUFFICIENT_SPACE_FOR_FIRST_WORD) != 0;
-        if (substrings[0].empty() || truncated_chunk) {
-          // The entire line is \n, or nothing else fits on this line.  Wrap,
-          // unless this is the first line, in which case we strip leading
-          // whitespace and try again.
-          if ((line_size.width() != 0) ||
-              (layout_views_->views_per_line.size() > 1)) {
-            break;
-          }
-          can_trim_leading_whitespace = true;
-          continue;
-        }
+        can_trim_leading_whitespace = true;
+        continue;
       }
 
       std::u16string chunk;
-      View* custom_view = nullptr;
       std::unique_ptr<Label> label;
       if (position >= range.start()) {
         const RangeStyleInfo& style_info = current_range->style_info;
-
-        if (style_info.custom_view) {
-          custom_view = style_info.custom_view;
-          // Custom views must be marked as such.
-          DCHECK(custom_view->GetProperty(kStyledLabelCustomViewKey));
-          // Do not allow wrap in custom view.
-          DCHECK_EQ(position, range.start());
-          chunk = remaining_string.substr(0, range.end() - position);
-        } else {
-          chunk = substrings[0];
-        }
-
-        if (custom_view && position == range.start() &&
-            line_size.width() != 0) {
-          SizeBounds chunk_size(content_width - line_size.width(), {});
-          int custom_view_width =
-              custom_view->GetPreferredSize(chunk_size).width();
-          if (line_size.width() + custom_view_width > content_width) {
-            // If the chunk should not be wrapped, try to fit it entirely on the
-            // next line.
-            break;
-          }
-        }
-
+        chunk = substrings[0];
         if (chunk.size() > range.end() - position) {
           chunk = chunk.substr(0, range.end() - position);
         }
 
-        if (!custom_view) {
-          label =
-              CreateLabel(chunk, style_info, range, &previous_link_fragment);
-        } else {
-          previous_link_fragment = nullptr;
-        }
+        label = CreateLabel(chunk, style_info, range, &previous_link_fragment);
 
         if (position + chunk.size() >= range.end()) {
           ++current_range;
@@ -461,18 +421,15 @@ void StyledLabel::CalculateLayout(int width) const {
             CreateLabel(chunk, default_style, range, &previous_link_fragment);
       }
 
-      View* child_view = custom_view ? custom_view : label.get();
-      const gfx::Size child_size = child_view->GetPreferredSize(
+      const gfx::Size child_size = label->GetPreferredSize(
           SizeBounds(content_width - line_size.width(), {}));
-      // A custom view could be wider than the available width.
+      // A label can be wider than the available width.
       line_size.SetSize(
           std::min(line_size.width() + child_size.width(), content_width),
           std::max(line_size.height(), child_size.height()));
 
-      views.push_back(child_view);
-      if (label) {
-        layout_views_->owned_views.push_back(std::move(label));
-      }
+      views.push_back(label.get());
+      layout_views_->owned_views.push_back(std::move(label));
 
       remaining_string = remaining_string.substr(chunk.size());
 
@@ -481,8 +438,7 @@ void StyledLabel::CalculateLayout(int width) const {
       // after |susbtring[0]| spilling into next line. If whole |substring[0]|
       // was added to the current line (this may not be the case if part of the
       // substring has different style), proceed to the next line.
-      if (!custom_view && substrings.size() > 1 &&
-          chunk.size() == substrings[0].size()) {
+      if (substrings.size() > 1 && chunk.size() == substrings[0].size()) {
         break;
       }
     }
@@ -562,12 +518,7 @@ std::unique_ptr<Label> StyledLabel::CreateLabel(
 void StyledLabel::RemoveOrDeleteAllChildViews() {
   pending_delete_views_.clear();
   while (children().size() > 0) {
-    std::unique_ptr<View> view = RemoveChildViewT(children()[0]);
-    if (view->GetProperty(kStyledLabelCustomViewKey)) {
-      custom_views_.push_back(std::move(view));
-    } else {
-      pending_delete_views_.push_back(std::move(view));
-    }
+    pending_delete_views_.push_back(RemoveChildViewT(children()[0]));
   }
 }
 
@@ -578,8 +529,6 @@ void StyledLabel::RecreateChildViews() {
 
   // If the layout has been recalculated, add and position all views.
   if (layout_views_) {
-    // Delete all non-custom views on removal; custom views are temporarily
-    // moved to |custom_views_|.
     RemoveOrDeleteAllChildViews();
 
     DCHECK_EQ(layout_size_info_.line_sizes.size(),
@@ -599,20 +548,11 @@ void StyledLabel::RecreateChildViews() {
         view->SetBoundsRect({{x, line_y + y}, size});
         x += size.width();
 
-        // Transfer ownership for any views in layout_views_->owned_views or
-        // custom_views_.  The actual pointer is the same in both arms below.
-        if (view->GetProperty(kStyledLabelCustomViewKey)) {
-          auto custom_view = std::ranges::find(custom_views_, view,
-                                               &std::unique_ptr<View>::get);
-          DCHECK(custom_view != custom_views_.end());
-          AddChildView(std::move(*custom_view));
-          custom_views_.erase(custom_view);
-        } else {
-          DCHECK(next_owned_view != layout_views_->owned_views.end());
-          DCHECK(view == next_owned_view->get());
-          AddChildView(std::move(*next_owned_view));
-          ++next_owned_view;
-        }
+        // Transfer ownership of the view in layout_views_->owned_views.
+        DCHECK(next_owned_view != layout_views_->owned_views.end());
+        DCHECK(view == next_owned_view->get());
+        AddChildView(std::move(*next_owned_view));
+        ++next_owned_view;
       }
       line_y += line_size.height();
     }

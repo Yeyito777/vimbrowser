@@ -65,19 +65,7 @@ void PulsingPathInkDropMask::OnPaintLayer(const ui::PaintContext& context) {
 
   ui::PaintRecorder recorder(context, layer()->size());
 
-  gfx::RectF bounds(layer()->bounds());
-
-  const gfx::Insets* const internal_padding =
-      layer_container_->GetProperty(views::kInternalPaddingKey);
-  if (internal_padding) {
-    gfx::Insets insets(*internal_padding);
-    if (layer_container_->GetFlipCanvasOnPaintForRTLUI() &&
-        base::i18n::IsRTL()) {
-      insets.set_left(internal_padding->right());
-      insets.set_right(internal_padding->left());
-    }
-    bounds.Inset(gfx::InsetsF(insets));
-  }
+  const gfx::RectF bounds(layer()->bounds());
   const float current_throb_value =
       throb_animation_.CurrentValueBetween(0.0f, throb_inset_);
   const float outset =

@@ -44,7 +44,6 @@ enum class PlatformWindowShadowType {
   kDrop,
 };
 
-
 #if BUILDFLAG(IS_LINUX)
 class X11ExtensionDelegate;
 #endif

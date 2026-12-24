@@ -1628,7 +1628,6 @@ bool Widget::OnNativeWidgetActivationChanged(bool active) {
   if (active) {
     internal::AnyWidgetObserverSingleton::GetInstance()->OnAnyWidgetActivated(
         this);
-
   }
 
   const bool was_paint_as_active = ShouldPaintAsActive();

@@ -927,8 +927,7 @@ DispatchDetails WindowEventDispatcher::PreDispatchKeyEvent(
     ui::KeyEvent* event) {
   if (skip_ime_ || !host_->has_input_method() ||
       (event->flags() & ui::EF_IS_SYNTHESIZED) ||
-      !host_->ShouldSendKeyEventToIme() ||
-      target->GetProperty(aura::client::kSkipImeProcessing)) {
+      !host_->ShouldSendKeyEventToIme()) {
     return DispatchDetails();
   }
 
