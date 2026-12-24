@@ -745,11 +745,6 @@ if (v8_builtins_profiling_log_file == "default") {
   }
 }
 
-if (v8_enable_webassembly && !v8_target_is_simulator &&
-    v8_current_cpu == "x64") {
-  v8_enable_wasm_simd256_revec = true
-}
-
 if (v8_enable_webassembly && v8_current_cpu == "arm64") {
   v8_enable_wasm_deinterleaved_mem_ops = true
 }
@@ -1494,9 +1489,6 @@ config("features") {
   }
   if (v8_value_deserializer_hard_fail) {
     defines += [ "V8_VALUE_DESERIALIZER_HARD_FAIL" ]
-  }
-  if (v8_enable_wasm_simd256_revec) {
-    defines += [ "V8_ENABLE_WASM_SIMD256_REVEC" ]
   }
   if (v8_enable_maglev_graph_printer) {
     defines += [ "V8_ENABLE_MAGLEV_GRAPH_PRINTER" ]
@@ -4882,13 +4874,6 @@ v8_header_set("v8_internal_headers") {
     }
   }
 
-  if (v8_enable_wasm_simd256_revec) {
-    sources += [
-      "src/compiler/turboshaft/wasm-revec-phase.h",
-      "src/compiler/turboshaft/wasm-revec-reducer.h",
-    ]
-  }
-
   if (v8_enable_i18n_support) {
     sources += [
       "src/objects/intl-objects.h",
@@ -5589,13 +5574,6 @@ if (v8_enable_webassembly) {
     "src/compiler/wasm-typer.cc",
     "src/wasm/turboshaft-graph-interface.cc",
     "src/wasm/wrappers.cc",
-  ]
-}
-
-if (v8_enable_wasm_simd256_revec) {
-  v8_compiler_sources += [
-    "src/compiler/turboshaft/wasm-revec-phase.cc",
-    "src/compiler/turboshaft/wasm-revec-reducer.cc",
   ]
 }
 

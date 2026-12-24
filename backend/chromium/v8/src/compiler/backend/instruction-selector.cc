@@ -993,11 +993,6 @@ bool InstructionSelector::IsProtectedLoad(turboshaft::OpIndex node) const {
   if (Get(node).opcode == turboshaft::Opcode::kSimd128LoadTransform) {
     return true;
   }
-#if V8_ENABLE_WASM_SIMD256_REVEC
-  if (Get(node).opcode == turboshaft::Opcode::kSimd256LoadTransform) {
-    return true;
-  }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 #endif  // V8_ENABLE_WEBASSEMBLY
 
   if (!IsLoadOrLoadImmutable(node)) return false;
@@ -1326,12 +1321,6 @@ bool InstructionSelector::IsSourcePositionUsed(OpIndex node) {
             operation.TryCast<Simd128LoadTransformOp>()) {
       return lt->load_kind.with_trap_handler;
     }
-#if V8_ENABLE_WASM_SIMD256_REVEC
-    if (const Simd256LoadTransformOp* lt =
-            operation.TryCast<Simd256LoadTransformOp>()) {
-      return lt->load_kind.with_trap_handler;
-    }
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
     if (const Simd128LaneMemoryOp* lm =
             operation.TryCast<Simd128LaneMemoryOp>()) {
       return lm->kind.with_trap_handler;
@@ -3790,95 +3779,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
     }
 
     // SIMD256
-#if V8_ENABLE_WASM_SIMD256_REVEC
-    case Opcode::kSimd256Constant: {
-      const Simd256ConstantOp& constant = op.Cast<Simd256ConstantOp>();
-      MarkAsSimd256(node);
-      if (constant.IsZero()) return VisitS256Zero(node);
-      return VisitS256Const(node);
-    }
-    case Opcode::kSimd256Extract128Lane: {
-      MarkAsSimd128(node);
-      return VisitExtractF128(node);
-    }
-    case Opcode::kSimd256LoadTransform: {
-      MarkAsSimd256(node);
-      return VisitSimd256LoadTransform(node);
-    }
-    case Opcode::kSimd256Unary: {
-      const Simd256UnaryOp& unary = op.Cast<Simd256UnaryOp>();
-      MarkAsSimd256(node);
-      switch (unary.kind) {
-#define VISIT_SIMD_256_UNARY(kind)    \
-  case Simd256UnaryOp::Kind::k##kind: \
-    return Visit##kind(node);
-        FOREACH_SIMD_256_UNARY_OPCODE(VISIT_SIMD_256_UNARY)
-#undef VISIT_SIMD_256_UNARY
-      }
-    }
-    case Opcode::kSimd256Binop: {
-      const Simd256BinopOp& binop = op.Cast<Simd256BinopOp>();
-      MarkAsSimd256(node);
-      switch (binop.kind) {
-#define VISIT_SIMD_BINOP(kind)        \
-  case Simd256BinopOp::Kind::k##kind: \
-    return Visit##kind(node);
-        FOREACH_SIMD_256_BINARY_OPCODE(VISIT_SIMD_BINOP)
-#undef VISIT_SIMD_BINOP
-      }
-    }
-    case Opcode::kSimd256Shift: {
-      const Simd256ShiftOp& shift = op.Cast<Simd256ShiftOp>();
-      MarkAsSimd256(node);
-      switch (shift.kind) {
-#define VISIT_SIMD_SHIFT(kind)        \
-  case Simd256ShiftOp::Kind::k##kind: \
-    return Visit##kind(node);
-        FOREACH_SIMD_256_SHIFT_OPCODE(VISIT_SIMD_SHIFT)
-#undef VISIT_SIMD_SHIFT
-      }
-    }
-    case Opcode::kSimd256Ternary: {
-      const Simd256TernaryOp& ternary = op.Cast<Simd256TernaryOp>();
-      MarkAsSimd256(node);
-      switch (ternary.kind) {
-#define VISIT_SIMD_256_TERNARY(kind)    \
-  case Simd256TernaryOp::Kind::k##kind: \
-    return Visit##kind(node);
-        FOREACH_SIMD_256_TERNARY_OPCODE(VISIT_SIMD_256_TERNARY)
-#undef VISIT_SIMD_256_UNARY
-      }
-    }
-    case Opcode::kSimd256Splat: {
-      const Simd256SplatOp& splat = op.Cast<Simd256SplatOp>();
-      MarkAsSimd256(node);
-      switch (splat.kind) {
-#define VISIT_SIMD_SPLAT(kind)        \
-  case Simd256SplatOp::Kind::k##kind: \
-    return Visit##kind##Splat(node);
-        FOREACH_SIMD_256_SPLAT_OPCODE(VISIT_SIMD_SPLAT)
-#undef VISIT_SIMD_SPLAT
-      }
-    }
-#ifdef V8_TARGET_ARCH_X64
-    case Opcode::kSimd256Shufd: {
-      MarkAsSimd256(node);
-      return VisitSimd256Shufd(node);
-    }
-    case Opcode::kSimd256Shufps: {
-      MarkAsSimd256(node);
-      return VisitSimd256Shufps(node);
-    }
-    case Opcode::kSimd256Unpack: {
-      MarkAsSimd256(node);
-      return VisitSimd256Unpack(node);
-    }
-    case Opcode::kSimdPack128To256: {
-      MarkAsSimd256(node);
-      return VisitSimdPack128To256(node);
-    }
-#endif  // V8_TARGET_ARCH_X64
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
 
     case Opcode::kLoadStackPointer:
       return VisitLoadStackPointer(node);

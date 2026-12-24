@@ -2125,14 +2125,6 @@ DEFINE_BOOL(trace_wasm_gdb_remote, false, "trace Webassembly GDB-remote server")
 DEFINE_DEBUG_BOOL(trace_wasm_instances, false,
                   "trace creation and collection of wasm instances")
 
-// Flags for WASM SIMD256 revectorize
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-DEFINE_EXPERIMENTAL_FEATURE(
-    experimental_wasm_revectorize,
-    "enable 128 to 256 bit revectorization for Webassembly SIMD")
-DEFINE_BOOL(trace_wasm_revectorize, false, "trace wasm revectorize")
-#endif  // V8_ENABLE_WASM_SIMD256_REVEC
-
 #if V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_RISCV64 || \
     V8_TARGET_ARCH_LOONG64
 DEFINE_BOOL(wasm_memory64_trap_handling, true,

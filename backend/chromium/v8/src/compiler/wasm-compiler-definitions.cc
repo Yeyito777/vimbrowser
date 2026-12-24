@@ -43,9 +43,6 @@ base::Vector<const char> GetDebugName(Zone* zone,
                                       const wasm::WireBytesStorage* wire_bytes,
                                       int index) {
   if (v8_flags.trace_turbo_graph || v8_flags.print_wasm_code
-#ifdef V8_ENABLE_WASM_SIMD256_REVEC
-      || v8_flags.trace_wasm_revectorize
-#endif
   ) {
     if (auto bytes = wire_bytes->GetModuleBytes()) {
       wasm::WireBytesRef name =
