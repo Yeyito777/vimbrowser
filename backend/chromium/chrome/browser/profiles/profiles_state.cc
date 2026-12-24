@@ -18,7 +18,6 @@
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_selections.h"
-#include "chrome/browser/ui/profiles/profile_picker.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_switches.h"
@@ -54,9 +53,10 @@ void RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kForceBrowserSignin, false);
   registry->RegisterBooleanPref(prefs::kBrowserShowProfilePickerOnStartup,
                                 true);
+  // Written by the ProfilePickerOnStartupAvailability policy: 0 enabled,
+  // 1 disabled, 2 forced.
   registry->RegisterIntegerPref(
-      prefs::kBrowserProfilePickerAvailabilityOnStartup,
-      static_cast<int>(ProfilePicker::AvailabilityOnStartup::kEnabled));
+      prefs::kBrowserProfilePickerAvailabilityOnStartup, 0);
   registry->RegisterBooleanPref(prefs::kBrowserProfilePickerShown, false);
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   registry->RegisterBooleanPref(

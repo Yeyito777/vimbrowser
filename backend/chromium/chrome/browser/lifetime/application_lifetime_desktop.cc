@@ -30,7 +30,6 @@
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 
-#include "chrome/browser/ui/profiles/profile_picker.h"
 
 namespace chrome {
 

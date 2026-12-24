@@ -715,10 +715,6 @@ static_library("ui") {
   }
 
   if (is_win || is_mac || is_linux) {
-    sources += [
-      "views/profiles/profile_picker_view_stubs.cc",
-    ]
-
     deps += [
       "//chrome/app:generated_resources",
       "//chrome/browser/default_browser",
