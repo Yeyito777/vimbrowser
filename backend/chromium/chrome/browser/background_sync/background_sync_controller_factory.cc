@@ -4,14 +4,9 @@
 
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 
-#include <map>
 #include <memory>
-#include <string>
 
-#include "base/metrics/field_trial_params.h"
 #include "base/no_destructor.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/string_util.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
@@ -20,7 +15,6 @@
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "content/public/browser/background_sync_controller.h"
-#include "content/public/browser/background_sync_parameters.h"
 #include "content/public/browser/browser_thread.h"
 
 namespace {
@@ -55,38 +49,6 @@ class EventKeepAlive final
 class ChromeBackgroundSyncController final
     : public content::BackgroundSyncController {
  public:
-  void GetParameterOverrides(
-      content::BackgroundSyncParameters* parameters) override {
-    std::map<std::string, std::string> values;
-    if (!base::GetFieldTrialParams("BackgroundSync", &values)) {
-      return;
-    }
-
-    if (base::EqualsCaseInsensitiveASCII(values["disabled"], "true")) {
-      parameters->disable = true;
-    }
-    auto read_int = [&](const char* key, int& target) {
-      int value;
-      if (base::StringToInt(values[key], &value)) {
-        target = value;
-      }
-    };
-    auto read_seconds = [&](const char* key, base::TimeDelta& target) {
-      int value;
-      if (base::StringToInt(values[key], &value)) {
-        target = base::Seconds(value);
-      }
-    };
-    read_int("max_sync_attempts", parameters->max_sync_attempts);
-    read_int("max_sync_attempts_with_notification_permission",
-             parameters->max_sync_attempts_with_notification_permission);
-    read_int("retry_delay_factor", parameters->retry_delay_factor);
-    read_seconds("initial_retry_delay_sec", parameters->initial_retry_delay);
-    read_seconds("min_recovery_time_sec", parameters->min_sync_recovery_time);
-    read_seconds("max_sync_event_duration_sec",
-                 parameters->max_sync_event_duration);
-  }
-
   std::unique_ptr<BackgroundSyncEventKeepAlive>
   CreateBackgroundSyncEventKeepAlive(
       content::BrowserContext& context) override {

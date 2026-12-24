@@ -12,7 +12,6 @@
 namespace content {
 
 class BrowserContext;
-struct BackgroundSyncParameters;
 
 // An interface that the Background Sync API uses to access services from the
 // embedder. Must only be used on the UI thread.
@@ -27,8 +26,6 @@ class CONTENT_EXPORT BackgroundSyncController {
   };
 
   virtual ~BackgroundSyncController() {}
-
-  virtual void GetParameterOverrides(BackgroundSyncParameters* parameters) = 0;
 
   // Controllers do not retain profile state. The context identifies the
   // profile to keep alive while the one-shot event is in flight.

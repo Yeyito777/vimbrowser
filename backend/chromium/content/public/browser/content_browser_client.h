@@ -789,8 +789,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // string "e", "r", or "w" for EXCLUDE, EXCLUDE_READS, or EXCLUDE_WRITES.
   //
   // Example:
-  // "1812:e, 00001800-0000-1000-8000-00805f9b34fb:w, ignored:1, alsoignored."
-  virtual std::string GetWebBluetoothBlocklist();
 
   // Returns whether cookies should be allowed for requests to `url`, fetched
   // from contexts whose storage is keyed on `storage_key`.
@@ -1894,18 +1892,10 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsTransientActivationRequiredForShowFileOrDirectoryPicker(
       WebContents* web_contents);
 
-  // Checks if the file picker from the file system access web API should be
-  // blocked.
-  virtual bool IsFileSystemAccessApiFilePickerAllowed(
-      WebContents* web_contents);
-
   // Checks if `origin` should always receive a first-party StorageKey
   // in RenderFrameHostImpl. Currently in Chrome, this is true for all
   // extension origins.
   virtual bool ShouldUseFirstPartyStorageKey(const url::Origin& origin);
-
-  // Checks if the BeforeUnload Dialog event should be skipped.
-  virtual bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh);
 
   // Checks if the given BrowserContext allows to store the page loaded with
   // "Cache-control: no-store" header in BFCache.

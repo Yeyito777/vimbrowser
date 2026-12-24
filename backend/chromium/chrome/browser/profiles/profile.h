@@ -185,10 +185,6 @@ class Profile : public content::BrowserContext {
   // operations should be performed.
   virtual scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() = 0;
 
-  // Returns the username associated with this profile, if any. In non-test
-  // implementations, this is usually the Google-services email address.
-  virtual std::string GetProfileUserName() const = 0;
-
   // Return an OffTheRecord version of this profile with the given
   // |otr_profile_id|. The returned pointer is owned by the receiving profile.
   // If an OffTheRecord with |otr_profile_id| profile id does not exist, a new

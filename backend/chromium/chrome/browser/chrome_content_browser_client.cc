@@ -1590,11 +1590,6 @@ bool ChromeContentBrowserClient::AllowWorkerWebLocks(
                                                storage_key);
 }
 
-std::string ChromeContentBrowserClient::GetWebBluetoothBlocklist() {
-  return base::GetFieldTrialParamValue("WebBluetoothBlocklist",
-                                       "blocklist_additions");
-}
-
 bool ChromeContentBrowserClient::IsFullCookieAccessAllowed(
     content::BrowserContext* browser_context,
     content::WebContents* web_contents,
@@ -3635,18 +3630,6 @@ ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
   return pdf_embedder->GetCrossOriginEmbedderPolicy();
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
-    WebContents* web_contents) {
-  // vimbrowser: the actor is removed.
-  return true;
-}
-
-bool ChromeContentBrowserClient::ShouldSkipBeforeUnloadDialog(
-    content::RenderFrameHost* rfh) {
-  // vimbrowser: the actor is removed.
-  return false;
-}
 
 std::optional<bool>
 ChromeContentBrowserClient::GetOverrideValueForStaticStorageQuota(
