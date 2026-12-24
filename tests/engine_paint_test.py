@@ -10,7 +10,6 @@ Requires Pillow and websocket-client, and python-xlib to resize the window on Li
 """
 import argparse
 import base64
-import hashlib
 import io
 import json
 from pathlib import Path
@@ -18,9 +17,23 @@ import sys
 import tempfile
 import time
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from engine_harness import MAC, launch, until
+
+
+class Picture:
+    """Pixels that compare equal within `tolerance` levels per channel."""
+    tolerance = 0
+
+    def __init__(self, image):
+        self.image = image
+
+    def __eq__(self, other):
+        return self.image.size == other.image.size and all(
+            high <= self.tolerance for _, high in
+            ImageChops.difference(self.image, other.image).getextrema())
+
 
 PAGE = r"""<!doctype html><title>Paint</title><style>
 ::-webkit-scrollbar { width: 9px; background: #eee }
@@ -118,7 +131,7 @@ def capture(browser, tab):
     def settled():
         data = base64.b64decode(browser.json("screenshot", tab)["data"], validate=True)
         image = Image.open(io.BytesIO(data)).convert("RGB")
-        previous.append((image.size, hashlib.sha256(image.tobytes()).hexdigest()))
+        previous.append(Picture(image))
         if len(previous) > 1 and previous[-1] == previous[-2]:
             return image
         time.sleep(0.05)
@@ -180,7 +193,8 @@ def check(browser):
         resized(browser, tab, lambda: resize_window(browser, 1280, 800), 1)
     settle(browser, tab)
     first = views(browser, tab)
-    assert len(set(first.values())) > len(first) // 2, "the views do not differ"
+    assert (len({p.image.tobytes() for p in first.values()}) > len(first) // 2
+            ), "the views do not differ"
 
     visible = capture(browser, tab)
     for _ in range(3):
@@ -214,10 +228,13 @@ def main():
     parser.add_argument("--control", help="an earlier build that must look the same")
     parser.add_argument("--gpu", action="store_true")
     args = parser.parse_args()
+    if MAC and args.gpu:
+        # Apple GPUs may round a blended edge pixel one level up or down.
+        Picture.tolerance = 1
     result = run(args.binary, args.gpu)
     if args.control:
         control = run(args.control, args.gpu)
-        different = [view for view in result if result[view] != control.get(view)]
+        different = [view for view in result if not result[view] == control.get(view)]
         assert not different, f"differs from the control: {different}"
     print(json.dumps({"views": len(result), "compared": bool(args.control)}))
 
