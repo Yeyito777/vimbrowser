@@ -3490,11 +3490,17 @@ void RenderWidgetHostImpl::DetachDelegate() {
 void RenderWidgetHostImpl::WindowSnapshotReachedScreen(int snapshot_id) {
   CHECK(base::CurrentUIThread::IsSet());
 
+  if (!view_) {
+    // The renderer died during the delay on macOS.
+    OnSnapshotReceived(snapshot_id, gfx::Image());
+    return;
+  }
+
   if (!pending_browser_snapshots_.empty()) {
-    gfx::Rect snapshot_bounds(GetView()->GetViewBounds().size());
+    gfx::Rect snapshot_bounds(view_->GetViewBounds().size());
 
     ui::GrabViewSnapshot(
-        GetView()->GetNativeView(), snapshot_bounds,
+        view_->GetNativeView(), snapshot_bounds,
         base::BindOnce(&RenderWidgetHostImpl::OnSnapshotReceived,
                        weak_factory_.GetWeakPtr(), snapshot_id));
   }
@@ -3505,8 +3511,9 @@ void RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived(
     int retry_count,
     const content::CopyFromSurfaceResult& result) {
   static constexpr int kMaxRetries = 5;
-  if (!result.has_value() && retry_count < kMaxRetries) {
-    GetView()->CopyFromSurface(
+  // The view is gone once the renderer has died. Do not wait for another one.
+  if (!result.has_value() && retry_count < kMaxRetries && view_) {
+    view_->CopyFromSurface(
         gfx::Rect(), gfx::Size(), base::TimeDelta(),
         base::BindOnce(&RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived,
                        weak_factory_.GetWeakPtr(), snapshot_id,
