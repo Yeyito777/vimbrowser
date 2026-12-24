@@ -183,6 +183,8 @@ ADAPTATIONS = [
     # Our graphs don't keep the origin of each operation, so the tests record
     # it themselves with a reducer below the ones under test.
     (UNITTESTS + "compiler/turboshaft/reducer-test.h",
+     r"#include <map>\n", "#include <fstream>\n#include <map>\n"),
+    (UNITTESTS + "compiler/turboshaft/reducer-test.h",
      r"(namespace v8::internal::compiler::turboshaft \{\n)",
      lambda match: match[1] + ORIGIN_RECORDER),
     (UNITTESTS + "compiler/turboshaft/reducer-test.h",
