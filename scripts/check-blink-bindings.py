@@ -5,7 +5,9 @@ Reads the IDL lists straight from the .gni files and builds the IDL database
 for the Linux (no WebGPU) and macOS (WebGPU) surfaces. Checks that:
   * each listed .idl file exists and the whole surface resolves,
   * the V8 sources listed for the build are exactly those the generator writes,
-  * the interfaces in SAMPLES generate, without usage counters or logging.
+  * the interfaces in SAMPLES generate, without usage counters or logging,
+  * everything the V8 context snapshot tool would install is in its table of
+    external references. A callback missing there crashes the tool.
 
     python3 scripts/check-blink-bindings.py [--platform linux|mac] [--keep DIR]
 """
@@ -24,8 +26,11 @@ BINDINGS = SRC / "third_party/blink/renderer/bindings"
 MODULES = "third_party/blink/renderer/modules"
 FEATURES = SRC / "third_party/blink/renderer/platform/runtime_enabled_features.json5"
 BASE_BINDINGS = "third_party/blink/renderer/bindings"
-SAMPLES = ("Document", "HTMLInputElement", "HTMLIFrameElement", "Storage",
-           "Geolocation", "AudioContext")
+# The interfaces in type_info_table of v8_context_snapshot_impl.cc.
+SNAPSHOT = ("Window", "WindowProperties", "HTMLDocument", "Document", "Node",
+            "EventTarget")
+SAMPLES = SNAPSHOT + ("HTMLInputElement", "HTMLIFrameElement", "Storage",
+                      "Geolocation", "AudioContext")
 # The counters left are for access checks that refuse a cross-origin caller.
 BANNED = re.compile(r"UseCounter::Count\((?!.*kCrossOrigin).*|"
                     r"CountWebDXFeature\(|ActivityLogger")
@@ -157,6 +162,40 @@ def generate(database, out):
     return outputs
 
 
+def snapshot_problems(source, always_on):
+    """Return callbacks that a snapshot would hold without a reference.
+
+    The tool runs with every switchable feature off, so it installs what is
+    unconditional or only depends on features that are always on.
+    """
+    table = re.search(r"kReferenceTable\[\] = \{(.*?)\};", source, re.S)
+    if not table:
+        return ["no reference table"]
+    references = set(re.findall(r"intptr_t>\((?:\w+::)*(\w+)\)", table[1]))
+    problems = {f"{name} is always on but still a condition"
+                for name in re.findall(r"RuntimeEnabledFeatures::(\w+?)Enabled\(",
+                                       source) if name in always_on}
+    body = re.search(r"::InstallUnconditionalProperties\(.*?\n\}\n", source,
+                     re.S)
+    if body:
+        installed = set(re.findall(r"\b\w+(?:Callback|Overload\d+)\b", body[0]))
+        problems |= {f"{name} has no external reference"
+                     for name in installed - references}
+    return sorted(problems)
+
+
+def always_on_features():
+    sys.dont_write_bytecode = True
+    sys.path[:0] = [str(SRC / "third_party/pyjson5/src"),
+                    str(SRC / "third_party/blink/renderer/build/scripts")]
+    import json5
+    import make_runtime_features_utilities
+    with open(FEATURES, encoding="utf-8") as file:
+        features = json5.load(file)["data"]
+    fixed = make_runtime_features_utilities.fixed_features(features)
+    return {name for name, value in fixed.items() if value}
+
+
 def run(script, *args):
     subprocess.run([sys.executable, "-B", str(BINDINGS / "scripts" / script),
                     *map(str, args)], cwd=SRC, check=True)
@@ -189,6 +228,13 @@ def check(platform, out):
     for path in sources:
         problems += [f"{path.name} has {found}"
                      for found in BANNED.findall(path.read_text())]
+    always_on = always_on_features()
+    snapshots = {f"v8_{re.sub('(?<=[a-z])(?=[A-Z])', '_', x).lower()}.cc"
+                 for x in SNAPSHOT} - {"v8_htmldocument.cc"}
+    snapshots.add("v8_html_document.cc")
+    for name in sorted(snapshots):
+        source = "".join(x.read_text() for x in sources if x.name == name)
+        problems += [f"{name}: {x}" for x in snapshot_problems(source, always_on)]
     if problems:
         raise SystemExit("\n".join(f"{platform}: {x}" for x in problems))
     return (f"{platform}: {len(outputs)} generated bindings match the lists, "
