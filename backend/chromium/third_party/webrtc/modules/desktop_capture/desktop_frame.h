@@ -20,7 +20,6 @@
 #include "media/base/video_common.h"
 #include "modules/desktop_capture/desktop_geometry.h"
 #include "modules/desktop_capture/desktop_region.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
@@ -64,11 +63,6 @@ class RTC_EXPORT DesktopFrame {
 
   // Data buffer used for the frame.
   uint8_t* data() const { return data_; }
-
-  // SharedMemory used for the buffer or NULL if memory is allocated on the
-  // heap. The result is guaranteed to be deleted only after the frame is
-  // deleted (classes that inherit from DesktopFrame must ensure it).
-  SharedMemory* shared_memory() const { return shared_memory_; }
 
   // Indicates region of the screen that has changed since the previous frame.
   const DesktopRegion& updated_region() const { return updated_region_; }
@@ -163,22 +157,17 @@ class RTC_EXPORT DesktopFrame {
  protected:
   // TODO(bugs.webrtc.org/436974448): Remove.
   // Deprecated, use the next constructor.
-  DesktopFrame(DesktopSize size,
-               int stride,
-               uint8_t* data,
-               SharedMemory* shared_memory);
+  DesktopFrame(DesktopSize size, int stride, uint8_t* data);
 
   DesktopFrame(DesktopSize size,
                int stride,
                FourCC pixel_format,
-               uint8_t* data,
-               SharedMemory* shared_memory);
+               uint8_t* data);
 
   // Ownership of the buffers is defined by the classes that inherit from this
   // class. They must guarantee that the buffer is not deleted before the frame
   // is deleted.
   uint8_t* const data_;
-  SharedMemory* const shared_memory_;
 
  private:
   const DesktopSize size_;
@@ -219,55 +208,6 @@ class RTC_EXPORT BasicDesktopFrame : public DesktopFrame {
   // Creates a BasicDesktopFrame that contains copy of `frame`.
   // TODO(zijiehe): Return std::unique_ptr<DesktopFrame>
   static DesktopFrame* CopyOf(const DesktopFrame& frame);
-};
-
-// A DesktopFrame that stores data in shared memory.
-class RTC_EXPORT SharedMemoryDesktopFrame : public DesktopFrame {
- public:
-  // May return nullptr if `shared_memory_factory` failed to create a
-  // SharedMemory instance.
-  // `shared_memory_factory` should not be nullptr.
-  static std::unique_ptr<DesktopFrame> Create(
-      DesktopSize size,
-      FourCC pixel_format,
-      SharedMemoryFactory* shared_memory_factory);
-
-  // TODO(bugs.webrtc.org/436974448): Remove.
-  // Deprecated, use the last constructor.
-  SharedMemoryDesktopFrame(DesktopSize size,
-                           int stride,
-                           std::unique_ptr<SharedMemory> shared_memory);
-
-  // Takes ownership of `shared_memory`.
-  // Deprecated, use the last constructor.
-  SharedMemoryDesktopFrame(DesktopSize size,
-                           int stride,
-                           FourCC pixel_format,
-                           SharedMemory* shared_memory);
-
-  // Preferred.
-  SharedMemoryDesktopFrame(DesktopSize size,
-                           int stride,
-                           FourCC pixel_format,
-                           std::unique_ptr<SharedMemory> shared_memory);
-
-  ~SharedMemoryDesktopFrame() override;
-
-  SharedMemoryDesktopFrame(const SharedMemoryDesktopFrame&) = delete;
-  SharedMemoryDesktopFrame& operator=(const SharedMemoryDesktopFrame&) = delete;
-
- private:
-  // Avoid unexpected order of parameter evaluation.
-  // Executing both std::unique_ptr<T>::operator->() and
-  // std::unique_ptr<T>::release() in the member initializer list is not safe.
-  // Depends on the order of parameter evaluation,
-  // std::unique_ptr<T>::operator->() may trigger assertion failure if it has
-  // been evaluated after std::unique_ptr<T>::release(). By using this
-  // constructor, std::unique_ptr<T>::operator->() won't be involved anymore.
-  SharedMemoryDesktopFrame(DesktopRect rect,
-                           int stride,
-                           FourCC pixel_format,
-                           SharedMemory* shared_memory);
 };
 
 }  // namespace webrtc

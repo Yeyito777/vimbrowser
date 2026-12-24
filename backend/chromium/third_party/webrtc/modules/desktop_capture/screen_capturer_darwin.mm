@@ -11,7 +11,6 @@
 #include <memory>
 
 #include "modules/desktop_capture/mac/screen_capturer_mac.h"
-#include "modules/desktop_capture/mac/screen_capturer_sck.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
@@ -21,18 +20,6 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateRawScreenCapturer(
     const DesktopCaptureOptions& options) {
   if (!options.configuration_monitor()) {
     return nullptr;
-  }
-
-  if (options.allow_sck_capturer()) {
-    // This will return nullptr on systems that don't support ScreenCaptureKit.
-    std::unique_ptr<DesktopCapturer> sck_capturer =
-        CreateScreenCapturerSck(options);
-    if (sck_capturer) {
-      RTC_LOG(LS_INFO)
-          << "video capture: DesktopCapturer::CreateRawScreenCapturer creates "
-             "DesktopCapturer of type ScreenCapturerSck";
-      return sck_capturer;
-    }
   }
 
   RTC_LOG(LS_INFO)

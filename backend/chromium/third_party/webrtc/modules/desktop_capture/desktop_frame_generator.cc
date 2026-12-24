@@ -18,7 +18,6 @@
 #include "modules/desktop_capture/desktop_geometry.h"
 #include "modules/desktop_capture/desktop_region.h"
 #include "modules/desktop_capture/rgba_color.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/random.h"
 #include "rtc_base/time_utils.h"
@@ -111,16 +110,13 @@ PainterDesktopFrameGenerator::PainterDesktopFrameGenerator()
       painter_(nullptr) {}
 PainterDesktopFrameGenerator::~PainterDesktopFrameGenerator() {}
 
-std::unique_ptr<DesktopFrame> PainterDesktopFrameGenerator::GetNextFrame(
-    SharedMemoryFactory* factory) {
+std::unique_ptr<DesktopFrame> PainterDesktopFrameGenerator::GetNextFrame() {
   if (!return_frame_) {
     return nullptr;
   }
 
-  std::unique_ptr<DesktopFrame> frame = std::unique_ptr<DesktopFrame>(
-      factory ? SharedMemoryDesktopFrame::Create(size_, FOURCC_ARGB, factory)
-                    .release()
-              : new BasicDesktopFrame(size_, FOURCC_ARGB));
+  std::unique_ptr<DesktopFrame> frame =
+      std::make_unique<BasicDesktopFrame>(size_, FOURCC_ARGB);
   if (painter_) {
     DesktopRegion updated_region;
     if (!painter_->Paint(frame.get(), &updated_region)) {

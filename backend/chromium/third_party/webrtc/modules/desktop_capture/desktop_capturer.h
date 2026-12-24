@@ -24,7 +24,6 @@
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_frame.h"
 #include "modules/desktop_capture/desktop_geometry.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
@@ -120,14 +119,6 @@ class RTC_EXPORT DesktopCapturer {
   // for a more in-depth discussion of those potential modifications.
   virtual DelegatedSourceListController* GetDelegatedSourceListController();
 
-  // Sets SharedMemoryFactory that will be used to create buffers for the
-  // captured frames. The factory can be invoked on a thread other than the one
-  // where CaptureFrame() is called. It will be destroyed on the same thread.
-  // Shared memory is currently supported only by some DesktopCapturer
-  // implementations.
-  virtual void SetSharedMemoryFactory(
-      std::unique_ptr<SharedMemoryFactory> shared_memory_factory);
-
   // Captures next frame, and involve callback provided by Start() function.
   // Pending capture requests are canceled when DesktopCapturer is deleted.
   virtual void CaptureFrame() = 0;
@@ -183,15 +174,7 @@ class RTC_EXPORT DesktopCapturer {
   static std::unique_ptr<DesktopCapturer> CreateScreenCapturer(
       const DesktopCaptureOptions& options);
 
-  // Creates a DesktopCapturer instance which targets to capture windows and
-  // screens.
-  static std::unique_ptr<DesktopCapturer> CreateGenericCapturer(
-      const DesktopCaptureOptions& options);
-
  protected:
-  // CroppingWindowCapturer needs to create raw capturers without wrappers, so
-  // the following two functions are protected.
-
   // Creates a platform specific DesktopCapturer instance which targets to
   // capture windows.
   static std::unique_ptr<DesktopCapturer> CreateRawWindowCapturer(

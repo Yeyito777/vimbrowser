@@ -12,10 +12,7 @@
 
 #include <X11/X.h>
 #include <X11/Xlib.h>
-#include <X11/extensions/Xdamage.h>
-#include <X11/extensions/Xfixes.h>
 #include <X11/extensions/Xrandr.h>
-#include <X11/extensions/damagewire.h>
 #include <X11/extensions/randr.h>
 // X11 creates a CurrentTime macro, which causes compilation errors when
 // including webrtc::Clock.
@@ -35,7 +32,6 @@
 #include "modules/desktop_capture/desktop_region.h"
 #include "modules/desktop_capture/linux/x11/x_server_pixel_buffer.h"
 #include "modules/desktop_capture/screen_capture_frame_queue.h"
-#include "modules/desktop_capture/screen_capturer_helper.h"
 #include "modules/desktop_capture/shared_desktop_frame.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
@@ -45,16 +41,10 @@
 
 namespace webrtc {
 
-ScreenCapturerX11::ScreenCapturerX11() {
-  helper_.SetLogGridSize(4);
-}
+ScreenCapturerX11::ScreenCapturerX11() = default;
 
 ScreenCapturerX11::~ScreenCapturerX11() {
   options_.x_display()->RemoveEventHandler(ConfigureNotify, this);
-  if (use_damage_) {
-    options_.x_display()->RemoveEventHandler(damage_event_base_ + XDamageNotify,
-                                             this);
-  }
   if (use_randr_) {
     options_.x_display()->RemoveEventHandler(
         randr_event_base_ + RRScreenChangeNotify, this);
@@ -84,15 +74,6 @@ bool ScreenCapturerX11::Init(const DesktopCaptureOptions& options) {
 
   options_.x_display()->AddEventHandler(ConfigureNotify, this);
 
-  // Check for XFixes extension. This is required for cursor shape
-  // notifications, and for our use of XDamage.
-  if (XFixesQueryExtension(display(), &xfixes_event_base_,
-                           &xfixes_error_base_)) {
-    has_xfixes_ = true;
-  } else {
-    RTC_LOG(LS_INFO) << "X server does not support XFixes.";
-  }
-
   // Register for changes to the dimensions of the root window.
   XSelectInput(display(), root_window_, StructureNotifyMask);
 
@@ -102,57 +83,12 @@ bool ScreenCapturerX11::Init(const DesktopCaptureOptions& options) {
     return false;
   }
 
-  if (options_.use_update_notifications()) {
-    InitXDamage();
-  }
-
   InitXrandr();
 
   // Default source set here so that selected_monitor_rect_ is sized correctly.
   SelectSource(kFullDesktopScreenId);
 
   return true;
-}
-
-void ScreenCapturerX11::InitXDamage() {
-  // Our use of XDamage requires XFixes.
-  if (!has_xfixes_) {
-    return;
-  }
-
-  // Check for XDamage extension.
-  if (!XDamageQueryExtension(display(), &damage_event_base_,
-                             &damage_error_base_)) {
-    RTC_LOG(LS_INFO) << "X server does not support XDamage.";
-    return;
-  }
-
-  // TODO(lambroslambrou): Disable DAMAGE in situations where it is known
-  // to fail, such as when Desktop Effects are enabled, with graphics
-  // drivers (nVidia, ATI) that fail to report DAMAGE notifications
-  // properly.
-
-  // Request notifications every time the screen becomes damaged.
-  damage_handle_ =
-      XDamageCreate(display(), root_window_, XDamageReportNonEmpty);
-  if (!damage_handle_) {
-    RTC_LOG(LS_ERROR) << "Unable to initialize XDamage.";
-    return;
-  }
-
-  // Create an XFixes server-side region to collate damage into.
-  damage_region_ = XFixesCreateRegion(display(), nullptr, 0);
-  if (!damage_region_) {
-    XDamageDestroy(display(), damage_handle_);
-    RTC_LOG(LS_ERROR) << "Unable to create XFixes region.";
-    return;
-  }
-
-  options_.x_display()->AddEventHandler(damage_event_base_ + XDamageNotify,
-                                        this);
-
-  use_damage_ = true;
-  RTC_LOG(LS_INFO) << "Using XDamage extension.";
 }
 
 RTC_NO_SANITIZE("cfi-icall")
@@ -254,7 +190,7 @@ void ScreenCapturerX11::CaptureFrame() {
     RTC_DLOG(LS_WARNING) << "Overwriting frame that is still shared.";
   }
 
-  // Process XEvents for XDamage and cursor shape tracking.
+  // Process XEvents for screen changes and cursor shape tracking.
   options_.x_display()->ProcessPendingXEvents();
 
   // ProcessPendingXEvents() may call ScreenConfigurationChanged() which
@@ -287,7 +223,6 @@ void ScreenCapturerX11::CaptureFrame() {
     return;
   }
 
-  last_invalid_region_ = result->updated_region();
   result->set_capture_time_ms((TimeNanos() - capture_start_time_nanos) /
                               kNumNanosecsPerMillisec);
   result->set_capturer_id(DesktopCapturerId::kX11CapturerLinux);
@@ -352,15 +287,7 @@ bool ScreenCapturerX11::SelectSource(SourceId id) {
 }
 
 bool ScreenCapturerX11::HandleXEvent(const XEvent& event) {
-  if (use_damage_ && (event.type == damage_event_base_ + XDamageNotify)) {
-    const XDamageNotifyEvent* damage_event =
-        reinterpret_cast<const XDamageNotifyEvent*>(&event);
-    if (damage_event->damage != damage_handle_)
-      return false;
-    RTC_DCHECK(damage_event->level == XDamageReportNonEmpty);
-    return true;
-  } else if (use_randr_ &&
-             event.type == randr_event_base_ + RRScreenChangeNotify) {
+  if (use_randr_ && event.type == randr_event_base_ + RRScreenChangeNotify) {
     XRRUpdateConfiguration(const_cast<XEvent*>(&event));
     UpdateMonitors();
     RTC_LOG(LS_INFO) << "XRandR screen change event received.";
@@ -377,63 +304,13 @@ std::unique_ptr<DesktopFrame> ScreenCapturerX11::CaptureScreen() {
   RTC_DCHECK(selected_monitor_rect_.size().equals(frame->size()));
   RTC_DCHECK(selected_monitor_rect_.top_left().equals(frame->top_left()));
 
-  // Pass the screen size to the helper, so it can clip the invalid region if it
-  // expands that region to a grid. Note that the helper operates in the
-  // DesktopFrame coordinate system where the top-left pixel is (0, 0), even for
-  // a monitor with non-zero offset relative to `x_server_pixel_buffer_`.
-  helper_.set_size_most_recent(frame->size());
-
-  // In the DAMAGE case, ensure the frame is up-to-date with the previous frame
-  // if any.  If there isn't a previous frame, that means a screen-resolution
-  // change occurred, and `invalid_rects` will be updated to include the whole
-  // screen.
-  if (use_damage_ && queue_.previous_frame())
-    SynchronizeFrame();
-
-  DesktopRegion* updated_region = frame->mutable_updated_region();
-
   x_server_pixel_buffer_.Synchronize();
-  if (use_damage_ && queue_.previous_frame()) {
-    // Atomically fetch and clear the damage region.
-    XDamageSubtract(display(), damage_handle_, None, damage_region_);
-    int rects_num = 0;
-    XRectangle bounds;
-    XRectangle* rects = XFixesFetchRegionAndBounds(display(), damage_region_,
-                                                   &rects_num, &bounds);
-    for (int i = 0; i < rects_num; ++i) {
-      auto damage_rect = DesktopRect::MakeXYWH(rects[i].x, rects[i].y,
-                                               rects[i].width, rects[i].height);
-
-      // Damage-regions are relative to `x_server_pixel_buffer`, so convert the
-      // region to DesktopFrame coordinates where the top-left is always (0, 0),
-      // before adding to the frame's updated_region. `helper_` also operates in
-      // DesktopFrame coordinates, and it will take care of cropping away any
-      // damage-regions that lie outside the selected monitor.
-      damage_rect.Translate(-frame->top_left());
-      updated_region->AddRect(damage_rect);
-    }
-    XFree(rects);
-    helper_.InvalidateRegion(*updated_region);
-
-    // Capture the damaged portions of the desktop.
-    helper_.TakeInvalidRegion(updated_region);
-
-    for (DesktopRegion::Iterator it(*updated_region); !it.IsAtEnd();
-         it.Advance()) {
-      auto rect = it.rect();
-      rect.Translate(frame->top_left());
-      if (!x_server_pixel_buffer_.CaptureRect(rect, frame.get()))
-        return nullptr;
-    }
-  } else {
-    // Doing full-screen polling, or this is the first capture after a
-    // screen-resolution change.  In either case, need a full-screen capture.
-    if (!x_server_pixel_buffer_.CaptureRect(selected_monitor_rect_,
-                                            frame.get())) {
-      return nullptr;
-    }
-    updated_region->SetRect(DesktopRect::MakeSize(frame->size()));
+  if (!x_server_pixel_buffer_.CaptureRect(selected_monitor_rect_,
+                                          frame.get())) {
+    return nullptr;
   }
+  frame->mutable_updated_region()->SetRect(
+      DesktopRect::MakeSize(frame->size()));
 
   return std::move(frame);
 }
@@ -443,7 +320,6 @@ void ScreenCapturerX11::ScreenConfigurationChanged() {
   // Make sure the frame buffers will be reallocated.
   queue_.Reset();
 
-  helper_.ClearInvalidRegion();
   if (!x_server_pixel_buffer_.Init(atom_cache_.get(),
                                    DefaultRootWindow(display()))) {
     RTC_LOG(LS_ERROR) << "Failed to initialize pixel buffer after screen "
@@ -461,27 +337,6 @@ void ScreenCapturerX11::ScreenConfigurationChanged() {
   }
 }
 
-void ScreenCapturerX11::SynchronizeFrame() {
-  // Synchronize the current buffer with the previous one since we do not
-  // capture the entire desktop. Note that encoder may be reading from the
-  // previous buffer at this time so thread access complaints are false
-  // positives.
-
-  // TODO(hclam): We can reduce the amount of copying here by subtracting
-  // `capturer_helper_`s region from `last_invalid_region_`.
-  // http://crbug.com/92354
-  RTC_DCHECK(queue_.previous_frame());
-
-  DesktopFrame* current = queue_.current_frame();
-  DesktopFrame* last = queue_.previous_frame();
-  RTC_DCHECK(current != last);
-  for (DesktopRegion::Iterator it(last_invalid_region_); !it.IsAtEnd();
-       it.Advance()) {
-    const DesktopRect& r = it.rect();
-    current->CopyPixelsFrom(*last, r.top_left(), r);
-  }
-}
-
 RTC_NO_SANITIZE("cfi-icall")
 void ScreenCapturerX11::DeinitXlib() {
   if (monitors_) {
@@ -495,18 +350,6 @@ void ScreenCapturerX11::DeinitXlib() {
   }
 
   x_server_pixel_buffer_.Release();
-
-  if (display()) {
-    if (damage_handle_) {
-      XDamageDestroy(display(), damage_handle_);
-      damage_handle_ = 0;
-    }
-
-    if (damage_region_) {
-      XFixesDestroyRegion(display(), damage_region_);
-      damage_region_ = 0;
-    }
-  }
 }
 
 // static

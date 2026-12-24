@@ -18,13 +18,8 @@
 #include "modules/desktop_capture/desktop_capture_types.h"
 #include "modules/desktop_capture/desktop_capturer_differ_wrapper.h"
 #include "modules/desktop_capture/desktop_geometry.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/metrics.h"
-
-#if defined(WEBRTC_MAC)
-#include "modules/desktop_capture/mac/screen_capturer_sck.h"
-#endif  // defined(WEBRTC_MAC)
 
 namespace webrtc {
 
@@ -39,9 +34,6 @@ DelegatedSourceListController*
 DesktopCapturer::GetDelegatedSourceListController() {
   return nullptr;
 }
-
-void DesktopCapturer::SetSharedMemoryFactory(
-    std::unique_ptr<SharedMemoryFactory> /* shared_memory_factory */) {}
 
 void DesktopCapturer::SetExcludedWindow(WindowId /* window */) {}
 
@@ -64,7 +56,6 @@ bool DesktopCapturer::IsOccluded(const DesktopVector& /* pos */) {
 // static
 std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
     const DesktopCaptureOptions& options) {
-
   std::unique_ptr<DesktopCapturer> capturer = CreateRawWindowCapturer(options);
   if (capturer && options.detect_updated_region()) {
     RTC_LOG(LS_INFO) << "DesktopCapturer::CreateWindowCapturer "
@@ -79,29 +70,12 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
 // static
 std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateScreenCapturer(
     const DesktopCaptureOptions& options) {
-
   std::unique_ptr<DesktopCapturer> capturer = CreateRawScreenCapturer(options);
   if (capturer && options.detect_updated_region()) {
     RTC_LOG(LS_INFO)
         << "DesktopCapturer::CreateScreenCapturer creates "
            "DesktopCapturer of type DesktopCapturerDifferWrapper over a base "
            "capturer";
-    capturer.reset(new DesktopCapturerDifferWrapper(std::move(capturer)));
-  }
-
-  return capturer;
-}
-
-// static
-std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateGenericCapturer(
-    [[maybe_unused]] const DesktopCaptureOptions& options) {
-  std::unique_ptr<DesktopCapturer> capturer;
-
-#if defined(WEBRTC_MAC)
-  capturer = CreateGenericCapturerSck(options);
-#endif
-
-  if (capturer && options.detect_updated_region()) {
     capturer.reset(new DesktopCapturerDifferWrapper(std::move(capturer)));
   }
 

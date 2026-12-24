@@ -10,6 +10,8 @@
 
 #include "rtc_base/platform_thread.h"
 
+#include <sched.h>
+
 #include <algorithm>
 #include <optional>
 #include <string>
@@ -17,11 +19,8 @@
 
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/string_view.h"
-#include "rtc_base/platform_thread_types.h"
-
-#include <sched.h>
-
 #include "rtc_base/checks.h"
+#include "rtc_base/platform_thread_types.h"
 
 namespace webrtc {
 namespace {

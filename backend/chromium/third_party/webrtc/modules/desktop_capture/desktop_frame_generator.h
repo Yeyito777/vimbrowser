@@ -16,7 +16,6 @@
 #include "modules/desktop_capture/desktop_frame.h"
 #include "modules/desktop_capture/desktop_geometry.h"
 #include "modules/desktop_capture/desktop_region.h"
-#include "modules/desktop_capture/shared_memory.h"
 
 namespace webrtc {
 
@@ -26,8 +25,7 @@ class DesktopFrameGenerator {
   DesktopFrameGenerator();
   virtual ~DesktopFrameGenerator();
 
-  virtual std::unique_ptr<DesktopFrame> GetNextFrame(
-      SharedMemoryFactory* factory) = 0;
+  virtual std::unique_ptr<DesktopFrame> GetNextFrame() = 0;
 };
 
 // An interface to paint a DesktopFrame. This interface is used by
@@ -48,8 +46,7 @@ class PainterDesktopFrameGenerator final : public DesktopFrameGenerator {
   PainterDesktopFrameGenerator();
   ~PainterDesktopFrameGenerator() override;
 
-  std::unique_ptr<DesktopFrame> GetNextFrame(
-      SharedMemoryFactory* factory) override;
+  std::unique_ptr<DesktopFrame> GetNextFrame() override;
 
   // Sets the size of the frame which will be returned in next GetNextFrame()
   // call.
@@ -57,8 +54,7 @@ class PainterDesktopFrameGenerator final : public DesktopFrameGenerator {
 
   // Decides whether BaseDesktopFrameGenerator returns a frame in next Capture()
   // callback. If return_frame_ is true, BaseDesktopFrameGenerator will create a
-  // frame according to both size_ and SharedMemoryFactory input, and uses
-  // Paint() function to paint it.
+  // frame of size_ and use Paint() to paint it.
   void set_return_frame(bool return_frame);
 
   // Decides whether MockScreenCapturer returns a frame with updated regions.

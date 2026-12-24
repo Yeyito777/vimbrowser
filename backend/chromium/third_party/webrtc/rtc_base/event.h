@@ -11,11 +11,11 @@
 #ifndef RTC_BASE_EVENT_H_
 #define RTC_BASE_EVENT_H_
 
+#include <pthread.h>  // IWYU pragma: keep
+
 #include "api/units/time_delta.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/synchronization/yield_policy.h"
-
-#include <pthread.h>  // IWYU pragma: keep
 
 namespace webrtc {
 

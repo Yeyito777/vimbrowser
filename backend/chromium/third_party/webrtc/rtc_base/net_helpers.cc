@@ -10,11 +10,11 @@
 
 #include "rtc_base/net_helpers.h"
 
+#include <arpa/inet.h>
+
 #include <string>
 
 #include "absl/strings/string_view.h"
-
-#include <arpa/inet.h>
 
 namespace webrtc {
 

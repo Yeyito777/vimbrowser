@@ -21,7 +21,6 @@
 #include "modules/desktop_capture/desktop_geometry.h"
 #include "modules/desktop_capture/mouse_cursor.h"
 #include "modules/desktop_capture/mouse_cursor_monitor.h"
-#include "modules/desktop_capture/shared_memory.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 
@@ -96,8 +95,7 @@ DesktopFrameWithCursor::DesktopFrameWithCursor(
     : DesktopFrame(frame->size(),
                    frame->stride(),
                    frame->pixel_format(),
-                   frame->data(),
-                   frame->shared_memory()),
+                   frame->data()),
       original_frame_(std::move(frame)) {
   MoveFrameInfoFrom(original_frame_.get());
 
@@ -183,11 +181,6 @@ void DesktopAndCursorComposer::Start(DesktopCapturer::Callback* callback) {
 
 void DesktopAndCursorComposer::SetMaxFrameRate(uint32_t max_frame_rate) {
   desktop_capturer_->SetMaxFrameRate(max_frame_rate);
-}
-
-void DesktopAndCursorComposer::SetSharedMemoryFactory(
-    std::unique_ptr<SharedMemoryFactory> shared_memory_factory) {
-  desktop_capturer_->SetSharedMemoryFactory(std::move(shared_memory_factory));
 }
 
 void DesktopAndCursorComposer::CaptureFrame() {

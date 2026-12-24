@@ -171,8 +171,7 @@ LogMessage::~LogMessage() {
   }
 }
 
-void LogMessage::AddTag([[maybe_unused]] const char* tag) {
-}
+void LogMessage::AddTag([[maybe_unused]] const char* tag) {}
 
 StringBuilder& LogMessage::stream() {
   return print_stream_;
