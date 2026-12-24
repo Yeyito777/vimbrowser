@@ -7,9 +7,8 @@ macOS use a staged bundle. Its window stays hidden during the test.
 Add --crash to deliberately crash a disposable renderer via CDP, navigate
 the same target and verify a new worker and local diagnostics. Includes --diagnostics.
 Add --renderer for scripts, layout, canvas, media and background sync.
-Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
-shutdown. This requires websocket-client and the vimbrowser-ipc binary.
-Add --histograms to check on-demand child histograms. Includes --diagnostics.
+Add --diagnostics for Perfetto, process lifecycle and clean shutdown.
+This requires websocket-client and the vimbrowser-ipc binary.
 Add --perf for a renderer CPU comparison on the same host. Includes --diagnostics.
 Run against each Release directory or its parent. Compare the five warmed
 samples, in microseconds of renderer main-thread CPU per callback or response.
@@ -357,8 +356,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = f"""<!doctype html>
             <script src="http://static.test:{self.server.server_port}/classic.js"></script>
             <img id="hero" width=640 height=480 src="/hero.svg">"""
+            if self.path == '/train?hint':
+                body = body.replace('<img', '<div style="height: 50000px"></div><img loading=lazy'
+                                    ).replace('/hero.svg', '/hero.svg?hint')
             mime = 'text/html'
-        elif self.path == '/hero.svg':
+        elif self.path in ('/hero.svg', '/hero.svg?hint'):
             body = ('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">'
                     '<rect width="100%" height="100%" fill="red"/>'
                     + ''.join(f'<circle cx="{i}" cy="{i//2}" r="30"/>' for i in range(640))
@@ -585,18 +587,20 @@ def check_prediction(browser, page, evaluate, url, server):
         })()""")
         if not all(timing):
             raise RuntimeError(f'Missing paint or resource timing: {timing}')
+    # Far below the viewport a lazy image only loads if the learned hint names it.
+    navigate(target + '?hint')
+    if not evaluate("""(async () => {
+        for (let i = 0; i < 50; ++i) {
+            if (performance.getEntriesByType('resource').some(e => e.name.endsWith('/hero.svg?hint')))
+                return true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        return false;
+    })()"""):
+        raise RuntimeError('No learned hint supplied to a later navigation')
+    print('PASS learned LCP element preloaded on a later navigation')
     navigate(url + 'activation')
-    histograms = {h['name']: h for h in browser.send(
-        'Browser.getHistograms', query='LoadingPredictor')['histograms']}
-    hints = histograms.get('LoadingPredictor.SetLCPPNavigationHint.Status', {})
-    if not any(b['low'] == 0 and b['count'] for b in hints.get('buckets', [])):
-        raise RuntimeError(f'No learned hint supplied to later navigation: {histograms}')
-    for name in ('NavigationToFirstContentfulPaint', 'NavigationToLargestContentfulPaint'):
-        full = 'PageLoad.Clients.LCPP.PaintTiming.' + name
-        if not browser.send('Browser.getHistogram', name=full)['histogram']['count']:
-            raise RuntimeError(f'Missing predictor paint diagnostic: {full}')
-    print('PASS PerformanceObserver LCP, paint/resource timing and learned navigation hints')
-    print('PASS loading predictor FCP and LCP diagnostics')
+    print('PASS PerformanceObserver LCP and paint/resource timing')
     # CEF Alloy explicitly disables prerender. Exercise its supported
     # activation path using a back-forward cache restore instead.
     page.send('Preload.enable')
@@ -650,100 +654,6 @@ def check_prediction_database(profile):
     if not any('learn.test' in row[0] and b'hero' in row[1] for row in locators):
         raise RuntimeError(f'Missing LCP locator: {locators!r}')
     print('PASS persisted resource origin and LCP element learning')
-
-
-def check_histogram_import(browser, other, page, evaluate, page_url):
-    # Only the renderer emits this sample. Reading CDP by itself must not
-    # aggregate child histograms. The WebUI requests them asynchronously.
-    name = 'Blink.ResourceRequest.CompletionTimeOutOfRange'
-
-    def count():
-        histograms = browser.send('Browser.getHistograms', query=name)['histograms']
-        return sum(h['count'] for h in histograms if h['name'] == name)
-
-    pings = browser.send('Browser.getHistograms', query='UMA.ChildProcess.Ping.')['histograms']
-    if any(h['count'] for h in pings):
-        raise RuntimeError('Unexpected UMA child startup or periodic ping')
-    if count():
-        raise RuntimeError('Renderer histograms were imported before a local request')
-    page.send('Page.enable')
-    address = 'chrome://histograms/#' + name
-    result = page.send('Page.navigate', url=address)
-    if 'errorText' in result:
-        raise RuntimeError(result)
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        if page.receive().get('method') == 'Page.loadEventFired':
-            break
-    else:
-        raise TimeoutError(address)
-    if evaluate('location.href') != address:
-        raise RuntimeError('Histograms WebUI failed to load')
-    refresh = """(async () => {
-        const panel = document.getElementById('histograms');
-        const done = new Promise(resolve =>
-          panel.addEventListener('histograms-updated-for-test', () => resolve(), {once:true}));
-        document.getElementById('refresh').click();
-        await done;
-        return [...panel.querySelectorAll('[histogram-name]')].map(
-            item => item.getAttribute('histogram-name'));
-    })()"""
-    # The initial query and first refresh can race with renderer replies.
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        if name in evaluate(refresh) and count():
-            break
-        time.sleep(0.1)
-    else:
-        raise RuntimeError('No live renderer histogram deltas')
-
-    def delta(client):
-        return client.send('Browser.getHistogram', name=name, delta=True)['histogram']['count']
-
-    initial = count()
-    if delta(browser) != initial or delta(browser) != 0:
-        raise RuntimeError('CDP did not reset the first histogram snapshot')
-    evaluate("document.getElementById('subprocess_checkbox').click()")
-    evaluate("""(async () => {
-        for (let i = 0; i < 5; ++i) {
-            const sheet = document.createElement('link');
-            sheet.rel = 'stylesheet';
-            sheet.href = '/histograms_internals.css?' + i;
-            await new Promise((resolve, reject) => {
-                sheet.onload = resolve;
-                sheet.onerror = () => reject(Error('missing WebUI resource'));
-                document.head.append(sheet);
-            });
-            sheet.remove();
-        }
-    })()""")
-    evaluate(refresh)
-    if count() != initial:
-        raise RuntimeError('Renderer histogram changed with subprocesses excluded')
-    evaluate("document.getElementById('subprocess_checkbox').click()")
-    deadline = time.monotonic() + 10
-    while count() < initial + 5 and time.monotonic() < deadline:
-        evaluate(refresh)
-        time.sleep(0.1)
-    if count() < initial + 5:
-        raise RuntimeError('New samples were not imported on demand')
-    final = count()
-    if final != initial + 5:
-        raise RuntimeError(f'Duplicate samples: {initial} -> {final}')
-    histograms = browser.send('Browser.getHistograms', query=name, delta=True)['histograms']
-    if [h['count'] for h in histograms if h['name'] == name] != [5] or delta(browser):
-        raise RuntimeError('CDP single and bulk delta snapshots disagree')
-    if delta(other) != final or delta(other) != 0 or count() != final:
-        raise RuntimeError('CDP reset changed another session or the cumulative histogram')
-    # Return to a regular tab before driving the shell's keyboard shortcuts.
-    page.send('Page.navigate', url=page_url + 'activated')
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        if page.receive().get('method') == 'Page.loadEventFired':
-            break
-    if evaluate('location.href') != page_url + 'activated':
-        raise RuntimeError('WebUI teardown did not return to the ordinary renderer')
-    print(f'PASS chrome://histograms live renderer imports {initial} -> {final}')
 
 
 def measure_renderer(page, evaluate, server):
@@ -932,10 +842,7 @@ def check_diagnostics(port, page_url, server, profile_dir):
           return ready;
         })()"""):
             raise RuntimeError('Page or worker failed after renderer crash')
-        current = browser.send('Browser.getHistogram', name=histogram['name'])['histogram']
-        if current['count'] < histogram['count']:
-            raise RuntimeError('Browser lost its local histogram across a renderer crash')
-        print('PASS renderer crash notification, recovery, new worker and local histograms')
+        print('PASS renderer crash notification, recovery and new worker')
 
     def renderers():
         processes = browser.send('SystemInfo.getProcessInfo')['processInfo']
@@ -946,12 +853,9 @@ def check_diagnostics(port, page_url, server, profile_dir):
     browser = CDP(endpoint('version')['webSocketDebuggerUrl'])
     page = CDP(target['webSocketDebuggerUrl'])
     try:
-        histogram = next(h for h in browser.send('Browser.getHistograms')['histograms']
-                         if h['count'] and h['buckets'])
-        updated = browser.send('Browser.getHistogram', name=histogram['name'])['histogram']
-        if not updated['count'] or updated['name'] != histogram['name']:
-            raise RuntimeError('Invalid histogram lookup')
-        print('PASS local CDP histogram enumeration and lookup')
+        # Nothing records histograms. The command stays for clients that call it.
+        if browser.send('Browser.getHistograms') != {'histograms': []}:
+            raise RuntimeError('Unexpected histograms')
         before = renderers()
         if not before:
             raise RuntimeError('No renderer processes')
@@ -1036,12 +940,6 @@ def check_diagnostics(port, page_url, server, profile_dir):
             wait_for_prediction_database(profile_dir)
             check_prediction(browser, page, evaluate, page_url, server)
             wait_for_prediction_database(profile_dir, learned=True)
-        if server.histograms:
-            other = CDP(endpoint('version')['webSocketDebuggerUrl'])
-            try:
-                check_histogram_import(browser, other, page, evaluate, page_url)
-            finally:
-                other.socket.close()
         if server.crash:
             recover_renderer()
     finally:
@@ -1182,7 +1080,6 @@ if __name__ == '__main__':
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--crash', action='store_true')
     parser.add_argument('--renderer', action='store_true')
-    parser.add_argument('--histograms', action='store_true')
     parser.add_argument('--perf', action='store_true')
     parser.add_argument('--features', choices=('plain', 'inline', 'forced'))
     parser.add_argument('--check-policy', action='store_true')
@@ -1203,11 +1100,10 @@ if __name__ == '__main__':
             release /= 'Release'
         server.crash = args.crash
         server.prediction = args.prediction
-        server.histograms = args.histograms
         server.perf = args.perf
         server.features = args.features
         server.diagnostics = (args.diagnostics or args.prediction or args.perf
-                              or args.histograms or args.features or args.crash)
+                              or args.features or args.crash)
         server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy or args.stress_policy:
             release = build_policy_shell(release.parent, Path(tmp))

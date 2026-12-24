@@ -43,8 +43,8 @@ Local history, bookmarks, cookies, storage, permission checks, existing
 account preference values, managed and recommended OS policies and in-memory
 private contexts keep their own lifetimes. Google cloud enrollment, sync,
 Finch seed fetching, model delivery, Chrome session restore and the Chrome
-extension host have been removed. Local histograms, Perfetto and DevTools
-remain available. Child histogram deltas are requested from live processes.
+extension host have been removed, and so has all recording of metrics.
+Perfetto and DevTools remain available.
 
 JavaScript's `Temporal` is not built (`v8_enable_temporal_support=false` in
 `scripts/build-chromium-cef.sh`); it needs 41 more Rust crates. `chrome://flags`
@@ -232,8 +232,8 @@ The test verifies the arm64 signature, five helper bundles, names and
 library dependencies, then runs CTest, installer checks and hidden browser
 sessions with temporary profiles. It checks repainting during activity
 leases, screenshot capture, renderer changes, session restore, local network
-requests, worker feature settings and live histograms. The offscreen test
-also checks that drawing stops after the last lease ends.
+requests and worker feature settings. The offscreen test also checks that
+drawing stops after the last lease ends.
 
 The PDF check uses the staged tab's own pixels at the display's backing
 scale. It compares each direction of scrolling with a full repaint and
