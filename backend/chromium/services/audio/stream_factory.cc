@@ -26,14 +26,17 @@
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-#include "services/audio/loopback_reference_manager.h"
 #include "services/audio/output_device_mixer.h"
+#endif
+
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
+#include "services/audio/loopback_reference_manager.h"
 #endif
 
 namespace audio {
 
 namespace {
-#if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
 std::unique_ptr<LoopbackReferenceManager> MaybeCreateLoopbackReferenceManager(
     media::AudioManager* audio_manager) {
   if (!media::IsSystemLoopbackAsAecReferenceEnabled()) {
@@ -42,7 +45,7 @@ std::unique_ptr<LoopbackReferenceManager> MaybeCreateLoopbackReferenceManager(
 
   return std::make_unique<LoopbackReferenceManager>(audio_manager);
 }
-#endif  // BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
+#endif  // BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
 
 // Ideally, this would be based on the incoming audio's buffer durations.
 // However, we might deal with multiple streams, with multiple buffer durations.
@@ -62,6 +65,8 @@ StreamFactory::StreamFactory(
           std::make_unique<OutputDeviceMixerManager>(
               audio_manager,
               base::BindRepeating(&OutputDeviceMixer::Create))),
+#endif
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
       loopback_reference_manager_(
           MaybeCreateLoopbackReferenceManager(audio_manager)),
 #endif
@@ -389,6 +394,7 @@ StreamFactory::GetNewReferenceSignalProvider(
     return nullptr;
   }
   if (processing_config->settings.use_loopback_aec_reference) {
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
     CHECK(loopback_reference_manager_);
     if (audio_log) {
       audio_log->OnLogMessage(
@@ -396,6 +402,9 @@ StreamFactory::GetNewReferenceSignalProvider(
           "LoopbackReferenceManager");
     }
     return loopback_reference_manager_->GetReferenceSignalProvider();
+#else
+    NOTREACHED();
+#endif
   }
   if (audio_log) {
     audio_log->OnLogMessage(

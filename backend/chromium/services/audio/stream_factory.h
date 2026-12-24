@@ -26,8 +26,11 @@
 #include "services/audio/realtime_audio_thread.h"
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-#include "services/audio/loopback_reference_manager.h"
 #include "services/audio/output_device_mixer_manager.h"
+#endif
+
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
+#include "services/audio/loopback_reference_manager.h"
 #endif
 
 namespace base {
@@ -157,6 +160,8 @@ class StreamFactory final : public media::mojom::AudioStreamFactory {
   // output_device_mixer_manager_ must be before input_streams_ to guarantee
   // correct destruction order.
   const std::unique_ptr<OutputDeviceMixerManager> output_device_mixer_manager_;
+#endif
+#if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
   const std::unique_ptr<LoopbackReferenceManager> loopback_reference_manager_;
 #endif
   LoopbackCoordinator coordinator_;
