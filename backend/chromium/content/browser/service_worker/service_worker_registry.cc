@@ -1205,8 +1205,6 @@ ServiceWorkerRegistry::GetOrCreateRegistration(
     // changing the status to ACTIVATED.
     version->set_has_usb_event_handlers(data.has_usb_event_handlers);
     // Set resources before changing the status to ACTIVATED/INSTALLED.
-    // |sha256_script_checksum_| in ServiceWorkerVersion should be set before
-    // changing the status.
     version->SetResources(resources);
     version->SetStatus(data.is_active ? ServiceWorkerVersion::ACTIVATED
                                       : ServiceWorkerVersion::INSTALLED);

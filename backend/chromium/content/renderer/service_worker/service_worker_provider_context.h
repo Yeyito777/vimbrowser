@@ -322,8 +322,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
       blink::mojom::ServiceWorkerFetchHandlerType::kNoHandler;
   bool need_router_evaluate_ = false;
 
-  std::optional<std::string> sha256_script_checksum_;
-
   std::optional<blink::ServiceWorkerRouterRules> router_rules_;
   std::optional<blink::EmbeddedWorkerStatus> initial_running_status_;
   mojo::PendingRemote<blink::mojom::CacheStorage> remote_cache_storage_;

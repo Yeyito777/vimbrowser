@@ -412,7 +412,6 @@ void ServiceWorkerProviderContext::SetController(
   fetch_handler_type_ = controller_info->fetch_handler_type;
   need_router_evaluate_ = controller_info->need_router_evaluate;
   remote_controller_ = std::move(controller_info->remote_controller);
-  sha256_script_checksum_ = controller_info->sha256_script_checksum;
   if (controller_info->router_data) {
     router_rules_ = controller_info->router_data->router_rules;
     initial_running_status_ =

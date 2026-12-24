@@ -456,8 +456,6 @@ ServiceWorkerContainerHostForClient::CreateControllerServiceWorkerInfo() {
   controller_info->client_id = service_worker_client().client_uuid();
   controller_info->mode = controller()->GetControllerMode();
   controller_info->fetch_handler_type = controller()->fetch_handler_type();
-  controller_info->sha256_script_checksum =
-      controller()->sha256_script_checksum();
   controller_info->need_router_evaluate = controller()->NeedRouterEvaluate();
 
   if (controller()->router_evaluator()) {

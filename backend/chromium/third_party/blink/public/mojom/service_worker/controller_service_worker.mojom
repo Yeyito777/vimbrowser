@@ -96,13 +96,6 @@ struct ControllerServiceWorkerInfo {
   ServiceWorkerFetchHandlerType fetch_handler_type =
       ServiceWorkerFetchHandlerType.kNoHandler;
 
-  // Experimental feature (crbug.com/1371756). Not followed by the spec.
-  //
-  // The script checksum hash string from the current ServiceWorker version. A
-  // renderer-side decides whether it involves fetch handlers or not based on
-  // this value.
-  string? sha256_script_checksum;
-
   // Indicates if the router has to be evaluated in a renderer-side.
   bool need_router_evaluate;
 

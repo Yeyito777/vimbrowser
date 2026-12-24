@@ -24,7 +24,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -57,7 +56,6 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/result_codes.h"
-#include "crypto/hash.h"
 #include "mojo/public/c/system/types.h"
 #include "net/base/net_errors.h"
 #include "net/cookies/site_for_cookies.h"
@@ -181,52 +179,6 @@ const char* FetchHandlerTypeToSuffix(
     case ServiceWorkerVersion::FetchHandlerType::kEmptyFetchHandler:
       return "_EMPTY_FETCH_HANDLER";
   }
-}
-
-// This function merges SHA256 checksum hash strings in
-// ServiceWokrerResourceRecord and return a single hash string.
-std::optional<std::string> MergeResourceRecordSHA256ScriptChecksum(
-    const GURL& main_script_url,
-    const ServiceWorkerScriptCacheMap& script_cache_map,
-    std::optional<blink::mojom::ServiceWorkerFetchHandlerType>
-        fetch_handler_type) {
-  crypto::hash::Hasher checksum(crypto::hash::kSha256);
-  std::vector<storage::mojom::ServiceWorkerResourceRecordPtr> resources =
-      script_cache_map.GetResources();
-  // Sort |resources| by |sha256_checksum| value not to make the merged value
-  // inconsistent based on the script order.
-  std::sort(resources.begin(), resources.end(),
-            [](const storage::mojom::ServiceWorkerResourceRecordPtr& record1,
-               const storage::mojom::ServiceWorkerResourceRecordPtr& record2) {
-              if (record1->sha256_checksum && record2->sha256_checksum) {
-                return *record1->sha256_checksum < *record2->sha256_checksum;
-              }
-              return record1->sha256_checksum.has_value();
-            });
-
-  for (auto& resource : resources) {
-    if (!resource->sha256_checksum) {
-      return std::nullopt;
-    }
-    // This may not be the case because we use the fixed length string, but
-    // insert a delimiter here to distinguish following cases to avoid hash
-    // value collisions: ab,cdef vs abcd,ef
-    const std::string checksum_with_delimiter =
-        *resource->sha256_checksum + "|";
-    checksum.Update(base::as_string_view(checksum_with_delimiter));
-  }
-
-  std::array<uint8_t, crypto::hash::kSha256Size> result;
-  checksum.Finish(result);
-  const std::string encoded = base::HexEncode(result);
-
-  if (fetch_handler_type) {
-    DVLOG(3) << "Updated ServiceWorker script checksum. script_url:"
-             << main_script_url.spec() << ", checksum:" << encoded
-             << ", fetch_handler_type:" << fetch_handler_type.value();
-  }
-
-  return encoded;
 }
 
 storage::mojom::CacheStorageControl* GetCacheStorageControl(
@@ -1529,16 +1481,6 @@ void ServiceWorkerVersion::OnStarted(
 
     has_hid_event_handlers_ = new_has_hid_event_handlers;
     has_usb_event_handlers_ = new_has_usb_event_handlers;
-  }
-
-  // Update |sha256_script_checksum_| if it's empty. This can happen when the
-  // script is updated and the new service worker version is created. This case
-  // ServiceWorkerVersion::SetResources() isn't called and
-  // |sha256_script_checksum_| should be empty. Calculate the checksum string
-  // with the script newly added/updated in |script_cache_map_|.
-  if (!sha256_script_checksum_) {
-    sha256_script_checksum_ = MergeResourceRecordSHA256ScriptChecksum(
-        script_url_, script_cache_map_, fetch_handler_type_);
   }
 
   // Fire all start callbacks.
@@ -3187,10 +3129,7 @@ void ServiceWorkerVersion::SetResources(
     const std::vector<storage::mojom::ServiceWorkerResourceRecordPtr>&
         resources) {
   DCHECK_EQ(status_, NEW);
-  DCHECK(!sha256_script_checksum_);
   script_cache_map_.SetResources(resources);
-  sha256_script_checksum_ = MergeResourceRecordSHA256ScriptChecksum(
-      script_url_, script_cache_map_, fetch_handler_type_);
 }
 
 ServiceWorkerRouterEvaluatorErrorEnums
