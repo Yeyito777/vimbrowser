@@ -10,11 +10,6 @@ namespace switches {
 // for the browser process.
 const char kComponentUpdater[] = "component-updater";
 
-// Optional testing override of the Trust Tokens key commitment component's
-// path.
-const char kComponentUpdaterTrustTokensComponentPath[] =
-    "component-updater-trust-tokens-component-path";
-
 // Switch to control which serving campaigns file versions to select in test
 // cohort. Example: `--campaigns-test-tag=dev1` will select test cohort which
 // tag matches dev1.

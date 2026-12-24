@@ -749,10 +749,6 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindRestrictedCookieManager>);
 
-  map->Add<network::mojom::TrustTokenQueryAnswerer>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindTrustTokenQueryAnswerer>);
-
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
   map->Add<device::mojom::NFC>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindNFCReceiver>);

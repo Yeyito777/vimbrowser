@@ -303,7 +303,6 @@ bool ResourceRequest::EqualsForTesting(const ResourceRequest& request) const {
                                                request.trusted_params) &&
          devtools_accepted_stream_types ==
              request.devtools_accepted_stream_types &&
-         trust_token_params == request.trust_token_params &&
          OptionalWebBundleTokenParamsEqualsForTesting(  // IN-TEST
              web_bundle_token_params, request.web_bundle_token_params) &&
          OptionalNetLogInfoEqualsForTesting(net_log_create_info,

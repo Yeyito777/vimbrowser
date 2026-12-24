@@ -556,8 +556,6 @@ blink_core_sources_html = [
   "track/vtt/vtt_token.h",
   "track/vtt/vtt_tokenizer.cc",
   "track/vtt/vtt_tokenizer.h",
-  "trust_token_attribute_parsing.cc",
-  "trust_token_attribute_parsing.h",
   "window_name_collection.cc",
   "window_name_collection.h",
   "$root_gen_dir/third_party/blink/renderer/core/html/html_permission_element_strings_map.cc",
@@ -750,5 +748,4 @@ blink_core_tests_html = [
   "track/text_track_list_test.cc",
   "track/vtt/buffered_line_reader_test.cc",
   "track/vtt/vtt_scanner_test.cc",
-  "trust_token_attribute_parsing_test.cc",
 ]

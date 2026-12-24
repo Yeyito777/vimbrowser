@@ -23,7 +23,6 @@ import "services/network/public/mojom/shared_dictionary_error.mojom";
 import "services/network/public/mojom/sri_message_signature.mojom";
 import "services/network/public/mojom/unencoded_digest.mojom";
 import "services/network/public/mojom/connection_allowlist.mojom";
-import "services/network/public/mojom/trust_tokens.mojom";
 import "services/network/public/mojom/ip_endpoint.mojom";
 import "services/network/public/mojom/url_loader_completion_status.mojom";
 import "services/network/public/mojom/network_param.mojom";
@@ -38,7 +37,6 @@ struct URLRequestDevToolsInfo {
   url.mojom.Url url;
   RequestPriority priority;
   URLRequestReferrerPolicy referrer_policy;
-  TrustTokenParams? trust_token_params;
   bool has_user_gesture;
   uint32 resource_type;
   bool is_ad_related;
@@ -144,13 +142,6 @@ interface DevToolsObserver {
   OnCorsPreflightRequestCompleted(
     mojo_base.mojom.UnguessableToken devtool_request_id,
     URLLoaderCompletionStatus status);
-
-  // Called to send the result of a successful or failed Trust Token
-  // operation. Only called when |devtools_request_id| is available on the
-  // original request.
-  OnTrustTokenOperationDone(
-    string devtool_request_id,
-    TrustTokenOperationResult result);
 
   // Called to send information about a CORS problem. This callback is intended
   // to share sensitive information with DevTools, and is handled in the browser

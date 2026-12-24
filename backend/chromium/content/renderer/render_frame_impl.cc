@@ -5592,9 +5592,6 @@ void RenderFrameImpl::BeginNavigationInternal(
           is_form_submission, was_initiated_by_link_click,
           info->force_history_push, client_side_redirect_url,
           std::move(devtools_initiator),
-          info->url_request.TrustTokenParams()
-              ? info->url_request.TrustTokenParams()->Clone()
-              : nullptr,
           info->impression, renderer_before_unload_start,
           renderer_before_unload_end, before_unload_dialog_opened,
           before_unload_dialog_closed,

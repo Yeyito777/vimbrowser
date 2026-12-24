@@ -118,10 +118,8 @@ class MdnsResponderManager;
 class NetworkService;
 class NetworkServiceNetworkDelegate;
 class P2PSocketManager;
-class PendingTrustTokenStore;
 class ProxyLookupRequest;
 class ResourceSchedulerClient;
-class SQLiteTrustTokenPersister;
 class SessionCleanupCookieStore;
 class SharedDictionaryManager;
 class WebSocketFactory;
@@ -240,21 +238,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const net::CookieSettingOverrides& cookie_setting_overrides,
       const net::CookieSettingOverrides& devtools_cookie_setting_overrides,
       mojo::PendingRemote<mojom::CookieAccessObserver> observer) override;
-  void GetTrustTokenQueryAnswerer(
-      mojo::PendingReceiver<mojom::TrustTokenQueryAnswerer> receiver,
-      const url::Origin& top_frame_origin) override;
-  void ClearTrustTokenData(mojom::ClearDataFilterPtr filter,
-                           base::OnceClosure done) override;
-  void ClearTrustTokenSessionOnlyData(
-      ClearTrustTokenSessionOnlyDataCallback callback) override;
-  void GetStoredTrustTokenCounts(
-      GetStoredTrustTokenCountsCallback callback) override;
-  void GetPrivateStateTokenRedemptionRecords(
-      GetPrivateStateTokenRedemptionRecordsCallback callback) override;
-  void DeleteStoredTrustTokens(
-      const url::Origin& issuer,
-      DeleteStoredTrustTokensCallback callback) override;
-  void SetBlockTrustTokens(bool block) override;
   void ClearNetworkingHistoryBetween(
       base::Time start_time,
       base::Time end_time,
@@ -585,20 +568,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   bool AllURLLoaderFactoriesAreBoundToNetworkForTesting(
       net::handles::NetworkHandle bound_network) const;
 
-  // Maintains Trust Tokens protocol state
-  // (https://github.com/WICG/trust-token-api). Used by URLLoader to check
-  // preconditions before annotating requests with protocol-related headers
-  // and to store information conveyed in the corresponding responses.
-  //
-  // May return null if Trust Tokens support is disabled.
-  PendingTrustTokenStore* trust_token_store() {
-    return trust_token_store_.get();
-  }
-  const PendingTrustTokenStore* trust_token_store() const {
-    return trust_token_store_.get();
-  }
-  bool are_trust_tokens_blocked() const { return block_trust_tokens_; }
-
   WebBundleManager& GetWebBundleManager() { return web_bundle_manager_; }
 
   SharedDictionaryManager* GetSharedDictionaryManager() {
@@ -739,13 +708,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   void InitializeCorsParams();
 
-  // If |trust_token_store_| is backed by an asynchronously-constructed (e.g.,
-  // SQL-based) persistence layer, |FinishConstructingTrustTokenStore|
-  // constructs and populates |trust_token_store_| once the persister's
-  // asynchronous initialization has finished.
-  void FinishConstructingTrustTokenStore(
-      std::unique_ptr<SQLiteTrustTokenPersister> persister);
-
   bool IsAllowedToUseAllHttpAuthSchemes(
       const url::SchemeHostPort& scheme_host_port);
 
@@ -811,19 +773,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   std::unique_ptr<CookieManager> cookie_manager_;
 
   std::unique_ptr<SocketFactory> socket_factory_;
-
-  // See the comment for |trust_token_store()|.
-  std::unique_ptr<PendingTrustTokenStore> trust_token_store_;
-
-  // Ordering: this must be after |trust_token_store_| since the
-  // TrustTokenQueryAnswerers are provided non-owning pointers to
-  // |trust_token_store_|.
-  mojo::UniqueReceiverSet<mojom::TrustTokenQueryAnswerer>
-      trust_token_query_answerers_;
-
-  // Whether the user is blocking Trust Tokens, value provided by the
-  // PrivacySandboxSettings service.
-  bool block_trust_tokens_ = false;
 
 #if BUILDFLAG(ENABLE_WEBSOCKETS)
   std::unique_ptr<WebSocketFactory> websocket_factory_;

@@ -7,10 +7,8 @@
 
 
 #include "base/time/time.h"
-#include "services/network/public/mojom/trust_tokens.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/renderer/platform/bindings/script_regexp.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
 
 namespace blink {
@@ -26,12 +24,10 @@ namespace blink {
 class DocumentData final : public GarbageCollected<DocumentData> {
  public:
   explicit DocumentData(ExecutionContext* context)
-      : permission_service_(context), trust_token_query_answerer_(context) {}
+      : permission_service_(context) {}
 
   void Trace(Visitor* visitor) const {
     visitor->Trace(permission_service_);
-    visitor->Trace(trust_token_query_answerer_);
-    visitor->Trace(pending_trust_token_query_resolvers_);
     visitor->Trace(email_regexp_);
   }
 
@@ -39,22 +35,6 @@ class DocumentData final : public GarbageCollected<DocumentData> {
   // Mojo remote used to determine if the document has permission to access
   // storage or not.
   HeapMojoRemote<mojom::blink::PermissionService> permission_service_;
-
-  // Mojo remote used to answer API calls asking whether the user has trust
-  // tokens (https://github.com/wicg/trust-token-api). The other endpoint
-  // is in the network service, which may crash and restart. To handle this:
-  //   1. |pending_trust_token_query_resolvers_| keeps track of promises
-  // depending on |trust_token_query_answerer_|'s answers;
-  //   2. |TrustTokenQueryAnswererConnectionError| handles connection errors by
-  // rejecting all pending promises and clearing the pending set.
-  HeapMojoRemote<network::mojom::blink::TrustTokenQueryAnswerer>
-      trust_token_query_answerer_;
-
-  // In order to be able to answer promises when the Mojo remote disconnects,
-  // maintain all pending promises here, deleting them on successful completion
-  // or on connection error, whichever comes first.
-  HeapHashSet<Member<ScriptPromiseResolverBase>>
-      pending_trust_token_query_resolvers_;
 
   // To do email regex checks.
   Member<ScriptRegexp> email_regexp_;

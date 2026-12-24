@@ -35,13 +35,11 @@
 #include "net/base/mime_util.h"
 #include "services/network/public/cpp/header_util.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
-#include "services/network/public/mojom/trust_tokens.mojom-shared.h"
 #include "third_party/blink/public/common/blob/blob_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_private_token.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_arraybuffer_arraybufferview_blob_document_formdata_urlsearchparams_usvstring.h"
 #include "third_party/blink/renderer/core/dom/document_init.h"
 #include "third_party/blink/renderer/core/dom/document_parser.h"
@@ -52,7 +50,6 @@
 #include "third_party/blink/renderer/core/event_target_names.h"
 #include "third_party/blink/renderer/core/events/progress_event.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
-#include "third_party/blink/renderer/core/fetch/trust_token_to_mojom.h"
 #include "third_party/blink/renderer/core/fileapi/blob.h"
 #include "third_party/blink/renderer/core/fileapi/file.h"
 #include "third_party/blink/renderer/core/fileapi/file_reader_client.h"
@@ -1056,9 +1053,6 @@ void XMLHttpRequest::CreateRequest(scoped_refptr<EncodedFormData> http_body,
       with_credentials_ ? network::mojom::CredentialsMode::kInclude
                         : network::mojom::CredentialsMode::kSameOrigin);
   request.SetSkipServiceWorker(world_ && world_->IsIsolatedWorld());
-  if (trust_token_params_)
-    request.SetTrustTokenParams(*trust_token_params_);
-
 
   probe::WillLoadXHR(&execution_context, method_, url_, async_,
                      request_headers_, with_credentials_);
@@ -1423,26 +1417,6 @@ void XMLHttpRequest::SetRequestHeaderInternal(const AtomicString& name,
     result.stored_value->value =
         AtomicString(StrCat({result.stored_value->value, ", ", value}));
   }
-}
-
-void XMLHttpRequest::setPrivateToken(const PrivateToken* trust_token,
-                                     ExceptionState& exception_state) {
-  // These precondition checks are copied from |setRequestHeader|.
-  if (state_ != kOpened || send_flag_) {
-    exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
-                                      "The object's state must be OPENED.");
-    return;
-  }
-
-  auto params = network::mojom::blink::TrustTokenParams::New();
-  if (!ConvertTrustTokenToMojomAndCheckPermissions(
-          *trust_token, GetPSTFeatures(*GetExecutionContext()),
-          &exception_state, params.get())) {
-    DCHECK(exception_state.HadException());
-    return;
-  }
-
-  trust_token_params_ = std::move(params);
 }
 
 bool XMLHttpRequest::HasContentTypeRequestHeader() const {

@@ -93,8 +93,7 @@ enum PermissionsPolicyFeature {
   // Client Hint for the full browser version.
   kClientHintUAFullVersion = 71,
 
-  // Trust Token API redemption and request signing operations
-  kTrustTokenRedemption = 72,
+  // 72 was the Private State Token redemption feature.
 
   // Controls use of Attribution Reporting API
   kAttributionReporting = 73,
@@ -218,8 +217,7 @@ enum PermissionsPolicyFeature {
   // privateAggregation within the shared storage worklet.
   kPrivateAggregation = 109,
 
-  // Private State Tokens API issuance operation
-  kPrivateStateTokenIssuance = 110,
+  // 110 was the Private State Token issuance feature.
 
   // Client Hint for form factor
   kClientHintUAFormFactors = 111,

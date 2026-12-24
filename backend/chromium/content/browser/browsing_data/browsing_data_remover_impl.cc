@@ -634,23 +634,6 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   }
 
   //////////////////////////////////////////////////////////////////////////////
-  // Prototype Trust Token API (https://github.com/wicg/trust-token-api).
-
-  // We don't support clearing data for specific time ranges because much Trust
-  // Tokens state (e.g. issuers associated with each top-level origin) has no
-  // notion of associated creation time. Consequently, like for reporting and
-  // network error logging below, a data removal request for certain
-  // sites/origins that has the Trust Tokens type in scope will clear all Trust
-  // Tokens data associated with the requested sites/origins.
-  if (remove_mask & DATA_TYPE_TRUST_TOKENS) {
-    network::mojom::NetworkContext* network_context =
-        storage_partition->GetNetworkContext();
-    network_context->ClearTrustTokenData(
-        filter_builder->BuildNetworkServiceFilter(),
-        CreateTaskCompletionClosureForMojo(TracingDataType::kTrustTokens));
-  }
-
-  //////////////////////////////////////////////////////////////////////////////
   // Reporting cache.
   // TODO(crbug.com/40818785): Add unit test to cover this.
   if (remove_mask & DATA_TYPE_COOKIES) {
@@ -937,8 +920,6 @@ const char* BrowsingDataRemoverImpl::GetHistogramSuffix(TracingDataType task) {
       return "CodeCaches";
     case TracingDataType::kNetworkErrorLogging:
       return "NetworkErrorLogging";
-    case TracingDataType::kTrustTokens:
-      return "TrustTokens";
     case TracingDataType::kConversions:
       return "Conversions";
     case TracingDataType::kSharedStorage:

@@ -3813,13 +3813,6 @@
       base_feature: "none",
     },
     {
-      // vimbrowser: Privacy Sandbox web APIs are removed.
-      name: "PrivateStateTokens",
-      status: "test",
-      base_feature: "none",
-      public: true,
-    },
-    {
       name: "ProfilerAPI",
       switchable: true,
       status: "stable",

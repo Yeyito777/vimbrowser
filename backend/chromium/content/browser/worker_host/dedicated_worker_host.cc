@@ -647,17 +647,6 @@ DedicatedWorkerHost::CreateNetworkFactoryForSubresources(
           ancestor_render_frame_host, GetStorageKey().origin(), isolation_info_,
           worker_client_security_state_->Clone(), std::move(coep_reporter),
           std::move(dip_reporter), worker_process_host_,
-          ancestor_render_frame_host->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::
-                  kPrivateStateTokenIssuance)
-              ? network::mojom::TrustTokenOperationPolicyVerdict::
-                    kPotentiallyPermit
-              : network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
-          ancestor_render_frame_host->IsFeatureEnabled(
-              network::mojom::PermissionsPolicyFeature::kTrustTokenRedemption)
-              ? network::mojom::TrustTokenOperationPolicyVerdict::
-                    kPotentiallyPermit
-              : network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
           ancestor_render_frame_host->GetCookieSettingOverrides(),
           network_restrictions_id_,
           "DedicatedWorkerHost::CreateNetworkFactoryForSubresources");

@@ -57,9 +57,6 @@ class NetworkServiceDevToolsObserver : public network::mojom::DevToolsObserver {
   void OnEarlyHintsResponse(
       const std::string& devtools_request_id,
       std::vector<network::mojom::HttpRawHeaderPairPtr> headers) override;
-  void OnTrustTokenOperationDone(
-      const std::string& devtools_request_id,
-      network::mojom::TrustTokenOperationResultPtr result) override;
   void OnLocalNetworkRequest(
       const std::optional<std::string>& devtools_request_id,
       const GURL& url,

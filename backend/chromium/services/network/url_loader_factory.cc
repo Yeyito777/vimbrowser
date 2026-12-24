@@ -34,7 +34,6 @@
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/resource_scheduler/resource_scheduler_client.h"
 #include "services/network/shared_dictionary/shared_dictionary_access_checker.h"
-#include "services/network/trust_tokens/trust_token_request_helper_factory.h"
 #include "services/network/url_loader.h"
 #include "services/network/web_bundle/web_bundle_url_loader_factory.h"
 #include "url/gurl.h"
@@ -275,44 +274,6 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
     return;
   }
 
-  std::unique_ptr<TrustTokenRequestHelperFactory> trust_token_factory;
-  if (resource_request.trust_token_params) {
-    trust_token_factory = std::make_unique<TrustTokenRequestHelperFactory>(
-        context_->trust_token_store(),
-        context_->network_service()->trust_token_key_commitments(),
-        // It's safe to use Unretained because |context_| is guaranteed to
-        // outlive the URLLoader that will own this
-        // TrustTokenRequestHelperFactory.
-        base::BindRepeating(&NetworkContext::client,
-                            base::Unretained(context_)),
-        // It's safe to access cookie manager for |context_| here because
-        // NetworkContext::CookieManager outlives the URLLoaders associated with
-        // the NetworkContext.
-        base::BindRepeating(
-            [](NetworkContext* context, const GURL& resource_request_url,
-               const GURL& top_frame_origin) {
-              // Private state tokens will be blocked if the user has either
-              // disabled the anti-abuse content setting or blocked the top
-              // level site or issuer from storing data through the cookie
-              // content settings.
-              return (
-                  // PST is not disabled through settings.
-                  !context->are_trust_tokens_blocked() &&
-                  // and top frame is not blocked.
-                  context->cookie_manager()
-                      ->cookie_settings()
-                      .ArePrivateStateTokensAllowed(top_frame_origin) &&
-                  // and issuer is not blocked.
-                  context->cookie_manager()
-                      ->cookie_settings()
-                      .ArePrivateStateTokensAllowed(resource_request_url));
-            },
-            base::Unretained(context_), resource_request.url,
-            params_->isolation_info.top_frame_origin()
-                .value_or(url::Origin())
-                .GetURL()));
-  }
-
   std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker;
   if (context_->GetSharedDictionaryManager()) {
     shared_dictionary_checker =
@@ -357,7 +318,7 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
       std::move(sync_client),
       static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
       request_id, keepalive_request_size,
-      std::move(keepalive_statistics_recorder), std::move(trust_token_factory),
+      std::move(keepalive_statistics_recorder),
       context_->GetSharedDictionaryManager(),
       std::move(shared_dictionary_checker), std::move(cookie_observer),
       std::move(url_loader_network_observer), std::move(devtools_observer),

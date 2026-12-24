@@ -30,7 +30,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/time/time.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/network/public/mojom/trust_tokens.mojom-blink.h"
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/active_script_wrappable.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_typedefs.h"
@@ -72,7 +71,6 @@ class DocumentParser;
 class ExceptionState;
 class ExecutionContext;
 class FormData;
-class PrivateToken;
 class ScriptState;
 class TextResourceDecoder;
 class ThreadableLoader;
@@ -138,7 +136,6 @@ class CORE_EXPORT XMLHttpRequest final
   void setRequestHeader(const AtomicString& name,
                         const AtomicString& value,
                         ExceptionState&);
-  void setPrivateToken(const PrivateToken*, ExceptionState&);
   void overrideMimeType(const AtomicString& override, ExceptionState&);
   String getAllResponseHeaders() const;
   const AtomicString& getResponseHeader(const AtomicString&) const;
@@ -297,7 +294,6 @@ class CORE_EXPORT XMLHttpRequest final
       blob_url_loader_factory_;
   AtomicString method_;
   HTTPHeaderMap request_headers_;
-  network::mojom::blink::TrustTokenParamsPtr trust_token_params_;
   // Not converted to ASCII lowercase. Must be lowered later or compared
   // using case insensitive comparison functions if needed.
   AtomicString mime_type_override_;

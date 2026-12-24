@@ -1248,24 +1248,6 @@ class CORE_EXPORT Document : public ContainerNode,
     return fragment_directive_.Get();
   }
 
-  // Sends a query via Mojo to ask whether the user has any private
-  // tokens. This can reject on permissions errors (e.g. associating |issuer|
-  // with the top-level origin would exceed the top-level origin's limit on the
-  // number of associated issuers) or on other internal errors (e.g. the network
-  // service is unavailable).
-  ScriptPromise<IDLBoolean> hasPrivateToken(ScriptState* script_state,
-                                            const String& issuer,
-                                            ExceptionState&);
-
-  // Sends a query via Mojo to ask whether the user has a redemption record.
-  // This can reject on permissions errors (e.g. associating |issuer| with the
-  // top-level origin would exceed the top-level origin's limit on the number of
-  // associated issuers) or on other internal errors (e.g. the network service
-  // is unavailable).
-  ScriptPromise<IDLBoolean> hasRedemptionRecord(ScriptState* script_state,
-                                                const String& issuer,
-                                                ExceptionState&);
-
   void ariaNotify(const String& announcement,
                   const AriaNotificationOptions* options);
 
@@ -2356,11 +2338,6 @@ class CORE_EXPORT Document : public ContainerNode,
                                    Element* new_focused_element,
                                    mojom::blink::FocusType focus_type);
   void DisplayNoneChangedForFrame();
-
-  // Handles a connection error to |trust_token_query_answerer_| by rejecting
-  // all pending promises created by |hasPrivateToken| and
-  // |hasRedemptionRecord|.
-  void TrustTokenQueryAnswererConnectionError();
 
   // Fetch the compression dictionary sent in the response header after the
   // document load completes.

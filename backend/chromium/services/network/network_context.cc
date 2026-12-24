@@ -125,6 +125,7 @@
 #include "services/network/proxy_lookup_request.h"
 #include "services/network/public/cpp/cert_verifier/mojo_cert_verifier.h"
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
+#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -133,7 +134,6 @@
 #include "services/network/public/mojom/cookie_encryption_provider.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/reporting_service.mojom.h"
-#include "services/network/public/mojom/trust_tokens.mojom-forward.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_transport.mojom.h"
 #include "services/network/resolve_host_request.h"
@@ -147,14 +147,6 @@
 #include "services/network/throttling/network_conditions.h"
 #include "services/network/throttling/throttling_controller.h"
 #include "services/network/throttling/throttling_network_transaction_factory.h"
-#include "services/network/trust_tokens/expiry_inspecting_record_expiry_delegate.h"
-#include "services/network/trust_tokens/in_memory_trust_token_persister.h"
-#include "services/network/trust_tokens/pending_trust_token_store.h"
-#include "services/network/trust_tokens/sqlite_trust_token_persister.h"
-#include "services/network/trust_tokens/suitable_trust_token_origin.h"
-#include "services/network/trust_tokens/trust_token_parameterization.h"
-#include "services/network/trust_tokens/trust_token_query_answerer.h"
-#include "services/network/trust_tokens/trust_token_store.h"
 #include "services/network/url_loader.h"
 #include "services/network/url_request_context_builder_mojo.h"
 #include "services/network/web_transport.h"
@@ -642,8 +634,6 @@ NetworkContext::NetworkContext(
 
   CreateURLLoaderFactoryForCertNetFetcher(
       std::move(url_loader_factory_for_cert_net_fetcher_receiver));
-
-  SetBlockTrustTokens(params_->block_trust_tokens);
 }
 
 NetworkContext::NetworkContext(
@@ -903,106 +893,6 @@ void NetworkContext::OnComputedFirstPartySetMetadata(
   restricted_cookie_managers_.insert(std::move(ptr));
 }
 
-void NetworkContext::GetTrustTokenQueryAnswerer(
-    mojo::PendingReceiver<mojom::TrustTokenQueryAnswerer> receiver,
-    const url::Origin& top_frame_origin) {
-  // Only called when Trust Tokens is enabled, i.e. trust_token_store_ is
-  // non-null.
-  DCHECK(trust_token_store_);
-  DCHECK(network_service_);
-
-  std::optional<SuitableTrustTokenOrigin> suitable_top_frame_origin =
-      SuitableTrustTokenOrigin::Create(top_frame_origin);
-
-  const SynchronousTrustTokenKeyCommitmentGetter* const key_commitment_getter =
-      network_service_->trust_token_key_commitments();
-
-  // It's safe to dereference |suitable_top_frame_origin| here as, during the
-  // process of vending the TrustTokenQueryAnswerer, the browser ensures that
-  // the requesting context's top frame origin is suitable for Trust Tokens.
-  auto answerer = std::make_unique<TrustTokenQueryAnswerer>(
-      std::move(*suitable_top_frame_origin), trust_token_store_.get(),
-      key_commitment_getter);
-
-  trust_token_query_answerers_.Add(std::move(answerer), std::move(receiver));
-}
-
-void NetworkContext::GetStoredTrustTokenCounts(
-    GetStoredTrustTokenCountsCallback callback) {
-  if (trust_token_store_) {
-    auto get_trust_token_counts_from_store =
-        [](NetworkContext::GetStoredTrustTokenCountsCallback callback,
-           TrustTokenStore* trust_token_store) {
-          std::vector<mojom::StoredTrustTokensForIssuerPtr> result;
-          for (auto& issuer_count_pair :
-               trust_token_store->GetStoredTrustTokenCounts()) {
-            result.push_back(mojom::StoredTrustTokensForIssuer::New(
-                std::move(issuer_count_pair.first), issuer_count_pair.second));
-          }
-          std::move(callback).Run(std::move(result));
-        };
-    trust_token_store_->ExecuteOrEnqueue(
-        base::BindOnce(get_trust_token_counts_from_store, std::move(callback)));
-  } else {
-    // The Trust Tokens feature is disabled, return immediately with an empty
-    // vector.
-    std::move(callback).Run({});
-  }
-}
-
-void NetworkContext::GetPrivateStateTokenRedemptionRecords(
-    GetPrivateStateTokenRedemptionRecordsCallback callback) {
-  // The Trust Tokens feature is disabled, return immediately with an empty
-  // map.
-  if (!trust_token_store_) {
-    base::flat_map<url::Origin, std::vector<mojom::ToplevelRedemptionRecordPtr>>
-        empty_result;
-    std::move(callback).Run(std::move(empty_result));
-    return;
-  }
-  auto get_redemption_records_from_store =
-      [](NetworkContext::GetPrivateStateTokenRedemptionRecordsCallback callback,
-         TrustTokenStore* trust_token_store) {
-        std::move(callback).Run(trust_token_store->GetRedemptionRecords());
-      };
-  trust_token_store_->ExecuteOrEnqueue(
-      base::BindOnce(get_redemption_records_from_store, std::move(callback)));
-}
-
-void NetworkContext::DeleteStoredTrustTokens(
-    const url::Origin& issuer,
-    DeleteStoredTrustTokensCallback callback) {
-  if (!trust_token_store_) {
-    std::move(callback).Run(
-        mojom::DeleteStoredTrustTokensStatus::kFailureFeatureDisabled);
-    return;
-  }
-
-  std::optional<SuitableTrustTokenOrigin> suitable_issuer_origin =
-      SuitableTrustTokenOrigin::Create(issuer);
-  if (!suitable_issuer_origin) {
-    std::move(callback).Run(
-        mojom::DeleteStoredTrustTokensStatus::kFailureInvalidOrigin);
-    return;
-  }
-
-  trust_token_store_->ExecuteOrEnqueue(base::BindOnce(
-      [](SuitableTrustTokenOrigin issuer,
-         DeleteStoredTrustTokensCallback callback, TrustTokenStore* store) {
-        const bool did_delete_tokens = store->DeleteStoredTrustTokens(issuer);
-        const auto status =
-            did_delete_tokens
-                ? mojom::DeleteStoredTrustTokensStatus::kSuccessTokensDeleted
-                : mojom::DeleteStoredTrustTokensStatus::kSuccessNoTokensDeleted;
-        std::move(callback).Run(status);
-      },
-      std::move(*suitable_issuer_origin), std::move(callback)));
-}
-
-void NetworkContext::SetBlockTrustTokens(bool block) {
-  block_trust_tokens_ = block;
-}
-
 void NetworkContext::OnProxyLookupComplete(
     ProxyLookupRequest* proxy_lookup_request) {
   auto it = proxy_lookup_requests_.find(proxy_lookup_request);
@@ -1073,45 +963,6 @@ bool NetworkContext::SkipReportingPermissionCheck() const {
 #else
   return false;
 #endif  // BUILDFLAG(ENABLE_REPORTING)
-}
-
-void NetworkContext::ClearTrustTokenData(mojom::ClearDataFilterPtr filter,
-                                         base::OnceClosure done) {
-  if (!trust_token_store_) {
-    std::move(done).Run();
-    return;
-  }
-  trust_token_store_->ExecuteOrEnqueue(base::BindOnce(
-      [](mojom::ClearDataFilterPtr filter, base::OnceClosure done,
-         TrustTokenStore* store) {
-        std::ignore = store->ClearDataForFilter(std::move(filter));
-        std::move(done).Run();
-      },
-      std::move(filter), std::move(done)));
-}
-
-void NetworkContext::ClearTrustTokenSessionOnlyData(
-    ClearTrustTokenSessionOnlyDataCallback callback) {
-  // Only called when Private State Tokens is enabled, i.e.,
-  // `trust_token_store_` is non-null.
-  DCHECK(trust_token_store_);
-  DCHECK(cookie_manager_);
-
-  DeleteCookiePredicate cookie_predicate =
-      cookie_manager_->cookie_settings().CreateDeleteCookieOnExitPredicate();
-
-  auto store_predicate = base::BindRepeating(
-      [](DeleteCookiePredicate predicate, const std::string& origin) {
-        return predicate.Run(origin, net::CookieSourceScheme::kSecure);
-      },
-      std::move(cookie_predicate));
-  trust_token_store_->ExecuteOrEnqueue(base::BindOnce(
-      [](base::RepeatingCallback<bool(const std::string&)> pred,
-         ClearTrustTokenSessionOnlyDataCallback cb, TrustTokenStore* store) {
-        bool any_data_deleted = store->ClearDataForPredicate(std::move(pred));
-        std::move(cb).Run(any_data_deleted);
-      },
-      std::move(store_predicate), std::move(callback)));
 }
 
 void NetworkContext::ClearNetworkingHistoryBetween(
@@ -2366,27 +2217,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
     builder.set_network_quality_estimator(
         network_service_->network_quality_estimator());
   }
-  trust_token_store_ = std::make_unique<PendingTrustTokenStore>();
-
-  base::FilePath trust_token_path;
-  if (GetFullDataFilePath(
-          params_->file_paths,
-          &network::mojom::NetworkContextFilePaths::trust_token_database_name,
-          trust_token_path)) {
-    SQLiteTrustTokenPersister::CreateForFilePath(
-        base::ThreadPool::CreateSequencedTaskRunner(
-            {base::MayBlock(), kTrustTokenDatabaseTaskPriority,
-             base::TaskShutdownBehavior::BLOCK_SHUTDOWN}),
-        trust_token_path, kTrustTokenWriteBufferingWindow,
-        base::BindOnce(&NetworkContext::FinishConstructingTrustTokenStore,
-                       weak_factory_.GetWeakPtr()));
-  } else {
-    trust_token_store_->OnStoreReady(std::make_unique<TrustTokenStore>(
-        std::make_unique<InMemoryTrustTokenPersister>(),
-        std::make_unique<ExpiryInspectingRecordExpiryDelegate>(
-            network_service()->trust_token_key_commitments())));
-  }
-
   std::unique_ptr<net::StaticHttpUserAgentSettings> user_agent_settings =
       std::make_unique<net::StaticHttpUserAgentSettings>(
           params_->accept_language, params_->user_agent);
@@ -2879,14 +2709,6 @@ void NetworkContext::InitializeCorsParams() {
   }
 
   acam_preflight_spec_conformant_ = params_->acam_preflight_spec_conformant;
-}
-
-void NetworkContext::FinishConstructingTrustTokenStore(
-    std::unique_ptr<SQLiteTrustTokenPersister> persister) {
-  trust_token_store_->OnStoreReady(std::make_unique<TrustTokenStore>(
-      std::move(persister),
-      std::make_unique<ExpiryInspectingRecordExpiryDelegate>(
-          network_service()->trust_token_key_commitments())));
 }
 
 bool NetworkContext::IsAllowedToUseAllHttpAuthSchemes(

@@ -127,8 +127,6 @@
 #include "services/network/throttling/scoped_throttling_token.h"
 #include "services/network/throttling/throttling_controller.h"
 #include "services/network/throttling/throttling_network_interceptor.h"
-#include "services/network/trust_tokens/trust_token_request_helper.h"
-#include "services/network/trust_tokens/trust_token_url_loader_interceptor.h"
 #include "services/network/url_loader_factory.h"
 #include "services/network/url_loader_util.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
@@ -333,7 +331,6 @@ URLLoader::URLLoader(
     base::StrictNumeric<int32_t> request_id,
     int keepalive_request_size,
     base::WeakPtr<KeepaliveStatisticsRecorder> keepalive_statistics_recorder,
-    std::unique_ptr<TrustTokenRequestHelperFactory> trust_token_helper_factory,
     SharedDictionaryManager* shared_dictionary_manager,
     std::unique_ptr<SharedDictionaryAccessChecker> shared_dictionary_checker,
     ObserverWrapper<mojom::CookieAccessObserver> cookie_observer,
@@ -384,8 +381,6 @@ URLLoader::URLLoader(
       local_network_access_interceptor_(request,
                                         GetClientSecurityState(),
                                         options_),
-      trust_token_interceptor_(TrustTokenUrlLoaderInterceptor::MaybeCreate(
-          std::move(trust_token_helper_factory))),
       shared_dictionary_checker_(std::move(shared_dictionary_checker)),
       origin_access_list_(context.GetOriginAccessList()),
       cookie_observer_(std::move(cookie_observer)),
@@ -534,7 +529,7 @@ URLLoader::URLLoader(
     return;
   }
 
-  ProcessOutboundTrustTokenInterceptor(request);
+  ScheduleStart();
 }
 
 void URLLoader::SetUpUrlRequestCallbacks(
@@ -623,72 +618,6 @@ void URLLoader::SetUpUpload(
                             base::Unretained(this)),
         url_request_.get());
   }
-  ProcessOutboundTrustTokenInterceptor(request);
-}
-
-void URLLoader::ProcessOutboundTrustTokenInterceptor(
-    const ResourceRequest& request) {
-  // If no Trust Token parameters are specified, start the request.
-  if (!request.trust_token_params) {
-    ScheduleStart();
-    return;
-  }
-  // If trust_token_params exist, the interceptor MUST have been created in the
-  // URLLoader constructor.
-  CHECK(trust_token_interceptor_);
-
-  // Ask the interceptor if any special load flags are needed.
-  url_request_->SetLoadFlags(url_request_->load_flags() |
-                             trust_token_interceptor_->GetAdditionalLoadFlags(
-                                 request.trust_token_params.value()));
-
-  // Delegate the Begin phase of the Trust Token operation to the interceptor.
-  // The interceptor will asynchronously handle helper creation, calling Begin,
-  // and determining the outcome.
-  trust_token_interceptor_->BeginOperation(
-      request.trust_token_params->operation, url_request_->url(),
-      url_request_->isolation_info().top_frame_origin().value_or(url::Origin()),
-      url_request_->extra_request_headers(), request.trust_token_params.value(),
-      url_request_->net_log(),
-      // Provide a getter for the DevTools reporting callback.
-      base::BindOnce(
-          [](base::WeakPtr<URLLoader> weak_ptr)
-              -> base::OnceCallback<void(mojom::TrustTokenOperationResultPtr)> {
-            if (weak_ptr && weak_ptr->devtools_observer_.get() &&
-                weak_ptr->devtools_request_id_) {
-              return base::BindOnce(
-                  &mojom::DevToolsObserver::OnTrustTokenOperationDone,
-                  base::Unretained(weak_ptr->devtools_observer_.get()),
-                  *weak_ptr->devtools_request_id_);
-            }
-            return base::OnceCallback<void(
-                mojom::TrustTokenOperationResultPtr)>();
-          },
-          weak_ptr_factory_.GetWeakPtr()),
-      base::BindOnce(&URLLoader::OnDoneBeginningTrustTokenOperation,
-                     weak_ptr_factory_.GetWeakPtr()));
-}
-
-void URLLoader::OnDoneBeginningTrustTokenOperation(
-    base::expected<net::HttpRequestHeaders, net::Error> result) {
-  // If `result` does not have a value, the operation failed or completed
-  // locally.
-  if (!result.has_value()) {
-    // Defer calling NotifyCompleted to make sure the URLLoader
-    // finishes initializing before getting deleted.
-    TaskRunner(url_request_->priority())
-        ->PostTask(FROM_HERE, base::BindOnce(&URLLoader::NotifyCompleted,
-                                             weak_ptr_factory_.GetWeakPtr(),
-                                             result.error()));
-    return;
-  }
-  // Operation succeeded and returned headers to add/overwrite.
-  // Apply the headers provided by the interceptor.
-  for (const auto& header_pair : result->GetHeaderVector()) {
-    url_request_->SetExtraRequestHeaderByName(
-        header_pair.key, header_pair.value, /*overwrite=*/true);
-  }
-  // Trust Token outbound processing is done, start the request.
   ScheduleStart();
 }
 
@@ -1089,31 +1018,6 @@ void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
   response_ = BuildResponseHead();
   DispatchOnRawResponse();
 
-  // Parse and remove the Trust Tokens response headers, if any are expected,
-  // potentially failing the request if an error occurs.
-  if (response_ && response_->headers && trust_token_interceptor_) {
-    DCHECK(response_);
-    trust_token_interceptor_->FinalizeOperation(
-        *response_->headers.get(),
-        base::BindOnce(&URLLoader::OnDoneFinalizingTrustTokenOperation,
-                       weak_ptr_factory_.GetWeakPtr()));
-    // |this| may have been deleted.
-    return;
-  }
-
-  ContinueOnResponseStarted();
-}
-
-void URLLoader::OnDoneFinalizingTrustTokenOperation(net::Error error) {
-  if (error != net::OK) {
-    NotifyCompleted(error);
-    // |this| may have been deleted.
-    return;
-  }
-  ContinueOnResponseStarted();
-}
-
-void URLLoader::ContinueOnResponseStarted() {
   RemoveSharedStorageWriteHeader(*url_request_);
 
   // Do not account header bytes when reporting received body bytes to client.
@@ -1675,9 +1579,6 @@ void URLLoader::NotifyCompleted(int error_code) {
     status.decoded_body_length = total_written_bytes_;
     status.resolve_error_info =
         url_request_->response_info().resolve_error_info;
-    if (trust_token_interceptor_ && trust_token_interceptor_->status()) {
-      status.trust_token_operation_status = *trust_token_interceptor_->status();
-    }
     status.cors_error_status = cors_error_status_;
 
     if ((options_ & mojom::kURLLoadOptionSendSSLInfoForCertificateError) &&

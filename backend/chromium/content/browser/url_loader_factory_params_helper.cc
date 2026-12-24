@@ -63,10 +63,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
     mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     mojo::PendingRemote<network::mojom::DevToolsObserver> devtools_observer,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_issuance_policy,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_redemption_policy,
     net::CookieSettingOverrides cookie_setting_overrides,
     std::string_view debug_tag,
     bool require_cross_site_request_for_cookies,
@@ -107,9 +103,6 @@ network::mojom::URLLoaderFactoryParamsPtr CreateParams(
   } else {
     params->is_orb_enabled = true;
   }
-
-  params->trust_token_issuance_policy = trust_token_issuance_policy;
-  params->trust_token_redemption_policy = trust_token_redemption_policy;
 
   GetContentClient()->browser()->OverrideURLLoaderFactoryParams(
       process->GetBrowserContext(), origin, is_for_isolated_world,
@@ -154,10 +147,6 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
     mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
         dip_reporter,
     RenderProcessHost* process,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_issuance_policy,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_redemption_policy,
     net::CookieSettingOverrides cookie_setting_overrides,
     const std::optional<base::UnguessableToken>& network_restrictions_id,
     std::string_view debug_tag) {
@@ -175,7 +164,6 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
-      trust_token_issuance_policy, trust_token_redemption_policy,
       cookie_setting_overrides, debug_tag,
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false, network_restrictions_id);
@@ -192,10 +180,6 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
     const url::Origin& main_world_origin,
     const net::IsolationInfo& isolation_info,
     network::mojom::ClientSecurityStatePtr client_security_state,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_issuance_policy,
-    network::mojom::TrustTokenOperationPolicyVerdict
-        trust_token_redemption_policy,
     net::CookieSettingOverrides cookie_setting_overrides) {
   auto params = CreateParams(
       frame->GetProcess(),
@@ -212,7 +196,6 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
-      trust_token_issuance_policy, trust_token_redemption_policy,
       cookie_setting_overrides,
       "ParamHelper::CreateForIsolatedWorld",
       /*require_cross_site_request_for_cookies=*/false,
@@ -248,8 +231,6 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
           CookieAccessDetails::Source::kNonNavigation),
       frame->CreateURLLoaderNetworkObserver(),
       NetworkServiceDevToolsObserver::MakeSelfOwned(frame->frame_tree_node()),
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
       cookie_setting_overrides, "ParamHelper::CreateForPrefetch",
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false,
@@ -294,12 +275,6 @@ URLLoaderFactoryParamsHelper::CreateForWorker(
       static_cast<StoragePartitionImpl*>(process->GetStoragePartition())
           ->CreateCookieAccessObserverForServiceWorker(),
       std::move(url_loader_network_observer), std::move(devtools_observer),
-      // Trust Token redemption and signing operations require the Permissions
-      // Policy. It seems Permissions Policy in worker contexts
-      // is currently an open issue (as of 06/21/2022):
-      // https://github.com/w3c/webappsec-permissions-policy/issues/207.
-      network::mojom::TrustTokenOperationPolicyVerdict::kPotentiallyPermit,
-      network::mojom::TrustTokenOperationPolicyVerdict::kPotentiallyPermit,
       net::CookieSettingOverrides(), debug_tag,
       require_cross_site_request_for_cookies, is_for_service_worker,
       network_restrictions_id);
@@ -354,8 +329,6 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
       /*is_for_isolated_world=*/false, std::move(cookie_observer),
       std::move(url_loader_network_observer),
       /*devtools_observer=*/mojo::NullRemote(),
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
-      network::mojom::TrustTokenOperationPolicyVerdict::kForbid,
       net::CookieSettingOverrides(), "ParamHelper::CreateForEarlyHintsPreload",
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false,

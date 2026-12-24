@@ -356,8 +356,6 @@ void NetworkService::Initialize(mojom::NetworkServiceParamsPtr params,
 
   doh_probe_activator_ = std::make_unique<DelayedDohProbeActivator>(this);
 
-  trust_token_key_commitments_ = std::make_unique<TrustTokenKeyCommitments>();
-
   if (params->default_observer) {
     default_url_loader_network_service_observer_.Bind(
         std::move(params->default_observer));
@@ -719,13 +717,6 @@ void NetworkService::SetEnvironment(
   for (const auto& variable : environment) {
     env->SetVar(variable->name, variable->value);
   }
-}
-
-void NetworkService::SetTrustTokenKeyCommitments(
-    const std::string& raw_commitments,
-    base::OnceClosure done) {
-  trust_token_key_commitments_->ParseAndSet(raw_commitments);
-  std::move(done).Run();
 }
 
 void NetworkService::ParseHeaders(

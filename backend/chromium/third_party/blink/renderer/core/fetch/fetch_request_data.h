@@ -13,7 +13,6 @@
 #include "services/network/public/cpp/fetch_retry_options.h"
 #include "services/network/public/mojom/fetch_api.mojom-blink-forward.h"
 #include "services/network/public/mojom/referrer_policy.mojom-blink-forward.h"
-#include "services/network/public/mojom/trust_tokens.mojom-blink.h"
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/platform/web_url_request.h"
@@ -169,16 +168,6 @@ class CORE_EXPORT FetchRequestData final
   const base::UnguessableToken& WindowId() const { return window_id_; }
   void SetWindowId(const base::UnguessableToken& id) { window_id_ = id; }
 
-  const std::optional<network::mojom::blink::TrustTokenParams>&
-  TrustTokenParams() const {
-    return trust_token_params_;
-  }
-  void SetTrustTokenParams(
-      std::optional<network::mojom::blink::TrustTokenParams>
-          trust_token_params) {
-    trust_token_params_ = std::move(trust_token_params);
-  }
-
   base::UnguessableToken ServiceWorkerRaceNetworkRequestToken() const {
     return service_worker_race_network_request_token_;
   }
@@ -232,7 +221,6 @@ class CORE_EXPORT FetchRequestData final
       network::mojom::RedirectMode::kFollow;
   mojom::blink::FetchPriorityHint fetch_priority_hint_ =
       mojom::blink::FetchPriorityHint::kAuto;
-  std::optional<network::mojom::blink::TrustTokenParams> trust_token_params_;
   // FIXME: Support m_useURLCredentialsFlag;
   // FIXME: Support m_redirectCount;
   Member<BodyStreamBuffer> buffer_;

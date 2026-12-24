@@ -59,11 +59,9 @@
 #include "services/network/public/mojom/network_context.mojom.h"
 #endif  // BUILDFLAG(IS_ANDROID)
 #include "services/network/public/mojom/system_dns_resolution.mojom.h"
-#include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "services/network/restricted_cookie_manager.h"
 #include "services/network/tpcd/metadata/manager.h"
-#include "services/network/trust_tokens/trust_token_key_commitments.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
 
 namespace net {
@@ -188,8 +186,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 #if BUILDFLAG(IS_ANDROID)
   void OnApplicationStateChange(base::android::ApplicationState state) override;
 #endif  // BUILDFLAG(IS_ANDROID)
-  void SetTrustTokenKeyCommitments(const std::string& raw_commitments,
-                                   base::OnceClosure done) override;
   void ParseHeaders(const GURL& url,
                     const scoped_refptr<net::HttpResponseHeaders>& headers,
                     ParseHeadersCallback callback) override;
@@ -288,14 +284,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   void set_host_resolver_factory_for_testing(
       std::unique_ptr<net::HostResolver::Factory> host_resolver_factory) {
     host_resolver_factory_ = std::move(host_resolver_factory);
-  }
-
-  // From initialization on, this will be non-null and will always point to the
-  // same object (although the object's state can change on updates to the
-  // commitments). As a consequence, it's safe to store long-lived copies of the
-  // pointer.
-  const TrustTokenKeyCommitments* trust_token_key_commitments() const {
-    return trust_token_key_commitments_.get();
   }
 
 #if BUILDFLAG(IS_CT_SUPPORTED)
@@ -471,11 +459,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
       raw_headers_access_origins_by_pid_;
 
   bool quic_disabled_ = false;
-
-  // Globally-scoped cryptographic state for the Trust Tokens protocol
-  // (https://github.com/wicg/trust-token-api), updated via a Mojo IPC and
-  // provided to NetworkContexts via the getter.
-  std::unique_ptr<TrustTokenKeyCommitments> trust_token_key_commitments_;
 
   std::unique_ptr<DelayedDohProbeActivator> doh_probe_activator_;
 

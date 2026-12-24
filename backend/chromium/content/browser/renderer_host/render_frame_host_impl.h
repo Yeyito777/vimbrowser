@@ -1934,19 +1934,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingReceiver<blink::mojom::ReportingObserver>
           reporting_observer_receiver);
 
-  // Requires the following preconditions, reporting a bad message otherwise.
-  //
-  // 1. This frame's top-frame origin must be potentially trustworthy and
-  // have scheme HTTP or HTTPS. (See network::SuitableTrustTokenOrigin's class
-  // comment for the rationale.)
-  //
-  // 2. Private State Tokens must be enabled
-  // (network::features::kPrivateStateTokens).
-  //
-  // 3. This frame's origin must be potentially trustworthy.
-  void BindTrustTokenQueryAnswerer(
-      mojo::PendingReceiver<network::mojom::TrustTokenQueryAnswerer> receiver);
-
   void CreateWebSocketConnector(
       mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver);
 

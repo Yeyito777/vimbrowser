@@ -139,7 +139,7 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
     kAuthCache = 9,
     kCodeCaches = 10,
     kNetworkErrorLogging = 11,
-    kTrustTokens = 12,
+    // Deprecated: kTrustTokens = 12,
     kConversions = 13,
     // Deprecated: kDeferredCookies = 14,
     kSharedStorage = 15,

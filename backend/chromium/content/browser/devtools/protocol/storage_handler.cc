@@ -47,7 +47,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "net/base/net_errors.h"
 #include "net/base/schemeful_site.h"
-#include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_impl.h"
 #include "storage/browser/quota/quota_manager_observer.mojom-forward.h"
@@ -945,74 +944,17 @@ Response StorageHandler::FindStoragePartition(
   return Response::Success();
 }
 
-namespace {
-
-void SendTrustTokens(
-    std::unique_ptr<StorageHandler::GetTrustTokensCallback> callback,
-    std::vector<::network::mojom::StoredTrustTokensForIssuerPtr> tokens) {
-  auto result =
-      std::make_unique<protocol::Array<protocol::Storage::TrustTokens>>();
-  for (auto const& token : tokens) {
-    auto protocol_token = protocol::Storage::TrustTokens::Create()
-                              .SetIssuerOrigin(token->issuer.Serialize())
-                              .SetCount(token->count)
-                              .Build();
-    result->push_back(std::move(protocol_token));
-  }
-
-  callback->sendSuccess(std::move(result));
-}
-
-}  // namespace
-
+// Private State Tokens are not supported, so no tokens are ever stored.
 void StorageHandler::GetTrustTokens(
     std::unique_ptr<GetTrustTokensCallback> callback) {
-  if (!storage_partition_) {
-    callback->sendFailure(Response::InternalError());
-    return;
-  }
-
-  storage_partition_->GetNetworkContext()->GetStoredTrustTokenCounts(
-      base::BindOnce(&SendTrustTokens, std::move(callback)));
+  callback->sendSuccess(
+      std::make_unique<protocol::Array<protocol::Storage::TrustTokens>>());
 }
-
-namespace {
-
-void SendClearTrustTokensStatus(
-    std::unique_ptr<StorageHandler::ClearTrustTokensCallback> callback,
-    network::mojom::DeleteStoredTrustTokensStatus status) {
-  switch (status) {
-    case network::mojom::DeleteStoredTrustTokensStatus::kSuccessTokensDeleted:
-      callback->sendSuccess(/* didDeleteTokens */ true);
-      break;
-    case network::mojom::DeleteStoredTrustTokensStatus::kSuccessNoTokensDeleted:
-      callback->sendSuccess(/* didDeleteTokens */ false);
-      break;
-    case network::mojom::DeleteStoredTrustTokensStatus::kFailureFeatureDisabled:
-      callback->sendFailure(
-          Response::ServerError("The Trust Tokens feature is disabled."));
-      break;
-    case network::mojom::DeleteStoredTrustTokensStatus::kFailureInvalidOrigin:
-      callback->sendFailure(
-          Response::InvalidParams("The provided issuerOrigin is invalid. It "
-                                  "must be a HTTP/HTTPS trustworthy origin."));
-      break;
-  }
-}
-
-}  // namespace
 
 void StorageHandler::ClearTrustTokens(
     const std::string& issuerOrigin,
     std::unique_ptr<ClearTrustTokensCallback> callback) {
-  if (!storage_partition_) {
-    callback->sendFailure(Response::InternalError());
-    return;
-  }
-
-  storage_partition_->GetNetworkContext()->DeleteStoredTrustTokens(
-      url::Origin::Create(GURL(issuerOrigin)),
-      base::BindOnce(&SendClearTrustTokensStatus, std::move(callback)));
+  callback->sendSuccess(/*didDeleteTokens=*/false);
 }
 
 void StorageHandler::GetInterestGroupDetails(

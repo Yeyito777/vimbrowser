@@ -1140,7 +1140,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       blink::mojom::ForceHistoryPush::kNo,
       GURL() /* client_side_redirect_url */,
       std::nullopt /* devtools_initiator_info */,
-      nullptr /* trust_token_params */, impression,
+      impression,
       base::TimeTicks() /* renderer_before_unload_start */,
       base::TimeTicks() /* renderer_before_unload_end */,
       base::TimeTicks() /* before_unload_dialog_opened */,

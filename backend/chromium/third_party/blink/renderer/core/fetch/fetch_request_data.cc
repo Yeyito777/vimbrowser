@@ -197,12 +197,6 @@ FetchRequestData* FetchRequestData::Create(
   if (fetch_api_request->fetch_window_id)
     request->SetWindowId(fetch_api_request->fetch_window_id.value());
 
-  if (fetch_api_request->trust_token_params) {
-    std::optional<network::mojom::blink::TrustTokenParams> trust_token_params =
-        std::move(*(fetch_api_request->trust_token_params->Clone().get()));
-    request->SetTrustTokenParams(trust_token_params);
-  }
-
   if (fetch_api_request->service_worker_race_network_request_token) {
     request->SetServiceWorkerRaceNetworkRequestToken(
         fetch_api_request->service_worker_race_network_request_token.value());
@@ -238,7 +232,6 @@ FetchRequestData* FetchRequestData::CloneExceptBody() {
   request->is_history_navigation_ = is_history_navigation_;
   request->is_reload_navigation_ = is_reload_navigation_;
   request->window_id_ = window_id_;
-  request->trust_token_params_ = trust_token_params_;
   request->service_worker_race_network_request_token_ =
       service_worker_race_network_request_token_;
   request->retry_options_ = retry_options_;

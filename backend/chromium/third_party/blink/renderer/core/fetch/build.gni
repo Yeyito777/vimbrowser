@@ -45,8 +45,6 @@ blink_core_sources_fetch = [
   "request_util.h",
   "response.cc",
   "response.h",
-  "trust_token_to_mojom.cc",
-  "trust_token_to_mojom.h",
 ]
 
 blink_core_tests_fetch = [
@@ -70,5 +68,4 @@ blink_core_tests_fetch = [
   "readable_stream_bytes_consumer_test.cc",
   "request_test.cc",
   "response_test.cc",
-  "trust_token_to_mojom_test.cc",
 ]

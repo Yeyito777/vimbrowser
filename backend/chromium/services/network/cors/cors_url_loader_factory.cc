@@ -53,64 +53,6 @@ namespace network::cors {
 
 namespace {
 
-// Verifies state that should hold for Trust Tokens parameters provided by a
-// functioning renderer:
-// - Trust Tokens should be enabled
-// - the request should come from a trustworthy context
-// - It should be from a context where the underlying operations are permitted
-// (as specified by URLLoaderFactoryParams::trust_token_redemption_policy and
-// URLLoaderFactoryParams::trust_token_issuance_policy).
-bool VerifyTrustTokenParamsIntegrityIfPresent(
-    const ResourceRequest& resource_request,
-    const NetworkContext* context,
-    mojom::TrustTokenOperationPolicyVerdict trust_token_issuance_policy,
-    mojom::TrustTokenOperationPolicyVerdict trust_token_redemption_policy) {
-  if (!resource_request.trust_token_params) {
-    return true;
-  }
-
-  if (!context->trust_token_store()) {
-    // Got a request with Trust Tokens parameters with Trust tokens
-    // disabled.
-    //
-    // Here and below, we use concise error messages to make them easier to
-    // search search.
-    mojo::ReportBadMessage(
-        "TrustTokenParamsIntegrity: TrustTokensRequestWithTrustTokensDisabled");
-    return false;
-  }
-
-  // TODO(crbug.com/40729410): There's no current way to get a trusted
-  // browser-side view of whether a request "came from" a secure context, so we
-  // don't implement a check for the second criterion in the function comment.
-
-  switch (resource_request.trust_token_params->operation) {
-    case network::mojom::TrustTokenOperationType::kRedemption:
-    case network::mojom::TrustTokenOperationType::kSigning:
-      if (trust_token_redemption_policy ==
-          mojom::TrustTokenOperationPolicyVerdict::kForbid) {
-        // Got a request configured for Trust Tokens redemption or signing from
-        // a context in which this operation is prohibited.
-        mojo::ReportBadMessage(
-            "TrustTokenParamsIntegrity: RequestFromContextLackingPermission");
-        return false;
-      }
-      break;
-    case network::mojom::TrustTokenOperationType::kIssuance:
-      if (trust_token_issuance_policy ==
-          mojom::TrustTokenOperationPolicyVerdict::kForbid) {
-        // Got a request configured for Trust Tokens issuance from
-        // a context in which this operation is prohibited.
-        mojo::ReportBadMessage(
-            "TrustTokenParamsIntegrity: RequestFromContextLackingPermission");
-        return false;
-      }
-      break;
-  }
-
-  return true;
-}
-
 base::debug::CrashKeyString* GetRequestInitiatorOriginLockCrashKey() {
   static auto* crash_key = base::debug::AllocateCrashKeyString(
       "request_initiator_origin_lock", base::debug::CrashKeySize::Size256);
@@ -224,8 +166,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       process_id_(params->process_id),
       request_initiator_origin_lock_(params->request_initiator_origin_lock),
       ignore_isolated_world_origin_(params->ignore_isolated_world_origin),
-      trust_token_issuance_policy_(params->trust_token_issuance_policy),
-      trust_token_redemption_policy_(params->trust_token_redemption_policy),
       isolation_info_(params->isolation_info),
       automatically_assign_isolation_info_(
           params->automatically_assign_isolation_info),
@@ -909,14 +849,6 @@ bool CorsURLLoaderFactory::IsValidRequest(
       !IsCorsPreflighLoadOptionAllowed()) {
     mojo::ReportBadMessage(
         "CorsURLLoaderFactory: kURLLoadOptionAsCorsPreflight is set");
-    return false;
-  }
-
-  if (!VerifyTrustTokenParamsIntegrityIfPresent(
-          request, context_, trust_token_issuance_policy_,
-          trust_token_redemption_policy_)) {
-    // VerifyTrustTokenParamsIntegrityIfPresent will report an appropriate bad
-    // message.
     return false;
   }
 

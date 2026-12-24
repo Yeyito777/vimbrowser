@@ -180,18 +180,6 @@ bool IsAmbientAuthAllowedForProfile(Profile* profile) {
   NOTREACHED();
 }
 
-void UpdateAntiAbuseSettings(Profile* profile) {
-  ContentSetting content_setting =
-      HostContentSettingsMapFactory::GetForProfile(profile)
-          ->GetDefaultContentSetting(ContentSettingsType::ANTI_ABUSE, nullptr);
-  const bool block_trust_tokens = content_setting == CONTENT_SETTING_BLOCK;
-  profile->ForEachLoadedStoragePartition(
-      [&](content::StoragePartition* storage_partition) {
-        storage_partition->GetNetworkContext()->SetBlockTrustTokens(
-            block_trust_tokens);
-      });
-}
-
 bool IsContentSettingsTypeEnabled(ContentSettingsType type) {
   switch (type) {
     case ContentSettingsType::STORAGE_ACCESS:
@@ -1117,10 +1105,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
         ->AddCookieEncryptionManagerToNetworkContextParams(
             network_context_params);
 
-
-    network_context_params->file_paths->trust_token_database_name =
-        base::FilePath(chrome::kTrustTokenFilename);
-
 #if BUILDFLAG(ENABLE_REPORTING)
     network_context_params->file_paths->reporting_and_nel_store_database_name =
         base::FilePath(chrome::kReportingAndNelStoreFilename);
@@ -1189,12 +1173,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   // per-site basis.
   network_context_params->require_network_anonymization_key = true;
 
-  ContentSetting anti_abuse_content_setting =
-      HostContentSettingsMapFactory::GetForProfile(profile_)
-          ->GetDefaultContentSetting(ContentSettingsType::ANTI_ABUSE, nullptr);
-  network_context_params->block_trust_tokens =
-      anti_abuse_content_setting == CONTENT_SETTING_BLOCK;
-
   network_context_params->first_party_sets_access_delegate_params =
       network::mojom::FirstPartySetsAccessDelegateParams::New();
   network_context_params->first_party_sets_access_delegate_params->enabled =
@@ -1231,14 +1209,10 @@ void ProfileNetworkContextService::OnContentSettingChanged(
     const ContentSettingsPattern& secondary_pattern,
     ContentSettingsType content_type) {
   switch (content_type) {
-    case ContentSettingsType::ANTI_ABUSE:
-      UpdateAntiAbuseSettings(profile_);
-      break;
     case ContentSettingsType::AUTO_SELECT_CERTIFICATE:
       FlushClientCertCache(profile_);
       break;
     case ContentSettingsType::DEFAULT:
-      UpdateAntiAbuseSettings(profile_);
       for (auto type :
            content_settings::CookieSettings::GetContentSettingsTypes()) {
         UpdateCookieSettings(profile_, type);
