@@ -5,11 +5,11 @@
 #ifndef GPU_IPC_COMMON_GPU_DISK_CACHE_TYPE_H_
 #define GPU_IPC_COMMON_GPU_DISK_CACHE_TYPE_H_
 
-#include <array>
 #include <limits>
 #include <ostream>
 #include <variant>
 
+#include "base/containers/span.h"
 #include "base/files/file_path.h"
 #include "base/types/id_type.h"
 #include "gpu/ipc/common/gpu_ipc_common_export.h"
@@ -34,11 +34,11 @@ enum class GpuDiskCacheType {
 GPU_IPC_COMMON_EXPORT std::ostream& operator<<(std::ostream& s,
                                                const GpuDiskCacheType& type);
 
-static constexpr std::array<GpuDiskCacheType, 3> kGpuDiskCacheTypes = {
-    GpuDiskCacheType::kGlShaders,
-    GpuDiskCacheType::kDawnWebGPU,
-    GpuDiskCacheType::kDawnGraphite,
-};
+// The caches that each profile has for its renderers. Graphite is not one of
+// them: it has a single cache, under kGraphiteDawnGpuDiskCacheHandle.
+GPU_IPC_COMMON_EXPORT base::span<const GpuDiskCacheType>
+GetRendererGpuDiskCacheTypes();
+
 GPU_IPC_COMMON_EXPORT base::FilePath::StringType GetGpuDiskCacheSubdir(
     GpuDiskCacheType type);
 

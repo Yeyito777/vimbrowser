@@ -2590,9 +2590,9 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
     if (!path.empty() && gpu_cache_factory) {
       // Clear the path for all the different GPU cache sub-types.
       base::RepeatingClosure barrier = base::BarrierClosure(
-          gpu::kGpuDiskCacheTypes.size(),
+          gpu::GetRendererGpuDiskCacheTypes().size(),
           CreateTaskCompletionClosure(TracingDataType::kGpuCache));
-      for (gpu::GpuDiskCacheType type : gpu::kGpuDiskCacheTypes) {
+      for (gpu::GpuDiskCacheType type : gpu::GetRendererGpuDiskCacheTypes()) {
         gpu_cache_factory->ClearByPath(
             path.Append(gpu::GetGpuDiskCacheSubdir(type)), begin, end,
             base::BindOnce(&ClearedGpuCache, barrier));
