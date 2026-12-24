@@ -307,7 +307,9 @@ if (build_with_chromium && !use_fuzzing_engine) {
 
 # Enable JSON export by default when using perfetto but not the SDK.
 if (v8_use_perfetto_json_export == "") {
-  v8_use_perfetto_json_export = v8_use_perfetto && !v8_use_perfetto_sdk
+  # Needs trace_processor, which this browser no longer links. d8 and mksnapshot
+  # write their own traces as protobuf instead.
+  v8_use_perfetto_json_export = false
 }
 assert(
     !(v8_use_perfetto_sdk && v8_use_perfetto_json_export),
