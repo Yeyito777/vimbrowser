@@ -15,13 +15,11 @@
 #include "components/viz/common/resources/resource_id.h"
 #include "components/viz/service/display/external_use_client.h"
 #include "components/viz/service/display/output_surface.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/vulkan/buildflags.h"
 #include "media/gpu/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 
 #if BUILDFLAG(IS_APPLE)
@@ -107,20 +105,15 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurface : public OutputSurface,
   // play the DDL back on GPU thread on a cached SkSurface.
   // Optionally the caller may specify |on_finished| callback to be called after
   // the GPU has finished processing all submitted commands. The callback may be
-  // called on a different thread. The caller may also specify
-  // |return_release_fence_cb| callback to be called after all commands are
-  // submitted. The callback will return the release fence which will be
-  // signaled once the submitted commands are processed.
+  // called on a different thread.
   // |update_rect| should be the scissor rect used to clear the render pass
   // backing and cull its draw quads.
   // When finishing painting of a render pass that will be presented as an
   // overlay, |is_overlay| should be true so the GPU thread knows to keep the
   // ScopedWriteAccess open long enough.
-  virtual void EndPaint(
-      base::OnceClosure on_finished,
-      base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
-      const gfx::Rect& update_rect,
-      bool is_overlay) = 0;
+  virtual void EndPaint(base::OnceClosure on_finished,
+                        const gfx::Rect& update_rect,
+                        bool is_overlay) = 0;
 
   // Make a promise SkImage from a render pass id. The render pass has been
   // painted with BeginPaintRenderPass and FinishPaintRenderPass. The format
@@ -151,8 +144,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurface : public OutputSurface,
   // Optionally the caller may specify |on_finished| callback to be called after
   // the GPU has finished processing all submitted commands. The callback may be
   // called on a different thread.
+#if BUILDFLAG(IS_APPLE)
   virtual void ScheduleOverlays(OverlayList overlays,
                                 std::vector<gpu::SyncToken> sync_tokens) = 0;
+#endif
 
   // Add context lost observer.
   virtual void AddContextLostObserver(ContextLostObserver* observer) = 0;

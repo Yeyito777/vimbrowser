@@ -12,7 +12,6 @@
 
 #include "base/base64.h"
 #include "base/compiler_specific.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_view_util.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_display.h"

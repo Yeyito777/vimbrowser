@@ -31,7 +31,6 @@
 #include "third_party/skia/include/core/SkColor.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/core/SkSurfaceProps.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/swap_result.h"
 #include "ui/gl/gl_fence.h"
 #include "ui/gl/gl_surface.h"
@@ -241,28 +240,8 @@ void SkiaOutputDeviceBufferQueue::ScheduleOverlays(
   DCHECK(pending_overlay_mailboxes_.empty());
   has_overlays_scheduled_but_swap_not_finished_ = true;
 
-  // The fence that will be created for current ScheduleOverlays. This fence is
-  // required and passed with overlay data iff DelegatedCompositing is enabled
-  // and the overlay's shared image backing is created for raster op. Given
-  // rasterization tasks create fences when gpu operations are issued, we end up
-  // having multiple number of fences, which creation is costly. Instead, a
-  // single fence is created during overlays' scheduling, which is dupped and
-  // inserted into each OverlayPlaneData if the underlying shared image was
-  // created for rasterization.
-  //
-  // TODO(msisov): find a better place for this fence.
-  std::unique_ptr<gfx::GpuFence> current_frame_fence;
-
   for (const auto& overlay : overlays) {
     auto mailbox = overlay.mailbox;
-#if BUILDFLAG(IS_OZONE)
-    if (overlay.is_solid_color) {
-      DCHECK(overlay.color.has_value());
-      presenter_->ScheduleOverlayPlane(overlay, nullptr);
-      continue;
-    }
-#endif
-
     OutputPresenter::ScopedOverlayAccess* access = nullptr;
     bool overlay_has_been_submitted;
     auto* overlay_data = GetOrCreateOverlayData(
@@ -325,40 +304,29 @@ void SkiaOutputDeviceBufferQueue::DoFinishSwapBuffers(
   }
 
   bool has_in_use_overlays = false;
-  [[maybe_unused]] std::vector<gpu::Mailbox> released_overlays;
+  std::vector<gpu::Mailbox> released_overlays;
   // Go through backings of all overlays, and release overlay backings which are
   // not used.
-  std::erase_if(overlays_, [&result, &has_in_use_overlays,
-                            &released_overlays](auto& overlay) {
-    if (!overlay.unique()) {
-      return false;
-    }
+  std::erase_if(overlays_,
+                [&has_in_use_overlays, &released_overlays](auto& overlay) {
+                  if (!overlay.unique()) {
+                    return false;
+                  }
 
-    if (overlay.IsInUseByWindowServer()) {
-      has_in_use_overlays = true;
-      return false;
-    }
+                  if (overlay.IsInUseByWindowServer()) {
+                    has_in_use_overlays = true;
+                    return false;
+                  }
 
-    // macOS needs to signal to SkiaRenderer that render pass overlay resources
-    // can be unlocked and returned.
-#if BUILDFLAG(IS_APPLE)
-    // The root render pass buffers are managed by SkiaRenderer so we don't need
-    // to explicitly return them via callback.
-    if (!overlay.IsRootRenderPass()) {
-      released_overlays.push_back(overlay.mailbox());
-    }
-#else
-    (void)released_overlays;
-#endif
-    // Setting fences on overlays every frame can be very costly for delegated
-    // compositing where we have an overlay for each visible quad. So we only
-    // set the release fence here iff this is the last 'Unref' call.
-    if (!result.release_fence.is_null()) {
-      overlay.scoped_read_access()->SetReleaseFence(
-          result.release_fence.Clone());
-    }
-    return true;
-  });
+                  // macOS needs to signal to SkiaRenderer that render pass
+                  // overlay resources can be unlocked and returned. The root
+                  // render pass buffers are managed by SkiaRenderer so we don't
+                  // need to explicitly return them via callback.
+                  if (!overlay.IsRootRenderPass()) {
+                    released_overlays.push_back(overlay.mailbox());
+                  }
+                  return true;
+                });
 
   FinishSwapBuffers(std::move(result), size, std::move(frame),
                     /*damage_area=*/std::nullopt, std::move(released_overlays));

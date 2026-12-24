@@ -9,7 +9,6 @@
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
 #include "gpu/ipc/service/command_buffer_stub.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 namespace gpu {
 

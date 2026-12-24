@@ -37,7 +37,7 @@ class GPU_GLES2_EXPORT SharedMemoryImageBacking : public SharedImageBacking {
   ~SharedMemoryImageBacking() override;
 
   // gpu::SharedImageBacking:
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
   SharedImageBackingType GetType() const override;
   gfx::Rect ClearedRect() const override;
   void SetClearedRect(const gfx::Rect& cleared_rect) override;
@@ -52,9 +52,6 @@ class GPU_GLES2_EXPORT SharedMemoryImageBacking : public SharedImageBacking {
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
-  std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;

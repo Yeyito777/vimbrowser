@@ -18,7 +18,6 @@ import "mojo/public/mojom/base/unguessable_token.mojom";
 import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/buffer_types.mojom";
-import "ui/gfx/mojom/gpu_fence_handle.mojom";
 import "url/mojom/url.mojom";
 
 // Maps to its namesake in gpu/command_buffer/common/scheduling_priority.h.
@@ -378,10 +377,6 @@ struct CreateSharedImageWithBufferParams {
 struct UpdateSharedImageParams {
   // The mailbox identifying the shared image to update.
   Mailbox mailbox;
-
-  // An optional GpuFenceHandle for the server to wait on before updating the
-  // image from whatever backs it.
-  gfx.mojom.GpuFenceHandle? in_fence_handle;
 };
 
 // Adds reference to the shared image that was created on a different

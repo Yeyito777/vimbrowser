@@ -119,7 +119,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   static bool IsValidSharedMemoryFormat(const gfx::Size& size,
                                         viz::SharedImageFormat format);
 
-  // Remove the SCANOUT flag if |kAllowShmOverlays|.
+  // Removes the CPU usages that belong to the shmem backing.
   static SharedImageUsageSet GetGpuSharedImageUsage(SharedImageUsageSet usage);
 
   // Creates a backing that contains a shared memory backing and GPU backing
@@ -192,7 +192,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   // SharedImageBacking implementation.
   void OnContextLost() override;
   SharedImageBackingType GetType() const override;
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
   bool CopyToGpuMemoryBuffer() override;
   void CopyToGpuMemoryBufferAsync(
       base::OnceCallback<void(bool)> callback) override;
@@ -225,7 +225,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   // CompoundImageBacking needs to propagate this call to all its elements.
   void MarkForDestruction() override;
   gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandle() override;
-  scoped_refptr<gfx::NativePixmap> GetNativePixmap() override;
 
  protected:
   // SharedImageBacking implementation.
@@ -251,9 +250,11 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
+#if BUILDFLAG(IS_APPLE)
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
+#endif
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;

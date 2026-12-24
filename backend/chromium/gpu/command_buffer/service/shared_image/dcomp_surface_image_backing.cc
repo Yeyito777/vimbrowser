@@ -4,7 +4,6 @@
 
 #include "gpu/command_buffer/service/shared_image/dcomp_surface_image_backing.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -256,9 +255,7 @@ SharedImageBackingType DCompSurfaceImageBacking::GetType() const {
   return SharedImageBackingType::kDCompSurface;
 }
 
-void DCompSurfaceImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  DCHECK(!in_fence);
-}
+void DCompSurfaceImageBacking::Update() {}
 
 std::unique_ptr<OverlayImageRepresentation>
 DCompSurfaceImageBacking::ProduceOverlay(SharedImageManager* manager,

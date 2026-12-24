@@ -91,7 +91,6 @@ component("gl") {
     "gl_surface.h",
     "gl_surface_egl.cc",
     "gl_surface_egl.h",
-    "gl_surface_overlay.h",
     "gl_surface_presentation_helper.cc",
     "gl_surface_presentation_helper.h",
     "gl_switches.cc",

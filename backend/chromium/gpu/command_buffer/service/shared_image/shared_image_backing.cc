@@ -117,7 +117,7 @@ void SharedImageBacking::CopyToGpuMemoryBufferAsync(
   std::move(callback).Run(CopyToGpuMemoryBuffer());
 }
 
-void SharedImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {}
+void SharedImageBacking::Update() {}
 
 bool SharedImageBacking::UploadFromMemory(
     const std::vector<SkPixmap>& pixmaps) {
@@ -235,11 +235,13 @@ std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
 }
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 std::unique_ptr<OverlayImageRepresentation> SharedImageBacking::ProduceOverlay(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker) {
   return nullptr;
 }
+#endif
 
 std::unique_ptr<MemoryImageRepresentation> SharedImageBacking::ProduceMemory(
     SharedImageManager* manager,
@@ -422,10 +424,6 @@ bool ClearTrackingSharedImageBacking::IsClearedInternal() const {
   return cleared_rect_ == gfx::Rect(size());
 }
 
-scoped_refptr<gfx::NativePixmap> SharedImageBacking::GetNativePixmap() {
-  return nullptr;
-}
-
 gfx::GpuMemoryBufferHandle SharedImageBacking::GetGpuMemoryBufferHandle() {
   // Reaching here is invalid since this method should be only called for
   // backings which implements it,i.e., memory buffer handle should only be
@@ -434,10 +432,6 @@ gfx::GpuMemoryBufferHandle SharedImageBacking::GetGpuMemoryBufferHandle() {
 }
 
 bool SharedImageBacking::IsPurgeable() const {
-  return false;
-}
-
-bool SharedImageBacking::IsImportedFromExo() {
   return false;
 }
 

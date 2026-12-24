@@ -45,7 +45,6 @@ include_rules = [
   "+ui/gl/gpu_switching_observer.h",
   "+ui/gl/trace_util.h",
   "+gpu/ipc/common/vulkan_ycbcr_info.h",
-  "+gpu/command_buffer/service/gpu_task_scheduler_helper.h",
   "+gpu/command_buffer/service/display_compositor_memory_and_task_controller_on_gpu.h",
   "+gpu/command_buffer/service/scheduler_sequence.h",
   "+gpu/command_buffer/service/shared_image_interface_in_process.h",

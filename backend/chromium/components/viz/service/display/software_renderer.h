@@ -30,8 +30,7 @@ class VIZ_SERVICE_EXPORT SoftwareRenderer : public DirectRenderer {
   SoftwareRenderer(const RendererSettings* settings,
                    const DebugRendererSettings* debug_settings,
                    OutputSurface* output_surface,
-                   DisplayResourceProviderSoftware* resource_provider,
-                   OverlayProcessorInterface* overlay_processor);
+                   DisplayResourceProviderSoftware* resource_provider);
 
   SoftwareRenderer(const SoftwareRenderer&) = delete;
   SoftwareRenderer& operator=(const SoftwareRenderer&) = delete;

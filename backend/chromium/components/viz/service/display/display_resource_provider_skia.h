@@ -22,19 +22,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProviderSkia
   DisplayResourceProviderSkia();
   ~DisplayResourceProviderSkia() override;
 
-  // Same as ScopedReadLockSharedImage, but will release |image_context| if
-  // already was created, making sure resource isn't locked by compositor.
-  class VIZ_SERVICE_EXPORT ScopedExclusiveReadLockSharedImage
-      : public ScopedReadLockSharedImage {
-   public:
-    ScopedExclusiveReadLockSharedImage(
-        DisplayResourceProviderSkia* resource_provider,
-        ResourceId resource_id);
-    ~ScopedExclusiveReadLockSharedImage();
-    ScopedExclusiveReadLockSharedImage(
-        ScopedExclusiveReadLockSharedImage&& other);
-  };
-
   // Maintains set of resources locked for external use by SkiaRenderer.
   class VIZ_SERVICE_EXPORT LockSetForExternalUse {
    public:
@@ -76,12 +63,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProviderSkia
   void SetGpuCommandsCompletedFence(ResourceFence* fence) {
     current_gpu_commands_completed_fence_ = fence;
   }
-  // Sets the current release fence. If a client uses
-  // TransferableResource::SynchronizationType::kReleaseFence, resources must be
-  // returned only after a release fence is stored in this resource fence.
-  // Returned only when gpu commands and the gpu fence are submitted.
-  void SetReleaseFence(ResourceFence* fence) { current_release_fence_ = fence; }
-
  private:
   // DisplayResourceProvider overrides:
   std::vector<ReturnedResourceViz> DeleteAndReturnUnusedResourcesToChildImpl(
@@ -93,7 +74,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProviderSkia
   raw_ptr<ExternalUseClient> external_use_client_ = nullptr;
 
   scoped_refptr<ResourceFence> current_gpu_commands_completed_fence_;
-  scoped_refptr<ResourceFence> current_release_fence_;
 };
 
 }  // namespace viz

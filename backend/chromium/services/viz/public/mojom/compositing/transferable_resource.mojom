@@ -26,7 +26,6 @@ struct MetadataOverride {
 enum SynchronizationType {
   kSyncToken,
   kGpuCommandsCompleted,
-  kReleaseFence,
 };
 
 // See viz::TransferableResource::ResourceSource in

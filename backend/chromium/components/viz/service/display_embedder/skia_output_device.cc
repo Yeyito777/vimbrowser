@@ -19,7 +19,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/presentation_feedback.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -150,18 +149,22 @@ void SkiaOutputDevice::Submit(
   std::move(callback).Run();
 }
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaOutputDevice::ScheduleOverlays(
     SkiaOutputSurface::OverlayList overlays) {
   NOTIMPLEMENTED();
 }
+#endif
 
 void SkiaOutputDevice::EnsureBackbuffer() {}
 void SkiaOutputDevice::DiscardBackbuffer() {}
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaOutputDevice::SetOverlayStartTimings(
     base::TimeTicks gpu_start_overlay) {
   gpu_started_overlay_ = gpu_start_overlay;
 }
+#endif
 
 void SkiaOutputDevice::ReadbackForTesting(
     base::OnceCallback<void(SkBitmap)> callback) {
@@ -196,14 +199,12 @@ void SkiaOutputDevice::FinishSwapBuffers(
         data->set_display_trace_id(swap_trace_id);
       });
 
-  auto release_fence = std::move(result.release_fence);
   const gpu::SwapBuffersCompleteParams& params =
       pending_swaps_.front().Complete(std::move(result), damage_area,
                                       std::move(released_overlays),
                                       frame.data.swap_trace_id);
 
-  did_swap_buffer_complete_callback_.Run(params, size,
-                                         std::move(release_fence));
+  did_swap_buffer_complete_callback_.Run(params, size);
 
   pending_swaps_.front().CallFeedback();
 

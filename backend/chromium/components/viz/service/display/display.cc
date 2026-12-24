@@ -64,7 +64,6 @@
 #include "components/viz/service/surfaces/surface_manager.h"
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "gpu/command_buffer/service/scheduler.h"
-#include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "services/viz/public/mojom/compositing/compositor_frame_sink.mojom.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
@@ -73,7 +72,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/overlay_transform_utils.h"
 #include "ui/gfx/presentation_feedback.h"
@@ -190,7 +188,6 @@ Display::Display(
     const FrameSinkId& frame_sink_id,
     std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
     std::unique_ptr<OutputSurface> output_surface,
-    std::unique_ptr<OverlayProcessorInterface> overlay_processor,
     std::unique_ptr<DisplayScheduler> scheduler,
     scoped_refptr<base::SingleThreadTaskRunner> current_task_runner)
     : shared_image_manager_(shared_image_manager),
@@ -202,8 +199,7 @@ Display::Display(
       output_surface_(std::move(output_surface)),
       skia_output_surface_(output_surface_->AsSkiaOutputSurface()),
       scheduler_(std::move(scheduler)),
-      current_task_runner_(std::move(current_task_runner)),
-      overlay_processor_(std::move(overlay_processor)) {
+      current_task_runner_(std::move(current_task_runner)) {
   DCHECK(output_surface_);
   DCHECK(frame_sink_id_.is_valid());
 
@@ -212,14 +208,6 @@ Display::Display(
 }
 
 Display::~Display() {
-#if DCHECK_IS_ON()
-  allow_schedule_gpu_task_during_destruction_.reset(
-      new gpu::ScopedAllowScheduleGpuTask);
-#endif
-  if (resource_provider_) {
-    resource_provider_->SetAllowAccessToGPUThread(true);
-  }
-
   if (no_pending_swaps_callback_)
     std::move(no_pending_swaps_callback_).Run();
 
@@ -246,7 +234,6 @@ void Display::Initialize(DisplayClient* client,
                          SurfaceManager* surface_manager) {
   DCHECK(client);
   DCHECK(surface_manager);
-  gpu::ScopedAllowScheduleGpuTask allow_schedule_gpu_task;
   client_ = client;
   surface_manager_ = surface_manager;
 
@@ -261,7 +248,7 @@ void Display::Initialize(DisplayClient* client,
   damage_tracker_ = std::make_unique<DisplayDamageTracker>(surface_manager_,
                                                            aggregator_.get());
   occlusion_culler_ = std::make_unique<OcclusionCuller>(
-      overlay_processor_.get(), resource_provider_.get());
+      resource_provider_.get(), renderer_->AllowsSplittingQuads());
 
   if (scheduler_)
     scheduler_->SetDamageTracker(damage_tracker_.get());
@@ -370,16 +357,14 @@ void Display::InitializeRenderer() {
     auto resource_provider = std::make_unique<DisplayResourceProviderSkia>();
     renderer_ = std::make_unique<SkiaRenderer>(
         &settings_, debug_settings_, output_surface_.get(),
-        resource_provider.get(), overlay_processor_.get(),
-        skia_output_surface_);
+        resource_provider.get(), skia_output_surface_);
     resource_provider_ = std::move(resource_provider);
   } else {
     auto resource_provider = std::make_unique<DisplayResourceProviderSoftware>(
         shared_image_manager_, gpu_scheduler_);
-    DCHECK(!overlay_processor_->IsOverlaySupported());
     auto renderer = std::make_unique<SoftwareRenderer>(
         &settings_, debug_settings_, output_surface_.get(),
-        resource_provider.get(), overlay_processor_.get());
+        resource_provider.get());
     software_renderer_ = renderer.get();
     renderer_ = std::move(renderer);
     resource_provider_ = std::move(resource_provider);
@@ -502,7 +487,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
       aggregator_->DestroyFrameAnnotator();
     }
   }
-  gpu::ScopedAllowScheduleGpuTask allow_schedule_gpu_task;
 
   if (!current_surface_id_.is_valid()) {
     TRACE_EVENT_INSTANT0("viz", "No root surface.", TRACE_EVENT_SCOPE_THREAD);
@@ -559,7 +543,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   // GL commands for deleting resources to after the draw, and prevents context
   // switching because the scheduler knows sync token dependencies at that time.
   DisplayResourceProvider::ScopedBatchReturnResources returner(
-      resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
+      resource_provider_.get());
 
   AggregatedFrame frame;
   {
@@ -709,10 +693,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
           data->set_display_trace_id(swap_trace_id);
         });
 
-#if BUILDFLAG(IS_APPLE)
-    swap_frame_data.ca_layer_error_code =
-        overlay_processor_->GetCALayerErrorCode();
-#endif
     swap_frame_data.is_handling_interaction = has_interactive_frame;
     swap_frame_data.is_handling_animation = has_animated_frame;
 
@@ -769,8 +749,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
 }
 
 void Display::DidReceiveSwapBuffersAck(
-    const gpu::SwapBuffersCompleteParams& params,
-    gfx::GpuFenceHandle release_fence) {
+    const gpu::SwapBuffersCompleteParams& params) {
   // Adding to |pending_presentation_group_timings_| must
   // have been done in DrawAndSwap(), and should not be popped until
   // DidReceiveSwapBuffersAck.
@@ -803,7 +782,7 @@ void Display::DidReceiveSwapBuffersAck(
                       perfetto::Track(params.swap_trace_id), timings.swap_end);
 
   if (renderer_) {
-    renderer_->SwapBuffersComplete(params, std::move(release_fence));
+    renderer_->SwapBuffersComplete(params);
   }
 
   DCHECK_GT(pending_swaps_, 0);
@@ -872,9 +851,6 @@ void Display::DidSwapWithSize(const gfx::Size& pixel_size) {
 
 void Display::DidReceivePresentationFeedback(
     const gfx::PresentationFeedback& feedback) {
-  if (renderer_)
-    renderer_->BuffersPresented();
-
   if (pending_presentation_group_timings_.empty()) {
     DLOG(ERROR) << "Received unexpected PresentationFeedback";
     return;

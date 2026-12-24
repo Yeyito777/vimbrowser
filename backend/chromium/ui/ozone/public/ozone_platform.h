@@ -43,7 +43,6 @@ class ImeKeyEventDispatcher;
 class InputMethod;
 class InputController;
 class KeyEvent;
-class OverlayManagerOzone;
 class PlatformClipboard;
 class PlatformGlobalShortcutListener;
 class PlatformGlobalShortcutListenerDelegate;
@@ -281,7 +280,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // injected into the appropriate layer at startup. Subclasses should not
   // inject these objects themselves. Ownership is retained by OzonePlatform.
   virtual ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() = 0;
-  virtual ui::OverlayManagerOzone* GetOverlayManager() = 0;
   virtual ui::CursorFactory* GetCursorFactory() = 0;
   virtual ui::InputController* GetInputController() = 0;
   virtual ui::GpuPlatformSupportHost* GetGpuPlatformSupportHost() = 0;

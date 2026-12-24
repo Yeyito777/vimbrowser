@@ -36,7 +36,6 @@ class ColorSpace;
 
 namespace viz {
 
-class ScopedAllowGpuAccessForDisplayResourceProvider;
 
 // This class provides abstractions for receiving and using resources from other
 // modules/threads/processes. It abstracts away GL textures vs GpuMemoryBuffers
@@ -124,16 +123,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
       return resource_->sync_token();
     }
 
-    // Sets the given |release_fence| onto this resource.
-    // This is propagated to ReturnedResource when the resource is freed.
-    void SetReleaseFence(gfx::GpuFenceHandle release_fence);
-
-    // Returns the synchronization type for the underlying resource.
-    TransferableResource::SynchronizationType SynchronizationType() const;
-
-   protected:
-    ChildResource* resource() { return resource_; }
-
    private:
     void Reset();
 
@@ -151,13 +140,11 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
 
    public:
     explicit ScopedBatchReturnResources(
-        DisplayResourceProvider* resource_provider,
-        bool allow_access_to_gpu_thread = false);
+        DisplayResourceProvider* resource_provider);
     ~ScopedBatchReturnResources();
 
    private:
     DisplayResourceProvider* const resource_provider_ = nullptr;
-    const bool was_access_to_gpu_thread_allowed_;
   };
 
   // Creates accounting for a child. Returns a child ID. surface_id is used to
@@ -195,13 +182,7 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
   // Returns the mailbox corresponding to a resource id.
   gpu::Mailbox GetMailbox(ResourceId resource_id) const;
 
-  // Sets if the GPU thread is available (it always is for Chrome, but for
-  // WebView it happens only when Android calls us on RenderThread.
-  void SetAllowAccessToGPUThread(bool allow);
-
  protected:
-  friend class ScopedAllowGpuAccessForDisplayResourceProvider;
-
   enum class CanDeleteNowResult { kYes, kYesButLoseResource, kNo };
 
   enum DeleteStyle {
@@ -273,21 +254,14 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
     bool shared_image_representation_created_and_set = false;
 
     // A fence used for returning resources after the display compositor has
-    // completed accessing the resources it received from a client. This can
-    // either be a read lock or a release fence. If the |transferable| has
-    // synchronization type set as kGpuCommandsCompleted, the resource can be
-    // returned after ResourceFence::HasPassed is true. If the |transferable|
-    // has the synchronization type set as kReleaseFence, the resource can be
-    // returned after the fence has a release fence set.
+    // completed accessing the resources it received from a client. If the
+    // |transferable| has synchronization type set as kGpuCommandsCompleted, the
+    // resource can be returned after ResourceFence::HasPassed is true.
     scoped_refptr<ResourceFence> resource_fence;
 
     // SkiaRenderer specific details about this resource. Added to ChildResource
     // to avoid map lookups further down the pipeline.
     std::unique_ptr<ExternalUseClient::ImageContext> image_context;
-
-    // A release fence to propagate to ReturnedResource so clients may
-    // use it.
-    gfx::GpuFenceHandle release_fence;
 
    private:
     // A SyncToken associated with a texture-backed or GpuMemoryBuffer-backed
@@ -353,11 +327,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
   // A process-unique ID used for disambiguating memory dumps from different
   // resource providers.
   int tracing_id_;
-
-  // Indicates that gpu thread is available and calls like
-  // ReleaseImageContexts() are expected to finish in finite time. It's always
-  // true for Chrome, but on WebView we need to have access to RenderThread.
-  bool can_access_gpu_thread_ = true;
 
   // OnResourceFencePassed() may be called by resource_fence that lives past
   // destruction of this class.

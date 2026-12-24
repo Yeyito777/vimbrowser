@@ -31,9 +31,6 @@ class GPU_IPC_CLIENT_EXPORT ClientSharedImageInterface
   // SharedImageInterface implementation.
   void UpdateSharedImage(const SyncToken& sync_token,
                          const Mailbox& mailbox) override;
-  void UpdateSharedImage(const SyncToken& sync_token,
-                         std::unique_ptr<gfx::GpuFence> acquire_fence,
-                         const Mailbox& mailbox) override;
   SyncToken GenUnverifiedSyncToken() override;
   SyncToken GenVerifiedSyncToken() override;
   void VerifySyncToken(SyncToken& sync_token) override;

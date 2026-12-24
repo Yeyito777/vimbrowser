@@ -406,7 +406,7 @@ void DisplayResourceProvider::DestroyChildInternal(ChildMap::iterator it,
 }
 
 void DisplayResourceProvider::TryFlushBatchedResources() {
-  if (batch_return_resources_lock_count_ == 0 && can_access_gpu_thread_) {
+  if (batch_return_resources_lock_count_ == 0) {
     for (auto& child_resources_kv : batched_returning_resources_) {
       auto child_it = children_.find(child_resources_kv.first);
 
@@ -436,13 +436,6 @@ void DisplayResourceProvider::SetBatchReturnResources(bool batch) {
     if (batch_return_resources_lock_count_ == 0) {
       TryFlushBatchedResources();
     }
-  }
-}
-
-void DisplayResourceProvider::SetAllowAccessToGPUThread(bool allow) {
-  can_access_gpu_thread_ = allow;
-  if (allow) {
-    TryFlushBatchedResources();
   }
 }
 
@@ -480,20 +473,6 @@ DisplayResourceProvider::ScopedReadLockSharedImage::operator=(
   return *this;
 }
 
-void DisplayResourceProvider::ScopedReadLockSharedImage::SetReleaseFence(
-    gfx::GpuFenceHandle release_fence) {
-  DCHECK(resource_);
-  DCHECK_EQ(SynchronizationType(),
-            TransferableResource::SynchronizationType::kReleaseFence);
-  resource_->release_fence = std::move(release_fence);
-}
-
-TransferableResource::SynchronizationType
-DisplayResourceProvider::ScopedReadLockSharedImage::SynchronizationType()
-    const {
-  DCHECK(resource_);
-  return resource_->transferable.synchronization_type;
-}
 
 void DisplayResourceProvider::ScopedReadLockSharedImage::Reset() {
   if (!resource_provider_)
@@ -506,21 +485,14 @@ void DisplayResourceProvider::ScopedReadLockSharedImage::Reset() {
 }
 
 DisplayResourceProvider::ScopedBatchReturnResources::ScopedBatchReturnResources(
-    DisplayResourceProvider* resource_provider,
-    bool allow_access_to_gpu_thread)
-    : resource_provider_(resource_provider),
-      was_access_to_gpu_thread_allowed_(
-          resource_provider_->can_access_gpu_thread_) {
+    DisplayResourceProvider* resource_provider)
+    : resource_provider_(resource_provider) {
   resource_provider_->SetBatchReturnResources(true);
-  if (allow_access_to_gpu_thread)
-    resource_provider_->SetAllowAccessToGPUThread(true);
 }
 
 DisplayResourceProvider::ScopedBatchReturnResources::
     ~ScopedBatchReturnResources() {
   resource_provider_->SetBatchReturnResources(false);
-  resource_provider_->SetAllowAccessToGPUThread(
-      was_access_to_gpu_thread_allowed_);
 }
 
 DisplayResourceProvider::Child::Child() = default;

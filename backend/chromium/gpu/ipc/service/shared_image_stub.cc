@@ -25,7 +25,6 @@
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_channel_shared_image_interface.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 #include "ui/gfx/native_pixmap_handle.h"
 #include "ui/gl/gl_context.h"
@@ -116,7 +115,7 @@ void SharedImageStub::ExecuteDeferredRequest(
 
     case mojom::DeferredSharedImageRequest::Tag::kUpdateSharedImage: {
       auto& update = *request->get_update_shared_image();
-      OnUpdateSharedImage(update.mailbox, std::move(update.in_fence_handle));
+      OnUpdateSharedImage(update.mailbox);
       break;
     }
 
@@ -186,17 +185,13 @@ bool SharedImageStub::CreateSharedImage(
   return true;
 }
 
-bool SharedImageStub::UpdateSharedImage(const Mailbox& mailbox,
-                                        gfx::GpuFenceHandle in_fence_handle) {
+bool SharedImageStub::UpdateSharedImage(const Mailbox& mailbox) {
   TRACE_EVENT0("gpu", "SharedImageStub::UpdateSharedImage");
-  std::unique_ptr<gfx::GpuFence> in_fence;
-  if (!in_fence_handle.is_null())
-    in_fence = std::make_unique<gfx::GpuFence>(std::move(in_fence_handle));
   if (!MakeContextCurrent()) {
     OnError();
     return false;
   }
-  if (!factory_->UpdateSharedImage(mailbox, std::move(in_fence))) {
+  if (!factory_->UpdateSharedImage(mailbox)) {
     LOG(ERROR) << "SharedImageStub: Unable to update shared image";
     OnError();
     return false;
@@ -352,12 +347,12 @@ void SharedImageStub::OnCreateSharedImageWithBuffer(
   }
 }
 
-void SharedImageStub::OnUpdateSharedImage(const Mailbox& mailbox,
-                                          gfx::GpuFenceHandle in_fence_handle) {
+void SharedImageStub::OnUpdateSharedImage(const Mailbox& mailbox) {
   TRACE_EVENT0("gpu", "SharedImageStub::OnUpdateSharedImage");
 
-  if (!UpdateSharedImage(mailbox, std::move(in_fence_handle)))
+  if (!UpdateSharedImage(mailbox)) {
     return;
+  }
 }
 
 void SharedImageStub::OnAddReference(const Mailbox& mailbox) {

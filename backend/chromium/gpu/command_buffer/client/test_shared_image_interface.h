@@ -81,9 +81,6 @@ class TestSharedImageInterface : public SharedImageInterface {
 
   void UpdateSharedImage(const SyncToken& sync_token,
                          const Mailbox& mailbox) override;
-  void UpdateSharedImage(const SyncToken& sync_token,
-                         std::unique_ptr<gfx::GpuFence> acquire_fence,
-                         const Mailbox& mailbox) override;
 
   scoped_refptr<ClientSharedImage> ImportSharedImage(
       ExportedSharedImage exported_shared_image) override;

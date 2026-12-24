@@ -25,11 +25,6 @@ struct StructTraits<viz::mojom::ReturnedResourceDataView,
     return resource.shared_image_export_result;
   }
 
-  static gfx::GpuFenceHandle release_fence(
-      const viz::ReturnedResource& resource) {
-    return resource.release_fence.Clone();
-  }
-
   static int32_t count(const viz::ReturnedResource& resource) {
     return resource.count;
   }
@@ -41,7 +36,7 @@ struct StructTraits<viz::mojom::ReturnedResourceDataView,
   static bool Read(viz::mojom::ReturnedResourceDataView data,
                    viz::ReturnedResource* out) {
     if (!data.ReadSharedImageExportResult(&out->shared_image_export_result) ||
-        !data.ReadReleaseFence(&out->release_fence) || !data.ReadId(&out->id)) {
+        !data.ReadId(&out->id)) {
       return false;
     }
     out->count = data.count();

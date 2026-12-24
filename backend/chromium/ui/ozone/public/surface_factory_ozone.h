@@ -36,7 +36,6 @@ class VulkanDeviceQueue;
 namespace ui {
 
 class SurfaceOzoneCanvas;
-class OverlaySurface;
 class PlatformWindowSurface;
 
 // The Ozone interface allows external implementations to hook into Chromium to
@@ -80,10 +79,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   // Creates a rendering and presentation API agnostic surface for a platform
   // window.
   virtual std::unique_ptr<PlatformWindowSurface> CreatePlatformWindowSurface(
-      gfx::AcceleratedWidget window);
-
-  // Creates an overlay surface for a platform window.
-  virtual std::unique_ptr<OverlaySurface> CreateOverlaySurface(
       gfx::AcceleratedWidget window);
 
   // Create SurfaceOzoneCanvas for the specified gfx::AcceleratedWidget.
