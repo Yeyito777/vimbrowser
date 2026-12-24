@@ -72,11 +72,6 @@ class CONTENT_EXPORT PageLifecycleStateManager {
     return back_forward_cache_entered_ == BackForwardCacheEntered::kEntered;
   }
 
-  // Whether the renderer is expected to send channel associated IPCs related to
-  // this page. E.g. while a page is in the back-forward cache the page should
-  // be performing no work and thus not sending any IPCs.
-  bool RendererExpectedToSendChannelAssociatedIpcs() const;
-
  private:
   // Send mojo message to renderer if the effective (page) lifecycle state has
   // changed.

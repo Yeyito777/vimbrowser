@@ -49,7 +49,6 @@
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/ui/color/chrome_color_mixers.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
-#include "chrome/browser/ui/webui/chrome_untrusted_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_controller_factory.h"
 #include "chrome/common/chrome_features.h"
@@ -577,7 +576,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   content::WebUIControllerFactory::RegisterFactory(
       ChromeWebUIControllerFactory::GetInstance());
   RegisterChromeWebUIConfigs();
-  RegisterChromeUntrustedWebUIConfigs();
   g_browser_process->CreateDevToolsProtocolHandler();
 
   if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -612,19 +610,12 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   PostBrowserStart();
 
   // This should be invoked as close as possible to the start of the browser's
-  // main loop, but before the end of PreMainMessageLoopRun in order for
-  // browser tests (which InterceptMainMessageLoopRun rather than
-  // MainMessageLoopRun) to be able to see its side-effect.
+  // main loop.
   if (result_code_ <= 0) {
     RecordBrowserStartupTime();
   }
 
   return result_code_;
-}
-
-bool ChromeBrowserMainParts::ShouldInterceptMainMessageLoopRun() {
-  // CefMainRunner owns the UI loop, including its exit and shutdown.
-  return false;
 }
 
 void ChromeBrowserMainParts::OnFirstIdle() {

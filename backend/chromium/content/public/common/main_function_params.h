@@ -23,10 +23,7 @@
 
 namespace content {
 
-class BrowserMainParts;
 struct StartupData;
-
-using CreatedMainPartsClosure = base::OnceCallback<void(BrowserMainParts*)>;
 
 // Wrapper to the parameter list for the "main" entry points (browser, renderer,
 // plugin) to shield the call sites from the differences between platforms
@@ -52,14 +49,6 @@ struct CONTENT_EXPORT MainFunctionParams {
   // Set to true if this content process's main function should enable startup
   // tracing after initializing the sandbox.
   bool needs_startup_tracing_after_sandbox_init = false;
-
-  // Used by BrowserTestBase. If set, BrowserMainLoop runs this task instead of
-  // the main message loop.
-  base::OnceClosure ui_task;
-
-  // Used by BrowserTestBase. If set, this is invoked after BrowserMainParts has
-  // been created and before PreEarlyInitialization().
-  CreatedMainPartsClosure created_main_parts_closure;
 
   // Used by //content, when the embedder yields control back to it, to extract
   // startup data passed from ContentMainRunner.

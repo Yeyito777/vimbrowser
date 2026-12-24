@@ -24,16 +24,9 @@
 
 namespace {
 
-extern void InitializeLocalState(
-    ChromeFeatureListCreator* chrome_feature_list_creator) {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::InitializeLocalState");
-
-}
-
 // Initializes the shared instance of ResourceBundle and returns the application
 // locale. An empty |actual_locale| value indicates failure.
-std::string InitResourceBundleAndDetermineLocale(PrefService* local_state,
-                                                 bool is_running_tests) {
+std::string InitResourceBundleAndDetermineLocale(PrefService* local_state) {
   std::string preferred_locale =
       local_state->GetString(language::prefs::kApplicationLocale);
 
@@ -63,18 +56,15 @@ std::string InitResourceBundleAndDetermineLocale(PrefService* local_state,
 }  // namespace
 
 std::string LoadLocalState(
-    ChromeFeatureListCreator* chrome_feature_list_creator,
-    bool is_running_tests) {
+    ChromeFeatureListCreator* chrome_feature_list_creator) {
   base::FilePath user_data_dir;
   if (!base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir))
     return std::string();
-
-  InitializeLocalState(chrome_feature_list_creator);
 
   chrome_feature_list_creator->local_state()->UpdateCommandLinePrefStore(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(
           base::CommandLine::ForCurrentProcess()));
 
   return InitResourceBundleAndDetermineLocale(
-      chrome_feature_list_creator->local_state(), is_running_tests);
+      chrome_feature_list_creator->local_state());
 }

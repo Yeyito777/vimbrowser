@@ -109,10 +109,6 @@ LookalikeUrlNavigationThrottle::LookalikeUrlNavigationThrottle(
 LookalikeUrlNavigationThrottle::~LookalikeUrlNavigationThrottle() = default;
 
 ThrottleCheckResult LookalikeUrlNavigationThrottle::WillStartRequest() {
-  if (profile_->AsTestingProfile()) {
-    return content::NavigationThrottle::PROCEED;
-  }
-
 #if BUILDFLAG(IS_ANDROID)
   auto* service = LookalikeUrlServiceFactory::GetForProfile(profile_);
   if (service->EngagedSitesNeedUpdating()) {
@@ -152,7 +148,7 @@ void LookalikeUrlNavigationThrottle::PrewarmLookalikeCheckSync() {
   // Update engaged sites if needed, and try again.
   LookalikeUrlService* service =
       LookalikeUrlServiceFactory::GetForProfile(profile_);
-  if (!use_test_profile_ && service->EngagedSitesNeedUpdating()) {
+  if (service->EngagedSitesNeedUpdating()) {
     service->ForceUpdateEngagedSites(base::BindOnce(
         &LookalikeUrlNavigationThrottle::PrewarmLookalikeCheckSyncWithSites,
         weak_factory_.GetWeakPtr()));
@@ -189,19 +185,6 @@ void LookalikeUrlNavigationThrottle::PrewarmLookalikeCheckForURL(
 }
 
 ThrottleCheckResult LookalikeUrlNavigationThrottle::WillProcessResponse() {
-  // Ignore if running unit tests. Some tests use
-  // TestMockTimeTaskRunner::ScopedContext and call CreateTestWebContents()
-  // which navigates and waits for throttles to complete using a RunLoop.
-  // However, TestMockTimeTaskRunner::ScopedContext disallows RunLoop so those
-  // tests crash. We should only do this with a real profile anyways.
-  // use_test_profile is set by unit tests to true so that the rest of the
-  // throttle is exercised.
-  // In other words, this condition is false in production code, browser tests
-  // and only lookalike unit tests. It's true in all non-lookalike unit tests.
-  if (!use_test_profile_ && profile_->AsTestingProfile()) {
-    return content::NavigationThrottle::PROCEED;
-  }
-
   content::NavigationHandle* handle = navigation_handle();
 
   // Ignore errors and same document navigations.
@@ -249,7 +232,7 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::WillProcessResponse() {
 
   LookalikeUrlService* service =
       LookalikeUrlServiceFactory::GetForProfile(profile_);
-  if (!use_test_profile_ && service->EngagedSitesNeedUpdating()) {
+  if (service->EngagedSitesNeedUpdating()) {
     service->ForceUpdateEngagedSites(
         base::BindOnce(&LookalikeUrlNavigationThrottle::PerformChecksDeferred,
                        weak_factory_.GetWeakPtr(), base::TimeTicks::Now()));

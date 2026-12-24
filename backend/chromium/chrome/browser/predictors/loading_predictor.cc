@@ -47,13 +47,8 @@ void AddInitialUrlToPreconnectPrediction(
 }
 
 void MaybeWarmUpServiceWorker(const GURL& url, Profile* profile) {
-  static const bool kEnabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kSpeculativeServiceWorkerWarmUp) &&
-      base::GetFieldTrialParamByFeatureAsBool(
-          blink::features::kSpeculativeServiceWorkerWarmUp,
-          "sw_warm_up_from_loading_predictor", true);
-  if (!kEnabled) {
+  if (!base::FeatureList::IsEnabled(
+          blink::features::kSpeculativeServiceWorkerWarmUp)) {
     return;
   }
 

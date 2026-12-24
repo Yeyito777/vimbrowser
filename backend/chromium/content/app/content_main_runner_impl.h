@@ -51,8 +51,7 @@ class CONTENT_EXPORT ContentMainRunnerImpl : public ContentMainRunner {
   void ShutdownOnUIThread();
 
  private:
-  int RunBrowser(MainFunctionParams main_function_params,
-                 bool start_minimal_browser);
+  int RunBrowser(MainFunctionParams main_params);
 
   bool is_browser_main_loop_started_ = false;
 

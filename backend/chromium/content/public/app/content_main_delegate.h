@@ -29,17 +29,14 @@ class CONTENT_EXPORT ContentMainDelegate {
  public:
   // Indicates the delegate is being invoked in the browser process. The
   // `kProcessType` switch will be empty.
-  struct InvokedInBrowserProcess {
-    // True if running in a test harness.
-    bool is_running_test = false;
-  };
+  struct InvokedInBrowserProcess {};
 
   // Indicates the delegate is being invoked in a child process. The
   // `kProcessType` switch will hold the precise child process type.
   struct InvokedInChildProcess {};
 
   // The context in which a delegate method is invoked, including the process
-  // type and whether it is in a test harness. Can distinguish between
+  // type. Can distinguish between
   // the browser process and child processes; for more fine-grained process
   // types check the `switches::kProcessType` command-line switch.
   using InvokedIn =
@@ -134,11 +131,6 @@ class CONTENT_EXPORT ContentMainDelegate {
   // returning from PostEarlyInitialization. Return an error code if the process
   // should exit afterwards.
   virtual std::optional<int> PostEarlyInitialization(InvokedIn invoked_in);
-
-
-  // Do we want to initialize feature list early?
-  // This is an experimental feature and its tracking bug is crbug.com/423925400
-  virtual bool IsInitFeatureListEarly();
 
  protected:
   friend class ContentClientCreator;

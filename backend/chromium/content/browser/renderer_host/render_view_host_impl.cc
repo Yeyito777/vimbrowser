@@ -244,13 +244,6 @@ void RenderViewHostImpl::GetPlatformSpecificPrefs(
 #endif
 }
 
-// static
-bool RenderViewHostImpl::HasNonBackForwardCachedInstancesForProcess(
-    RenderProcessHost* process) {
-  return PerProcessRenderViewHostSet::GetOrCreateForProcess(process)
-      ->HasNonBackForwardCachedInstances();
-}
-
 RenderViewHostImpl::RenderViewHostImpl(
     FrameTree* frame_tree,
     SiteInstanceGroup* group,

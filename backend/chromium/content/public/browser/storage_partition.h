@@ -152,11 +152,6 @@ class CONTENT_EXPORT StoragePartition {
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
   virtual leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider() = 0;
-  // Must be set before the first call to GetProtoDatabaseProvider(), or a new
-  // one will be created by get.
-  virtual void SetProtoDatabaseProvider(
-      std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-          optional_proto_db_provider) = 0;
 
   enum : uint32_t {
     REMOVE_DATA_MASK_APPCACHE_DEPRECATED = 1 << 0,

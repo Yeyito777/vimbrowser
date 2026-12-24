@@ -30,13 +30,6 @@ class NavigationLoaderInterceptor;
 class CONTENT_EXPORT PrefetchedSignedExchangeCache
     : public base::RefCountedThreadSafe<PrefetchedSignedExchangeCache> {
  public:
-  // A test observer to monitor the cache entry.
-  class TestObserver : public base::CheckedObserver {
-   public:
-    virtual void OnStored(PrefetchedSignedExchangeCache* cache,
-                          const GURL& outer_url) = 0;
-  };
-
   using EntryMap =
       std::map<GURL /* outer_url */,
                std::unique_ptr<const PrefetchedSignedExchangeCacheEntry>>;
@@ -84,8 +77,6 @@ class CONTENT_EXPORT PrefetchedSignedExchangeCache
       const net::NetworkAnonymizationKey& network_anonymization_key);
 
   EntryMap exchanges_;
-
-  base::ObserverList<TestObserver> test_observers_;
 };
 
 }  // namespace content

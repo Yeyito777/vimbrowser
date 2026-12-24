@@ -157,9 +157,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   CdmStorageDataModel* GetCdmStorageDataModel() override;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-  void SetProtoDatabaseProvider(
-      std::unique_ptr<leveldb_proto::ProtoDatabaseProvider> proto_db_provider)
-      override;
   void ClearDataForOrigin(uint32_t remove_mask,
                           const GURL& storage_origin,
                           base::OnceClosure callback) override;
