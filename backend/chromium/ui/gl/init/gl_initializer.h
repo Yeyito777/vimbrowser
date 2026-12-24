@@ -5,7 +5,6 @@
 #ifndef UI_GL_INIT_GL_INITIALIZER_H_
 #define UI_GL_INIT_GL_INITIALIZER_H_
 
-#include "ui/gl/buildflags.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
 
@@ -20,14 +19,6 @@ GLDisplayEGL* InitializeGLOneOffPlatform();
 
 // Initializes a particular GL implementation.
 bool InitializeStaticGLBindings(GLImplementationParts implementation);
-
-#if BUILDFLAG(USE_STATIC_ANGLE)
-bool InitializeStaticANGLEEGL();
-#endif  // BUILDFLAG(USE_STATIC_ANGLE)
-
-// Clears GL bindings for all implementations supported by platform.
-// Calling this function a second time on the same |display| is a no-op.
-void ShutdownGLPlatform(GLDisplayEGL* display);
 
 }  // namespace init
 }  // namespace gl

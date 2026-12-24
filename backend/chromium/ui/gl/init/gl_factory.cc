@@ -4,27 +4,23 @@
 
 #include "ui/gl/init/gl_factory.h"
 
-#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "base/command_line.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "ui/gl/gl_features.h"
+#include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_context.h"
+#include "ui/gl/gl_egl_api_implementation.h"
+#include "ui/gl/gl_gl_api_implementation.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/init/gl_initializer.h"
-
-#if BUILDFLAG(IS_OZONE)
-#include "ui/base/ui_base_features.h"
-#include "ui/ozone/public/ozone_platform.h"
-#endif
 
 namespace gl {
 namespace init {
@@ -48,39 +44,6 @@ GLImplementationParts GetRequestedGLImplementation() {
 
   std::vector<GLImplementationParts> allowed_impls =
       GetAllowedGLImplementations();
-
-  // Put ANGLE first if allowed.
-  std::vector<GLImplementationParts> angle_impls = {};
-  std::vector<GLImplementationParts> software_impls = {};
-  auto iter = allowed_impls.begin();
-  while (iter != allowed_impls.end()) {
-    // Filter out disabled software implementations
-    if (IsSoftwareGLImplementation(*iter) &&
-        !features::IsSwiftShaderAllowed(cmd)) {
-      iter = allowed_impls.erase(iter);
-      continue;
-    }
-    if (IsSoftwareGLImplementation(*iter)) {
-      software_impls.emplace_back(*iter);
-      iter = allowed_impls.erase(iter);
-    } else if (iter->gl == kGLImplementationEGLANGLE) {
-      angle_impls.emplace_back(*iter);
-      iter = allowed_impls.erase(iter);
-    } else {
-      iter++;
-    }
-  }
-  allowed_impls.insert(allowed_impls.begin(), angle_impls.begin(),
-                       angle_impls.end());
-  // Insert software implementations at the end, after all other hardware
-  // implementations.
-  allowed_impls.insert(allowed_impls.end(), software_impls.begin(),
-                       software_impls.end());
-
-  if (allowed_impls.empty()) {
-    LOG(ERROR) << "List of allowed GL implementations is empty.";
-    return GLImplementationParts(kGLImplementationNone);
-  }
 
   std::optional<GLImplementationParts> impl_from_cmdline =
       GetRequestedGLImplementationFromCommandLine(cmd);
@@ -155,10 +118,25 @@ bool InitializeStaticGLBindingsOneOff() {
 }
 
 void ShutdownGL(GLDisplayEGL* display, bool due_to_fallback) {
-  ShutdownGLPlatform(display);
+  if (display) {
+    display->Shutdown();
+  }
+  ClearBindingsGL();
+  ClearBindingsEGL();
 
   UnloadGLNativeLibraries(due_to_fallback);
   SetGLImplementation(kGLImplementationNone);
+}
+
+scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
+                                         GLSurface* compatible_surface,
+                                         const GLContextAttribs& attribs) {
+  TRACE_EVENT0("gpu", "gl::init::CreateGLContext");
+  if (GetGLImplementation() != kGLImplementationEGLANGLE) {
+    return nullptr;
+  }
+  return InitializeGLContext(new GLContext(share_group), compatible_surface,
+                             attribs);
 }
 
 }  // namespace init

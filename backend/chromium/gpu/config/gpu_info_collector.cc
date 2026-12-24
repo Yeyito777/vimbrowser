@@ -109,6 +109,13 @@ std::string GetGLString(unsigned int pname) {
   return std::string();
 }
 
+#if BUILDFLAG(IS_LINUX)
+std::string GetEGLString(gl::GLDisplayEGL* display, EGLint name) {
+  const char* egl_string = eglQueryString(display->GetDisplay(), name);
+  return egl_string ? egl_string : std::string();
+}
+#endif  // BUILDFLAG(IS_LINUX)
+
 std::string QueryEGLStringi(EGLDisplay display,
                             unsigned int name,
                             unsigned int index) {
@@ -359,15 +366,11 @@ bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplayEGL* display) {
   }
   gpu_info->max_msaa_samples = base::NumberToString(max_samples);
 
-  gl::GLWindowSystemBindingInfo window_system_binding_info;
-  if (gl::init::GetGLWindowSystemBindingInfo(gl_info,
-                                             &window_system_binding_info)) {
-    gpu_info->gl_ws_vendor = window_system_binding_info.vendor;
-    gpu_info->gl_ws_version = window_system_binding_info.version;
-    gpu_info->gl_ws_extensions = window_system_binding_info.extensions;
-    gpu_info->direct_rendering_version =
-        window_system_binding_info.direct_rendering_version;
-  }
+#if BUILDFLAG(IS_LINUX)
+  gpu_info->gl_ws_vendor = GetEGLString(display, EGL_VENDOR);
+  gpu_info->gl_ws_version = GetEGLString(display, EGL_VERSION);
+  gpu_info->gl_ws_extensions = GetEGLString(display, EGL_EXTENSIONS);
+#endif  // BUILDFLAG(IS_LINUX)
 
   bool supports_robustness =
       gfx::HasExtension(extension_set, "GL_EXT_robustness") ||
@@ -512,7 +515,7 @@ bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,
   // Populate the list of ANGLE features by querying the functions exposed by
   // EGL_ANGLE_feature_control if it's available.
   if (gl::g_driver_egl.client_ext.b_EGL_ANGLE_feature_control) {
-    EGLDisplay display = gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay();
+    EGLDisplay display = gl::GetDefaultDisplayEGL()->GetDisplay();
     EGLAttrib feature_count = 0;
     eglQueryDisplayAttribANGLE(display, EGL_FEATURE_COUNT_ANGLE,
                                &feature_count);
@@ -596,7 +599,7 @@ void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
   dawn::native::opengl::RequestAdapterOptionsGetGLProc
       adapter_options_get_gl_proc = {};
   adapter_options_get_gl_proc.getProc = gl::GetGLProcAddress;
-  gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
+  gl::GLDisplayEGL* gl_display = gl::GetDefaultDisplayEGL();
   EGLDisplay display = gl_display ? gl_display->GetDisplay() : EGL_NO_DISPLAY;
   adapter_options_get_gl_proc.display = display;
   adapter_options_get_gl_proc.nextInChain = adapter_options.nextInChain;

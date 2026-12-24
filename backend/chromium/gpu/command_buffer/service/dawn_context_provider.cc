@@ -48,11 +48,10 @@
 #include "third_party/skia/include/gpu/graphite/dawn/DawnUtils.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
-
+#include "ui/gl/gl_utils.h"
 
 #if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
 #include "third_party/dawn/include/dawn/native/OpenGLBackend.h"
-#include "ui/gl/gl_surface_egl.h"
 #endif
 
 namespace gpu {
@@ -519,7 +518,7 @@ bool DawnSharedContext::Initialize(
       adapter_options_get_gl_proc = {};
   if (adapter_options.backendType == wgpu::BackendType::OpenGLES) {
     adapter_options_get_gl_proc.getProc = gl::GetGLProcAddress;
-    gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
+    gl::GLDisplayEGL* gl_display = gl::GetDefaultDisplayEGL();
     if (gl_display) {
       adapter_options_get_gl_proc.display = gl_display->GetDisplay();
     } else {

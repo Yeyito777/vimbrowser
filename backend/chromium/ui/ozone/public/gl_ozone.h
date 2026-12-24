@@ -5,8 +5,8 @@
 #ifndef UI_OZONE_PUBLIC_GL_OZONE_H_
 #define UI_OZONE_PUBLIC_GL_OZONE_H_
 
+#include <memory>
 #include <optional>
-#include <string>
 
 #include "base/component_export.h"
 #include "base/memory/scoped_refptr.h"
@@ -15,17 +15,10 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/gl_display.h"
-#include "ui/gl/gl_implementation.h"
 #include "ui/ozone/public/native_pixmap_gl_binding.h"
 
 namespace gl {
-class GLContext;
-class GLShareGroup;
 class GLSurface;
-class Presenter;
-
-struct GLContextAttribs;
-struct GLVersionInfo;
 }
 
 namespace gfx {
@@ -34,36 +27,15 @@ class ColorSpace;
 
 namespace ui {
 
-// Interface that has all of the required methods for an Ozone platform to
-// implement a GL implementation. Functions in gl_factory.h and gl_initializer.h
-// will delegate to functions in this interface.
+// What differs between the Ozone platforms in how they use GL. All of them use
+// ANGLE; functions in gl_factory.h and gl_initializer.h will delegate to
+// functions in this interface.
 class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
  public:
   virtual ~GLOzone() {}
 
-  // Initializes static GL bindings and sets GL implementation.
-  virtual bool InitializeStaticGLBindings(
-      const gl::GLImplementationParts& implementation) = 0;
-
-  // Performs any one off initialization for GL implementation.
-  virtual gl::GLDisplayEGL* InitializeGLOneOffPlatform(
-      bool supports_angle,
-      std::vector<gl::DisplayType> init_displays) = 0;
-
-  // Disables the specified extensions in the window system bindings,
-  // e.g., GLX, EGL, etc. This is part of the GPU driver bug workarounds
-  // mechanism.
-  virtual void SetDisabledExtensionsPlatform(
-      const std::string& disabled_extensions) = 0;
-
-  // Initializes extension related settings for window system bindings that
-  // will be affected by SetDisabledExtensionsPlatform(). This function is
-  // called after SetDisabledExtensionsPlatform() to finalize the bindings.
-  virtual bool InitializeExtensionSettingsOneOffPlatform(
-      gl::GLDisplayEGL* display) = 0;
-
-  // Clears static GL bindings.
-  virtual void ShutdownGL(gl::GLDisplayEGL* display) = 0;
+  // Returns the native display that the EGL display is made for.
+  virtual EGLNativeDisplayType GetNativeDisplay() = 0;
 
   // Returns true if the NativePixmap of the specified type and format can be
   // imported into GL using ImportNativePixmap().
@@ -83,31 +55,8 @@ class COMPONENT_EXPORT(OZONE_BASE) GLOzone {
       GLenum target,
       GLuint texture_id) = 0;
 
-  // Returns information about the GL window system binding implementation (eg.
-  // EGL, GLX, WGL). Returns true if the information was retrieved successfully.
-  virtual bool GetGLWindowSystemBindingInfo(
-      const gl::GLVersionInfo& gl_info,
-      gl::GLWindowSystemBindingInfo* info) = 0;
-
-  // Creates a GL context that is compatible with the given surface.
-  // |share_group|, if not null, is a group of contexts which the internally
-  // created OpenGL context shares textures and other resources.
-  virtual scoped_refptr<gl::GLContext> CreateGLContext(
-      gl::GLShareGroup* share_group,
-      gl::GLSurface* compatible_surface,
-      const gl::GLContextAttribs& attribs) = 0;
-
   // Creates a GL surface that renders directly to a view.
   virtual scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplayEGL* display,
-      gfx::AcceleratedWidget window) = 0;
-
-  // Creates a GL surface that renders directly into a window with surfaceless
-  // semantics. The surface is not backed by any buffers and is used for
-  // overlay-only displays. This will return null if surfaceless mode is
-  // unsupported.
-  // TODO(spang): Consider deprecating this and using OverlaySurface for GL.
-  virtual scoped_refptr<gl::Presenter> CreateSurfacelessViewGLSurface(
       gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) = 0;
 

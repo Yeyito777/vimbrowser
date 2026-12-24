@@ -107,10 +107,7 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
   }
 }
 
-}  // namespace
-
-void GetDisplayInitializationParams(bool* supports_angle,
-                                    std::vector<DisplayType>* init_displays) {
+std::vector<DisplayType> GetInitDisplays() {
   std::vector<GLImplementationParts> allowed_impls =
       GetAllowedGLImplementations();
 
@@ -145,25 +142,22 @@ void GetDisplayInitializationParams(bool* supports_angle,
             .IsAllowed(allowed_impls);
   }
 
-  *supports_angle = supports_angle_opengl || supports_angle_vulkan ||
-                    supports_angle_swiftshader || supports_angle_metal;
-
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
+  std::vector<DisplayType> init_displays;
   GetEGLInitDisplays(supports_angle_opengl, supports_angle_vulkan,
                      supports_angle_swiftshader, supports_angle_opengl_egl,
-                     supports_angle_metal, command_line, init_displays);
+                     supports_angle_metal,
+                     base::CommandLine::ForCurrentProcess(), &init_displays);
+  return init_displays;
 }
 
+}  // namespace
+
 bool InitializeDisplay(GLDisplayEGL* display,
-                       EGLDisplayPlatform native_display) {
-  if (display->GetDisplay() != nullptr) {
+                       EGLNativeDisplayType native_display) {
+  if (display->GetDisplay() != EGL_NO_DISPLAY) {
     return true;
   }
-
-  bool supports_angle = false;
-  std::vector<DisplayType> init_displays;
-  GetDisplayInitializationParams(&supports_angle, &init_displays);
-  return display->Initialize(supports_angle, init_displays, native_display);
+  return display->Initialize(GetInitDisplays(), native_display);
 }
 
 }  // namespace gl::init

@@ -5,53 +5,23 @@
 #ifndef UI_GL_GL_SURFACE_EGL_H_
 #define UI_GL_GL_SURFACE_EGL_H_
 
-#include "base/memory/raw_ptr.h"
-#include "build/build_config.h"
-
 #include <EGL/egl.h>
-#include <EGL/eglext.h>
 
 #include <memory>
-#include <vector>
 
-#include "base/time/time.h"
 #include "ui/gfx/frame_data.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/vsync_provider.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gl_surface.h"
-#include "ui/gl/gl_surface_overlay.h"
 
 namespace gl {
 
 class GLSurfacePresentationHelper;
 
-// Interface for EGL surface.
-class GL_EXPORT GLSurfaceEGL : public GLSurface {
- public:
-  explicit GLSurfaceEGL(GLDisplayEGL* display);
-  GLSurfaceEGL(const GLSurfaceEGL&) = delete;
-  GLSurfaceEGL& operator=(const GLSurfaceEGL&) = delete;
-  virtual EGLint GetNativeVisualID() const;
-
-  // Implement GLSurface.
-  GLDisplayEGL* GetGLDisplay() override;
-  EGLConfig GetConfig() override;
-
-  EGLDisplay GetEGLDisplay();
-
-  static GLDisplayEGL* GetGLDisplayEGL();
-
- protected:
-  ~GLSurfaceEGL() override;
-
-  EGLConfig config_ = nullptr;
-  raw_ptr<GLDisplayEGL> display_ = nullptr;
-};
-
 // Encapsulates an EGL surface bound to a view.
-class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL {
+class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurface {
  public:
   NativeViewGLSurfaceEGL(GLDisplayEGL* display,
                          EGLNativeWindowType window,
@@ -100,7 +70,7 @@ class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL {
 };
 
 // Encapsulates a pbuffer EGL surface.
-class GL_EXPORT PbufferGLSurfaceEGL : public GLSurfaceEGL {
+class GL_EXPORT PbufferGLSurfaceEGL : public GLSurface {
  public:
   PbufferGLSurfaceEGL(GLDisplayEGL* display, const gfx::Size& size);
 
@@ -131,7 +101,7 @@ class GL_EXPORT PbufferGLSurfaceEGL : public GLSurfaceEGL {
 // SurfacelessEGL is used as Offscreen surface when platform supports
 // KHR_surfaceless_context and GL_OES_surfaceless_context. This would avoid the
 // need to create a dummy EGLsurface in case we render to client API targets.
-class GL_EXPORT SurfacelessEGL : public GLSurfaceEGL {
+class GL_EXPORT SurfacelessEGL : public GLSurface {
  public:
   SurfacelessEGL(GLDisplayEGL* display, const gfx::Size& size);
 

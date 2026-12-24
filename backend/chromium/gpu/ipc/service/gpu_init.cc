@@ -42,6 +42,7 @@
 #include "ui/gfx/switches.h"
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_display.h"
+#include "ui/gl/gl_egl_api_implementation.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_switches.h"
@@ -488,14 +489,15 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   }
 
   if (!gl_disabled) {
+#if BUILDFLAG(IS_LINUX)
     if (!gpu_feature_info_.disabled_extensions.empty()) {
-      gl::init::SetDisabledExtensionsPlatform(
-          gpu_feature_info_.disabled_extensions);
+      gl::SetDisabledExtensionsEGL(gpu_feature_info_.disabled_extensions);
     }
-    if (!gl::init::InitializeExtensionSettingsOneOffPlatform(gl_display)) {
-      VLOG(1) << "gl::init::InitializeExtensionSettingsOneOffPlatform failed";
+    if (!gl_display->InitializeExtensionSettings()) {
+      VLOG(1) << "GLDisplayEGL::InitializeExtensionSettings failed";
       return false;
     }
+#endif  // BUILDFLAG(IS_LINUX)
     default_offscreen_surface_ =
         gl::init::CreateOffscreenGLSurface(gl_display, gfx::Size());
     if (!default_offscreen_surface_) {
@@ -723,13 +725,14 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
   }
 
   if (!gl_disabled) {
+#if BUILDFLAG(IS_LINUX)
     if (!gpu_feature_info_.disabled_extensions.empty()) {
-      gl::init::SetDisabledExtensionsPlatform(
-          gpu_feature_info_.disabled_extensions);
+      gl::SetDisabledExtensionsEGL(gpu_feature_info_.disabled_extensions);
     }
-    if (!gl::init::InitializeExtensionSettingsOneOffPlatform(gl_display)) {
-      VLOG(1) << "gl::init::InitializeExtensionSettingsOneOffPlatform failed";
+    if (!gl_display->InitializeExtensionSettings()) {
+      VLOG(1) << "GLDisplayEGL::InitializeExtensionSettings failed";
     }
+#endif  // BUILDFLAG(IS_LINUX)
     default_offscreen_surface_ =
         gl::init::CreateOffscreenGLSurface(gl_display, gfx::Size());
     if (!default_offscreen_surface_) {

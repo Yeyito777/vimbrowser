@@ -7,12 +7,12 @@
 #include "third_party/angle/include/EGL/egl.h"
 #include "third_party/angle/include/EGL/eglext.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 
 namespace gl {
 namespace {
 EGLDeviceEXT GetEGLDeviceFromANGLE() {
-  EGLDisplay egl_display = gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay();
+  EGLDisplay egl_display = gl::GetDefaultDisplayEGL()->GetDisplay();
   if (egl_display == EGL_NO_DISPLAY) {
     LOG(ERROR) << "Failed to retrieve EGLDisplay";
     return nullptr;
@@ -124,7 +124,7 @@ VkQueue QueryVkQueueFromANGLE() {
 }
 
 GL_EXPORT void* QueryDisplayFromANGLE() {
-  return gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay();
+  return gl::GetDefaultDisplayEGL()->GetDisplay();
 }
 
 void LockVkQueueInANGLE(void* display) {

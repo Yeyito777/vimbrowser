@@ -24,25 +24,6 @@
 namespace gl {
 struct DisplayExtensionsEGL;
 
-class EGLDisplayPlatform {
- public:
-  constexpr EGLDisplayPlatform()
-      : display_(EGL_DEFAULT_DISPLAY), platform_(0), valid_(false) {}
-  explicit constexpr EGLDisplayPlatform(EGLNativeDisplayType display,
-                                        int platform = 0)
-      : display_(display), platform_(platform), valid_(true) {}
-
-  bool Valid() const { return valid_; }
-  int GetPlatform() const { return platform_; }
-  EGLNativeDisplayType GetDisplay() const { return display_; }
-
- private:
-  EGLNativeDisplayType display_;
-  // 0 for default, or EGL_PLATFORM_* enum.
-  int platform_;
-  bool valid_;
-};
-
 enum DisplayType {
   DEFAULT = 0,
   ANGLE_OPENGL = 5,
@@ -76,10 +57,11 @@ class GL_EXPORT GLDisplayEGL {
   bool IsEGLSurfacelessContextSupported();
   bool IsAndroidNativeFenceSyncSupported();
 
-  bool Initialize(bool supports_angle,
-                  std::vector<DisplayType> init_displays,
-                  EGLDisplayPlatform native_display);
+  bool Initialize(const std::vector<DisplayType>& init_displays,
+                  EGLNativeDisplayType native_display);
+#if BUILDFLAG(IS_LINUX)
   bool InitializeExtensionSettings();
+#endif
 
   std::unique_ptr<DisplayExtensionsEGL> ext;
 
@@ -102,9 +84,8 @@ class GL_EXPORT GLDisplayEGL {
 
   GLDisplayEGL();
 
-  bool InitializeDisplay(bool supports_angle,
-                         std::vector<DisplayType> init_displays,
-                         EGLDisplayPlatform native_display);
+  bool InitializeDisplay(const std::vector<DisplayType>& init_displays,
+                         EGLNativeDisplayType native_display);
   void InitializeCommon();
 
   EGLDisplay display_ = EGL_NO_DISPLAY;

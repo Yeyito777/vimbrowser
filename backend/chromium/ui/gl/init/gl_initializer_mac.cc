@@ -28,7 +28,6 @@ namespace init {
 
 namespace {
 
-#if !BUILDFLAG(USE_STATIC_ANGLE)
 const char kGLESv2ANGLELibraryName[] = "libGLESv2.dylib";
 const char kEGLANGLELibraryName[] = "libEGL.dylib";
 
@@ -86,20 +85,12 @@ bool InitializeStaticEGLInternalFromLibrary() {
 
   return true;
 }
-#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
-
 bool InitializeStaticEGLInternal(GLImplementationParts implementation) {
   DCHECK(implementation.gl == kGLImplementationEGLANGLE);
 
-#if BUILDFLAG(USE_STATIC_ANGLE)
-  if (!InitializeStaticANGLEEGL()) {
-    return false;
-  }
-#else
   if (!InitializeStaticEGLInternalFromLibrary()) {
     return false;
   }
-#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
 
   SetGLImplementationParts(implementation);
   InitializeStaticGLBindingsGL();
@@ -114,7 +105,7 @@ GLDisplayEGL* InitializeGLOneOffPlatform() {
   GLDisplayEGL* display = GetDefaultDisplayEGL();
   switch (GetGLImplementation()) {
     case kGLImplementationEGLANGLE:
-      if (!InitializeDisplay(display, EGLDisplayPlatform(0))) {
+      if (!InitializeDisplay(display, EGL_DEFAULT_DISPLAY)) {
         LOG(ERROR) << "GLDisplayEGL::Initialize failed.";
         return nullptr;
       }
@@ -143,14 +134,6 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
     default:
       NOTREACHED();
   }
-}
-
-void ShutdownGLPlatform(GLDisplayEGL* display) {
-  ClearBindingsGL();
-
-  if (display)
-    display->Shutdown();
-  ClearBindingsEGL();
 }
 
 }  // namespace init

@@ -16,7 +16,7 @@
 #include "base/strings/string_view_util.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_display.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 
 namespace gpu {
 namespace gles2 {
@@ -50,7 +50,7 @@ PassthroughProgramCache::PassthroughProgramCache(
           FROM_HERE,
           base::MemoryPressureListenerTag::kProgramCache,
           this) {
-  gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
+  gl::GLDisplayEGL* gl_display = gl::GetDefaultDisplayEGL();
   EGLDisplay egl_display = gl_display->GetDisplay();
 
   DCHECK(!g_program_cache);

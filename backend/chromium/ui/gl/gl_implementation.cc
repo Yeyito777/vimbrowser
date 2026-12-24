@@ -360,9 +360,6 @@ std::string FilterGLExtensionList(
   return base::JoinString(extension_vec, " ");
 }
 
-GLWindowSystemBindingInfo::GLWindowSystemBindingInfo() = default;
-GLWindowSystemBindingInfo::~GLWindowSystemBindingInfo() = default;
-
 std::string GetGLExtensionsFromCurrentContext() {
   return GetGLExtensionsFromCurrentContext(g_current_gl_context);
 }

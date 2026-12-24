@@ -28,14 +28,15 @@ class GL_EXPORT NativeViewGLSurfaceEGLX11 : public NativeViewGLSurfaceEGL,
   void Destroy() override;
   gfx::SwapResult SwapBuffers(PresentationCallback callback,
                               gfx::FrameData data) override;
-  EGLint GetNativeVisualID() const override;
-
  protected:
   ~NativeViewGLSurfaceEGLX11() override;
 
   x11::Connection* GetXNativeConnection() const;
 
  private:
+  // GLSurface:
+  EGLint GetNativeVisualID() const override;
+
   // x11::EventObserver:
   void OnEvent(const x11::Event& xev) override;
 

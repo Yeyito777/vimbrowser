@@ -47,7 +47,7 @@
 #include "ui/gl/gl_enums.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_share_group.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/gl_version_info.h"
 #include "ui/gl/init/gl_factory.h"
 
@@ -506,8 +506,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   // Disable robust resource initialization for raster decoder and compositor.
   // TODO(crbug.com/40174948): disable robust_resource_initialization for
   // SwANGLE.
-  if (gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplayType() !=
-      gl::ANGLE_SWIFTSHADER) {
+  if (gl::GetDefaultDisplayEGL()->GetDisplayType() != gl::ANGLE_SWIFTSHADER) {
     attribs.robust_resource_initialization = false;
   }
 

@@ -4,19 +4,11 @@
 
 #include "ui/gl/init/gl_factory.h"
 
-#include "base/check_op.h"
-#include "base/mac/mac_util.h"
-#include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
-#include "ui/gl/buildflags.h"
-#include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_surface_egl.h"
-#include "ui/gl/gl_switches.h"
 
 namespace gl {
 namespace init {
@@ -27,37 +19,6 @@ std::vector<GLImplementationParts> GetAllowedGLImplementations() {
   impls.emplace_back(gl::ANGLEImplementation::kMetal);
   impls.emplace_back(gl::ANGLEImplementation::kSwiftShader);
   return impls;
-}
-
-bool GetGLWindowSystemBindingInfo(const GLVersionInfo& gl_info,
-                                  GLWindowSystemBindingInfo* info) {
-  return false;
-}
-
-scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
-                                         GLSurface* compatible_surface,
-                                         const GLContextAttribs& attribs) {
-  TRACE_EVENT0("gpu", "gl::init::CreateGLContext");
-  switch (GetGLImplementation()) {
-    case kGLImplementationEGLANGLE:
-      return InitializeGLContext(new GLContext(share_group), compatible_surface,
-                                 attribs);
-    default:
-      NOTREACHED();
-  }
-}
-
-scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplayEGL* display,
-                                             gfx::AcceleratedWidget window) {
-  TRACE_EVENT0("gpu", "gl::init::CreateViewGLSurface");
-  switch (GetGLImplementation()) {
-    case kGLImplementationEGLANGLE: {
-      NOTIMPLEMENTED() << "No onscreen support on Mac.";
-      return nullptr;
-    }
-    default:
-      NOTREACHED();
-  }
 }
 
 scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplayEGL* display,
@@ -75,19 +36,6 @@ scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplayEGL* display,
     default:
       NOTREACHED();
   }
-}
-
-void SetDisabledExtensionsPlatform(const std::string& disabled_extensions) {
-  GLImplementation implementation = GetGLImplementation();
-  DCHECK_NE(kGLImplementationNone, implementation);
-  // TODO(zmo): Implement this if needs arise.
-}
-
-bool InitializeExtensionSettingsOneOffPlatform(GLDisplayEGL* display) {
-  GLImplementation implementation = GetGLImplementation();
-  DCHECK_NE(kGLImplementationNone, implementation);
-  // TODO(zmo): Implement this if needs arise.
-  return true;
 }
 
 }  // namespace init

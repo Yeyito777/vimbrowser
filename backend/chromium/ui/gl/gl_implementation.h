@@ -81,15 +81,6 @@ struct GL_EXPORT GLImplementationParts {
   }
 };
 
-struct GL_EXPORT GLWindowSystemBindingInfo {
-  GLWindowSystemBindingInfo();
-  ~GLWindowSystemBindingInfo();
-  std::string vendor;
-  std::string version;
-  std::string extensions;
-  std::string direct_rendering_version;
-};
-
 using GLFunctionPointerType = void (*)();
 typedef GLFunctionPointerType (*GLGetProcAddressProc)(const char* name);
 #define STDCALL
