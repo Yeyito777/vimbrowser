@@ -282,8 +282,7 @@ class BASE_EXPORT TraceConfig {
 
   // Write the serialized perfetto::TrackEventConfig corresponding to this
   // TraceConfig.
-  std::string ToPerfettoTrackEventConfigRaw(
-      bool privacy_filtering_enabled) const;
+  std::string ToPerfettoTrackEventConfigRaw() const;
 
   // Returns true if at least one category in the list is enabled by this
   // trace config. This is used to determine if the category filters are

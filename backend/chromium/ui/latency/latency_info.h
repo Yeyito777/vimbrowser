@@ -50,8 +50,8 @@ class LatencyInfoDataView;
 // When adding new components, or new metrics based on LatencyInfo,
 // please update latency_info.dot.
 //
-// When adding new components, please update
-// //third_party/perfetto/protos/perfetto/trace/track_event/chrome_latency_info.proto
+// When adding new components, please update ChromeLatencyInfo2 in
+// //base/tracing/protos/chrome_track_event.proto
 // so both this and the internal versions can be kept up to date. Or reach out
 // to tracing@chromium.org so we can assist.
 enum LatencyComponentType {

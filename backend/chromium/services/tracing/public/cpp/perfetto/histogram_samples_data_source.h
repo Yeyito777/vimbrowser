@@ -41,7 +41,6 @@ class COMPONENT_EXPORT(TRACING_CPP) HistogramSamplesDataSource
   void OnFlush(const FlushArgs&) override;
   void OnStop(const StopArgs&) override;
 
-  bool filter_histogram_names() const { return filter_histogram_names_; }
   bool records_all_histograms() const { return monitored_histograms_.empty(); }
 
  private:
@@ -76,8 +75,6 @@ class COMPONENT_EXPORT(TRACING_CPP) HistogramSamplesDataSource
   std::vector<
       std::unique_ptr<base::StatisticsRecorder::ScopedHistogramSampleObserver>>
       histogram_observers_;
-
-  bool filter_histogram_names_ = false;
 };
 
 }  // namespace tracing

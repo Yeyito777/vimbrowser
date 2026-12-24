@@ -25,8 +25,6 @@ class ChromeContentGpuClient : public content::ContentGpuClient {
       const gpu::GpuPreferences& gpu_preferences,
       const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
       mojo::BinderMap* binders) override;
-  void PostCompositorThreadCreated(
-      base::SingleThreadTaskRunner* task_runner) override;
 };
 
 #endif  // CHROME_GPU_CHROME_CONTENT_GPU_CLIENT_H_

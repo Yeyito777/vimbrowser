@@ -20,12 +20,6 @@ const string kPerfettoProducerNamePrefix = "org.chromium-";
 const string kTraceEventDataSourceName = "org.chromium.trace_event";
 const string kMemoryInstrumentationDataSourceName = "org.chromium.memory_instrumentation";
 const string kMetaData2SourceName = "org.chromium.trace_metadata2";
-const string kSystemTraceDataSourceName = "org.chromium.trace_system";
-const string kArcTraceDataSourceName = "org.chromium.trace_arc";
-const string kSamplerProfilerSourceName = "org.chromium.sampler_profiler";
-const string kJavaHeapProfilerSourceName = "org.chromium.java_heap_profiler";
-const string kNativeHeapProfilerSourceName =
-    "org.chromium.native_heap_profiler";
 const string kSystemMetricsSourceName =
     "org.chromium.system_metrics";
 const string kHistogramSampleSourceName =
@@ -93,16 +87,9 @@ struct ChromeConfig {
   // used currently.
   string trace_config;
 
-  // When enabled the data source is supposed to only emit fields in the output
-  // proto that are guaranteed to not contain any sensitive data.
-  bool privacy_filtering_enabled;
-
   // Whether the final tracing result will be converted to the legacy JSON
   // format.
   bool convert_to_legacy_json;
-
-  //  When enabled, event names should not contain package names.
-  bool event_package_name_filter_enabled;
 };
 
 enum ConsoleOutput {

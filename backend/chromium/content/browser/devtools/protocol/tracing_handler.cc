@@ -287,10 +287,8 @@ void ConvertToTrackEventConfigIfNeeded(perfetto::TraceConfig& trace_config) {
       data_source.mutable_config()->set_name(kTrackEventDataSourceName);
       base::trace_event::TraceConfig base_config(
           data_source.config().chrome_config().trace_config());
-      bool privacy_filtering_enabled =
-          data_source.config().chrome_config().privacy_filtering_enabled();
       data_source.mutable_config()->set_track_event_config_raw(
-          base_config.ToPerfettoTrackEventConfigRaw(privacy_filtering_enabled));
+          base_config.ToPerfettoTrackEventConfigRaw());
       return;
     }
   }
@@ -750,6 +748,19 @@ void TracingHandler::Start(
       }
     }
 
+    // A client that asks for a trace without URLs and other private data must
+    // not get one that has them.
+    if (std::ranges::any_of(trace_config.data_sources(),
+                            [](const auto& data_source) {
+                              return data_source.config()
+                                  .chrome_config()
+                                  .privacy_filtering_enabled();
+                            })) {
+      callback->sendFailure(
+          Response::InvalidParams("Privacy filtering is not supported."));
+      return;
+    }
+
     ConvertToTrackEventConfigIfNeeded(trace_config);
   } else {
     base::trace_event::TraceConfig browser_config =
@@ -851,7 +862,6 @@ perfetto::TraceConfig TracingHandler::CreatePerfettoConfiguration(
     bool proto_format) {
   return tracing::GetDefaultPerfettoConfig(
       browser_config,
-      /*privacy_filtering_enabled=*/false,
       /*convert_to_legacy_json=*/!proto_format,
       /*json_agent_label_filter*/
       (proto_format || return_as_stream)

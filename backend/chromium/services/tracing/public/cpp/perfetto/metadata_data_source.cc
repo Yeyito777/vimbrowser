@@ -17,7 +17,6 @@
 #include "services/tracing/public/mojom/perfetto_service.mojom.h"
 #include "third_party/icu/source/i18n/unicode/timezone.h"
 #include "third_party/perfetto/protos/perfetto/common/data_source_descriptor.gen.h"
-#include "third_party/perfetto/protos/perfetto/config/chrome/chrome_config.gen.h"
 #include "third_party/perfetto/protos/perfetto/trace/chrome/chrome_metadata.pbzero.h"
 #include "third_party/perfetto/protos/perfetto/trace/chrome/chrome_trace_event.pbzero.h"
 #include "third_party/perfetto/protos/perfetto/trace/extension_descriptor.pbzero.h"
@@ -60,11 +59,9 @@ struct MetadataDataSourceTlsState {
       const MetadataDataSource::TraceContext& trace_context) {
     auto locked_ds = trace_context.GetDataSourceLocked();
     if (locked_ds.valid()) {
-      privacy_filtering_enabled = locked_ds->privacy_filtering_enabled();
       instance = reinterpret_cast<uintptr_t>(&(*locked_ds));
     }
   }
-  bool privacy_filtering_enabled = false;
   uintptr_t instance = 0;
 };
 
@@ -89,12 +86,6 @@ MetadataDataSource::MetadataDataSource(
 
 MetadataDataSource::~MetadataDataSource() = default;
 
-void MetadataDataSource::OnSetup(const SetupArgs& args) {
-  const perfetto::protos::gen::ChromeConfig& chrome_config =
-      args.config->chrome_config();
-  privacy_filtering_enabled_ = chrome_config.privacy_filtering_enabled();
-}
-
 void MetadataDataSource::OnStart(const StartArgs&) {
   task_runner_->PostTask(FROM_HERE,
                          base::BindOnce(&MetadataDataSource::WriteMetadata,
@@ -115,12 +106,10 @@ void MetadataDataSource::WriteMetadata(
     if (instance != ctx.GetCustomTlsState()->instance) {
       return;
     }
-    bool privacy_filtering_enabled =
-        ctx.GetCustomTlsState()->privacy_filtering_enabled;
 
     auto now = TRACE_TIME_TICKS_NOW().since_origin().InNanoseconds();
 
-    if (!privacy_filtering_enabled) {
+    {
       auto packet = ctx.NewTracePacket();
       packet->set_timestamp(now);
       packet->set_timestamp_clock_id(base::tracing::kTraceClockId);
@@ -150,7 +139,7 @@ void MetadataDataSource::WriteMetadata(
       packet->set_timestamp(now);
       packet->set_timestamp_clock_id(base::tracing::kTraceClockId);
 
-      recorder.Run(packet.get(), privacy_filtering_enabled);
+      recorder.Run(packet.get());
     }
 
     auto packet = ctx.NewTracePacket();

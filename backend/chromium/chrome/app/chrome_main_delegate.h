@@ -22,10 +22,6 @@ namespace base {
 class CommandLine;
 }
 
-namespace tracing {
-class TracingSamplerProfiler;
-}
-
 class ChromeContentBrowserClient;
 class ChromeContentUtilityClient;
 
@@ -78,10 +74,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
   // Initialization that happens in all process types.
   void CommonEarlyInitialization();
 
-  // Initializes |tracing_sampler_profiler_|. Deletes any existing
-  // |tracing_sampler_profiler_| as well.
-  void SetupTracing();
-
 #if BUILDFLAG(IS_MAC)
   void InitMacCrashReporter(const base::CommandLine& command_line,
                             const std::string& process_type);
@@ -98,7 +90,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
 
   std::unique_ptr<ChromeContentBrowserClient> chrome_content_browser_client_;
   std::unique_ptr<ChromeContentUtilityClient> chrome_content_utility_client_;
-  std::unique_ptr<tracing::TracingSamplerProfiler> tracing_sampler_profiler_;
 
   ChromeContentClient chrome_content_client_;
 

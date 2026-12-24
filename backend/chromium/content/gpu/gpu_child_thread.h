@@ -65,8 +65,6 @@ class GpuChildThread : public ChildThreadImpl,
   // viz::VizMainImpl::Delegate:
   void OnInitializationFailed() override;
   void OnGpuServiceConnection(viz::GpuServiceImpl* gpu_service) override;
-  void PostCompositorThreadCreated(
-      base::SingleThreadTaskRunner* task_runner) override;
   void QuitMainMessageLoop() override;
 
   // Returns a closure which calls into the VizMainImpl to perform shutdown

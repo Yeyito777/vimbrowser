@@ -34,7 +34,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_config.h"
 #include "base/trace_event/trace_log.h"
-#include "base/tracing/protos/grit/tracing_proto_resources.h"
 #include "base/values.h"
 #include "base/version_info/version_info.h"
 #include "build/build_config.h"
@@ -59,6 +58,7 @@
 #include "services/tracing/public/cpp/traced_process_impl.h"
 #include "services/tracing/public/mojom/constants.mojom.h"
 #include "third_party/icu/source/i18n/unicode/timezone.h"
+#include "third_party/perfetto/include/perfetto/ext/trace_processor/trace_to_json.h"
 #include "third_party/perfetto/include/perfetto/protozero/message.h"
 #include "third_party/perfetto/protos/perfetto/common/track_event_descriptor.gen.h"
 #include "third_party/perfetto/protos/perfetto/trace/chrome/chrome_trace_event.pbzero.h"
@@ -181,21 +181,14 @@ void TracingControllerImpl::RecorderMetadataToBundle(
 }
 
 void TracingControllerImpl::GenerateMetadataPacket(
-    perfetto::protos::pbzero::TracePacket* handle,
-    bool privacy_filtering_enabled) {
-  if (privacy_filtering_enabled)
-    return;
-
+    perfetto::protos::pbzero::TracePacket* handle) {
   auto* extension_descriptor = handle->BeginNestedMessage<protozero::Message>(
       perfetto::protos::pbzero::TracePacket::kExtensionDescriptorFieldNumber);
-  scoped_refptr<base::RefCountedMemory> descriptor_bytes(
-      GetContentClient()->GetDataResourceBytes(
-          chrome_track_event_extension_descriptor));
-  if (!descriptor_bytes)
-    return;
+  const auto [descriptor, size] =
+      perfetto::trace_processor::TraceToJson::ChromeTrackEventDescriptor();
   extension_descriptor->AppendBytes(
       perfetto::protos::pbzero::ExtensionDescriptor::kExtensionSetFieldNumber,
-      descriptor_bytes->data(), descriptor_bytes->size());
+      descriptor, size);
 }
 
 TracingControllerImpl* TracingControllerImpl::GetInstance() {
@@ -228,10 +221,9 @@ std::vector<uint8_t> TracingControllerImpl::GetTrackEventDescriptor() {
   return track_event.SerializeAsArray();
 }
 
-bool TracingControllerImpl::StartTracingImpl(
+bool TracingControllerImpl::StartTracing(
     const base::trace_event::TraceConfig& trace_config,
-    StartTracingDoneCallback callback,
-    bool privacy_filtering_enabled) {
+    StartTracingDoneCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   // TODO(chiniforooshan): The actual value should be received by callback and
   // this function should return void.
@@ -259,7 +251,7 @@ bool TracingControllerImpl::StartTracingImpl(
   ConnectToServiceIfNeeded();
 
   perfetto::TraceConfig perfetto_config =
-      tracing::GetDefaultPerfettoConfig(trace_config, privacy_filtering_enabled,
+      tracing::GetDefaultPerfettoConfig(trace_config,
                                         /*convert_to_legacy_json=*/true);
 
   consumer_host_->EnableTracing(

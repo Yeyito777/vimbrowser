@@ -47,9 +47,6 @@ class CONTENT_EXPORT ContentGpuClient {
 
   // Called immediately after the sandbox is initialized on the main thread.
   virtual void PostSandboxInitialized() {}
-  // Called right after the compositor thread is created.
-  virtual void PostCompositorThreadCreated(
-      base::SingleThreadTaskRunner* task_runner) {}
 
 #if BUILDFLAG(IS_ANDROID)
   // Allows client to supply these object instances instead of having content

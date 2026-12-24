@@ -323,8 +323,6 @@ PERFETTO_DEFINE_CATEGORIES_IN_NAMESPACE_WITH_ATTRS(
         .SetTags("debug"),
     perfetto::Category(TRACE_DISABLED_BY_DEFAULT("content.verbose"))
         .SetTags("slow"),
-    perfetto::Category(TRACE_DISABLED_BY_DEFAULT("cpu_profiler"))
-        .SetTags("slow"),
     perfetto::Category(TRACE_DISABLED_BY_DEFAULT("cpu_profiler.debug"))
         .SetTags("debug"),
     perfetto::Category(TRACE_DISABLED_BY_DEFAULT("crypto.dpapi"))

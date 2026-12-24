@@ -179,7 +179,7 @@ bool TraceStartupConfig::EnableFromCommandLine() {
   }
 
   perfetto_config_ = tracing::GetDefaultPerfettoConfig(
-      chrome_config, false, output_format_ != OutputFormat::kProto, "");
+      chrome_config, output_format_ != OutputFormat::kProto, "");
 
   if (startup_duration_in_seconds > 0) {
     perfetto_config_.set_duration_ms(startup_duration_in_seconds * 1000);
@@ -232,8 +232,7 @@ bool TraceStartupConfig::EnableFromJsonConfigFile() {
     is_enabled_ = true;
     DLOG(WARNING) << "Use default trace config.";
     perfetto_config_ = tracing::GetDefaultPerfettoConfig(
-        base::trace_event::TraceConfig(), false,
-        output_format_ != OutputFormat::kProto, "");
+        base::trace_event::TraceConfig(), output_format_ != OutputFormat::kProto, "");
     perfetto_config_.set_duration_ms(kDefaultStartupDurationInSeconds * 1000);
     return true;
   }
@@ -318,7 +317,7 @@ TraceStartupConfig::ParseTraceJsonConfigFileContent(
   auto chrome_config =
       base::trace_event::TraceConfig(std::move(*trace_config_dict));
   perfetto::TraceConfig perfetto_config = tracing::GetDefaultPerfettoConfig(
-      chrome_config, false, output_format_ != OutputFormat::kProto, "");
+      chrome_config, output_format_ != OutputFormat::kProto, "");
 
   int startup_duration_in_seconds =
       value->FindInt(kStartupDurationParam).value_or(0);

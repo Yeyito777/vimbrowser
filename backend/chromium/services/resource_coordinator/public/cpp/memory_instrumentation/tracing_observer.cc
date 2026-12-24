@@ -63,15 +63,6 @@ void TracingObserver::StopTracingImpl(
   }
 }
 
-void TracingObserver::Flush(base::RepeatingClosure flush_complete_callback) {
-  DataSourceProxy::Trace(
-      [&](DataSourceProxy::TraceContext ctx) { ctx.Flush(); });
-
-  if (flush_complete_callback) {
-    std::move(flush_complete_callback).Run();
-  }
-}
-
 bool TracingObserver::AddChromeDumpToTraceIfEnabled(
     const base::trace_event::MemoryDumpRequestArgs&,
     const base::ProcessId pid,

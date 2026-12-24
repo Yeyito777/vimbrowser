@@ -105,7 +105,6 @@ perfetto_proto_library("@TYPE@") {
   generate_descriptor = "trace.descriptor"
   generator_visibility = [
     "../../../src/trace_processor/importers/proto:gen_cc_trace_descriptor",
-    "../../third_party/chromium:extension_descriptor",
   ]
   descriptor_root_source = "trace.proto"
 }

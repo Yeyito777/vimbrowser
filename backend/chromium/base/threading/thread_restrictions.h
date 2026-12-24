@@ -492,9 +492,7 @@ class FilePath;
 class Process;
 class ScopedAllowBlockingForProc;
 class ScopedAllowBlockingForProcessMetrics;
-class ScopedAllowThreadRecallForStackSamplingProfiler;
 class SimpleThread;
-class StackSamplingProfiler;
 class TestCustomDisallow;
 class Thread;
 
@@ -586,7 +584,6 @@ class BASE_EXPORT ScopedAllowBlocking {
   friend class base::Process;
   friend class base::ScopedAllowBlockingForProc;
   friend class base::ScopedAllowBlockingForProcessMetrics;
-  friend class base::StackSamplingProfiler;
   friend class base::android::ScopedAllowBlockingForImportantFileWriter;
   friend class base::android::PmfUtils;
   friend class base::debug::StackTrace;
@@ -819,8 +816,6 @@ class BASE_EXPORT
   friend class android_webview::VizCompositorThreadRunnerWebView;
   friend class audio::OutputDevice;
   friend class base::FileDescriptorWatcher;
-  friend class base::ScopedAllowThreadRecallForStackSamplingProfiler;
-  friend class base::StackSamplingProfiler;
   friend class base::internal::JobTaskSource;
   friend class base::sequence_manager::internal::TaskQueueImpl;
   friend class base::sequence_manager::internal::WorkTracker;

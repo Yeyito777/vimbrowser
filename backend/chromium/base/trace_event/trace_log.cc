@@ -333,8 +333,7 @@ void TraceLog::SetEnabled(const TraceConfig& trace_config) {
   }
 
   source_config->set_track_event_config_raw(
-      trace_config.ToPerfettoTrackEventConfigRaw(
-          /*privacy_filtering_enabled = */ false));
+      trace_config.ToPerfettoTrackEventConfigRaw());
 
   if (trace_config.IsCategoryGroupEnabled("disabled-by-default-memory-infra")) {
     data_source = perfetto_config.add_data_sources();

@@ -800,8 +800,7 @@ std::string TraceConfig::ToTraceOptionsString() const {
   return ret;
 }
 
-std::string TraceConfig::ToPerfettoTrackEventConfigRaw(
-    bool privacy_filtering_enabled) const {
+std::string TraceConfig::ToPerfettoTrackEventConfigRaw() const {
   perfetto::protos::gen::TrackEventConfig te_cfg;
   if (!std::ranges::contains(category_filter_.excluded_categories(), "*") &&
       !std::ranges::contains(category_filter_.included_categories(), "*")) {
@@ -827,10 +826,6 @@ std::string TraceConfig::ToPerfettoTrackEventConfigRaw(
   te_cfg.add_enabled_categories("__metadata");
   te_cfg.set_enable_thread_time_sampling(true);
   te_cfg.set_timestamp_unit_multiplier(1000);
-  if (privacy_filtering_enabled) {
-    te_cfg.set_filter_dynamic_event_names(true);
-    te_cfg.set_filter_debug_annotations(true);
-  }
   return te_cfg.SerializeAsString();
 }
 

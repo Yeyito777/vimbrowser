@@ -686,8 +686,6 @@ void RenderThreadImpl::InitializeCompositorThread() {
 
   compositor_task_runner_->PostTask(FROM_HERE,
                                     base::BindOnce(&base::DisallowBlocking));
-  GetContentClient()->renderer()->PostCompositorThreadCreated(
-      compositor_task_runner_.get());
 }
 
 void RenderThreadImpl::InitializeWebKit(mojo::BinderMap* binders) {

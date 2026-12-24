@@ -36,8 +36,7 @@ class COMPONENT_EXPORT(TRACING_CPP) MetadataDataSource
   using BundleRecorder = base::RepeatingCallback<void(
       perfetto::protos::pbzero::ChromeEventBundle*)>;
   using PacketRecorder =
-      base::RepeatingCallback<void(perfetto::protos::pbzero::TracePacket*,
-                                   bool /*privacy_filtering_enabled*/)>;
+      base::RepeatingCallback<void(perfetto::protos::pbzero::TracePacket*)>;
   static void RecordDefaultBundleMetadata(
       perfetto::protos::pbzero::ChromeEventBundle* bundle);
 
@@ -52,12 +51,9 @@ class COMPONENT_EXPORT(TRACING_CPP) MetadataDataSource
                      std::vector<PacketRecorder> packet_recorders);
   ~MetadataDataSource() override;
 
-  void OnSetup(const SetupArgs&) override;
   void OnStart(const StartArgs&) override;
   void OnFlush(const FlushArgs&) override;
   void OnStop(const StopArgs&) override;
-
-  bool privacy_filtering_enabled() const { return privacy_filtering_enabled_; }
 
   static void AddMetadataToBundle(
       std::string_view name,
@@ -74,8 +70,6 @@ class COMPONENT_EXPORT(TRACING_CPP) MetadataDataSource
                             std::vector<PacketRecorder> packet_recorders);
 
  private:
-  bool privacy_filtering_enabled_ = false;
-
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
   std::vector<BundleRecorder> bundle_recorders_;
   std::vector<PacketRecorder> packet_recorders_;

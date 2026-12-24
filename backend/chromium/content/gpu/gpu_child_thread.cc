@@ -168,13 +168,6 @@ void GpuChildThread::OnGpuServiceConnection(viz::GpuServiceImpl* gpu_service) {
   ExposeInterfacesToBrowser(std::move(binders));
 }
 
-void GpuChildThread::PostCompositorThreadCreated(
-    base::SingleThreadTaskRunner* task_runner) {
-  auto* gpu_client = GetContentClient()->gpu();
-  if (gpu_client)
-    gpu_client->PostCompositorThreadCreated(task_runner);
-}
-
 void GpuChildThread::QuitMainMessageLoop() {
   quit_closure_.Run();
 }
