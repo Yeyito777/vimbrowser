@@ -143,6 +143,8 @@ class BrowserWindow final : public CefWindowDelegate,
   bool IsFrameless(CefRefPtr<CefWindow> window) override { return true; }
 #endif
   void OnWindowDestroyed(CefRefPtr<CefWindow> window) override;
+  void OnWindowActivationChanged(CefRefPtr<CefWindow> window,
+                                 bool active) override;
   void OnWindowBoundsChanged(CefRefPtr<CefWindow> window,
                              const CefRect& new_bounds) override;
   void OnThemeColorsChanged(CefRefPtr<CefWindow> window,
@@ -735,7 +737,7 @@ class BrowserWindow final : public CefWindowDelegate,
   CommandAutocompleteState command_autocomplete_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
   std::optional<MediaPermissionRequest> active_media_permission_;
-  // When the prompt appeared or last saw a key.
+  // When the prompt appeared, last saw a key or came back with its window.
   std::chrono::steady_clock::time_point media_permission_input_at_;
   Mode mode_ = Mode::kNormal;
   FocusArea focus_area_ = FocusArea::kWebView;

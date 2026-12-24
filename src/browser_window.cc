@@ -1612,6 +1612,15 @@ void BrowserWindow::BuildA26Chrome() {
   UpdateA26Chrome();
 }
 
+void BrowserWindow::OnWindowActivationChanged(CefRefPtr<CefWindow> window,
+                                              bool active) {
+  // A media prompt can come up behind another window, such as the system's own
+  // camera dialog. Its pause starts once it can be seen.
+  if (active) {
+    media_permission_input_at_ = std::chrono::steady_clock::now();
+  }
+}
+
 void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   weak_factory_.InvalidateWeakPtrs();
   pending_page_.reset();
