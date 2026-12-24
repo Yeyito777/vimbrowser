@@ -23,7 +23,6 @@
 
 namespace net {
 
-class SocketTag;
 class StreamSocket;
 class TransportSocketParams;
 
@@ -78,7 +77,6 @@ class NET_EXPORT_PRIVATE SOCKSConnectJob : public ConnectJob,
 
     virtual std::unique_ptr<SOCKSConnectJob> Create(
         RequestPriority priority,
-        const SocketTag& socket_tag,
         const CommonConnectJobParams* common_connect_job_params,
         scoped_refptr<SOCKSSocketParams> socks_params,
         ConnectJob::Delegate* delegate,
@@ -86,7 +84,6 @@ class NET_EXPORT_PRIVATE SOCKSConnectJob : public ConnectJob,
   };
 
   SOCKSConnectJob(RequestPriority priority,
-                  const SocketTag& socket_tag,
                   const CommonConnectJobParams* common_connect_job_params,
                   scoped_refptr<SOCKSSocketParams> socks_params,
                   ConnectJob::Delegate* delegate,

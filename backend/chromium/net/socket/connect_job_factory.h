@@ -17,7 +17,6 @@
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/http/http_proxy_connect_job.h"
 #include "net/socket/connect_job.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socks_connect_job.h"
 #include "net/socket/ssl_connect_job.h"
 #include "net/socket/transport_connect_job.h"
@@ -93,7 +92,6 @@ class NET_EXPORT_PRIVATE ConnectJobFactory {
       PrivacyMode privacy_mode,
       const OnHostResolutionCallback& resolution_callback,
       RequestPriority request_priority,
-      SocketTag socket_tag,
       const NetworkAnonymizationKey& network_anonymization_key,
       SecureDnsPolicy secure_dns_policy,
       bool disable_cert_network_fetches,
@@ -111,7 +109,6 @@ class NET_EXPORT_PRIVATE ConnectJobFactory {
       PrivacyMode privacy_mode,
       const OnHostResolutionCallback& resolution_callback,
       RequestPriority request_priority,
-      SocketTag socket_tag,
       const NetworkAnonymizationKey& network_anonymization_key,
       SecureDnsPolicy secure_dns_policy,
       const CommonConnectJobParams* common_connect_job_params,
@@ -128,7 +125,6 @@ class NET_EXPORT_PRIVATE ConnectJobFactory {
       PrivacyMode privacy_mode,
       const OnHostResolutionCallback& resolution_callback,
       RequestPriority request_priority,
-      SocketTag socket_tag,
       const NetworkAnonymizationKey& network_anonymization_key,
       SecureDnsPolicy secure_dns_policy,
       bool disable_cert_network_fetches,

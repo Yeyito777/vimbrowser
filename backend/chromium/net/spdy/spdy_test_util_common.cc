@@ -39,7 +39,6 @@
 #include "net/quic/quic_http_utils.h"
 #include "net/socket/client_socket_handle.h"
 #include "net/socket/next_proto.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socks_connect_job.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/transport_client_socket_pool.h"
@@ -268,8 +267,7 @@ base::WeakPtr<SpdyStream> CreateStreamSynchronously(
     const NetLogWithSource& net_log) {
   SpdyStreamRequest stream_request;
   int rv = stream_request.StartRequest(
-      type, session, url, false /* no early data */, priority, SocketTag(),
-      net_log, CompletionOnceCallback(), TRAFFIC_ANNOTATION_FOR_TESTS);
+      type, session, url, false /* no early data */, priority, net_log, CompletionOnceCallback(), TRAFFIC_ANNOTATION_FOR_TESTS);
 
   return
       (rv == OK) ? stream_request.ReleaseStream() : base::WeakPtr<SpdyStream>();
@@ -446,7 +444,7 @@ base::WeakPtr<SpdySession> CreateSpdySessionHelper(
           key.privacy_mode(), NetworkAnonymizationKey(),
           SecureDnsPolicy::kAllow, /*disable_cert_network_fetches=*/false),
       socket_params, /*proxy_annotation_tag=*/std::nullopt, MEDIUM,
-      key.socket_tag(), ClientSocketPool::RespectLimits::ENABLED,
+      ClientSocketPool::RespectLimits::ENABLED,
       callback.callback(), ClientSocketPool::ProxyAuthCallback(),
       http_session->GetSocketPool(HttpNetworkSession::NORMAL_SOCKET_POOL,
                                   ProxyChain::Direct()),

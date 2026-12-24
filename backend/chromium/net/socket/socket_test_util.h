@@ -43,7 +43,6 @@
 #include "net/socket/datagram_client_socket.h"
 #include "net/socket/socket_performance_watcher.h"
 #include "net/socket/socket_pool_additional_capacity.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/transport_client_socket.h"
 #include "net/socket/transport_client_socket_pool.h"
@@ -920,7 +919,6 @@ class MockClientSocket : public TransportClientSocket {
   const NetLogWithSource& NetLog() const override;
   NextProto GetNegotiatedProtocol() const override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const SocketTag& tag) override {}
 
  protected:
   ~MockClientSocket() override;
@@ -1071,7 +1069,6 @@ class MockSSLClientSocket : public AsyncSocket, public SSLClientSocket {
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   void GetSSLCertRequestInfo(
       SSLCertRequestInfo* cert_request_info) const override;
-  void ApplySocketTag(const SocketTag& tag) override;
   const NetLogWithSource& NetLog() const override;
   int64_t GetTotalReceivedBytes() const override;
   int SetReceiveBufferSize(int32_t size) override;
@@ -1153,7 +1150,6 @@ class MockUDPClientSocket : public DatagramClientSocket, public AsyncSocket {
   int Connect(const IPEndPoint& address) override;
   int ConnectAsync(const IPEndPoint& address,
                    CompletionOnceCallback callback) override;
-  void ApplySocketTag(const SocketTag& tag) override;
   void SetMsgConfirm(bool confirm) override {}
   DscpAndEcn GetLastTos() const override;
 
@@ -1167,15 +1163,6 @@ class MockUDPClientSocket : public DatagramClientSocket, public AsyncSocket {
   uint16_t source_port() const { return source_port_; }
   void set_source_host(IPAddress addr) { source_host_ = addr; }
   IPAddress source_host() const { return source_host_; }
-
-  // Returns last tag applied to socket.
-  SocketTag tag() const { return tag_; }
-
-  // Returns false if socket's tag was changed after the socket was used for
-  // data transfer (e.g. Read/Write() called), otherwise returns true.
-  bool tagged_before_data_transferred() const {
-    return tagged_before_data_transferred_;
-  }
 
   EcnCodePoint outgoing_ecn() const { return outgoing_ecn_; }
 
@@ -1205,10 +1192,6 @@ class MockUDPClientSocket : public DatagramClientSocket, public AsyncSocket {
   CompletionOnceCallback pending_write_callback_;
 
   NetLogWithSource net_log_;
-
-  SocketTag tag_;
-  bool data_transferred_ = false;
-  bool tagged_before_data_transferred_ = true;
 
   uint8_t last_tos_ = 0;
   EcnCodePoint outgoing_ecn_ = net::ECN_NOT_ECT;
@@ -1275,7 +1258,7 @@ class ClientSocketPoolTest {
     requests_.push_back(base::WrapUnique(request));
     int rv = request->handle()->Init(
         group_id, socket_params, std::nullopt /* proxy_annotation_tag */,
-        priority, SocketTag(), respect_limits, request->callback(),
+        priority, respect_limits, request->callback(),
         ClientSocketPool::ProxyAuthCallback(), socket_pool, NetLogWithSource());
     if (rv != ERR_IO_PENDING)
       request_order_.push_back(request);
@@ -1329,7 +1312,6 @@ class MockTransportClientSocketPool : public TransportClientSocketPool {
    public:
     MockConnectJob(std::unique_ptr<StreamSocket> socket,
                    ClientSocketHandle* handle,
-                   const SocketTag& socket_tag,
                    CompletionOnceCallback callback,
                    RequestPriority priority);
 
@@ -1351,7 +1333,6 @@ class MockTransportClientSocketPool : public TransportClientSocketPool {
 
     std::unique_ptr<StreamSocket> socket_;
     raw_ptr<ClientSocketHandle> handle_;
-    const SocketTag socket_tag_;
     CompletionOnceCallback user_callback_;
     RequestPriority priority_;
   };
@@ -1384,7 +1365,6 @@ class MockTransportClientSocketPool : public TransportClientSocketPool {
       scoped_refptr<ClientSocketPool::SocketParams> socket_params,
       const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
       RequestPriority priority,
-      const SocketTag& socket_tag,
       RespectLimits respect_limits,
       ClientSocketHandle* handle,
       CompletionOnceCallback callback,
@@ -1432,7 +1412,6 @@ class WrappedStreamSocket : public TransportClientSocket {
   NextProto GetNegotiatedProtocol() const override;
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const SocketTag& tag) override;
 
   // Socket implementation:
   int Read(IOBuffer* buf,
@@ -1450,72 +1429,6 @@ class WrappedStreamSocket : public TransportClientSocket {
 
  protected:
   std::unique_ptr<StreamSocket> transport_;
-};
-
-// StreamSocket that wraps another StreamSocket, but keeps track of any
-// SocketTag applied to the socket.
-class MockTaggingStreamSocket : public WrappedStreamSocket {
- public:
-  explicit MockTaggingStreamSocket(std::unique_ptr<StreamSocket> transport)
-      : WrappedStreamSocket(std::move(transport)) {}
-
-  MockTaggingStreamSocket(const MockTaggingStreamSocket&) = delete;
-  MockTaggingStreamSocket& operator=(const MockTaggingStreamSocket&) = delete;
-
-  ~MockTaggingStreamSocket() override = default;
-
-  // StreamSocket implementation.
-  int Connect(CompletionOnceCallback callback) override;
-  void ApplySocketTag(const SocketTag& tag) override;
-
-  // Returns false if socket's tag was changed after the socket was connected,
-  // otherwise returns true.
-  bool tagged_before_connected() const { return tagged_before_connected_; }
-
-  // Returns last tag applied to socket.
-  SocketTag tag() const { return tag_; }
-
- private:
-  bool connected_ = false;
-  bool tagged_before_connected_ = true;
-  SocketTag tag_;
-};
-
-// Extend MockClientSocketFactory to return MockTaggingStreamSockets and
-// keep track of last socket produced for test inspection.
-class MockTaggingClientSocketFactory : public MockClientSocketFactory {
- public:
-  MockTaggingClientSocketFactory() = default;
-
-  MockTaggingClientSocketFactory(const MockTaggingClientSocketFactory&) =
-      delete;
-  MockTaggingClientSocketFactory& operator=(
-      const MockTaggingClientSocketFactory&) = delete;
-
-  // ClientSocketFactory implementation.
-  std::unique_ptr<DatagramClientSocket> CreateDatagramClientSocket(
-      DatagramSocket::BindType bind_type,
-      NetLog* net_log,
-      const NetLogSource& source) override;
-  std::unique_ptr<TransportClientSocket> CreateTransportClientSocket(
-      const AddressList& addresses,
-      std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
-      NetworkQualityEstimator* network_quality_estimator,
-      NetLog* net_log,
-      const NetLogSource& source) override;
-
-  // These methods return pointers to last TCP and UDP sockets produced by this
-  // factory. NOTE: Socket must still exist, or pointer will be to freed memory.
-  MockTaggingStreamSocket* GetLastProducedTCPSocket() const {
-    return tcp_socket_;
-  }
-  MockUDPClientSocket* GetLastProducedUDPSocket() const { return udp_socket_; }
-
- private:
-  raw_ptr<MockTaggingStreamSocket, AcrossTasksDanglingUntriaged> tcp_socket_ =
-      nullptr;
-  raw_ptr<MockUDPClientSocket, AcrossTasksDanglingUntriaged> udp_socket_ =
-      nullptr;
 };
 
 // Host / port used for SOCKS4 test strings.

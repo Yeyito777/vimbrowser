@@ -31,7 +31,6 @@
 #include "net/log/net_log_source.h"
 #include "net/log/net_log_with_source.h"
 #include "net/proxy_resolution/proxy_info.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/spdy/spdy_session_key.h"
 #include "net/ssl/ssl_config.h"
@@ -104,7 +103,6 @@ class NET_EXPORT HttpStreamFactory {
     int load_flags = 0;
     PrivacyMode privacy_mode = PRIVACY_MODE_DISABLED;
     SecureDnsPolicy secure_dns_policy = SecureDnsPolicy::kAllow;
-    SocketTag socket_tag;
   };
 
   // Calculates an appropriate SPDY session key for the given parameters.

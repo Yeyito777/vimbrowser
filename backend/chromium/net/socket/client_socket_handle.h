@@ -33,7 +33,6 @@ namespace net {
 
 class ConnectJob;
 struct NetworkTrafficAnnotationTag;
-class SocketTag;
 
 // A container for a StreamSocket.
 //
@@ -121,7 +120,6 @@ class NET_EXPORT ClientSocketHandle {
       scoped_refptr<ClientSocketPool::SocketParams> socket_params,
       const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
       RequestPriority priority,
-      const SocketTag& socket_tag,
       ClientSocketPool::RespectLimits respect_limits,
       CompletionOnceCallback callback,
       const ClientSocketPool::ProxyAuthCallback& proxy_auth_callback,

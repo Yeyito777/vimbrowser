@@ -15,7 +15,6 @@
 #include "net/base/proxy_chain.h"
 #include "net/base/session_usage.h"
 #include "net/dns/public/secure_dns_policy.h"
-#include "net/socket/socket_tag.h"
 
 namespace net {
 
@@ -33,7 +32,6 @@ class NET_EXPORT_PRIVATE SpdySessionKey {
                  PrivacyMode privacy_mode,
                  const ProxyChain& proxy_chain,
                  SessionUsage session_usage,
-                 const SocketTag& socket_tag,
                  const NetworkAnonymizationKey& network_anonymization_key,
                  SecureDnsPolicy secure_dns_policy,
                  bool disable_cert_verification_network_fetches);
@@ -49,25 +47,14 @@ class NET_EXPORT_PRIVATE SpdySessionKey {
   friend bool operator==(const SpdySessionKey&,
                          const SpdySessionKey&) = default;
 
-  // Struct returned by CompareForAliasing().
-  struct CompareForAliasingResult {
-    // True if the two SpdySessionKeys match, except possibly for their
-    // |host_port_pair| and |socket_tag|.
-    bool is_potentially_aliasable = false;
-    // True if the |socket_tag| fields match. If this is false, it's up to the
-    // caller to change the tag of the session (if possible) or to not alias the
-    // session, even if |is_potentially_aliasable| is true.
-    bool is_socket_tag_match = false;
-  };
-
-  // Checks if requests using SpdySessionKey can potentially be used to service
+  // Checks if requests using SpdySessionKey, which may differ from the other
+  // key in its `host_port_pair`, can potentially be used to service
   // requests using another. The caller *MUST* also make sure that the session
   // associated with one key has been verified for use with the other.
   //
   // Note that this method is symmetric, so it doesn't matter which key's method
   // is called on the other.
-  CompareForAliasingResult CompareForAliasing(
-      const SpdySessionKey& other) const;
+  bool CanUseForAliasing(const SpdySessionKey& other) const;
 
   const HostPortPair& host_port_pair() const { return host_port_pair_; }
 
@@ -78,8 +65,6 @@ class NET_EXPORT_PRIVATE SpdySessionKey {
   const ProxyChain& proxy_chain() const { return proxy_chain_; }
 
   SessionUsage session_usage() const { return session_usage_; }
-
-  const SocketTag& socket_tag() const { return socket_tag_; }
 
   const NetworkAnonymizationKey& network_anonymization_key() const {
     return network_anonymization_key_;
@@ -97,7 +82,6 @@ class NET_EXPORT_PRIVATE SpdySessionKey {
   PrivacyMode privacy_mode_ = PRIVACY_MODE_DISABLED;
   ProxyChain proxy_chain_;
   SessionUsage session_usage_ = SessionUsage::kDestination;
-  SocketTag socket_tag_;
   // Used to separate requests made in different contexts. If network state
   // partitioning is disabled this will be set to an empty key.
   NetworkAnonymizationKey network_anonymization_key_;

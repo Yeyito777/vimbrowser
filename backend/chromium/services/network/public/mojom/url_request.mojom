@@ -509,10 +509,6 @@ struct URLRequest {
   // CompressionDictionaryTransport feature.
   bool shared_dictionary_writer_enabled = false;
 
-  // The socket tag to associate this request with. This is typically set by the
-  // embedder.
-  SocketTag socket_tag;
-
   // Permissions Policy of the request.
   // If it's nullopt then the request's initiator didn't set the permissions
   // policy. Example: https://crrev.com/c/6295903
@@ -577,13 +573,4 @@ union DataElement {
   DataElementFile file;
   DataElementDataPipe data_pipe;
   DataElementChunkedDataPipe chunked_data_pipe;
-};
-
-// Typemapped to net::SocketTag.
-struct SocketTag {
-  [EnableIf=is_android]
-  uint32 uid;
-
-  [EnableIf=is_android]
-  int32 tag;
 };

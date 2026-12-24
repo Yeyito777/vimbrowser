@@ -2355,7 +2355,7 @@ void QuicChromiumClientSession::StartProbing(
 
   session_pool_->ConnectAndConfigureSocket(
       std::move(configure_callback), probing_socket_ptr,
-      ToIPEndPoint(peer_address), session_key_.socket_tag());
+      ToIPEndPoint(peer_address));
 }
 
 void QuicChromiumClientSession::FinishStartProbing(

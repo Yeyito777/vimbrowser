@@ -891,8 +891,6 @@ component("net") {
     "socket/socket_performance_watcher_factory.h",
     "socket/socket_pool_additional_capacity.cc",
     "socket/socket_pool_additional_capacity.h",
-    "socket/socket_tag.cc",
-    "socket/socket_tag.h",
     "socket/socks5_client_socket.cc",
     "socket/socks5_client_socket.h",
     "socket/socks_client_socket.cc",

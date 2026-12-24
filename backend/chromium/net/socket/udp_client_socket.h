@@ -42,7 +42,6 @@ class NET_EXPORT_PRIVATE UDPClientSocket : public DatagramClientSocket {
                    CompletionOnceCallback callback) override;
   DscpAndEcn GetLastTos() const override;
 
-  void ApplySocketTag(const SocketTag& tag) override;
   int Read(IOBuffer* buf,
            int buf_len,
            CompletionOnceCallback callback) override;

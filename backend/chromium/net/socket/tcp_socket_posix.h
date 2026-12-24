@@ -19,7 +19,6 @@
 #include "net/log/net_log_with_source.h"
 #include "net/socket/socket_descriptor.h"
 #include "net/socket/socket_performance_watcher.h"
-#include "net/socket/socket_tag.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
 namespace base {
@@ -33,7 +32,6 @@ class IOBuffer;
 class SocketPosix;
 class NetLog;
 struct NetLogSource;
-class SocketTag;
 
 class NET_EXPORT TCPSocketPosix {
  public:
@@ -155,9 +153,6 @@ class NET_EXPORT TCPSocketPosix {
   // release ownership of the descriptor.
   SocketDescriptor SocketDescriptorForTesting() const;
 
-  // Apply |tag| to this socket.
-  void ApplySocketTag(const SocketTag& tag);
-
   // May return nullptr.
   SocketPerformanceWatcher* socket_performance_watcher() const {
     return socket_performance_watcher_.get();
@@ -213,10 +208,6 @@ class NET_EXPORT TCPSocketPosix {
   bool logging_multiple_connect_attempts_ = false;
 
   NetLogWithSource net_log_;
-
-  // Current socket tag if |socket_| is valid, otherwise the tag to apply when
-  // |socket_| is opened.
-  SocketTag tag_;
 
 };
 

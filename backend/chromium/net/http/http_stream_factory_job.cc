@@ -179,9 +179,6 @@ HttpStreamFactory::Job::Job(
   if (using_quic_) {
     DCHECK(session_->IsQuicEnabled());
   }
-  if (job_type_ == PRECONNECT || is_websocket_) {
-    DCHECK(request_info_.socket_tag == SocketTag());
-  }
   if (is_websocket_) {
     DCHECK(request_info_.url.SchemeIsWSOrWSS());
   } else {
@@ -324,7 +321,7 @@ bool HttpStreamFactory::Job::HasAvailableQuicSession() const {
   QuicSessionKey quic_session_key(
       HostPortPair::FromURL(request_info_.url), request_info_.privacy_mode,
       proxy_info_.proxy_chain(), SessionUsage::kDestination,
-      request_info_.socket_tag, request_info_.network_anonymization_key,
+      request_info_.network_anonymization_key,
       request_info_.secure_dns_policy, require_dns_https_alpn,
       disable_cert_verification_network_fetches());
 
@@ -759,7 +756,6 @@ int HttpStreamFactory::Job::DoInitConnectionImpl() {
 
   if (job_type_ == PRECONNECT) {
     DCHECK(!is_websocket_);
-    DCHECK(request_info_.socket_tag == SocketTag());
 
     // The lifeime of the preconnect tasks is not controlled by |connection_|.
     // It may outlives |this|. So we can't use |io_callback_| which holds
@@ -779,7 +775,6 @@ int HttpStreamFactory::Job::DoInitConnectionImpl() {
       base::BindRepeating(&HttpStreamFactory::Job::OnNeedsProxyAuthCallback,
                           base::Unretained(this));
   if (is_websocket_) {
-    DCHECK(request_info_.socket_tag == SocketTag());
     DCHECK_EQ(SecureDnsPolicy::kAllow, request_info_.secure_dns_policy);
     return InitSocketHandleForWebSocketRequest(
         destination_, request_info_.load_flags, priority_, session_,
@@ -792,7 +787,7 @@ int HttpStreamFactory::Job::DoInitConnectionImpl() {
       destination_, request_info_.load_flags, priority_, session_, proxy_info_,
       allowed_bad_certs_, request_info_.privacy_mode,
       request_info_.network_anonymization_key, request_info_.secure_dns_policy,
-      request_info_.socket_tag, net_log_, connection_.get(), io_callback_,
+      net_log_, connection_.get(), io_callback_,
       proxy_auth_callback);
 }
 
@@ -820,8 +815,7 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
 
   int rv = quic_request_.Request(
       destination_, quic_version_, proxy_info_.proxy_chain(),
-      request_info_.privacy_mode, priority_, request_info_.socket_tag,
-      request_info_.network_anonymization_key, request_info_.secure_dns_policy,
+      request_info_.privacy_mode, priority_, request_info_.network_anonymization_key, request_info_.secure_dns_policy,
       require_dns_https_alpn, server_cert_verifier_flags, request_info_.url,
       net_log_, &net_error_details_, initiator, io_callback_);
   if (rv == OK) {

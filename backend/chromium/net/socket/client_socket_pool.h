@@ -27,7 +27,6 @@
 #include "net/log/net_log_capture_mode.h"
 #include "net/socket/connect_job.h"
 #include "net/socket/socket_pool_additional_capacity.h"
-#include "net/socket/socket_tag.h"
 #include "net/ssl/ssl_config.h"
 #include "url/scheme_host_port.h"
 
@@ -253,7 +252,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
       scoped_refptr<SocketParams> params,
       const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
       RequestPriority priority,
-      const SocketTag& socket_tag,
       RespectLimits respect_limits,
       ClientSocketHandle* handle,
       CompletionOnceCallback callback,
@@ -380,7 +378,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
       scoped_refptr<SocketParams> socket_params,
       const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
       RequestPriority request_priority,
-      SocketTag socket_tag,
       ConnectJob::Delegate* delegate);
 
   size_t SocketSoftCap() const { return socket_soft_cap_; }

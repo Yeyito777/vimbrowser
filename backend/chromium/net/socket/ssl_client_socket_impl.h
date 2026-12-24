@@ -100,8 +100,6 @@ class NET_EXPORT_PRIVATE SSLClientSocketImpl
   void GetSSLCertRequestInfo(
       SSLCertRequestInfo* cert_request_info) const override;
 
-  void ApplySocketTag(const SocketTag& tag) override;
-
   // Socket implementation.
   int Read(IOBuffer* buf,
            int buf_len,

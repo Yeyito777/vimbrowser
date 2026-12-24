@@ -77,7 +77,6 @@ TransportClientSocketPool::Request::Request(
     CompletionOnceCallback callback,
     const ProxyAuthCallback& proxy_auth_callback,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     RespectLimits respect_limits,
     Flags flags,
     scoped_refptr<SocketParams> socket_params,
@@ -91,8 +90,7 @@ TransportClientSocketPool::Request::Request(
       flags_(flags),
       socket_params_(std::move(socket_params)),
       proxy_annotation_tag_(proxy_annotation_tag),
-      net_log_(net_log),
-      socket_tag_(socket_tag) {
+      net_log_(net_log) {
   if (respect_limits_ == ClientSocketPool::RespectLimits::DISABLED)
     DCHECK_EQ(priority_, MAXIMUM_PRIORITY);
 }
@@ -247,7 +245,6 @@ int TransportClientSocketPool::RequestSocket(
     scoped_refptr<SocketParams> params,
     const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
     RequestPriority priority,
-    const SocketTag& socket_tag,
     RespectLimits respect_limits,
     ClientSocketHandle* handle,
     CompletionOnceCallback callback,
@@ -259,8 +256,7 @@ int TransportClientSocketPool::RequestSocket(
   NetLogTcpClientSocketPoolRequestedSocket(net_log, group_id);
 
   std::unique_ptr<Request> request = std::make_unique<Request>(
-      handle, std::move(callback), proxy_auth_callback, priority, socket_tag,
-      respect_limits, NORMAL, std::move(params), proxy_annotation_tag, net_log);
+      handle, std::move(callback), proxy_auth_callback, priority, respect_limits, NORMAL, std::move(params), proxy_annotation_tag, net_log);
 
   // Cleanup any timed-out idle sockets.
   CleanupIdleSockets(false, nullptr /* net_log_reason_utf8 */);
@@ -271,9 +267,6 @@ int TransportClientSocketPool::RequestSocket(
       RequestSocketInternal(group_id, *request,
                             /*preconnect_done_closure=*/base::OnceClosure());
   if (rv != ERR_IO_PENDING) {
-    if (rv == OK) {
-      request->handle()->socket()->ApplySocketTag(request->socket_tag());
-    }
     request->net_log().EndEventWithNetErrorCode(NetLogEventType::SOCKET_POOL,
                                                 rv);
     CHECK(!request->handle()->is_initialized());
@@ -308,8 +301,7 @@ int TransportClientSocketPool::RequestSockets(
                    [&] { return NetLogGroupIdParams(group_id); });
 
   Request request(nullptr /* no handle */, CompletionOnceCallback(),
-                  ProxyAuthCallback(), IDLE, SocketTag(),
-                  RespectLimits::ENABLED, NO_IDLE_SOCKETS, std::move(params),
+                  ProxyAuthCallback(), IDLE, RespectLimits::ENABLED, NO_IDLE_SOCKETS, std::move(params),
                   proxy_annotation_tag, net_log);
 
   // Cleanup any timed-out idle sockets.
@@ -451,7 +443,7 @@ int TransportClientSocketPool::RequestSocketInternal(
   group = GetOrCreateGroup(group_id);
   std::unique_ptr<ConnectJob> connect_job(CreateConnectJob(
       group_id, request.socket_params(), request.proxy_annotation_tag(),
-      request.priority(), request.socket_tag(), group));
+      request.priority(), group));
   connect_job->net_log().AddEvent(
       NetLogEventType::SOCKET_POOL_CONNECT_JOB_CREATED, [&] {
         return NetLogCreateConnectJobParams(false /* backup_job */, &group_id);
@@ -1177,8 +1169,7 @@ void TransportClientSocketPool::ProcessPendingRequest(const GroupId& group_id,
 
     request->net_log().EndEventWithNetErrorCode(NetLogEventType::SOCKET_POOL,
                                                 rv);
-    InvokeUserCallbackLater(request->handle(), request->release_callback(), rv,
-                            request->socket_tag());
+    InvokeUserCallbackLater(request->handle(), request->release_callback(), rv);
   }
 }
 
@@ -1249,7 +1240,7 @@ void TransportClientSocketPool::CancelAllRequestsWithError(int error) {
       if (!request)
         break;
       InvokeUserCallbackLater(request->handle(), request->release_callback(),
-                              error, request->socket_tag());
+                              error);
     }
 
     // Mark bound connect jobs as needing to fail. Can't fail them immediately
@@ -1314,8 +1305,7 @@ void TransportClientSocketPool::OnConnectJobComplete(Group* group,
     if (bound_request->pending_error != OK) {
       InvokeUserCallbackLater(bound_request->request->handle(),
                               bound_request->request->release_callback(),
-                              bound_request->pending_error,
-                              bound_request->request->socket_tag());
+                              bound_request->pending_error);
       bound_request->request->net_log().EndEventWithNetErrorCode(
           NetLogEventType::SOCKET_POOL, bound_request->pending_error);
       UpdateStateAfterRelease();
@@ -1370,7 +1360,7 @@ void TransportClientSocketPool::OnConnectJobComplete(Group* group,
   request->net_log().EndEventWithNetErrorCode(NetLogEventType::SOCKET_POOL,
                                               result);
   InvokeUserCallbackLater(request->handle(), request->release_callback(),
-                          result, request->socket_tag());
+                          result);
   if (!bound_request)
     RemoveConnectJob(job, group);
   // If no socket was handed out, there's a new socket slot available.
@@ -1405,13 +1395,9 @@ void TransportClientSocketPool::OnNeedsProxyAuth(
 void TransportClientSocketPool::InvokeUserCallbackLater(
     ClientSocketHandle* handle,
     CompletionOnceCallback callback,
-    int rv,
-    const SocketTag& socket_tag) {
+    int rv) {
   CHECK(!pending_callback_map_.contains(handle));
   pending_callback_map_[handle] = CallbackResultPair(std::move(callback), rv);
-  if (rv == OK) {
-    handle->socket()->ApplySocketTag(socket_tag);
-  }
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(&TransportClientSocketPool::InvokeUserCallback,
                                 weak_factory_.GetWeakPtr(),
@@ -1615,7 +1601,7 @@ void TransportClientSocketPool::Group::OnBackupJobTimerFired(
   std::unique_ptr<ConnectJob> owned_backup_job =
       client_socket_pool_->CreateConnectJob(
           group_id, request->socket_params(), request->proxy_annotation_tag(),
-          request->priority(), request->socket_tag(), this);
+          request->priority(), this);
   owned_backup_job->net_log().AddEvent(
       NetLogEventType::SOCKET_POOL_CONNECT_JOB_CREATED, [&] {
         return NetLogCreateConnectJobParams(true /* backup_job */, &group_id_);

@@ -39,25 +39,22 @@ SOCKSSocketParams::~SOCKSSocketParams() = default;
 
 std::unique_ptr<SOCKSConnectJob> SOCKSConnectJob::Factory::Create(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<SOCKSSocketParams> socks_params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log) {
   return std::make_unique<SOCKSConnectJob>(
-      priority, socket_tag, common_connect_job_params, std::move(socks_params),
+      priority, common_connect_job_params, std::move(socks_params),
       delegate, net_log);
 }
 
 SOCKSConnectJob::SOCKSConnectJob(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<SOCKSSocketParams> socks_params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log)
     : ConnectJob(priority,
-                 socket_tag,
                  base::TimeDelta(),
                  common_connect_job_params,
                  delegate,
@@ -155,7 +152,7 @@ int SOCKSConnectJob::DoTransportConnect() {
 
   next_state_ = STATE_TRANSPORT_CONNECT_COMPLETE;
   transport_connect_job_ = TransportConnectJob::Factory::CreateJob(
-      priority(), socket_tag(), common_connect_job_params(),
+      priority(), common_connect_job_params(),
       socks_params_->transport_params(), this, &net_log());
   return transport_connect_job_->Connect();
 }

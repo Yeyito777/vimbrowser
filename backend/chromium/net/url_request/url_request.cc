@@ -1343,12 +1343,6 @@ void URLRequest::SetIsSharedDictionaryReadAllowedCallback(
   is_shared_dictionary_read_allowed_callback_ = std::move(callback);
 }
 
-void URLRequest::set_socket_tag(const SocketTag& socket_tag) {
-  DCHECK(!is_pending_);
-  DCHECK(url().SchemeIsHTTPOrHTTPS());
-  socket_tag_ = socket_tag;
-}
-
 StorageAccessStatusCache URLRequest::CalculateStorageAccessStatus() const {
   // `Delegate::OnReceivedRedirect` may set `defer_redirect` inside of
   // `URLRequest::ReceivedRedirect` to true, which in turn sets the

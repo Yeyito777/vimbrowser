@@ -87,7 +87,6 @@ class SSLServerContextImpl::SocketImpl : public SSLServerSocket,
   std::optional<std::string_view> GetPeerApplicationSettings() const override;
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const SocketTag& tag) override;
 
   static SocketImpl* FromSSL(SSL* ssl);
 
@@ -450,10 +449,6 @@ bool SSLServerContextImpl::SocketImpl::GetSSLInfo(SSLInfo* ssl_info) {
 
 int64_t SSLServerContextImpl::SocketImpl::GetTotalReceivedBytes() const {
   return transport_socket_->GetTotalReceivedBytes();
-}
-
-void SSLServerContextImpl::SocketImpl::ApplySocketTag(const SocketTag& tag) {
-  NOTIMPLEMENTED();
 }
 
 void SSLServerContextImpl::SocketImpl::OnReadReady() {

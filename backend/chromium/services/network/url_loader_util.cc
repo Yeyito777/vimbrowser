@@ -555,9 +555,6 @@ void ConfigureUrlRequest(const ResourceRequest& request,
           : net::RedirectInfo::FirstPartyURLPolicy::NEVER_CHANGE_URL);
 
   url_request.SetPriorityIncremental(request.priority_incremental);
-  if (request.socket_tag != net::SocketTag()) {
-    url_request.set_socket_tag(request.socket_tag);
-  }
 
 }
 

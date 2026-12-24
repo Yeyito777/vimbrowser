@@ -97,7 +97,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   NextProto GetNegotiatedProtocol() const override;
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const SocketTag& tag) override;
 
   // Socket implementation.
   // Multiple outstanding requests are not supported.

@@ -141,7 +141,7 @@ int WebSocketHttp2HandshakeStream::SendRequest(
   // call ConfirmHandshake().
   int rv = spdy_stream_request_->StartRequest(
       SPDY_BIDIRECTIONAL_STREAM, session_, request_info_->url, true, priority_,
-      request_info_->socket_tag, net_log_,
+      net_log_,
       base::BindOnce(&WebSocketHttp2HandshakeStream::StartRequestCallback,
                      base::Unretained(this)),
       NetworkTrafficAnnotationTag(request_info_->traffic_annotation));

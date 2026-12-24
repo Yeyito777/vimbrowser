@@ -84,7 +84,6 @@ class FuzzedSocket : public TransportClientSocket {
   NextProto GetNegotiatedProtocol() const override;
   bool GetSSLInfo(SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const net::SocketTag& tag) override;
 
  private:
   // Returns a net::Error that can be returned by a read or a write. Reads and

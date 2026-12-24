@@ -14,7 +14,6 @@
 #include "net/base/address_list.h"
 #include "net/base/completion_once_callback.h"
 #include "net/nqe/network_quality_estimator.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/stream_socket.h"
 #include "net/socket/tcp_socket.h"
 #include "net/socket/transport_client_socket.h"
@@ -25,7 +24,6 @@ class NetLog;
 struct NetLogSource;
 class SocketPerformanceWatcher;
 class NetworkQualityEstimator;
-class SocketTag;
 }  // namespace net
 
 namespace network {
@@ -76,7 +74,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) BrokeredTcpClientSocket
   net::NextProto GetNegotiatedProtocol() const override;
   bool GetSSLInfo(net::SSLInfo* ssl_info) override;
   int64_t GetTotalReceivedBytes() const override;
-  void ApplySocketTag(const net::SocketTag& tag) override;
 
   // Socket implementation.
   // Multiple outstanding requests are not supported.
@@ -130,9 +127,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) BrokeredTcpClientSocket
       GUARDED_BY_CONTEXT(sequence_checker_) = nullptr;
 
   BeforeConnectCallback before_connect_callback_;
-
-  // Need to store the tag in case ApplySocketTag() is called before Connect().
-  net::SocketTag tag_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   // The underlying brokered socket. Created when the socket is created for
   // Connect().

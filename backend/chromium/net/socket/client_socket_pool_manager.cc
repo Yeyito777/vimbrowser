@@ -92,7 +92,6 @@ int InitSocketPoolHelper(
     PrivacyMode privacy_mode,
     NetworkAnonymizationKey network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
-    const SocketTag& socket_tag,
     const NetLogWithSource& net_log,
     int num_preconnect_streams,
     ClientSocketHandle* socket_handle,
@@ -129,8 +128,7 @@ int InitSocketPoolHelper(
   }
 
   return socket_handle->Init(connection_group, std::move(socket_params),
-                             proxy_annotation, request_priority, socket_tag,
-                             respect_limits, std::move(callback),
+                             proxy_annotation, request_priority, respect_limits, std::move(callback),
                              proxy_auth_callback, pool, net_log);
 }
 
@@ -190,7 +188,6 @@ int InitSocketHandleForHttpRequest(
     PrivacyMode privacy_mode,
     NetworkAnonymizationKey network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
-    const SocketTag& socket_tag,
     const NetLogWithSource& net_log,
     ClientSocketHandle* socket_handle,
     CompletionOnceCallback callback,
@@ -199,8 +196,7 @@ int InitSocketHandleForHttpRequest(
   return InitSocketPoolHelper(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
-      std::move(network_anonymization_key), secure_dns_policy, socket_tag,
-      net_log, 0, socket_handle, HttpNetworkSession::NORMAL_SOCKET_POOL,
+      std::move(network_anonymization_key), secure_dns_policy, net_log, 0, socket_handle, HttpNetworkSession::NORMAL_SOCKET_POOL,
       std::move(callback), proxy_auth_callback);
 }
 
@@ -228,7 +224,7 @@ int InitSocketHandleForWebSocketRequest(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
       std::move(network_anonymization_key), SecureDnsPolicy::kAllow,
-      SocketTag(), net_log, 0, socket_handle,
+      net_log, 0, socket_handle,
       HttpNetworkSession::WEBSOCKET_SOCKET_POOL, std::move(callback),
       proxy_auth_callback);
 }
@@ -254,8 +250,7 @@ int PreconnectSocketsForHttpRequest(
   return InitSocketPoolHelper(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
-      std::move(network_anonymization_key), secure_dns_policy, SocketTag(),
-      net_log, num_preconnect_streams, nullptr,
+      std::move(network_anonymization_key), secure_dns_policy, net_log, num_preconnect_streams, nullptr,
       HttpNetworkSession::NORMAL_SOCKET_POOL, std::move(callback),
       ClientSocketPool::ProxyAuthCallback());
 }

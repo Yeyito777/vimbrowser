@@ -12,7 +12,6 @@
 namespace net {
 
 class IPEndPoint;
-class SocketTag;
 
 class NET_EXPORT_PRIVATE DatagramClientSocket : public DatagramSocket,
                                                 public Socket {
@@ -30,9 +29,6 @@ class NET_EXPORT_PRIVATE DatagramClientSocket : public DatagramSocket,
   // TODO(liza): Rename this to Connect once consumers have been updated.
   virtual int ConnectAsync(const IPEndPoint& address,
                            CompletionOnceCallback callback) = 0;
-
-  // Apply |tag| to this socket.
-  virtual void ApplySocketTag(const SocketTag& tag) = 0;
 
   // Set interface to use for data sent to multicast groups. If
   // |interface_index| set to 0, default interface is used.

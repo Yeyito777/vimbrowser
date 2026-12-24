@@ -66,7 +66,6 @@
 #include "net/quic/quic_test_packet_printer.h"
 #include "net/quic/test_task_runner.h"
 #include "net/socket/next_proto.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socket_test_util.h"
 #include "net/spdy/spdy_session_test_util.h"
 #include "net/spdy/spdy_test_util_common.h"
@@ -136,7 +135,7 @@ int QuicSessionPoolTestBase::RequestBuilder::CallRequest() {
   return request.Request(
       std::move(destination), quic_version, proxy_chain,
       std::move(proxy_annotation_tag), http_user_agent_settings, session_usage,
-      privacy_mode, priority, socket_tag, network_anonymization_key,
+      privacy_mode, priority, network_anonymization_key,
       secure_dns_policy, require_dns_https_alpn, cert_verify_flags, url,
       net_log, &net_error_details,
       MultiplexedSessionCreationInitiator::kUnknown,

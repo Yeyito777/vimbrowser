@@ -18,7 +18,6 @@
 #include "net/log/net_log.h"
 #include "net/log/net_log_event_type.h"
 #include "net/socket/client_socket_handle.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/socks_connect_job.h"
 #include "net/socket/ssl_connect_job.h"
 #include "net/socket/stream_socket.h"
@@ -76,7 +75,6 @@ CommonConnectJobParams& CommonConnectJobParams::operator=(
     const CommonConnectJobParams& other) = default;
 
 ConnectJob::ConnectJob(RequestPriority priority,
-                       const SocketTag& socket_tag,
                        base::TimeDelta timeout_duration,
                        const CommonConnectJobParams* common_connect_job_params,
                        Delegate* delegate,
@@ -85,7 +83,6 @@ ConnectJob::ConnectJob(RequestPriority priority,
                        NetLogEventType net_log_connect_event_type)
     : timeout_duration_(timeout_duration),
       priority_(priority),
-      socket_tag_(socket_tag),
       common_connect_job_params_(common_connect_job_params),
       delegate_(delegate),
       top_level_job_(net_log == nullptr),

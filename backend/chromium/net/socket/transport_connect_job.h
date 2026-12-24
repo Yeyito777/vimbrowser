@@ -32,7 +32,6 @@
 namespace net {
 
 class NetLogWithSource;
-class SocketTag;
 class TransportConnectSubJob;
 
 class NET_EXPORT_PRIVATE TransportSocketParams
@@ -100,7 +99,6 @@ class NET_EXPORT_PRIVATE TransportConnectJob : public ConnectJob {
 
     virtual std::unique_ptr<ConnectJob> Create(
         RequestPriority priority,
-        const SocketTag& socket_tag,
         const CommonConnectJobParams* common_connect_job_params,
         const scoped_refptr<TransportSocketParams>& params,
         Delegate* delegate,
@@ -109,7 +107,6 @@ class NET_EXPORT_PRIVATE TransportConnectJob : public ConnectJob {
     // Same as Create(), but without an associated factory.
     static std::unique_ptr<ConnectJob> CreateJob(
         RequestPriority priority,
-        const SocketTag& socket_tag,
         const CommonConnectJobParams* common_connect_job_params,
         const scoped_refptr<TransportSocketParams>& params,
         Delegate* delegate,
@@ -139,7 +136,6 @@ class NET_EXPORT_PRIVATE TransportConnectJob : public ConnectJob {
   };
 
   TransportConnectJob(RequestPriority priority,
-                      const SocketTag& socket_tag,
                       const CommonConnectJobParams* common_connect_job_params,
                       const scoped_refptr<TransportSocketParams>& params,
                       Delegate* delegate,

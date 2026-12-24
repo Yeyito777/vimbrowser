@@ -236,7 +236,6 @@ class NET_EXPORT_PRIVATE SpdyStreamRequest {
                    const GURL& url,
                    bool can_send_early,
                    RequestPriority priority,
-                   const SocketTag& socket_tag,
                    const NetLogWithSource& net_log,
                    CompletionOnceCallback callback,
                    const NetworkTrafficAnnotationTag& traffic_annotation);
@@ -286,7 +285,6 @@ class NET_EXPORT_PRIVATE SpdyStreamRequest {
   base::WeakPtr<SpdyStream> stream_;
   GURL url_;
   RequestPriority priority_;
-  SocketTag socket_tag_;
   NetLogWithSource net_log_;
   CompletionOnceCallback callback_;
   MutableNetworkTrafficAnnotationTag traffic_annotation_;
@@ -562,9 +560,6 @@ class NET_EXPORT SpdySession : public BufferedSpdyFramerVisitorInterface,
 
   // HigherLayeredPool implementation:
   bool CloseOneIdleConnection() override;
-
-  // Change this session's socket tag to |new_tag|. Returns true on success.
-  bool ChangeSocketTag(const SocketTag& new_tag);
 
   SpdySessionInitiator spdy_session_initiator() const {
     return spdy_session_initiator_;

@@ -33,7 +33,6 @@
 #include "net/proxy_resolution/proxy_resolution_request.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/socket/connect_job_factory.h"
-#include "net/socket/socket_tag.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
 namespace network {
@@ -195,10 +194,6 @@ int64_t ProxyResolvingClientSocket::GetTotalReceivedBytes() const {
   return 0;
 }
 
-void ProxyResolvingClientSocket::ApplySocketTag(const net::SocketTag& tag) {
-  NOTIMPLEMENTED();
-}
-
 void ProxyResolvingClientSocket::OnIOComplete(int result) {
   DCHECK_NE(net::ERR_IO_PENDING, result);
   int net_error = DoLoop(result);
@@ -268,8 +263,7 @@ int ProxyResolvingClientSocket::DoInitConnection() {
   connect_job_ = connect_job_factory_->CreateConnectJob(
       use_tls_, net::HostPortPair::FromURL(url_), proxy_info_.proxy_chain(),
       proxy_annotation_tag, /*force_tunnel=*/true, net::PRIVACY_MODE_DISABLED,
-      net::OnHostResolutionCallback(), net::MAXIMUM_PRIORITY, net::SocketTag(),
-      network_anonymization_key_, net::SecureDnsPolicy::kAllow,
+      net::OnHostResolutionCallback(), net::MAXIMUM_PRIORITY, network_anonymization_key_, net::SecureDnsPolicy::kAllow,
       common_connect_job_params_, this);
   return connect_job_->Connect();
 }

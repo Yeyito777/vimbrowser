@@ -23,7 +23,6 @@
 #include "net/nqe/network_quality_estimator.h"
 #include "net/socket/datagram_client_socket.h"
 #include "net/socket/datagram_socket.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/stream_socket.h"
 #include "net/socket/udp_client_socket.h"
 #include "net/socket/udp_socket.h"
@@ -140,7 +139,6 @@ int BrokeredUdpClientSocket::ConnectInternal(const net::IPEndPoint& address) {
   if (set_multicast_rv != net::OK) {
     return set_multicast_rv;
   }
-  socket_->ApplySocketTag(tag_);
   socket_->SetMsgConfirm(set_msg_confirm_);
 
   int connect_rv = socket_->Connect(address);
@@ -197,7 +195,6 @@ int BrokeredUdpClientSocket::DidCompleteCreate(
     }
     return set_multicast_rv;
   }
-  socket_->ApplySocketTag(tag_);
   socket_->SetMsgConfirm(set_msg_confirm_);
 
   auto split_callback = base::SplitOnceCallback(std::move(callback));
@@ -215,14 +212,6 @@ net::handles::NetworkHandle BrokeredUdpClientSocket::GetBoundNetwork() const {
     return net::handles::kInvalidNetworkHandle;
   }
   return socket_->GetBoundNetwork();
-}
-
-void BrokeredUdpClientSocket::ApplySocketTag(const net::SocketTag& tag) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (socket_) {
-    socket_->ApplySocketTag(tag);
-  }
-  tag_ = tag;
 }
 
 int BrokeredUdpClientSocket::Read(net::IOBuffer* buf,

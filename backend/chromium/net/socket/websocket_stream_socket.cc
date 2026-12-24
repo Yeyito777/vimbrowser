@@ -121,10 +121,6 @@ int64_t WebSocketStreamSocket::GetTotalReceivedBytes() const {
   return wrapped_socket_->GetTotalReceivedBytes();
 }
 
-void WebSocketStreamSocket::ApplySocketTag(const SocketTag& tag) {
-  wrapped_socket_->ApplySocketTag(tag);
-}
-
 void WebSocketStreamSocket::OnWebSocketEndpointLockObtained(
     CompletionOnceCallback callback) {
   auto [callback1, callback2] = base::SplitOnceCallback(std::move(callback));

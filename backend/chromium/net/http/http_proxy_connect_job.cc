@@ -105,25 +105,22 @@ HttpProxySocketParams::~HttpProxySocketParams() = default;
 
 std::unique_ptr<HttpProxyConnectJob> HttpProxyConnectJob::Factory::Create(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<HttpProxySocketParams> params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log) {
   return std::make_unique<HttpProxyConnectJob>(
-      priority, socket_tag, common_connect_job_params, std::move(params),
+      priority, common_connect_job_params, std::move(params),
       delegate, net_log);
 }
 
 HttpProxyConnectJob::HttpProxyConnectJob(
     RequestPriority priority,
-    const SocketTag& socket_tag,
     const CommonConnectJobParams* common_connect_job_params,
     scoped_refptr<HttpProxySocketParams> params,
     ConnectJob::Delegate* delegate,
     const NetLogWithSource* net_log)
     : ConnectJob(priority,
-                 socket_tag,
                  base::TimeDelta() /* The socket takes care of timeouts */,
                  common_connect_job_params,
                  delegate,
@@ -328,7 +325,7 @@ int HttpProxyConnectJob::DoTransportConnect() {
   ProxyServer::Scheme scheme = GetProxyServerScheme();
   if (scheme == ProxyServer::SCHEME_HTTP) {
     nested_connect_job_ = TransportConnectJob::Factory::CreateJob(
-        priority(), socket_tag(), common_connect_job_params(),
+        priority(), common_connect_job_params(),
         params_->transport_params(), this, &net_log());
   } else {
     DCHECK_EQ(scheme, ProxyServer::SCHEME_HTTPS);
@@ -344,7 +341,7 @@ int HttpProxyConnectJob::DoTransportConnect() {
     }
 
     nested_connect_job_ = std::make_unique<SSLConnectJob>(
-        priority(), socket_tag(), common_connect_job_params(),
+        priority(), common_connect_job_params(),
         params_->ssl_params(), this, &net_log());
   }
 
@@ -492,8 +489,7 @@ int HttpProxyConnectJob::DoSpdyProxyCreateStream() {
   return spdy_stream_request_->StartRequest(
       SPDY_BIDIRECTIONAL_STREAM, spdy_session,
       GURL("https://" + params_->endpoint().ToString()),
-      false /* no early data */, kH2TunnelPriority, socket_tag(),
-      spdy_session->net_log(),
+      false /* no early data */, kH2TunnelPriority, spdy_session->net_log(),
       base::BindOnce(&HttpProxyConnectJob::OnIOComplete,
                      base::Unretained(this)),
       params_->traffic_annotation());
@@ -627,8 +623,7 @@ SpdySessionKey HttpProxyConnectJob::CreateSpdySessionKey() const {
   // `SSLConfig::disable_cert_verification_network_fetches`.
   return SpdySessionKey(
       params_->proxy_server().host_port_pair(), PRIVACY_MODE_DISABLED,
-      ProxyChain::Direct(), SessionUsage::kProxy, socket_tag(),
-      params_->network_anonymization_key(), params_->secure_dns_policy(),
+      ProxyChain::Direct(), SessionUsage::kProxy, params_->network_anonymization_key(), params_->secure_dns_policy(),
       /*disable_cert_verification_network_fetches=*/true);
 }
 

@@ -12,7 +12,6 @@
 #include "net/base/session_usage.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/quic/quic_session_key.h"
-#include "net/socket/socket_tag.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_server_id.h"
 #include "net/traffic_annotation/network_traffic_annotation_test_helper.h"
 namespace net::test {
@@ -25,8 +24,7 @@ void QuicChromiumClientSessionPeer::SetHostname(
   session->session_key_ = QuicSessionKey(
       server_id, session->session_key_.privacy_mode(),
       session->session_key_.proxy_chain(),
-      session->session_key_.session_usage(), session->session_key_.socket_tag(),
-      session->session_key_.network_anonymization_key(),
+      session->session_key_.session_usage(), session->session_key_.network_anonymization_key(),
       session->session_key_.secure_dns_policy(),
       session->session_key_.require_dns_https_alpn(),
       session->session_key_.disable_cert_verification_network_fetches());

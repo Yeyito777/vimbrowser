@@ -37,7 +37,6 @@
 #include "net/socket/client_socket_pool.h"
 #include "net/socket/connect_job.h"
 #include "net/socket/connection_attempts.h"
-#include "net/socket/socket_tag.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/stream_socket.h"
 
@@ -99,7 +98,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
         CompletionOnceCallback callback,
         const ProxyAuthCallback& proxy_auth_callback,
         RequestPriority priority,
-        const SocketTag& socket_tag,
         RespectLimits respect_limits,
         Flags flags,
         scoped_refptr<SocketParams> socket_params,
@@ -126,7 +124,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
       return proxy_annotation_tag_;
     }
     const NetLogWithSource& net_log() const { return net_log_; }
-    const SocketTag& socket_tag() const { return socket_tag_; }
     ConnectJob* job() const { return job_; }
 
     // Associates a ConnectJob with the request. Must be called on a request
@@ -147,7 +144,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
     const scoped_refptr<SocketParams> socket_params_;
     const std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag_;
     const NetLogWithSource net_log_;
-    const SocketTag socket_tag_;
     raw_ptr<ConnectJob> job_ = nullptr;
   };
 
@@ -198,7 +194,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
       scoped_refptr<SocketParams> params,
       const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
       RequestPriority priority,
-      const SocketTag& socket_tag,
       RespectLimits respect_limits,
       ClientSocketHandle* handle,
       CompletionOnceCallback callback,
@@ -714,12 +709,10 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
 
   // Posts a task to call InvokeUserCallback() on the next iteration through the
   // current message loop.  Inserts |callback| into |pending_callback_map_|,
-  // keyed by |handle|. Apply |socket_tag| to the socket if socket successfully
-  // created.
+  // keyed by |handle|.
   void InvokeUserCallbackLater(ClientSocketHandle* handle,
                                CompletionOnceCallback callback,
-                               int rv,
-                               const SocketTag& socket_tag);
+                               int rv);
 
   // These correspond to ConnectJob::Delegate methods, and are invoked by the
   // Group a ConnectJob belongs to.
