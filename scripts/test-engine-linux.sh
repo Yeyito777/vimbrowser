@@ -170,6 +170,7 @@ shell_tests=(
   menu
   tracing
   tab_switch
+  gpu_handles
   pointer_lock
   screen_share
 )
