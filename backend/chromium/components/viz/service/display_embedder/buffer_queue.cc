@@ -222,7 +222,6 @@ void BufferQueue::DestroyBuffers() {
     return;
   }
   buffers_destroyed_ = true;
-  destroyed_timer_ = base::ElapsedTimer();
   FreeAllBuffers();
 }
 
@@ -246,10 +245,6 @@ void BufferQueue::RecreateBuffersIfDestroyed() {
   if (buffers_destroyed_) {
     buffers_destroyed_ = false;
     AllocateBuffers(number_of_buffers_);
-    base::TimeDelta elapsed = destroyed_timer_->Elapsed();
-    UMA_HISTOGRAM_TIMES("Compositing.BufferQueue.TimeUntilBuffersRecreatedMs",
-                        elapsed);
-    destroyed_timer_.reset();
   }
 }
 

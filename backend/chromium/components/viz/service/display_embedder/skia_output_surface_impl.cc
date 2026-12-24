@@ -1357,8 +1357,8 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
                sync_mode);
 
   // impl_on_gpu will only be null during initialization. If we need to make
-  // context current, or measure timings then impl_on_gpu must exist.
-  DCHECK(impl_on_gpu || (!make_current_ && !should_measure_next_post_task_));
+  // context current then impl_on_gpu must exist.
+  DCHECK(impl_on_gpu || !make_current_);
 
   // If |wait_for_finish| is true, a GPU task will be always scheduled to make
   // sure all pending tasks are finished on the GPU thread.
@@ -1374,22 +1374,13 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
                    ? std::make_unique<base::WaitableEvent>()
                    : nullptr;
 
-  base::TimeTicks post_task_timestamp;
-  if (should_measure_next_post_task_) {
-    post_task_timestamp = base::TimeTicks::Now();
-  }
-
   auto callback = base::BindOnce(
       [](std::vector<GpuTask> tasks, SyncMode sync_mode,
          base::WaitableEvent* event, SkiaOutputSurfaceImplOnGpu* impl_on_gpu,
-         bool make_current, bool need_framebuffer,
-         base::TimeTicks post_task_timestamp) {
+         bool make_current, bool need_framebuffer) {
         if (sync_mode == SyncMode::kWaitForTasksStarted)
           event->Signal();
         gpu::ContextUrl::SetActiveUrl(GetActiveUrl());
-        if (!post_task_timestamp.is_null()) {
-          impl_on_gpu->SetDrawTimings(post_task_timestamp);
-        }
         if (make_current) {
           // MakeCurrent() will mark context lost in SkiaOutputSurfaceImplOnGpu,
           // if it fails.
@@ -1411,25 +1402,13 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
           event->Signal();
       },
       std::move(gpu_tasks_), sync_mode, event.get(), impl_on_gpu, make_current_,
-      need_framebuffer_, post_task_timestamp);
+      need_framebuffer_);
 
-  gpu::ReportingCallback reporting_callback;
-  if (should_measure_next_post_task_) {
-    // Note that the usage of base::Unretained() with the impl_on_gpu_ is
-    // considered safe as it is also owned by |callback| and share the same
-    // lifetime.
-    reporting_callback = base::BindOnce(
-        &SkiaOutputSurfaceImplOnGpu::SetDependenciesResolvedTimings,
-        base::Unretained(impl_on_gpu_.get()));
-  }
-
-  gpu_task_scheduler_->ScheduleGpuTask(std::move(callback),
-                                       std::move(gpu_task_sync_tokens_),
-                                       release, std::move(reporting_callback));
+  gpu_task_scheduler_->ScheduleGpuTask(
+      std::move(callback), std::move(gpu_task_sync_tokens_), release);
 
   make_current_ = false;
   need_framebuffer_ = false;
-  should_measure_next_post_task_ = false;
   gpu_task_sync_tokens_.clear();
   gpu_tasks_.clear();
 
@@ -1550,10 +1529,6 @@ gfx::Rect SkiaOutputSurfaceImpl::GetCurrentFramebufferDamage() const {
   }
 
   return gfx::Rect();
-}
-
-void SkiaOutputSurfaceImpl::SetNeedsMeasureNextDrawLatency() {
-  should_measure_next_post_task_ = true;
 }
 
 void SkiaOutputSurfaceImpl::InitDelegatedInkPointRendererReceiver(

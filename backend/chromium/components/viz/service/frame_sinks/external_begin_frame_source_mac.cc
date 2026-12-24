@@ -27,31 +27,6 @@ bool AlmostEqual(base::TimeDelta a, base::TimeDelta b) {
   return (a - b).magnitude() < kDeltaAlmostEqual;
 }
 
-// These values are logged to UMA. Entries should not be renumbered and
-// numeric values should never be reused. Please keep in sync with
-// "DisplayLinkResult" in src/tools/metrics/histograms/enums.xml.
-enum class DisplayLinkResult {
-  kSuccess = 0,
-  kFailedInvalidDisplayId = 1,
-  kFailedCreateDisplayLink = 2,
-  kFailedRegisterCallback = 3,
-  kMaxValue = kFailedRegisterCallback,
-};
-
-void RecordDisplayLinkCreateStatus(DisplayLinkResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Viz.ExternalBeginFrameSourceMac.DisplayLink",
-                            result);
-}
-
-// Record the delay from the system CVDisplayLink or CADisplaylink source to
-// VizCompositorThread OnDisplayLinkCallback().
-void RecordVSyncCallbackDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "Viz.BeginFrameSource.VSyncCallbackDelay", delay,
-      /*min=*/base::Microseconds(10),
-      /*max=*/base::Milliseconds(33), /*bucket_count=*/50);
-}
-
 }  // namespace
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -67,7 +42,6 @@ ExternalBeginFrameSourceMac::ExternalBeginFrameSourceMac(
                      << "::ExternalBeginFrameSourceMac() ID:" << display_id;
 
   if (display_id == display::kInvalidDisplayId) {
-    RecordDisplayLinkCreateStatus(DisplayLinkResult::kFailedInvalidDisplayId);
     DLOG(ERROR)
         << "DisplayLinkMac ID is not available. "
            "Switch to DelayBasedTimeSource(Timer) for BeginFrameSource.";
@@ -150,15 +124,7 @@ void ExternalBeginFrameSourceMac::SetVSyncDisplayID(int64_t display_id,
       update_vsync_params_callback_.Run(display_link_mac_->GetCurrentTime(),
                                         min_refresh_interval_);
     }
-
-    RecordDisplayLinkCreateStatus(DisplayLinkResult::kSuccess);
   } else {
-    DisplayLinkResult display_link_result =
-        display_id == display::kInvalidDisplayId
-            ? DisplayLinkResult::kFailedInvalidDisplayId
-            : DisplayLinkResult::kFailedCreateDisplayLink;
-    RecordDisplayLinkCreateStatus(display_link_result);
-
     DLOG(ERROR) << "Fail to create DisplayLinkMac with DisplayID: "
                 << display_id_ << ". Switch to DelayBasedTimeSource.";
 
@@ -188,7 +154,6 @@ void ExternalBeginFrameSourceMac::StartBeginFrame() {
 
     // Failed. Destroy DisplayLinkMac and switch to the timer.
     display_link_mac_.reset();
-    RecordDisplayLinkCreateStatus(DisplayLinkResult::kFailedRegisterCallback);
     DLOG(ERROR) << "Fail to start CVDisplayLink callback for DisplayID: "
                 << display_id_ << ". Switch to the timer";
   }
@@ -217,7 +182,6 @@ void ExternalBeginFrameSourceMac::OnNeedsBeginFrames(bool needs_begin_frames) {
     return;
   }
   needs_begin_frames_ = needs_begin_frames;
-  just_started_begin_frame_ = true;
 
   // TODO: Try to prevent constant switching between callback register and
   // unregister.
@@ -270,9 +234,6 @@ void ExternalBeginFrameSourceMac::OnDisplayLinkCallback(
                "callback_timebase_to_display",
                callback_timebase_to_display.InMicroseconds(), "callback_delay",
                callback_delay.InMicroseconds());
-  if (base::ShouldRecordSubsampledMetric(0.001)) {
-    RecordVSyncCallbackDelay(callback_delay);
-  }
 
   bool display_link_frame_interval_changed =
       !AlmostEqual(min_refresh_interval_, interval);
@@ -299,14 +260,7 @@ void ExternalBeginFrameSourceMac::OnDisplayLinkCallback(
                        << "::OnDisplayLinkCallback: " << display_id_
                        << ", min_refresh_interval_: " << min_refresh_interval_;
     update_vsync_params_callback_.Run(frame_time, min_refresh_interval_);
-  } else if (!just_started_begin_frame_) {
-    // There might be delay between the system CVDisplayLink thread and
-    // the VizCompositorThread for the CVDisplayLink Callback. This histogram
-    // has accounted for the delays in the VizCompositorThread
-    base::TimeDelta delta = now - (last_frame_time_ + last_interval_);
-    RecordBeginFrameSourceAccuracy(delta);
   }
-  just_started_begin_frame_ = false;
 
   last_frame_time_ = frame_time;
   last_interval_ = interval;

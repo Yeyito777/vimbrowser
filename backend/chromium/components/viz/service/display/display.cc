@@ -18,14 +18,12 @@
 
 #include "base/check.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
@@ -84,7 +82,6 @@
 #include "ui/gfx/presentation_feedback.h"
 #include "ui/gfx/swap_result.h"
 
-
 namespace viz {
 
 namespace {
@@ -92,12 +89,8 @@ namespace {
 #if !BUILDFLAG(IS_APPLE)
 DBG_FLAG_FBOOL("delegated.fd.usage", usage_every_frame)
 
-void RecordFDUsageUMA() {
-  static uint64_t sReportUsageFrameCounter = 0;
-  sReportUsageFrameCounter++;
-  constexpr uint32_t kReportEveryNFrames = 60 * 60 * 5;
-  if (((sReportUsageFrameCounter % kReportEveryNFrames) != 0) &&
-      !usage_every_frame()) {
+void LogFDUsage() {
+  if (!usage_every_frame()) {
     return;
   }
 
@@ -109,20 +102,6 @@ void RecordFDUsageUMA() {
   if (!GatherFDStats(&delta_time_taken, &fd_max, &active_fd_count, &rlim_cur)) {
     return;
   }
-
-  static constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-  static constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(10);
-  static constexpr int kHistogramTimeBuckets = 50;
-  int percentage_usage_int = (active_fd_count * 100) / fd_max;
-  UMA_HISTOGRAM_PERCENTAGE("Viz.FileDescriptorTracking.PercentageUsed",
-                           percentage_usage_int);
-  UMA_HISTOGRAM_COUNTS_100000("Viz.FileDescriptorTracking.NumActive",
-                              active_fd_count);
-  UMA_HISTOGRAM_COUNTS_100000("Viz.FileDescriptorTracking.NumSoftMax",
-                              rlim_cur);
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "Viz.FileDescriptorTracking.TimeToCompute", delta_time_taken,
-      kHistogramMinTime, kHistogramMaxTime, kHistogramTimeBuckets);
 
   DBG_LOG("delegated.fd.usage", "FD usage: %d / %d - time us: %f",
           active_fd_count, fd_max, delta_time_taken.InMicrosecondsF());
@@ -183,40 +162,7 @@ void IssueDisplayRenderingStatsEvent() {
       TRACE_EVENT_SCOPE_THREAD, "data", std::move(record_data));
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(AnimationOrInteractionType)
-enum class AnimationOrInteractionType {
-  kNone = 0,
-  kInteractionOnly = 1,
-  kAnimationOnly = 2,
-  kAnimationAndInteraction = 3,
-  kMaxValue = kAnimationAndInteraction,
-};
-// LINT.ThenChange(//tools/metrics/histograms/enums.xml:FrameHandlingType)
-
-void RecordFrameTypes(bool is_handling_interaction,
-                      bool is_handling_animation) {
-  AnimationOrInteractionType type;
-  if (is_handling_interaction && is_handling_animation) {
-    type = AnimationOrInteractionType::kAnimationAndInteraction;
-  } else if (is_handling_interaction) {
-    type = AnimationOrInteractionType::kInteractionOnly;
-  } else if (is_handling_animation) {
-    type = AnimationOrInteractionType::kAnimationOnly;
-  } else {
-    type = AnimationOrInteractionType::kNone;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "GPU.Presentation.FrameHandlesAnimationOrInteraction", type);
-}
-
 }  // namespace
-
-constexpr base::TimeDelta Display::kDrawToSwapMin;
-constexpr base::TimeDelta Display::kDrawToSwapMax;
 
 Display::PresentationGroupTiming::PresentationGroupTiming() = default;
 
@@ -285,7 +231,6 @@ Display::Display(
       overlay_processor_(std::move(overlay_processor)) {
   DCHECK(output_surface_);
   DCHECK(frame_sink_id_.is_valid());
-
 
   if (scheduler_)
     scheduler_->SetClient(this);
@@ -680,9 +625,8 @@ void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
 
 bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   TRACE_EVENT0("viz", "Display::DrawAndSwap");
-  VIZ_HIT_PATH("DrawAndSwap");
 #if !BUILDFLAG(IS_APPLE)
-  RecordFDUsageUMA();
+  LogFDUsage();
 #endif
 
   if (debug_settings_->show_aggregated_damage !=
@@ -752,7 +696,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   DisplayResourceProvider::ScopedBatchReturnResources returner(
       resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
 
-  base::ElapsedTimer aggregate_timer;
   AggregatedFrame frame;
   {
     FrameIntervalDecider::ScopedAggregate scoped_interval_decider(
@@ -766,7 +709,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     // aggregated again so that the trail exists for a single frame.
     target_damage_bounding_rect.Union(
         renderer_->GetDelegatedInkTrailDamageRect());
-    VIZ_HIT_PATH("Aggregate");
     frame = aggregator_->Aggregate(
         current_surface_id_, params.expected_display_time,
         current_display_transform, target_damage_bounding_rect,
@@ -782,13 +724,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
         frame.delegated_ink_metadata->ToString());
     renderer_->SetDelegatedInkMetadata(std::move(frame.delegated_ink_metadata));
   }
-
-  UMA_HISTOGRAM_ENUMERATION("Compositing.ColorGamut",
-                            frame.content_color_usage);
-
-
-  UMA_HISTOGRAM_COUNTS_1M("Compositing.SurfaceAggregator.AggregateUs",
-                          aggregate_timer.Elapsed().InMicroseconds());
 
   if (frame.render_pass_list.empty()) {
     TRACE_EVENT_INSTANT0("viz", "Empty aggregated frame.",
@@ -815,11 +750,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
                             stored_latency_info_.end());
   stored_latency_info_.clear();
   bool have_copy_requests = frame.has_copy_requests;
-  size_t total_quad_count = 0;
-  for (const auto& pass : frame.render_pass_list) {
-    total_quad_count += pass->quad_list.size();
-  }
-  UMA_HISTOGRAM_COUNTS_1000("Compositing.Display.Draw.Quads", total_quad_count);
 
   gfx::Size surface_size;
   bool have_damage = false;
@@ -853,21 +783,17 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   bool should_draw = have_copy_requests || (have_damage && size_matches);
   client_->DisplayWillDrawAndSwap(should_draw, &frame.render_pass_list);
 
-  std::optional<base::ElapsedTimer> draw_timer;
+  base::TimeTicks draw_start_time;
   if (should_draw) {
     TRACE_EVENT_BEGIN("viz,benchmark", "Graphics.Pipeline.Draw",
                       perfetto::Track(display_trace_id));
-    base::ElapsedTimer draw_occlusion_timer;
     occlusion_culler_->RemoveOverdrawQuads(&frame);
     DebugDrawFrameVisible(frame);
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Compositing.Display.Draw.Occlusion.Calculation.Time",
-        draw_occlusion_timer.Elapsed().InMicroseconds());
 
     DBG_LOG("renderer.ptr", "renderer = %p%s", this,
             renderer_.get() == software_renderer_ ? " (software)" : "");
 
-    draw_timer.emplace();
+    draw_start_time = base::TimeTicks::Now();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,
                          current_surface_size, display_color_spaces_);
     TRACE_EVENT_END("viz,benchmark", perfetto::Track(display_trace_id));
@@ -881,8 +807,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
         pending_presentation_group_timings_.emplace_back();
 
     presentation_group_timing.OnDraw(params.begin_frame_args.frame_time,
-                                     draw_timer->start_time(),
-                                     display_trace_id);
+                                     draw_start_time, display_trace_id);
 
     bool has_interactive_frame = false;
     bool has_animated_frame = false;
@@ -943,8 +868,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
       scheduler_->DidSwapBuffers();
     }
     pending_swaps_++;
-
-    RecordFrameTypes(has_interactive_frame, has_animated_frame);
 
     renderer_->SwapBuffers(std::move(swap_frame_data));
   } else {
@@ -1069,11 +992,6 @@ void Display::DidReceiveSwapBuffersAck(
   // information, hence the check for a valid swap_start.
   if (!timings.swap_start.is_null()) {
     DCHECK_LE(draw_start_timestamp, timings.swap_start);
-    base::TimeDelta draw_start_to_swap_start =
-        timings.swap_start - draw_start_timestamp;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.DrawToSwapUs", draw_start_to_swap_start,
-        kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
   }
 
   if (!timings.gpu_started_overlay.is_null()) {
@@ -1084,40 +1002,6 @@ void Display::DidReceiveSwapBuffersAck(
     TRACE_EVENT_ASYNC_END_WITH_TIMESTAMP0("viz", "DrawToScheduleOverlay",
                                           params.swap_trace_id,
                                           timings.gpu_started_overlay);
-    base::TimeDelta draw_start_to_overlay_start =
-        timings.gpu_started_overlay - draw_start_timestamp;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.DrawToScheduleOverlay",
-        draw_start_to_overlay_start, kDrawToSwapMin, kDrawToSwapMax,
-        kDrawToSwapUsBuckets);
-  }
-
-  if (!timings.viz_scheduled_draw.is_null()) {
-    DCHECK(!timings.gpu_started_draw.is_null());
-    DCHECK_LE(timings.viz_scheduled_draw, timings.gpu_started_draw);
-    base::TimeDelta schedule_draw_to_gpu_start =
-        timings.gpu_started_draw - timings.viz_scheduled_draw;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizScheduledDrawToGpuStartedDrawUs",
-        schedule_draw_to_gpu_start, kDrawToSwapMin, kDrawToSwapMax,
-        kDrawToSwapUsBuckets);
-  }
-
-  if (!timings.gpu_task_ready.is_null()) {
-    DCHECK(!timings.viz_scheduled_draw.is_null());
-    DCHECK(!timings.gpu_started_draw.is_null());
-    DCHECK_LE(timings.viz_scheduled_draw, timings.gpu_task_ready);
-    DCHECK_LE(timings.gpu_task_ready, timings.gpu_started_draw);
-    base::TimeDelta dependency_delta =
-        timings.gpu_task_ready - timings.viz_scheduled_draw;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizScheduledDrawToDependencyResolvedUs",
-        dependency_delta, kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
-    base::TimeDelta scheduling_delta =
-        timings.gpu_started_draw - timings.gpu_task_ready;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizDependencyResolvedToGpuStartedDrawUs",
-        scheduling_delta, kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
   }
 }
 

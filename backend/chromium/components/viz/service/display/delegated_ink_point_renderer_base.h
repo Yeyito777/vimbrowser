@@ -50,11 +50,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkPointRendererBase
   virtual void FinalizePathForDraw() = 0;
   virtual gfx::Rect GetDamageRect() = 0;
 
-  // This function is called after Delegated Ink's points are submitted to be
-  // drawn on screen, and fires a histogram with the time between points' event
-  // creation and the points' draw submission to the OS.
-  void ReportPointsDrawn();
-
   // Get the of the render pass that the Delegated Ink trail should be drawn on.
   // This id is initially set on the metadata during surface aggregation.
   std::optional<AggregatedRenderPassId> GetLatestMetadataRenderPassId() const;
@@ -92,15 +87,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkPointRendererBase
   std::unordered_map<int32_t, DelegatedInkTrailData> pointer_ids_;
 
   mojo::Receiver<gfx::mojom::DelegatedInkPointRenderer> receiver_{this};
-
-  // The timestamp in which a Delegated Ink point that matches the metadata was
-  // first painted.
-  std::optional<base::TimeTicks> metadata_paint_time_;
-
-  // `metadata_` gets deleted and re-set on every paint cycle. This variable
-  // persists the metadata value to avoid incorrect repetitions of histogram
-  // fires for the same metadata.
-  std::optional<gfx::DelegatedInkMetadata> previous_metadata_;
 };
 
 }  // namespace viz

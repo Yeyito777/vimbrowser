@@ -21,8 +21,6 @@
 
 
 namespace {
-std::atomic<uint32_t> g_num_clones_counter{0};
-
 bool IsEnabledUseSmartRefForGPUFenceHandle() {
   static bool is_enabled =
       base::FeatureList::IsEnabled(features::kUseSmartRefForGPUFenceHandle);
@@ -31,7 +29,6 @@ bool IsEnabledUseSmartRefForGPUFenceHandle() {
 
 gfx::GpuFenceHandle::ScopedPlatformFence PlatformDuplicate(
     const gfx::GpuFenceHandle::ScopedPlatformFence& scoped_fence) {
-  g_num_clones_counter++;
   return base::ScopedFD(HANDLE_EINTR(dup(scoped_fence.get())));
 }
 
@@ -106,11 +103,6 @@ GpuFenceHandle::ScopedPlatformFence GpuFenceHandle::Release() {
 
   Reset();
   return return_fence;
-}
-
-// static
-uint32_t GpuFenceHandle::GetAndClearNumberOfClones() {
-  return g_num_clones_counter.exchange(0);
 }
 
 GpuFenceHandle GpuFenceHandle::Clone() const {

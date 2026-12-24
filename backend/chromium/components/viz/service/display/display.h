@@ -104,10 +104,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   ~Display() override;
 
-  static constexpr base::TimeDelta kDrawToSwapMin = base::Microseconds(5);
-  static constexpr base::TimeDelta kDrawToSwapMax = base::Milliseconds(50);
-  static constexpr uint32_t kDrawToSwapUsBuckets = 50;
-
   void Initialize(DisplayClient* client, SurfaceManager* surface_manager);
 
   FrameIntervalDecider* frame_interval_decider() const {

@@ -16,7 +16,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/memory_pressure_listener_registry.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/observer_list.h"
 #include "base/synchronization/waitable_event.h"
@@ -263,12 +262,6 @@ void GpuServiceImpl::UpdateGPUInfo() {
   base::TimeTicks now = base::TimeTicks::Now();
   gpu_info_.initialization_time = now - start_time_;
   startup_metric_utils::GetGpu().RecordGpuInitialized(now);
-
-  // This metric code may be removed after the following investigation:
-  // crbug.com/1350257
-  UMA_HISTOGRAM_CUSTOM_TIMES("GPU.GPUInitializationTime.V4",
-                             gpu_info_.initialization_time,
-                             base::Milliseconds(5), base::Seconds(90), 100);
   TRACE_EVENT_BEGIN(kGpuInitializationEventCategory, kGpuInitializationEvent,
                     perfetto::Track::FromPointer(this), start_time_);
   TRACE_EVENT_END(kGpuInitializationEventCategory,
@@ -497,7 +490,6 @@ void GpuServiceImpl::LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
   if (GetHandleType(handle) == gpu::GpuDiskCacheType::kGlShaders) {
     std::string prefix = GetShaderPrefixKey();
     bool prefix_ok = !key.compare(0, prefix.length(), prefix);
-    UMA_HISTOGRAM_BOOLEAN("GPU.ShaderLoadPrefixOK", prefix_ok);
     if (prefix_ok) {
       // Remove the prefix from the key before load.
       no_prefix_key = key.substr(prefix.length() + 1);

@@ -97,8 +97,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSourceMac
   base::TimeTicks last_frame_time_;
   base::TimeDelta last_interval_;
 
-  bool just_started_begin_frame_ = false;
-
   const raw_ptr<OutputSurface, DanglingUntriaged> output_surface_;
   UpdateVSyncParametersCallback update_vsync_params_callback_;
 

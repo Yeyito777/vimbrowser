@@ -19,7 +19,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/common/task_annotator.h"
@@ -164,8 +163,7 @@ void FailedSkiaFlush(std::string_view msg) {
 }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
-void RecordInsertRenderPassRecording(bool success) {
-  UMA_HISTOGRAM_BOOLEAN("GPU.OutputSurface.InsertRenderPassRecording", success);
+void TraceInsertRenderPassRecording(bool success) {
   if (!success) {
     TRACE_EVENT_INSTANT("viz", "Failed To Insert Recording");
   }
@@ -487,7 +485,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     bool draw_success = scoped_output_device_paint_->Draw(
         context_state_->graphite_shared_context(),
         std::move(graphite_recording), std::move(on_finished));
-    RecordInsertRenderPassRecording(draw_success);
+    TraceInsertRenderPassRecording(draw_success);
     if (!draw_success) {
       draw_render_pass_failed_ = true;
     }
@@ -584,17 +582,6 @@ void SkiaOutputSurfaceImplOnGpu::SwapBuffers(OutputSurfaceFrame frame) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   SwapBuffersInternal(std::move(frame));
-}
-
-void SkiaOutputSurfaceImplOnGpu::SetDependenciesResolvedTimings(
-    base::TimeTicks task_ready) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  output_device_->SetDependencyTimings(task_ready);
-}
-
-void SkiaOutputSurfaceImplOnGpu::SetDrawTimings(base::TimeTicks task_posted) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  output_device_->SetDrawTimings(task_posted, base::TimeTicks::Now());
 }
 
 void SkiaOutputSurfaceImplOnGpu::SwapBuffersSkipped() {
@@ -697,7 +684,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
       gpu::AddCleanupTaskForGraphiteRecording(std::move(on_finished), &info);
     }
     bool insert_success = graphite_shared_context()->insertRecording(info);
-    RecordInsertRenderPassRecording(insert_success);
+    TraceInsertRenderPassRecording(insert_success);
     if (local_scoped_access &&
         local_scoped_access->NeedGraphiteContextSubmit()) {
       graphite_shared_context()->submit();
@@ -2212,9 +2199,6 @@ void SkiaOutputSurfaceImplOnGpu::PostSubmit(
   overlays_.clear();
 
   destroy_after_swap_.clear();
-  UMA_HISTOGRAM_EXACT_LINEAR("Gpu.FenceHandle.CloneCountsPerSubmit",
-                             gfx::GpuFenceHandle::GetAndClearNumberOfClones(),
-                             200);
 }
 
 bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
@@ -2247,29 +2231,15 @@ bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
     }
     TRACE_EVENT1("viz", "SkiaOutputDevice->ScheduleOverlays()", "num_overlays",
                  overlays_.size());
-    constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-    constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(16);
-    constexpr int kHistogramTimeBuckets = 50;
-    base::TimeTicks start_time = base::TimeTicks::Now();
-    output_device_->SetOverlayStartTimings(start_time);
+    output_device_->SetOverlayStartTimings(base::TimeTicks::Now());
 
     output_device_->ScheduleOverlays(std::move(overlays_));
 
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Gpu.OutputSurface.ScheduleOverlaysUs",
-        base::TimeTicks::Now() - start_time, kHistogramMinTime,
-        kHistogramMaxTime, kHistogramTimeBuckets);
   }
 
   DCHECK(!frame.sub_buffer_rect || capabilities().supports_post_sub_buffer);
   output_device_->Present(frame.sub_buffer_rect, buffer_presented_callback_,
                           std::move(frame));
-
-#if BUILDFLAG(SKIA_USE_DAWN)
-  if (auto* dawn_context_provider = context_state_->dawn_context_provider()) {
-    dawn_context_provider->GetDawnPlatform()->OnFramePresented();
-  }
-#endif
 
   return true;
 }
@@ -2336,8 +2306,6 @@ void SkiaOutputSurfaceImplOnGpu::MarkContextLost(ContextLostReason reason) {
     return;
   }
   context_is_lost_ = true;
-
-  UMA_HISTOGRAM_ENUMERATION("GPU.ContextLost.DisplayCompositor", reason);
 
   // Release all ongoing AsyncReadResults.
   ReleaseAsyncReadResultHelpers();

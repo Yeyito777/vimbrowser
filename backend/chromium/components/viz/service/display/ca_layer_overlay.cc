@@ -47,10 +47,6 @@ const int kTooManyRenderPassDrawQuads = 30;
 // or equal to this number.
 const int kMaxNumVideos = 5;
 
-void RecordCALayerHistogram(gfx::CALayerResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Compositing.Renderer.CALayerResult", result);
-}
-
 bool FilterOperationSupported(const cc::FilterOperation& operation) {
   switch (operation.type()) {
     case cc::FilterOperation::GRAYSCALE:
@@ -359,7 +355,6 @@ bool CALayerOverlayProcessor::ProcessForCALayerOverlays(
   }
 
   if (result != gfx::kCALayerSuccess) {
-    RecordCALayerHistogram(result);
     SaveCALayerResult(result);
     return false;
   }
@@ -410,7 +405,6 @@ bool CALayerOverlayProcessor::ProcessForCALayerOverlays(
     result = gfx::kCALayerFailedTooManyQuads;
   }
 
-  RecordCALayerHistogram(result);
   SaveCALayerResult(result);
 
   if (result != gfx::kCALayerSuccess) {
