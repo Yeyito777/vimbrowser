@@ -2510,6 +2510,13 @@ config("no_optimize") {
   }
 }
 
+config("vimbrowser_compact_ui") {
+  if (!using_sanitizer && !use_clang_coverage && !optimize_for_fuzzing &&
+      !optimize_for_size) {
+    cflags = [ "-Os" ]
+  }
+}
+
 # Turns up the optimization level. Used to explicitly enable -O2 instead of
 # -Os for select targets on platforms that use optimize_for_size. No-op
 # elsewhere.
