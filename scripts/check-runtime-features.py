@@ -37,8 +37,8 @@ CHROMIUM = "backend/chromium"
 SRC = ROOT / CHROMIUM
 BLINK = "third_party/blink/renderer"
 JSON5 = f"{BLINK}/platform/runtime_enabled_features.json5"
-# The last revision in which every feature could be switched.
-CONTROL = "86128c35f5"
+# The last revision with entries for the features that are always on.
+CONTROL = "6fc79cd5d4"
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 
 STUBS = {
@@ -173,10 +173,11 @@ def load(path, name):
 
 
 def control_tree(revision, tree):
-    """Check out what the generators need from the control revision."""
+    """Check out what the generators read from the control revision."""
     archive = subprocess.run(
         ["git", "archive", f"{revision}:{CHROMIUM}", f"{BLINK}/bindings/scripts",
-         f"{BLINK}/build/scripts", JSON5,
+         f"{BLINK}/build/scripts", f":(glob){BLINK}/**/*.idl",
+         f":(glob){BLINK}/bindings/*.gni", JSON5,
          JSON5.replace(".json5", ".override.json5")],
         cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
     subprocess.run(["tar", "x", "-C", tree], input=archive, check=True)
@@ -246,13 +247,14 @@ def features_worker(tree, platform, out):
 def exposure_worker(tree, platform, out):
     """Print a tree's exposure condition for every IDL construct as JSON."""
     lists = load(ROOT / "scripts/check-blink-bindings.py", "bindings_check")
+    lists.BINDINGS = tree / BLINK / "bindings"
     module_idls, _ = lists.module_surface(platform == "mac")
     scripts = tree / BLINK / "bindings/scripts"
     out.mkdir(parents=True, exist_ok=True)
 
     def run(script, *args):
         subprocess.run([sys.executable, "-B", str(scripts / script),
-                        *map(str, args)], cwd=SRC, check=True)
+                        *map(str, args)], cwd=tree, check=True)
 
     pickles = []
     for component, idls in (("core", lists.core_idls()),
@@ -268,15 +270,15 @@ def exposure_worker(tree, platform, out):
 
     sys.path.insert(0, str(scripts))
     import web_idl
-    from bind_gen.codegen_expr import expr_from_exposure
+    from bind_gen.codegen_expr import expr_from_exposure, expr_or
     db = web_idl.Database.read_from_file(str(database))
     result = {}
 
-    def add(key, exposure, global_names=None):
+    def add(key, *exposures, global_names=None):
         for selector in (False, True):
-            result[f"{key} {selector}"] = str(expr_from_exposure(
+            result[f"{key} {selector}"] = str(expr_or([expr_from_exposure(
                 exposure, global_names=global_names,
-                may_use_feature_selector=selector))
+                may_use_feature_selector=selector) for exposure in exposures]))
 
     for x in itertools.chain(db.interfaces, db.namespaces,
                              db.callback_interfaces):
@@ -290,11 +292,14 @@ def exposure_worker(tree, platform, out):
                      "exposed_constructs", "legacy_window_aliases"):
             for member in getattr(x, kind, None) or ():
                 key = f"{name}.{member.identifier} {kind}"
+                # Any exposed overload exposes the name, as in the installers.
+                overloads = (list(member) if hasattr(member, "__iter__")
+                             else [member])
                 for scope in scopes:
-                    add(f"{key} {scope}", member.exposure, scope)
-                if hasattr(member, "__iter__"):
-                    for i, overload in enumerate(member):
-                        add(f"{key} #{i}", overload.exposure)
+                    add(f"{key} {scope}", *(x.exposure for x in overloads),
+                        global_names=scope)
+                for i, overload in enumerate(overloads):
+                    add(f"{key} #{i}", overload.exposure)
     for x in db.dictionaries:
         for member in x.own_members:
             add(f"{x.identifier}.{member.identifier} dictionary",
