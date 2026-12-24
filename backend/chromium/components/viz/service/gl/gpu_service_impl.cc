@@ -337,7 +337,7 @@ void GpuServiceImpl::InitializeWithHostInternal(
       scheduler_, sync_point_manager, shared_image_manager, gpu_feature_info_,
       &use_shader_cache_shm_count_->data, std::move(default_offscreen_surface),
       vulkan_context_provider(), dawn_context_provider(),
-      dawn_caching_interface_factory(), gr_context_options_provider_);
+      dawn_caching_interface_factory());
 
   media_gpu_channel_manager_ = std::make_unique<media::MediaGpuChannelManager>(
       gpu_channel_manager_.get());

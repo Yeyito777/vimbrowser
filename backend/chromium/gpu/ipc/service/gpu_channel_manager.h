@@ -89,9 +89,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
       webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory =
-          nullptr,
-      const SharedContextState::GrContextOptionsProvider*
-          gr_context_options_provider = nullptr);
+          nullptr);
 
   GpuChannelManager(const GpuChannelManager&) = delete;
   GpuChannelManager& operator=(const GpuChannelManager&) = delete;
@@ -235,9 +233,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // With features::SkiaGraphite, |dawn_context_provider_| will be set from
   // viz::GpuServiceImpl. The raster decoders may use it for rasterization.
   raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
-
-  raw_ptr<const SharedContextState::GrContextOptionsProvider>
-      gr_context_options_provider_ = nullptr;
 
   // Creation time of GpuChannelManger.
   const base::TimeTicks creation_time_ = base::TimeTicks::Now();

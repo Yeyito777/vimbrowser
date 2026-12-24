@@ -191,13 +191,6 @@ void BeginFrameSource::AsProtozeroInto(
   state->set_source_id(static_cast<uint32_t>(source_id_));
 }
 
-void BeginFrameSource::IssueBeginFrameToInputClient(
-    const BeginFrameArgs& args) {
-  if (input_client_) {
-    input_client_->OnBeginFrameForInput(args);
-  }
-}
-
 // StubBeginFrameSource ---------------------------------------------------
 StubBeginFrameSource::StubBeginFrameSource()
     : BeginFrameSource(kNotRestartableId) {}
@@ -282,7 +275,6 @@ void BackToBackBeginFrameSource::OnTimerTick() {
   pending_observers.swap(pending_begin_frame_observers_);
   DCHECK(!pending_observers.empty());
 
-  IssueBeginFrameToInputClient(args);
   for (BeginFrameObserver* obs : pending_observers)
     FilterAndIssueBeginFrame(obs, args);
 }
@@ -374,7 +366,6 @@ void DelayBasedBeginFrameSource::OnTimerTick() {
       last_begin_frame_args_.frame_time.since_origin().InMicroseconds(),
       "interval", last_begin_frame_args_.interval.InMicroseconds());
 
-  IssueBeginFrameToInputClient(last_begin_frame_args_);
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers(
       observers_);
   for (BeginFrameObserver* obs : observers) {
@@ -503,7 +494,6 @@ void ExternalBeginFrameSource::OnBeginFrame(const BeginFrameArgs& args) {
 
   last_begin_frame_args_ = args;
 
-  IssueBeginFrameToInputClient(args);
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers(
       observers_);
 

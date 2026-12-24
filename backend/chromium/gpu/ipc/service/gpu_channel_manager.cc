@@ -121,9 +121,7 @@ GpuChannelManager::GpuChannelManager(
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
     viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider,
-    webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory,
-    const SharedContextState::GrContextOptionsProvider*
-        gr_context_options_provider)
+    webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory)
     : task_runner_(task_runner),
       io_task_runner_(io_task_runner),
       gpu_preferences_(gpu_preferences),
@@ -143,8 +141,7 @@ GpuChannelManager::GpuChannelManager(
           this),
       dawn_caching_interface_factory_(dawn_caching_interface_factory),
       vulkan_context_provider_(vulkan_context_provider),
-      dawn_context_provider_(dawn_context_provider),
-      gr_context_options_provider_(gr_context_options_provider) {
+      dawn_context_provider_(dawn_context_provider) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(task_runner->BelongsToCurrentThread());
   DCHECK(io_task_runner);
@@ -552,7 +549,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
       base::BindOnce(&GpuChannelManager::OnContextLost, base::Unretained(this),
                      context_lost_count_ + 1),
       gpu_preferences_.gr_context_type, vulkan_context_provider_,
-      dawn_context_provider_, gr_context_options_provider_);
+      dawn_context_provider_);
 
   // Initialize GL context, so Vulkan and GL interop can work properly.
   if (!shared_context_state->InitializeGL(

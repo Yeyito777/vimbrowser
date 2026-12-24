@@ -65,15 +65,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
       public gpu::GpuControl,
       public mojom::CommandBufferClient {
  public:
-  class DeletionObserver {
-   public:
-    // Called during the destruction of the CommandBufferProxyImpl.
-    virtual void OnWillDeleteImpl() = 0;
-
-   protected:
-    virtual ~DeletionObserver() = default;
-  };
-
   CommandBufferProxyImpl(
       scoped_refptr<GpuChannelHost> channel,
       int32_t stream_id,
@@ -232,9 +223,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
 
   // Client that wants to listen for important events on the GpuControl.
   raw_ptr<gpu::GpuControlClient> gpu_control_client_ = nullptr;
-
-  // Unowned list of DeletionObservers.
-  base::ObserverList<DeletionObserver>::Unchecked deletion_observers_;
 
   scoped_refptr<GpuChannelHost> channel_;
   bool disconnected_ = false;
