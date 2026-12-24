@@ -9,26 +9,13 @@
 #include <utility>
 #include <vector>
 
-#include "base/functional/callback_helpers.h"
-#include "base/notreached.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
-#include "build/build_config.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
-#include "chrome/browser/profiles/profile_key.h"
-#include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/pref_names.h"
 #include "components/certificate_matching/certificate_principal_pattern.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/image_fetcher/core/image_fetcher.h"
-#include "components/image_fetcher/core/image_fetcher_service.h"
-#include "components/image_fetcher/core/image_fetcher_types.h"
-#include "components/image_fetcher/core/request_metadata.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "net/base/host_port_pair.h"
@@ -96,98 +83,6 @@ bool CertMatchesSelectionFilters(
   return false;
 }
 
-void OnManagementIconReceived(
-    base::OnceCallback<void(const gfx::Image&)> callback,
-    const gfx::Image& icon,
-    const image_fetcher::RequestMetadata& metadata) {
-  if (icon.IsEmpty()) {
-    LOG(WARNING) << "EnterpriseLogoUrl fetch failed with error code "
-                 << metadata.http_response_code << " and MIME type "
-                 << metadata.mime_type;
-  }
-  std::move(callback).Run(icon);
-}
-
-// Helper function to get the correct annotation based on the policy name.
-net::NetworkTrafficAnnotationTag GetTrafficAnnotationForPolicy(
-    EnterpriseLogoUrlScope url_scope) {
-  switch (url_scope) {
-    case EnterpriseLogoUrlScope::kBrowser: {
-      return net::DefineNetworkTrafficAnnotation("enterprise_logo_fetcher_for_browser",
-                                                 R"(
-        semantics {
-          sender: "Browser Management Service"
-          description:
-            "Retrieves an image set by the admin as the enterprise logo. This "
-            "is used to show the user which organization manages their browser "
-            "in the new tab page footer."
-          trigger:
-            "When the user launches the browser and the "
-            "EnterpriseLogoUrlForBrowser policy is set."
-          data:
-            "An admin-controlled URL for an image in the managed browser "
-            "footer."
-          destination: OTHER
-          internal {
-            contacts {
-              email: "cec-growth@google.com"
-            }
-          }
-          user_data {
-            type: SENSITIVE_URL
-          }
-          last_reviewed: "2025-08-22"
-        }
-        policy {
-          cookies_allowed: NO
-          setting:
-            "There is no setting. This fetch is enabled for any managed browser "
-            "with the EnterpriseLogoUrlForBrowser policy set."
-          chrome_policy {
-            EnterpriseLogoUrlForBrowser {
-              EnterpriseLogoUrlForBrowser: ""
-            }
-          }
-        })");
-    }
-    case EnterpriseLogoUrlScope::kProfile:
-      return net::DefineNetworkTrafficAnnotation("enterprise_logo_fetcher",
-                                                 R"(
-        semantics {
-          sender: "Browser Management Service"
-          description:
-            "Retrieves an image set by the admin as the enterprise logo. This "
-            "is used to show the user which organization manages their browser "
-            "in the profile menu."
-          trigger:
-            "When the user launches the browser and the EnterpriseLogoUrl "
-            "policy is set."
-          data:
-            "An admin-controlled URL for an image on the profile menu."
-          destination: OTHER
-          internal {
-            contacts {
-              email: "cec-growth@google.com"
-            }
-          }
-          user_data {
-            type: SENSITIVE_URL
-          }
-          last_reviewed: "2025-08-22"
-        }
-        policy {
-          cookies_allowed: NO
-          setting:
-            "There is no setting. This fetch is enabled for any managed user "
-            "with the EnterpriseLogoUrl policy set."
-          chrome_policy {
-            EnterpriseLogoUrl {
-              EnterpriseLogoUrl: ""
-            }
-          }
-        })");
-  }
-}
 }  // namespace
 
 GURL GetRequestingUrl(const net::HostPortPair host_port_pair) {
@@ -214,48 +109,6 @@ void AutoSelectCertificates(
 
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
   registry->RegisterListPref(prefs::kManagedAutoSelectCertificateForUrls);
-}
-
-void SetEnterpriseProfileLabel(Profile* profile) {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  if (!profile_manager) {
-    // Can be null in tests.
-    return;
-  }
-  ProfileAttributesEntry* entry =
-      profile_manager->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile->GetPath());
-  if (!entry) {
-    return;
-  }
-  // The label is empty when policy disables the toolbar enterprise badging.
-  std::string label = profile->GetPrefs()->GetInteger(
-                          prefs::kEnterpriseProfileBadgeToolbarSettings) == 0
-                          ? profile->GetPrefs()->GetString(
-                                prefs::kEnterpriseCustomLabelForProfile)
-                          : std::string();
-  entry->SetEnterpriseProfileLabel(base::UTF8ToUTF16(label));
-}
-
-void GetManagementIcon(const GURL& url,
-                       Profile* profile,
-                       EnterpriseLogoUrlScope url_scope,
-                       base::OnceCallback<void(const gfx::Image&)> callback) {
-  net::NetworkTrafficAnnotationTag traffic_annotation =
-      GetTrafficAnnotationForPolicy(url_scope);
-
-  if (!url.is_valid()) {
-    std::move(callback).Run(gfx::Image());
-    return;
-  }
-  image_fetcher::ImageFetcher* fetcher =
-      ImageFetcherServiceFactory::GetForKey(profile->GetProfileKey())
-          ->GetImageFetcher(image_fetcher::ImageFetcherConfig::kDiskCacheOnly);
-  fetcher->FetchImage(
-      url, base::BindOnce(&OnManagementIconReceived, std::move(callback)),
-      image_fetcher::ImageFetcherParams(
-          traffic_annotation,
-          /*uma_client_name=*/"BrowserManagementMetadata"));
 }
 
 }  // namespace enterprise_util

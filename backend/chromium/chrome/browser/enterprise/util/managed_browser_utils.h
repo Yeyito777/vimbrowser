@@ -9,13 +9,8 @@
 
 #include <string>
 
-#include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
-#include "build/build_config.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "net/base/host_port_pair.h"
 #include "net/ssl/client_cert_identity.h"
-#include "ui/gfx/image/image.h"
 #include "url/gurl.h"
 
 class GURL;
@@ -23,12 +18,6 @@ class PrefRegistrySimple;
 class Profile;
 
 namespace enterprise_util {
-
-// Represents the management scope for which the enterprise logo applies.
-enum class EnterpriseLogoUrlScope {
-  kBrowser,
-  kProfile
-};
 
 // Returns an HTTPS URL for the host and port identified by `host_port_pair`.
 // This is intended to be used to build a `requesting_url` for
@@ -49,18 +38,6 @@ void AutoSelectCertificates(
     net::ClientCertIdentityList* nonmatching_client_certs);
 
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
-
-// Sets the enterprise label if an `EnterpriseCustomLabel` has been set which
-// will replace the profile name where it is used.
-void SetEnterpriseProfileLabel(Profile* profile);
-
-// Returns an enterprise icon hosted at `url` for `profile` using `callback`.
-// An empty image is returned in case `url` is invalid or we fail to fetch the
-// image.
-void GetManagementIcon(const GURL& url,
-                       Profile* profile,
-                       EnterpriseLogoUrlScope url_scope,
-                       base::OnceCallback<void(const gfx::Image&)> callback);
 
 }  // namespace enterprise_util
 

@@ -4,8 +4,6 @@
 
 static_library("core") {
   sources = [
-    "cached_image_fetcher.cc",
-    "cached_image_fetcher.h",
     "image_data_fetcher.cc",
     "image_data_fetcher.h",
     "image_decoder.h",
@@ -13,36 +11,16 @@ static_library("core") {
     "image_fetcher.h",
     "image_fetcher_impl.cc",
     "image_fetcher_impl.h",
-    "image_fetcher_service.cc",
-    "image_fetcher_service.h",
     "image_fetcher_types.h",
-    "reduced_mode_image_fetcher.cc",
-    "reduced_mode_image_fetcher.h",
     "request_metadata.cc",
     "request_metadata.h",
   ]
-  deps = [ ":metrics" ]
   public_deps = [
-    "cache",
     "//base",
-    "//components/keyed_service/core",
     "//net",
     "//services/network/public/cpp",
     "//ui/gfx",
     "//ui/gfx/geometry",
     "//url",
-  ]
-}
-
-static_library("metrics") {
-  sources = [
-    "image_fetcher_metrics_reporter.cc",
-    "image_fetcher_metrics_reporter.h",
-  ]
-  public_deps = [ "//base" ]
-
-  deps = [
-    "cache:types",
-    "cache/proto",
   ]
 }

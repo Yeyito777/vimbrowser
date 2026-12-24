@@ -11,7 +11,6 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
-#include "base/time/time.h"
 #include "components/image_fetcher/core/image_fetcher_types.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "ui/gfx/geometry/size.h"
@@ -24,7 +23,6 @@ class DataDecoder;
 namespace image_fetcher {
 
 class ImageDecoder;
-class ReducedModeImageFetcher;
 
 // Encapsulates image fetching customization options.
 // (required)
@@ -37,14 +35,6 @@ class ReducedModeImageFetcher;
 //   that's closest to the given size (only useful for .icos). Does NOT resize
 //   the downloaded image to the given dimensions.
 class ImageFetcherParams {
-  // Allows the bridge to access the private function set_skip_transcoding
-  // used for gif download.
-  friend class ImageFetcherBridge;
-  // Allows ReducedModeImageFetcher to access the private
-  // function set_skip_transcoding and set_allow_needs_transcoding_file because
-  // it ignores the ImageFetcherCallback.
-  friend class ReducedModeImageFetcher;
-
  public:
   // Sets the UMA client name to report feature-specific metrics. Make sure
   // `uma_client_name` is also present in histograms.xml.
@@ -76,32 +66,6 @@ class ImageFetcherParams {
 
   const std::string& uma_client_name() const { return uma_client_name_; }
 
-  bool skip_transcoding() const { return skip_transcoding_; }
-
-  bool allow_needs_transcoding_file() const {
-    return allow_needs_transcoding_file_;
-  }
-
-  // Only to be used in unittests.
-  void set_skip_transcoding_for_testing(bool skip_transcoding) {
-    skip_transcoding_ = skip_transcoding;
-  }
-
-  bool skip_disk_cache_read() const { return skip_disk_cache_read_; }
-
-  void set_skip_disk_cache_read(bool skip_disk_cache_read) {
-    skip_disk_cache_read_ = skip_disk_cache_read;
-  }
-
-  const std::optional<base::TimeDelta>& expiration_interval() const {
-    return expiration_interval_;
-  }
-
-  void set_hold_for_expiration_interval(
-      const base::TimeDelta& expiration_interval) {
-    expiration_interval_ = expiration_interval;
-  }
-
   // Sets the data decoder to use for this image. Using the same data decoder
   // across multiple image fetches allows them to be decoded in the same
   // process.
@@ -112,35 +76,11 @@ class ImageFetcherParams {
   data_decoder::DataDecoder* data_decoder() const { return data_decoder_; }
 
  private:
-  void set_skip_transcoding(bool skip_transcoding) {
-    skip_transcoding_ = skip_transcoding;
-  }
-
-  void set_allow_needs_transcoding_file(bool allow_needs_transcoding_file) {
-    allow_needs_transcoding_file_ = allow_needs_transcoding_file;
-  }
-
   const net::NetworkTrafficAnnotationTag network_traffic_annotation_tag_;
 
   std::optional<int64_t> max_download_bytes_;
-  // Only used in rare cases to keep the cache file on disk for certain period
-  // of time. Image files will stay in cache at least for `expiration_interval_`
-  // after last use.
-  std::optional<base::TimeDelta> expiration_interval_;
   gfx::Size desired_frame_size_;
   std::string uma_client_name_;
-  // When true, the image fetcher will skip transcoding whenever possible. Only
-  // use this if you've considered the security implications. For instance, in
-  // some java clients we decode GIFs entirely in Java which is safe to do
-  // in-process without transcoding.
-  bool skip_transcoding_;
-  // True if the disk cache should be skipped because it was already checked in
-  // java.
-  bool skip_disk_cache_read_;
-  // True if allowing images that need transcoding to be stored with a prefix in
-  // file names.
-  bool allow_needs_transcoding_file_;
-
   // The data decoder to use for decoding this image. If null, a new data
   // decoder will be created for each fetch.
   raw_ptr<data_decoder::DataDecoder> data_decoder_ = nullptr;

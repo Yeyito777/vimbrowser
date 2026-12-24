@@ -88,7 +88,6 @@ source_set("impl") {
     "//components/enterprise/browser/identifiers",
     "//components/enterprise/buildflags",
     "//components/feature_engagement/public:prefs",
-    "//components/image_fetcher/core/cache",
     "//components/language/core/browser",
     "//components/live_caption:constants",
     "//components/lookalikes/core",

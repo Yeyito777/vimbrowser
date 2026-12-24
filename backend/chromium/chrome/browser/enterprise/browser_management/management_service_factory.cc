@@ -63,8 +63,7 @@ ManagementServiceFactory::~ManagementServiceFactory() = default;
 std::unique_ptr<KeyedService>
 ManagementServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* context) const {
-  return std::make_unique<BrowserManagementService>(
-      Profile::FromBrowserContext(context));
+  return std::make_unique<BrowserManagementService>();
 }
 
 }  // namespace policy

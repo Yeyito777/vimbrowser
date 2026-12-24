@@ -6,8 +6,6 @@ source_set("image_fetcher") {
   sources = [
     "image_decoder_impl.cc",
     "image_decoder_impl.h",
-    "image_fetcher_service_factory.cc",
-    "image_fetcher_service_factory.h",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
@@ -15,11 +13,7 @@ source_set("image_fetcher") {
   deps = [
     "//base",
     "//chrome/browser/image_decoder",
-    "//chrome/browser/profiles",
-    "//chrome/common:constants",
     "//components/image_fetcher/core",
-    "//components/image_fetcher/core/cache",
-    "//components/keyed_service/core",
     "//content/public/browser",
   ]
 }

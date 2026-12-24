@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "components/image_fetcher/core/image_fetcher_metrics_reporter.h"
 #include "net/base/data_url.h"
 #include "net/base/load_flags.h"
 #include "net/http/http_response_headers.h"
@@ -168,7 +167,6 @@ void ImageDataFetcher::OnURLLoaderComplete(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(pending_requests_.find(source) != pending_requests_.end());
   bool success = source->NetError() == net::OK;
-  int status_code = source->NetError();
 
   RequestMetadata metadata;
   if (success && source->ResponseInfo() && source->ResponseInfo()->headers) {
@@ -180,7 +178,6 @@ void ImageDataFetcher::OnURLLoaderComplete(
         /*iter=*/nullptr, kContentLocationHeader,
         &metadata.content_location_header);
     success &= (metadata.http_response_code == net::HTTP_OK);
-    status_code = metadata.http_response_code;
   }
 
   std::string image_data;
@@ -188,9 +185,6 @@ void ImageDataFetcher::OnURLLoaderComplete(
     image_data = std::move(response_body).value();
   }
   FinishRequest(source, metadata, image_data);
-
-  ImageFetcherMetricsReporter::ReportRequestStatusCode(params.uma_client_name(),
-                                                       status_code);
 }
 
 void ImageDataFetcher::FinishRequest(const network::SimpleURLLoader* source,

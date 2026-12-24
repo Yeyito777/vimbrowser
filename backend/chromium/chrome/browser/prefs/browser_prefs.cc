@@ -77,7 +77,6 @@
 #include "components/enterprise/browser/identifiers/identifiers_prefs.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/feature_engagement/public/pref_names.h"
-#include "components/image_fetcher/core/cache/image_cache.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
 #include "components/media_device_salt/media_device_id_salt.h"
@@ -920,7 +919,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
   registry->RegisterBooleanPref(prefs::kHistoryClustersVisible, true);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
-  image_fetcher::ImageCache::RegisterProfilePrefs(registry);
   IncognitoModePrefs::RegisterProfilePrefs(registry);
   language::LanguagePrefs::RegisterProfilePrefs(registry);
   login_detection::prefs::RegisterProfilePrefs(registry);
