@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f116ad7c6ea477305b0d29b0db04bc57e8c6d992$
+// $hash=e7cc71cc537f258d082288175d16a61ba71c6ec5$
 //
 
 #include "libcef_dll/cpptoc/display_handler_cpptoc.h"
@@ -161,6 +161,27 @@ void CEF_CALLBACK display_handler_on_audio_state_changed(struct _cef_display_han
       audible?true:false);
 }
 
+void CEF_CALLBACK display_handler_on_pointer_lock_changed(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int locked) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return;
+  }
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser);
+  if (!browser) {
+    return;
+  }
+
+  // Execute
+  CefDisplayHandlerCppToC::Get(self)->OnPointerLockChanged(
+      CefBrowserCToCpp_Wrap(browser),
+      locked?true:false);
+}
+
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -171,6 +192,7 @@ CefDisplayHandlerCppToC::CefDisplayHandlerCppToC() {
   GetStruct()->on_console_message = display_handler_on_console_message;
   GetStruct()->get_root_window_screen_rect = display_handler_get_root_window_screen_rect;
   GetStruct()->on_audio_state_changed = display_handler_on_audio_state_changed;
+  GetStruct()->on_pointer_lock_changed = display_handler_on_pointer_lock_changed;
 }
 
 // DESTRUCTOR - Do not edit by hand.

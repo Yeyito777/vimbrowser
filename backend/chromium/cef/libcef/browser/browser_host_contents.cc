@@ -59,8 +59,10 @@
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom.h"
+#include "third_party/blink/public/mojom/input/pointer_lock_result.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
+#include "ui/events/keycodes/keyboard_codes.h"
 
 using content::KeyboardEventProcessingResult;
 
@@ -458,6 +460,20 @@ bool CefBrowserHostBase::ShouldFocusPageAfterCrash(
 KeyboardEventProcessingResult CefBrowserHostBase::PreHandleKeyboardEvent(
     content::WebContents* source,
     const input::NativeWebKeyboardEvent& event) {
+  // Escape always takes the mouse pointer back, and the page doesn't see it.
+  // It ends fullscreen too, where the page could lock the pointer again.
+  if (event.windows_key_code == ui::VKEY_ESCAPE) {
+    auto* view = source->GetRenderWidgetHostView();
+    if (view && view->IsPointerLocked()) {
+      view->UnlockPointer();
+      pointer_lock_escape_time_ = base::TimeTicks::Now();
+      if (is_fullscreen_) {
+        source->ExitFullscreen(/*will_cause_resize=*/true);
+      }
+      return KeyboardEventProcessingResult::HANDLED;
+    }
+  }
+
   if (platform_delegate_) {
     if (auto c = client_) {
       if (auto handler = c->GetKeyboardHandler()) {
@@ -507,6 +523,40 @@ bool CefBrowserHostBase::HandleKeyboardEvent(
   }
 
   return platform_delegate_ && platform_delegate_->HandleKeyboardEvent(event);
+}
+
+// The rules of Chrome's PointerLockController. The page must have the focus
+// too, which content checks on both sides of this call.
+void CefBrowserHostBase::RequestPointerLock(content::WebContents* web_contents,
+                                            bool user_gesture,
+                                            bool last_unlocked_by_target) {
+  constexpr base::TimeDelta kEscapeCooldown = base::Milliseconds(1250);
+
+  auto result = blink::mojom::PointerLockResult::kSuccess;
+  // A page may lock again freely after unlocking by itself. Fullscreen has
+  // asked for a user gesture already.
+  if (!last_unlocked_by_target && !is_fullscreen_) {
+    if (!user_gesture) {
+      result = blink::mojom::PointerLockResult::kRequiresUserGesture;
+    } else if (base::TimeTicks::Now() <
+               pointer_lock_escape_time_ + kEscapeCooldown) {
+      result = blink::mojom::PointerLockResult::kUserEscapeCooldown;
+    }
+  }
+
+  if (web_contents->GotResponseToPointerLockRequest(result) && client_) {
+    if (auto handler = client_->GetDisplayHandler()) {
+      handler->OnPointerLockChanged(this, true);
+    }
+  }
+}
+
+void CefBrowserHostBase::LostPointerLock() {
+  if (client_) {
+    if (auto handler = client_->GetDisplayHandler()) {
+      handler->OnPointerLockChanged(this, false);
+    }
+  }
 }
 
 content::JavaScriptDialogManager*

@@ -77,6 +77,7 @@ public:
                        CefRefPtr<CefFrame> frame,
                        const CefString& url) override;
   void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
+  void OnPointerLockChanged(CefRefPtr<CefBrowser> browser, bool locked) override;
   void OnTitleChange(CefRefPtr<CefBrowser> browser,
                      const CefString& title) override;
   bool OnBeforeUnloadDialog(

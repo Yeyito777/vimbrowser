@@ -97,6 +97,14 @@ class CefDisplayHandler : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) {}
+
+  ///
+  /// Called on the UI thread when the page takes the mouse pointer or gives it
+  /// back. CefBrowserHost::SetFocus(false) takes the pointer from the page.
+  ///
+  /*--cef()--*/
+  virtual void OnPointerLockChanged(CefRefPtr<CefBrowser> browser,
+                                    bool locked) {}
 };
 
 #endif  // CEF_INCLUDE_CEF_DISPLAY_HANDLER_H_

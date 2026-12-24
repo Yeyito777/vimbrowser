@@ -61,6 +61,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void NotifyPageReady(uint64_t tab_id);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
   void OnClientAudioStateChanged(BrowserClient* client, bool audible);
+  // A page took the mouse pointer, or gave it back.
+  void OnClientPointerLockChanged(BrowserClient* client,
+                                  CefRefPtr<CefBrowser> browser,
+                                  bool locked);
   void OnClientTitleChange(BrowserClient* client, const std::string& title);
   void OnClientLoadingStateChange(BrowserClient* client,
                                   bool is_loading,
@@ -624,6 +628,8 @@ class BrowserWindow final : public CefWindowDelegate,
   std::optional<bool> HandlePageShortcut(const CefKeyEvent& event,
                                          bool allow_forward_to_page);
   void ResetWebsitePendingKeys();
+  // Takes the mouse pointer back from the active page.
+  void ReleasePointer();
   bool StopPageNativeHintsForClient(BrowserClient* client);
   bool StartNativeHints(const CefKeyEvent& event);
   bool StartDevToolsNativeHints(const CefKeyEvent& event);
@@ -758,6 +764,8 @@ class BrowserWindow final : public CefWindowDelegate,
   FocusArea focus_area_ = FocusArea::kWebView;
   FocusArea previous_focus_area_ = FocusArea::kWebView;
   vim::Mode website_mode_ = vim::Mode::kWebsiteNormal;
+  // Set while a page has the mouse pointer, which puts it in insert mode.
+  std::optional<vim::Mode> mode_before_pointer_lock_;
   vim::Mode devtools_mode_ = vim::Mode::kNormal;
   std::optional<char> suppress_next_website_char_;
   std::optional<char> suppress_next_devtools_char_;

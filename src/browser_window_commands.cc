@@ -212,6 +212,7 @@ void BrowserWindow::BeginCommandText(std::string text) {
   if (command_field_) {
     command_field_->RequestFocus();
   }
+  ReleasePointer();
   UpdateModeIndicator();
 }
 

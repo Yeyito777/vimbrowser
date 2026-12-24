@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f17292015a4bdbcee4930d2c33d505652e3ef694$
+// $hash=2d72782e9b7da443c69088abba7459a69e14ee59$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DISPLAY_HANDLER_CTOCPP_H_
@@ -38,6 +38,7 @@ class CefDisplayHandlerCToCpp
   bool OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) override;
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
   void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
+  void OnPointerLockChanged(CefRefPtr<CefBrowser> browser, bool locked) override;
 };
 
 constexpr auto CefDisplayHandlerCToCpp_Wrap = CefDisplayHandlerCToCpp::Wrap;

@@ -3161,6 +3161,7 @@ void BrowserWindow::UpdateMediaPermissionPrompt() {
   if (!visible) {
     return;
   }
+  ReleasePointer();
 
   const MediaPermissionRequest &request = *active_media_permission_;
   const std::string devices =
@@ -4002,6 +4003,45 @@ void BrowserWindow::OnClientAudioStateChanged(BrowserClient* client,
   ScheduleSidebarRefresh();
 }
 
+void BrowserWindow::OnClientPointerLockChanged(BrowserClient* client,
+                                               CefRefPtr<CefBrowser> browser,
+                                               bool locked) {
+  if (!locked) {
+    if (mode_before_pointer_lock_) {
+      if (website_mode_ == vim::Mode::kInsert) {
+        website_mode_ = *mode_before_pointer_lock_;
+      }
+      mode_before_pointer_lock_.reset();
+      ResetWebsitePendingKeys();
+      UpdateModeIndicator();
+    }
+    return;
+  }
+
+  const Tab* tab = ActiveTab();
+  if (!tab || tab->client.get() != client || mode_ != Mode::kNormal ||
+      active_media_permission_ || native_context_menu_) {
+    // The keys are going somewhere else.
+    browser->GetHost()->SetFocus(false);
+    return;
+  }
+  if (focus_area_ != FocusArea::kWebView) {
+    SetFocusArea(FocusArea::kWebView);
+  }
+  mode_before_pointer_lock_ = website_mode_;
+  website_mode_ = vim::Mode::kInsert;
+  ResetWebsitePendingKeys();
+  suppress_next_website_char_.reset();
+  UpdateModeIndicator();
+}
+
+void BrowserWindow::ReleasePointer() {
+  if (CefRefPtr<CefBrowser> browser = ActiveBrowser();
+      browser && mode_before_pointer_lock_) {
+    browser->GetHost()->SetFocus(false);
+  }
+}
+
 void BrowserWindow::SetFocusArea(FocusArea area) {
   ResetWebsitePendingKeys();
   sidebar_pending_keys_.clear();
@@ -4029,6 +4069,9 @@ void BrowserWindow::SetFocusArea(FocusArea area) {
     area = FocusArea::kWebView;
   }
   focus_area_ = area;
+  if (focus_area_ != FocusArea::kWebView) {
+    ReleasePointer();
+  }
   if (focus_area_ == FocusArea::kWebView) {
     if (Tab *tab = ActiveTab(); tab && tab->view) {
       FocusPage(*tab);

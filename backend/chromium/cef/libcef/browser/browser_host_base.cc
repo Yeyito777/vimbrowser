@@ -37,6 +37,7 @@
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host.h"
+#include "content/public/browser/render_widget_host_view.h"
 #include "ui/base/resource/resource_scale_factor.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/shell_dialogs/select_file_policy.h"
@@ -609,6 +610,10 @@ void CefBrowserHostBase::SetFocus(bool focus) {
     OnSetFocus(FOCUS_SOURCE_SYSTEM);
   } else if (platform_delegate_) {
     platform_delegate_->SetFocus(false);
+    auto* contents = web_contents();
+    if (auto* view = contents ? contents->GetRenderWidgetHostView() : nullptr) {
+      view->UnlockPointer();
+    }
   }
 }
 

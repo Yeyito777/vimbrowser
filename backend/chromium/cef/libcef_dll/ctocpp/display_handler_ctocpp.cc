@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fbc372da20fe5f9c3edb77837ce54b4a0c3a5a4a$
+// $hash=c1789dcd734f147c297d8adf48d1befb2513d82c$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -150,6 +150,28 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnAudioStateChanged(CefRe
   _struct->on_audio_state_changed(_struct,
       CefBrowserCppToC_Wrap(browser),
       audible);
+}
+
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnPointerLockChanged(CefRefPtr<CefBrowser> browser, bool locked) {
+  shutdown_checker::AssertNotShutdown();
+
+  auto* _struct = GetStruct();
+  if (!_struct->on_pointer_lock_changed) {
+    return;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser.get());
+  if (!browser.get()) {
+    return;
+  }
+
+  // Execute
+  _struct->on_pointer_lock_changed(_struct,
+      CefBrowserCppToC_Wrap(browser),
+      locked);
 }
 
 // CONSTRUCTOR - Do not edit by hand.

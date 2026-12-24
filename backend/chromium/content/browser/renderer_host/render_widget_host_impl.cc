@@ -1707,8 +1707,13 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
 
   bool is_shortcut = false;
 
+  // Escape gives a locked pointer back, even if the page also locked that key.
+  const bool unlocks_pointer = delegate_ &&
+                               key_event.windows_key_code == ui::VKEY_ESCAPE &&
+                               delegate_->GetPointerLockWidget();
+
   // Only pre-handle the key event if it's not handled by the input method.
-  if (delegate_ && !key_event.skip_if_unhandled) {
+  if (delegate_ && (!key_event.skip_if_unhandled || unlocks_pointer)) {
     // We need to set |suppress_events_until_keydown_| to true if
     // PreHandleKeyboardEvent() handles the event, but |this| may already be
     // destroyed at that time. So set |suppress_events_until_keydown_| true

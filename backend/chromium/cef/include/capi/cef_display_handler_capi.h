@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=3c56f47930ac312e7d08fae66de338d209c283f3$
+// $hash=2381d350e348dce19ab18847e3e4c6fa3d438907$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
@@ -93,6 +93,13 @@ typedef struct _cef_display_handler_t {
   /// reflects the combined output of all frames and embedded pages.
   ///
   void (CEF_CALLBACK *on_audio_state_changed)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int audible);
+
+  ///
+  /// Called on the UI thread when the page takes the mouse pointer or gives it
+  /// back. cef_browser_host_t::SetFocus(false (0)) takes the pointer from the
+  /// page.
+  ///
+  void (CEF_CALLBACK *on_pointer_lock_changed)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int locked);
 } cef_display_handler_t;
 
 

@@ -288,6 +288,7 @@ bool BrowserWindow::RunNativeContextMenu(
   AssignMenuKeys(&menu.items);
   menu.selected_index = FirstSelectableIndex(menu.items);
   native_context_menu_ = std::move(menu);
+  ReleasePointer();
 
   EnsureContextMenuViews();
   RebuildNativeContextMenuRows();

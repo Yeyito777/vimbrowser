@@ -1001,6 +1001,11 @@ void BrowserClient::OnAudioStateChanged(CefRefPtr<CefBrowser>, bool audible) {
   if (owner_) owner_->OnClientAudioStateChanged(this, audible);
 }
 
+void BrowserClient::OnPointerLockChanged(CefRefPtr<CefBrowser> browser,
+                                         bool locked) {
+  if (owner_) owner_->OnClientPointerLockChanged(this, browser, locked);
+}
+
 void BrowserClient::OnTitleChange(CefRefPtr<CefBrowser> browser,
                                   const CefString& title) {
   if (owner_) {

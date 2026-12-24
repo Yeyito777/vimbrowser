@@ -274,6 +274,10 @@ class CefBrowserHostBase final : public CefBrowserHost,
       const input::NativeWebKeyboardEvent& event) override;
   bool HandleKeyboardEvent(content::WebContents* source,
                            const input::NativeWebKeyboardEvent& event) override;
+  void RequestPointerLock(content::WebContents* web_contents,
+                          bool user_gesture,
+                          bool last_unlocked_by_target) override;
+  void LostPointerLock() override;
   content::JavaScriptDialogManager* GetJavaScriptDialogManager(
       content::WebContents* source) override;
   void ShowRepostFormWarningDialog(content::WebContents* source) override;
@@ -547,6 +551,9 @@ class CefBrowserHostBase final : public CefBrowserHost,
   bool focus_on_editable_field_ = false;
 
   bool is_fullscreen_ = false;
+
+  // When the user last took the mouse pointer back with Escape.
+  base::TimeTicks pointer_lock_escape_time_;
 
   // Observers that want to be notified of changes to this object.
   base::ObserverList<Observer> observers_;
