@@ -17,9 +17,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/immediate_crash.h"
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_samples.h"
-#include "base/metrics/statistics_recorder.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
@@ -116,7 +113,6 @@ Response BrowserHandler::Disable() {
   }
   contexts_with_overridden_downloads_.clear();
   SetDownloadEventsEnabled(false);
-  histograms_snapshots_.clear();
 
   return Response::Success();
 }
@@ -629,16 +625,8 @@ Response BrowserHandler::GetHistograms(
     const std::optional<std::string> in_query,
     const std::optional<bool> in_delta,
     std::unique_ptr<Array<Browser::Histogram>>* const out_histograms) {
-  DCHECK(out_histograms);
-  bool get_deltas = in_delta.value_or(false);
+  // vimbrowser: this browser records no histograms.
   *out_histograms = std::make_unique<Array<Browser::Histogram>>();
-  for (base::HistogramBase* const h :
-       base::StatisticsRecorder::Sort(base::StatisticsRecorder::WithName(
-           base::StatisticsRecorder::GetHistograms(), in_query.value_or("")))) {
-    DCHECK(h);
-    (*out_histograms)->emplace_back(GetHistogramData(*h, get_deltas));
-  }
-
   return Response::Success();
 }
 
@@ -646,16 +634,7 @@ Response BrowserHandler::GetHistogram(
     const std::string& in_name,
     const std::optional<bool> in_delta,
     std::unique_ptr<Browser::Histogram>* const out_histogram) {
-  // Get histogram by name.
-  base::HistogramBase* const in_histogram =
-      base::StatisticsRecorder::FindHistogram(in_name);
-  if (!in_histogram)
-    return Response::InvalidParams("Cannot find histogram: " + in_name);
-
-  DCHECK(out_histogram);
-  *out_histogram = GetHistogramData(*in_histogram, in_delta.value_or(false));
-
-  return Response::Success();
+  return Response::InvalidParams("Cannot find histogram: " + in_name);
 }
 
 Response BrowserHandler::GetBrowserCommandLine(
@@ -785,53 +764,6 @@ void BrowserHandler::SetDownloadEventsEnabled(bool enabled) {
     pending_downloads_.clear();
   }
   download_events_enabled_ = enabled;
-}
-
-std::unique_ptr<Browser::Histogram> BrowserHandler::GetHistogramData(
-    const base::HistogramBase& histogram,
-    bool get_delta) {
-  std::unique_ptr<base::HistogramSamples> data = histogram.SnapshotSamples();
-  std::unique_ptr<base::HistogramSamples> previous_data;
-  if (get_delta) {
-    auto it = histograms_snapshots_.find(histogram.histogram_name());
-    if (it != histograms_snapshots_.end()) {
-      previous_data = std::move(it->second);
-      data->Subtract(*previous_data);
-    }
-  }
-
-  auto out_buckets = std::make_unique<Array<Browser::Bucket>>();
-  for (const std::unique_ptr<base::SampleCountIterator> it = data->Iterator();
-       !it->Done(); it->Next()) {
-    base::HistogramBase::Count32 count;
-    base::HistogramBase::Sample32 low;
-    int64_t high;
-    it->Get(&low, &high, &count);
-    out_buckets->emplace_back(Browser::Bucket::Create()
-                                  .SetLow(low)
-                                  .SetHigh(high)
-                                  .SetCount(count)
-                                  .Build());
-  }
-
-  auto result = Browser::Histogram::Create()
-                    .SetName(std::string(histogram.histogram_name()))
-                    .SetSum(data->sum())
-                    .SetCount(data->TotalCount())
-                    .SetBuckets(std::move(out_buckets))
-                    .Build();
-
-  // Keep track of the data we returned for future delta requests.
-  if (get_delta) {
-    if (previous_data) {
-      // If we had subtracted previous data, re-add it to get the full snapshot.
-      data->Add(*previous_data);
-    }
-    base::InsertOrAssign(histograms_snapshots_, histogram.histogram_name(),
-                         std::move(data));
-  }
-
-  return result;
 }
 
 }  // namespace protocol

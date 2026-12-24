@@ -117,7 +117,6 @@ const char* kAllowedWebUIHosts[] = {
     chrome::kChromeUIChromeURLsHost,
     chrome::kChromeUICreditsHost,
     content::kChromeUIGpuHost,
-    content::kChromeUIHistogramHost,
     content::kChromeUIIndexedDBInternalsHost,
     chrome::kChromeUILicenseHost,
     content::kChromeUIMediaInternalsHost,

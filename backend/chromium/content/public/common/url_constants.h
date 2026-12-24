@@ -33,7 +33,6 @@ inline constexpr char kChromeUIBrowserCrashHost[] =
     "inducebrowsercrashforrealz";
 inline constexpr char kChromeUIDinoHost[] = "dino";
 inline constexpr char kChromeUIGpuHost[] = "gpu";
-inline constexpr char kChromeUIHistogramHost[] = "histograms";
 inline constexpr char kChromeUIIndexedDBInternalsHost[] = "indexeddb-internals";
 inline constexpr char kChromeUIMediaInternalsHost[] = "media-internals";
 inline constexpr char kChromeUIMemoryExhaustHost[] = "memory-exhaust";

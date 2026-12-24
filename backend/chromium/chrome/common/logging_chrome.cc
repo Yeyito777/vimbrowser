@@ -21,7 +21,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/statistics_recorder.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -210,9 +209,6 @@ void InitChromeLogging(const base::CommandLine& command_line,
       DLOG(WARNING) << "Bad log level: " << log_level;
     }
   }
-
-
-  base::StatisticsRecorder::InitLogOnShutdown();
 
   chrome_logging_initialized_ = true;
 }
