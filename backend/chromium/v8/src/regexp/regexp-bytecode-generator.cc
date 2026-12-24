@@ -313,9 +313,7 @@ void RegExpBytecodeGenerator::PushCurrentPosition() {
 }
 
 void RegExpBytecodeGenerator::Backtrack() {
-  int error_code =
-      can_fallback() ? RegExp::RE_FALLBACK_TO_EXPERIMENTAL : RegExp::RE_FAILURE;
-  Emit<RegExpBytecode::kBacktrack>(error_code);
+  Emit<RegExpBytecode::kBacktrack>(RegExp::RE_FAILURE);
 }
 
 void RegExpBytecodeGenerator::GoTo(Label* label) {

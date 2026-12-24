@@ -1279,9 +1279,7 @@ int IrregexpInterpreter::Match(Isolate* isolate,
     } else if (current_result == FAILURE) {
       break;
     } else {
-      DCHECK(current_result == EXCEPTION ||
-             current_result == FALLBACK_TO_EXPERIMENTAL ||
-             current_result == RETRY);
+      DCHECK(current_result == EXCEPTION || current_result == RETRY);
       return current_result;
     }
 

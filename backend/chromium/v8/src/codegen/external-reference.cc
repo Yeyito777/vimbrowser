@@ -37,7 +37,6 @@
 #include "src/objects/objects-inl.h"
 #include "src/objects/ordered-hash-table.h"
 #include "src/objects/simd.h"
-#include "src/regexp/experimental/experimental.h"
 #include "src/regexp/regexp-interpreter.h"
 #include "src/regexp/regexp-macro-assembler-arch.h"
 #include "src/regexp/regexp-result-vector.h"
@@ -1028,11 +1027,6 @@ ExternalReference ExternalReference::supports_cetss_address() {
       reinterpret_cast<Address>(&CpuFeatures::supports_cetss_));
 }
 
-ExternalReference
-ExternalReference::address_of_enable_experimental_regexp_engine() {
-  return ExternalReference(&v8_flags.enable_experimental_regexp_engine);
-}
-
 namespace {
 
 static uintptr_t BaselinePCForNextExecutedBytecode(Address raw_code_obj,
@@ -1130,8 +1124,6 @@ FUNCTION_REFERENCE(re_grow_stack, NativeRegExpMacroAssembler::GrowStack)
 FUNCTION_REFERENCE(re_match_for_call_from_js,
                    IrregexpInterpreter::MatchForCallFromJs)
 
-FUNCTION_REFERENCE(re_experimental_match_for_call_from_js,
-                   ExperimentalRegExp::MatchForCallFromJs)
 
 FUNCTION_REFERENCE(re_atom_exec_raw, RegExp::AtomExecRaw)
 

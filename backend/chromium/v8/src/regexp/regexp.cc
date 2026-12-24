@@ -10,7 +10,6 @@
 #include "src/execution/interrupts-scope.h"
 #include "src/heap/heap-inl.h"
 #include "src/objects/js-regexp-inl.h"
-#include "src/regexp/experimental/experimental.h"
 #include "src/regexp/regexp-ast-printer.h"
 #include "src/regexp/regexp-bytecode-generator.h"
 #include "src/regexp/regexp-bytecodes.h"
@@ -246,30 +245,7 @@ MaybeDirectHandle<Object> RegExp::Compile(Isolate* isolate,
   }
 
   bool has_been_compiled = false;
-  bool is_linear_executable = false;
-
-  if (v8_flags.enable_experimental_regexp_engine ||
-      v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks) {
-    is_linear_executable = ExperimentalRegExp::CanBeHandled(
-        parse_result.tree, pattern, flags, parse_result.capture_count);
-  }
-  if (v8_flags.default_to_experimental_regexp_engine && is_linear_executable) {
-    DCHECK(v8_flags.enable_experimental_regexp_engine);
-    ExperimentalRegExp::Initialize(isolate, re, pattern, flags,
-                                   parse_result.capture_count);
-    has_been_compiled = true;
-  } else if (flags & JSRegExp::kLinear) {
-    DCHECK(v8_flags.enable_experimental_regexp_engine);
-    if (!is_linear_executable) {
-      // TODO(mbid): The error could provide a reason for why the regexp can't
-      // be executed in linear time (e.g. due to back references).
-      return RegExp::ThrowRegExpException(isolate, flags, pattern,
-                                          RegExpError::kNotLinear);
-    }
-    ExperimentalRegExp::Initialize(isolate, re, pattern, flags,
-                                   parse_result.capture_count);
-    has_been_compiled = true;
-  } else if (parse_result.simple && !IsIgnoreCase(flags) && !IsSticky(flags) &&
+  if (parse_result.simple && !IsIgnoreCase(flags) && !IsSticky(flags) &&
              !HasFewDifferentCharacters(pattern)) {
     // Parse-tree is a single atom that is equal to the pattern.
     RegExpImpl::AtomCompile(isolate, re, pattern, flags, pattern);
@@ -293,8 +269,7 @@ MaybeDirectHandle<Object> RegExp::Compile(Isolate* isolate,
     const bool can_be_zero_length = parse_result.tree->min_match() == 0;
     using Bits = IrRegExpData::Bits;
     const uint32_t bit_field =
-        Bits::CanBeZeroLengthBit::encode(can_be_zero_length) |
-        Bits::IsLinearExecutableBit::encode(is_linear_executable);
+        Bits::CanBeZeroLengthBit::encode(can_be_zero_length);
     RegExpImpl::IrregexpInitialize(isolate, re, pattern, flags,
                                    parse_result.capture_count, backtrack_limit,
                                    bit_field);
@@ -324,28 +299,8 @@ bool RegExp::EnsureFullyCompiled(Isolate* isolate,
         return false;
       }
       return true;
-    case RegExpData::Type::EXPERIMENTAL:
-      if (!ExperimentalRegExp::IsCompiled(TrustedCast<IrRegExpData>(re_data),
-                                          isolate) &&
-          !ExperimentalRegExp::Compile(isolate,
-                                       TrustedCast<IrRegExpData>(re_data))) {
-        DCHECK(isolate->has_exception());
-        return false;
-      }
-      return true;
   }
   UNREACHABLE();
-}
-
-// static
-std::optional<int> RegExp::ExperimentalOneshotExec(
-    Isolate* isolate, DirectHandle<JSRegExp> regexp,
-    DirectHandle<String> subject, int index, int32_t* result_offsets_vector,
-    uint32_t result_offsets_vector_length) {
-  DirectHandle<RegExpData> data(regexp->data(isolate), isolate);
-  return ExperimentalRegExp::OneshotExec(isolate, SbxCast<IrRegExpData>(data),
-                                         subject, index, result_offsets_vector,
-                                         result_offsets_vector_length);
 }
 
 // static
@@ -361,10 +316,6 @@ std::optional<int> RegExp::Exec(Isolate* isolate, DirectHandle<JSRegExp> regexp,
                                   result_offsets_vector_length);
     case RegExpData::Type::IRREGEXP:
       return RegExpImpl::IrregexpExec(isolate, TrustedCast<IrRegExpData>(data),
-                                      subject, index, result_offsets_vector,
-                                      result_offsets_vector_length);
-    case RegExpData::Type::EXPERIMENTAL:
-      return ExperimentalRegExp::Exec(isolate, TrustedCast<IrRegExpData>(data),
                                       subject, index, result_offsets_vector,
                                       result_offsets_vector_length);
   }
@@ -812,26 +763,6 @@ std::unique_ptr<RegExpMacroAssembler> CreateNativeMacroAssembler(
   return macro_assembler;
 }
 
-void SetBacktrackAndExperimentalFallback(RegExpMacroAssembler* macro_assembler,
-                                         DirectHandle<IrRegExpData> re_data) {
-  uint32_t backtrack_limit = re_data->backtrack_limit();
-  if (v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks &&
-      re_data->is_linear_executable()) {
-    if (backtrack_limit == JSRegExp::kNoBacktrackLimit) {
-      backtrack_limit = v8_flags.regexp_backtracks_before_fallback;
-    } else {
-      backtrack_limit = std::min(
-          backtrack_limit, v8_flags.regexp_backtracks_before_fallback.value());
-    }
-    re_data->set_backtrack_limit(backtrack_limit);
-    macro_assembler->set_backtrack_limit(backtrack_limit);
-    macro_assembler->set_can_fallback(true);
-  } else {
-    macro_assembler->set_backtrack_limit(backtrack_limit);
-    macro_assembler->set_can_fallback(false);
-  }
-}
-
 }  // namespace
 
 bool RegExpImpl::CompileIrregexpFromBytecode(
@@ -874,7 +805,7 @@ bool RegExpImpl::CompileIrregexpFromBytecode(
     }
     macro_assembler->set_global_mode(mode);
   }
-  SetBacktrackAndExperimentalFallback(macro_assembler.get(), re_data);
+  macro_assembler->set_backtrack_limit(re_data->backtrack_limit());
 
   RegExpCodeGenerator code_gen{isolate, macro_assembler.get(), bytecode};
   DirectHandle<String> pattern(re_data->source(), isolate);
@@ -995,7 +926,6 @@ int RegExpImpl::IrregexpExecRaw(Isolate* isolate,
 
       static_assert(IrregexpInterpreter::FAILURE == 0);
       static_assert(IrregexpInterpreter::SUCCESS == 1);
-      static_assert(IrregexpInterpreter::FALLBACK_TO_EXPERIMENTAL < 0);
       static_assert(IrregexpInterpreter::EXCEPTION < 0);
       static_assert(IrregexpInterpreter::RETRY < 0);
       if (result >= IrregexpInterpreter::FAILURE) {
@@ -1009,8 +939,7 @@ int RegExpImpl::IrregexpExecRaw(Isolate* isolate,
         is_one_byte = String::IsOneByteRepresentationUnderneath(*subject);
         EnsureCompiledIrregexp(isolate, regexp_data, subject, is_one_byte);
       } else {
-        DCHECK(result == IrregexpInterpreter::EXCEPTION ||
-               result == IrregexpInterpreter::FALLBACK_TO_EXPERIMENTAL);
+        DCHECK_EQ(result, IrregexpInterpreter::EXCEPTION);
         return result;
       }
     } while (true);
@@ -1080,10 +1009,6 @@ std::optional<int> RegExpImpl::IrregexpExec(
   if (res >= RegExp::RE_SUCCESS) {
     DCHECK_LE(res * output_register_count, result_offsets_vector_length);
     return res;
-  } else if (res == RegExp::RE_FALLBACK_TO_EXPERIMENTAL) {
-    return ExperimentalRegExp::OneshotExec(
-        isolate, regexp_data, subject, previous_index, result_offsets_vector,
-        result_offsets_vector_length);
   } else if (res == RegExp::RE_EXCEPTION) {
     DCHECK(isolate->has_exception());
     return {};
@@ -1264,7 +1189,7 @@ bool RegExpImpl::Compile(Isolate* isolate, Zone* zone, RegExpCompileData* data,
   }
 
   macro_assembler->set_slow_safe(TooMuchRegExpCode(isolate, pattern));
-  SetBacktrackAndExperimentalFallback(macro_assembler.get(), re_data);
+  macro_assembler->set_backtrack_limit(re_data->backtrack_limit());
 
   // Inserted here, instead of in Assembler, because it depends on information
   // in the AST that isn't replicated in the Node structure.
@@ -1359,21 +1284,6 @@ RegExpGlobalExecRunner::RegExpGlobalExecRunner(
       }
       break;
     }
-    case RegExpData::Type::EXPERIMENTAL: {
-      if (!ExperimentalRegExp::IsCompiled(
-              TrustedCast<IrRegExpData>(regexp_data_), isolate_) &&
-          !ExperimentalRegExp::Compile(
-              isolate_, TrustedCast<IrRegExpData>(regexp_data_))) {
-        DCHECK(isolate->has_exception());
-        num_matches_ = -1;  // Signal exception.
-        return;
-      }
-      registers_per_match_ = JSRegExp::RegistersForCaptureCount(
-          TrustedCast<IrRegExpData>(regexp_data_)->capture_count());
-      register_array_size_ = std::max(
-          {registers_per_match_, Isolate::kJSRegexpStaticOffsetsVectorSize});
-      break;
-    }
   }
 
   // Cache the result vector location.
@@ -1424,16 +1334,6 @@ int32_t* RegExpGlobalExecRunner::FetchNext() {
             isolate_, TrustedCast<AtomRegExpData>(regexp_data_), subject_,
             last_end_index, register_array_, register_array_size_);
         break;
-      case RegExpData::Type::EXPERIMENTAL: {
-        DCHECK(ExperimentalRegExp::IsCompiled(
-            TrustedCast<IrRegExpData>(regexp_data_), isolate_));
-        DisallowGarbageCollection no_gc;
-        num_matches_ = ExperimentalRegExp::ExecRaw(
-            isolate_, RegExp::kFromRuntime,
-            *TrustedCast<IrRegExpData>(regexp_data_), *subject_,
-            register_array_, register_array_size_, last_end_index);
-        break;
-      }
       case RegExpData::Type::IRREGEXP: {
         int last_start_index = last_match[0];
         if (last_start_index == last_end_index) {
@@ -1449,13 +1349,6 @@ int32_t* RegExpGlobalExecRunner::FetchNext() {
             last_end_index, register_array_, register_array_size_);
         break;
       }
-    }
-
-    // Fall back to experimental engine if needed and possible.
-    if (num_matches_ == RegExp::kInternalRegExpFallbackToExperimental) {
-      num_matches_ = ExperimentalRegExp::OneshotExecRaw(
-          isolate_, TrustedCast<IrRegExpData>(regexp_data_), subject_,
-          register_array_, register_array_size_, last_end_index);
     }
 
     if (num_matches_ <= 0) {

@@ -3294,32 +3294,6 @@ DEFINE_BOOL_READONLY(trace_regexp_tier_up, false,
                      "v8_enable_regexp_diagnostics = true)")
 #endif
 
-DEFINE_EXPERIMENTAL_FEATURE(
-    enable_experimental_regexp_engine,
-    "recognize regexps with 'l' flag, run them on experimental engine")
-DEFINE_BOOL(default_to_experimental_regexp_engine, false,
-            "run regexps with the experimental engine where possible")
-DEFINE_IMPLICATION(default_to_experimental_regexp_engine,
-                   enable_experimental_regexp_engine)
-DEFINE_BOOL(experimental_regexp_engine_capture_group_opt, false,
-            "enable time optimizations for the experimental regexp engine")
-DEFINE_IMPLICATION(experimental_regexp_engine_capture_group_opt,
-                   enable_experimental_regexp_engine)
-DEFINE_UINT64(experimental_regexp_engine_capture_group_opt_max_memory_usage,
-              1024,
-              "maximum memory usage in MB allowed for experimental engine")
-DEFINE_BOOL(trace_experimental_regexp_engine, false,
-            "trace execution of experimental regexp engine")
-
-DEFINE_EXPERIMENTAL_FEATURE(
-    enable_experimental_regexp_engine_on_excessive_backtracks,
-    "fall back to a breadth-first regexp engine on excessive "
-    "backtracking")
-DEFINE_UINT(regexp_backtracks_before_fallback, 50000,
-            "number of backtracks during regexp execution before fall back "
-            "to experimental engine if "
-            "enable_experimental_regexp_engine_on_excessive_backtracks is set")
-
 #if V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_RISCV32 || \
     V8_TARGET_ARCH_RISCV64
 DEFINE_BOOL(regexp_simd, true, "enable SIMD for regexp jit code")

@@ -2034,10 +2034,8 @@ MaybeDirectHandle<JSRegExp> ValueDeserializer::ReadJSRegExp() {
 
   // Ensure the deserialized flags are valid.
   uint32_t bad_flags_mask = static_cast<uint32_t>(-1) << JSRegExp::kFlagCount;
-  // kLinear is accepted only with the appropriate flag.
-  if (!v8_flags.enable_experimental_regexp_engine) {
-    bad_flags_mask |= JSRegExp::kLinear;
-  }
+  // Not a flag here, see REGEXP_FLAG_LIST.
+  bad_flags_mask |= JSRegExp::kLinear;
   if ((raw_flags & bad_flags_mask) ||
       !RegExp::VerifyFlags(static_cast<RegExpFlags>(raw_flags)) ||
       !JSRegExp::New(isolate_, pattern, static_cast<JSRegExp::Flags>(raw_flags))

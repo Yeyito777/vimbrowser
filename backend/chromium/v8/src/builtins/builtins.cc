@@ -788,11 +788,6 @@ Builtins::JSBuiltinStateFlags Builtins::GetJSBuiltinState(Builtin builtin) {
           wasm::WasmEnabledFeatures::FromFlags().has_type_reflection());
 #endif  // V8_ENABLE_WEBASSEMBLY
 
-    // --enable-experimental-regexp-engine
-    case Builtin::kRegExpPrototypeLinearGetter:
-      RETURN_FLAG_DEPENDENT_BUILTIN_STATE(
-          v8_flags.enable_experimental_regexp_engine);
-
     // --js-source-phase-imports
     case Builtin::kIllegalInvocationThrower:
     case Builtin::kAbstractModuleSourceToStringTag:

@@ -118,7 +118,6 @@ class RegExpMacroAssemblerTracer: public RegExpMacroAssembler {
   void set_global_mode(GlobalMode mode) override;
   void set_slow_safe(bool ssc) override;
   void set_backtrack_limit(uint32_t backtrack_limit) override;
-  void set_can_fallback(bool val) override;
 
  private:
   std::unique_ptr<RegExpMacroAssembler> assembler_;

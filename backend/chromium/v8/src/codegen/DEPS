@@ -4,10 +4,9 @@
 
 specific_include_rules = {
   "external-reference.cc": [
-    # Required to call into IrregexpInterpreter and RegexpExperimental from
+    # Required to call into IrregexpInterpreter from
     # builtin.
     "+src/regexp/regexp-interpreter.h",
-    "+src/regexp/experimental/experimental.h",
     "+src/regexp/regexp-macro-assembler-arch.h",
   ],
   "turboshaft-builtins-assembler-inl.h": [

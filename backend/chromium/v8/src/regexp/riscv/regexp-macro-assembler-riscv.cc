@@ -128,7 +128,6 @@ void RegExpMacroAssemblerRISCV::AbortedCodeGeneration() {
   check_preempt_label_.Unuse();
   stack_overflow_label_.Unuse();
   internal_failure_label_.Unuse();
-  fallback_label_.Unuse();
 }
 
 void RegExpMacroAssemblerRISCV::AdvanceCurrentPosition(int by) {
@@ -158,12 +157,8 @@ void RegExpMacroAssemblerRISCV::Backtrack() {
     __ BranchShort(&next, ne, a0, Operand(backtrack_limit()));
 
     // Backtrack limit exceeded.
-    if (can_fallback()) {
-      __ jmp(&fallback_label_);
-    } else {
-      // Can't fallback, so we treat it as a failed match.
-      Fail();
-    }
+    // Treat it as a failed match.
+    Fail();
 
     __ bind(&next);
   }
@@ -1107,12 +1102,6 @@ DirectHandle<HeapObject> RegExpMacroAssemblerRISCV::GetCode(
     __ bind(&exit_with_exception);
     // Exit with Result EXCEPTION(-1) to signal thrown exception.
     __ li(a0, Operand(EXCEPTION));
-    __ jmp(&return_a0);
-  }
-
-  if (fallback_label_.is_linked()) {
-    __ bind(&fallback_label_);
-    __ li(a0, Operand(FALLBACK_TO_EXPERIMENTAL));
     __ jmp(&return_a0);
   }
 

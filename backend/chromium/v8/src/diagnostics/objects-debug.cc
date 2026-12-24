@@ -2332,7 +2332,6 @@ void JSRegExp::JSRegExpVerify(Isolate* isolate) {
     case RegExpData::Type::ATOM:
       CHECK(Is<AtomRegExpData>(data));
       return;
-    case RegExpData::Type::EXPERIMENTAL:
     case RegExpData::Type::IRREGEXP:
       CHECK(Is<IrRegExpData>(data));
       return;
@@ -2379,26 +2378,6 @@ void IrRegExpData::IrRegExpDataVerify(Isolate* isolate) {
   CHECK(IsSmi(TaggedField<Object>::load(*this, kBacktrackLimitOffset)));
 
   switch (type_tag()) {
-    case RegExpData::Type::EXPERIMENTAL: {
-      if (has_latin1_code()) {
-        CHECK_EQ(latin1_code(isolate)->builtin_id(),
-                 Builtin::kRegExpExperimentalTrampoline);
-        CHECK_EQ(latin1_code(isolate), uc16_code(isolate));
-        CHECK(Is<TrustedByteArray>(latin1_bytecode()));
-        CHECK_EQ(latin1_bytecode(), uc16_bytecode());
-      } else {
-        CHECK(!has_uc16_code());
-        CHECK(!has_latin1_bytecode());
-        CHECK(!has_uc16_bytecode());
-      }
-
-      CHECK_EQ(max_register_count(), JSRegExp::kUninitializedValue);
-      CHECK_EQ(ticks_until_tier_up(), JSRegExp::kUninitializedValue);
-      CHECK_EQ(backtrack_limit(), JSRegExp::kUninitializedValue);
-      CHECK_EQ(bit_field(), 0);
-
-      break;
-    }
     case RegExpData::Type::IRREGEXP: {
       bool can_be_interpreted = RegExp::CanGenerateBytecode();
       CHECK_IMPLIES(has_latin1_bytecode(), can_be_interpreted);
