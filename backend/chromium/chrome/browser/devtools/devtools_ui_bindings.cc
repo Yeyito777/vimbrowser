@@ -10,9 +10,7 @@
 #include <memory>
 #include <string_view>
 #include <utility>
-#include <variant>
 
-#include "aida_client.h"
 #include "base/base64.h"
 #include "base/command_line.h"
 #include "base/feature_list.h"
@@ -41,9 +39,7 @@
 #include "build/build_config.h"
 #include "chrome/browser/about_flags.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/devtools/aida_service_handler.h"
 #include "chrome/browser/devtools/devtools_file_watcher.h"
-#include "chrome/browser/devtools/devtools_http_service_registry.h"
 #include "chrome/browser/devtools/devtools_select_file_dialog.h"
 #include "chrome/browser/devtools/features.h"
 #include "chrome/browser/devtools/url_constants.h"
@@ -701,23 +697,6 @@ std::string DevToolsUIBindings::GetTypeForMetrics() {
   return "DevTools";
 }
 
-namespace {
-bool IsAnyAidaPoweredFeatureEnabled() {
-  return base::FeatureList::IsEnabled(::features::kDevToolsConsoleInsights) ||
-         base::FeatureList::IsEnabled(::features::kDevToolsFreestyler) ||
-         base::FeatureList::IsEnabled(
-             ::features::kDevToolsAiAssistanceFileAgent) ||
-         base::FeatureList::IsEnabled(
-             ::features::kDevToolsAiAssistanceNetworkAgent) ||
-         base::FeatureList::IsEnabled(
-             ::features::kDevToolsAiAssistancePerformanceAgent) ||
-         base::FeatureList::IsEnabled(
-             ::features::kDevToolsAiCodeCompletion) ||
-         base::FeatureList::IsEnabled(::features::kDevToolsAiCodeGeneration) ||
-         base::FeatureList::IsEnabled(::features::kDevToolsAiCodeCompletionStyles);
-}
-}  // namespace
-
 DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
     : profile_(Profile::FromBrowserContext(web_contents->GetBrowserContext())),
       web_contents_(web_contents),
@@ -726,8 +705,7 @@ DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
       file_helper_(profile_, this, &file_storage_),
       devices_updates_enabled_(false),
       frontend_loaded_(false),
-      settings_(profile_),
-      http_service_registry_(std::make_unique<DevToolsHttpServiceRegistry>()) {
+      settings_(profile_) {
   DevToolsUIBindings::GetDevToolsUIBindings().push_back(this);
   frontend_contents_observer_ =
       std::make_unique<FrontendWebContentsObserver>(this);
@@ -739,7 +717,6 @@ DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
       DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(this);
   ThemeServiceFactory::GetForProfile(profile_->GetOriginalProfile())
       ->AddObserver(this);
-  can_access_aida_ = IsAnyAidaPoweredFeatureEnabled();
 }
 
 DevToolsUIBindings::~DevToolsUIBindings() {
@@ -878,200 +855,14 @@ void DevToolsUIBindings::SetIsDocked(DispatchCallback callback,
   std::move(callback).Run(nullptr);
 }
 
-void DevToolsUIBindings::HandleAidaRequestError(
-    DispatchCallback callback,
-    std::variant<network::ResourceRequest, std::string>
-        resource_request_or_error) {
-  base::DictValue response_dict;
-  response_dict.Set("response",
-                    std::get<std::string>(resource_request_or_error));
-  auto response_value = base::Value(std::move(response_dict));
-  std::move(callback).Run(&response_value);
-}
-
-void DevToolsUIBindings::OnAidaConversationRequest(
-    DispatchCallback callback,
-    int stream_id,
-    const std::string& request,
-    base::TimeDelta delay,
-    std::variant<network::ResourceRequest, std::string>
-        resource_request_or_error) {
-  if (std::holds_alternative<std::string>(resource_request_or_error)) {
-    HandleAidaRequestError(std::move(callback),
-                           std::move(resource_request_or_error));
-    return;
-  }
-  DevToolsUIBindings::NetworkResourceLoader::URLLoaderFactoryHolder
-      url_loader_factory;
-  url_loader_factory = profile_->GetDefaultStoragePartition()
-                           ->GetURLLoaderFactoryForBrowserProcess();
-  auto resource_request =
-      std::get<network::ResourceRequest>(resource_request_or_error);
-  resource_request.url = GURL(AidaClient::kDoConversationUrl);
-  // Set a maximum timeout value, individual features may send a shorter timeout
-  // in the DevTools repo.
-  base::TimeDelta timeout = base::Seconds(120);
-  auto response_handler_callback =
-      base::BindOnce(&DevToolsUIBindings::OnAidaConversationResponse,
-                     base::Unretained(this), std::move(callback), stream_id,
-                     request, delay, resource_request, base::TimeTicks::Now());
-  NetworkResourceLoader::Create(
-      stream_id, this, resource_request,
-      AidaServiceHandler::TrafficAnnotation(), std::move(url_loader_factory),
-      std::move(response_handler_callback), delay, std::move(request), timeout);
-}
-
-void DevToolsUIBindings::OnAidaRequest(
-    const GURL& url,
-    const std::string& response_histogram_name,
-    DispatchCallback callback,
-    const std::string& request,
-    std::variant<network::ResourceRequest, std::string>
-        resource_request_or_error) {
-  if (std::holds_alternative<std::string>(resource_request_or_error)) {
-    HandleAidaRequestError(std::move(callback),
-                           std::move(resource_request_or_error));
-    return;
-  }
-  auto url_loader_factory = profile_->GetDefaultStoragePartition()
-                                ->GetURLLoaderFactoryForBrowserProcess();
-  auto resource_request = std::make_unique<network::ResourceRequest>(
-      std::get<network::ResourceRequest>(resource_request_or_error));
-  resource_request->url = url;
-  auto simple_url_loader = network::SimpleURLLoader::Create(
-      std::move(resource_request), AidaServiceHandler::TrafficAnnotation());
-  simple_url_loader->AttachStringForUpload(request);
-
-  network::SimpleURLLoader* simple_url_loader_ptr = simple_url_loader.get();
-  simple_url_loader_ptr->DownloadToString(
-      url_loader_factory.get(),
-      base::BindOnce(&DevToolsUIBindings::OnAidaResponse,
-                     base::Unretained(this), response_histogram_name,
-                     std::move(callback), std::move(simple_url_loader),
-                     base::TimeTicks::Now()),
-      network::SimpleURLLoader::kMaxBoundedStringDownloadSize);
-}
-
-void DevToolsUIBindings::OnAidaConversationResponse(
-    DispatchCallback callback,
-    int stream_id,
-    const std::string request,
-    base::TimeDelta delay,
-    std::variant<network::ResourceRequest, std::string>
-        resource_request_or_error,
-    base::TimeTicks start_time,
-    const base::Value* response) {
-  int response_code =
-      response->is_dict()
-          ? response->GetDict().FindInt("statusCode").value_or(0)
-          : 0;
-
-  if (response_code >= 500 || response_code == net::HTTP_TOO_MANY_REQUESTS) {
-    OnAidaConversationRequest(
-        std::move(callback), stream_id, request,
-        NetworkResourceLoader::GetNextExponentialBackoffDelay(delay),
-        resource_request_or_error);
-  } else if (response_code == net::HTTP_UNAUTHORIZED) {
-    aida_client_->RemoveAccessToken();
-    aida_client_->PrepareRequestOrFail(base::BindOnce(
-        &DevToolsUIBindings::OnAidaConversationRequest, base::Unretained(this),
-        std::move(callback), stream_id, request,
-        NetworkResourceLoader::GetNextExponentialBackoffDelay(delay)));
-  } else {
-    base::UmaHistogramTimes("DevTools.AidaResponseTime",
-                            base::TimeTicks::Now() - start_time);
-    std::move(callback).Run(response);
-  }
-}
-
-void DevToolsUIBindings::OnAidaResponse(
-    const std::string& histogram_name,
-    DispatchCallback callback,
-    std::unique_ptr<network::SimpleURLLoader> simple_url_loader,
-    base::TimeTicks start_time,
-    std::optional<std::string> response_body) {
-  int response_code = -1;
-  if (simple_url_loader->ResponseInfo() &&
-      simple_url_loader->ResponseInfo()->headers) {
-    response_code = simple_url_loader->ResponseInfo()->headers->response_code();
-  }
-  if (response_code != net::HTTP_OK) {
-    base::DictValue error_dict;
-    error_dict.Set("error", "Got error response from AIDA");
-    error_dict.Set("detail", response_body.value_or(""));
-    auto error = base::Value(std::move(error_dict));
-    std::move(callback).Run(&error);
-    return;
-  }
-
-  base::DictValue response_dict;
-  response_dict.Set("response", response_body.value_or(""));
-  auto response = base::Value(std::move(response_dict));
-  base::UmaHistogramTimes(histogram_name, base::TimeTicks::Now() - start_time);
-  std::move(callback).Run(&response);
-}
-
 void DevToolsUIBindings::DispatchHttpRequest(
     DispatchCallback callback,
     const DevToolsDispatchHttpRequestParams& params) {
-  if (params.stream_id.has_value()) {
-    int stream_id = *params.stream_id;
-    auto stream_writer = base::BindRepeating(
-        [](base::WeakPtr<DevToolsUIBindings> bindings, int stream_id,
-           std::string_view chunk) {
-          if (!bindings) {
-            return;
-          }
-          StreamWrite(bindings.get(), stream_id, chunk);
-        },
-        weak_factory_.GetWeakPtr(), stream_id);
-
-    http_service_registry_->RequestAsStream(
-        profile_, params, std::move(stream_writer),
-        base::BindOnce(&DevToolsUIBindings::OnHttpRequestPerformed,
-                       weak_factory_.GetWeakPtr(), std::move(callback)));
-    return;
-  }
-
-  http_service_registry_->Request(
-      profile_, params,
-      base::BindOnce(&DevToolsUIBindings::OnHttpRequestPerformed,
-                     weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void DevToolsUIBindings::OnHttpRequestPerformed(
-    DispatchCallback callback,
-    std::unique_ptr<DevToolsHttpServiceHandler::Result> result) {
+  // Every service behind this call needs a signed-in Google account, which this
+  // browser never has.
   base::DictValue response_dict;
-  using Error = DevToolsHttpServiceHandler::Result::Error;
-  switch (result->error) {
-    case Error::kNone:
-      response_dict.Set("response", result->response_body.value_or(""));
-      response_dict.Set("statusCode", result->http_status);
-      break;
-    case Error::kServiceNotFound:
-      response_dict.Set("error", "Service not found");
-      break;
-    case Error::kAccessDenied:
-      response_dict.Set("error", "Disallowed path or method");
-      break;
-    case Error::kValidationFailed:
-      response_dict.Set("error", "Request validation failed");
-      break;
-    case Error::kTokenFetchFailed:
-      response_dict.Set("error", "Token fetch error");
-      response_dict.Set("detail", result->error_detail);
-      break;
-    case Error::kNetworkError:
-    case Error::kHttpError:
-      response_dict.Set("error", "Request failed");
-      response_dict.Set("detail", result->response_body.value_or(""));
-      response_dict.Set("netError", result->net_error);
-      response_dict.Set("netErrorName", net::ErrorToString(result->net_error));
-      response_dict.Set("statusCode", result->http_status);
-      break;
-  }
-  auto response = base::Value(std::move(response_dict));
+  response_dict.Set("error", "Token fetch error");
+  base::Value response(std::move(response_dict));
   std::move(callback).Run(&response);
 }
 
@@ -1616,17 +1407,14 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
 
   base::DictValue response_dict;
 
-  AidaClient::Availability availability = AidaClient::CanUseAida(profile);
-
+  // Google's AI features need a branded build and a signed-in account.
   base::DictValue aida_availability;
-  aida_availability.Set("enabled", availability.available);
-  aida_availability.Set("blockedByAge", availability.blocked_by_age);
-  aida_availability.Set("blockedByEnterprisePolicy",
-                        availability.blocked_by_enterprise_policy);
-  aida_availability.Set("blockedByGeo", availability.blocked_by_geo);
-  aida_availability.Set("disallowLogging", availability.disallow_logging);
-  aida_availability.Set("enterprisePolicyValue",
-                        static_cast<int>(availability.enterprise_policy_value));
+  aida_availability.Set("enabled", false);
+  aida_availability.Set("blockedByAge", true);
+  aida_availability.Set("blockedByEnterprisePolicy", true);
+  aida_availability.Set("blockedByGeo", true);
+  aida_availability.Set("disallowLogging", true);
+  aida_availability.Set("enterprisePolicyValue", 0);
   response_dict.Set("aidaAvailability", std::move(aida_availability));
 
   version_info::Channel channel = chrome::GetChannel();
@@ -2031,11 +1819,6 @@ void DevToolsUIBindings::DispatchProtocolMessageFromDevToolsFrontend(
   agent_host_->DispatchProtocolMessage(this, base::as_byte_span(message));
 }
 
-void DevToolsUIBindings::SetHttpServiceRegistryForTesting(
-    std::unique_ptr<DevToolsHttpServiceRegistry> service_registry) {
-  http_service_registry_ = std::move(service_registry);
-}
-
 void DevToolsUIBindings::RecordCountHistogram(const std::string& name,
                                               int sample,
                                               int min,
@@ -2335,6 +2118,13 @@ void ShowSurveyCallback(DevToolsUIBindings::DispatchCallback callback,
   std::move(callback).Run(&response);
 }
 
+void RunAidaBlocked(DevToolsUIBindings::DispatchCallback callback) {
+  base::DictValue response_dict;
+  response_dict.Set("error", "AIDA request was blocked");
+  base::Value response = base::Value(std::move(response_dict));
+  std::move(callback).Run(&response);
+}
+
 }  // namespace
 
 void DevToolsUIBindings::ShowSurvey(DispatchCallback callback,
@@ -2351,59 +2141,20 @@ void DevToolsUIBindings::CanShowSurvey(DispatchCallback callback,
   std::move(callback).Run(&response);
 }
 
-bool DevToolsUIBindings::EnsureAidaClientAvailable() {
-  if (!can_access_aida_ || AidaClient::CanUseAida(profile_).blocked) {
-    return false;
-  }
-  if (!aida_client_) {
-    aida_client_ = std::make_unique<AidaClient>(profile_);
-  }
-  return true;
-}
-
-void DevToolsUIBindings::HandleAidaClientUnavailable(
-    DispatchCallback callback) {
-  base::DictValue response_dict;
-  response_dict.Set("error", "AIDA request was blocked");
-  base::Value response = base::Value(std::move(response_dict));
-  std::move(callback).Run(&response);
-}
-
 void DevToolsUIBindings::DoAidaConversation(DispatchCallback callback,
                                             const std::string& request,
                                             int stream_id) {
-  if (!EnsureAidaClientAvailable()) {
-    HandleAidaClientUnavailable(std::move(callback));
-    return;
-  }
-  aida_client_->PrepareRequestOrFail(base::BindOnce(
-      &DevToolsUIBindings::OnAidaConversationRequest, base::Unretained(this),
-      std::move(callback), stream_id, request, base::TimeDelta()));
+  RunAidaBlocked(std::move(callback));
 }
 
 void DevToolsUIBindings::AidaCodeComplete(DispatchCallback callback,
                                           const std::string& request) {
-  if (!EnsureAidaClientAvailable()) {
-    HandleAidaClientUnavailable(std::move(callback));
-    return;
-  }
-  aida_client_->PrepareRequestOrFail(base::BindOnce(
-      &DevToolsUIBindings::OnAidaRequest, base::Unretained(this),
-      GURL(AidaClient::kCompleteCodeUrl),
-      "DevTools.AidaCodeCompleteResponseTime", std::move(callback), request));
+  RunAidaBlocked(std::move(callback));
 }
 
 void DevToolsUIBindings::RegisterAidaClientEvent(DispatchCallback callback,
                                                  const std::string& request) {
-  if (!EnsureAidaClientAvailable()) {
-    HandleAidaClientUnavailable(std::move(callback));
-    return;
-  }
-  aida_client_->PrepareRequestOrFail(
-      base::BindOnce(&DevToolsUIBindings::OnAidaRequest, base::Unretained(this),
-                     GURL(AidaClient::kRegisterClientEventUrl),
-                     "DevTools.RegisterAidaClientEventResponseTime",
-                     std::move(callback), request));
+  RunAidaBlocked(std::move(callback));
 }
 
 void DevToolsUIBindings::SetDelegate(Delegate* delegate) {

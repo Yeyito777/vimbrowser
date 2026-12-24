@@ -5,7 +5,6 @@
 #include "chrome/browser/devtools/devtools_settings.h"
 
 #include "base/strings/to_string.h"
-#include "chrome/browser/devtools/aida_client.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -42,9 +41,7 @@ void DevToolsSettings::RegisterProfilePrefs(
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterDictionaryPref(
       prefs::kDevToolsSyncedPreferencesSyncDisabled);
-  registry->RegisterIntegerPref(
-      prefs::kDevToolsGenAiSettings,
-      static_cast<int>(DevToolsGenAiEnterprisePolicyValue::kAllow));
+  registry->RegisterIntegerPref(prefs::kDevToolsGenAiSettings, /* allow */ 0);
   registry->RegisterIntegerPref(
       prefs::kDevToolsGoogleDeveloperProgramProfileAvailability,
       /* enabled */ 0);
