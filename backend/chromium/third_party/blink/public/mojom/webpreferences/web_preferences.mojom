@@ -115,7 +115,6 @@ struct WebPreferences {
   OutputDeviceUpdateAbilityType output_device_update_ability_type;
   int32 available_hover_types;
   HoverType primary_hover_type;
-  bool dont_send_key_events_to_javascript;
   bool viewport_enabled;
   bool viewport_meta_enabled;
 

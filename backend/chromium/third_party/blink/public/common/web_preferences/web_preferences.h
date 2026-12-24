@@ -107,7 +107,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   blink::mojom::OutputDeviceUpdateAbilityType
       output_device_update_ability_type =
           blink::mojom::OutputDeviceUpdateAbilityType::kFastType;
-  bool dont_send_key_events_to_javascript = false;
 
   bool viewport_enabled = false;
   bool viewport_meta_enabled = BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);

@@ -252,11 +252,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.primary_hover_type;
   }
 
-  static bool dont_send_key_events_to_javascript(
-      const blink::web_pref::WebPreferences& r) {
-    return r.dont_send_key_events_to_javascript;
-  }
-
   static bool viewport_enabled(const blink::web_pref::WebPreferences& r) {
     return r.viewport_enabled;
   }

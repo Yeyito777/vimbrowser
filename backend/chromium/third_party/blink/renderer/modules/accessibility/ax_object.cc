@@ -7350,7 +7350,7 @@ void AXObject::DispatchKeyboardEvent(LocalDOMWindow* local_dom_window,
       NOTREACHED();
   }
   GetNode()->DispatchEvent(
-      *blink::KeyboardEvent::Create(key, local_dom_window, true));
+      *blink::KeyboardEvent::Create(key, local_dom_window));
 }
 
 bool AXObject::OnNativeScrollToMakeVisibleAction() const {
