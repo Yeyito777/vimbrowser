@@ -44,7 +44,9 @@ class CORE_EXPORT ListItemOrdinal {
     return type_ == kExplicit;
   }
   void ClearExplicitValue(const Node&);
-  void MarkDirty() { SetType(kNeedsUpdate); }
+  // Works out the value again. Returns whether it may differ from the one the
+  // marker shows.
+  bool Refresh(const Node&);
 
   static bool IsListItem(const Node&);
   static bool IsListItem(const LayoutObject*);
