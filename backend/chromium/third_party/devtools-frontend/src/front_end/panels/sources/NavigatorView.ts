@@ -10,7 +10,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as TextUtils from '../../models/text_utils/text_utils.js';
@@ -1387,7 +1386,6 @@ export class NavigatorSourceTreeElement extends UI.TreeOutline.TreeElement {
   readonly node: NavigatorUISourceCodeTreeNode;
   private readonly navigatorView: NavigatorView;
   #uiSourceCode: Workspace.UISourceCode.UISourceCode;
-  private aiButtonContainer?: HTMLElement;
 
   constructor(
       navigatorView: NavigatorView, uiSourceCode: Workspace.UISourceCode.UISourceCode, title: string,
@@ -1416,31 +1414,6 @@ export class NavigatorSourceTreeElement extends UI.TreeOutline.TreeElement {
     UI.ARIAUtils.setLabel(this.listItemElement, `${this.#uiSourceCode.name()}, ${this.nodeType}`);
   }
 
-  private createAiButton(): void {
-    if (!UI.ActionRegistry.ActionRegistry.instance().hasAction('drjones.sources-floating-button')) {
-      return;
-    }
-    if (!this.uiSourceCode.contentType().isTextType() ||
-        Snippets.ScriptSnippetFileSystem.isSnippetsUISourceCode(this.uiSourceCode)) {
-      return;
-    }
-    const action = UI.ActionRegistry.ActionRegistry.instance().getAction('drjones.sources-floating-button');
-    if (!this.aiButtonContainer) {
-      this.aiButtonContainer = this.listItemElement.createChild('span', 'ai-button-container');
-      const icon = AiAssistance.AiUtils.getIconName();
-      const floatingButton = Buttons.FloatingButton.create(icon, action.title(), 'ask-ai');
-      floatingButton.addEventListener('click', ev => {
-        ev.stopPropagation();
-        this.navigatorView.sourceSelected(this.uiSourceCode, false);
-        void action.execute();
-      }, {capture: true});
-      floatingButton.addEventListener('mousedown', ev => {
-        ev.stopPropagation();
-      }, {capture: true});
-      this.aiButtonContainer.appendChild(floatingButton);
-    }
-  }
-
   get uiSourceCode(): Workspace.UISourceCode.UISourceCode {
     return this.#uiSourceCode;
   }
@@ -1450,7 +1423,6 @@ export class NavigatorSourceTreeElement extends UI.TreeOutline.TreeElement {
     this.listItemElement.addEventListener('click', this.onclick.bind(this), false);
     this.listItemElement.addEventListener('contextmenu', this.handleContextMenuEvent.bind(this), false);
     this.listItemElement.addEventListener('dragstart', this.ondragstart.bind(this), false);
-    this.createAiButton();
   }
 
   private shouldRenameOnMouseDown(): boolean {

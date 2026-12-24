@@ -37,10 +37,6 @@ export class RenderBlocking extends BaseInsightComponent<RenderBlockingInsightMo
     };
   }
 
-  protected override hasAskAiSupport(): boolean {
-    return !!this.model;
-  }
-
   override getEstimatedSavingsTime(): Trace.Types.Timing.Milli|null {
     return this.model?.metricSavings?.FCP ?? null;
   }

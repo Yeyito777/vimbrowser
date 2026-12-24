@@ -21,7 +21,6 @@ devtools_ui_module("utils") {
     "../../../core/sdk:bundle",
     "../../../generated",
     "../../../generated:protocol",
-    "../../../models/ai_assistance:bundle",
     "../../../models/bindings:bundle",
     "../../../models/crux-manager:bundle",
     "../../../models/source_map_scopes:bundle",
@@ -41,9 +40,7 @@ devtools_entrypoint("bundle") {
   visibility = [
     ":*",
     "..:*",
-    "../../../models/ai_assistance/*",
     "../../../services/tracing/*",
-    "../../ai_assistance/*",
     "../../network/*",
     "../components:*",
     "../components/insights:*",

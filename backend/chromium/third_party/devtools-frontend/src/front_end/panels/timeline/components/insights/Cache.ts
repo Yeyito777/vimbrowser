@@ -22,10 +22,6 @@ const {widgetConfig} = UI.Widget;
 export class Cache extends BaseInsightComponent<CacheInsightModel> {
   override internalName = 'cache';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   mapToRow(req: Trace.Insights.Models.Cache.CacheableRequest): TableDataRow {
     return {
       values: [eventRef(req.request), i18n.TimeUtilities.secondsToString(req.ttl)],

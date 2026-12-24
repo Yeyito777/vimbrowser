@@ -47,7 +47,6 @@ devtools_entrypoint("bundle") {
     "../../core/common/*",
     "../../core/host/*",
     "../../core/sdk/*",
-    "../../models/ai_assistance/*",
     "../../models/bindings/*",
     "../../models/crux-manager/*",
     "../../models/emulation/*",

@@ -21,10 +21,6 @@ export class LCPBreakdown extends BaseInsightComponent<LCPBreakdownInsightModel>
   override internalName = 'lcp-by-phase';
   #overlay: Trace.Types.Overlays.TimespanBreakdown|null = null;
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   protected override createOverlays(): Trace.Types.Overlays.Overlay[] {
     this.#overlay = null;
 

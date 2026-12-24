@@ -3,8 +3,6 @@
 // found in the LICENSE file.
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
 
-import '../../../ui/kit/kit.js';
-
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as CodeMirror from '../../../third_party/codemirror.next/codemirror.next.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
@@ -30,18 +28,9 @@ const UIStrings = {
    * @description The title of the button after it was pressed and the text was copied to clipboard.
    */
   copied: 'Copied to clipboard',
-  /**
-   * @description Disclaimer shown in the code blocks.
-   */
-  disclaimer: 'Use code snippets with caution',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('ui/components/markdown_view/CodeBlock.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-
-export interface Citation {
-  index: Number;
-  clickHandler: () => void;
-}
 
 export async function languageFromToken(lang: string): Promise<CodeMirror.LanguageSupport> {
   switch (lang) {
@@ -130,14 +119,7 @@ export class CodeBlock extends HTMLElement {
   #copied = false;
   #editorState?: CodeMirror.EditorState;
   #languageConf = new CodeMirror.Compartment();
-  /**
-   * Whether to display a notice "​​Use code snippets with caution" in code
-   * blocks.
-   */
-  #displayNotice = false;
   #header?: string;
-  #showCopyButton = true;
-  #citations: Citation[] = [];
 
   connectedCallback(): void {
     void this.#render();
@@ -171,23 +153,9 @@ export class CodeBlock extends HTMLElement {
     void this.#render();
   }
 
-  set displayNotice(value: boolean) {
-    this.#displayNotice = value;
-    void this.#render();
-  }
-
   set header(header: string) {
     this.#header = header;
     void this.#render();
-  }
-
-  set showCopyButton(show: boolean) {
-    this.#showCopyButton = show;
-    void this.#render();
-  }
-
-  set citations(citations: Citation[]) {
-    this.#citations = citations;
   }
 
   #onCopy(): void {
@@ -199,16 +167,6 @@ export class CodeBlock extends HTMLElement {
       this.#copied = false;
       void this.#render();
     }, this.#copyTimeout);
-  }
-
-  #renderNotice(): Lit.TemplateResult {
-    // clang-format off
-    return html`<p class="notice">
-      <devtools-link class="link" href="https://support.google.com/legal/answer/13505487" jslogcontext="code-disclaimer">
-        ${i18nString(UIStrings.disclaimer)}
-      </devtools-link>
-    </p>`;
-    // clang-format on
   }
 
   #renderCopyButton(): Lit.LitTemplate {
@@ -232,23 +190,6 @@ export class CodeBlock extends HTMLElement {
     // clang-format on
   }
 
-  #maybeRenderCitations(): Lit.LitTemplate {
-    if (!this.#citations.length) {
-      return Lit.nothing;
-    }
-    // clang-format off
-    return html`
-      ${this.#citations.map(citation => html`
-        <button
-          class="citation"
-          jslog=${VisualLogging.link('inline-citation').track({click: true})}
-          @click=${citation.clickHandler}
-        >[${citation.index}]</button>
-      `)}
-    `;
-    // clang-format on
-  }
-
   async #render(): Promise<void> {
     const header = (this.#header ?? this.#codeLang) || i18nString(UIStrings.code);
 
@@ -264,15 +205,13 @@ export class CodeBlock extends HTMLElement {
         <div class="heading">
           <div class="heading-text-wrapper">
             <h4 class="heading-text">${header}</h4>
-            ${this.#maybeRenderCitations()}
           </div>
-          ${this.#showCopyButton ? this.#renderCopyButton() : Lit.nothing}
+          ${this.#renderCopyButton()}
         </div>
         <div class="code">
           <devtools-text-editor .state=${this.#editorState}></devtools-text-editor>
         </div>
       </div>
-      ${this.#displayNotice ? this.#renderNotice() : Lit.nothing}
     </div>`,
       this.#shadow,
       {

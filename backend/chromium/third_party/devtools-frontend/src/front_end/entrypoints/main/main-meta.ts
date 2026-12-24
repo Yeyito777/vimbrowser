@@ -904,22 +904,6 @@ UI.Toolbar.registerToolbarItem({
 });
 
 UI.Toolbar.registerToolbarItem({
-  condition(config) {
-    const isFlagEnabled = config?.devToolsGlobalAiButton?.enabled;
-
-    const isGeoRestricted = config?.aidaAvailability?.blockedByGeo === true;
-    const isPolicyRestricted = config?.aidaAvailability?.blockedByEnterprisePolicy === true;
-    return Boolean(isFlagEnabled && !isGeoRestricted && !isPolicyRestricted);
-  },
-  async loadItem() {
-    const Main = await loadMainModule();
-    return Main.GlobalAiButton.GlobalAiButtonToolbarProvider.instance();
-  },
-  order: 98,
-  location: UI.Toolbar.ToolbarItemLocation.MAIN_TOOLBAR_RIGHT,
-});
-
-UI.Toolbar.registerToolbarItem({
   async loadItem() {
     const Main = await loadMainModule();
     return Main.MainImpl.SettingsButtonProvider.instance();

@@ -43,7 +43,6 @@ import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AIAssistance from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
 import type * as Elements from '../../models/elements/elements.js';
 import type * as IssuesManager from '../../models/issues_manager/issues_manager.js';
@@ -280,81 +279,9 @@ const UIStrings = {
    */
   elementHasScrollableOverflow: 'This element has a scrollable overflow',
   /**
-   * @description Text of a context menu item to redirect to the AI assistance panel and to start a chat.
-   */
-  startAChat: 'Start a chat',
-  /**
    * @description Label of an adorner next to the html node in the Elements panel.
    */
   viewSourceCode: 'View source code',
-  /**
-   * @description Context menu item in Elements panel to assess visibility of an element via AI.
-   */
-  assessVisibility: 'Assess visibility',
-  /**
-   * @description Context menu item in Elements panel to center an element via AI.
-   */
-  centerElement: 'Center element',
-  /**
-   * @description Context menu item in Elements panel to wrap flex items via AI.
-   */
-  wrapTheseItems: 'Wrap these items',
-  /**
-   * @description Context menu item in Elements panel to distribute flex items evenly via AI.
-   */
-  distributeItemsEvenly: 'Distribute items evenly',
-  /**
-   * @description Context menu item in Elements panel to explain flexbox via AI.
-   */
-  explainFlexbox: 'Explain flexbox',
-  /**
-   * @description Context menu item in Elements panel to align grid items via AI.
-   */
-  alignItems: 'Align items',
-  /**
-   * @description Context menu item in Elements panel to add padding/gap to grid via AI.
-   */
-  addPadding: 'Add padding',
-  /**
-   * @description Context menu item in Elements panel to explain grid layout via AI.
-   */
-  explainGridLayout: 'Explain grid layout',
-  /**
-   * @description Context menu item in Elements panel to find grid definition for a subgrid item via AI.
-   */
-  findGridDefinition: 'Find grid definition',
-  /**
-   * @description Context menu item in Elements panel to change parent grid properties for a subgrid item via AI.
-   */
-  changeParentProperties: 'Change parent properties',
-  /**
-   * @description Context menu item in Elements panel to explain subgrids via AI.
-   */
-  explainSubgrids: 'Explain subgrids',
-  /**
-   * @description Context menu item in Elements panel to remove scrollbars via AI.
-   */
-  removeScrollbars: 'Remove scrollbars',
-  /**
-   * @description Context menu item in Elements panel to style scrollbars via AI.
-   */
-  styleScrollbars: 'Style scrollbars',
-  /**
-   * @description Context menu item in Elements panel to explain scrollbars via AI.
-   */
-  explainScrollbars: 'Explain scrollbars',
-  /**
-   * @description Context menu item in Elements panel to explain container queries via AI.
-   */
-  explainContainerQueries: 'Explain container queries',
-  /**
-   * @description Context menu item in Elements panel to explain container types via AI.
-   */
-  explainContainerTypes: 'Explain container types',
-  /**
-   * @description Context menu item in Elements panel to explain container context via AI.
-   */
-  explainContainerContext: 'Explain container context',
   /**
    * @description Link text content in Elements Tree Outline of the Elements panel. When clicked, it "reveals" the true location of an element.
    */
@@ -433,9 +360,6 @@ export interface ViewInput {
 
   isHovered: boolean;
   isSelected: boolean;
-  showAiButton: boolean;
-  aiButtonTitle?: string;
-  onAiButtonClick: (e: Event) => void;
 
   decorations: Decoration[];
   descendantDecorations: Decoration[];
@@ -1058,17 +982,6 @@ export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLE
       ${input.isSelected ? html`
         <span class="selected-hint" title=${i18nString(UIStrings.useSInTheConsoleToReferToThis, {PH1: '$0'})} aria-hidden="true"></span>
       ` : nothing}
-      ${input.showAiButton ? html`
-        <span class="ai-button-container">
-          <devtools-floating-button
-            icon-name=${AIAssistance.AiUtils.getIconName()}
-            title=${input.aiButtonTitle || ''}
-            jslogcontext="ask-ai"
-            @click=${input.onAiButtonClick}
-            @mousedown=${(e: Event) => e.stopPropagation()}>
-          </devtools-floating-button>
-        </span>
-      ` : nothing}
     </div>
   `, target);
   // clang-format on
@@ -1287,19 +1200,6 @@ export class ElementsTreeElement extends UI.TreeOutline.TreeElement {
           },
           isHovered: this.#hovered,
           isSelected: this.selected,
-          showAiButton: Boolean(this.#hovered || this.selected) && this.node().nodeType() === Node.ELEMENT_NODE &&
-              UI.ActionRegistry.ActionRegistry.instance().hasAction('freestyler.elements-floating-button'),
-          aiButtonTitle: UI.ActionRegistry.ActionRegistry.instance().hasAction('freestyler.elements-floating-button') ?
-              UI.ActionRegistry.ActionRegistry.instance().getAction('freestyler.elements-floating-button').title() :
-              undefined,
-          onAiButtonClick: (ev: Event) => {
-            ev.stopPropagation();
-            this.select(true, false);
-            const action = UI.ActionRegistry.ActionRegistry.instance().getAction('freestyler.elements-floating-button');
-            if (action) {
-              void action.execute();
-            }
-          },
         },
         output, this.listItemElement);
 
@@ -1595,8 +1495,6 @@ export class ElementsTreeElement extends UI.TreeOutline.TreeElement {
           onTopLayerAdornerClick: () => {},
           isHovered: false,
           isSelected: false,
-          showAiButton: false,
-          onAiButtonClick: () => {},
           decorations: [],
           descendantDecorations: [],
           decorationsTooltip: '',
@@ -1918,153 +1816,6 @@ export class ElementsTreeElement extends UI.TreeOutline.TreeElement {
       return;
     }
     let menuItem;
-
-    const openAiAssistanceId = 'freestyler.element-panel-context';
-    if (UI.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
-      function appendSubmenuPromptAction(
-          submenu: UI.ContextMenu.SubMenu, action: UI.ActionRegistration.Action, label: Common.UIString.LocalizedString,
-          prompt: string, jslogContext: string): void {
-        submenu.defaultSection().appendItem(label, () => {
-          void action.execute({prompt});
-          UI.UIUtils.PromotionManager.instance().recordFeatureInteraction(openAiAssistanceId);
-        }, {disabled: !action.enabled(), jslogContext});
-      }
-
-      UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, this.nodeInternal);
-      const action = UI.ActionRegistry.ActionRegistry.instance().getAction(openAiAssistanceId);
-      const submenu = contextMenu.footerSection().appendSubMenuItem(action.title(), false, openAiAssistanceId);
-      submenu.defaultSection().appendAction(openAiAssistanceId, i18nString(UIStrings.startAChat));
-
-      const submenuConfigs = [
-        {
-          condition: (props: SDK.CSSModel.LayoutProperties|null): boolean => Boolean(props?.isFlex),
-          items: [
-            {
-              label: i18nString(UIStrings.wrapTheseItems),
-              prompt: 'How can I make flex items wrap?',
-              jslogContextSuffix: '.flex-wrap',
-            },
-            {
-              label: i18nString(UIStrings.distributeItemsEvenly),
-              prompt: 'How do I distribute flex items evenly?',
-              jslogContextSuffix: '.flex-distribute',
-            },
-            {
-              label: i18nString(UIStrings.explainFlexbox),
-              prompt: 'What is flexbox?',
-              jslogContextSuffix: '.flex-what',
-            },
-          ],
-        },
-        {
-          condition: (props: SDK.CSSModel.LayoutProperties|null): boolean =>
-              Boolean(props?.isGrid && !props?.isSubgrid),
-          items: [
-            {
-              label: i18nString(UIStrings.alignItems),
-              prompt: 'How do I align items in a grid?',
-              jslogContextSuffix: '.grid-align',
-            },
-            {
-              label: i18nString(UIStrings.addPadding),
-              prompt: 'How to add spacing between grid items?',
-              jslogContextSuffix: '.grid-gap',
-            },
-            {
-              label: i18nString(UIStrings.explainGridLayout),
-              prompt: 'How does grid layout work?',
-              jslogContextSuffix: '.grid-how',
-            },
-          ],
-        },
-        {
-          condition: (props: SDK.CSSModel.LayoutProperties|null): boolean => Boolean(props?.isSubgrid),
-          items: [
-            {
-              label: i18nString(UIStrings.findGridDefinition),
-              prompt: 'Where is this grid defined?',
-              jslogContextSuffix: '.subgrid-where',
-            },
-            {
-              label: i18nString(UIStrings.changeParentProperties),
-              prompt: 'How to overwrite parent grid properties?',
-              jslogContextSuffix: '.subgrid-override',
-            },
-            {
-              label: i18nString(UIStrings.explainSubgrids),
-              prompt: 'How do subgrids work?',
-              jslogContextSuffix: '.subgrid-how',
-            },
-          ],
-        },
-        {
-          condition: (props: SDK.CSSModel.LayoutProperties|null): boolean => Boolean(props?.hasScroll),
-          items: [
-            {
-              label: i18nString(UIStrings.removeScrollbars),
-              prompt: 'How do I remove scrollbars for this element?',
-              jslogContextSuffix: '.scroll-remove',
-            },
-            {
-              label: i18nString(UIStrings.styleScrollbars),
-              prompt: 'How can I style a scrollbar?',
-              jslogContextSuffix: '.scroll-style',
-            },
-            {
-              label: i18nString(UIStrings.explainScrollbars),
-              prompt: 'Why does this element scroll?',
-              jslogContextSuffix: '.scroll-why',
-            },
-          ],
-        },
-        {
-          condition: (props: SDK.CSSModel.LayoutProperties|null): boolean => Boolean(props?.containerType),
-          items: [
-            {
-              label: i18nString(UIStrings.explainContainerQueries),
-              prompt: 'What are container queries?',
-              jslogContextSuffix: '.container-what',
-            },
-            {
-              label: i18nString(UIStrings.explainContainerTypes),
-              prompt: 'How do I use container-type?',
-              jslogContextSuffix: '.container-how',
-            },
-            {
-              label: i18nString(UIStrings.explainContainerContext),
-              prompt: 'What\'s the container context for this element?',
-              jslogContextSuffix: '.container-context',
-            },
-          ],
-        },
-        {
-          // Default items
-          condition: (): boolean => true,
-          items: [
-            {
-              label: i18nString(UIStrings.assessVisibility),
-              prompt: 'Why isn’t this element visible?',
-              jslogContextSuffix: '.visibility',
-            },
-            {
-              label: i18nString(UIStrings.centerElement),
-              prompt: 'How do I center this element?',
-              jslogContextSuffix: '.center',
-            },
-          ],
-        },
-      ];
-
-      const layoutProps =
-          await this.nodeInternal.domModel().cssModel().getLayoutPropertiesFromComputedStyle(this.nodeInternal.id);
-      const config = submenuConfigs.find(c => c.condition(layoutProps));
-      if (config) {
-        for (const item of config.items) {
-          appendSubmenuPromptAction(
-              submenu, action, item.label, item.prompt, openAiAssistanceId + item.jslogContextSuffix);
-        }
-      }
-    }
 
     menuItem = contextMenu.clipboardSection().appendItem(
         i18nString(UIStrings.cut), treeOutline.performCopyOrCut.bind(treeOutline, true, this.nodeInternal),

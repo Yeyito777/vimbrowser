@@ -73,7 +73,6 @@ devtools_ui_module("network") {
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated:protocol",
-    "../../models/annotations:bundle",
     "../../models/bindings:bundle",
     "../../models/har:bundle",
     "../../models/issues_manager:bundle",
@@ -130,8 +129,6 @@ devtools_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../entrypoints/*",
-    "../../models/ai_assistance/*",
-    "../../panels/ai_assistance/*",
     "../../ui/components/request_link_icon/*",
     "../application/*",
   ]

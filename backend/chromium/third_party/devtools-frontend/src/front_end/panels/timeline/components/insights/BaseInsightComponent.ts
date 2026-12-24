@@ -5,8 +5,6 @@
 import '../../../../ui/components/markdown_view/markdown_view.js';
 
 import * as i18n from '../../../../core/i18n/i18n.js';
-import * as Root from '../../../../core/root/root.js';
-import * as AIAssistance from '../../../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../../../models/badges/badges.js';
 import type {InsightModel} from '../../../../models/trace/insights/types.js';
 import type * as Trace from '../../../../models/trace/trace.js';
@@ -68,13 +66,11 @@ interface ViewInput {
   internalName: string;
   model: InsightModel;
   selected: boolean;
-  showAskAI: boolean;
   estimatedSavingsString: string|null;
   estimatedSavingsAriaLabel: string|null;
   renderContent: () => Lit.LitTemplate;
   dispatchInsightToggle: () => void;
   onHeaderKeyDown: (event: KeyboardEvent) => void;
-  onAskAIButtonClick: () => void;
 }
 
 type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
@@ -86,11 +82,9 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
     selected,
     estimatedSavingsString,
     estimatedSavingsAriaLabel,
-    showAskAI,
     dispatchInsightToggle,
     renderContent,
     onHeaderKeyDown,
-    onAskAIButtonClick,
   } = input;
 
   const containerClasses = Lit.Directives.classMap({
@@ -109,28 +103,13 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
       return Lit.nothing;
     }
 
-    const aiLabel = AIAssistance.AiUtils.isGeminiBranding() ? 'Ask Gemini' : 'Ask AI';
-    const ariaLabel = `${aiLabel} about ${model.title} insight`;
     const content = renderContent();
-    const iconName = AIAssistance.AiUtils.getIconName();
 
     // clang-format off
     return html`
       <div class="insight-body">
         <div class="insight-description">${md(model.description)}</div>
         <div class="insight-content">${content}</div>
-        ${showAskAI ? html`
-          <div class="ask-ai-btn-wrap">
-            <devtools-button class="ask-ai"
-              .variant=${Buttons.Button.Variant.OUTLINED}
-              .iconName=${iconName}
-              data-insights-ask-ai
-              jslog=${VisualLogging.action(`timeline.insight-ask-ai.${internalName}`).track({click: true})}
-              @click=${onAskAIButtonClick}
-              aria-label=${ariaLabel}
-            >${aiLabel}</devtools-button>
-          </div>
-        `: Lit.nothing}
       </div>`;
     // clang-format on
   }
@@ -200,7 +179,6 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
   abstract internalName: string;
   #selected = false;
   #model: T|null = null;
-  #agentFocus: AIAssistance.AIContext.AgentFocus|null = null;
   #fieldMetrics: Trace.Insights.Common.CrUXFieldMetricResults|null = null;
   #initialOverlays: Trace.Types.Overlays.Overlay[]|null = null;
 
@@ -222,14 +200,6 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
     selectedRowEl: null,
     selectionIsSticky: false,
   };
-
-  // Insights that do support the AI feature can override this to return true.
-  // The "Ask AI" button will only be shown for an Insight if this
-  // is true and if the feature has been enabled by the user and they meet the
-  // requirements to use AI.
-  protected hasAskAiSupport(): boolean {
-    return false;
-  }
 
   set selected(selected: boolean) {
     if (!this.#selected && selected) {
@@ -266,10 +236,6 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
     this.requestUpdate();
   }
 
-  set agentFocus(agentFocus: AIAssistance.AIContext.AgentFocus|null) {
-    this.#agentFocus = agentFocus;
-  }
-
   set fieldMetrics(fieldMetrics: Trace.Insights.Common.CrUXFieldMetricResults|null) {
     this.#fieldMetrics = fieldMetrics;
   }
@@ -288,19 +254,9 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
       return;
     }
 
-    const focus = UI.Context.Context.instance().flavor(AIAssistance.AIContext.AgentFocus);
     if (this.#selected) {
       this.element.dispatchEvent(new SidebarInsight.InsightDeactivated());
-
-      // Clear agent (but only if currently focused on an insight).
-      if (focus) {
-        UI.Context.Context.instance().setFlavor(AIAssistance.AIContext.AgentFocus, focus.withInsight(null));
-      }
       return;
-    }
-
-    if (focus) {
-      UI.Context.Context.instance().setFlavor(AIAssistance.AIContext.AgentFocus, focus.withInsight(this.#model));
     }
 
     Badges.UserBadges.instance().recordAction(Badges.BadgeAction.PERFORMANCE_INSIGHT_CLICKED);
@@ -374,11 +330,9 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
       selected: this.#selected,
       estimatedSavingsString: this.getEstimatedSavingsString(),
       estimatedSavingsAriaLabel: this.#getEstimatedSavingsAriaLabel(),
-      showAskAI: this.#canShowAskAI(),
       dispatchInsightToggle: () => this.#dispatchInsightToggle(),
       renderContent: () => this.renderContent(),
       onHeaderKeyDown: this.#onHeaderKeyDown.bind(this),
-      onAskAIButtonClick: () => this.#onAskAIButtonClick(),
     };
     this.#view(input, undefined, this.contentElement);
   }
@@ -454,44 +408,4 @@ export abstract class BaseInsightComponent<T extends InsightModel> extends UI.Wi
     return null;
   }
 
-  #onAskAIButtonClick(): void {
-    if (!this.#agentFocus) {
-      return;
-    }
-
-    // matches the one in ai_assistance-meta.ts
-    const actionId = 'drjones.performance-panel-context';
-    if (!UI.ActionRegistry.ActionRegistry.instance().hasAction(actionId)) {
-      return;
-    }
-
-    let focus = UI.Context.Context.instance().flavor(AIAssistance.AIContext.AgentFocus);
-    if (focus) {
-      focus = focus.withInsight(this.#model);
-    } else {
-      focus = this.#agentFocus;
-    }
-    UI.Context.Context.instance().setFlavor(AIAssistance.AIContext.AgentFocus, focus);
-
-    // Trigger the AI Assistance panel to open.
-    const action = UI.ActionRegistry.ActionRegistry.instance().getAction(actionId);
-    void action.execute();
-  }
-
-  #canShowAskAI(): boolean {
-    if (!this.hasAskAiSupport()) {
-      return false;
-    }
-
-    // Check if the Insights AI feature enabled within Chrome for the active user.
-    const {devToolsAiAssistancePerformanceAgent} = Root.Runtime.hostConfig;
-    const askAiEnabled = Boolean(devToolsAiAssistancePerformanceAgent?.enabled);
-    if (!askAiEnabled) {
-      return false;
-    }
-
-    const {aidaAvailability} = Root.Runtime.hostConfig;
-    return aidaAvailability?.enterprisePolicyValue !== Root.Runtime.GenAiEnterprisePolicyValue.DISABLE &&
-        aidaAvailability?.enabled === true;
-  }
 }

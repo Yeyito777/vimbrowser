@@ -6,7 +6,6 @@
 import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
-import * as AIAssistance from '../../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../../models/trace/trace.js';
 import type * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../../ui/legacy/legacy.js';
@@ -222,12 +221,6 @@ export class AnnotationOverlayActionEvent extends Event {
 
   constructor(public overlay: Trace.Types.Overlays.Overlay, public action: UpdateAction) {
     super(AnnotationOverlayActionEvent.eventName);
-  }
-}
-export class ConsentDialogVisibilityChange extends Event {
-  static readonly eventName = 'consentdialogvisibilitychange';
-  constructor(public isVisible: boolean) {
-    super(ConsentDialogVisibilityChange.eventName, {bubbles: true, composed: true});
   }
 }
 
@@ -1479,16 +1472,7 @@ export class Overlays extends EventTarget {
       case 'ENTRY_LABEL': {
         const shouldDrawLabelBelowEntry = Trace.Types.Events.isLegacyTimelineFrame(overlay.entry);
         const component = new Components.EntryLabelOverlay.EntryLabelOverlay(overlay.label, shouldDrawLabelBelowEntry);
-        // Generate the AI Call Tree for the AI Auto-Annotation feature.
-        const parsedTrace = this.#queries.parsedTrace();
-        const callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
-        component.callTree = callTree;
 
-        component.addEventListener(
-            Components.EntryLabelOverlay.LabelAnnotationsConsentDialogVisibilityChange.eventName, e => {
-              const event = e as Components.EntryLabelOverlay.LabelAnnotationsConsentDialogVisibilityChange;
-              this.dispatchEvent(new ConsentDialogVisibilityChange(event.isVisible));
-            });
         component.addEventListener(Components.EntryLabelOverlay.EntryLabelRemoveEvent.eventName, () => {
           this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
         });

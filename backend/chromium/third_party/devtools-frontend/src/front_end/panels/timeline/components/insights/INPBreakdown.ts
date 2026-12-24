@@ -20,10 +20,6 @@ const {widgetConfig} = UI.Widget;
 export class INPBreakdown extends BaseInsightComponent<INPBreakdownInsightModel> {
   override internalName = 'inp';
 
-  protected override hasAskAiSupport(): boolean {
-    return this.model?.longestInteractionEvent !== undefined;
-  }
-
   override renderContent(): Lit.LitTemplate {
     const event = this.model?.longestInteractionEvent;
     if (!event) {

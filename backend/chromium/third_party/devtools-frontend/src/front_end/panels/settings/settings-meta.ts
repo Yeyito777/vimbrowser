@@ -25,14 +25,6 @@ const UIStrings = {
    */
   experiments: 'Experiments',
   /**
-   * @description Text in Settings Screen of the Settings
-   */
-  greenDevProtoTypes: 'GreenDev',
-  /**
-   * @description Command for showing the GreenDev tab in the Settings Screen
-   */
-  showGreenDev: 'Show GreenDev',
-  /**
    * @description Title of Ignore list settings
    */
   ignoreList: 'Ignore list',
@@ -60,14 +52,6 @@ const UIStrings = {
    * @description Text for the documentation of something
    */
   documentation: 'Documentation',
-  /**
-   * @description Text for AI innovation settings
-   */
-  aiInnovations: 'AI innovations',
-  /**
-   * @description Command for showing the AI innovation settings
-   */
-  showAiInnovations: 'Show AI innovations',
   /**
    * @description Text of a DOM element in Workspace Settings Tab of the Workspace settings in Settings
    */
@@ -118,25 +102,6 @@ UI.ViewManager.registerViewExtension({
 
 UI.ViewManager.registerViewExtension({
   location: UI.ViewManager.ViewLocationValues.SETTINGS_VIEW,
-  id: 'chrome-ai',
-  title: i18nLazyString(UIStrings.aiInnovations),
-  commandPrompt: i18nLazyString(UIStrings.showAiInnovations),
-  order: 2,
-  async loadView() {
-    const Settings = await loadSettingsModule();
-    return new Settings.AISettingsTab.AISettingsTab();
-  },
-  iconName: 'button-magic',
-  settings: ['console-insights-enabled'],
-  condition: config => {
-    return (config?.aidaAvailability?.enabled &&
-            (config?.devToolsConsoleInsights?.enabled || config?.devToolsFreestyler?.enabled)) ??
-        false;
-  },
-});
-
-UI.ViewManager.registerViewExtension({
-  location: UI.ViewManager.ViewLocationValues.SETTINGS_VIEW,
   id: 'experiments',
   title: i18nLazyString(UIStrings.experiments),
   commandPrompt: i18nLazyString(UIStrings.showExperiments),
@@ -160,22 +125,6 @@ UI.ViewManager.registerViewExtension({
     return new Settings.FrameworkIgnoreListSettingsTab.FrameworkIgnoreListSettingsTab();
   },
   iconName: 'clear-list',
-});
-
-UI.ViewManager.registerViewExtension({
-  location: UI.ViewManager.ViewLocationValues.SETTINGS_VIEW,
-  id: 'greendev-prototypes',
-  title: i18nLazyString(UIStrings.greenDevProtoTypes),
-  commandPrompt: i18nLazyString(UIStrings.showGreenDev),
-  order: 101,
-  async loadView() {
-    const Settings = await loadSettingsModule();
-    return new Settings.SettingsScreen.GreenDevSettingsTab();
-  },
-  iconName: 'experiment',
-  condition: config => {
-    return Boolean(config?.devToolsGreenDevUi?.enabled);
-  },
 });
 
 UI.ViewManager.registerViewExtension({
