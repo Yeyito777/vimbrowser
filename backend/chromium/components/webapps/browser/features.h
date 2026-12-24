@@ -19,9 +19,6 @@ namespace features {
 // `kMlPromoGuardrails` in web_app_pref_guardrails.h.
 inline constexpr int kTotalDaysToStoreMLGuardrails = 180;
 
-// Min icon size when using favicon to install webapp.
-inline constexpr int kMinimumFaviconSize = 48;
-
 #if BUILDFLAG(IS_ANDROID)
 BASE_DECLARE_FEATURE(kWebApkInstallFailureNotification);
 BASE_DECLARE_FEATURE(kAndroidTWAOriginDisplay);

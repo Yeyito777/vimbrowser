@@ -103,14 +103,6 @@ class FaviconBackend {
       const base::flat_set<GURL>& page_urls,
       favicon_base::IconType icon_type);
 
-  // See function of same name in HistoryService for details.
-  MergeFaviconResult MergeFavicon(
-      const GURL& page_url,
-      const GURL& icon_url,
-      favicon_base::IconType icon_type,
-      scoped_refptr<base::RefCountedMemory> bitmap_data,
-      const gfx::Size& pixel_size);
-
   // If `bitmap_type` is ON_DEMAND, the icon for `icon_url` will be modified
   // only if it's not present in the database. In that case, it will be
   // initially set as expired. `page_urls` must not be empty.
@@ -129,20 +121,6 @@ class FaviconBackend {
       const favicon_base::IconTypeSet& icon_types,
       const base::flat_set<GURL>& page_urls_to_write);
 
-  // Returns all icon URLs associated with the given `page_url`. In case there
-  // are multiple, they're ordered in descending order of IconType.
-  std::vector<GURL> GetFaviconUrlsForUrl(const GURL& page_url);
-
-  // See function of same name in HistoryService for details.
-  SetFaviconsResult SetOnDemandFavicons(const GURL& page_url,
-                                        favicon_base::IconType icon_type,
-                                        const GURL& icon_url,
-                                        const std::vector<SkBitmap>& bitmaps);
-
-  // See function of same name in HistoryService for details.
-  bool CanSetOnDemandFavicons(const GURL& page_url,
-                              favicon_base::IconType icon_type);
-
   // See function of same name in HistoryService for details. Returns true
   // if the mapping was updated, false if `page_url` has no icons associated
   // with it.
@@ -151,9 +129,6 @@ class FaviconBackend {
   // Mark all favicons as out of date that have been modified at or after
   // `begin` and before `end`.
   bool SetFaviconsOutOfDateBetween(base::Time begin, base::Time end);
-
-  // See function of same name in HistoryService for details.
-  void TouchOnDemandFavicon(const GURL& icon_url);
 
  private:
   FaviconBackend(std::unique_ptr<FaviconDatabase> db,

@@ -14,7 +14,6 @@
 #include "components/history/core/browser/history_types.h"
 #include "components/history/core/browser/keyword_id.h"
 #include "components/history/core/browser/url_row.h"
-#include "components/query_parser/query_parser.h"
 #include "sql/statement.h"
 
 class GURL;
@@ -29,7 +28,6 @@ class Database;
 
 namespace history {
 
-class KeywordSearchTermVisitEnumerator;
 struct KeywordSearchTermRow;
 
 class VisitDatabase;  // For friend statement.
@@ -152,12 +150,6 @@ class URLDatabase {
   // Initializes the given enumerator to enumerate all URLs in the database.
   bool InitURLEnumeratorForEverything(URLEnumerator* enumerator);
 
-  // Initializes the given enumerator to enumerate all URLs in the database that
-  // are historically significant: ones having their URL manually typed at least
-  // once, having been visited within 3 days, or having been visited at least 4
-  // times in the order of the most significant ones first.
-  bool InitURLEnumeratorForSignificant(URLEnumerator* enumerator);
-
   // Autocomplete --------------------------------------------------------------
 
   // Fills the given array with URLs matching the given prefix.  They will be
@@ -176,30 +168,7 @@ class URLDatabase {
   // the database.
   bool IsTypedHost(const std::string& host, std::string* scheme);
 
-  // Tries to find the shortest URL beginning with `base` that strictly
-  // prefixes `url`, and has minimum visit_ and typed_counts as specified.
-  // If found, fills in `info` and returns true; otherwise returns false,
-  // leaving `info` unchanged.
-  // We allow matches of exactly `base` iff `allow_base` is true.
-  bool FindShortestURLFromBase(const std::string& base,
-                               const std::string& url,
-                               int min_visits,
-                               int min_typed,
-                               bool allow_base,
-                               URLRow* info);
-
   // History search ------------------------------------------------------------
-
-  // Performs a brute force search over the database to find any URLs or titles
-  // which match the `query` string, using the default text matching algorithm.
-  // Returns any matches.
-  URLRows GetTextMatches(const std::u16string& query);
-
-  // Same as GetTextMatches, using `algorithm` as the text matching
-  // algorithm.
-  URLRows GetTextMatchesWithAlgorithm(
-      const std::u16string& query,
-      query_parser::MatchingAlgorithm algorithm);
 
   // Keyword Search Terms ------------------------------------------------------
 
@@ -208,48 +177,9 @@ class URLDatabase {
                                    KeywordID keyword_id,
                                    const std::u16string& term);
 
-  // Retrieves aggregate values for a subset of fields across all URLs
-  // associated with the given `term`.
-  // Fills `url_info` with the relevant aggregate URL data.
-  // Returns true on success.
-  bool GetAggregateURLDataForKeywordSearchTerm(const std::u16string& term,
-                                               URLRow* url_info);
-
   // Looks up a keyword search term given a url id. Returns all the search terms
   // in `rows`. Returns true on success.
   bool GetKeywordSearchTermRow(URLID url_id, KeywordSearchTermRow* row);
-
-  // Looks up all keyword search terms given a term, Fills the rows with data.
-  // Returns true on success and false otherwise.
-  bool GetKeywordSearchTermRows(const std::u16string& term,
-                                std::vector<KeywordSearchTermRow>* rows);
-
-  // Deletes all search terms for the specified keyword that have been added by
-  // way of SetKeywordSearchTermsForURL.
-  void DeleteAllSearchTermsForKeyword(KeywordID keyword_id);
-
-  // Returns an enumerator to enumerate all the KeywordSearchTermVisits starting
-  // with `prefix` for the given keyword. The visits are ordered first by
-  // |normalized_term| and then by |last_visit_time| in ascending order, i.e.,
-  // from the oldest to the newest.
-  std::unique_ptr<KeywordSearchTermVisitEnumerator>
-  CreateKeywordSearchTermVisitEnumerator(KeywordID keyword_id,
-                                         const std::u16string& prefix);
-
-  // Returns an enumerator to enumerate all the KeywordSearchTermVisits for the
-  // given keyword. The visits are ordered first by |normalized_term| and then
-  // by |last_visit_time| in ascending order, i.e.,from the oldest to the
-  // newest.
-  std::unique_ptr<KeywordSearchTermVisitEnumerator>
-  CreateKeywordSearchTermVisitEnumerator(KeywordID keyword_id);
-
-  // Deletes all searches matching `term`.
-  bool DeleteKeywordSearchTerm(const std::u16string& term);
-
-  // Deletes any search corresponding to `normalized_term`.
-  bool DeleteKeywordSearchTermForNormalizedTerm(
-      KeywordID keyword_id,
-      const std::u16string& normalized_term);
 
   // Deletes any search corresponding to `url_id`.
   bool DeleteKeywordSearchTermForURL(URLID url_id);
@@ -330,32 +260,9 @@ class URLDatabase {
 
 // The fields and order expected by FillURLRow(). ID is guaranteed to be first
 // so that DISTINCT can be prepended to get distinct URLs.
-//
-// This is available BOTH as a macro and a static string (kURLRowFields). Use
-// the macro if you want to put this in the middle of an otherwise constant
-// string, it will save time doing string appends. If you have to build a SQL
-// string dynamically anyway, use the constant, it will save space.
 #define HISTORY_URL_ROW_FIELDS \
     " urls.id, urls.url, urls.title, urls.visit_count, urls.typed_count, " \
     "urls.last_visit_time, urls.hidden "
-
-// Constants which specify, when considered altogether, 'significant'
-// history items. These are used to filter out insignificant items
-// for consideration as autocomplete candidates.
-extern const int kLowQualityMatchTypedLimit;
-extern const int kLowQualityMatchVisitLimit;
-extern const int kLowQualityMatchAgeLimitInDays;
-
-// Returns the date threshold for considering an history item as significant.
-base::Time AutocompleteAgeThreshold();
-
-// Return true if `row` qualifies as an autocomplete candidate. If `threshold`
-// is_null() then this function determines a new time threshold each time it is
-// called. Since getting system time can be costly (such as for cases where
-// this function will be called in a loop over many history items), you can
-// provide a non-null `threshold` by simply initializing `threshold` with
-// AutocompleteAgeThreshold() (or any other desired time in the past).
-bool RowQualifiesAsSignificant(const URLRow& row, const base::Time& threshold);
 
 }  // namespace history
 

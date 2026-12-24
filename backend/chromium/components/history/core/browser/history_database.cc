@@ -44,9 +44,7 @@ constexpr int kCompatibleVersionNumber = 16;
 constexpr int kMinimalVersionNumber = 15;
 
 const char kEarlyExpirationThresholdKey[] = "early_expiration_threshold";
-const char kMayContainForeignVisits[] = "may_contain_foreign_visits";
 const char kDeleteForeignVisitsUntilId[] = "delete_foreign_visits_until_id";
-const char kKnownToSyncVisitsExist[] = "known_to_sync_visits_exist";
 
 // Logs a migration failure to UMA and logging. The return value will be
 // what to return from ::Init (to simplify the call sites). Migration failures
@@ -311,91 +309,6 @@ void HistoryDatabase::ComputeDatabaseMetrics(
   }
 }
 
-DomainsVisitedResult HistoryDatabase::GetUniqueDomainsVisited(
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  sql::Statement url_sql;
-  switch (policy_for_404_visits) {
-    case VisitQuery404sPolicy::kInclude404s:
-      url_sql.Assign(db_.GetUniqueStatement(
-          "SELECT urls.url, visits.originator_cache_guid, "
-          "IFNULL(visit_source.source, ?) "  // SOURCE_BROWSED
-          "FROM urls "
-          "INNER JOIN visits ON urls.id=visits.url "
-          "LEFT JOIN visit_source ON visits.id=visit_source.id "
-          "WHERE (transition & ?)!=0 "              // CHAIN_END
-          "AND (transition & ?) NOT IN (?, ?, ?) "  // No *_SUBFRAME or
-                                                    // KEYWORD_GENERATED
-          "AND hidden=0 AND visit_time>=? AND visit_time<? "
-          "ORDER BY visit_time DESC, visits.id DESC"));
-      break;
-    case VisitQuery404sPolicy::kExclude404s:
-      url_sql.Assign(db_.GetUniqueStatement(
-          "SELECT urls.url, visits.originator_cache_guid, "
-          "IFNULL(visit_source.source, ?) "  // SOURCE_BROWSED
-          "FROM urls "
-          "INNER JOIN visits ON urls.id=visits.url "
-          "LEFT JOIN visit_source ON visits.id=visit_source.id "
-          "LEFT JOIN context_annotations ca ON visits.id = ca.visit_id "
-          "WHERE (transition & ?)!=0 "              // CHAIN_END
-          "AND (transition & ?) NOT IN (?, ?, ?) "  // No *_SUBFRAME or
-                                                    // KEYWORD_GENERATED
-          "AND hidden=0 AND visit_time>=? AND visit_time<? "
-          "AND (ca.response_code IS NULL OR ca.response_code!=404) "
-          "ORDER BY visit_time DESC, visits.id DESC"));
-      break;
-  }
-  url_sql.BindInt64(0, VisitSource::SOURCE_BROWSED);
-  url_sql.BindInt64(1, ui::PAGE_TRANSITION_CHAIN_END);
-  url_sql.BindInt64(2, ui::PAGE_TRANSITION_CORE_MASK);
-  url_sql.BindInt64(3, ui::PAGE_TRANSITION_AUTO_SUBFRAME);
-  url_sql.BindInt64(4, ui::PAGE_TRANSITION_MANUAL_SUBFRAME);
-  url_sql.BindInt64(5, ui::PAGE_TRANSITION_KEYWORD_GENERATED);
-
-  url_sql.BindTime(6, begin_time);
-  url_sql.BindTime(7, end_time);
-
-  DomainsVisitedResult result;
-
-  absl::flat_hash_set<std::string> all_visited_domains_set;
-  absl::flat_hash_set<std::string> locally_visited_domains_set;
-
-  while (url_sql.Step()) {
-    GURL url(url_sql.ColumnStringView(0));
-    std::string domain = net::registry_controlled_domains::GetDomainAndRegistry(
-        url, net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
-
-    // IP addresses, empty URLs, and URLs with empty or unregistered TLDs are
-    // all excluded.
-    if (domain.empty()) {
-      continue;
-    }
-
-    if (all_visited_domains_set.insert(domain).second) {
-      result.all_visited_domains.push_back(domain);
-    }
-
-    bool is_local = url_sql.ColumnStringView(1).empty() &&
-                    url_sql.ColumnInt(2) == VisitSource::SOURCE_BROWSED;
-
-    if (is_local && locally_visited_domains_set.insert(domain).second) {
-      result.locally_visited_domains.push_back(domain);
-    }
-  }
-
-  return result;
-}
-
-int HistoryDatabase::CountUniqueDomainsVisited(
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  DomainsVisitedResult result =
-      GetUniqueDomainsVisited(begin_time, end_time, policy_for_404_visits);
-  return result.locally_visited_domains.size();
-}
-
 void HistoryDatabase::BeginExclusiveMode() {
   // We need to use a PRAGMA statement here as the DB has already been created.
   std::ignore = db_.Execute("PRAGMA locking_mode=EXCLUSIVE");
@@ -461,27 +374,6 @@ std::string HistoryDatabase::GetDiagnosticInfo(
   return db_.GetDiagnosticInfo(extended_error, statement, diagnostics);
 }
 
-bool HistoryDatabase::SetSegmentID(VisitID visit_id, SegmentID segment_id) {
-  sql::Statement s(db_.GetCachedStatement(SQL_FROM_HERE,
-      "UPDATE visits SET segment_id = ? WHERE id = ?"));
-  s.BindInt64(0, segment_id);
-  s.BindInt64(1, visit_id);
-  DCHECK_EQ(db_.GetLastChangeCount(), 1)
-      << "segment_id: " << segment_id << ", visit_id: " << visit_id;
-
-  return s.Run();
-}
-
-SegmentID HistoryDatabase::GetSegmentID(VisitID visit_id) {
-  sql::Statement s(db_.GetCachedStatement(SQL_FROM_HERE,
-      "SELECT segment_id FROM visits WHERE id = ?"));
-  s.BindInt64(0, visit_id);
-
-  if (!s.Step() || s.GetColumnType(0) == sql::ColumnType::kNull)
-    return 0;
-  return s.ColumnInt64(0);
-}
-
 base::Time HistoryDatabase::GetEarlyExpirationThreshold() {
   if (!cached_early_expiration_threshold_.is_null())
     return cached_early_expiration_threshold_;
@@ -503,18 +395,6 @@ void HistoryDatabase::UpdateEarlyExpirationThreshold(base::Time threshold) {
   cached_early_expiration_threshold_ = threshold;
 }
 
-bool HistoryDatabase::MayContainForeignVisits() {
-  int may_contain_foreign_visits = false;
-  meta_table_.GetValue(kMayContainForeignVisits, &may_contain_foreign_visits);
-  return may_contain_foreign_visits != 0;
-}
-
-void HistoryDatabase::SetMayContainForeignVisits(
-    bool may_contain_foreign_visits) {
-  meta_table_.SetValue(kMayContainForeignVisits,
-                       may_contain_foreign_visits ? 1 : 0);
-}
-
 VisitID HistoryDatabase::GetDeleteForeignVisitsUntilId() {
   VisitID visit_id = kInvalidVisitID;
   meta_table_.GetValue(kDeleteForeignVisitsUntilId, &visit_id);
@@ -523,16 +403,6 @@ VisitID HistoryDatabase::GetDeleteForeignVisitsUntilId() {
 
 void HistoryDatabase::SetDeleteForeignVisitsUntilId(VisitID visit_id) {
   meta_table_.SetValue(kDeleteForeignVisitsUntilId, visit_id);
-}
-
-bool HistoryDatabase::KnownToSyncVisitsExist() {
-  int result = false;
-  meta_table_.GetValue(kKnownToSyncVisitsExist, &result);
-  return result != 0;
-}
-
-void HistoryDatabase::SetKnownToSyncVisitsExist(bool exist) {
-  meta_table_.SetValue(kKnownToSyncVisitsExist, exist ? 1 : 0);
 }
 
 void HistoryDatabase::ClearLegacyVisitMetadata(
@@ -552,10 +422,6 @@ void HistoryDatabase::ClearLegacyVisitMetadata(
   if (!statement.Run()) {
     DLOG(ERROR) << "Failed to remove legacy metadata for an expired visit";
   }
-}
-
-sql::Database& HistoryDatabase::GetDBForTesting() {
-  return db_;
 }
 
 sql::Database& HistoryDatabase::GetDB() {

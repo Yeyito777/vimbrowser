@@ -90,23 +90,6 @@ class HistoryDatabase : public DownloadDatabase,
   // called once and only upon successful Init.
   void ComputeDatabaseMetrics(const base::FilePath& filename);
 
-  // Gets unique domains (eTLD+1) visited within the time range
-  // [`begin_time`, `end_time`) for local and synced visits sorted in
-  // reverse-chronological order. Whether visits with an HTTP response code of
-  // 404 count is determined by `policy_for_404_visits`.
-  DomainsVisitedResult GetUniqueDomainsVisited(
-      base::Time begin_time,
-      base::Time end_time,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Counts the number of unique domains (eTLD+1) visited within
-  // [`begin_time`, `end_time`). Whether visits with an HTTP response code of
-  // 404 count is determined by `policy_for_404_visits`.  Includes only domains
-  // visited on this device; does not include foreign/synced visits.
-  int CountUniqueDomainsVisited(base::Time begin_time,
-                                base::Time end_time,
-                                VisitQuery404sPolicy policy_for_404_visits);
-
   // Call to set the mode on the database to exclusive. The default locking mode
   // is "normal" but we want to run in exclusive mode for slightly better
   // performance since we know nobody else is using the database. This is
@@ -165,25 +148,11 @@ class HistoryDatabase : public DownloadDatabase,
 
   // Visit table functions ----------------------------------------------------
 
-  // Update the segment id of a visit. Return true on success.
-  bool SetSegmentID(VisitID visit_id, SegmentID segment_id);
-
-  // Query the segment ID for the provided visit. Return 0 on failure or if the
-  // visit id wasn't found.
-  SegmentID GetSegmentID(VisitID visit_id);
-
   // Retrieves/Updates early expiration threshold, which specifies the earliest
   // known point in history that may possibly to contain visits suitable for
   // early expiration (AUTO_SUBFRAMES).
   virtual base::Time GetEarlyExpirationThreshold();
   virtual void UpdateEarlyExpirationThreshold(base::Time threshold);
-
-  // Retrieves/updates the bit that indicates whether the DB may contain any
-  // foreign visits, i.e. visits coming from other syncing devices.
-  // Note that this only counts visits *not* pending deletion (see below) - as
-  // soon as a deletion operation is started, this will get set to false.
-  bool MayContainForeignVisits();
-  void SetMayContainForeignVisits(bool may_contain_foreign_visits);
 
   // Retrieves/updates the max-foreign-visit-to-delete threshold. If this is
   // not kInvalidVisitID, then all foreign visits with an ID <= this value
@@ -191,17 +160,10 @@ class HistoryDatabase : public DownloadDatabase,
   VisitID GetDeleteForeignVisitsUntilId();
   void SetDeleteForeignVisitsUntilId(VisitID visit_id);
 
-  // Retrieves/updates the bit that indicates whether the DB may contain any
-  // visits known to sync.
-  bool KnownToSyncVisitsExist();
-  void SetKnownToSyncVisitsExist(bool exist);
-
   // Old profiles can have pending uploads keyed by visit time. Discard
   // them when the corresponding visits (or all history) are removed.
   void ClearLegacyVisitMetadata(
       std::optional<base::Time> visit_time = std::nullopt);
-
-  sql::Database& GetDBForTesting();
 
  private:
   friend class ::InMemoryURLIndexTest;

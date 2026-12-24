@@ -58,9 +58,8 @@ void InstallableDataFetcher::OnDidGetManifest(
 
 void InstallableDataFetcher::CheckAndFetchBestPrimaryIcon(
     FetcherCallback finish_callback,
-    bool prefer_maskable,
-    bool fetch_favicon) {
-  if (page_data_->manifest_url().is_empty() && !fetch_favicon) {
+    bool prefer_maskable) {
+  if (page_data_->manifest_url().is_empty()) {
     std::move(finish_callback).Run(InstallableStatusCode::NO_ERROR_DETECTED);
     return;
   }
@@ -71,7 +70,7 @@ void InstallableDataFetcher::CheckAndFetchBestPrimaryIcon(
   }
   icon_fetcher_ = std::make_unique<InstallableIconFetcher>(
       web_contents(), *page_data_, page_data_->GetManifest().icons,
-      prefer_maskable, fetch_favicon, std::move(finish_callback));
+      prefer_maskable, std::move(finish_callback));
 }
 
 void InstallableDataFetcher::CheckAndFetchScreenshots(

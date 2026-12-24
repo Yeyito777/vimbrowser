@@ -34,8 +34,7 @@ class InstallableDataFetcher {
 
   void FetchManifest(FetcherCallback finish_callback);
   void CheckAndFetchBestPrimaryIcon(FetcherCallback finish_callback,
-                                    bool prefer_maskable,
-                                    bool fetch_favicon);
+                                    bool prefer_maskable);
   void CheckAndFetchScreenshots(FetcherCallback finish_callback);
 
  private:

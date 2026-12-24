@@ -63,23 +63,9 @@ history::HistoryService* HistoryServiceFactory::GetForProfileIfExists(
 }
 
 // static
-history::HistoryService* HistoryServiceFactory::GetForProfileWithoutCreating(
-    Profile* profile) {
-  return static_cast<history::HistoryService*>(
-      GetInstance()->GetServiceForBrowserContext(profile, false));
-}
-
-// static
 HistoryServiceFactory* HistoryServiceFactory::GetInstance() {
   static base::NoDestructor<HistoryServiceFactory> instance;
   return instance.get();
-}
-
-// static
-void HistoryServiceFactory::ShutdownForProfile(Profile* profile) {
-  HistoryServiceFactory* factory = GetInstance();
-  factory->BrowserContextShutdown(profile);
-  factory->BrowserContextDestroyed(profile);
 }
 
 // static

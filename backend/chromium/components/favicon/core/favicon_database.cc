@@ -228,15 +228,6 @@ FaviconDatabase::IconMappingEnumerator::IconMappingEnumerator() = default;
 
 FaviconDatabase::IconMappingEnumerator::~IconMappingEnumerator() = default;
 
-bool FaviconDatabase::IconMappingEnumerator::GetNextIconMapping(
-    IconMapping* icon_mapping) {
-  if (!statement_.Step())
-    return false;
-  FillIconMapping(GURL(statement_.ColumnStringView(4)), statement_,
-                  icon_mapping);
-  return true;
-}
-
 FaviconDatabase::FaviconDatabase()
     : db_(sql::DatabaseOptions()
               .set_preload(true)
@@ -346,39 +337,6 @@ bool FaviconDatabase::GetFaviconBitmapIDSizes(
     bitmap_id_size.pixel_size =
         gfx::Size(statement.ColumnInt(1), statement.ColumnInt(2));
     bitmap_id_sizes->push_back(bitmap_id_size);
-  }
-  return result;
-}
-
-bool FaviconDatabase::GetFaviconBitmaps(
-    favicon_base::FaviconID icon_id,
-    std::vector<FaviconBitmap>* favicon_bitmaps) {
-  DCHECK(icon_id);
-  sql::Statement statement(db_.GetCachedStatement(
-      SQL_FROM_HERE,
-      "SELECT id, last_updated, image_data, width, height, last_requested "
-      "FROM favicon_bitmaps WHERE icon_id=?"));
-  statement.BindInt64(0, icon_id);
-
-  bool result = false;
-  while (statement.Step()) {
-    result = true;
-    if (!favicon_bitmaps)
-      return result;
-
-    FaviconBitmap favicon_bitmap;
-    favicon_bitmap.bitmap_id = statement.ColumnInt64(0);
-    favicon_bitmap.icon_id = icon_id;
-    favicon_bitmap.last_updated = statement.ColumnTime(1);
-    if (std::vector<uint8_t> bitmap_data_blob = statement.ColumnBlobAsVector(2);
-        !bitmap_data_blob.empty()) {
-      favicon_bitmap.bitmap_data = base::MakeRefCounted<base::RefCountedBytes>(
-          std::move(bitmap_data_blob));
-    }
-    favicon_bitmap.pixel_size =
-        gfx::Size(statement.ColumnInt(3), statement.ColumnInt(4));
-    favicon_bitmap.last_requested = statement.ColumnTime(5);
-    favicon_bitmaps->push_back(favicon_bitmap);
   }
   return result;
 }
@@ -512,35 +470,6 @@ bool FaviconDatabase::SetFaviconsOutOfDateBetween(base::Time begin,
   return statement.Run();
 }
 
-bool FaviconDatabase::TouchOnDemandFavicon(const GURL& icon_url,
-                                           base::Time time) {
-  // Look up the icon ids for the url.
-  sql::Statement id_statement(db_.GetCachedStatement(
-      SQL_FROM_HERE, "SELECT id FROM favicons WHERE url=?"));
-  id_statement.BindString(0, database_utils::GurlToDatabaseUrl(icon_url));
-
-  base::Time max_time = time - base::Days(kFaviconUpdateLastRequestedAfterDays);
-
-  while (id_statement.Step()) {
-    favicon_base::FaviconID icon_id = id_statement.ColumnInt64(0);
-
-    // Update the time only for ON_DEMAND bitmaps (i.e. with last_requested >
-    // 0). For performance reasons, update the time only if the currently stored
-    // time is old enough (UPDATEs where the WHERE condition does not match any
-    // entries are way faster than UPDATEs that really change some data).
-    sql::Statement statement(db_.GetCachedStatement(
-        SQL_FROM_HERE,
-        "UPDATE favicon_bitmaps SET last_requested=? WHERE icon_id=? AND "
-        "last_requested>0 AND last_requested<=?"));
-    statement.BindTime(0, time);
-    statement.BindInt64(1, icon_id);
-    statement.BindTime(2, max_time);
-    if (!statement.Run())
-      return false;
-  }
-  return true;
-}
-
 bool FaviconDatabase::DeleteFaviconBitmap(FaviconBitmapID bitmap_id) {
   sql::Statement statement(db_.GetCachedStatement(
       SQL_FROM_HERE, "DELETE FROM favicon_bitmaps WHERE id=?"));
@@ -556,26 +485,6 @@ bool FaviconDatabase::SetFaviconOutOfDate(favicon_base::FaviconID icon_id) {
   statement.BindInt64(1, icon_id);
 
   return statement.Run();
-}
-
-bool FaviconDatabase::GetFaviconLastUpdatedTime(favicon_base::FaviconID icon_id,
-                                                base::Time* last_updated) {
-  sql::Statement statement(db_.GetCachedStatement(
-      SQL_FROM_HERE,
-      "SELECT MAX(last_updated) FROM favicon_bitmaps WHERE icon_id=?"));
-  statement.BindInt64(0, icon_id);
-
-  if (!statement.Step())
-    return false;
-
-  // Return false also if there there is no bitmap with `icon_id`.
-  if (statement.GetColumnType(0) == sql::ColumnType::kNull)
-    return false;
-
-  if (last_updated) {
-    *last_updated = statement.ColumnTime(0);
-  }
-  return true;
 }
 
 favicon_base::FaviconID FaviconDatabase::GetFaviconIDForFaviconURL(
@@ -829,38 +738,6 @@ bool FaviconDatabase::HasMappingFor(favicon_base::FaviconID id) {
   statement.BindInt64(0, id);
 
   return statement.Step();
-}
-
-std::vector<favicon_base::FaviconID>
-FaviconDatabase::GetFaviconsLastUpdatedBefore(base::Time time, int max_count) {
-  sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE,
-                                                  "SELECT icon_id "
-                                                  "FROM favicon_bitmaps "
-                                                  "WHERE last_updated < ? "
-                                                  "ORDER BY last_updated ASC "
-                                                  "LIMIT ?"));
-  statement.BindTime(0, time);
-  statement.BindInt64(
-      1, max_count == 0 ? std::numeric_limits<int64_t>::max() : max_count);
-  std::vector<favicon_base::FaviconID> ids;
-  while (statement.Step())
-    ids.push_back(statement.ColumnInt64(0));
-  return ids;
-}
-
-bool FaviconDatabase::InitIconMappingEnumerator(
-    favicon_base::IconType type,
-    IconMappingEnumerator* enumerator) {
-  DCHECK(!enumerator->statement_.is_valid());
-  enumerator->statement_.Assign(db_.GetCachedStatement(
-      SQL_FROM_HERE,
-      "SELECT icon_mapping.id, icon_mapping.icon_id, favicons.icon_type, "
-      "favicons.url, icon_mapping.page_url "
-      "FROM icon_mapping JOIN favicons ON ("
-      "icon_mapping.icon_id = favicons.id) "
-      "WHERE favicons.icon_type = ?"));
-  enumerator->statement_.BindInt(0, ToPersistedIconType(type));
-  return enumerator->statement_.is_valid();
 }
 
 bool FaviconDatabase::RetainDataForPageUrls(

@@ -28,7 +28,6 @@ class ChromeHistoryBackendClient : public history::HistoryBackendClient {
   // history::HistoryBackendClient implementation.
   bool IsPinnedURL(const GURL& url) override;
   std::vector<history::URLAndTitle> GetPinnedURLs() override;
-  bool IsWebSafe(const GURL& url) override;
 
  private:
   // ModelLoader is used to access bookmarks. May be null during testing.

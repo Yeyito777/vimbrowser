@@ -4,10 +4,8 @@
 
 #include "components/history/core/browser/url_row.h"
 
-#include <algorithm>
+#include <utility>
 
-#include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/trace_event/memory_usage_estimator.h"
 
 namespace history {
@@ -40,124 +38,6 @@ void URLRow::Swap(URLRow* other) {
 size_t URLRow::EstimateMemoryUsage() const {
   return base::trace_event::EstimateMemoryUsage(url_) +
          base::trace_event::EstimateMemoryUsage(title_);
-}
-
-// Annotations
-// ----------------------------------------------------------
-VisitContentModelAnnotations::Category::Category(const std::string& id,
-                                                 int weight)
-    : id(id), weight(weight) {}
-VisitContentModelAnnotations::Category::Category() = default;
-
-// static
-std::optional<VisitContentModelAnnotations::Category>
-VisitContentModelAnnotations::Category::FromStringVector(
-    const std::vector<std::string>& vector) {
-  if (vector.size() != 2)
-    return std::nullopt;
-
-  VisitContentModelAnnotations::Category category;
-  category.id = vector[0];
-  if (!base::StringToInt(vector[1], &category.weight))
-    return std::nullopt;
-  return category;
-}
-
-std::string VisitContentModelAnnotations::Category::ToString() const {
-  return base::StrCat({id, ":", base::NumberToString(weight)});
-}
-
-VisitContentModelAnnotations::VisitContentModelAnnotations(
-    float visibility_score,
-    const std::vector<Category>& categories,
-    int64_t page_topics_model_version,
-    const std::vector<Category>& entities)
-    : visibility_score(visibility_score),
-      categories(categories),
-      page_topics_model_version(page_topics_model_version),
-      entities(entities) {}
-VisitContentModelAnnotations::VisitContentModelAnnotations() = default;
-VisitContentModelAnnotations::VisitContentModelAnnotations(
-    const VisitContentModelAnnotations&) = default;
-VisitContentModelAnnotations::~VisitContentModelAnnotations() = default;
-
-// static
-void VisitContentModelAnnotations::MergeCategoryIntoVector(
-    const Category& category,
-    std::vector<Category>* categories) {
-  DCHECK(categories);
-  for (auto& this_category : *categories) {
-    // If this visit already has the category, upgrade the weight.
-    if (category.id == this_category.id) {
-      this_category.weight = std::max(this_category.weight, category.weight);
-      return;
-    }
-  }
-
-  // Append the category since it wasn't found in our existing `categories`.
-  categories->push_back(category);
-}
-
-void VisitContentModelAnnotations::MergeFrom(
-    const VisitContentModelAnnotations& other) {
-  // To be conservative, we use the lesser of the two visibility scores, but
-  // ignore sentinel values (which are negative).
-  if ((this->visibility_score < 0 && other.visibility_score >= 0) ||
-      (this->visibility_score >= 0 && other.visibility_score >= 0 &&
-       other.visibility_score < this->visibility_score)) {
-    this->visibility_score = other.visibility_score;
-  }
-
-  for (auto& other_category : other.categories) {
-    MergeCategoryIntoVector(other_category, &categories);
-  }
-  for (auto& other_entity : other.entities) {
-    MergeCategoryIntoVector(other_entity, &entities);
-  }
-}
-
-VisitContentAnnotations::VisitContentAnnotations(
-    VisitContentAnnotationFlags annotation_flags,
-    VisitContentModelAnnotations model_annotations,
-    const std::vector<std::string>& related_searches,
-    const GURL& search_normalized_url,
-    const std::u16string& search_terms,
-    const std::string& alternative_title,
-    const std::string& page_language,
-    PasswordState password_state,
-    bool has_url_keyed_image)
-    : annotation_flags(annotation_flags),
-      model_annotations(model_annotations),
-      related_searches(related_searches),
-      search_normalized_url(search_normalized_url),
-      search_terms(search_terms),
-      alternative_title(alternative_title),
-      page_language(page_language),
-      password_state(password_state),
-      has_url_keyed_image(has_url_keyed_image) {}
-VisitContentAnnotations::VisitContentAnnotations() = default;
-VisitContentAnnotations::VisitContentAnnotations(
-    const VisitContentAnnotations&) = default;
-VisitContentAnnotations::~VisitContentAnnotations() = default;
-
-URLResult::URLResult() = default;
-
-URLResult::URLResult(const GURL& url, base::Time visit_time)
-    : URLRow(url), visit_time_(visit_time) {}
-
-URLResult::URLResult(const URLRow& url_row) : URLRow(url_row) {}
-
-URLResult::URLResult(const URLResult& other) = default;
-
-URLResult::URLResult(URLResult&& other) noexcept = default;
-
-URLResult::~URLResult() = default;
-
-URLResult& URLResult::operator=(const URLResult&) = default;
-
-// static
-bool URLResult::CompareVisitTime(const URLResult& lhs, const URLResult& rhs) {
-  return lhs.visit_time() > rhs.visit_time();
 }
 
 }  // namespace history

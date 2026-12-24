@@ -18,12 +18,20 @@
 #include "components/database_utils/upper_bound_string.h"
 #include "components/database_utils/url_converter.h"
 #include "components/history/core/browser/keyword_search_term.h"
-#include "components/history/core/browser/keyword_search_term_util.h"
 #include "components/url_formatter/url_formatter.h"
 #include "sql/statement.h"
 #include "url/gurl.h"
 
 namespace history {
+
+namespace {
+
+// Returns the term in lower case and with extra whitespace collapsed.
+std::u16string NormalizeTerm(const std::u16string& term) {
+  return base::i18n::ToLower(base::CollapseWhitespace(term, false));
+}
+
+}  // namespace
 
 const int URLDatabase::kNumURLRowFields = 9;
 
@@ -293,21 +301,6 @@ bool URLDatabase::InitURLEnumeratorForEverything(URLEnumerator* enumerator) {
   return enumerator->statement_.is_valid();
 }
 
-bool URLDatabase::InitURLEnumeratorForSignificant(URLEnumerator* enumerator) {
-  DCHECK(!enumerator->initialized_);
-  static constexpr char kSql[] =
-      "SELECT" HISTORY_URL_ROW_FIELDS
-      "FROM urls WHERE hidden = 0 AND "
-      "(last_visit_time >= ? OR visit_count >= ? OR typed_count >= ?)"
-      " ORDER BY typed_count DESC, last_visit_time DESC, visit_count DESC";
-  enumerator->statement_.Assign(GetDB().GetUniqueStatement(kSql));
-  enumerator->statement_.BindTime(0, AutocompleteAgeThreshold());
-  enumerator->statement_.BindInt(1, kLowQualityMatchVisitLimit);
-  enumerator->statement_.BindInt(2, kLowQualityMatchTypedLimit);
-  enumerator->initialized_ = enumerator->statement_.is_valid();
-  return enumerator->statement_.is_valid();
-}
-
 bool URLDatabase::AutocompleteForPrefix(const std::string& prefix,
                                         size_t max_results,
                                         bool typed_only,
@@ -373,83 +366,6 @@ bool URLDatabase::IsTypedHost(const std::string& host, std::string* scheme) {
     }
   }
   return false;
-}
-
-bool URLDatabase::FindShortestURLFromBase(const std::string& base,
-                                          const std::string& url,
-                                          int min_visits,
-                                          int min_typed,
-                                          bool allow_base,
-                                          URLRow* info) {
-  DCHECK(info);
-
-  // Select URLs that start with `base` and are prefixes of `url`.  All parts
-  // of this query except the substr() call can be done using the index.  We
-  // could do this query with a couple of LIKE or GLOB statements as well, but
-  // those wouldn't use the index, and would run into problems with "wildcard"
-  // characters that appear in URLs (% for LIKE, or *, ? for GLOB).
-  std::string sql =
-      base::StrCat({"SELECT" HISTORY_URL_ROW_FIELDS "FROM urls WHERE url ",
-                    allow_base ? ">=" : ">",
-                    // Avoid limiting to 1 read to guard against the
-                    // hypothetical case that a URL stored in the database is
-                    // invalid, which requires moving on to the next best.
-                    " ? AND url < :end AND url = substr(:end, 1, length(url)) "
-                    "AND hidden = 0 AND visit_count >= ? AND typed_count >= ? "
-                    "ORDER BY url"});
-  sql::Statement statement(GetDB().GetUniqueStatement(sql));
-  statement.BindString(0, base);
-  statement.BindString(1, url);   // :end
-  statement.BindInt(2, min_visits);
-  statement.BindInt(3, min_typed);
-
-  while (statement.Step()) {
-    if (FillURLRow(statement, info)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-URLRows URLDatabase::GetTextMatches(const std::u16string& query) {
-  return GetTextMatchesWithAlgorithm(query,
-                                     query_parser::MatchingAlgorithm::DEFAULT);
-}
-
-URLRows URLDatabase::GetTextMatchesWithAlgorithm(
-    const std::u16string& query,
-    query_parser::MatchingAlgorithm algorithm) {
-  query_parser::QueryNodeVector query_nodes;
-  query_parser::QueryParser::ParseQueryNodes(query, algorithm, &query_nodes);
-
-  URLRows results;
-  sql::Statement statement(GetDB().GetCachedStatement(SQL_FROM_HERE,
-      "SELECT" HISTORY_URL_ROW_FIELDS "FROM urls WHERE hidden = 0"));
-
-  while (statement.Step()) {
-    query_parser::QueryWordVector query_words;
-    std::u16string url = base::i18n::ToLower(statement.ColumnString16(1));
-    query_parser::QueryParser::ExtractQueryWords(url, &query_words);
-    GURL gurl(url);
-    if (gurl.is_valid()) {
-      // Decode punycode to match IDN.
-      std::u16string ascii = base::ASCIIToUTF16(gurl.GetHost());
-      std::u16string utf = url_formatter::IDNToUnicode(gurl.GetHost());
-      if (ascii != utf)
-        query_parser::QueryParser::ExtractQueryWords(utf, &query_words);
-    }
-    std::u16string title = base::i18n::ToLower(statement.ColumnString16(2));
-    query_parser::QueryParser::ExtractQueryWords(title, &query_words);
-
-    if (query_parser::QueryParser::DoesQueryMatch(query_words, query_nodes)) {
-      URLResult info;
-      if (FillURLRow(statement, &info)) {
-        results.push_back(info);
-      }
-    }
-  }
-  return results;
 }
 
 bool URLDatabase::InitKeywordSearchTermsTable() {
@@ -526,28 +442,6 @@ bool URLDatabase::SetKeywordSearchTermsForURL(URLID url_id,
   return statement.Run();
 }
 
-bool URLDatabase::GetAggregateURLDataForKeywordSearchTerm(
-    const std::u16string& term,
-    URLRow* url_info) {
-  sql::Statement statement(GetDB().GetCachedStatement(
-      SQL_FROM_HERE,
-      "SELECT SUM(u.visit_count), SUM(u.typed_count), MAX(u.last_visit_time) "
-      "FROM keyword_search_terms kst JOIN urls u ON kst.url_id = u.id "
-      "WHERE kst.normalized_term=? GROUP BY kst.normalized_term"));
-  statement.BindString16(0, NormalizeTerm(term));
-
-  if (!statement.Step()) {
-    return false;
-  }
-
-  if (url_info) {
-    url_info->set_visit_count(statement.ColumnInt(0));
-    url_info->set_typed_count(statement.ColumnInt(1));
-    url_info->set_last_visit(statement.ColumnTime(2));
-  }
-  return true;
-}
-
 bool URLDatabase::GetKeywordSearchTermRow(URLID url_id,
                                           KeywordSearchTermRow* row) {
   DCHECK(url_id);
@@ -567,129 +461,6 @@ bool URLDatabase::GetKeywordSearchTermRow(URLID url_id,
     row->normalized_term = statement.ColumnString16(2);
   }
   return true;
-}
-
-bool URLDatabase::GetKeywordSearchTermRows(
-    const std::u16string& term,
-    std::vector<KeywordSearchTermRow>* rows) {
-  sql::Statement statement(
-      GetDB().GetCachedStatement(SQL_FROM_HERE,
-                                 "SELECT keyword_id, url_id, normalized_term "
-                                 "FROM keyword_search_terms WHERE term=?"));
-  statement.BindString16(0, term);
-
-  if (!statement.is_valid())
-    return false;
-
-  while (statement.Step()) {
-    KeywordSearchTermRow row;
-    row.url_id = statement.ColumnInt64(1);
-    row.keyword_id = statement.ColumnInt64(0);
-    row.term = term;
-    row.normalized_term = statement.ColumnString16(2);
-    rows->push_back(std::move(row));
-  }
-  return true;
-}
-
-void URLDatabase::DeleteAllSearchTermsForKeyword(
-    KeywordID keyword_id) {
-  DCHECK(keyword_id);
-  sql::Statement statement(GetDB().GetCachedStatement(SQL_FROM_HERE,
-      "DELETE FROM keyword_search_terms WHERE keyword_id=?"));
-  statement.BindInt64(0, keyword_id);
-
-  statement.Run();
-}
-
-std::unique_ptr<KeywordSearchTermVisitEnumerator>
-URLDatabase::CreateKeywordSearchTermVisitEnumerator(
-    KeywordID keyword_id,
-    const std::u16string& prefix) {
-  // NOTE: the keyword_id can be zero if on first run the user does a query
-  // before the TemplateURLService has finished loading. As the chances of this
-  // occurring are small, we ignore it.
-  if (!keyword_id)
-    return nullptr;
-
-  auto enumerator = base::WrapUnique<KeywordSearchTermVisitEnumerator>(
-      new KeywordSearchTermVisitEnumerator());
-  enumerator->statement_.Assign(GetDB().GetCachedStatement(SQL_FROM_HERE,
-                                                           R"(
-      SELECT
-        kst.term,
-        kst.normalized_term,
-        u.visit_count,
-        u.last_visit_time
-      FROM
-        keyword_search_terms kst JOIN urls u ON kst.url_id = u.id
-      WHERE
-        kst.keyword_id = ? AND
-        kst.normalized_term >= ? AND
-        kst.normalized_term < ?
-      ORDER BY kst.normalized_term, u.last_visit_time
-      )"));
-  // Keep CollapseWhitespace() and ToLower() in sync with search_provider.cc.
-  std::u16string normalized_prefix =
-      base::CollapseWhitespace(base::i18n::ToLower(prefix), false);
-  // This magic gives us a prefix search.
-  std::u16string next_prefix = normalized_prefix;
-  next_prefix.back() = next_prefix.back() + 1;
-  enumerator->statement_.BindInt64(0, keyword_id);
-  enumerator->statement_.BindString16(1, normalized_prefix);
-  enumerator->statement_.BindString16(2, next_prefix);
-  enumerator->initialized_ = enumerator->statement_.is_valid();
-  return enumerator;
-}
-
-std::unique_ptr<KeywordSearchTermVisitEnumerator>
-URLDatabase::CreateKeywordSearchTermVisitEnumerator(KeywordID keyword_id) {
-  // NOTE: the keyword_id can be zero if on first run the user does a query
-  // before the TemplateURLService has finished loading. As the chances of this
-  // occurring are small, we ignore it.
-  if (!keyword_id)
-    return nullptr;
-
-  auto enumerator = base::WrapUnique<KeywordSearchTermVisitEnumerator>(
-      new KeywordSearchTermVisitEnumerator());
-  enumerator->statement_.Assign(GetDB().GetCachedStatement(SQL_FROM_HERE,
-                                                           R"(
-      SELECT
-        kst.term,
-        kst.normalized_term,
-        u.visit_count,
-        u.last_visit_time
-      FROM
-        keyword_search_terms kst JOIN urls u ON kst.url_id = u.id
-      WHERE
-        kst.keyword_id = ? AND
-        kst.normalized_term <> ''
-      ORDER BY kst.normalized_term, u.last_visit_time
-      )"));
-  enumerator->statement_.BindInt64(0, keyword_id);
-  enumerator->initialized_ = enumerator->statement_.is_valid();
-  return enumerator;
-}
-
-bool URLDatabase::DeleteKeywordSearchTerm(const std::u16string& term) {
-  sql::Statement statement(GetDB().GetCachedStatement(SQL_FROM_HERE,
-      "DELETE FROM keyword_search_terms WHERE term=?"));
-  statement.BindString16(0, term);
-
-  return statement.Run();
-}
-
-bool URLDatabase::DeleteKeywordSearchTermForNormalizedTerm(
-    KeywordID keyword_id,
-    const std::u16string& normalized_term) {
-  sql::Statement statement(
-      GetDB().GetCachedStatement(SQL_FROM_HERE,
-                                 "DELETE FROM keyword_search_terms WHERE "
-                                 "keyword_id = ? AND normalized_term=?"));
-  statement.BindInt64(0, keyword_id);
-  statement.BindString16(1, normalized_term);
-
-  return statement.Run();
 }
 
 bool URLDatabase::DeleteKeywordSearchTermForURL(URLID url_id) {
@@ -771,26 +542,6 @@ bool URLDatabase::RecreateURLTableWithAllContents() {
 
   // Rename/commit the tmp table.
   return CommitTemporaryURLTable();
-}
-
-const int kLowQualityMatchTypedLimit = 1;
-const int kLowQualityMatchVisitLimit = 4;
-const int kLowQualityMatchAgeLimitInDays = 3;
-
-base::Time AutocompleteAgeThreshold() {
-  return (base::Time::Now() - base::Days(kLowQualityMatchAgeLimitInDays));
-}
-
-bool RowQualifiesAsSignificant(const URLRow& row,
-                               const base::Time& threshold) {
-  if (row.hidden())
-    return false;
-
-  const base::Time& real_threshold =
-      threshold.is_null() ? AutocompleteAgeThreshold() : threshold;
-  return (row.typed_count() >= kLowQualityMatchTypedLimit) ||
-         (row.visit_count() >= kLowQualityMatchVisitLimit) ||
-         (row.last_visit() >= real_threshold);
 }
 
 }  // namespace history

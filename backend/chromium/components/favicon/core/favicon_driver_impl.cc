@@ -45,14 +45,6 @@ void FaviconDriverImpl::FetchFavicon(const GURL& page_url,
     handler->FetchFavicon(page_url, is_same_document);
 }
 
-bool FaviconDriverImpl::HasPendingTasksForTest() {
-  for (const std::unique_ptr<FaviconHandler>& handler : handlers_) {
-    if (handler->HasPendingTasksForTest())
-      return true;
-  }
-  return false;
-}
-
 void FaviconDriverImpl::SetFaviconOutOfDateForPage(const GURL& url,
                                                    bool force_reload) {
   if (favicon_service_) {

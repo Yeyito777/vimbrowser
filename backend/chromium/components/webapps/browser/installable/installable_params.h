@@ -39,10 +39,6 @@ struct InstallableParams {
   // An icon with purpose 'any' is still required for a valid manifest.
   bool prefer_maskable_icon = false;
 
-  // Whether to fetch favicon for the primary icon if no manifest icon is
-  // available.
-  bool fetch_favicon = false;
-
   // Check whether the site manifest provided sufficient
   // info for installing the web app.
   InstallableCriteria installable_criteria = InstallableCriteria::kDoNotCheck;

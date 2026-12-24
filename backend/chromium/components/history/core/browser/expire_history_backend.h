@@ -97,19 +97,10 @@ class ExpireHistoryBackend {
                             base::Time end_time,
                             bool user_initiated);
 
-  // Removes all visits to all URLs with the given times, updating the
-  // URLs accordingly.  `times` must be in reverse chronological order
-  // and not contain any duplicates.
-  void ExpireHistoryForTimes(base::span<const base::Time> times);
-
   // Removes the given list of visits, updating the URLs accordingly (similar to
   // ExpireHistoryBetween(), but affecting a specific set of visits).
   void ExpireVisits(const VisitVector& visits,
                     DeletionInfo::Reason deletion_reason);
-
-  // Expires all visits before and including the given time, updating the URLs
-  // accordingly.
-  void ExpireHistoryBeforeForTesting(base::Time end_time);
 
   // Clears all old on-demand favicons. Fails silently (we don't care about
   // favicons so much, so don't want to stop everything if it fails).

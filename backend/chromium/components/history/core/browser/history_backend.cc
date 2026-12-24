@@ -51,11 +51,7 @@
 #include "components/history/core/browser/history_db_task.h"
 #include "components/history/core/browser/history_types.h"
 #include "components/history/core/browser/in_memory_history_backend.h"
-#include "components/history/core/browser/keyword_search_term.h"
-#include "components/history/core/browser/keyword_search_term_util.h"
-#include "components/history/core/browser/page_usage_data.h"
 #include "components/history/core/browser/url_row.h"
-#include "components/history/core/browser/url_utils.h"
 #include "components/url_formatter/url_formatter.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "sql/error_delegate_util.h"
@@ -86,7 +82,8 @@ using favicon::IconMapping;
       DownloadDatabase (stores a list of downloads)
       VisitDatabase (stores a list of visits for the URLs)
       VisitedLinkDatabase (stores a list of triple-key partitioned URLs)
-      VisitSegmentDatabase (stores groups of URLs for the most visited view).
+      VisitSegmentDatabase (groups of URLs written by older builds; only
+                            migrated and deleted here).
 
     ExpireHistoryBackend (manages deleting things older than 3 months)
 */
@@ -154,10 +151,6 @@ const int kCommitIntervalSeconds = 10;
 // deleting some.
 const int kMaxRedirectCount = 32;
 
-// The maximum number of days for which domain visit metrics are computed
-// each time HistoryBackend::GetDomainDiversity() is called.
-constexpr int kDomainDiversityMaxBacktrackedDays = 7;
-
 // An offset that corrects possible error in date/time arithmetic caused by
 // fluctuation of day length due to Daylight Saving Time (DST). For example,
 // given midnight M, its next midnight can be computed as (M + 24 hour
@@ -171,30 +164,6 @@ constexpr int kDSTRoundingOffsetHours = 4;
 // this specifies how many visits to delete in a single HistoryDBTask. This
 // usually happens when history sync was turned off.
 constexpr int kSyncHistoryForeignVisitsToDeletePerBatch = 100;
-
-// Merges `update` into `existing` by overwriting fields in `existing` that are
-// not the default value in `update`.
-void MergeUpdateIntoExistingModelAnnotations(
-    const VisitContentModelAnnotations& update,
-    VisitContentModelAnnotations& existing) {
-  if (update.visibility_score !=
-      VisitContentModelAnnotations::kDefaultVisibilityScore) {
-    existing.visibility_score = update.visibility_score;
-  }
-
-  if (!update.categories.empty()) {
-    existing.categories = update.categories;
-  }
-
-  if (update.page_topics_model_version !=
-      VisitContentModelAnnotations::kDefaultPageTopicsModelVersion) {
-    existing.page_topics_model_version = update.page_topics_model_version;
-  }
-
-  if (!update.entities.empty()) {
-    existing.entities = update.entities;
-  }
-}
 
 class DeleteForeignVisitsDBTask : public HistoryDBTask {
  public:
@@ -377,16 +346,6 @@ void HistoryBackend::Init(
   }
 }
 
-void HistoryBackend::SetOnBackendDestroyTask(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    base::OnceClosure task) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetOnBackendDestroyTask");
-  if (!backend_destroy_task_.is_null())
-    DLOG(WARNING) << "Setting more than one destroy task, overriding";
-  backend_destroy_task_runner_ = std::move(task_runner);
-  backend_destroy_task_ = std::move(task);
-}
-
 void HistoryBackend::Closing() {
   TRACE_EVENT0("browser", "HistoryBackend::Closing");
   // The history system is shutting down. Cancel any pending/scheduled work.
@@ -405,130 +364,6 @@ base::FilePath HistoryBackend::GetFaviconsFileName() const {
   return history_dir_.Append(kFaviconsFilename);
 }
 
-SegmentID HistoryBackend::GetLastSegmentID(VisitID from_visit) {
-  // Set is used to detect referrer loops.  Should not happen, but can
-  // if the database is corrupt.
-  std::set<VisitID> visit_set;
-  VisitID visit_id = from_visit;
-  while (visit_id) {
-    VisitRow row;
-    if (!db_->GetRowForVisit(visit_id, &row)) {
-      return 0;
-    }
-    if (row.segment_id) {
-      return row.segment_id;  // Found a visit in this change with a segment.
-    }
-
-    // Check the referrer of this visit, if any.
-    visit_id = row.referring_visit;
-
-    if (visit_set.find(visit_id) != visit_set.end()) {
-      DLOG(WARNING) << "Loop in referer chain, possible db corruption";
-      return 0;
-    }
-    visit_set.insert(visit_id);
-  }
-  return 0;
-}
-
-SegmentID HistoryBackend::AssignSegmentForNewVisit(
-    const GURL& url,
-    VisitID from_visit,
-    VisitID visit_id,
-    ui::PageTransition transition_type,
-    const Time ts) {
-  if (!db_) {
-    return 0;
-  }
-
-  // We only consider main frames.
-  if (!ui::PageTransitionIsMainFrame(transition_type)) {
-    return 0;
-  }
-
-  SegmentID segment_id = CalculateSegmentID(url, from_visit, transition_type);
-
-  if (!segment_id) {
-    return 0;
-  }
-
-  // Set the segment in the visit.
-  if (!db_->SetSegmentID(visit_id, segment_id)) {
-    DLOG(WARNING) << "AssignSegmentForNewVisit: SetSegmentID failed: "
-                  << segment_id;
-    return 0;
-  }
-
-  // Finally, increase the counter for that segment / day.
-  if (!db_->UpdateSegmentVisitCount(segment_id, ts, 1)) {
-    DLOG(WARNING)
-        << "AssignSegmentForNewVisit: UpdateSegmentVisitCount failed: "
-        << segment_id;
-    return 0;
-  }
-
-  return segment_id;
-}
-
-SegmentID HistoryBackend::CalculateSegmentID(
-    const GURL& url,
-    VisitID from_visit,
-    ui::PageTransition transition_type) {
-  // We only consider main frames.
-  if (!ui::PageTransitionIsMainFrame(transition_type))
-    return 0;
-
-  SegmentID segment_id = 0;
-
-  // Are we at the beginning of a new segment?
-  // Note that navigating to an existing entry (with back/forward) reuses the
-  // same transition type.  We are not adding it as a new segment in that case
-  // because if this was the target of a redirect, we might end up with
-  // 2 entries for the same final URL. Ex: User types google.net, gets
-  // redirected to google.com. A segment is created for google.net. On
-  // google.com users navigates through a link, then press back. That last
-  // navigation is for the entry google.com transition typed. We end up adding
-  // a segment for that one as well. So we end up with google.net and google.com
-  // in the segment table, showing as 2 entries in the NTP.
-  // Note also that we should still be updating the visit count for that segment
-  // which we are not doing now. It should be addressed when
-  // http://crbug.com/96860 is fixed.
-  if ((ui::PageTransitionCoreTypeIs(transition_type,
-                                    ui::PAGE_TRANSITION_TYPED) ||
-       ui::PageTransitionCoreTypeIs(transition_type,
-                                    ui::PAGE_TRANSITION_AUTO_BOOKMARK)) &&
-      (transition_type & ui::PAGE_TRANSITION_FORWARD_BACK) == 0) {
-    // If so, create or get the segment.
-    std::string segment_name = db_->ComputeSegmentName(url);
-    URLID url_id = db_->GetRowForURL(url, nullptr);
-    if (!url_id)
-      return 0;
-
-    segment_id = db_->GetSegmentNamed(segment_name);
-    if (!segment_id) {
-      segment_id = db_->CreateSegment(url_id, segment_name);
-      if (!segment_id) {
-        DLOG(WARNING) << "CalculateSegmentID: CreateSegment failed: "
-                      << segment_name;
-        return 0;
-      }
-    } else {
-      // Note: if we update an existing segment, we update the url used to
-      // represent that segment in order to minimize stale most visited
-      // images.
-      db_->UpdateSegmentRepresentationURL(segment_id, url_id);
-    }
-  } else {
-    // Note: it is possible there is no segment ID set for this visit chain.
-    // This can happen if the initial navigation wasn't AUTO_BOOKMARK or
-    // TYPED. (For example GENERATED). In this case this visit doesn't count
-    // toward any segment.
-    segment_id = GetLastSegmentID(from_visit);
-  }
-
-  return segment_id;
-}
-
 void HistoryBackend::UpdateWithPageEndTime(ContextID context_id,
                                            int nav_entry_id,
                                            const GURL& url,
@@ -537,226 +372,6 @@ void HistoryBackend::UpdateWithPageEndTime(ContextID context_id,
   // Will be filled with the URL ID and the visit ID of the last addition.
   VisitID visit_id = tracker_.GetLastVisit(context_id, nav_entry_id, url);
   UpdateVisitDuration(visit_id, end_ts);
-}
-
-void HistoryBackend::SetBrowsingTopicsAllowed(ContextID context_id,
-                                              int nav_entry_id,
-                                              const GURL& url) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetBrowsingTopicsAllowed");
-
-  if (!db_)
-    return;
-
-  VisitID visit_id = tracker_.GetLastVisit(context_id, nav_entry_id, url);
-  if (!visit_id)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitContentAnnotations annotations;
-  if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-    annotations.annotation_flags |=
-        VisitContentAnnotationFlag::kBrowsingTopicsEligible;
-    db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-  } else {
-    annotations.annotation_flags |=
-        VisitContentAnnotationFlag::kBrowsingTopicsEligible;
-    db_->AddContentAnnotationsForVisit(visit_id, annotations);
-  }
-  ScheduleCommit();
-}
-
-void HistoryBackend::SetPageLanguageForVisit(ContextID context_id,
-                                             int nav_entry_id,
-                                             const GURL& url,
-                                             const std::string& page_language) {
-  VisitID visit_id = tracker_.GetLastVisit(context_id, nav_entry_id, url);
-  if (!visit_id)
-    return;
-
-  SetPageLanguageForVisitByVisitID(visit_id, page_language);
-}
-
-void HistoryBackend::SetPageLanguageForVisitByVisitID(
-    VisitID visit_id,
-    const std::string& page_language) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetPageLanguageForVisitByVisitID");
-
-  if (!db_)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.page_language = page_language;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.page_language = page_language;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::SetPasswordStateForVisit(
-    ContextID context_id,
-    int nav_entry_id,
-    const GURL& url,
-    VisitContentAnnotations::PasswordState password_state) {
-  VisitID visit_id = tracker_.GetLastVisit(context_id, nav_entry_id, url);
-  if (!visit_id)
-    return;
-
-  SetPasswordStateForVisitByVisitID(visit_id, password_state);
-}
-
-void HistoryBackend::SetPasswordStateForVisitByVisitID(
-    VisitID visit_id,
-    VisitContentAnnotations::PasswordState password_state) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetPasswordStateForVisitByVisitID");
-
-  if (!db_)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.password_state = password_state;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.password_state = password_state;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::AddContentModelAnnotationsForVisit(
-    VisitID visit_id,
-    const VisitContentModelAnnotations& model_annotations) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddContentModelAnnotationsForVisit");
-
-  if (!db_)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      MergeUpdateIntoExistingModelAnnotations(model_annotations,
-                                              annotations.model_annotations);
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.model_annotations = model_annotations;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::AddRelatedSearchesForVisit(
-    VisitID visit_id,
-    const std::vector<std::string>& related_searches) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddRelatedSearchesForVisit");
-
-  if (!db_)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.related_searches = related_searches;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.related_searches = related_searches;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::AddSearchMetadataForVisit(
-    VisitID visit_id,
-    const GURL& search_normalized_url,
-    const std::u16string& search_terms) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddSearchMetadataForVisit");
-
-  if (!db_)
-    return;
-
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.search_normalized_url = search_normalized_url;
-      annotations.search_terms = search_terms;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.search_normalized_url = search_normalized_url;
-      annotations.search_terms = search_terms;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::AddPageMetadataForVisit(
-    VisitID visit_id,
-    const std::string& alternative_title) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddPageMetadataForVisit");
-
-  if (!db_)
-    return;
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.alternative_title = alternative_title;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.alternative_title = alternative_title;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
-}
-
-void HistoryBackend::SetHasUrlKeyedImageForVisit(VisitID visit_id,
-                                                 bool has_url_keyed_image) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetHasUrlKeyedImageForVisit");
-
-  if (!db_) {
-    return;
-  }
-  // Only add to the annotations table if the visit_id exists in the visits
-  // table.
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    VisitContentAnnotations annotations;
-    if (db_->GetContentAnnotationsForVisit(visit_id, &annotations)) {
-      annotations.has_url_keyed_image = has_url_keyed_image;
-      db_->UpdateContentAnnotationsForVisit(visit_id, annotations);
-    } else {
-      annotations.has_url_keyed_image = has_url_keyed_image;
-      db_->AddContentAnnotationsForVisit(visit_id, annotations);
-    }
-    ScheduleCommit();
-  }
 }
 
 void HistoryBackend::UpdateVisitDuration(VisitID visit_id, const Time end_ts) {
@@ -903,14 +518,6 @@ void HistoryBackend::AddPage(const HistoryAddPageArgs& request) {
             request.visit_context_ephemerality, request.local_navigation_id,
             request.title, top_level_url, frame_url, request.app_id)
             .second;
-
-    // Update the segment for this visit. KEYWORD_GENERATED visits should not
-    // result in changing most visited, so we don't update segments (most
-    // visited db).
-    if (!is_keyword_generated && request.consider_for_ntp_most_visited) {
-      AssignSegmentForNewVisit(request.url, from_visit_id, last_visit_id, t,
-                               request.time);
-    }
   } else {
     // Redirect case. Add the redirect chain.
 
@@ -1035,13 +642,6 @@ void HistoryBackend::AddPage(const HistoryAddPageArgs& request) {
               request.visit_context_ephemerality, request.local_navigation_id,
               request.title, top_level_url, frame_url, request.app_id)
               .second;
-
-      if (t & ui::PAGE_TRANSITION_CHAIN_START) {
-        if (request.consider_for_ntp_most_visited) {
-          AssignSegmentForNewVisit(redirects[redirect_index], from_visit_id,
-                                   last_visit_id, t, request.time);
-        }
-      }
 
       // Subsequent transitions in the redirect list must all be server
       // redirects.
@@ -1366,80 +966,6 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
   return std::make_pair(url_id, visit_info.visit_id);
 }
 
-// TODO(crbug.com/40279741): Determine if we want to record these URLs in the
-// VisitedLinkDatabase, and if so, plumb the correct value for `top_level_site`.
-void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
-                                         VisitSource visit_source) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddPagesWithDetails");
-
-  if (!db_)
-    return;
-
-  URLRows changed_urls;
-  for (auto i = urls.begin(); i != urls.end(); ++i) {
-    DCHECK(!i->last_visit().is_null());
-
-    // As of M37, we no longer maintain an archived database, ignore old visits.
-    if (IsExpiredVisitTime(i->last_visit()))
-      continue;
-
-    URLRow existing_url;
-    URLID url_id = db_->GetRowForURL(i->url(), &existing_url);
-    if (!url_id) {
-      // Add the page if it doesn't exist.
-      url_id = db_->AddURL(*i);
-      if (!url_id) {
-        DLOG(ERROR) << "AddPagesWithDetails: Adding URL failed: " << i->url();
-        return;
-      }
-
-      changed_urls.push_back(*i);
-      changed_urls.back().set_id(url_id);  // i->id_ is likely 0.
-    }
-
-    // Sync code manages the visits itself.
-    if (visit_source != SOURCE_SYNCED) {
-      // Make up a visit to correspond to the last visit to the page.
-      VisitRow visit_info(
-          url_id, i->last_visit(), /*arg_referring_visit=*/0,
-          ui::PageTransitionFromInt(ui::PAGE_TRANSITION_LINK |
-                                    ui::PAGE_TRANSITION_CHAIN_START |
-                                    ui::PAGE_TRANSITION_CHAIN_END),
-          /*arg_segment_id=*/0, /*arg_incremented_omnibox_typed_score=*/false,
-          /*arg_opener_visit=*/0);
-      visit_info.source = visit_source;
-      if (!db_->AddVisit(&visit_info)) {
-        DLOG(ERROR) << "AddPagesWithDetails: Adding visit failed: " << i->url();
-        return;
-      }
-
-      if (visit_info.visit_time < first_recorded_time_)
-        first_recorded_time_ = visit_info.visit_time;
-    }
-  }
-
-  // Broadcast a notification for typed URLs that have been modified. This
-  // will be picked up by the in-memory URL database on the main thread.
-  //
-  // TODO(brettw) bug 1140015: Add an "add page" notification so the history
-  // views can keep in sync.
-  NotifyURLsModified(changed_urls, /*is_from_expiration=*/false);
-  ScheduleCommit();
-}
-
-bool HistoryBackend::IsExpiredVisitTime(const base::Time& time) const {
-  return time < expirer_.GetCurrentExpirationTime();
-}
-
-// static
-int HistoryBackend::GetForeignVisitsToDeletePerBatchForTest() {
-  return kSyncHistoryForeignVisitsToDeletePerBatch;
-}
-
-sql::Database& HistoryBackend::GetDBForTesting() {
-  return db_->GetDBForTesting();  // IN-TEST
-}
-
 void HistoryBackend::SetPageTitle(const GURL& url,
                                   const std::u16string& title) {
   TRACE_EVENT0("browser", "HistoryBackend::SetPageTitle");
@@ -1526,19 +1052,6 @@ bool HistoryBackend::GetMostRecentVisitForURL(
   return false;
 }
 
-QueryURLAndVisitsResult HistoryBackend::GetMostRecentVisitsForGurl(
-    GURL url,
-    int max_visits,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  QueryURLAndVisitsResult result;
-  if (db_ && GetURL(url, &result.row) &&
-      db_->GetMostRecentVisitsForURL(result.row.id(), max_visits,
-                                     policy_for_404_visits, &result.visits)) {
-    result.success = true;
-  }
-  return result;
-}
-
 bool HistoryBackend::RemoveVisits(const VisitVector& visits,
                                   DeletionInfo::Reason deletion_reason) {
   if (!db_)
@@ -1549,170 +1062,13 @@ bool HistoryBackend::RemoveVisits(const VisitVector& visits,
   return true;
 }
 
-bool HistoryBackend::GetVisitsSource(const VisitVector& visits,
-                                     VisitSourceMap* sources) {
-  if (!db_)
-    return false;
-
-  db_->GetVisitsSource(visits, sources);
-  return true;
-}
-
-bool HistoryBackend::GetVisitSource(const VisitID visit_id,
-                                    VisitSource* source) {
-  if (!db_)
-    return false;
-
-  *source = db_->GetVisitSource(visit_id);
-  return true;
-}
-
 bool HistoryBackend::GetURL(const GURL& url, URLRow* url_row) {
   if (db_)
     return db_->GetRowForURL(url, url_row) != 0;
   return false;
 }
 
-bool HistoryBackend::GetURLByID(URLID url_id, URLRow* url_row) {
-  if (db_)
-    return db_->GetURLRow(url_id, url_row);
-  return false;
-}
-
-bool HistoryBackend::GetVisitByID(VisitID visit_id, VisitRow* visit_row) {
-  if (db_)
-    return db_->GetRowForVisit(visit_id, visit_row);
-  return false;
-}
-
-bool HistoryBackend::GetLastVisitByTime(base::Time visit_time,
-                                        VisitRow* visit_row) {
-  if (db_)
-    return db_->GetLastRowForVisitByVisitTime(visit_time, visit_row);
-  return false;
-}
-
-QueryURLResult HistoryBackend::QueryURL(const GURL& url) {
-  QueryURLResult result;
-  result.success = db_ && db_->GetRowForURL(url, &result.row);
-  return result;
-}
-
-QueryURLAndVisitsResult HistoryBackend::QueryURLAndVisits(
-    const GURL& url,
-    VisitQuery404sPolicy policy_for_404s) {
-  QueryURLAndVisitsResult result;
-  result.success = db_ && db_->GetRowForURL(url, &result.row);
-  if (!result.success) {
-    return result;
-  }
-
-  switch (policy_for_404s) {
-    case VisitQuery404sPolicy::kInclude404s:
-      db_->GetVisitsForURL(result.row.id(), &result.visits);
-      break;
-    case VisitQuery404sPolicy::kExclude404s:
-      db_->GetNon404VisitsForURL(result.row.id(), &result.visits);
-      break;
-  }
-
-  return result;
-}
-
 // Statistics ------------------------------------------------------------------
-
-HistoryCountResult HistoryBackend::GetHistoryCount(
-    const Time& begin_time,
-    const Time& end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  int count = 0;
-  return {db_ && db_->GetHistoryCount(begin_time, end_time,
-                                      policy_for_404_visits, &count),
-          count};
-}
-
-DomainDiversityResults HistoryBackend::GetDomainDiversity(
-    base::Time report_time,
-    int number_of_days_to_report,
-    DomainMetricBitmaskType metric_type_bitmask,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  DCHECK_GE(number_of_days_to_report, 0);
-  DomainDiversityResults result;
-
-  if (!db_)
-    return result;
-
-  number_of_days_to_report =
-      std::min(number_of_days_to_report, kDomainDiversityMaxBacktrackedDays);
-
-  base::Time current_midnight = report_time.LocalMidnight();
-
-  for (int days_back = 0; days_back < number_of_days_to_report; ++days_back) {
-    DomainMetricSet metric_set;
-    metric_set.end_time = current_midnight;
-
-    if (metric_type_bitmask & kEnableLast1DayMetric) {
-      base::Time last_midnight = MidnightNDaysLater(current_midnight, -1);
-      auto domains = db_->CountUniqueDomainsVisited(
-          last_midnight, current_midnight, policy_for_404_visits);
-      metric_set.one_day_metric = DomainMetricCountType(domains, last_midnight);
-    }
-
-    if (metric_type_bitmask & kEnableLast7DayMetric) {
-      base::Time seven_midnights_ago = MidnightNDaysLater(current_midnight, -7);
-      auto domains = db_->CountUniqueDomainsVisited(
-          seven_midnights_ago, current_midnight, policy_for_404_visits);
-      metric_set.seven_day_metric =
-          DomainMetricCountType(domains, seven_midnights_ago);
-    }
-
-    if (metric_type_bitmask & kEnableLast28DayMetric) {
-      base::Time twenty_eight_midnights_ago =
-          MidnightNDaysLater(current_midnight, -28);
-      auto domains = db_->CountUniqueDomainsVisited(
-          twenty_eight_midnights_ago, current_midnight, policy_for_404_visits);
-      metric_set.twenty_eight_day_metric =
-          DomainMetricCountType(domains, twenty_eight_midnights_ago);
-    }
-    result.push_back(metric_set);
-
-    current_midnight = MidnightNDaysLater(current_midnight, -1);
-  }
-
-  return result;
-}
-
-DomainsVisitedResult HistoryBackend::GetUniqueDomainsVisited(
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  if (!db_) {
-    return {};
-  }
-
-  return db_->GetUniqueDomainsVisited(begin_time, end_time,
-                                      policy_for_404_visits);
-}
-
-GetAllAppIdsResult HistoryBackend::GetAllAppIds() {
-  if (!db_) {
-    return {};
-  }
-  return db_->GetAllAppIds();
-}
-
-HistoryLastVisitResult HistoryBackend::GetLastVisitToHost(
-    const std::string& host,
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  base::Time last_visit;
-  GURL last_visited_url;
-  return {db_ && db_->GetLastVisitToHost(host, begin_time, end_time,
-                                         policy_for_404_visits, &last_visit,
-                                         &last_visited_url),
-          last_visit, last_visited_url};
-}
 
 HistoryLastVisitResult HistoryBackend::GetLastVisitToOrigin(
     const url::Origin& origin,
@@ -1725,18 +1081,6 @@ HistoryLastVisitResult HistoryBackend::GetLastVisitToOrigin(
                                            policy_for_404_visits, &last_visit,
                                            &last_visited_url),
           last_visit, last_visited_url};
-}
-
-DailyVisitsResult HistoryBackend::GetDailyVisitsToOrigin(
-    const url::Origin& origin,
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  if (!db_) {
-    return {};
-  }
-  return db_->GetDailyVisitsToOrigin(origin, begin_time, end_time,
-                                     policy_for_404_visits);
 }
 
 // Keyword visits --------------------------------------------------------------
@@ -1763,16 +1107,6 @@ void HistoryBackend::SetKeywordSearchTermsForURL(const GURL& url,
   ScheduleCommit();
 }
 
-void HistoryBackend::DeleteAllSearchTermsForKeyword(KeywordID keyword_id) {
-  TRACE_EVENT0("browser", "HistoryBackend::DeleteAllSearchTermsForKeyword");
-
-  if (!db_)
-    return;
-
-  db_->DeleteAllSearchTermsForKeyword(keyword_id);
-  ScheduleCommit();
-}
-
 void HistoryBackend::DeleteKeywordSearchTermForURL(const GURL& url) {
   TRACE_EVENT0("browser", "HistoryBackend::DeleteKeywordSearchTermForURL");
 
@@ -1786,25 +1120,6 @@ void HistoryBackend::DeleteKeywordSearchTermForURL(const GURL& url) {
   delegate_->NotifyKeywordSearchTermDeleted(url_id);
 
   ScheduleCommit();
-}
-
-void HistoryBackend::DeleteMatchingURLsForKeyword(KeywordID keyword_id,
-                                                  const std::u16string& term) {
-  TRACE_EVENT0("browser", "HistoryBackend::DeleteMatchingURLsForKeyword");
-
-  if (!db_)
-    return;
-
-  std::vector<KeywordSearchTermRow> rows;
-  if (db_->GetKeywordSearchTermRows(term, &rows)) {
-    std::vector<GURL> items_to_delete;
-    URLRow url_row;
-    for (const auto& row : rows) {
-      if (row.keyword_id == keyword_id && db_->GetURLRow(row.url_id, &url_row))
-        items_to_delete.push_back(url_row.url());
-    }
-    DeleteURLs(items_to_delete);
-  }
 }
 
 // Clusters --------------------------------------------------------------------
@@ -1821,333 +1136,10 @@ void HistoryBackend::AddContextAnnotationsForVisit(
   ScheduleCommit();
 }
 
-void HistoryBackend::SetOnCloseContextAnnotationsForVisit(
-    VisitID visit_id,
-    const VisitContextAnnotations& visit_context_annotations) {
-  TRACE_EVENT0("browser",
-               "HistoryBackend::SetOnCloseContextAnnotationsForVisit");
-  DCHECK(visit_id);
-  VisitRow visit_row;
-  if (!db_ || !db_->GetRowForVisit(visit_id, &visit_row))
-    return;
-  VisitContextAnnotations existing_annotations;
-  if (db_->GetContextAnnotationsForVisit(visit_id, &existing_annotations)) {
-    // Retain the on-visit fields of the existing annotations.
-    VisitContextAnnotations merged_annotations = visit_context_annotations;
-    merged_annotations.on_visit = existing_annotations.on_visit;
-    db_->UpdateContextAnnotationsForVisit(visit_id, merged_annotations);
-  } else {
-    db_->AddContextAnnotationsForVisit(visit_id, visit_context_annotations);
-  }
-  ScheduleCommit();
-}
-
-std::vector<AnnotatedVisit> HistoryBackend::GetAnnotatedVisits(
-    const QueryOptions& options,
-    bool compute_redirect_chain_start_properties,
-    bool get_unclustered_visits_only,
-    bool* limited_by_max_count) {
-  // Gets `VisitVector` matching `options`, then for each visit, gets the
-  // associated `URLRow`, `VisitContextAnnotations`, and
-  // `VisitContentAnnotations`.
-
-  TRACE_EVENT0("browser", "HistoryBackend::GetAnnotatedVisits");
-  if (!db_)
-    return {};
-
-  // TODO(tommycli): This whole method looks very similar to QueryHistoryBasic,
-  //  and even returns a similar structure. We should investigate combining the
-  //  two, while somehow still avoiding fetching unnecessary fields, such as
-  //  `VisitContextAnnotations`. Probably we need to expand `QueryOptions`.
-  VisitVector visit_rows;
-
-  // Set the optional out-param if it's non-nullptr.
-  bool limited = db_->GetVisibleVisitsInRange(options, &visit_rows);
-  if (limited_by_max_count) {
-    *limited_by_max_count = limited;
-  }
-
-  if (get_unclustered_visits_only) {
-    auto to_remove = std::ranges::remove_if(
-        visit_rows.begin(), visit_rows.end(), [&](auto& visit) {
-          // This may seem slow, but it's an indexed lookup.
-          return (db_->GetClusterIdContainingVisit(visit.visit_id)).value() > 0;
-        });
-    visit_rows.erase(to_remove.begin(), to_remove.end());
-  }
-
-  DCHECK_LE(static_cast<int>(visit_rows.size()), options.EffectiveMaxCount());
-
-  return ToAnnotatedVisitsFromRows(visit_rows,
-                                   compute_redirect_chain_start_properties);
-}
-
-std::vector<AnnotatedVisit> HistoryBackend::ToAnnotatedVisitsFromRows(
-    const VisitVector& visit_rows,
-    bool compute_redirect_chain_start_properties) {
-  if (!db_)
-    return {};
-
-  VisitSourceMap sources;
-  GetVisitsSource(visit_rows, &sources);
-
-  std::vector<AnnotatedVisit> annotated_visits;
-  for (const auto& visit_row : visit_rows) {
-    // Add a result row for this visit, get the URL info from the DB.
-    URLRow url_row;
-    if (!db_->GetURLRow(visit_row.url_id, &url_row)) {
-      DLOG(ERROR) << "Failed to get id " << visit_row.url_id
-                  << " from history.urls.";
-      continue;  // DB out of sync and URL doesn't exist, try to recover.
-    }
-
-    // The return values for these annotation fetches are not checked for
-    // failures, because visits can lack annotations for legitimate reasons.
-    // In these cases, the annotations members are left unchanged.
-    // TODO(tommycli): Migrate these fields to use std::optional to make the
-    //  optional nature more explicit.
-    VisitContextAnnotations context_annotations;
-    db_->GetContextAnnotationsForVisit(visit_row.visit_id,
-                                       &context_annotations);
-    VisitContentAnnotations content_annotations;
-    db_->GetContentAnnotationsForVisit(visit_row.visit_id,
-                                       &content_annotations);
-
-    VisitID referring_visit_of_redirect_chain_start = 0;
-    VisitID opener_visit_of_redirect_chain_start = 0;
-    if (compute_redirect_chain_start_properties) {
-      VisitRow redirect_start = GetRedirectChainStart(visit_row);
-      referring_visit_of_redirect_chain_start = redirect_start.referring_visit;
-      opener_visit_of_redirect_chain_start = redirect_start.opener_visit;
-    }
-
-    const auto source = sources.count(visit_row.visit_id) == 0
-                            ? VisitSource::SOURCE_BROWSED
-                            : sources[visit_row.visit_id];
-
-    annotated_visits.emplace_back(url_row, visit_row, context_annotations,
-                                  content_annotations,
-                                  referring_visit_of_redirect_chain_start,
-                                  opener_visit_of_redirect_chain_start, source);
-  }
-
-  return annotated_visits;
-}
-
-std::vector<AnnotatedVisit> HistoryBackend::ToAnnotatedVisitsFromIds(
-    const std::vector<VisitID>& visit_ids,
-    bool compute_redirect_chain_start_properties) {
-  if (!db_)
-    return {};
-  VisitVector visit_rows;
-  for (const auto visit_id : visit_ids) {
-    VisitRow visit_row;
-    if (db_->GetRowForVisit(visit_id, &visit_row))
-      visit_rows.push_back(visit_row);
-  }
-  return ToAnnotatedVisitsFromRows(visit_rows,
-                                   compute_redirect_chain_start_properties);
-}
-
-std::vector<ClusterVisit> HistoryBackend::ToClusterVisits(
-    const std::vector<VisitID>& visit_ids,
-    bool include_duplicates) {
-  auto annotated_visits = ToAnnotatedVisitsFromIds(
-      visit_ids, /*compute_redirect_chain_start_properties=*/false);
-  std::vector<ClusterVisit> cluster_visits;
-  std::set<VisitID> seen_duplicate_ids;
-  std::ranges::for_each(annotated_visits, [&](const auto& annotated_visit) {
-    ClusterVisit cluster_visit =
-        db_->GetClusterVisit(annotated_visit.visit_row.visit_id);
-    // `cluster_visit` should be valid in the normal flow, but DB corruption can
-    // happen.
-    if (cluster_visit.annotated_visit.visit_row.visit_id == kInvalidVisitID)
-      return;
-    cluster_visit.annotated_visit = annotated_visit;
-    if (include_duplicates) {
-      cluster_visit.duplicate_visits = ToDuplicateClusterVisits(
-          db_->GetDuplicateClusterVisitIdsForClusterVisit(
-              annotated_visit.visit_row.visit_id));
-      std::ranges::for_each(
-          cluster_visit.duplicate_visits, [&](const auto& duplicate_visit) {
-            seen_duplicate_ids.insert(duplicate_visit.visit_id);
-          });
-    }
-    cluster_visits.push_back(cluster_visit);
-  });
-
-  if (include_duplicates && !seen_duplicate_ids.empty()) {
-    // Prune out top-level visits that are duplicates elsewhere.
-    std::erase_if(cluster_visits, [&](const auto& cluster_visit) {
-      return seen_duplicate_ids.contains(
-          cluster_visit.annotated_visit.visit_row.visit_id);
-    });
-  }
-  return cluster_visits;
-}
-
-std::vector<DuplicateClusterVisit> HistoryBackend::ToDuplicateClusterVisits(
-    const std::vector<VisitID>& visit_ids) {
-  std::vector<DuplicateClusterVisit> duplicate_cluster_visits;
-  for (auto visit_id : visit_ids) {
-    VisitRow visit_row;
-    URLRow url_row;
-    if (db_->GetRowForVisit(visit_id, &visit_row) &&
-        GetURLByID(visit_row.url_id, &url_row)) {
-      duplicate_cluster_visits.push_back(
-          {visit_id, url_row.url(), visit_row.visit_time});
-    }
-  }
-  return duplicate_cluster_visits;
-}
-
-base::Time HistoryBackend::FindMostRecentClusteredTime() {
-  TRACE_EVENT0("browser", "HistoryBackend::FindMostRecentClusteredTime");
-  if (!db_)
-    return base::Time::Min();
-  // `max_visits` doesn't matter since it's a soft cap and `max_clusters` is 1.
-  const auto clusters = GetMostRecentClusters(
-      base::Time::Min(), base::Time::Max(),
-      /*max_clusters=*/1, /*max_visits_soft_cap=*/0, false);
-  // TODO(manukh): If the most recent cluster is invalid (due to DB corruption),
-  //  `GetMostRecentClusters()` will return no clusters. We should handle this
-  //  case and not assume we've exhausted history.
-  return clusters.empty() ? base::Time::Min()
-                          : clusters[0]
-                                .GetMostRecentVisit()
-                                .annotated_visit.visit_row.visit_time;
-}
-
-void HistoryBackend::ReplaceClusters(
-    const std::vector<ClusterId>& ids_to_delete,
-    const std::vector<Cluster>& clusters_to_add) {
-  TRACE_EVENT0("browser", "HistoryBackend::ReplaceClusters");
-  if (!db_)
-    return;
-  db_->DeleteClusters(ids_to_delete);
-  db_->AddClusters(clusters_to_add);
-  ScheduleCommit();
-}
-
-ClusterId HistoryBackend::ReserveNextClusterIdWithVisit(
-    const ClusterVisit& cluster_visit) {
-  TRACE_EVENT0("browser", "HistoryBackend::ReserveNextClusterIdWithVisit");
-  ClusterId cluster_id =
-      db_ ? db_->ReserveNextClusterId(/*originator_cache_guid=*/"",
-                                      /*originator_cluster_id=*/ClusterId(0))
-          : ClusterId(0);
-  if (cluster_id.value() == 0) {
-    // DB write was not successful, just return.
-    return ClusterId(0);
-  }
-  AddVisitsToCluster(cluster_id, {cluster_visit});
-  return cluster_id;
-}
-
-void HistoryBackend::AddVisitsToCluster(
-    ClusterId cluster_id,
-    const std::vector<ClusterVisit>& visits) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddVisitsToCluster");
-  if (!db_)
-    return;
-
-  db_->AddVisitsToCluster(cluster_id, visits);
-}
-
-void HistoryBackend::UpdateClusterTriggerability(
-    const std::vector<Cluster>& clusters) {
-  TRACE_EVENT0("browser", "HistoryBackend::UpdateClusterTriggerability");
-  if (!db_) {
-    return;
-  }
-
-  db_->UpdateClusterTriggerability(clusters);
-}
-
-void HistoryBackend::HideVisits(const std::vector<VisitID>& visit_ids) {
-  TRACE_EVENT0("browser", "HistoryBackend::HideVisits");
-  if (!db_)
-    return;
-  db_->HideVisits(visit_ids);
-}
-
-void HistoryBackend::UpdateClusterVisit(
-    const history::ClusterVisit& cluster_visit) {
-  TRACE_EVENT0("browser", "HistoryBackend::UpdateClusterVisit");
-  if (!db_) {
-    return;
-  }
-
-  ClusterId cluster_id = db_->GetClusterIdContainingVisit(
-      cluster_visit.annotated_visit.visit_row.visit_id);
-  if (cluster_id.value() == 0) {
-    // No cluster visit persisted, just return.
-    return;
-  }
-
-  db_->UpdateClusterVisit(cluster_id, cluster_visit);
-}
-
-std::vector<Cluster> HistoryBackend::GetMostRecentClusters(
-    base::Time inclusive_min_time,
-    base::Time exclusive_max_time,
-    size_t max_clusters,
-    size_t max_visits_soft_cap,
-    bool include_keywords_and_duplicates) {
-  TRACE_EVENT0("browser", "HistoryBackend::GetMostRecentClusters");
-  if (!db_)
-    return {};
-  const auto cluster_ids = db_->GetMostRecentClusterIds(
-      inclusive_min_time, exclusive_max_time, max_clusters);
-  std::vector<Cluster> clusters;
-  size_t accumulated_visits_count = 0;
-  for (const auto cluster_id : cluster_ids) {
-    const auto cluster =
-        GetCluster(cluster_id, include_keywords_and_duplicates);
-    // `cluster` should be valid in the normal flow, but DB corruption can
-    // happen. `GetCluster()` returning a cluster_id` of 0 indicates an invalid
-    // cluster.
-    if (cluster.cluster_id.value() > 0) {
-      accumulated_visits_count += cluster.visits.size();
-      clusters.push_back(std::move(cluster));
-      if (accumulated_visits_count >= max_visits_soft_cap)
-        break;
-    }
-  }
-  return clusters;
-}
-
-Cluster HistoryBackend::GetCluster(ClusterId cluster_id,
-                                   bool include_keywords_and_duplicates) {
-  TRACE_EVENT0("browser", "HistoryBackend::GetCluster");
-  if (!db_)
-    return {};
-
-  const auto cluster_visits = ToClusterVisits(
-      db_->GetVisitIdsInCluster(cluster_id), include_keywords_and_duplicates);
-  // `cluster_visits` shouldn't be empty in the normal flow, but DB corruption
-  // can happen.
-  if (cluster_visits.empty())
-    return {};
-
-  Cluster cluster = db_->GetCluster(cluster_id);
-  cluster.visits = cluster_visits;
-  if (include_keywords_and_duplicates)
-    cluster.keyword_to_data_map = db_->GetClusterKeywords(cluster_id);
-  return cluster;
-}
-
 ClusterId HistoryBackend::GetClusterIdContainingVisit(VisitID visit_id) {
   TRACE_EVENT0("browser", "HistoryBackend::GetClusterIdContainingVisit");
 
   return db_ ? db_->GetClusterIdContainingVisit(visit_id) : ClusterId(0);
-}
-
-VisitRow HistoryBackend::GetRedirectChainStart(VisitRow visit) {
-  VisitVector redirect_chain = GetRedirectChain(visit);
-  if (redirect_chain.empty())
-    return {};
-  return redirect_chain.front();
 }
 
 VisitVector HistoryBackend::GetRedirectChain(VisitRow visit) {
@@ -2229,281 +1221,12 @@ void HistoryBackend::RemoveDownloads(const std::set<uint32_t>& ids) {
   DCHECK_GE(ids.size(), num_downloads_deleted);
 }
 
-QueryResults HistoryBackend::QueryHistory(const std::u16string& text_query,
-                                          const QueryOptions& options) {
-  QueryResults query_results;
-  base::TimeTicks beginning_time = base::TimeTicks::Now();
-  if (db_) {
-    if (text_query.empty()) {
-      // Basic history query for the main database.
-      QueryHistoryBasic(options, &query_results);
-    } else {
-      // Text history query.
-      QueryHistoryText(text_query, options, &query_results);
-    }
-  }
-  UMA_HISTOGRAM_TIMES("History.QueryHistory",
-                      TimeTicks::Now() - beginning_time);
-  return query_results;
-}
-
-// Basic time-based querying of history.
-void HistoryBackend::QueryHistoryBasic(const QueryOptions& options,
-                                       QueryResults* result) {
-  // First get all visits.
-  VisitVector visits;
-  bool has_more_results = db_->GetVisibleVisitsInRange(options, &visits);
-  DCHECK_LE(static_cast<int>(visits.size()), options.EffectiveMaxCount());
-
-  VisitSourceMap sources;
-  GetVisitsSource(visits, &sources);
-
-  // Now add them and the URL rows to the results.
-  std::vector<URLResult> matching_results;
-  URLResult url_result;
-  for (const auto& visit : visits) {
-    // Add a result row for this visit, get the URL info from the DB.
-    if (!db_->GetURLRow(visit.url_id, &url_result)) {
-      DLOG(ERROR) << "Failed to get id " << visit.url_id
-                  << " from history.urls.";
-      continue;  // DB out of sync and URL doesn't exist, try to recover.
-    }
-
-    if (!url_result.url().is_valid()) {
-      DVLOG(0) << "Got invalid URL from history.urls with id " << visit.url_id
-               << ":  " << url_result.url().possibly_invalid_spec();
-      continue;  // Don't report invalid URLs in case of corruption.
-    }
-
-    url_result.set_visit_time(visit.visit_time);
-    url_result.set_app_id(visit.app_id);
-
-    VisitContentAnnotations content_annotations;
-    db_->GetContentAnnotationsForVisit(visit.visit_id, &content_annotations);
-    url_result.set_content_annotations(content_annotations);
-
-    const auto visit_source = sources.count(visit.visit_id) == 0
-                                  ? VisitSource::SOURCE_BROWSED
-                                  : sources[visit.visit_id];
-    url_result.set_actor_source(visit_source == VisitSource::SOURCE_ACTOR);
-
-    // Set whether the visit was blocked for a managed user by looking at the
-    // transition type.
-    url_result.set_blocked_visit(
-        (visit.transition & ui::PAGE_TRANSITION_BLOCKED) != 0);
-
-    // We don't set any of the query-specific parts of the URLResult, since
-    // snippets and stuff don't apply to basic querying.
-    matching_results.push_back(std::move(url_result));
-  }
-  result->SetURLResults(std::move(matching_results));
-
-  if (!has_more_results && options.begin_time <= first_recorded_time_)
-    result->set_reached_beginning(true);
-}
-
-// Text-based querying of history.
-void HistoryBackend::QueryHistoryText(const std::u16string& text_query,
-                                      const QueryOptions& options,
-                                      QueryResults* result) {
-  URLRows text_matches =
-      options.host_only
-          ? GetMatchesForHost(text_query)
-          : db_->GetTextMatchesWithAlgorithm(
-                text_query, options.matching_algorithm.value_or(
-                                query_parser::MatchingAlgorithm::DEFAULT));
-
-  std::vector<URLResult> matching_visits;
-  for (const auto& text_match : text_matches) {
-    // Get all visits for given URL match.
-    VisitVector visits;
-    db_->GetVisibleVisitsForURL(text_match.id(), options, &visits);
-
-    VisitSourceMap sources;
-    GetVisitsSource(visits, &sources);
-
-    for (const auto& visit : visits) {
-      URLResult url_result(text_match);
-      url_result.set_visit_time(visit.visit_time);
-      url_result.set_app_id(visit.app_id);
-
-      VisitContentAnnotations content_annotations;
-      db_->GetContentAnnotationsForVisit(visit.visit_id, &content_annotations);
-      url_result.set_content_annotations(content_annotations);
-
-      const auto visit_source = sources.count(visit.visit_id) == 0
-                                    ? VisitSource::SOURCE_BROWSED
-                                    : sources[visit.visit_id];
-      url_result.set_actor_source(visit_source == VisitSource::SOURCE_ACTOR);
-
-      matching_visits.push_back(url_result);
-    }
-  }
-
-  std::sort(matching_visits.begin(), matching_visits.end(),
-            URLResult::CompareVisitTime);
-
-  size_t max_results = options.max_count == 0
-                           ? std::numeric_limits<size_t>::max()
-                           : static_cast<int>(options.max_count);
-  bool has_more_results = false;
-  if (matching_visits.size() > max_results) {
-    has_more_results = true;
-    matching_visits.resize(max_results);
-  }
-  result->SetURLResults(std::move(matching_visits));
-
-  if (!has_more_results && options.begin_time <= first_recorded_time_)
-    result->set_reached_beginning(true);
-}
-
-URLRows HistoryBackend::GetMatchesForHost(const std::u16string& host_name) {
-  URLRows results;
-  URLDatabase::URLEnumerator iter;
-
-  if (db_ && db_->InitURLEnumeratorForEverything(&iter)) {
-    URLRow row;
-    std::string host_name_utf8 = base::UTF16ToUTF8(host_name);
-    while (iter.GetNextURL(&row)) {
-      if (row.url().is_valid() && row.url().GetHost() == host_name_utf8) {
-        results.push_back(std::move(row));
-      }
-    }
-  }
-
-  return results;
-}
-
-RedirectList HistoryBackend::QueryRedirectsFrom(const GURL& from_url) {
-  if (!db_)
-    return {};
-
-  URLID from_url_id = db_->GetRowForURL(from_url, nullptr);
-  VisitID cur_visit = db_->GetMostRecentVisitForURL(
-      from_url_id, nullptr, VisitQuery404sPolicy::kExclude404s);
-  if (!cur_visit)
-    return {};  // No visits for URL.
-
-  RedirectList redirects;
-  GetRedirectsFromSpecificVisit(cur_visit, &redirects,
-                                VisitQuery404sPolicy::kExclude404s);
-  return redirects;
-}
-
-RedirectList HistoryBackend::QueryRedirectsTo(const GURL& to_url) {
-  if (!db_)
-    return {};
-
-  URLID to_url_id = db_->GetRowForURL(to_url, nullptr);
-  VisitID cur_visit = db_->GetMostRecentVisitForURL(
-      to_url_id, nullptr, VisitQuery404sPolicy::kInclude404s);
-  if (!cur_visit)
-    return {};  // No visits for URL.
-
-  RedirectList redirects;
-  GetRedirectsToSpecificVisit(cur_visit, &redirects);
-  return redirects;
-}
-
 VisibleVisitCountToHostResult HistoryBackend::GetVisibleVisitCountToHost(
     const GURL& url) {
   VisibleVisitCountToHostResult result;
   result.success = db_ && db_->GetVisibleVisitCountToHost(url, &result.count,
                                                           &result.first_visit);
   return result;
-}
-
-MostVisitedURLList HistoryBackend::QueryMostVisitedURLs(
-    int result_count,
-    const std::optional<std::string>& recency_factor_name,
-    std::optional<size_t> recency_window_days) {
-  if (!db_)
-    return {};
-
-  const base::ElapsedTimer query_timer;
-
-  auto url_filter =
-      backend_client_
-          ? base::BindRepeating(&HistoryBackendClient::IsWebSafe,
-                                base::Unretained(backend_client_.get()))
-          : base::NullCallback();
-  std::vector<std::unique_ptr<PageUsageData>> data = db_->QuerySegmentUsage(
-      result_count, url_filter, recency_factor_name, recency_window_days);
-
-  MostVisitedURLList result;
-  for (const std::unique_ptr<PageUsageData>& current_data : data) {
-    result.emplace_back(current_data->GetURL(), current_data->GetTitle());
-    result.back().visit_count = current_data->GetVisitCount();
-    result.back().last_visit_time = current_data->GetLastVisitTimeslot();
-    result.back().score = current_data->GetScore();
-  }
-  base::UmaHistogramTimes("History.QueryMostVisitedURLsTime",
-                          query_timer.Elapsed());
-  return result;
-}
-
-KeywordSearchTermVisitList HistoryBackend::QueryMostRepeatedQueriesForKeyword(
-    KeywordID keyword_id,
-    size_t result_count) {
-  if (!db_)
-    return {};
-
-  const base::ElapsedTimer query_timer;
-
-  auto enumerator = db_->CreateKeywordSearchTermVisitEnumerator(keyword_id);
-  if (!enumerator) {
-    return {};
-  }
-
-  KeywordSearchTermVisitList search_terms;
-  history::GetMostRepeatedSearchTermsFromEnumerator(*enumerator, result_count,
-                                                    &search_terms);
-  DCHECK_LE(search_terms.size(), result_count);
-  base::UmaHistogramTimes("History.QueryMostRepeatedQueriesTimeV2",
-                          query_timer.Elapsed());
-  return search_terms;
-}
-
-void HistoryBackend::GetRedirectsFromSpecificVisit(
-    VisitID cur_visit,
-    RedirectList* redirects,
-    VisitQuery404sPolicy policy_for_404_visits) {
-  // Follow any redirects from the given visit and add them to the list.
-  // It *should* be impossible to get a circular chain here, but we check
-  // just in case to avoid infinite loops.
-  GURL cur_url;
-  std::set<VisitID> visit_set;
-  visit_set.insert(cur_visit);
-  while (db_->GetRedirectFromVisit(cur_visit, &cur_visit, &cur_url,
-                                   policy_for_404_visits)) {
-    if (visit_set.find(cur_visit) != visit_set.end()) {
-      DUMP_WILL_BE_NOTREACHED() << "Loop in visit chain, giving up";
-      return;
-    }
-    visit_set.insert(cur_visit);
-    redirects->push_back(cur_url);
-  }
-}
-
-void HistoryBackend::GetRedirectsToSpecificVisit(VisitID cur_visit,
-                                                 RedirectList* redirects) {
-  // Follow redirects going to cur_visit. These are added to `redirects` in
-  // the order they are found. If a redirect chain looks like A -> B -> C and
-  // `cur_visit` = C, redirects will be {B, A} in that order.
-  if (!db_)
-    return;
-
-  GURL cur_url;
-  std::set<VisitID> visit_set;
-  visit_set.insert(cur_visit);
-  while (db_->GetRedirectToVisit(cur_visit, &cur_visit, &cur_url)) {
-    if (visit_set.find(cur_visit) != visit_set.end()) {
-      DUMP_WILL_BE_NOTREACHED() << "Loop in visit chain, giving up";
-      return;
-    }
-    visit_set.insert(cur_visit);
-    redirects->push_back(cur_url);
-  }
 }
 
 std::vector<favicon_base::FaviconRawBitmapResult> HistoryBackend::GetFavicon(
@@ -2543,12 +1266,6 @@ HistoryBackend::GetFaviconForID(favicon_base::FaviconID favicon_id,
   return favicon_backend_->GetFaviconForId(favicon_id, desired_size);
 }
 
-std::vector<GURL> HistoryBackend::GetFaviconURLsForURL(const GURL& page_url) {
-  if (!favicon_backend_)
-    return {};
-  return favicon_backend_->GetFaviconUrlsForUrl(page_url);
-}
-
 std::vector<favicon_base::FaviconRawBitmapResult>
 HistoryBackend::UpdateFaviconMappingsAndFetch(
     const base::flat_set<GURL>& page_urls,
@@ -2579,24 +1296,6 @@ void HistoryBackend::DeleteFaviconMappings(
     SendFaviconChangedNotificationForPageAndRedirects(deleted_page_url);
   if (!deleted_page_urls.empty())
     ScheduleCommit();
-}
-
-void HistoryBackend::MergeFavicon(
-    const GURL& page_url,
-    const GURL& icon_url,
-    favicon_base::IconType icon_type,
-    scoped_refptr<base::RefCountedMemory> bitmap_data,
-    const gfx::Size& pixel_size) {
-  if (!favicon_backend_ || !db_)
-    return;
-
-  favicon::MergeFaviconResult result = favicon_backend_->MergeFavicon(
-      page_url, icon_url, icon_type, bitmap_data, pixel_size);
-  if (result.did_page_to_icon_mapping_change)
-    SendFaviconChangedNotificationForPageAndRedirects(page_url);
-  if (result.did_icon_change)
-    SendFaviconChangedNotificationForIconURL(icon_url);
-  ScheduleCommit();
 }
 
 void HistoryBackend::SetFavicons(const base::flat_set<GURL>& page_urls,
@@ -2630,24 +1329,6 @@ void HistoryBackend::CloneFaviconMappingsForPages(
   NotifyFaviconsChanged(changed_urls, GURL());
 }
 
-bool HistoryBackend::CanSetOnDemandFavicons(const GURL& page_url,
-                                            favicon_base::IconType icon_type) {
-  return favicon_backend_ && db_ &&
-         favicon_backend_->CanSetOnDemandFavicons(page_url, icon_type);
-}
-
-bool HistoryBackend::SetOnDemandFavicons(const GURL& page_url,
-                                         favicon_base::IconType icon_type,
-                                         const GURL& icon_url,
-                                         const std::vector<SkBitmap>& bitmaps) {
-  if (!favicon_backend_ || !db_)
-    return false;
-
-  return ProcessSetFaviconsResult(favicon_backend_->SetOnDemandFavicons(
-                                      page_url, icon_type, icon_url, bitmaps),
-                                  icon_url);
-}
-
 void HistoryBackend::SetFaviconsOutOfDateForPage(const GURL& page_url) {
   if (favicon_backend_ &&
       favicon_backend_->SetFaviconsOutOfDateForPage(page_url)) {
@@ -2660,82 +1341,6 @@ void HistoryBackend::SetFaviconsOutOfDateBetween(base::Time begin,
   if (favicon_backend_ &&
       favicon_backend_->SetFaviconsOutOfDateBetween(begin, end)) {
     ScheduleCommit();
-  }
-}
-
-void HistoryBackend::TouchOnDemandFavicon(const GURL& icon_url) {
-  TRACE_EVENT0("browser", "HistoryBackend::TouchOnDemandFavicon");
-
-  if (!favicon_backend_)
-    return;
-  favicon_backend_->TouchOnDemandFavicon(icon_url);
-  ScheduleCommit();
-}
-
-void HistoryBackend::SetImportedFavicons(
-    const favicon_base::FaviconUsageDataList& favicon_usage) {
-  TRACE_EVENT0("browser", "HistoryBackend::SetImportedFavicons");
-
-  if (!db_ || !favicon_backend_)
-    return;
-
-  Time now = Time::Now();
-
-  // Track all URLs that had their favicons set or updated.
-  std::set<GURL> favicons_changed;
-
-  favicon::FaviconDatabase* favicon_db = favicon_backend_->db();
-  for (const auto& favicon_usage_data : favicon_usage) {
-    favicon_base::FaviconID favicon_id = favicon_db->GetFaviconIDForFaviconURL(
-        favicon_usage_data.favicon_url, favicon_base::IconType::kFavicon);
-    if (!favicon_id) {
-      // This favicon doesn't exist yet, so we create it using the given data.
-      // TODO(pkotwicz): Pass in real pixel size.
-      favicon_id = favicon_db->AddFavicon(
-          favicon_usage_data.favicon_url, favicon_base::IconType::kFavicon,
-          new base::RefCountedBytes(favicon_usage_data.png_data),
-          FaviconBitmapType::ON_VISIT, now, gfx::Size());
-    }
-
-    // Save the mapping from all the URLs to the favicon.
-    for (const auto& url : favicon_usage_data.urls) {
-      URLRow url_row;
-      if (!db_->GetRowForURL(url, &url_row)) {
-        // If the URL is present as a bookmark, add the url in history to
-        // save the favicon mapping. This will match with what history db does
-        // for regular bookmarked URLs with favicons - when history db is
-        // cleaned, we keep an entry in the db with 0 visits as long as that
-        // url is bookmarked. The same is applicable to the saved credential's
-        // URLs.
-        if (backend_client_ && backend_client_->IsPinnedURL(url)) {
-          DCHECK(url.is_valid());
-          URLRow url_info(url);
-          url_info.set_visit_count(0);
-          url_info.set_typed_count(0);
-          url_info.set_last_visit(base::Time());
-          url_info.set_hidden(false);
-          db_->AddURL(url_info);
-          favicon_db->AddIconMapping(url, favicon_id,
-                                     favicon::PageUrlType::kRegular);
-          favicons_changed.insert(url);
-        }
-      } else {
-        if (!favicon_db->GetIconMappingsForPageURL(
-                url, {favicon_base::IconType::kFavicon},
-                /*mapping_data=*/nullptr)) {
-          // URL is present in history, update the favicon *only* if it is not
-          // set already.
-          favicon_db->AddIconMapping(url, favicon_id,
-                                     favicon::PageUrlType::kRegular);
-          favicons_changed.insert(url);
-        }
-      }
-    }
-  }
-
-  if (!favicons_changed.empty()) {
-    // Send the notification about the changed favicon URLs.
-    NotifyFaviconsChanged(favicons_changed, GURL());
   }
 }
 
@@ -2936,22 +1541,6 @@ void HistoryBackend::DeleteURL(const GURL& url) {
   Commit();
 }
 
-void HistoryBackend::DeleteURLsUntil(
-    const std::vector<std::pair<GURL, base::Time>>& urls_and_timestamps) {
-  if (!db_)
-    return;
-
-  TRACE_EVENT0("browser", "HistoryBackend::DeleteURLsUntil");
-
-  for (const auto& pair : urls_and_timestamps) {
-    expirer_.DeleteURL(pair.first, pair.second);
-  }
-  db_->GetStartDate(&first_recorded_time_);
-  // Force a commit, if the user is deleting something for privacy reasons, we
-  // want to get it on disk ASAP.
-  Commit();
-}
-
 void HistoryBackend::ExpireHistoryBetween(
     const std::set<GURL>& restrict_urls,
     std::optional<std::string> restrict_app_id,
@@ -2978,75 +1567,6 @@ void HistoryBackend::ExpireHistoryBetween(
 
   if (begin_time <= first_recorded_time_)
     db_->GetStartDate(&first_recorded_time_);
-}
-
-void HistoryBackend::ExpireHistoryForTimes(const std::set<base::Time>& times,
-                                           base::Time begin_time,
-                                           base::Time end_time) {
-  if (times.empty() || !db_)
-    return;
-
-  QueryOptions options;
-  options.begin_time = begin_time;
-  options.end_time = end_time;
-  options.policy_for_404_visits = VisitQuery404sPolicy::kInclude404s;
-  options.duplicate_policy = QueryOptions::KEEP_ALL_DUPLICATES;
-  QueryResults results;
-  QueryHistoryBasic(options, &results);
-
-  // 1st pass: find URLs that are visited at one of `times`.
-  std::set<GURL> urls;
-  for (const auto& result : results) {
-    if (times.count(result.visit_time()) > 0)
-      urls.insert(result.url());
-  }
-  if (urls.empty())
-    return;
-
-  // 2nd pass: collect all visit times of those URLs.
-  std::vector<base::Time> times_to_expire;
-  for (const auto& result : results) {
-    if (urls.count(result.url()))
-      times_to_expire.push_back(result.visit_time());
-  }
-
-  // Put the times in reverse chronological order and remove
-  // duplicates (for expirer_.ExpireHistoryForTimes()).
-  std::sort(times_to_expire.begin(), times_to_expire.end(),
-            std::greater<base::Time>());
-  times_to_expire.erase(
-      std::unique(times_to_expire.begin(), times_to_expire.end()),
-      times_to_expire.end());
-
-  // Expires by times and commit.
-  DCHECK(!times_to_expire.empty());
-  expirer_.ExpireHistoryForTimes(times_to_expire);
-  Commit();
-
-  DCHECK_GE(times_to_expire.back(), first_recorded_time_);
-  // Update `first_recorded_time_` if we expired it.
-  if (times_to_expire.back() == first_recorded_time_)
-    db_->GetStartDate(&first_recorded_time_);
-}
-
-void HistoryBackend::ExpireHistory(
-    const std::vector<ExpireHistoryArgs>& expire_list) {
-  if (db_) {
-    bool update_first_recorded_time = false;
-
-    for (const auto& expire : expire_list) {
-      expirer_.ExpireHistoryBetween(expire.urls, expire.restrict_app_id,
-                                    expire.begin_time, expire.end_time, true);
-
-      if (expire.begin_time < first_recorded_time_)
-        update_first_recorded_time = true;
-    }
-    Commit();
-
-    // Update `first_recorded_time_` if any deletion might have affected it.
-    if (update_first_recorded_time)
-      db_->GetStartDate(&first_recorded_time_);
-  }
 }
 
 void HistoryBackend::URLsNoLongerBookmarked(const std::set<GURL>& urls) {
@@ -3125,11 +1645,6 @@ void HistoryBackend::ProcessDBTask(
       std::move(task), origin_loop, is_canceled));
   if (!scheduled)
     ProcessDBTaskImpl();
-}
-
-void HistoryBackend::RunDBTask(
-    base::OnceCallback<void(HistoryBackend*, URLDatabase*)> callback) {
-  std::move(callback).Run(this, db_.get());
 }
 
 void HistoryBackend::NotifyFaviconsChanged(const std::set<GURL>& page_urls,
@@ -3252,10 +1767,6 @@ bool HistoryBackend::ClearAllFaviconHistory(
     return false;
 
   return true;
-}
-
-void HistoryBackend::ClearAllOnDemandFavicons() {
-  expirer_.ClearOldOnDemandFaviconsIfPossible(base::Time::Now());
 }
 
 bool HistoryBackend::ClearAllMainHistory(const URLRows& kept_urls) {

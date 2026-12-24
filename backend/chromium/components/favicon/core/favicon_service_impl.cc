@@ -53,40 +53,6 @@ FaviconServiceImpl::FaviconServiceImpl(
 
 FaviconServiceImpl::~FaviconServiceImpl() = default;
 
-base::CancelableTaskTracker::TaskId FaviconServiceImpl::GetFaviconImage(
-    const GURL& icon_url,
-    favicon_base::FaviconImageCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  TRACE_EVENT0("browser", "FaviconServiceImpl::GetFaviconImage");
-  favicon_base::FaviconResultsCallback callback_runner = base::BindOnce(
-      &FaviconServiceImpl::RunFaviconImageCallbackWithBitmapResults,
-      std::move(callback), gfx::kFaviconSize);
-  return history_service_->GetFavicon(
-      icon_url, favicon_base::IconType::kFavicon,
-      GetPixelSizesForFaviconScales(gfx::kFaviconSize),
-      std::move(callback_runner), tracker);
-}
-
-base::CancelableTaskTracker::TaskId FaviconServiceImpl::GetRawFavicon(
-    const GURL& icon_url,
-    favicon_base::IconType icon_type,
-    int desired_size_in_pixel,
-    favicon_base::FaviconRawBitmapCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  TRACE_EVENT0("browser", "FaviconServiceImpl::GetRawFavicon");
-  favicon_base::FaviconResultsCallback callback_runner =
-      base::BindOnce(&favicon_base::ResizeFaviconBitmapResult,
-                     desired_size_in_pixel)
-          .Then(std::move(callback));
-
-  std::vector<int> desired_sizes_in_pixel;
-  desired_sizes_in_pixel.push_back(desired_size_in_pixel);
-
-  return history_service_->GetFavicon(icon_url, icon_type,
-                                      desired_sizes_in_pixel,
-                                      std::move(callback_runner), tracker);
-}
-
 base::CancelableTaskTracker::TaskId FaviconServiceImpl::GetFavicon(
     const GURL& icon_url,
     favicon_base::IconType icon_type,
@@ -133,32 +99,6 @@ base::CancelableTaskTracker::TaskId FaviconServiceImpl::GetRawFaviconForPageURL(
       tracker);
 }
 
-base::CancelableTaskTracker::TaskId
-FaviconServiceImpl::GetLargestRawFaviconForPageURL(
-    const GURL& page_url,
-    const std::vector<favicon_base::IconTypeSet>& icon_types,
-    int minimum_size_in_pixels,
-    favicon_base::FaviconRawBitmapCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  TRACE_EVENT0("browser", "FaviconServiceImpl::GetLargestRawFaviconForPageURL");
-  if (favicon_client_ && favicon_client_->IsNativeApplicationURL(page_url)) {
-    std::vector<int> desired_sizes_in_pixel;
-    desired_sizes_in_pixel.push_back(0);
-    return favicon_client_->GetFaviconForNativeApplicationURL(
-        page_url, desired_sizes_in_pixel,
-        base::BindOnce(&favicon_base::ResizeFaviconBitmapResult, 0)
-            .Then(std::move(callback)),
-        tracker);
-  }
-  const GURL fetched_url(
-      (favicon_client_ && favicon_client_->IsReaderModeURL(page_url))
-          ? favicon_client_->GetOriginalUrlFromReaderModeUrl(page_url)
-          : page_url);
-  return history_service_->GetLargestFaviconForURL(
-      fetched_url, icon_types, minimum_size_in_pixels, std::move(callback),
-      tracker);
-}
-
 base::CancelableTaskTracker::TaskId FaviconServiceImpl::GetFaviconForPageURL(
     const GURL& page_url,
     const favicon_base::IconTypeSet& icon_types,
@@ -191,50 +131,14 @@ void FaviconServiceImpl::DeleteFaviconMappings(
   return history_service_->DeleteFaviconMappings(page_urls, icon_type);
 }
 
-base::CancelableTaskTracker::TaskId
-FaviconServiceImpl::GetLargestRawFaviconForID(
-    favicon_base::FaviconID favicon_id,
-    favicon_base::FaviconRawBitmapCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  TRACE_EVENT0("browser", "FaviconServiceImpl::GetLargestRawFaviconForID");
-  // Use 0 as `desired_size` to get the largest bitmap for `favicon_id` without
-  // any resizing.
-  int desired_size = 0;
-  favicon_base::FaviconResultsCallback callback_runner =
-      base::BindOnce(&favicon_base::ResizeFaviconBitmapResult, desired_size)
-          .Then(std::move(callback));
-
-  return history_service_->GetFaviconForID(favicon_id, desired_size,
-                                           std::move(callback_runner), tracker);
-}
-
 void FaviconServiceImpl::SetFaviconOutOfDateForPage(const GURL& page_url) {
   history_service_->SetFaviconsOutOfDateForPage(page_url);
-}
-
-void FaviconServiceImpl::TouchOnDemandFavicon(const GURL& icon_url) {
-  history_service_->TouchOnDemandFavicon(icon_url);
-}
-
-void FaviconServiceImpl::SetImportedFavicons(
-    const favicon_base::FaviconUsageDataList& favicon_usage) {
-  history_service_->SetImportedFavicons(favicon_usage);
 }
 
 void FaviconServiceImpl::AddPageNoVisitForBookmark(
     const GURL& url,
     const std::u16string& title) {
   history_service_->AddPageNoVisitForBookmark(url, title);
-}
-
-void FaviconServiceImpl::MergeFavicon(
-    const GURL& page_url,
-    const GURL& icon_url,
-    favicon_base::IconType icon_type,
-    scoped_refptr<base::RefCountedMemory> bitmap_data,
-    const gfx::Size& pixel_size) {
-  history_service_->MergeFavicon(page_url, icon_url, icon_type, bitmap_data,
-                                 pixel_size);
 }
 
 void FaviconServiceImpl::SetFavicons(const base::flat_set<GURL>& page_urls,
@@ -251,25 +155,6 @@ void FaviconServiceImpl::CloneFaviconMappingsForPages(
     const base::flat_set<GURL>& page_urls_to_write) {
   history_service_->CloneFaviconMappingsForPages(page_url_to_read, icon_types,
                                                  page_urls_to_write);
-}
-
-void FaviconServiceImpl::CanSetOnDemandFavicons(
-    const GURL& page_url,
-    favicon_base::IconType icon_type,
-    base::OnceCallback<void(bool)> callback) const {
-  history_service_->CanSetOnDemandFavicons(page_url, icon_type,
-                                           std::move(callback));
-}
-
-void FaviconServiceImpl::SetOnDemandFavicons(
-    const GURL& page_url,
-    const GURL& icon_url,
-    favicon_base::IconType icon_type,
-    const gfx::Image& image,
-    base::OnceCallback<void(bool)> callback) {
-  history_service_->SetOnDemandFavicons(page_url, icon_type, icon_url,
-                                        ExtractSkBitmapsToStore(image),
-                                        std::move(callback));
 }
 
 void FaviconServiceImpl::UnableToDownloadFavicon(const GURL& icon_url) {

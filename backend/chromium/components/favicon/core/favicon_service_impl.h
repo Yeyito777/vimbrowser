@@ -45,17 +45,6 @@ class FaviconServiceImpl : public FaviconService {
 
   ~FaviconServiceImpl() override;
 
-  // FaviconService implementation.
-  base::CancelableTaskTracker::TaskId GetFaviconImage(
-      const GURL& icon_url,
-      favicon_base::FaviconImageCallback callback,
-      base::CancelableTaskTracker* tracker) override;
-  base::CancelableTaskTracker::TaskId GetRawFavicon(
-      const GURL& icon_url,
-      favicon_base::IconType icon_type,
-      int desired_size_in_pixel,
-      favicon_base::FaviconRawBitmapCallback callback,
-      base::CancelableTaskTracker* tracker) override;
   base::CancelableTaskTracker::TaskId GetFavicon(
       const GURL& icon_url,
       favicon_base::IconType icon_type,
@@ -73,12 +62,6 @@ class FaviconServiceImpl : public FaviconService {
       bool fallback_to_host,
       favicon_base::FaviconRawBitmapCallback callback,
       base::CancelableTaskTracker* tracker) override;
-  base::CancelableTaskTracker::TaskId GetLargestRawFaviconForPageURL(
-      const GURL& page_url,
-      const std::vector<favicon_base::IconTypeSet>& icon_types,
-      int minimum_size_in_pixels,
-      favicon_base::FaviconRawBitmapCallback callback,
-      base::CancelableTaskTracker* tracker) override;
   base::CancelableTaskTracker::TaskId GetFaviconForPageURL(
       const GURL& page_url,
       const favicon_base::IconTypeSet& icon_types,
@@ -94,21 +77,9 @@ class FaviconServiceImpl : public FaviconService {
       base::CancelableTaskTracker* tracker) override;
   void DeleteFaviconMappings(const base::flat_set<GURL>& page_urls,
                              favicon_base::IconType icon_type) override;
-  base::CancelableTaskTracker::TaskId GetLargestRawFaviconForID(
-      favicon_base::FaviconID favicon_id,
-      favicon_base::FaviconRawBitmapCallback callback,
-      base::CancelableTaskTracker* tracker) override;
   void SetFaviconOutOfDateForPage(const GURL& page_url) override;
-  void TouchOnDemandFavicon(const GURL& icon_url) override;
-  void SetImportedFavicons(
-      const favicon_base::FaviconUsageDataList& favicon_usage) override;
   void AddPageNoVisitForBookmark(const GURL& url,
                                  const std::u16string& title) override;
-  void MergeFavicon(const GURL& page_url,
-                    const GURL& icon_url,
-                    favicon_base::IconType icon_type,
-                    scoped_refptr<base::RefCountedMemory> bitmap_data,
-                    const gfx::Size& pixel_size) override;
   void SetFavicons(const base::flat_set<GURL>& page_urls,
                    const GURL& icon_url,
                    favicon_base::IconType icon_type,
@@ -117,15 +88,6 @@ class FaviconServiceImpl : public FaviconService {
       const GURL& page_url_to_read,
       const favicon_base::IconTypeSet& icon_types,
       const base::flat_set<GURL>& page_urls_to_write) override;
-  void CanSetOnDemandFavicons(
-      const GURL& page_url,
-      favicon_base::IconType icon_type,
-      base::OnceCallback<void(bool)> callback) const override;
-  void SetOnDemandFavicons(const GURL& page_url,
-                           const GURL& icon_url,
-                           favicon_base::IconType icon_type,
-                           const gfx::Image& image,
-                           base::OnceCallback<void(bool)> callback) override;
   void UnableToDownloadFavicon(const GURL& icon_url) override;
   bool WasUnableToDownloadFavicon(const GURL& icon_url) const override;
   void ClearUnableToDownloadFavicons() override;

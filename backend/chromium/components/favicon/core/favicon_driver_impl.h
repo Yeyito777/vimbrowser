@@ -35,10 +35,6 @@ class FaviconDriverImpl : public FaviconDriver,
   // FaviconDriver implementation.
   void FetchFavicon(const GURL& page_url, bool is_same_document) override;
 
-  // Returns whether the driver is waiting for a download to complete or for
-  // data from the CoreFaviconService. Reserved for testing.
-  bool HasPendingTasksForTest();
-
  protected:
   // `favicon_service` may be null, which means favicons are not saved.
   explicit FaviconDriverImpl(CoreFaviconService* favicon_service);

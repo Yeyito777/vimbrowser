@@ -7,7 +7,6 @@ source_set("favicon") {
     "chrome_favicon_client.h",
     "favicon_service_factory.h",
     "favicon_utils.h",
-    "large_icon_service_factory.h",
   ]
 
   public_deps = [
@@ -26,16 +25,13 @@ source_set("impl") {
     "chrome_favicon_client.cc",
     "favicon_service_factory.cc",
     "favicon_utils.cc",
-    "large_icon_service_factory.cc",
   ]
   public_deps = [ ":favicon" ]
   deps = [
     "//chrome/app/resources:platform_locale_settings",
     "//chrome/browser/history",
-    "//chrome/browser/image_fetcher",
     "//chrome/browser/ui",
     "//components/favicon/core:history_implementation",
-    "//components/image_fetcher/core",
     "//ui/native_theme",
     "//ui/resources",
   ]

@@ -59,9 +59,6 @@ class InMemoryHistoryBackend : public HistoryServiceObserver {
   // attached history service is under.
   void AttachToHistoryService(HistoryService* history_service);
 
-  // Deletes all search terms for the specified keyword.
-  void DeleteAllSearchTermsForKeyword(KeywordID keyword_id);
-
   // Returns the underlying database associated with this backend. The current
   // autocomplete code was written fro this, but it should probably be removed
   // so that it can deal directly with this object, rather than the DB.

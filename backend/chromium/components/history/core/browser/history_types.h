@@ -16,23 +16,16 @@
 #include <utility>
 #include <vector>
 
-#include "base/containers/flat_map.h"
 #include "base/functional/callback_forward.h"
 #include "base/time/time.h"
 #include "base/types/id_type.h"
 #include "components/history/core/browser/history_context.h"
 #include "components/history/core/browser/url_row.h"
-#include "components/query_parser/query_parser.h"
-#include "components/query_parser/snippet.h"
 #include "components/sessions/core/session_id.h"
-#include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
 
 namespace history {
-
-class PageUsageData;
-struct KeywordSearchTermVisit;
 
 // Container for a list of URLs.
 using RedirectList = std::vector<GURL>;
@@ -67,9 +60,6 @@ using VisitedLinkID = int64_t;
 // `kInvalidVisitedLinkID` is 0 because SQL AUTOINCREMENT's very first row has
 // "id" == 1. Therefore any 0 VisitedLinkID is a sentinel null-like value.
 inline constexpr VisitedLinkID kInvalidVisitedLinkID = 0;
-
-// Structure to hold the mapping between each visit's id and its source.
-using VisitSourceMap = std::map<VisitID, VisitSource>;
 
 // Constant used to represent that no app_id is used for matching.
 inline constexpr std::optional<std::string> kNoAppIdFilter;
@@ -203,10 +193,6 @@ class VisitRow {
 // We pass around vectors of visits a lot
 using VisitVector = std::vector<VisitRow>;
 
-// The basic information associated with a visit (timestamp, type of visit),
-// used by HistoryBackend::AddVisits() to create new visits for a URL.
-using VisitInfo = std::pair<base::Time, ui::PageTransition>;
-
 // VisitedLinkRow --------------------------------------------------------------
 // Holds all information globally associated with one visited link (one row in
 // the VisitedLinkDatabase).
@@ -246,235 +232,12 @@ struct VisitedLinkRow {
   friend auto operator<=>(const VisitedLinkRow&,
                           const VisitedLinkRow&) = default;
 };
-using VisitedLinkRows = std::vector<VisitedLinkRow>;
-
-// QueryResults ----------------------------------------------------------------
-
-// Encapsulates the results of a history query. It supports an ordered list of
-// URLResult objects, plus an efficient way of looking up the index of each time
-// a given URL appears in those results.
-class QueryResults {
- public:
-  using URLResultVector = std::vector<URLResult>;
-
-  // Mimic STL containers.
-  using value_type = URLResult;
-
-  QueryResults();
-
-  QueryResults(const QueryResults&) = delete;
-  QueryResults& operator=(const QueryResults&) = delete;
-
-  ~QueryResults();
-
-  QueryResults(QueryResults&& other) noexcept;
-  QueryResults& operator=(QueryResults&& other) noexcept;
-
-  void set_reached_beginning(bool reached) { reached_beginning_ = reached; }
-  bool reached_beginning() { return reached_beginning_; }
-
-  size_t size() const { return results_.size(); }
-  bool empty() const { return results_.empty(); }
-
-  URLResult& back() { return results_.back(); }
-  const URLResult& back() const { return results_.back(); }
-
-  URLResult& operator[](size_t i) { return results_[i]; }
-  const URLResult& operator[](size_t i) const { return results_[i]; }
-
-  URLResultVector::const_iterator begin() const { return results_.begin(); }
-  URLResultVector::const_iterator end() const { return results_.end(); }
-  URLResultVector::const_reverse_iterator rbegin() const {
-    return results_.rbegin();
-  }
-  URLResultVector::const_reverse_iterator rend() const {
-    return results_.rend();
-  }
-
-  // Returns a pointer to the beginning of an array of all matching indices
-  // for entries with the given URL. The array will be `*num_matches` long.
-  // `num_matches` can be NULL if the caller is not interested in the number of
-  // results (commonly it will only be interested in the first one and can test
-  // the pointer for NULL).
-  //
-  // When there is no match, it will return NULL and `*num_matches` will be 0.
-  const size_t* MatchesForURL(const GURL& url, size_t* num_matches) const;
-
-  // Swaps the current result with another. This allows ownership to be
-  // efficiently transferred without copying.
-  void Swap(QueryResults* other);
-
-  // Set the result vector, the parameter vector will be moved to results_.
-  // It means the parameter vector will be empty after calling this method.
-  void SetURLResults(std::vector<URLResult>&& results);
-
-  // Removes all instances of the given URL from the result set.
-  void DeleteURL(const GURL& url);
-
-  // Deletes the given range of items in the result set.
-  void DeleteRange(size_t begin, size_t end);
-
- private:
-  // Maps the given URL to a list of indices into results_ which identify each
-  // time an entry with that URL appears. Normally, each URL will have one or
-  // very few indices after it, so we optimize this to use statically allocated
-  // memory when possible.
-  using URLToResultIndices = std::map<GURL, absl::InlinedVector<size_t, 4>>;
-
-  // Inserts an entry into the `url_to_results_` map saying that the given URL
-  // is at the given index in the results_.
-  void AddURLUsageAtIndex(const GURL& url, size_t index);
-
-  // Adds `delta` to each index in url_to_results_ in the range [begin,end]
-  // (this is inclusive). This is used when inserting or deleting.
-  void AdjustResultMap(size_t begin, size_t end, ptrdiff_t delta);
-
-  // Whether the query reaches the beginning of the database.
-  bool reached_beginning_ = false;
-
-  // The ordered list of results. The pointers inside this are owned by this
-  // QueryResults object.
-  URLResultVector results_;
-
-  // Maps URLs to entries in results_.
-  URLToResultIndices url_to_results_;
-};
-
-// QueryOptions ----------------------------------------------------------------
 
 // Used to specify how to handle visits that had an HTTP response code of 404,
 // when making History queries that involve visits.
 enum class VisitQuery404sPolicy {
   kInclude404s = 0,
   kExclude404s,
-};
-
-struct QueryOptions {
-  QueryOptions();
-  QueryOptions(const QueryOptions&);
-  QueryOptions(QueryOptions&&) noexcept;
-  QueryOptions& operator=(const QueryOptions&);
-  QueryOptions& operator=(QueryOptions&&) noexcept;
-  ~QueryOptions();
-
-  // The time range to search for matches in. When `visit_order` is
-  // `RECENT_FIRST`, the beginning is inclusive and the ending is exclusive.
-  // When `VisitOrder` is `OLDEST_FIRST`, vice versa. Either one (or both) may
-  // be null.
-  //
-  // This will match only the one recent visit of a URL. For text search
-  // queries, if the URL was visited in the given time period, but has also
-  // been visited more recently than that, it will not be returned. When the
-  // text query is empty, this will return the most recent visit within the
-  // time range.
-  base::Time begin_time;
-  base::Time end_time;
-
-  // Sets the query time to the last `days_ago` days to the present time.
-  void SetRecentDayRange(int days_ago);
-
-  // The maximum number of results to return. The results will be sorted with
-  // the most recent first, so older results may not be returned if there is not
-  // enough room. When 0, this will return everything.
-  int max_count = 0;
-
-  // Temporarily defaulted to `kExclude404s`; this may change in the future.
-  // Callers are strongly encouraged to explicitly set a value, unless they are
-  // certain that the handling of 404 visits is irrelevant for their use case.
-  VisitQuery404sPolicy policy_for_404_visits =
-      VisitQuery404sPolicy::kExclude404s;
-
-  enum DuplicateHandling {
-    // Omit visits for which there is a more recent visit to the same URL.
-    // Each URL in the results will appear only once.
-    REMOVE_ALL_DUPLICATES,
-
-    // Omit visits for which there is a more recent visit to the same URL on
-    // the same day. Each URL will appear no more than once per day, where the
-    // day is defined by the local timezone.
-    REMOVE_DUPLICATES_PER_DAY,
-
-    // Return all visits without deduping.
-    KEEP_ALL_DUPLICATES
-  };
-
-  // Allows the caller to specify how duplicate URLs in the result set should
-  // be handled.
-  DuplicateHandling duplicate_policy = REMOVE_ALL_DUPLICATES;
-
-  // Allows the caller to specify the matching algorithm for text queries.
-  // query_parser::MatchingAlgorithm matching_algorithm =
-  // query_parser::MatchingAlgorithm::DEFAULT;
-  std::optional<query_parser::MatchingAlgorithm> matching_algorithm;
-
-  // Whether the history query should only search through hostnames.
-  // When this is true, the matching_algorithm field is ignored.
-  bool host_only = false;
-
-  enum VisitOrder {
-    RECENT_FIRST,
-    OLDEST_FIRST,
-  };
-
-  // Whether to prioritize most recent or oldest visits when `max_count` is
-  // reached. Will affect visit order as well.
-  VisitOrder visit_order = RECENT_FIRST;
-
-  // If nullopt, search doesn't take app_id into consideration.
-  std::optional<std::string> app_id;
-
-  // Includes GLIC actor visits with SOURCE_ACTOR (e.g., overwritten to `true`
-  // for chrome://history auditing). Defaults to false to minimize noise in
-  // other history surfaces.
-  bool include_actor_visits = false;
-
-  // If true, visits with a source other than SOURCE_ACTOR are included.
-  // Defaults to true.
-  bool include_user_visits = true;
-
-  // Helpers to get the effective parameters values, since a value of 0 means
-  // "unspecified".
-  int EffectiveMaxCount() const;
-  int64_t EffectiveBeginTime() const;
-  int64_t EffectiveEndTime() const;
-};
-
-// QueryURLResult -------------------------------------------------------------
-
-// QueryURLResult encapsulates the result of a call to
-// `HistoryBackend::QueryURL()`.
-struct QueryURLResult {
-  QueryURLResult();
-  QueryURLResult(const QueryURLResult&);
-  QueryURLResult(QueryURLResult&&) noexcept;
-  QueryURLResult& operator=(const QueryURLResult&);
-  QueryURLResult& operator=(QueryURLResult&&) noexcept;
-  ~QueryURLResult();
-
-  // Indicates whether the call was successful. If false, then `row` is
-  // undefined.
-  bool success = false;
-  URLRow row;
-};
-
-// QueryURLAndVisitsResult ----------------------------------------------------
-
-// QueryURLAndVisitsResult encapsulates the result of a call to
-// `HistoryBackend::QueryURLAndVisits()` or
-// `HistoryBackend::GetMostRecentVisitsForGurl()`.
-struct QueryURLAndVisitsResult {
-  QueryURLAndVisitsResult();
-  QueryURLAndVisitsResult(const QueryURLAndVisitsResult&);
-  QueryURLAndVisitsResult(QueryURLAndVisitsResult&&) noexcept;
-  QueryURLAndVisitsResult& operator=(const QueryURLAndVisitsResult&);
-  QueryURLAndVisitsResult& operator=(QueryURLAndVisitsResult&&) noexcept;
-  ~QueryURLAndVisitsResult();
-
-  // Indicates whether the call was successful. If false, then both `row` and
-  // `visits` are undefined.
-  bool success = false;
-  URLRow row;
-  VisitVector visits;
 };
 
 // VisibleVisitCountToHostResult ----------------------------------------------
@@ -488,85 +251,6 @@ struct VisibleVisitCountToHostResult {
   bool success = false;
   int count = 0;
   base::Time first_visit;
-};
-
-// MostVisitedURL --------------------------------------------------------------
-
-// Holds the information for a Most Visited page.
-struct MostVisitedURL {
-  MostVisitedURL();
-  MostVisitedURL(const GURL& url, const std::u16string& title);
-  MostVisitedURL(const MostVisitedURL& other);
-  MostVisitedURL(MostVisitedURL&& other) noexcept;
-  ~MostVisitedURL();
-
-  MostVisitedURL& operator=(const MostVisitedURL&);
-
-  bool operator==(const MostVisitedURL& other) const {
-    return url == other.url;
-  }
-
-  GURL url;                    // The URL of the page.
-  std::u16string title;        // The title of the page.
-  int visit_count{0};          // The page visit count.
-  base::Time last_visit_time;  // The time of the last visit to the page.
-  double score{0.0};           // The frecency score of the page.
-};
-
-// FilteredURL -----------------------------------------------------------------
-
-// Holds the per-URL information of the filtered url query.
-struct FilteredURL {
-  struct ExtendedInfo {
-    ExtendedInfo();
-    // The absolute number of visits.
-    unsigned int total_visits = 0;
-    // The number of visits, as seen by the Most Visited NTP pane.
-    unsigned int visits = 0;
-    // The total number of seconds that the page was open.
-    int64_t duration_opened = 0;
-    // The time when the page was last visited.
-    base::Time last_visit_time;
-  };
-
-  FilteredURL();
-  explicit FilteredURL(const PageUsageData& data);
-  FilteredURL(FilteredURL&& other) noexcept;
-  ~FilteredURL();
-
-  GURL url;
-  std::u16string title;
-  double score = 0.0;
-  ExtendedInfo extended_info;
-};
-
-// GetAllAppIdsResult ----------------------------------------------------
-
-// GetAllAppIdsResult encapsulates a list of all app IDs found in the
-// database entries.
-struct GetAllAppIdsResult {
-  GetAllAppIdsResult();
-  GetAllAppIdsResult(GetAllAppIdsResult&& other);
-  GetAllAppIdsResult& operator=(GetAllAppIdsResult&& other);
-  ~GetAllAppIdsResult();
-
-  std::vector<std::string> app_ids;
-};
-
-// DomainsVisitedResult --------------------------------------------------
-
-// DomainsVisitedResult encapsulates two lists of domains visited locally
-// and synced.
-struct DomainsVisitedResult {
-  DomainsVisitedResult();
-  DomainsVisitedResult(DomainsVisitedResult&& other);
-  DomainsVisitedResult& operator=(DomainsVisitedResult&& other);
-  ~DomainsVisitedResult();
-
-  // Domains visited on this device.
-  std::vector<std::string> locally_visited_domains;
-  // Domains visited on all devices.
-  std::vector<std::string> all_visited_domains;
 };
 
 // Opener ---------------------------------------------------------------------
@@ -589,71 +273,9 @@ struct Opener {
 
 // TopSites -------------------------------------------------------------------
 
-using MostVisitedURLList = std::vector<MostVisitedURL>;
-using KeywordSearchTermVisitList =
-    std::vector<std::unique_ptr<KeywordSearchTermVisit>>;
-
 // Map from origins to a count of matching URLs and the last visited time to any
 // URL under that origin.
 using OriginCountAndLastVisitMap = std::map<GURL, std::pair<int, base::Time>>;
-
-// Statistics -----------------------------------------------------------------
-
-// HistoryCountResult encapsulates the result of a call to
-// HistoryBackend::GetHistoryCount.
-struct HistoryCountResult {
-  // Indicates whether the call was successful or not. If false, then `count`
-  // is undefined.
-  bool success = false;
-  int count = 0;
-};
-
-// DomainDiversity  -----------------------------------------------------------
-struct DomainMetricCountType {
-  DomainMetricCountType(const int metric_count,
-                        const base::Time& metric_start_time)
-      : count(metric_count), start_time(metric_start_time) {}
-  int count;
-  base::Time start_time;
-};
-
-// DomainMetricSet represents a set of 1-day, 7-day and 28-day domain visit
-// counts whose spanning periods all end at the same time.
-struct DomainMetricSet {
-  DomainMetricSet();
-  DomainMetricSet(const DomainMetricSet&);
-  ~DomainMetricSet();
-
-  DomainMetricSet& operator=(const DomainMetricSet&);
-
-  std::optional<DomainMetricCountType> one_day_metric;
-  std::optional<DomainMetricCountType> seven_day_metric;
-  std::optional<DomainMetricCountType> twenty_eight_day_metric;
-
-  // The end time of the spanning periods. All 3 metrics should have the same
-  // end time.
-  base::Time end_time;
-};
-
-// DomainDiversityResults is a collection of DomainMetricSet's computed for
-// a continuous range of end dates. Typically, each DomainMetricSet holds a
-// metric set whose 1-day, 7-day and 28-day spanning periods all end at one
-// unique midnight in that date range.
-using DomainDiversityResults = std::vector<DomainMetricSet>;
-
-// The callback to process all domain diversity metrics.
-using DomainDiversityCallback =
-    base::OnceCallback<void(DomainDiversityResults)>;
-
-// The bitmask to specify the types of metrics to compute in
-// HistoryBackend::GetDomainDiversity()
-using DomainMetricBitmaskType = uint32_t;
-enum DomainMetricType : DomainMetricBitmaskType {
-  kNoMetric = 0,
-  kEnableLast1DayMetric = 1 << 0,
-  kEnableLast7DayMetric = 1 << 1,
-  kEnableLast28DayMetric = 1 << 2
-};
 
 // HistoryLastVisitResult encapsulates the result HistoryBackend calls to find
 // the last visit to a host or URL.
@@ -667,34 +289,6 @@ struct HistoryLastVisitResult {
   bool success = false;
   base::Time last_visit;
   GURL last_visited_url;
-};
-
-// DailyVisitsResult contains the result of counting visits to a host over a
-// time range.
-struct DailyVisitsResult {
-  // Indicates whether the call was successful or not. Failure can happen if
-  // there are internal database errors or the query was called with invalid
-  // arguments.
-  bool success = false;
-  // Number of days in the time range containing visits to the host.
-  int days_with_visits = 0;
-  // Total number of visits to the host within the time range.
-  int total_visits = 0;
-};
-
-struct ExpireHistoryArgs {
-  ExpireHistoryArgs();
-  ExpireHistoryArgs(const ExpireHistoryArgs& other);
-  ~ExpireHistoryArgs();
-
-  // Sets `begin_time` and `end_time` to the beginning and end of the day (in
-  // local time) on which `time` occurs.
-  void SetTimeRangeForOneDay(base::Time time);
-
-  std::set<GURL> urls;
-  base::Time begin_time;
-  base::Time end_time;
-  std::optional<std::string> restrict_app_id;
 };
 
 // Represents the time range of a history deletion. If `IsValid()` is false,
@@ -756,9 +350,6 @@ class DeletionInfo {
 
   // Returns a DeletionInfo that covers all history.
   static DeletionInfo ForAllHistory();
-  // Returns a DeletionInfo with invalid time range for the given urls.
-  static DeletionInfo ForUrls(URLRows deleted_rows,
-                              std::set<GURL> favicon_urls);
 
   DeletionInfo(const DeletionTimeRange& time_range,
                bool is_from_expiration,
@@ -863,21 +454,6 @@ struct DeletedVisit {
   std::optional<DeletedVisitedLink> deleted_visited_link;
 };
 
-// Represents a visit to a domain.
-class DomainVisit {
- public:
-  DomainVisit(const std::string& domain, base::Time visit_time)
-      : domain_(domain), visit_time_(visit_time) {}
-
-  const std::string& domain() const { return domain_; }
-
-  const base::Time visit_time() const { return visit_time_; }
-
- private:
-  std::string domain_;
-  base::Time visit_time_;
-};
-
 // Clusters --------------------------------------------------------------------
 
 // Context annotations about a page visit collected during the page lifetime.
@@ -977,274 +553,6 @@ struct VisitContextAnnotations {
   // The total duration that this visit was in the foreground. Recorded as -1 if
   // not recorded.
   base::TimeDelta total_foreground_duration = base::Seconds(-1);
-};
-
-// A `VisitRow` along with its corresponding `URLRow`,
-// `VisitContextAnnotations`, and `VisitContentAnnotations`.
-struct AnnotatedVisit {
-  AnnotatedVisit();
-  AnnotatedVisit(URLRow url_row,
-                 VisitRow visit_row,
-                 VisitContextAnnotations context_annotations,
-                 VisitContentAnnotations content_annotations,
-                 VisitID referring_visit_of_redirect_chain_start,
-                 VisitID opener_visit_of_redirect_chain_start,
-                 VisitSource visit);
-  AnnotatedVisit(const AnnotatedVisit&);
-  AnnotatedVisit(AnnotatedVisit&&);
-  AnnotatedVisit& operator=(const AnnotatedVisit&);
-  AnnotatedVisit& operator=(AnnotatedVisit&&);
-  ~AnnotatedVisit();
-
-  URLRow url_row;
-  VisitRow visit_row;
-  VisitContextAnnotations context_annotations;
-  VisitContentAnnotations content_annotations;
-  // The `VisitRow::referring_visit` of the 1st visit in the redirect chain that
-  // includes this visit. If this visit is not part of a redirect chain or is
-  // the 1st visit in a redirect chain, then it will be
-  // `visit_row.referring_visit`. Using the collapsed referring visit is
-  // important because redirect visits are omitted from AnnotatedVisits, so
-  // the uncollapsed referring visit could refer to an omitted visit.
-  VisitID referring_visit_of_redirect_chain_start = 0;
-  // The `VisitRow::opener_visit` of the 1st visit in the redirect chain that
-  // includes this visit. If this visit is not part of a redirect chain or is
-  // the 1st visit in a redirect chain, then it will be
-  // `visit_row.opener_visit`. Using the collapsed opener visit is
-  // important because opener visits are omitted from AnnotatedVisits, so
-  // the uncollapsed opener visit could refer to an omitted visit.
-  VisitID opener_visit_of_redirect_chain_start = 0;
-  VisitSource source;
-};
-
-// `ClusterVisit` tracks duplicate visits to propagate deletes. Only the
-// duplicate's URL and visit time are needed to delete it, hence doesn't contain
-// all the information contained in e.g. `ClusterVisit`.
-struct DuplicateClusterVisit {
-  VisitID visit_id = 0;
-
-  // Not persisted; derived from visit_id.
-  GURL url = {};
-
-  // Not persisted; derived from visit_id.
-  base::Time visit_time = {};
-};
-
-// An `AnnotatedVisit` associated with some other metadata from clustering.
-struct ClusterVisit {
-  // Values are persisted; do not reorder or reuse, and only add new values at
-  // the end.
-  enum class InteractionState {
-    // The default state of visits. Visible in both zero-state and searches.
-    kDefault = 0,
-    // User has marked the visit hidden. Hidden in all surfaces.
-    kHidden = 1,
-    // User has dismissed the visit with positive intent. Hidden in the
-    // zero-state but still searchable.
-    kDone = 2,
-  };
-
-  // Used for both persistence and debug logging.
-  static int InteractionStateToInt(InteractionState state);
-
-  ClusterVisit();
-  ~ClusterVisit();
-  ClusterVisit(const ClusterVisit&);
-  ClusterVisit(ClusterVisit&&);
-  ClusterVisit& operator=(const ClusterVisit&);
-  ClusterVisit& operator=(ClusterVisit&&);
-
-  AnnotatedVisit annotated_visit;
-
-  // A floating point score in the range [0, 1] describing how important this
-  // visit is to the containing cluster.
-  float score = 0.0;
-
-  // Can be changed when the user dismisses or hides the visit.
-  InteractionState interaction_state = InteractionState::kDefault;
-
-  // Flagged as true if this cluster visit matches the user's search query.
-  // This depends on the user's search query, and should not be persisted. It's
-  // a UI-state-specific flag that's convenient to buffer here.
-  bool matches_search_query = false;
-
-  // A list of visits that have been de-duplicated into this visit. The parent
-  // visit is considered the best visit among all the duplicates, and the worse
-  // visits are now contained here. Used for deletions; when the parent visit is
-  // deleted, the duplicate visits are deleted as well.
-  std::vector<DuplicateClusterVisit> duplicate_visits;
-
-  // The site engagement score of the URL associated with this visit. This
-  // should not be used by the UI.
-  float engagement_score = 0.0;
-
-  // The visit URL stripped down for aggressive deduping. This GURL may not be
-  // navigable or even valid. The stripping on `url_for_deduping` must be
-  // strictly more aggressive than on `url_for_display`. This ensures that the
-  // UI never shows two visits that look completely identical.
-  //
-  // The stripping is so aggressive that the URL should not be used alone for
-  // deduping. See `SimilarVisitDeDeduperClusterFinalizer` for an example usage
-  // that combines this with the page title as a deduping key.
-  GURL url_for_deduping;
-
-  // The normalized URL for the visit (i.e. an SRP URL normalized based on the
-  // user's default search provider).
-  GURL normalized_url;
-
-  // The URL used for display. Computed in the cross-platform code to provide
-  // a consistent experience between WebUI and Mobile.
-  std::u16string url_for_display;
-
-  // Which positions matched the search query in various fields. This depends on
-  // the user's search query, and should not be persisted.
-  query_parser::Snippet::MatchPositions title_match_positions;
-  query_parser::Snippet::MatchPositions url_for_display_match_positions;
-
-  // The URL of the representative image, which may be empty.
-  GURL image_url;
-};
-
-// Additional data for a cluster keyword.
-struct ClusterKeywordData {
-  // Corresponds to `HistoryClusterKeywordType` in
-  // tools/metrics/histograms/enums.xml.
-  //
-  // Types are ordered according to preferences.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum ClusterKeywordType {
-    kUnknown = 0,
-    kEntityCategory = 1,
-    kEntityAlias = 2,
-    kEntity = 3,
-    kSearchTerms = 4,
-    kMaxValue = kSearchTerms
-  };
-
-  ClusterKeywordData();
-  ClusterKeywordData(ClusterKeywordType type, float score);
-  ClusterKeywordData(const ClusterKeywordData&);
-  ClusterKeywordData(ClusterKeywordData&&);
-  ClusterKeywordData& operator=(const ClusterKeywordData&);
-  ClusterKeywordData& operator=(ClusterKeywordData&&);
-  ~ClusterKeywordData();
-  bool operator==(const ClusterKeywordData& data) const;
-  std::string ToString() const;
-
-  // Updates cluster keyword type if a new type is preferred over the existing
-  // type.
-  void MaybeUpdateKeywordType(ClusterKeywordType other_type);
-
-  // Returns a keyword type label.
-  // Only used for logging the UMA metric:
-  //   Omnibox.SuggestionUsed.ResumeJourney.ClusterKeywordType.*.CTR.
-  //
-  // crbug.com/1335975: Remove this method when we remove the histograms.
-  std::string GetKeywordTypeLabel() const;
-
-  ClusterKeywordType type = ClusterKeywordData::kUnknown;
-
-  // A floating point score describing how important this keyword is to the
-  // containing cluster.
-  float score = 0;
-
-  friend std::ostream& operator<<(std::ostream& out,
-                                  const ClusterKeywordData& data);
-};
-
-// A cluster of `ClusterVisit`s with associated metadata (i.e. `keywords` and
-// `should_show_on_prominent_ui_surfaces`).
-struct Cluster {
-  // Values are not persisted and can be freely changed.
-  enum class LabelSource {
-    kUnknown,
-    kSearch,
-    kContentDerivedEntity,
-    kHostname,
-    kUngroupedVisits,
-  };
-
-  Cluster();
-  Cluster(ClusterId cluster_id,
-          const std::vector<ClusterVisit>& visits,
-          const base::flat_map<std::u16string, ClusterKeywordData>&
-              keyword_to_data_map = {},
-          bool should_show_on_prominent_ui_surfaces = true,
-          std::optional<std::u16string> label = std::nullopt,
-          std::optional<std::u16string> raw_label = std::nullopt,
-          query_parser::Snippet::MatchPositions label_match_positions = {},
-          std::vector<std::string> related_searches = {},
-          float search_match_score = 0);
-  Cluster(const Cluster&);
-  Cluster(Cluster&&);
-  Cluster& operator=(const Cluster&);
-  Cluster& operator=(Cluster&&);
-  ~Cluster();
-
-  const ClusterVisit& GetMostRecentVisit() const;
-
-  std::vector<std::u16string> GetKeywords() const;
-
-  ClusterId cluster_id = ClusterId(0);
-  std::vector<ClusterVisit> visits;
-
-  // A map of keywords to additional data.
-  base::flat_map<std::u16string, ClusterKeywordData> keyword_to_data_map;
-
-  // Whether the cluster should be shown prominently on UI surfaces.
-  bool should_show_on_prominent_ui_surfaces = true;
-
-  // A suitable label for the cluster. Will be nullopt if no suitable label
-  // could be determined.
-  std::optional<std::u16string> label;
-
-  // The value of label with any leading or trailing quotation indicators
-  // removed.
-  std::optional<std::u16string> raw_label;
-
-  // Where the label came from. Determines in which ways we can use `raw_label`.
-  // This value may also be used by code to determine the type of the cluster.
-  LabelSource label_source = LabelSource::kUnknown;
-
-  // The positions within the label that match the search query, if it exists.
-  // This depends on the user's search query, and should not be persisted.
-  query_parser::Snippet::MatchPositions label_match_positions;
-
-  // The vector of related searches for the whole cluster. This is derived from
-  // the related searches of the constituent visits, and computed in
-  // cross-platform code so it's consistent across platforms. Should not be
-  // persisted.
-  std::vector<std::string> related_searches;
-
-  // A floating point score that's positive if the cluster matches the user's
-  // search query, and zero otherwise. This depends on the user's search query,
-  // and should not be persisted. It's a UI-state-specific score that's
-  // convenient to buffer here.
-  float search_match_score = 0.0;
-
-  // Set to true if this cluster was loaded from SQL rather than dynamically
-  // generated. Used for UI display only and should not be persisted.
-  bool from_persistence = false;
-
-  // Set to true if the triggerability of this cluster (e.g. keywords, should
-  // show on prominent UI surfaces) has already been calculated.
-  bool triggerability_calculated = false;
-
-  // These are set only for synced visits originating from a different machine.
-  // `originator_cache_guid` is the originator machine's unique client ID. It's
-  // called a "cache" just to match Chrome Sync's terminology.
-  // Note that even for synced clusters, this may be empty if from a legacy
-  // client that does not support the sending of this field or the local client
-  // does not support populating this field.
-  std::string originator_cache_guid;
-  // The cluster ID of this cluster on the originating device, which is *not*
-  // comparable to local cluster IDs (as in `cluster_id`.)
-  // Note that even for synced clusters, this may be 0 if from a legacy client
-  // that does not support the sending of this field or the local client does
-  // not support populating this field.
-  ClusterId originator_cluster_id = ClusterId(0);
 };
 
 // Navigation -----------------------------------------------------------------

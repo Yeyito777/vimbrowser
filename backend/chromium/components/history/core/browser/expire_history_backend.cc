@@ -268,23 +268,6 @@ void ExpireHistoryBackend::ExpireHistoryBetween(
       DeletionInfo::Reason::kOther);
 }
 
-void ExpireHistoryBackend::ExpireHistoryForTimes(
-    base::span<const base::Time> times) {
-  // `times` must be in reverse chronological order and have no
-  // duplicates, i.e. each member must be earlier than the one before
-  // it.
-  DCHECK(std::ranges::adjacent_find(times, std::less_equal<base::Time>()) ==
-         times.end());
-
-  if (!main_db_)
-    return;
-
-  // Find the affected visits and delete them.
-  VisitVector visits;
-  main_db_->GetVisitsForTimes(times, &visits);
-  ExpireVisits(visits, DeletionInfo::Reason::kOther);
-}
-
 void ExpireHistoryBackend::ExpireVisits(const VisitVector& visits,
                                         DeletionInfo::Reason deletion_reason) {
   ExpireVisitsInternal(visits, DeletionTimeRange::Invalid(), {},
@@ -316,16 +299,6 @@ void ExpireHistoryBackend::ExpireVisitsInternal(
       deletion_reason);
 
   // Pick up any bits possibly left over.
-  ParanoidExpireHistory();
-}
-
-void ExpireHistoryBackend::ExpireHistoryBeforeForTesting(base::Time end_time) {
-  if (!main_db_)
-    return;
-
-  // Expire as much history as possible before the given date.
-  ExpireSomeOldHistory(end_time, GetAllVisitsReader(),
-                       std::numeric_limits<int>::max());
   ParanoidExpireHistory();
 }
 

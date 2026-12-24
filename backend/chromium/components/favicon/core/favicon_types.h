@@ -140,14 +140,6 @@ struct UpdateFaviconMappingsResult {
   base::flat_set<GURL> updated_page_urls;
 };
 
-struct MergeFaviconResult {
-  // If true, the mapping between the page and icon changed.
-  bool did_page_to_icon_mapping_change = false;
-
-  // True if the icon itself changed.
-  bool did_icon_change = false;
-};
-
 struct SetFaviconsResult {
   SetFaviconsResult();
   SetFaviconsResult(const SetFaviconsResult& other);

@@ -9,8 +9,6 @@ include_rules = [
   "+components/contextual_tasks/public",
   "+components/dom_distiller/core",
   "+components/embedder_support/android/java/src/org/chromium/components/embedder_support/util",
-  "+components/favicon/core",
-  "+components/favicon_base",
   "+components/google/core/common/google_util.h",
   "+components/grit",
   "+components/history/core/browser",

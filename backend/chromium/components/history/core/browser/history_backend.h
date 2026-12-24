@@ -232,9 +232,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
 
   void ClearCachedDataForContextID(ContextID context_id);
 
-  // Clears all on-demand favicons.
-  void ClearAllOnDemandFavicons();
-
   // Gets the counts and last time of URLs that belong to `origins` in the
   // history database. Origins that are not in the history database will be in
   // the map with a count and time of 0.
@@ -252,160 +249,15 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
                              int nav_entry_id,
                              const GURL& url,
                              base::Time end_ts);
-  void SetBrowsingTopicsAllowed(ContextID context_id,
-                                int nav_entry_id,
-                                const GURL& url);
-  void SetPageLanguageForVisit(ContextID context_id,
-                               int nav_entry_id,
-                               const GURL& url,
-                               const std::string& page_language);
-  void SetPageLanguageForVisitByVisitID(VisitID visit_id,
-                                        const std::string& page_language);
-  void SetPasswordStateForVisit(
-      ContextID context_id,
-      int nav_entry_id,
-      const GURL& url,
-      VisitContentAnnotations::PasswordState password_state);
-  void SetPasswordStateForVisitByVisitID(
-      VisitID visit_id,
-      VisitContentAnnotations::PasswordState password_state);
-  void AddContentModelAnnotationsForVisit(
-      VisitID visit_id,
-      const VisitContentModelAnnotations& model_annotations);
-  void AddRelatedSearchesForVisit(
-      VisitID visit_id,
-      const std::vector<std::string>& related_searches);
-  void AddSearchMetadataForVisit(VisitID visit_id,
-                                 const GURL& search_normalized_url,
-                                 const std::u16string& search_terms);
-  void AddPageMetadataForVisit(VisitID visit_id,
-                               const std::string& alternative_title);
-  void SetHasUrlKeyedImageForVisit(VisitID visit_id, bool has_url_keyed_image);
 
   // Querying ------------------------------------------------------------------
 
-  QueryURLResult QueryURL(const GURL& url);
-  QueryURLAndVisitsResult QueryURLAndVisits(
-      const GURL& url,
-      VisitQuery404sPolicy policy_for_404s);
-  QueryResults QueryHistory(const std::u16string& text_query,
-                            const QueryOptions& options);
-
-  // Computes the most recent URL(s) that the given canonical URL has
-  // redirected to. There may be more than one redirect in a row, so this
-  // function will fill the given array with the entire chain. If there are
-  // no redirects for the most recent visit of the URL, or the URL is not
-  // in history, the array will be empty. Excludes redirects that result in a
-  // 404 status code.
-  RedirectList QueryRedirectsFrom(const GURL& url);
-
-  // Similar to above function except computes a chain of redirects to the
-  // given URL. Stores the most recent list of redirects ending at `url` in the
-  // given RedirectList. For example, if we have the redirect list A -> B -> C,
-  // then calling this function with url=C would fill redirects with {B, A}.
-  // Includes redirects that result in a 404 response.
-  RedirectList QueryRedirectsTo(const GURL& url);
-
   VisibleVisitCountToHostResult GetVisibleVisitCountToHost(const GURL& url);
-
-  // Request the `result_count` most visited URLs and the chain of
-  // redirects leading to each of these URLs. Used by TopSites.
-  // `recency_factor_name` is the type of scoring algorithm SegmentScorer
-  // will use when rankings results.
-  // `recency_window_days` is the number of days of history to consider
-  // when scoring segments. A result older than this window will not add to a
-  // segment's score.
-  MostVisitedURLList QueryMostVisitedURLs(
-      int result_count,
-      const std::optional<std::string>& recency_factor_name = std::nullopt,
-      std::optional<size_t> recency_window_days = std::nullopt);
-
-  // Request `result_count` of the most repeated queries for the given keyword.
-  // Used by TopSites.
-  KeywordSearchTermVisitList QueryMostRepeatedQueriesForKeyword(
-      KeywordID keyword_id,
-      size_t result_count);
 
   // Statistics ----------------------------------------------------------------
 
-  // Gets the number of URLs as seen in chrome://history within the time range
-  // [`begin_time`, `end_time`). Each URL is counted only once per day. For
-  // determination of the date, timestamps are converted to dates using local
-  // time.
-  HistoryCountResult GetHistoryCount(
-      const base::Time& begin_time,
-      const base::Time& end_time,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Returns a collection of domain diversity metrics. Each metric is an
-  // unsigned integer representing the number of unique domains (effective
-  // top-level domain (eTLD) + 1, e.g. "foo.com", "bar.co.uk") visited within
-  // the 1-day, 7-day or 28-day span that ends at a midnight in local timezone.
-  //
-  // Includes only visits from this device; foreign/synced visits are ignored.
-  //
-  // For each of the most recent `number_of_days_to_report` midnights before
-  // `report_time`(inclusive), this function computes a subset of
-  // {1-day, 7-day, 28-day} metrics whose spanning periods all end on that
-  // midnight. This subset of metrics to compute is specified by a bitmask
-  // `metric_type_bitmask`, which takes a bitwise combination of
-  // `kEnableLast1DayMetric`, `kEnableLast7DayMetric` and
-  // `kEnableLast28DayMetric`. Callers specify whether they want calculations to
-  // consider visits that had an HTTP response code of 404 by setting
-  // `policy_for_404_visits`.
-  //
-  // All computed metrics are stored in `DomainDiversityResults`, which
-  // represents a collection of `DomainMetricSet`s. Each `DomainMetricSet`
-  // contains up to 3 metrics ending at one unique midnight in the time range of
-  // `number_of_days_to_report` days before `report_time`. The collection of
-  // `DomainMetricSet`s is sorted reverse chronologically by the ending
-  // midnight.
-  //
-  // For example, when `report_time` = 2019/11/01 00:01am, `number_of_days` = 3,
-  // `metric_type_bitmask` = `kEnableLast28DayMetric | kEnableLast1DayMetric`,
-  // DomainDiversityResults will hold 3 `DomainMetricSet`s, each containing 2
-  // metrics measuring domain visit counts spanning the following date ranges
-  // (all dates are inclusive):
-  // {{10/30, 10/3–10/30}, {10/29, 10/2–10/29}, {10/28, 10/1–10/28}}
-  DomainDiversityResults GetDomainDiversity(
-      base::Time report_time,
-      int number_of_days_to_report,
-      DomainMetricBitmaskType metric_type_bitmask,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Gets unique domains (eTLD+1) visited within the time range
-  // [`begin_time`, `end_time`) for local and synced visits sorted in
-  // reverse-chronological order. Visits with an HTTP response code of 404 will
-  // be factored in or ignored according to `policy_for_404_visits`.
-  DomainsVisitedResult GetUniqueDomainsVisited(
-      base::Time begin_time,
-      base::Time end_time,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Gets all the app IDs used in the database entries.
-  GetAllAppIdsResult GetAllAppIds();
-
-  // Gets the last time any webpage on the given host was visited within the
-  // time range [`begin_time`, `end_time`). If the given host has not been
-  // visited in the given time range, the result will have a null base::Time,
-  // but still report success. Only queries http and https hosts.
-  HistoryLastVisitResult GetLastVisitToHost(
-      const std::string& host,
-      base::Time begin_time,
-      base::Time end_time,
-      VisitQuery404sPolicy policy_for_404_visits);
-
   // Same as the above, but for the given origin instead of host.
   HistoryLastVisitResult GetLastVisitToOrigin(
-      const url::Origin& origin,
-      base::Time begin_time,
-      base::Time end_time,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Gets counts for total visits and days visited for pages matching `origin`.
-  // Counts only user-visible visits. Counts or ignores visits with an HTTP
-  // response code of 404 based on `policy_for_404_visits`.
-  DailyVisitsResult GetDailyVisitsToOrigin(
       const url::Origin& origin,
       base::Time begin_time,
       base::Time end_time,
@@ -433,8 +285,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       favicon_base::FaviconID favicon_id,
       int desired_size);
 
-  std::vector<GURL> GetFaviconURLsForURL(const GURL& page_url);
-
   std::vector<favicon_base::FaviconRawBitmapResult>
   UpdateFaviconMappingsAndFetch(const base::flat_set<GURL>& page_urls,
                                 const GURL& icon_url,
@@ -443,12 +293,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
 
   void DeleteFaviconMappings(const base::flat_set<GURL>& page_urls,
                              favicon_base::IconType icon_type);
-
-  void MergeFavicon(const GURL& page_url,
-                    const GURL& icon_url,
-                    favicon_base::IconType icon_type,
-                    scoped_refptr<base::RefCountedMemory> bitmap_data,
-                    const gfx::Size& pixel_size);
 
   // `page_urls` must not be empty.
   void SetFavicons(const base::flat_set<GURL>& page_urls,
@@ -461,22 +305,9 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       const favicon_base::IconTypeSet& icon_types,
       const base::flat_set<GURL>& page_urls_to_write);
 
-  bool SetOnDemandFavicons(const GURL& page_url,
-                           favicon_base::IconType icon_type,
-                           const GURL& icon_url,
-                           const std::vector<SkBitmap>& bitmaps);
-
-  bool CanSetOnDemandFavicons(const GURL& page_url,
-                              favicon_base::IconType icon_type);
-
   void SetFaviconsOutOfDateForPage(const GURL& page_url);
 
   void SetFaviconsOutOfDateBetween(base::Time begin, base::Time end);
-
-  void TouchOnDemandFavicon(const GURL& icon_url);
-
-  void SetImportedFavicons(
-      const favicon_base::FaviconUsageDataList& favicon_usage);
 
   // Downloads -----------------------------------------------------------------
 
@@ -492,12 +323,7 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
                                    KeywordID keyword_id,
                                    const std::u16string& term);
 
-  void DeleteAllSearchTermsForKeyword(KeywordID keyword_id);
-
   void DeleteKeywordSearchTermForURL(const GURL& url);
-
-  void DeleteMatchingURLsForKeyword(KeywordID keyword_id,
-                                    const std::u16string& term);
 
   // Clusters ------------------------------------------------------------------
   // See `HistoryService`'s comments for details on these functions.
@@ -506,82 +332,9 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       VisitID visit_id,
       const VisitContextAnnotations& visit_context_annotations);
 
-  void SetOnCloseContextAnnotationsForVisit(
-      VisitID visit_id,
-      const VisitContextAnnotations& visit_context_annotations);
-
-  std::vector<AnnotatedVisit> GetAnnotatedVisits(
-      const QueryOptions& options,
-      bool compute_redirect_chain_start_properties,
-      bool get_unclustered_visits_only,
-      bool* limited_by_max_count = nullptr);
-
-  // Utility method to Construct `AnnotatedVisit`s.
-  std::vector<AnnotatedVisit> ToAnnotatedVisitsFromRows(
-      const VisitVector& visit_rows,
-      bool compute_redirect_chain_start_properties);
-
-  // Like above, but will first construct `visit_rows` from each `VisitID`
-  // before delegating to the `ToAnnotatedVisitsFromRows()` above.
-  std::vector<AnnotatedVisit> ToAnnotatedVisitsFromIds(
-      const std::vector<VisitID>& visit_ids,
-      bool compute_redirect_chain_start_properties);
-
-  // Utility method to construct `ClusterVisit`s. Since `duplicate_visits` isn't
-  // always useful and requires extra SQL executions, it's only populated if
-  // `include_duplicates` is true.
-  std::vector<ClusterVisit> ToClusterVisits(
-      const std::vector<VisitID>& visit_ids,
-      bool include_duplicates = true);
-
-  // Utility method to construct `DuplicateClusterVisit`s.
-  std::vector<DuplicateClusterVisit> ToDuplicateClusterVisits(
-      const std::vector<VisitID>& visit_ids);
-
-  // Returns the time of the most recent clustered visits; i.e. the boundary
-  // until which visits have been clustered. It's possible for there to be
-  // unclustered visits older than this boundary, since synced visits older than
-  // this boundary won't be clustered nor cause re-clustering.
-  base::Time FindMostRecentClusteredTime();
-
-  void ReplaceClusters(const std::vector<ClusterId>& ids_to_delete,
-                       const std::vector<Cluster>& clusters_to_add);
-
-  ClusterId ReserveNextClusterIdWithVisit(const ClusterVisit& cluster_visit);
-
-  void AddVisitsToCluster(ClusterId cluster_id,
-                          const std::vector<ClusterVisit>& visits);
-
-  void UpdateClusterTriggerability(const std::vector<Cluster>& clusters);
-
-  void HideVisits(const std::vector<VisitID>& visit_ids);
-
-  void UpdateClusterVisit(const history::ClusterVisit& cluster_visit);
-
-  std::vector<Cluster> GetMostRecentClusters(
-      base::Time inclusive_min_time,
-      base::Time exclusive_max_time,
-      size_t max_clusters,
-      size_t max_visits_soft_cap,
-      bool include_keywords_and_duplicates = true);
-
-  // Get a `Cluster`. Since `keyword_to_data_map` and `visits.duplicate_visits`
-  // aren't always useful and require extra SQL executions, they're only
-  // populated if `include_keywords_and_duplicates` is true.
-  Cluster GetCluster(ClusterId cluster_id,
-                     bool include_keywords_and_duplicates = true);
-
   // Returns the ID of the cluster containing `visit_id`. Returns 0 if
   // `visit_id` is not in a cluster.
   ClusterId GetClusterIdContainingVisit(VisitID visit_id);
-
-  // Finds the 1st visit in the redirect chain containing `visit`.
-  // Unlike `GetRedirectsToSpecificVisit()`, this only considers actual
-  // redirects, not referrals.
-  // May return an invalid `VisitRow` if there's something wrong with the DB.
-  // The caller is responsible for identifying, by looking at `visit_id`, and
-  // handling this case.
-  VisitRow GetRedirectChainStart(VisitRow visit);
 
   // Returns the redirect chain ending in `visit`. (If `visit` is in the middle
   // of a redirect chain, returns the start of the chain until `visit`.)
@@ -596,14 +349,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       std::unique_ptr<HistoryDBTask> task,
       scoped_refptr<base::SequencedTaskRunner> origin_loop,
       const base::CancelableTaskTracker::IsCanceledCallback& is_canceled);
-
-  // Run the `callback` with `this` and its database. Expected to be called from
-  // the history thread. `callback` should handle the null database case.
-  // Similar in purpose to above `ProcessDBTask` but this simply runs
-  // immediately instead of possibly being queued. It's essentially just an
-  // access mechanism.
-  void RunDBTask(
-      base::OnceCallback<void(HistoryBackend*, URLDatabase*)> callback);
 
   bool CanAddURL(const GURL& url) const;
 
@@ -622,35 +367,12 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       VisitRow* visit_row,
       VisitQuery404sPolicy policy_for_404_visits);
 
-  QueryURLAndVisitsResult GetMostRecentVisitsForGurl(
-      GURL url,
-      int max_visits,
-      VisitQuery404sPolicy policy_for_404_visits);
-
   // Removes `visits` from local state. `deletion_reason` specifies the reason
   // for why the removal action was initiated.
   bool RemoveVisits(const VisitVector& visits,
                     DeletionInfo::Reason deletion_reason);
 
-  // Returns the `VisitSource` associated with each one of the passed visits.
-  // If there is no entry in the map for a given visit, that means the visit
-  // was `SOURCE_BROWSED`. Returns false if there is no `HistoryDatabase`.
-  bool GetVisitsSource(const VisitVector& visits, VisitSourceMap* sources);
-
-  // Like `GetVisitsSource`, but for a single visit.
-  bool GetVisitSource(const VisitID visit_id, VisitSource* source);
-
   bool GetURL(const GURL& url, URLRow* url_row);
-
-  bool GetURLByID(URLID url_id, URLRow* url_row);
-
-  bool GetVisitByID(VisitID visit_id, VisitRow* visit_row);
-
-  // Returns the visit matching a given timestamp. In case of redirects (where
-  // multiple visits can have the same timestamp), returns the last visit in the
-  // redirect chain. Includes visits and redirects that result in a 404 response
-  // code.
-  bool GetLastVisitByTime(base::Time visit_time, VisitRow* visit_row);
 
   // Deleting ------------------------------------------------------------------
 
@@ -658,30 +380,12 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
 
   void DeleteURL(const GURL& url);
 
-  // Deletes all visits to urls until the corresponding timestamp.
-  void DeleteURLsUntil(
-      const std::vector<std::pair<GURL, base::Time>>& urls_and_timestamps);
-
   // Calls ExpireHistoryBackend::ExpireHistoryBetween and commits the change.
   void ExpireHistoryBetween(const std::set<GURL>& restrict_urls,
                             std::optional<std::string> restrict_app_id,
                             base::Time begin_time,
                             base::Time end_time,
                             bool user_initiated);
-
-  // Finds the URLs visited at `times` and expires all their visits within
-  // [`begin_time`, `end_time`). All times in `times` should be in
-  // [`begin_time`, `end_time`). This is used when expiration request is from
-  // server side, i.e. web history deletes, where only visit times (possibly
-  // incomplete) are transmitted to protect user's privacy.
-  void ExpireHistoryForTimes(const std::set<base::Time>& times,
-                             base::Time begin_time,
-                             base::Time end_time);
-
-  // Calls ExpireHistoryBetween() once for each element in the vector.
-  // The fields of `ExpireHistoryArgs` map directly to the arguments of
-  // ExpireHistoryBetween().
-  void ExpireHistory(const std::vector<ExpireHistoryArgs>& expire_list);
 
   // Bookmarks -----------------------------------------------------------------
 
@@ -705,34 +409,13 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
 
   // Testing -------------------------------------------------------------------
 
-  // Sets the task to run and the message loop to run it on when this object
-  // is destroyed. See HistoryService::SetOnBackendDestroyTask for a more
-  // complete description.
-  void SetOnBackendDestroyTask(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      base::OnceClosure task);
-
-  // Adds the given rows to the database if it doesn't exist. A visit will be
-  // added for each given URL at the last visit time in the URLRow if the
-  // passed visit type != SOURCE_SYNCED (the sync code manages visits itself).
-  // Each visit will have the visit_source type set.
-  void AddPagesWithDetails(const URLRows& info, VisitSource visit_source);
-
 #if defined(UNIT_TEST)
   HistoryDatabase* db() const { return db_.get(); }
 
   ExpireHistoryBackend* expire_backend() { return &expirer_; }
 #endif
 
-  // Returns true if the passed visit time is already expired (used by the sync
-  // code to avoid syncing visits that would immediately be expired).
-  bool IsExpiredVisitTime(const base::Time& time) const;
-
   base::Time GetFirstRecordedTimeForTest() { return first_recorded_time_; }
-
-  static int GetForeignVisitsToDeletePerBatchForTest();
-
-  sql::Database& GetDBForTesting();
 
  protected:
   ~HistoryBackend() override;
@@ -803,22 +486,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
       std::optional<VisitID> originator_opener_visit = std::nullopt,
       bool is_known_to_sync = false);
 
-  // Returns a redirect-or-referral chain in `redirects` for the VisitID
-  // `cur_visit`. `cur_visit` is assumed to be valid. Assumes that
-  // this HistoryBackend object has been Init()ed successfully. Includes or
-  // excludes redirects that result in a 404 response based on
-  // `policy_for_404_visits`.
-  void GetRedirectsFromSpecificVisit(
-      VisitID cur_visit,
-      RedirectList* redirects,
-      VisitQuery404sPolicy policy_for_404_visits);
-
-  // Similar to the above function except returns a redirect-or-referral list
-  // ending at `cur_visit`. E.g. if visit A redirected to visit B, which
-  // referred to visit C, then the return list for visit E would include all 3
-  // visits.
-  void GetRedirectsToSpecificVisit(VisitID cur_visit, RedirectList* redirects);
-
   // Updates the visit_duration information in visits table.
   void UpdateVisitDuration(VisitID visit_id, const base::Time end_ts);
 
@@ -826,20 +493,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
   bool IsUntypedIntranetHost(const GURL& url);
 
   // Querying ------------------------------------------------------------------
-
-  // Backends for QueryHistory. *Basic() handles queries that are not
-  // text search queries and can just be given directly to the history DB.
-  // The *Text() version performs a brute force query of the history DB to
-  // search for results which match the given text query.
-  // Both functions assume QueryHistory already checked the DB for validity.
-  void QueryHistoryBasic(const QueryOptions& options, QueryResults* result);
-  void QueryHistoryText(const std::u16string& text_query,
-                        const QueryOptions& options,
-                        QueryResults* result);
-
-  // Performs a brute force search over the database to find any host names that
-  // match the `host_name` string. Returns any matches.
-  URLRows GetMatchesForHost(const std::u16string& host_name);
 
   // Committing ----------------------------------------------------------------
 
@@ -869,29 +522,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
   // Does nothing if `singleton_transaction_` is nullptr. Caller is responsible
   // for starting a new singleton transaction.
   void CommitSingletonTransactionIfItExists();
-
-  // Segments ------------------------------------------------------------------
-
-  // Walks back a segment chain to find the last visit with a non null segment
-  // id and returns it. If there is none found, returns 0.
-  SegmentID GetLastSegmentID(VisitID from_visit);
-
-  // Assign segment information for a new visit. This is called internally when
-  // a page is added. Return the segment id of the segment that has been
-  // assigned to `visit_id`.
-  SegmentID AssignSegmentForNewVisit(const GURL& url,
-                                     VisitID from_visit,
-                                     VisitID visit_id,
-                                     ui::PageTransition transition_type,
-                                     const base::Time ts);
-
-  // Calculates the segment ID given a URL, visit ID, and page transition
-  // type(s). If necessary, this method will create a new segment and return its
-  // ID. Returns 0 if no segment ID can be calculated, or a new segment cannot
-  // be created.
-  SegmentID CalculateSegmentID(const GURL& url,
-                               VisitID from_visit,
-                               ui::PageTransition transition_type);
 
   // Favicons ------------------------------------------------------------------
 

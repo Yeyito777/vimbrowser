@@ -152,13 +152,6 @@ class FaviconHandler {
   // in the constructor.
   const favicon_base::IconTypeSet& icon_types() const { return icon_types_; }
 
-  // For testing.
-  const std::vector<GURL> GetIconURLs() const;
-
-  // Returns whether the handler is waiting for a download to complete or for
-  // data from the CoreFaviconService. Reserved for testing.
-  bool HasPendingTasksForTest();
-
   // Get the maximal icon size in pixels for a handler of type `handler_type`.
   // `candidates_from_web_manifest` represents whether the icons are coming
   // from a Web Manifest.

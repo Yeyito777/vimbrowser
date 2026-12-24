@@ -29,8 +29,6 @@ static_library("vector_icons") {
 # URL presentation is independent of suggestion ranking and providers.
 static_library("browser") {
   sources = [
-    "favicon_cache.cc",
-    "favicon_cache.h",
     "omnibox_prefs.cc",
     "omnibox_prefs.h",
   ]
@@ -39,14 +37,11 @@ static_library("browser") {
     ":location_bar",
     ":pref_names",
     "//base",
-    "//components/favicon_base",
-    "//components/history/core/browser",
     "//ui/gfx",
     "//url",
   ]
 
   deps = [
-    "//components/favicon/core",
     "//components/pref_registry",
     "//components/prefs",
   ]

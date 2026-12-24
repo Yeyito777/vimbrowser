@@ -29,10 +29,6 @@ class Origin;
 
 namespace favicon {
 
-// The minimum number of days after which last_requested field gets updated.
-// All earlier updates are ignored.
-static const int kFaviconUpdateLastRequestedAfterDays = 10;
-
 // This database interface is owned by the history backend and runs on the
 // history thread.
 class FaviconDatabase {
@@ -74,11 +70,6 @@ class FaviconDatabase {
   bool GetFaviconBitmapIDSizes(
       favicon_base::FaviconID icon_id,
       std::vector<FaviconBitmapIDSize>* bitmap_id_sizes);
-
-  // Returns true if there are any matched bitmaps for the given `icon_id`. All
-  // matched results are returned if `favicon_bitmaps` is not NULL.
-  bool GetFaviconBitmaps(favicon_base::FaviconID icon_id,
-                         std::vector<FaviconBitmap>* favicon_bitmaps);
 
   // Gets the last updated time, bitmap data, and pixel size of the favicon
   // bitmap at `bitmap_id`. Returns true if successful.
@@ -132,21 +123,6 @@ class FaviconDatabase {
   // `begin` and before `end`. This will set `last_updated` for all matching
   // bitmaps to be out of date.
   bool SetFaviconsOutOfDateBetween(base::Time begin, base::Time end);
-
-  // Retrieves the newest `last_updated` time across all bitmaps for `icon_id`.
-  // Returns true if successful and if there is at least one bitmap.
-  bool GetFaviconLastUpdatedTime(favicon_base::FaviconID icon_id,
-                                 base::Time* last_updated);
-
-  // Mark all bitmaps of type ON_DEMAND at `icon_url` as requested at `time`.
-  // This postpones their automatic eviction from the database. Not all calls
-  // end up in a write into the DB:
-  // - it is no-op if the bitmaps are not of type ON_DEMAND;
-  // - the updates of the "last requested time" have limited frequency for each
-  //   particular bitmap (e.g. once per week). This limits the overhead of
-  //   cache management for on-demand favicons.
-  // Returns true if successful.
-  bool TouchOnDemandFavicon(const GURL& icon_url, base::Time time);
 
   // Returns the id of the entry in the favicon database with the specified
   // `icon_url` and `icon_type` that has an existing mapping to `page_origin`
@@ -244,12 +220,6 @@ class FaviconDatabase {
   // Checks whether a favicon is used by any URLs in the database.
   bool HasMappingFor(favicon_base::FaviconID id);
 
-  // Returns the ids of favicons which were last updated before `time`. This
-  // returns at most `max_count` ids.
-  std::vector<favicon_base::FaviconID> GetFaviconsLastUpdatedBefore(
-      base::Time time,
-      int max_count);
-
   // The class to enumerate icon mappings. Use InitIconMappingEnumerator to
   // initialize.
   class IconMappingEnumerator {
@@ -271,10 +241,6 @@ class FaviconDatabase {
     // each call of GetNextIconMapping().
     sql::Statement statement_;
   };
-
-  // Return all icon mappings of the given `icon_type`.
-  bool InitIconMappingEnumerator(favicon_base::IconType type,
-                                 IconMappingEnumerator* enumerator);
 
   // Remove all data except that associated with the passed page urls.
   // Returns false in case of failure.  A nested transaction is used,

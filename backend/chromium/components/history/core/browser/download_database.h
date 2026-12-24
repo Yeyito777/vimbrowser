@@ -116,10 +116,6 @@ class DownloadDatabase {
   // Creates the downloads table if needed.
   bool InitDownloadTable();
 
-  // Used to quickly clear the downloads. First you would drop it, then you
-  // would re-initialize it.
-  bool DropDownloadTable();
-
  private:
   FRIEND_TEST_ALL_PREFIXES(HistoryBackendDBTest,
                            ConfirmDownloadInProgressCleanup);

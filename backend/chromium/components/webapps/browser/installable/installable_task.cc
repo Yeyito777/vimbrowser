@@ -100,7 +100,7 @@ void InstallableTask::IncrementStateAndWorkOnNextTask() {
         fetcher_->CheckAndFetchBestPrimaryIcon(
             base::BindOnce(&InstallableTask::OnFetchedData,
                            base::Unretained(this)),
-            params_.prefer_maskable_icon, params_.fetch_favicon);
+            params_.prefer_maskable_icon);
         return;
       }
       break;

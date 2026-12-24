@@ -19,7 +19,6 @@
 #include "chrome/browser/predictors/predictor_database_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/history/core/browser/history_database.h"
-#include "components/history/core/browser/url_utils.h"
 #include "content/public/browser/browser_thread.h"
 #include "net/base/network_anonymization_key.h"
 #include "url/origin.h"

@@ -25,16 +25,7 @@ class HistoryServiceFactory : public ProfileKeyedServiceFactory {
   static history::HistoryService* GetForProfileIfExists(Profile* profile,
                                                         ServiceAccessType sat);
 
-  static history::HistoryService* GetForProfileWithoutCreating(
-      Profile* profile);
-
   static HistoryServiceFactory* GetInstance();
-
-  // In the testing profile, we often clear the history before making a new
-  // one. This takes care of that work. It should only be used in tests.
-  // Note: This does not do any cleanup; it only destroys the service. The
-  // calling test is expected to do the cleanup before calling this function.
-  static void ShutdownForProfile(Profile* profile);
 
   // Returns the default factory, useful in tests where it's null by default.
   static TestingFactory GetDefaultFactory();

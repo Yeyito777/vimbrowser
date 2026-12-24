@@ -428,10 +428,6 @@ uint32_t DownloadDatabase::GetNextDownloadId() {
                           select_max_id.ColumnInt64(0)));
 }
 
-bool DownloadDatabase::DropDownloadTable() {
-  return GetDB().Execute("DROP TABLE " DOWNLOADS_TABLE);
-}
-
 void DownloadDatabase::QueryDownloads(std::vector<DownloadRow>* results) {
   EnsureInProgressEntriesCleanedUp();
 

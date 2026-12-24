@@ -50,7 +50,6 @@
 #include "components/history/core/browser/history_types.h"
 #include "components/history/core/browser/in_memory_database.h"
 #include "components/history/core/browser/in_memory_history_backend.h"
-#include "components/history/core/browser/keyword_search_term.h"
 #include "components/history/core/browser/visit_database.h"
 #include "components/history/core/browser/visit_delegate.h"
 #include "components/visitedlink/core/visited_link.h"
@@ -212,12 +211,6 @@ void HistoryService::ClearCachedDataForContextID(ContextID context_id) {
                               history_backend_, context_id));
 }
 
-void HistoryService::ClearAllOnDemandFavicons() {
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::ClearAllOnDemandFavicons,
-                              history_backend_));
-}
-
 URLDatabase* HistoryService::InMemoryDatabase() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return in_memory_backend_ ? in_memory_backend_->db() : nullptr;
@@ -239,19 +232,6 @@ void HistoryService::SetKeywordSearchTermsForURL(const GURL& url,
                               history_backend_, url, keyword_id, term));
 }
 
-void HistoryService::DeleteAllSearchTermsForKeyword(KeywordID keyword_id) {
-  TRACE_EVENT0("browser", "HistoryService::DeleteAllSearchTermsForKeyword");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (in_memory_backend_)
-    in_memory_backend_->DeleteAllSearchTermsForKeyword(keyword_id);
-
-  ScheduleTask(PRIORITY_UI,
-               base::BindOnce(&HistoryBackend::DeleteAllSearchTermsForKeyword,
-                              history_backend_, keyword_id));
-}
-
 void HistoryService::DeleteKeywordSearchTermForURL(const GURL& url) {
   TRACE_EVENT0("browser", "HistoryService::DeleteKeywordSearchTermForURL");
   DCHECK(backend_task_runner_) << "History service being called after cleanup";
@@ -261,16 +241,6 @@ void HistoryService::DeleteKeywordSearchTermForURL(const GURL& url) {
                               history_backend_, url));
 }
 
-void HistoryService::DeleteMatchingURLsForKeyword(KeywordID keyword_id,
-                                                  const std::u16string& term) {
-  TRACE_EVENT0("browser", "HistoryService::DeleteMatchingURLsForKeyword");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_UI,
-               base::BindOnce(&HistoryBackend::DeleteMatchingURLsForKeyword,
-                              history_backend_, keyword_id, term));
-}
-
 void HistoryService::URLsNoLongerBookmarked(const std::set<GURL>& urls) {
   TRACE_EVENT0("browser", "HistoryService::URLsNoLongerBookmarked");
   DCHECK(backend_task_runner_) << "History service being called after cleanup";
@@ -278,131 +248,6 @@ void HistoryService::URLsNoLongerBookmarked(const std::set<GURL>& urls) {
   ScheduleTask(PRIORITY_NORMAL,
                base::BindOnce(&HistoryBackend::URLsNoLongerBookmarked,
                               history_backend_, urls));
-}
-
-void HistoryService::SetOnCloseContextAnnotationsForVisit(
-    VisitID visit_id,
-    const VisitContextAnnotations& visit_context_annotations) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(
-      PRIORITY_NORMAL,
-      base::BindOnce(&HistoryBackend::SetOnCloseContextAnnotationsForVisit,
-                     history_backend_, visit_id, visit_context_annotations));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::GetAnnotatedVisits(
-    const QueryOptions& options,
-    bool compute_redirect_chain_start_properties,
-    bool get_unclustered_visits_only,
-    GetAnnotatedVisitsCallback callback,
-    base::CancelableTaskTracker* tracker) const {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetAnnotatedVisits, history_backend_,
-                     options, compute_redirect_chain_start_properties,
-                     get_unclustered_visits_only, nullptr),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::ReplaceClusters(
-    const std::vector<ClusterId>& ids_to_delete,
-    const std::vector<Cluster>& clusters_to_add,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReply(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::ReplaceClusters, history_backend_,
-                     ids_to_delete, clusters_to_add),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId
-HistoryService::ReserveNextClusterIdWithVisit(
-    const ClusterVisit& cluster_visit,
-    ClusterIdCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::ReserveNextClusterIdWithVisit,
-                     history_backend_, cluster_visit),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::AddVisitsToCluster(
-    ClusterId cluster_id,
-    const std::vector<ClusterVisit>& visits,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReply(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::AddVisitsToCluster, history_backend_,
-                     cluster_id, visits),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::UpdateClusterTriggerability(
-    const std::vector<history::Cluster>& clusters,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReply(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::UpdateClusterTriggerability,
-                     history_backend_, clusters),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::HideVisits(
-    const std::vector<VisitID>& visit_ids,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReply(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::HideVisits, history_backend_, visit_ids),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::UpdateClusterVisit(
-    const history::ClusterVisit& cluster_visit,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReply(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::UpdateClusterVisit, history_backend_,
-                     cluster_visit),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::GetMostRecentClusters(
-    base::Time inclusive_min_time,
-    base::Time exclusive_max_time,
-    size_t max_clusters,
-    size_t max_visits_soft_cap,
-    base::OnceCallback<void(std::vector<Cluster>)> callback,
-    bool include_keywords_and_duplicates,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetMostRecentClusters, history_backend_,
-                     inclusive_min_time, exclusive_max_time, max_clusters,
-                     max_visits_soft_cap, include_keywords_and_duplicates),
-      std::move(callback));
 }
 
 void HistoryService::AddObserver(HistoryServiceObserver* observer) {
@@ -434,94 +279,6 @@ base::CancelableTaskTracker::TaskId HistoryService::ScheduleDBTask(
           &HistoryBackend::ProcessDBTask, history_backend_, std::move(task),
           base::SingleThreadTaskRunner::GetCurrentDefault(), is_canceled));
   return task_id;
-}
-
-void HistoryService::ScheduleDBTaskForUI(
-    base::OnceCallback<void(HistoryBackend*, URLDatabase*)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_UI,
-               base::BindOnce(&HistoryBackend::RunDBTask, history_backend_,
-                              std::move(callback)));
-}
-
-void HistoryService::FlushForTest(base::OnceClosure flushed) {
-  backend_task_runner_->PostTaskAndReply(FROM_HERE, base::DoNothing(),
-                                         std::move(flushed));
-}
-
-void HistoryService::SetOnBackendDestroyTask(base::OnceClosure task) {
-  TRACE_EVENT0("browser", "HistoryService::SetOnBackendDestroyTask");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(
-      PRIORITY_NORMAL,
-      base::BindOnce(&HistoryBackend::SetOnBackendDestroyTask, history_backend_,
-                     base::SingleThreadTaskRunner::GetCurrentDefault(),
-                     std::move(task)));
-}
-
-void HistoryService::GetCountsAndLastVisitForOriginsForTesting(
-    const std::set<GURL>& origins,
-    GetCountsAndLastVisitForOriginsCallback callback) const {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  backend_task_runner_->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetCountsAndLastVisitForOrigins,
-                     history_backend_, origins),
-      std::move(callback));
-}
-
-void HistoryService::AddPage(const GURL& url,
-                             Time time,
-                             ContextID context_id,
-                             int nav_entry_id,
-                             const GURL& referrer,
-                             const RedirectList& redirects,
-                             ui::PageTransition transition,
-                             VisitSource visit_source,
-                             VisitResponseCodeCategory response_code_category,
-                             bool did_replace_entry) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  bool consider_for_ntp_most_visited = true;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  consider_for_ntp_most_visited =
-      !history::IsBrowsingHistoryActorIntegrationM2Enabled() ||
-      visit_source != VisitSource::SOURCE_ACTOR;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-  AddPage(HistoryAddPageArgs(url, time, context_id, nav_entry_id,
-                             /*local_navigation_id=*/std::nullopt, referrer,
-                             redirects, transition,
-                             !ui::PageTransitionIsMainFrame(transition),
-                             visit_source, response_code_category,
-                             did_replace_entry, consider_for_ntp_most_visited));
-}
-
-void HistoryService::AddPage(const GURL& url,
-                             base::Time time,
-                             VisitSource visit_source) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  bool consider_for_ntp_most_visited = true;
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  consider_for_ntp_most_visited =
-      !history::IsBrowsingHistoryActorIntegrationM2Enabled() ||
-      visit_source != VisitSource::SOURCE_ACTOR;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-  // This function will construct the following "self-links" entry in the
-  // VisitedLinkDatabase: `<url, url, url>`.
-  AddPage(HistoryAddPageArgs(
-      url, time, /*context_id=*/0, /*nav_entry_id=*/0,
-      /*local_navigation_id=*/std::nullopt,
-      /*referrer=*/GURL(), RedirectList(), ui::PAGE_TRANSITION_LINK,
-      /*hidden=*/false, visit_source, VisitResponseCodeCategory::kNot404,
-      /*did_replace_entry=*/false, consider_for_ntp_most_visited,
-      VisitContextEphemerality::kNotEphemeral,
-      /*title=*/std::nullopt,
-      /*top_level_url=*/url, /*frame_url=*/url));
 }
 
 void HistoryService::AddPage(HistoryAddPageArgs add_page_args) {
@@ -659,67 +416,6 @@ void HistoryService::UpdateWithPageEndTime(ContextID context_id,
                      context_id, nav_entry_id, url, end_ts));
 }
 
-void HistoryService::SetBrowsingTopicsAllowed(ContextID context_id,
-                                              int nav_entry_id,
-                                              const GURL& url) {
-  TRACE_EVENT0("browser", "HistoryService::SetBrowsingTopicsAllowed");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::SetBrowsingTopicsAllowed,
-                              history_backend_, context_id, nav_entry_id, url));
-}
-
-void HistoryService::SetPageLanguageForVisit(ContextID context_id,
-                                             int nav_entry_id,
-                                             const GURL& url,
-                                             const std::string& page_language) {
-  TRACE_EVENT0("browser", "HistoryService::SetPageLanguageForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(
-      PRIORITY_NORMAL,
-      base::BindOnce(&HistoryBackend::SetPageLanguageForVisit, history_backend_,
-                     context_id, nav_entry_id, url, page_language));
-}
-
-void HistoryService::SetPasswordStateForVisit(
-    ContextID context_id,
-    int nav_entry_id,
-    const GURL& url,
-    VisitContentAnnotations::PasswordState password_state) {
-  TRACE_EVENT0("browser", "HistoryService::SetPasswordStateForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::SetPasswordStateForVisit,
-                              history_backend_, context_id, nav_entry_id, url,
-                              password_state));
-}
-
-void HistoryService::AddContentModelAnnotationsForVisit(
-    const VisitContentModelAnnotations& model_annotations,
-    VisitID visit_id) {
-  TRACE_EVENT0("browser", "HistoryService::AddContentModelAnnotationsForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(
-      PRIORITY_NORMAL,
-      base::BindOnce(&HistoryBackend::AddContentModelAnnotationsForVisit,
-                     history_backend_, visit_id, model_annotations));
-}
-
-void HistoryService::AddRelatedSearchesForVisit(
-    const std::vector<std::string>& related_searches,
-    VisitID visit_id) {
-  TRACE_EVENT0("browser", "HistoryService::AddRelatedSearchesForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::AddRelatedSearchesForVisit,
-                              history_backend_, visit_id, related_searches));
-}
-
 std::optional<uint64_t> HistoryService::GetOrAddOriginSalt(
     const url::Origin& origin) {
   if (visit_delegate_) {
@@ -727,102 +423,6 @@ std::optional<uint64_t> HistoryService::GetOrAddOriginSalt(
   }
   // If there is no visit_delegate_ we cannot determine the corresponding salt.
   return std::nullopt;
-}
-
-void HistoryService::AddSearchMetadataForVisit(
-    const GURL& search_normalized_url,
-    const std::u16string& search_terms,
-    VisitID visit_id) {
-  TRACE_EVENT0("browser", "HistoryService::AddSearchMetadataForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::AddSearchMetadataForVisit,
-                              history_backend_, visit_id, search_normalized_url,
-                              search_terms));
-}
-
-void HistoryService::AddPageMetadataForVisit(
-    const std::string& alternative_title,
-    VisitID visit_id) {
-  TRACE_EVENT0("browser", "HistoryService::AddPageMetadataForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::AddPageMetadataForVisit,
-                              history_backend_, visit_id, alternative_title));
-}
-
-void HistoryService::SetHasUrlKeyedImageForVisit(bool has_url_keyed_image,
-                                                 VisitID visit_id) {
-  TRACE_EVENT0("browser", "HistoryService::SetHasUrlKeyedImageForVisit");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::SetHasUrlKeyedImageForVisit,
-                              history_backend_, visit_id, has_url_keyed_image));
-}
-
-void HistoryService::AddPageWithDetails(const GURL& url,
-                                        const std::u16string& title,
-                                        int visit_count,
-                                        int typed_count,
-                                        Time last_visit,
-                                        bool hidden,
-                                        VisitSource visit_source) {
-  TRACE_EVENT0("browser", "HistoryService::AddPageWithDetails");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Filter out unwanted URLs.
-  if (!CanAddURL(url))
-    return;
-
-  DCHECK(url.is_valid());
-
-  // Inform VisitDelegate of the URL.
-  if (visit_delegate_) {
-    visit_delegate_->AddURL(url);
-    // This visit will always be a LINK PageTransition type. See function
-    // comment for more info.
-    LogTransitionMetricsForVisit(ui::PageTransition::PAGE_TRANSITION_LINK);
-  }
-
-  URLRow row(url);
-  row.set_title(title);
-  row.set_visit_count(visit_count);
-  row.set_typed_count(typed_count);
-  row.set_last_visit(last_visit);
-  row.set_hidden(hidden);
-
-  URLRows rows;
-  rows.push_back(row);
-
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::AddPagesWithDetails,
-                              history_backend_, rows, visit_source));
-}
-
-void HistoryService::AddPagesWithDetails(const URLRows& info,
-                                         VisitSource visit_source) {
-  TRACE_EVENT0("browser", "HistoryService::AddPagesWithDetails");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Inform the VisitDelegate of the URLs
-  if (!info.empty() && visit_delegate_) {
-    std::vector<GURL> urls;
-    urls.reserve(info.size());
-    for (const auto& row : info)
-      urls.push_back(row.url());
-    visit_delegate_->AddURLs(urls);
-    // This visit will always be a LINK PageTransition type. See function
-    // comment for more info.
-    LogTransitionMetricsForVisit(ui::PageTransition::PAGE_TRANSITION_LINK);
-  }
-
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::AddPagesWithDetails,
-                              history_backend_, info, visit_source));
 }
 
 base::CancelableTaskTracker::TaskId HistoryService::GetFavicon(
@@ -921,24 +521,6 @@ void HistoryService::DeleteFaviconMappings(
                               history_backend_, page_urls, icon_type));
 }
 
-void HistoryService::MergeFavicon(
-    const GURL& page_url,
-    const GURL& icon_url,
-    favicon_base::IconType icon_type,
-    scoped_refptr<base::RefCountedMemory> bitmap_data,
-    const gfx::Size& pixel_size) {
-  TRACE_EVENT0("browser", "HistoryService::MergeFavicon");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CanAddURL(page_url))
-    return;
-
-  ScheduleTask(
-      PRIORITY_NORMAL,
-      base::BindOnce(&HistoryBackend::MergeFavicon, history_backend_, page_url,
-                     icon_url, icon_type, bitmap_data, pixel_size));
-}
-
 void HistoryService::SetFavicons(const base::flat_set<GURL>& page_urls,
                                  favicon_base::IconType icon_type,
                                  const GURL& icon_url,
@@ -976,44 +558,6 @@ void HistoryService::CloneFaviconMappingsForPages(
                               page_urls_to_write));
 }
 
-void HistoryService::CanSetOnDemandFavicons(
-    const GURL& page_url,
-    favicon_base::IconType icon_type,
-    base::OnceCallback<void(bool)> callback) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CanAddURL(page_url)) {
-    std::move(callback).Run(false);
-    return;
-  }
-
-  backend_task_runner_->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&HistoryBackend::CanSetOnDemandFavicons, history_backend_,
-                     page_url, icon_type),
-      std::move(callback));
-}
-
-void HistoryService::SetOnDemandFavicons(
-    const GURL& page_url,
-    favicon_base::IconType icon_type,
-    const GURL& icon_url,
-    const std::vector<SkBitmap>& bitmaps,
-    base::OnceCallback<void(bool)> callback) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CanAddURL(page_url)) {
-    std::move(callback).Run(false);
-    return;
-  }
-
-  backend_task_runner_->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&HistoryBackend::SetOnDemandFavicons, history_backend_,
-                     page_url, icon_type, icon_url, bitmaps),
-      std::move(callback));
-}
-
 void HistoryService::SetFaviconsOutOfDateForPage(const GURL& page_url) {
   TRACE_EVENT0("browser", "HistoryService::SetFaviconsOutOfDateForPage");
   DCHECK(backend_task_runner_) << "History service being called after cleanup";
@@ -1038,132 +582,9 @@ void HistoryService::SetFaviconsOutOfDateBetween(
       std::move(callback));
 }
 
-void HistoryService::TouchOnDemandFavicon(const GURL& icon_url) {
-  TRACE_EVENT0("browser", "HistoryService::TouchOnDemandFavicon");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::TouchOnDemandFavicon,
-                              history_backend_, icon_url));
-}
-
-void HistoryService::SetImportedFavicons(
-    const favicon_base::FaviconUsageDataList& favicon_usage) {
-  TRACE_EVENT0("browser", "HistoryService::SetImportedFavicons");
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ScheduleTask(PRIORITY_NORMAL,
-               base::BindOnce(&HistoryBackend::SetImportedFavicons,
-                              history_backend_, favicon_usage));
-}
-
 // Querying --------------------------------------------------------------------
 
-base::CancelableTaskTracker::TaskId HistoryService::QueryURL(
-    const GURL& url,
-    QueryURLCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryURL, history_backend_, url),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::QueryURLAndVisits(
-    const GURL& url,
-    const VisitQuery404sPolicy policy_for_404s,
-    QueryURLAndVisitsCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryURLAndVisits, history_backend_, url,
-                     policy_for_404s),
-      std::move(callback));
-}
-
 // Statistics ------------------------------------------------------------------
-
-base::CancelableTaskTracker::TaskId HistoryService::GetHistoryCount(
-    const Time& begin_time,
-    const Time& end_time,
-    VisitQuery404sPolicy policy_for_404_visits,
-    GetHistoryCountCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetHistoryCount, history_backend_,
-                     begin_time, end_time, policy_for_404_visits),
-      std::move(callback));
-}
-
-void HistoryService::GetDomainDiversity(
-    base::Time report_time,
-    int number_of_days_to_report,
-    DomainMetricBitmaskType metric_type_bitmask,
-    VisitQuery404sPolicy policy_for_404_visits,
-    DomainDiversityCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetDomainDiversity, history_backend_,
-                     report_time, number_of_days_to_report, metric_type_bitmask,
-                     policy_for_404_visits),
-      std::move(callback));
-}
-
-void HistoryService::GetUniqueDomainsVisited(
-    const base::Time begin_time,
-    const base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits,
-    GetUniqueDomainsVisitedCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetUniqueDomainsVisited, history_backend_,
-                     begin_time, end_time, policy_for_404_visits),
-      std::move(callback));
-}
-
-void HistoryService::GetAllAppIds(GetAllAppIdsCallback callback,
-                                  base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetAllAppIds, history_backend_),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::GetLastVisitToHost(
-    const std::string& host,
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits,
-    GetLastVisitCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetLastVisitToHost, history_backend_,
-                     host, begin_time, end_time, policy_for_404_visits),
-      std::move(callback));
-}
 
 base::CancelableTaskTracker::TaskId HistoryService::GetLastVisitToOrigin(
     const url::Origin& origin,
@@ -1182,39 +603,7 @@ base::CancelableTaskTracker::TaskId HistoryService::GetLastVisitToOrigin(
       std::move(callback));
 }
 
-base::CancelableTaskTracker::TaskId HistoryService::GetDailyVisitsToOrigin(
-    const url::Origin& origin,
-    base::Time begin_time,
-    base::Time end_time,
-    VisitQuery404sPolicy policy_for_404_visits,
-    GetDailyVisitsToOriginCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetDailyVisitsToOrigin, history_backend_,
-                     origin, begin_time, end_time, policy_for_404_visits),
-      std::move(callback));
-}
-
 // Generic operations ----------------------------------------------------------
-
-base::CancelableTaskTracker::TaskId HistoryService::GetMostRecentVisitsForGurl(
-    GURL url,
-    int max_visits,
-    VisitQuery404sPolicy policy_for_404_visits,
-    QueryURLAndVisitsCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::GetMostRecentVisitsForGurl,
-                     history_backend_, url, max_visits, policy_for_404_visits),
-      std::move(callback));
-}
 
 // Downloads -------------------------------------------------------------------
 
@@ -1271,46 +660,6 @@ void HistoryService::RemoveDownloads(const std::set<uint32_t>& ids) {
                                                history_backend_, ids));
 }
 
-base::CancelableTaskTracker::TaskId HistoryService::QueryHistory(
-    const std::u16string& text_query,
-    const QueryOptions& options,
-    QueryHistoryCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryHistory, history_backend_,
-                     text_query, options),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::QueryRedirectsFrom(
-    const GURL& from_url,
-    QueryRedirectsCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryRedirectsFrom, history_backend_,
-                     from_url),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::QueryRedirectsTo(
-    const GURL& to_url,
-    QueryRedirectsCallback callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryRedirectsTo, history_backend_,
-                     to_url),
-      std::move(callback));
-}
-
 base::CancelableTaskTracker::TaskId HistoryService::GetVisibleVisitCountToHost(
     const GURL& url,
     GetVisibleVisitCountToHostCallback callback,
@@ -1321,36 +670,6 @@ base::CancelableTaskTracker::TaskId HistoryService::GetVisibleVisitCountToHost(
       backend_task_runner_.get(), FROM_HERE,
       base::BindOnce(&HistoryBackend::GetVisibleVisitCountToHost,
                      history_backend_, url),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId HistoryService::QueryMostVisitedURLs(
-    int result_count,
-    QueryMostVisitedURLsCallback callback,
-    base::CancelableTaskTracker* tracker,
-    const std::optional<std::string>& recency_factor_name,
-    std::optional<size_t> recency_window_days) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryMostVisitedURLs, history_backend_,
-                     result_count, recency_factor_name, recency_window_days),
-      std::move(callback));
-}
-
-base::CancelableTaskTracker::TaskId
-HistoryService::QueryMostRepeatedQueriesForKeyword(
-    KeywordID keyword_id,
-    size_t result_count,
-    base::OnceCallback<void(KeywordSearchTermVisitList)> callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return tracker->PostTaskAndReplyWithResult(
-      backend_task_runner_.get(), FROM_HERE,
-      base::BindOnce(&HistoryBackend::QueryMostRepeatedQueriesForKeyword,
-                     history_backend_, keyword_id, result_count),
       std::move(callback));
 }
 
@@ -1448,12 +767,6 @@ base::WeakPtr<HistoryService> HistoryService::AsWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
 }
 
-base::SafeRef<HistoryService> HistoryService::AsSafeRef() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return weak_ptr_factory_.GetSafeRef();
-}
-
 void HistoryService::SetInMemoryBackend(
     std::unique_ptr<InMemoryHistoryBackend> mem_backend) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1496,18 +809,6 @@ void HistoryService::ExpireHistoryBetween(
                      restrict_urls, restrict_app_id, begin_time, end_time,
                      user_initiated),
       std::move(callback));
-}
-
-void HistoryService::ExpireHistory(
-    const std::vector<ExpireHistoryArgs>& expire_list,
-    base::OnceClosure callback,
-    base::CancelableTaskTracker* tracker) {
-  DCHECK(backend_task_runner_) << "History service being called after cleanup";
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  tracker->PostTaskAndReply(backend_task_runner_.get(), FROM_HERE,
-                            base::BindOnce(&HistoryBackend::ExpireHistory,
-                                           history_backend_, expire_list),
-                            std::move(callback));
 }
 
 void HistoryService::OnDBLoaded() {

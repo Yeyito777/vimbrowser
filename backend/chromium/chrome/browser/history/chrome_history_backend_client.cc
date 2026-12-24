@@ -49,7 +49,3 @@ std::vector<history::URLAndTitle> ChromeHistoryBackendClient::GetPinnedURLs() {
   return result;
 }
 
-bool ChromeHistoryBackendClient::IsWebSafe(const GURL& url) {
-  return content::ChildProcessSecurityPolicy::GetInstance()->IsWebSafeScheme(
-      url.GetScheme());
-}

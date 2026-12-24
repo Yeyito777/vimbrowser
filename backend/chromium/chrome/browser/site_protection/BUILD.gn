@@ -26,12 +26,10 @@ static_library("site_protection") {
   sources = [
     "site_familiarity_fetcher.cc",
     "site_familiarity_fetcher.h",
-    "site_familiarity_heuristic_name.h",
     "site_familiarity_process_selection_deferring_condition.cc",
     "site_familiarity_process_selection_deferring_condition.h",
     "site_familiarity_process_selection_user_data.cc",
     "site_familiarity_process_selection_user_data.h",
-    "site_protection_metrics.h",
   ]
 
   deps = [

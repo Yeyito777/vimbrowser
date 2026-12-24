@@ -31,13 +31,6 @@ void InMemoryHistoryBackend::AttachToHistoryService(
   history_service_observation_.Observe(history_service);
 }
 
-void InMemoryHistoryBackend::DeleteAllSearchTermsForKeyword(
-    KeywordID keyword_id) {
-  // For simplicity, this will not remove the corresponding URLRows, but
-  // this is okay, as the main database does not do so either.
-  db_->DeleteAllSearchTermsForKeyword(keyword_id);
-}
-
 void InMemoryHistoryBackend::OnURLVisited(
     history::HistoryService* history_service,
     const VisitedURLInfo& visited_url_info) {

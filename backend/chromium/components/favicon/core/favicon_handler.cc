@@ -579,21 +579,6 @@ void FaviconHandler::OnDidDownloadFavicon(
   }
 }
 
-const std::vector<GURL> FaviconHandler::GetIconURLs() const {
-  std::vector<GURL> icon_urls;
-  for (const FaviconCandidate& candidate : *final_candidates_) {
-    icon_urls.push_back(candidate.icon_url);
-  }
-  return icon_urls;
-}
-
-bool FaviconHandler::HasPendingTasksForTest() {
-  return !image_download_request_.IsCancelled() ||
-         !manifest_download_request_.IsCancelled() ||
-         cancelable_task_tracker_for_page_url_.HasTrackedTasks() ||
-         cancelable_task_tracker_for_candidates_.HasTrackedTasks();
-}
-
 void FaviconHandler::OnFaviconDataForInitialURLFromFaviconService(
     const std::vector<favicon_base::FaviconRawBitmapResult>&
         favicon_bitmap_results) {
