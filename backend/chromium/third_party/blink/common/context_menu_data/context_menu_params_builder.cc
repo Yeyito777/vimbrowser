@@ -88,12 +88,6 @@ UntrustworthyContextMenuParams ContextMenuParamsBuilder::Build(
   if (data.impression)
     params.impression = data.impression;
 
-  params.form_control_type = data.form_control_type;
-  params.is_content_editable_for_autofill =
-      data.is_content_editable_for_autofill;
-  params.field_renderer_id = data.field_renderer_id;
-  params.form_renderer_id = data.form_renderer_id;
-
   // TODO(crbug.com/373340199): Remove `WebMenuSourceType` and static_cast
   params.source_type = static_cast<ui::mojom::MenuSourceType>(data.source_type);
 

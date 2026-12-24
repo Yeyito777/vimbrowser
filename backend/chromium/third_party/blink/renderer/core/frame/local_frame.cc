@@ -86,7 +86,6 @@
 #include "third_party/blink/public/platform/web_content_settings_client.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_request.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_frame.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_controller.h"
@@ -2112,14 +2111,6 @@ const mojom::RendererContentSettingsPtr& LocalFrame::GetContentSettings()
   return Loader().GetDocumentLoader()->GetContentSettings();
 }
 
-WebAutofillClient* LocalFrame::GetAutofillClient() {
-  WebLocalFrameImpl* web_frame = WebLocalFrameImpl::FromFrame(this);
-  if (!web_frame) {
-    return nullptr;
-  }
-  return web_frame->AutofillClient();
-}
-
 void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {
   if (ad_tracker_)
     ad_tracker_->Shutdown();
@@ -2570,7 +2561,6 @@ void LocalFrame::NotifyUserActivation(
   GetLocalFrameHostRemote().UpdateUserActivationState(
       mojom::blink::UserActivationUpdateType::kNotifyActivation,
       notification_type);
-  Client()->NotifyUserActivation();
   NotifyUserActivationInFrameTree(notification_type);
 }
 

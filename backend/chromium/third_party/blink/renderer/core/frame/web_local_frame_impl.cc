@@ -126,13 +126,10 @@
 #include "third_party/blink/public/platform/web_url_error.h"
 #include "third_party/blink/public/web/blink.h"
 #include "third_party/blink/public/web/web_associated_url_loader_options.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_console_message.h"
 #include "third_party/blink/public/web/web_document.h"
-#include "third_party/blink/public/web/web_form_element.h"
 #include "third_party/blink/public/web/web_frame_owner_properties.h"
 #include "third_party/blink/public/web/web_history_item.h"
-#include "third_party/blink/public/web/web_input_element.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_manifest_manager.h"
 #include "third_party/blink/public/web/web_navigation_params.h"
@@ -2025,23 +2022,6 @@ HitTestResult WebLocalFrameImpl::HitTestResultForVisualViewportPos(
   return result;
 }
 
-void WebLocalFrameImpl::SetAutofillClient(WebAutofillClient* autofill_client) {
-  autofill_client_ = autofill_client;
-}
-
-WebAutofillClient* WebLocalFrameImpl::AutofillClient() {
-  return autofill_client_;
-}
-
-void WebLocalFrameImpl::SetRecordReplayClient(
-    WebRecordReplayClient* record_replay_client) {
-  record_replay_client_ = record_replay_client;
-}
-
-WebRecordReplayClient* WebLocalFrameImpl::RecordReplayClient() {
-  return record_replay_client_;
-}
-
 bool WebLocalFrameImpl::IsProvisional() const {
   return frame_->IsProvisional();
 }
@@ -2271,9 +2251,6 @@ void WebLocalFrameImpl::WillBeDetached() {
     dev_tools_agent_->WillBeDestroyed();
   if (find_in_page_)
     find_in_page_->Dispose();
-
-  for (auto& observer : observers_)
-    observer.WebLocalFrameDetached();
 }
 
 void WebLocalFrameImpl::WillDetachParent() {
@@ -2576,9 +2553,6 @@ void WebLocalFrameImpl::OnDevToolsSessionConnectionChanged(bool attached) {
   if (frame_widget_) {
     frame_widget_->OnDevToolsSessionConnectionChanged(attached);
   }
-  if (autofill_client_) {
-    autofill_client_->OnDevToolsSessionConnectionChanged(attached);
-  }
 }
 
 void WebLocalFrameImpl::WasHidden() {
@@ -2775,40 +2749,7 @@ PageState WebLocalFrameImpl::CurrentHistoryItemToPageState() {
 }
 
 void WebLocalFrameImpl::ScrollFocusedEditableElementIntoView() {
-  if (has_scrolled_focused_editable_node_into_rect_ && autofill_client_) {
-    autofill_client_->DidCompleteFocusChangeInFrame();
-    return;
-  }
-
-  WebFrameWidgetImpl* local_root_frame_widget = LocalRootFrameWidget();
-
-  if (!local_root_frame_widget->ScrollFocusedEditableElementIntoView())
-    return;
-
-  has_scrolled_focused_editable_node_into_rect_ = true;
-  if (!local_root_frame_widget->HasPendingPageScaleAnimation() &&
-      autofill_client_) {
-    autofill_client_->DidCompleteFocusChangeInFrame();
-  }
-}
-
-void WebLocalFrameImpl::ResetHasScrolledFocusedEditableIntoView() {
-  has_scrolled_focused_editable_node_into_rect_ = false;
-}
-
-void WebLocalFrameImpl::AddObserver(WebLocalFrameObserver* observer) {
-  // Ensure that the frame is attached.
-  DCHECK(GetFrame());
-  observers_.AddObserver(observer);
-}
-
-void WebLocalFrameImpl::RemoveObserver(WebLocalFrameObserver* observer) {
-  observers_.RemoveObserver(observer);
-}
-
-void WebLocalFrameImpl::WillSendSubmitEvent(const WebFormElement& form) {
-  for (auto& observer : observers_)
-    observer.WillSendSubmitEvent(form);
+  LocalRootFrameWidget()->ScrollFocusedEditableElementIntoView();
 }
 
 bool WebLocalFrameImpl::AllowStorageAccessSyncAndNotify(

@@ -141,10 +141,6 @@ struct BeginNavigationParams {
   // replaced.
   ForceHistoryPush force_history_push = ForceHistoryPush.kNo;
 
-  // See WebSearchableFormData for a description of these.
-  url.mojom.Url searchable_form_url;
-  string searchable_form_encoding;
-
   // If the transition type is a client side redirect, then this holds the URL
   // of the page that had the client side redirect.
   url.mojom.Url client_side_redirect_url;

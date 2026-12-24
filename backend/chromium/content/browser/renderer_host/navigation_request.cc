@@ -1166,8 +1166,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       blink::mojom::RequestContextType::LOCATION,
       blink::mojom::MixedContentContextType::kBlockable, is_form_submission,
       false /* was_initiated_by_link_click */,
-      blink::mojom::ForceHistoryPush::kNo, GURL() /* searchable_form_url */,
-      std::string() /* searchable_form_encoding */,
+      blink::mojom::ForceHistoryPush::kNo,
       GURL() /* client_side_redirect_url */,
       std::nullopt /* devtools_initiator_info */,
       nullptr /* trust_token_params */, impression,
@@ -8761,14 +8760,6 @@ const GURL& NavigationRequest::GetPreviousMainFrameURL() const {
 
 bool NavigationRequest::WasStartedFromContextMenu() {
   return common_params().started_from_context_menu;
-}
-
-const GURL& NavigationRequest::GetSearchableFormURL() {
-  return begin_params().searchable_form_url;
-}
-
-const std::string& NavigationRequest::GetSearchableFormEncoding() {
-  return begin_params().searchable_form_encoding;
 }
 
 ReloadType NavigationRequest::GetReloadType() const {

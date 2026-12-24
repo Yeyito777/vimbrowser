@@ -88,8 +88,6 @@ class FrameScheduler;
 class InterfaceRegistry;
 class PageState;
 class WebAssociatedURLLoader;
-class WebAutofillClient;
-class WebRecordReplayClient;
 class WebContentSettingsClient;
 class WebLocalFrameClient;
 class WebFrameWidget;
@@ -195,14 +193,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   static WebLocalFrame* FromFrameToken(const LocalFrameToken& frame_token);
 
   virtual WebLocalFrameClient* Client() const = 0;
-
-  // Initialization ---------------------------------------------------------
-
-  virtual void SetAutofillClient(WebAutofillClient*) = 0;
-  virtual WebAutofillClient* AutofillClient() = 0;
-
-  virtual void SetRecordReplayClient(WebRecordReplayClient*) = 0;
-  virtual WebRecordReplayClient* RecordReplayClient() = 0;
 
   // Basic properties ---------------------------------------------------
 

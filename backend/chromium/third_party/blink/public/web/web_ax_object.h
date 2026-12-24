@@ -288,9 +288,6 @@ class BLINK_EXPORT WebAXObject {
   // role and name.
   WebString ToString(bool verbose = true) const;
 
-  void HandleAutofillSuggestionAvailabilityChanged(
-      WebAXAutofillSuggestionAvailability suggestion_availability) const;
-
   // Methods for plugins to stitch a tree into this node.
 
   // Get a new AXID that's not used by any accessibility node in this process,

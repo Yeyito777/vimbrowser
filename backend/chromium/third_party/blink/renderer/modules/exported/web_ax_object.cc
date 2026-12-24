@@ -1019,16 +1019,6 @@ bool WebAXObject::ScrollToMakeVisibleWithSubFocus(
       blink_vertical_scroll_alignment);
 }
 
-void WebAXObject::HandleAutofillSuggestionAvailabilityChanged(
-    blink::WebAXAutofillSuggestionAvailability suggestion_availability) const {
-  if (IsDetached() || !private_->GetLayoutObject()) {
-    return;
-  }
-
-  private_->HandleAutofillSuggestionAvailabilityChanged(
-      suggestion_availability);
-}
-
 int WebAXObject::GenerateAXID() {
   DCHECK(private_->GetDocument() && private_->GetDocument()->IsActive());
   return private_->AXObjectCache().GenerateAXID();

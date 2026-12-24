@@ -1768,12 +1768,6 @@ void XMLHttpRequest::EndLoading() {
   send_flag_ = false;
   ChangeState(kDone);
 
-  if (auto* window = DynamicTo<LocalDOMWindow>(GetExecutionContext())) {
-    LocalFrame* frame = window->GetFrame();
-    if (frame && network::IsSuccessfulStatus(status()))
-      frame->GetPage()->GetChromeClient().AjaxSucceeded(frame);
-  }
-
   task_state_ = nullptr;
 }
 

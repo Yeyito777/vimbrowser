@@ -1129,10 +1129,6 @@ void WidgetBase::ShowVirtualKeyboardOnElementFocus() {
 #else
   ShowVirtualKeyboard();
 #endif
-
-// TODO(rouslan): Fix ChromeOS and Windows 8 behavior of autofill popup with
-// virtual keyboard.
-  client_->FocusChangeComplete();
 }
 
 void WidgetBase::ProcessTouchAction(cc::TouchAction touch_action) {

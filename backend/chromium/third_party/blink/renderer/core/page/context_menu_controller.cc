@@ -97,35 +97,7 @@
 
 namespace blink {
 
-using mojom::blink::FormControlType;
-
 namespace {
-
-void SetAutofillData(Node* node, ContextMenuData& data) {
-  if (auto* form_control = DynamicTo<HTMLFormControlElement>(node)) {
-    data.form_control_type = form_control->FormControlType();
-    data.field_renderer_id = form_control->GetDomNodeId();
-    if (auto* form = form_control->GetOwningFormForAutofill()) {
-      data.form_renderer_id = form->GetDomNodeId();
-    } else {
-      data.form_renderer_id = 0;
-    }
-  }
-  if (auto* html_element =
-          node ? DynamicTo<HTMLElement>(RootEditableElement(*node)) : nullptr) {
-    ContentEditableType content_editable =
-        html_element->contentEditableNormalized();
-    data.is_content_editable_for_autofill =
-        (content_editable == ContentEditableType::kPlaintextOnly ||
-         content_editable == ContentEditableType::kContentEditable) &&
-        !DynamicTo<HTMLFormElement>(node) &&
-        !DynamicTo<HTMLFormControlElement>(node);
-    if (data.is_content_editable_for_autofill) {
-      data.field_renderer_id = html_element->GetDomNodeId();
-      data.form_renderer_id = html_element->GetDomNodeId();
-    }
-  }
-}
 
 // Returns true if node or any of its ancestors have a context menu event
 // listener. Uses already_visited_nodes to track nodes which have already
@@ -776,7 +748,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
   data.selection_rect = ComputeSelectionRect(selected_frame);
   data.source_type = source_type;
 
-  SetAutofillData(result.InnerNode(), data);
 
   if (from_touch && !ShouldShowContextMenuFromTouch(data))
     return false;

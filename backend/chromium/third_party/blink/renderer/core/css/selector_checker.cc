@@ -2473,7 +2473,7 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoWebKitAutofill:
     case CSSSelector::kPseudoAutofillPreviewed:
     case CSSSelector::kPseudoAutofillSelected:
-      return CheckPseudoAutofill(selector.GetPseudoType(), element);
+      return CheckPseudoAutofill(element);
     case CSSSelector::kPseudoAnyLink:
     case CSSSelector::kPseudoWebkitAnyLink:
       return element.IsLink();
@@ -3136,32 +3136,13 @@ static bool MatchesUAShadowElement(Element& element, const AtomicString& id) {
          originating_element.ShadowPseudoId() == id;
 }
 
-bool SelectorChecker::CheckPseudoAutofill(CSSSelector::PseudoType pseudo_type,
-                                          Element& element) const {
+bool SelectorChecker::CheckPseudoAutofill(Element& element) const {
+  // Nothing fills forms in this browser, so only DevTools can make an element
+  // match.
   bool force_pseudo_state = false;
   probe::ForcePseudoState(&element, CSSSelector::kPseudoAutofill,
                           &force_pseudo_state);
-  if (force_pseudo_state) {
-    return true;
-  }
-  HTMLFormControlElement* form_control_element =
-      DynamicTo<HTMLFormControlElement>(&element);
-  if (!form_control_element) {
-    return false;
-  }
-  switch (pseudo_type) {
-    case CSSSelector::kPseudoAutofill:
-    case CSSSelector::kPseudoWebKitAutofill:
-      return form_control_element->IsAutofilled() ||
-             form_control_element->IsPreviewed();
-    case CSSSelector::kPseudoAutofillPreviewed:
-      return form_control_element->GetAutofillState() ==
-             WebAutofillState::kPreviewed;
-    case CSSSelector::kPseudoAutofillSelected:
-      return form_control_element->IsAutofilled();
-    default:
-      NOTREACHED();
-  }
+  return force_pseudo_state;
 }
 
 bool SelectorChecker::CheckPseudoElement(const SelectorCheckingContext& context,

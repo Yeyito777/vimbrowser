@@ -26,7 +26,6 @@
 
 #include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/web/web_form_related_change_type.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/css/selector_checker.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
@@ -65,7 +64,6 @@ namespace blink {
 HTMLFormControlElement::HTMLFormControlElement(const QualifiedName& tag_name,
                                                Document& document)
     : HTMLElement(tag_name, document),
-      autofill_state_(WebAutofillState::kNotFilled),
       blocks_form_submission_(false) {
   SetHasCustomStyleCallbacks();
 }
@@ -119,22 +117,7 @@ bool HTMLFormControlElement::FormNoValidate() const {
 }
 
 void HTMLFormControlElement::Reset() {
-  SetAutofillState(WebAutofillState::kNotFilled);
   ResetImpl();
-}
-
-void HTMLFormControlElement::AttachLayoutTree(AttachContext& context) {
-  HTMLElement::AttachLayoutTree(context);
-  if (!GetLayoutObject()) {
-    FocusabilityLost();
-  }
-}
-
-void HTMLFormControlElement::DetachLayoutTree(bool performing_reattach) {
-  HTMLElement::DetachLayoutTree(performing_reattach);
-  if (!performing_reattach) {
-    FocusabilityLost();
-  }
 }
 
 void HTMLFormControlElement::AttributeChanged(
@@ -204,17 +187,6 @@ bool HTMLFormControlElement::IsReadOnly() const {
 
 bool HTMLFormControlElement::IsDisabledOrReadOnly() const {
   return IsDisabledFormControl() || IsReadOnly();
-}
-
-void HTMLFormControlElement::SetAutofillState(WebAutofillState autofill_state) {
-  if (autofill_state == autofill_state_)
-    return;
-
-  autofill_state_ = autofill_state;
-  PseudoStateChanged(CSSSelector::kPseudoAutofill);
-  PseudoStateChanged(CSSSelector::kPseudoWebKitAutofill);
-  PseudoStateChanged(CSSSelector::kPseudoAutofillSelected);
-  PseudoStateChanged(CSSSelector::kPseudoAutofillPreviewed);
 }
 
 bool HTMLFormControlElement::IsAutocompleteEmailUrlOrPassword() const {
@@ -468,16 +440,6 @@ HTMLFormControlElement::EnclosingFormControlElement(const Node* node) {
   return Traversal<HTMLFormControlElement>::FirstAncestorOrSelf(*node);
 }
 
-String HTMLFormControlElement::NameForAutofill() const {
-  String full_name = GetName();
-  String trimmed_name = full_name.StripWhiteSpace();
-  if (!trimmed_name.empty())
-    return trimmed_name;
-  full_name = GetIdAttribute();
-  trimmed_name = full_name.StripWhiteSpace();
-  return trimmed_name;
-}
-
 void HTMLFormControlElement::CloneNonAttributePropertiesFrom(
     const Element& source,
     NodeCloningData& data) {
@@ -487,17 +449,6 @@ void HTMLFormControlElement::CloneNonAttributePropertiesFrom(
 
 void HTMLFormControlElement::AssociateWith(HTMLFormElement* form) {
   AssociateByParser(form);
-}
-
-int32_t HTMLFormControlElement::GetAxId() const {
-  Document& document = GetDocument();
-  if (!document.IsActive() || !document.View()) {
-    return 0;
-  }
-  // The AXId is the same as the DOM node id.
-  int32_t result = DOMNodeIds::ExistingIdForNode(this);
-  CHECK(result) << "May need to call GetDomNodeId() from a non-const function";
-  return result;
 }
 
 }  // namespace blink

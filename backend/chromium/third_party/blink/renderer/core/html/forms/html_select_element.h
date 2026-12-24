@@ -66,19 +66,6 @@ class CORE_EXPORT HTMLSelectElement final
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  class SelectAutofillPreviewElement : public HTMLDivElement {
-   public:
-    SelectAutofillPreviewElement(Document& document, HTMLSelectElement* select);
-
-    const ComputedStyle* CustomStyleForLayoutObject(
-        const StyleRecalcContext& style_recalc_context) override;
-
-    void Trace(Visitor*) const override;
-
-   private:
-    Member<HTMLSelectElement> select_;
-  };
-
   explicit HTMLSelectElement(Document&);
   ~HTMLSelectElement() override;
 
@@ -117,27 +104,9 @@ class CORE_EXPORT HTMLSelectElement final
   void remove(int index);
 
   String Value() const;
-  void SelectOptionByValue(const String&,
-                           bool send_events = false,
-                           WebAutofillState = WebAutofillState::kNotFilled);
+  void SelectOptionByValue(const String&, bool send_events = false);
   String valueForBinding() const { return Value(); }
   void setValueForBinding(const String&);
-
-  void SelectOptionByElement(HTMLOptionElement* option,
-                             bool send_events,
-                             WebAutofillState autofill_state);
-
-  // It is possible to pass WebAutofillState::kNotFilled here in case we need
-  // to simulate a reset of a <select> element.
-  void SetAutofillValue(const String& value, WebAutofillState);
-  void SetAutofillOption(HTMLOptionElement* option, WebAutofillState);
-
-  String SuggestedValue() const;
-  // Sets the suggested value and puts the element into
-  // WebAutofillState::kPreviewed state if the value exists, or
-  // WebAutofillState::kNotFilled otherwise.
-  void SetSuggestedValue(const String&);
-  void SetSuggestedOption(HTMLOptionElement*);
 
   // |options| and |selectedOptions| are not safe to be used in in
   // HTMLOptionElement::removedFrom() and insertedInto() because their cache
@@ -343,11 +312,6 @@ class CORE_EXPORT HTMLSelectElement final
   void SelectedContentElementRemoved(
       HTMLSelectedContentElement* selectedcontent);
 
-  // This will only return an element if IsAppearanceBase(). The element
-  // is a popover inside the UA shadowroot which is used to show the user a
-  // preview of what is going to be autofilled. This should only be called if
-  SelectAutofillPreviewElement* GetAutofillPreviewElement() const;
-
   // Getter and setter for the selectedcontentelement attribute
   HTMLSelectedContentElement* selectedContentElement() const;
   void setSelectedContentElement(HTMLSelectedContentElement*);
@@ -443,9 +407,7 @@ class CORE_EXPORT HTMLSelectElement final
     kMakeOptionDirtyFlag = 1 << 2,
   };
   typedef unsigned SelectOptionFlags;
-  void SelectOption(HTMLOptionElement*,
-                    SelectOptionFlags,
-                    WebAutofillState = WebAutofillState::kNotFilled);
+  void SelectOption(HTMLOptionElement*, SelectOptionFlags);
   bool DeselectItemsWithoutValidation(
       HTMLOptionElement* element_to_exclude = nullptr);
   void ParseMultipleAttribute(const AtomicString&);
@@ -479,14 +441,11 @@ class CORE_EXPORT HTMLSelectElement final
   // Helper to update the select descendants' mutation observer.
   void UpdateMutationObserver();
 
-  void DidChangeIsCanvasOrInCanvasSubtree() final;
-
   // last_on_change_option_ is the currently selected option. It provides faster
   // access to the currently selected option than iterating through each option
   // element to see which one is selected. When this element has the multiple
   // attribute, last_on_change_option_ is not used.
   Member<HTMLOptionElement> last_on_change_option_;
-  Member<HTMLOptionElement> suggested_option_;
   Member<SelectType> select_type_;
   Member<SelectMutationObserver> descendants_observer_;
   TreeOrderedList<HTMLSelectedContentElement> descendant_selectedcontents_;

@@ -222,7 +222,6 @@
 #include "third_party/blink/renderer/core/html/custom/custom_element_registry.h"
 #include "third_party/blink/renderer/core/html/document_all_name_collection.h"
 #include "third_party/blink/renderer/core/html/document_name_collection.h"
-#include "third_party/blink/renderer/core/html/forms/autofill_event.h"
 #include "third_party/blink/renderer/core/html/forms/email_input_type.h"
 #include "third_party/blink/renderer/core/html/forms/form_controller.h"
 #include "third_party/blink/renderer/core/html/forms/html_form_element.h"
@@ -394,7 +393,6 @@ namespace blink {
 
 namespace {
 
-constexpr char kSelectName[] = "select";
 
 class IntrinsicSizeResizeObserverDelegate : public ResizeObserver::Delegate {
  public:
@@ -455,59 +453,6 @@ bool DefaultFaviconAllowedByCSP(const Document* document, const IconURL& icon) {
       icon.icon_url_, icon.icon_url_, RedirectStatus::kNoRedirect,
       ReportingDisposition::kSuppressReporting,
       ContentSecurityPolicy::CheckHeaderType::kCheckAll);
-}
-
-// This function is a heuristic to detect potential synthetic selects.
-// It is a necessary but not sufficient condition for an element to be
-// considered a synthetic select.
-//
-// Synthetic selects are select elements that are built using
-// <div>s, <span>s, <button>s etc. with CSS and JavaScript
-// instead of the native <select> element.
-// For more details, see go/analyzing-synthetic-selects.
-bool CanBeSyntheticSelect(Element& element) {
-  return !element.HasTagName(html_names::kSelectTag) &&
-         (element.hasAttribute(html_names::kAriaExpandedAttr) ||
-          element.hasAttribute(html_names::kAriaHaspopupAttr));
-}
-
-bool HasSelectInTagName(Element& element) {
-  return element.localName().ContainsIgnoringAsciiCase(kSelectName);
-}
-
-bool HasSelectInClassAttribute(Element& element) {
-  return element.GetClassAttribute().ContainsIgnoringAsciiCase(kSelectName);
-}
-
-bool HasSelectInNameAttribute(Element& element) {
-  return element.getAttribute(html_names::kNameAttr)
-      .ContainsIgnoringAsciiCase(kSelectName);
-}
-
-bool IsRoleCombobox(Element& element) {
-  DEFINE_STATIC_LOCAL(const AtomicString, combobox, ("combobox"));
-  return element.getAttribute(html_names::kRoleAttr) == combobox;
-}
-
-bool IsAriaHasPopupListbox(Element& element) {
-  DEFINE_STATIC_LOCAL(const AtomicString, listbox, ("listbox"));
-  return element.getAttribute(html_names::kAriaHaspopupAttr) == listbox;
-}
-
-// This function is a heuristic to detect synthetic selects.
-//
-// Synthetic selects are select elements that are built using
-// <div>s, <span>s, <button>s etc. with CSS and JavaScript
-// instead of the native <select> element.
-// For more details, see go/analyzing-synthetic-selects.
-bool IsSyntheticSelect(Element& element) {
-  if (!CanBeSyntheticSelect(element)) {
-    return false;
-  }
-
-  return HasSelectInTagName(element) || HasSelectInClassAttribute(element) ||
-         HasSelectInNameAttribute(element) || IsRoleCombobox(element) ||
-         IsAriaHasPopupListbox(element);
 }
 
 }  // namespace
@@ -728,123 +673,6 @@ ResizeObserver::DeliveryTime IntrinsicSizeResizeObserverDelegate::Delivery()
 bool IntrinsicSizeResizeObserverDelegate::SkipNonAtomicInlineObservations()
     const {
   return true;
-}
-
-void Document::UnassociatedListedElementsList::MarkDirty() {
-  dirty_ = true;
-  list_.clear();
-}
-
-void Document::UnassociatedListedElementsList::Trace(Visitor* visitor) const {
-  visitor->Trace(list_);
-}
-
-const ListedElement::List& Document::UnassociatedListedElementsList::Get(
-    const Document& owner) {
-  if (dirty_) {
-    const Node& root = owner.GetTreeScope().RootNode();
-    DCHECK(list_.empty());
-
-    for (Node& current :
-         ShadowIncludingTreeOrderTraversal::DescendantsOf(root)) {
-      if (HTMLElement* element = DynamicTo<HTMLElement>(current)) {
-        if (ListedElement* listed_element = ListedElement::From(*element);
-            listed_element && !listed_element->Form()) {
-          list_.push_back(listed_element);
-        }
-      }
-    }
-    dirty_ = false;
-  }
-  return list_;
-}
-
-const ListedElement::List& Document::UnassociatedListedElements() const {
-  return const_cast<Document*>(this)->unassociated_listed_elements_.Get(*this);
-}
-
-void Document::MarkUnassociatedListedElementsDirty() {
-  unassociated_listed_elements_.MarkDirty();
-}
-
-void Document::TopLevelFormsList::MarkDirty() {
-  dirty_ = true;
-  list_.clear();
-}
-
-void Document::TopLevelFormsList::Trace(Visitor* visitor) const {
-  visitor->Trace(list_);
-}
-
-const HeapVector<Member<HTMLFormElement>>& Document::TopLevelFormsList::Get(
-    Document& owner) {
-  if (dirty_) {
-    // Use BFS to avoid unnecessarily visiting the descendants of form elements.
-    HeapDeque<Member<Node>> nodes_to_visit;
-    nodes_to_visit.push_back(&owner.GetTreeScope().RootNode());
-    while (!nodes_to_visit.empty()) {
-      Node* current = nodes_to_visit.TakeFirst();
-      if (HTMLFormElement* form = DynamicTo<HTMLFormElement>(*current)) {
-        list_.push_back(form);
-      } else {
-        for (Node& child :
-             ShadowIncludingTreeOrderTraversal::ChildrenOf(*current)) {
-          nodes_to_visit.push_back(&child);
-        }
-      }
-    }
-    LogSyntheticSelectMetrics(owner);
-    dirty_ = false;
-  }
-  return list_;
-}
-
-// For every form found in the document, logs the number of synthetic select
-// and potential synthetic select elements.
-//
-// An element is classified as a synthetic select if and only if it
-//   * has 'aria-expanded' attribute, or
-//   * has 'aria-haspopup' attribute
-// and one of the following conditions
-//   * has 'select' substring in the HTML tag name,
-//   * has 'select' substring in the HTML class attribute,
-//   * has 'select' substring in the HTML name attribute,
-//   * 'aria-role' attribute is equal to 'combobox',
-//   * 'aria-haspopup' attribute is equal to 'listbox'
-// is true.
-//
-// The element which satisfies one of the first 2 conditions
-// but does satisfy any of the last 5 conditions
-// is considered a potential synthetic select.
-void Document::TopLevelFormsList::LogSyntheticSelectMetrics(
-    Document& owner) const {
-  for (Node* form : list_) {
-    bool found_synthetic_select = false;
-    bool found_potential_synthetic_select = false;
-
-    for (Element& element : Traversal<Element>::DescendantsOf(*form)) {
-      if (found_synthetic_select && found_potential_synthetic_select) {
-        return;
-      }
-
-      if (!found_synthetic_select && IsSyntheticSelect(element)) {
-        found_synthetic_select = true;
-        UseCounter::Count(owner, WebFeature::kAutofillSyntheticSelect);
-      } else if (!found_potential_synthetic_select &&
-                 CanBeSyntheticSelect(element)) {
-        found_potential_synthetic_select = true;
-        UseCounter::Count(owner, WebFeature::kAutofillMaybeSyntheticSelect);
-      }
-    }
-  }
-}
-
-const HeapVector<Member<HTMLFormElement>>& Document::GetTopLevelForms() {
-  return top_level_forms_.Get(*this);
-}
-
-void Document::MarkTopLevelFormsDirty() {
-  top_level_forms_.MarkDirty();
 }
 
 Document::URLCache::URLCache()
@@ -4379,10 +4207,6 @@ void Document::DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info) {
     return;
   }
 
-  Element* current_focused_element = FocusedElement();
-  if (auto* input = DynamicTo<HTMLInputElement>(current_focused_element))
-    input->EndEditing();
-
   // Since we do not allow registering the unload event handlers in
   // fenced frames, it should not be fired by fencedframes.
   DCHECK(!GetFrame() || !GetFrame()->IsInFencedFrameTree() ||
@@ -4454,20 +4278,6 @@ void Document::DispatchFreezeEvent() {
   DispatchEvent(*Event::Create(event_type_names::kFreeze));
   SetFreezingInProgress(false);
   UseCounter::Count(*this, WebFeature::kPageLifeCycleFreeze);
-}
-
-void Document::DispatchAutofillEvent(
-    HeapVector<std::pair<Member<Element>, String>> autofill_values,
-    const base::UnguessableToken& fill_id,
-    bool supports_refill) {
-  if (!RuntimeEnabledFeatures::AutofillEventEnabled(GetExecutionContext())) {
-    return;
-  }
-
-  AutofillEvent* event = AutofillEvent::Create(event_type_names::kAutofill,
-                                               std::move(autofill_values),
-                                               fill_id, supports_refill);
-  DispatchEvent(*event);
 }
 
 Document::PageDismissalType Document::PageDismissalEventBeingDispatched()
@@ -8732,21 +8542,6 @@ Document& Document::EnsureTemplateDocument() {
   return *template_document_.Get();
 }
 
-void Document::DidChangeFormRelatedElementDynamically(
-    HTMLElement* element,
-    WebFormRelatedChangeType form_related_change) {
-  if (!GetFrame() || !GetFrame()->GetPage() || !HasFinishedParsing() ||
-      !GetFrame()->IsAttached()) {
-    return;
-  }
-
-  GetFrame()
-      ->GetPage()
-      ->GetChromeClient()
-      .DidChangeFormRelatedElementDynamically(GetFrame(), element,
-                                              form_related_change);
-}
-
 float Document::DevicePixelRatio() const {
   return GetFrame() ? GetFrame()->DevicePixelRatio() : 1.0;
 }
@@ -9207,8 +9002,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(find_in_page_active_match_node_);
   visitor->Trace(data_);
   visitor->Trace(meta_theme_color_elements_);
-  visitor->Trace(unassociated_listed_elements_);
-  visitor->Trace(top_level_forms_);
   visitor->Trace(intrinsic_size_observer_);
   visitor->Trace(lazy_loaded_auto_sized_img_observer_);
   visitor->Trace(focused_element_change_observers_);

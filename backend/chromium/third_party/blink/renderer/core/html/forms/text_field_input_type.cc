@@ -149,10 +149,6 @@ bool TextFieldInputType::ValueMissing(const String& value) const {
          !GetElement().IsDisabledOrReadOnly();
 }
 
-bool TextFieldInputType::CanSetSuggestedValue() {
-  return true;
-}
-
 void TextFieldInputType::SetValue(const String& sanitized_value,
                                   bool value_changed,
                                   TextFieldEventBehavior event_behavior,
@@ -237,17 +233,10 @@ void TextFieldInputType::HandleKeydownEvent(KeyboardEvent& event) {
     if (HandleKeydownForCustomizableCombobox(event)) {
       event.SetDefaultHandled();
     }
-    // If this is a base appearance combobox, then we should never call into
-    // ChromeClient to do stuff with the "native" datalist popup, so return
-    // early here.
     return;
   }
   if (HandleKeydownForFilterableSelect(event)) {
     event.SetDefaultHandled();
-    return;
-  }
-  if (ChromeClient* chrome_client = GetChromeClient()) {
-    chrome_client->HandleKeyboardEventOnTextField(GetElement(), event);
   }
 }
 
@@ -269,8 +258,7 @@ bool TextFieldInputType::HandleKeydownForCustomizableCombobox(
       GetElement().SetValue(
           datalist->ActiveOption()->DisplayLabel(),
           TextFieldEventBehavior::kDispatchInputAndChangeEvent,
-          TextControlSetValueSelection::kSetSelectionToEnd,
-          WebAutofillState::kNotFilled);
+          TextControlSetValueSelection::kSetSelectionToEnd);
       datalist->HidePopoverInternal(
           /*invoker=*/&GetElement(), HidePopoverFocusBehavior::kNone,
           HidePopoverTransitionBehavior::kFireEventsAndWaitForTransitions,
@@ -392,7 +380,6 @@ void TextFieldInputType::HandleBlurEvent() {
   InputTypeView::HandleBlurEvent();
   HTMLInputElement& input = GetElement();
 
-  input.EndEditing();
   if (SpinButtonElement* spin_button = GetSpinButtonElement())
     spin_button->ReleaseCapture();
 
@@ -507,8 +494,6 @@ void TextFieldInputType::ListAttributeTargetChanged() {
   if (!HasCreatedShadowSubtree()) {
     return;
   }
-  if (ChromeClient* chrome_client = GetChromeClient())
-    chrome_client->TextFieldDataListChanged(GetElement());
   Element* picker = GetElement().UserAgentShadowRoot()->getElementById(
       shadow_element_names::kIdPickerIndicator);
   bool did_have_picker_indicator = picker;
@@ -666,21 +651,13 @@ void TextFieldInputType::HandleBeforeTextInsertedEvent(
   event_text.Replace('\n', ' ');
 
   event.SetText(LimitLength(event_text, appendable_length));
-
-  if (ChromeClient* chrome_client = GetChromeClient()) {
-    if (selection_length == old_length && selection_length != 0 &&
-        !event_text.empty()) {
-      chrome_client->DidClearValueInTextField(GetElement());
-    }
-  }
 }
 
 bool TextFieldInputType::ShouldRespectListAttribute() {
   return true;
 }
 
-HTMLElement* TextFieldInputType::UpdatePlaceholderText(
-    bool is_suggested_value) {
+HTMLElement* TextFieldInputType::UpdatePlaceholderText() {
   if (!HasCreatedShadowSubtree()) {
     return nullptr;
   }
@@ -688,8 +665,7 @@ HTMLElement* TextFieldInputType::UpdatePlaceholderText(
     return nullptr;
   }
   HTMLElement* placeholder = GetElement().PlaceholderElement();
-  if (!is_suggested_value &&
-      !GetElement().FastHasAttribute(html_names::kPlaceholderAttr)) {
+  if (!GetElement().FastHasAttribute(html_names::kPlaceholderAttr)) {
     if (placeholder)
       placeholder->remove(ASSERT_NO_EXCEPTION);
     return nullptr;
@@ -712,12 +688,6 @@ HTMLElement* TextFieldInputType::UpdatePlaceholderText(
     Node* previous = container ? container : GetElement().InnerEditorElement();
     previous->parentNode()->InsertBefore(placeholder, previous);
     SECURITY_DCHECK(placeholder->parentNode() == previous->parentNode());
-  }
-  if (is_suggested_value) {
-    placeholder->SetInlineStyleProperty(CSSPropertyID::kUserSelect,
-                                        CSSValueID::kNone, true);
-  } else {
-    placeholder->RemoveInlineStyleProperty(CSSPropertyID::kUserSelect);
   }
   placeholder->setTextContent(GetElement().GetPlaceholderValue());
   return placeholder;
@@ -755,17 +725,6 @@ void TextFieldInputType::OpenPopupView() {
     chrome_client->OpenTextDataListChooser(GetElement());
 }
 
-void TextFieldInputType::DidSetValueByUserEdit() {
-  if (!GetElement().IsFocused())
-    return;
-  if (ChromeClient* chrome_client = GetChromeClient()) {
-    if (GetElement().Value().empty()) {
-      chrome_client->DidClearValueInTextField(GetElement());
-    }
-    chrome_client->DidChangeValueInTextField(GetElement());
-  }
-}
-
 void TextFieldInputType::SpinButtonStepDown() {
   StepUpFromLayoutObject(-1);
 }
@@ -775,8 +734,7 @@ void TextFieldInputType::SpinButtonStepUp() {
 }
 
 void TextFieldInputType::UpdateView() {
-  if (GetElement().SuggestedValue().empty() &&
-      GetElement().NeedsToUpdateViewValue()) {
+  if (GetElement().NeedsToUpdateViewValue()) {
     // Update the view only if needsToUpdateViewValue is true. It protects
     // an unacceptable view value from being overwritten with the DOM value.
     //

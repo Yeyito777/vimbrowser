@@ -1349,7 +1349,7 @@ LayoutUnit LayoutBox::DefaultIntrinsicContentInlineSize() const {
     return kIndefiniteSize;
   const Element& element = *To<Element>(GetNode());
 
-  const bool apply_fixed_size = StyleRef().ApplyControlFixedSize(&element);
+  const bool apply_fixed_size = StyleRef().ApplyControlFixedSize();
   const auto* select = DynamicTo<HTMLSelectElement>(element);
   if (select && select->UsesMenuList() &&
       !select->SupportsBaseAppearance(StyleRef().EffectiveAppearance()))
@@ -1403,7 +1403,7 @@ LayoutUnit LayoutBox::DefaultIntrinsicContentBlockSize(
     return ThemePartIntrinsicSize(*this, WebThemeEngine::kPartRadio).block_size;
   }
 
-  if (!StyleRef().ApplyControlFixedSize(GetNode())) {
+  if (!StyleRef().ApplyControlFixedSize()) {
     return kIndefiniteSize;
   }
   if (const auto* select = DynamicTo<HTMLSelectElement>(GetNode())) {

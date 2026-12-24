@@ -2671,9 +2671,9 @@ class ComputedStyle final : public ComputedStyleBase {
   }
 
   // Field-sizing utility function:
-  // Returns true if field-sizing:fixed or node's owner form control is
-  // autofilled.
-  bool ApplyControlFixedSize(const Node* node) const;
+  bool ApplyControlFixedSize() const {
+    return FieldSizing() == EFieldSizing::kFixed;
+  }
 
   bool HasPositionVisibility(PositionVisibility visibility) const {
     return (static_cast<int>(GetPositionVisibility()) &

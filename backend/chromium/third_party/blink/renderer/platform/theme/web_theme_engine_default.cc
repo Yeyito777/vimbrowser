@@ -86,7 +86,6 @@ static ui::NativeTheme::ExtraParams GetNativeThemeExtraParams(
       native_text_field.is_listbox = text_field.is_listbox;
       native_text_field.background_color = text_field.background_color;
       native_text_field.has_border = text_field.has_border;
-      native_text_field.auto_complete_active = text_field.auto_complete_active;
       native_text_field.zoom = text_field.zoom;
       return ui::NativeTheme::ExtraParams(native_text_field);
     }

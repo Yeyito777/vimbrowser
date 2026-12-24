@@ -471,17 +471,6 @@ void WidgetBaseInputHandler::HandleInputEvent(
       WebInputEvent::IsKeyboardEventType(input_event.GetType()))
     widget_->client()->DidHandleKeyEvent();
 
-// TODO(rouslan): Fix ChromeOS and Windows 8 behavior of autofill popup with
-// virtual keyboard.
-#if !BUILDFLAG(IS_ANDROID)
-  // Virtual keyboard is not supported, so react to focus change immediately.
-  if ((processed != WebInputEventResult::kNotHandled &&
-       input_event.GetType() == WebInputEvent::Type::kMouseDown) ||
-      input_event.GetType() == WebInputEvent::Type::kGestureTap) {
-    widget_->client()->FocusChangeComplete();
-  }
-#endif
-
   // Ensure all injected scrolls were handled or queue up - any remaining
   // injected scrolls at this point would not be processed.
   DCHECK(handling_state.injected_scroll_params().empty());

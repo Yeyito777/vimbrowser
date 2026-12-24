@@ -208,7 +208,6 @@
 #include "third_party/blink/public/web/modules/media/audio/audio_device_factory.h"
 #include "third_party/blink/public/web/modules/media/audio/audio_output_ipc_factory.h"
 #include "third_party/blink/public/web/modules/mediastream/web_media_stream_device_observer.h"
-#include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_console_message.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_element_collection.h"
@@ -231,7 +230,6 @@
 #include "third_party/blink/public/web/web_remote_frame.h"
 #include "third_party/blink/public/web/web_savable_resources_test_support.h"
 #include "third_party/blink/public/web/web_script_source.h"
-#include "third_party/blink/public/web/web_searchable_form_data.h"
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_serialized_script_value.h"
 #include "third_party/blink/public/web/web_v8_features.h"
@@ -278,7 +276,6 @@ using blink::WebPluginDocument;
 using blink::WebPluginParams;
 using blink::WebRange;
 using blink::WebScriptSource;
-using blink::WebSearchableFormData;
 using blink::WebSecurityOrigin;
 using blink::WebSecurityPolicy;
 using blink::WebSerializedScriptValue;
@@ -5189,11 +5186,6 @@ void RenderFrameImpl::BeginNavigation(
   }
   base::TimeTicks renderer_before_unload_end = base::TimeTicks::Now();
 
-  if (!info->form.IsNull()) {
-    for (auto& observer : observers_)
-      observer.WillSubmitForm(info->form);
-  }
-
   if (mhtml_body_loader_client_) {
     mhtml_body_loader_client_->Detach();
     mhtml_body_loader_client_.reset();
@@ -5770,14 +5762,6 @@ void RenderFrameImpl::BeginNavigationInternal(
   bool was_initiated_by_link_click =
       info->navigation_type == blink::kWebNavigationTypeLinkClicked;
 
-  GURL searchable_form_url;
-  std::string searchable_form_encoding;
-  if (!info->form.IsNull()) {
-    WebSearchableFormData web_searchable_form_data(info->form);
-    searchable_form_url = web_searchable_form_data.Url();
-    searchable_form_encoding = web_searchable_form_data.Encoding().Utf8();
-  }
-
   GURL client_side_redirect_url;
   if (info->is_client_redirect)
     client_side_redirect_url = frame_->GetDocument().Url();
@@ -5804,8 +5788,7 @@ void RenderFrameImpl::BeginNavigationInternal(
           blink::GetRequestContextTypeForWebURLRequest(info->url_request),
           blink::GetMixedContentContextTypeForWebURLRequest(info->url_request),
           is_form_submission, was_initiated_by_link_click,
-          info->force_history_push, searchable_form_url,
-          searchable_form_encoding, client_side_redirect_url,
+          info->force_history_push, client_side_redirect_url,
           std::move(devtools_initiator),
           info->url_request.TrustTokenParams()
               ? info->url_request.TrustTokenParams()->Clone()

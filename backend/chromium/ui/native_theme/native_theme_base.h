@@ -70,7 +70,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeThemeBase : public NativeTheme {
     kSliderBorder,
     kHoveredSliderBorder,
     kPressedSliderBorder,
-    kAutoCompleteBackground,
     kScrollbarArrowBackground,
     kScrollbarArrowBackgroundDisabled,
     kScrollbarArrowBackgroundHovered,

@@ -150,7 +150,7 @@ const ComputedStyle* TextControlInnerEditorElement::CustomStyleForLayoutObject(
           ? EUserModify::kReadOnly
           : EUserModify::kReadWritePlaintextOnly);
   style_builder.SetDisplay(EDisplay::kBlock);
-  if (!start_style.ApplyControlFixedSize(host)) {
+  if (!start_style.ApplyControlFixedSize()) {
     const Font* font = start_style.GetFont();
     const SimpleFontData* font_data = font->PrimaryFont();
     LayoutUnit default_width = GetDocument().View()->BarCaretWidth();
@@ -238,7 +238,6 @@ void SearchFieldCancelButtonElement::DefaultEventHandler(Event& event) {
       mouse_event->button() ==
           static_cast<int16_t>(WebPointerProperties::Button::kLeft)) {
     input->SetValueForUser("");
-    input->SetAutofillState(WebAutofillState::kNotFilled);
     input->OnSearch();
     event.SetDefaultHandled();
   }

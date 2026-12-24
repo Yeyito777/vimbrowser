@@ -35,7 +35,6 @@ enum RendererColorId {
   kColorWebNativeControlAccentDisabled,
   kColorWebNativeControlAccentHovered,
   kColorWebNativeControlAccentPressed,
-  kColorWebNativeControlAutoCompleteBackground,
   kColorWebNativeControlBorder,
   kColorWebNativeControlBorderDisabled,
   kColorWebNativeControlBorderHovered,

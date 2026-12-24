@@ -60,7 +60,6 @@
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/permissions_policy/document_policy_feature.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/scroll/scrollbar_mode.mojom-blink-forward.h"
-#include "third_party/blink/public/web/web_form_related_change_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_typedefs.h"
 #include "third_party/blink/renderer/core/accessibility/axid.h"
@@ -589,18 +588,6 @@ class CORE_EXPORT Document : public ContainerNode,
   DocumentNameCollection* DocumentNamedItems(const AtomicString& name);
   HTMLCollection* DocumentAllNamedItems(const AtomicString& name);
 
-  // The unassociated listed elements are listed elements that are not
-  // associated to a <form> element. This includes elements inside Shadow DOM.
-  const ListedElement::List& UnassociatedListedElements() const;
-  void MarkUnassociatedListedElementsDirty();
-
-  // Returns all `HTMLFormElement`s that have no shadow-including
-  // `HTMLFormElement` ancestor. Note that the form elements are returned in BFS
-  // order.
-  const HeapVector<Member<HTMLFormElement>>& GetTopLevelForms();
-  // Invalidates the cache for top level form elements.
-  void MarkTopLevelFormsDirty();
-
   // "defaultView" attribute defined in HTML spec.
   DOMWindow* defaultView() const;
 
@@ -884,11 +871,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info);
 
   void DispatchFreezeEvent();
-
-  void DispatchAutofillEvent(
-      HeapVector<std::pair<Member<Element>, String>> autofill_values,
-      const base::UnguessableToken& fill_id,
-      bool supports_refill);
 
   enum PageDismissalType {
     kNoDismissal,
@@ -1684,12 +1666,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Document& EnsureTemplateDocument();
   Document* TemplateDocumentHost() { return template_document_host_.Get(); }
 
-  // Signals the ChromeClient that a (Form|Listed)Element changed dynamically,
-  // passing the changed element as well as the type of the change.
-  // TODO(crbug.com/1483242): Fire the signal for elements that become hidden.
-  void DidChangeFormRelatedElementDynamically(HTMLElement*,
-                                              WebFormRelatedChangeType);
-
   // Please familiarize yourself with http://goo.gle/devtools-console-policy
   // prior to adding new console messages, and make sure that you understand the
   // implications on the developer experience. A good console message should be
@@ -2192,37 +2168,6 @@ class CORE_EXPORT Document : public ContainerNode,
   FRIEND_TEST_ALL_PREFIXES(
       RangeTest,
       ContainerNodeRemovalWithSequentialFocusNavigationStartingPoint);
-
-  // Listed elements that are not associated to a <form> element.
-  class UnassociatedListedElementsList {
-    DISALLOW_NEW();
-
-   public:
-    void MarkDirty();
-    const ListedElement::List& Get(const Document& owner);
-    void Trace(Visitor*) const;
-
-   private:
-    ListedElement::List list_;
-    // Set this flag if the stored unassociated listed elements were changed.
-    bool dirty_ = false;
-  };
-
-  // Helper class to cache the top level <form> elements of a document.
-  class TopLevelFormsList {
-    DISALLOW_NEW();
-
-   public:
-    void MarkDirty();
-    const HeapVector<Member<HTMLFormElement>>& Get(Document& owner);
-    void Trace(Visitor*) const;
-
-   private:
-    void LogSyntheticSelectMetrics(Document& owner) const;
-
-    HeapVector<Member<HTMLFormElement>> list_;
-    bool dirty_ = false;
-  };
 
   class CORE_EXPORT URLCache {
    public:
@@ -2828,10 +2773,6 @@ class CORE_EXPORT Document : public ContainerNode,
 #endif
 
   Member<PropertyRegistry> property_registry_;
-
-  UnassociatedListedElementsList unassociated_listed_elements_;
-
-  TopLevelFormsList top_level_forms_;
 
   const int64_t ukm_source_id_;
 

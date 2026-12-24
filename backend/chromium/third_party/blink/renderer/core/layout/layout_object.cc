@@ -3464,11 +3464,6 @@ void LayoutObject::StyleDidChange(
       SetNeedsLayout(layout_invalidation_reason::kStyleChange);
     }
   }
-  const bool style_focusability = style_ && style_->IsFocusable();
-  const bool old_style_focusability = old_style && old_style->IsFocusable();
-  if (!style_focusability && old_style_focusability) {
-    node_->FocusabilityLost();
-  }
 }
 
 void LayoutObject::ApplyPseudoElementStyleChanges(
@@ -4342,15 +4337,6 @@ const ComputedStyle* LayoutObject::FirstLineStyleWithoutFallback() const {
       // ReplaceCachedPseudoElementStyle() below.
       if (!cached->IsEnsuredInDisplayNone())
         return cached;
-    }
-
-    if (Element* element = DynamicTo<Element>(GetNode())) {
-      if (element->ShadowPseudoId() ==
-          shadow_element_names::kPseudoInternalInputSuggested) {
-        // Disable ::first-line style for autofill previews. See
-        // crbug.com/1227170.
-        return nullptr;
-      }
     }
 
     for (const LayoutBlock* first_line_block = To<LayoutBlock>(this);
