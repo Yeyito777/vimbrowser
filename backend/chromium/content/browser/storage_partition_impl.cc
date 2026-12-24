@@ -75,7 +75,6 @@
 #include "content/browser/network/shared_dictionary_util.h"
 #include "content/browser/network_context_client_base_impl.h"
 #include "content/browser/network_service_instance_impl.h"
-#include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -987,10 +986,6 @@ void StoragePartitionImpl::OnBrowserContextWillBeDestroyed() {
     GetFileSystemAccessManager()->Shutdown();
   }
 
-  if (GetPlatformNotificationContext()) {
-    GetPlatformNotificationContext()->Shutdown();
-  }
-
   if (keep_alive_url_loader_service_) {
     keep_alive_url_loader_service_->Shutdown();
   }
@@ -1134,10 +1129,6 @@ void StoragePartitionImpl::Initialize(
 
   host_zoom_level_context_.reset(new HostZoomLevelContext(
       browser_context_->CreateZoomLevelDelegate(partition_path_)));
-
-  platform_notification_context_ = new PlatformNotificationContextImpl(
-      path, browser_context_, service_worker_context_);
-  platform_notification_context_->Initialize();
 
   devtools_background_services_context_ =
       std::make_unique<DevToolsBackgroundServicesContextImpl>(
@@ -1387,12 +1378,6 @@ ZoomLevelDelegate* StoragePartitionImpl::GetZoomLevelDelegate() {
   DCHECK(initialized_);
   DCHECK(host_zoom_level_context_.get());
   return host_zoom_level_context_->GetZoomLevelDelegate();
-}
-
-PlatformNotificationContextImpl*
-StoragePartitionImpl::GetPlatformNotificationContext() {
-  DCHECK(initialized_);
-  return platform_notification_context_.get();
 }
 
 BroadcastChannelService* StoragePartitionImpl::GetBroadcastChannelService() {

@@ -16,10 +16,6 @@ class ImageSkia;
 struct VectorIcon;
 }
 
-namespace message_center {
-struct NotifierId;
-}
-
 class StatusIcon {
  public:
   StatusIcon();

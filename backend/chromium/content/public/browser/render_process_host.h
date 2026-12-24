@@ -44,7 +44,6 @@
 #include "third_party/blink/public/mojom/filesystem/file_system.mojom-forward.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-forward.h"
 #include "third_party/blink/public/mojom/locks/lock_manager.mojom-forward.h"
-#include "third_party/blink/public/mojom/notifications/notification_service.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-forward.h"
 #include "third_party/blink/public/mojom/quota/quota_manager_host.mojom-forward.h"
 #include "third_party/blink/public/mojom/websockets/websocket_connector.mojom-forward.h"
@@ -119,13 +118,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   enum class CrashReportMode {
     NO_CRASH_DUMP,
     GENERATE_CRASH_DUMP,
-  };
-
-  enum class NotificationServiceCreatorType {
-    kDocument,
-    kDedicatedWorker,
-    kSharedWorker,
-    kServiceWorker
   };
 
   // General functions ---------------------------------------------------------
@@ -591,16 +583,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void CreatePermissionService(
       const url::Origin& origin,
       mojo::PendingReceiver<blink::mojom::PermissionService> receiver) = 0;
-  // `rfh_id` is the id for RenderFrameHost for the `receiver` if
-  // the notification service is created by a document, or the id for the
-  // ancestor RenderFrameHost of the worker if the notification service is
-  // created by a dedicated worker, or empty value otherwise.
-  virtual void CreateNotificationService(
-      GlobalRenderFrameHostId rfh_id,
-      NotificationServiceCreatorType creator_type,
-      const blink::StorageKey& storage_key,
-      mojo::PendingReceiver<blink::mojom::NotificationService> receiver) = 0;
-
 
   // Returns the current number of active views in this process.  Excludes
   // any RenderViewHosts that are swapped out.

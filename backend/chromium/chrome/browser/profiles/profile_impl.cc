@@ -605,12 +605,6 @@ storage::SpecialStoragePolicy* ProfileImpl::GetSpecialStoragePolicy() {
   return NULL;
 }
 
-content::PlatformNotificationService*
-ProfileImpl::GetPlatformNotificationService() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return nullptr;
-}
-
 content::StorageNotificationService*
 ProfileImpl::GetStorageNotificationService() {
   if (!GetPrefs()->GetBoolean(cef::prefs::kEnableStorageNotificationService)) {

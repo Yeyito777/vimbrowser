@@ -251,10 +251,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       base::TimeTicks respond_with_settled_time);
 
   void DidHandleFetchEvent(int fetch_event_id, mojom::ServiceWorkerEventStatus);
-  void DidHandleNotificationClickEvent(int event_id,
-                                       mojom::ServiceWorkerEventStatus);
-  void DidHandleNotificationCloseEvent(int event_id,
-                                       mojom::ServiceWorkerEventStatus);
   void DidHandleSyncEvent(int sync_event_id, mojom::ServiceWorkerEventStatus);
   void DidHandleCookieChangeEvent(int event_id,
                                   mojom::ServiceWorkerEventStatus);
@@ -424,16 +420,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       mojo::PendingRemote<mojom::blink::ServiceWorkerFetchResponseCallback>
           response_callback,
       DispatchFetchEventForMainResourceCallback callback) override;
-  void DispatchNotificationClickEvent(
-      const String& notification_id,
-      mojom::blink::NotificationDataPtr notification_data,
-      int action_index,
-      const String& reply,
-      DispatchNotificationClickEventCallback callback) override;
-  void DispatchNotificationCloseEvent(
-      const String& notification_id,
-      mojom::blink::NotificationDataPtr notification_data,
-      DispatchNotificationCloseEventCallback callback) override;
   void DispatchSyncEvent(const String& tag,
                          bool last_chance,
                          base::TimeDelta timeout,
@@ -469,16 +455,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void StartActivateEvent(int event_id);
   void StartExtendableMessageEvent(
       mojom::blink::ExtendableMessageEventPtr event,
-      int event_id);
-  void StartNotificationClickEvent(
-      String notification_id,
-      mojom::blink::NotificationDataPtr notification_data,
-      int action_index,
-      String reply,
-      int event_id);
-  void StartNotificationCloseEvent(
-      String notification_id,
-      mojom::blink::NotificationDataPtr notification_data,
       int event_id);
   void StartSyncEvent(String tag,
                       bool last_chance,
@@ -540,10 +516,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   HashMap<int, DispatchInstallEventCallback> install_event_callbacks_;
   HashMap<int, DispatchActivateEventCallback> activate_event_callbacks_;
   HashMap<int, DispatchSyncEventCallback> sync_event_callbacks_;
-  HashMap<int, DispatchNotificationClickEventCallback>
-      notification_click_event_callbacks_;
-  HashMap<int, DispatchNotificationCloseEventCallback>
-      notification_close_event_callbacks_;
   HashMap<int, DispatchFetchEventInternalCallback> fetch_event_callbacks_;
   HashMap<int, DispatchCookieChangeEventCallback>
       cookie_change_event_callbacks_;

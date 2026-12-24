@@ -11492,14 +11492,6 @@ void RenderFrameHostImpl::CreateWebTransportConnector(
       std::move(receiver));
 }
 
-void RenderFrameHostImpl::CreateNotificationService(
-    mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-  GetProcess()->CreateNotificationService(
-      GetGlobalId(),
-      RenderProcessHost::NotificationServiceCreatorType::kDocument,
-      GetStorageKey(), std::move(receiver));
-}
-
 void RenderFrameHostImpl::CreateCodeCacheHostWithKeys(
     mojo::PendingReceiver<blink::mojom::CodeCacheHost> receiver,
     const net::NetworkIsolationKey& nik,
