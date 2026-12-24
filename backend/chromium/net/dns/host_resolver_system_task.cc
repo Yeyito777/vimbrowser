@@ -123,9 +123,7 @@ base::DictValue NetLogHostResolverSystemTaskFailedParams(
 
   if (os_error) {
     dict.Set("os_error", os_error);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     dict.Set("os_error_string", gai_strerror(os_error));
-#endif
   }
 
   return dict;

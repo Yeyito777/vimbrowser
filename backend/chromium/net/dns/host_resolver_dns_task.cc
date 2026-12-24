@@ -27,9 +27,6 @@
 
 namespace net {
 
-// When enabled, query HTTPS RR first.
-BASE_FEATURE(kPrioritizeHttpsResourceRecord, base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
 
 DnsResponse CreateFakeEmptyResponse(std::string_view hostname,
@@ -237,8 +234,7 @@ HostResolverDnsTask::HostResolverDnsTask(
     Delegate* delegate,
     const NetLogWithSource& job_net_log,
     const base::TickClock* tick_clock,
-    bool fallback_available,
-    const HostResolver::HttpsSvcbOptions& https_svcb_options)
+    bool fallback_available)
     : client_(client),
       host_(std::move(host)),
       resolve_context_(resolve_context->AsSafeRef()),
@@ -248,8 +244,7 @@ HostResolverDnsTask::HostResolverDnsTask(
       net_log_(job_net_log),
       tick_clock_(tick_clock),
       task_start_time_(tick_clock_->NowTicks()),
-      fallback_available_(fallback_available),
-      https_svcb_options_(https_svcb_options) {
+      fallback_available_(fallback_available) {
   DCHECK(client_);
   DCHECK(delegate_);
 
@@ -353,13 +348,6 @@ DnsQueryTypeSet HostResolverDnsTask::MaybeDisableAdditionalQueries(
 void HostResolverDnsTask::PushTransactionsNeeded(DnsQueryTypeSet query_types) {
   DCHECK(transactions_needed_.empty());
 
-  if (query_types.Has(DnsQueryType::HTTPS) &&
-      features::kUseDnsHttpsSvcbEnforceSecureResponse.Get() && secure_) {
-    query_types.Remove(DnsQueryType::HTTPS);
-    transactions_needed_.emplace_back(DnsQueryType::HTTPS,
-                                      TransactionErrorBehavior::kFatalOrEmpty);
-  }
-
   auto add_transaction = [&](DnsQueryType query) {
     if (query == DnsQueryType::HTTPS) {
       // Ignore errors for these types. In most cases treating them normally
@@ -372,8 +360,7 @@ void HostResolverDnsTask::PushTransactionsNeeded(DnsQueryTypeSet query_types) {
     }
   };
 
-  if (query_types.Has(DnsQueryType::HTTPS) &&
-      base::FeatureList::IsEnabled(kPrioritizeHttpsResourceRecord)) {
+  if (query_types.Has(DnsQueryType::HTTPS)) {
     query_types.Remove(DnsQueryType::HTTPS);
     add_transaction(DnsQueryType::HTTPS);
   }
@@ -438,8 +425,6 @@ void HostResolverDnsTask::OnTimeout() {
 
     switch (transaction.type) {
       case DnsQueryType::HTTPS:
-        DCHECK(!secure_ ||
-               !features::kUseDnsHttpsSvcbEnforceSecureResponse.Get());
         if (httpssvc_metrics_) {
           // Don't record provider ID for timeouts. It is not precisely known
           // at this level which provider is actually to blame for the
@@ -502,23 +487,16 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
   // Handle network errors. Note that for NXDOMAIN, DnsTransaction returns
   // ERR_NAME_NOT_RESOLVED, so that is not a network error if received with a
   // valid response.
-  bool fatal_error =
-      IsFatalTransactionFailure(net_error, transaction_info, response);
+  RecordHttpsTransactionError(net_error, transaction_info, response);
   std::optional<DnsResponse> fake_response;
   if (net_error != OK && !(net_error == ERR_NAME_NOT_RESOLVED && response &&
                            response->IsValid())) {
     if (transaction_info.error_behavior ==
-            TransactionErrorBehavior::kFallback ||
-        fatal_error) {
-      // Fail task (or maybe Job) completely on network failure.
-      OnFailure(net_error, /*allow_fallback=*/!fatal_error);
+        TransactionErrorBehavior::kFallback) {
+      // Fail task completely on network failure.
+      OnFailure(net_error, /*allow_fallback=*/true);
       return;
     } else {
-      DCHECK((transaction_info.error_behavior ==
-                  TransactionErrorBehavior::kFatalOrEmpty &&
-              !fatal_error) ||
-             transaction_info.error_behavior ==
-                 TransactionErrorBehavior::kSynthesizeEmpty);
       // For non-fatal failures, synthesize an empty response.
       fake_response = CreateFakeEmptyResponse(
           host_.GetHostnameWithoutBrackets(), transaction_info.type);
@@ -545,13 +523,7 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
                                                       transaction_info.type);
         });
     if (transaction_info.error_behavior ==
-            TransactionErrorBehavior::kFatalOrEmpty ||
-        transaction_info.error_behavior ==
-            TransactionErrorBehavior::kSynthesizeEmpty) {
-      // No extraction errors are currently considered fatal, otherwise, there
-      // would need to be a call to some sort of
-      // IsFatalTransactionExtractionError() function.
-      DCHECK(!fatal_error);
+        TransactionErrorBehavior::kSynthesizeEmpty) {
       DCHECK_EQ(transaction_info.type, DnsQueryType::HTTPS);
       results = Results();
     } else {
@@ -624,14 +596,12 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
                            std::move(results).value());
 }
 
-bool HostResolverDnsTask::IsFatalTransactionFailure(
+void HostResolverDnsTask::RecordHttpsTransactionError(
     int transaction_error,
     const TransactionInfo& transaction_info,
     const DnsResponse* response) {
   if (transaction_info.type != DnsQueryType::HTTPS) {
-    DCHECK(transaction_info.error_behavior !=
-           TransactionErrorBehavior::kFatalOrEmpty);
-    return false;
+    return;
   }
 
   // These values are logged to UMA. Entries should not be renumbered and
@@ -651,28 +621,17 @@ bool HostResolverDnsTask::IsFatalTransactionFailure(
                                   response && response->IsValid())) {
     error = HttpsTransactionError::kNoError;
   } else if (!secure_) {
-    // HTTPS failures are never fatal via insecure DNS.
-    DCHECK(transaction_info.error_behavior !=
-           TransactionErrorBehavior::kFatalOrEmpty);
     error = HttpsTransactionError::kInsecureError;
   } else if (transaction_error == ERR_DNS_FORMAT_ERROR ||
              transaction_error == ERR_DNS_NOT_IMPLEMENTED ||
              transaction_error == ERR_DNS_REFUSED ||
              transaction_error == ERR_DNS_OTHER_FAILURE) {
-    // For server failures, only SERVFAIL is fatal.
     error = HttpsTransactionError::kNonFatalError;
-  } else if (features::kUseDnsHttpsSvcbEnforceSecureResponse.Get()) {
-    DCHECK(transaction_info.error_behavior ==
-           TransactionErrorBehavior::kFatalOrEmpty);
-    error = HttpsTransactionError::kFatalErrorEnabled;
   } else {
-    DCHECK(transaction_info.error_behavior !=
-           TransactionErrorBehavior::kFatalOrEmpty);
     error = HttpsTransactionError::kFatalErrorDisabled;
   }
 
   UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsTask.SvcbHttpsTransactionError", error);
-  return error == HttpsTransactionError::kFatalErrorEnabled;
 }
 
 void HostResolverDnsTask::HandleTransactionResults(
@@ -710,13 +669,6 @@ void HostResolverDnsTask::HandleTransactionResults(
       (*failure_result_it)->AsError().error() != ERR_NAME_NOT_RESOLVED) {
     OnFailure((*failure_result_it)->AsError().error(), /*allow_fallback=*/true,
               &transaction_results);
-    return;
-  }
-
-  // If saved result is a deferred failure, try again to complete with that
-  // failure.
-  if (deferred_failure_) {
-    OnDeferredFailure();
     return;
   }
 
@@ -795,26 +747,6 @@ void HostResolverDnsTask::OnSortComplete(base::TimeTicks sort_start_time,
   OnSuccess(std::move(results));
 }
 
-bool HostResolverDnsTask::AnyPotentiallyFatalTransactionsRemain() {
-  auto is_fatal_or_empty_error = [](TransactionErrorBehavior behavior) {
-    return behavior == TransactionErrorBehavior::kFatalOrEmpty;
-  };
-
-  return std::ranges::any_of(transactions_needed_, is_fatal_or_empty_error,
-                             &TransactionInfo::error_behavior) ||
-         std::ranges::any_of(transactions_in_progress_, is_fatal_or_empty_error,
-                             &TransactionInfo::error_behavior);
-}
-
-void HostResolverDnsTask::CancelNonFatalTransactions() {
-  auto has_non_fatal_or_empty_error = [](const TransactionInfo& info) {
-    return info.error_behavior != TransactionErrorBehavior::kFatalOrEmpty;
-  };
-
-  base::EraseIf(transactions_needed_, has_non_fatal_or_empty_error);
-  std::erase_if(transactions_in_progress_, has_non_fatal_or_empty_error);
-}
-
 void HostResolverDnsTask::OnFailure(int net_error,
                                     bool allow_fallback,
                                     const Results* base_results) {
@@ -837,32 +769,17 @@ void HostResolverDnsTask::OnFailure(int net_error,
       }
     }
   }
-  deferred_failure_ = std::make_unique<HostResolverInternalErrorResult>(
+  auto failure = std::make_unique<HostResolverInternalErrorResult>(
       std::string(host_.GetHostnameWithoutBrackets()),
       DnsQueryType::UNSPECIFIED, expiration, timed_expiration,
       HostResolverInternalResult::Source::kDns, net_error);
 
-  OnDeferredFailure(allow_fallback);
-}
-
-void HostResolverDnsTask::OnDeferredFailure(bool allow_fallback) {
-  CHECK(deferred_failure_);
-
-  // On non-fatal errors, if any potentially fatal transactions remain, need
-  // to defer ending the task in case any of those remaining transactions end
-  // with a fatal failure.
-  if (allow_fallback && AnyPotentiallyFatalTransactionsRemain()) {
-    CancelNonFatalTransactions();
-    OnTransactionsFinished();
-    return;
-  }
-
   net_log_.EndEvent(NetLogEventType::HOST_RESOLVER_DNS_TASK, [&] {
-    return NetLogDnsTaskFailedParams(*deferred_failure_, saved_results_);
+    return NetLogDnsTaskFailedParams(*failure, saved_results_);
   });
 
   Results results;
-  results.insert(std::move(deferred_failure_));
+  results.insert(std::move(failure));
 
   // Expect this to result in destroying `this` and thus cancelling any
   // remaining transactions.
@@ -913,61 +830,16 @@ void HostResolverDnsTask::MaybeStartTimeoutTimer() {
     return;
   }
 
-  base::TimeDelta timeout_max;
-  int extra_time_percent = 0;
-  base::TimeDelta timeout_min;
+  // Only the supplemental HTTPS transaction is left. Give it a fifth of the time
+  // the other transactions took, within fixed bounds.
+  CHECK(AnyOfTypeTransactionsRemain({DnsQueryType::HTTPS}));
+  const base::TimeDelta timeout =
+      std::clamp((tick_clock_->NowTicks() - task_start_time_) / 5,
+                 base::Milliseconds(5), base::Milliseconds(50));
 
-  if (AnyOfTypeTransactionsRemain({DnsQueryType::HTTPS})) {
-    DCHECK(base::FeatureList::IsEnabled(features::kUseDnsHttpsSvcb));
-
-    if (secure_) {
-      timeout_max = https_svcb_options_.secure_extra_time_max;
-      extra_time_percent = https_svcb_options_.secure_extra_time_percent;
-      timeout_min = https_svcb_options_.secure_extra_time_min;
-    } else {
-      timeout_max = https_svcb_options_.insecure_extra_time_max;
-      extra_time_percent = https_svcb_options_.insecure_extra_time_percent;
-      timeout_min = https_svcb_options_.insecure_extra_time_min;
-    }
-
-    // Skip timeout for secure requests if the timeout would be a fatal
-    // failure.
-    if (secure_ && features::kUseDnsHttpsSvcbEnforceSecureResponse.Get()) {
-      timeout_max = base::TimeDelta();
-      extra_time_percent = 0;
-      timeout_min = base::TimeDelta();
-    }
-  } else {
-    // Unhandled supplemental type.
-    NOTREACHED();
-  }
-
-  base::TimeDelta timeout;
-  if (extra_time_percent > 0) {
-    base::TimeDelta total_time_for_other_transactions =
-        tick_clock_->NowTicks() - task_start_time_;
-    timeout = total_time_for_other_transactions * extra_time_percent / 100;
-    // Use at least 1ms to ensure timeout doesn't occur immediately in tests.
-    timeout = std::max(timeout, base::Milliseconds(1));
-
-    if (!timeout_max.is_zero()) {
-      timeout = std::min(timeout, timeout_max);
-    }
-    if (!timeout_min.is_zero()) {
-      timeout = std::max(timeout, timeout_min);
-    }
-  } else {
-    // If no relative timeout, use a non-zero min/max as timeout. If both are
-    // non-zero, that's not very sensible, but arbitrarily take the higher
-    // timeout.
-    timeout = std::max(timeout_min, timeout_max);
-  }
-
-  if (!timeout.is_zero()) {
     timeout_timer_.Start(FROM_HERE, timeout,
                          base::BindOnce(&HostResolverDnsTask::OnTimeout,
                                         base::Unretained(this)));
-  }
 }
 
 bool HostResolverDnsTask::ShouldTriggerHttpToHttpsUpgrade(

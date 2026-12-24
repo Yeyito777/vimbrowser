@@ -488,38 +488,24 @@ bool DnsResponse::InitParseWithoutQuery(size_t nbytes) {
   unsigned qdcount = base::NetToHost16(header()->qdcount);
 
   // TODO(crbug.com/448685357): Remove feature check when launched.
-  if (base::FeatureList::IsEnabled(
-          net::features::kDnsResponseDiscardPartialQuestions)) {
-    std::vector<std::string> parsed_qnames;
-    std::vector<uint16_t> parsed_qtypes;
-    parsed_qnames.reserve(qdcount);
-    parsed_qtypes.reserve(qdcount);
+  std::vector<std::string> parsed_qnames;
+  std::vector<uint16_t> parsed_qtypes;
+  parsed_qnames.reserve(qdcount);
+  parsed_qtypes.reserve(qdcount);
 
-    for (unsigned i = 0; i < qdcount; ++i) {
-      std::string dotted_qname;
-      uint16_t qtype;
-      if (!parser_.ReadQuestion(dotted_qname, qtype)) {
-        parser_ = DnsRecordParser();  // Make parser invalid again.
-        return false;
-      }
-      parsed_qnames.push_back(std::move(dotted_qname));
-      parsed_qtypes.push_back(qtype);
+  for (unsigned i = 0; i < qdcount; ++i) {
+    std::string dotted_qname;
+    uint16_t qtype;
+    if (!parser_.ReadQuestion(dotted_qname, qtype)) {
+      parser_ = DnsRecordParser();  // Make parser invalid again.
+      return false;
     }
-
-    dotted_qnames_ = std::move(parsed_qnames);
-    qtypes_ = std::move(parsed_qtypes);
-  } else {
-    for (unsigned i = 0; i < qdcount; ++i) {
-      std::string dotted_qname;
-      uint16_t qtype;
-      if (!parser_.ReadQuestion(dotted_qname, qtype)) {
-        parser_ = DnsRecordParser();  // Make parser invalid again.
-        return false;
-      }
-      dotted_qnames_.push_back(std::move(dotted_qname));
-      qtypes_.push_back(qtype);
-    }
+    parsed_qnames.push_back(std::move(dotted_qname));
+    parsed_qtypes.push_back(qtype);
   }
+
+  dotted_qnames_ = std::move(parsed_qnames);
+  qtypes_ = std::move(parsed_qtypes);
 
   return true;
 }

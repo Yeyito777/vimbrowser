@@ -1289,12 +1289,6 @@ inline constexpr char kDnsOverHttpsMode[] = "dns_over_https.mode";
 // insecure resolvers.
 inline constexpr char kDnsOverHttpsTemplates[] = "dns_over_https.templates";
 
-// Boolean that specifies whether Secure DNS in automatic mode should prefer to
-// fallback to DoH with Google DNS instead of using insecure DNS.
-inline constexpr char kDnsOverHttpsAutomaticModeFallbackToDoh[] =
-    "dns_over_https.automatic_mode_fallback_to_doh";
-
-
 // Boolean that specifies whether additional DNS query types (e.g. HTTPS) may be
 // queried alongside the traditional A and AAAA queries.
 inline constexpr char kAdditionalDnsQueryTypesEnabled[] =

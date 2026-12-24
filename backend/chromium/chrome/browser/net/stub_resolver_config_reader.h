@@ -117,8 +117,6 @@ class StubResolverConfigReader {
       std::unique_ptr<DnsOverHttpsConfigSource> doh_source);
 
 
-  static std::vector<net::IPEndPoint> GetFallbackDohNameservers();
-
  private:
   void OnParentalControlsDelayTimer();
 

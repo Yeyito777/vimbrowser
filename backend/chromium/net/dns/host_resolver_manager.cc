@@ -124,11 +124,9 @@
 #endif
 
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <net/if.h>
 #include "net/base/sys_addrinfo.h"
 #include <ifaddrs.h>
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 namespace net {
 
@@ -274,11 +272,7 @@ std::vector<IPEndPoint> FilterAddresses(std::vector<IPEndPoint> addresses,
 }
 
 int GetPortForGloballyReachableCheck() {
-  if (!base::FeatureList::IsEnabled(
-          features::kUseAlternativePortForGloballyReachableCheck)) {
-    return 443;
-  }
-  return features::kAlternativePortForGloballyReachableCheck.Get();
+  return 443;
 }
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -433,21 +427,15 @@ HostResolverManager::HostResolverManager(
       system_dns_config_notifier_(system_dns_config_notifier),
       target_network_(target_network),
       check_ipv6_on_wifi_(options.check_ipv6_on_wifi),
-      ipv6_reachability_override_(base::FeatureList::IsEnabled(
-          features::kEnableIPv6ReachabilityOverride)),
-      tick_clock_(base::DefaultTickClock::GetInstance()),
-      https_svcb_options_(
-          options.https_svcb_options
-              ? *options.https_svcb_options
-              : HostResolver::HttpsSvcbOptions::FromFeatures()) {
+      ipv6_reachability_override_(false),
+      tick_clock_(base::DefaultTickClock::GetInstance()) {
   PrioritizedDispatcher::Limits job_limits = GetDispatcherLimits(options);
   dispatcher_ = std::make_unique<PrioritizedDispatcher>(job_limits);
   max_queued_jobs_ = job_limits.total_jobs * 100u;
 
   DCHECK_GE(dispatcher_->num_priorities(), static_cast<size_t>(NUM_PRIORITIES));
 
-#if (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)) || \
-    BUILDFLAG(IS_FUCHSIA)
+#if !BUILDFLAG(IS_APPLE)
   RunLoopbackProbeJob();
 #endif
   // Network-bound HostResolverManagers don't need to act on network changes.
@@ -731,8 +719,7 @@ void HostResolverManager::InitializeJobKeyAndIPAddress(
   }
 
   // Optimistically enable HTTPS record. It may be skipped at a later point.
-  if (base::FeatureList::IsEnabled(features::kUseDnsHttpsSvcb) &&
-      out_job_key.host.HasScheme()) {
+  if (out_job_key.host.HasScheme()) {
     static constexpr std::string_view kSchemesForHttpsQuery[] = {
         url::kHttpScheme, url::kHttpsScheme, url::kWsScheme, url::kWssScheme};
     if (std::ranges::contains(kSchemesForHttpsQuery,
@@ -906,7 +893,7 @@ HostResolverManager::Job* HostResolverManager::AddJobWithoutRequest(
   auto new_job =
       std::make_unique<Job>(weak_ptr_factory_.GetWeakPtr(), key, cache_usage,
                             host_cache, std::move(tasks), priority,
-                            source_net_log, tick_clock_, https_svcb_options_);
+                            source_net_log, tick_clock_);
   auto insert_result = jobs_.emplace(std::move(key), std::move(new_job));
   auto& iterator = insert_result.first;
   bool is_new = insert_result.second;
@@ -997,10 +984,7 @@ std::optional<HostCache::Entry> HostResolverManager::MaybeReadFromConfig(
   if (filtered_addresses.empty())
     return std::nullopt;
 
-  if (base::FeatureList::IsEnabled(
-          features::kEnableBootstrapIPRandomizationForDoh)) {
-    base::RandomShuffle(filtered_addresses.begin(), filtered_addresses.end());
-  }
+  base::RandomShuffle(filtered_addresses.begin(), filtered_addresses.end());
 
   return HostCache::Entry(OK, std::move(filtered_addresses), /*aliases=*/{},
                           HostCache::Entry::SOURCE_CONFIG);
@@ -1610,8 +1594,7 @@ void HostResolverManager::OnIPAddressChanged(
   // Abandon all ProbeJobs.
   probe_weak_ptr_factory_.InvalidateWeakPtrs();
   InvalidateCaches();
-#if (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)) || \
-    BUILDFLAG(IS_FUCHSIA)
+#if !BUILDFLAG(IS_APPLE)
   RunLoopbackProbeJob();
 #endif
   AbortJobsWithoutTargetNetwork(true /* in_progress_only */);
@@ -1736,9 +1719,7 @@ void HostResolverManager::InvalidateCaches(bool network_change) {
 void HostResolverManager::UpdateConnectionType(
     NetworkChangeNotifier::ConnectionType type) {
   host_resolver_system_params_.unresponsive_delay =
-      GetTimeDeltaForConnectionTypeFromFieldTrialOrDefault(
-          "DnsUnresponsiveDelayMsByConnectionType",
-          HostResolverSystemTask::Params::kDnsDefaultUnresponsiveDelay, type);
+      HostResolverSystemTask::Params::kDnsDefaultUnresponsiveDelay;
 
   // Note that NetworkChangeNotifier always sends a CONNECTION_NONE notification
   // before non-NONE notifications. This check therefore just ensures each

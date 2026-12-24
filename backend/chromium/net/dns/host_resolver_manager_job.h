@@ -74,8 +74,7 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
       std::deque<TaskType> tasks,
       RequestPriority priority,
       const NetLogWithSource& source_net_log,
-      const base::TickClock* tick_clock,
-      const HostResolver::HttpsSvcbOptions& https_svcb_options);
+      const base::TickClock* tick_clock);
   ~Job() override;
 
   // Add this job to the dispatcher.  If "at_head" is true, adds at the front
@@ -348,8 +347,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
 
   raw_ptr<const base::TickClock> tick_clock_;
   base::TimeTicks start_time_;
-
-  HostResolver::HttpsSvcbOptions https_svcb_options_;
 
   NetLogWithSource net_log_;
 

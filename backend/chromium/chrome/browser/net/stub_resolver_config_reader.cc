@@ -42,61 +42,6 @@
 
 
 
-namespace {
-
-
-// Check the AsyncDns field trial and return true if it should be enabled. On
-// Android this includes checking the Android version in the field trial.
-bool ShouldEnableAsyncDns() {
-  bool feature_can_be_enabled = true;
-  return feature_can_be_enabled &&
-         base::FeatureList::IsEnabled(net::features::kAsyncDns);
-}
-
-// Returns whether the Secure DNS DoH fallback behavior should be used.
-bool ShouldUseDohFallback(net::SecureDnsMode secure_dns_mode,
-                          const PrefService& local_state,
-                          const DnsOverHttpsConfigSource& doh_config_source) {
-  // DoH fallback is only applicable to Automatic mode.
-  if (secure_dns_mode != net::SecureDnsMode::kAutomatic) {
-    return false;
-  }
-
-  // DoH fallback must be enabled.
-  if (!base::FeatureList::IsEnabled(
-          net::features::kAddAutomaticWithDohFallbackMode)) {
-    return false;
-  }
-
-  // Should use DoH fallback if local state pref enables it.
-  if (doh_config_source.AutomaticModeFallbackToDohEnabled()) {
-    return true;
-  }
-
-  // Now consider forcing DoH fallback even though it is not enabled by the
-  // user. We need to do this in order to test the feature before we include it
-  // in a security bundle. See: crbug.com/490045356
-
-  // Do not force DoH fallback if ESB is not enabled.
-  if (!safe_browsing::IsEnhancedProtectionEnabled(local_state)) {
-    return false;
-  }
-
-  // Do not force DoH fallback if the fallback pref is managed.
-  if (local_state.IsManagedPreference(
-          prefs::kDnsOverHttpsAutomaticModeFallbackToDoh)) {
-    return false;
-  }
-
-  // Lastly return whether the feature flag for forcing DoH fallback is enabled.
-  // The feature needs to be checked last, because checking the feature
-  // activates the field trial and marks the client as active in a study group.
-  return false;
-}
-
-}  // namespace
-
-
 // static
 constexpr base::TimeDelta StubResolverConfigReader::kParentalControlsCheckDelay;
 
@@ -111,7 +56,7 @@ StubResolverConfigReader::StubResolverConfigReader(PrefService* local_state,
     // defaults after registering change callbacks could result in reentrancy
     // and mess up registration between this code and NetworkService creation.
     local_state->SetDefaultPrefValue(prefs::kBuiltInDnsClientEnabled,
-                                     base::Value(ShouldEnableAsyncDns()));
+                                     base::Value(true));
   }
   base::RepeatingClosure pref_callback =
       base::BindRepeating(&StubResolverConfigReader::UpdateNetworkService,
@@ -189,15 +134,6 @@ StubResolverConfigReader::GetDnsOverHttpsConfigSource() const {
     return override_doh_source_.get();
   }
   return default_doh_source_.get();
-}
-
-// static
-std::vector<net::IPEndPoint>
-StubResolverConfigReader::GetFallbackDohNameservers() {
-  // Note, if this has multiple nameservers we could randomize the entries
-  // here so that Chrome can split load across startups.
-  return {net::IPEndPoint(net::IPAddress(8, 8, 8, 8),
-                          net::dns_protocol::kDefaultPort)};
 }
 
 void StubResolverConfigReader::OnParentalControlsDelayTimer() {
@@ -307,21 +243,9 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
       local_state_->GetBoolean(prefs::kAdditionalDnsQueryTypesEnabled);
 
   net::DnsOverHttpsConfig doh_config;
-  std::vector<net::IPEndPoint> fallback_doh_nameservers;
   if (secure_dns_mode != net::SecureDnsMode::kOff) {
     doh_config = net::DnsOverHttpsConfig::FromStringLax(
         GetDnsOverHttpsConfigSource()->GetDnsOverHttpsTemplates());
-    if (ShouldUseDohFallback(secure_dns_mode, *local_state_,
-                             *GetDnsOverHttpsConfigSource())) {
-      bool fallback_pref_managed = local_state_->IsManagedPreference(
-          prefs::kDnsOverHttpsAutomaticModeFallbackToDoh);
-      mode_details = fallback_pref_managed
-                         ? SecureDnsModeDetailsForHistogram::
-                               kAutomaticWithDohFallbackByEnterprisePolicy
-                         : SecureDnsModeDetailsForHistogram::
-                               kAutomaticWithDohFallbackByUser;
-      fallback_doh_nameservers = GetFallbackDohNameservers();
-    }
   }
 
   if (record_metrics) {
@@ -335,10 +259,9 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
   if (update_network_service) {
     content::GetNetworkService()->ConfigureStubHostResolver(
         GetInsecureStubResolverEnabled(), secure_dns_mode, doh_config,
-        additional_dns_query_types_enabled, fallback_doh_nameservers);
+        additional_dns_query_types_enabled);
   }
 
   return SecureDnsConfig(secure_dns_mode, std::move(doh_config),
-                         forced_management_mode,
-                         std::move(fallback_doh_nameservers));
+                         forced_management_mode);
 }

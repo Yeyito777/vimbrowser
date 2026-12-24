@@ -18,15 +18,12 @@
 #include "base/containers/span.h"
 #include "base/containers/span_reader.h"
 #include "base/containers/span_writer.h"
-#include "base/json/json_reader.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/string_view_util.h"
 #include "base/types/optional_util.h"
-#include "base/values.h"
-#include "net/base/features.h"
 #include "net/dns/public/dns_protocol.h"
 
 namespace net {
@@ -41,50 +38,6 @@ std::vector<uint8_t> SerializeEdeOpt(uint16_t info_code,
   CHECK(writer.Write(base::as_byte_span(extra_text)));
   CHECK_EQ(writer.remaining(), 0u);
   return buf;
-}
-
-std::optional<std::string> GetFilteringDetailsString(
-    const base::DictValue& dict,
-    std::string_view key) {
-  const std::string* val = dict.FindString(key);
-  if (!val) {
-    return std::nullopt;
-  }
-  if (!base::IsStringUTF8(*val)) {
-    return std::nullopt;
-  }
-  return *val;
-}
-
-// Parses the Filtering Details (db and id from fdbs) from the EDE extra text.
-std::vector<OptRecordRdata::EdeOpt::FilteringDetails> ParseFilteringDetails(
-    std::string_view json) {
-  std::optional<base::Value> value =
-      base::JSONReader::Read(json, base::JSON_PARSE_RFC);
-  if (!value || !value->is_dict()) {
-    return {};
-  }
-  const base::DictValue& dict = value->GetDict();
-  const base::ListValue* dbs = dict.FindList("fdbs");
-  if (!dbs) {
-    return {};
-  }
-  std::vector<OptRecordRdata::EdeOpt::FilteringDetails> filtering_details;
-  for (const auto& fdb : *dbs) {
-    if (!fdb.is_dict()) {
-      continue;
-    }
-    const base::DictValue& entry = fdb.GetDict();
-    auto db = GetFilteringDetailsString(entry, "db");
-    auto id = GetFilteringDetailsString(entry, "id");
-    if (db && id) {
-      OptRecordRdata::EdeOpt::FilteringDetails meta;
-      meta.database_operator_id = std::move(*db);
-      meta.incident_id = std::move(*id);
-      filtering_details.push_back(std::move(meta));
-    }
-  }
-  return filtering_details;
 }
 }  // namespace
 
@@ -109,18 +62,6 @@ OptRecordRdata::EdeOpt::EdeOpt(uint16_t info_code, std::string extra_text)
       extra_text_(std::move(extra_text)) {
   CHECK(base::IsStringUTF8(extra_text_));
 }
-OptRecordRdata::EdeOpt::FilteringDetails::FilteringDetails() = default;
-OptRecordRdata::EdeOpt::FilteringDetails::~FilteringDetails() = default;
-OptRecordRdata::EdeOpt::FilteringDetails::FilteringDetails(
-    const FilteringDetails&) = default;
-OptRecordRdata::EdeOpt::FilteringDetails&
-OptRecordRdata::EdeOpt::FilteringDetails::operator=(const FilteringDetails&) =
-    default;
-OptRecordRdata::EdeOpt::FilteringDetails::FilteringDetails(
-    FilteringDetails&&) noexcept = default;
-OptRecordRdata::EdeOpt::FilteringDetails&
-OptRecordRdata::EdeOpt::FilteringDetails::operator=(
-    FilteringDetails&&) noexcept = default;
 
 OptRecordRdata::EdeOpt::~EdeOpt() = default;
 
@@ -142,88 +83,11 @@ std::unique_ptr<OptRecordRdata::EdeOpt> OptRecordRdata::EdeOpt::Create(
   }
   auto ede = std::make_unique<EdeOpt>(
       info_code, std::string(base::as_string_view(extra_text)));
-  if (base::FeatureList::IsEnabled(net::features::kUseStructuredDnsErrors)) {
-    ede->filtering_details_ = ParseFilteringDetails(ede->extra_text());
-  }
   return ede;
-}
-
-std::unique_ptr<OptRecordRdata::EdeOpt>
-OptRecordRdata::EdeOpt::CreateStructuredErrorsRequest() {
-  return std::make_unique<EdeOpt>(EdeInfoCode::kOtherError, /*extra_text=*/"");
 }
 
 uint16_t OptRecordRdata::EdeOpt::GetCode() const {
   return EdeOpt::kOptCode;
-}
-
-OptRecordRdata::EdeOpt::EdeInfoCode
-OptRecordRdata::EdeOpt::GetEnumFromInfoCode() const {
-  return GetEnumFromInfoCode(info_code_);
-}
-
-OptRecordRdata::EdeOpt::EdeInfoCode OptRecordRdata::EdeOpt::GetEnumFromInfoCode(
-    uint16_t info_code) {
-  switch (info_code) {
-    case 0:
-      return EdeInfoCode::kOtherError;
-    case 1:
-      return EdeInfoCode::kUnsupportedDnskeyAlgorithm;
-    case 2:
-      return EdeInfoCode::kUnsupportedDsDigestType;
-    case 3:
-      return EdeInfoCode::kStaleAnswer;
-    case 4:
-      return EdeInfoCode::kForgedAnswer;
-    case 5:
-      return EdeInfoCode::kDnssecIndeterminate;
-    case 6:
-      return EdeInfoCode::kDnssecBogus;
-    case 7:
-      return EdeInfoCode::kSignatureExpired;
-    case 8:
-      return EdeInfoCode::kSignatureNotYetValid;
-    case 9:
-      return EdeInfoCode::kDnskeyMissing;
-    case 10:
-      return EdeInfoCode::kRrsigsMissing;
-    case 11:
-      return EdeInfoCode::kNoZoneKeyBitSet;
-    case 12:
-      return EdeInfoCode::kNsecMissing;
-    case 13:
-      return EdeInfoCode::kCachedError;
-    case 14:
-      return EdeInfoCode::kNotReady;
-    case 15:
-      return EdeInfoCode::kBlocked;
-    case 16:
-      return EdeInfoCode::kCensored;
-    case 17:
-      return EdeInfoCode::kFiltered;
-    case 18:
-      return EdeInfoCode::kProhibited;
-    case 19:
-      return EdeInfoCode::kStaleNxdomainAnswer;
-    case 20:
-      return EdeInfoCode::kNotAuthoritative;
-    case 21:
-      return EdeInfoCode::kNotSupported;
-    case 22:
-      return EdeInfoCode::kNoReachableAuthority;
-    case 23:
-      return EdeInfoCode::kNetworkError;
-    case 24:
-      return EdeInfoCode::kInvalidData;
-    case 25:
-      return EdeInfoCode::kSignatureExpiredBeforeValid;
-    case 26:
-      return EdeInfoCode::kTooEarly;
-    case 27:
-      return EdeInfoCode::kUnsupportedNsec3IterationsValue;
-    default:
-      return EdeInfoCode::kUnrecognizedErrorCode;
-  }
 }
 
 OptRecordRdata::PaddingOpt::PaddingOpt(std::string padding)
@@ -365,15 +229,6 @@ std::vector<const OptRecordRdata::PaddingOpt*> OptRecordRdata::GetPaddingOpts()
   auto range = opts_.equal_range(dns_protocol::kEdnsPadding);
   for (auto it = range.first; it != range.second; ++it) {
     opts.push_back(static_cast<const PaddingOpt*>(it->second.get()));
-  }
-  return opts;
-}
-
-std::vector<const OptRecordRdata::EdeOpt*> OptRecordRdata::GetEdeOpts() const {
-  std::vector<const OptRecordRdata::EdeOpt*> opts;
-  auto range = opts_.equal_range(dns_protocol::kEdnsExtendedDnsError);
-  for (auto it = range.first; it != range.second; ++it) {
-    opts.push_back(static_cast<const EdeOpt*>(it->second.get()));
   }
   return opts;
 }
