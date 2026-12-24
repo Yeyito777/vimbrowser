@@ -132,10 +132,6 @@ void ScreenOzone::RemoveObserver(display::DisplayObserver* observer) {
   platform_screen_->RemoveObserver(observer);
 }
 
-std::string ScreenOzone::GetCurrentWorkspace() {
-  return platform_screen_->GetCurrentWorkspace();
-}
-
 base::ListValue ScreenOzone::GetGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   return platform_screen_->GetGpuExtraInfo(gpu_extra_info);

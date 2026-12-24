@@ -31,14 +31,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) KeyboardLayoutEngine {
   KeyboardLayoutEngine() {}
   virtual ~KeyboardLayoutEngine() {}
 
-  // Sets the current layout; returns true on success.
-  // Drop-in replacement for ImeKeyboard::SetCurrentKeyboardLayoutByName();
-  // the argument string is defined by that interface (crbug.com/362698).
-  // Calls the callback once the layout is initialized after being set.
-  virtual void SetCurrentLayoutByName(
-      const std::string& layout_name,
-      base::OnceCallback<void(bool success)> callback) = 0;
-
   // Provides the meaning of a physical key.
   //
   // The caller must supply valid addresses for all the output parameters;

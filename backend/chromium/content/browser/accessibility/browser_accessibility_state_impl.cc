@@ -308,35 +308,8 @@ void BrowserAccessibilityStateImpl::EnableAXModeFromPlatform(
   }
 }
 
-void BrowserAccessibilityStateImpl::OnMinimalPropertiesUsed() {
-  // When only basic minimal functionality is used, just enable kNativeAPIs.
-  // Enabling kNativeAPIs gives little perf impact, but allows these APIs to
-  // interact with the BrowserAccessibilityManager allowing ATs to be able at
-  // least find the document without using any advanced APIs.
-  EnableAXModeFromPlatform(ui::AXMode::kNativeAPIs);
-}
-
-void BrowserAccessibilityStateImpl::OnPropertiesUsedInBrowserUI() {
-  EnableAXModeFromPlatform(ui::AXMode::kNativeAPIs);
-}
-
-void BrowserAccessibilityStateImpl::OnPropertiesUsedInWebContent() {
-  // When accessibility APIs have been used in content, enable basic web
-  // accessibility support. Full screen reader support is detected later when
-  // specific more advanced APIs are accessed.
-  EnableAXModeFromPlatform(ui::kAXModeBasic);
-}
-
-void BrowserAccessibilityStateImpl::OnInlineTextBoxesUsedInWebContent() {
-  EnableAXModeFromPlatform(ui::kAXModeBasic | ui::AXMode::kInlineTextBoxes);
-}
-
 void BrowserAccessibilityStateImpl::OnExtendedPropertiesUsedInWebContent() {
   EnableAXModeFromPlatform(ui::kAXModeBasic | ui::AXMode::kExtendedProperties);
-}
-
-void BrowserAccessibilityStateImpl::OnHTMLAttributesUsed() {
-  EnableAXModeFromPlatform(ui::kAXModeBasic | ui::AXMode::kHTML);
 }
 
 void BrowserAccessibilityStateImpl::OnActionFromAssistiveTech() {

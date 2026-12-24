@@ -110,22 +110,6 @@ bool XOSExchangeDataProvider::IsRendererTainted() const {
   return format_map_.find(x11::GetAtom(kRendererTaint)) != format_map_.end();
 }
 
-std::optional<url::Origin> XOSExchangeDataProvider::GetRendererTaintedOrigin()
-    const {
-  ui::SelectionData data = format_map_.Get(x11::GetAtom(kRendererTaint));
-  if (!data.IsValid()) {
-    return std::nullopt;
-  }
-
-  std::string data_as_string;
-  data.AssignTo(&data_as_string);
-  if (data_as_string.empty()) {
-    return url::Origin();
-  }
-
-  return url::Origin::Create(GURL(data_as_string));
-}
-
 void XOSExchangeDataProvider::MarkAsFromPrivileged() {
   format_map_.Insert(
       x11::GetAtom(kFromPrivileged),
@@ -194,12 +178,6 @@ void XOSExchangeDataProvider::SetURLs(
                            base::MakeRefCounted<base::RefCountedString>(
                                std::move(netscape_url))));
   }
-}
-
-void XOSExchangeDataProvider::SetFilename(const base::FilePath& path) {
-  std::vector<FileInfo> data;
-  data.emplace_back(path, base::FilePath());
-  SetFilenames(data);
 }
 
 void XOSExchangeDataProvider::SetFilenames(

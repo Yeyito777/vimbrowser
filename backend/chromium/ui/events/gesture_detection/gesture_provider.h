@@ -107,8 +107,6 @@ class GESTURE_DETECTION_EXPORT GestureProvider {
 
   void OnUnconfirmedTapConvertedToTap();
 
-  GestureDetector* GetGestureDetectorForTesting();
-
  private:
   bool CanHandle(const MotionEvent& event) const;
   void OnTouchEventHandlingBegin(const MotionEvent& event);

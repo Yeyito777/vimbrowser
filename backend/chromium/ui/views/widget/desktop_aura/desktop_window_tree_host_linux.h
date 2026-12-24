@@ -50,10 +50,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostLinux
 
   ~DesktopWindowTreeHostLinux() override;
 
-  // Returns the current bounds in terms of the X11 Root Window including the
-  // borders provided by the window manager (if any). Not in use for Wayland.
-  gfx::Rect GetXRootWindowOuterBounds() const;
-
   // DesktopWindowTreeHostPlatform:
   void LowerWindow() override;
   // Disables event listening to make |dialog| modal.

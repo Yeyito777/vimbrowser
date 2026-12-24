@@ -12,7 +12,6 @@
 namespace ui {
 
 class PlatformWindow;
-class WorkspaceExtensionDelegate;
 
 // A workspace extension that platforms can use to add support for workspaces.
 // This is intended to be used only in conjunction with a PlatformWindow and
@@ -21,15 +20,8 @@ class WorkspaceExtensionDelegate;
 // "SetWorkspaceExtension".
 class COMPONENT_EXPORT(PLATFORM_WINDOW) WorkspaceExtension {
  public:
-  // Returns the workspace the PlatformWindow is located in.
-  virtual std::string GetWorkspace() const = 0;
-
   // Sets the PlatformWindow to be visible on all workspaces.
   virtual void SetVisibleOnAllWorkspaces(bool always_visible) = 0;
-
-  // Returns true if the PlatformWindow is visible on all
-  // workspaces.
-  virtual bool IsVisibleOnAllWorkspaces() const = 0;
 
  protected:
   virtual ~WorkspaceExtension();

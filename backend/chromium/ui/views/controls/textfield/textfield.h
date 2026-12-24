@@ -283,9 +283,6 @@ class VIEWS_EXPORT Textfield : public View,
   // Clears Edit history.
   void ClearEditHistory();
 
-  // Set extra spacing placed between glyphs; used for obscured text styling.
-  void SetObscuredGlyphSpacing(int spacing);
-
   // Fits the textfield to the local bounds, applying internal padding and
   // updating the cursor position and visibility.
   void FitToLocalBounds();
@@ -455,11 +452,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   // Executes the given |command|.
   virtual void ExecuteTextEditCommand(ui::TextEditCommand command);
-
-  // Offsets the double-clicked word's range. This is only used in the unusual
-  // case where the text changes on the second mousedown of a double-click.
-  // This is harmless if there is not a currently double-clicked word.
-  void OffsetDoubleClickWord(size_t offset);
 
   // Returns true if the drop cursor is for insertion at a target text location,
   // the standard behavior/style. Returns false when drop will do something

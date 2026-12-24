@@ -68,10 +68,6 @@ void FilteredGestureProvider::OnTouchEventAck(
                                   is_source_touch_event_set_blocking);
 }
 
-void FilteredGestureProvider::ResetGestureHandlingState() {
-  gesture_filter_.ResetGestureHandlingState();
-}
-
 void FilteredGestureProvider::SendSynthesizedEndEvents() {
   gesture_provider_->SendSynthesizedEndEvents();
 }
@@ -100,10 +96,6 @@ const ui::MotionEvent* FilteredGestureProvider::GetCurrentDownEvent() const {
 
 void FilteredGestureProvider::OnUnconfirmedTapConvertedToTap() {
   gesture_provider_->OnUnconfirmedTapConvertedToTap();
-}
-
-GestureDetector* FilteredGestureProvider::GetGestureDetectorForTesting() {
-  return gesture_provider_->GetGestureDetectorForTesting();  // IN-TEST
 }
 
 void FilteredGestureProvider::OnGestureEvent(const GestureEventData& event) {

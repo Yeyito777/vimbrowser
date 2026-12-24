@@ -640,14 +640,6 @@ void InkDropImpl::AnimateToState(InkDropState ink_drop_state) {
   ink_drop_ripple_->AnimateToState(ink_drop_state);
 }
 
-void InkDropImpl::SnapToActivated() {
-  DestroyHiddenTargetedAnimations();
-  if (!ink_drop_ripple_) {
-    CreateInkDropRipple();
-  }
-  ink_drop_ripple_->SnapToActivated();
-}
-
 void InkDropImpl::SnapToHidden() {
   DestroyHiddenTargetedAnimations();
   if (!ink_drop_ripple_) {

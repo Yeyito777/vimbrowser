@@ -381,11 +381,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     StepBuilder(StepBuilder&& other);
     StepBuilder& operator=(StepBuilder&& other);
 
-    // Sets the identifier or name of the element to use for this step.
-    // `SetElement()` or equivalent is required for all step types except
-    // `kCustomEvent`.
-    StepBuilder& SetElement(ElementSpecifier element_specifier);
-
     // Sets the context for the step; useful for setting up the initial
     // element of the sequence if you do not know the context ahead of time, or
     // to specify that a step should not use the default context.
@@ -410,39 +405,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     StepBuilder& AddSubsequence(Builder subsequence,
                                 SubsequenceCondition condition = AlwaysRun());
 
-    // Indicates that the specified element must be visible at the start of the
-    // step. Defaults to true for StepType::kActivated, false otherwise. Failure
-    // To meet this condition will abort the sequence.
-    StepBuilder& SetMustBeVisibleAtStart(bool must_be_visible) &;
-    StepBuilder&& SetMustBeVisibleAtStart(bool must_be_visible) &&;
-
-    // Indicates that the specified element must remain visible throughout the
-    // step once it has been shown. Defaults to true for StepType::kShown, false
-    // otherwise (and incompatible with StepType::kHidden). Failure to meet this
-    // condition will abort the sequence.
-    StepBuilder& SetMustRemainVisible(bool must_remain_visible) &;
-    StepBuilder&& SetMustRemainVisible(bool must_remain_visible) &&;
-
-    // For kShown and kHidden events, if set to true, only allows a step
-    // transition to happen when a "shown" or "hidden" event is received, and
-    // not if an element is already visible (in the case of kShown steps) or no
-    // elements are visible (in the case of kHidden steps).
-    //
-    // Default is false. Has no effect on kActiated events which are discrete
-    // rather than stateful.
-    //
-    // Note: Does not track events fired during previous step's start callback,
-    // so should not be used in automated interaction testing. The default
-    // behavior should be fine for these cases.
-    //
-    // Note: Be careful when setting this value to true, as it increases the
-    // likelihood of ending up in a state where a failure cannot be detected;
-    // that is, waiting for an element to appear and then it... never does. In
-    // this case, you will need an external way to terminate the sequence (a
-    // timeout, user interaction, etc.)
-    StepBuilder& SetTransitionOnlyOnEvent(bool transition_only_on_event) &;
-    StepBuilder&& SetTransitionOnlyOnEvent(bool transition_only_on_event) &&;
-
     // Sets the callback called at the start of the step.
     StepBuilder& SetStartCallback(StepStartCallback start_callback);
 
@@ -455,19 +417,9 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     // that eliminates both arguments if you do not need them.
     StepBuilder& SetStartCallback(base::OnceClosure start_callback);
 
-    // Sets the step start mode for this step. If not set, inherits the default
-    // mode from its sequence.
-    StepBuilder& SetStepStartMode(StepStartMode step_start_mode) &;
-    StepBuilder&& SetStepStartMode(StepStartMode step_start_mode) &&;
-
     // Sets the description of the step.
     StepBuilder& SetDescription(std::string_view description) &;
     StepBuilder&& SetDescription(std::string_view description) &&;
-
-    // Prepends `prefix`, along with a colon and space, to this step's
-    // description.
-    StepBuilder& AddDescriptionPrefix(std::string_view prefix) &;
-    StepBuilder&& AddDescriptionPrefix(std::string_view prefix) &&;
 
     // Builds the step. The builder will not be valid after calling Build().
     std::unique_ptr<Step> Build();

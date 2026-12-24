@@ -62,9 +62,6 @@ class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager
 
   const std::vector<display::Display>& displays() const { return displays_; }
 
-  // Returns current workspace.
-  std::string GetCurrentWorkspace();
-
  private:
   friend class ui::X11ScreenOzoneTest;
   friend class views::DesktopScreenX11Test;

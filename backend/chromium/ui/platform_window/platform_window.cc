@@ -30,9 +30,6 @@ void PlatformWindow::StackAtTop() {}
 
 void PlatformWindow::FlashFrame(bool flash_frame) {}
 
-void PlatformWindow::SetShape(std::unique_ptr<ShapeRects> native_shape,
-                              const gfx::Transform& transform) {}
-
 void PlatformWindow::SetAspectRatio(const gfx::SizeF& aspect_ratio) {}
 
 void PlatformWindow::SetWindowIcons(const gfx::ImageSkia& window_icon,
@@ -62,9 +59,5 @@ void PlatformWindow::ShowWindowControlsMenu(const gfx::Point& point) {}
 
 void PlatformWindow::SetInputRegion(
     std::optional<std::vector<gfx::Rect>> region_px) {}
-
-bool PlatformWindow::IsClientControlledWindowMovementSupported() const {
-  return true;
-}
 
 }  // namespace ui

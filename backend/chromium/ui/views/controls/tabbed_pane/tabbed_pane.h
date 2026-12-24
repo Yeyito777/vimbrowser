@@ -120,9 +120,6 @@ class VIEWS_EXPORT TabbedPane : public FlexLayoutView {
   // title.
   void UpdateAccessibleName();
 
-  // Sets whether a divider will be drawn underneath the Tab Strip.
-  void SetDrawTabDivider(bool draw);
-
  private:
   friend class FocusTraversalTest;
   friend class TabbedPaneTab;
@@ -315,9 +312,6 @@ class VIEWS_EXPORT TabbedPaneTabStrip : public View,
   // Updates its own accessible name, and also calls TabbedPane's
   // UpdateAccessibleName method if |tabbed_pane_| is defined.
   void UpdateAccessibleName();
-
-  // Sets whether a divider will be drawn underneath the Tab Strip.
-  void SetDrawTabDivider(bool draw);
 
  protected:
   // View:

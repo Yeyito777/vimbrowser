@@ -76,11 +76,6 @@ std::string AXPlatformNode::ToString() const {
   return GetDelegate()->ToString();
 }
 
-std::string AXPlatformNode::SubtreeToString() const {
-  // Must not be called before `Init()` or after `Destroy()`.
-  return GetDelegate()->SubtreeToString();
-}
-
 std::ostream& operator<<(std::ostream& stream, AXPlatformNode& node) {
   return stream << node.ToString();
 }

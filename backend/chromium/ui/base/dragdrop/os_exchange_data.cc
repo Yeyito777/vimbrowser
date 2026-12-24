@@ -36,10 +36,6 @@ bool OSExchangeData::IsRendererTainted() const {
   return provider_->IsRendererTainted();
 }
 
-std::optional<url::Origin> OSExchangeData::GetRendererTaintedOrigin() const {
-  return provider_->GetRendererTaintedOrigin();
-}
-
 void OSExchangeData::MarkAsFromPrivileged() {
   provider_->MarkAsFromPrivileged();
 }
@@ -55,10 +51,6 @@ void OSExchangeData::SetString(std::u16string_view data) {
 void OSExchangeData::SetURL(const GURL& url, std::u16string_view title) {
   ClipboardUrlInfo url_info(url, std::u16string(title));
   provider_->SetURLs(base::span_from_ref(url_info));
-}
-
-void OSExchangeData::SetFilename(const base::FilePath& path) {
-  provider_->SetFilename(path);
 }
 
 void OSExchangeData::SetFilenames(

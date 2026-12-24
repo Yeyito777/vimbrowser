@@ -48,9 +48,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ClipboardNonBacked
   const ClipboardSequenceNumberToken& GetSequenceNumber(
       ClipboardBuffer buffer) const override;
 
-  int NumImagesEncodedForTesting(
-      ClipboardBuffer buffer = ClipboardBuffer::kCopyPaste) const;
-
  private:
   friend class Clipboard;
   friend class ClipboardNonBackedTestBase;

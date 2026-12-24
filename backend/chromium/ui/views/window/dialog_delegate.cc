@@ -525,10 +525,6 @@ bool DialogDelegate::Close() {
   return true;
 }
 
-void DialogDelegate::ResetViewShownTimeStampForTesting() {
-  GetDialogClientView()->ResetViewShownTimeStampForTesting();
-}
-
 void DialogDelegate::SetButtonRowInsets(const gfx::Insets& insets) {
   GetDialogClientView()->SetButtonRowInsets(insets);
 }

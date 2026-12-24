@@ -44,18 +44,6 @@ class CODEC_EXPORT WebpCodec {
   //          quality means a higher visual quality.
   static std::optional<std::vector<uint8_t>> Encode(const SkBitmap& input,
                                                     int quality);
-
-  // Encodes the pixmap 'frames' as an animated WebP image. Returns the encoded
-  // data on success, or std::nullopt on failure.
-  static std::optional<std::vector<uint8_t>> EncodeAnimated(
-      const std::vector<SkEncoder::Frame>& frames,
-      const SkWebpEncoder::Options& options);
-
-  // Encodes the bitmap 'frames' as an animated WebP image. Returns the encoded
-  // data on success, or std::nullopt on failure.
-  static std::optional<std::vector<uint8_t>> EncodeAnimated(
-      const std::vector<Frame>& frames,
-      const SkWebpEncoder::Options& options);
 };
 
 }  // namespace gfx

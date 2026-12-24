@@ -67,8 +67,6 @@ class BreakList {
     ClearAndSetInitialValue(breaks().front().second);
   }
 
-  // Comparison functions for testing purposes.
-  bool EqualsValueForTesting(T value) const;
   bool EqualsForTesting(const std::vector<Break>& breaks) const;
 
  private:

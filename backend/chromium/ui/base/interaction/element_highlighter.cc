@@ -19,19 +19,6 @@ ElementHighlighter* ElementHighlighter::GetElementHighlighter() {
   return instance.get();
 }
 
-bool ElementHighlighter::CanBeHighlighted(TrackedElement* element) const {
-  if (!element) {
-    return false;
-  }
-
-  for (const auto& backend : backends_) {
-    if (backend.CanBeHighlighted(*element)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 std::unique_ptr<ElementHighlighter::Highlight> ElementHighlighter::AddHighlight(
     TrackedElement* element) {
   if (!element) {

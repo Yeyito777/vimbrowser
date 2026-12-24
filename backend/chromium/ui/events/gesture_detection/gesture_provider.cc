@@ -723,8 +723,6 @@ class GestureProvider::GestureListenerImpl : public ScaleGestureListener,
 
   bool IsPinchInProgress() const { return pinch_event_sent_; }
 
-  GestureDetector* GetGestureDetectorForTesting() { return &gesture_detector_; }
-
  private:
   bool OnSingleTapImpl(const MotionEvent& e, int tap_count) {
     // Long taps in the edges of the screen have their events delayed by
@@ -937,13 +935,6 @@ void GestureProvider::SendSynthesizedEndEvents() {
 
 void GestureProvider::OnUnconfirmedTapConvertedToTap() {
   gesture_listener_->OnUnconfirmedTapConvertedToTap();
-}
-
-GestureDetector* GestureProvider::GetGestureDetectorForTesting() {
-  if (!gesture_listener_) {
-    return nullptr;
-  }
-  return gesture_listener_->GetGestureDetectorForTesting();  // IN-TEST
 }
 
 bool GestureProvider::CanHandle(const MotionEvent& event) const {

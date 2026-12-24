@@ -125,10 +125,6 @@ class ElementTracker::ElementData {
     hidden_callbacks_.Notify(element);
   }
 
-  void NotifyCustomEvent(TrackedElement* element) {
-    custom_event_callbacks_.Notify(element);
-  }
-
  private:
   const internal::UniqueIdentifier identifier_;
   const ElementContext context_;
@@ -471,43 +467,6 @@ void ElementTracker::NotifyElementHidden(TrackedElement* element) {
   if (all_it != element_data_.end()) {
     all_it->second.NotifyElementHidden(element);
   }
-}
-
-void ElementTracker::NotifyCustomEvent(TrackedElement* element,
-                                       CustomElementEventType event_type) {
-  // Prevent garbage collection of dead entries until after we send
-  // notifications and all callbacks happen.
-  GarbageCollector::Frame gc_frame(gc_.get());
-
-  // We'd like to verify that this element is valid, but don't need to expend
-  // the effort on an extra lookup if we're not doing checks.
-#if DCHECK_IS_ON()
-  const auto entry = element_data_.find(
-      LookupKey(Unwrap(element->identifier()), element->context()));
-  DCHECK(entry != element_data_.end() && entry->second.HasElement(element));
-#endif
-
-  notification_elements_.push_back(element);
-  auto& safe_element = notification_elements_.back();
-
-  // Since event types are identifiers, we store callbacks by event type rather
-  // than element identifier.
-  const auto it =
-      element_data_.find(LookupKey(Unwrap(event_type), element->context()));
-  // If we don't find a match, that's fine; it means nobody was listening for
-  // that event type.
-  if (it != element_data_.end()) {
-    it->second.NotifyCustomEvent(safe_element);
-  }
-
-  // Do "all contexts" notification:
-  const auto all_it =
-      element_data_.find(LookupKey(Unwrap(event_type), ElementContext()));
-  if (all_it != element_data_.end()) {
-    all_it->second.NotifyCustomEvent(safe_element);
-  }
-
-  notification_elements_.pop_back();
 }
 
 ElementTracker::ElementData* ElementTracker::GetOrAddElementData(

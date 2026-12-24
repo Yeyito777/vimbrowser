@@ -252,10 +252,6 @@ void X11ScreenOzone::RemoveObserver(display::DisplayObserver* observer) {
   x11_display_manager_->RemoveObserver(observer);
 }
 
-std::string X11ScreenOzone::GetCurrentWorkspace() {
-  return x11_display_manager_->GetCurrentWorkspace();
-}
-
 base::ListValue X11ScreenOzone::GetGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   auto result = GetDesktopEnvironmentInfo();

@@ -220,9 +220,6 @@ AX_BASE_EXPORT bool IsWindow(const ax::mojom::Role role);
 AX_BASE_EXPORT bool ShouldHaveReadonlyStateByDefault(
     const ax::mojom::Role role);
 
-// Returns true if the role supports expand/collapse.
-AX_BASE_EXPORT bool SupportsExpandCollapse(const ax::mojom::Role role);
-
 // Returns true if the role supports hierarchical level.
 AX_BASE_EXPORT bool SupportsHierarchicalLevel(const ax::mojom::Role role);
 

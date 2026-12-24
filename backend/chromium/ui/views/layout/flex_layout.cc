@@ -338,23 +338,6 @@ FlexLayout& FlexLayout::SetOrientation(LayoutOrientation orientation) {
   return *this;
 }
 
-FlexLayout& FlexLayout::SetIncludeHostInsetsInLayout(
-    bool include_host_insets_in_layout) {
-  if (include_host_insets_in_layout != include_host_insets_in_layout_) {
-    include_host_insets_in_layout_ = include_host_insets_in_layout;
-    InvalidateHost(true);
-  }
-  return *this;
-}
-
-FlexLayout& FlexLayout::SetCollapseMargins(bool collapse_margins) {
-  if (collapse_margins != collapse_margins_) {
-    collapse_margins_ = collapse_margins;
-    InvalidateHost(true);
-  }
-  return *this;
-}
-
 FlexLayout& FlexLayout::SetMainAxisAlignment(
     LayoutAlignment main_axis_alignment) {
   DCHECK_NE(main_axis_alignment, LayoutAlignment::kStretch)
@@ -394,20 +377,6 @@ FlexLayout& FlexLayout::SetMinimumCrossAxisSize(int size) {
     InvalidateHost(true);
   }
   return *this;
-}
-
-FlexLayout& FlexLayout::SetFlexAllocationOrder(
-    FlexAllocationOrder flex_allocation_order) {
-  if (flex_allocation_order_ != flex_allocation_order) {
-    flex_allocation_order_ = flex_allocation_order;
-    InvalidateHost(true);
-  }
-  return *this;
-}
-
-FlexRule FlexLayout::GetDefaultFlexRule() const {
-  return base::BindRepeating(&FlexLayout::DefaultFlexRuleImpl,
-                             base::Unretained(this));
 }
 
 ProposedLayout FlexLayout::CalculateProposedLayout(
@@ -1188,19 +1157,6 @@ int FlexLayout::CalculateFlexTotal(const FlexLayoutData& data,
                          [&data](int total, size_t index) {
                            return total + data.child_data[index].flex.weight();
                          });
-}
-
-// static
-gfx::Size FlexLayout::DefaultFlexRuleImpl(const FlexLayout* flex_layout,
-                                          const View* view,
-                                          const SizeBounds& size_bounds) {
-  if (size_bounds == SizeBounds()) {
-    return flex_layout->GetPreferredSize(view);
-  }
-  if (size_bounds == SizeBounds(0, 0)) {
-    return flex_layout->GetMinimumSize(view);
-  }
-  return flex_layout->CalculateProposedLayout(size_bounds).host_size;
 }
 
 }  // namespace views

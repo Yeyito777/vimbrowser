@@ -123,7 +123,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   std::unique_ptr<FrameView> CreateFrameView() override;
   bool ShouldUseNativeFrame() const override;
   bool ShouldWindowContentsBeTransparent() const override;
-  void FrameTypeChanged() override;
   Widget* GetWidget() override;
   const Widget* GetWidget() const override;
   gfx::NativeView GetNativeView() const override;
@@ -151,21 +150,17 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   gfx::Rect GetWindowBoundsInScreen() const override;
   gfx::Rect GetClientAreaBoundsInScreen() const override;
   gfx::Rect GetRestoredBounds() const override;
-  std::string GetWorkspace() const override;
   void SetBounds(const gfx::Rect& bounds) override;
   void SetBoundsConstrained(const gfx::Rect& bounds) override;
   void SetSize(const gfx::Size& size) override;
   void StackAbove(gfx::NativeView native_view) override;
   void StackAtTop() override;
-  bool IsStackedAbove(gfx::NativeView native_view) override;
-  void SetShape(std::unique_ptr<Widget::ShapeRects> shape) override;
   void Close() override;
   void CloseNow() override;
   void Show(ui::mojom::WindowShowState show_state,
             const gfx::Rect& restore_bounds) override;
   void Hide() override;
   bool IsVisible() const override;
-  bool IsVisibleOnScreen() const override;
   void Activate() override;
   void Deactivate() override;
   bool IsActive() const override;
@@ -173,7 +168,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   void SetZOrderLevel(ui::ZOrderLevel order) override;
   ui::ZOrderLevel GetZOrderLevel() const override;
   void SetVisibleOnAllWorkspaces(bool always_visible) override;
-  bool IsVisibleOnAllWorkspaces() const override;
   void Maximize() override;
   void Minimize() override;
   bool IsMaximized() const override;
@@ -193,7 +187,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
                     const gfx::Point& location,
                     int operation,
                     ui::mojom::DragEventSource source) override;
-  void CancelShellDrag(View* view) override;
   void SchedulePaintInRect(const gfx::Rect& rect) override;
   void ScheduleLayout() override;
   void SetCursor(const ui::Cursor& cursor) override;
@@ -201,14 +194,12 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   bool IsMouseButtonDown() const override;
   void ClearNativeFocus() override;
   gfx::Rect GetWorkAreaBoundsInScreen() const override;
-  bool IsMoveLoopSupported() const override;
   Widget::MoveLoopResult RunMoveLoop(
       const gfx::Vector2d& drag_offset,
       Widget::MoveLoopSource source,
       Widget::MoveLoopEscapeBehavior escape_behavior) override;
   void EndMoveLoop() override;
   void SetVisibilityChangedAnimationsEnabled(bool value) override;
-  void SetVisibilityAnimationDuration(const base::TimeDelta& duration) override;
   void SetVisibilityAnimationTransition(
       Widget::VisibilityTransition transition) override;
   ui::GestureRecognizer* GetGestureRecognizer() override;
@@ -217,7 +208,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   void OnNativeViewHierarchyWillChange() override;
   void OnNativeViewHierarchyChanged() override;
   bool SetAllowScreenshots(bool allow) override;
-  bool AreScreenshotsAllowed() override;
   bool IsDesktopNativeWidget() const override;
   std::string GetName() const override;
 
@@ -239,8 +229,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   void OnWindowDestroying(aura::Window* window) override;
   void OnWindowDestroyed(aura::Window* window) override;
   void OnWindowTargetVisibilityChanged(bool visible) override;
-  bool HasHitTestMask() const override;
-  void GetHitTestMask(SkPath* mask) const override;
   void UpdateVisualState() override;
 
   // ui::EventHandler:
@@ -272,7 +260,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   // aura::WindowTreeHostObserver:
   void OnHostCloseRequested(aura::WindowTreeHost* host) override;
   void OnHostResized(aura::WindowTreeHost* host) override;
-  void OnHostWorkspaceChanged(aura::WindowTreeHost* host) override;
   void OnHostMovedInPixels(aura::WindowTreeHost* host) override;
 
  private:

@@ -121,7 +121,6 @@ class VIEWS_EXPORT DesktopWindowTreeHost {
   virtual void SetSize(const gfx::Size& size) = 0;
   virtual void StackAbove(aura::Window* window) = 0;
   virtual void StackAtTop() = 0;
-  virtual bool IsStackedAbove(aura::Window* window) = 0;
   virtual void CenterWindow(const gfx::Size& size) = 0;
   virtual void GetWindowPlacement(
       gfx::Rect* bounds,
@@ -129,13 +128,8 @@ class VIEWS_EXPORT DesktopWindowTreeHost {
   virtual gfx::Rect GetWindowBoundsInScreen() const = 0;
   virtual gfx::Rect GetClientAreaBoundsInScreen() const = 0;
   virtual gfx::Rect GetRestoredBounds() const = 0;
-  virtual std::string GetWorkspace() const = 0;
 
   virtual gfx::Rect GetWorkAreaBoundsInScreen() const = 0;
-
-  // Sets the shape of the root window. If |native_shape| is nullptr then the
-  // window reverts to rectangular.
-  virtual void SetShape(std::unique_ptr<Widget::ShapeRects> native_shape) = 0;
 
   virtual void SetParent(gfx::AcceleratedWidget parent) = 0;
 
@@ -156,14 +150,12 @@ class VIEWS_EXPORT DesktopWindowTreeHost {
   virtual ui::ZOrderLevel GetZOrderLevel() const = 0;
 
   virtual void SetVisibleOnAllWorkspaces(bool always_visible) = 0;
-  virtual bool IsVisibleOnAllWorkspaces() const = 0;
 
   // Returns true if the title changed.
   virtual bool SetWindowTitle(const std::u16string& title) = 0;
 
   virtual void ClearNativeFocus() = 0;
 
-  virtual bool IsMoveLoopSupported() const;
   virtual Widget::MoveLoopResult RunMoveLoop(
       const gfx::Vector2d& drag_offset,
       Widget::MoveLoopSource source,
@@ -179,7 +171,6 @@ class VIEWS_EXPORT DesktopWindowTreeHost {
   // Determines whether the window contents should be rendered transparently
   // (for example, so that they can overhang onto the window title bar).
   virtual bool ShouldWindowContentsBeTransparent() const = 0;
-  virtual void FrameTypeChanged() = 0;
 
   // Set the fullscreen state. `target_display_id` indicates the display where
   // the window should be shown fullscreen; display::kInvalidDisplayId indicates
@@ -229,7 +220,6 @@ class VIEWS_EXPORT DesktopWindowTreeHost {
 
   // Allow or prevent screenshots of this window tree.
   virtual void SetAllowScreenshots(bool allow) = 0;
-  virtual bool AreScreenshotsAllowed() = 0;
 
   // Updates window shape by clipping the canvas before paint starts.
   virtual void UpdateWindowShapeIfNeeded(const ui::PaintContext& context);

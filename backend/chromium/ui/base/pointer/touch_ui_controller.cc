@@ -165,11 +165,6 @@ int TouchUiController::MaxTouchPoints() const {
   return ::ui::MaxTouchPoints();
 }
 
-std::optional<PointerDevice> TouchUiController::GetPointerDevice(
-    PointerDevice::Key key) const {
-  return ::ui::GetPointerDevice(key);
-}
-
 std::vector<PointerDevice> TouchUiController::GetPointerDevices() const {
   return ::ui::GetPointerDevices();
 }

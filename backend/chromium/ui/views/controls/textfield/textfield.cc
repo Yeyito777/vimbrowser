@@ -598,10 +598,6 @@ void Textfield::ClearEditHistory() {
   model_->ClearEditHistory();
 }
 
-void Textfield::SetObscuredGlyphSpacing(int spacing) {
-  GetRenderText()->SetObscuredGlyphSpacing(spacing);
-}
-
 void Textfield::FitToLocalBounds() {
   // Textfield insets include a reasonable amount of whitespace on all sides of
   // the default font list. Fallback fonts with larger heights may paint over
@@ -2065,10 +2061,6 @@ void Textfield::OnPasted(
     bool pasted) {
   OnBeforeUserAction();
   std::move(callback).Run({pasted, pasted});
-}
-
-void Textfield::OffsetDoubleClickWord(size_t offset) {
-  selection_controller_.OffsetDoubleClickWord(offset);
 }
 
 bool Textfield::IsDropCursorForInsertion() const {

@@ -237,11 +237,6 @@ bool ViewAccessibility::IsAccessibilityFocusable() const {
   return focusable;
 }
 
-bool ViewAccessibility::IsFocusedForTesting() const {
-  return view_->HasFocus() &&
-         !data_.HasIntAttribute(ax::mojom::IntAttribute::kActivedescendantId);
-}
-
 void ViewAccessibility::SetPopupFocusOverride() {
   NOTIMPLEMENTED();
 }
@@ -294,14 +289,6 @@ void ViewAccessibility::SetReadOnly(bool read_only) {
 const std::vector<int32_t>& ViewAccessibility::GetCharacterOffsets() const {
   return data_.GetIntListAttribute(
       ax::mojom::IntListAttribute::kCharacterOffsets);
-}
-
-const std::vector<int32_t>& ViewAccessibility::GetWordStarts() const {
-  return data_.GetIntListAttribute(ax::mojom::IntListAttribute::kWordStarts);
-}
-
-const std::vector<int32_t>& ViewAccessibility::GetWordEnds() const {
-  return data_.GetIntListAttribute(ax::mojom::IntListAttribute::kWordEnds);
 }
 
 void ViewAccessibility::SetClassName(const std::string& class_name) {
@@ -392,8 +379,6 @@ void ViewAccessibility::SetName(std::u16string name,
         GetCachedDescription() == view_->GetTooltipText()) {
       RemoveDescription();
     }
-
-    view_->OnAccessibleNameChanged(name);
   }
 
   OnStringAttributeChanged(ax::mojom::StringAttribute::kName,
@@ -1497,12 +1482,6 @@ void ViewAccessibility::OnRoleChanged(ax::mojom::Role role) {
   GetOrCreateAXAttributeChangedCallbacks()->NotifyRoleChanged(role);
 }
 
-base::CallbackListSubscription ViewAccessibility::AddRoleChangedCallback(
-    RoleCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()->AddRoleChangedCallback(
-      callback);
-}
-
 void ViewAccessibility::OnStringAttributeChanged(
     ax::mojom::StringAttribute attribute,
     const std::optional<std::string>& value) {
@@ -1510,26 +1489,10 @@ void ViewAccessibility::OnStringAttributeChanged(
       attribute, value);
 }
 
-base::CallbackListSubscription
-ViewAccessibility::AddStringAttributeChangedCallback(
-    ax::mojom::StringAttribute attribute,
-    StringAttributeCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()
-      ->AddStringAttributeChangedCallback(attribute, callback);
-}
-
 void ViewAccessibility::OnIntAttributeChanged(ax::mojom::IntAttribute attribute,
                                               std::optional<int> value) {
   GetOrCreateAXAttributeChangedCallbacks()->NotifyIntAttributeChanged(attribute,
                                                                       value);
-}
-
-base::CallbackListSubscription
-ViewAccessibility::AddIntAttributeChangedCallback(
-    ax::mojom::IntAttribute attribute,
-    IntAttributeCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()
-      ->AddIntAttributeChangedCallback(attribute, callback);
 }
 
 void ViewAccessibility::OnBoolAttributeChanged(
@@ -1539,23 +1502,8 @@ void ViewAccessibility::OnBoolAttributeChanged(
       attribute, value);
 }
 
-base::CallbackListSubscription
-ViewAccessibility::AddBoolAttributeChangedCallback(
-    ax::mojom::BoolAttribute attribute,
-    BoolAttributeCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()
-      ->AddBoolAttributeChangedCallback(attribute, callback);
-}
-
 void ViewAccessibility::OnStateChanged(ax::mojom::State state, bool value) {
   GetOrCreateAXAttributeChangedCallbacks()->NotifyStateChanged(state, value);
-}
-
-base::CallbackListSubscription ViewAccessibility::AddStateChangedCallback(
-    ax::mojom::State state,
-    StateCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()->AddStateChangedCallback(
-      state, callback);
 }
 
 void ViewAccessibility::OnIntListAttributeChanged(
@@ -1563,14 +1511,6 @@ void ViewAccessibility::OnIntListAttributeChanged(
     const std::optional<std::vector<int>>& value) {
   GetOrCreateAXAttributeChangedCallbacks()->NotifyIntListAttributeChanged(
       attribute, value);
-}
-
-base::CallbackListSubscription
-ViewAccessibility::AddIntListAttributeChangedCallback(
-    ax::mojom::IntListAttribute attribute,
-    IntListAttributeCallbackList::CallbackType callback) {
-  return GetOrCreateAXAttributeChangedCallbacks()
-      ->AddIntListAttributeChangedCallback(attribute, callback);
 }
 
 void ViewAccessibility::SetHierarchicalLevel(int hierarchical_level) {

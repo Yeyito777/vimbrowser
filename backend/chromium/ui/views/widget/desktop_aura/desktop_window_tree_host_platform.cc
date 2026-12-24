@@ -275,8 +275,6 @@ void DesktopWindowTreeHostPlatform::Init(const Widget::InitParams& params) {
   properties.bounds = params.bounds;
 
   // Set extensions delegate.
-  DCHECK(!properties.workspace_extension_delegate);
-  properties.workspace_extension_delegate = this;
 
   CreateAndSetPlatformWindow(std::move(properties));
 
@@ -502,11 +500,6 @@ void DesktopWindowTreeHostPlatform::StackAtTop() {
   platform_window()->StackAtTop();
 }
 
-bool DesktopWindowTreeHostPlatform::IsStackedAbove(aura::Window* window) {
-  // TODO(crbug.com/40238598) Implement Window layer check
-  NOTREACHED();
-}
-
 void DesktopWindowTreeHostPlatform::CenterWindow(const gfx::Size& size) {
   gfx::Rect parent_bounds = GetWorkAreaBoundsInScreen();
 
@@ -573,21 +566,8 @@ gfx::Rect DesktopWindowTreeHostPlatform::GetRestoredBounds() const {
   return GetWindowBoundsInScreen();
 }
 
-std::string DesktopWindowTreeHostPlatform::GetWorkspace() const {
-  auto* workspace_extension = ui::GetWorkspaceExtension(*platform_window());
-  return workspace_extension ? workspace_extension->GetWorkspace()
-                             : std::string();
-}
-
 gfx::Rect DesktopWindowTreeHostPlatform::GetWorkAreaBoundsInScreen() const {
   return GetDisplayNearestRootWindow().work_area();
-}
-
-void DesktopWindowTreeHostPlatform::SetShape(
-    std::unique_ptr<Widget::ShapeRects> native_shape) {
-  // TODO(crbug.com/40737127) : When supporting PlatformWindow::SetShape,
-  // Calls ui::Layer::SetAlphaShape and sets |is_shape_explicitly_set_| to true.
-  platform_window()->SetShape(std::move(native_shape), GetRootTransform());
 }
 
 void DesktopWindowTreeHostPlatform::SetParent(gfx::AcceleratedWidget parent) {
@@ -677,12 +657,6 @@ void DesktopWindowTreeHostPlatform::SetVisibleOnAllWorkspaces(
   }
 }
 
-bool DesktopWindowTreeHostPlatform::IsVisibleOnAllWorkspaces() const {
-  auto* workspace_extension = ui::GetWorkspaceExtension(*platform_window());
-  return workspace_extension ? workspace_extension->IsVisibleOnAllWorkspaces()
-                             : false;
-}
-
 bool DesktopWindowTreeHostPlatform::SetWindowTitle(
     const std::u16string& title) {
   if (window_title_ == title) {
@@ -705,10 +679,6 @@ void DesktopWindowTreeHostPlatform::ClearNativeFocus() {
     aura::client::GetFocusClient(GetContentWindow())
         ->FocusWindow(GetContentWindow());
   }
-}
-
-bool DesktopWindowTreeHostPlatform::IsMoveLoopSupported() const {
-  return platform_window()->IsClientControlledWindowMovementSupported();
 }
 
 Widget::MoveLoopResult DesktopWindowTreeHostPlatform::RunMoveLoop(
@@ -751,28 +721,6 @@ bool DesktopWindowTreeHostPlatform::ShouldUseNativeFrame() const {
 bool DesktopWindowTreeHostPlatform::ShouldWindowContentsBeTransparent() const {
   return platform_window()->ShouldWindowContentsBeTransparent() ||
          !(GetWindowMaskForClipping().isEmpty());
-}
-
-void DesktopWindowTreeHostPlatform::FrameTypeChanged() {
-  if (!native_widget_delegate_) {
-    return;
-  }
-  Widget::FrameType new_type =
-      native_widget_delegate_->AsWidget()->frame_type();
-  if (new_type == Widget::FrameType::kDefault) {
-    // The default is determined by Widget::InitParams::remove_standard_frame
-    // and does not change.
-    return;
-  }
-  platform_window()->SetUseNativeFrame(new_type ==
-                                       Widget::FrameType::kForceNative);
-
-  // Replace the frame and layout the contents. Even though we don't have a
-  // swappable glass frame like on Windows, we still replace the frame because
-  // the button assets don't update otherwise.
-  if (GetWidget()->non_client_view()) {
-    GetWidget()->non_client_view()->UpdateFrame();
-  }
 }
 
 void DesktopWindowTreeHostPlatform::SetFullscreen(bool fullscreen,
@@ -871,11 +819,6 @@ void DesktopWindowTreeHostPlatform::SetBoundsInDIP(const gfx::Rect& bounds) {
 
 void DesktopWindowTreeHostPlatform::SetAllowScreenshots(bool allow) {
   NOTIMPLEMENTED();
-}
-
-bool DesktopWindowTreeHostPlatform::AreScreenshotsAllowed() {
-  NOTIMPLEMENTED();
-  return true;
 }
 
 gfx::Transform DesktopWindowTreeHostPlatform::GetRootTransform() const {
@@ -1019,13 +962,6 @@ void DesktopWindowTreeHostPlatform::OnAcceleratedWidgetAvailable(
   aura::WindowTreeHostPlatform::OnAcceleratedWidgetAvailable(widget);
 }
 
-bool DesktopWindowTreeHostPlatform::OnRotateFocus(
-    ui::PlatformWindowDelegate::RotateDirection direction,
-    bool reset) {
-  return DesktopWindowTreeHostPlatform::RotateFocusForWidget(*GetWidget(),
-                                                             direction, reset);
-}
-
 void DesktopWindowTreeHostPlatform::OnActivationChanged(bool active) {
   if (WidgetActivationDelegate::Get()) {
     return;
@@ -1096,10 +1032,6 @@ gfx::Insets DesktopWindowTreeHostPlatform::ConvertInsetsToPixels(
     const gfx::Insets& insets_dip) const {
   auto scale = GetRootTransform().To2dScale();
   return gfx::ScaleToCeiledInsets(insets_dip, scale.x(), scale.y());
-}
-
-void DesktopWindowTreeHostPlatform::OnWorkspaceChanged() {
-  OnHostWorkspaceChanged();
 }
 
 gfx::Rect DesktopWindowTreeHostPlatform::ToDIPRect(
@@ -1177,23 +1109,6 @@ display::Display DesktopWindowTreeHostPlatform::GetDisplayNearestRootWindow()
   // TODO(sky): GetDisplayNearestWindow() should take a const aura::Window*.
   return display::Screen::Get()->GetDisplayNearestWindow(
       const_cast<aura::Window*>(window()));
-}
-
-bool DesktopWindowTreeHostPlatform::RotateFocusForWidget(
-    Widget& widget,
-    ui::PlatformWindowDelegate::RotateDirection direction,
-    bool reset) {
-  if (reset) {
-    widget.GetFocusManager()->ClearFocus();
-  }
-  auto focus_manager_direction =
-      direction == RotateDirection::kForward
-          ? views::FocusManager::Direction::kForward
-          : views::FocusManager::Direction::kBackward;
-  auto wrapping = reset ? views::FocusManager::FocusCycleWrapping::kEnabled
-                        : views::FocusManager::FocusCycleWrapping::kDisabled;
-  return widget.GetFocusManager()->RotatePaneFocus(focus_manager_direction,
-                                                   wrapping);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -10,7 +10,6 @@ component("platform") {
     # events target (which would be circular).
     "../events_export.h",
     "platform_event_dispatcher.h",
-    "platform_event_observer.h",
     "platform_event_source.cc",
     "platform_event_source.h",
     "platform_event_source_stub.cc",

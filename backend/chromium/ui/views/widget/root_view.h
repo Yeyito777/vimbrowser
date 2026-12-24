@@ -75,13 +75,6 @@ class VIEWS_EXPORT RootView : public View,
 
   // Focus ---------------------------------------------------------------------
 
-  // Used to set the FocusTraversable parent after the view has been created
-  // (typically when the hierarchy changes and this RootView is added/removed).
-  virtual void SetFocusTraversableParent(FocusTraversable* focus_traversable);
-
-  // Used to set the View parent after the view has been created.
-  virtual void SetFocusTraversableParentView(View* view);
-
   // System events -------------------------------------------------------------
 
   // Public API for broadcasting theme change notifications to this View

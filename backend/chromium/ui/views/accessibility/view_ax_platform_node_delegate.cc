@@ -181,15 +181,6 @@ bool ViewAXPlatformNodeDelegate::IsAccessibilityFocusable() const {
   return GetData().HasState(ax::mojom::State::kFocusable);
 }
 
-bool ViewAXPlatformNodeDelegate::IsFocusedForTesting() const {
-  if (ui::AXPlatformNode::GetPopupFocusOverride()) {
-    return ui::AXPlatformNode::GetPopupFocusOverride() ==
-           GetNativeViewAccessible();
-  }
-
-  return ViewAccessibility::IsFocusedForTesting();
-}
-
 void ViewAXPlatformNodeDelegate::SetPopupFocusOverride() {
   ui::AXPlatformNode::SetPopupFocusOverride(GetNativeViewAccessible());
 }

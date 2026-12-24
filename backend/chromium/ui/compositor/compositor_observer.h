@@ -70,10 +70,6 @@ class COMPOSITOR_EXPORT CompositorObserver {
   virtual void OnCompositorVisibilityChanged(Compositor* compositor,
                                              bool visible) {}
 
-  // Called when the compositor receives a new refresh rate preference.
-  virtual void OnSetPreferredRefreshRate(Compositor* compositor,
-                                         float refresh_rate) {}
-
   // Called when a CompositorFrame with a new SurfaceId activates for the first
   // time.
   virtual void OnFirstSurfaceActivation(Compositor* compositor,

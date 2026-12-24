@@ -202,22 +202,6 @@ AnimationSequenceBlock& AnimationSequenceBlock::SetVisibility(
   return SetVisibility(target->layer(), visible, tween_type);
 }
 
-AnimationSequenceBlock& AnimationSequenceBlock::SetInterpolatedTransform(
-    ui::Layer* target,
-    std::unique_ptr<ui::InterpolatedTransform> interpolated_transform,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::TRANSFORM},
-                      Element(std::move(interpolated_transform), tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetInterpolatedTransform(
-    ui::LayerOwner* target,
-    std::unique_ptr<ui::InterpolatedTransform> interpolated_transform,
-    gfx::Tween::Type tween_type) {
-  return SetInterpolatedTransform(
-      target->layer(), std::move(interpolated_transform), tween_type);
-}
-
 AnimationSequenceBlock& AnimationSequenceBlock::At(
     base::TimeDelta since_sequence_start) {
   // NOTE: at the end of this function, this object is destroyed.

@@ -2271,7 +2271,6 @@ void View::PreferredSizeChanged() {
   // ChildPreferredSizeChanged(), postpone invalidation until the events have
   // run all the way up the hierarchy.
   InvalidateLayout();
-  observers_.Notify(&ViewObserver::OnViewPreferredSizeChanged, this);
 }
 
 bool View::GetNeedsNotificationWhenVisibleBoundsChange() const {
@@ -2479,11 +2478,6 @@ void View::OnLayerTransformed(const gfx::Transform& old_transform,
   NotifyAccessibilityEventDeprecated(ax::mojom::Event::kLocationChanged, false);
 
   observers_.Notify(&ViewObserver::OnViewLayerTransformed, this);
-}
-
-void View::OnLayerClipRectChanged(const gfx::Rect& old_rect,
-                                  ui::PropertyChangeReason reason) {
-  observers_.Notify(&ViewObserver::OnViewLayerClipRectChanged, this);
 }
 
 void View::OnDeviceScaleFactorChanged(float old_device_scale_factor,
@@ -3113,8 +3107,6 @@ void View::AddChildViewAtImpl(View* view, size_t index) {
   if (widget && view->GetVisible()) {
     view->SchedulePaint();
   }
-
-  observers_.Notify(&ViewObserver::OnChildViewAdded, this, view);
 }
 
 void View::DoRemoveChildView(View* view,
@@ -3141,9 +3133,6 @@ void View::DoRemoveChildView(View* view,
     }
 
     is_removed_from_widget = !new_parent || new_parent->GetWidget() != widget;
-    if (is_removed_from_widget) {
-      widget->NotifyWillRemoveView(view);
-    }
   }
 
   // Need to notify the layout manager because one of the callbacks below might

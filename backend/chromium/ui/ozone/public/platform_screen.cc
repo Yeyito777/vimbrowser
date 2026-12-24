@@ -27,11 +27,6 @@ bool PlatformScreen::IsAcceleratedWidgetUnderCursor(
   return GetAcceleratedWidgetAtScreenPoint(GetCursorScreenPoint()) == widget;
 }
 
-std::string PlatformScreen::GetCurrentWorkspace() {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return {};
-}
-
 PlatformScreen::PlatformScreenSaverSuspender::~PlatformScreenSaverSuspender() =
     default;
 

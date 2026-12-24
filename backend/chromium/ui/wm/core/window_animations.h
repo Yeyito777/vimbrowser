@@ -14,9 +14,6 @@
 namespace aura {
 class Window;
 }
-namespace base {
-class TimeDelta;
-}
 
 namespace wm {
 
@@ -60,14 +57,6 @@ COMPONENT_EXPORT(UI_WM)
 bool HasWindowVisibilityAnimationTransition(
     aura::Window* window,
     WindowVisibilityAnimationTransition transition);
-
-COMPONENT_EXPORT(UI_WM)
-void SetWindowVisibilityAnimationDuration(aura::Window* window,
-                                          const base::TimeDelta& duration);
-
-COMPONENT_EXPORT(UI_WM)
-base::TimeDelta GetWindowVisibilityAnimationDuration(
-    const aura::Window& window);
 
 class ImplicitHidingWindowAnimationObserver;
 // A wrapper of ui::ScopedLayerAnimationSettings for implicit hiding animations.

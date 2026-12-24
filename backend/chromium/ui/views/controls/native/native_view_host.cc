@@ -64,26 +64,11 @@ void NativeViewHost::SetParentAccessible(gfx::NativeViewAccessible accessible) {
   native_wrapper_->SetParentAccessible(accessible);
 }
 
-gfx::NativeViewAccessible NativeViewHost::GetParentAccessible() {
-  if (!native_wrapper_) {
-    return gfx::NativeViewAccessible();
-  }
-  return native_wrapper_->GetParentAccessible();
-}
-
 bool NativeViewHost::SetCornerRadii(const gfx::RoundedCornersF& corner_radii) {
   if (!native_wrapper_) {
     return false;
   }
   return native_wrapper_->SetCornerRadii(corner_radii);
-}
-
-void NativeViewHost::SetHitTestTopInset(int top_inset) {
-  native_wrapper_->SetHitTestTopInset(top_inset);
-}
-
-int NativeViewHost::GetHitTestTopInset() const {
-  return native_wrapper_->GetHitTestTopInset();
 }
 
 void NativeViewHost::SetNativeViewSize(const gfx::Size& size) {
@@ -92,11 +77,6 @@ void NativeViewHost::SetNativeViewSize(const gfx::Size& size) {
   }
   native_view_size_ = size;
   InvalidateLayout();
-}
-
-gfx::NativeView NativeViewHost::GetNativeViewContainer() const {
-  return native_view_ ? native_wrapper_->GetNativeViewContainer()
-                      : gfx::NativeView();
 }
 
 void NativeViewHost::NativeViewDestroyed() {
@@ -108,10 +88,6 @@ void NativeViewHost::NativeViewDestroyed() {
 void NativeViewHost::SetBackgroundColorWhenClipped(
     std::optional<SkColor> color) {
   background_color_when_clipped_ = color;
-}
-
-ui::Layer* NativeViewHost::GetUILayer() {
-  return native_wrapper_->GetUILayer();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

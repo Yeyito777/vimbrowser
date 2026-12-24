@@ -248,13 +248,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   bool IsWindowKey() const;
   bool IsMouseCaptureActive() const { return is_mouse_capture_active_; }
   bool IsZoomed() const { return is_zoomed_; }
-  bool IsVisibleOnAllWorkspaces() const {
-    return is_visible_on_all_workspaces_;
-  }
-
-  // A window is physically visible on screen if it is visible and on an active
-  // space.
-  bool IsVisibleOnScreen() const { return is_visible_ && is_on_active_space_; }
 
   void SetVisibilityState(remote_cocoa::mojom::WindowVisibilityState new_state);
 
@@ -549,7 +542,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   bool is_window_key_ = false;
   bool is_mouse_capture_active_ = false;
   bool is_zoomed_ = false;
-  bool is_visible_on_all_workspaces_ = false;
   gfx::Rect window_bounds_before_fullscreen_;
 
   // Weak pointers to event monitors for this widget. The event monitors

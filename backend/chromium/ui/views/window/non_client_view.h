@@ -67,9 +67,6 @@ class VIEWS_EXPORT NonClientView : public View, public ViewTargeterDelegate {
   // Replaces the current FrameView (if any) with the specified one.
   void SetFrameView(std::unique_ptr<FrameView> frame_view);
 
-  // Replaces the current |overlay_view_| (if any) with the specified one.
-  void SetOverlayView(View* view);
-
   // Returned value signals whether the ClientView can be closed.
   CloseRequestResult OnWindowCloseRequested();
 
@@ -144,10 +141,6 @@ class VIEWS_EXPORT NonClientView : public View, public ViewTargeterDelegate {
   // of the window, hit testing and perhaps other tasks depending on the
   // implementation.
   const raw_ptr<ClientView, DanglingUntriaged> client_view_;
-
-  // The overlay view, when non-NULL and visible, takes up the entire widget and
-  // is placed on top of the ClientView and FrameView.
-  raw_ptr<View> overlay_view_ = nullptr;
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, NonClientView, View)

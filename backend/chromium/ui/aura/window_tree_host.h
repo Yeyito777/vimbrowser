@@ -286,7 +286,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   void OnHostMovedInPixels();
   void OnHostResizedInPixels(const gfx::Size& new_size_in_pixels);
-  void OnHostWorkspaceChanged();
   void OnHostCloseRequested();
   void OnHostLostWindowCapture();
 
@@ -309,9 +308,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // display::DisplayObserver implementation.
   void OnDisplayMetricsChanged(const display::Display& display,
                                uint32_t metrics) override;
-
-  void OnDisplayColorSpacesChanged(
-      scoped_refptr<gfx::DisplayColorSpacesRef> color_spaces);
 
   // Begins capturing system key events.  Returns true if successful.
   virtual bool CaptureSystemKeyEventsImpl(
@@ -369,8 +365,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Overridden from CompositorObserver:
   void OnCompositingAckDeprecated(ui::Compositor* compositor) final;
   void OnCompositingChildResizing(ui::Compositor* compositor) final;
-  void OnSetPreferredRefreshRate(ui::Compositor*,
-                                 float preferred_refresh_rate) override;
   void OnFirstSurfaceActivation(ui::Compositor* compositor,
                                 const viz::SurfaceInfo& surface_info) override;
 

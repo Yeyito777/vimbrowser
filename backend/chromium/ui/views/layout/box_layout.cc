@@ -155,13 +155,6 @@ void BoxLayout::set_inside_border_insets(const gfx::Insets& insets) {
   }
 }
 
-void BoxLayout::SetCollapseMarginsSpacing(bool collapse_margins_spacing) {
-  if (collapse_margins_spacing != collapse_margins_spacing_) {
-    collapse_margins_spacing_ = collapse_margins_spacing;
-    InvalidateHost(true);
-  }
-}
-
 bool BoxLayout::GetCollapseMarginsSpacing() const {
   return collapse_margins_spacing_;
 }
@@ -176,11 +169,6 @@ void BoxLayout::SetFlexForView(const View* view,
                                        BoxLayoutFlexSpecification()
                                            .WithWeight(flex_weight)
                                            .UseMinSize(use_min_size));
-}
-
-void BoxLayout::ClearFlexForView(const View* view) {
-  DCHECK(view);
-  const_cast<View*>(view)->ClearProperty(kBoxLayoutFlexKey);
 }
 
 void BoxLayout::SetDefaultFlex(int default_flex) {

@@ -719,11 +719,6 @@ bool DesktopNativeWidgetAura::ShouldWindowContentsBeTransparent() const {
   return desktop_window_tree_host_->ShouldWindowContentsBeTransparent();
 }
 
-void DesktopNativeWidgetAura::FrameTypeChanged() {
-  desktop_window_tree_host_->FrameTypeChanged();
-  UpdateWindowTransparency();
-}
-
 Widget* DesktopNativeWidgetAura::GetWidget() {
   return native_widget_delegate_ ? native_widget_delegate_->AsWidget()
                                  : nullptr;
@@ -877,11 +872,6 @@ gfx::Rect DesktopNativeWidgetAura::GetRestoredBounds() const {
              : gfx::Rect();
 }
 
-std::string DesktopNativeWidgetAura::GetWorkspace() const {
-  return desktop_window_tree_host_ ? desktop_window_tree_host_->GetWorkspace()
-                                   : std::string();
-}
-
 void DesktopNativeWidgetAura::SetBounds(const gfx::Rect& bounds) {
   if (!desktop_window_tree_host_) {
     return;
@@ -911,18 +901,6 @@ void DesktopNativeWidgetAura::StackAbove(gfx::NativeView native_view) {
 void DesktopNativeWidgetAura::StackAtTop() {
   if (desktop_window_tree_host_) {
     desktop_window_tree_host_->StackAtTop();
-  }
-}
-
-bool DesktopNativeWidgetAura::IsStackedAbove(gfx::NativeView native_view) {
-  return desktop_window_tree_host_ &&
-         desktop_window_tree_host_->IsStackedAbove(native_view);
-}
-
-void DesktopNativeWidgetAura::SetShape(
-    std::unique_ptr<Widget::ShapeRects> shape) {
-  if (desktop_window_tree_host_) {
-    desktop_window_tree_host_->SetShape(std::move(shape));
   }
 }
 
@@ -964,23 +942,6 @@ bool DesktopNativeWidgetAura::IsVisible() const {
   // short-circuit a call to show this widget if they think its already visible.
   return content_window_ && content_window_->TargetVisibility() &&
          desktop_window_tree_host_ && desktop_window_tree_host_->IsVisible();
-}
-
-bool DesktopNativeWidgetAura::IsVisibleOnScreen() const {
-  if (!IsVisible() || IsMinimized()) {
-    return false;
-  }
-
-  if (!desktop_window_tree_host_) {
-    return false;
-  }
-
-  // Determine if the window is hidden in some other way, such as on a different
-  // desktop.
-  // TODO(crbug.com/410938804): implement workspace handling on other platforms.
-
-  // All checks pass, the window is visible on screen.
-  return true;
 }
 
 void DesktopNativeWidgetAura::Activate() {
@@ -1037,11 +998,6 @@ void DesktopNativeWidgetAura::SetVisibleOnAllWorkspaces(bool always_visible) {
   if (desktop_window_tree_host_) {
     desktop_window_tree_host_->SetVisibleOnAllWorkspaces(always_visible);
   }
-}
-
-bool DesktopNativeWidgetAura::IsVisibleOnAllWorkspaces() const {
-  return desktop_window_tree_host_ &&
-         desktop_window_tree_host_->IsVisibleOnAllWorkspaces();
 }
 
 void DesktopNativeWidgetAura::Maximize() {
@@ -1125,14 +1081,6 @@ void DesktopNativeWidgetAura::RunShellDrag(
                       source);
 }
 
-void DesktopNativeWidgetAura::CancelShellDrag(View* view) {
-  if (!content_window_) {
-    return;
-  }
-
-  views::CancelShellDrag(content_window_);
-}
-
 void DesktopNativeWidgetAura::SchedulePaintInRect(const gfx::Rect& rect) {
   if (content_window_) {
     content_window_->SchedulePaintInRect(rect);
@@ -1181,12 +1129,6 @@ gfx::Rect DesktopNativeWidgetAura::GetWorkAreaBoundsInScreen() const {
              : gfx::Rect();
 }
 
-bool DesktopNativeWidgetAura::IsMoveLoopSupported() const {
-  return desktop_window_tree_host_
-             ? desktop_window_tree_host_->IsMoveLoopSupported()
-             : true;
-}
-
 Widget::MoveLoopResult DesktopNativeWidgetAura::RunMoveLoop(
     const gfx::Vector2d& drag_offset,
     Widget::MoveLoopSource source,
@@ -1209,11 +1151,6 @@ void DesktopNativeWidgetAura::SetVisibilityChangedAnimationsEnabled(
   if (desktop_window_tree_host_) {
     desktop_window_tree_host_->SetVisibilityChangedAnimationsEnabled(value);
   }
-}
-
-void DesktopNativeWidgetAura::SetVisibilityAnimationDuration(
-    const base::TimeDelta& duration) {
-  wm::SetWindowVisibilityAnimationDuration(content_window_, duration);
 }
 
 void DesktopNativeWidgetAura::SetVisibilityAnimationTransition(
@@ -1263,12 +1200,6 @@ bool DesktopNativeWidgetAura::SetAllowScreenshots(bool allow) {
     return true;
   }
   return false;
-}
-
-bool DesktopNativeWidgetAura::AreScreenshotsAllowed() {
-  return desktop_window_tree_host_
-             ? desktop_window_tree_host_->AreScreenshotsAllowed()
-             : true;
 }
 
 bool DesktopNativeWidgetAura::IsDesktopNativeWidget() const {
@@ -1352,17 +1283,6 @@ void DesktopNativeWidgetAura::OnWindowDestroyed(aura::Window* window) {
 }
 
 void DesktopNativeWidgetAura::OnWindowTargetVisibilityChanged(bool visible) {}
-
-bool DesktopNativeWidgetAura::HasHitTestMask() const {
-  return native_widget_delegate_ ? native_widget_delegate_->HasHitTestMask()
-                                 : false;
-}
-
-void DesktopNativeWidgetAura::GetHitTestMask(SkPath* mask) const {
-  if (native_widget_delegate_) {
-    native_widget_delegate_->GetHitTestMask(mask);
-  }
-}
 
 void DesktopNativeWidgetAura::UpdateVisualState() {
   if (native_widget_delegate_) {
@@ -1569,13 +1489,6 @@ void DesktopNativeWidgetAura::OnHostResized(aura::WindowTreeHost* host) {
   gfx::Rect new_bounds = gfx::Rect(host->window()->bounds().size());
   content_window_->SetBounds(new_bounds);
   native_widget_delegate_->OnNativeWidgetSizeChanged(new_bounds.size());
-}
-
-void DesktopNativeWidgetAura::OnHostWorkspaceChanged(
-    aura::WindowTreeHost* host) {
-  if (native_widget_delegate_) {
-    native_widget_delegate_->OnNativeWidgetWorkspaceChanged();
-  }
 }
 
 void DesktopNativeWidgetAura::OnHostMovedInPixels(aura::WindowTreeHost* host) {

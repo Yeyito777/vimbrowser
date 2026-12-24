@@ -83,16 +83,6 @@ ui::AXNode* AtomicViewAXTreeManager::GetParentNodeFromParentTree() const {
   return nullptr;
 }
 
-ui::AXPlatformNode* AtomicViewAXTreeManager::GetPlatformNodeFromTree(
-    ui::AXNodeID node_id) const {
-  return delegate_->GetFromNodeID(node_id);
-}
-
-ui::AXPlatformNode* AtomicViewAXTreeManager::GetPlatformNodeFromTree(
-    const ui::AXNode& node) const {
-  return GetPlatformNodeFromTree(node.id());
-}
-
 void AtomicViewAXTreeManager::ClearComputedRootData() {
   return ax_tree_->root()->ClearComputedNodeData();
 }

@@ -102,10 +102,6 @@ class WEB_DIALOGS_EXPORT WebDialogDelegate {
   // |webui| is the WebUI with which the dialog is associated.
   virtual void OnDialogShown(content::WebUI* webui) {}
 
-  // A callback to notify the delegate that the dialog is about to close due to
-  // the user pressing the ESC key.
-  virtual void OnDialogClosingFromKeyEvent() {}
-
   // A callback to notify the delegate that the dialog closed.
   // IMPORTANT: Implementations should delete |this| here (unless they've
   // arranged for the delegate to be deleted in some other way, e.g. by

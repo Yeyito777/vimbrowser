@@ -285,10 +285,6 @@ class ClipboardInternal {
     return previous_data;
   }
 
-  int NumImagesEncodedForTesting() const {
-    return num_images_encoded_for_testing_;
-  }
-
  private:
   // True if the ClipboardData has format |format|.
   bool HasFormat(ClipboardInternalFormat format) const {
@@ -470,13 +466,6 @@ const ClipboardSequenceNumberToken& ClipboardNonBacked::GetSequenceNumber(
     ClipboardBuffer buffer) const {
   DCHECK(CalledOnValidThread());
   return GetInternalClipboard(buffer).sequence_number();
-}
-
-int ClipboardNonBacked::NumImagesEncodedForTesting(
-    ClipboardBuffer buffer) const {
-  DCHECK(CalledOnValidThread());
-  const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
-  return clipboard_internal.NumImagesEncodedForTesting();  // IN-TEST
 }
 
 bool ClipboardNonBacked::IsFormatAvailable(

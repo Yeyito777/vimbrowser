@@ -566,10 +566,6 @@ void WindowTreeHost::OnHostResizedInPixels(
   observers_.Notify(&WindowTreeHostObserver::OnHostResized, this);
 }
 
-void WindowTreeHost::OnHostWorkspaceChanged() {
-  observers_.Notify(&WindowTreeHostObserver::OnHostWorkspaceChanged, this);
-}
-
 void WindowTreeHost::OnHostCloseRequested() {
   observers_.Notify(&WindowTreeHostObserver::OnHostCloseRequested, this);
 }
@@ -599,15 +595,6 @@ void WindowTreeHost::OnDisplayMetricsChanged(const display::Display& display,
   if (metrics & DISPLAY_METRIC_DEVICE_SCALE_FACTOR &&
       display.id() == GetDisplayId())
     OnHostResizedInPixels(GetBoundsInPixels().size());
-}
-
-void WindowTreeHost::OnDisplayColorSpacesChanged(
-    scoped_refptr<gfx::DisplayColorSpacesRef> color_spaces) {
-  DCHECK(color_spaces);
-  display_color_spaces_ = color_spaces;
-  if (compositor_) {
-    compositor_->SetDisplayColorSpaces(color_spaces->color_spaces());
-  }
 }
 
 gfx::Rect WindowTreeHost::GetTransformedRootWindowBoundsFromPixelSize(
@@ -714,12 +701,6 @@ void WindowTreeHost::OnCompositingAckDeprecated(ui::Compositor* compositor) {
 void WindowTreeHost::OnCompositingChildResizing(ui::Compositor* compositor) {
   // Currently, input is only throttled on ash and is not well supported on
   // other platforms. See crbug.com/41359082.
-}
-
-void WindowTreeHost::OnSetPreferredRefreshRate(ui::Compositor*,
-                                               float preferred_refresh_rate) {
-  observers_.Notify(&WindowTreeHostObserver::OnSetPreferredRefreshRate, this,
-                    preferred_refresh_rate);
 }
 
 void WindowTreeHost::OnFirstSurfaceActivation(

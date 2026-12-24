@@ -436,26 +436,6 @@ void Label::SetObscured(bool obscured) {
   OnDisplayTextTruncation();
 }
 
-bool Label::IsDisplayTextClipped() const {
-  MaybeBuildDisplayText();
-  if (!full_text_ || full_text_->text().empty()) {
-    return false;
-  }
-  auto text_bounds = GetTextBounds();
-  return text_bounds.width() > GetContentsBounds().width() ||
-         text_bounds.height() > GetContentsBounds().height();
-}
-
-bool Label::IsDisplayTextTruncated() const {
-  MaybeBuildDisplayText();
-  if (!full_text_ || full_text_->text().empty()) {
-    return false;
-  }
-  return (display_text_ &&
-          display_text_->text() != display_text_->GetDisplayText()) ||
-         IsDisplayTextClipped();
-}
-
 void Label::SetAllowCharacterBreak(bool allow_character_break) {
   const gfx::WordWrapBehavior behavior =
       allow_character_break ? gfx::WRAP_LONG_WORDS : gfx::TRUNCATE_LONG_WORDS;
@@ -467,10 +447,6 @@ void Label::SetAllowCharacterBreak(bool allow_character_break) {
   OnPropertyChanged(ui::metadata::MakeUniquePropertyKey(
                         &full_text_, kLabelAllowCharacterBreak),
                     PropertyEffects::kPreferredSizeChanged);
-}
-
-size_t Label::GetTextIndexOfLine(size_t line) const {
-  return full_text_->GetTextIndexOfLine(line);
 }
 
 gfx::ElideBehavior Label::GetElideBehavior() const {
@@ -489,15 +465,6 @@ void Label::SetElideBehavior(gfx::ElideBehavior elide_behavior) {
   ClearDisplayText();
   OnPropertyChanged(&elide_behavior_, PropertyEffects::kPreferredSizeChanged);
   OnDisplayTextTruncation();
-}
-
-void Label::SetDrawStringsFlags(int flags) {
-  if (draw_strings_flags_ == flags)
-    return;
-  draw_strings_flags_ = flags;
-  full_text_->SetDrawStringsFlags(draw_strings_flags_);
-  OnPropertyChanged(&full_text_ + kLabelDrawStringsFlags,
-                    PropertyEffects::kPreferredSizeChanged);
 }
 
 void Label::SetCustomTooltipText(std::u16string_view tooltip_text) {
@@ -821,17 +788,6 @@ std::unique_ptr<gfx::RenderText> Label::CreateRenderText() const {
   }
 
   return render_text;
-}
-
-gfx::Rect Label::GetTextBounds() const {
-  MaybeBuildDisplayText();
-
-  if (!display_text_) {
-    return gfx::Rect(GetTextSize());
-  }
-
-  return gfx::Rect(gfx::Point() + display_text_->GetLineOffset(0),
-                   display_text_->GetStringSize());
 }
 
 void Label::PaintText(gfx::Canvas* canvas) {

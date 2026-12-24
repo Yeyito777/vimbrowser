@@ -22,20 +22,6 @@ bool ChildLayout::operator==(const ChildLayout& other) const {
          (!visible || bounds == other.bounds);
 }
 
-ChildLayout* ProposedLayout::GetLayoutFor(const View* child_view) {
-  // Defer to the const implementation and then cast back.
-  return const_cast<ChildLayout*>(
-      const_cast<const ProposedLayout*>(this)->GetLayoutFor(child_view));
-}
-
-const ChildLayout* ProposedLayout::GetLayoutFor(const View* child_view) const {
-  const auto found = std::ranges::find_if(
-      child_layouts, [child_view](const auto& child_layout) {
-        return child_view == child_layout.child_view;
-      });
-  return found == child_layouts.end() ? nullptr : &*found;
-}
-
 std::string ChildLayout::ToString() const {
   return base::StrCat({"{", child_view->GetClassName(),
                        (visible ? " visible " : " not visible "),

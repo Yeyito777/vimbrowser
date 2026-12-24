@@ -50,8 +50,6 @@ class COMPONENT_EXPORT(UI_BASE_IDLE) IdlePollingService {
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
 
-  const State& GetIdleState();
-
  private:
   friend class base::NoDestructor<IdlePollingService>;
 

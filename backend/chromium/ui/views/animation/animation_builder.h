@@ -62,7 +62,6 @@ class VIEWS_EXPORT AnimationBuilder {
 
     void SetOnStarted(base::OnceClosure callback);
     void SetOnEnded(base::OnceClosure callback, base::Location location);
-    void SetOnWillRepeat(base::RepeatingClosure callback);
     void SetOnAborted(base::OnceClosure callback, base::Location location);
     void SetOnScheduled(base::OnceClosure callback);
 
@@ -71,8 +70,6 @@ class VIEWS_EXPORT AnimationBuilder {
     // ui::LayerAnimationObserver:
     void OnLayerAnimationStarted(ui::LayerAnimationSequence* sequence) override;
     void OnLayerAnimationEnded(ui::LayerAnimationSequence* sequence) override;
-    void OnLayerAnimationWillRepeat(
-        ui::LayerAnimationSequence* sequence) override;
     void OnLayerAnimationAborted(ui::LayerAnimationSequence* sequence) override;
     void OnLayerAnimationScheduled(
         ui::LayerAnimationSequence* sequence) override;
@@ -85,15 +82,12 @@ class VIEWS_EXPORT AnimationBuilder {
     bool RequiresNotificationWhenAnimatorDestroyed() const override;
 
    private:
-    using RepeatMap = base::flat_map<ui::LayerAnimationSequence*, int>;
-    RepeatMap repeat_map_;
     base::OnceClosure on_started_;
     base::OnceClosure on_ended_;
     // Record where the on_ended_ callback was set from. Needed to debug a
     // bad callback crash (https://g-issues.chromium.org/issues/335902543).
     // TODO(b/335902543): Remove on_ended_location_.
     base::Location on_ended_location_;
-    base::RepeatingClosure on_will_repeat_;
     base::OnceClosure on_aborted_;
     // Record where the on_aborted_ callback was set from. Needed to debug a
     // bad callback crash (https://g-issues.chromium.org/issues/335902543).
@@ -126,10 +120,6 @@ class VIEWS_EXPORT AnimationBuilder {
   // Must use before creating a sequence block.
   AnimationBuilder& OnEnded(base::OnceClosure callback,
                             base::Location location = FROM_HERE);
-  // Registers |callback| to be called when a sequence repetition ends and will
-  // repeat. Not called if sequence is aborted.
-  // Must use before creating a sequence block.
-  AnimationBuilder& OnWillRepeat(base::RepeatingClosure callback);
   // Registers |callback| to be called if animation is aborted for any reason.
   // Should never do anything that may cause another animation to be started.
   // Must use before creating a sequence block.

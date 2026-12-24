@@ -99,8 +99,6 @@ void TransientWindowManager::AddTransientChild(Window* child) {
   if (child->parent() == window_->parent())
     RestackTransientDescendants();
 
-  observers_.Notify(&TransientWindowObserver::OnTransientChildAdded, window_,
-                    child);
   child_manager->observers_.Notify(
       &TransientWindowObserver::OnTransientParentChanged, window_);
 }
@@ -119,8 +117,6 @@ void TransientWindowManager::RemoveTransientChild(Window* child) {
   if (window_->parent() == child->parent())
     RestackTransientDescendants();
 
-  observers_.Notify(&TransientWindowObserver::OnTransientChildRemoved, window_,
-                    child);
   child_manager->observers_.Notify(
       &TransientWindowObserver::OnTransientParentChanged, nullptr);
 }

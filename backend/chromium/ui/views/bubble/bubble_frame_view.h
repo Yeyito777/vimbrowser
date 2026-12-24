@@ -96,7 +96,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
   void UpdateWindowIcon() override;
   void UpdateWindowTitle() override;
   void InsertClientView(ClientView* client_view) override;
-  void UpdateWindowRoundedCorners() override;
   bool HasWindowTitle() const override;
   bool IsWindowTitleVisible() const override;
 
@@ -151,7 +150,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
 
   // Set the corner radius of the bubble border.
   void SetRoundedCorners(const gfx::RoundedCornersF& radii);
-  gfx::RoundedCornersF GetRoundedCorners() const;
 
   // Set the arrow of the bubble border.
   void SetArrow(BubbleBorder::Arrow arrow);
@@ -183,11 +181,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
   // Update the |view_shown_time_stamp_| of input protector. A short time
   // from this point onward, input event will be ignored.
   void UpdateInputProtectorTimeStamp();
-
-  // Resets the time when view has been shown. Tests may need to call this
-  // method if they use events that could be otherwise treated as unintended.
-  // See IsPossiblyUnintendedInteraction().
-  void ResetViewShownTimeStampForTesting();
 
   BubbleBorder* bubble_border() const { return bubble_border_; }
 

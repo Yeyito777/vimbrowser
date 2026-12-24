@@ -229,15 +229,6 @@ bool NativeViewHostMac::SetCornerRadii(
   return true;
 }
 
-void NativeViewHostMac::SetHitTestTopInset(int top_inset) {
-  NOTIMPLEMENTED();
-}
-
-int NativeViewHostMac::GetHitTestTopInset() const {
-  NOTIMPLEMENTED();
-  return 0;
-}
-
 void NativeViewHostMac::InstallClip(int x, int y, int w, int h) {
   NOTIMPLEMENTED();
 }
@@ -298,11 +289,6 @@ void NativeViewHostMac::SetFocus() {
   }
 }
 
-gfx::NativeView NativeViewHostMac::GetNativeViewContainer() const {
-  NOTIMPLEMENTED();
-  return gfx::NativeView();
-}
-
 gfx::NativeViewAccessible NativeViewHostMac::GetNativeViewAccessible() {
   if (native_view_hostable_) {
     return native_view_hostable_->ViewsHostableGetAccessibilityElement();
@@ -343,16 +329,6 @@ void NativeViewHostMac::SetParentAccessible(
     // accessibility parent. Fortunately, this interface is only ever used
     // in practice to host a WebContentsView.
   }
-}
-
-gfx::NativeViewAccessible NativeViewHostMac::GetParentAccessible() {
-  return native_view_hostable_
-             ? native_view_hostable_->ViewsHostableGetParentAccessible()
-             : gfx::NativeViewAccessible();
-}
-
-ui::Layer* NativeViewHostMac::GetUILayer() {
-  return host_->layer();
 }
 
 // static

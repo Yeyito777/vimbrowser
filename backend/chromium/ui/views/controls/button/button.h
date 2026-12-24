@@ -225,9 +225,6 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
   // function, where appropriate.
   ScopedAnchorHighlight AddAnchorHighlight();
 
-  base::CallbackListSubscription AddStateChangedCallback(
-      PropertyChangedCallback callback);
-
   // Overridden from View:
   bool OnMousePressed(const ui::MouseEvent& event) override;
   bool OnMouseDragged(const ui::MouseEvent& event) override;

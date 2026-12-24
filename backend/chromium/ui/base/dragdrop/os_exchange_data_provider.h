@@ -59,14 +59,12 @@ class COMPONENT_EXPORT(UI_BASE_DATA_EXCHANGE) OSExchangeDataProvider {
 
   virtual void MarkRendererTaintedFromOrigin(const url::Origin& origin) = 0;
   virtual bool IsRendererTainted() const = 0;
-  virtual std::optional<url::Origin> GetRendererTaintedOrigin() const = 0;
 
   virtual void MarkAsFromPrivileged() = 0;
   virtual bool IsFromPrivileged() const = 0;
 
   virtual void SetString(std::u16string_view data) = 0;
   virtual void SetURLs(base::span<const ClipboardUrlInfo> url_infos) = 0;
-  virtual void SetFilename(const base::FilePath& path) = 0;
   virtual void SetFilenames(const std::vector<FileInfo>& file_names) = 0;
   virtual void SetPickledData(const ClipboardFormatType& format,
                               const base::Pickle& data) = 0;

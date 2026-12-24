@@ -89,8 +89,6 @@ class VIEWS_EXPORT DesktopDragDropClientOzone
       int allowed_operations,
       ui::mojom::DragEventSource source) override;
 #if BUILDFLAG(IS_LINUX)
-  void UpdateDragImage(const gfx::ImageSkia& image,
-                       const gfx::Vector2d& offset) override;
 #endif
   void DragCancel() override;
   bool IsDragDropInProgress() override;

@@ -81,14 +81,6 @@ class COMPONENT_EXPORT(WM) WmDragHandler {
   // Cancels the drag.
   virtual void CancelDrag() = 0;
 
-  // Updates the drag image. An empty |image| may be used to hide a previously
-  // set non-empty drag image, and a non-empty |image| shows the drag image
-  // again if it was previously hidden.
-  //
-  // This must be called during an active drag session.
-  virtual void UpdateDragImage(const gfx::ImageSkia& image,
-                               const gfx::Vector2d& offset) = 0;
-
   // Returns whether capture should be released before a StartDrag() call.
   virtual bool ShouldReleaseCaptureForDrag(ui::OSExchangeData* data) const;
 };

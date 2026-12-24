@@ -52,11 +52,6 @@ class NativeViewHostWrapper {
   // operation.
   virtual bool SetCornerRadii(const gfx::RoundedCornersF& corner_radii) = 0;
 
-  // Sets the height of the top region where gfx::NativeView shouldn't be
-  // targeted.
-  virtual void SetHitTestTopInset(int top_inset) = 0;
-  virtual int GetHitTestTopInset() const = 0;
-
   // Installs a clip on the gfx::NativeView. These values are in the coordinate
   // space of the Widget, so if this method is called from ShowWidget
   // then the values need to be translated.
@@ -89,10 +84,6 @@ class NativeViewHostWrapper {
   // Sets focus to the gfx::NativeView.
   virtual void SetFocus() = 0;
 
-  // Returns the container that contains the NativeViewHost's native view if
-  // any.
-  virtual gfx::NativeView GetNativeViewContainer() const = 0;
-
   // Return the native view accessible corresponding to the wrapped native
   // view.
   virtual gfx::NativeViewAccessible GetNativeViewAccessible() = 0;
@@ -108,12 +99,6 @@ class NativeViewHostWrapper {
   // Pass the parent accessible object to the native view so that it can return
   // this value when querying its parent accessible.
   virtual void SetParentAccessible(gfx::NativeViewAccessible) = 0;
-
-  // Returns the parent accessible object to the native view.
-  virtual gfx::NativeViewAccessible GetParentAccessible() = 0;
-
-  // Returns the ui::Layer hosting the WebContents.
-  virtual ui::Layer* GetUILayer() = 0;
 
   // Creates a platform-specific instance of an object implementing this
   // interface.

@@ -153,8 +153,6 @@ base::Time Clipboard::GetLastModifiedTime() const {
   return base::Time();
 }
 
-void Clipboard::ClearLastModifiedTime() {}
-
 void Clipboard::ExtractCustomPlatformNames(
     ClipboardBuffer buffer,
     const std::optional<DataTransferEndpoint>& data_dst,

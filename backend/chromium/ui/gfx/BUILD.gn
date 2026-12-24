@@ -89,7 +89,6 @@ component("gfx") {
     "image/image_skia_rep.h",
     "image/image_skia_source.cc",
     "image/image_skia_source.h",
-    "image/image_util.h",
     "interpolated_transform.cc",
     "interpolated_transform.h",
     "monogram_utils.cc",
@@ -125,11 +124,6 @@ component("gfx") {
     "video_types.h",
     "vsync_provider.h",
   ]
-
-  # Only the macOS framework links this.
-  if (is_mac) {
-    sources += [ "image/image_util.cc" ]
-  }
 
   configs += [
     ":gfx_impl_define",
@@ -205,7 +199,6 @@ component("gfx") {
       "image/image_mac.mm",
       "image/image_skia_util_mac.h",
       "image/image_skia_util_mac.mm",
-      "image/image_util_mac.mm",
       "mac/coordinate_conversion.h",
       "mac/coordinate_conversion.mm",
       "mac/menu_text_elider_mac.h",

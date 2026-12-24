@@ -18,9 +18,6 @@ struct ViewHierarchyChangedDetails;
 // ViewObserver functions is the View the observer was added to.
 class VIEWS_EXPORT ViewObserver {
  public:
-  // Called when |child| is added as a child to |observed_view|.
-  virtual void OnChildViewAdded(View* observed_view, View* child) {}
-
   // Called when |child| is removed as a child of |observed_view|.
   virtual void OnChildViewRemoved(View* observed_view, View* child) {}
 
@@ -36,9 +33,6 @@ class VIEWS_EXPORT ViewObserver {
   virtual void OnViewVisibilityChanged(View* observed_view,
                                        View* starting_view,
                                        bool visible) {}
-
-  // Called from View::PreferredSizeChanged().
-  virtual void OnViewPreferredSizeChanged(View* observed_view) {}
 
   // Called when the bounds of |observed_view| change.
   virtual void OnViewBoundsChanged(View* observed_view) {}
@@ -57,9 +51,6 @@ class VIEWS_EXPORT ViewObserver {
   // Do not use for new call sites, we should instead figure out how to
   // migrate this method (and possibly others) into callbacks.
   virtual void OnViewLayerTransformed(View* observed_view) {}
-
-  // Called when `observed_view`'s layer clip rect changes.
-  virtual void OnViewLayerClipRectChanged(View* observed_view) {}
 
   // Called when View::ViewHierarchyChanged() is called.
   virtual void OnViewHierarchyChanged(

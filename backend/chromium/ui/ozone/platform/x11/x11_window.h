@@ -46,7 +46,6 @@ namespace ui {
 class PlatformWindowDelegate;
 class X11ExtensionDelegate;
 class X11MoveLoop;
-class WorkspaceExtensionDelegate;
 
 // PlatformWindow implementation for X11.
 class X11Window : public PlatformWindow,
@@ -76,7 +75,6 @@ class X11Window : public PlatformWindow,
   void OnCursorUpdate();
 
   gfx::AcceleratedWidget GetWidget() const;
-  gfx::Rect GetOuterBounds() const;
   void SetTransientWindow(x11::Window window);
 
   bool has_pointer() const { return has_pointer_; }
@@ -115,8 +113,6 @@ class X11Window : public PlatformWindow,
   void StackAbove(gfx::AcceleratedWidget widget) override;
   void StackAtTop() override;
   void FlashFrame(bool flash_frame) override;
-  void SetShape(std::unique_ptr<ShapeRects> native_shape,
-                const gfx::Transform& transform) override;
   void SetAspectRatio(const gfx::SizeF& aspect_ratio) override;
   void SetWindowIcons(const gfx::ImageSkia& window_icon,
                       const gfx::ImageSkia& app_icon) override;
@@ -125,16 +121,11 @@ class X11Window : public PlatformWindow,
   bool CanSetDecorationInsets() const override;
   void SetInputRegion(std::optional<std::vector<gfx::Rect>> region_px) override;
 
-  // WorkspaceExtension:
-  std::string GetWorkspace() const override;
   void SetVisibleOnAllWorkspaces(bool always_visible) override;
-  bool IsVisibleOnAllWorkspaces() const override;
 
   // X11Extension:
   bool IsSyncExtensionAvailable() const override;
-  bool IsWmTiling() const override;
   void OnCompleteSwapAfterResize(const gfx::Size& new_size) override;
-  gfx::Rect GetXRootWindowOuterBounds() const override;
   void LowerXWindow() override;
 
   // x11::EventObserver:
@@ -149,7 +140,6 @@ class X11Window : public PlatformWindow,
   void OnXWindowDamageEvent(const gfx::Rect& damage_rect);
   void OnXWindowCloseRequested();
   void OnXWindowIsActiveChanged(bool active);
-  void OnXWindowWorkspaceChanged();
   void OnXWindowLostPointerGrab();
   void OnXWindowSelectionEvent(const x11::SelectionNotifyEvent& xev);
   void OnXWindowDragDropEvent(const x11::ClientMessageEvent& xev);
@@ -190,8 +180,6 @@ class X11Window : public PlatformWindow,
                  WmDragHandler::DragFinishedCallback drag_finished_callback,
                  WmDragHandler::LocationDelegate* delegate) override;
   void CancelDrag() override;
-  void UpdateDragImage(const gfx::ImageSkia& image,
-                       const gfx::Vector2d& offset) override;
 
   // XDragDropClient::Delegate
   std::optional<gfx::AcceleratedWidget> GetDragWidget() override;
@@ -329,9 +317,6 @@ class X11Window : public PlatformWindow,
   WindowTiledEdges tiled_state_;
 
   const raw_ptr<PlatformWindowDelegate> platform_window_delegate_;
-
-  raw_ptr<WorkspaceExtensionDelegate, DanglingUntriaged>
-      workspace_extension_delegate_ = nullptr;
 
   raw_ptr<X11ExtensionDelegate, DanglingUntriaged> x11_extension_delegate_ =
       nullptr;
@@ -475,8 +460,6 @@ class X11Window : public PlatformWindow,
   // The window shape if the window is non-rectangular.
   std::unique_ptr<std::vector<x11::Rectangle>> window_shape_;
 
-  // Whether |window_shape_| was set via SetShape().
-  bool custom_window_shape_ = false;
 
   // True if the window has title-bar / borders provided by the window manager.
   bool use_native_frame_ = false;

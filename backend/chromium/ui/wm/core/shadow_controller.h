@@ -48,20 +48,10 @@ class COMPONENT_EXPORT(UI_WM) ShadowController
 
   ~ShadowController() override;
 
-  bool IsShadowVisibleForWindow(aura::Window* window);
-
-  // Updates the shadow for |window|. Does nothing if |window| is not observed
-  // by the shadow controller impl. This function should be called if the shadow
-  // needs to be modified outside of normal window changes (eg. window
-  // activation, window property change).
-  void UpdateShadowForWindow(aura::Window* window);
-
   // ActivationChangeObserver overrides:
   void OnWindowActivated(ActivationChangeObserver::ActivationReason reason,
                          aura::Window* gained_active,
                          aura::Window* lost_active) override;
-
-  bool IsObservingWindowForTest(aura::Window* window) const;
 
  private:
   class Impl;

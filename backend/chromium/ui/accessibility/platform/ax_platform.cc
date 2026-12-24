@@ -80,34 +80,9 @@ void AXPlatform::SetCaretBrowsingState(bool enabled) {
 
 
 
-void AXPlatform::OnMinimalPropertiesUsed(bool is_name_used) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnMinimalPropertiesUsed();
-}
-
-void AXPlatform::OnPropertiesUsedInBrowserUI() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnPropertiesUsedInBrowserUI();
-}
-
-void AXPlatform::OnPropertiesUsedInWebContent() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnPropertiesUsedInWebContent();
-}
-
-void AXPlatform::OnInlineTextBoxesUsedInWebContent() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnInlineTextBoxesUsedInWebContent();
-}
-
 void AXPlatform::OnExtendedPropertiesUsedInWebContent() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   delegate_->OnExtendedPropertiesUsedInWebContent();
-}
-
-void AXPlatform::OnHTMLAttributesUsed() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnHTMLAttributesUsed();
 }
 
 void AXPlatform::OnActionFromAssistiveTech() {

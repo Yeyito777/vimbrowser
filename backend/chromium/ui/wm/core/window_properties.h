@@ -28,10 +28,6 @@ COMPONENT_EXPORT(UI_WM)
 extern const ui::ClassProperty<bool>* const kUsesScreenCoordinatesKey;
 
 COMPONENT_EXPORT(UI_WM)
-extern const ui::ClassProperty<base::TimeDelta>* const
-    kWindowVisibilityAnimationDurationKey;
-
-COMPONENT_EXPORT(UI_WM)
 extern const ui::ClassProperty<WindowVisibilityAnimationTransition>* const
     kWindowVisibilityAnimationTransitionKey;
 

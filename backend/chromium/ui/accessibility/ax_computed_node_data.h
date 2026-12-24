@@ -32,10 +32,6 @@ class AX_EXPORT AXComputedNodeData final {
   AXComputedNodeData(const AXComputedNodeData& other) = delete;
   AXComputedNodeData& operator=(const AXComputedNodeData& other) = delete;
 
-  // If the associated node is unignored, i.e. exposed to the platform's
-  // assistive software, the IDs of its children that are also unignored.
-  const std::vector<AXNodeID>& GetOrComputeUnignoredChildIDs() const;
-
   // Given an accessibility attribute, returns the attribute's value. The
   // attribute is computed if not provided by the tree's source, otherwise it is
   // simply returned from the node's data. String and intlist attributes are
@@ -79,12 +75,6 @@ class AX_EXPORT AXComputedNodeData final {
   int GetOrComputeTextContentLengthUTF16() const;
 
  private:
-  // Computes and caches the `unignored_index_in_parent_`, `unignored_parent_`,
-  // `unignored_child_count_` and `unignored_child_ids_` for the associated
-  // node.
-  void ComputeUnignoredValues(AXNodeID unignored_parent_id = kInvalidAXNodeID,
-                              int starting_index_in_parent = 0) const;
-
   // Computes and caches (if not already in the cache) the character offsets
   // where each line in the associated node's on-screen text starts and ends.
   void ComputeLineOffsetsIfNeeded() const;
@@ -108,10 +98,6 @@ class AX_EXPORT AXComputedNodeData final {
   // The node that is associated with this instance. Weak, owns us.
   const raw_ptr<const AXNode> owner_;
 
-  mutable std::optional<int> unignored_index_in_parent_;
-  mutable std::optional<AXNodeID> unignored_parent_id_;
-  mutable std::optional<int> unignored_child_count_;
-  mutable std::optional<std::vector<AXNodeID>> unignored_child_ids_;
   mutable std::optional<bool> is_descendant_of_leaf_;
   mutable std::optional<std::vector<int32_t>> line_starts_;
   mutable std::optional<std::vector<int32_t>> line_ends_;

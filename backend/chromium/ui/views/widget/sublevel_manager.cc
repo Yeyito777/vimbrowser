@@ -63,26 +63,6 @@ void SublevelManager::EnsureOwnerSublevel() {
   }
 }
 
-void SublevelManager::EnsureOwnerTreeSublevel() {
-  auto children_copy = children_;
-  for (Widget* child : children_copy) {
-    if (IsTrackingChildWidget(child)) {
-      child->GetSublevelManager()->EnsureOwnerTreeSublevel();
-    }
-  }
-
-  Widget* parent = owner_->parent();
-  auto* parent_manager = parent ? parent->GetSublevelManager() : nullptr;
-  if (!parent_manager) {
-    return;
-  }
-
-  if (parent_manager->IsTrackingChildWidget(owner_) &&
-      !parent_manager->IsChildWidgetOrderValid(owner_)) {
-    parent_manager->OrderChildWidget(owner_);
-  }
-}
-
 void SublevelManager::OnWidgetChildAdded(Widget* owner, Widget* child) {
   CHECK_EQ(owner, owner_);
   CHECK(!std::ranges::contains(children_, child));
@@ -142,23 +122,6 @@ void SublevelManager::OrderChildWidget(Widget* child) {
 
 bool SublevelManager::IsTrackingChildWidget(Widget* child) {
   return std::ranges::find(children_, child) != children_.end();
-}
-
-bool SublevelManager::IsChildWidgetOrderValid(Widget* child) {
-  auto it = std::ranges::find(children_, child);
-  if (it == children_.end()) {
-    return false;
-  }
-
-  auto is_ordered = [](const auto& lhs, const auto& rhs) {
-    return lhs->GetZOrderLevel() != rhs->GetZOrderLevel() ||
-           lhs->GetZOrderSublevel() <= rhs->GetZOrderSublevel();
-  };
-
-  return std::all_of(children_.begin(), it,
-                     [&](const auto& prev) { return is_ordered(prev, *it); }) &&
-         std::all_of(std::next(it), children_.end(),
-                     [&](const auto& next) { return is_ordered(*it, next); });
 }
 
 SublevelManager::ChildIterator SublevelManager::FindInsertPosition(

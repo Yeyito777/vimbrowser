@@ -329,10 +329,6 @@ bool FocusController::SetActiveWindow(
     return false;
 
   if (window == active_window_) {
-    if (requested_window) {
-      for (auto& observer : activation_observers_)
-        observer.OnAttemptToReactivateWindow(requested_window, active_window_);
-    }
     return true;
   }
 
@@ -353,12 +349,6 @@ bool FocusController::SetActiveWindow(
   // destroyed at an early stage, e.g. the activating phase.
   if (window && !observation_manager_.IsObservingSource(window))
     observation_manager_.AddObservation(window);
-
-  for (auto& observer : activation_observers_) {
-    observer.OnWindowActivating(reason, window, active_window_);
-
-    MAYBE_ACTIVATION_INTERRUPTED();
-  }
 
   if (active_window_ &&
       observation_manager_.IsObservingSource(active_window_.get()) &&

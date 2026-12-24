@@ -391,16 +391,6 @@ void BubbleFrameView::InsertClientView(ClientView* client_view) {
       : AddChildViewRaw(client_view);
 }
 
-void BubbleFrameView::UpdateWindowRoundedCorners() {
-  // BubbleFrameView makes the frame round by drawing a rounded border.
-  // Additionally, it rounds `footnote_container_` if present; it makes the
-  // client view contents rounded (if needed) by either applying rounded corners
-  // to the client view layer or applying a mask.  However, certain
-  // implementations of the client view may need to do additional work to have a
-  // rounded window.
-  GetWidget()->client_view()->UpdateWindowRoundedCorners(GetRoundedCorners());
-}
-
 bool BubbleFrameView::HasWindowTitle() const {
   return title();
 }
@@ -773,11 +763,6 @@ void BubbleFrameView::SetRoundedCorners(const gfx::RoundedCornersF& radii) {
   SchedulePaint();
 }
 
-gfx::RoundedCornersF BubbleFrameView::GetRoundedCorners() const {
-  return bubble_border_ ? bubble_border_->rounded_corners()
-                        : gfx::RoundedCornersF();
-}
-
 void BubbleFrameView::SetArrow(BubbleBorder::Arrow arrow) {
   bubble_border_->set_arrow(arrow);
 }
@@ -899,10 +884,6 @@ gfx::Rect BubbleFrameView::GetUpdatedWindowBounds(
 
 void BubbleFrameView::UpdateInputProtectorTimeStamp() {
   input_protector_.MaybeUpdateViewProtectedTimeStamp();
-}
-
-void BubbleFrameView::ResetViewShownTimeStampForTesting() {
-  input_protector_.ResetForTesting();
 }
 
 gfx::Rect BubbleFrameView::GetAvailableScreenBounds(

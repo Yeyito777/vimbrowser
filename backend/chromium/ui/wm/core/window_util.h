@@ -87,13 +87,6 @@ std::unique_ptr<ui::LayerTreeOwner> RecreateLayersWithClosure(
     ui::LayerOwner* root,
     const MapLayerFunc& map_func);
 
-// Returns a layer tree that mirrors |root|. Used for live window previews. If
-// |sync_bounds| is true, the bounds of all mirror layers except the root are
-// synchronized. See |sync_bounds_with_source_| in ui::Layer.
-COMPONENT_EXPORT(UI_WM)
-std::unique_ptr<ui::LayerTreeOwner> MirrorLayers(ui::LayerOwner* root,
-                                                 bool sync_bounds);
-
 // Convenience functions that get the TransientWindowManager for the window and
 // redirect appropriately. These are preferable to calling functions on
 // TransientWindowManager as they handle the appropriate null checks.

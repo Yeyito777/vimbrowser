@@ -135,15 +135,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
   virtual void OnWindowTiledStateChanged(WindowTiledEdges new_tiled_edges);
 #endif
 
-  enum RotateDirection {
-    kForward,
-    kBackward,
-  };
-  // Rotates the focus within the window. The method will return true if there
-  // are more views left after rotation and false otherwise. Reset will restart
-  // the focus and focus on the first view for the given direction.
-  virtual bool OnRotateFocus(RotateDirection direction, bool reset);
-
   virtual void OnLostCapture() = 0;
 
   virtual void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) = 0;
@@ -186,9 +177,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
   // synchronized. For example, this can happen if the old and new states are
   // the same, or it only changes the origin of the bounds.
   virtual int64_t OnStateUpdate(const State& old, const State& latest);
-
-  virtual void OnDisplayColorSpacesChanged(
-      scoped_refptr<gfx::DisplayColorSpacesRef> color_spaces);
 
   // Converts gfx::Rect in pixels to DIP in screen, and vice versa.
   virtual gfx::Rect ConvertRectToPixels(const gfx::Rect& rect_in_dp) const;

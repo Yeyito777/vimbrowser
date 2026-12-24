@@ -10,7 +10,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/views/views_export.h"
 
-class SkPath;
 
 namespace gfx {
 class Point;
@@ -66,9 +65,6 @@ class VIEWS_EXPORT NativeWidgetDelegate {
   // virtual desktop.
   virtual void OnNativeWidgetVisibilityChanged(bool visible) = 0;
 
-  // Called when the window's visibility on screen changes.
-  virtual void OnNativeWidgetVisibilityOnScreenChanged(bool visible) = 0;
-
   // Called when the native widget is created.
   virtual void OnNativeWidgetCreated() = 0;
 
@@ -96,20 +92,10 @@ class VIEWS_EXPORT NativeWidgetDelegate {
   // e.g. maximize.
   virtual void OnNativeWidgetSizeChanged(const gfx::Size& new_size) = 0;
 
-  // Called when the user begins/ends to resizing the window.
-  virtual void OnNativeWidgetUserResizeStarted() = 0;
-  virtual void OnNativeWidgetUserResizeEnded() = 0;
-
-  // Called when NativeWidget changed workspaces or its visible on all
-  // workspaces state changes.
-  virtual void OnNativeWidgetWorkspaceChanged() = 0;
-
   // Called when the NativeWidget changes its window state.
   // This may happen at the same time as OnNativeWidgetSizeChanged, e.g.
   // maximize.
   virtual void OnNativeWidgetWindowShowStateChanged() = 0;
-
-  virtual void OnNativeWidgetEndUserBoundsChange() = 0;
 
   // Called when the NativeWidget is added and/or being removed from a
   // Compositor. On some platforms the Compositor never changes, and these
@@ -134,15 +120,6 @@ class VIEWS_EXPORT NativeWidgetDelegate {
   virtual void OnMouseCaptureLost() = 0;
   virtual void OnScrollEvent(ui::ScrollEvent* event) = 0;
   virtual void OnGestureEvent(ui::GestureEvent* event) = 0;
-
-  // Runs the specified native command. Returns true if the command is handled.
-  virtual bool ExecuteCommand(int command_id) = 0;
-
-  // Returns true if window has a hit-test mask.
-  virtual bool HasHitTestMask() const = 0;
-
-  // Provides the hit-test mask if HasHitTestMask above returns true.
-  virtual void GetHitTestMask(SkPath* mask) const = 0;
 
   virtual Widget* AsWidget() = 0;
   virtual const Widget* AsWidget() const = 0;

@@ -28,8 +28,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementHighlighter {
   // highlighting.
   class Backend : public ui::FrameworkSpecificImplementation {
    public:
-    virtual bool CanBeHighlighted(TrackedElement& element) const = 0;
-
     // Should return nullptr if not supported (including because `element` is
     // from a different framework).
     virtual std::unique_ptr<Highlight> AddHighlight(
@@ -39,10 +37,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementHighlighter {
   ~ElementHighlighter();
 
   static ElementHighlighter* GetElementHighlighter();
-
-  // Returns true if `element` can be actually highlighted; if so
-  // AddHighlight() will return non-null.
-  bool CanBeHighlighted(TrackedElement* element) const;
 
   // Request the element be highlighted. The highlight will remain as long
   // as any Highlight objects returned by this method are alive.

@@ -131,11 +131,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   float GetFloatAttribute(ax::mojom::FloatAttribute attribute) const;
   bool GetFloatAttribute(ax::mojom::FloatAttribute attribute,
                          float* value) const;
-  const AXIntAttributes& GetIntAttributes() const;
   bool HasIntAttribute(ax::mojom::IntAttribute attribute) const;
   int GetIntAttribute(ax::mojom::IntAttribute attribute) const;
   bool GetIntAttribute(ax::mojom::IntAttribute attribute, int* value) const;
-  const AXStringAttributes& GetStringAttributes() const;
   bool HasStringAttribute(ax::mojom::StringAttribute attribute) const;
   const std::string& GetStringAttribute(
       ax::mojom::StringAttribute attribute) const;
@@ -152,9 +150,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
                             std::u16string* value) const;
   const std::string& GetInheritedStringAttribute(
       ax::mojom::StringAttribute attribute) const;
-  std::u16string GetInheritedString16Attribute(
-      ax::mojom::StringAttribute attribute) const;
-  const AXIntListAttributes& GetIntListAttributes() const;
   bool HasIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   const std::vector<int32_t>& GetIntListAttribute(
       ax::mojom::IntListAttribute attribute) const;
@@ -523,7 +518,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::optional<int> GetTableRowCount() const;
   virtual std::optional<int> GetTableAriaColCount() const;
   virtual std::optional<int> GetTableAriaRowCount() const;
-  virtual std::optional<int> GetTableCellCount() const;
   virtual std::vector<int32_t> GetColHeaderNodeIds() const;
   virtual std::vector<int32_t> GetColHeaderNodeIds(int col_index) const;
   virtual std::vector<int32_t> GetRowHeaderNodeIds() const;
@@ -599,10 +593,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // Creates a string representation of this delegate's data.
   std::string ToString() const { return GetData().ToString(); }
 
-  // Returns a string representation of the subtree of delegates rooted at this
-  // delegate.
-  std::string SubtreeToString() { return SubtreeToStringHelper(0u); }
-
   friend std::ostream& operator<<(std::ostream& stream,
                                   const AXPlatformNodeDelegate& delegate) {
     return stream << delegate.ToString();
@@ -610,8 +600,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
 
  protected:
   explicit AXPlatformNodeDelegate(AXNode* node);
-
-  virtual std::string SubtreeToStringHelper(size_t level);
 
   AXPlatformNodeDelegate* GetParentDelegate() const;
 

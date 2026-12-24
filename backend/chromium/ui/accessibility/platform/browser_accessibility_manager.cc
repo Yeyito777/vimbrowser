@@ -1228,16 +1228,6 @@ BrowserAccessibility* BrowserAccessibilityManager::PreviousInTreeOrder(
 }
 
 // static
-BrowserAccessibility* BrowserAccessibilityManager::PreviousTextOnlyObject(
-    const BrowserAccessibility* object) {
-  BrowserAccessibility* previous_object = PreviousInTreeOrder(object, false);
-  while (previous_object && !previous_object->IsText())
-    previous_object = PreviousInTreeOrder(previous_object, false);
-
-  return previous_object;
-}
-
-// static
 BrowserAccessibility* BrowserAccessibilityManager::NextTextOnlyObject(
     const BrowserAccessibility* object) {
   BrowserAccessibility* next_object = NextInTreeOrder(object);
@@ -1301,152 +1291,6 @@ ax::mojom::TreeOrder BrowserAccessibilityManager::CompareNodes(
     return ax::mojom::TreeOrder::kAfter;
 
   return ax::mojom::TreeOrder::kUndefined;
-}
-
-std::vector<const BrowserAccessibility*>
-BrowserAccessibilityManager::FindTextOnlyObjectsInRange(
-    const BrowserAccessibility& start_object,
-    const BrowserAccessibility& end_object) {
-  std::vector<const BrowserAccessibility*> text_only_objects;
-  size_t child_index1 = 0;
-  size_t child_index2 = 0;
-  if (&start_object != &end_object) {
-    BrowserAccessibility* common_parent;
-    if (!FindIndicesInCommonParent(start_object, end_object, &common_parent,
-                                   &child_index1, &child_index2)) {
-      return text_only_objects;
-    }
-
-    DCHECK(common_parent);
-    // If the child indices are equal, one object is a descendant of the other.
-    DCHECK(child_index1 != child_index2 ||
-           start_object.IsDescendantOf(&end_object) ||
-           end_object.IsDescendantOf(&start_object));
-  }
-
-  const BrowserAccessibility* start_text_object = nullptr;
-  const BrowserAccessibility* end_text_object = nullptr;
-  if (&start_object == &end_object && start_object.IsAtomicTextField()) {
-    // We need to get to the shadow DOM that is inside the text control in order
-    // to find the text-only objects.
-    if (!start_object.InternalChildCount())
-      return text_only_objects;
-    start_text_object = start_object.InternalGetFirstChild();
-    end_text_object = start_object.InternalGetLastChild();
-  } else if (child_index1 <= child_index2 ||
-             end_object.IsDescendantOf(&start_object)) {
-    start_text_object = &start_object;
-    end_text_object = &end_object;
-  } else if (child_index1 > child_index2 ||
-             start_object.IsDescendantOf(&end_object)) {
-    start_text_object = &end_object;
-    end_text_object = &start_object;
-  }
-
-  // Pre-order traversal might leave some text-only objects behind if we don't
-  // start from the deepest children of the end object.
-  if (!end_text_object->IsLeaf())
-    end_text_object = end_text_object->PlatformDeepestLastChild();
-
-  if (!start_text_object->IsText())
-    start_text_object = NextTextOnlyObject(start_text_object);
-  if (!end_text_object->IsText())
-    end_text_object = PreviousTextOnlyObject(end_text_object);
-
-  if (!start_text_object || !end_text_object)
-    return text_only_objects;
-
-  while (start_text_object && start_text_object != end_text_object) {
-    text_only_objects.push_back(start_text_object);
-    start_text_object = NextTextOnlyObject(start_text_object);
-  }
-  text_only_objects.push_back(end_text_object);
-
-  return text_only_objects;
-}
-
-// static
-std::u16string BrowserAccessibilityManager::GetTextForRange(
-    const BrowserAccessibility& start_object,
-    const BrowserAccessibility& end_object) {
-  return GetTextForRange(start_object, 0, end_object,
-                         end_object.GetTextContentLengthUTF16());
-}
-
-// static
-std::u16string BrowserAccessibilityManager::GetTextForRange(
-    const BrowserAccessibility& start_object,
-    int start_offset,
-    const BrowserAccessibility& end_object,
-    int end_offset) {
-  DCHECK_GE(start_offset, 0);
-  DCHECK_GE(end_offset, 0);
-
-  if (&start_object == &end_object && start_object.IsAtomicTextField()) {
-    if (start_offset > end_offset)
-      std::swap(start_offset, end_offset);
-
-    if (start_offset >=
-            static_cast<int>(start_object.GetTextContentLengthUTF16()) ||
-        end_offset >
-            static_cast<int>(start_object.GetTextContentLengthUTF16())) {
-      return std::u16string();
-    }
-
-    return start_object.GetTextContentUTF16().substr(start_offset,
-                                                     end_offset - start_offset);
-  }
-
-  std::vector<const BrowserAccessibility*> text_only_objects =
-      FindTextOnlyObjectsInRange(start_object, end_object);
-  if (text_only_objects.empty())
-    return std::u16string();
-
-  if (text_only_objects.size() == 1) {
-    // Be a little permissive with the start and end offsets.
-    if (start_offset > end_offset)
-      std::swap(start_offset, end_offset);
-
-    const BrowserAccessibility* text_object = text_only_objects[0];
-    if (start_offset <
-            static_cast<int>(text_object->GetTextContentLengthUTF16()) &&
-        end_offset <=
-            static_cast<int>(text_object->GetTextContentLengthUTF16())) {
-      return text_object->GetTextContentUTF16().substr(
-          start_offset, end_offset - start_offset);
-    }
-    return text_object->GetTextContentUTF16();
-  }
-
-  std::u16string text;
-  const BrowserAccessibility* start_text_object = text_only_objects[0];
-  // Figure out if the start and end positions have been reversed.
-  const BrowserAccessibility* first_object = &start_object;
-  if (!first_object->IsText())
-    first_object = NextTextOnlyObject(first_object);
-  if (!first_object || first_object != start_text_object)
-    std::swap(start_offset, end_offset);
-
-  if (start_offset <
-      static_cast<int>(start_text_object->GetTextContentUTF16().length())) {
-    text += start_text_object->GetTextContentUTF16().substr(start_offset);
-  } else {
-    text += start_text_object->GetTextContentUTF16();
-  }
-
-  for (size_t i = 1; i < text_only_objects.size() - 1; ++i) {
-    text += text_only_objects[i]->GetTextContentUTF16();
-  }
-
-  const BrowserAccessibility* end_text_object = text_only_objects.back();
-  if (end_offset <=
-      static_cast<int>(end_text_object->GetTextContentLengthUTF16())) {
-    text += end_text_object->GetTextContentUTF16().substr(0, end_offset);
-  } else {
-    text += end_text_object->GetTextContentUTF16();
-  }
-
-  return text;
 }
 
 // static
@@ -1581,19 +1425,6 @@ AXNode* BrowserAccessibilityManager::GetNode(AXNodeID node_id) const {
   return browser_accessibility ? browser_accessibility->node() : nullptr;
 }
 
-AXPlatformNode* BrowserAccessibilityManager::GetPlatformNodeFromTree(
-    AXNodeID node_id) const {
-  BrowserAccessibility* wrapper = GetFromID(node_id);
-  if (wrapper)
-    return wrapper->GetAXPlatformNode();
-  return nullptr;
-}
-
-AXPlatformNode* BrowserAccessibilityManager::GetPlatformNodeFromTree(
-    const AXNode& node) const {
-  return GetPlatformNodeFromTree(node.id());
-}
-
 BrowserAccessibilityManager*
 BrowserAccessibilityManager::GetManagerForRootFrame() const {
   if (IsRootFrameManager())
@@ -1715,26 +1546,6 @@ BrowserAccessibility* BrowserAccessibilityManager::ApproximateHitTest(
 
 void BrowserAccessibilityManager::DetachFromParentManager() {
   connected_to_parent_tree_node_ = false;
-}
-
-void BrowserAccessibilityManager::BuildAXTreeHitTestCacheInternal(
-    const BrowserAccessibility* node,
-    std::vector<const BrowserAccessibility*>* storage) {
-  // Based on behavior in ApproximateHitTest() and node ordering in Blink:
-  // Generated backwards so that in the absence of any other information, we
-  // assume the object that occurs later in the tree is on top of one that comes
-  // before it.
-  auto range = node->PlatformChildren();
-  for (const auto& child : base::Reversed(range)) {
-    // Skip table columns because cells are only contained in rows,
-    // not columns.
-    if (child.GetRole() == ax::mojom::Role::kColumn)
-      continue;
-
-    BuildAXTreeHitTestCacheInternal(&child, storage);
-  }
-
-  storage->push_back(node);
 }
 
 BrowserAccessibility* BrowserAccessibilityManager::AXTreeHitTest(

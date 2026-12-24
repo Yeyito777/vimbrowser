@@ -557,10 +557,6 @@ bool AXPlatformNodeBase::GetFloatAttribute(ax::mojom::FloatAttribute attribute,
   return GetDelegate()->GetFloatAttribute(attribute, value);
 }
 
-const AXIntAttributes& AXPlatformNodeBase::GetIntAttributes() const {
-  return GetDelegate()->GetIntAttributes();
-}
-
 bool AXPlatformNodeBase::HasIntAttribute(
     ax::mojom::IntAttribute attribute) const {
   return GetDelegate()->HasIntAttribute(attribute);
@@ -574,10 +570,6 @@ int AXPlatformNodeBase::GetIntAttribute(
 bool AXPlatformNodeBase::GetIntAttribute(ax::mojom::IntAttribute attribute,
                                          int* value) const {
   return GetDelegate()->GetIntAttribute(attribute, value);
-}
-
-const AXStringAttributes& AXPlatformNodeBase::GetStringAttributes() const {
-  return GetDelegate()->GetStringAttributes();
 }
 
 bool AXPlatformNodeBase::HasStringAttribute(
@@ -640,29 +632,6 @@ bool AXPlatformNodeBase::GetInheritedStringAttribute(
   } while (current_node);
 
   return false;
-}
-
-std::u16string AXPlatformNodeBase::GetInheritedString16Attribute(
-    ax::mojom::StringAttribute attribute) const {
-  // TODO(nektar): Switch to using `AXNode::GetInheritedString16Attribute` after
-  // it has been modified to cross tree boundaries.
-  return base::UTF8ToUTF16(GetInheritedStringAttribute(attribute));
-}
-
-bool AXPlatformNodeBase::GetInheritedString16Attribute(
-    ax::mojom::StringAttribute attribute,
-    std::u16string* value) const {
-  // TODO(nektar): Switch to using `AXNode::GetInheritedString16Attribute` after
-  // it has been modified to cross tree boundaries.
-  std::string value_utf8;
-  if (!GetInheritedStringAttribute(attribute, &value_utf8))
-    return false;
-  *value = base::UTF8ToUTF16(value_utf8);
-  return true;
-}
-
-const AXIntListAttributes& AXPlatformNodeBase::GetIntListAttributes() const {
-  return GetDelegate()->GetIntListAttributes();
 }
 
 bool AXPlatformNodeBase::HasIntListAttribute(

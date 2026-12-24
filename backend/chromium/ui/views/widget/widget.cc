@@ -59,7 +59,6 @@
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/widget/widget_deletion_observer.h"
 #include "ui/views/widget/widget_observer.h"
-#include "ui/views/widget/widget_removals_observer.h"
 #include "ui/views/window/dialog_delegate.h"
 
 #if BUILDFLAG(IS_LINUX)
@@ -284,42 +283,6 @@ Widget::~Widget() {
 }
 
 // static
-Widget* Widget::CreateWindowWithParent(WidgetDelegate* delegate,
-                                       gfx::NativeView parent,
-                                       const gfx::Rect& bounds) {
-  Widget::InitParams params(Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET);
-  params.delegate = delegate;
-  params.parent = parent;
-  params.bounds = bounds;
-  return new Widget(std::move(params));
-}
-
-Widget* Widget::CreateWindowWithParent(std::unique_ptr<WidgetDelegate> delegate,
-                                       gfx::NativeView parent,
-                                       const gfx::Rect& bounds) {
-  return CreateWindowWithParent(delegate.release(), parent, bounds);
-}
-
-// static
-Widget* Widget::CreateWindowWithContext(WidgetDelegate* delegate,
-                                        gfx::NativeWindow context,
-                                        const gfx::Rect& bounds) {
-  Widget::InitParams params(Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET);
-  params.delegate = delegate;
-  params.context = context;
-  params.bounds = bounds;
-  return new Widget(std::move(params));
-}
-
-// static
-Widget* Widget::CreateWindowWithContext(
-    std::unique_ptr<WidgetDelegate> delegate,
-    gfx::NativeWindow context,
-    const gfx::Rect& bounds) {
-  return CreateWindowWithContext(delegate.release(), context, bounds);
-}
-
-// static
 Widget* Widget::GetWidgetForNativeView(gfx::NativeView native_view) {
   if (!native_view) {
     return nullptr;
@@ -485,7 +448,6 @@ void Widget::Init(InitParams params) {
     non_client_view_ =
         new NonClientView(widget_delegate_->CreateClientView(this));
     non_client_view_->SetFrameView(CreateFrameView());
-    non_client_view_->SetOverlayView(widget_delegate_->CreateOverlayView());
 
     // Bypass the layout that happens in Widget::SetContentsView().
     // LayoutImmediately() will occur after setting the initial bounds below.
@@ -661,11 +623,6 @@ void Widget::NotifyNativeViewHierarchyChanged() {
   root_view_->NotifyNativeViewHierarchyChanged();
 }
 
-void Widget::NotifyWillRemoveView(View* view) {
-  removals_observers_.Notify(&WidgetRemovalsObserver::OnWillRemoveView, this,
-                             view);
-}
-
 // Converted methods (see header) ----------------------------------------------
 
 Widget* Widget::GetTopLevelWidget() {
@@ -742,10 +699,6 @@ gfx::Rect Widget::GetRestoredBounds() const {
   return native_widget_ ? native_widget_->GetRestoredBounds() : gfx::Rect();
 }
 
-std::string Widget::GetWorkspace() const {
-  return native_widget_ ? native_widget_->GetWorkspace() : "";
-}
-
 void Widget::SetBounds(const gfx::Rect& bounds) {
   if (native_widget_) {
     native_widget_->SetBounds(bounds);
@@ -784,20 +737,10 @@ void Widget::SetVisibilityChangedAnimationsEnabled(bool value) {
   }
 }
 
-void Widget::SetVisibilityAnimationDuration(const base::TimeDelta& duration) {
-  if (native_widget_) {
-    native_widget_->SetVisibilityAnimationDuration(duration);
-  }
-}
-
 void Widget::SetVisibilityAnimationTransition(VisibilityTransition transition) {
   if (native_widget_) {
     native_widget_->SetVisibilityAnimationTransition(transition);
   }
-}
-
-bool Widget::IsMoveLoopSupported() const {
-  return native_widget_ ? native_widget_->IsMoveLoopSupported() : false;
 }
 
 Widget::MoveLoopResult Widget::RunMoveLoop(
@@ -835,16 +778,6 @@ void Widget::StackAtTop() {
   }
 }
 
-bool Widget::IsStackedAbove(gfx::NativeView native_view) {
-  return native_widget_ ? native_widget_->IsStackedAbove(native_view) : false;
-}
-
-void Widget::SetShape(std::unique_ptr<ShapeRects> shape) {
-  if (native_widget_) {
-    native_widget_->SetShape(std::move(shape));
-  }
-}
-
 void Widget::CloseWithReason(ClosedReason closed_reason) {
   // This logic intentionally exists before the 5 early returns below. If a
   // client does not want a Widget to Close(), the client should not call
@@ -877,11 +810,6 @@ void Widget::CloseWithReason(ClosedReason closed_reason) {
            DisableActivationChangeHandlingType::kIgnore ||
        g_disable_activation_change_handling_ ==
            DisableActivationChangeHandlingType::kIgnoreDeactivationOnly)) {
-    return;
-  }
-
-  // This is the last chance to cancel closing.
-  if (widget_delegate_ && !widget_delegate_->OnCloseRequested(closed_reason)) {
     return;
   }
 
@@ -1051,10 +979,6 @@ void Widget::SetVisibleOnAllWorkspaces(bool always_visible) {
   }
 }
 
-bool Widget::IsVisibleOnAllWorkspaces() const {
-  return native_widget_ ? native_widget_->IsVisibleOnAllWorkspaces() : false;
-}
-
 #if BUILDFLAG(IS_MAC)
 void Widget::MoveToActiveFullscreenSpace() {
   if (native_widget_) {
@@ -1181,10 +1105,6 @@ bool Widget::IsVisible() const {
   return native_widget_ ? native_widget_->IsVisible() : false;
 }
 
-bool Widget::IsVisibleOnScreen() const {
-  return native_widget_ ? native_widget_->IsVisibleOnScreen() : false;
-}
-
 ui::ColorProviderKey::ThemeInitializerSupplier* Widget::GetCustomTheme() const {
   return nullptr;
 }
@@ -1233,12 +1153,6 @@ void Widget::RunShellDrag(View* view,
   }
   dragged_view_ = view;
 
-  observers_.Notify(&WidgetObserver::OnWidgetDragWillStart, this);
-
-  if (view && view->drag_controller()) {
-    view->drag_controller()->OnWillStartDragForView(view);
-  }
-
   WidgetDeletionObserver widget_deletion_observer(this);
   {
     // Since application tasks are needed in drag-induced nested message loops
@@ -1266,16 +1180,6 @@ void Widget::RunShellDrag(View* view,
     dragged_view_ = nullptr;
     view->OnDragDone();
   }
-
-  observers_.Notify(&WidgetObserver::OnWidgetDragComplete, this);
-}
-
-void Widget::CancelShellDrag(View* view) {
-  if (!native_widget_) {
-    return;
-  }
-
-  native_widget_->CancelShellDrag(view);
 }
 
 void Widget::SchedulePaintInRect(const gfx::Rect& rect) {
@@ -1396,14 +1300,6 @@ void Widget::DeviceScaleFactorChanged(float old_device_scale_factor,
                                        new_device_scale_factor);
 }
 
-void Widget::SetFocusTraversableParent(FocusTraversable* parent) {
-  root_view_->SetFocusTraversableParent(parent);
-}
-
-void Widget::SetFocusTraversableParentView(View* parent_view) {
-  root_view_->SetFocusTraversableParentView(parent_view);
-}
-
 void Widget::ClearNativeFocus() {
   if (native_widget_) {
     native_widget_->ClearNativeFocus();
@@ -1435,12 +1331,6 @@ bool Widget::ShouldUseNativeFrame() const {
 bool Widget::ShouldWindowContentsBeTransparent() const {
   return native_widget_ ? native_widget_->ShouldWindowContentsBeTransparent()
                         : false;
-}
-
-void Widget::FrameTypeChanged() {
-  if (native_widget_) {
-    native_widget_->FrameTypeChanged();
-  }
 }
 
 const ui::Compositor* Widget::GetCompositor() const {
@@ -1545,24 +1435,6 @@ void Widget::OnSizeConstraintsChanged() {
   if (non_client_view_) {
     non_client_view_->SizeConstraintsChanged();
   }
-
-  observers_.Notify(&WidgetObserver::OnWidgetSizeConstraintsChanged, this);
-}
-
-void Widget::OnWindowModalVisibilityChanged(bool visible) {
-  // Because there are non-views window modals the initiator of this
-  // notification is platform-dependent:
-  // - On Mac: initiated by NativeWidget, i.e.,
-  //   NativeWidgetMacNSWindowHost::OnSheetModalShown/Closed.
-  // - Others: initiated by child Widget, i.e.,
-  //   Widget::OnNativeWidgetVisibilityChanged.
-  // - all platforms: initiated by a CLIENT_OWNS_WIDGET child Widget when the
-  //   client destroys it.
-  // TODO(crbug.com/450705434): on Windows and Linux the file select dialog is
-  // also non-views dialog. Send the notification on showing and closing such
-  // dialogs too.
-  observers_.Notify(&WidgetObserver::OnWidgetWindowModalVisibilityChanged, this,
-                    visible);
 }
 
 std::string Widget::GetName() const {
@@ -1757,15 +1629,6 @@ bool Widget::OnNativeWidgetActivationChanged(bool active) {
     internal::AnyWidgetObserverSingleton::GetInstance()->OnAnyWidgetActivated(
         this);
 
-    base::AutoReset<bool> is_traversing_widget_tree(&is_traversing_widget_tree_,
-                                                    true);
-    Widget* root = nullptr;
-    for (Widget* widget = this; widget; widget = widget->parent()) {
-      widget->observers_.Notify(&WidgetObserver::OnWidgetTreeActivated, widget,
-                                this);
-      root = widget;
-    }
-    std::ignore = root;
   }
 
   const bool was_paint_as_active = ShouldPaintAsActive();
@@ -1826,18 +1689,6 @@ void Widget::OnNativeWidgetVisibilityChanged(bool visible) {
   if (GetCompositor() && root && root->layer()) {
     root->layer()->SetVisible(visible);
   }
-
-#if !BUILDFLAG(IS_MAC)
-  // MacOS sends these notifications through the NativeWidgetMacNSWindowHost's
-  // OnSheetModalShown and OnSheetModalClosed methods because there're non-views
-  // window modal sheets.
-  MaybeNotifyParentAboutWindowModalVisibilityChanged(visible);
-#endif
-}
-
-void Widget::OnNativeWidgetVisibilityOnScreenChanged(bool visible) {
-  observers_.Notify(&WidgetObserver::OnWidgetVisibilityOnScreenChanged, this,
-                    visible);
 }
 
 void Widget::OnNativeWidgetCreated() {
@@ -1848,8 +1699,6 @@ void Widget::OnNativeWidgetCreated() {
   DCHECK(native_widget_);
   DCHECK(widget_delegate_);
   native_widget_->InitModalType(widget_delegate_->GetModalType());
-
-  observers_.Notify(&WidgetObserver::OnWidgetCreated, this);
 }
 
 void Widget::OnNativeWidgetDestroying() {
@@ -1900,9 +1749,6 @@ gfx::Size Widget::GetMaximumSize() const {
 void Widget::OnNativeWidgetMove() {
   TRACE_EVENT0("ui", "Widget::OnNativeWidgetMove");
 
-  if (widget_delegate_) {
-    widget_delegate_->OnWidgetMove();
-  }
   NotifyCaretBoundsChanged(GetInputMethod());
 
   observers_.Notify(&WidgetObserver::OnWidgetBoundsChanged, this,
@@ -1927,26 +1773,10 @@ void Widget::OnNativeWidgetSizeChanged(const gfx::Size& new_size) {
 
 }
 
-void Widget::OnNativeWidgetUserResizeStarted() {
-  observers_.Notify(&WidgetObserver::OnWidgetUserResizeStarted);
-}
-
-void Widget::OnNativeWidgetUserResizeEnded() {
-  observers_.Notify(&WidgetObserver::OnWidgetUserResizeEnded);
-}
-
-void Widget::OnNativeWidgetWorkspaceChanged() {}
-
 void Widget::OnNativeWidgetWindowShowStateChanged() {
   SaveWindowPlacementIfNeeded();
 
   observers_.Notify(&WidgetObserver::OnWidgetShowStateChanged, this);
-}
-
-void Widget::OnNativeWidgetEndUserBoundsChange() {
-  if (widget_delegate_) {
-    widget_delegate_->OnWindowEndUserBoundsChange();
-  }
 }
 
 void Widget::OnNativeWidgetAddedToCompositor() {}
@@ -2126,31 +1956,6 @@ void Widget::OnGestureEvent(ui::GestureEvent* event) {
   // to get tap events at the same time. Views (such as tab dragging) may
   // explicitly capture.
   SendEventToSink(event);
-}
-
-bool Widget::ExecuteCommand(int command_id) {
-  if (!widget_delegate_) {
-    return false;
-  }
-
-  return widget_delegate_->ExecuteWindowsCommand(command_id);
-}
-
-bool Widget::HasHitTestMask() const {
-  if (!widget_delegate_) {
-    return false;
-  }
-
-  return widget_delegate_->WidgetHasHitTestMask();
-}
-
-void Widget::GetHitTestMask(SkPath* mask) const {
-  if (!widget_delegate_) {
-    return;
-  }
-
-  DCHECK(mask);
-  widget_delegate_->GetWidgetHitTestMask(mask);
 }
 
 Widget* Widget::AsWidget() {
@@ -2378,10 +2183,6 @@ void Widget::SetAllowScreenshots(bool allow) {
   }
 }
 
-bool Widget::AreScreenshotsAllowed() {
-  return native_widget_ ? native_widget_->AreScreenshotsAllowed() : true;
-}
-
 void Widget::UpdateAccessibleNameForRootView() {
   if (root_view_) {
     root_view_->UpdateAccessibleName();
@@ -2402,7 +2203,6 @@ internal::RootView* Widget::CreateRootView() {
 }
 
 void Widget::DestroyRootView() {
-  NotifyWillRemoveView(root_view_.get());
   non_client_view_ = nullptr;
   // Remove all children before the unique_ptr reset so that
   // GetWidget()->GetRootView() doesn't return nullptr while the views hierarchy
@@ -2504,7 +2304,6 @@ void Widget::HandleNativeWidgetReparented(Widget* parent) {
   }
 
   Widget* old_parent = parent_.get();
-  CHECK(!is_traversing_widget_tree_);
   parent_ = parent ? parent->GetWeakPtr() : nullptr;
 
   // Release the paint-as-active lock on the old parent.
@@ -2594,22 +2393,6 @@ void Widget::ClearFocusManagerFromWidget() {
   }
 }
 
-void Widget::MaybeNotifyParentAboutWindowModalVisibilityChanged(bool visible) {
-  if (!widget_delegate()) {
-    return;
-  }
-
-  if (widget_delegate()->GetModalType() != ui::mojom::ModalType::kWindow) {
-    return;
-  }
-
-  if (!parent_) {
-    return;
-  }
-
-  parent_->OnWindowModalVisibilityChanged(visible);
-}
-
 void Widget::HandleShowRequested() {
   sublevel_manager_->EnsureOwnerSublevel();
   internal::AnyWidgetObserverSingleton::GetInstance()->OnAnyWidgetShown(this);
@@ -2635,13 +2418,6 @@ void Widget::HandleWidgetDestroying() {
 void Widget::HandleWidgetDestroyed() {
   if (native_widget_destroyed_) {
     return;
-  }
-
-  // The widget can still be visible. This happens on macOS when
-  // the client destroys a CLIENT_OWNS_WIDGET widget. The OS has no
-  // chance to send us a visibility change event.
-  if (IsVisible()) {
-    MaybeNotifyParentAboutWindowModalVisibilityChanged(false);
   }
 
   ax_mode_observation_.Reset();

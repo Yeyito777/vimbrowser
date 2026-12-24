@@ -478,16 +478,6 @@ bool MenuItemView::SubmenuIsShowing() const {
   return HasSubmenu() && GetSubmenu()->IsShowing();
 }
 
-void MenuItemView::SetSubmenuId(ui::ElementIdentifier id) {
-  CHECK(type_ == Type::kSubMenu || type_ == Type::kActionableSubMenu)
-      << "SetSubmenuId called on menu item with type "
-      << static_cast<int>(type_);
-  submenu_id_ = id;
-  if (submenu_) {
-    submenu_->SetProperty(kElementIdentifierKey, id);
-  }
-}
-
 void MenuItemView::SetTitle(const std::u16string& title) {
   title_ = title;
   invalidate_dimensions();  // Triggers preferred size recalculation.
@@ -730,22 +720,6 @@ char16_t MenuItemView::GetMnemonic() {
     }
   } while (index != std::u16string::npos);
   return 0;
-}
-
-MenuItemView* MenuItemView::GetMenuItemByID(int id) {
-  if (GetCommand() == id) {
-    return this;
-  }
-  if (!HasSubmenu()) {
-    return nullptr;
-  }
-  for (MenuItemView* item : GetSubmenu()->GetMenuItems()) {
-    MenuItemView* result = item->GetMenuItemByID(id);
-    if (result) {
-      return result;
-    }
-  }
-  return nullptr;
 }
 
 void MenuItemView::ChildrenChanged() {

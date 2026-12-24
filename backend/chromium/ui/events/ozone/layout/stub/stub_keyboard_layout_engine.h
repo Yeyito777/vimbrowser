@@ -28,9 +28,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) StubKeyboardLayoutEngine
   StubKeyboardLayoutEngine();
   ~StubKeyboardLayoutEngine() override;
 
-  void SetCurrentLayoutByName(
-      const std::string& layout_name,
-      base::OnceCallback<void(bool success)> callback) override;
   bool Lookup(DomCode dom_code,
               int flags,
               DomKey* dom_key,

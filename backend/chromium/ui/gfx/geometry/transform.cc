@@ -209,13 +209,6 @@ void Transform::Scale3d(float x, float y, float z) {
     EnsureFullMatrix().PreScale3d(x, y, z);
 }
 
-void Transform::PostScale3d(float x, float y, float z) {
-  if (z == 1)
-    PostScale(x, y);
-  else
-    EnsureFullMatrix().PostScale3d(x, y, z);
-}
-
 void Transform::Translate(const Vector2dF& offset) {
   Translate(offset.x(), offset.y());
 }

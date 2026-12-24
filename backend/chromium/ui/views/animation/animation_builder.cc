@@ -57,12 +57,6 @@ void AnimationBuilder::Observer::SetOnEnded(base::OnceClosure callback,
   on_ended_location_ = location;
 }
 
-void AnimationBuilder::Observer::SetOnWillRepeat(
-    base::RepeatingClosure callback) {
-  DCHECK(!on_will_repeat_);
-  on_will_repeat_ = std::move(callback);
-}
-
 void AnimationBuilder::Observer::SetOnAborted(base::OnceClosure callback,
                                               base::Location location) {
   DCHECK(!on_aborted_);
@@ -107,27 +101,6 @@ void AnimationBuilder::Observer::OnLayerAnimationEnded(
                              AnimationAbortHandle::AnimationState::kRunning) {
       abort_handle_->OnAnimationEnded();
     }
-  }
-}
-
-void AnimationBuilder::Observer::OnLayerAnimationWillRepeat(
-    ui::LayerAnimationSequence* sequence) {
-  if (!on_will_repeat_) {
-    return;
-  }
-  // First time through, initialize the repeat_map_ with the sequences.
-  if (repeat_map_.empty()) {
-    for (ui::LayerAnimationSequence* seq : attached_sequences()) {
-      repeat_map_[seq] = 0;
-    }
-  }
-  // Only trigger the repeat callback on the last LayerAnimationSequence on
-  // which this observer is attached.
-  const int next_cycle = ++repeat_map_[sequence];
-  if (std::ranges::none_of(
-          repeat_map_, [next_cycle](int count) { return count < next_cycle; },
-          &RepeatMap::value_type::second)) {
-    on_will_repeat_.Run();
   }
 }
 
@@ -255,12 +228,6 @@ AnimationBuilder& AnimationBuilder::OnStarted(base::OnceClosure callback) {
 AnimationBuilder& AnimationBuilder::OnEnded(base::OnceClosure callback,
                                             base::Location location) {
   GetObserver()->SetOnEnded(std::move(callback), location);
-  return *this;
-}
-
-AnimationBuilder& AnimationBuilder::OnWillRepeat(
-    base::RepeatingClosure callback) {
-  GetObserver()->SetOnWillRepeat(std::move(callback));
   return *this;
 }
 

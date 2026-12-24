@@ -85,7 +85,6 @@ component("ax_base") {
 
   if (!is_chromeos && !is_fuchsia) {
     sources += [
-      "ax_enum_localization_util.h",
     ]
   }
 
@@ -162,7 +161,6 @@ component("accessibility_internal") {
     "ax_tree_combiner.h",
     "ax_tree_manager.cc",
     "ax_tree_manager.h",
-    "ax_tree_manager_base.h",
     "ax_tree_manager_map.cc",
     "ax_tree_manager_map.h",
     "ax_tree_observer.cc",
@@ -170,7 +168,6 @@ component("accessibility_internal") {
     "ax_tree_serializer.cc",
     "ax_tree_serializer.h",
     "ax_tree_source_annotator.h",
-    "ax_tree_source_checker.h",
     "ax_tree_update_util.cc",
     "ax_tree_update_util.h",
     "null_ax_action_target.cc",

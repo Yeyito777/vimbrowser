@@ -50,7 +50,6 @@
 #include "ui/gfx/x/xproto.h"
 #include "ui/ozone/platform/x11/hit_test_x11.h"
 #include "ui/ozone/platform/x11/x11_window_manager.h"
-#include "ui/platform_window/extensions/workspace_extension_delegate.h"
 #include "ui/platform_window/extensions/x11_extension_delegate.h"
 #include "ui/platform_window/wm/wm_drop_handler.h"
 
@@ -966,33 +965,6 @@ void X11Window::FlashFrame(bool flash_frame) {
   SetFlashFrameHint(flash_frame);
 }
 
-void X11Window::SetShape(std::unique_ptr<ShapeRects> native_shape,
-                         const gfx::Transform& transform) {
-  std::unique_ptr<std::vector<x11::Rectangle>> xregion;
-  if (native_shape) {
-    SkRegion native_region;
-    for (const gfx::Rect& rect : *native_shape) {
-      native_region.op(gfx::RectToSkIRect(rect), SkRegion::kUnion_Op);
-    }
-    if (!transform.IsIdentity() && !native_region.isEmpty()) {
-      if (!native_region.isEmpty()) {
-        const SkPath path_in_pixels =
-            native_region.getBoundaryPath().makeTransform(
-                gfx::TransformToFlattenedSkMatrix(transform));
-        xregion = x11::CreateRegionFromSkPath(path_in_pixels);
-      } else {
-        xregion = std::make_unique<std::vector<x11::Rectangle>>();
-      }
-    } else {
-      xregion = x11::CreateRegionFromSkRegion(native_region);
-    }
-  }
-
-  custom_window_shape_ = !!xregion;
-  window_shape_ = std::move(xregion);
-  ResetWindowRegion();
-}
-
 void X11Window::SetAspectRatio(const gfx::SizeF& aspect_ratio) {
   x11::SizeHints size_hints = {};
 
@@ -1104,12 +1076,6 @@ void X11Window::SetInputRegion(
   });
 }
 
-std::string X11Window::GetWorkspace() const {
-  std::optional<int> workspace_id = workspace_;
-  return workspace_id.has_value() ? base::NumberToString(workspace_id.value())
-                                  : std::string();
-}
-
 void X11Window::SetVisibleOnAllWorkspaces(bool always_visible) {
   SetWMSpecState(always_visible, x11::GetAtom("_NET_WM_STATE_STICKY"),
                  x11::Atom::None);
@@ -1128,20 +1094,8 @@ void X11Window::SetVisibleOnAllWorkspaces(bool always_visible) {
                     {static_cast<uint32_t>(new_desktop), 0, 0, 0, 0});
 }
 
-bool X11Window::IsVisibleOnAllWorkspaces() const {
-  // We don't need a check for _NET_WM_STATE_STICKY because that would specify
-  // that the window remain in a fixed position even if the viewport scrolls.
-  // This is different from the type of workspace that's associated with
-  // _NET_WM_DESKTOP.
-  return workspace_ == kAllWorkspaces;
-}
-
 bool X11Window::IsSyncExtensionAvailable() const {
   return connection_->sync_version() > std::pair<uint32_t, uint32_t>{0, 0};
-}
-
-bool X11Window::IsWmTiling() const {
-  return ui::IsWmTiling(ui::GuessWindowManager());
 }
 
 void X11Window::OnCompleteSwapAfterResize(const gfx::Size& new_size) {
@@ -1149,10 +1103,6 @@ void X11Window::OnCompleteSwapAfterResize(const gfx::Size& new_size) {
   if (configure_counter_value_) {
     MaybeUpdateSyncCounter();
   }
-}
-
-gfx::Rect X11Window::GetXRootWindowOuterBounds() const {
-  return GetOuterBounds();
 }
 
 void X11Window::LowerXWindow() {
@@ -1355,12 +1305,6 @@ void X11Window::OnXWindowIsActiveChanged(bool active) {
   platform_window_delegate_->OnActivationChanged(active);
 }
 
-void X11Window::OnXWindowWorkspaceChanged() {
-  if (workspace_extension_delegate_) {
-    workspace_extension_delegate_->OnWorkspaceChanged();
-  }
-}
-
 void X11Window::OnXWindowLostPointerGrab() {
   if (x11_extension_delegate_) {
     x11_extension_delegate_->OnLostMouseGrab();
@@ -1453,11 +1397,6 @@ bool X11Window::StartDrag(
 
 void X11Window::CancelDrag() {
   QuitDragLoop();
-}
-
-void X11Window::UpdateDragImage(const gfx::ImageSkia& image,
-                                const gfx::Vector2d& offset) {
-  NOTIMPLEMENTED();
 }
 
 std::optional<gfx::AcceleratedWidget> X11Window::GetDragWidget() {
@@ -1622,7 +1561,6 @@ void X11Window::CreateXWindow(const PlatformWindowInitProperties& properties) {
       properties.x11_extension_delegate &&
       properties.x11_extension_delegate->IsOverrideRedirect(*this);
 
-  workspace_extension_delegate_ = properties.workspace_extension_delegate;
   x11_extension_delegate_ = properties.x11_extension_delegate;
 
   activatable_ = properties.activatable;
@@ -1838,15 +1776,9 @@ bool X11Window::IsFullscreen() const {
                            x11::GetAtom("_NET_WM_STATE_FULLSCREEN"));
 }
 
-gfx::Rect X11Window::GetOuterBounds() const {
-  gfx::Rect outer_bounds(GetBoundsInPixels());
-  outer_bounds.Inset(-native_window_frame_borders_in_pixels_);
-  return outer_bounds;
-}
-
 void X11Window::ResetWindowRegion() {
   std::unique_ptr<std::vector<x11::Rectangle>> xregion;
-  if (!custom_window_shape_ && !IsMaximized() && !IsFullscreen()) {
+  if (!IsMaximized() && !IsFullscreen()) {
     SkPath window_mask = GetWindowMaskForXWindow();
     // Some frame views define a custom (non-rectangular) window mask. If
     // so, use it to define the window shape. If not, fall through.
@@ -1858,16 +1790,11 @@ void X11Window::ResetWindowRegion() {
 }
 
 void X11Window::OnWorkspaceUpdated() {
-  auto old_workspace = workspace_;
   int workspace;
   if (GetWindowDesktop(xwindow_, &workspace)) {
     workspace_ = workspace;
   } else {
     workspace_ = std::nullopt;
-  }
-
-  if (workspace_ != old_workspace) {
-    OnXWindowWorkspaceChanged();
   }
 }
 
@@ -2351,12 +2278,6 @@ void X11Window::UpdateWindowRegion(
         .rectangles = rectangles,
     });
   };
-
-  // If a custom window shape was supplied then apply it.
-  if (custom_window_shape_) {
-    set_shape(*window_shape_);
-    return;
-  }
 
   window_shape_ = std::move(region);
   if (window_shape_) {

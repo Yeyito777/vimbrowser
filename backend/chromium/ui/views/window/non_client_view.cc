@@ -59,21 +59,6 @@ void NonClientView::SetFrameView(std::unique_ptr<FrameView> frame_view) {
   }
 }
 
-void NonClientView::SetOverlayView(View* view) {
-  if (overlay_view_) {
-    RemoveChildView(overlay_view_);
-  }
-
-  if (!view) {
-    return;
-  }
-
-  overlay_view_ = view;
-  if (parent()) {
-    AddChildViewRaw(overlay_view_.get());
-  }
-}
-
 CloseRequestResult NonClientView::OnWindowCloseRequested() {
   return client_view_->OnWindowCloseRequested();
 }
@@ -149,17 +134,13 @@ gfx::Size NonClientView::GetMaximumSize() const {
 void NonClientView::Layout(PassKey) {
   // TODO(pkasting): The frame view should have the client view as a child and
   // lay it out directly + set its clip path.  Done correctly, this should let
-  // us use a FillLayout on this class that holds |frame_view_| and
-  // |overlay_view_|, and eliminate CalculatePreferredSize()/GetMinimumSize()/
+  // us use a FillLayout on this class that holds |frame_view_|
+  // and eliminate CalculatePreferredSize()/GetMinimumSize()/
   // GetMaximumSize()/Layout().  The frame view and client view were originally
   // siblings because "many Views make the assumption they are only inserted
   // into a View hierarchy once" ( http://codereview.chromium.org/27317 ), but
   // where that is still the case it should simply be fixed.
   frame_view_->SetBoundsRect(GetLocalBounds());
-
-  if (overlay_view_) {
-    overlay_view_->SetBoundsRect(GetLocalBounds());
-  }
 }
 
 View* NonClientView::GetTooltipHandlerForPoint(const gfx::Point& point) {
@@ -190,9 +171,6 @@ void NonClientView::ViewHierarchyChanged(
   if (details.is_add && GetWidget() && details.child == this) {
     AddChildViewAt(frame_view_.get(), 0);
     frame_view_->InsertClientView(client_view_);
-    if (overlay_view_) {
-      AddChildViewRaw(overlay_view_.get());
-    }
   }
 }
 

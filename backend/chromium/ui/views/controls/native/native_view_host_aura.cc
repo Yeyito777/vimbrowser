@@ -70,8 +70,6 @@ class NativeViewHostAura::ClippingWindowDelegate : public aura::WindowDelegate {
   void OnWindowDestroying(aura::Window* window) override {}
   void OnWindowDestroyed(aura::Window* window) override {}
   void OnWindowTargetVisibilityChanged(bool visible) override {}
-  bool HasHitTestMask() const override { return false; }
-  void GetHitTestMask(SkPath* mask) const override {}
 
  private:
   raw_ptr<aura::Window> native_view_ = nullptr;
@@ -114,19 +112,6 @@ void NativeViewHostAura::SetParentAccessible(
     gfx::NativeViewAccessible accessible) {
   host_->native_view()->SetProperty(
       aura::client::kParentNativeViewAccessibleKey, accessible);
-}
-
-gfx::NativeViewAccessible NativeViewHostAura::GetParentAccessible() {
-  return host_->native_view()->GetProperty(
-      aura::client::kParentNativeViewAccessibleKey);
-}
-
-ui::Layer* NativeViewHostAura::GetUILayer() {
-  if (host_->native_view()) {
-    return host_->native_view()->layer();
-  }
-
-  return nullptr;
 }
 
 void NativeViewHostAura::NativeViewDetaching(bool destroyed) {
@@ -192,21 +177,9 @@ bool NativeViewHostAura::SetCornerRadii(
   return true;
 }
 
-void NativeViewHostAura::SetHitTestTopInset(int top_inset) {
-  if (top_inset_ == top_inset) {
-    return;
-  }
-  top_inset_ = top_inset;
-  UpdateInsets();
-}
-
 void NativeViewHostAura::InstallClip(int x, int y, int w, int h) {
   clip_rect_ = std::make_unique<gfx::Rect>(
       host_->ConvertRectToWidget(gfx::Rect(x, y, w, h)));
-}
-
-int NativeViewHostAura::GetHitTestTopInset() const {
-  return top_inset_;
 }
 
 bool NativeViewHostAura::HasInstalledClip() {
@@ -264,10 +237,6 @@ void NativeViewHostAura::SetFocus() {
   if (client) {
     client->FocusWindow(window);
   }
-}
-
-gfx::NativeView NativeViewHostAura::GetNativeViewContainer() const {
-  return clipping_window_.get();
 }
 
 gfx::NativeViewAccessible NativeViewHostAura::GetNativeViewAccessible() {

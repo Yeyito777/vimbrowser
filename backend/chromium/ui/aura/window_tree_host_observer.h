@@ -24,9 +24,6 @@ class AURA_EXPORT WindowTreeHostObserver : public base::CheckedObserver {
   // Called when the host is moved on screen.
   virtual void OnHostMovedInPixels(WindowTreeHost* host) {}
 
-  // Called when the host is moved to a different workspace.
-  virtual void OnHostWorkspaceChanged(WindowTreeHost* host) {}
-
   // Called when the native window system sends the host request to close.
   virtual void OnHostCloseRequested(WindowTreeHost* host) {}
 
@@ -43,9 +40,6 @@ class AURA_EXPORT WindowTreeHostObserver : public base::CheckedObserver {
   // OnHostDidProcessBoundsChange().
   virtual void OnHostWillProcessBoundsChange(WindowTreeHost* host) {}
   virtual void OnHostDidProcessBoundsChange(WindowTreeHost* host) {}
-
-  virtual void OnSetPreferredRefreshRate(WindowTreeHost* host,
-                                         float preferred_refresh_rate) {}
 
   // Called when the local surface id of the frame sink embedded in `host` has
   // changed.

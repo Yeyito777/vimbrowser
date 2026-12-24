@@ -279,10 +279,6 @@ void DialogClientView::UpdateInputProtectorTimeStamp() {
   input_protector_->MaybeUpdateViewProtectedTimeStamp();
 }
 
-void DialogClientView::ResetViewShownTimeStampForTesting() {
-  input_protector_->ResetForTesting();  // IN-TEST
-}
-
 bool DialogClientView::IsPossiblyUnintendedInteraction(const ui::Event& event,
                                                        bool allow_key_events) {
   return input_protector_->IsPossiblyUnintendedInteraction(event,
@@ -471,7 +467,6 @@ void DialogClientView::SetupLayout() {
   // it may already have.
   auto* layout = button_row_container_->SetLayoutManager(
       std::make_unique<views::TableLayout>());
-  layout->SetMinimumSize(minimum_size_);
   if (extra_view_) {
     // TableLayout will force its child views to be visible if they aren't
     // explicitly ignored, which will cause the extra view the client supplied
@@ -496,8 +491,7 @@ void DialogClientView::SetupLayout() {
                                  : 0;
   // Rather than giving |button_row_container_| a Border, incorporate the
   // insets into the layout. This simplifies min/max size calculations.
-  layout->SetMinimumSize(minimum_size_)
-      .AddPaddingColumn(kFixed, button_row_insets_.left())
+  layout->AddPaddingColumn(kFixed, button_row_insets_.left())
       .AddColumn(LayoutAlignment::kStretch, LayoutAlignment::kStretch, kFixed,
                  TableLayout::ColumnSize::kUsePreferred, 0, 0)
       .AddPaddingColumn(kStretchy, GetExtraViewSpacing())

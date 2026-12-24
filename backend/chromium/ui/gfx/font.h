@@ -121,9 +121,6 @@ class COMPONENT_EXPORT(GFX) Font {
   // not be the primary actual name of the resolved font.
   std::string GetActualFontName() const;
 
-  // Returns the actually used font names in UTF-8 after font mapping.
-  std::vector<std::string> GetActualFontNames() const;
-
   // Returns the font size in pixels.
   int GetFontSize() const;
 

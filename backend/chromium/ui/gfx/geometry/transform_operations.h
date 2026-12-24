@@ -58,16 +58,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperations {
   TransformOperations Blend(const TransformOperations& from,
                             SkScalar progress) const;
 
-  // Sets |bounds| be the bounding box for the region within which |box| will
-  // exist when it is transformed by the result of calling Blend on |from| and
-  // with progress in the range [min_progress, max_progress]. If this region
-  // cannot be computed, returns false.
-  bool BlendedBoundsForBox(const BoxF& box,
-                           const TransformOperations& from,
-                           SkScalar min_progress,
-                           SkScalar max_progress,
-                           BoxF* bounds) const;
-
   // Returns false if the operations affect 2d axis alignment.
   bool PreservesAxisAlignment() const;
 

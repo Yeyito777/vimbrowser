@@ -38,36 +38,19 @@ class AXAttributeChangedCallbacks {
   AXAttributeChangedCallbacks();
   ~AXAttributeChangedCallbacks();
 
-  base::CallbackListSubscription AddRoleChangedCallback(
-      RoleCallbackList::CallbackType callback);
   void NotifyRoleChanged(ax::mojom::Role role);
 
-  base::CallbackListSubscription AddStringAttributeChangedCallback(
-      ax::mojom::StringAttribute attribute,
-      StringAttributeCallbackList::CallbackType callback);
   void NotifyStringAttributeChanged(ax::mojom::StringAttribute attribute,
                                     const std::optional<std::string>& value);
 
-  base::CallbackListSubscription AddIntAttributeChangedCallback(
-      ax::mojom::IntAttribute attribute,
-      IntAttributeCallbackList::CallbackType callback);
   void NotifyIntAttributeChanged(ax::mojom::IntAttribute attribute,
                                  std::optional<int> value);
 
-  base::CallbackListSubscription AddBoolAttributeChangedCallback(
-      ax::mojom::BoolAttribute attribute,
-      BoolAttributeCallbackList::CallbackType callback);
   void NotifyBoolAttributeChanged(ax::mojom::BoolAttribute attribute,
                                   std::optional<bool> value);
 
-  base::CallbackListSubscription AddStateChangedCallback(
-      ax::mojom::State state,
-      StateCallbackList::CallbackType callback);
   void NotifyStateChanged(ax::mojom::State state, bool is_enabled);
 
-  base::CallbackListSubscription AddIntListAttributeChangedCallback(
-      ax::mojom::IntListAttribute attribute,
-      IntListAttributeCallbackList::CallbackType callback);
   void NotifyIntListAttributeChanged(
       ax::mojom::IntListAttribute attribute,
       const std::optional<std::vector<int>>& value);

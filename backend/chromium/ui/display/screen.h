@@ -174,11 +174,6 @@ class DISPLAY_EXPORT Screen {
   // untouched.
   bool GetDisplayWithDisplayId(int64_t display_id, Display* display) const;
 
-  // Depending on a platform, a client can listen to global workspace changes
-  // by implementing and setting self as a DisplayObserver. It is also possible
-  // to get current workspace through the GetCurrentWorkspace method.
-  virtual std::string GetCurrentWorkspace();
-
   // Returns human readable description of the window manager, desktop, and
   // other system properties related to the compositing.
   virtual base::ListValue GetGpuExtraInfo(

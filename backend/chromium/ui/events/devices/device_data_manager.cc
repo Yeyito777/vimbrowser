@@ -141,11 +141,6 @@ const std::vector<TouchscreenDevice>& DeviceDataManager::GetTouchscreenDevices()
   return touchscreen_devices_;
 }
 
-const std::vector<KeyboardDevice>& DeviceDataManager::GetKeyboardDevices()
-    const {
-  return keyboard_devices_;
-}
-
 const std::vector<InputDevice>& DeviceDataManager::GetMouseDevices() const {
   return mouse_devices_;
 }
@@ -158,16 +153,6 @@ const std::vector<InputDevice>& DeviceDataManager::GetPointingStickDevices()
 const std::vector<TouchpadDevice>& DeviceDataManager::GetTouchpadDevices()
     const {
   return touchpad_devices_;
-}
-
-const std::vector<InputDevice>& DeviceDataManager::GetGraphicsTabletDevices()
-    const {
-  return graphics_tablet_devices_;
-}
-
-const std::vector<InputDevice>& DeviceDataManager::GetUncategorizedDevices()
-    const {
-  return uncategorized_devices_;
 }
 
 int64_t DeviceDataManager::GetTargetDisplayForTouchDevice(

@@ -840,21 +840,6 @@ bool ShouldHaveReadonlyStateByDefault(const ax::mojom::Role role) {
   }
 }
 
-bool SupportsExpandCollapse(const ax::mojom::Role role) {
-  switch (role) {
-    case ax::mojom::Role::kComboBoxGrouping:
-    case ax::mojom::Role::kComboBoxMenuButton:
-    case ax::mojom::Role::kComboBoxSelect:
-    case ax::mojom::Role::kDisclosureTriangle:
-    case ax::mojom::Role::kDisclosureTriangleGrouped:
-    case ax::mojom::Role::kTextFieldWithComboBox:
-    case ax::mojom::Role::kTreeItem:
-      return true;
-    default:
-      return false;
-  }
-}
-
 bool SupportsHierarchicalLevel(const ax::mojom::Role role) {
   switch (role) {
     case ax::mojom::Role::kComment:

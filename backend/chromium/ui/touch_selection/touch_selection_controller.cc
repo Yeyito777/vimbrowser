@@ -241,11 +241,6 @@ bool TouchSelectionController::Animate(base::TimeTicks frame_time) {
   return false;
 }
 
-const gfx::SelectionBound& TouchSelectionController::GetFocusBound() const {
-  DCHECK_NE(active_status_, ActiveStatus::kInactive);
-  return anchor_drag_to_selection_start_ ? start_ : end_;
-}
-
 gfx::RectF TouchSelectionController::GetVisibleRectBetweenBounds() const {
   // Short-circuit for efficiency.
   if (active_status_ == ActiveStatus::kInactive) {

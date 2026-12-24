@@ -66,10 +66,6 @@ void BoxLayoutView::SetInsideBorderInsets(const gfx::Insets& insets) {
   OnPropertyChanged(&inside_border_insets_, PropertyEffects::kLayout);
 }
 
-const gfx::Insets& BoxLayoutView::GetInsideBorderInsets() const {
-  return inside_border_insets_;
-}
-
 void BoxLayoutView::SetMinimumCrossAxisSize(int size) {
   if (minimum_cross_axis_size_ == size) {
     return;
@@ -86,15 +82,6 @@ void BoxLayoutView::SetBetweenChildSpacing(int spacing) {
   layout_->set_between_child_spacing(spacing);
   between_child_spacing_ = spacing;
   OnPropertyChanged(&between_child_spacing_, PropertyEffects::kLayout);
-}
-
-void BoxLayoutView::SetCollapseMarginsSpacing(bool collapse_margins_spacing) {
-  if (collapse_margins_spacing_ == collapse_margins_spacing) {
-    return;
-  }
-  layout_->SetCollapseMarginsSpacing(collapse_margins_spacing);
-  collapse_margins_spacing_ = collapse_margins_spacing;
-  OnPropertyChanged(&collapse_margins_spacing_, PropertyEffects::kLayout);
 }
 
 bool BoxLayoutView::GetCollapseMarginsSpacing() const {
@@ -118,11 +105,6 @@ void BoxLayoutView::SetFlexForView(const View* view,
                                    int flex,
                                    bool use_min_size) {
   layout_->SetFlexForView(view, flex, use_min_size);
-  InvalidateLayout();
-}
-
-void BoxLayoutView::ClearFlexForView(const View* view) {
-  layout_->ClearFlexForView(view);
   InvalidateLayout();
 }
 

@@ -393,13 +393,6 @@ bool NativeWidgetAura::ShouldWindowContentsBeTransparent() const {
   return false;
 }
 
-void NativeWidgetAura::FrameTypeChanged() {
-  // This is called when the Theme has changed; forward the event to the root
-  // widget.
-  GetWidget()->ThemeChanged();
-  GetWidget()->GetRootView()->SchedulePaint();
-}
-
 Widget* NativeWidgetAura::GetWidget() {
   return delegate_ ? delegate_->AsWidget() : nullptr;
 }
@@ -617,21 +610,6 @@ gfx::Rect NativeWidgetAura::GetRestoredBounds() const {
   return window_->GetBoundsInScreen();
 }
 
-std::string NativeWidgetAura::GetWorkspace() const {
-  if (!window_) {
-    return std::string();
-  }
-
-  const int desk_index =
-      window_->GetProperty(aura::client::kWindowWorkspaceKey);
-  if (desk_index == aura::client::kWindowWorkspaceUnassignedWorkspace ||
-      desk_index == aura::client::kWindowWorkspaceVisibleOnAllWorkspaces) {
-    return std::string();
-  }
-
-  return base::NumberToString(desk_index);
-}
-
 void NativeWidgetAura::SetBounds(const gfx::Rect& bounds) {
   if (!window_) {
     return;
@@ -684,31 +662,6 @@ void NativeWidgetAura::StackAbove(gfx::NativeView native_view) {
 void NativeWidgetAura::StackAtTop() {
   if (window_) {
     window_->parent()->StackChildAtTop(window_);
-  }
-}
-
-bool NativeWidgetAura::IsStackedAbove(gfx::NativeView native_view) {
-  if (!window_) {
-    return false;
-  }
-
-  // If the root windows are not shared between two native views
-  // it is likely that they are child windows of different top level windows.
-  // In that scenario, just check the top level windows.
-  if (GetNativeWindow()->GetRootWindow() != native_view->GetRootWindow()) {
-    return GetTopLevelWidget()->IsStackedAbove(
-        native_view->GetToplevelWindow());
-  }
-
-  const ui::Layer* first = native_view->layer();      // below
-  const ui::Layer* second = GetWidget()->GetLayer();  // above
-  return FindLayersInOrder(
-      GetNativeWindow()->GetRootWindow()->layer()->children(), &first, &second);
-}
-
-void NativeWidgetAura::SetShape(std::unique_ptr<Widget::ShapeRects> shape) {
-  if (window_) {
-    window_->layer()->SetAlphaShape(std::move(shape));
   }
 }
 
@@ -800,11 +753,6 @@ bool NativeWidgetAura::IsVisible() const {
   return window_ && window_->IsVisible();
 }
 
-bool NativeWidgetAura::IsVisibleOnScreen() const {
-  // TODO(crbug.com/410938804): implement this.
-  return IsVisible();
-}
-
 void NativeWidgetAura::Activate() {
   if (!window_) {
     return;
@@ -850,11 +798,6 @@ void NativeWidgetAura::SetVisibleOnAllWorkspaces(bool always_visible) {
       aura::client::kWindowWorkspaceKey,
       always_visible ? aura::client::kWindowWorkspaceVisibleOnAllWorkspaces
                      : aura::client::kWindowWorkspaceUnassignedWorkspace);
-}
-
-bool NativeWidgetAura::IsVisibleOnAllWorkspaces() const {
-  return window_ && window_->GetProperty(aura::client::kWindowWorkspaceKey) ==
-                        aura::client::kWindowWorkspaceVisibleOnAllWorkspaces;
 }
 
 void NativeWidgetAura::Maximize() {
@@ -934,12 +877,6 @@ void NativeWidgetAura::RunShellDrag(std::unique_ptr<ui::OSExchangeData> data,
                                     ui::mojom::DragEventSource source) {
   if (window_) {
     views::RunShellDrag(window_, std::move(data), location, operation, source);
-  }
-}
-
-void NativeWidgetAura::CancelShellDrag(View* view) {
-  if (window_) {
-    views::CancelShellDrag(window_);
   }
 }
 
@@ -1030,11 +967,6 @@ void NativeWidgetAura::SetVisibilityChangedAnimationsEnabled(bool value) {
   }
 }
 
-void NativeWidgetAura::SetVisibilityAnimationDuration(
-    const base::TimeDelta& duration) {
-  wm::SetWindowVisibilityAnimationDuration(window_, duration);
-}
-
 void NativeWidgetAura::SetVisibilityAnimationTransition(
     Widget::VisibilityTransition transition) {
   wm::WindowVisibilityAnimationTransition wm_transition = wm::ANIMATE_NONE;
@@ -1076,14 +1008,6 @@ bool NativeWidgetAura::SetAllowScreenshots(bool allow) {
   // `WindowTreeHost`.
   NOTIMPLEMENTED();
   return false;
-}
-
-bool NativeWidgetAura::AreScreenshotsAllowed() {
-  // TODO(crbug.com/322519161): Revisit this to delegate the call to
-  // `WindowTreeHost`. For now, this function simply returns true as the
-  // screenshot blocking logic is handled in desktop_native_widget_aura.cc
-  NOTIMPLEMENTED();
-  return true;
 }
 
 bool NativeWidgetAura::IsDesktopNativeWidget() const {
@@ -1206,17 +1130,6 @@ void NativeWidgetAura::OnWindowTargetVisibilityChanged(bool visible) {
   }
 }
 
-bool NativeWidgetAura::HasHitTestMask() const {
-  return delegate_ ? delegate_->HasHitTestMask() : false;
-}
-
-void NativeWidgetAura::GetHitTestMask(SkPath* mask) const {
-  DCHECK(mask);
-  if (delegate_) {
-    delegate_->GetHitTestMask(mask);
-  }
-}
-
 void NativeWidgetAura::UpdateVisualState() {
   if (delegate_) {
     delegate_->LayoutRootViewIfNecessary();
@@ -1233,15 +1146,6 @@ void NativeWidgetAura::OnWindowPropertyChanged(aura::Window* window,
     delegate_->OnNativeWidgetWindowShowStateChanged();
   }
 
-  if (delegate_ && key == aura::client::kWindowWorkspaceKey) {
-    delegate_->OnNativeWidgetWorkspaceChanged();
-  }
-}
-
-void NativeWidgetAura::OnMoveLoopEnded(aura::Window* window) {
-  if (delegate_) {
-    delegate_->OnNativeWidgetEndUserBoundsChange();
-  }
 }
 
 void NativeWidgetAura::OnWindowAddedToRootWindow(aura::Window* window) {

@@ -139,7 +139,6 @@ class VIEWS_EXPORT BoxLayout : public LayoutManagerBase {
   }
   int between_child_spacing() const { return between_child_spacing_; }
 
-  void SetCollapseMarginsSpacing(bool collapse_margins_spacing);
   bool GetCollapseMarginsSpacing() const;
 
   // Sets the flex weight for the given |view|. Using the preferred size as
@@ -155,10 +154,6 @@ class VIEWS_EXPORT BoxLayout : public LayoutManagerBase {
   // A flex of 0 means this view is not resized. Flex values must not be
   // negative.
   void SetFlexForView(const View* view, int flex, bool use_min_size = false);
-
-  // Clears the flex for the given |view|, causing it to use the default
-  // flex.
-  void ClearFlexForView(const View* view);
 
   // Sets the flex for views to use when none is specified.
   void SetDefaultFlex(int default_flex);

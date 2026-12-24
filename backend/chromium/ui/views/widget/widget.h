@@ -76,7 +76,6 @@ class TooltipManager;
 class View;
 class WidgetDelegate;
 class WidgetObserver;
-class WidgetRemovalsObserver;
 
 namespace internal {
 class NativeWidgetPrivate;
@@ -546,30 +545,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
 
   ~Widget() override;
 
-  // Creates a decorated window Widget with the specified properties. The
-  // returned Widget is owned by its NativeWidget; see Widget class comment for
-  // details.
-  // The std::unique_ptr variant requires that delegate->owned_by_widget().
-  static Widget* CreateWindowWithParent(WidgetDelegate* delegate,
-                                        gfx::NativeView parent,
-                                        const gfx::Rect& bounds = gfx::Rect());
-  static Widget* CreateWindowWithParent(
-      std::unique_ptr<WidgetDelegate> delegate,
-      gfx::NativeView parent,
-      const gfx::Rect& bounds = gfx::Rect());
-
-  // Creates a decorated window Widget in the same desktop context as |context|.
-  // The returned Widget is owned by its NativeWidget; see Widget class comment
-  // for details.
-  // The std::unique_ptr variant requires that delegate->owned_by_widget().
-  static Widget* CreateWindowWithContext(WidgetDelegate* delegate,
-                                         gfx::NativeWindow context,
-                                         const gfx::Rect& bounds = gfx::Rect());
-  static Widget* CreateWindowWithContext(
-      std::unique_ptr<WidgetDelegate> delegate,
-      gfx::NativeWindow context,
-      const gfx::Rect& bounds = gfx::Rect());
-
   // Closes all platform Widgets. Called during application shutdown to ensure
   // no platform Widgets remain.
   static void CloseAllWidgets();
@@ -648,9 +623,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // about the change.
   void NotifyNativeViewHierarchyChanged();
 
-  // Called immediately before removing |view| from this widget.
-  void NotifyWillRemoveView(View* view);
-
   // Returns the top level widget in a hierarchy (see is_top_level() for
   // the definition of top level widget.) Will return NULL if called
   // before the widget is attached to the top level widget's hierarchy.
@@ -724,12 +696,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Retrieves the restored bounds for the window.
   gfx::Rect GetRestoredBounds() const;
 
-  // Retrieves the current workspace for the window. (On macOS: an opaque
-  // binary blob that encodes the workspace and other window state. On ChromeOS,
-  // this returns empty string if this widget is a window that appears on all
-  // desks.)
-  std::string GetWorkspace() const;
-
   // Sizes and/or places the widget to the specified bounds, size or position.
   // `bounds` is in screen coordinates for top-level (is_top_level() == true)
   // widgets and WINDOW_TYPE_POPUP widgets. Other widgets use its parent
@@ -756,15 +722,9 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Default is true.
   void SetVisibilityChangedAnimationsEnabled(bool value);
 
-  // Sets the duration of visibility change animations.
-  void SetVisibilityAnimationDuration(const base::TimeDelta& duration);
-
   // Sets the visibility transitions that should animate.
   // Default behavior is to animate both show and hide.
   void SetVisibilityAnimationTransition(VisibilityTransition transition);
-
-  // Whether calling RunMoveLoop() is supported for the widget.
-  bool IsMoveLoopSupported() const;
 
   // Starts a nested run loop that moves the window. This can be used to
   // start a window move operation from a mouse or touch event. This returns
@@ -782,13 +742,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   void StackAboveWidget(Widget* widget);
   void StackAbove(gfx::NativeView native_view);
   void StackAtTop();
-
-  // Returns true if widget is above the specified window in z-order.
-  bool IsStackedAbove(gfx::NativeView native_view);
-
-  // Sets a shape on the widget. Passing a NULL |shape| reverts the widget to
-  // be rectangular.
-  void SetShape(std::unique_ptr<ShapeRects> shape);
 
   // Equivalent to CloseWithReason(ClosedReason::kUnspecified).
   // DEPRECATED: Please use CLIENT_OWNS_WIDGET and reset the unique_ptr<Widget>
@@ -918,12 +871,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Sets the widget to be visible on all work spaces.
   void SetVisibleOnAllWorkspaces(bool always_visible);
 
-  // Is this widget currently visible on all workspaces?
-  // A call to SetVisibleOnAllWorkspaces(true) won't necessarily mean
-  // IsVisbleOnAllWorkspaces() == true (for example, when the platform doesn't
-  // support workspaces).
-  bool IsVisibleOnAllWorkspaces() const;
-
 #if BUILDFLAG(IS_MAC)
   // Moves the widget into an active fullscreen space. Used to ensure that
   // picture-in-picture windows can display on top of fullscreen.
@@ -989,14 +936,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // calling Show() or Hide() will not synchronously update this.
   bool IsVisible() const;
 
-  // Returns true if the Widget is physically visible to the user on any screen.
-  // This is implemented only on macOS and Windows. On other platforms this is
-  // equivalent to IsVisible().
-  //
-  // On some platforms (e.g., macOS), this is asynchronously updated, i.e.
-  // calling Show() or Hide() will not synchronously update this.
-  bool IsVisibleOnScreen() const;
-
   // Returns a custom theme object suitable for use in a
   // ColorProviderKey. If this is null, the window has no custom theme.
   virtual ui::ColorProviderKey::ThemeInitializerSupplier* GetCustomTheme()
@@ -1031,10 +970,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
                     const gfx::Point& location,
                     int operation,
                     ui::mojom::DragEventSource source);
-
-  // Cancels a currently running drag operation for the specified view. |view|
-  // can be NULL.
-  void CancelShellDrag(View* view);
 
   // Returns the view that requested the current drag operation via
   // RunShellDrag(), or NULL if there is no such view or drag operation.
@@ -1087,9 +1022,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   void DeviceScaleFactorChanged(float old_device_scale_factor,
                                 float new_device_scale_factor);
 
-  void SetFocusTraversableParent(FocusTraversable* parent);
-  void SetFocusTraversableParentView(View* parent_view);
-
   // Clear native focus set to the Widget's NativeWidget.
   void ClearNativeFocus();
 
@@ -1108,9 +1040,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Determines whether the window contents should be rendered transparently
   // (for example, so that they can overhang onto the window title bar).
   bool ShouldWindowContentsBeTransparent() const;
-
-  // Tell the window that something caused the frame type to change.
-  void FrameTypeChanged();
 
   NonClientView* non_client_view() {
     return const_cast<NonClientView*>(
@@ -1228,9 +1157,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // Called when the delegate's CanResize or CanMaximize changes.
   void OnSizeConstraintsChanged();
 
-  // Called when a window-modal child's visibility changed.
-  void OnWindowModalVisibilityChanged(bool visible);
-
   // Returns the internal name for this Widget and NativeWidget.
   std::string GetName() const;
 
@@ -1269,7 +1195,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   void OnNativeFocus() override;
   void OnNativeBlur() override;
   void OnNativeWidgetVisibilityChanged(bool visible) override;
-  void OnNativeWidgetVisibilityOnScreenChanged(bool visible) override;
   void OnNativeWidgetCreated() override;
   void OnNativeWidgetDestroying() override;
   void OnNativeWidgetDestroyed() override;
@@ -1278,11 +1203,7 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   gfx::Size GetMaximumSize() const override;
   void OnNativeWidgetMove() override;
   void OnNativeWidgetSizeChanged(const gfx::Size& new_size) override;
-  void OnNativeWidgetUserResizeStarted() override;
-  void OnNativeWidgetUserResizeEnded() override;
-  void OnNativeWidgetWorkspaceChanged() override;
   void OnNativeWidgetWindowShowStateChanged() override;
-  void OnNativeWidgetEndUserBoundsChange() override;
   void OnNativeWidgetAddedToCompositor() override;
   void OnNativeWidgetRemovingFromCompositor() override;
   bool HasFocusManager() const override;
@@ -1293,9 +1214,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   void OnMouseCaptureLost() override;
   void OnScrollEvent(ui::ScrollEvent* event) override;
   void OnGestureEvent(ui::GestureEvent* event) override;
-  bool ExecuteCommand(int command_id) override;
-  bool HasHitTestMask() const override;
-  void GetHitTestMask(SkPath* mask) const override;
   Widget* AsWidget() override;
   const Widget* AsWidget() const override;
   bool SetInitialFocus(ui::mojom::WindowShowState show_state) override;
@@ -1344,7 +1262,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
 
   // Called to enable or disable screenshots of this widget.
   void SetAllowScreenshots(bool allow);
-  bool AreScreenshotsAllowed();
 
   // Called when we become / stop being `child_widget`'s parent.
   void OnChildAdded(Widget* child_widget);
@@ -1440,11 +1357,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // access to focus manager during destruction.
   void ClearFocusManagerFromWidget();
 
-  // Notifies the parent that a window-modal child's visibility changed.
-  // This function is a no-op if the parent does not exist or if this widget is
-  // not a window modal.
-  void MaybeNotifyParentAboutWindowModalVisibilityChanged(bool visible);
-
   // This holds logic that needs to called synchronously after showing, before
   // the native widget asynchronously invokes OnNativeWidgetVisibilityChanged().
   void HandleShowRequested();
@@ -1478,8 +1390,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
                      base::ObserverListReentrancyPolicy::kAllowReentrancy>
       observers_;
 
-  base::ObserverList<WidgetRemovalsObserver>::Unchecked removals_observers_;
-
   // Weak pointer to the Widget's delegate. If a NULL delegate is supplied
   // to Init() a default WidgetDelegate is created.
   base::WeakPtr<WidgetDelegate> widget_delegate_;
@@ -1490,11 +1400,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   // For a desktop widget with a non-desktop parent, this value might be nullptr
   // during shutdown.
   base::WeakPtr<Widget> parent_ = nullptr;
-
-  // This boolean is true when the widget tree is being traversed for
-  // WidgetObserver event broadcasting. It is used to CHECK that the widget tree
-  // is not modified during the traversal.
-  bool is_traversing_widget_tree_ = false;
 
   // The root of the View hierarchy attached to this window.
   // WARNING: see warning in tooltip_manager_ for ordering dependencies with

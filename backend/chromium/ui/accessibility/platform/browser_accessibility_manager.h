@@ -285,8 +285,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
       bool can_wrap_to_last_element);
   static BrowserAccessibility* NextTextOnlyObject(
       const BrowserAccessibility* object);
-  static BrowserAccessibility* PreviousTextOnlyObject(
-      const BrowserAccessibility* object);
 
   // If the two objects provided have a common ancestor returns both the
   // common ancestor and the child indices of the two subtrees in which the
@@ -303,22 +301,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // same or not in the same tree.
   static ax::mojom::TreeOrder CompareNodes(const BrowserAccessibility& object1,
                                            const BrowserAccessibility& object2);
-
-  static std::vector<const BrowserAccessibility*> FindTextOnlyObjectsInRange(
-      const BrowserAccessibility& start_object,
-      const BrowserAccessibility& end_object);
-
-  static std::u16string GetTextForRange(
-      const BrowserAccessibility& start_object,
-      const BrowserAccessibility& end_object);
-
-  // If start and end offsets are greater than the text's length, returns all
-  // the text.
-  static std::u16string GetTextForRange(
-      const BrowserAccessibility& start_object,
-      int start_offset,
-      const BrowserAccessibility& end_object,
-      int end_offset);
 
   // DEPRECATED: Prefer using AXPlatformNodeDelegate bounds interfaces when
   // writing new code.
@@ -355,10 +337,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // AXTreeManager overrides.
   AXNode* GetNode(AXNodeID node_id) const override;
   void UpdateAttributesOnParent(AXNode* parent) override;
-
-  // AXPlatformTreeManager overrides.
-  AXPlatformNode* GetPlatformNodeFromTree(AXNodeID node_id) const override;
-  AXPlatformNode* GetPlatformNodeFromTree(const AXNode&) const override;
 
   AXPlatformTreeManagerDelegate* delegate() const { return delegate_; }
 
@@ -535,10 +513,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
 #endif  // DCHECK_IS_ON()
 
  private:
-  void BuildAXTreeHitTestCacheInternal(
-      const BrowserAccessibility* node,
-      std::vector<const BrowserAccessibility*>* storage);
-
   // This overrides `AXTreeManager::GetParentManager` only to add DCHECKs that
   // validate the following assumptions:
   // 1. If this BrowserAccessibilityManager is a child frame or guest frame,

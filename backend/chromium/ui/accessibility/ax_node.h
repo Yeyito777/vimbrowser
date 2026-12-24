@@ -348,15 +348,9 @@ class AX_EXPORT AXNode final {
     return data().GetFloatAttribute(attribute);
   }
 
-  const AXIntAttributes& GetIntAttributes() const {
-    return data().int_attributes;
-  }
   bool HasIntAttribute(ax::mojom::IntAttribute attribute) const;
   int GetIntAttribute(ax::mojom::IntAttribute attribute) const;
 
-  const AXStringAttributes& GetStringAttributes() const {
-    return data().string_attributes;
-  }
   bool HasStringAttribute(ax::mojom::StringAttribute attribute) const;
   bool CanComputeStringAttribute(ax::mojom::StringAttribute attribute) const;
   const std::string& GetStringAttribute(
@@ -367,12 +361,7 @@ class AX_EXPORT AXNode final {
 
   const std::string& GetInheritedStringAttribute(
       ax::mojom::StringAttribute attribute) const;
-  std::u16string GetInheritedString16Attribute(
-      ax::mojom::StringAttribute attribute) const;
 
-  const AXIntListAttributes& GetIntListAttributes() const {
-    return data().intlist_attributes;
-  }
   bool HasIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   bool CanComputeIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   const std::vector<int32_t>& GetIntListAttribute(
@@ -542,7 +531,6 @@ class AX_EXPORT AXNode final {
   std::optional<int> GetTableRowCount() const;
   std::optional<int> GetTableAriaColCount() const;
   std::optional<int> GetTableAriaRowCount() const;
-  std::optional<int> GetTableCellCount() const;
   AXNode* GetTableCaption() const;
   AXNode* GetTableCellFromIndex(int index) const;
   AXNode* GetTableCellFromCoords(int row_index, int col_index) const;

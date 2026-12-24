@@ -477,10 +477,6 @@ void InputMethodAuraLinux::OnCommit(const std::u16string& text) {
   }
 }
 
-void InputMethodAuraLinux::OnConfirmCompositionText(bool keep_selection) {
-  ConfirmCompositionText(keep_selection);
-}
-
 void InputMethodAuraLinux::OnPreeditChanged(
     const CompositionText& composition_text) {
   OnPreeditUpdate(composition_text, !is_sync_mode_);

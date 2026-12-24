@@ -17,12 +17,6 @@ StubKeyboardLayoutEngine::StubKeyboardLayoutEngine() = default;
 
 StubKeyboardLayoutEngine::~StubKeyboardLayoutEngine() = default;
 
-void StubKeyboardLayoutEngine::SetCurrentLayoutByName(
-    const std::string& layout_name,
-    base::OnceCallback<void(bool success)> callback) {
-  std::move(callback).Run(/*success=*/false);
-}
-
 bool StubKeyboardLayoutEngine::Lookup(DomCode dom_code,
                                       int flags,
                                       DomKey* out_dom_key,
