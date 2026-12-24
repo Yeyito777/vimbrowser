@@ -7,12 +7,10 @@
 
 #include <stddef.h>
 
-#if defined(__clang__)
-#define STACK_ALLOCATED_IGNORE(reason) \
-  __attribute__((annotate("stack_allocated_ignore")))
-#else  // !defined(__clang__)
+// This only talks to Chromium's Clang plugin, which we never build with. As an
+// annotation on a field it would keep the optimizer from looking through it:
+// see partition_alloc/pointers/raw_ptr_exclusion.h.
 #define STACK_ALLOCATED_IGNORE(reason)
-#endif  // !defined(__clang__)
 
 // If a class or one of its ancestor classes is annotated with STACK_ALLOCATED()
 // in its class definition, then instances of the class may not be allocated on

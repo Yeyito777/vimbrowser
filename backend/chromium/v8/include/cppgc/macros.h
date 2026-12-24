@@ -32,20 +32,16 @@ namespace cppgc {
   void* operator new(size_t, void*) = delete;          \
   static_assert(true, "Force semicolon.")
 
-#define CPPGC_STACK_ALLOCATED_IGNORE(bug_or_reason) \
-  __attribute__((annotate("stack_allocated_ignore")))
-
-#define CPPGC_PLUGIN_IGNORE(bug_or_reason)           \
-  __attribute__((annotate("blink_gc_plugin_ignore"), \
-                 annotate("stack_allocated_ignore")))
-
 #else  // !defined(__clang__)
 
 #define CPPGC_STACK_ALLOCATED() static_assert(true, "Force semicolon.")
-#define CPPGC_STACK_ALLOCATED_IGNORE(bug_or_reason)
-#define CPPGC_PLUGIN_IGNORE(bug_or_reason)
 
 #endif  // !defined(__clang__)
+
+// Upstream makes these annotations for Chromium's Clang plugin, which we never
+// build with. On a field they would keep the optimizer from looking through it.
+#define CPPGC_STACK_ALLOCATED_IGNORE(bug_or_reason)
+#define CPPGC_PLUGIN_IGNORE(bug_or_reason)
 
 template <typename T>
 concept IsStackAllocatedType =
