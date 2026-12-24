@@ -521,8 +521,7 @@ interface LocalFrameHost {
   // Similar to content.mojom.FrameHost::CreateNewWindow, except used for
   // sub-widgets, like <select> dropdowns. Upon return, the renderer side popup
   // will be live until the PopupWidgetHost is disconnected by the browser.
-  // This is used on platforms that do not use the native controls via
-  // ShowPopupMenu, OpenDateTimeDialog, or OpenColorChooser.
+  // This is used for controls that are not shown natively via ShowPopupMenu.
   CreateNewPopupWidget(
          pending_associated_receiver<PopupWidgetHost> popup_host,
          pending_associated_receiver<WidgetHost> blink_widget_host,

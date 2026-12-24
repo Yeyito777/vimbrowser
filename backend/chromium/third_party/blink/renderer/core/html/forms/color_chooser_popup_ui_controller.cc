@@ -39,6 +39,9 @@
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/color_page_popup_controller.h"
 #include "third_party/blink/renderer/core/page/page_popup.h"
+#include "third_party/blink/renderer/platform/graphics/color.h"
+#include "third_party/blink/renderer/platform/text/platform_locale.h"
+#include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/blink/renderer/platform/wtf/shared_buffer.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/geometry/rect.h"
@@ -55,8 +58,9 @@ enum ColorPickerPopupAction {
 ColorChooserPopupUIController::ColorChooserPopupUIController(
     LocalFrame* frame,
     ChromeClient* chrome_client,
-    blink::ColorChooserClient* client)
-    : ColorChooserUIController(frame, client),
+    ColorChooserClient* client)
+    : client_(client),
+      frame_(frame),
       chrome_client_(chrome_client),
       popup_(nullptr),
       locale_(Locale::DefaultLocale()),
@@ -67,17 +71,15 @@ ColorChooserPopupUIController::~ColorChooserPopupUIController() {
 }
 
 void ColorChooserPopupUIController::Trace(Visitor* visitor) const {
+  visitor->Trace(client_);
+  visitor->Trace(frame_);
   visitor->Trace(chrome_client_);
   visitor->Trace(eye_dropper_chooser_);
-  ColorChooserUIController::Trace(visitor);
-}
-
-void ColorChooserPopupUIController::OpenUI() {
-  OpenPopup();
+  ColorChooser::Trace(visitor);
 }
 
 void ColorChooserPopupUIController::EndChooser() {
-  ColorChooserUIController::EndChooser();
+  client_->DidEndChooser();
   CancelPopup();
 }
 
@@ -99,10 +101,6 @@ void ColorChooserPopupUIController::WriteDocument(SegmentedBuffer& data) {
 
 void ColorChooserPopupUIController::WriteColorPickerDocument(
     SegmentedBuffer& data) {
-#if BUILDFLAG(IS_ANDROID)
-  // We don't create PagePopups on Android.
-  NOTREACHED() << "We should never reach PagePopupClient code on Android";
-#else
   gfx::Rect anchor_rect_in_screen = chrome_client_->LocalRootToScreenDIPs(
       client_->ElementRectRelativeToLocalRoot(), frame_->View());
 
@@ -148,7 +146,6 @@ void ColorChooserPopupUIController::WriteColorPickerDocument(
   data.Append(ChooserResourceLoader::GetColorPickerJS());
   data.Append(ChooserResourceLoader::GetColorPickerCommonJS());
   PagePopupClient::AddString("</script></body>\n", data);
-#endif
 }
 
 void ColorChooserPopupUIController::WriteColorSuggestionPickerDocument(
@@ -156,11 +153,10 @@ void ColorChooserPopupUIController::WriteColorSuggestionPickerDocument(
   DCHECK(client_->ShouldShowSuggestions());
 
   Vector<String> suggestion_values;
-  for (auto& suggestion : client_->Suggestions()) {
-    // TODO(https://crbug.com/1351544): ColorSuggestions be sent as Color or
-    // SkColor4f and should be serialized as CSS colors.
-    suggestion_values.push_back(
-        Color::FromRGBA32(suggestion->color).SerializeAsCanvasColor());
+  for (const Color& suggestion : client_->Suggestions()) {
+    // TODO(https://crbug.com/1351544): Suggestions should be serialized as CSS
+    // colors.
+    suggestion_values.push_back(suggestion.SerializeAsCanvasColor());
   }
   gfx::Rect anchor_rect_in_screen = chrome_client_->LocalRootToScreenDIPs(
       client_->ElementRectRelativeToLocalRoot(), frame_->View());
@@ -223,9 +219,7 @@ void ColorChooserPopupUIController::SetValue(const String& value) {
 void ColorChooserPopupUIController::DidClosePopup() {
   popup_ = nullptr;
   eye_dropper_chooser_.reset();
-
-  if (!chooser_)
-    EndChooser();
+  EndChooser();
 }
 
 Element& ColorChooserPopupUIController::OwnerElement() {

@@ -80,7 +80,6 @@ source_set("browser_sources") {
     "client_hints_controller_delegate.h",
     "clipboard_types.cc",
     "clipboard_types.h",
-    "color_chooser.h",
     "commit_deferring_condition.cc",
     "commit_deferring_condition.h",
     "console_message.cc",

@@ -31,7 +31,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HTML_FORMS_COLOR_CHOOSER_CLIENT_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_HTML_FORMS_COLOR_CHOOSER_CLIENT_H_
 
-#include "third_party/blink/public/mojom/choosers/color_chooser.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/graphics/color.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -56,7 +55,7 @@ class CORE_EXPORT ColorChooserClient : public GarbageCollectedMixin {
   virtual gfx::Rect ElementRectRelativeToLocalRoot() const = 0;
   virtual Color CurrentColor() = 0;
   virtual bool ShouldShowSuggestions() const = 0;
-  virtual Vector<mojom::blink::ColorSuggestionPtr> Suggestions() const = 0;
+  virtual Vector<Color> Suggestions() const = 0;
 };
 
 }  // namespace blink

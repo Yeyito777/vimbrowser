@@ -173,14 +173,6 @@ void BindTextInputHost(
 }
 #endif
 
-void BindColorChooserFactoryForFrame(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<blink::mojom::ColorChooserFactory> receiver) {
-  auto* web_contents =
-      static_cast<WebContentsImpl*>(WebContents::FromRenderFrameHost(host));
-  web_contents->OnColorChooserFactoryReceiver(std::move(receiver));
-}
-
 void BindQuotaManagerHost(
     RenderFrameHost* host,
     mojo::PendingReceiver<blink::mojom::QuotaManagerHost> receiver) {
@@ -754,7 +746,6 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindNonAssociatedLocalFrameHost>);
 
-  map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
   map->Add<blink::mojom::EyeDropperChooser>(&EyeDropperChooserImpl::Create);
   map->Add<blink::mojom::CookieStore>(
       &CookieStoreManager::BindReceiverForFrame);

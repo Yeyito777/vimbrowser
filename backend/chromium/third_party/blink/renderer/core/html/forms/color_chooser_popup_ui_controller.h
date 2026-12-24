@@ -26,9 +26,11 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HTML_FORMS_COLOR_CHOOSER_POPUP_UI_CONTROLLER_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_HTML_FORMS_COLOR_CHOOSER_POPUP_UI_CONTROLLER_H_
 
+#include "third_party/blink/public/mojom/choosers/color_chooser.mojom-blink.h"
 #include "third_party/blink/renderer/core/core_export.h"
-#include "third_party/blink/renderer/core/html/forms/color_chooser_ui_controller.h"
+#include "third_party/blink/renderer/core/html/forms/color_chooser.h"
 #include "third_party/blink/renderer/core/page/page_popup_client.h"
+#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_wrapper_mode.h"
 
@@ -36,22 +38,23 @@ namespace blink {
 
 class ChromeClient;
 class ColorChooserClient;
+class LocalFrame;
 class Page;
 class PagePopup;
 class PagePopupController;
 
 class CORE_EXPORT ColorChooserPopupUIController final
-    : public ColorChooserUIController,
+    : public GarbageCollected<ColorChooserPopupUIController>,
+      public ColorChooser,
       public PagePopupClient {
  public:
   ColorChooserPopupUIController(LocalFrame*,
                                 ChromeClient*,
-                                blink::ColorChooserClient*);
+                                ColorChooserClient*);
   ~ColorChooserPopupUIController() override;
   void Trace(Visitor*) const override;
 
-  // ColorChooserUIController functions:
-  void OpenUI() override;
+  void OpenPopup();
 
   // ColorChooser functions
   void EndChooser() override;
@@ -75,11 +78,11 @@ class CORE_EXPORT ColorChooserPopupUIController final
  private:
   ChromeClient& GetChromeClient() override;
 
-  void OpenPopup();
-
   void WriteColorPickerDocument(SegmentedBuffer&);
   void WriteColorSuggestionPickerDocument(SegmentedBuffer&);
 
+  Member<ColorChooserClient> client_;
+  Member<LocalFrame> frame_;
   Member<ChromeClient> chrome_client_;
   PagePopup* popup_;
   Locale& locale_;
