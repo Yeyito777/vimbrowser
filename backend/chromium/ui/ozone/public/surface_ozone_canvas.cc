@@ -16,10 +16,6 @@ bool SurfaceOzoneCanvas::SupportsAsyncBufferSwap() const {
   return false;
 }
 
-bool SurfaceOzoneCanvas::SupportsOverridePlatformSize() const {
-  return false;
-}
-
 void SurfaceOzoneCanvas::OnSwapBuffers(SwapBuffersCallback swap_ack_callback,
                                        gfx::FrameData data) {
   NOTREACHED() << "If the SurfaceOzoneCanvas wants to handle the buffer swap "

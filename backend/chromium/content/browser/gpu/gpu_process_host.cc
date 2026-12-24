@@ -222,7 +222,6 @@ static const char* const kSwitchNames[] = {
 #endif
     switches::kBackgroundThreadPoolFieldTrial,
     switches::kEnableANGLEFeatures,
-    switches::kDelegatedInkRenderer,
     switches::kDisableANGLEFeatures,
     switches::kDisableBreakpad,
     switches::kDisableGpuRasterization,

@@ -11,7 +11,6 @@
 
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/ca_layer_result.h"
-#include "ui/gfx/delegated_ink_metadata.h"
 #include "ui/gfx/frame_data.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
@@ -43,9 +42,6 @@ class VIZ_SERVICE_EXPORT OutputSurfaceFrame {
   std::vector<ui::LatencyInfo> latency_info;
   // FrameData for the GLSurface.
   gfx::FrameData data;
-  // Metadata containing information to draw a delegated ink trail using
-  // platform APIs.
-  std::unique_ptr<gfx::DelegatedInkMetadata> delegated_ink_metadata;
 };
 
 }  // namespace viz

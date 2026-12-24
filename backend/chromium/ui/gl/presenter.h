@@ -10,8 +10,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/ref_counted.h"
 #include "build/build_config.h"
-#include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "ui/gfx/delegated_ink_metadata.h"
 #include "ui/gfx/frame_data.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/presentation_feedback.h"
@@ -29,9 +27,6 @@
 
 
 namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
 class ColorSpace;
 class GpuFence;
 struct OverlayPlaneData;
@@ -72,8 +67,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
 
   Presenter();
 
-  virtual bool SupportsOverridePlatformSize() const;
-  virtual bool SupportsViewporter() const;
   virtual bool SupportsPlaneGpuFences() const;
 
   virtual void SetVSyncDisplayID(int64_t display_id) {}
