@@ -17,7 +17,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "content/browser/webid/accounts_fetcher.h"
-#include "content/browser/webid/delegation/federated_sd_jwt_handler.h"
 #include "content/browser/webid/identity_provider_info.h"
 #include "content/browser/webid/identity_registry.h"
 #include "content/browser/webid/identity_registry_delegate.h"
@@ -589,7 +588,6 @@ class CONTENT_EXPORT RequestService
 
   std::unique_ptr<AccountsFetcher> fedcm_accounts_fetcher_;
 
-  std::unique_ptr<FederatedSdJwtHandler> federated_sdjwt_handler_;
 
   std::unique_ptr<IdpRegistrationHandler> fedcm_idp_registration_handler_;
 

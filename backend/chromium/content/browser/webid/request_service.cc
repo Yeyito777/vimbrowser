@@ -522,11 +522,10 @@ void RequestService::RequestToken(
       blink::mojom::RpContext rp_context = idp_get_params_ptr->context;
       blink::mojom::RpMode rp_mode = idp_get_params_ptr->mode;
       const GURL& idp_config_url = idp_ptr->config->config_url;
-      std::optional<blink::mojom::Format> format =
-          IsDelegationEnabled() ? idp_ptr->format : std::nullopt;
       token_request_get_infos_.emplace(
-          idp_config_url, IdentityProviderGetInfo(std::move(idp_ptr),
-                                                  rp_context, rp_mode, format));
+          idp_config_url,
+          IdentityProviderGetInfo(std::move(idp_ptr), rp_context, rp_mode,
+                                  /*format=*/std::nullopt));
     }
   }
 
@@ -1600,34 +1599,16 @@ void RequestService::OnAccountSelected(const GURL& idp_config_url,
 
   has_sent_token_request_ = true;
 
-  bool idp_blindness =
-      idp_info.provider->format &&
-      *idp_info.provider->format == blink::mojom::Format::kSdJwt;
-
-  GURL endpoint;
-  std::string query;
-  if (idp_blindness) {
-    // Checked previously.
-    DCHECK(IsDelegationEnabled());
-
-    endpoint = idp_info.endpoints.issuance;
-    federated_sdjwt_handler_ = std::make_unique<FederatedSdJwtHandler>(
-        idp_info.provider, render_frame_host(), this);
-    query = federated_sdjwt_handler_->ComputeUrlEncodedTokenPostDataForIssuers(
-        account_id);
-  } else {
-    endpoint = idp_info.endpoints.token;
-    query = ComputeUrlEncodedTokenPostData(
-        render_frame_host(), idp_info.provider->config->client_id,
-        idp_info.provider->nonce, account_id,
-        identity_selection_type_ != kExplicit, rp_mode_,
-        idp_info.provider->fields, disclosure_shown_for,
-        idp_info.provider->params_json.value_or(""),
-        idp_info.provider->config->type);
-  }
+  std::string query = ComputeUrlEncodedTokenPostData(
+      render_frame_host(), idp_info.provider->config->client_id,
+      idp_info.provider->nonce, account_id,
+      identity_selection_type_ != kExplicit, rp_mode_,
+      idp_info.provider->fields, disclosure_shown_for,
+      idp_info.provider->params_json.value_or(""),
+      idp_info.provider->config->type);
 
   network_manager_->SendTokenRequest(
-      endpoint, account_id_, query, idp_blindness,
+      idp_info.endpoints.token, account_id_, query,
       base::BindOnce(&RequestService::OnTokenResponseReceived,
                      weak_ptr_factory_.GetWeakPtr(),
                      idp_info.provider->Clone()),
@@ -2030,18 +2011,6 @@ void RequestService::CompleteTokenRequest(const GURL& idp_config_url,
       idp_infos_[idp_config_url]->provider;
   DCHECK(provider);
 
-  if (provider->format && *provider->format == blink::mojom::Format::kSdJwt) {
-    if (token->is_string()) {
-      federated_sdjwt_handler_->ProcessSdJwt(token->GetString());
-      return;
-    } else {
-      CompleteRequestWithError(FederatedAuthRequestResult::kError,
-                               TokenStatus::kIdTokenInvalidResponse,
-                               /*should_delay_callback=*/false);
-      return;
-    }
-  }
-
   CompleteRequest(FederatedAuthRequestResult::kSuccess,
                   TokenStatus::kSuccessUsingTokenInHttpResponse,
                   /*token_error=*/std::nullopt, idp_config_url,
@@ -2235,7 +2204,6 @@ void RequestService::CleanUp() {
   // instance we destroy that first.
   request_dialog_controller_.reset();
   fedcm_accounts_fetcher_.reset();
-  federated_sdjwt_handler_.reset();
   network_manager_.reset();
   fedcm_metrics_.reset();
   account_id_ = std::string();
@@ -2436,18 +2404,6 @@ bool RequestService::OnResolve(GURL idp_config_url,
       IsNavigationInterceptionEnabled()) {
     RedirectTo(idp_config_url, method, *redirect_to, request_body);
     return true;
-  }
-
-  if (provider->format && *provider->format == blink::mojom::Format::kSdJwt) {
-    if (token.is_string()) {
-      federated_sdjwt_handler_->ProcessSdJwt(token.GetString());
-      return true;
-    } else {
-      CompleteRequestWithError(FederatedAuthRequestResult::kError,
-                               TokenStatus::kIdTokenInvalidResponse,
-                               /*should_delay_callback=*/false);
-      return false;
-    }
   }
 
   CompleteRequest(FederatedAuthRequestResult::kSuccess,

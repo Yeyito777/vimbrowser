@@ -108,7 +108,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
     GURL client_metadata;
     GURL metrics;
     GURL disconnect;
-    GURL issuance;
   };
 
   struct CONTENT_EXPORT WellKnown {
@@ -311,7 +310,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
       const GURL& token_url,
       const std::string& account,
       const std::string& url_encoded_post_data,
-      bool idp_blindness,
       TokenRequestCallback callback,
       ContinueOnCallback continue_on,
       RedirectToCallback redirect_to,

@@ -25,8 +25,6 @@ using TokenStatus = content::webid::RequestIdTokenStatus;
 namespace content::webid {
 
 namespace {
-static constexpr char kVcSdJwt[] = "vc+sd-jwt";
-
 bool IsFrameActive(RenderFrameHost* frame) {
   return frame && frame->IsActive();
 }
@@ -256,17 +254,15 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
     }
 
     if (get_info_it->second.provider->format) {
-      // If a token format was specified, make sure that the configURL
-      // supports it as well as the feature is enabled.
-      if (!IsDelegationEnabled() ||
-          !std::ranges::contains(fetch_result.metadata->formats, kVcSdJwt)) {
-        result.idp_info = std::move(idp_info);
-        result.error = FederatedAuthRequestResult::kConfigInvalidResponse;
-        result.token_status = TokenStatus::kConfigInvalidResponse;
-        result.should_delay_callback = false;
-        AddResult(std::move(result));
-        continue;
-      }
+      // vimbrowser: No token format is supported besides the default. Blink
+      // only sends one with the FedCmDelegation test feature, but a renderer
+      // can set it at will, so keep refusing it here.
+      result.idp_info = std::move(idp_info);
+      result.error = FederatedAuthRequestResult::kConfigInvalidResponse;
+      result.token_status = TokenStatus::kConfigInvalidResponse;
+      result.should_delay_callback = false;
+      AddResult(std::move(result));
+      continue;
     }
 
     // Make sure that we don't fetch accounts if the IDP sign-in bit is

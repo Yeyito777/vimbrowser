@@ -2570,13 +2570,6 @@
     "expiry_milestone": 160
   },
   {
-    "name": "email-verification-protocol",
-    "owners": [
-      "goto@chromium.org"
-    ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "enable-ac-prefetch",
     "owners": [ "arthurmilchior@google.com", "chrome-signin-mobile-team@google.com" ],
     "expiry_milestone": 150
@@ -4651,11 +4644,6 @@
   {
     "name": "fedcm-autofill",
     "owners": [ "yigu@chromium.org", "web-identity-eng@google.com"],
-    "expiry_milestone": 155
-  },
-  {
-    "name": "fedcm-delegation",
-    "owners": [ "goto@chromium.org", "web-identity-eng@google.com"],
     "expiry_milestone": 155
   },
   {

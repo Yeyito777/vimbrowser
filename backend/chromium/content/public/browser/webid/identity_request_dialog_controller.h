@@ -70,7 +70,6 @@ struct CONTENT_EXPORT IdentityProviderMetadata {
   // RP is compatible.
   std::vector<std::string> types;
   // The token formats that are supported.
-  std::vector<std::string> formats;
   // The URL of the configuration endpoint. This is stored in
   // IdentityProviderMetadata so that the UI code can pass it along when an
   // Account is selected by the user.

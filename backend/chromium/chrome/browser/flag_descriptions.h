@@ -2007,15 +2007,6 @@ inline constexpr char kFedCmAutofillName[] = "FedCmAutofill";
 inline constexpr char kFedCmAutofillDescription[] =
     "Allows RPs to enhance autofill with FedCM.";
 
-inline constexpr char kFedCmDelegationName[] = "FedCM with delegation support";
-inline constexpr char kFedCmDelegationDescription[] =
-    "Enables IdPs to delegate presentation to the browser.";
-
-inline constexpr char kEmailVerificationProtocolName[] =
-    "Email Verification Protocol";
-inline constexpr char kEmailVerificationProtocolDescription[] =
-    "Enables the Email Verification Protocol in Autofill.";
-
 inline constexpr char kFedCmErrorAttributeName[] = "FedCmErrorAttribute";
 inline constexpr char kFedCmErrorAttributeDescription[] =
     "Enables the spec-compliant 'error' attribute in IdentityCredentialError "
