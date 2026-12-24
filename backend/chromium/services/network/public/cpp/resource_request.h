@@ -56,28 +56,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
   // TODO(mmenke):  There are likely other fields that should be moved into this
   // class.
   struct COMPONENT_EXPORT(NETWORK_CPP_BASE) TrustedParams {
-    // Typemapped to network.mojom.EnabledClientHints, see comments there for
-    // details of each field.
-    struct COMPONENT_EXPORT(NETWORK_CPP_BASE) EnabledClientHints {
-      EnabledClientHints();
-      ~EnabledClientHints();
-      EnabledClientHints(const EnabledClientHints&);
-      EnabledClientHints& operator=(const EnabledClientHints&);
-      bool operator==(const EnabledClientHints& other) const;
-
-      url::Origin origin;
-      bool is_outermost_main_frame = false;
-      // The set of client hints that are enabled for the origin and currently
-      // allowed to be attached to the request (e.g., by Feature Policy).
-      std::vector<network::mojom::WebClientHintsType> hints;
-      // The set of client hints that are persisted for the origin but are
-      // currently not allowed to be attached to the request (e.g., blocked by
-      // Feature Policy). This is used in the network service to avoid an
-      // unnecessary IPC to the browser process when an ACCEPT_CH frame contains
-      // such hints.
-      std::vector<network::mojom::WebClientHintsType> not_allowed_hints;
-    };
-
     TrustedParams();
     ~TrustedParams();
     // TODO(crbug.com/332706093): Make this move-only to avoid cloning mojo
@@ -94,7 +72,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
     bool has_user_activation = false;
     bool allow_cookies_from_browser = false;
     bool include_request_cookies_with_response = false;
-    std::optional<EnabledClientHints> enabled_client_hints;
     mojo::PendingRemote<mojom::CookieAccessObserver> cookie_observer;
     mojo::PendingRemote<mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer;

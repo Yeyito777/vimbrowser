@@ -32,32 +32,8 @@ import "services/network/public/mojom/storage_access_api.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
 import "services/network/public/mojom/url_response_head.mojom";
 import "services/network/public/mojom/web_bundle_handle.mojom";
-import "services/network/public/mojom/web_client_hints_types.mojom";
 import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
-
-// Caches enabled client hints to allow handling `ACCEPT_CH` frames in the
-// network service, avoiding an IPC to the browser process.
-// This should be used only in TrustedUrlRequestParams so that only
-// trustworthy clients can pass it.
-struct EnabledClientHints {
-  // The origin for which the client hints are enabled.
-  url.mojom.Origin origin;
-
-  // Whether this is for an outermost main frame.
-  bool is_outermost_main_frame;
-
-  // The set of client hints that are enabled for the origin and currently
-  // allowed to be attached to the request (e.g., by Feature Policy).
-  array<WebClientHintsType> hints;
-
-  // The set of client hints that are persisted for the origin but are
-  // currently not allowed to be attached to the request (e.g., blocked by
-  // Feature Policy). This is used in the network service to avoid an
-  // unnecessary IPC to the browser process when an ACCEPT_CH frame contains
-  // such hints.
-  array<WebClientHintsType> not_allowed_hints;
-};
 
 // See documentation at `URLRequest.trusted_params`.
 //
@@ -105,10 +81,6 @@ struct TrustedUrlRequestParams {
   // should take care to remove them if they forward the response head to a
   // client which should not be able to see them.
   bool include_request_cookies_with_response = false;
-
-  // Enabled Client Hints to be evaluated quickly within the network layer
-  // when it receives the AcceptCHFrame.
-  EnabledClientHints? enabled_client_hints;
 
   // Observer which should be notified when this URLRequest reads or writes
   // a cookie. If this is set to non-null, the observer passed to
