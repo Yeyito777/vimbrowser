@@ -353,7 +353,6 @@ source_set("browser_sources") {
     "site_isolation_mode.h",
     "site_isolation_policy.cc",
     "site_isolation_policy.h",
-    "sms_fetcher.h",
     "spare_render_process_host_manager.h",
     "ssl_host_state_delegate.h",
     "ssl_status.cc",

@@ -50,7 +50,6 @@
 #include "third_party/blink/public/common/input/web_gesture_device.h"
 #include "third_party/blink/public/mojom/device_posture/device_posture_provider.mojom-blink.h"
 #include "third_party/blink/public/mojom/drag/drag.mojom-blink.h"
-#include "third_party/blink/public/mojom/input/ime_host.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/input_handler.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/input/stylus_writing_gesture.mojom-blink.h"
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink.h"
@@ -253,12 +252,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void DidChangeCursor(const ui::Cursor&) override;
   void GetCompositionCharacterBoundsInWindow(
       Vector<gfx::Rect>* bounds_in_dips) override;
-  // Return the last calculated cursor anchor info.
-  mojom::blink::InputCursorAnchorInfoPtr& GetLastCursorAnchorInfoForTesting();
-  bool HasImeRenderWidgetHost() const override {
-    return !!ime_render_widget_host_;
-  }
-  void UpdateCursorAnchorInfo(bool update_requested) override;
   gfx::Range CompositionRange() override;
   WebTextInputInfo TextInputInfo() override;
   ui::mojom::VirtualKeyboardVisibilityRequest
@@ -266,7 +259,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void GetEditContextBoundsInWindow(
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) override;
-  int32_t ComputeWebTextInputNextPreviousFlags() override;
   void ResetVirtualKeyboardVisibilityRequest() override;
   bool GetSelectionBoundsInWindow(gfx::Rect* focus,
                                   gfx::Rect* anchor,
@@ -1005,10 +997,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       const cc::CompositorCommitData& commit_data);
 
 
-  // Stores the last cursor anchor info calculated for the currently focused
-  // editable element.
-  mojom::blink::InputCursorAnchorInfoPtr last_cursor_anchor_info_;
-
   // A copy of the web drop data object we received from the browser.
   Member<DataObject> current_drag_data_;
 
@@ -1084,10 +1072,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       receiver_{this, nullptr};
   HeapMojoReceiverSet<viz::mojom::blink::InputTargetClient, WebFrameWidgetImpl>
       input_target_receivers_;
-
-  // WebFrameWidgetImpl is not tied to ExecutionContext
-  HeapMojoRemote<mojom::blink::ImeRenderWidgetHost> ime_render_widget_host_{
-      nullptr};
 
   // Different consumers in the browser process makes different assumptions, so
   // must always send the first IPC regardless of value.

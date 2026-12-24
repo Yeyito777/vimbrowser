@@ -46,18 +46,6 @@ CreateFileSystemContext(
 CONTENT_EXPORT bool FileSystemURLIsValid(storage::FileSystemContext* context,
                                          const storage::FileSystemURL& url);
 
-// TODO(crbug.com/40810215): Consider making this a method on FileSystemContext.
-// Get the platform path from a file system URL. This needs to be called
-// on the FILE thread.
-using DoGetPlatformPathCB = base::OnceCallback<void(const base::FilePath&)>;
-CONTENT_EXPORT void DoGetPlatformPath(
-    scoped_refptr<storage::FileSystemContext> context,
-    std::unique_ptr<content::ChildProcessSecurityPolicyImpl::Handle>
-        security_policy_handle,
-    const GURL& path,
-    const blink::StorageKey& storage_key,
-    DoGetPlatformPathCB callback);
-
 // Make it possible for a `drop_data`'s resources to be read by `child_id`'s
 // process -- by granting permissions, rewriting `drop_data`, or both.
 //

@@ -8,7 +8,6 @@ import "services/device/public/mojom/fingerprint.mojom";
 import "services/device/public/mojom/geolocation_context.mojom";
 import "services/device/public/mojom/geolocation_control.mojom";
 import "services/device/public/mojom/power_monitor.mojom";
-import "services/device/public/mojom/screen_orientation.mojom";
 import "services/device/public/mojom/sensor_provider.mojom";
 import "services/device/public/mojom/serial.mojom";
 import "services/device/public/mojom/time_zone_monitor.mojom";
@@ -65,10 +64,6 @@ interface DeviceService {
 
   // Binds a PowerMonitor endpoint.
   BindPowerMonitor(pending_receiver<PowerMonitor> receiver);
-
-  // Binds a ScreenOrientationListener endpoint.
-  BindScreenOrientationListener(
-      pending_receiver<ScreenOrientationListener> receiver);
 
   // Binds a SensorProvider endpoint.
   BindSensorProvider(pending_receiver<SensorProvider> receiver);

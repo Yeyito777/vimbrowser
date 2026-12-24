@@ -13,22 +13,10 @@ namespace blink {
 
 CredentialManagerProxy::CredentialManagerProxy(LocalDOMWindow& window)
     : Supplement<LocalDOMWindow>(window),
-      webotp_service_(window.GetExecutionContext()),
       federated_auth_request_(window.GetExecutionContext()),
       digital_identity_request_(window.GetExecutionContext()) {}
 
 CredentialManagerProxy::~CredentialManagerProxy() = default;
-
-mojom::blink::WebOTPService* CredentialManagerProxy::WebOTPService() {
-  if (!webotp_service_.is_bound()) {
-    LocalFrame* frame = GetSupplementable()->GetFrame();
-    DCHECK(frame);
-    frame->GetBrowserInterfaceBroker().GetInterface(
-        webotp_service_.BindNewPipeAndPassReceiver(
-            frame->GetTaskRunner(TaskType::kMiscPlatformAPI)));
-  }
-  return webotp_service_.get();
-}
 
 template <typename Interface>
 void CredentialManagerProxy::BindRemoteForFedCm(
@@ -110,7 +98,6 @@ CredentialManagerProxy* CredentialManagerProxy::From(
 }
 
 void CredentialManagerProxy::Trace(Visitor* visitor) const {
-  visitor->Trace(webotp_service_);
   visitor->Trace(federated_auth_request_);
   visitor->Trace(digital_identity_request_);
   Supplement<LocalDOMWindow>::Trace(visitor);

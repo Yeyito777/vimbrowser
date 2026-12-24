@@ -707,7 +707,6 @@ class CORE_EXPORT LocalFrame final
       mojom::blink::UserActivationNotificationType notification_type);
   void AddInspectorIssue(AuditsIssue issue);
   void SaveImageAt(const gfx::Point& window_point);
-  void AdvanceFocusForIME(mojom::blink::FocusType focus_type);
   void PostMessageEvent(
       const std::optional<RemoteFrameToken>& source_frame_token,
       scoped_refptr<const SecurityOrigin> source_origin,
@@ -889,11 +888,6 @@ class CORE_EXPORT LocalFrame final
   friend class LocalFrameMojoHandler;
 
   FRIEND_TEST_ALL_PREFIXES(LocalFrameTest, CharacterIndexAtPointWithPinchZoom);
-  FRIEND_TEST_ALL_PREFIXES(WebFrameTest, SmartClipData);
-  FRIEND_TEST_ALL_PREFIXES(WebFrameTest, SmartClipDataWithPinchZoom);
-  FRIEND_TEST_ALL_PREFIXES(WebFrameTest,
-                           SmartClipReturnsEmptyStringsWhenUserSelectIsNone);
-  FRIEND_TEST_ALL_PREFIXES(WebFrameTest, SmartClipDoesNotCrashPositionReversed);
 
   // Frame protected overrides:
   bool DetachImpl(FrameDetachType) override;
@@ -931,10 +925,6 @@ class CORE_EXPORT LocalFrame final
 
   bool ShouldThrottleDownload();
 
-  void ExtractSmartClipDataInternal(const gfx::Rect& rect_in_viewport,
-                                    String& clip_text,
-                                    String& clip_html,
-                                    gfx::Rect& clip_rect);
 
   void OnStorageAccessCallback(base::OnceCallback<void(bool)> callback,
                                mojom::blink::StorageTypeAccessed storage_type,

@@ -97,9 +97,7 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_volume_slider_element.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_display_cutout_delegate.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.h"
-#include "third_party/blink/renderer/modules/media_controls/media_controls_orientation_lock_delegate.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_resource_loader.h"
-#include "third_party/blink/renderer/modules/media_controls/media_controls_rotate_to_fullscreen_delegate.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_shared_helper.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_text_track_manager.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -365,8 +363,6 @@ MediaControlsImpl::MediaControlsImpl(HTMLMediaElement& media_element)
       download_button_(nullptr),
       media_event_listener_(
           MakeGarbageCollected<MediaControlsMediaEventListener>(this)),
-      orientation_lock_delegate_(nullptr),
-      rotate_to_fullscreen_delegate_(nullptr),
       display_cutout_delegate_(nullptr),
       hide_media_controls_timer_(
           media_element.GetDocument().GetTaskRunner(TaskType::kInternalMedia),
@@ -409,27 +405,11 @@ MediaControlsImpl* MediaControlsImpl::Create(HTMLMediaElement& media_element,
   controls->InitializeControls();
   controls->Reset();
 
-  if (RuntimeEnabledFeatures::VideoFullscreenOrientationLockEnabled() &&
-      IsA<HTMLVideoElement>(media_element)) {
-    // Initialize the orientation lock when going fullscreen feature.
-    controls->orientation_lock_delegate_ =
-        MakeGarbageCollected<MediaControlsOrientationLockDelegate>(
-            To<HTMLVideoElement>(media_element));
-  }
-
   if (MediaControlsDisplayCutoutDelegate::IsEnabled() &&
       IsA<HTMLVideoElement>(media_element)) {
     // Initialize the pinch gesture to expand into the display cutout feature.
     controls->display_cutout_delegate_ =
         MakeGarbageCollected<MediaControlsDisplayCutoutDelegate>(
-            To<HTMLVideoElement>(media_element));
-  }
-
-  if (RuntimeEnabledFeatures::VideoRotateToFullscreenEnabled() &&
-      IsA<HTMLVideoElement>(media_element)) {
-    // Initialize the rotate-to-fullscreen feature.
-    controls->rotate_to_fullscreen_delegate_ =
-        MakeGarbageCollected<MediaControlsRotateToFullscreenDelegate>(
             To<HTMLVideoElement>(media_element));
   }
 
@@ -713,10 +693,6 @@ Node::InsertionNotificationRequest MediaControlsImpl::InsertedInto(
   // m_windowEventListener doesn't need to be re-attached as it's only needed
   // when a menu is visible.
   media_event_listener_->Attach();
-  if (orientation_lock_delegate_)
-    orientation_lock_delegate_->Attach();
-  if (rotate_to_fullscreen_delegate_)
-    rotate_to_fullscreen_delegate_->Attach();
   if (display_cutout_delegate_)
     display_cutout_delegate_->Attach();
 
@@ -879,10 +855,6 @@ void MediaControlsImpl::RemovedFrom(ContainerNode& insertion_point) {
   Hide();
 
   media_event_listener_->Detach();
-  if (orientation_lock_delegate_)
-    orientation_lock_delegate_->Detach();
-  if (rotate_to_fullscreen_delegate_)
-    rotate_to_fullscreen_delegate_->Detach();
   if (display_cutout_delegate_)
     display_cutout_delegate_->Detach();
 
@@ -2265,8 +2237,6 @@ void MediaControlsImpl::Trace(Visitor* visitor) const {
   visitor->Trace(overflow_menu_);
   visitor->Trace(overflow_list_);
   visitor->Trace(media_event_listener_);
-  visitor->Trace(orientation_lock_delegate_);
-  visitor->Trace(rotate_to_fullscreen_delegate_);
   visitor->Trace(display_cutout_delegate_);
   visitor->Trace(hide_media_controls_timer_);
   visitor->Trace(media_button_panel_);

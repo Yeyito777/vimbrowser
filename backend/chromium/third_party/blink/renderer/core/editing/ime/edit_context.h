@@ -148,7 +148,6 @@ class CORE_EXPORT EditContext final : public EventTarget,
   bool FinishComposingText(
       ConfirmCompositionBehavior selection_behavior) override;
   WebTextInputInfo TextInputInfo() override;
-  int ComputeWebTextInputNextPreviousFlags() override { return 0; }
   WebRange CompositionRange() const override;
   // Populate `bounds` with the bounds of each item in EditContext's
   // stored character bounds, scaled to physical pixels.

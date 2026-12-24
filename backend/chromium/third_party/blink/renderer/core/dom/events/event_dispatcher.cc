@@ -33,7 +33,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/input/web_keyboard_event.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -46,7 +45,6 @@
 #include "third_party/blink/renderer/core/dom/node.h"
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
-#include "third_party/blink/renderer/core/events/keyboard_event.h"
 #include "third_party/blink/renderer/core/events/mouse_event.h"
 #include "third_party/blink/renderer/core/events/simulated_event_util.h"
 #include "third_party/blink/renderer/core/events/text_event.h"
@@ -65,8 +63,6 @@
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/keyboard_codes.h"
-#include "ui/events/keycodes/dom/keycode_converter.h"
 namespace blink {
 
 DispatchEventResult EventDispatcher::DispatchEvent(Node& node, Event& event) {
@@ -154,27 +150,6 @@ void EventDispatcher::DispatchSimulatedClick(
       .Dispatch();
 
   nodes_dispatching_simulated_clicks->erase(&node);
-}
-
-void EventDispatcher::DispatchSimulatedEnterEvent(
-    HTMLInputElement& input_element) {
-  LocalDOMWindow* local_dom_window = input_element.GetDocument().domWindow();
-  for (auto type : {WebInputEvent::Type::kRawKeyDown,
-                    WebInputEvent::Type::kChar, WebInputEvent::Type::kKeyUp}) {
-    WebKeyboardEvent enter{type, WebInputEvent::kNoModifiers,
-                           base::TimeTicks::Now()};
-    enter.dom_key = ui::DomKey::ENTER;
-    enter.dom_code = static_cast<int>(ui::DomKey::ENTER);
-    enter.native_key_code = blink::VKEY_RETURN;
-    enter.windows_key_code = blink::VKEY_RETURN;
-    enter.text[0] = blink::VKEY_RETURN;
-    enter.unmodified_text[0] = blink::VKEY_RETURN;
-
-    KeyboardEvent* event =
-        blink::KeyboardEvent::Create(enter, local_dom_window, true);
-    event->SetTrusted(true);
-    DispatchScopedEvent(input_element, *event);
-  }
 }
 
 // https://dom.spec.whatwg.org/#dispatching-events

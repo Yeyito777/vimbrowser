@@ -128,23 +128,6 @@ void ManifestManager::RequestManifestDebugInfo(
       std::move(callback)));
 }
 
-void ManifestManager::ParseManifestFromString(
-    const KURL& document_url,
-    const KURL& manifest_url,
-    const String& manifest_contents,
-    ParseManifestFromStringCallback callback) {
-  ManifestParser parser(manifest_contents, manifest_url, document_url,
-                        GetExecutionContext());
-  parser.Parse();
-
-  mojom::blink::ManifestPtr result;
-  if (!parser.failed()) {
-    result = parser.TakeManifest();
-  }
-
-  std::move(callback).Run(std::move(result));
-}
-
 void ManifestManager::RequestManifestForTesting(
     WebManifestManager::Callback callback) {
   RequestManifestImpl(blink::BindOnce(

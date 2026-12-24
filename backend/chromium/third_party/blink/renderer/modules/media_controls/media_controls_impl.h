@@ -41,8 +41,6 @@ class Event;
 class HTMLVideoElement;
 class MediaControlsMediaEventListener;
 class MediaControlsDisplayCutoutDelegate;
-class MediaControlsOrientationLockDelegate;
-class MediaControlsRotateToFullscreenDelegate;
 class MediaControlsWindowEventListener;
 class MediaControlAnimatedArrowContainerElement;
 class MediaControlButtonPanelElement;
@@ -217,9 +215,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
 
   // For tests.
   friend class MediaControlsDisplayCutoutDelegateTest;
-  friend class MediaControlsOrientationLockDelegateTest;
-  friend class MediaControlsOrientationLockAndRotateToFullscreenDelegateTest;
-  friend class MediaControlsRotateToFullscreenDelegateTest;
   friend class MediaControlsImplTest;
   friend class MediaControlsImplInProductHelpTest;
   friend class MediaControlDisplayCutoutFullscreenButtonElementTest;
@@ -396,9 +391,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   Member<MediaControlDownloadButtonElement> download_button_;
 
   Member<MediaControlsMediaEventListener> media_event_listener_;
-  Member<MediaControlsOrientationLockDelegate> orientation_lock_delegate_;
-  Member<MediaControlsRotateToFullscreenDelegate>
-      rotate_to_fullscreen_delegate_;
   Member<MediaControlsDisplayCutoutDelegate> display_cutout_delegate_;
 
   HeapTaskRunnerTimer<MediaControlsImpl> hide_media_controls_timer_;

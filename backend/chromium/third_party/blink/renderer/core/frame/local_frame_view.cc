@@ -2184,10 +2184,6 @@ bool LocalFrameView::UpdateLifecyclePhases(
       for (auto& observer : lifecycle_observers)
         observer->DidFinishLifecycleUpdate(frame_view);
     });
-    if (frame_->GetWidgetForLocalRoot()) {
-      frame_->GetWidgetForLocalRoot()->UpdateCursorAnchorInfo(
-          /*update_requested=*/false);
-    }
   }
 
   return Lifecycle().GetState() == target_state;

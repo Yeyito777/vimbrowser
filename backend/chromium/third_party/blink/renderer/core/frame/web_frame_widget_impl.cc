@@ -1428,7 +1428,6 @@ void WebFrameWidgetImpl::Trace(Visitor* visitor) const {
   visitor->Trace(frame_widget_host_);
   visitor->Trace(receiver_);
   visitor->Trace(input_target_receivers_);
-  visitor->Trace(ime_render_widget_host_);
   visitor->Trace(mouse_capture_element_);
   visitor->Trace(device_emulator_);
   visitor->Trace(animation_frame_timing_monitor_);
@@ -3514,13 +3513,6 @@ void WebFrameWidgetImpl::GetEditContextBoundsInWindow(
   }
 }
 
-int32_t WebFrameWidgetImpl::ComputeWebTextInputNextPreviousFlags() {
-  WebInputMethodController* controller = GetActiveWebInputMethodController();
-  if (!controller)
-    return 0;
-  return controller->ComputeWebTextInputNextPreviousFlags();
-}
-
 void WebFrameWidgetImpl::ResetVirtualKeyboardVisibilityRequest() {
   WebInputMethodController* controller = GetActiveWebInputMethodController();
   if (!controller)
@@ -3852,14 +3844,6 @@ void WebFrameWidgetImpl::GetCompositionCharacterBoundsInWindow(
   }
 }
 
-
-mojom::blink::InputCursorAnchorInfoPtr&
-WebFrameWidgetImpl::GetLastCursorAnchorInfoForTesting() {
-  return last_cursor_anchor_info_;
-}
-
-void WebFrameWidgetImpl::UpdateCursorAnchorInfo(bool update_requested) {
-}
 
 void WebFrameWidgetImpl::SetCompositionFromExistingText(
     int32_t start,

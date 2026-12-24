@@ -992,13 +992,6 @@ interface LocalFrame {
   AdvanceFocusInFrame(blink.mojom.FocusType focus_type,
                       blink.mojom.RemoteFrameToken? source_frame_token);
 
-  // Notifies this Frame to advance the focus to next input node within its form
-  // by moving in specified direction if the currently focused node is a Text
-  // node (textfield, text area or content editable nodes). The next input node
-  // chosen (if available) will always have the same form owner as the currently
-  // focused node.
-  AdvanceFocusForIME(blink.mojom.FocusType focus_type);
-
   // Notifies the document navigation was blocked because a content security
   // policy was violated.
   ReportContentSecurityPolicyViolation(network.mojom.CSPViolation violation);
@@ -1147,13 +1140,6 @@ interface LocalFrame {
   BindDevToolsAgent(
       pending_associated_remote<blink.mojom.DevToolsAgentHost> agent_host,
       pending_associated_receiver<blink.mojom.DevToolsAgent> agent);
-
-  // Samsung Galaxy Note-specific "smart clip" stylus text getter.
-  // Extracts the data at the given rect.
-  [EnableIf=is_android]
-  ExtractSmartClipData(gfx.mojom.Rect rect)
-      => (mojo_base.mojom.String16 text, mojo_base.mojom.String16 html,
-              gfx.mojom.Rect clip_rect);
 
   // Asks the renderer to handle a renderer-debug URL.
   HandleRendererDebugURL(url.mojom.Url url);
