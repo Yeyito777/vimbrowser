@@ -31,7 +31,6 @@
 #include "ipc/ipc_sync_channel.h"
 #include "mojo/public/cpp/bindings/generic_pending_associated_receiver.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_extra_info.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gpu_preference.h"
@@ -68,8 +67,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
       int32_t client_id,
       uint64_t client_tracing_id,
       bool is_gpu_host,
-      bool enable_extra_handles_validation,
-      const gfx::GpuExtraInfo& gpu_extra_info);
+      bool enable_extra_handles_validation);
 
   // Init() sets up the underlying IPC channel.  Use a separate method because
   // we don't want to do that in tests.
@@ -200,13 +198,12 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
              int32_t client_id,
              uint64_t client_tracing_id,
              bool is_gpu_host,
-             bool enable_extra_handles_validation,
-             const gfx::GpuExtraInfo& gpu_extra_info);
+             bool enable_extra_handles_validation);
 
   void OnDestroyCommandBuffer(int32_t route_id);
 
   // Message handlers for control messages.
-  bool CreateSharedImageStub(const gfx::GpuExtraInfo& gpu_extra_info);
+  bool CreateSharedImageStub();
 
   // Immediately destroy this GpuChannel. Must only be called if the channel is
   // already disconnected.

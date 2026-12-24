@@ -46,10 +46,6 @@ namespace base::trace_event {
 class TracedValue;
 }  // namespace base::trace_event
 
-namespace gfx {
-struct GpuExtraInfo;
-}
-
 namespace gl {
 class GLShareGroup;
 }
@@ -116,8 +112,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
                                int client_id,
                                uint64_t client_tracing_id,
                                bool is_gpu_host,
-                               bool enable_extra_handles_validation,
-                               const gfx::GpuExtraInfo& gpu_extra_info);
+                               bool enable_extra_handles_validation);
 
   void SetChannelClientPid(int client_id, base::ProcessId client_pid);
   void SetChannelDiskCacheHandle(int client_id,

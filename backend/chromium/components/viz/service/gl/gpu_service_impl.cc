@@ -693,7 +693,7 @@ void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
   auto channel_token = base::UnguessableToken::Create();
   gpu::GpuChannel* gpu_channel = gpu_channel_manager_->EstablishChannel(
       channel_token, client_id, client_tracing_id, is_gpu_host,
-      enable_extra_handles_validation, gpu_extra_info_);
+      enable_extra_handles_validation);
 
   if (!gpu_channel) {
     // This returns a null handle, which is treated by the client as a failure
@@ -1012,8 +1012,8 @@ bool GpuServiceImpl::IsGMBNV12Supported() {
   auto format = MultiPlaneFormat::kNV12;
   auto buffer_usage = gfx::BufferUsage::GPU_READ_CPU_READ_WRITE;
 
-  if (!gpu::SharedImageFactory::IsNativeBufferSupported(format, buffer_usage,
-                                                        gpu_extra_info_)) {
+  if (!gpu::SharedImageFactory::IsNativeBufferSupported(format,
+                                                        buffer_usage)) {
     return false;
   }
 

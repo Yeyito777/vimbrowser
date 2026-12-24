@@ -15,7 +15,6 @@
 #include "gpu/ipc/common/command_buffer_id.h"
 #include "gpu/ipc/common/gpu_channel.mojom.h"
 #include "gpu/ipc/service/gpu_ipc_service_export.h"
-#include "ui/gfx/gpu_extra_info.h"
 
 
 namespace gfx {
@@ -73,9 +72,6 @@ class GPU_IPC_SERVICE_EXPORT SharedImageStub {
   bool UpdateSharedImage(const Mailbox& mailbox,
                          gfx::GpuFenceHandle in_fence_handle);
 
-
-
-  void SetGpuExtraInfo(const gfx::GpuExtraInfo& gpu_extra_info);
 
   bool MakeContextCurrent(bool needs_gl = false);
 

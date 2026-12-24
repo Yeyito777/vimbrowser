@@ -302,8 +302,7 @@ bool SharedImageFactory::CreateSharedImage(
 // static
 bool SharedImageFactory::IsNativeBufferSupported(
     viz::SharedImageFormat format,
-    gfx::BufferUsage usage,
-    const gfx::GpuExtraInfo& gpu_extra_info) {
+    gfx::BufferUsage usage) {
 #if BUILDFLAG(IS_APPLE)
   switch (usage) {
     case gfx::BufferUsage::GPU_READ:
@@ -353,7 +352,7 @@ bool SharedImageFactory::CreateSharedImage(const Mailbox& mailbox,
                                            std::string debug_label,
                                            gfx::BufferUsage buffer_usage) {
   auto native_buffer_supported =
-      IsNativeBufferSupported(format, buffer_usage, gpu_extra_info_);
+      IsNativeBufferSupported(format, buffer_usage);
   std::unique_ptr<SharedImageBacking> backing;
   const bool force_compound_backing =
       base::FeatureList::IsEnabled(features::kUseCompoundImageBackingAsDefault);
@@ -659,8 +658,7 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
         surface_factory->IsFormatSupportedForTexturing(
             viz::MultiPlaneFormat::kNV12) &&
         IsNativeBufferSupported(viz::MultiPlaneFormat::kNV12,
-                                gfx::BufferUsage::GPU_READ_CPU_READ_WRITE,
-                                gpu_extra_info_);
+                                gfx::BufferUsage::GPU_READ_CPU_READ_WRITE);
     shared_image_caps.supports_ycbcr_p010_sampling =
         surface_factory->IsFormatSupportedForTexturing(
             viz::MultiPlaneFormat::kP010);
@@ -719,11 +717,6 @@ bool SharedImageFactory::HasSharedImage(const Mailbox& mailbox) const {
 
 base::WeakPtr<SharedImageFactory> SharedImageFactory::GetWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
-}
-
-void SharedImageFactory::SetGpuExtraInfo(
-    const gfx::GpuExtraInfo& gpu_extra_info) {
-  gpu_extra_info_ = gpu_extra_info;
 }
 
 bool SharedImageFactory::IsSharedBetweenThreads(
