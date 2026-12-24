@@ -164,20 +164,6 @@ const char kUseFakeDeviceForMediaStream[] = "use-fake-device-for-media-stream";
 const char kUseFakeMjpegDecodeAccelerator[] =
     "use-fake-mjpeg-decode-accelerator";
 
-// Play a .wav file as the microphone. Note that for WebRTC calls we'll treat
-// the bits as if they came from the microphone, which means you should disable
-// audio processing (lest your audio file will play back distorted). The input
-// file is converted to suit Chrome's audio buses if necessary, so most sane
-// .wav files should work. You can pass either <path> to play the file looping
-// or <path>%noloop to stop after playing the file to completion.
-//
-// Must also be used with kDisableAudioInput or kUseFakeDeviceForMediaStream.
-const char kUseFileForFakeAudioCapture[] = "use-file-for-fake-audio-capture";
-
-// Use an .y4m file to play as the webcam. See the comments in
-// media/capture/video/file_video_capture_device.h for more details.
-const char kUseFileForFakeVideoCapture[] = "use-file-for-fake-video-capture";
-
 // Set number of threads to use for video decoding.
 const char kVideoThreads[] = "video-threads";
 

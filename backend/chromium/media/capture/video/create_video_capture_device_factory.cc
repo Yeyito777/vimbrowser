@@ -12,7 +12,6 @@
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "media/base/media_switches.h"
 #include "media/capture/video/fake_video_capture_device_factory.h"
-#include "media/capture/video/file_video_capture_device_factory.h"
 
 #if BUILDFLAG(IS_LINUX)
 #include "media/capture/video/linux/video_capture_device_factory_linux.h"
@@ -28,20 +27,13 @@ std::unique_ptr<VideoCaptureDeviceFactory>
 CreateFakeVideoCaptureDeviceFactory() {
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
-  // Use a File Video Device Factory if the command line flag is present.
-  // Otherwise, use a Fake Video Device Factory.
-  if (command_line->HasSwitch(switches::kUseFileForFakeVideoCapture)) {
-    return std::make_unique<FileVideoCaptureDeviceFactory>();
-  } else {
-    std::vector<FakeVideoCaptureDeviceSettings> config;
-    FakeVideoCaptureDeviceFactory::ParseFakeDevicesConfigFromOptionsString(
-        command_line->GetSwitchValueASCII(
-            switches::kUseFakeDeviceForMediaStream),
-        &config);
-    auto result = std::make_unique<FakeVideoCaptureDeviceFactory>();
-    result->SetToCustomDevicesConfig(config);
-    return std::move(result);
-  }
+  std::vector<FakeVideoCaptureDeviceSettings> config;
+  FakeVideoCaptureDeviceFactory::ParseFakeDevicesConfigFromOptionsString(
+      command_line->GetSwitchValueASCII(switches::kUseFakeDeviceForMediaStream),
+      &config);
+  auto result = std::make_unique<FakeVideoCaptureDeviceFactory>();
+  result->SetToCustomDevicesConfig(config);
+  return std::move(result);
 }
 
 std::unique_ptr<VideoCaptureDeviceFactory>

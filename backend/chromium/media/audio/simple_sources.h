@@ -10,17 +10,13 @@
 #include <memory>
 
 #include "base/containers/heap_array.h"
-#include "base/files/file_path.h"
 #include "base/synchronization/lock.h"
 #include "base/thread_annotations.h"
 #include "base/time/time.h"
 #include "media/audio/audio_io.h"
-#include "media/base/audio_converter.h"
 #include "media/base/seekable_buffer.h"
 
 namespace media {
-
-class WavAudioHandler;
 
 // An audio source that produces a pure sinusoidal tone.
 class MEDIA_EXPORT SineWaveAudioSource
@@ -74,47 +70,6 @@ class MEDIA_EXPORT SineWaveAudioSource
   size_t cap_ GUARDED_BY(lock_) = 0;
   int callbacks_ GUARDED_BY(lock_) = 0;
   int errors_ = 0;
-};
-
-class MEDIA_EXPORT FileSource : public AudioOutputStream::AudioSourceCallback,
-                                public AudioConverter::InputCallback {
- public:
-  FileSource(const AudioParameters& params,
-             const base::FilePath& path_to_wav_file,
-             bool loop);
-  ~FileSource() override;
-
-  // Implementation of AudioSourceCallback.
-  int OnMoreData(base::TimeDelta delay,
-                 base::TimeTicks delay_timestamp,
-                 const AudioGlitchInfo& glitch_info,
-                 AudioBus* dest) override;
-  void OnError(ErrorType type) override;
-
- private:
-  AudioParameters params_;
-  base::FilePath path_to_wav_file_;
-
-  // The WAV data at |path_to_wav_file_| is read into memory and kept here.
-  // This memory needs to survive for the lifetime of |wav_audio_handler_|,
-  // so declare it first. Do not access this member directly.
-  base::HeapArray<uint8_t> raw_wav_data_;
-
-  std::unique_ptr<WavAudioHandler> wav_audio_handler_;
-  std::unique_ptr<AudioConverter> file_audio_converter_;
-  bool load_failed_;
-  bool looping_;
-
-  // Provides audio data from wav_audio_handler_ into the file audio converter.
-  double ProvideInput(AudioBus* audio_bus,
-                      uint32_t frames_delayed,
-                      const AudioGlitchInfo& glitch_info) override;
-
-  // Loads the wav file on the first OnMoreData invocation.
-  void LoadWavFile(const base::FilePath& path_to_wav_file);
-
-  // Rewinds the player to the start of the loaded wav file.
-  void Rewind();
 };
 
 class BeepingSource : public AudioOutputStream::AudioSourceCallback {

@@ -8,15 +8,12 @@
 #include <string>
 
 #include "base/atomicops.h"
-#include "base/command_line.h"
-#include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/strings/string_split.h"
 #include "base/synchronization/lock.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/thread_annotations.h"
@@ -27,7 +24,6 @@
 #include "media/audio/simple_sources.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_parameters.h"
-#include "media/base/media_switches.h"
 
 namespace media {
 
@@ -181,27 +177,6 @@ using AudioSourceCallback = AudioOutputStream::AudioSourceCallback;
 std::unique_ptr<AudioSourceCallback> FakeAudioInputStream::ChooseSource() {
   DCHECK(capture_thread_->task_runner()->BelongsToCurrentThread());
 
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-      switches::kUseFileForFakeAudioCapture)) {
-    base::CommandLine::StringType switch_value =
-        base::CommandLine::ForCurrentProcess()->GetSwitchValueNative(
-            switches::kUseFileForFakeAudioCapture);
-    base::CommandLine::StringVector parameters =
-        base::SplitString(switch_value, FILE_PATH_LITERAL("%"),
-                          base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
-    CHECK(parameters.size() > 0) << "You must pass <file>[%noloop] to  --"
-                                 << switches::kUseFileForFakeAudioCapture
-                                 << ".";
-    base::FilePath path_to_wav_file = base::FilePath(parameters[0]);
-    bool looping = true;
-    if (parameters.size() == 2) {
-      CHECK(parameters[1] == FILE_PATH_LITERAL("noloop"))
-          << "Unknown parameter " << parameters[1] << " to "
-          << switches::kUseFileForFakeAudioCapture << ".";
-      looping = false;
-    }
-    return std::make_unique<FileSource>(params_, path_to_wav_file, looping);
-  }
   return std::make_unique<BeepingSource>(params_);
 }
 

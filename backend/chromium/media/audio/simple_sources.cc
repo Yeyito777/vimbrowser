@@ -7,57 +7,23 @@
 #include <stddef.h>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <numbers>
 #include <string_view>
 
 #include "base/containers/heap_array.h"
 #include "base/containers/span.h"
-#include "base/files/file.h"
 #include "base/logging.h"
 #include "base/numerics/checked_math.h"
 #include "base/thread_annotations.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "media/audio/wav_audio_handler.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_sample_types.h"
 
 namespace media {
 namespace {
-// Opens |wav_filename|, reads it and loads it as a wav file. This function will
-// return an empty HeapArray if we can't read the file or if it's malformed. The
-// caller takes ownership of the returned data.
-base::HeapArray<uint8_t> ReadWavFile(const base::FilePath& wav_filename) {
-  base::File wav_file(wav_filename,
-                      base::File::FLAG_OPEN | base::File::FLAG_READ);
-  if (!wav_file.IsValid()) {
-    LOG(ERROR) << "Failed to read " << wav_filename.value()
-               << " as input to the fake device."
-                  " Try disabling the sandbox with --no-sandbox.";
-    return {};
-  }
-
-  int64_t wav_file_length = wav_file.GetLength();
-  if (wav_file_length < 0) {
-    LOG(ERROR) << "Failed to get size of " << wav_filename.value();
-    return {};
-  }
-  if (wav_file_length == 0) {
-    LOG(ERROR) << "Input file to fake device is empty: "
-               << wav_filename.value();
-    return {};
-  }
-
-  auto data = base::HeapArray<uint8_t>::Uninit(wav_file_length);
-  std::optional<size_t> read_bytes = wav_file.Read(0, data.as_span());
-  if (read_bytes != wav_file_length) {
-    LOG(ERROR) << "Failed to read all bytes of " << wav_filename.value();
-    return {};
-  }
-  return data;
-}
-
 // These values are based on experiments for local-to-local
 // PeerConnection to demonstrate audio/video synchronization.
 static const int kBeepDurationMilliseconds = 20;
@@ -172,93 +138,6 @@ void SineWaveAudioSource::Reset() {
   base::AutoLock auto_lock(lock_);
   pos_samples_ = 0;
 }
-
-FileSource::FileSource(const AudioParameters& params,
-                       const base::FilePath& path_to_wav_file,
-                       bool loop)
-    : params_(params),
-      path_to_wav_file_(path_to_wav_file),
-      load_failed_(false),
-      looping_(loop) {}
-
-FileSource::~FileSource() = default;
-
-void FileSource::LoadWavFile(const base::FilePath& path_to_wav_file) {
-  // Don't try again if we already failed.
-  if (load_failed_)
-    return;
-
-  // Read the file, and put its data in a HeapArray so it gets deleted when this
-  // class destructs. This data must be valid for the lifetime of
-  // |wav_audio_handler_|.
-  raw_wav_data_ = ReadWavFile(path_to_wav_file);
-  if (raw_wav_data_.empty()) {
-    load_failed_ = true;
-    return;
-  }
-
-  // Attempt to create a handler with this data. If the data is invalid, return.
-  wav_audio_handler_ =
-      WavAudioHandler::Create(base::as_byte_span(raw_wav_data_));
-  if (!wav_audio_handler_) {
-    LOG(ERROR) << "WAV data could be read but is not valid";
-    load_failed_ = true;
-    return;
-  }
-
-  // Hook us up so we pull in data from the file into the converter. We need to
-  // modify the wav file's audio parameters since we'll be reading small slices
-  // of it at a time and not the whole thing (like 10 ms at a time).
-  AudioParameters file_audio_slice(
-      AudioParameters::AUDIO_PCM_LOW_LATENCY,
-      ChannelLayoutConfig::Guess(wav_audio_handler_->GetNumChannels()),
-      wav_audio_handler_->GetSampleRate(), params_.frames_per_buffer());
-
-  file_audio_converter_ =
-      std::make_unique<AudioConverter>(file_audio_slice, params_, false);
-  file_audio_converter_->AddInput(this);
-}
-
-int FileSource::OnMoreData(base::TimeDelta /* delay */,
-                           base::TimeTicks /* delay_timestamp */,
-                           const AudioGlitchInfo& /* glitch_info */,
-                           AudioBus* dest) {
-  // Load the file if we haven't already. This load needs to happen on the
-  // audio thread, otherwise we'll run on the UI thread on Mac for instance.
-  // This will massively delay the first OnMoreData, but we'll catch up.
-  if (!wav_audio_handler_)
-    LoadWavFile(path_to_wav_file_);
-  if (load_failed_)
-    return 0;
-
-  DCHECK(wav_audio_handler_.get());
-
-  if (wav_audio_handler_->AtEnd()) {
-    if (looping_)
-      Rewind();
-    else
-      return 0;
-  }
-
-  // This pulls data from ProvideInput.
-  file_audio_converter_->Convert(dest);
-  return dest->frames();
-}
-
-void FileSource::Rewind() {
-  wav_audio_handler_->Reset();
-}
-
-double FileSource::ProvideInput(AudioBus* audio_bus_into_converter,
-                                uint32_t frames_delayed,
-                                const AudioGlitchInfo&) {
-  // Unfilled frames will be zeroed by CopyTo.
-  size_t frames_written;
-  wav_audio_handler_->CopyTo(audio_bus_into_converter, &frames_written);
-  return 1.0;
-}
-
-void FileSource::OnError(ErrorType type) {}
 
 BeepingSource::BeepingSource(const AudioParameters& params)
     : buffer_(base::HeapArray<uint8_t>::Uninit(
