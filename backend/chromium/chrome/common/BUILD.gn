@@ -273,10 +273,6 @@ static_library("common_lib") {
     ]
     public_deps += [ "//chrome/common:version_header" ]
   }
-
-  if (enable_bound_session_credentials) {
-    sources += [ "bound_session_request_throttled_handler.h" ]
-  }
 }
 
 process_version("version_header") {
@@ -518,10 +514,6 @@ mojom("mojo_bindings") {
     sources += [ "mhtml_page_notifier.mojom" ]
     deps += [ "//third_party/blink/public/mojom:mojom_mhtml_load_result" ]
     enabled_features += [ "enable_offline_pages" ]
-  }
-
-  if (enable_bound_session_credentials) {
-    enabled_features += [ "enable_bound_session_credentials" ]
   }
 }
 

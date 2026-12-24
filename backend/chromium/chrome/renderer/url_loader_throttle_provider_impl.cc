@@ -20,7 +20,6 @@
 #include "chrome/renderer/chrome_render_thread_observer.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/safe_browsing/core/common/features.h"
-#include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/web_identity.h"
 #include "content/public/renderer/render_frame.h"
@@ -99,10 +98,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
   }
 
   throttles.emplace_back(std::make_unique<GoogleURLLoaderThrottle>(
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-      chrome_content_renderer_client_->GetChromeObserver()
-          ->CreateBoundSessionRequestThrottledHandler(),
-#endif
       chrome_content_renderer_client_->GetChromeObserver()
           ->GetDynamicParams()));
 

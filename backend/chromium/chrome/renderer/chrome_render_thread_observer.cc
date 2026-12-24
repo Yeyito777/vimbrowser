@@ -34,7 +34,6 @@
 #include "chrome/renderer/chrome_content_renderer_client.h"
 #include "chrome/renderer/process_state.h"
 #include "components/visitedlink/renderer/visitedlink_reader.h"
-#include "content/public/child/child_thread.h"
 #include "content/public/common/content_switches.h"
 #include "content/public/common/resource_usage_reporter_type_converters.h"
 #include "content/public/renderer/render_thread.h"
@@ -51,10 +50,6 @@
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_view.h"
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/renderer/bound_session_credentials/bound_session_request_throttled_handler_renderer_impl.h"
-#include "chrome/renderer/bound_session_credentials/bound_session_request_throttled_in_renderer_manager.h"
-#endif
 
 using blink::WebCache;
 using blink::WebSecurityPolicy;
@@ -86,20 +81,6 @@ chrome::mojom::DynamicParamsPtr ChromeRenderThreadObserver::GetDynamicParams()
   return chrome::mojom::DynamicParams::New();
 }
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-// Returns null if `bound_session_request_throttled_in_renderer_manager_` is
-// null. This can happen on profiles where `RendererUpdater` and
-// `BoundSessionCookieRefreshService` keyed services are not created.
-std::unique_ptr<BoundSessionRequestThrottledHandler>
-ChromeRenderThreadObserver::CreateBoundSessionRequestThrottledHandler() const {
-  if (!bound_session_request_throttled_in_renderer_manager_) {
-    return nullptr;
-  }
-
-  return std::make_unique<BoundSessionRequestThrottledHandlerRendererImpl>(
-      bound_session_request_throttled_in_renderer_manager_, io_task_runner_);
-}
-#endif
 
 void ChromeRenderThreadObserver::RegisterMojoInterfaces(
     blink::AssociatedInterfaceRegistry* associated_interfaces) {
@@ -117,24 +98,12 @@ void ChromeRenderThreadObserver::UnregisterMojoInterfaces(
 
 void ChromeRenderThreadObserver::SetInitialConfiguration(
     bool is_incognito_process,
-    mojo::PendingReceiver<chrome::mojom::ChromeOSListener>
-        chromeos_listener_receiver,
     mojo::PendingRemote<content_settings::mojom::ContentSettingsManager>
-        content_settings_manager,
-    mojo::PendingRemote<chrome::mojom::BoundSessionRequestThrottledHandler>
-        bound_session_request_throttled_handler) {
+        content_settings_manager) {
   if (content_settings_manager)
     content_settings_manager_.Bind(std::move(content_settings_manager));
   process_state::SetIsIncognitoProcess(is_incognito_process);
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  if (bound_session_request_throttled_handler) {
-    bound_session_request_throttled_in_renderer_manager_ =
-        BoundSessionRequestThrottledInRendererManager::Create(
-            std::move(bound_session_request_throttled_handler));
-    io_task_runner_ = content::ChildThread::Get()->GetIOTaskRunner();
-  }
-#endif
 }
 
 void ChromeRenderThreadObserver::SetConfiguration(

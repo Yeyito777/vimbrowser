@@ -20,7 +20,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/policy/core/common/policy_pref_names.h"
-#include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_features.h"
@@ -71,20 +70,14 @@ void RendererUpdater::InitializeRenderer(
                           render_process_host->GetBrowserContext()));
   auto renderer_configuration = GetRendererConfiguration(render_process_host);
 
-  mojo::PendingReceiver<chrome::mojom::ChromeOSListener>
-      chromeos_listener_receiver;
   mojo::PendingRemote<content_settings::mojom::ContentSettingsManager>
       content_settings_manager;
   content_settings::ContentSettingsManagerImpl::Create(
       render_process_host,
       content_settings_manager.InitWithNewPipeAndPassReceiver(),
       std::make_unique<ContentSettingsManagerDelegate>());
-  mojo::PendingRemote<chrome::mojom::BoundSessionRequestThrottledHandler>
-      bound_session_request_throttled_handler;
   renderer_configuration->SetInitialConfiguration(
-      is_off_the_record_, std::move(chromeos_listener_receiver),
-      std::move(content_settings_manager),
-      std::move(bound_session_request_throttled_handler));
+      is_off_the_record_, std::move(content_settings_manager));
 
   renderer_configuration->SetConfiguration(CreateRendererDynamicParams());
 }

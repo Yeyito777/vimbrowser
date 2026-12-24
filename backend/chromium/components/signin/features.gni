@@ -4,13 +4,6 @@
 
 import("//build/config/chrome_build.gni")
 
-declare_args() {
-  # Compile time flag for Bound Session Credentials.
-  # vimbrowser: always off. The browser sign-in it belongs to and
-  # net/device_bound_sessions are gone.
-  enable_bound_session_credentials = false
-}
-
 # Dice is supported on the platform (but not necessarily enabled).
 # vimbrowser: no Chrome sign-in, so no Desktop Identity Consistency: Google
 # web sign-ins never become browser accounts and no Google cookies are minted.

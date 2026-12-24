@@ -202,9 +202,6 @@
 #include "components/enterprise/browser/reporting/reporting_features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "components/unexportable_keys/features.h"  // nogncheck
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "pdf/pdf_features.h"
@@ -4107,22 +4104,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-    {"enable-bound-session-credentials",
-     flag_descriptions::kEnableBoundSessionCredentialsName,
-     flag_descriptions::kEnableBoundSessionCredentialsDescription,
-     kOsMac | kOsLinux,
-     FEATURE_VALUE_TYPE(switches::kEnableBoundSessionCredentials)},
-    {"enable-bound-session-credentials-software-keys-for-manual-testing",
-     flag_descriptions::
-         kEnableBoundSessionCredentialsSoftwareKeysForManualTestingName,
-     flag_descriptions::
-         kEnableBoundSessionCredentialsSoftwareKeysForManualTestingDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(
-         unexportable_keys::
-             kEnableBoundSessionCredentialsSoftwareKeysForManualTesting)},
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 
 

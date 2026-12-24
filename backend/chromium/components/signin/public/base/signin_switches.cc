@@ -58,11 +58,6 @@ BASE_FEATURE(kBeforeFirstRunDesktopRefreshSurvey,
              base::FEATURE_DISABLED_BY_DEFAULT);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-// Allows to disable the bound session credentials code in case of emergency.
-BASE_FEATURE(kBoundSessionCredentialsKillSwitch,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 
 
@@ -186,25 +181,6 @@ constexpr base::FeatureParam<U18FeedbackDesktopState>
 
 
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-// Enable experimental binding session credentials to the device.
-BASE_FEATURE(kEnableBoundSessionCredentials,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-bool IsBoundSessionCredentialsEnabled(const PrefService* profile_prefs) {
-  // Enterprise policy takes precedence over the feature value.
-  if (profile_prefs->HasPrefPath(prefs::kBoundSessionCredentialsEnabled)) {
-    return profile_prefs->GetBoolean(prefs::kBoundSessionCredentialsEnabled);
-  }
-  return base::FeatureList::IsEnabled(kEnableBoundSessionCredentials);
-}
-// Restricts the DBSC registration URL path to a single allowed string.
-// Set to "/" to denote an empty path.
-// Set to an empty string to remove the restriction.
-const base::FeatureParam<std::string>
-    kEnableBoundSessionCredentialsExclusiveRegistrationPath{
-        &kEnableBoundSessionCredentials, "exclusive-registration-path", ""};
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 // Enables Chrome refresh tokens binding to a device.

@@ -537,11 +537,6 @@ specific_include_rules = {
     "+services/network/network_context.h",
     "+services/network/network_service.h",
   ],
-  r"bound_session_cookie_observer_unittest\.cc": [
-    "+services/network/cookie_manager.h",
-    "+services/network/network_context.h",
-    "+services/network/network_service.h",
-  ],
   r"chrome_content_browser_client\.cc" : [
     "+ash/shell.h",
     "+ash/multi_capture/multi_capture_service.h",

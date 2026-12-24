@@ -7655,21 +7655,6 @@ inline constexpr char
         "cookies to cryptographic keys. This flag is meant to be used in "
         "conjunction with the 'Enable OAuthMultilogin Cookies Binding' flag.";
 
-inline constexpr char kEnableBoundSessionCredentialsName[] =
-    "Device Bound Session Credentials";
-inline constexpr char kEnableBoundSessionCredentialsDescription[] =
-    "Enables Google session credentials binding to cryptographic keys.";
-
-inline constexpr char
-    kEnableBoundSessionCredentialsSoftwareKeysForManualTestingName[] =
-        "Device Bound Session Credentials with software keys";
-inline constexpr char
-    kEnableBoundSessionCredentialsSoftwareKeysForManualTestingDescription[] =
-        "Enables mock software-backed cryptographic keys for Google session "
-        "credentials binding and Chrome refresh tokens binding (not secure). "
-        "This is intended to be used for manual testing only.";
-
-
 inline constexpr char kEnablePolicyPromotionBannerName[] =
     "Enable Policy Promotion Banner";
 inline constexpr char kEnablePolicyPromotionBannerDescription[] =
