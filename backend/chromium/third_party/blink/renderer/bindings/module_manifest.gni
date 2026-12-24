@@ -1441,12 +1441,6 @@ blink_module_manifest = [
     extra_enumerations = [ "webgl_power_preference" ]
   },
   {
-    name = "webrtc"
-    interfaces = [ "rtc" ]
-    dictionaries = [ "rtc_diagnostic_logging_options" ]
-    supplements = [ "navigator_rtc" ]
-  },
-  {
     name = "websockets"
     interfaces = [
       "close_event",

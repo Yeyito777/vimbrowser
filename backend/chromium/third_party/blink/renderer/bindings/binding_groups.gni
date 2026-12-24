@@ -974,7 +974,6 @@ modules_binding_groups = [
     "cache",
     "cache_storage",
     "fetch_event",
-    "rtc",
     "rtc_transform_event",
     "storage_bucket",
   ],
