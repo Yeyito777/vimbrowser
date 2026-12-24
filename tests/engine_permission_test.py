@@ -22,10 +22,8 @@ import tempfile
 import time
 import traceback
 
-from Xlib import X, XK, display
-from Xlib.ext import xtest
-
-from engine_frames_test import click_button, encode, site, wait_page
+from engine_dialog import Input, active_page
+from engine_frames_test import click_button, encode, site
 from engine_harness import BrowserExited, launch, until
 from engine_popup_test import native_windows
 
@@ -72,7 +70,10 @@ def still_waiting(b, tab, why, seconds=1.0):
 
 
 def decisions(b):
-    lines = (b.profile / "state").read_text().splitlines()
+    # A sandboxed request can be refused before the first profile save.
+    state = b.profile / "state"
+    until(state.is_file, "initial permission state")
+    lines = state.read_text().splitlines()
     return {line.split("\t")[0]: line.split("\t")[1] for line in lines
             if line.startswith("media_permission_")}
 
@@ -84,8 +85,7 @@ def media(binary, port):
         s.getTracks().forEach(t => t.stop()); return kinds; })"""
     with launch(binary, url=origin + "/media", switches=[FAKE_DEVICES]) as b, \
             native_windows(b) as windows:
-        tab = b.json("tabs")["active_tabid"]
-        tree = wait_page(b, tab, "/media")
+        tab, tree = active_page(b, "/media")
         initial = until(windows, "native window")
 
         # Dismissed: refused once, not remembered, so the next request asks again.
@@ -118,14 +118,14 @@ def media(binary, port):
         # Another origin starts with nothing, and closing its tab withdraws the prompt.
         other = b.json("open-background-context-tab-brief", "isolated",
                        f"http://localhost:{port}/other")["tab"]["id"]
-        other_tree = wait_page(b, other, "/other")
         b.ipc("tab-focus", other)
-        until(lambda: b.js(other, "document.visibilityState === 'visible'"), "other tab")
+        _, other_tree = active_page(b, "/other")
         ask(b, other, other_tree, capture % "{audio: true}")
         still_waiting(b, other, "another site must be asked for itself")
         b.ipc("tab-close", other)
         until(lambda: len(b.json("tabs")["tabs"]) == 1, "tab closed while asking")
         b.ipc("tab-focus", tab)
+        active_page(b, "/media")
         ask(b, tab, tree, capture % "{audio: true}")
         assert settled(b, tab, "prompt queue after a closed tab") == {"value": "audio"}
         assert windows() == initial, "the media prompt is part of the browser window"
@@ -136,8 +136,7 @@ def unprompted_one(binary, name):
     """One request in its own browser, so a crash or a wait affects no other."""
     with site() as port, launch(binary, url=f"http://127.0.0.1:{port}/{name}") as b, \
             native_windows(b) as windows:
-        tab = b.json("tabs")["active_tabid"]
-        tree = wait_page(b, tab, f"/{name}")
+        tab, tree = active_page(b, f"/{name}")
         initial = until(windows, "native window")
         ask(b, tab, tree, UNPROMPTED[name])
         time.sleep(1.5)
@@ -183,29 +182,41 @@ SAVE = STORE % ("readwrite", "t.objectStore('h').put(window.handle, 'file')")
 LOAD = STORE % ("readonly", "t.objectStore('h').get('file')")
 
 
-class Keys:
-    """Native keys for the dialog, which no browser command can reach."""
+def store_handle(binary, fixture, page, chosen):
+    """Pick `chosen` on `page` and leave its handle in the closed profile."""
+    with launch(binary, fixture=str(fixture), url=page) as b:
+        tab, _ = active_page(b, "/files")
+        assert b.js(tab, """window.out = null;
+            document.getElementById('popup').onclick = async () => {
+              try { [window.handle] = await showOpenFilePicker();
+                    window.out = (await window.handle.getFile()).name; }
+              catch (e) { window.out = e.name; }
+            }; true""")
+        reply = b.json("upload-file", tab, encode(json.dumps({
+            "version": 1, "target": {"kind": "activate", "value": "#popup"},
+            "paths": [str(chosen)]})))
+        assert reply["ok"], reply
+        assert until(lambda: b.js(tab, "window.out"), "picked file") == chosen.name
+        assert b.js(tab, f"window.out = null; {SAVE}.then(() => window.out = 'saved', "
+                         "e => window.out = e.name); true")
+        assert until(lambda: b.js(tab, "window.out"), "stored handle") == "saved"
+        b.close_window()
 
-    def __init__(self, browser, windows, initial):
-        self.x = display.Display(browser.display)
-        self.windows, self.initial = windows, initial
 
-    def dialog(self):
-        """The dialog's own window, or the browser window if it is drawn inside."""
-        extra = self.windows() - self.initial
-        return next(iter(extra or self.initial))
+def load_handle(b, tab):
+    """The stored handle as window.handle, which must need asking for."""
+    assert b.js(tab, f"""window.state = null; {LOAD}.then(async h => {{
+          window.handle = h; window.state = await h.queryPermission(); }},
+          e => window.state = e.name); true""")
+    assert until(lambda: b.js(tab, "window.state"), "loaded handle") == "prompt"
+    assert read_handle(b, tab) == "NotAllowedError"
 
-    def press(self, *names):
-        self.x.create_resource_object("window", self.dialog()).set_input_focus(
-            X.RevertToParent, X.CurrentTime)
-        self.x.sync()
-        time.sleep(0.3)
-        for name in names:
-            code = self.x.keysym_to_keycode(XK.string_to_keysym(name))
-            xtest.fake_input(self.x, X.KeyPress, code)
-            xtest.fake_input(self.x, X.KeyRelease, code)
-            self.x.sync()
-            time.sleep(0.2)
+
+def read_handle(b, tab):
+    """The file's text, or the name of the error."""
+    assert b.js(tab, """window.read = null; handle.getFile().then(f => f.text()).then(
+        t => window.read = t, e => window.read = e.name); true""")
+    return until(lambda: b.js(tab, "window.read"), "file read")
 
 
 def saved_file(binary, port):
@@ -214,56 +225,36 @@ def saved_file(binary, port):
         fixture, chosen = Path(scratch, "profile"), Path(scratch, "notes.txt")
         fixture.mkdir()
         chosen.write_text("chosen by hand")
+        store_handle(binary, fixture, page, chosen)
 
-        with launch(binary, fixture=str(fixture), url=page) as b:
-            tab = b.json("tabs")["active_tabid"]
-            wait_page(b, tab, "/files")
-            assert b.js(tab, """window.out = null;
-                document.getElementById('popup').onclick = async () => {
-                  try { [window.handle] = await showOpenFilePicker();
-                        window.out = (await window.handle.getFile()).name; }
-                  catch (e) { window.out = e.name; }
-                }; true""")
-            reply = b.json("upload-file", tab, encode(json.dumps({
-                "version": 1, "target": {"kind": "activate", "value": "#popup"},
-                "paths": [str(chosen)]})))
-            assert reply["ok"], reply
-            assert until(lambda: b.js(tab, "window.out"), "picked file") == "notes.txt"
-            assert b.js(tab, f"window.out = null; {SAVE}.then(() => window.out = 'saved', "
-                             "e => window.out = e.name); true")
-            assert until(lambda: b.js(tab, "window.out"), "stored handle") == "saved"
-            b.close_window()
-
-        with launch(binary, fixture=str(fixture), url=page) as b, native_windows(b) as windows:
-            tab = b.json("tabs")["active_tabid"]
-            tree = wait_page(b, tab, "/files")
+        # Another address than the tab the start restores.
+        with launch(binary, fixture=str(fixture), url=page + "?again") as b, \
+                native_windows(b) as windows, Input(b) as native:
+            tab, tree = active_page(b, "/files?again")
             initial = until(windows, "native window")
-            keys = Keys(b, windows, initial)
-            assert b.js(tab, f"""window.state = null; {LOAD}.then(async h => {{
-                  window.handle = h; window.state = await h.queryPermission(); }},
-                  e => window.state = e.name); true""")
-            assert until(lambda: b.js(tab, "window.state"), "loaded handle") == "prompt"
-            assert b.js(tab, "window.read = null; handle.getFile().then("
-                             "() => window.read = 'read', e => window.read = e.name); true")
-            assert until(lambda: b.js(tab, "window.read"), "unasked read") == "NotAllowedError"
+            window, = initial
+            plain = native.shot()
+            load_handle(b, tab)
 
             # Refused, asked again, then accepted. The first answer used to
             # never arrive, which also held back every later request.
             ask(b, tab, tree, "handle.requestPermission()")
-            still_waiting(b, tab, "a saved file must be asked for")
-            keys.press("Escape")
+            native.prompt(plain)
+            assert answer(b, tab) is None, answer(b, tab)
+            native.press(window, "Escape")
             refused = settled(b, tab, "refused file")
             assert refused in ({"value": "prompt"}, {"value": "denied"}), refused
-            until(lambda: windows() == initial, "refused dialog closed")
+            native.prompt_gone(plain)
 
             ask(b, tab, tree, "handle.requestPermission()")
-            still_waiting(b, tab, "a refused file must be asked for again")
-            keys.press("Tab", "space")  # From the initially focused Cancel to Allow.
-            assert settled(b, tab, "accepted file") == {"value": "granted"}
-            until(lambda: windows() == initial, "accepted dialog closed")
-            assert b.js(tab, """window.read = null; handle.getFile().then(f => f.text()).then(
-                t => window.read = t, e => window.read = e.name); true""")
-            assert until(lambda: b.js(tab, "window.read"), "file text") == "chosen by hand"
+            _, (left, top, right, bottom) = native.prompt(plain)  # Refuse, Allow.
+            assert answer(b, tab) is None, answer(b, tab)
+            native.click(window, (left + right) // 2, (top + bottom) // 2)
+            accepted = settled(b, tab, "accepted file")
+            assert accepted == {"value": "granted"}, accepted
+            native.prompt_gone(plain)
+            assert windows() == initial, "the file prompt is part of the browser window"
+            assert read_handle(b, tab) == "chosen by hand"
     print("PASS saved file handle: asked, refused, asked again, accepted", flush=True)
 
 

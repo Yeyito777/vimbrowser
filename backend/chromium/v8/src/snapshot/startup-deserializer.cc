@@ -48,6 +48,12 @@ void StartupDeserializer::DeserializeIntoIsolate() {
     isolate()->heap()->IterateWeakRoots(
         this, base::EnumSet<SkipRoot>{SkipRoot::kUnserializable});
     DeserializeDeferredObjects();
+    if (isolate()->default_context_only()) {
+      source()->Advance(
+          static_cast<int>(source()->length() - source()->position()));
+    } else {
+      DeserializeEmbedderData();
+    }
     if (USE_SIMULATOR_BOOL) {
       for (DirectHandle<AccessorInfo> info : accessor_infos()) {
         info->RestoreCallbackRedirectionAfterDeserialization(isolate());
@@ -95,6 +101,19 @@ void StartupDeserializer::DeserializeIntoIsolate() {
     const double ms = timer.Elapsed().InMillisecondsF();
     PrintF("[Deserializing isolate (%zu bytes) took %0.3f ms]\n", bytes, ms);
   }
+}
+
+// See StartupSerializer::SerializeWeakReferencesAndEmbedderData.
+void StartupDeserializer::DeserializeEmbedderData() {
+  VisitRootPointer(
+      Root::kStrongRootList, nullptr,
+      isolate()->roots_table().slot(RootIndex::kSerializedObjects));
+
+  // Continue at the entry which ended the default context's part.
+  const size_t first = isolate()->startup_object_cache()->size() - 1;
+  DCHECK(IsUndefined(isolate()->startup_object_cache()->at(first), isolate()));
+  IterateStartupObjectCache(isolate(), this, first);
+  DeserializeDeferredObjects();
 }
 
 void StartupDeserializer::DeserializeAndCheckExternalReferenceTable() {

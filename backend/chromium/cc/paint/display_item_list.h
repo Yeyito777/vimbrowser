@@ -6,6 +6,7 @@
 #define CC_PAINT_DISPLAY_ITEM_LIST_H_
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -131,12 +132,11 @@ class CC_PAINT_EXPORT DisplayItemList
 
   const PaintOpBuffer& paint_op_buffer() const { return paint_op_buffer_; }
 
-  // Returns the indices in paint_op_buffer of paint ops whose visual rects
-  // intersect `query`.
+  // Returns the offsets in paint_op_buffer of paint ops whose visual rects
+  // intersect `query`, and optionally the visual rects.
   void SearchOpsByRect(const gfx::Rect& query,
-                       std::vector<size_t>* op_indices) const {
-    return rtree_.Search(query, op_indices);
-  }
+                       std::vector<size_t>* offsets,
+                       std::vector<gfx::Rect>* visual_rects = nullptr) const;
 
   // If this list represents an image that should be directly composited (i.e.
   // rasterized at the intrinsic size of the image), return the intrinsic size
@@ -246,7 +246,7 @@ class CC_PAINT_EXPORT DisplayItemList
 
   // RTree stores offsets into the paint op buffer. It's available after
   // Finalize().
-  RTree<size_t> rtree_;
+  RTree<uint32_t> rtree_;
 
   PaintOpBuffer paint_op_buffer_;
 

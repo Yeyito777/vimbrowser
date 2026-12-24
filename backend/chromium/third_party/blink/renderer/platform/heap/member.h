@@ -230,10 +230,9 @@ class MemberConstructTraits {
   }
 
   static void NotifyNewElements(base::span<T> members) {
-    // Checking the first element is sufficient for determining whether a
-    // marking or generational barrier is required.
-    if (members.empty() ||
-        !WriteBarrier::IsWriteBarrierNeeded(&members.front())) [[likely]] {
+    // Do not decide based on the first element. It may be null and not need a
+    // barrier when others do.
+    if (!WriteBarrier::MayBeNeeded()) [[likely]] {
       return;
     }
     for (auto& member : members) {

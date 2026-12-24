@@ -672,6 +672,7 @@ source_set("libcef_static") {
     "//chrome:packed_resources",
     "//chrome:resources",
     "//chrome:strings",
+    "//chrome/browser:browser_process",
     "//chrome/browser:flags",
     "//chrome/browser:vimbrowser_host",
     "//chrome/browser/content_settings:content_settings_factory",
@@ -682,15 +683,18 @@ source_set("libcef_static") {
     "//chrome/browser/search_engines",
     "//chrome/browser/themes",
     "//chrome/browser/ui",
+    "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/permission_bubble",
     "//chrome/common:buildflags",
     "//components/certificate_transparency",
     "//components/component_updater",
+    "//components/constrained_window",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",
     "//components/crx_file",
     "//components/embedder_support",
+    "//components/favicon/core",
     "//components/find_in_page",
     "//components/google/core/common",
     "//components/infobars/content",
@@ -740,7 +744,6 @@ source_set("libcef_static") {
     "//storage/browser",
     "//third_party/blink/public:blink",
     "//third_party/brotli:dec",
-    "//third_party/cld_3/src/src:cld_3",
     "//third_party/icu",
     "//third_party/leveldatabase",
     "//third_party/libxml",
@@ -854,7 +857,9 @@ source_set("libcef_static") {
   }
 
   if (v8_use_external_startup_data && use_v8_context_snapshot) {
-    deps += [ "//tools/v8_context_snapshot" ]
+    # Only read at runtime. As a compile dependency it would hold back every
+    # source in this target until Blink is linked into the snapshot generator.
+    data_deps = [ "//tools/v8_context_snapshot" ]
   }
 
   if (use_aura) {

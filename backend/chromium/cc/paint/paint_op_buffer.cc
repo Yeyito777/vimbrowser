@@ -91,7 +91,7 @@ PaintRecord PaintOpBuffer::DeepCopyAsRecord() const {
 PaintOpBuffer& PaintOpBuffer::operator+=(const PaintOpBuffer& other) {
   CHECK_NE(this, &other);
   if (other.used_) {
-    ReallocBuffer(used_ + other.used_);
+    ReallocBuffer(size_t{used_} + other.used_);
   }
   for (const PaintOp& op : other) {
     switch (op.GetType()) {
@@ -492,6 +492,7 @@ SkRect PaintOpBuffer::GetFixedScaleBounds(const SkMatrix& ctm,
 PaintOpBuffer::BufferData PaintOpBuffer::ReallocBuffer(size_t new_size) {
   DCHECK_GE(new_size, used_);
   DCHECK(is_mutable());
+  CHECK_LE(new_size, std::numeric_limits<uint32_t>::max());
 
   // SAFETY: base::AlignedAlloc allocates at least `size` bytes.
   auto new_data = UNSAFE_BUFFERS(
@@ -510,7 +511,7 @@ PaintOpBuffer::BufferData PaintOpBuffer::ReallocBuffer(size_t new_size) {
 void* PaintOpBuffer::AllocatePaintOpSlowPath(uint16_t aligned_size) {
   DCHECK(is_mutable());
 
-  size_t required_size = used_ + aligned_size;
+  size_t required_size = size_t{used_} + aligned_size;
   DCHECK_GT(required_size, data_.size()) << "Should not have hit the slow path";
   // Start size at kInitialBufferSize and then double.
   // ShrinkToFit() can make this smaller afterwards.

@@ -451,8 +451,6 @@ cc_component("cc") {
     "trees/target_property.h",
     "trees/task_runner_provider.cc",
     "trees/task_runner_provider.h",
-    "trees/throttle_decider.cc",
-    "trees/throttle_decider.h",
     "trees/trace_utils.cc",
     "trees/trace_utils.h",
     "trees/tracked_element_bounds.cc",

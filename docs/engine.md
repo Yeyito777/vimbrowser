@@ -51,6 +51,19 @@ document-specific browser interface. Keeping that origin does not enable
 general extensions. An external-PDF preference change updates the current
 page's PDF capability and its plugin aliases.
 
+The network service checks tracker URLs on requests and redirects.
+When capture is off, ordinary page resources and dedicated workers can
+go directly to the network service. Enabling capture refreshes the page's
+request factories so new requests go through the browser's CEF hooks.
+See [network debugging](ipc.md#network-debugging-commands) for the lifetime
+of each recording.
+
+The component updater requests full packages. This saves the delta patcher
+and its utility service, at the cost of larger update downloads. The
+download and signature checks still run. The Linux and Mac HTTP cache
+uses the simple backend by default. A cache written with the former
+experimental SQL backend may be rebuilt on first use.
+
 ## Layout memory
 
 The first layout result stays on its box. Fragmented layout can allocate
@@ -66,6 +79,18 @@ resize. When changing these types, check the process footprint as well
 as the live heap. The [wide-grid measurements](engine-performance.md#why-the-line-buffer-matters)
 show why those numbers can move in opposite directions.
 
+A flex or grid item can cache measured sizes for up to eight constraints.
+After a later layout supersedes a measurement, its fragment can release
+child links and inline items. It must retain the baselines and whether
+the cell had content. A cached size can serve another measurement, but
+the live layout must have valid children.
+
+Repeated elements can also share a finished style within a document.
+The comparison includes the page shader's background inputs. Adding the
+first `::first-line` rule invalidates shared styles because line layout
+can depend on the ancestor's first line. Pass
+`--disable-features=VimbrowserStyleSharing` to isolate the effect.
+
 ## Web compatibility
 
 Both desktop builds retain ordinary JavaScript and Wasm, WebGL, canvas,
@@ -77,6 +102,27 @@ background sync, Content Index, Web Share, app installation and badging,
 payment handlers and Web Speech. Pages that rely on those interfaces need
 their own fallback. Old periodic registrations are discarded independently
 of one-shot registrations, even if the tags match.
+
+The shell owns windows and tabs. A CEF page has one host and one
+platform delegate. Document picture-in-picture uses a native window.
+Closing the opener or navigating it to another document closes that
+window. Switching tabs or navigating within the document keeps it open.
+
+The PDF viewer consumes a sequential response and opens it once the body
+has arrived. The old experimental range-loading switches are gone.
+The viewer reuses link targets while scrolling within the same pages and
+recomputes them after a layout change. Keep PDF page coordinates and
+viewer CSS pixels distinct when testing rotation and HiDPI displays.
+
+Blink compiles a set of stable or test-only features at their desktop
+defaults. The `--enable-features`, `--disable-features`, `--enable-blink-features`
+and `--disable-blink-features` switches ignore those names. Enabling Blink
+test features leaves the fixed-off ones disabled. To list the fixed
+features, run `python3 scripts/check-runtime-features.py --list features.txt`
+in a checkout with the control revision available. To switch one for
+debugging, add `switchable: true` to its entry in
+`runtime_enabled_features.json5` and rebuild. Origin trials, experimental
+features and the WebGPU and WebGL developer switches remain configurable.
 
 ## Test a macOS build
 
@@ -153,6 +199,18 @@ With the desktop `xenv` tool available, also run
 `scripts/vimbrowser-key-regression --binary build-source/Release/vimbrowser`
 to exercise native window focus, the sidebar, hints and shortcuts.
 
+To compare web API exposure, set `VIMBROWSER_EXPOSURE_REFERENCE` to the
+previous executable in the Linux test run, or run the comparison alone
+as shown below. It lists the JavaScript globals and prototype members in
+secure and insecure documents and workers, plus CSS properties, HTML
+elements and permissions policy features in documents.
+
+```sh
+xvfb-run -a python3 scripts/test-engine-exposure.py --software-gl \
+  --control /path/to/previous/Release/vimbrowser \
+  --browser build-source/Release/vimbrowser
+```
+
 For end-to-end measurements, keep the machine idle and use the same display,
 binary packaging, locale and hardware for both builds. The workload alternates
 the order of the two binaries, restores 340 tabs, loads 12 local inboxes, then
@@ -195,6 +253,18 @@ one of those headers, a separate output with
 `GN_DEFINES=vimbrowser_engine_pch=false` can reduce the cost of repeated
 small changes. Keep a build without the prefixes in the test rotation to
 catch missing direct includes.
+
+For Linux x64, the build script uses packed relative relocations on
+hosts with [glibc 2.36 or later](https://sourceware.org/pipermail/glibc-cvs/2022q2/078146.html).
+Set `GN_DEFINES=vimbrowser_linux_relr=false` when targeting a loader without
+RELR support. This only changes the loader requirement for packed relocations.
+Check the versions needed by the shell and its other libraries separately.
+
+The stripped Linux x64 release retains frame pointers and uses them for
+native stack collection. For a profiler that needs unwind tables, pass
+`GN_DEFINES=exclude_unwind_tables=false`. Debug, sanitizer and profiling
+builds keep their normal defaults. The Linux backend suite checks native
+stack frames on both the main thread and a worker.
 
 The Linux source filter is derived from a full **unfiltered** build. Regenerate
 it after changing dependencies. A source file can supply a symbol to a build

@@ -488,6 +488,27 @@ active browser surface. This is intended for portable regression
 tests and local automation. Examples: `key j`, `key shift+f`, `key ctrl+l`,
 `key ctrl+shift+i`, `key escape`, and `key space`. Returns `status` JSON.
 
+A camera, microphone or screen prompt takes `key y`, `key n` and `key escape` at
+once, but shows only while the requesting tab is active and neither the command
+line nor DevTools has focus.
+
+An answer with `y` or `n`, like one given with the keyboard or mouse, is
+remembered. `escape` refuses once. A remembered answer:
+
+- belongs to the origin (scheme, host and port) of the frame that asked. Its
+  subdomains and other ports ask for themselves.
+- covers microphone, camera, screen audio and screen video separately. A request
+  for two of them is only answered from memory when both have the same answer.
+- applies in every tab. Isolated contexts share it, and answers given in them are
+  saved with the rest.
+- applies wherever that origin is embedded, as long as the embedding page
+  delegates the device to the frame (`allow="microphone"`). The prompt names the
+  frame's origin, not the page around it.
+- for screens, allows later captures of the whole screen without asking.
+- does not expire. It stays in the profile's `state` file as a
+  `media_permission_grant` or `media_permission_deny` line. No command forgets
+  it; remove the line while the browser is closed.
+
 ### Existing scalar/toggle commands
 
 #### `fps`
@@ -932,7 +953,20 @@ ring of recent requests, captures headers/timing/status, and captures response
 bodies through a native `CefResponseFilter` up to a size limit. Runtime capture
 defaults off independently for every tab. The legacy startup-wide
 `VIMBROWSER_NETWORK_CAPTURE`/`--enable-vimbrowser-network-capture` switch still
-captures every request in every tab and is reported as `global_enabled`.
+enables capture for all tabs and is reported as `global_enabled`.
+
+Enable capture **before** starting the operation you want to record. The
+setting applies to new requests from the page, its subframes and its
+dedicated workers, including frames already loaded when the command runs.
+An in-flight request keeps its existing route through redirects. Enabling
+capture partway through cannot recover earlier traffic. A shared worker
+or service worker may serve several tabs. Its own requests are outside
+per-tab capture.
+
+Closing a tab ends its recording. A beacon or keepalive fetch can still
+complete after the tab closes. The browser continues to block matching
+tracker URLs through redirects even when the tab is gone. Browser shutdown
+can end any remaining requests.
 
 #### `network <tabid> capture status`
 

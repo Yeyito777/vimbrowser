@@ -125,8 +125,6 @@ struct COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowInitProperties {
   std::optional<int32_t> session_window_restore_id;
 #endif
 
-  bool enable_compositing_based_throttling = false;
-
   size_t compositor_memory_limit_mb = 0;
 };
 

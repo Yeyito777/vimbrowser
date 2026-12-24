@@ -196,6 +196,13 @@ function makeChecks() {
           all() { numbers(1); throws(); deep(); }};
 }
 function workerBody(checks) {
+  // Workers leave the Window templates of the snapshot out.
+  let handled = 0;
+  const target = new EventTarget();
+  target.addEventListener("probe", () => ++handled);
+  target.dispatchEvent(new Event("probe"));
+  if (handled !== 1 || !(self instanceof EventTarget) || typeof Document !== "undefined")
+    throw Error("Unexpected worker interfaces");
   onmessage = ({data}) => {
     if (data === 5) checks.all();
     if (data === 7) checks.profiledDriver(400);
@@ -208,6 +215,23 @@ const checks = makeChecks();
 const checksWorker = `() => (${workerBody})((${makeChecks})())`;
 const terminate = group => group.forEach(w => w.terminate());
 
+// Every frame gets a context with its own interfaces from the snapshot.
+function frames() {
+  for (let i = 0; i < 6; ++i) {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    const inner = frame.contentWindow, body = inner.document.body;
+    check(inner.document instanceof inner.HTMLDocument);
+    check(!(inner.document instanceof HTMLDocument) && inner.Node !== Node);
+    check(body instanceof inner.Node && inner instanceof inner.EventTarget);
+    gc();
+    let handled = 0;
+    body.addEventListener("probe", () => ++handled);
+    body.appendChild(inner.document.createElement("p")).dispatchEvent(
+      new inner.Event("probe", {bubbles: true}));
+    check(handled === 1 && body.childNodes.length === 1);
+    frame.remove();
+  }
+}
 async function startBusy(group) {
   await activate(6, group);
   const errors = [];
@@ -302,14 +326,32 @@ def collections(client):
         client.evaluate(f"refresh({index}); render(); tierup(); gc()")
         live = used()
     client.evaluate("refresh(5); retained = undefined; hot.length = 0")
-    freed = live - used()
-    assert freed > 2 << 20, f"Only {freed} bytes freed"
+
+    def released():
+        # A compile job can keep the graph alive until it is finalized.
+        freed = live - used()
+        return freed > 2 << 20 and freed
+    freed = until(released, "the unused graph to be freed", 20)
     return f"{freed >> 20} MiB freed"
+
+
+def contexts(client):
+    client.evaluate("frames()")
+    frame = client.call("Page.getFrameTree")["frameTree"]["frame"]["id"]
+    for index in range(3):
+        world = client.call("Page.createIsolatedWorld", frameId=frame,
+                            worldName=f"checks {index}")["executionContextId"]
+        result = client.call("Runtime.evaluate", contextId=world, returnByValue=True, expression=
+                             "typeof checks + (document instanceof Document) +"
+                             " (document.body instanceof Node) +"
+                             " (window instanceof EventTarget)")
+        assert result["result"].get("value") == "undefinedtruetruetrue", result
 
 
 def workers(client, count, rounds):
     for index in range(rounds):
         client.evaluate(f"workerCycle({count})")
+        contexts(client)
         client.evaluate("properties(); checks.throws(); checks.deep()")
         if index % 2:
             time.sleep(0.5)  # Let the whole group go before the next starts.
@@ -361,6 +403,7 @@ def main():
                 "number conversions": evaluate("checks.numbers()"),
                 "exceptions through Wasm": evaluate("checks.throws()"),
                 "deep stacks": evaluate("checks.deep(); stacks()"),
+                "page contexts": lambda: contexts(client),
                 "collections": lambda: collections(client),
                 "CPU profiler": lambda: profiler(client),
                 "worker teardown and restart":

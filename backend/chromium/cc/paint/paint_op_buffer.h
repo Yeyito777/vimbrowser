@@ -360,7 +360,7 @@ class CC_PAINT_EXPORT PaintOpBuffer : public SkRefCnt {
   // Returns the allocated op.
   void* AllocatePaintOp(uint16_t aligned_size) {
     DCHECK(is_mutable());
-    if (used_ + aligned_size > data_.size()) {
+    if (size_t{used_} + aligned_size > data_.size()) {
       return AllocatePaintOpSlowPath(aligned_size);
     } else {
       void* op = &data_[used_];
@@ -374,8 +374,10 @@ class CC_PAINT_EXPORT PaintOpBuffer : public SkRefCnt {
   void ResetRetainingBuffer();
 
   BufferData data_;
-  size_t used_ = 0;
-  size_t op_count_ = 0;
+  // Every display item has its own buffer. The offsets are 32 bits to keep it
+  // small. ReallocBuffer() checks the limit.
+  uint32_t used_ = 0;
+  uint32_t op_count_ = 0;
 
   // Record additional bytes used by referenced sub-records and display lists.
   size_t subrecord_bytes_used_ = 0;

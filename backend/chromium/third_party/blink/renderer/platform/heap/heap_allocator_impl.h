@@ -166,63 +166,23 @@ class PLATFORM_EXPORT HeapAllocator {
 
   template <typename T>
   static void TraceBackingStoreIfMarked(T* object) {
-    HeapConsistency::WriteBarrierParams params;
-    if (HeapConsistency::GetWriteBarrierType(object, params) ==
-        HeapConsistency::WriteBarrierType::kMarking) {
-      HeapConsistency::SteeleWriteBarrier(params, object);
-    }
+    WriteBarrier::RetraceIfMarked(object);
   }
 
   template <typename T, typename Traits>
   static void NotifyNewObject(T* slot_in_backing) {
-    HeapConsistency::WriteBarrierParams params;
-    // `slot_in_backing` points into a backing store and T is not necessarily a
-    // garbage collected type but may be kept inline.
-    switch (HeapConsistency::GetWriteBarrierType(
-        slot_in_backing, params, []() -> cppgc::HeapHandle& {
-          return ThreadStateStorageFor<ThreadingTrait<T>::kAffinity>::GetState()
-              ->heap_handle();
-        })) {
-      case HeapConsistency::WriteBarrierType::kMarking:
-        HeapConsistency::DijkstraWriteBarrierRange(
-            params, slot_in_backing, sizeof(T), 1,
-            TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace);
-        break;
-      case HeapConsistency::WriteBarrierType::kGenerational:
-        GenerationalBarrierForBacking(params, slot_in_backing);
-        break;
-      case HeapConsistency::WriteBarrierType::kNone:
-        break;
-      default:
-        break;  // TODO(1056170): Remove default case when API is stable.
-    }
+    WriteBarrier::DispatchForElements(
+        slot_in_backing, sizeof(T), 1,
+        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace,
+        GenerationalBarrierForElement<T>);
   }
 
   template <typename T, typename Traits>
   static void NotifyNewObjects(base::span<T> objects) {
-    T* first_element = &objects.front();
-    size_t length = objects.size();
-    HeapConsistency::WriteBarrierParams params;
-    // `first_element` points into a backing store and T is not necessarily a
-    // garbage collected type but may be kept inline.
-    switch (HeapConsistency::GetWriteBarrierType(
-        first_element, params, []() -> cppgc::HeapHandle& {
-          return ThreadStateStorageFor<ThreadingTrait<T>::kAffinity>::GetState()
-              ->heap_handle();
-        })) {
-      case HeapConsistency::WriteBarrierType::kMarking:
-        HeapConsistency::DijkstraWriteBarrierRange(
-            params, first_element, sizeof(T), length,
-            TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace);
-        break;
-      case HeapConsistency::WriteBarrierType::kGenerational:
-        GenerationalBarrierForBacking(params, first_element);
-        break;
-      case HeapConsistency::WriteBarrierType::kNone:
-        break;
-      default:
-        break;  // TODO(1056170): Remove default case when API is stable.
-    }
+    WriteBarrier::DispatchForElements(
+        &objects.front(), sizeof(T), objects.size(),
+        TraceCollectionIfEnabled<kNoWeakHandling, T, Traits>::Trace,
+        GenerationalBarrierForElement<T>);
   }
 
   template <typename T, typename Traits>
@@ -284,6 +244,14 @@ class PLATFORM_EXPORT HeapAllocator {
                                                     size_t deferred_size) {
     return visitor->DeferTraceToMutatorThreadIfConcurrent(object, callback,
                                                           deferred_size);
+  }
+
+ private:
+  template <typename T>
+  static void GenerationalBarrierForElement(
+      const HeapConsistency::WriteBarrierParams& params,
+      void* slot_in_backing) {
+    GenerationalBarrierForBacking(params, static_cast<T*>(slot_in_backing));
   }
 };
 

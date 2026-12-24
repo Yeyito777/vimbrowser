@@ -63,7 +63,8 @@ def check_graph(out, dawn):
                      "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc",
                      "gpu/webgpu_canvas_resource_provider.cc", "wire/WireClient.cpp",
                      "client/webgpu_shared_image_access.cc", "client/webgpu_implementation.cc",
-                     "service/webgpu_decoder_impl.cc", "service/webgpu_command_buffer_stub.cc"]
+                     "service/webgpu_decoder_impl.cc", "service/webgpu_command_buffer_stub.cc",
+                     "gpu/config/webgpu_blocklist_impl.cc"]
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [

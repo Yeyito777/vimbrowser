@@ -9,16 +9,15 @@
 #include <stdint.h>
 
 #include <algorithm>
-#include <array>
-#include <cmath>
 #include <map>
 #include <optional>
 #include <utility>
 #include <vector>
 
 #include "base/check_op.h"
-#include "base/memory/raw_ptr_exclusion.h"
+#include "base/containers/span.h"
 #include "base/numerics/clamped_math.h"
+#include "base/numerics/safe_conversions.h"
 #include "ui/gfx/geometry/rect.h"
 
 namespace cc {
@@ -83,11 +82,6 @@ class RTree {
               std::vector<T>* results,
               std::vector<gfx::Rect>* rects = nullptr) const;
 
-  // Given a query rect, returns non-owning pointers to elements that intersect
-  // the rect. Elements are returned in the order they appeared in the initial
-  // container.
-  void SearchRefs(const gfx::Rect& query, std::vector<const T*>* results) const;
-
   // Returns the total bounds of all items in this rtree.
   std::optional<gfx::Rect> bounds() const;
 
@@ -98,63 +92,52 @@ class RTree {
  private:
   // These values were empirically determined to produce reasonable performance
   // in most cases.
-  static constexpr size_t kMinChildren = 6;
-  static constexpr size_t kMaxChildren = 11;
+  static constexpr uint32_t kMinChildren = 6;
+  static constexpr uint32_t kMaxChildren = 11;
 
-  template <typename U>
-  struct Node;
-
-  template <typename U>
-  struct Branch {
-    // When the node level is 0, then the node is a leaf and the branch has a
-    // valid index pointing to an element in the vector that was used to build
-    // this rtree. When the level is not 0, it's an internal node and it has a
-    // valid subtree pointer.
-    // RAW_PTR_EXCLUSION: Performance reasons (based on analysis of
-    // speedometer3).
-    RAW_PTR_EXCLUSION Node<U>* subtree = nullptr;
-    U payload;
-
-    gfx::Rect bounds;
-
-    Branch() = default;
-    Branch(U payload, const gfx::Rect& bounds)
+  // An element of the tree.
+  struct Leaf {
+    Leaf(T payload, const gfx::Rect& bounds)
         : payload(std::move(payload)), bounds(bounds) {}
+
+    T payload;
+    gfx::Rect bounds;
   };
 
-  template <typename U>
+  // Bulk-loading puts the children of a node next to each other, so a node only
+  // needs the range of its children. They are in `leaves_` for the root of a
+  // tree without other nodes and for the first `num_leaf_parents_` of `nodes_`,
+  // and in `nodes_` otherwise.
   struct Node {
-    uint16_t num_children = 0;
-    uint16_t level = 0;
-    std::array<Branch<U>, kMaxChildren> children;
-
-    explicit Node(uint16_t level) : level(level) {}
+    gfx::Rect bounds;
+    uint32_t first_child = 0;
+    uint32_t num_children = 0;
   };
 
+  // `child_bounds(i)` returns the bounds of the ith leaf or node.
+  template <typename BoundsFunctor>
+  Node MakeNode(uint32_t first_child,
+                uint32_t num_children,
+                const BoundsFunctor& child_bounds);
+
+  // Appends the parents of the given range of leaves or nodes to `nodes_`.
+  template <typename BoundsFunctor>
+  void AppendParents(uint32_t first_child,
+                     uint32_t num_children,
+                     const BoundsFunctor& child_bounds);
+
   template <typename ResultFunctor>
-  void SearchRecursive(const Node<T>& node,
-                       const gfx::Rect& query,
-                       const ResultFunctor& result_handler) const;
+  void SearchChildren(const Node& node,
+                      bool children_are_leaves,
+                      const gfx::Rect& query,
+                      const ResultFunctor& result_handler) const;
 
-  // The following two functions are slow fallback versions of SearchRecursive
-  // and SearchRefsRecursive for when !has_valid_bounds().
-  template <typename ResultFunctor>
-  void SearchRecursiveFallback(const Node<T>& node,
-                               const gfx::Rect& query,
-                               const ResultFunctor& result_handler) const;
-
-  // Consumes the input array.
-  Branch<T> BuildRecursive(std::vector<Branch<T>>* branches, uint16_t level);
-  Node<T>* AllocateNodeAtLevel(uint16_t level);
-
-  void GetAllBoundsRecursive(const Node<T>& node,
-                             std::map<T, gfx::Rect>* results) const;
-
-  // This is the count of data elements (rather than total nodes in the
-  // tree)
-  size_t num_data_elements_ = 0u;
-  std::vector<Node<T>> nodes_;
-  Branch<T> root_;
+  // The elements in the order they appeared in the initial container.
+  std::vector<Leaf> leaves_;
+  // All nodes except the root, from the parents of the leaves upwards.
+  std::vector<Node> nodes_;
+  Node root_;
+  uint32_t num_leaf_parents_ = 0;
 
   // If false, the rtree encountered overflow does not have reliable bounds.
   bool has_valid_bounds_ = true;
@@ -179,154 +162,132 @@ template <typename BoundsFunctor, typename PayloadFunctor>
 void RTree<T>::Build(size_t item_count,
                      const BoundsFunctor& bounds_getter,
                      const PayloadFunctor& payload_getter) {
-  DCHECK_EQ(0u, num_data_elements_);
+  DCHECK(leaves_.empty());
 
-  std::vector<Branch<T>> branches;
-  branches.reserve(item_count);
-
+  leaves_.reserve(item_count);
   for (size_t i = 0; i < item_count; i++) {
     const gfx::Rect& bounds = bounds_getter(i);
     if (bounds.IsEmpty()) {
       continue;
     }
-    branches.emplace_back(payload_getter(i), bounds);
+    leaves_.emplace_back(payload_getter(i), bounds);
+  }
+  leaves_.shrink_to_fit();
+  if (leaves_.empty()) {
+    return;
   }
 
-  num_data_elements_ = branches.size();
-  if (num_data_elements_ == 1u) {
-    nodes_.reserve(1);
-    Node<T>* node = AllocateNodeAtLevel(0);
-    root_.subtree = node;
-    root_.bounds = branches[0].bounds;
-    node->num_children = 1;
-    node->children[0] = std::move(branches[0]);
-  } else if (num_data_elements_ > 1u) {
-    // Determine a precise upper bound on the number of nodes to prevent
-    // reallocations. This is a bottom-up calculation that determines the number
-    // of nodes required at each level of the tree.
-    //
-    // The total node count is the sum of a geometric series that converges to
-    // N / (kMaxChildren - 1). Since N is the size of a vector, and each element
-    // is at least 24 bytes, the sum will never overflow SIZE_MAX.
-    //
-    // If this calculation is ever wrong, the CHECK_GT in AllocateNodeAtLevel
-    // will catch it before a reallocation invalidates node pointers.
-    size_t node_count = 0;
-    for (size_t n = num_data_elements_; n > 1;) {
-      n = (n + kMaxChildren - 1) / kMaxChildren;
-      node_count += n;
-    }
-    nodes_.reserve(node_count);
-    root_ = BuildRecursive(&branches, 0);
+  uint32_t first_child = 0;
+  uint32_t num_children = base::checked_cast<uint32_t>(leaves_.size());
+
+  // Every level has as few nodes as possible. The total is less than
+  // num_children / (kMaxChildren - 1) plus one per level.
+  size_t node_count = 0;
+  for (size_t n = num_children; n > kMaxChildren;) {
+    n = (n + kMaxChildren - 1) / kMaxChildren;
+    node_count += n;
   }
-  // We should've wasted at most kMinChildren nodes.
-  DCHECK_LE(nodes_.capacity() - nodes_.size(), kMinChildren);
+  nodes_.reserve(node_count);
+
+  const auto leaf_bounds = [this](uint32_t index) {
+    return leaves_[index].bounds;
+  };
+  const auto node_bounds = [this](uint32_t index) {
+    return nodes_[index].bounds;
+  };
+
+  if (num_children <= kMaxChildren) {
+    root_ = MakeNode(first_child, num_children, leaf_bounds);
+    return;
+  }
+  AppendParents(first_child, num_children, leaf_bounds);
+  num_children = num_leaf_parents_ = static_cast<uint32_t>(nodes_.size());
+  while (num_children > kMaxChildren) {
+    AppendParents(first_child, num_children, node_bounds);
+    first_child += num_children;
+    num_children = static_cast<uint32_t>(nodes_.size()) - first_child;
+  }
+  root_ = MakeNode(first_child, num_children, node_bounds);
+  DCHECK_EQ(nodes_.size(), node_count);
 }
 
 template <typename T>
-auto RTree<T>::AllocateNodeAtLevel(uint16_t level) -> Node<T>* {
-  // We don't allow reallocations, since that would invalidate references to
-  // existing nodes, so verify that capacity > size.
-  CHECK_GT(nodes_.capacity(), nodes_.size());
-  nodes_.emplace_back(level);
-  return &nodes_.back();
-}
-
-template <typename T>
-auto RTree<T>::BuildRecursive(std::vector<Branch<T>>* branches, uint16_t level)
-    -> Branch<T> {
-  // Only one branch.  It will be the root.
-  if (branches->size() == 1) {
-    return std::move((*branches)[0]);
-  }
+template <typename BoundsFunctor>
+void RTree<T>::AppendParents(uint32_t first_child,
+                             uint32_t num_children,
+                             const BoundsFunctor& child_bounds) {
+  DCHECK_GT(num_children, kMaxChildren);
 
   // TODO(vmpstr): Investigate if branches should be sorted in y.
   // The comment from Skia reads:
   // We might sort our branches here, but we expect Blink gives us a reasonable
   // x,y order. Skipping a call to sort (in Y) here resulted in a 17% win for
   // recording with negligible difference in playback speed.
-  size_t remainder = branches->size() % kMaxChildren;
 
-  if (remainder > 0) {
-    // If the remainder isn't enough to fill a node, we'll add fewer nodes to
-    // other branches.
-    if (remainder >= kMinChildren) {
-      remainder = 0;
-    } else {
-      remainder = kMinChildren - remainder;
-    }
+  // If the remainder isn't enough to fill a node, the first node gets fewer
+  // children to make up for it.
+  uint32_t children_in_node = kMaxChildren;
+  const uint32_t remainder = num_children % kMaxChildren;
+  if (remainder > 0 && remainder < kMinChildren) {
+    children_in_node -= kMinChildren - remainder;
   }
 
-  size_t current_branch = 0;
-
-  size_t new_branch_index = 0;
-  while (current_branch < branches->size()) {
-    size_t increment_by = kMaxChildren;
-    if (remainder != 0) {
-      // if need be, omit some nodes to make up for remainder
-      if (remainder <= kMaxChildren - kMinChildren) {
-        increment_by -= remainder;
-        remainder = 0;
-      } else {
-        increment_by = kMinChildren;
-        remainder -= kMaxChildren - kMinChildren;
-      }
-    }
-    Node<T>* node = AllocateNodeAtLevel(level);
-    node->num_children = 1;
-    node->children[0] = (*branches)[current_branch];
-
-    Branch<T> branch;
-    branch.bounds = (*branches)[current_branch].bounds;
-    branch.subtree = node;
-    ++current_branch;
-    int x = branch.bounds.x();
-    int y = branch.bounds.y();
-    int right = branch.bounds.right();
-    int bottom = branch.bounds.bottom();
-    for (size_t k = 1; k < increment_by && current_branch < branches->size();
-         ++k) {
-      // We use a custom union instead of gfx::Rect::Union here, since this
-      // bypasses some empty checks and extra setters, which improves
-      // performance.
-      auto& bounds = (*branches)[current_branch].bounds;
-      x = std::min(x, bounds.x());
-      y = std::min(y, bounds.y());
-      right = std::max(right, bounds.right());
-      bottom = std::max(bottom, bounds.bottom());
-
-      node->children[k] = (*branches)[current_branch];
-      ++node->num_children;
-      ++current_branch;
-    }
-    branch.bounds.SetRect(x, y, base::ClampSub(right, x),
-                          base::ClampSub(bottom, y));
-
-    // If we had to clamp right/bottom values, we've overflowed.
-    bool overflow =
-        branch.bounds.right() != right || branch.bounds.bottom() != bottom;
-    has_valid_bounds_ &= !overflow;
-
-    DCHECK_LT(new_branch_index, current_branch);
-    (*branches)[new_branch_index] = std::move(branch);
-    ++new_branch_index;
+  const uint32_t end = first_child + num_children;
+  while (first_child < end) {
+    children_in_node = std::min(children_in_node, end - first_child);
+    nodes_.push_back(MakeNode(first_child, children_in_node, child_bounds));
+    first_child += children_in_node;
+    children_in_node = kMaxChildren;
   }
-  branches->resize(new_branch_index);
-  return BuildRecursive(branches, level + 1);
+}
+
+template <typename T>
+template <typename BoundsFunctor>
+auto RTree<T>::MakeNode(uint32_t first_child,
+                        uint32_t num_children,
+                        const BoundsFunctor& child_bounds) -> Node {
+  // We use a custom union instead of gfx::Rect::Union here, since this
+  // bypasses some empty checks and extra setters, which improves
+  // performance.
+  const gfx::Rect first_bounds = child_bounds(first_child);
+  int x = first_bounds.x();
+  int y = first_bounds.y();
+  int right = first_bounds.right();
+  int bottom = first_bounds.bottom();
+  for (uint32_t i = 1; i < num_children; ++i) {
+    const gfx::Rect bounds = child_bounds(first_child + i);
+    x = std::min(x, bounds.x());
+    y = std::min(y, bounds.y());
+    right = std::max(right, bounds.right());
+    bottom = std::max(bottom, bounds.bottom());
+  }
+
+  Node node;
+  node.first_child = first_child;
+  node.num_children = num_children;
+  node.bounds.SetRect(x, y, base::ClampSub(right, x),
+                      base::ClampSub(bottom, y));
+
+  // If we had to clamp right/bottom values, we've overflowed.
+  if (node.bounds.right() != right || node.bounds.bottom() != bottom) {
+    has_valid_bounds_ = false;
+  }
+  return node;
 }
 
 template <typename T>
 template <typename ResultFunctor>
 void RTree<T>::Search(const gfx::Rect& query,
                       const ResultFunctor& result_handler) const {
-  if (num_data_elements_ == 0) {
-    return;
-  }
-  CHECK(root_.subtree);
   if (!has_valid_bounds_) {
-    SearchRecursiveFallback(*root_.subtree, query, result_handler);
+    // The bounds of any node may have overflowed. Check every element.
+    for (const Leaf& leaf : leaves_) {
+      if (query.Intersects(leaf.bounds)) {
+        result_handler(leaf.payload, leaf.bounds);
+      }
+    }
   } else if (query.Intersects(root_.bounds)) {
-    SearchRecursive(*root_.subtree, query, result_handler);
+    SearchChildren(root_, nodes_.empty(), query, result_handler);
   }
 }
 
@@ -347,49 +308,26 @@ void RTree<T>::Search(const gfx::Rect& query,
 }
 
 template <typename T>
-void RTree<T>::SearchRefs(const gfx::Rect& query,
-                          std::vector<const T*>* results) const {
-  results->clear();
-  Search(query, [results](const T& payload, const gfx::Rect&) {
-    results->push_back(&payload);
-  });
-}
-
-template <typename T>
 template <typename ResultFunctor>
-void RTree<T>::SearchRecursive(const Node<T>& node,
-                               const gfx::Rect& query,
-                               const ResultFunctor& result_handler) const {
-  for (uint16_t i = 0; i < node.num_children; ++i) {
-    const auto& child = node.children[i];
-    if (query.Intersects(child.bounds)) {
-      if (node.level == 0) {
-        result_handler(child.payload, child.bounds);
-      } else {
-        CHECK(child.subtree);
-        SearchRecursive(*child.subtree, query, result_handler);
+void RTree<T>::SearchChildren(const Node& node,
+                              bool children_are_leaves,
+                              const gfx::Rect& query,
+                              const ResultFunctor& result_handler) const {
+  if (children_are_leaves) {
+    for (const Leaf& leaf :
+         base::span(leaves_).subspan(node.first_child, node.num_children)) {
+      if (query.Intersects(leaf.bounds)) {
+        result_handler(leaf.payload, leaf.bounds);
       }
     }
+    return;
   }
-}
-
-// When !has_valid_bounds(), any non-leaf bounds may have overflowed and be
-// invalid. Iterate over the entire tree, checking bounds at each leaf.
-template <typename T>
-template <typename ResultFunctor>
-void RTree<T>::SearchRecursiveFallback(
-    const Node<T>& node,
-    const gfx::Rect& query,
-    const ResultFunctor& result_handler) const {
-  for (uint16_t i = 0; i < node.num_children; ++i) {
-    const auto& child = node.children[i];
-    if (node.level == 0) {
-      if (query.Intersects(child.bounds)) {
-        result_handler(child.payload, child.bounds);
-      }
-    } else {
-      CHECK(child.subtree);
-      SearchRecursive(*child.subtree, query, result_handler);
+  // The children of a node are on the same level.
+  children_are_leaves = node.first_child < num_leaf_parents_;
+  for (const Node& child :
+       base::span(nodes_).subspan(node.first_child, node.num_children)) {
+    if (query.Intersects(child.bounds)) {
+      SearchChildren(child, children_are_leaves, query, result_handler);
     }
   }
 }
@@ -405,25 +343,10 @@ std::optional<gfx::Rect> RTree<T>::bounds() const {
 template <typename T>
 std::map<T, gfx::Rect> RTree<T>::GetAllBoundsForTracing() const {
   std::map<T, gfx::Rect> results;
-  if (num_data_elements_ > 0) {
-    CHECK(root_.subtree);
-    GetAllBoundsRecursive(*root_.subtree, &results);
+  for (const Leaf& leaf : leaves_) {
+    results[leaf.payload] = leaf.bounds;
   }
   return results;
-}
-
-template <typename T>
-void RTree<T>::GetAllBoundsRecursive(const Node<T>& node,
-                                     std::map<T, gfx::Rect>* results) const {
-  for (uint16_t i = 0; i < node.num_children; ++i) {
-    const auto& child = node.children[i];
-    if (node.level == 0) {
-      (*results)[child.payload] = child.bounds;
-    } else {
-      CHECK(child.subtree);
-      GetAllBoundsRecursive(*child.subtree, results);
-    }
-  }
 }
 
 }  // namespace cc

@@ -5,93 +5,101 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_HEAP_WRITE_BARRIER_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_HEAP_WRITE_BARRIER_H_
 
-#include <type_traits>
+#include <stddef.h>
 
+#include "base/compiler_specific.h"
+#include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
-#include "third_party/blink/renderer/platform/wtf/type_traits.h"
 #include "v8/include/cppgc/heap-consistency.h"
+#include "v8/include/cppgc/internal/pointer-policies.h"
+#include "v8/include/cppgc/internal/write-barrier.h"
 #include "v8/include/cppgc/member.h"
+#include "v8/include/cppgc/trace-trait.h"
 
 namespace blink {
 
-class WriteBarrier final {
+// Write barriers for the garbage collected collections.
+//
+// The barriers are inlined into every place that adds an element or replaces a
+// backing store. Like cppgc::Member they only check inline whether any heap
+// needs barriers at all. Everything else, i.e. finding the heap of the written
+// object, its marking state and the generational checks, is out of line and does
+// not depend on the element type.
+class PLATFORM_EXPORT WriteBarrier final {
   STATIC_ONLY(WriteBarrier);
 
   using HeapConsistency = cppgc::subtle::HeapConsistency;
 
  public:
-  template <typename T>
-  ALWAYS_INLINE static void DispatchForObject(T* element) {
-    static_assert(!IsMemberOrWeakMemberType<std::decay_t<T>>::value,
-                  "Member and WeakMember should use the other overload.");
-    HeapConsistency::WriteBarrierParams params;
-    switch (HeapConsistency::GetWriteBarrierType(element, *element, params)) {
-      case HeapConsistency::WriteBarrierType::kMarking:
-        HeapConsistency::DijkstraWriteBarrier(params, *element);
-        break;
-      case HeapConsistency::WriteBarrierType::kGenerational:
-        HeapConsistency::GenerationalBarrier(params, element);
-        break;
-      case HeapConsistency::WriteBarrierType::kNone:
-        break;
-    }
+  using GenerationalCallback =
+      void (*)(const HeapConsistency::WriteBarrierParams&, void* element);
+
+  // Returns false if no heap in the process is incrementally marking or uses
+  // generations, in which case no write needs a barrier. May spuriously return
+  // true; the barriers below are exact.
+  ALWAYS_INLINE static bool MayBeNeeded() {
+    return cppgc::internal::WriteBarrier::IsEnabled();
   }
 
   // Cannot refer to blink::Member and friends here due to cyclic includes.
   template <typename T,
             typename WeaknessTag,
-            typename StorageType,
             typename WriteBarrierPolicy,
-            typename CheckingPolicy>
+            typename CheckingPolicy,
+            typename StorageType>
   ALWAYS_INLINE static void DispatchForObject(
       cppgc::internal::BasicMember<T,
                                    WeaknessTag,
-                                   StorageType,
                                    WriteBarrierPolicy,
-                                   CheckingPolicy>* element) {
-    HeapConsistency::WriteBarrierParams params;
-    switch (HeapConsistency::GetWriteBarrierType(*element, params)) {
-      case HeapConsistency::WriteBarrierType::kMarking:
-        HeapConsistency::DijkstraWriteBarrier(params, element->Get());
-        break;
-      case HeapConsistency::WriteBarrierType::kGenerational:
-        HeapConsistency::GenerationalBarrier(params, element);
-        break;
-      case HeapConsistency::WriteBarrierType::kNone:
-        break;
+                                   CheckingPolicy,
+                                   StorageType>* element) {
+    // This is the barrier of a regular assignment to a Member. The storage is at
+    // the start of the Member.
+    cppgc::internal::DijkstraWriteBarrierPolicy::AssigningBarrier<
+        StorageType::kWriteBarrierSlotType>(static_cast<const void*>(element),
+                                            element->GetRawStorage());
+  }
+
+  ALWAYS_INLINE static void DispatchForUncompressedSlot(void* slot,
+                                                        void* value) {
+    if (MayBeNeeded()) [[unlikely]] {
+      DispatchForUncompressedSlotSlow(slot, value);
     }
   }
 
-  // Cannot refer to blink::Member and friends here due to cyclic includes.
-  template <typename T,
-            typename WeaknessTag,
-            typename StorageType,
-            typename WriteBarrierPolicy,
-            typename CheckingPolicy>
-  ALWAYS_INLINE static bool IsWriteBarrierNeeded(
-      cppgc::internal::BasicMember<T,
-                                   WeaknessTag,
-                                   StorageType,
-                                   WriteBarrierPolicy,
-                                   CheckingPolicy>* element) {
-    HeapConsistency::WriteBarrierParams params;
-    return HeapConsistency::GetWriteBarrierType(*element, params) !=
-           HeapConsistency::WriteBarrierType::kNone;
-  }
-
-  static void DispatchForUncompressedSlot(void* slot, void* value) {
-    HeapConsistency::WriteBarrierParams params;
-    switch (HeapConsistency::GetWriteBarrierType(slot, value, params)) {
-      case HeapConsistency::WriteBarrierType::kMarking:
-        HeapConsistency::DijkstraWriteBarrier(params, value);
-        break;
-      case HeapConsistency::WriteBarrierType::kGenerational:
-        HeapConsistency::GenerationalBarrierForUncompressedSlot(params, slot);
-        break;
-      case HeapConsistency::WriteBarrierType::kNone:
-        break;
+  // Barrier for `length` elements that were constructed inside of a backing
+  // store. `trace_callback` traces a single element. `generational_callback` is
+  // called for the first element.
+  ALWAYS_INLINE static void DispatchForElements(
+      void* first_element,
+      size_t element_size,
+      size_t length,
+      cppgc::TraceCallback trace_callback,
+      GenerationalCallback generational_callback) {
+    if (MayBeNeeded()) [[unlikely]] {
+      DispatchForElementsSlow(first_element, element_size, length,
+                              trace_callback, generational_callback);
     }
   }
+
+  // Processes `object` again if it has already been marked.
+  ALWAYS_INLINE static void RetraceIfMarked(const void* object) {
+    if (MayBeNeeded()) [[unlikely]] {
+      RetraceIfMarkedSlow(object);
+    }
+  }
+
+ private:
+  NOINLINE PRESERVE_MOST static void DispatchForUncompressedSlotSlow(
+      void* slot,
+      void* value);
+  NOINLINE PRESERVE_MOST static void DispatchForElementsSlow(
+      void* first_element,
+      size_t element_size,
+      size_t length,
+      cppgc::TraceCallback trace_callback,
+      GenerationalCallback generational_callback);
+  NOINLINE PRESERVE_MOST static void RetraceIfMarkedSlow(const void* object);
 };
 
 }  // namespace blink

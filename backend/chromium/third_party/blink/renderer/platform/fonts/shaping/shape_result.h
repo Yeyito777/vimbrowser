@@ -67,6 +67,7 @@ namespace blink {
 struct CharacterRange;
 class Font;
 struct GlyphIndexResult;
+class GlyphPositionIndex;
 struct ShapeResultRun;
 class ShapeResultSpacing;
 class ShapeResultView;
@@ -395,6 +396,8 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
   template <bool>
   void ComputePositionData() const;
   void RecalcCharacterPositions() const;
+  bool CreateCompactPositionData() const;
+  GlyphPositionIndex PositionIndex() const;
 
   // if `method` is std::nullopt, this handles letter-spacing/word-spacing.
   // Otherwise, this handles expansion.
@@ -446,7 +449,8 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
   // this class stores a map between character index and the total accumulated
   // advance for each character. Allowing constant time mapping from character
   // index to x-position and O(log n) time, using binary search, from
-  // x-position to character index.
+  // x-position to character index. A single left-to-right run usually needs only
+  // the checkpoints of `GlyphPositionIndex` instead of data for each character.
   class PositionData;
   mutable Member<PositionData> position_data_;
 

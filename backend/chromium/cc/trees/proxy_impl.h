@@ -158,8 +158,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
   bool IsInSynchronousComposite() const override;
-  void FrameSinksToThrottleUpdated(
-      const base::flat_set<viz::FrameSinkId>& id) override;
   void SetHasActiveThreadedScroll(bool is_scrolling) override;
   void SetWaitingForScrollEvent(bool waiting_for_scroll_event) override;
 

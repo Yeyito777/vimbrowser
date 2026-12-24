@@ -48,7 +48,6 @@
 #include "ui/compositor/compositor_export.h"
 #include "ui/compositor/compositor_lock.h"
 #include "ui/compositor/compositor_observer.h"
-#include "ui/compositor/compositor_property_tree_delegate.h"
 #include "ui/compositor/host_begin_frame_observer.h"
 #include "ui/compositor/layer_animator_collection.h"
 #include "ui/display/types/display_constants.h"
@@ -97,7 +96,6 @@ namespace ui {
 class Compositor;
 class Layer;
 class ScrollInputHandler;
-class CompositorPropertyTreeDelegate;
 
 constexpr int kCompositorLockTimeoutMs = 67;
 
@@ -161,7 +159,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
              bool enable_pixel_canvas,
              bool use_external_begin_frame_control = false,
              bool force_software_compositor = false,
-             bool enable_compositing_based_throttling = false,
              size_t memory_limit_when_visible_mb = 0);
 
   Compositor(const Compositor&) = delete;
@@ -415,8 +412,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void DidSubmitCompositorFrame() override;
   void DidLoseLayerTreeFrameSink() override {}
   void FrameIntervalUpdated(base::TimeDelta interval) override;
-  void FrameSinksToThrottleUpdated(
-      const base::flat_set<viz::FrameSinkId>& ids) override;
 
   // viz::HostFrameSinkClient implementation.
   void OnFirstSurfaceActivation(const viz::SurfaceInfo& surface_info) override;
@@ -497,12 +492,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   ScopedKeepSurfaceAliveCallback TakeScopedKeepSurfaceAliveCallback(
       const viz::SurfaceId& surface_id);
 
-  CompositorPropertyTreeDelegate* property_tree_delegate() {
-    return property_tree_delegate_.get();
-  }
-
-  const cc::PropertyTrees* property_trees() const;
-
   ExternalBeginFrameControllerClientFactory*
   external_begin_frame_controler_client_factory() {
     return external_begin_frame_controler_client_factory_.get();
@@ -512,12 +501,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       ExternalBeginFrameControllerClientFactory* factory) {
     external_begin_frame_controler_client_factory_ = factory;
   }
-
-  // TODO(crbug.com/389771428) - Right now the local property tree is
-  // an incomplete thing that only partially matches the one the LayerTreeHost
-  // actually uses. Eventually we want to make it completely match and then
-  // switch the LayerTreeHost to using it directly.
-  void CheckPropertyTrees() const;
 
  private:
   friend class base::RefCounted<Compositor>;
@@ -652,16 +635,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Set in AddAnimationObserver and cleared in BeginMainFrame when there are no
   // animation observers.
   bool animation_started_ = false;
-
-  // TODO(crbug.com/389771428): This holds a transitional object that
-  // will be used to migrate from using layer trees to property trees and
-  // layer lists. We can remove this once the code has been
-  // fully converted to using property trees and layer lists and then
-  // go back to using the cc::Compositor's default logic for that mode.
-  bool uses_layer_lists_ = false;
-  std::unique_ptr<CompositorPropertyTreeDelegate> property_tree_delegate_;
-  std::optional<cc::PropertyTrees> property_trees_;
-  int viewport_clip_id_ = cc::kInvalidPropertyNodeId;
 
   base::WeakPtrFactory<Compositor> context_creation_weak_ptr_factory_{this};
   base::WeakPtrFactory<Compositor> weak_ptr_factory_{this};

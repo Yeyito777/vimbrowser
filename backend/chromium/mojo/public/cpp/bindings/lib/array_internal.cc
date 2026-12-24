@@ -29,6 +29,27 @@ std::string MakeMessageWithExpectedArraySize(const char* message,
   return stream.str();
 }
 
+void ReportInvalidArrayElement(ValidationContext* validation_context,
+                               ValidationError error,
+                               const char* message,
+                               const ArrayHeader* header,
+                               uint32_t index) {
+  ReportValidationError(
+      validation_context, error,
+      MakeMessageWithArrayIndex(message, header->num_elements, index).c_str());
+}
+
+void ReportUnexpectedArraySize(ValidationContext* validation_context,
+                               const ArrayHeader* header,
+                               uint32_t expected_num_elements) {
+  ReportValidationError(
+      validation_context, VALIDATION_ERROR_UNEXPECTED_ARRAY_HEADER,
+      MakeMessageWithExpectedArraySize(
+          "fixed-size array has wrong number of elements", header->num_elements,
+          expected_num_elements)
+          .c_str());
+}
+
 ArrayDataTraits<bool>::BitRef::~BitRef() {}
 
 ArrayDataTraits<bool>::BitRef::BitRef(uint8_t* storage, uint8_t mask)

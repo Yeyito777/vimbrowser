@@ -94,6 +94,11 @@ class BrowserWindow final : public CefWindowDelegate,
       const CefString& requesting_origin,
       uint32_t requested_permissions,
       CefRefPtr<CefMediaAccessCallback> callback);
+  // Withdraws the client's requests, or only those whose document is gone when
+  // |navigated| shows another one.
+  void CancelMediaPermissionRequestsForClient(
+      BrowserClient* client,
+      CefRefPtr<CefFrame> navigated = nullptr);
   bool OnClientFileDialog(
       BrowserClient* client,
       CefRefPtr<CefBrowser> browser,
@@ -138,6 +143,8 @@ class BrowserWindow final : public CefWindowDelegate,
   bool IsFrameless(CefRefPtr<CefWindow> window) override { return true; }
 #endif
   void OnWindowDestroyed(CefRefPtr<CefWindow> window) override;
+  void OnWindowActivationChanged(CefRefPtr<CefWindow> window,
+                                 bool active) override;
   void OnWindowBoundsChanged(CefRefPtr<CefWindow> window,
                              const CefRect& new_bounds) override;
   void OnThemeColorsChanged(CefRefPtr<CefWindow> window,
@@ -255,6 +262,7 @@ class BrowserWindow final : public CefWindowDelegate,
     uint32_t requested_permissions = CEF_MEDIA_PERMISSION_NONE;
     CefRefPtr<CefMediaAccessCallback> callback;
     bool mock = false;
+    CefRefPtr<CefFrame> frame;
   };
 
   enum class FileChooserUploadPhase {
@@ -676,13 +684,17 @@ class BrowserWindow final : public CefWindowDelegate,
   bool AllTabBrowsersClosed() const;
   Tab* ActiveTab();
   bool PageHasFocusedEditable(const CefKeyEvent& event);
+  std::optional<uint32_t> RememberedMediaPermission(
+      const MediaPermissionRequest& request) const;
+  bool CanShowMediaPermission(const MediaPermissionRequest& request) const;
   void ShowNextMediaPermissionRequest();
+  void CheckMediaPermissionFrame();
   void ShowMockMediaPermissionPrompt();
   void UpdateMediaPermissionPrompt();
   void ResolveActiveMediaPermissionRequest(bool allow, bool remember);
   void DismissActiveMediaPermissionRequest();
-  void CancelMediaPermissionRequestsForClient(BrowserClient* client);
   void CancelAllMediaPermissionRequests();
+  bool MediaPermissionInputAfterPause();
   bool HandleMediaPermissionPromptKey(const CefKeyEvent& event);
   void EnsureContextMenuViews();
   void BuildNativeContextMenuItems(NativeContextMenu* menu);
@@ -727,6 +739,10 @@ class BrowserWindow final : public CefWindowDelegate,
   CommandAutocompleteState command_autocomplete_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
   std::optional<MediaPermissionRequest> active_media_permission_;
+  // When the prompt appeared, last saw a key or click, or came back with its
+  // window.
+  std::chrono::steady_clock::time_point media_permission_input_at_;
+  bool media_permission_check_pending_ = false;
   Mode mode_ = Mode::kNormal;
   FocusArea focus_area_ = FocusArea::kWebView;
   FocusArea previous_focus_area_ = FocusArea::kWebView;

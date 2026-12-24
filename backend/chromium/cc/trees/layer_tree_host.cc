@@ -152,8 +152,7 @@ LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
       id_(s_layer_tree_host_sequence_number.GetNext() + 1),
       task_graph_runner_(params.task_graph_runner),
       mutator_host_(params.mutator_host),
-      dark_mode_filter_(params.dark_mode_filter),
-      property_tree_delegate_(params.property_tree_delegate) {
+      dark_mode_filter_(params.dark_mode_filter) {
   DCHECK(task_graph_runner_);
   DCHECK(!settings_.enable_checker_imaging || image_worker_task_runner_);
 
@@ -165,16 +164,10 @@ LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
   rendering_stats_instrumentation_->set_record_rendering_stats(
       pending_commit_state_->debug_state.RecordRenderingStats());
 
-  if (!params.property_tree_delegate) {
-    if (IsUsingLayerLists()) {
-      owned_property_tree_delegate_ =
-          std::make_unique<PropertyTreeLayerListDelegate>();
-      property_tree_delegate_ = owned_property_tree_delegate_.get();
-    } else {
-      owned_property_tree_delegate_ =
-          std::make_unique<PropertyTreeLayerTreeDelegate>();
-      property_tree_delegate_ = owned_property_tree_delegate_.get();
-    }
+  if (IsUsingLayerLists()) {
+    property_tree_delegate_ = std::make_unique<PropertyTreeLayerListDelegate>();
+  } else {
+    property_tree_delegate_ = std::make_unique<PropertyTreeLayerTreeDelegate>();
   }
   property_tree_delegate_->SetLayerTreeHost(this);
 }

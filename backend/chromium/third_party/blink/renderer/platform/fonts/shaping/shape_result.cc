@@ -47,6 +47,7 @@
 #include "third_party/blink/renderer/platform/fonts/character_range.h"
 #include "third_party/blink/renderer/platform/fonts/font.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_bounds_accumulator.h"
+#include "third_party/blink/renderer/platform/fonts/shaping/glyph_position_index.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/shape_result_run.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/shape_result_spacing.h"
 #include "third_party/blink/renderer/platform/text/text_break_iterator.h"
@@ -401,11 +402,18 @@ void ShapeResultRun::CharacterIndexForXPosition(
   }
 }
 
-// An exact-size cache indexed in visual order. Keeping the flags after the
+// An exact-size cache in one of two forms.
+//
+// The full form is indexed in visual order. Keeping the flags after the
 // positions avoids three bytes of padding per character. The binary search
 // needs only the contiguous array of full-precision LayoutUnits.
+//
+// The compact form has the checkpoints of a GlyphPositionIndex. It reads the
+// glyphs of the run, which don't change once there is position data, except for
+// auto-spacing, which always uses the full form.
 class ShapeResult::PositionData final : public GarbageCollected<PositionData> {
  public:
+  using Checkpoint = GlyphPositionIndex::Checkpoint;
   struct Flags {
     uint8_t is_cluster_base : 1;
     uint8_t safe_to_break_before : 1;
@@ -419,17 +427,47 @@ class ShapeResult::PositionData final : public GarbageCollected<PositionData> {
         base::PassKey<PositionData>(), length);
   }
 
-  PositionData(base::PassKey<PositionData>, unsigned length) : length_(length) {
+  static PositionData* CreateCompact(unsigned length) {
+    const size_t num_checkpoints = GlyphPositionIndex::NumCheckpoints(length);
+    return MakeGarbageCollected<PositionData>(
+        AdditionalBytes(kCheckpointsOffset - sizeof(PositionData) +
+                        num_checkpoints * sizeof(Checkpoint)),
+        base::PassKey<PositionData>(), length, num_checkpoints);
+  }
+
+  PositionData(base::PassKey<PositionData>, unsigned length)
+      : length_(length), is_compact_(false) {
     std::uninitialized_value_construct_n(Positions().data(), length_);
     std::uninitialized_value_construct_n(CharacterFlags().data(), length_);
   }
 
+  PositionData(base::PassKey<PositionData>,
+               unsigned length,
+               size_t num_checkpoints)
+      : length_(length), is_compact_(true) {
+    std::uninitialized_value_construct_n(Checkpoints().data(), num_checkpoints);
+  }
+
+  bool IsCompact() const { return is_compact_; }
+
+  base::span<Checkpoint> Checkpoints() {
+    DCHECK(is_compact_);
+    // SAFETY: CreateCompact reserves the checkpoints for length_ characters at
+    // this aligned offset.
+    return UNSAFE_BUFFERS(base::span(
+        reinterpret_cast<Checkpoint*>(reinterpret_cast<uint8_t*>(this) +
+                                      kCheckpointsOffset),
+        GlyphPositionIndex::NumCheckpoints(length_)));
+  }
+
   base::span<LayoutUnit> Positions() {
+    DCHECK(!is_compact_);
     // SAFETY: Create reserves length_ aligned LayoutUnits before the flags.
     return UNSAFE_BUFFERS(base::span(positions_, length_));
   }
 
   base::span<Flags> CharacterFlags() {
+    DCHECK(!is_compact_);
     // SAFETY: Create reserves length_ bytes immediately after the positions.
     return UNSAFE_BUFFERS(
         base::span(reinterpret_cast<Flags*>(positions_ + length_), length_));
@@ -438,7 +476,11 @@ class ShapeResult::PositionData final : public GarbageCollected<PositionData> {
   void Trace(Visitor*) const {}
 
  private:
-  const unsigned length_;
+  static constexpr size_t kCheckpointsOffset = alignof(Checkpoint);
+
+  // The number of characters.
+  const unsigned length_ : 31;
+  const unsigned is_compact_ : 1;
   LayoutUnit positions_[];
 };
 
@@ -1114,7 +1156,8 @@ void ShapeResult::ApplyTrailingExpansion(LayoutUnit expansion) {
 }
 
 bool ShapeResult::HasAutoSpacingAfter(unsigned offset) const {
-  if (position_data_ && offset >= StartIndex() && offset < EndIndex()) {
+  if (position_data_ && !position_data_->IsCompact() &&
+      offset >= StartIndex() && offset < EndIndex()) {
     return position_data_->CharacterFlags()[offset - StartIndex()]
         .has_auto_spacing_after;
   }
@@ -1140,7 +1183,10 @@ void ShapeResult::ApplyTextAutoSpacing(
   DCHECK_LE(offsets_with_spacing.back().offset, EndIndex());
 #endif
 
-  EnsurePositionData();
+  // This needs a flag for each character. The positions are computed below.
+  if (!position_data_ || position_data_->IsCompact()) {
+    position_data_ = PositionData::Create(num_characters_);
+  }
   if (IsLtr()) [[likely]] {
     ApplyTextAutoSpacingCore<TextDirection::kLtr>(offsets_with_spacing.begin(),
                                                   offsets_with_spacing.end());
@@ -2181,8 +2227,40 @@ void ShapeResult::EnsurePositionData() const {
     return;
   }
 
+  if (CreateCompactPositionData()) {
+    return;
+  }
   position_data_ = PositionData::Create(num_characters_);
   RecalcCharacterPositions();
+}
+
+bool ShapeResult::CreateCompactPositionData() const {
+  if (IsRtl() || runs_.size() != 1 || !runs_.front()) {
+    return false;
+  }
+  const ShapeResultRun& run = *runs_.front();
+  // With more glyphs than characters, some of them share a character.
+  if (run.start_index_ != start_index_ ||
+      run.num_characters_ != num_characters_ ||
+      run.NumGlyphs() > num_characters_) {
+    return false;
+  }
+  PositionData* data = PositionData::CreateCompact(num_characters_);
+  const std::optional<InlineLayoutUnit> total_advance =
+      GlyphPositionIndex::ComputeCheckpoints(
+          base::span{run.glyph_data_}, num_characters_, data->Checkpoints());
+  if (!total_advance) {
+    return false;
+  }
+  position_data_ = data;
+  width_ = *total_advance;
+  return true;
+}
+
+GlyphPositionIndex ShapeResult::PositionIndex() const {
+  const ShapeResultRun& run = *runs_.front();
+  return GlyphPositionIndex(base::span{run.glyph_data_},
+                            position_data_->Checkpoints(), num_characters_);
 }
 
 void ShapeResult::RecalcCharacterPositions() const {
@@ -2209,6 +2287,9 @@ unsigned ShapeResult::CachedOffsetForPosition(LayoutUnit x) const {
   }
   if (x >= width_) {
     return !rtl ? NumCharacters() : 0;
+  }
+  if (position_data_->IsCompact()) [[likely]] {
+    return PositionIndex().OffsetForPosition(x);
   }
 
   const auto positions = position_data_->Positions();
@@ -2251,6 +2332,9 @@ LayoutUnit ShapeResult::CachedPositionForOffset(unsigned offset) const {
   if (!offset) {
     return IsLtr() ? LayoutUnit() : SnappedWidth();
   }
+  if (position_data_->IsCompact()) [[likely]] {
+    return PositionIndex().PositionForOffset(offset);
+  }
 
   const auto positions = position_data_->Positions();
   if (IsLtr()) {
@@ -2289,6 +2373,11 @@ unsigned ShapeResult::CachedNextSafeToBreakOffset(unsigned offset) const {
   DCHECK_LE(start_index_, offset);
 
   const unsigned adjusted_offset = offset - start_index_;
+  if (position_data_->IsCompact()) [[likely]] {
+    return start_index_ +
+           PositionIndex().NextSafeToBreakOffset(adjusted_offset);
+  }
+
   const auto flags = position_data_->CharacterFlags();
   const unsigned length = base::checked_cast<unsigned>(flags.size());
   DCHECK_LT(adjusted_offset, length);
@@ -2317,6 +2406,10 @@ unsigned ShapeResult::CachedPreviousSafeToBreakOffset(unsigned offset) const {
   // Assume it is always safe to break at the end of the run.
   if (adjusted_offset >= NumCharacters()) {
     return EndIndex();
+  }
+  if (position_data_->IsCompact()) [[likely]] {
+    return start_index_ +
+           PositionIndex().PreviousSafeToBreakOffset(adjusted_offset);
   }
 
   const auto flags = position_data_->CharacterFlags();

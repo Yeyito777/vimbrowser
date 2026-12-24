@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-#include "base/containers/flat_set.h"
 #include "base/functional/callback_forward.h"
 #include "base/time/time.h"
 #include "cc/metrics/frame_sequence_tracker_collection.h"
@@ -18,7 +17,6 @@
 
 namespace viz {
 class BeginFrameSource;
-class FrameSinkId;
 class FrameTimingDetails;
 }  // namespace viz
 
@@ -84,9 +82,6 @@ class LayerTreeHostImplClient {
   // only true in tests, but some behavior needs to be synchronized in non-test
   // code as a result.
   virtual bool IsInSynchronousComposite() const = 0;
-
-  virtual void FrameSinksToThrottleUpdated(
-      const base::flat_set<viz::FrameSinkId>& ids) = 0;
 
   virtual void ClearHistory() = 0;
 

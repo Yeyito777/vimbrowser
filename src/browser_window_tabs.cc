@@ -782,6 +782,8 @@ void BrowserWindow::CloseTabBackend(Tab& tab) {
     }
   }
   if (tab.client) {
+    // A detached client reports nothing more, not even its close.
+    CancelMediaPermissionRequestsForClient(tab.client.get());
     tab.client->DetachOwner();
   }
   tab.view = nullptr;

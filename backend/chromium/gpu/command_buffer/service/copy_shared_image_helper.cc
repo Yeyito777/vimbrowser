@@ -206,6 +206,7 @@ bool CopyPixelsToTexture(
   return true;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 struct ReadPixelsContext {
   std::unique_ptr<const SkImage::AsyncReadResult> async_result;
   bool finished = false;
@@ -218,6 +219,7 @@ void OnReadPixelsDone(
   context->async_result = std::move(async_result);
   context->finished = true;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace
 

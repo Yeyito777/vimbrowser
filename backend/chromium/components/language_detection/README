@@ -1,2 +1,0 @@
-The shared language code for undetermined text remains in core/constants.h.
-Web language detection and its model delivery service are absent in Vimbrowser.

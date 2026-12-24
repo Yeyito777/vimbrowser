@@ -20,6 +20,7 @@
 #include "ui/base/ui_base_types.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
+#include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/gfx/geometry/rounded_corners_f.h"
 #include "ui/views/background.h"
@@ -391,6 +392,15 @@ void DialogClientView::ButtonPressed(ui::mojom::DialogButton type,
 
   DCHECK(type == ui::mojom::DialogButton::kOk ||
          type == ui::mojom::DialogButton::kCancel);
+  // Vimbrowser: on macOS, Return presses the default button whichever button
+  // has the focus. In a dialog that starts on Cancel, such as a file permission
+  // prompt, Return on the focused "Don't Allow" must not allow.
+  if (type == ui::mojom::DialogButton::kOk && event.IsKeyEvent() &&
+      event.AsKeyEvent()->key_code() == ui::VKEY_RETURN && cancel_button_ &&
+      cancel_button_->HasFocus() &&
+      delegate->GetInitiallyFocusedView() == cancel_button_) {
+    type = ui::mojom::DialogButton::kCancel;
+  }
   if (type == ui::mojom::DialogButton::kOk &&
       !delegate->ShouldIgnoreButtonPressedEventHandling(ok_button_, event)) {
     delegate->AcceptDialog();

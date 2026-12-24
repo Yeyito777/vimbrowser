@@ -44,6 +44,7 @@
 #include "include/views/cef_button.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "ipc_server.h"
+#include "origin_text.h"
 #include "shortcuts.h"
 #include "theme.h"
 
@@ -172,6 +173,15 @@ private:
   DISALLOW_COPY_AND_ASSIGN(DevToolsBrowserViewDelegate);
 };
 
+constexpr std::chrono::milliseconds kMediaPermissionPause{500};
+constexpr int kMediaPermissionFrameCheckMs = 250;
+
+// Whether the document shown in |frame| is still the page's current one.
+bool IsLiveFrame(CefRefPtr<CefFrame> frame) {
+  CefRefPtr<CefBrowser> browser = frame ? frame->GetBrowser() : nullptr;
+  return browser && browser->GetFrameByIdentifier(frame->GetIdentifier());
+}
+
 std::string MediaPermissionNameList(uint32_t permissions) {
   std::vector<std::string> names;
   if (permissions & CEF_MEDIA_PERMISSION_DEVICE_AUDIO_CAPTURE) {
@@ -201,17 +211,6 @@ std::string MediaPermissionNameList(uint32_t permissions) {
     out += names[i];
   }
   return out;
-}
-
-std::string DisplayMediaPermissionOrigin(const std::string &origin) {
-  if (origin.empty()) {
-    return "this page";
-  }
-  std::string display = origin;
-  while (display.size() > 1 && display.back() == '/') {
-    display.pop_back();
-  }
-  return display;
 }
 
 void StylePermissionButton(CefRefPtr<CefLabelButton> button, cef_color_t text,
@@ -662,24 +661,15 @@ bool BrowserWindow::OnClientMediaAccessRequest(
     return true;
   }
 
-  std::string origin = requesting_origin.ToString();
-  if (origin.empty() && frame && frame->IsValid()) {
-    origin = frame->GetURL().ToString();
-  }
-  if (origin.empty()) {
-    origin = ActiveTabUrl();
-  }
-
-  if (const auto granted = persisted_.media_permission_grants.find(origin);
-      granted != persisted_.media_permission_grants.end() &&
-      (granted->second & requested_permissions) == requested_permissions) {
-    callback->Continue(requested_permissions);
+  MediaPermissionRequest request{client, requesting_origin.ToString(),
+                                 requested_permissions, callback, false, frame};
+  // Without an origin of its own a page can't be named or remembered.
+  if (request.origin.empty()) {
+    callback->Cancel();
     return true;
   }
-  if (const auto denied = persisted_.media_permission_denials.find(origin);
-      denied != persisted_.media_permission_denials.end() &&
-      (denied->second & requested_permissions) == requested_permissions) {
-    callback->Continue(CEF_MEDIA_PERMISSION_NONE);
+  if (const auto remembered = RememberedMediaPermission(request)) {
+    callback->Continue(*remembered);
     return true;
   }
 
@@ -688,8 +678,7 @@ bool BrowserWindow::OnClientMediaAccessRequest(
     return true;
   }
 
-  queued_media_permissions_.push_back(
-      {client, origin, requested_permissions, callback});
+  queued_media_permissions_.push_back(std::move(request));
   ShowNextMediaPermissionRequest();
   return true;
 }
@@ -1614,6 +1603,15 @@ void BrowserWindow::BuildA26Chrome() {
   UpdateA26Chrome();
 }
 
+void BrowserWindow::OnWindowActivationChanged(CefRefPtr<CefWindow> window,
+                                              bool active) {
+  // A media prompt can come up behind another window, such as the system's own
+  // camera dialog. Its pause starts once it can be seen.
+  if (active) {
+    media_permission_input_at_ = std::chrono::steady_clock::now();
+  }
+}
+
 void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   weak_factory_.InvalidateWeakPtrs();
   pending_page_.reset();
@@ -1882,6 +1880,11 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
     return true;
   }
   if (active_media_permission_) {
+    media_permission_input_at_ = std::chrono::steady_clock::now();
+    if (command_id == kAcceleratorCommandEscape ||
+        command_id == kAcceleratorCommandShiftEscape) {
+      DismissActiveMediaPermissionRequest();
+    }
     return true;
   }
   if (forwarding_key_to_page_) {
@@ -2444,12 +2447,12 @@ void BrowserWindow::OnButtonPressed(CefRefPtr<CefButton> button) {
     }
     return;
   }
-  if (id == kMediaPermissionAllowButtonId) {
-    ResolveActiveMediaPermissionRequest(true, true);
-    return;
-  }
-  if (id == kMediaPermissionDenyButtonId) {
-    ResolveActiveMediaPermissionRequest(false, true);
+  if (id == kMediaPermissionAllowButtonId ||
+      id == kMediaPermissionDenyButtonId) {
+    if (MediaPermissionInputAfterPause()) {
+      ResolveActiveMediaPermissionRequest(id == kMediaPermissionAllowButtonId,
+                                          true);
+    }
     return;
   }
   // The mode indicator is implemented as a CefLabelButton because CEF exposes
@@ -2974,40 +2977,95 @@ bool BrowserWindow::AllTabBrowsersClosed() const {
   return true;
 }
 
+std::optional<uint32_t> BrowserWindow::RememberedMediaPermission(
+    const MediaPermissionRequest &request) const {
+  const auto covers = [&](const auto &decisions) {
+    const auto it = decisions.find(request.origin);
+    return it != decisions.end() &&
+           (it->second & request.requested_permissions) ==
+               request.requested_permissions;
+  };
+  if (covers(persisted_.media_permission_grants)) {
+    return request.requested_permissions;
+  }
+  if (covers(persisted_.media_permission_denials)) {
+    return CEF_MEDIA_PERMISSION_NONE;
+  }
+  return std::nullopt;
+}
+
+// Only over the page that asks, and never over a command line or DevTools that
+// has the keyboard.
+bool BrowserWindow::CanShowMediaPermission(
+    const MediaPermissionRequest &request) const {
+  const size_t active = tabs_.active_index();
+  return mode_ == Mode::kNormal && focus_area_ != FocusArea::kDevTools &&
+         (request.mock ||
+          (active < tabs_.size() && tabs_.visible_index() == active &&
+           tabs_[active].client.get() == request.client));
+}
+
+// Follows the active tab, mode and focus. A prompt they no longer allow goes
+// back to the front of the queue. One whose frame is gone is withdrawn.
 void BrowserWindow::ShowNextMediaPermissionRequest() {
-  if (active_media_permission_ || !window_ || window_close_pending_) {
+  if (!window_ || window_close_pending_) {
     return;
   }
 
-  while (!queued_media_permissions_.empty()) {
-    MediaPermissionRequest request =
-        std::move(queued_media_permissions_.front());
-    queued_media_permissions_.erase(queued_media_permissions_.begin());
-    if (!request.callback) {
+  const auto gone = [](const MediaPermissionRequest &request) {
+    return !request.mock && !IsLiveFrame(request.frame);
+  };
+  bool changed = false;
+  if (active_media_permission_ &&
+      (gone(*active_media_permission_) ||
+       !CanShowMediaPermission(*active_media_permission_))) {
+    queued_media_permissions_.insert(queued_media_permissions_.begin(),
+                                     std::move(*active_media_permission_));
+    active_media_permission_.reset();
+    changed = true;
+  }
+  while (!active_media_permission_) {
+    const auto next = std::find_if(
+        queued_media_permissions_.begin(), queued_media_permissions_.end(),
+        [&](const MediaPermissionRequest &request) {
+          return gone(request) || CanShowMediaPermission(request) ||
+                 RememberedMediaPermission(request);
+        });
+    if (next == queued_media_permissions_.end()) {
+      break;
+    }
+    MediaPermissionRequest request = std::move(*next);
+    queued_media_permissions_.erase(next);
+    if (gone(request)) {
+      request.callback->Cancel();
       continue;
     }
-
-    if (const auto granted = persisted_.media_permission_grants.find(request.origin);
-        granted != persisted_.media_permission_grants.end() &&
-        (granted->second & request.requested_permissions) ==
-            request.requested_permissions) {
-      request.callback->Continue(request.requested_permissions);
+    if (const auto remembered = RememberedMediaPermission(request)) {
+      request.callback->Continue(*remembered);
       continue;
     }
-    if (const auto denied = persisted_.media_permission_denials.find(request.origin);
-        denied != persisted_.media_permission_denials.end() &&
-        (denied->second & request.requested_permissions) ==
-            request.requested_permissions) {
-      request.callback->Continue(CEF_MEDIA_PERMISSION_NONE);
-      continue;
-    }
-
     active_media_permission_ = std::move(request);
-    break;
+    media_permission_input_at_ = std::chrono::steady_clock::now();
+    changed = true;
   }
 
-  UpdateMediaPermissionPrompt();
-  Layout();
+  if (changed) {
+    UpdateMediaPermissionPrompt();
+    Layout();
+  }
+  // CEF does not report a removed frame, so look again while a prompt is up.
+  if (active_media_permission_ && !media_permission_check_pending_) {
+    media_permission_check_pending_ = CefPostDelayedTask(
+        TID_UI,
+        base::BindOnce(&BrowserWindow::CheckMediaPermissionFrame,
+                       weak_factory_.GetWeakPtr()),
+        kMediaPermissionFrameCheckMs);
+  }
+}
+
+void BrowserWindow::CheckMediaPermissionFrame() {
+  media_permission_check_pending_ = false;
+  ShowNextMediaPermissionRequest();
 }
 
 void BrowserWindow::ShowMockMediaPermissionPrompt() {
@@ -3024,6 +3082,7 @@ void BrowserWindow::ShowMockMediaPermissionPrompt() {
       nullptr,
       true,
   };
+  media_permission_input_at_ = std::chrono::steady_clock::now();
   UpdateMediaPermissionPrompt();
   Layout();
 }
@@ -3046,21 +3105,21 @@ void BrowserWindow::UpdateMediaPermissionPrompt() {
   const MediaPermissionRequest &request = *active_media_permission_;
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
-  const std::string short_origin = Ellipsize(origin, 76);
+  // The longest that fits after "origin: ".
+  const std::string origin = OriginText(request.origin, 76);
 
   if (media_permission_title_field_) {
     media_permission_title_field_->SetText(
         request.mock ? "test: permission modal" : "permission: " + devices);
   }
   if (media_permission_origin_field_) {
-    media_permission_origin_field_->SetText("origin: " + short_origin);
+    media_permission_origin_field_->SetText("origin: " + origin);
   }
   if (media_permission_body_field_) {
+    const std::string wants = " wants to use " + devices + ".";
+    const bool fits = origin.size() + wants.size() <= 84;
     media_permission_body_field_->SetText(
-        Ellipsize(request.mock ? "mock page wants to use " + devices + "."
-                               : origin + " wants to use " + devices + ".",
-                  84));
+        (request.mock ? "mock page" : fits ? origin : "this site") + wants);
   }
   if (media_permission_allow_button_) {
     media_permission_allow_button_->SetText("[a] allow");
@@ -3073,6 +3132,11 @@ void BrowserWindow::UpdateMediaPermissionPrompt() {
 void BrowserWindow::ResolveActiveMediaPermissionRequest(bool allow,
                                                         bool remember) {
   if (!active_media_permission_) {
+    return;
+  }
+  if (!active_media_permission_->mock &&
+      !IsLiveFrame(active_media_permission_->frame)) {
+    DismissActiveMediaPermissionRequest();
     return;
   }
 
@@ -3097,11 +3161,11 @@ void BrowserWindow::ResolveActiveMediaPermissionRequest(bool allow,
 
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
+  const std::string origin = OriginText(request.origin, 72);
   SetStatusOutput(std::string(request.mock ? "test permission modal: "
                                            : "media permission: ") +
                   (allow ? "allowed " : "denied ") + devices +
-                  (request.mock ? "" : " for " + Ellipsize(origin, 72)));
+                  (request.mock ? "" : " for " + origin));
 
   if (request.callback) {
     request.callback->Continue(allow ? request.requested_permissions
@@ -3121,11 +3185,11 @@ void BrowserWindow::DismissActiveMediaPermissionRequest() {
 
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
+  const std::string origin = OriginText(request.origin, 72);
   SetStatusOutput(std::string(request.mock ? "test permission modal: dismissed "
                                            : "media permission: dismissed ") +
                   devices +
-                  (request.mock ? "" : " for " + Ellipsize(origin, 72)));
+                  (request.mock ? "" : " for " + origin));
 
   if (request.callback) {
     request.callback->Cancel();
@@ -3134,13 +3198,19 @@ void BrowserWindow::DismissActiveMediaPermissionRequest() {
 }
 
 void BrowserWindow::CancelMediaPermissionRequestsForClient(
-    BrowserClient *client) {
+    BrowserClient *client, CefRefPtr<CefFrame> navigated) {
   if (!client) {
     return;
   }
 
+  const auto withdrawn = [&](const MediaPermissionRequest &request) {
+    return request.client == client &&
+           (!navigated || navigated->IsMain() || !IsLiveFrame(request.frame) ||
+            request.frame->GetIdentifier().ToString() ==
+                navigated->GetIdentifier().ToString());
+  };
   std::vector<CefRefPtr<CefMediaAccessCallback>> callbacks;
-  if (active_media_permission_ && active_media_permission_->client == client) {
+  if (active_media_permission_ && withdrawn(*active_media_permission_)) {
     callbacks.push_back(active_media_permission_->callback);
     active_media_permission_.reset();
   }
@@ -3148,7 +3218,7 @@ void BrowserWindow::CancelMediaPermissionRequestsForClient(
   std::vector<MediaPermissionRequest> kept;
   kept.reserve(queued_media_permissions_.size());
   for (MediaPermissionRequest &request : queued_media_permissions_) {
-    if (request.client == client) {
+    if (withdrawn(request)) {
       callbacks.push_back(request.callback);
     } else {
       kept.push_back(std::move(request));
@@ -3164,8 +3234,9 @@ void BrowserWindow::CancelMediaPermissionRequestsForClient(
       callback->Cancel();
     }
   }
-  if (!callbacks.empty()) {
+  if (!callbacks.empty() && !window_close_pending_) {
     ShowNextMediaPermissionRequest();
+    Layout();
   }
 }
 
@@ -3187,6 +3258,14 @@ void BrowserWindow::CancelAllMediaPermissionRequests() {
   }
 }
 
+// Someone typing or clicking away when the prompt appears must not answer it,
+// however long they go on: only a key or click after a pause counts.
+bool BrowserWindow::MediaPermissionInputAfterPause() {
+  const auto now = std::chrono::steady_clock::now();
+  return now - std::exchange(media_permission_input_at_, now) >=
+         kMediaPermissionPause;
+}
+
 bool BrowserWindow::HandleMediaPermissionPromptKey(const CefKeyEvent &event) {
   if (!active_media_permission_) {
     return false;
@@ -3197,6 +3276,10 @@ bool BrowserWindow::HandleMediaPermissionPromptKey(const CefKeyEvent &event) {
 
   if (IsEscapeKey(event)) {
     DismissActiveMediaPermissionRequest();
+    return true;
+  }
+  if (!MediaPermissionInputAfterPause() ||
+      (event.modifiers & EVENTFLAG_IS_REPEAT)) {
     return true;
   }
   if (IsEnterKey(event)) {
@@ -5086,6 +5169,7 @@ void BrowserWindow::UpdateModeIndicator() {
 
 void BrowserWindow::UpdateStatusBar() {
   UpdateA26Chrome();
+  ShowNextMediaPermissionRequest();
   if (!status_output_field_ && !status_mode_field_ && !status_url_label_) {
     return;
   }

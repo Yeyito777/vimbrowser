@@ -61,7 +61,6 @@
 #include "cc/trees/raster_capabilities.h"
 #include "cc/trees/render_frame_metadata.h"
 #include "cc/trees/task_runner_provider.h"
-#include "cc/trees/throttle_decider.h"
 #include "cc/trees/tracked_element_bounds.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/gpu/context_cache_controller.h"
@@ -790,10 +789,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
     return pending_raster_queries_.get();
   }
 
-  base::flat_set<viz::FrameSinkId> GetFrameSinksToThrottleForTesting() const {
-    return throttle_decider_.ids();
-  }
-
   bool IsReadyToActivate() const;
 
   void RequestImplSideInvalidationForRerasterTiling();
@@ -1203,10 +1198,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // multiple times per frame, and incurs a non-trivial cost.
   // mutable because |contains_srgb_cache_| is accessed in a const method.
   mutable base::LRUCache<gfx::ColorSpace, bool> contains_srgb_cache_;
-
-  // When enabled, calculates which frame sinks can be throttled based on
-  // some pre-defined criteria.
-  ThrottleDecider throttle_decider_;
 
   bool downsample_metrics_ = true;
   base::MetricsSubSampler metrics_subsampler_;

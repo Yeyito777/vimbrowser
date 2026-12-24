@@ -127,9 +127,6 @@ GrContextOptions GetDefaultGrContextOptions() {
       base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDisableMipmapGeneration);
 
-  // fSupportBilerpFromGlyphAtlas is needed for Raw Draw.
-  options.fSupportBilerpFromGlyphAtlas = features::IsUsingRawDraw();
-
   return options;
 }
 

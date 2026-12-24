@@ -109,8 +109,8 @@ component("config") {
     "webgpu_blocklist_impl.h",
   ]
 
-  # vimbrowser: link-dead on Linux, but macOS keeps WebGPU (Dawn) and checks adapters against the blocklist.
-  if (is_mac) {
+  # Both the adapter selector and GPU diagnostics check this list with Dawn.
+  if (use_dawn) {
     sources += [ "webgpu_blocklist_impl.cc" ]
   }
 

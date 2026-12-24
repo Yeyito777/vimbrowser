@@ -10027,6 +10027,7 @@ void Isolate::Initialize(Isolate* v8_isolate,
   } else {
     i_isolate->set_snapshot_blob(i::Snapshot::DefaultSnapshotBlob());
   }
+  i_isolate->set_default_context_only(params.default_context_only);
 
   if (params.fatal_error_callback) {
     v8_isolate->SetFatalErrorHandler(params.fatal_error_callback);

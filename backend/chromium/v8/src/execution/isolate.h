@@ -520,6 +520,7 @@ using DebugObjectCache = std::vector<Handle<HeapObject>>;
   V(PromiseRejectCallback, promise_reject_callback, nullptr)                \
   V(ExceptionPropagationCallback, exception_propagation_callback, nullptr)  \
   V(const v8::StartupData*, snapshot_blob, nullptr)                         \
+  V(bool, default_context_only, false)                                      \
   V(int, code_and_metadata_size, 0)                                         \
   V(int, bytecode_and_metadata_size, 0)                                     \
   V(int, external_script_source_size, 0)                                    \

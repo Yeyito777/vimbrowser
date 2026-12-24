@@ -77,9 +77,14 @@ fi
 shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
-for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc gl v8; do
+for name in session frame_rate popup popup_race audio lifecycle workload \
+    style_sharing text_breaking media media_prompt rtc gl paint v8 resources permission dialog_keys download; do
   shell_test "$name"
 done
+if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then
+  private_display python3 scripts/test-engine-exposure.py --software-gl \
+    --control "$VIMBROWSER_EXPOSURE_REFERENCE" --browser "$binary"
+fi
 shell_test eval --limit
 run python3 scripts/test-engine-pdf.py "$build"
 run python3 scripts/test-engine-host.py "$build" --devtools-contexts
@@ -111,6 +116,8 @@ if (( backend )); then
   run python3 scripts/test-pdf-paint-aggregator.py
   run python3 scripts/test-update-pipeline.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
+  run python3 scripts/test-engine-containers.py "$out"
+  run python3 scripts/test-engine-text-positions.py
   for mode in "" --roots --maglev-jobs --isolates; do
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
   done
@@ -125,6 +132,8 @@ if (( backend )); then
     trap 'gn gen "$out" --root-pattern=//:vimbrowser' EXIT
     run gn gen "$out" --root-pattern=//:vimbrowser --root-pattern=//:vimbrowser_checks
     run autoninja -C "$out" -j "${JOBS:-8}" vimbrowser_checks
+    run "$out/vimbrowser_crl_storage_check"
+    run "$out/vimbrowser_stack_check"
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
   )

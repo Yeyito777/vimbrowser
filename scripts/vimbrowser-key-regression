@@ -355,9 +355,10 @@ class StaticHttpsServer:
 
 
 class SlowReloadHttpServer:
-    def __init__(self, document_delay: float = 0.5, resource_delay: float = 2.0):
-        self.document_delay = document_delay
-        self.resource_delay = resource_delay
+    def __init__(self):
+        self.reload_requested = threading.Event()
+        self.send_document = threading.Event()
+        self.send_image = threading.Event()
         self.request_count = 0
         self.lock = threading.Lock()
         self.httpd: http.server.ThreadingHTTPServer | None = None
@@ -370,7 +371,9 @@ class SlowReloadHttpServer:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 if self.path.startswith("/slow-resource"):
-                    time.sleep(outer.resource_delay)
+                    if not outer.send_image.wait(30):
+                        self.send_error(504, "Test did not release the image")
+                        return
                     body = b"<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
                     self.send_response(200)
                     self.send_header("Content-Type", "image/svg+xml")
@@ -387,9 +390,11 @@ class SlowReloadHttpServer:
                     outer.request_count += 1
                     generation = outer.request_count
                 if generation > 1:
-                    # Leave a deterministic window where the old document is still
-                    # visible while its replacement navigation is pending.
-                    time.sleep(outer.document_delay)
+                    # Wait for hints in the old document, even on a busy host.
+                    outer.reload_requested.set()
+                    if not outer.send_document.wait(30):
+                        self.send_error(504, "Test did not release the document")
+                        return
                 slow_resource = (
                     f'<img src="/slow-resource?generation={generation}" '
                     'alt="" style="display:none">'
@@ -417,6 +422,8 @@ class SlowReloadHttpServer:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
+        self.send_document.set()
+        self.send_image.set()
         if self.httpd:
             self.httpd.shutdown()
             self.httpd.server_close()
@@ -588,6 +595,17 @@ class Harness:
     def snapshot(self) -> dict:
         return self.js("JSON.stringify(window.snapshotProbe())")
 
+    def after_scroll_down(self) -> dict:
+        # A key can reach the browser before the renderer gets a frame.
+        # Send it once and keep the original input and event history.
+        self.key("j", pause=0)
+        deadline = time.monotonic() + 2
+        while True:
+            probe = self.snapshot()
+            if probe["scrollY"] > 0 or time.monotonic() >= deadline:
+                return probe
+            time.sleep(0.02)
+
     def set_clipboard(self, text: str) -> None:
         # xclip forks to own the selection. Confirm ownership on this nested
         # display before a key can read or replace it.
@@ -733,8 +751,7 @@ def test_insert_escape_exits_without_passthrough(h: Harness) -> None:
     h.clear()
     h.key("a", pause=0.15)
     h.key("Escape", pause=0.2)
-    h.key("j", pause=0.25)
-    snap = h.snapshot()
+    snap = h.after_scroll_down()
     require(snap["value"] == "a", "insert Escape did not exit before normal-mode j", snap)
     require("Escape" not in snap["keys"], "insert-mode Escape leaked to the page", snap)
     require(snap["scrollY"] > 0, "normal-mode j did not scroll after insert Escape", snap)
@@ -795,8 +812,7 @@ def test_normal_escape_returns_to_website_mode(h: Harness) -> None:
 def test_website_keybinds_do_not_type(h: Harness) -> None:
     reset_to_website_mode(h, focus_input=True)
     h.clear()
-    h.key("j", pause=0.2)
-    after_j = h.snapshot()
+    after_j = h.after_scroll_down()
     require(after_j["scrollY"] > 0, "website-mode j did not scroll page", after_j)
 
     h.key("k", "m", pause=0.3)
@@ -1504,8 +1520,7 @@ def test_ctrl_jk_cycle_focus_not_hints(h: Harness) -> None:
     reset_to_website_mode(h, focus_input=True)
     h.clear()
     h.key("ctrl+j", "ctrl+j", pause=0.25)
-    h.key("j", pause=0.25)
-    after_ctrl_j = h.snapshot()
+    after_ctrl_j = h.after_scroll_down()
     require(after_ctrl_j["scrollY"] > 0,
             "Ctrl+J no longer cycled focus back to the webview", after_ctrl_j)
     require(not any(e.get("type") == "contextmenu" for e in after_ctrl_j["events"]),
@@ -1514,8 +1529,7 @@ def test_ctrl_jk_cycle_focus_not_hints(h: Harness) -> None:
     reset_to_website_mode(h, focus_input=True)
     h.clear()
     h.key("ctrl+k", "ctrl+k", pause=0.25)
-    h.key("j", pause=0.25)
-    after_ctrl_k = h.snapshot()
+    after_ctrl_k = h.after_scroll_down()
     require(after_ctrl_k["scrollY"] > 0,
             "Ctrl+K no longer cycled focus back to the webview", after_ctrl_k)
     require(not any(e.get("type") in ("mouseover", "mousemove")
@@ -1605,12 +1619,15 @@ def test_hints_work_before_full_page_load_and_survive_navigation(binary: Path) -
                 reset_to_website_mode(h, focus_input=False)
                 h.clear()
                 h.key("r", pause=0.05)
+                require(server.reload_requested.wait(8),
+                        "reload did not reach the server", h.ipc(["status"]))
                 h.key("f", pause=0.1)
 
                 pending_status = h.ipc(["status"])
                 require(pending_status.get("mode") == "HINT",
                         "hints did not start while replacement navigation was pending",
                         pending_status)
+                server.send_document.set()
 
                 # Wait for the replacement document's DOM, but not its deliberately
                 # slow image. This is the normal real-world interval where useful
@@ -1658,6 +1675,7 @@ def test_hints_work_before_full_page_load_and_survive_navigation(binary: Path) -
                             for e in clicked["events"]),
                         "partially loaded page hint did not activate its button",
                         clicked)
+                server.send_image.set()
 
                 deadline = time.time() + 8
                 while time.time() < deadline:
@@ -1676,8 +1694,7 @@ def test_hints_work_before_full_page_load_and_survive_navigation(binary: Path) -
                 status = h.ipc(["status"])
                 require(status.get("mode") in ("WEBSITE", "NORMAL"),
                         "using hints during load left browser stuck in hint mode", status)
-                h.key("j", pause=0.25)
-                snap = h.snapshot()
+                snap = h.after_scroll_down()
                 require(snap["scrollY"] > 0,
                         "normal page keybindings did not recover after loading hints",
                         {"status": status, "snapshot": snap})

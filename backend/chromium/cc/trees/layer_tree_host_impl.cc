@@ -1365,10 +1365,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
 
   bool have_missing_animated_tiles = false;
 
-  if (settings_.enable_compositing_based_throttling) {
-    throttle_decider_.Prepare();
-  }
-
   const auto& context = AppendQuadsContext{
       GetDrawMode(), std::move(capture_view_transition_tokens),
       /* for_view_transition_capture= */ false};
@@ -1405,11 +1401,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
                 target_render_surface->EffectTreeIndex(),
                 &target_render_pass->copy_requests);
       }
-      // The only place where enable_compositing_based_throttling is set
-      // to true is AshWindowTreeHost::Create().
-      if (settings_.enable_compositing_based_throttling && target_render_pass) {
-        throttle_decider_.ProcessRenderPass(*target_render_pass);
-      }
     } else if (it.state() ==
                EffectTreeLayerListIterator::State::kContributingSurface) {
       RenderSurfaceImpl* render_surface = it.current_render_surface();
@@ -1441,12 +1432,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
           AppendQuadsData data;
           layer->AppendQuads(view_transition_capture_context,
                              view_transition_capture_render_pass, &data);
-        }
-      } else {
-        // The only place where enable_compositing_based_throttling is set
-        // to true is AshWindowTreeHost::Create().
-        if (settings_.enable_compositing_based_throttling) {
-          throttle_decider_.ProcessLayerNotToDraw(layer);
         }
       }
 
@@ -2643,11 +2628,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   }
   benchmark_instrumentation::IssueImplThreadRenderingStatsEvent(
       rendering_stats_instrumentation_->TakeImplThreadRenderingStats());
-
-  if (settings_.enable_compositing_based_throttling &&
-      throttle_decider_.HasThrottlingChanged()) {
-    client_->FrameSinksToThrottleUpdated(throttle_decider_.ids());
-  }
 
   // If this frame had checkerboarding, leave the flag on to allow more time for
   // painting in the next frame.

@@ -26,12 +26,19 @@ class V8_EXPORT_PRIVATE StartupSerializer : public RootsSerializer {
   StartupSerializer& operator=(const StartupSerializer&) = delete;
 
   // Serialize the current state of the heap.  The order is:
-  // 1) Strong roots
+  // 1) Strong roots, except for the data attached by the embedder
   // 2) Builtins and bytecode handlers
-  // 3) Startup object cache
+  // 3) Startup object cache of the default context
   // 4) Weak references (e.g. the string table)
+  // 5) Data attached by the embedder
+  // 6) Startup object cache of the additional contexts
+  //
+  // Nothing in 1-4 refers to 5 or 6, so an isolate which only creates default
+  // contexts does not have to deserialize these. The default context has to be
+  // serialized between the first two calls, all others between the last two.
   void SerializeStrongReferences(const DisallowGarbageCollection& no_gc);
-  void SerializeWeakReferencesAndDeferred();
+  void SerializeWeakReferencesAndEmbedderData();
+  void FinalizeSerialization();
 
   // If |obj| can be serialized in the shared heap snapshot then add it to the
   // shareable object cache if not already present and emits a
@@ -51,6 +58,7 @@ class V8_EXPORT_PRIVATE StartupSerializer : public RootsSerializer {
 
  private:
   void SerializeObjectImpl(Handle<HeapObject> o, SlotType slot_type) override;
+  void TerminateStartupObjectCache();
 
   SharedHeapSerializer* const shared_heap_serializer_;
   GlobalHandleVector<AccessorInfo> accessor_infos_;

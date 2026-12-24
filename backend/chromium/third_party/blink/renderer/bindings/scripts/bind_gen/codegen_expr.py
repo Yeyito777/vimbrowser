@@ -92,6 +92,10 @@ def _binary_op(op, terms):
     return _Expr(op.join(map(str, terms)), is_compound=True)
 
 
+def expr_true():
+    return _Expr(True)
+
+
 def expr_not(term):
     assert isinstance(term, CodeGenExpr)
 

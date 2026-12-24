@@ -1,0 +1,92 @@
+// Copyright 2026 The vimbrowser Authors. All rights reserved.
+module vimbrowser.bench.mojom;
+
+// Messages for vimbrowser_mojo_bench. Results are only comparable between
+// builds with the same schema, so add messages instead of changing these.
+
+struct Rect {
+  int32 x;
+  int32 y;
+  int32 width;
+  int32 height;
+};
+
+struct Item {
+  uint32 id;
+  string name;
+  Rect bounds;
+  array<string> tags;
+};
+
+struct Tree {
+  Item item;
+  array<Tree> children;
+};
+
+enum Mode {
+  kOff,
+  kOn,
+  kAuto,
+};
+
+// Plain fields only.
+struct Settings {
+  bool a;
+  int32 b;
+  double c;
+  Mode d;
+  bool e;
+  uint64 f;
+  float g;
+  int32? h;
+  bool i;
+  uint16 j;
+  uint8 k;
+  Mode l;
+  int64 m;
+  uint32 n;
+  bool? o;
+  double p;
+};
+
+union Value {
+  uint32 number;
+  string text;
+  Item item;
+};
+
+// Plain fields between every kind of object.
+struct Everything {
+  uint32 id;
+  string name;
+  bool visible;
+  Item? item;
+  Value value;
+  Mode mode;
+  map<string, uint32> counts;
+  int64 time;
+  array<Item> items;
+  array<Value?> values;
+  array<Mode> modes;
+  array<uint8>? data;
+};
+
+interface Peer {
+  Poke();
+};
+
+interface Bench {
+  Nothing();
+  Small(uint32 id, bool visible, int64 time);
+  Text(string text);
+  Strings(array<string> values);
+  Bytes(array<uint8> data);
+  Nested(Tree tree);
+  Options(Settings settings);
+  Mixed(Everything everything);
+  Endpoints(pending_remote<Peer> first, pending_remote<Peer>? second,
+            handle<message_pipe> pipe);
+  Finish() => ();
+  Add(uint32 a, uint32 b) => (uint32 sum);
+  Lookup(string key) => (Item? item, array<string> names);
+};

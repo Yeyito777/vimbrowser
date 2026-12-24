@@ -1039,6 +1039,51 @@ class TrackEvent {
                                trace_timestamp);
   }
 
+  // Writes the arguments of one trace point into an event. |args| points to the
+  // callable passed to TraceForCategoryWithWriter().
+  using ArgsWriter = void (*)(const void* args, EventContext& event_ctx);
+
+  // Records an event into every active instance. Everything but the arguments is
+  // written here, so that this code is shared by all trace points which use the
+  // same types of category, name, track and timestamp, and a trace point only
+  // adds the code which writes its own arguments.
+  // |timestamp| is empty if the event should get the current time.
+  template <typename CategoryType,
+            typename EventNameType,
+            typename TrackType,
+            typename... TimestampType>
+  static void TraceForCategoryWithWriter(
+      uint32_t instances,
+      const CategoryType& category,
+      const EventNameType& event_name,
+      perfetto::protos::pbzero::TrackEvent::Type type,
+      const TrackType& track,
+      ArgsWriter args_writer,
+      const void* args,
+      const TimestampType&... timestamp) PERFETTO_NO_INLINE {
+    using CatTraits = CategoryTraits<CategoryType>;
+    TraceWithInstances(
+        instances, category, [&](TrackEventDataSource::TraceContext ctx) {
+          // If this category is dynamic, first check whether it's enabled.
+          if (CatTraits::kIsDynamic &&
+              !IsDynamicCategoryEnabled(
+                  &ctx, CatTraits::GetDynamicCategory(category))) {
+            return;
+          }
+
+          auto event_ctx = WriteTrackEvent(ctx, category, event_name, type,
+                                           track, timestamp...);
+          if (args_writer) {
+            args_writer(args, event_ctx);
+          }
+        });
+  }
+
+  template <typename Callable>
+  static void InvokeArgsWriter(const void* args, EventContext& event_ctx) {
+    (*static_cast<const Callable*>(args))(event_ctx);
+  }
+
   template <typename CategoryType,
             typename EventNameType,
             typename TrackType = Track,
@@ -1056,21 +1101,18 @@ class TrackEvent {
       const TrackType& track,
       const TimestampType& timestamp,
       Arguments&&... args) PERFETTO_ALWAYS_INLINE {
-    using CatTraits = CategoryTraits<CategoryType>;
-    TraceWithInstances(
-        instances, category, [&](TrackEventDataSource::TraceContext ctx) {
-          // If this category is dynamic, first check whether it's enabled.
-          if (CatTraits::kIsDynamic &&
-              !IsDynamicCategoryEnabled(
-                  &ctx, CatTraits::GetDynamicCategory(category))) {
-            return;
-          }
-
-          auto event_ctx = WriteTrackEvent(ctx, category, event_name, type,
-                                           track, timestamp);
-          WriteTrackEventArgs(std::move(event_ctx),
-                              std::forward<Arguments>(args)...);
-        });
+    if constexpr (sizeof...(Arguments) == 0) {
+      TraceForCategoryWithWriter(instances, category, event_name, type, track,
+                                 nullptr, nullptr, timestamp);
+    } else {
+      const auto write_args = [&](EventContext& event_ctx) {
+        WriteTrackEventArgs(std::move(event_ctx),
+                            std::forward<Arguments>(args)...);
+      };
+      TraceForCategoryWithWriter(instances, category, event_name, type, track,
+                                 &InvokeArgsWriter<decltype(write_args)>,
+                                 &write_args, timestamp);
+    }
   }
 
   template <typename CategoryType,
@@ -1086,21 +1128,18 @@ class TrackEvent {
       perfetto::protos::pbzero::TrackEvent::Type type,
       const TrackType& track,
       Arguments&&... args) PERFETTO_ALWAYS_INLINE {
-    using CatTraits = CategoryTraits<CategoryType>;
-    TraceWithInstances(
-        instances, category, [&](TrackEventDataSource::TraceContext ctx) {
-          // If this category is dynamic, first check whether it's enabled.
-          if (CatTraits::kIsDynamic &&
-              !IsDynamicCategoryEnabled(
-                  &ctx, CatTraits::GetDynamicCategory(category))) {
-            return;
-          }
-
-          auto event_ctx =
-              WriteTrackEvent(ctx, category, event_name, type, track);
-          WriteTrackEventArgs(std::move(event_ctx),
-                              std::forward<Arguments>(args)...);
-        });
+    if constexpr (sizeof...(Arguments) == 0) {
+      TraceForCategoryWithWriter(instances, category, event_name, type, track,
+                                 nullptr, nullptr);
+    } else {
+      const auto write_args = [&](EventContext& event_ctx) {
+        WriteTrackEventArgs(std::move(event_ctx),
+                            std::forward<Arguments>(args)...);
+      };
+      TraceForCategoryWithWriter(instances, category, event_name, type, track,
+                                 &InvokeArgsWriter<decltype(write_args)>,
+                                 &write_args);
+    }
   }
 
   template <typename CategoryType, typename Lambda>

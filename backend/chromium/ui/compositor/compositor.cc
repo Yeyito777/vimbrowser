@@ -35,10 +35,8 @@
 #include "cc/input/input_handler.h"
 #include "cc/layers/layer.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/trees/clip_node.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_settings.h"
-#include "cc/trees/property_ids.h"
 #include "cc/trees/property_tree.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
@@ -55,7 +53,6 @@
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
 #include "ui/compositor/compositor_observer.h"
-#include "ui/compositor/compositor_property_tree_delegate.h"
 #include "ui/compositor/compositor_switches.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_animator_collection.h"
@@ -85,7 +82,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
                        bool enable_pixel_canvas,
                        bool use_external_begin_frame_control,
                        bool force_software_compositor,
-                       bool enable_compositing_based_throttling,
                        size_t memory_limit_when_visible_mb)
     : context_factory_(context_factory),
       frame_sink_id_(frame_sink_id),
@@ -167,13 +163,11 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   settings.initial_debug_state.SetRecordRenderingStats(
       command_line->HasSwitch(switches::kEnableGpuBenchmarking));
 
-  settings.use_zero_copy = IsUIZeroCopyEnabled() && !features::IsUsingRawDraw();
+  settings.use_zero_copy = IsUIZeroCopyEnabled();
 
   // UI compositor always uses partial raster if not using zero-copy. Zero copy
   // doesn't currently support partial raster.
-  // RawDraw doesn't support partial raster.
-  settings.use_partial_raster =
-      !(settings.use_zero_copy || features::IsUsingRawDraw());
+  settings.use_partial_raster = !settings.use_zero_copy;
 
   settings.use_rgba_4444 =
       command_line->HasSwitch(switches::kUIEnableRGBA4444Textures);
@@ -188,12 +182,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
           features::kOverscrollEffectOnNonRootScrollers);
 #endif
 
-  // Set use_gpu_memory_buffer_resources to false to disable delegated
-  // compositing, if RawDraw is enabled.
-  if (settings.use_gpu_memory_buffer_resources && features::IsUsingRawDraw()) {
-    settings.use_gpu_memory_buffer_resources = false;
-  }
-
   settings.memory_policy.bytes_limit_when_visible =
       (memory_limit_when_visible_mb > 0 ? memory_limit_when_visible_mb : 512) *
       1024 * 1024;
@@ -206,9 +194,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
 
   settings.wait_for_all_pipeline_stages_before_draw =
       command_line->HasSwitch(switches::kRunAllCompositorStagesBeforeDraw);
-
-  settings.enable_compositing_based_throttling =
-      enable_compositing_based_throttling;
 
   settings.is_layer_tree_for_ui = true;
 
@@ -227,19 +212,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   params.main_task_runner = task_runner_;
   params.mutator_host = animation_host_.get();
 
-  uses_layer_lists_ =
-      base::FeatureList::IsEnabled(features::kUiCompositorUsesLayerLists);
-  if (uses_layer_lists_) {
-    property_tree_delegate_ =
-        std::make_unique<ui::CompositorPropertyTreeDelegate>();
-    property_tree_delegate_->set_compositor(this);
-    params.property_tree_delegate = property_tree_delegate_.get();
-  }
-
   host_ = cc::LayerTreeHost::CreateSingleThreaded(this, std::move(params));
-  if (uses_layer_lists_) {
-    property_trees_.emplace(*host_);
-  }
 
   const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate =
       host_->GetDelegateForInput();
@@ -304,12 +277,6 @@ Compositor::~Compositor() {
 
   if (animation_timeline_)
     animation_host_->RemoveAnimationTimeline(animation_timeline_.get());
-
-  if (uses_layer_lists_) {
-    // Delete references to the host_ before it is destroyed.
-    property_tree_delegate_->set_compositor(nullptr);
-    property_trees_.reset();
-  }
 
   // Stop all outstanding draws before telling the ContextFactory to tear
   // down any contexts that the |host_| may rely upon.
@@ -401,15 +368,6 @@ void Compositor::SetRootLayer(Layer* root_layer) {
   root_cc_layer_->RemoveAllChildren();
   if (root_layer_)
     root_layer_->SetCompositor(this, root_cc_layer_);
-
-  if (uses_layer_lists_) {
-    cc::ClipTree& ui_clip_tree = property_trees_->clip_tree_mutable();
-    if (ui_clip_tree.size() > 2) {
-      ui_clip_tree.RemoveNodes(ui_clip_tree.size() - 2);
-      // TODO(crbug.com/389771428): Figure out what to do w/ needs_update.
-      ui_clip_tree.set_needs_update(true);
-    }
-  }
 }
 
 void Compositor::DisableAnimations() {
@@ -462,22 +420,6 @@ void Compositor::SetScaleAndSize(float scale,
     size_ = size_in_pixel;
     host_->SetViewportRectAndScale(gfx::Rect(size_in_pixel), scale,
                                    local_surface_id);
-    if (uses_layer_lists_) {
-      cc::ClipTree& ui_clip_tree = property_trees_->clip_tree_mutable();
-      if (viewport_clip_id_ == cc::kInvalidPropertyNodeId) {
-        cc::ClipNode clip_node;
-        clip_node.clip = gfx::RectF(size_);
-        clip_node.transform_id = cc::kRootPropertyNodeId;
-        viewport_clip_id_ =
-            ui_clip_tree.Insert(clip_node, cc::kRootPropertyNodeId);
-      } else {
-        ui_clip_tree.Node(viewport_clip_id_)->clip = gfx::RectF(size_);
-      }
-      ui_clip_tree.SetViewportClip(gfx::RectF(size_));
-
-      // TODO(crbug.com/389771428): Figure out what to do w/ needs_update.
-      ui_clip_tree.set_needs_update(true);
-    }
 
     root_cc_layer_->SetBounds(size_in_pixel);
     if (display_private_ && (size_changed || disabled_swap_until_resize_)) {
@@ -845,12 +787,6 @@ void Compositor::FrameIntervalUpdated(base::TimeDelta interval) {
   refresh_rate_ = interval.ToHz();
 }
 
-void Compositor::FrameSinksToThrottleUpdated(
-    const base::flat_set<viz::FrameSinkId>& ids) {
-  observer_list_.Notify(&CompositorObserver::OnFrameSinksToThrottleUpdated,
-                        ids);
-}
-
 void Compositor::OnFirstSurfaceActivation(
     const viz::SurfaceInfo& surface_info) {
   observer_list_.Notify(&CompositorObserver::OnFirstSurfaceActivation, this,
@@ -960,34 +896,6 @@ void Compositor::RemoveScopedKeepSurfaceAlive(
   CHECK(pending_surface_copies_.find(scoped_keep_surface_alive_id) !=
         pending_surface_copies_.end());
   pending_surface_copies_.erase(scoped_keep_surface_alive_id);
-}
-
-const cc::PropertyTrees* Compositor::property_trees() const {
-  CHECK(uses_layer_lists_);
-  CHECK(property_trees_.has_value());
-  return &property_trees_.value();
-}
-
-void Compositor::CheckPropertyTrees() const {
-  DCHECK(uses_layer_lists_);
-  // TODO(crbug.com/389771428): Make this work for all of the property trees.
-
-#if DCHECK_IS_ON()
-  // Check that just the first two nodes and the viewport clip are correct.
-  // TODO: Get the whole clip tree to pass, not just the first two nodes.
-  const cc::ClipTree& ui_clip_tree = property_trees_->clip_tree();
-  const cc::ClipTree& cc_clip_tree = host_->property_trees()->clip_tree();
-  DCHECK_EQ(*ui_clip_tree.Node(cc::kRootPropertyNodeId),
-            *cc_clip_tree.Node(cc::kRootPropertyNodeId));
-  DCHECK_EQ(ui_clip_tree.ViewportClip(), cc_clip_tree.ViewportClip());
-  DCHECK_NE(viewport_clip_id_, cc::kInvalidPropertyNodeId);
-  DCHECK_EQ(*ui_clip_tree.Node(viewport_clip_id_),
-            *cc_clip_tree.Node(viewport_clip_id_));
-
-  if (!root_layer()) {
-    DCHECK_EQ(ui_clip_tree.size(), (unsigned long)2);
-  }
-#endif
 }
 
 }  // namespace ui

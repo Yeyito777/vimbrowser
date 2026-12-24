@@ -69,10 +69,10 @@ class NET_EXPORT CRLSet : public base::RefCountedThreadSafe<CRLSet> {
   // numbers.
   uint32_t sequence() const;
 
-  // CRLList contains a map of (issuer SPKI hash, revoked serial numbers)
-  // pairs.
-  using CRLList =
-      std::unordered_map<std::string, std::vector<std::vector<uint8_t>>>;
+  // Both keys and serials contain binary data, including embedded zeros.
+  // libc++ stores ordinary serials (up to 20 bytes) inside each string,
+  // avoiding a separate allocation per serial. Longer values still fit.
+  using CRLList = std::unordered_map<std::string, std::vector<std::string>>;
 
   // crls returns the internal state of this CRLSet. It should only be used in
   // testing.

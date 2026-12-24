@@ -379,6 +379,33 @@ void InstallUnscopablePropertyNames(
       .ToChecked();
 }
 
+void ThrowTypeError(v8::Isolate* isolate, const char* message) {
+  V8ThrowException::ThrowTypeError(isolate, message);
+}
+
+void ThrowNotEnoughArguments(const v8::FunctionCallbackInfo<v8::Value>& info,
+                             int num_of_required_arguments) {
+  V8ThrowException::ThrowTypeError(
+      info.GetIsolate(), ExceptionMessages::NotEnoughArguments(
+                             num_of_required_arguments, info.Length()));
+}
+
+void ThrowConstructorCalledAsFunction(v8::Isolate* isolate) {
+  V8ThrowException::ThrowTypeError(
+      isolate, ExceptionMessages::ConstructorCalledAsFunction());
+}
+
+void ThrowCallbackNotRunnable(ScriptState* callback_relevant_script_state) {
+  // Not ScriptState::Scope, which requires a valid context: a detached one is
+  // among the reasons to get here.
+  v8::Isolate* isolate = callback_relevant_script_state->GetIsolate();
+  v8::HandleScope handle_scope(isolate);
+  v8::Context::Scope context_scope(
+      callback_relevant_script_state->GetContext());
+  V8ThrowException::ThrowError(isolate,
+                               "The provided callback is no longer runnable.");
+}
+
 v8::Local<v8::Array> EnumerateIndexedProperties(v8::Isolate* isolate,
                                                 uint32_t length) {
   v8::LocalVector<v8::Value> elements(isolate);
@@ -396,8 +423,7 @@ void PerformAttributeSetCEReactionsReflect(
     const QualifiedName& content_attribute) {
   v8::Isolate* isolate = info.GetIsolate();
   if (info.Length() < 1) [[unlikely]] {
-    V8ThrowException::ThrowTypeError(
-        isolate, ExceptionMessages::NotEnoughArguments(1, info.Length()));
+    ThrowNotEnoughArguments(info, 1);
     return;
   }
 
