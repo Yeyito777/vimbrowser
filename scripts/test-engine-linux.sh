@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test an existing Linux x64 build on private X servers and disposable profiles.
 # Run from the repository root. See docs/engine.md for the optional fixtures.
+# VIMBROWSER_TEST_KEEP_GOING=1 runs every check and lists the failures at the end.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -49,6 +50,10 @@ check() {
     code=$?
     printf 'Failed (%s): %s\n' "$code" "$*" >&2
     tail -n 45 "$log" >&2
+    if [[ -n ${VIMBROWSER_TEST_KEEP_GOING:-} ]]; then
+      printf '%s\n' "$*" >>"$artifacts/failed"
+      return 0
+    fi
     return "$code"
   fi
 }
@@ -207,5 +212,10 @@ if (( backend )); then
   )
 else
   finish_checks
+fi
+if [[ -e $artifacts/failed ]]; then
+  echo "Failed checks:" >&2
+  cat "$artifacts/failed" >&2
+  exit 1
 fi
 echo "Engine checks passed."
