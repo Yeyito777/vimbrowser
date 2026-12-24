@@ -58,11 +58,6 @@ base::RepeatingClosure& AXTreeManager::GetFocusChangeCallbackForTesting() {
   return *g_focus_change_callback_for_testing;
 }
 
-void AXTreeManager::SetFocusChangeCallbackForTesting(
-    base::RepeatingClosure callback) {
-  GetFocusChangeCallbackForTesting() = std::move(callback);
-}
-
 AXTreeManager::AXTreeManager()
     : connected_to_parent_tree_node_(false),
       ax_tree_(nullptr),

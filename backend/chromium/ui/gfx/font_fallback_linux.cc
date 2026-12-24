@@ -209,19 +209,6 @@ FallbackFontListCache* GetFallbackFontListCacheInstance() {
 
 }  // namespace
 
-size_t GetFallbackFontEntriesCacheSizeForTesting() {
-  return GetFallbackFontEntriesCacheInstance()->size();
-}
-
-size_t GetFallbackFontListCacheSizeForTesting() {
-  return GetFallbackFontListCacheInstance()->size();
-}
-
-void ClearAllFontFallbackCachesForTesting() {
-  GetFallbackFontEntriesCacheInstance()->Clear();
-  GetFallbackFontListCacheInstance()->Clear();
-}
-
 bool GetFallbackFont(const Font& font,
                      const std::string& locale,
                      std::u16string_view text,

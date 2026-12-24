@@ -46,10 +46,6 @@ void PlatformWindow::SetOpacity(float opacity) {}
 
 void PlatformWindow::SetVisibilityChangedAnimationsEnabled(bool enabled) {}
 
-std::string PlatformWindow::GetWindowUniqueId() const {
-  return std::string();
-}
-
 bool PlatformWindow::ShouldUpdateWindowShape() const {
   return false;
 }
@@ -64,16 +60,11 @@ void PlatformWindow::ReleaseVideoCapture() {}
 
 void PlatformWindow::ShowWindowControlsMenu(const gfx::Point& point) {}
 
-void PlatformWindow::SetOpaqueRegion(
-    std::optional<std::vector<gfx::Rect>> region_px) {}
-
 void PlatformWindow::SetInputRegion(
     std::optional<std::vector<gfx::Rect>> region_px) {}
 
 bool PlatformWindow::IsClientControlledWindowMovementSupported() const {
   return true;
 }
-
-void PlatformWindow::NotifyStartupComplete(const std::string& startup_id) {}
 
 }  // namespace ui

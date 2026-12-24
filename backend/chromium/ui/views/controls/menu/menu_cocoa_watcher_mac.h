@@ -25,9 +25,6 @@ enum class MacNotificationFilter {
 // correct behavior.
 class VIEWS_EXPORT MenuCocoaWatcherMac {
  public:
-  // Forces all MenuCocoaWatcherMac instances to ignore certain NSNotifications.
-  static void SetNotificationFilterForTesting(MacNotificationFilter filter);
-
   explicit MenuCocoaWatcherMac(base::OnceClosure callback);
 
   MenuCocoaWatcherMac(const MenuCocoaWatcherMac&) = delete;

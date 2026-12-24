@@ -73,9 +73,6 @@ X11WholeScreenMoveLoop::~X11WholeScreenMoveLoop() {
   EndMoveLoop();
 }
 
-void X11WholeScreenMoveLoop::PostDispatchIfNeeded(const ui::MouseEvent& event) {
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // DesktopWindowTreeHostLinux, ui::PlatformEventDispatcher implementation:
 

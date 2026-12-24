@@ -93,11 +93,6 @@ int64_t PlatformWindowDelegate::OnStateUpdate(const State& old,
   NOTREACHED();
 }
 
-std::optional<OwnedWindowAnchor>
-PlatformWindowDelegate::GetOwnedWindowAnchorAndRectInDIP() {
-  return std::nullopt;
-}
-
 bool PlatformWindowDelegate::OnRotateFocus(
     PlatformWindowDelegate::RotateDirection direction,
     bool reset) {

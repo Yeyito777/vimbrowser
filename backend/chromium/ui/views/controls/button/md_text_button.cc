@@ -13,7 +13,6 @@
 #include "base/i18n/case_conversion.h"
 #include "base/memory/ptr_util.h"
 #include "build/build_config.h"
-#include "ui/actions/actions.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/color/color_id.h"
@@ -126,46 +125,6 @@ void MdTextButton::SetBgColorOverrideDeprecated(
   OnPropertyChanged(&bg_color_override_, PropertyEffects::kNone);
 }
 
-std::optional<SkColor> MdTextButton::GetBgColorOverrideDeprecated() const {
-  return bg_color_override_;
-}
-
-std::optional<ui::ColorId> MdTextButton::GetBgColorIdOverride() const {
-  return bg_color_id_override_;
-}
-
-void MdTextButton::SetStrokeColorIdOverride(
-    const std::optional<ui::ColorId> color_id) {
-  CHECK(!stroke_color_override_.has_value());
-
-  if (color_id == stroke_color_id_override_) {
-    return;
-  }
-  stroke_color_id_override_ = color_id;
-  UpdateColors();
-  OnPropertyChanged(&stroke_color_id_override_, PropertyEffects::kNone);
-}
-
-void MdTextButton::SetStrokeColorOverrideDeprecated(
-    const std::optional<SkColor>& color) {
-  CHECK(!stroke_color_id_override_.has_value());
-
-  if (color == stroke_color_override_) {
-    return;
-  }
-  stroke_color_override_ = color;
-  UpdateColors();
-  OnPropertyChanged(&stroke_color_override_, PropertyEffects::kNone);
-}
-
-std::optional<SkColor> MdTextButton::GetStrokeColorOverrideDeprecated() const {
-  return stroke_color_override_;
-}
-
-std::optional<ui::ColorId> MdTextButton::GetStrokeColorIdOverride() const {
-  return stroke_color_id_override_;
-}
-
 void MdTextButton::SetCornerRadii(const gfx::RoundedCornersF& radii) {
   if (radii_ == radii) {
     return;
@@ -224,15 +183,6 @@ void MdTextButton::OnBoundsChanged(const gfx::Rect& previous_bounds) {
 void MdTextButton::SetEnabledTextColors(std::optional<ui::ColorVariant> color) {
   LabelButton::SetEnabledTextColors(std::move(color));
   UpdateColors();
-}
-
-void MdTextButton::SetCustomPadding(const std::optional<gfx::Insets>& padding) {
-  custom_padding_ = padding;
-  UpdatePadding();
-}
-
-std::optional<gfx::Insets> MdTextButton::GetCustomPadding() const {
-  return custom_padding_.value_or(CalculateDefaultPadding());
 }
 
 void MdTextButton::SetText(std::u16string_view text) {
@@ -399,22 +349,6 @@ void MdTextButton::OnCornerRadiusValueChanged() {
   LabelButton::SetFocusRingCornerRadii(GetCornerRadii());
   // UpdateColors also updates the background border radius.
   UpdateColors();
-}
-
-std::unique_ptr<ActionViewInterface> MdTextButton::GetActionViewInterface() {
-  return std::make_unique<MdTextButtonActionViewInterface>(this);
-}
-
-MdTextButtonActionViewInterface::MdTextButtonActionViewInterface(
-    MdTextButton* action_view)
-    : LabelButtonActionViewInterface(action_view), action_view_(action_view) {}
-
-void MdTextButtonActionViewInterface::ActionItemChangedImpl(
-    actions::ActionItem* action_item) {
-  LabelButtonActionViewInterface::ActionItemChangedImpl(action_item);
-  action_view_->SetText(action_item->GetText());
-  action_view_->SetImageModel(action_view_->GetState(),
-                              action_item->GetImage());
 }
 
 BEGIN_METADATA(MdTextButton)

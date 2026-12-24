@@ -68,10 +68,6 @@ class ANIMATION_EXPORT SlideAnimation : public LinearAnimation {
   base::TimeDelta GetSlideDuration() const { return slide_duration_; }
   void SetTweenType(Tween::Type tween_type) { tween_type_ = tween_type; }
 
-  // Dampens the reduction in duration for an animation which starts partway.
-  // The default value of 1 has no effect.
-  void SetDampeningValue(double dampening_value);
-
   double GetCurrentValue() const override;
   // TODO(bruthig): Fix IsShowing() and IsClosing() to be consistent. e.g.
   // IsShowing() will currently return true after the 'show' animation has been

@@ -45,12 +45,9 @@ class VIEWS_EXPORT Checkbox : public LabelButton {
   void SetMultiLine(bool multi_line);
   bool GetMultiLine() const;
 
-  void SetCheckedIconImageColor(SkColor color);
-
   // LabelButton:
   gfx::ImageSkia GetImage(ButtonState for_state) const override;
   std::unique_ptr<LabelButtonBorder> CreateDefaultBorder() const override;
-  std::unique_ptr<ActionViewInterface> GetActionViewInterface() override;
 
  protected:
   // Bitmask constants for GetIconImageColor.
@@ -83,7 +80,6 @@ class VIEWS_EXPORT Checkbox : public LabelButton {
   // Button:
   void NotifyClick(const ui::Event& event) override;
 
-  ui::NativeTheme::Part GetThemePart() const override;
   void GetExtraParams(ui::NativeTheme::ExtraParams* params) const override;
 
   void SetAndUpdateAccessibleDefaultActionVerb();
@@ -92,20 +88,6 @@ class VIEWS_EXPORT Checkbox : public LabelButton {
   bool checked_ = false;
 
   std::optional<SkColor> checked_icon_image_color_;
-};
-
-class VIEWS_EXPORT CheckboxActionViewInterface
-    : public LabelButtonActionViewInterface {
- public:
-  explicit CheckboxActionViewInterface(Checkbox* action_view);
-  ~CheckboxActionViewInterface() override = default;
-
-  // LabelButtonActionViewInterface:
-  void ActionItemChangedImpl(actions::ActionItem* action_item) override;
-  void OnViewChangedImpl(actions::ActionItem* action_item) override;
-
- private:
-  raw_ptr<Checkbox> action_view_;
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, Checkbox, LabelButton)

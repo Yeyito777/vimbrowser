@@ -87,7 +87,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   AXNode* node() { return node_; }
   void SetNode(AXNode& node);
   void reset_node() { node_ = nullptr; }
-  AXTreeManager* GetTreeManager() const;
 
   // Returns the AXNodeID of the AXNode that this delegate encapsulates (if
   // any), otherwise returns kInvalidAXNodeID
@@ -372,8 +371,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual TextAttributeMap ComputeTextAttributeMap(
       const TextAttributeList& default_attributes) const;
 
-  virtual std::wstring ComputeListItemNameFromContent() const;
-
   // Get the inherited font family name for text attributes. We need this
   // because inheritance works differently between the different delegate
   // implementations.
@@ -397,12 +394,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   gfx::Rect GetUnclippedScreenBoundsRect(
       AXOffscreenResult* offscreen_result = nullptr) const;
   gfx::Rect GetClippedRootFrameBoundsRect(
-      AXOffscreenResult* offscreen_result = nullptr) const;
-  gfx::Rect GetUnclippedRootFrameBoundsRect(
-      AXOffscreenResult* offscreen_result = nullptr) const;
-  gfx::Rect GetClippedFrameBoundsRect(
-      AXOffscreenResult* offscreen_result = nullptr) const;
-  gfx::Rect GetUnclippedFrameBoundsRect(
       AXOffscreenResult* offscreen_result = nullptr) const;
 
   // Return the bounds of the text range given by text offsets relative to
@@ -467,25 +458,12 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // Get whether this node is marked as read-only or is disabled.
   virtual bool IsReadOnlyOrDisabled() const;
 
-  // Returns true if the IA2 node is selected.
-  bool IsIA2NodeSelected() const;
-
-  // Returns true if the UIA node is selected.
-  // For radio buttons, returns true if the node's 'checked' state is true.
-  bool IsUIANodeSelected() const;
-
   // See `AXNode::HasVisibleCaretOrSelection`.
   virtual bool HasVisibleCaretOrSelection() const;
 
   // Get a node in the platform AX tree given the ID of its
   // corresponding node in the Blink AX tree.
   virtual AXPlatformNode* GetFromNodeID(int32_t id);
-
-  // Get a node from a different tree using a tree ID and node ID.
-  // Note that this is only guaranteed to work if the other tree is of the
-  // same type, i.e. it won't work between web and views or vice-versa.
-  virtual AXPlatformNode* GetFromTreeIDAndNodeID(const AXTreeID& ax_tree_id,
-                                                 int32_t id);
 
   // Given a node ID attribute (one where IsNodeIdIntAttribute is true), return
   // a target nodes for which this delegate's node has that relationship
@@ -515,23 +493,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // relation.
   bool IsValidRelationTarget(AXPlatformNode* target) const;
 
-  // Returns the string representation of the unique ID assigned by the author,
-  // otherwise returns an empty string if none has been assigned. The author ID
-  // must be persistent across any instance of the application, regardless of
-  // locale. The author ID should be unique among sibling accessibility nodes
-  // and is best if unique across the application, however, not meeting this
-  // requirement is non-fatal.
-  virtual std::u16string GetAuthorUniqueId() const;
-
   // Returns an ID that is unique for this node across all accessibility trees
   // in the current application or desktop.
   virtual AXPlatformNodeId GetUniqueId() const;
-
-  // Return a vector of all the descendants of this delegate's node. This method
-  // is only meaningful for Windows UIA.
-  virtual const std::vector<gfx::NativeViewAccessible>
-  GetUIADirectChildrenInRange(AXPlatformNodeDelegate* start,
-                              AXPlatformNodeDelegate* end);
 
   // Return a string representing the language code.
   //
@@ -586,8 +550,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::optional<int> GetTableCellAriaColIndex() const;
   virtual std::optional<int> GetTableCellAriaRowIndex() const;
   virtual std::optional<int32_t> GetCellId(int row_index, int col_index) const;
-  virtual std::optional<int32_t> GetCellIdAriaCoords(int aria_row_index,
-                                                     int aria_col_index) const;
   virtual std::optional<int32_t> CellIndexToId(int cell_index) const;
 
   // Returns true if this node is a cell or a row/column header in an ARIA grid
@@ -611,11 +573,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   // Events.
   //
 
-  // Return the platform-native GUI object that should be used as a target
-  // for accessibility events. This function is performance-critical and must
-  // remain efficient.
-  virtual gfx::AcceleratedWidget GetTargetForNativeAccessibilityEvent();
-
   //
   // Actions.
   //
@@ -630,9 +587,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   virtual std::u16string GetLocalizedRoleDescriptionForUnlabeledImage() const;
   virtual std::u16string GetLocalizedStringForImageAnnotationStatus(
       ax::mojom::ImageAnnotationStatus status) const;
-  virtual std::u16string GetLocalizedStringForLandmarkType() const;
   virtual std::u16string GetLocalizedStringForRoleDescription() const;
-  virtual std::u16string GetStyleNameAttributeAsLocalizedString() const;
 
   virtual void SetIsPrimaryWebContentsForWindow();
   virtual bool IsPrimaryWebContentsForWindow() const;
@@ -640,12 +595,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
   //
   // Testing.
   //
-
-  // Accessibility objects can have the "hot tracked" state set when
-  // the mouse is hovering over them, but this makes tests flaky because
-  // the test behaves differently when the mouse happens to be over an
-  // element. The default value should be false if not in testing mode.
-  virtual bool ShouldIgnoreHoveredStateForTesting();
 
   // Creates a string representation of this delegate's data.
   std::string ToString() const { return GetData().ToString(); }

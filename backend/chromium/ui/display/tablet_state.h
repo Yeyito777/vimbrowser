@@ -27,9 +27,6 @@ enum class TabletState {
   kExitingTabletMode,
 };
 
-// Returns true if the tablet state is in the process of transition.
-DISPLAY_EXPORT bool IsTabletStateChanging(TabletState state);
-
 }  // namespace display
 
 #endif  // UI_DISPLAY_TABLET_STATE_H_

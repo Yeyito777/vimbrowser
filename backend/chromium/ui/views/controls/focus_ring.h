@@ -86,16 +86,11 @@ class VIEWS_EXPORT FocusRing : public View, public ViewObserver {
   void SetColorId(std::optional<ui::ColorId> color_id);
 
   float GetHaloThickness() const;
-  float GetHaloInset() const;
-  void SetHaloThickness(float halo_thickness);
   void SetHaloInset(float halo_inset);
 
   // Explicitly disable using style of focus ring that is drawn with a 2dp gap
   // between the focus ring and component.
   void SetOutsetFocusRingDisabled(bool disable);
-  bool GetOutsetFocusRingDisabled() const;
-
-  bool ShouldPaintForTesting();
 
   // View:
   void Layout(PassKey) override;

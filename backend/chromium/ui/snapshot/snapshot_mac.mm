@@ -16,13 +16,10 @@
 #include "base/strings/sys_string_conversions.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/image/image.h"
-#include "ui/snapshot/snapshot_mac.h"
 
 namespace ui {
 
 namespace {
-
-SnapshotAPI g_snapshot_api = SnapshotAPI::kUnspecified;
 
 void GrabViewSnapshotScreenCaptureKitImpl(gfx::NativeView native_view,
                                           const gfx::Rect& source_rect,
@@ -168,41 +165,17 @@ bool ShouldForceOldAPIUse() {
 
 }  // namespace
 
-void ForceAPIUsageForTesting(SnapshotAPI api) {
-  CHECK(base::mac::MacOSVersion() >= 14'04'00 || api != SnapshotAPI::kNewAPI);
-  g_snapshot_api = api;
-}
-
-void GrabWindowSnapshot(gfx::NativeWindow native_window,
-                        const gfx::Rect& source_rect,
-                        GrabSnapshotImageCallback callback) {
-  // Make sure to grab the "window frame" view so we get current tab +
-  // tabstrip.
-  NSView* view = native_window.GetNativeNSWindow().contentView.superview;
-
-  GrabViewSnapshot(gfx::NativeView(view), source_rect, std::move(callback));
-}
-
 void GrabViewSnapshot(gfx::NativeView view,
                       const gfx::Rect& source_rect,
                       GrabSnapshotImageCallback callback) {
-  SnapshotAPI api = g_snapshot_api;
-  if (api == SnapshotAPI::kUnspecified) {
-    if (base::mac::MacOSVersion() >= 14'04'00 && !ShouldForceOldAPIUse()) {
-      api = SnapshotAPI::kNewAPI;
-    } else {
-      api = SnapshotAPI::kOldAPI;
-    }
-  }
-
   // On macOS 26, the CGWindowList API is not supported for snapshots - in
   // existing tests, no screenshot is returned when using the CGWindowList API.
-  if (base::mac::MacOSVersion() >= 26'00'00) {
-    api = SnapshotAPI::kNewAPI;
-  }
+  const bool use_screen_capture_kit =
+      base::mac::MacOSVersion() >= 26'00'00 ||
+      (base::mac::MacOSVersion() >= 14'04'00 && !ShouldForceOldAPIUse());
 
   if (@available(macOS 14.4, *)) {
-    if (api == SnapshotAPI::kNewAPI) {
+    if (use_screen_capture_kit) {
       GrabViewSnapshotScreenCaptureKitImpl(view, source_rect,
                                            std::move(callback));
       return;

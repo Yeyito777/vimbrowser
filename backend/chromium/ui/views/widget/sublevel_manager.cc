@@ -46,11 +46,6 @@ SublevelManager::SublevelManager(Widget* owner, int sublevel)
 
 SublevelManager::~SublevelManager() = default;
 
-void SublevelManager::SetSublevel(int sublevel) {
-  sublevel_ = sublevel;
-  EnsureOwnerSublevel();
-}
-
 int SublevelManager::GetSublevel() const {
   return sublevel_;
 }

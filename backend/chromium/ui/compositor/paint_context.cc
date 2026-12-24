@@ -52,8 +52,4 @@ gfx::Rect PaintContext::ToLayerSpaceBounds(
   return gfx::Rect(size_in_context) + offset_;
 }
 
-gfx::Rect PaintContext::ToLayerSpaceRect(const gfx::Rect& rect) const {
-  return rect + offset_;
-}
-
 }  // namespace ui

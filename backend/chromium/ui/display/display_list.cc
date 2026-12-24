@@ -32,14 +32,6 @@ DisplayList::Displays::const_iterator DisplayList::GetPrimaryDisplayIterator()
   return std::ranges::find(displays_, primary_id_, &Display::id);
 }
 
-void DisplayList::AddOrUpdateDisplay(const Display& display, Type type) {
-  if (FindDisplayById(display.id()) == displays_.end())
-    AddDisplay(display, type);
-  else
-    UpdateDisplay(display, type);
-  DCHECK(IsValid());
-}
-
 uint32_t DisplayList::UpdateDisplay(const Display& display) {
   return UpdateDisplay(
       display, display.id() == primary_id_ ? Type::PRIMARY : Type::NOT_PRIMARY);

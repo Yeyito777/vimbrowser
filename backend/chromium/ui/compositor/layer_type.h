@@ -26,8 +26,6 @@ enum LayerType {
   LAYER_NINE_PATCH = 3,
 };
 
-COMPOSITOR_EXPORT std::string_view LayerTypeToString(LayerType type);
-
 }  // namespace ui
 
 #endif  // UI_COMPOSITOR_LAYER_TYPE_H_

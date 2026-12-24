@@ -29,10 +29,6 @@ void LabelButtonLabel::SetDisabledColor(ui::ColorVariant color) {
   }
 }
 
-std::optional<ui::ColorVariant> LabelButtonLabel::GetDisabledColor() const {
-  return requested_disabled_color_;
-}
-
 void LabelButtonLabel::SetEnabledColor(ui::ColorVariant color) {
   requested_enabled_color_ = color;
   if (GetEnabledInViewsSubtree()) {

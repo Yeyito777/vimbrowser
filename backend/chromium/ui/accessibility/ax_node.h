@@ -142,7 +142,6 @@ class AX_EXPORT AXNode final {
   AXNode* GetParentCrossingTreeBoundary() const;
   AXNode* GetUnignoredParent() const;
   AXNode* GetUnignoredParentCrossingTreeBoundary() const;
-  base::queue<AXNode*> GetAncestorsCrossingTreeBoundaryAsQueue() const;
   base::stack<AXNode*> GetAncestorsCrossingTreeBoundaryAsStack() const;
   size_t GetIndexInParent() const;
   size_t GetUnignoredIndexInParent() const;
@@ -155,23 +154,12 @@ class AX_EXPORT AXNode final {
   AXNode* GetLastUnignoredChild() const;
   AXNode* GetLastUnignoredChildCrossingTreeBoundary() const;
 
-  AXNode* GetDeepestFirstDescendant() const;
-  AXNode* GetDeepestFirstDescendantCrossingTreeBoundary() const;
   AXNode* GetDeepestFirstUnignoredDescendant() const;
-  AXNode* GetDeepestFirstUnignoredDescendantCrossingTreeBoundary() const;
-  AXNode* GetDeepestLastDescendant() const;
-  AXNode* GetDeepestLastDescendantCrossingTreeBoundary() const;
-  AXNode* GetDeepestLastUnignoredDescendant() const;
-  AXNode* GetDeepestLastUnignoredDescendantCrossingTreeBoundary() const;
 
   AXNode* GetNextSibling() const;
   AXNode* GetNextUnignoredSibling() const;
   AXNode* GetPreviousSibling() const;
   AXNode* GetPreviousUnignoredSibling() const;
-
-  // Traverse the tree in depth-first pre-order.
-  AXNode* GetNextUnignoredInTreeOrder() const;
-  AXNode* GetPreviousUnignoredInTreeOrder() const;
 
   //
   // Deprecated methods for walking the tree.
@@ -196,10 +184,6 @@ class AX_EXPORT AXNode final {
                         &AXNode::GetPreviousSibling,
                         &AXNode::GetFirstChildCrossingTreeBoundary,
                         &AXNode::GetLastChildCrossingTreeBoundary>;
-  AllChildCrossingTreeBoundaryIterator AllChildrenCrossingTreeBoundaryBegin()
-      const;
-  AllChildCrossingTreeBoundaryIterator AllChildrenCrossingTreeBoundaryEnd()
-      const;
 
   using UnignoredChildIterator =
       ChildIteratorBase<AXNode,
@@ -226,8 +210,6 @@ class AX_EXPORT AXNode final {
   // appear in a tree that is visible to assistive software, as there will be no
   // software to handle the event on the other end.
   bool CanFireEvents() const;
-
-  AXNode* GetLowestCommonAncestor(const AXNode& other);
 
   // Returns an optional integer indicating the logical order of this node
   // compared to another node, or returns an empty optional if the nodes are not
@@ -383,7 +365,6 @@ class AX_EXPORT AXNode final {
   std::u16string GetString16Attribute(
       ax::mojom::StringAttribute attribute) const;
 
-  bool HasInheritedStringAttribute(ax::mojom::StringAttribute attribute) const;
   const std::string& GetInheritedStringAttribute(
       ax::mojom::StringAttribute attribute) const;
   std::u16string GetInheritedString16Attribute(
@@ -565,7 +546,6 @@ class AX_EXPORT AXNode final {
   AXNode* GetTableCaption() const;
   AXNode* GetTableCellFromIndex(int index) const;
   AXNode* GetTableCellFromCoords(int row_index, int col_index) const;
-  AXNode* GetTableCellFromAriaCoords(int aria_row_index, int aria_col_index) const;
   // Get all the column header node ids of the table.
   std::vector<AXNodeID> GetTableColHeaderNodeIds() const;
   // Get the column header node ids associated with |col_index|.
@@ -610,10 +590,7 @@ class AX_EXPORT AXNode final {
   std::optional<int> GetTableCellAriaColIndex() const;
   // The ARIA row index of a cell. If a row is passed in, use the first cell.
   std::optional<int> GetTableCellAriaRowIndex() const;
-  std::vector<AXNodeID> GetTableCellColHeaderNodeIds() const;
   std::vector<AXNodeID> GetTableCellRowHeaderNodeIds() const;
-  void GetTableCellColHeaders(std::vector<AXNode*>* col_headers) const;
-  void GetTableCellRowHeaders(std::vector<AXNode*>* row_headers) const;
 
   // Returns true if this node is a cell or a row/column header in an ARIA grid
   // or treegrid.
@@ -750,8 +727,6 @@ class AX_EXPORT AXNode final {
 
  private:
   AXTableInfo* GetAncestorTableInfo() const;
-  void IdVectorToNodeVector(const std::vector<AXNodeID>& ids,
-                            std::vector<AXNode*>* nodes) const;
 
   int UpdateUnignoredCachedValuesRecursive(int start_index);
   AXNode* ComputeLastUnignoredChildRecursive() const;

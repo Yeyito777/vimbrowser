@@ -29,11 +29,6 @@ void ViewTracker::SetView(View* view) {
   }
 }
 
-void ViewTracker::SetIsDeletingCallback(
-    base::OnceClosure is_deleting_callback) {
-  is_deleting_callback_ = std::move(is_deleting_callback);
-}
-
 void ViewTracker::OnViewIsDeleting(View* observed_view) {
   if (track_entire_view_hierarchy_) {
     return;

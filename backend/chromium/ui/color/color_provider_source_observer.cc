@@ -20,11 +20,6 @@ void ColorProviderSourceObserver::OnColorProviderSourceDestroying() {
   Observe(nullptr);
 }
 
-const ui::ColorProviderSource*
-ColorProviderSourceObserver::GetColorProviderSourceForTesting() const {
-  return GetColorProviderSource();
-}
-
 void ColorProviderSourceObserver::Observe(ColorProviderSource* source) {
   if ((source &&
        color_provider_source_observation_.IsObservingSource(source)) ||

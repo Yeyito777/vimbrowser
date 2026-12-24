@@ -59,10 +59,6 @@ class VIEWS_EXPORT ElementTrackerViews
   using ContextOverrideCallback =
       base::RepeatingCallback<ui::ElementContext(Widget* primary_widget)>;
 
-  // Changes the computation of contexts for some or all widgets. See
-  // `ContextOverrideCallback` for details.
-  static void SetContextOverrideCallback(ContextOverrideCallback callback);
-
   // Gets the global instance of the tracker for Views.
   static ElementTrackerViews* GetInstance();
 
@@ -94,59 +90,6 @@ class VIEWS_EXPORT ElementTrackerViews
   TrackedElementViews* GetElementForView(View* view,
                                          bool assign_temporary_id = false);
   const TrackedElementViews* GetElementForView(const View* view) const;
-
-  // Returns either the unique View matching the given `id` in the given
-  // `context`, or null if there is none.
-  //
-  // Views which are not [yet] visible are not counted (you can use
-  // `GetFirstMatchingView()` if you need to retrieve non-visible views).
-  //
-  // Use if you are sure there's at most one matching element in the context
-  // which is visible, and (if present) is a View; will DCHECK/crash otherwise.
-  View* GetUniqueView(ui::ElementIdentifier id, ui::ElementContext context);
-
-  // Convenience method that calls GetUniqueView() and then safely converts the
-  // result to `T`, which must be a View subclass with metadata. Fails if a View
-  // is found but is not of the expected subtype.
-  template <class T>
-  T* GetUniqueViewAs(ui::ElementIdentifier id, ui::ElementContext context);
-
-  // Returns the first View with the given `id` in the given `context`; null if
-  // none is found. Ignores all other Views and any matching elements that are
-  // not Views.
-  //
-  // Use when you just need *a* View in the given context, and don't care if
-  // there's more than one.
-  //
-  // Unlike other methods, this is capable of retrieving views which have not
-  // yet become visible (this is done for both speed and convenience). If there
-  // are a mix of visible and non-visible views with `id`, you can set
-  // `require_visible` to `true` to force only visible views to be returned.
-  View* GetFirstMatchingView(ui::ElementIdentifier id,
-                             ui::ElementContext context,
-                             bool require_visible = false);
-
-  // Convenience method that calls GetFirstMatchingView() and then safely
-  // converts the result to `T`, which must be a view subclass with metadata.
-  // Fails if a View is found but is not of the expected subtype.
-  template <class T>
-  T* GetFirstMatchingViewAs(ui::ElementIdentifier id,
-                            ui::ElementContext context,
-                            bool require_visible = false);
-
-  // Returns a list of all visible Views with identifier `id` in `context`.
-  // The list may be empty. Ignores any non-Views elements which might match.
-  ViewList GetAllMatchingViews(ui::ElementIdentifier id,
-                               ui::ElementContext context);
-
-  // Returns a list of all visible Views with identifier `id` in any context.
-  // Order is not guaranteed. Ignores any non-Views elements with the same
-  // identifier.
-  ViewList GetAllMatchingViewsInAnyContext(ui::ElementIdentifier id);
-
-  // Returns a widget that matches the given context. A valid
-  // TrackedElementViews must exist within the widget.
-  Widget* GetWidgetForContext(ui::ElementContext context);
 
   // ----------
   // Notifies listeners that a specific custom event has occurred for the given
@@ -205,31 +148,6 @@ class VIEWS_EXPORT ElementTrackerViews
 };
 
 // Template implementations.
-
-template <class T>
-T* ElementTrackerViews::GetUniqueViewAs(ui::ElementIdentifier id,
-                                        ui::ElementContext context) {
-  views::View* const view = GetUniqueView(id, context);
-  if (!view) {
-    return nullptr;
-  }
-  T* const result = views::AsViewClass<T>(view);
-  DCHECK(result);
-  return result;
-}
-
-template <class T>
-T* ElementTrackerViews::GetFirstMatchingViewAs(ui::ElementIdentifier id,
-                                               ui::ElementContext context,
-                                               bool require_visible) {
-  views::View* const view = GetFirstMatchingView(id, context, require_visible);
-  if (!view) {
-    return nullptr;
-  }
-  T* const result = views::AsViewClass<T>(view);
-  DCHECK(result);
-  return result;
-}
 
 }  // namespace views
 

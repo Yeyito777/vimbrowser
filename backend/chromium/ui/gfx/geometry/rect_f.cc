@@ -219,18 +219,6 @@ void RectF::Transpose() {
   SetRect(y(), x(), height(), width());
 }
 
-void RectF::SplitVertically(RectF& left_half, RectF& right_half) const {
-  left_half.SetRect(x(), y(), width() / 2, height());
-  right_half.SetRect(left_half.right(), y(), width() - left_half.width(),
-                     height());
-}
-
-void RectF::SplitHorizontally(RectF& top_half, RectF& bottom_half) const {
-  top_half.SetRect(x(), y(), width(), height() / 2);
-  bottom_half.SetRect(x(), top_half.bottom(), width(),
-                      height() - top_half.height());
-}
-
 bool RectF::SharesEdgeWith(const RectF& rect) const {
   return (y() == rect.y() && height() == rect.height() &&
           (x() == rect.right() || right() == rect.x())) ||
@@ -260,15 +248,6 @@ float RectF::ManhattanInternalDistance(const RectF& rect) const {
 PointF RectF::ClosestPoint(const PointF& point) const {
   return PointF(std::min(std::max(point.x(), x()), right()),
                 std::min(std::max(point.y(), y()), bottom()));
-}
-
-bool RectF::IsExpressibleAsRect() const {
-  return base::IsValueInRangeForNumericType<int>(x()) &&
-         base::IsValueInRangeForNumericType<int>(y()) &&
-         base::IsValueInRangeForNumericType<int>(width()) &&
-         base::IsValueInRangeForNumericType<int>(height()) &&
-         base::IsValueInRangeForNumericType<int>(right()) &&
-         base::IsValueInRangeForNumericType<int>(bottom());
 }
 
 RectF IntersectRects(const RectF& a, const RectF& b) {

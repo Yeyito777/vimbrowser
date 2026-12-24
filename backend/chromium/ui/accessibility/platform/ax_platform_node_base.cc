@@ -159,27 +159,6 @@ AXPlatformNode* AXPlatformNodeBase::GetFromUniqueId(int32_t unique_id) {
   return nullptr;
 }
 
-// static
-size_t AXPlatformNodeBase::GetInstanceCount() {
-  return GetUniqueIdMap().size();
-}
-
-// static
-size_t AXPlatformNodeBase::ResetInstanceCountForTesting() {
-  auto& id_map = GetUniqueIdMap();
-  const auto result = id_map.size();
-  id_map.clear();
-  return result;
-}
-
-// static
-void AXPlatformNodeBase::SetOnNotifyEventCallbackForTesting(
-    ax::mojom::Event event_type,
-    base::RepeatingClosure callback) {
-  OnNotifyEventCallbackMap& callback_map = GetOnNotifyEventCallbackMap();
-  callback_map[event_type] = std::move(callback);
-}
-
 AXPlatformNodeBase::AXPlatformNodeBase() = default;
 
 AXPlatformNodeBase::~AXPlatformNodeBase() = default;
@@ -486,13 +465,6 @@ void AXPlatformNodeBase::NotifyAccessibilityEvent(ax::mojom::Event event_type) {
   }
 }
 
-AXPlatformNodeDelegate* AXPlatformNodeBase::SetDelegateForTesting(  // IN-TEST
-    AXPlatformNodeDelegate* delegate) {
-  auto pre_delegate = delegate_;
-  delegate_ = delegate;
-  return pre_delegate;
-}
-
 #if BUILDFLAG(IS_APPLE)
 void AXPlatformNodeBase::AnnounceTextAs(const std::u16string& text,
                                         AnnouncementType announcement_type) {}
@@ -635,21 +607,6 @@ bool AXPlatformNodeBase::GetString16Attribute(
   return GetDelegate()->GetString16Attribute(attribute, value);
 }
 
-bool AXPlatformNodeBase::HasInheritedStringAttribute(
-    ax::mojom::StringAttribute attribute) const {
-  const AXPlatformNodeBase* current_node = this;
-
-  do {
-    if (current_node->HasStringAttribute(attribute)) {
-      return true;
-    }
-
-    current_node = FromNativeViewAccessible(current_node->GetParent());
-  } while (current_node);
-
-  return false;
-}
-
 const std::string& AXPlatformNodeBase::GetInheritedStringAttribute(
     ax::mojom::StringAttribute attribute) const {
   // TODO(nektar): Switch to using `AXNode::GetInheritedStringAttribute` after
@@ -786,16 +743,6 @@ bool AXPlatformNodeBase::IsPlatformDocument() const {
   return GetDelegate()->IsPlatformDocument();
 }
 
-bool AXPlatformNodeBase::IsStructuredAnnotation() const {
-  // The node represents a structured annotation if it can trace back to a
-  // target node that is being annotated.
-  std::vector<AXPlatformNode*> reverse_relations =
-      GetDelegate()->GetSourceNodesForReverseRelations(
-          ax::mojom::IntListAttribute::kDetailsIds);
-
-  return !reverse_relations.empty();
-}
-
 bool AXPlatformNodeBase::IsTextField() const {
   return GetData().IsTextField();
 }
@@ -846,17 +793,6 @@ AXPlatformNodeBase::GetRoleDescriptionFromImageAnnotationStatusOrFromAttribute()
   return GetString16Attribute(ax::mojom::StringAttribute::kRoleDescription);
 }
 
-std::u16string AXPlatformNodeBase::GetRoleDescription() const {
-  std::u16string role_description =
-      GetRoleDescriptionFromImageAnnotationStatusOrFromAttribute();
-
-  if (!role_description.empty()) {
-    return role_description;
-  }
-
-  return GetDelegate()->GetLocalizedStringForRoleDescription();
-}
-
 bool AXPlatformNodeBase::IsImageWithMap() const {
   DCHECK_EQ(GetRole(), ax::mojom::Role::kImage)
       << "Only call IsImageWithMap() on an image";
@@ -894,17 +830,6 @@ AXPlatformNodeBase* AXPlatformNodeBase::GetTableCell(int row,
       GetDelegate()->GetFromNodeID(*cell_id));
 }
 
-AXPlatformNodeBase* AXPlatformNodeBase::GetAriaTableCell(int aria_row,
-                                                         int aria_column) const {
-  std::optional<int32_t> cell_id =
-      GetDelegate()->GetCellIdAriaCoords(aria_row, aria_column);
-  if (!cell_id) {
-    return nullptr;
-  }
-  return static_cast<AXPlatformNodeBase*>(
-      GetDelegate()->GetFromNodeID(*cell_id));
-}
-
 std::optional<int> AXPlatformNodeBase::GetTableCellIndex() const {
   return GetDelegate()->GetTableCellIndex();
 }
@@ -915,10 +840,6 @@ std::optional<int> AXPlatformNodeBase::GetTableColumn() const {
 
 std::optional<int> AXPlatformNodeBase::GetTableColumnCount() const {
   return GetDelegate()->GetTableColCount();
-}
-
-std::optional<int> AXPlatformNodeBase::GetTableAriaColumnCount() const {
-  return GetDelegate()->GetTableAriaColCount();
 }
 
 std::optional<int> AXPlatformNodeBase::GetTableColumnSpan() const {
@@ -995,35 +916,6 @@ bool AXPlatformNodeBase::IsFocused() const {
 
 bool AXPlatformNodeBase::IsFocusable() const {
   return GetDelegate()->IsFocusable();
-}
-
-bool AXPlatformNodeBase::IsScrollable() const {
-  return (HasIntAttribute(ax::mojom::IntAttribute::kScrollXMin) &&
-          HasIntAttribute(ax::mojom::IntAttribute::kScrollXMax) &&
-          HasIntAttribute(ax::mojom::IntAttribute::kScrollX)) ||
-         (HasIntAttribute(ax::mojom::IntAttribute::kScrollYMin) &&
-          HasIntAttribute(ax::mojom::IntAttribute::kScrollYMax) &&
-          HasIntAttribute(ax::mojom::IntAttribute::kScrollY));
-}
-
-bool AXPlatformNodeBase::IsHorizontallyScrollable() const {
-  DCHECK_GE(GetIntAttribute(ax::mojom::IntAttribute::kScrollXMin), 0)
-      << "Pixel sizes should be non-negative.";
-  DCHECK_GE(GetIntAttribute(ax::mojom::IntAttribute::kScrollXMax), 0)
-      << "Pixel sizes should be non-negative.";
-  return IsScrollable() &&
-         GetIntAttribute(ax::mojom::IntAttribute::kScrollXMin) <
-             GetIntAttribute(ax::mojom::IntAttribute::kScrollXMax);
-}
-
-bool AXPlatformNodeBase::IsVerticallyScrollable() const {
-  DCHECK_GE(GetIntAttribute(ax::mojom::IntAttribute::kScrollYMin), 0)
-      << "Pixel sizes should be non-negative.";
-  DCHECK_GE(GetIntAttribute(ax::mojom::IntAttribute::kScrollYMax), 0)
-      << "Pixel sizes should be non-negative.";
-  return IsScrollable() &&
-         GetIntAttribute(ax::mojom::IntAttribute::kScrollYMin) <
-             GetIntAttribute(ax::mojom::IntAttribute::kScrollYMax);
 }
 
 std::u16string AXPlatformNodeBase::GetValueForControl() const {
@@ -1681,22 +1573,6 @@ bool AXPlatformNodeBase::ScrollToNode(ScrollType scroll_type) {
   return true;
 }
 
-// static
-void AXPlatformNodeBase::SanitizeStringAttribute(const std::string& input,
-                                                 std::string* output) {
-  DCHECK(output);
-  // According to the IA2 spec and AT-SPI2, these characters need to be escaped
-  // with a backslash: backslash, colon, comma, equals and semicolon.  Note
-  // that backslash must be replaced first.
-  base::ReplaceChars(input, "\\", "\\\\", output);
-  base::ReplaceChars(*output, ":", "\\:", output);
-  base::ReplaceChars(*output, ",", "\\,", output);
-  base::ReplaceChars(*output, "=", "\\=", output);
-  base::ReplaceChars(*output, ";", "\\;", output);
-  base::ReplaceChars(*output, "\r", " ", output);
-  base::ReplaceChars(*output, "\n", " ", output);
-}
-
 int32_t AXPlatformNodeBase::GetHyperlinkIndexFromChild(
     AXPlatformNodeBase* child) {
   if (hypertext_.hyperlinks.empty())
@@ -1915,39 +1791,6 @@ int AXPlatformNodeBase::GetHypertextOffsetFromEndpoint(
       << "\n* Endpoint in common parent: "
       << endpoint_index_in_common_parent.value_or(-99);
   return -1;
-}
-
-AXPlatformNodeBase::AXPosition AXPlatformNodeBase::HypertextOffsetToEndpoint(
-    int hypertext_offset) const {
-  DCHECK_GE(hypertext_offset, 0);
-  // The offset can be equal to the length when it is past the end.
-  DCHECK_LE(hypertext_offset, static_cast<int>(GetHypertext().size()));
-
-  if (IsLeaf()) {
-    if (IsText()) {
-      return GetDelegate()->CreateTextPositionAt(hypertext_offset);
-    }
-    return GetDelegate()->CreatePositionAt(hypertext_offset);
-  }
-
-  int current_hypertext_offset = hypertext_offset;
-  for (auto child_iter = AXPlatformNodeChildrenBegin(),
-            child_end = AXPlatformNodeChildrenEnd();
-       child_iter != child_end && current_hypertext_offset >= 0; ++child_iter) {
-    int child_text_len = 1;
-    if (child_iter->IsText())
-      child_text_len =
-          base::checked_cast<int>(child_iter->GetHypertext().size());
-
-    if (current_hypertext_offset <= child_text_len) {
-      int endpoint_offset = current_hypertext_offset;
-      if (child_iter->IsText())
-        return child_iter->GetDelegate()->CreateTextPositionAt(endpoint_offset);
-      return child_iter->GetDelegate()->CreatePositionAt(endpoint_offset);
-    }
-    current_hypertext_offset -= child_text_len;
-  }
-  return AXNodePosition::CreateNullPosition();
 }
 
 int AXPlatformNodeBase::GetSelectionAnchor(const AXSelection* selection) {
@@ -2239,88 +2082,6 @@ int AXPlatformNodeBase::FindTextBoundary(
   DCHECK_EQ(boundary_position->GetAnchor(), position->GetAnchor());
   DCHECK_GE(boundary_position->text_offset(), 0);
   return boundary_position->text_offset();
-}
-
-AXPlatformNodeBase* AXPlatformNodeBase::NearestLeafToPoint(
-    gfx::Point point) const {
-  // First, scope the search to the node that contains point.
-  AXPlatformNodeBase* nearest_node =
-      static_cast<AXPlatformNodeBase*>(AXPlatformNode::FromNativeViewAccessible(
-          GetDelegate()->HitTestSync(point.x(), point.y())));
-
-  if (!nearest_node)
-    return nullptr;
-
-  AXPlatformNodeBase* parent = nearest_node;
-  // GetFirstChild does not consider if the parent is a leaf.
-  AXPlatformNodeBase* current_descendant =
-      parent->GetChildCount() ? parent->GetFirstChild() : nullptr;
-  AXPlatformNodeBase* nearest_descendant = nullptr;
-  float shortest_distance;
-  while (parent && current_descendant) {
-    // Manhattan Distance is used to provide faster distance estimates.
-    float current_distance = current_descendant->GetDelegate()
-                                 ->GetClippedScreenBoundsRect()
-                                 .ManhattanDistanceToPoint(point);
-
-    if (!nearest_descendant || current_distance < shortest_distance) {
-      shortest_distance = current_distance;
-      nearest_descendant = current_descendant;
-    }
-
-    // Traverse
-    AXPlatformNodeBase* next_sibling = current_descendant->GetNextSibling();
-    if (next_sibling) {
-      current_descendant = next_sibling;
-    } else {
-      // We have gone through all siblings, update nearest and descend if
-      // possible.
-      if (nearest_descendant) {
-        nearest_node = nearest_descendant;
-        // If the nearest node is a leaf that does not have a child tree, break.
-        if (!nearest_node->GetChildCount())
-          break;
-
-        parent = nearest_node;
-        current_descendant = parent->GetFirstChild();
-
-        // Reset nearest_descendant to force the nearest node to be a descendant
-        // of  "parent".
-        nearest_descendant = nullptr;
-      }
-    }
-  }
-  return nearest_node;
-}
-
-int AXPlatformNodeBase::NearestTextIndexToPoint(gfx::Point point) {
-  // For text objects, find the text position nearest to the point.The nearest
-  // index of a non-text object is implicitly 0. Text fields such as textarea
-  // have an embedded div inside them that holds all the text,
-  // GetRangeBoundsRect will correctly handle these nodes
-  int nearest_index = 0;
-  const AXCoordinateSystem coordinate_system = AXCoordinateSystem::kScreenDIPs;
-  const AXClippingBehavior clipping_behavior = AXClippingBehavior::kUnclipped;
-
-  // Manhattan Distance  is used to provide faster distance estimates.
-  // get the distance from the point to the bounds of each character.
-  float shortest_distance = GetDelegate()
-                                ->GetInnerTextRangeBoundsRect(
-                                    0, 1, coordinate_system, clipping_behavior)
-                                .ManhattanDistanceToPoint(point);
-  for (int i = 1, text_length = GetTextContentLengthUTF16(); i < text_length;
-       ++i) {
-    float current_distance =
-        GetDelegate()
-            ->GetInnerTextRangeBoundsRect(i, i + 1, coordinate_system,
-                                          clipping_behavior)
-            .ManhattanDistanceToPoint(point);
-    if (current_distance < shortest_distance) {
-      shortest_distance = current_distance;
-      nearest_index = i;
-    }
-  }
-  return nearest_index;
 }
 
 TextAttributeList AXPlatformNodeBase::ComputeTextAttributes() const {

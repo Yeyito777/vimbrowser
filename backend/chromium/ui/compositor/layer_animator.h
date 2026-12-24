@@ -139,8 +139,6 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
   // Detach Animation from Layer and AnimationTimeline
   void DetachLayerAndTimeline(Compositor* compositor);
 
-  cc::Animation* GetAnimationForTesting() const;
-
   // Sets the animation preemption strategy. This determines the behaviour if
   // a property is set during an animation. The default is
   // IMMEDIATELY_SET_NEW_TARGET (see ImmediatelySetNewTarget below).
@@ -168,14 +166,6 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
   // if they animate any common properties. The animator takes ownership of the
   // animation sequences. Takes PreemptionStrategy into account.
   void StartTogether(const std::vector<LayerAnimationSequence*>& animations);
-
-  // Schedules the animations to be run together, ensuring that the first
-  // elements in these sequences have the same effective start time even when
-  // some of them start on the compositor thread (but there is no such guarantee
-  // for the effective start time of subsequent elements). Obviously will not
-  // work if they animate any common properties. The animator takes ownership
-  // of the animation sequences.
-  void ScheduleTogether(const std::vector<LayerAnimationSequence*>& animations);
 
   // Schedules a pause for length |duration| of all the specified properties.
   // End the list with -1.
@@ -245,16 +235,6 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
   // is Tween::LINEAR.
   void set_tween_type(gfx::Tween::Type tween_type) { tween_type_ = tween_type; }
   gfx::Tween::Type tween_type() const { return tween_type_; }
-
-  // For testing purposes only.
-  void set_disable_timer_for_test(bool disable_timer) {
-    disable_timer_for_test_ = disable_timer;
-  }
-
-  void set_last_step_time(base::TimeTicks time) {
-    last_step_time_ = time;
-  }
-  base::TimeTicks last_step_time() const { return last_step_time_; }
 
   void Step(base::TimeTicks time_now);
 

@@ -61,16 +61,10 @@ class VIEWS_EXPORT WidgetFadeAnimator : public AnimationDelegateViews,
   }
   base::TimeDelta fade_in_duration() const { return fade_in_duration_; }
 
-  void set_fade_out_duration(base::TimeDelta fade_out_duration) {
-    fade_out_duration_ = fade_out_duration;
-  }
   base::TimeDelta fade_out_duration() const { return fade_out_duration_; }
 
   void set_tween_type(gfx::Tween::Type tween_type) { tween_type_ = tween_type; }
   gfx::Tween::Type tween_type() const { return tween_type_; }
-
-  void set_close_on_hide(bool close_on_hide) { close_on_hide_ = close_on_hide; }
-  bool close_on_hide() const { return close_on_hide_; }
 
   void set_show_type(WidgetShowType show_type) { show_type_ = show_type; }
   WidgetShowType show_type() const { return show_type_; }
@@ -99,10 +93,6 @@ class VIEWS_EXPORT WidgetFadeAnimator : public AnimationDelegateViews,
   // Cancels any pending fade-out, returning the widget to 100% opacity. Has no
   // effect if the widget is not fading out.
   void CancelFadeOut();
-
-  // Adds a listener for fade complete events.
-  base::CallbackListSubscription AddFadeCompleteCallback(
-      FadeCompleteCallback callback);
 
  private:
   // AnimationDelegateViews:

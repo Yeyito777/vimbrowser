@@ -29,19 +29,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT NotificationObserver {
   // button.
   virtual void Click(const std::optional<int>& button_index,
                      const std::optional<std::u16string>& reply) {}
-
-  // Called when the user clicks the settings button in a notification which has
-  // a DELEGATE settings button action.
-  virtual void SettingsClick() {}
-
-  // Called when the user attempts to disable the notification.
-  virtual void DisableNotification() {}
-
-  // Called when the notification expand state changed.
-  virtual void ExpandStateChanged(bool expanded) {}
-
-  // Called when the notification snooze button is clicked.
-  virtual void SnoozeButtonClicked() {}
 };
 
 // Ref counted version of NotificationObserver, required to satisfy
@@ -50,43 +37,11 @@ class MESSAGE_CENTER_PUBLIC_EXPORT NotificationDelegate
     : public NotificationObserver,
       public base::RefCountedThreadSafe<NotificationDelegate> {
  public:
-  virtual NotificationDelegate* GetDelegateForParentCopy();
-
  protected:
   virtual ~NotificationDelegate() = default;
 
  private:
   friend class base::RefCountedThreadSafe<NotificationDelegate>;
-};
-
-// A pass-through which converts the RefCounted requirement to a WeakPtr
-// requirement. This class replaces the need for individual delegates that pass
-// through to an actual controller class, and which only exist because the
-// actual controller has a strong ownership model.
-class MESSAGE_CENTER_PUBLIC_EXPORT ThunkNotificationDelegate
-    : public NotificationDelegate {
- public:
-  explicit ThunkNotificationDelegate(base::WeakPtr<NotificationObserver> impl);
-
-  ThunkNotificationDelegate(const ThunkNotificationDelegate&) = delete;
-  ThunkNotificationDelegate& operator=(const ThunkNotificationDelegate&) =
-      delete;
-
-  // NotificationDelegate:
-  void Close(bool by_user) override;
-  void Click(const std::optional<int>& button_index,
-             const std::optional<std::u16string>& reply) override;
-  void SettingsClick() override;
-  void DisableNotification() override;
-  void ExpandStateChanged(bool expanded) override;
-  void SnoozeButtonClicked() override;
-  NotificationDelegate* GetDelegateForParentCopy() override;
-
- protected:
-  ~ThunkNotificationDelegate() override;
-
- private:
-  base::WeakPtr<NotificationObserver> impl_;
 };
 
 // A simple notification delegate which invokes the passed closure when the body

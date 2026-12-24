@@ -31,9 +31,6 @@ class EventMonitorRemoteCocoa
 
   ~EventMonitorRemoteCocoa() override;
 
-  // EventMonitor:
-  gfx::Point GetLastMouseLocation() override;
-
  private:
   // views::NativeWidgetMacEventMonitor::Client
   void NativeWidgetMacEventMonitorOnEvent(ui::Event* event,

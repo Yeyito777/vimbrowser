@@ -865,9 +865,4 @@ uint32_t XkbStateFromXI2Event(const x11::Input::DeviceEvent& xievent) {
   return (static_cast<uint32_t>(buttons) << 8) | mods;
 }
 
-void ResetTimestampRolloverCountersForTesting() {
-  g_last_seen_timestamp_ms = 0;
-  g_rollover_ms = 0;
-}
-
 }  // namespace ui

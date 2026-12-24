@@ -154,7 +154,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   void SetHasExternalParent(bool val) override;
   bool HasExternalParent() const override;
 
-
   // For HiDPI capture mode, allow applying a render scale multiplier
   // which modifies the effective device scale factor. Use a scale
   // of 1.0f (exactly) to disable the feature after it was used.
@@ -506,8 +505,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // instead.
   void OnShowWithPageVisibility(PageVisibilityState page_visibility);
 
-  void UpdateSystemCursorSize(const gfx::Size& cursor_size);
-
   // Updates the active state by replicating it to the renderer.
   void UpdateActiveState(bool active);
 
@@ -571,10 +568,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // The default background color used before getting the
   // |content_background_color|.
   std::optional<SkColor> default_background_color_;
-
-  // Cursor size in logical pixels, obtained from the OS. This value is general
-  // to all displays.
-  gfx::Size system_cursor_size_;
 
   // True if the widget has a external parent view/window outside of the
   // Chromium-controlled view/window hierarchy.

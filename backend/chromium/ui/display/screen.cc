@@ -54,32 +54,8 @@ bool Screen::HasScreen() {
   return !!g_screen;
 }
 
-void Screen::SetCursorScreenPointForTesting(const gfx::Point& point) {
-  NOTIMPLEMENTED_LOG_ONCE();
-}
-
 Display Screen::GetDisplayNearestView(gfx::NativeView view) const {
   return GetDisplayNearestWindow(GetWindowForView(view));
-}
-
-Display Screen::GetDisplayForNewWindows() const {
-  Display display;
-  // Scoped value can override if it is set.
-  if (scoped_display_id_for_new_windows_ != kInvalidDisplayId &&
-      GetDisplayWithDisplayId(scoped_display_id_for_new_windows_, &display)) {
-    return display;
-  }
-
-  if (GetDisplayWithDisplayId(display_id_for_new_windows_, &display))
-    return display;
-
-  // Fallback to primary display.
-  return GetPrimaryDisplay();
-}
-
-void Screen::SetDisplayForNewWindows(int64_t display_id) {
-  // GetDisplayForNewWindows() handles invalid display ids.
-  display_id_for_new_windows_ = display_id;
 }
 
 #if BUILDFLAG(IS_LINUX)
@@ -107,12 +83,6 @@ gfx::Rect Screen::ScreenToDIPRectInWindow(gfx::NativeWindow window,
   return ScaleToRoundedRect(screen_rect, 1.0f / scale);
 }
 
-gfx::Rect Screen::DIPToScreenRectInWindow(gfx::NativeWindow window,
-                                          const gfx::Rect& dip_rect) const {
-  float scale = GetDisplayNearestWindow(window).device_scale_factor();
-  return ScaleToRoundedRect(dip_rect, scale);
-}
-
 bool Screen::GetDisplayWithDisplayId(int64_t display_id,
                                      Display* display) const {
   for (const Display& display_in_list : GetAllDisplays()) {
@@ -122,12 +92,6 @@ bool Screen::GetDisplayWithDisplayId(int64_t display_id,
     }
   }
   return false;
-}
-
-void Screen::SetPanelRotationForTesting(int64_t display_id,
-                                        Display::Rotation rotation) {
-  // Not implemented.
-  DCHECK(false);
 }
 
 std::string Screen::GetCurrentWorkspace() {

@@ -484,13 +484,6 @@ int MouseEvent::GetRepeatCount(const MouseEvent& event) {
   return click_count;
 }
 
-void MouseEvent::ResetLastClickForTest() {
-  if (last_click_event_) {
-    delete last_click_event_;
-    last_click_event_ = nullptr;
-  }
-}
-
 // static
 MouseEvent* MouseEvent::last_click_event_ = nullptr;
 
@@ -740,18 +733,6 @@ void TouchEvent::DisableSynchronousHandling() {
       static_cast<EventResult>(result() | ER_DISABLE_SYNC_HANDLING));
 }
 
-void TouchEvent::ForceProcessGesture() {
-  DispatcherApi dispatcher_api(this);
-  dispatcher_api.set_result(
-      static_cast<EventResult>(result() | ER_FORCE_PROCESS_GESTURE));
-}
-
-void TouchEvent::SetPointerDetailsForTest(
-    const PointerDetails& pointer_details) {
-  DCHECK_EQ(pointer_details_.id, pointer_details.id);
-  pointer_details_ = pointer_details;
-}
-
 float TouchEvent::ComputeRotationAngle() const {
   float rotation_angle = pointer_details_.twist;
   while (rotation_angle < 0)
@@ -856,16 +837,6 @@ KeyEvent::~KeyEvent() = default;
 // static
 // For compatibility, this is enabled by default.
 bool KeyEvent::synthesize_key_repeat_enabled_ = true;
-
-// static
-bool KeyEvent::IsSynthesizeKeyRepeatEnabled() {
-  return synthesize_key_repeat_enabled_;
-}
-
-// static
-void KeyEvent::SetSynthesizeKeyRepeatEnabled(bool enabled) {
-  synthesize_key_repeat_enabled_ = enabled;
-}
 
 KeyEvent KeyEvent::FromCharacter(char16_t character,
                                  KeyboardCode key_code,
@@ -1096,20 +1067,6 @@ std::string KeyEvent::ToString() const {
 
 std::unique_ptr<Event> KeyEvent::Clone() const {
   return std::make_unique<KeyEvent>(*this);
-}
-
-KeyboardCode KeyEvent::GetLocatedWindowsKeyboardCode() const {
-  return NonLocatedToLocatedKeyboardCode(key_code_, code_);
-}
-
-uint16_t KeyEvent::GetConflatedWindowsKeyCode() const {
-  if (is_char_)
-    return key_.ToCharacter();
-  return key_code_;
-}
-
-std::string KeyEvent::GetCodeString() const {
-  return KeycodeConverter::DomCodeToCodeString(code_);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

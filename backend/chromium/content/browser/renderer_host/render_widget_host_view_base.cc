@@ -435,13 +435,6 @@ bool RenderWidgetHostViewBase::RequestRepaintOnNewSurface() {
   return false;
 }
 
-// Send system cursor size to the renderer via UpdateScreenInfo().
-void RenderWidgetHostViewBase::UpdateSystemCursorSize(
-    const gfx::Size& cursor_size) {
-  system_cursor_size_ = cursor_size;
-  UpdateScreenInfo();
-}
-
 void RenderWidgetHostViewBase::UpdateScreenInfo() {
   bool force_sync_visual_properties = false;
   // Delegate, which is usually WebContentsImpl, do not send rect updates for
@@ -818,7 +811,6 @@ display::ScreenInfos RenderWidgetHostViewBase::GetNewScreenInfosForUpdate() {
 
   // Set system cursor size separately as it's not a property of screen or
   // display.
-  screen_infos.system_cursor_size = system_cursor_size_;
 
   return screen_infos;
 }

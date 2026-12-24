@@ -245,19 +245,4 @@ int LayoutProvider::GetCornerRadiusMetric(ShapeContextTokens id,
   }
 }
 
-int LayoutProvider::GetShadowElevationMetric(Emphasis emphasis) const {
-  switch (emphasis) {
-    case Emphasis::kNone:
-      return 0;
-    case Emphasis::kLow:
-      return 1;
-    case Emphasis::kMedium:
-      return 2;
-    case Emphasis::kHigh:
-      return 3;
-    case Emphasis::kMaximum:
-      return 16;
-  }
-}
-
 }  // namespace views

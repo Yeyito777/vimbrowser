@@ -106,9 +106,6 @@ class VIEWS_EXPORT MenuRunner {
  private:
   friend class test::MenuRunnerTestAPI;
 
-  // Sets an implementation of RunMenuAt. This is intended to be used at test.
-  void SetRunnerHandler(std::unique_ptr<MenuRunnerHandler> runner_handler);
-
   const int32_t run_types_;
 
   // We own this. No scoped_ptr because it is destroyed by calling Release().

@@ -44,9 +44,6 @@ class VIEWS_EXPORT NativeWidgetDelegate {
   // Returns true if the window is modal.
   virtual bool IsModal() const = 0;
 
-  // Returns true if the window is a dialog box.
-  virtual bool IsDialogBox() const = 0;
-
   // Returns true if the window can be activated.
   virtual bool CanActivate() const = 0;
 
@@ -112,8 +109,6 @@ class VIEWS_EXPORT NativeWidgetDelegate {
   // maximize.
   virtual void OnNativeWidgetWindowShowStateChanged() = 0;
 
-  // Called when the user begins/ends to change the bounds of the window.
-  virtual void OnNativeWidgetBeginUserBoundsChange() = 0;
   virtual void OnNativeWidgetEndUserBoundsChange() = 0;
 
   // Called when the NativeWidget is added and/or being removed from a

@@ -51,10 +51,6 @@ class COMPONENT_EXPORT(COLOR) ColorProviderSource {
       ColorProviderKey::ColorMode color_mode,
       ColorProviderKey::ForcedColors forced_colors) const = 0;
 
-  base::ObserverList<ColorProviderSourceObserver>& observers_for_testing() {
-    return observers_;
-  }
-
  protected:
   // Implementations should return the ColorProviderKey associated with
   // this source.

@@ -42,17 +42,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ClipboardNonBacked
   ClipboardNonBacked(const ClipboardNonBacked&) = delete;
   ClipboardNonBacked& operator=(const ClipboardNonBacked&) = delete;
 
-  // Returns the current ClipboardData.
-  const ClipboardData* GetClipboardData(
-      DataTransferEndpoint* data_dst,
-      ClipboardBuffer buffer = ClipboardBuffer::kCopyPaste) const;
-
-  // Writes the current ClipboardData and returns the previous data.
-  // The data source is expected to be set in `data`.
-  std::unique_ptr<ClipboardData> WriteClipboardData(
-      std::unique_ptr<ClipboardData> data,
-      ClipboardBuffer buffer = ClipboardBuffer::kCopyPaste);
-
   // Clipboard overrides:
   void GetSource(ClipboardBuffer buffer,
                  GetSourceCallback callback) const override;

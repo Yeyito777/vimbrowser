@@ -16,9 +16,4 @@ StubOverlayManager::StubOverlayManager() {
 StubOverlayManager::~StubOverlayManager() {
 }
 
-std::unique_ptr<OverlayCandidatesOzone>
-StubOverlayManager::CreateOverlayCandidates(gfx::AcceleratedWidget w) {
-  return nullptr;
-}
-
 }  // namespace ui

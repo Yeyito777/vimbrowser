@@ -245,9 +245,6 @@ class VIEWS_EXPORT LayoutProvider {
     return GetCornerRadiusMetric(emphasis, gfx::Size());
   }
 
-  // Returns the shadow elevation metric for the given emphasis.
-  virtual int GetShadowElevationMetric(Emphasis emphasis) const;
-
   // Returns the corner radius related to a specific context token.
   // TODO(crbug.com/40255130): Replace GetCornerRadiusMetric(Emphasis...) with
   // context tokens.

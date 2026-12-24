@@ -22,10 +22,6 @@ InkDropState InkDropStub::GetTargetInkDropState() const {
 
 void InkDropStub::AnimateToState(InkDropState state) {}
 
-void InkDropStub::SetHoverHighlightFadeDuration(base::TimeDelta duration) {}
-
-void InkDropStub::UseDefaultHoverHighlightFadeDuration() {}
-
 void InkDropStub::SnapToActivated() {}
 
 void InkDropStub::SnapToHidden() {}

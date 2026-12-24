@@ -22,17 +22,8 @@ namespace ui {
 // Returns true for text parents that can have inline text box children.
 AX_BASE_EXPORT bool CanHaveInlineTextBoxChildren(ax::mojom::Role role);
 
-// Returns true for object roles that have the attribute "Children
-// Presentational: True" as defined in the ARIA Specification.
-// https://www.w3.org/TR/wai-aria-1.1/#childrenArePresentational.
-AX_BASE_EXPORT bool HasPresentationalChildren(const ax::mojom::Role role);
-
 // Returns true if the given role is an alert or alert-dialog type.
 AX_BASE_EXPORT bool IsAlert(const ax::mojom::Role role);
-
-// Returns true if the given role is a candidate to be labeled with a classname
-// of TextView on Android.
-AX_BASE_EXPORT bool IsAndroidTextViewCandidate(const ax::mojom::Role role);
 
 // Returns true if the provided role belongs to a native or an ARIA button.
 AX_BASE_EXPORT bool IsButton(const ax::mojom::Role role);
@@ -75,14 +66,6 @@ AX_BASE_EXPORT bool IsContainerWithSelectableChildren(
 // Returns true if the provided role is a control.
 AX_BASE_EXPORT bool IsControl(const ax::mojom::Role role);
 
-// Returns true if the provided role is a control on the Android platform.
-AX_BASE_EXPORT bool IsControlOnAndroid(const ax::mojom::Role role,
-                                       bool isFocusable);
-
-// Returns true if the provided role is a container on the Android platform,
-// which include aria landmark roles, and iframe roles.
-AX_BASE_EXPORT bool IsContainerOnAndroid(const ax::mojom::Role role);
-
 // Returns true for an <input> used for a date or time.
 AX_BASE_EXPORT bool IsDateOrTimeInput(const ax::mojom::Role role);
 
@@ -96,9 +79,6 @@ AX_BASE_EXPORT bool IsDialog(const ax::mojom::Role role);
 // Can return false for an embedding element if an ARIA role was used, e.g.
 // <iframe role="region">.
 AX_BASE_EXPORT bool IsEmbeddingElement(const ax::mojom::Role role);
-
-// Returns true if the provided role is a form.
-AX_BASE_EXPORT bool IsForm(const ax::mojom::Role role);
 
 // Returns true if crossing into or out of the provided role should count as
 // crossing a format boundary.
@@ -138,9 +118,6 @@ AX_BASE_EXPORT bool IsList(const ax::mojom::Role role);
 
 // Returns true if the provided role belongs to a list item.
 AX_BASE_EXPORT bool IsListItem(const ax::mojom::Role role);
-
-// Returns true if the provided role is a MathML-related role.
-AX_BASE_EXPORT bool IsMath(const ax::mojom::Role role);
 
 // Returns true if the provided role belongs to a menu item, including menu item
 // checkbox and menu item radio buttons.
@@ -219,10 +196,6 @@ AX_BASE_EXPORT bool IsTableColumn(ax::mojom::Role role);
 // Returns true if the provided role belongs to a table header.
 AX_BASE_EXPORT bool IsTableHeader(ax::mojom::Role role);
 
-// Returns true if the provided role belongs to an item that could be contained
-// in a table-like container. For example, a cell or a column header.
-AX_BASE_EXPORT bool IsTableItem(ax::mojom::Role role);
-
 // Returns true if the provided role belongs to a table, a grid or a treegrid.
 // On Android this also returns true for the roles: lists, list boxes,
 // trees, description lists and directories.
@@ -232,9 +205,6 @@ AX_BASE_EXPORT bool IsTableLike(const ax::mojom::Role role);
 // table is not used for layout purposes.
 AX_BASE_EXPORT bool IsTableRow(ax::mojom::Role role);
 
-// Returns true if the provided role belongs to a table, a grid, or a treegrid.
-AX_BASE_EXPORT bool IsTableWithColumns(ax::mojom::Role role);
-
 // Returns true if the provided role is text-related, e.g., static text, line
 // break, or inline text box.
 AX_BASE_EXPORT bool IsText(ax::mojom::Role role);
@@ -242,17 +212,6 @@ AX_BASE_EXPORT bool IsText(ax::mojom::Role role);
 // Returns true if the provided role belongs to a native text field, i.e.
 // <input> or <textarea>.
 AX_BASE_EXPORT bool IsTextField(ax::mojom::Role role);
-
-// Returns true if the provided role fits the description of a UIA embedded
-// objects. See the method definition for more details.
-AX_BASE_EXPORT bool IsUIAEmbeddedObject(ax::mojom::Role role);
-
-// Returns false if |role| is a layout table, or whatever `IsTableLike` returns.
-AX_BASE_EXPORT bool IsUIATableLike(ax::mojom::Role role);
-
-// Returns false if |role| is a layout table cell, or whatever
-// `IsCellOrTableHeader` returns.
-AX_BASE_EXPORT bool IsUIACellOrTableHeader(ax::mojom::Role role);
 
 // Returns true if the provided role represents a window.
 AX_BASE_EXPORT bool IsWindow(const ax::mojom::Role role);
@@ -286,10 +245,6 @@ AX_BASE_EXPORT bool IsPlainContentElement(const ax::mojom::Role role);
 // https://www.w3.org/WAI/ARIA/apg/patterns/treeview/examples/treeview-1b/
 AX_BASE_EXPORT bool SupportsArrowKeysForExpandCollapse(
     const ax::mojom::Role role);
-
-// Returns true if the provided role supports naming from child content.
-// https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/#naming_with_child_content.
-AX_BASE_EXPORT bool SupportsNamingWithChildContent(const ax::mojom::Role role);
 
 }  // namespace ui
 

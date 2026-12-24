@@ -117,28 +117,6 @@ bool TransformOperations::PreservesAxisAlignment() const {
   return true;
 }
 
-bool TransformOperations::IsTranslation() const {
-  for (auto& operation : operations_) {
-    switch (operation.type) {
-      case TransformOperation::TRANSFORM_OPERATION_IDENTITY:
-      case TransformOperation::TRANSFORM_OPERATION_TRANSLATE:
-        continue;
-      case TransformOperation::TRANSFORM_OPERATION_MATRIX:
-        if (!operation.matrix.IsIdentityOrTranslation())
-          return false;
-        continue;
-      case TransformOperation::TRANSFORM_OPERATION_ROTATE:
-      case TransformOperation::TRANSFORM_OPERATION_SCALE:
-      case TransformOperation::TRANSFORM_OPERATION_SKEWX:
-      case TransformOperation::TRANSFORM_OPERATION_SKEWY:
-      case TransformOperation::TRANSFORM_OPERATION_SKEW:
-      case TransformOperation::TRANSFORM_OPERATION_PERSPECTIVE:
-        return false;
-    }
-  }
-  return true;
-}
-
 static SkScalar TanDegrees(double degrees) {
   return SkDoubleToScalar(std::tan(base::DegToRad(degrees)));
 }
@@ -306,10 +284,6 @@ void TransformOperations::AppendMatrix(const Transform& matrix) {
   to_add.type = TransformOperation::TRANSFORM_OPERATION_MATRIX;
   operations_.push_back(to_add);
   decomposed_transforms_.clear();
-}
-
-void TransformOperations::AppendIdentity() {
-  operations_.emplace_back();
 }
 
 void TransformOperations::Append(const TransformOperation& operation) {

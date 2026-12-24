@@ -27,15 +27,6 @@ unsigned g_next_serial_number = 0;
 
 // Helpers ---------------------------------------------------------------------
 
-const gfx::ImageSkia CreateSolidColorImage(int width,
-                                           int height,
-                                           SkColor color) {
-  SkBitmap bitmap;
-  bitmap.allocN32Pixels(width, height);
-  bitmap.eraseColor(color);
-  return gfx::ImageSkia::CreateFrom1xBitmap(bitmap);
-}
-
 gfx::Image DeepCopyImage(const gfx::Image& image) {
   return image.IsEmpty() ? gfx::Image()
                          : gfx::Image(image.AsImageSkia().DeepCopy());
@@ -169,36 +160,6 @@ void Notification::SetButtonIcon(size_t index, const gfx::Image& icon) {
   optional_fields_.buttons[index].icon = icon;
 }
 
-void Notification::SetSystemPriority() {
-  optional_fields_.priority = SYSTEM_PRIORITY;
-  optional_fields_.never_timeout = true;
-}
-
-void Notification::SetGroupChild() {
-  group_child_ = true;
-  group_parent_ = false;
-}
-
-void Notification::SetGroupParent() {
-  group_child_ = false;
-  group_parent_ = true;
-}
-
-void Notification::ClearGroupChild() {
-  DCHECK(!group_parent_);
-  group_child_ = false;
-}
-
-void Notification::ClearGroupParent() {
-  DCHECK(!group_child_);
-  group_parent_ = false;
-}
-
-bool Notification::UseOriginAsContextMessage() const {
-  return optional_fields_.context_message.empty() && origin_url_.is_valid() &&
-         origin_url_.SchemeIsHTTPOrHTTPS();
-}
-
 void Notification::SetImage(const gfx::Image& image) {
 
   optional_fields_.image = image;
@@ -207,62 +168,6 @@ void Notification::SetImage(const gfx::Image& image) {
 void Notification::SetSmallImage(const gfx::Image& image) {
 
   optional_fields_.small_image = image;
-}
-
-gfx::Image Notification::GenerateMaskedSmallIcon(
-    int dip_size,
-    SkColor mask_color,
-    SkColor background_color,
-    SkColor foreground_color) const {
-  if (!vector_small_image().is_empty()) {
-    return gfx::Image(
-        gfx::CreateVectorIcon(vector_small_image(), dip_size, mask_color));
-  }
-
-  if (small_image().IsEmpty()) {
-    return gfx::Image();
-  }
-
-  // If |vector_small_image| is not available, fallback to raster based
-  // masking and resizing.
-  gfx::ImageSkia image;
-  if (small_image_needs_additional_masking()) {
-    image = GetMaskedSmallImage(small_image().AsImageSkia(), background_color,
-                                foreground_color)
-                .AsImageSkia();
-  } else {
-    image = small_image().AsImageSkia();
-  }
-
-  bool create_masked_image = false;
-
-  if (create_masked_image) {
-    image = gfx::ImageSkiaOperations::CreateMaskedImage(
-        CreateSolidColorImage(image.width(), image.height(), mask_color),
-        image);
-  }
-  gfx::ImageSkia resized = gfx::ImageSkiaOperations::CreateResizedImage(
-      image, skia::ImageOperations::ResizeMethod::RESIZE_BEST,
-      gfx::Size(dip_size, dip_size));
-  return gfx::Image(resized);
-}
-
-// Take the alpha channel of small_image, mask it with the foreground,
-// then add the masked foreground on top of the background
-gfx::Image Notification::GetMaskedSmallImage(const gfx::ImageSkia& small_image,
-                                             SkColor background_color,
-                                             SkColor foreground_color) const {
-  int width = small_image.width();
-  int height = small_image.height();
-
-  const gfx::ImageSkia background =
-      CreateSolidColorImage(width, height, background_color);
-  const gfx::ImageSkia foreground =
-      CreateSolidColorImage(width, height, foreground_color);
-  const gfx::ImageSkia masked_small_image =
-      gfx::ImageSkiaOperations::CreateMaskedImage(foreground, small_image);
-  return gfx::Image(gfx::ImageSkiaOperations::CreateSuperimposedImage(
-      background, masked_small_image));
 }
 
 }  // namespace message_center

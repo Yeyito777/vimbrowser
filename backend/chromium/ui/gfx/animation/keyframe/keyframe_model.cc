@@ -76,11 +76,6 @@ void KeyframeModel::Pause(base::TimeDelta pause_offset) {
   SetRunState(PAUSED, monotonic_time);
 }
 
-KeyframeModel::Phase KeyframeModel::CalculatePhaseForTesting(
-    base::TimeDelta local_time) const {
-  return CalculatePhase(local_time);
-}
-
 KeyframeModel::Phase KeyframeModel::CalculatePhase(
     base::TimeDelta local_time) const {
   base::TimeDelta opposite_time_offset = time_offset_ == base::TimeDelta::Min()

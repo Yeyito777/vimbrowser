@@ -60,10 +60,6 @@ Insets ScaleToCeiledInsets(const Insets& insets, float x_scale, float y_scale);
 COMPONENT_EXPORT(GEOMETRY)
 Insets ScaleToCeiledInsets(const Insets& insets, float scale);
 COMPONENT_EXPORT(GEOMETRY)
-Insets ScaleToFlooredInsets(const Insets& insets, float x_scale, float y_scale);
-COMPONENT_EXPORT(GEOMETRY)
-Insets ScaleToFlooredInsets(const Insets& insets, float scale);
-COMPONENT_EXPORT(GEOMETRY)
 Insets ScaleToRoundedInsets(const Insets& insets, float x_scale, float y_scale);
 COMPONENT_EXPORT(GEOMETRY)
 Insets ScaleToRoundedInsets(const Insets& insets, float scale);

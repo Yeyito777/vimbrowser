@@ -95,10 +95,6 @@ COMPONENT_EXPORT(UI_BASE)
 const Formatter* GetFormatter(TimeFormat::Format format,
                               TimeFormat::Length length);
 
-COMPONENT_EXPORT(UI_BASE) void ResetFormatterForTesting();
-COMPONENT_EXPORT(UI_BASE)
-void SetFormatterForceFallbackForTesting(bool force_fallback);
-
 }  // namespace ui
 
 #endif  // UI_BASE_L10N_FORMATTER_H_

@@ -24,7 +24,6 @@ component("menus") {
 
   public_deps = [
     "//base",
-    "//ui/actions",
     "//ui/base",
     "//ui/base/interaction",
   ]

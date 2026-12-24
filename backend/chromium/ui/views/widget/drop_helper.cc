@@ -38,14 +38,6 @@ DropHelper::DropHelper(View* root_view) : root_view_(root_view) {}
 
 DropHelper::~DropHelper() = default;
 
-// static
-void DropHelper::SetDragEnteredCallbackForTesting(
-    const View* view,
-    base::RepeatingClosure callback) {
-  g_drag_entered_callback_view = view;
-  *GetDragEnteredCallback() = std::move(callback);
-}
-
 void DropHelper::ResetTargetViewIfEquals(View* view) {
   if (target_view_ == view) {
     target_view_ = nullptr;
@@ -153,13 +145,6 @@ DropHelper::DropCallback DropHelper::GetDropCallback(
                                std::move(drag_image_layer_owner));
       },
       drop_event, std::move(drop_view_cb));
-}
-
-View* DropHelper::CalculateTargetView(const gfx::Point& root_view_location,
-                                      const OSExchangeData& data,
-                                      bool check_can_drop) {
-  return CalculateTargetViewImpl(root_view_location, data, check_can_drop,
-                                 nullptr);
 }
 
 View* DropHelper::CalculateTargetViewImpl(const gfx::Point& root_view_location,

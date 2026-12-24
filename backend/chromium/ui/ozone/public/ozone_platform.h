@@ -278,9 +278,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // injected into the appropriate layer at startup. Subclasses should not
   // inject these objects themselves. Ownership is retained by OzonePlatform.
   virtual ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() = 0;
-  virtual ui::OverlayManagerOzone* GetOverlayManager() = 0;
-  virtual ui::CursorFactory* GetCursorFactory() = 0;
-  virtual ui::InputController* GetInputController() = 0;
   virtual ui::GpuPlatformSupportHost* GetGpuPlatformSupportHost() = 0;
   virtual std::unique_ptr<SystemInputInjector> CreateSystemInputInjector() = 0;
   virtual std::unique_ptr<PlatformWindow> CreatePlatformWindow(
@@ -315,9 +312,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
       base::RepeatingCallback<void(KeyEvent* event)> callback,
       std::optional<base::flat_set<DomCode>> dom_codes,
       gfx::AcceleratedWidget accelerated_widget);
-  // Returns the PlatformSessionManager instance, if platform-level session
-  // management is supported, null otherwise.
-  virtual PlatformSessionManager* GetSessionManager();
 
   // Returns true if the specified format is supported.
   virtual bool IsNativePixmapConfigSupported(viz::SharedImageFormat format,
@@ -360,13 +354,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // issues.
   virtual void AfterSandboxEntry();
 
-  // Creates a user input monitor.
-  // The user input comes from I/O devices and must be handled on the IO thread.
-  // |io_task_runner| must be bound to the IO thread so the implementation could
-  // ensure that calls happen on the right thread.
-  virtual std::unique_ptr<PlatformUserInputMonitor> GetPlatformUserInputMonitor(
-      const scoped_refptr<base::SingleThreadTaskRunner>& io_task_runner);
-
   virtual void DumpState(std::ostream& out) const {}
 
  protected:
@@ -379,11 +366,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
 
  private:
   friend class OzonePlatformTest;
-
-  // For platforms that may fail at the early stage of initialising, sets so
-  // that they fail.
-  // See https://crbug.com/1280138.
-  static void SetFailInitializeUIForTest(bool fail);
 
   // Optional method for pre-early initialization. In case of X11, sets X11
   // error handlers so that errors can be caught if early initialization fails.

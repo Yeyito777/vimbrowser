@@ -179,14 +179,6 @@ class COMPONENT_EXPORT(UI_DATA_PACK) DataPack : public ResourceHandle {
   // Data is not copied, |buffer| should stay alive during |DataPack| lifetime.
   bool LoadFromBuffer(base::span<const uint8_t> buffer);
 
-  // Writes a pack file containing |resources| to |path|. If there are any
-  // text resources to be written, their encoding must already agree to the
-  // |textEncodingType| specified. If no text resources are present, please
-  // indicate BINARY.
-  static bool WritePack(const base::FilePath& path,
-                        const std::map<uint16_t, std::string_view>& resources,
-                        TextEncodingType textEncodingType);
-
   // ResourceHandle implementation:
   bool HasResource(uint16_t resource_id) const override;
   std::optional<std::string_view> GetStringView(
@@ -201,21 +193,6 @@ class COMPONENT_EXPORT(UI_DATA_PACK) DataPack : public ResourceHandle {
   void CheckForDuplicateResources(
       const std::vector<std::unique_ptr<ResourceHandle>>& packs) override;
 #endif
-
-  // Return Entry or Alias by index of resource or alias table.
-  const Entry* GetEntryByResourceTableIndex(size_t index) const {
-    return UNSAFE_TODO(&resource_table_[index]);
-  }
-  const Alias* GetAliasByAliasTableIndex(size_t index) const {
-    return UNSAFE_TODO(&alias_table_[index]);
-  }
-  // Return the size of the alias table.
-  size_t GetAliasTableSize() const { return alias_count_; }
-
-  // Return the size of the resource Should only be used for unit-testing
-  // (more specifically checking that alias table generation removes entries
-  // for the resources table), as this is an implementation detail.
-  size_t GetResourceTableSizeForTesting() const { return resource_count_; }
 
  private:
   class BufferDataSource;

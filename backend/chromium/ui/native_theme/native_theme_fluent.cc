@@ -59,10 +59,6 @@ bool NativeThemeFluent::GetArrowIconsAvailable() const {
   return !!GetArrowIconTypeface();
 }
 
-void NativeThemeFluent::SetArrowIconsAvailableForTesting(bool available) {
-  typeface_ = available ? skia::DefaultTypeface() : nullptr;
-}
-
 NativeThemeFluent::NativeThemeFluent() {
   set_use_overlay_scrollbar(false);
 }

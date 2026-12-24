@@ -157,16 +157,8 @@ base::TimeDelta ScopedLayerAnimationSettings::GetTransitionDuration() const {
   return animator_->GetTransitionDuration();
 }
 
-void ScopedLayerAnimationSettings::LockTransitionDuration() {
-  animator_->is_transition_duration_locked_ = true;
-}
-
 void ScopedLayerAnimationSettings::SetTweenType(gfx::Tween::Type tween_type) {
   animator_->set_tween_type(tween_type);
-}
-
-gfx::Tween::Type ScopedLayerAnimationSettings::GetTweenType() const {
-  return animator_->tween_type();
 }
 
 void ScopedLayerAnimationSettings::SetPreemptionStrategy(
@@ -174,20 +166,10 @@ void ScopedLayerAnimationSettings::SetPreemptionStrategy(
   animator_->set_preemption_strategy(strategy);
 }
 
-LayerAnimator::PreemptionStrategy
-ScopedLayerAnimationSettings::GetPreemptionStrategy() const {
-  return animator_->preemption_strategy();
-}
-
 void ScopedLayerAnimationSettings::CacheRenderSurface() {
   auto observer = std::make_unique<ScopedRenderSurfaceCaching>(
       animator_->delegate()->GetLayer());
   AddObserverToSettings(this, std::move(observer));
-}
-
-void ScopedLayerAnimationSettings::DeferPaint() {
-  AddScopedDeferredPaintingObserverRecursive(animator_->delegate()->GetLayer(),
-                                             this);
 }
 
 void ScopedLayerAnimationSettings::TrilinearFiltering() {

@@ -198,10 +198,6 @@ ui::Layer* SquareInkDropRipple::GetRootLayer() {
   return &root_layer_;
 }
 
-float SquareInkDropRipple::GetCurrentOpacity() const {
-  return root_layer_.opacity();
-}
-
 std::string SquareInkDropRipple::ToLayerName(PaintedShape painted_shape) {
   switch (painted_shape) {
     case TOP_LEFT_CIRCLE:
@@ -521,13 +517,6 @@ gfx::Transform SquareInkDropRipple::CalculateRectTransform(
       rect_layer_delegate_->GetCenteringOffset();
   transform.Translate(-rect_center_offset.x(), -rect_center_offset.y());
   return transform;
-}
-
-void SquareInkDropRipple::GetCurrentTransforms(
-    InkDropTransforms* transforms_out) const {
-  for (size_t i = 0; i < PAINTED_SHAPE_COUNT; ++i) {
-    (*transforms_out)[i] = painted_layers_[i]->transform();
-  }
 }
 
 void SquareInkDropRipple::GetActivatedTargetTransforms(

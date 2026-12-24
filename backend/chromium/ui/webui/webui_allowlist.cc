@@ -46,51 +46,6 @@ WebUIAllowlist::WebUIAllowlist() = default;
 
 WebUIAllowlist::~WebUIAllowlist() = default;
 
-void WebUIAllowlist::RegisterAutoGrantedPermission(const url::Origin& origin,
-                                                   ContentSettingsType type,
-                                                   ContentSetting setting) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  DCHECK(content::HasWebUIOrigin(origin));
-
-  // It doesn't make sense to grant a default content setting.
-  DCHECK_NE(CONTENT_SETTING_DEFAULT, setting);
-
-  SetContentSettingsAndNotifyProvider(
-      ContentSettingsPattern::FromURLNoWildcard(origin.GetURL()),
-      ContentSettingsPattern::Wildcard(), type, setting);
-}
-
-void WebUIAllowlist::RegisterAutoGrantedPermissions(
-    const url::Origin& origin,
-    std::initializer_list<ContentSettingsType> types) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  for (const ContentSettingsType& type : types)
-    RegisterAutoGrantedPermission(origin, type);
-}
-
-void WebUIAllowlist::RegisterAutoGrantedThirdPartyCookies(
-    const url::Origin& top_level_origin,
-    const std::vector<ContentSettingsPattern>& origin_patterns) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  DCHECK(content::HasWebUIOrigin(top_level_origin));
-
-  const auto top_level_origin_pattern =
-      ContentSettingsPattern::FromURLNoWildcard(top_level_origin.GetURL());
-  for (const auto& pattern : origin_patterns) {
-    // For COOKIES content setting, |primary_pattern| is the origin setting the
-    // cookie, |secondary_pattern| is the top-level document's origin.
-    SetContentSettingsAndNotifyProvider(pattern, top_level_origin_pattern,
-                                        ContentSettingsType::COOKIES,
-                                        CONTENT_SETTING_ALLOW);
-  }
-}
-
 void WebUIAllowlist::SetWebUIAllowlistProvider(
     WebUIAllowlistProvider* provider) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
@@ -117,29 +72,4 @@ std::unique_ptr<content_settings::Rule> WebUIAllowlist::GetRule(
     ContentSettingsType content_type) const {
   base::AutoLock lock(value_map_.GetLock());
   return value_map_.GetRule(primary_url, secondary_url, content_type);
-}
-
-void WebUIAllowlist::SetContentSettingsAndNotifyProvider(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType type,
-    ContentSetting setting) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  {
-    base::AutoLock auto_lock(value_map_.GetLock());
-    if (!value_map_.SetValue(primary_pattern, secondary_pattern, type,
-                             base::Value(setting),
-                             /* metadata */ {})) {
-      return;
-    }
-  }
-
-  // Notify the provider. |provider_| can be nullptr if
-  // HostContentSettingsRegistry is shutting down i.e. when Chrome shuts down.
-  if (provider_) {
-    provider_->NotifyContentSettingChange(primary_pattern, secondary_pattern,
-                                          type);
-  }
 }

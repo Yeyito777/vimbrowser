@@ -193,16 +193,6 @@ AXNode* AXNode::GetUnignoredParentCrossingTreeBoundary() const {
   return unignored_parent;
 }
 
-base::queue<AXNode*> AXNode::GetAncestorsCrossingTreeBoundaryAsQueue() const {
-  base::queue<AXNode*> ancestors;
-  AXNode* ancestor = const_cast<AXNode*>(this);
-  while (ancestor) {
-    ancestors.push(ancestor);
-    ancestor = ancestor->GetParentCrossingTreeBoundary();
-  }
-  return ancestors;
-}
-
 base::stack<AXNode*> AXNode::GetAncestorsCrossingTreeBoundaryAsStack() const {
   base::stack<AXNode*> ancestors;
   AXNode* ancestor = const_cast<AXNode*>(this);
@@ -279,37 +269,6 @@ AXNode* AXNode::GetLastUnignoredChildCrossingTreeBoundary() const {
   return ComputeLastUnignoredChildRecursive();
 }
 
-AXNode* AXNode::GetDeepestFirstDescendant() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  if (!GetChildCount())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetFirstChild();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetChildCount()) {
-    deepest_descendant = deepest_descendant->GetFirstChild();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestFirstDescendantCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  if (!GetChildCountCrossingTreeBoundary())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetFirstChildCrossingTreeBoundary();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetChildCountCrossingTreeBoundary()) {
-    deepest_descendant =
-        deepest_descendant->GetFirstChildCrossingTreeBoundary();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
 AXNode* AXNode::GetDeepestFirstUnignoredDescendant() const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   DCHECK(!IsIgnored()) << "Called unignored method on ignored node: " << *this;
@@ -320,87 +279,6 @@ AXNode* AXNode::GetDeepestFirstUnignoredDescendant() const {
   DCHECK(deepest_descendant);
   while (deepest_descendant->GetUnignoredChildCount()) {
     deepest_descendant = deepest_descendant->GetFirstUnignoredChild();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestFirstUnignoredDescendantCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  DCHECK(!IsIgnored()) << "Called unignored method on ignored node: " << *this;
-  if (!GetUnignoredChildCountCrossingTreeBoundary())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetFirstUnignoredChildCrossingTreeBoundary();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetUnignoredChildCountCrossingTreeBoundary()) {
-    deepest_descendant =
-        deepest_descendant->GetFirstUnignoredChildCrossingTreeBoundary();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestLastDescendant() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  if (!GetChildCount())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetLastChild();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetChildCount()) {
-    deepest_descendant = deepest_descendant->GetLastChild();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestLastDescendantCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  DCHECK(!IsIgnored()) << "Called unignored method on ignored node: " << *this;
-  if (!GetChildCountCrossingTreeBoundary())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetLastChildCrossingTreeBoundary();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetChildCountCrossingTreeBoundary()) {
-    deepest_descendant = deepest_descendant->GetLastChildCrossingTreeBoundary();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestLastUnignoredDescendant() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  DCHECK(!IsIgnored()) << "Called unignored method on ignored node: " << *this;
-  if (!GetUnignoredChildCount())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetLastUnignoredChild();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetUnignoredChildCount()) {
-    deepest_descendant = deepest_descendant->GetLastUnignoredChild();
-    DCHECK(deepest_descendant);
-  }
-
-  return deepest_descendant;
-}
-
-AXNode* AXNode::GetDeepestLastUnignoredDescendantCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  DCHECK(!IsIgnored()) << "Called unignored method on ignored node: " << *this;
-  if (!GetUnignoredChildCountCrossingTreeBoundary())
-    return nullptr;
-
-  AXNode* deepest_descendant = GetLastUnignoredChildCrossingTreeBoundary();
-  DCHECK(deepest_descendant);
-  while (deepest_descendant->GetUnignoredChildCountCrossingTreeBoundary()) {
-    deepest_descendant =
-        deepest_descendant->GetLastUnignoredChildCrossingTreeBoundary();
     DCHECK(deepest_descendant);
   }
 
@@ -604,48 +482,6 @@ AXNode* AXNode::GetPreviousUnignoredSibling() const {
   return nullptr;
 }
 
-AXNode* AXNode::GetNextUnignoredInTreeOrder() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  if (GetUnignoredChildCount())
-    return GetFirstUnignoredChild();
-
-  const AXNode* node = this;
-  while (node) {
-    AXNode* sibling = node->GetNextUnignoredSibling();
-    if (sibling)
-      return sibling;
-
-    node = node->GetUnignoredParent();
-  }
-
-  return nullptr;
-}
-
-AXNode* AXNode::GetPreviousUnignoredInTreeOrder() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  AXNode* sibling = GetPreviousUnignoredSibling();
-  if (!sibling)
-    return GetUnignoredParent();
-
-  if (sibling->GetUnignoredChildCount())
-    return sibling->GetDeepestLastUnignoredDescendant();
-
-  return sibling;
-}
-
-AXNode::AllChildCrossingTreeBoundaryIterator
-AXNode::AllChildrenCrossingTreeBoundaryBegin() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  return AllChildCrossingTreeBoundaryIterator(
-      this, GetFirstChildCrossingTreeBoundary());
-}
-
-AXNode::AllChildCrossingTreeBoundaryIterator
-AXNode::AllChildrenCrossingTreeBoundaryEnd() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  return AllChildCrossingTreeBoundaryIterator(this, nullptr);
-}
-
 AXNode::UnignoredChildIterator AXNode::UnignoredChildrenBegin() const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   return UnignoredChildIterator(this, GetFirstUnignoredChild());
@@ -672,24 +508,6 @@ AXNode::UnignoredChildrenCrossingTreeBoundaryEnd() const {
 bool AXNode::CanFireEvents() const {
   // TODO(nektar): Cache the `IsChildOfLeaf` state in `AXComputedNodeData`.
   return !IsChildOfLeaf();
-}
-
-AXNode* AXNode::GetLowestCommonAncestor(const AXNode& other) {
-  if (this == &other)
-    return this;
-
-  AXNode* common_ancestor = nullptr;
-  base::stack<AXNode*> our_ancestors =
-      GetAncestorsCrossingTreeBoundaryAsStack();
-  base::stack<AXNode*> other_ancestors =
-      other.GetAncestorsCrossingTreeBoundaryAsStack();
-  while (!our_ancestors.empty() && !other_ancestors.empty() &&
-         our_ancestors.top() == other_ancestors.top()) {
-    common_ancestor = our_ancestors.top();
-    our_ancestors.pop();
-    other_ancestors.pop();
-  }
-  return common_ancestor;
 }
 
 std::optional<int> AXNode::CompareTo(const AXNode& other) const {
@@ -972,16 +790,6 @@ std::u16string AXNode::GetString16Attribute(
     return GetComputedNodeData().ComputeAttributeUTF16(attribute);
   }
   return std::u16string();
-}
-
-bool AXNode::HasInheritedStringAttribute(
-    ax::mojom::StringAttribute attribute) const {
-  for (const AXNode* current_node = this; current_node;
-       current_node = current_node->GetParent()) {
-    if (current_node->HasStringAttribute(attribute))
-      return true;
-  }
-  return false;
 }
 
 const std::string& AXNode::GetInheritedStringAttribute(
@@ -1372,49 +1180,6 @@ AXNode* AXNode::GetTableCellFromCoords(int row_index, int col_index) const {
                                               [static_cast<size_t>(col_index)]);
 }
 
-AXNode* AXNode::GetTableCellFromAriaCoords(int aria_row_index,
-                                           int aria_col_index) const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  const AXTableInfo* table_info = GetAncestorTableInfo();
-  if (!table_info) {
-    return nullptr;
-  }
-
-  if (aria_row_index < 1 || aria_row_index > table_info->aria_row_count ||
-      aria_col_index < 1 || aria_col_index > table_info->aria_col_count) {
-    return nullptr;
-  }
-
-  // Aria rows/columns are not guaranteed to be contiguous, and can also
-  // span multiple "rows" or "columns".
-  // So while we do need to check many of the internal rows/columns, we can do
-  // some skipping around, and don't need to continue to search if we are past
-  // the specified row/column.
-  for (size_t row = 0; row < table_info->row_count; ++row) {
-    for (size_t col = 0; col < table_info->col_count; ++col) {
-      AXNode* node = tree_->GetFromId(table_info->cell_ids[row][col]);
-      CHECK(node);
-
-      std::optional<int> current_aria_row = node->GetTableCellAriaRowIndex();
-      std::optional<int> current_aria_col = node->GetTableCellAriaColIndex();
-      if (!current_aria_row || *current_aria_row < aria_row_index) {
-        break;
-      } else if (*current_aria_row > aria_row_index) {
-        return nullptr;
-      }
-      if (!current_aria_col || *current_aria_col < aria_col_index) {
-        continue;
-      } else if (*current_aria_col > aria_col_index) {
-        return nullptr;
-      }
-      DCHECK(*current_aria_row == aria_row_index &&
-             *current_aria_col == aria_col_index);
-      return node;
-    }
-  }
-  return nullptr;
-}
-
 std::vector<AXNodeID> AXNode::GetTableColHeaderNodeIds() const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   const AXTableInfo* table_info = GetAncestorTableInfo();
@@ -1708,24 +1473,6 @@ std::optional<int> AXNode::GetTableCellAriaRowIndex() const {
                               : std::nullopt;
 }
 
-std::vector<AXNodeID> AXNode::GetTableCellColHeaderNodeIds() const {
-  const AXTableInfo* table_info = GetAncestorTableInfo();
-  if (!table_info || table_info->col_count <= 0)
-    return std::vector<AXNodeID>();
-
-  // If this node is not a cell, then return the headers for the first column.
-  int col_index = GetTableCellColIndex().value_or(0);
-
-  return std::vector<AXNodeID>(table_info->col_headers[col_index]);
-}
-
-void AXNode::GetTableCellColHeaders(std::vector<AXNode*>* col_headers) const {
-  DCHECK(col_headers);
-
-  std::vector<AXNodeID> col_header_ids = GetTableCellColHeaderNodeIds();
-  IdVectorToNodeVector(col_header_ids, col_headers);
-}
-
 std::vector<AXNodeID> AXNode::GetTableCellRowHeaderNodeIds() const {
   const AXTableInfo* table_info = GetAncestorTableInfo();
   if (!table_info || table_info->row_count <= 0)
@@ -1735,13 +1482,6 @@ std::vector<AXNodeID> AXNode::GetTableCellRowHeaderNodeIds() const {
   int row_index = GetTableCellRowIndex().value_or(0);
 
   return std::vector<AXNodeID>(table_info->row_headers[row_index]);
-}
-
-void AXNode::GetTableCellRowHeaders(std::vector<AXNode*>* row_headers) const {
-  DCHECK(row_headers);
-
-  std::vector<AXNodeID> row_header_ids = GetTableCellRowHeaderNodeIds();
-  IdVectorToNodeVector(row_header_ids, row_headers);
 }
 
 bool AXNode::IsCellOrHeaderOfAriaGrid() const {
@@ -1767,15 +1507,6 @@ AXTableInfo* AXNode::GetAncestorTableInfo() const {
     return nullptr;
   }
   return tree_->GetTableInfo(node);
-}
-
-void AXNode::IdVectorToNodeVector(const std::vector<AXNodeID>& ids,
-                                  std::vector<AXNode*>* nodes) const {
-  for (AXNodeID id : ids) {
-    AXNode* node = tree_->GetFromId(id);
-    if (node)
-      nodes->push_back(node);
-  }
 }
 
 std::optional<int> AXNode::GetHierarchicalLevel() const {

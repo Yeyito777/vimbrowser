@@ -140,30 +140,6 @@ void SmoothedThrobber::Stop() {
                     &SmoothedThrobber::StopDelayOver);
 }
 
-base::TimeDelta SmoothedThrobber::GetStartDelay() const {
-  return start_delay_;
-}
-
-void SmoothedThrobber::SetStartDelay(const base::TimeDelta& start_delay) {
-  if (start_delay == start_delay_) {
-    return;
-  }
-  start_delay_ = start_delay;
-  OnPropertyChanged(&start_delay_, PropertyEffects::kNone);
-}
-
-base::TimeDelta SmoothedThrobber::GetStopDelay() const {
-  return stop_delay_;
-}
-
-void SmoothedThrobber::SetStopDelay(const base::TimeDelta& stop_delay) {
-  if (stop_delay == stop_delay_) {
-    return;
-  }
-  stop_delay_ = stop_delay;
-  OnPropertyChanged(&stop_delay_, PropertyEffects::kNone);
-}
-
 void SmoothedThrobber::StopDelayOver() {
   Throbber::Stop();
 }

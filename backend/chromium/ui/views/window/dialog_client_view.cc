@@ -297,15 +297,6 @@ DialogDelegate* DialogClientView::GetDialogDelegate() const {
              : nullptr;
 }
 
-void DialogClientView::SetBackgroundRadii(const gfx::RoundedCornersF& radii) {
-  if (background_radii_ == radii) {
-    return;
-  }
-
-  background_radii_ = radii;
-  UpdateBackground();
-}
-
 void DialogClientView::UpdateBackground() {
   // The old dialog style needs an explicit background color, while the new
   // dialog style simply inherits the bubble's frame view color.

@@ -80,17 +80,6 @@ void RecyclableCompositorMac::UpdateSurface(
   compositor()->SetVSyncDisplayID(display_id);
 }
 
-void RecyclableCompositorMac::InvalidateSurface() {
-  size_pixels_ = gfx::Size();
-  scale_factor_ = 1.f;
-  local_surface_id_allocator_.Invalidate();
-  compositor()->SetScaleAndSize(
-      scale_factor_, size_pixels_,
-      local_surface_id_allocator_.GetCurrentLocalSurfaceId());
-  compositor()->SetDisplayColorSpaces(gfx::DisplayColorSpaces());
-  compositor()->SetVSyncDisplayID(display::kInvalidDisplayId);
-}
-
 void RecyclableCompositorMac::OnCompositingDidCommit(
     ui::Compositor* compositor_that_did_commit) {
   DCHECK_EQ(compositor_that_did_commit, compositor());

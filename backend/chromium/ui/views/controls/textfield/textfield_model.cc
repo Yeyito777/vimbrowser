@@ -1056,9 +1056,4 @@ bool TextfieldModel::CutOrCopyAllowed() const {
          !render_text_->obscured();
 }
 
-// static
-void TextfieldModel::ClearKillBuffer() {
-  SetKillBuffer(std::u16string());
-}
-
 }  // namespace views

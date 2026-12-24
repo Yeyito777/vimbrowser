@@ -128,24 +128,6 @@ Clipboard* Clipboard::GetForCurrentThread() {
 }
 
 // static
-std::unique_ptr<Clipboard> Clipboard::TakeForCurrentThread() {
-  base::AutoLock lock(ClipboardMapLock());
-
-  ClipboardMap* clipboard_map = ClipboardMapPtr();
-  base::PlatformThreadId id = base::PlatformThread::CurrentId();
-
-  Clipboard* clipboard = nullptr;
-
-  auto it = clipboard_map->find(id);
-  if (it != clipboard_map->end()) {
-    clipboard = it->second.release();
-    clipboard_map->erase(it);
-  }
-
-  return base::WrapUnique(clipboard);
-}
-
-// static
 void Clipboard::OnPreShutdownForCurrentThread() {
   base::AutoLock lock(ClipboardMapLock());
   base::PlatformThreadId id = GetAndValidateThreadID();

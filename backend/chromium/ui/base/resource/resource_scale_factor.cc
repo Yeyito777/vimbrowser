@@ -127,28 +127,4 @@ bool IsScaleFactorSupported(ResourceScaleFactor scale_factor) {
                                scale_factor);
 }
 
-namespace test {
-
-ScopedSetSupportedResourceScaleFactors::ScopedSetSupportedResourceScaleFactors(
-    const std::vector<ResourceScaleFactor>& new_scale_factors) {
-  if (g_supported_resource_scale_factors) {
-    original_scale_factors_ =
-        std::make_unique<std::vector<ResourceScaleFactor>>(
-            *g_supported_resource_scale_factors);
-  }
-  SetSupportedResourceScaleFactors(new_scale_factors);
-}
-
-ScopedSetSupportedResourceScaleFactors::
-    ~ScopedSetSupportedResourceScaleFactors() {
-  if (original_scale_factors_) {
-    SetSupportedResourceScaleFactors(*original_scale_factors_);
-  } else {
-    delete g_supported_resource_scale_factors;
-    g_supported_resource_scale_factors = nullptr;
-  }
-}
-
-}  // namespace test
-
 }  // namespace ui

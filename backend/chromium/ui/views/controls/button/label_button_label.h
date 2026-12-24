@@ -35,7 +35,6 @@ class VIEWS_EXPORT LabelButtonLabel : public Label {
   // Set an explicit disabled color. This will stop the Label responding to
   // changes in the native theme for disabled colors.
   void SetDisabledColor(ui::ColorVariant color);
-  std::optional<ui::ColorVariant> GetDisabledColor() const;
 
   // Label:
   void SetEnabledColor(ui::ColorVariant color) override;

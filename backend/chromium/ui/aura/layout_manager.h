@@ -46,10 +46,6 @@ class AURA_EXPORT LayoutManager {
                               const gfx::Rect& requested_bounds) = 0;
 
  protected:
-  // Sets the child's bounds forcibly. LayoutManager is responsible
-  // for checking the state and make sure the bounds are correctly
-  // adjusted.
-  void SetChildBoundsDirect(aura::Window* child, const gfx::Rect& bounds);
 };
 
 }  // namespace aura

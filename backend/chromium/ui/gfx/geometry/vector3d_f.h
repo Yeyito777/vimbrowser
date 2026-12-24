@@ -140,13 +140,6 @@ COMPONENT_EXPORT(GEOMETRY)
 float AngleBetweenVectorsInDegrees(const gfx::Vector3dF& base,
                                    const gfx::Vector3dF& other);
 
-// Returns the clockwise angle between |base| and |other| where |normal| is the
-// normal of the virtual surface to measure clockwise according to.
-COMPONENT_EXPORT(GEOMETRY)
-float ClockwiseAngleBetweenVectorsInDegrees(const gfx::Vector3dF& base,
-                                            const gfx::Vector3dF& other,
-                                            const gfx::Vector3dF& normal);
-
 // This is declared here for use in gtest-based unit tests but is defined in
 // the //ui/gfx:test_support target. Depend on that to use this in your unit
 // test. This should not be used in production code - call ToString() instead.

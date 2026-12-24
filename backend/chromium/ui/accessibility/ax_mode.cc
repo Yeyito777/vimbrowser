@@ -19,11 +19,6 @@ bool AXMode::HasFilterFlags(uint32_t filter_flag) const {
   return (filter_flags_ & filter_flag) == filter_flag;
 }
 
-void AXMode::SetFilterFlags(uint32_t filter_flag, bool value) {
-  filter_flags_ =
-      value ? (filter_flags_ | filter_flag) : (filter_flags_ & ~filter_flag);
-}
-
 std::string AXMode::ToString() const {
   std::vector<std::string_view> tokens;
 

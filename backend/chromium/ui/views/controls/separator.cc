@@ -34,33 +34,12 @@ void Separator::SetColorId(ui::ColorId color_id) {
   OnPropertyChanged(&color_id_, PropertyEffects::kPaint);
 }
 
-int Separator::GetPreferredLength() const {
-  return preferred_length_;
-}
-
-void Separator::SetPreferredLength(int length) {
-  if (preferred_length_ == length) {
-    return;
-  }
-
-  preferred_length_ = length;
-  OnPropertyChanged(&preferred_length_, PropertyEffects::kPreferredSizeChanged);
-}
-
 Separator::Orientation Separator::GetOrientation() const {
   return orientation_;
 }
 
 void Separator::SetOrientation(Orientation orientation) {
   orientation_ = orientation;
-}
-
-int Separator::GetBorderRadius() const {
-  return border_radius_;
-}
-
-void Separator::SetBorderRadius(int radius) {
-  border_radius_ = radius;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

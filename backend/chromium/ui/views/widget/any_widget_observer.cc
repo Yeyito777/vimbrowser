@@ -50,11 +50,6 @@ NamedWidgetShownWaiter::NamedWidgetShownWaiter(
 
 NamedWidgetShownWaiter::~NamedWidgetShownWaiter() = default;
 
-Widget* NamedWidgetShownWaiter::WaitIfNeededAndGet() {
-  run_loop_.Run();
-  return widget_.get();
-}
-
 NamedWidgetShownWaiter::NamedWidgetShownWaiter(const std::string& name)
     : observer_(views::AnyWidgetPasskey{}), name_(name) {
   observer_.set_shown_callback(base::BindRepeating(

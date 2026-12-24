@@ -159,8 +159,6 @@ void HeadlessWindow::SetCursor(scoped_refptr<PlatformCursor> cursor) {}
 
 void HeadlessWindow::MoveCursorTo(const gfx::Point& location) {}
 
-void HeadlessWindow::ConfineCursorToBounds(const gfx::Rect& bounds) {}
-
 void HeadlessWindow::SetRestoredBoundsInDIP(const gfx::Rect& bounds) {
   restored_bounds_ = delegate_->ConvertRectToPixels(bounds);
 }

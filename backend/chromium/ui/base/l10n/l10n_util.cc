@@ -612,102 +612,6 @@ std::u16string GetDisplayNameForLocale(std::string_view locale,
   return display_name;
 }
 
-std::u16string GetDisplayNameForCountry(std::string_view country_code,
-                                        std::string_view display_locale) {
-  return GetDisplayNameForLocale(base::StrCat({"_", country_code}),
-                                 display_locale, false);
-}
-
-std::string NormalizeLocale(std::string_view locale) {
-  std::string normalized_locale(locale);
-  std::ranges::replace(normalized_locale, '-', '_');
-  return normalized_locale;
-}
-
-std::vector<std::string> GetParentLocales(std::string_view current_locale) {
-  std::string locale = NormalizeLocale(current_locale);
-
-  const int kNameCapacity = 256;
-  char parent[kNameCapacity];
-  base::strlcpy(parent, locale.c_str(), kNameCapacity);
-  std::vector<std::string> parent_locales = {parent};
-  UErrorCode err = U_ZERO_ERROR;
-  while (uloc_getParent(parent, parent, kNameCapacity, &err) > 0) {
-    if (U_FAILURE(err))
-      break;
-    parent_locales.push_back(parent);
-  }
-  return parent_locales;
-}
-
-bool IsValidLocaleSyntax(std::string_view locale) {
-  // Check that the length is plausible.
-  if (locale.size() < 2 || locale.size() >= ULOC_FULLNAME_CAPACITY)
-    return false;
-
-  // Strip off the part after an '@' sign, which might contain keywords,
-  // as in en_IE@currency=IEP or fr@collation=phonebook;calendar=islamic-civil.
-  // We don't validate that part much, just check that there's at least one
-  // equals sign in a plausible place. Normalize the prefix so that hyphens
-  // are changed to underscores.
-  std::string prefix = NormalizeLocale(locale);
-  const size_t split_point = locale.find("@");
-  if (split_point != std::string::npos) {
-    const std::string_view keywords = locale.substr(split_point + 1);
-    prefix = locale.substr(0, split_point);
-
-    size_t equals_loc = keywords.find("=");
-    if (equals_loc == 0 || equals_loc == std::string::npos ||
-        equals_loc > keywords.size() - 2) {
-      return false;
-    }
-  }
-
-  // Check that all characters before the at-sign are alphanumeric or
-  // underscore.
-  for (char ch : prefix) {
-    if (!base::IsAsciiAlpha(ch) && !base::IsAsciiDigit(ch) && ch != '_')
-      return false;
-  }
-
-  // Check that the initial token (before the first hyphen/underscore)
-  // is 1 - 3 alphabetical characters (a language tag).
-  for (size_t i = 0; i < prefix.size(); i++) {
-    char ch = prefix[i];
-    if (ch == '_') {
-      if (i < 1 || i > 3)
-        return false;
-      break;
-    }
-    if (!base::IsAsciiAlpha(ch))
-      return false;
-  }
-
-  // Check that the all tokens after the initial token are 1 - 8 characters.
-  // (Tokenize/StringTokenizer don't work here, they collapse multiple
-  // delimiters into one.)
-  int token_len = 0;
-  int token_index = 0;
-  for (char ch : prefix) {
-    if (ch != '_') {
-      token_len++;
-      continue;
-    }
-
-    if (token_index > 0 && (token_len < 1 || token_len > 8)) {
-      return false;
-    }
-    token_index++;
-    token_len = 0;
-  }
-  if (token_index == 0 && (token_len < 1 || token_len > 3))
-    return false;
-  if (token_len < 1 || token_len > 8)
-    return false;
-
-  return true;
-}
-
 std::string GetStringUTF8(int message_id) {
   return base::UTF16ToUTF8(GetStringUTF16(message_id));
 }
@@ -848,97 +752,9 @@ std::u16string GetStringFUTF16(int message_id,
   return GetStringFUTF16(message_id, replacements, offsets);
 }
 
-std::u16string GetStringFUTF16Int(int message_id, int a) {
-  return GetStringFUTF16(message_id, base::FormatNumber(a));
-}
-
-std::u16string GetStringFUTF16Int(int message_id, int64_t a) {
-  return GetStringFUTF16(message_id, base::FormatNumber(a));
-}
-
 std::u16string GetPluralStringFUTF16(int message_id, int number) {
   return base::i18n::MessageFormatter::FormatWithNumberedArgs(
       GetStringUTF16(message_id), number);
-}
-
-std::string GetPluralStringFUTF8(int message_id, int number) {
-  return base::UTF16ToUTF8(GetPluralStringFUTF16(message_id, number));
-}
-
-std::u16string GetSingleOrMultipleStringUTF16(int message_id,
-                                              bool is_multiple) {
-  return base::i18n::MessageFormatter::FormatWithNumberedArgs(
-      GetStringUTF16(message_id), is_multiple ? "multiple" : "single");
-}
-
-void SortStrings16(const std::string& locale,
-                   std::vector<std::u16string>* strings) {
-  SortVectorWithStringKey(locale, strings, false);
-}
-
-const std::vector<std::string>& GetAvailableICULocales() {
-  return g_available_locales.Get();
-}
-
-bool IsUserFacingUILocale(std::string_view locale) {
-  // As there are many callers of IsUserFacingUILocale and
-  // GetUserFacingUILocaleList from threads where I/O is prohibited, do not
-  // perform I/O here.
-  const std::optional<std::string> resolved_locale =
-      l10n_util::CheckAndResolveLocale(locale,
-                                       CheckLocaleMode::kUseKnownLocalesList);
-  if (!resolved_locale) {
-    return false;
-  }
-
-  // Locales that have strings on disk should always be shown to the user.
-  if (resolved_locale == locale) {
-    return true;
-  }
-
-  const std::string_view language = l10n_util::GetLanguage(locale);
-
-  // Chinese locales (other than the ones that have strings on disk) should not
-  // be shown.
-  if (base::EqualsCaseInsensitiveASCII(language, "zh")) {
-    return false;
-  }
-
-  // Norwegian (no) should not be shown as it does not specify a written form.
-  // Users can select Norwegian Bokmål (nb) or Norwegian Nynorsk (nn) instead.
-  if (base::EqualsCaseInsensitiveASCII(language, "no")) {
-    return false;
-  }
-
-  return true;
-}
-
-const std::vector<std::string>& GetUserFacingUILocaleList() {
-  static base::NoDestructor<std::vector<std::string>> available_locales([] {
-    std::vector<std::string> locales;
-    for (std::string_view accept_language : kAcceptLanguageList) {
-      if (IsUserFacingUILocale(accept_language)) {
-        locales.emplace_back(accept_language);
-      }
-    }
-    return locales;
-  }());
-
-  return *available_locales;
-}
-
-std::vector<std::string> GetAcceptLanguagesForLocale(
-    std::string_view display_locale) {
-  std::vector<std::string> result;
-  for (std::string_view accept_language : kAcceptLanguageList) {
-    if (!l10n_util::IsLocaleNameTranslated(accept_language, display_locale)) {
-      // TODO(jungshik) : Put them at the end of the list with language codes
-      // enclosed by brackets instead of skipping.
-      continue;
-    }
-    result.emplace_back(accept_language);
-  }
-  return result;
 }
 
 void GetAcceptLanguages(std::vector<std::string>* locale_codes) {
@@ -951,34 +767,12 @@ bool IsPossibleAcceptLanguage(std::string_view locale) {
   return kAcceptLanguageList.contains(locale);
 }
 
-bool IsAcceptLanguageDisplayable(std::string_view display_locale,
-                                 std::string_view locale) {
-  return IsPossibleAcceptLanguage(locale) &&
-         l10n_util::IsLocaleNameTranslated(locale, display_locale);
-}
-
 std::vector<std::string> KeepAcceptedLanguages(
     base::span<const std::string> languages) {
   std::vector<std::string> filtered_languages;
   std::ranges::copy_if(languages, std::back_inserter(filtered_languages),
                        IsPossibleAcceptLanguage);
   return filtered_languages;
-}
-
-int GetLocalizedContentsWidthInPixels(int pixel_resource_id) {
-  int width = 0;
-  base::StringToInt(l10n_util::GetStringUTF8(pixel_resource_id), &width);
-  DCHECK_GT(width, 0);
-  return width;
-}
-
-std::vector<std::string_view> GetAcceptLanguageListForTesting() {
-  return std::vector<std::string_view>(kAcceptLanguageList.begin(),
-                                       kAcceptLanguageList.end());
-}
-
-base::span<const std::string_view> GetPlatformLocalesForTesting() {
-  return kPlatformLocales;
 }
 
 }  // namespace l10n_util

@@ -74,23 +74,4 @@ bool PageTransitionIsWebTriggerable(PageTransition type) {
   }
 }
 
-const char* PageTransitionGetCoreTransitionString(PageTransition type) {
-  const PageTransition t = PageTransitionStripQualifier(type);
-  switch (t) {
-    case PAGE_TRANSITION_LINK: return "link";
-    case PAGE_TRANSITION_TYPED: return "typed";
-    case PAGE_TRANSITION_AUTO_BOOKMARK: return "auto_bookmark";
-    case PAGE_TRANSITION_AUTO_SUBFRAME: return "auto_subframe";
-    case PAGE_TRANSITION_MANUAL_SUBFRAME: return "manual_subframe";
-    case PAGE_TRANSITION_GENERATED: return "generated";
-    case PAGE_TRANSITION_AUTO_TOPLEVEL: return "auto_toplevel";
-    case PAGE_TRANSITION_FORM_SUBMIT: return "form_submit";
-    case PAGE_TRANSITION_RELOAD: return "reload";
-    case PAGE_TRANSITION_KEYWORD: return "keyword";
-    case PAGE_TRANSITION_KEYWORD_GENERATED: return "keyword_generated";
-    default:
-      NOTREACHED();
-  }
-}
-
 }  // namespace ui

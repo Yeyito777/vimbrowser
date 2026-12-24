@@ -13,10 +13,6 @@ PlatformGLEGLUtility::PlatformGLEGLUtility() = default;
 
 PlatformGLEGLUtility::~PlatformGLEGLUtility() = default;
 
-bool PlatformGLEGLUtility::HasVisualManager() {
-  return false;
-}
-
 std::optional<base::ScopedEnvironmentVariableOverride>
 PlatformGLEGLUtility::MaybeGetScopedDisplayUnsetForVulkan() {
   return std::nullopt;

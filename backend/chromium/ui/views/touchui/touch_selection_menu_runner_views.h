@@ -29,9 +29,7 @@ class VIEWS_EXPORT TouchSelectionMenuRunnerViews
 
     ~TestApi();
 
-    int GetMenuWidth() const;
     gfx::Rect GetAnchorRect() const;
-    LabelButton* GetFirstButton();
     Widget* GetWidget();
     void ShowMenu(TouchSelectionMenuViews* menu,
                   const gfx::Rect& anchor_rect,

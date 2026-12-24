@@ -18,10 +18,6 @@ inline constexpr base::TimeDelta kDefaultMenuShowDelay =
 // Returns the amount of time between double clicks.
 VIEWS_EXPORT base::TimeDelta GetDoubleClickInterval();
 
-// Returns the amount of time to wait from hovering over a menu button until
-// showing the menu.
-VIEWS_EXPORT base::TimeDelta GetMenuShowDelay();
-
 }  // namespace views
 
 #endif  // UI_VIEWS_METRICS_H_

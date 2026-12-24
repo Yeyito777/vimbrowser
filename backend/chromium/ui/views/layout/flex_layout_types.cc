@@ -249,20 +249,6 @@ FlexSpecification FlexSpecification::WithWeight(int weight) const {
   return spec;
 }
 
-FlexSpecification FlexSpecification::WithOrder(int order) const {
-  DCHECK_GE(order, 1);
-  FlexSpecification spec = *this;
-  spec.order_ = order;
-  return spec;
-}
-
-FlexSpecification FlexSpecification::WithAlignment(
-    LayoutAlignment alignment) const {
-  FlexSpecification spec = *this;
-  spec.alignment_ = alignment;
-  return spec;
-}
-
 // Inset1D ---------------------------------------------------------------------
 
 void Inset1D::SetInsets(int leading, int trailing) {

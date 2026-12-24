@@ -797,11 +797,6 @@ struct AXTree::OrderedSetItemsMap {
 };
 
 // static
-void AXTree::SetFocusedNodeShouldNeverBeIgnored() {
-  is_focused_node_always_unignored_ = true;
-}
-
-// static
 bool AXTree::ComputeNodeIsIgnored(const AXTreeData* optional_tree_data,
                                   const AXNodeData& node_data) {
   // A node with an ARIA presentational role (role="none") should also be
@@ -958,16 +953,6 @@ void AXTree::Destroy() {
   UMA_HISTOGRAM_CUSTOM_TIMES("Accessibility.Performance.AXTree.Destroy2",
                              timer.Elapsed(), base::Microseconds(1),
                              base::Seconds(1), 50);
-}
-
-void AXTree::UpdateDataForTesting(const AXTreeData& new_data) {
-  if (data_ == new_data)
-    return;
-
-  AXTreeUpdate update;
-  update.has_tree_data = true;
-  update.tree_data = new_data;
-  Unserialize(update);
 }
 
 gfx::RectF AXTree::RelativeToTreeBoundsInternal(const AXNode* node,
@@ -1174,13 +1159,6 @@ std::set<AXNodeID> AXTree::GetNodeIdsForChildTreeId(
   if (result != child_tree_id_reverse_map_.end())
     return result->second;
   return std::set<AXNodeID>();
-}
-
-const std::set<AXTreeID> AXTree::GetAllChildTreeIds() const {
-  std::set<AXTreeID> result;
-  for (auto entry : child_tree_id_reverse_map_)
-    result.insert(entry.first);
-  return result;
 }
 
 bool AXTree::Unserialize(const AXTreeUpdate& update) {
@@ -3080,10 +3058,6 @@ bool AXTree::GetTreeUpdateInProgressState() const {
 
 void AXTree::SetTreeUpdateInProgressState(bool set_tree_update_value) {
   tree_update_in_progress_ = set_tree_update_value;
-}
-
-bool AXTree::HasPaginationSupport() const {
-  return has_pagination_support_;
 }
 
 void AXTree::NotifyTreeManagerWillBeRemoved(AXTreeID previous_tree_id) {

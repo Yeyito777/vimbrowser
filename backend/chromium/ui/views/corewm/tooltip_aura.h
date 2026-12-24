@@ -58,15 +58,10 @@ class VIEWS_EXPORT TooltipAura : public Tooltip, public WidgetObserver {
   void RemoveObserver(wm::TooltipObserver* observer) override;
   void SetMaxWidth(int width) override;
 
-  // Adjusts `anchor_point` to the bottom left of the cursor.
-  static void AdjustToCursor(gfx::Rect* anchor_point);
-
  private:
   class TooltipWidget;
 
   friend class test::TooltipAuraTestApi;
-  const gfx::RenderText* GetRenderTextForTest() const;
-  void GetAccessibleNodeDataForTest(ui::AXNodeData* node_data);
 
   // Adjusts the bounds given by the arguments to fit inside the desktop
   // and returns the adjusted bounds, and also sets anchor information to

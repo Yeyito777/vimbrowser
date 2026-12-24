@@ -68,26 +68,6 @@ NSString* GetNSStringF(int message_id,
 // before returning it.
 COMPONENT_EXPORT(UI_BASE) NSString* GetNSStringWithFixup(int message_id);
 
-// Same as GetNSStringF, but runs the result through FixUpWindowsStyleLabel
-// before returning it.
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetNSStringFWithFixup(int message_id, const std::u16string& a);
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetNSStringFWithFixup(int message_id,
-                                const std::u16string& a,
-                                const std::u16string& b);
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetNSStringFWithFixup(int message_id,
-                                const std::u16string& a,
-                                const std::u16string& b,
-                                const std::u16string& c);
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetNSStringFWithFixup(int message_id,
-                                const std::u16string& a,
-                                const std::u16string& b,
-                                const std::u16string& c,
-                                const std::u16string& d);
-
 // Get a resource string using |number| with a locale-specific plural rule.
 // |message_id| points to a message in the ICU syntax.
 // See http://userguide.icu-project.org/formatparse/messages and
@@ -95,16 +75,7 @@ NSString* GetNSStringFWithFixup(int message_id,
 COMPONENT_EXPORT(UI_BASE)
 NSString* GetPluralNSStringF(int message_id, int number);
 
-// Same as GetPluralNSStringF, but runs the result through
-// FixUpWindowsStyleLabel before returning it.
-COMPONENT_EXPORT(UI_BASE)
-NSString* GetPluralNSStringFWithFixup(int message_id, int number);
-
 #endif  // __OBJC__
-
-// Support the override of the locale with the value from Cocoa.
-COMPONENT_EXPORT(UI_BASE) void OverrideLocaleWithCocoaLocale();
-COMPONENT_EXPORT(UI_BASE) const std::string& GetLocaleOverride();
 
 }  // namespace l10n_util
 

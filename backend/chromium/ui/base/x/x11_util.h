@@ -78,9 +78,6 @@ void SetUseOSWindowFrame(x11::Window window, bool use_os_window_frame);
 
 // These functions do not cache their results --------------------------
 
-// Returns true if the shape extension is supported.
-COMPONENT_EXPORT(UI_BASE_X) bool IsShapeExtensionAvailable();
-
 // Get the X window id for the default root window
 COMPONENT_EXPORT(UI_BASE_X) x11::Window GetX11RootWindow();
 
@@ -178,10 +175,6 @@ enum WindowManagerName {
 // if we can't determine it for one reason or another.
 COMPONENT_EXPORT(UI_BASE_X) WindowManagerName GuessWindowManager();
 
-// The same as GuessWindowManager(), but returns the raw string.  If we
-// can't determine it, return "Unknown".
-COMPONENT_EXPORT(UI_BASE_X) std::string GuessWindowManagerName();
-
 // These values are persisted to logs.  Entries should not be renumbered and
 // numeric values should never be reused.
 //
@@ -221,9 +214,6 @@ COMPONENT_EXPORT(UI_BASE_X) UMALinuxWindowManager GetWindowManagerUMA();
 // Returns a buest-effort guess as to whether |window_manager| is tiling (true)
 // or stacking (false).
 COMPONENT_EXPORT(UI_BASE_X) bool IsWmTiling(WindowManagerName window_manager);
-
-// Returns true if a given window is in full-screen mode.
-COMPONENT_EXPORT(UI_BASE_X) bool IsX11WindowFullScreen(x11::Window window);
 
 // Suspends or resumes the X screen saver, and returns whether the operation was
 // successful.  Must be called on the UI thread. If called multiple times with

@@ -63,8 +63,6 @@ class AURA_EXPORT ScreenOzone : public display::Screen {
   virtual gfx::NativeWindow GetNativeWindowFromAcceleratedWidget(
       gfx::AcceleratedWidget widget) const;
 
-  static bool IsOzoneInitialized();
-
  protected:
   ui::PlatformScreen* platform_screen() { return platform_screen_.get(); }
 

@@ -102,33 +102,19 @@ class KeycodeConverter {
   // Returns true if the DomKey is a modifier.
   static bool IsDomKeyForModifier(DomKey dom_key);
 
-  // Returns true if the DomKey is a named key, as defined by
-  // https://www.w3.org/TR/uievents-key/#named-key-attribute-value
-  static bool IsDomKeyNamed(DomKey dom_key);
-
   // The following methods relate to USB keycodes.
   // Note that USB keycodes are not part of any web standard.
   // Please don't use USB keycodes in new code.
-
-  // Return the value that identifies an invalid USB keycode.
-  static uint32_t InvalidUsbKeycode();
 
   // Conversion between USB keycode and native keycode values.
   // Returns the invalid value if the supplied code is not recognized,
   // or has no mapping.
   static int UsbKeycodeToNativeKeycode(uint32_t usb_keycode);
-  static uint32_t NativeKeycodeToUsbKeycode(int native_keycode);
 
   // Conversion between USB keycode and DomCode values.
   // Returns the "invalid" value if the supplied key code is not
   // recognized.
   static DomCode UsbKeycodeToDomCode(uint32_t usb_keycode);
-  static uint32_t DomCodeToUsbKeycode(DomCode dom_code);
-
-  // Static methods to support testing.
-  static size_t NumKeycodeMapEntriesForTest();
-  static const KeycodeMapEntry* GetKeycodeMapForTest();
-  static const char* DomKeyStringForTest(size_t index);
 };
 
 }  // namespace ui

@@ -99,12 +99,6 @@ class VIEWS_EXPORT AnyWidgetObserver : public base::CheckedObserver {
   AnyWidgetObserver(const AnyWidgetObserver& other) = delete;
   AnyWidgetObserver& operator=(const AnyWidgetObserver& other) = delete;
 
-  // This sets the callback for when the Widget has finished initialization and
-  // is ready to use.  This is the first point at which the widget is useable.
-  void set_initialized_callback(const AnyWidgetCallback& callback) {
-    initialized_callback_ = callback;
-  }
-
   // These set the callbacks for when the backing native widget has just been
   // asked to change visibility. Note that the native widget may or may not
   // actually be drawn on the screen when these callbacks are run, because there
@@ -115,14 +109,6 @@ class VIEWS_EXPORT AnyWidgetObserver : public base::CheckedObserver {
   }
   void set_hidden_callback(const AnyWidgetCallback& callback) {
     hidden_callback_ = callback;
-  }
-
-  // This sets the callback for when the Widget has decided that it is about to
-  // close, but not yet begun to tear down the backing native Widget or the
-  // RootView. This is the last point at which the Widget is in a consistent,
-  // useable state.
-  void set_closing_callback(const AnyWidgetCallback& callback) {
-    closing_callback_ = callback;
   }
 
   // This sets the callback for when the widget becomes active.
@@ -185,8 +171,6 @@ class VIEWS_EXPORT NamedWidgetShownWaiter {
                          const std::string& name);
 
   virtual ~NamedWidgetShownWaiter();
-
-  Widget* WaitIfNeededAndGet();
 
  private:
   explicit NamedWidgetShownWaiter(const std::string& name);

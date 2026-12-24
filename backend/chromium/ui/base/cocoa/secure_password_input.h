@@ -19,10 +19,6 @@ class COMPONENT_EXPORT(UI_BASE) ScopedPasswordInputEnabler {
       delete;
 
   ~ScopedPasswordInputEnabler();
-
-  // Returns true if the password input mode is currently enabled. Useful for
-  // unit tests.
-  static bool IsPasswordInputEnabled();
 };
 
 }  // namespace ui

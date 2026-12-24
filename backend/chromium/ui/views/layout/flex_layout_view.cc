@@ -50,10 +50,6 @@ void FlexLayoutView::SetMainAxisAlignment(LayoutAlignment main_axis_alignment) {
   OnPropertyChanged(&main_axis_alignment_, PropertyEffects::kLayout);
 }
 
-LayoutAlignment FlexLayoutView::GetMainAxisAlignment() const {
-  return layout_->main_axis_alignment();
-}
-
 void FlexLayoutView::SetCrossAxisAlignment(
     LayoutAlignment cross_axis_alignment) {
   if (cross_axis_alignment_ == cross_axis_alignment) {
@@ -62,10 +58,6 @@ void FlexLayoutView::SetCrossAxisAlignment(
   layout_->SetCrossAxisAlignment(cross_axis_alignment);
   cross_axis_alignment_ = cross_axis_alignment;
   OnPropertyChanged(&cross_axis_alignment_, PropertyEffects::kLayout);
-}
-
-LayoutAlignment FlexLayoutView::GetCrossAxisAlignment() const {
-  return cross_axis_alignment_;
 }
 
 void FlexLayoutView::SetInteriorMargin(const gfx::Insets& interior_margin) {
@@ -90,10 +82,6 @@ void FlexLayoutView::SetMinimumCrossAxisSize(int size) {
   OnPropertyChanged(&minimum_cross_axis_size_, PropertyEffects::kLayout);
 }
 
-int FlexLayoutView::GetMinimumCrossAxisSize() const {
-  return minimum_cross_axis_size_;
-}
-
 void FlexLayoutView::SetCollapseMargins(bool collapse_margins) {
   if (collapse_margins_ == collapse_margins) {
     return;
@@ -101,10 +89,6 @@ void FlexLayoutView::SetCollapseMargins(bool collapse_margins) {
   layout_->SetCollapseMargins(collapse_margins);
   collapse_margins_ = collapse_margins;
   OnPropertyChanged(&collapse_margins_, PropertyEffects::kLayout);
-}
-
-bool FlexLayoutView::GetCollapseMargins() const {
-  return collapse_margins_;
 }
 
 void FlexLayoutView::SetIncludeHostInsetsInLayout(
@@ -115,10 +99,6 @@ void FlexLayoutView::SetIncludeHostInsetsInLayout(
   layout_->SetIncludeHostInsetsInLayout(include_host_insets_in_layout);
   include_host_insets_in_layout_ = include_host_insets_in_layout;
   OnPropertyChanged(&include_host_insets_in_layout_, PropertyEffects::kLayout);
-}
-
-bool FlexLayoutView::GetIncludeHostInsetsInLayout() const {
-  return include_host_insets_in_layout_;
 }
 
 void FlexLayoutView::SetIgnoreDefaultMainAxisMargins(
@@ -132,10 +112,6 @@ void FlexLayoutView::SetIgnoreDefaultMainAxisMargins(
                     PropertyEffects::kLayout);
 }
 
-bool FlexLayoutView::GetIgnoreDefaultMainAxisMargins() const {
-  return ignore_default_main_axis_margins_;
-}
-
 void FlexLayoutView::SetFlexAllocationOrder(
     FlexAllocationOrder flex_allocation_order) {
   if (flex_allocation_order_ == flex_allocation_order) {
@@ -144,10 +120,6 @@ void FlexLayoutView::SetFlexAllocationOrder(
   layout_->SetFlexAllocationOrder(flex_allocation_order);
   flex_allocation_order_ = flex_allocation_order;
   OnPropertyChanged(&flex_allocation_order_, PropertyEffects::kLayout);
-}
-
-FlexAllocationOrder FlexLayoutView::GetFlexAllocationOrder() const {
-  return flex_allocation_order_;
 }
 
 FlexRule FlexLayoutView::GetDefaultFlexRule() const {

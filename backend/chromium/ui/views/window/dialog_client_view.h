@@ -101,13 +101,6 @@ class VIEWS_EXPORT DialogClientView : public ClientView,
   // See IsPossiblyUnintendedInteraction().
   void ResetViewShownTimeStampForTesting();
 
-  // Override the internal input protector for testing; usually to inject a mock
-  // version whose return value can be controlled.
-  void SetInputProtectorForTesting(
-      std::unique_ptr<views::InputEventActivationProtector> input_protector) {
-    input_protector_ = std::move(input_protector);
-  }
-
   bool IsPossiblyUnintendedInteraction(const ui::Event& event,
                                        bool allow_key_events);
 
@@ -126,8 +119,6 @@ class VIEWS_EXPORT DialogClientView : public ClientView,
 
   // Returns the DialogDelegate for the window.
   DialogDelegate* GetDialogDelegate() const;
-
-  void SetBackgroundRadii(const gfx::RoundedCornersF& radii);
 
   void UpdateBackground();
 

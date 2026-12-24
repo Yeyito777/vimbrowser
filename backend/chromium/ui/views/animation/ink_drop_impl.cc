@@ -640,14 +640,6 @@ void InkDropImpl::AnimateToState(InkDropState ink_drop_state) {
   ink_drop_ripple_->AnimateToState(ink_drop_state);
 }
 
-void InkDropImpl::SetHoverHighlightFadeDuration(base::TimeDelta duration) {
-  hover_highlight_fade_duration_ = duration;
-}
-
-void InkDropImpl::UseDefaultHoverHighlightFadeDuration() {
-  hover_highlight_fade_duration_.reset();
-}
-
 void InkDropImpl::SnapToActivated() {
   DestroyHiddenTargetedAnimations();
   if (!ink_drop_ripple_) {

@@ -229,19 +229,6 @@ bool RRectF::ApproximatelyEqual(const RRectF& rect, float tolerance) const {
   return true;
 }
 
-// static
-RRectF RRectF::ToEnclosingRRectF(const RRectF& rrect_f) {
-  return RRectF(gfx::RectF(ToEnclosingRect(rrect_f.rect())),
-                rrect_f.GetRoundedCorners());
-}
-
-// static
-RRectF RRectF::ToEnclosingRRectFIgnoringError(const RRectF& rrect_f,
-                                              float error) {
-  return RRectF(gfx::RectF(ToEnclosingRectIgnoringError(rrect_f.rect(), error)),
-                rrect_f.GetRoundedCorners());
-}
-
 gfx::RoundedCornersF RRectF::GetRoundedCorners() const {
   auto upper_left = GetCornerRadii(Corner::kUpperLeft);
   auto upper_right = GetCornerRadii(Corner::kUpperRight);

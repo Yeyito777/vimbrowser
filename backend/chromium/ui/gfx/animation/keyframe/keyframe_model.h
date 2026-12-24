@@ -155,9 +155,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeModel {
       base::TimeTicks monotonic_time,
       TimingFunction::LimitDirection* limit_direction = nullptr) const;
 
-  KeyframeModel::Phase CalculatePhaseForTesting(
-      base::TimeDelta local_time) const;
-
  protected:
   KeyframeModel(std::unique_ptr<AnimationCurve> curve,
                 int keyframe_model_id,

@@ -113,11 +113,6 @@ class DISPLAY_TYPES_EXPORT NativeDisplayDelegate {
   virtual void AddObserver(NativeDisplayObserver* observer) = 0;
 
   virtual void RemoveObserver(NativeDisplayObserver* observer) = 0;
-
-  // Returns a fake display controller that can modify the fake display state.
-  // Will return null if not needed, most likely because the delegate is
-  // intended for use on device and doesn't need to fake the display state.
-  virtual FakeDisplayController* GetFakeDisplayController() = 0;
 };
 
 }  // namespace display

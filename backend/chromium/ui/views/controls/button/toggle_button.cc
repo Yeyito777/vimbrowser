@@ -294,42 +294,6 @@ bool ToggleButton::GetIsOn() const {
   return slide_animation_.IsShowing();
 }
 
-void ToggleButton::SetThumbOnColor(ui::ColorVariant thumb_on_color) {
-  thumb_view_->SetThumbColor(/*is_on=*/true, thumb_on_color);
-}
-
-void ToggleButton::SetThumbOffColor(ui::ColorVariant thumb_off_color) {
-  thumb_view_->SetThumbColor(/*is_on=*/false, thumb_off_color);
-}
-
-void ToggleButton::SetTrackOnColor(ui::ColorVariant track_on_color) {
-  track_on_color_ = track_on_color;
-}
-
-void ToggleButton::SetTrackOffColor(ui::ColorVariant track_off_color) {
-  track_off_color_ = track_off_color;
-}
-
-void ToggleButton::SetInnerBorderEnabled(bool enabled) {
-  if (inner_border_enabled_ == enabled) {
-    return;
-  }
-  inner_border_enabled_ = enabled;
-  OnPropertyChanged(&inner_border_enabled_, PropertyEffects::kPaint);
-}
-
-bool ToggleButton::GetInnerBorderEnabled() const {
-  return inner_border_enabled_;
-}
-
-void ToggleButton::SetAcceptsEvents(bool accepts_events) {
-  if (GetAcceptsEvents() == accepts_events) {
-    return;
-  }
-  accepts_events_ = accepts_events;
-  OnPropertyChanged(&accepts_events_, PropertyEffects::kNone);
-}
-
 bool ToggleButton::GetAcceptsEvents() const {
   return accepts_events_;
 }
@@ -370,10 +334,6 @@ gfx::Rect ToggleButton::GetThumbBounds() const {
     thumb_bounds.Outset(kThumbPressedOutset);
   }
   return thumb_bounds;
-}
-
-double ToggleButton::GetAnimationProgress() const {
-  return slide_animation_.GetCurrentValue();
 }
 
 void ToggleButton::UpdateThumb() {

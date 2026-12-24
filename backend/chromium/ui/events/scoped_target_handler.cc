@@ -40,8 +40,4 @@ void ScopedTargetHandler::OnEvent(Event* event) {
   new_handler_->OnEvent(event);
 }
 
-std::string_view ScopedTargetHandler::GetLogContext() const {
-  return "ScopedTargetHandler";
-}
-
 }  // namespace ui

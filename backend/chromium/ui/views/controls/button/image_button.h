@@ -41,12 +41,6 @@ class VIEWS_EXPORT ImageButton : public Button {
   virtual void SetImageModel(ButtonState state,
                              const ui::ImageModel& image_model);
 
-  // Set the background details.  The background image uses the same alignment
-  // as the image.
-  void SetBackgroundImage(SkColor color,
-                          const gfx::ImageSkia* image,
-                          const gfx::ImageSkia* mask);
-
   // How the image is laid out within the button's bounds.
   HorizontalAlignment GetImageHorizontalAlignment() const;
   VerticalAlignment GetImageVerticalAlignment() const;
@@ -57,10 +51,6 @@ class VIEWS_EXPORT ImageButton : public Button {
   // will be at least this size, but may be larger if the image itself is
   // larger.
   gfx::Size GetMinimumImageSize() const;
-  void SetMinimumImageSize(const gfx::Size& size);
-
-  // Whether we should draw our images resources horizontally flipped.
-  void SetDrawImageMirrored(bool mirrored) { draw_image_mirrored_ = mirrored; }
 
   // Overridden from View:
   gfx::Size CalculatePreferredSize(
@@ -85,9 +75,6 @@ class VIEWS_EXPORT ImageButton : public Button {
   // Returns the image to paint. This is invoked from paint and returns a value
   // from images.
   virtual gfx::ImageSkia GetImageToPaint();
-
-  // Updates button background for |scale_factor|.
-  void UpdateButtonBackground(ui::ResourceScaleFactor scale_factor);
 
   // The images used to render the different states of this button.
   std::array<ui::ImageModel, STATE_COUNT> images_;
@@ -119,11 +106,9 @@ class VIEWS_EXPORT ImageButton : public Button {
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, ImageButton, Button)
-VIEW_BUILDER_PROPERTY(bool, DrawImageMirrored)
 VIEW_BUILDER_PROPERTY(ImageButton::HorizontalAlignment,
                       ImageHorizontalAlignment)
 VIEW_BUILDER_PROPERTY(ImageButton::VerticalAlignment, ImageVerticalAlignment)
-VIEW_BUILDER_PROPERTY(gfx::Size, MinimumImageSize)
 VIEW_BUILDER_METHOD(SetImageModel, Button::ButtonState, const ui::ImageModel&)
 
 END_VIEW_BUILDER
@@ -146,29 +131,8 @@ class VIEWS_EXPORT ToggleImageButton : public ImageButton {
 
   ~ToggleImageButton() override;
 
-  // Change the toggled state.
-  bool GetToggled() const;
-  void SetToggled(bool toggled);
-
-  // Like ImageButton::SetImage(), but to set the graphics used for the
-  // "has been toggled" state.  Must be called for each button state
-  // before the button is toggled.
-  void SetToggledImage(ButtonState state, const gfx::ImageSkia* image);
   void SetToggledImageModel(ButtonState state,
                             const ui::ImageModel& image_model);
-
-  // Like Views::SetBackground(), but to set the background color used for the
-  // "has been toggled" state.
-  void SetToggledBackground(std::unique_ptr<Background> b);
-  Background* GetToggledBackground() const { return toggled_background_.get(); }
-
-  // Get/Set the tooltip text displayed when the button is toggled.
-  std::u16string GetToggledTooltipText() const;
-  void SetToggledTooltipText(const std::u16string& tooltip);
-
-  // Get/Set the accessible text used when the button is toggled.
-  std::u16string GetToggledAccessibleName() const;
-  void SetToggledAccessibleName(const std::u16string& name);
 
   // Overridden from Button:
   void UpdateAccessibleCheckedState() override;
@@ -212,10 +176,6 @@ class VIEWS_EXPORT ToggleImageButton : public ImageButton {
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, ToggleImageButton, ImageButton)
-VIEW_BUILDER_PROPERTY(bool, Toggled)
-VIEW_BUILDER_PROPERTY(std::unique_ptr<Background>, ToggledBackground)
-VIEW_BUILDER_PROPERTY(std::u16string, ToggledTooltipText)
-VIEW_BUILDER_PROPERTY(std::u16string, ToggledAccessibleName)
 VIEW_BUILDER_METHOD(SetToggledImageModel,
                     Button::ButtonState,
                     const ui::ImageModel&)

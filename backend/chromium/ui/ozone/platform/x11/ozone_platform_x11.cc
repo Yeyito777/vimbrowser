@@ -77,18 +77,8 @@ class OzonePlatformX11 : public OzonePlatform,
     return surface_factory_ozone_.get();
   }
 
-  ui::OverlayManagerOzone* GetOverlayManager() override {
-    return overlay_manager_.get();
-  }
-
-  CursorFactory* GetCursorFactory() override { return cursor_factory_.get(); }
-
   std::unique_ptr<SystemInputInjector> CreateSystemInputInjector() override {
     return nullptr;
-  }
-
-  InputController* GetInputController() override {
-    return input_controller_.get();
   }
 
   GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
@@ -312,12 +302,6 @@ class OzonePlatformX11 : public OzonePlatform,
     x11::Connection::Get()->SetIOErrorHandler(std::move(shutdown_cb));
   }
 
-  std::unique_ptr<PlatformUserInputMonitor> GetPlatformUserInputMonitor(
-      const scoped_refptr<base::SingleThreadTaskRunner>& io_task_runner)
-      override {
-    return std::make_unique<X11UserInputMonitor>(std::move(io_task_runner));
-  }
-
  private:
   // Performs initialization steps need by both UI and GPU.
   void InitializeCommon(const InitParams& params) {
@@ -365,10 +349,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
 OzonePlatform* CreateOzonePlatformX11() {
   return new OzonePlatformX11;
-}
-
-void SetMultiThreadedMessageLoopX11() {
-  g_multi_threaded_message_loop = true;
 }
 
 }  // namespace ui

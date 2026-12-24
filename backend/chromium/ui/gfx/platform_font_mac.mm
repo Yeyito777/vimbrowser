@@ -430,11 +430,6 @@ sk_sp<SkTypeface> PlatformFontMac::GetNativeSkTypeface() const {
   return SkMakeTypefaceFromCTFont(GetCTFont());
 }
 
-// static
-Weight PlatformFontMac::GetFontWeightFromCTFontForTesting(CTFontRef font) {
-  return GetFontWeightFromCTFont(font);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // PlatformFontMac, private:
 

@@ -27,7 +27,6 @@
 #include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/hit_test.h"
 #include "ui/base/ime/input_method.h"
-#include "ui/base/l10n/l10n_font_util.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/ui_base_types.mojom-shared.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
@@ -59,7 +58,6 @@
 #include "ui/views/widget/tooltip_manager.h"
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/widget/widget_deletion_observer.h"
-#include "ui/views/widget/widget_enumerator.h"
 #include "ui/views/widget/widget_observer.h"
 #include "ui/views/widget/widget_removals_observer.h"
 #include "ui/views/window/dialog_delegate.h"
@@ -370,15 +368,6 @@ Widget::Widgets Widget::GetAllOwnedWidgets(gfx::NativeView native_view) {
 }
 
 // static
-void Widget::ForEachOwnedWidget(gfx::NativeView native_view,
-                                base::FunctionRef<void(Widget*)> on_widget) {
-  WidgetEnumerator widget_iterator(GetAllOwnedWidgets(native_view));
-  while (!widget_iterator.IsEmpty()) {
-    on_widget(widget_iterator.Next());
-  }
-}
-
-// static
 void Widget::ReparentNativeView(gfx::NativeView native_view,
                                 gfx::NativeView new_parent) {
   DCHECK(native_view);
@@ -389,29 +378,6 @@ void Widget::ReparentNativeView(gfx::NativeView native_view,
   if (child_widget) {
     child_widget->HandleNativeWidgetReparented(parent_widget);
   }
-}
-
-// static
-int Widget::GetLocalizedContentsWidth(int col_resource_id) {
-  return ui::GetLocalizedContentsWidthForFontList(
-      col_resource_id,
-      ui::ResourceBundle::GetSharedInstance().GetFontListWithDelta(
-          ui::kMessageFontSizeDelta));
-}
-
-// static
-int Widget::GetLocalizedContentsHeight(int row_resource_id) {
-  return ui::GetLocalizedContentsHeightForFontList(
-      row_resource_id,
-      ui::ResourceBundle::GetSharedInstance().GetFontListWithDelta(
-          ui::kMessageFontSizeDelta));
-}
-
-// static
-gfx::Size Widget::GetLocalizedContentsSize(int col_resource_id,
-                                           int row_resource_id) {
-  return gfx::Size(GetLocalizedContentsWidth(col_resource_id),
-                   GetLocalizedContentsHeight(row_resource_id));
 }
 
 // static
@@ -645,18 +611,6 @@ void Widget::RemoveObserver(WidgetObserver* observer) {
 
 bool Widget::HasObserver(const WidgetObserver* observer) const {
   return observers_.HasObserver(observer);
-}
-
-void Widget::AddRemovalsObserver(WidgetRemovalsObserver* observer) {
-  removals_observers_.AddObserver(observer);
-}
-
-void Widget::RemoveRemovalsObserver(WidgetRemovalsObserver* observer) {
-  removals_observers_.RemoveObserver(observer);
-}
-
-bool Widget::HasRemovalsObserver(const WidgetRemovalsObserver* observer) const {
-  return removals_observers_.HasObserver(observer);
 }
 
 bool Widget::GetAccelerator(int cmd_id, ui::Accelerator* accelerator) const {
@@ -1070,10 +1024,6 @@ void Widget::SetZOrderLevel(ui::ZOrderLevel order) {
 ui::ZOrderLevel Widget::GetZOrderLevel() const {
   return native_widget_ ? native_widget_->GetZOrderLevel()
                         : ui::ZOrderLevel::kNormal;
-}
-
-void Widget::SetZOrderSublevel(int sublevel) {
-  sublevel_manager_->SetSublevel(sublevel);
 }
 
 int Widget::GetZOrderSublevel() const {
@@ -1615,12 +1565,6 @@ void Widget::OnWindowModalVisibilityChanged(bool visible) {
                     visible);
 }
 
-void Widget::OnOwnerClosing() {}
-
-bool Widget::GetIsDesktopWidget() const {
-  return native_widget_ ? native_widget_->IsDesktopNativeWidget() : false;
-}
-
 std::string Widget::GetName() const {
   return native_widget_ ? native_widget_->GetName() : "";
 }
@@ -1783,14 +1727,6 @@ bool Widget::IsModal() const {
   }
 
   return widget_delegate_->GetModalType() != ui::mojom::ModalType::kNone;
-}
-
-bool Widget::IsDialogBox() const {
-  if (!widget_delegate_) {
-    return false;
-  }
-
-  return !!widget_delegate_->AsDialogDelegate();
 }
 
 bool Widget::CanActivate() const {
@@ -2005,12 +1941,6 @@ void Widget::OnNativeWidgetWindowShowStateChanged() {
   SaveWindowPlacementIfNeeded();
 
   observers_.Notify(&WidgetObserver::OnWidgetShowStateChanged, this);
-}
-
-void Widget::OnNativeWidgetBeginUserBoundsChange() {
-  if (widget_delegate_) {
-    widget_delegate_->OnWindowBeginUserBoundsChange();
-  }
 }
 
 void Widget::OnNativeWidgetEndUserBoundsChange() {
@@ -2387,13 +2317,6 @@ void Widget::SetColorModeOverride(
   }
 }
 
-void Widget::SetUserColorOverride(std::optional<SkColor> user_color) {
-  if (user_color != user_color_override_) {
-    user_color_override_ = user_color;
-    ThemeChanged();
-  }
-}
-
 void Widget::SetBackgroundColor(std::optional<ui::ColorId> background_color) {
   if (background_color != background_color_) {
     background_color_ = background_color;
@@ -2449,14 +2372,6 @@ ui::RendererColorMap Widget::GetRendererColorMap(
   return ui::CreateRendererColorMap(*color_provider);
 }
 
-ui::ColorProviderKey Widget::GetColorProviderKeyForTesting() const {
-  return GetColorProviderKey();
-}
-
-void Widget::SetCheckParentForFullscreen() {
-  check_parent_for_fullscreen_ = true;
-}
-
 void Widget::SetAllowScreenshots(bool allow) {
   if (native_widget_) {
     native_widget_->SetAllowScreenshots(allow);
@@ -2470,12 +2385,6 @@ bool Widget::AreScreenshotsAllowed() {
 void Widget::UpdateAccessibleNameForRootView() {
   if (root_view_) {
     root_view_->UpdateAccessibleName();
-  }
-}
-
-void Widget::UpdateAccessibleURLForRootView(const GURL& url) {
-  if (root_view_) {
-    root_view_->UpdateAccessibleURL(url);
   }
 }
 
@@ -2785,21 +2694,6 @@ void Widget::ResizeToDelegateDesiredBounds() {
 
   // Size to contents view.
   SetBounds(desired_bounds);
-}
-
-void Widget::SetClientContentsViewInternal(std::unique_ptr<View> view) {
-  if (non_client_view_) {
-    auto* client_view = non_client_view_->client_view();
-    // Remove/destroy the existing client contents view(s), if present.
-    if (!client_view->children().empty()) {
-      client_view->RemoveAllChildViews();
-    }
-    client_view->set_contents_view(view.get());
-    client_view->AddChildView(std::move(view));
-  } else {
-    SetContentsView(view.release());
-  }
-  root_view_->LayoutImmediately();
 }
 
 ui::ColorId Widget::GetBackgroundColorId() const {

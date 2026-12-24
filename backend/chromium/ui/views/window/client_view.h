@@ -77,9 +77,6 @@ class VIEWS_EXPORT ClientView : public View {
 
   // Accessors for private data members.
   View* contents_view() const { return contents_view_; }
-  void set_contents_view(View* contents_view) {
-    contents_view_ = contents_view;
-  }
 
  private:
   friend class Widget;

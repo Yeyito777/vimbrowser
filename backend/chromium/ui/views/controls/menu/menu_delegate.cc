@@ -60,10 +60,6 @@ bool MenuDelegate::IsCommandVisible(int id) const {
   return true;
 }
 
-bool MenuDelegate::GetContextualLabel(int id, std::u16string* out) const {
-  return false;
-}
-
 void MenuDelegate::ExecuteCommand(int id, int mouse_event_flags) {
   ExecuteCommand(id);
 }

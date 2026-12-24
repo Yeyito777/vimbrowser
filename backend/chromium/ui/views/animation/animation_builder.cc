@@ -362,12 +362,6 @@ AnimationBuilder::Observer* AnimationBuilder::GetObserver() {
   return next_animation_observer_.get();
 }
 
-// static
-void AnimationBuilder::SetObserverDeletedCallbackForTesting(
-    base::RepeatingClosure deleted_closure) {
-  GetObserverDeletedCallback() = std::move(deleted_closure);
-}
-
 AnimationSequenceBlock& AnimationBuilder::NewSequence(bool repeating) {
   // Each sequence should have its own observer.
 

@@ -77,19 +77,13 @@ class VIEWS_EXPORT MessageBoxView : public BoxLayoutView {
   // called.
   void SetCheckBoxLabel(const std::u16string& label);
 
-  // Sets the state of the check-box if it is visible.
-  void SetCheckBoxSelected(bool selected);
-
   // Sets the text and the callback of the link. |text| must be non-empty.
   void SetLink(const std::u16string& text, Link::ClickedCallback callback);
 
   void SetInterRowVerticalSpacing(int spacing);
-  void SetMessageWidth(int width);
 
   // Adds a prompt field with |default_prompt| as the displayed text.
   void SetPromptField(const std::u16string& default_prompt);
-
-  const std::u16string& label_text_for_testing() const { return label_text_; }
 
  protected:
   // View:
@@ -145,10 +139,8 @@ class VIEWS_EXPORT MessageBoxView : public BoxLayoutView {
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, MessageBoxView, BoxLayoutView)
 VIEW_BUILDER_PROPERTY(const std::u16string&, CheckBoxLabel)
-VIEW_BUILDER_PROPERTY(bool, CheckBoxSelected)
 VIEW_BUILDER_METHOD(SetLink, const std::u16string&, Link::ClickedCallback)
 VIEW_BUILDER_PROPERTY(int, InterRowVerticalSpacing)
-VIEW_BUILDER_PROPERTY(int, MessageWidth)
 VIEW_BUILDER_PROPERTY(const std::u16string&, PromptField)
 END_VIEW_BUILDER
 

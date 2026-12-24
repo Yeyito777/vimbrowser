@@ -66,12 +66,6 @@ class EVENTS_EXPORT GestureRecognizerImpl : public GestureRecognizer,
   void CancelActiveTouchesExcept(GestureConsumer* not_cancelled) override;
   void CancelActiveTouchesOn(
       const std::vector<GestureConsumer*>& consumers) override;
-  void TransferEventsTo(
-      GestureConsumer* current_consumer,
-      GestureConsumer* new_consumer,
-      TransferTouchesBehavior transfer_touches_behavior) override;
-  bool GetLastTouchPointForTarget(GestureConsumer* consumer,
-                                  gfx::PointF* point) override;
   bool CancelActiveTouches(GestureConsumer* consumer) override;
 
  protected:

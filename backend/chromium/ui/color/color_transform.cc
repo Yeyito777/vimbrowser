@@ -119,12 +119,6 @@ ColorTransform BlendForMinContrast(
                              contrast_ratio);
 }
 
-ColorTransform BlendForMinContrastWithSelf(ColorTransform transform,
-                                           float contrast_ratio) {
-  return BlendForMinContrast(transform, transform, std::nullopt,
-                             contrast_ratio);
-}
-
 ColorTransform BlendTowardMaxContrast(ColorTransform transform, SkAlpha alpha) {
   const auto generator = [](ColorTransform transform, SkAlpha alpha,
                             SkColor input_color, const ColorMixer& mixer) {

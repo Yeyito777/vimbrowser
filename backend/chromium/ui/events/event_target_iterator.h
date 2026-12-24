@@ -45,27 +45,6 @@ class EventTargetIteratorPtrImpl : public EventTargetIterator {
       end_;
 };
 
-template <typename T>
-class EventTargetIteratorUniquePtrImpl : public EventTargetIterator {
- public:
-  explicit EventTargetIteratorUniquePtrImpl(
-      const std::vector<std::unique_ptr<T>>& children)
-      : begin_(children.rbegin()), end_(children.rend()) {}
-  ~EventTargetIteratorUniquePtrImpl() override {}
-
-  EventTarget* GetNextTarget() override {
-    if (begin_ == end_)
-      return nullptr;
-    EventTarget* target = begin_->get();
-    ++begin_;
-    return target;
-  }
-
- private:
-  typename std::vector<std::unique_ptr<T>>::const_reverse_iterator begin_;
-  typename std::vector<std::unique_ptr<T>>::const_reverse_iterator end_;
-};
-
 }  // namespace ui
 
 #endif  // UI_EVENTS_EVENT_TARGET_ITERATOR_H_

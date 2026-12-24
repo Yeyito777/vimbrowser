@@ -29,14 +29,6 @@ class COMPONENT_EXPORT(OZONE_BASE) OverlayCandidatesOzone {
   // if necessary.
   virtual void CheckOverlaySupport(OverlaySurfaceCandidateList* surfaces);
 
-  // Register `receive_callback` to be called with the latest
-  // HardwareCapbalitites, whenever displays are configured.
-  // `receive_callback` may be called once after OverlayCandidatesOzone is
-  // destroyed if there is an in-flight callback, so it should be bound with a
-  // WeakPtr.
-  virtual void ObserveHardwareCapabilities(
-      ui::HardwareCapabilitiesCallback receive_callback);
-
   // This should be invoked during overlay processing to indicate if there are
   // any candidates for this processor that have an overlay requirement.
   virtual void RegisterOverlayRequirement(bool requires_overlay) {}
@@ -51,11 +43,6 @@ class COMPONENT_EXPORT(OZONE_BASE) OverlayCandidatesOzone {
   // early as possible.
   virtual void SetSupportedSharedImageFormats(
       base::flat_set<viz::SharedImageFormat> supported_formats) {}
-
-  // Notifies what overlay candidates were actually promoted as overlays.
-  // Can be empty.
-  virtual void NotifyOverlayPromotion(
-      std::vector<gfx::OverlayType> promoted_overlay_types) {}
 
   virtual ~OverlayCandidatesOzone();
 };

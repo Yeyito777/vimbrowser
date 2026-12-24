@@ -62,9 +62,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) LinearGradient {
   int16_t angle() const { return angle_; }
   void set_angle(int16_t degree) { angle_ = degree; }
 
-  // Reverse the steps.
-  void ReverseSteps();
-
   // Transform the angle.
   void ApplyTransform(const Transform& transform);
   void ApplyTransform(const AxisTransform2d& transform);

@@ -83,15 +83,6 @@ bool SelectionRequestor::PerformBlockingConvertSelection(
   return request.success;
 }
 
-void SelectionRequestor::PerformBlockingConvertSelectionWithParameter(
-    x11::Atom selection,
-    x11::Atom target,
-    const std::vector<x11::Atom>& parameter) {
-  x11::Connection::Get()->SetArrayProperty(
-      x_window_, x11::GetAtom(kChromeSelection), x11::Atom::ATOM, parameter);
-  PerformBlockingConvertSelection(selection, target, nullptr, nullptr);
-}
-
 SelectionData SelectionRequestor::RequestAndWaitForTypes(
     x11::Atom selection,
     const std::vector<x11::Atom>& types) {

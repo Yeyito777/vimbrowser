@@ -162,17 +162,6 @@ class VIEWS_EXPORT SubmenuView : public View,
   // doesn't include children's children, only direct children.
   int max_minor_text_width() const { return max_minor_text_width_; }
 
-  // Minimum width of menu in pixels (default 0).  This becomes the smallest
-  // width returned by GetPreferredSize().
-  void set_minimum_preferred_width(int minimum_preferred_width) {
-    minimum_preferred_width_ = minimum_preferred_width;
-  }
-
-  // Automatically resize menu if a subview's preferred size changes.
-  bool resize_open_menu() const { return resize_open_menu_; }
-  void set_resize_open_menu(bool resize_open_menu) {
-    resize_open_menu_ = resize_open_menu;
-  }
   MenuHost* host() { return host_; }
   const MenuHost* host() const { return host_; }
 

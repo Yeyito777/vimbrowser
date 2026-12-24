@@ -122,7 +122,6 @@ class COMPONENT_EXPORT(VELOCITY_TRACKER) MotionEventGeneric
     unique_event_id_ = unique_event_id;
   }
   void set_action_index(int action_index) { action_index_ = action_index; }
-  void set_button_state(int button_state) { button_state_ = button_state; }
   void set_flags(int flags) { flags_ = flags; }
 
   static std::unique_ptr<MotionEventGeneric> CloneEvent(

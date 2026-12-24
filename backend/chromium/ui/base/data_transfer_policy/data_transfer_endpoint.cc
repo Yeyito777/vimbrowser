@@ -51,9 +51,4 @@ const GURL* DataTransferEndpoint::GetURL() const {
   return base::OptionalToPtr(url_);
 }
 
-bool DataTransferEndpoint::IsSameURLWith(
-    const DataTransferEndpoint& other) const {
-  return IsUrlType() && (type_ == other.type_) && (url_ == other.url_);
-}
-
 }  // namespace ui

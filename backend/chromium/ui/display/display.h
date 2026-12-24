@@ -101,21 +101,6 @@ class DISPLAY_EXPORT Display final {
   // be in use by the operating system as well.
   static bool HasEnsureForcedColorProfile();
 
-  // Resets the caches used to determine if a device scale factor is being
-  // forced from the command line via "--force-device-scale-factor", and thus
-  // ensures that the command line is reevaluated.
-  static void ResetForceDeviceScaleFactorForTesting();
-
-  // Resets the cache and sets a new force device scale factor.
-  static void SetForceDeviceScaleFactor(double dsf);
-
-  // Converts the given angle to its corresponding Rotation. The angle is in
-  // degrees, and the only valid values are 0, 90, 180, and 270.
-  // TODO(crbug.com/41387359): we should never need to convert degrees to a
-  // Rotation if we were to Rotations internally and only converted to numeric
-  // values when required.
-  static Rotation DegreesToRotation(int degrees);
-
   // This is the analog to DegreesToRotation and converts a Rotation to a
   // numeric representation.
   static int RotationToDegrees(Rotation rotation);
@@ -143,16 +128,9 @@ class DISPLAY_EXPORT Display final {
   // values depend on each platforms.
   float device_scale_factor() const { return device_scale_factor_; }
   void set_device_scale_factor(float scale) { device_scale_factor_ = scale; }
-  void set_pixels_per_inch(float pixels_per_inch_x, float pixels_per_inch_y) {
-    pixels_per_inch_x_ = pixels_per_inch_x;
-    pixels_per_inch_y_ = pixels_per_inch_y;
-  }
-  float GetPixelsPerInchX() const { return pixels_per_inch_x_; }
-  float GetPixelsPerInchY() const { return pixels_per_inch_y_; }
 
   Rotation rotation() const { return rotation_; }
   void set_rotation(Rotation rotation) { rotation_ = rotation; }
-  int RotationAsDegree() const;
   void SetRotationAsDegree(int rotation);
 
   // Panel's native rotation. This is same as |rotation()| in normal case.
@@ -174,10 +152,6 @@ class DISPLAY_EXPORT Display final {
 
   // Utility functions that just return the size of display and work area.
   const gfx::Size& size() const { return bounds_.size(); }
-  const gfx::Size& work_area_size() const { return work_area_.size(); }
-
-  // Returns the work area relative to this display's origin.
-  gfx::Rect GetLocalWorkArea() const;
 
   // Returns the work area insets.
   gfx::Insets GetWorkAreaInsets() const;
@@ -234,12 +208,6 @@ class DISPLAY_EXPORT Display final {
   // [Deprecated] Use `display::GetInternalDisplayIds()`.
   // Gets an id of display corresponding to internal panel.
   static int64_t InternalDisplayId();
-
-  // Maximum cursor size in native pixels.
-  const gfx::Size& maximum_cursor_size() const { return maximum_cursor_size_; }
-  void set_maximum_cursor_size(const gfx::Size& size) {
-    maximum_cursor_size_ = size;
-  }
 
   // The color spaces used by the display.
   const gfx::DisplayColorSpaces& GetColorSpaces() const;
@@ -315,7 +283,6 @@ class DISPLAY_EXPORT Display final {
   std::optional<Rotation> panel_rotation_;
   TouchSupport touch_support_ = TouchSupport::UNKNOWN;
   AccelerometerSupport accelerometer_support_ = AccelerometerSupport::UNKNOWN;
-  gfx::Size maximum_cursor_size_;
   scoped_refptr<const gfx::DisplayColorSpacesRef> color_spaces_;
   int color_depth_;
   int depth_per_component_;

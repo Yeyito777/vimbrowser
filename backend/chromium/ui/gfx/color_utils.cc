@@ -35,8 +35,6 @@ SkColor g_darkest_color = gfx::kGoogleGrey900;
 // value is the midpoint given kGoogleGrey900 as the darkest color.
 float g_luminance_midpoint = 0.211692036f;
 
-constexpr float kWhiteLuminance = 1.0f;
-
 int calcHue(float temp1, float temp2, float hue) {
   if (hue < 0.0f)
     ++hue;
@@ -500,22 +498,6 @@ bool IsWithinHSLRange(const HSL& hsl,
           (hsl.l >= lower_bound.l && hsl.l <= upper_bound.l));
 }
 
-void MakeHSLShiftValid(HSL* hsl) {
-  if (hsl->h < 0 || hsl->h > 1)
-    hsl->h = -1;
-  if (hsl->s < 0 || hsl->s > 1)
-    hsl->s = -1;
-  if (hsl->l < 0 || hsl->l > 1)
-    hsl->l = -1;
-}
-
-bool IsHSLShiftMeaningful(const HSL& hsl) {
-  // -1 in any channel has no effect, and 0.5 has no effect for S/L.  A shift
-  // with an effective value in ANY channel is meaningful.
-  return hsl.h != -1 || (hsl.s != -1 && hsl.s != 0.5) ||
-         (hsl.l != -1 && hsl.l != 0.5);
-}
-
 SkColor HSLShift(SkColor color, const HSL& shift) {
   SkAlpha alpha = SkColorGetA(color);
 
@@ -618,17 +600,6 @@ SkColor BlendTowardMaxContrast(SkColor color, SkAlpha alpha) {
   return SkColorSetA(blended_color, original_alpha);
 }
 
-SkColor PickContrastingColor(SkColor foreground1,
-                             SkColor foreground2,
-                             SkColor background) {
-  const float background_luminance = GetRelativeLuminance(background);
-  return (GetContrastRatio(GetRelativeLuminance(foreground1),
-                           background_luminance) >=
-          GetContrastRatio(GetRelativeLuminance(foreground2),
-                           background_luminance)) ?
-      foreground1 : foreground2;
-}
-
 BlendResult BlendForMinContrast(SkColor default_foreground,
                                 SkColor background,
                                 std::optional<SkColor> high_contrast_foreground,
@@ -691,30 +662,6 @@ std::string SkColor4fToRgbaString(SkColor4f color) {
 std::string SkColorToRgbString(SkColor color) {
   return base::StringPrintf("%d,%d,%d", SkColorGetR(color), SkColorGetG(color),
                             SkColorGetB(color));
-}
-
-std::string SkColor4fToRgbString(SkColor4f color) {
-  return base::StringPrintf("rgba(%f, %f, %f", color.fR, color.fG, color.fB);
-}
-
-SkColor SetDarkestColorForTesting(SkColor color) {
-  const SkColor previous_darkest_color = g_darkest_color;
-  g_darkest_color = color;
-
-  const float dark_luminance = GetRelativeLuminance(color);
-  // We want to compute |g_luminance_midpoint| such that
-  // GetContrastRatio(dark_luminance, g_luminance_midpoint) ==
-  // GetContrastRatio(kWhiteLuminance, g_luminance_midpoint).  The formula below
-  // can be verified by plugging it into how GetContrastRatio() operates.
-  g_luminance_midpoint =
-      std::sqrt((dark_luminance + 0.05f) * (kWhiteLuminance + 0.05f)) - 0.05f;
-
-  return previous_darkest_color;
-}
-
-std::tuple<float, float, float> GetLuminancesForTesting() {
-  return std::make_tuple(GetRelativeLuminance(g_darkest_color),
-                         g_luminance_midpoint, kWhiteLuminance);
 }
 
 }  // namespace color_utils

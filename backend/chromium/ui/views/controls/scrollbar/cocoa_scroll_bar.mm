@@ -521,12 +521,6 @@ CocoaScrollBarThumb* CocoaScrollBar::GetCocoaScrollBarThumb() const {
   return static_cast<CocoaScrollBarThumb*>(GetThumb());
 }
 
-// static
-base::RetainingOneShotTimer* ScrollBar::GetHideTimerForTesting(
-    ScrollBar* scroll_bar) {
-  return &static_cast<CocoaScrollBar*>(scroll_bar)->hide_scrollbar_timer_;
-}
-
 BEGIN_METADATA(CocoaScrollBar)
 END_METADATA
 

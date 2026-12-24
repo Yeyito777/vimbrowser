@@ -86,23 +86,8 @@ class EVENTS_DEVICES_X11_EXPORT TouchFactory {
   // Whether any touch device is currently present and enabled.
   bool IsTouchDevicePresent();
 
-  // Pairs of <vendor id, product id> of external touch screens.
-  const std::set<std::pair<int, int>>& GetTouchscreenIds() const {
-    return touchscreen_ids_;
-  }
-
   // Resets the TouchFactory singleton.
   void ResetForTest();
-
-  // Sets up the device id in the list |devices| as multi-touch capable
-  // devices and enables touch events processing. This function is only
-  // for test purpose, and it does not query from X server.
-  void SetTouchDeviceForTest(const std::vector<int>& devices);
-
-  // Sets up the device id in the list |devices| as pointer devices.
-  // This function is only for test purpose, and it does not query from
-  // X server.
-  void SetPointerDeviceForTest(const std::vector<int>& devices);
 
   // Sets the status of the touch screens to |enabled|.
   void SetTouchscreensEnabled(bool enabled);

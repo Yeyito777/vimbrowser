@@ -77,24 +77,6 @@ double Fp3232ToDouble(const x11::Input::Fp3232& x) {
          static_cast<double>(x.frac) / (1ULL << 32);
 }
 
-// Stores a copy of the x11::Input::ValuatorClass values so X11 device
-// processing can happen on a worker thread. This is needed since X11 structs
-// are not copyable.
-struct ValuatorClassInfo {
-  explicit ValuatorClassInfo(const x11::Input::ValuatorClass& info)
-      : label(static_cast<x11::Atom>(info.label)),
-        max(Fp3232ToDouble(info.max)),
-        min(Fp3232ToDouble(info.min)),
-        mode(info.mode),
-        number(info.number) {}
-
-  x11::Atom label;
-  double max;
-  double min;
-  x11::Input::ValuatorMode mode;
-  uint16_t number;
-};
-
 // Stores a copy of the XITouchClassInfo values so X11 device processing can
 // happen on a worker thread. This is needed since X11 structs are not copyable.
 struct TouchClassInfo {

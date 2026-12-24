@@ -62,9 +62,5 @@ std::string SizeBounds::ToString() const {
   return base::StrCat({width_.ToString(), " x ", height_.ToString()});
 }
 
-bool CanFitInBounds(const gfx::Size& size, const SizeBounds& bounds) {
-  return bounds.width() >= size.width() && bounds.height() >= size.height();
-}
-
 }  // namespace views
 
