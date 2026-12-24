@@ -3381,11 +3381,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
   }
   SetVisibilityAndNotifyObservers(new_visibility);
 
-  if (!is_never_composited_ && hide_or_reveal &&
-      new_visibility == Visibility::HIDDEN) {
-    BrowserAccessibilityStateImpl::GetInstance()->OnWebContentsHidden(this);
-  }
-
   // We cannot show a page or capture video unless there is a valid renderer
   // associated with this web contents. The navigation controller for this page
   // must be set to active (allowing navigation to complete, a renderer and its

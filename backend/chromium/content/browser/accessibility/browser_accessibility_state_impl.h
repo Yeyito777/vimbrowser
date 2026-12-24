@@ -5,7 +5,6 @@
 #ifndef CONTENT_BROWSER_ACCESSIBILITY_BROWSER_ACCESSIBILITY_STATE_IMPL_H_
 #define CONTENT_BROWSER_ACCESSIBILITY_BROWSER_ACCESSIBILITY_STATE_IMPL_H_
 
-#include <list>
 #include <memory>
 #include <vector>
 
@@ -108,13 +107,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // ProgressiveAccessibility is enabled.
   void OnWebContentsRevealed(WebContentsImpl* web_contents);
 
-  // Tracks `web_contents` for the sake of disabling accessibility later if
-  // ProgressiveAccessibility is enabled and disable_on_hide is selected. A
-  // previously-hidden WebContents becomes eligible for disablement if it is
-  // not among the last five to be hidden once it has been hidden for at least
-  // five minutes.
-  void OnWebContentsHidden(WebContentsImpl* web_contents);
-
   // Notifies the instance that `assistive_tech` is the most significant of any
   // assistive technologies discovered. AXPlatform observers are notified if
   // `assistive_tech` differs from the most recent discovery. Called by
@@ -126,17 +118,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
       base::RepeatingClosure callback) {
     discover_at_callback_for_testing_ = std::move(callback);
   }
-
-  // A hidden WebContents is guaranteed to retain its accessibility state when
-  // the ProgressiveAccessibility feature is in disable_on_hide mode for at
-  // least five minutes, plus or minus twenty seconds.
-  static base::TimeDelta GetRandomizedDisableDelay();
-  static base::TimeDelta GetMaxDisableDelay();
-
-  // The number of recently-hidden WebContents that will not have accessibility
-  // disabled if the ProgressiveAccessibility feature is on in disable_on_hide
-  // mode.
-  static constexpr int kMaxPreservedWebContents = 5;
 
  protected:
   BrowserAccessibilityStateImpl();
@@ -155,10 +136,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   ui::AXPlatform& ax_platform() { return ax_platform_; }
 
  private:
-  // Stops tracking `web_contents` for disabling accessibility while it is
-  // hidden.
-  void OnDisablerDestroyedForWebContents(WebContentsImpl* web_contents);
-
   // Combines the effective accessibility mode for the process, for
   // `web_contents`'s BrowserContext, and for `web_contents` and applies it
   // to `web_contents` if ProgressiveAccessibility is disabled or if
@@ -239,12 +216,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // A ScopedAccessibilityMode that holds process-wide mode flags required to
   // support the platform API calls being used.
   std::unique_ptr<ScopedAccessibilityMode> platform_ax_mode_;
-
-  // The most recently hidden WebContentses; used only when the disable-on-hide
-  // feature of ProgressiveAccessibility is enabled. This container holds the
-  // most-recently hidden WebContentses. Accessibility is disabled for each one
-  // that is pushed out of this list when a sixth element is added.
-  std::list<raw_ptr<WebContentsImpl>> last_hidden_;
 
   // Keeps track of whether screen reader presence was checked. Resets with
   // every new page load. A new check only occurs if kAXModeComplete is active
