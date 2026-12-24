@@ -511,8 +511,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoTargetBefore:
     case kPseudoTargetAfter:
     case kPseudoTextField:
-    case kPseudoToolFormActive:
-    case kPseudoToolSubmitActive:
     case kPseudoUnknown:
     case kPseudoUnparsed:
     case kPseudoUserInvalid:
@@ -695,8 +693,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"target-before", CSSSelector::kPseudoTargetBefore},
     {"target-current", CSSSelector::kPseudoTargetCurrent},
     {"target-text", CSSSelector::kPseudoTargetText},
-    {"tool-form-active", CSSSelector::kPseudoToolFormActive},
-    {"tool-submit-active", CSSSelector::kPseudoToolSubmitActive},
     {"user-invalid", CSSSelector::kPseudoUserInvalid},
     {"user-valid", CSSSelector::kPseudoUserValid},
     {"valid", CSSSelector::kPseudoValid},
@@ -1105,12 +1101,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoWhere:
     case kPseudoWindowInactive:
       if (Match() != kPseudoClass) {
-        bits_.set<PseudoTypeField>(kPseudoUnknown);
-      }
-      break;
-    case kPseudoToolFormActive:
-    case kPseudoToolSubmitActive:
-      if (Match() != kPseudoClass || !RuntimeEnabledFeatures::WebMCPEnabled()) {
         bits_.set<PseudoTypeField>(kPseudoUnknown);
       }
       break;
@@ -1869,8 +1859,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoTargetBefore:
     case kPseudoTargetAfter:
     case kPseudoTextField:
-    case kPseudoToolFormActive:
-    case kPseudoToolSubmitActive:
     case kPseudoVideoPersistent:
     case kPseudoVideoPersistentAncestor:
       return true;
@@ -2222,8 +2210,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoTargetBefore:
     case CSSSelector::kPseudoTargetCurrent:
     case CSSSelector::kPseudoTextField:
-    case CSSSelector::kPseudoToolFormActive:
-    case CSSSelector::kPseudoToolSubmitActive:
     case CSSSelector::kPseudoUserInvalid:
     case CSSSelector::kPseudoUserValid:
     case CSSSelector::kPseudoValid:

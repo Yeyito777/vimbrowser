@@ -1372,7 +1372,6 @@ vimbrowser_link_dead_sources = [
   "//out/*/gen/third_party/blink/public/mojom/confidence_level.mojom-shared.cc",
   "//out/*/gen/third_party/blink/public/mojom/confidence_level.mojom.cc",
   "//out/*/gen/third_party/blink/public/mojom/contacts/contacts_manager.mojom-blink.cc",
-  "//out/*/gen/third_party/blink/public/mojom/content_extraction/script_tools.mojom.cc",
   "//out/*/gen/third_party/blink/public/mojom/conversions/conversions.mojom.cc",
   "//out/*/gen/third_party/blink/public/mojom/cpu_performance.mojom-blink.cc",
   "//out/*/gen/third_party/blink/public/mojom/cpu_performance.mojom-shared.cc",

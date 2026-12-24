@@ -127,6 +127,8 @@ def check_graph(out, dawn):
         r"/content/browser/installedapp/|/installedapp/installed_app_provider\.mojom",
         r"/v8/v8_(app_banner|before_install_prompt|html_install_element|launch_queue|"
         r"related_application|share_data|sub_apps|web_install|window_controls_overlay)",
+        r"/core/script_tools/|/script_tools\.mojom|/(form|inspector_web)_mcp_|"
+        r"/v8/v8_(model_context|web_mcp_|tool_|tools_changed_|registered_tool|execute_tool_)",
     ]
     if not dawn:
         forbidden += [r"/third_party/dawn/", r"/gpu/command_buffer/[^/]+/webgpu_",

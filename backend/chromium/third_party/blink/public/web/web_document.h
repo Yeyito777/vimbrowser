@@ -49,7 +49,6 @@
 #include "third_party/blink/public/web/web_css_origin.h"
 #include "third_party/blink/public/web/web_draggable_region.h"
 #include "third_party/blink/public/web/web_node.h"
-#include "third_party/blink/public/web/web_script_tool_types.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/accessibility/ax_error_types.h"
 
@@ -202,31 +201,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
   // Returns the number of active resource requests that are being loaded by the
   // document's ResourceFetcher.
   size_t ActiveResourceRequestCount() const;
-
-  // Executes a script tool with the given `name` and `input_arguments`.
-  //
-  // The associated callback is invoked once the async execution of the tool is
-  // finished along with the result of the execution and the tool declaration.
-  // A null response indicates a navigation was triggered and the response will
-  // be on the next Document.
-  // An error is returned if the execution failed.
-  //
-  // The return value is a document-scoped execution ID which can be used to
-  // cancel the tool execution.
-  std::optional<uint32_t> ExecuteScriptTool(
-      const WebString& name,
-      const WebString& input_arguments,
-      WebScriptToolResultCallback tool_result_cb);
-
-  // Provides the result of a script tool execution initiated on an old
-  // Document.
-  using CrossDocumentScriptToolResultCallback =
-      base::OnceCallback<void(WebString)>;
-  void GetCrossDocumentScriptToolResult(
-      CrossDocumentScriptToolResultCallback result_callback);
-
-  // Cancels a script tool with the given execution ID.
-  void CancelScriptTool(uint32_t execution_id);
 
   // Returns whether the AutofillEvent runtime feature is enabled for this
   // document's execution context (including origin trial tokens).

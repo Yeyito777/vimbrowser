@@ -823,8 +823,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoTargetBefore:
     case CSSSelector::kPseudoTargetAfter:
     case CSSSelector::kPseudoTextField:
-    case CSSSelector::kPseudoToolFormActive:
-    case CSSSelector::kPseudoToolSubmitActive:
     case CSSSelector::kPseudoViewTransition:
     case CSSSelector::kPseudoViewTransitionGroup:
     case CSSSelector::kPseudoViewTransitionGroupChildren:
@@ -2476,17 +2474,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoAutofillPreviewed:
     case CSSSelector::kPseudoAutofillSelected:
       return CheckPseudoAutofill(selector.GetPseudoType(), element);
-    case CSSSelector::kPseudoToolFormActive:
-      if (auto* form_element = DynamicTo<HTMLFormElement>(element)) {
-        return form_element->MatchesToolFormActivePseudoClass();
-      }
-      return false;
-    case CSSSelector::kPseudoToolSubmitActive:
-      if (auto* form_control_element =
-              DynamicTo<HTMLFormControlElement>(element)) {
-        return form_control_element->MatchesToolSubmitActivePseudoClass();
-      }
-      return false;
     case CSSSelector::kPseudoAnyLink:
     case CSSSelector::kPseudoWebkitAnyLink:
       return element.IsLink();

@@ -61,9 +61,6 @@ class CORE_EXPORT ElementInternals : public ScriptWrappable,
   LabelsNodeList* labels(ExceptionState& exception_state);
   CustomStateSet* states();
 
-  String ToolParamSchema() const;
-  void setToolParamSchema(const String& schema);
-
   bool HasState(const AtomicString& state) const;
 
   ShadowRoot* shadowRoot() const;
@@ -141,7 +138,6 @@ class CORE_EXPORT ElementInternals : public ScriptWrappable,
   bool is_disabled_ = false;
   Member<ValidityStateFlags> validity_flags_;
   Member<Element> validation_anchor_;
-  String tool_param_schema_;
   Member<CustomStateSet> custom_states_;
 
   HashMap<QualifiedName, AtomicString> accessibility_semantics_map_;

@@ -6032,26 +6032,6 @@
       status: "stable",
     },
     {
-      name: "WebMCP",
-      implied_by: ["WebMCPTesting"],
-      status: "experimental",
-    },
-    {
-      name: "WebMCPDeclarativeFileInput",
-      depends_on: ["WebMCP"],
-      status: "test",
-    },
-    {
-      // Support for form-associated custom elements in declarative
-      // WebMCP tools.
-      name: "WebMCPFormAssociatedCustomElements",
-      status: "experimental",
-    },
-    {
-      name: "WebMCPTesting",
-      status: "experimental",
-    },
-    {
       name: "WebNFC",
       public: true,
       status: {"Android": "stable", "iOS": "stable", "default": "test"},

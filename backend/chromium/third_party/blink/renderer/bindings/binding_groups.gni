@@ -57,7 +57,6 @@ core_binding_groups = [
     "html_all_collection",
     "html_body_element",
     "html_collection",
-    "model_context",
     "union_element_htmlcollection",
   ],
   [
@@ -153,7 +152,6 @@ core_binding_groups = [
     "subscriber",
     "task_priority_change_event",
     "task_signal",
-    "web_mcp_event",
   ],
   [
     "history",
@@ -333,7 +331,6 @@ core_binding_groups = [
     "resize_observer_callback",
     "scheduler_post_task_callback",
     "subscribe_callback",
-    "tools_changed_callback",
     "void_function",
   ],
   [
@@ -344,7 +341,6 @@ core_binding_groups = [
     "create_url_callback",
     "custom_element_attribute_changed_callback",
     "custom_element_form_disabled_callback",
-    "custom_element_tool_fill_callback",
     "event_handler_non_null",
     "for_each_iterator_callback",
     "function",
@@ -571,7 +567,6 @@ core_binding_groups = [
     "navigation_intercept_handler",
     "observer_callback",
     "reducer",
-    "tool_execute_callback",
     "underlying_source_cancel_callback",
     "underlying_source_start_callback",
     "view_transition_callback",
@@ -602,7 +597,6 @@ core_binding_groups = [
     "dom_string_list",
     "geolocation_position",
     "integrity_violation_report_body",
-    "model_context_testing",
     "navigator_ua_data",
     "performance_timing",
     "permissions_policy_violation_report_body",

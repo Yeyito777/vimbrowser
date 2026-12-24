@@ -49,7 +49,6 @@ mojom("mojom_platform") {
     "compute_pressure/web_pressure_manager.mojom",
     "compute_pressure/web_pressure_update.mojom",
     "confidence_level.mojom",
-    "content_extraction/script_tools.mojom",
     "context_menu/context_menu.mojom",
     "conversions/conversions.mojom",
     "cookie_store/cookie_store.mojom",

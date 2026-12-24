@@ -37,7 +37,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
-#include "third_party/blink/public/mojom/content_extraction/script_tools.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
 #include "third_party/blink/public/mojom/persistent_renderer_prefs.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
@@ -101,13 +100,6 @@ void BindNetworkHintsHandler(
 
 void PopulateChromeFrameBinders(
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
-  // vimbrowser: the actor is removed; drop ScriptToolHost requests rather than
-  // have the renderer killed for a missing binder.
-  map->Add<blink::mojom::ScriptToolHost>(base::BindRepeating(
-      [](content::RenderFrameHost*,
-         mojo::PendingReceiver<blink::mojom::ScriptToolHost>) {}));
-
-
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &predictors::LCPCriticalPathPredictorHost::Create);
 

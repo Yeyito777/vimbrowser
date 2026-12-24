@@ -217,10 +217,6 @@ void HTMLFormControlElement::SetAutofillState(WebAutofillState autofill_state) {
   PseudoStateChanged(CSSSelector::kPseudoAutofillPreviewed);
 }
 
-bool HTMLFormControlElement::MatchesToolSubmitActivePseudoClass() const {
-  return Form() && Form()->IsActiveToolSubmitButton(this);
-}
-
 bool HTMLFormControlElement::IsAutocompleteEmailUrlOrPassword() const {
   DEFINE_STATIC_LOCAL(HashSet<AtomicString>, values,
                       ({AtomicString("username"), AtomicString("new-password"),
@@ -348,13 +344,6 @@ bool HTMLFormControlElement::willValidate() const {
 
 bool HTMLFormControlElement::MatchesValidityPseudoClasses() const {
   return willValidate();
-}
-
-String HTMLFormControlElement::GetWebMCPParameterName() const {
-  CHECK(RuntimeEnabledFeatures::WebMCPEnabled());
-  String name = String(GetName()).StripWhiteSpace();
-  // Eventually add more logic here to use the label, tool-param-name, etc.
-  return name;
 }
 
 bool HTMLFormControlElement::IsValidElement() {

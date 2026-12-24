@@ -57,8 +57,6 @@ broken ResetOnLoadObserver linux
 broken ResetOnLoadObserver mac
 broken ScreenOrientationListener linux  # filled in on Android only
 broken ScreenOrientationListener mac
-broken ScriptToolHost linux  # the browser drops it on purpose
-broken ScriptToolHost mac
 broken ServiceManagerListener linux
 broken ServiceManagerListener mac
 broken ShareTargetListener linux

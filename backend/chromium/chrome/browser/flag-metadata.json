@@ -2260,11 +2260,6 @@
     "expiry_milestone": 145
   },
   {
-    "name": "devtools-webmcp-support",
-    "owners": [ "pfaffe@chromium.org" ],
-    "expiry_milestone": 155
-  },
-  {
     "name": "direct-sockets-in-service-workers",
     "owners": [ "//content/browser/direct_sockets/OWNERS" ],
     "expiry_milestone": 150
@@ -4300,11 +4295,6 @@
     // This flag is the only way for developers to use WebGPU features
     // that are development-centric.
     "expiry_milestone": -1
-  },
-  {
-    "name": "enable-webmcp-testing",
-    "owners": [ "webmcp-team@google.com" ],
-    "expiry_milestone": 155
   },
   {
     "name": "enable-webrtc-allow-input-volume-adjustment",
