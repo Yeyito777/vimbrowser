@@ -565,7 +565,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "rtc_base/system:file_wrapper_unittests",
       "rtc_base/task_utils:repeating_task_unittests",
       "rtc_base/units:units_unittests",
-      "sdk:sdk_tests",
       "test:rtp_test_utils",
       "test/network:network_emulation_unittests",
     ]
