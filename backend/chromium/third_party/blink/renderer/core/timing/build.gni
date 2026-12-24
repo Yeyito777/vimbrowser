@@ -87,8 +87,6 @@ blink_core_sources_timing = [
   "resource_timing_context.h",
   "responsiveness_metrics.cc",
   "responsiveness_metrics.h",
-  "render_blocking_metrics_reporter.cc",
-  "render_blocking_metrics_reporter.h",
   "soft_navigation_context.cc",
   "soft_navigation_context.h",
   "soft_navigation_heuristics.cc",

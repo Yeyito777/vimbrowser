@@ -338,7 +338,6 @@
 #include "third_party/blink/renderer/core/svg/svg_use_element.h"
 #include "third_party/blink/renderer/core/svg_element_factory.h"
 #include "third_party/blink/renderer/core/svg_names.h"
-#include "third_party/blink/renderer/core/timing/render_blocking_metrics_reporter.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_html.h"
 #include "third_party/blink/renderer/core/view_transition/page_reveal_event.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_supplement.h"
@@ -1068,9 +1067,6 @@ Document::Document(const DocumentInit& initializer,
     // fallback base URL.
     UpdateBaseURL();
   }
-  should_record_sandboxed_srcdoc_baseurl_metrics_ =
-      urlForBinding().IsAboutSrcdocUrl() && !fallback_base_url_.IsNull() &&
-      dom_window_->IsSandboxed(network::mojom::blink::WebSandboxFlags::kOrigin);
 
   InitDNSPrefetch();
 
@@ -4267,10 +4263,6 @@ bool Document::CheckCompletedInternal() {
 
   // No need to repeat if we've already notified this load as finished.
   if (!Loader()->SentDidFinishLoad()) {
-    if (GetFrame()->IsOutermostMainFrame()) {
-      GetViewportData().GetViewportDescription().ReportMobilePageStats(
-          GetFrame());
-    }
     Loader()->SetSentDidFinishLoad();
     GetFrame()->Client()->DispatchDidFinishLoad();
     // RenderFrameObservers may execute script, which could detach this frame.
@@ -7441,16 +7433,12 @@ void Document::SetEncodingData(const DocumentEncodingData& new_data) {
   }
 }
 
-KURL Document::CompleteURL(
-    const StringView& url,
-    const CompleteURLPreloadStatus preload_status) const {
-  return CompleteURLWithOverride(url.ToString(), base_url_, preload_status);
+KURL Document::CompleteURL(const StringView& url) const {
+  return CompleteURLWithOverride(url.ToString(), base_url_);
 }
 
-KURL Document::CompleteURLWithOverride(
-    const String& url,
-    const KURL& base_url_override,
-    CompleteURLPreloadStatus preload_status) const {
+KURL Document::CompleteURLWithOverride(const String& url,
+                                       const KURL& base_url_override) const {
   DCHECK(base_url_override.IsEmpty() || base_url_override.IsValid());
 
   // Always return a null URL when passed a null string.
@@ -7459,36 +7447,11 @@ KURL Document::CompleteURLWithOverride(
   if (url.IsNull())
     return KURL();
 
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Blink.Document.CompleteURLTime");
   KURL result = url_cache_.Get(base_url_override, url);
   if (result.IsEmpty()) {
     result = Encoding().IsValid() ? KURL(base_url_override, url, Encoding())
                                   : KURL(base_url_override, url);
     url_cache_.Put(base_url_override, url, result);
-  }
-  // If the conditions are met for
-  // `should_record_sandboxed_srcdoc_baseurl_metrics_` to be set, we should
-  // only record the metric if there's no `base_element_url_` set via a base
-  // element. We must also check the preload status below, since a
-  // PreloadRequest could call this function before `base_element_url_` is set.
-  if (should_record_sandboxed_srcdoc_baseurl_metrics_ &&
-      base_element_url_.IsEmpty() && preload_status != kIsPreload) {
-    // Compute the same thing assuming an empty base url, to see if it changes.
-    // This will allow us to ignore trivial changes, such as 'https://foo.com'
-    // resolving as 'https://foo.com/', which happens whether the base url is
-    // specified or not.
-    // While the following computation is non-trivial overhead, it's not
-    // expected to be needed often enough to be problematic, and it will be
-    // removed once we've collected data for https://crbug.com/330744612.
-    KURL empty_baseurl_result = Encoding().IsValid()
-                                    ? KURL(NullUrl(), url, Encoding())
-                                    : KURL(NullUrl(), url);
-    if (result != empty_baseurl_result) {
-      CountUse(WebFeature::kSandboxedSrcdocFrameResolvesRelativeURL);
-      // Let's not repeat the parallel computation again now we've found a
-      // instance to record.
-      should_record_sandboxed_srcdoc_baseurl_metrics_ = false;
-    }
   }
   return result;
 }
@@ -7877,7 +7840,6 @@ void Document::BeginLifecycleUpdatesIfRenderingReady() {
   if (!HaveRenderBlockingResourcesLoaded())
     return;
   if (!rendering_has_begun_) {
-    RenderBlockingMetricsReporter::From(*this).RenderBlockingResourcesLoaded();
     rendering_has_begun_ = true;
   }
   // TODO(japhet): If IsActive() is true, View() should always be non-null.

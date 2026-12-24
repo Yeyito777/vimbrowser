@@ -981,25 +981,13 @@ class CORE_EXPORT Document : public ContainerNode,
   // https://html.spec.whatwg.org/C/#fallback-base-url
   KURL FallbackBaseURL() const;
 
-  // If we call CompleteURL* during preload, it's possible that we may not
-  // have processed any <base> element the document might have
-  // (https://crbug.com/331806513), and so we should avoid triggering use counts
-  // for resolving relative urls into absolute urls in that case. The following
-  // enum allows us to detect calls originating from PreloadRequest.
-  // TODO(https://crbug.com/330744612): Remove `CompleteURLPreloadStatus` and
-  // related code once the associated issue is ready to be closed.
-  enum CompleteURLPreloadStatus { kIsNotPreload, kIsPreload };
   // Creates URL based on passed relative url and this documents base URL.
   // Depending on base URL value it is possible that parent document
   // base URL will be used instead. Uses CompleteURLWithOverride internally.
-  KURL CompleteURL(
-      const StringView&,
-      const CompleteURLPreloadStatus preload_status = kIsNotPreload) const;
+  KURL CompleteURL(const StringView&) const;
   // Creates URL based on passed relative url and passed base URL override.
-  KURL CompleteURLWithOverride(
-      const String&,
-      const KURL& base_url_override,
-      const CompleteURLPreloadStatus preload_status = kIsNotPreload) const;
+  KURL CompleteURLWithOverride(const String&,
+                               const KURL& base_url_override) const;
 
   // Determines whether a new document should take on the same origin as that of
   // the document which created it.
@@ -2571,14 +2559,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // The URL cache is mutable because the changes that are made to it during
   // CompleteURLWithOverride() are not observable by callers.
   mutable URLCache url_cache_;
-
-  // Indicates whether all the conditions are met to trigger recording of counts
-  // for cases where sandboxed srcdoc documents use their base url to resolve
-  // relative urls.
-  // Note: mutable since it needs to be reset inside a const function.
-  // TODO(https://crbug.com/330744612): Remove this code once we have the data
-  // around how often this happens.
-  mutable bool should_record_sandboxed_srcdoc_baseurl_metrics_ = false;
 
   // Used in FallbackBaseURL() to provide the base URL for  about:srcdoc  and
   // about:blank documents, which is the initiator's base URL at the time the
