@@ -599,9 +599,6 @@ void LogMessage::Flush() {
       stream_ << "IPC message handler context: "
               << base::StringPrintf("0x%08X", task->ipc_hash) << std::endl;
     }
-
-    // Include the crash keys, if any.
-    base::debug::OutputCrashKeysToStream(stream_);
   }
 #endif
   stream_ << std::endl;

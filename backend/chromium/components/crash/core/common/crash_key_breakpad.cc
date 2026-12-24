@@ -8,12 +8,10 @@
 #include <string_view>
 
 #include "base/check_op.h"
-#include "base/debug/crash_logging.h"
 #include "base/format_macros.h"
 #include "base/strings/stringprintf.h"
 #include "build/build_config.h"
 #include "components/crash/core/common/crash_key.h"
-#include "components/crash/core/common/crash_key_base_support.h"
 #include "components/crash/core/common/crash_key_internal.h"
 
 #if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
@@ -138,7 +136,6 @@ bool CrashKeyStringImpl::is_set() const {
 
 void InitializeCrashKeys() {
   internal::GetCrashKeyStorage();
-  InitializeCrashKeyBaseSupport();
 }
 
 std::string GetCrashKeyValue(const std::string& key_name) {
@@ -155,7 +152,6 @@ void InitializeCrashKeysForTesting() {
 
 void ResetCrashKeysForTesting() {
   internal::ResetCrashKeyStorageForTesting();
-  base::debug::SetCrashKeyImplementation(nullptr);
 }
 
 }  // namespace crash_reporter

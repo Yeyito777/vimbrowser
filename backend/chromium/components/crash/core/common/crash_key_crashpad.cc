@@ -7,8 +7,6 @@
 
 #include "components/crash/core/common/crash_key.h"
 
-#include "base/debug/crash_logging.h"
-#include "components/crash/core/common/crash_key_base_support.h"
 #include "third_party/crashpad/crashpad/client/annotation_list.h"
 #include "third_party/crashpad/crashpad/client/crashpad_info.h"
 
@@ -16,7 +14,6 @@ namespace crash_reporter {
 
 void InitializeCrashKeys() {
   crashpad::AnnotationList::Register();
-  InitializeCrashKeyBaseSupport();
 }
 
 // Returns a value for the crash key named `key_name`. For Crashpad-based
@@ -48,8 +45,6 @@ void ResetCrashKeysForTesting() {
       annotation->Clear();
     }
   }
-
-  base::debug::SetCrashKeyImplementation(nullptr);
 }
 
 }  // namespace crash_reporter
