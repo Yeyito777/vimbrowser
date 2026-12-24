@@ -475,9 +475,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
           call_site_infos_or_formatted_stack,
       DirectHandle<StackTraceInfo> stack_trace);
 
-  Handle<Script> CloneScript(DirectHandle<Script> script,
-                             DirectHandle<String> source);
-
   DirectHandle<BreakPointInfo> NewBreakPointInfo(int source_position);
   Handle<BreakPoint> NewBreakPoint(int id, DirectHandle<String> condition);
 

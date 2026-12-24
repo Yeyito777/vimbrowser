@@ -1621,43 +1621,6 @@ void Factory::ProcessNewScript(DirectHandle<Script> script,
   LOG(isolate(), ScriptEvent(script_event_type, script_id));
 }
 
-Handle<Script> Factory::CloneScript(DirectHandle<Script> script,
-                                    DirectHandle<String> source) {
-  int script_id = isolate()->GetNextScriptId();
-#ifdef V8_SCRIPTORMODULE_LEGACY_LIFETIME
-  DirectHandle<ArrayList> list = ArrayList::New(isolate(), 0);
-#endif
-  Handle<Script> new_script_handle =
-      Cast<Script>(NewStruct(SCRIPT_TYPE, AllocationType::kOld));
-  {
-    DisallowGarbageCollection no_gc;
-    Tagged<Script> new_script = *new_script_handle;
-    const Tagged<Script> old_script = *script;
-    new_script->set_source(*source);
-    new_script->set_name(old_script->name());
-    new_script->set_id(script_id);
-    new_script->set_line_offset(old_script->line_offset());
-    new_script->set_column_offset(old_script->column_offset());
-    new_script->set_context_data(old_script->context_data());
-    new_script->set_type(old_script->type());
-    new_script->set_line_ends(Smi::zero());
-    new_script->set_eval_from_shared_or_wrapped_arguments(
-        script->eval_from_shared_or_wrapped_arguments());
-    new_script->set_infos(*empty_weak_fixed_array(), SKIP_WRITE_BARRIER);
-    new_script->set_eval_from_position(old_script->eval_from_position());
-    new_script->set_flags(old_script->flags());
-    new_script->set_host_defined_options(old_script->host_defined_options());
-    new_script->set_source_hash(*undefined_value(), SKIP_WRITE_BARRIER);
-    new_script->set_compiled_lazy_function_positions(*undefined_value(),
-                                                     SKIP_WRITE_BARRIER);
-#ifdef V8_SCRIPTORMODULE_LEGACY_LIFETIME
-    new_script->set_script_or_modules(*list);
-#endif
-  }
-  ProcessNewScript(new_script_handle, ScriptEventType::kCreate);
-  return new_script_handle;
-}
-
 DirectHandle<CallableTask> Factory::NewCallableTask(
     DirectHandle<JSReceiver> callable, DirectHandle<NativeContext> context) {
   DCHECK(IsCallable(*callable));

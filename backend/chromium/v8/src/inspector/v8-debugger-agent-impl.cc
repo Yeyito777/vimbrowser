@@ -1129,28 +1129,6 @@ Response V8DebuggerAgentImpl::searchInContent(
   return Response::Success();
 }
 
-namespace {
-const char* buildStatus(v8::debug::LiveEditResult::Status status) {
-  switch (status) {
-    case v8::debug::LiveEditResult::OK:
-      return protocol::Debugger::SetScriptSource::StatusEnum::Ok;
-    case v8::debug::LiveEditResult::COMPILE_ERROR:
-      return protocol::Debugger::SetScriptSource::StatusEnum::CompileError;
-    case v8::debug::LiveEditResult::BLOCKED_BY_ACTIVE_FUNCTION:
-      return protocol::Debugger::SetScriptSource::StatusEnum::
-          BlockedByActiveFunction;
-    case v8::debug::LiveEditResult::BLOCKED_BY_RUNNING_GENERATOR:
-      return protocol::Debugger::SetScriptSource::StatusEnum::
-          BlockedByActiveGenerator;
-    case v8::debug::LiveEditResult::BLOCKED_BY_TOP_LEVEL_ES_MODULE_CHANGE:
-      return protocol::Debugger::SetScriptSource::StatusEnum::
-          BlockedByTopLevelEsModuleChange;
-    case v8::debug::LiveEditResult::FEATURE_DISABLED:
-      UNREACHABLE();
-  }
-}
-}  // namespace
-
 Response V8DebuggerAgentImpl::setScriptSource(
     const String16& scriptId, const String16& newContent,
     std::optional<bool> dryRun, std::optional<bool> allowTopFrameEditing,
@@ -1173,42 +1151,8 @@ Response V8DebuggerAgentImpl::setScriptSource(
   if (!inspected) {
     return Response::InternalError();
   }
-  v8::HandleScope handleScope(m_isolate);
-  v8::Local<v8::Context> context = inspected->context();
-  v8::Context::Scope contextScope(context);
-  const bool allowTopFrameLiveEditing = allowTopFrameEditing.value_or(false);
-
-  v8::debug::LiveEditResult result;
-  it->second->setSource(newContent, dryRun.value_or(false),
-                        allowTopFrameLiveEditing, &result);
-  if (result.status == v8::debug::LiveEditResult::FEATURE_DISABLED) {
-    return Response::ServerError(
-        "setScriptSource functionality no longer available");
-  }
-  *status = buildStatus(result.status);
-  if (result.status == v8::debug::LiveEditResult::COMPILE_ERROR) {
-    *optOutCompileError =
-        protocol::Runtime::ExceptionDetails::create()
-            .setExceptionId(m_inspector->nextExceptionId())
-            .setText(toProtocolString(m_isolate, result.message))
-            .setLineNumber(result.line_number != -1 ? result.line_number - 1
-                                                    : 0)
-            .setColumnNumber(result.column_number != -1 ? result.column_number
-                                                        : 0)
-            .build();
-    return Response::Success();
-  }
-
-  if (result.restart_top_frame_required) {
-    CHECK(allowTopFrameLiveEditing);
-    // Nothing could have happened to the JS stack since the live edit so
-    // restarting the top frame is guaranteed to be successful.
-    CHECK(m_debugger->restartFrame(m_session->contextGroupId(),
-                                   /* callFrameOrdinal */ 0));
-    m_session->releaseObjectGroup(kBacktraceObjectGroup);
-  }
-
-  return Response::Success();
+  return Response::ServerError(
+      "setScriptSource functionality no longer available");
 }
 
 Response V8DebuggerAgentImpl::restartFrame(
@@ -1980,7 +1924,6 @@ void V8DebuggerAgentImpl::didParseSource(
     executionContextAuxData = protocol::DictionaryValue::cast(
         protocol::Value::parseBinary(cbor.data(), cbor.size()));
   }
-  bool isLiveEdit = script->isLiveEdit();
   bool hasSourceURLComment = script->hasSourceURLComment();
   bool isModule = script->isModule();
   String16 scriptId = script->scriptId();
@@ -2014,7 +1957,6 @@ void V8DebuggerAgentImpl::didParseSource(
   scriptRef->resetBlackboxedStateCache();
 
   std::optional<String16> sourceMapURLParam = scriptRef->sourceMappingURL();
-  const bool* isLiveEditParam = isLiveEdit ? &isLiveEdit : nullptr;
   const bool* hasSourceURLParam =
       hasSourceURLComment ? &hasSourceURLComment : nullptr;
   const bool* isModuleParam = isModule ? &isModule : nullptr;
@@ -2107,7 +2049,7 @@ void V8DebuggerAgentImpl::didParseSource(
       scriptId, scriptURL, scriptRef->startLine(), scriptRef->startColumn(),
       scriptRef->endLine(), scriptRef->endColumn(), contextId,
       scriptRef->hash(), scriptRef->buildId(),
-      std::move(executionContextAuxData), isLiveEditParam,
+      std::move(executionContextAuxData), /* isLiveEdit */ {},
       std::move(sourceMapURLParam), hasSourceURLParam, isModuleParam,
       scriptRef->length(), std::move(stackTrace), std::move(codeOffset),
       std::move(scriptLanguage), std::move(debugSymbols), embedderName,
