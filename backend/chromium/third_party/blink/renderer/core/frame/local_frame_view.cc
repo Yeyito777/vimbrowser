@@ -1089,14 +1089,6 @@ bool LocalFrameView::RecordNaturalDimensions() {
   return true;
 }
 
-void LocalFrameView::RequestSameDocumentNavigationPresentationTime(
-    base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) {
-  GetFrame()
-      .LocalFrameRoot()
-      .View()
-      ->same_document_presentation_time_callback_ = std::move(callback);
-}
-
 bool LocalFrameView::HasRunningAnchorTransformAnimation() const {
   for (Frame* child = frame_->Tree().FirstChild(); child;
        child = child->Tree().NextSibling()) {
@@ -2063,14 +2055,6 @@ void LocalFrameView::PrepareForLifecycleUpdateRecursive() {
     ForAllChildLocalFrameViews([](LocalFrameView& child) {
       child.PrepareForLifecycleUpdateRecursive();
     });
-  }
-
-  if (same_document_presentation_time_callback_) {
-    if (auto* frame_widget = GetFrame().GetWidgetForLocalRoot()) {
-      frame_widget->NotifyPresentationTime(
-          std::move(same_document_presentation_time_callback_));
-    }
-    same_document_presentation_time_callback_.Reset();
   }
 }
 

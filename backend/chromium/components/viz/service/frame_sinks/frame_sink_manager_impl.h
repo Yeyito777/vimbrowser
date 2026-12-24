@@ -84,7 +84,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     uint32_t restart_id = BeginFrameSource::kNotRestartableId;
     bool run_all_compositor_stages_before_draw = false;
     DebugRendererSettings debug_renderer_settings;
-    size_t max_uncommitted_frames = 0;
   };
   explicit FrameSinkManagerImpl(const InitParams& params);
 
@@ -109,11 +108,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       SharedImageInterfaceProvider* provider) {
     shared_image_interface_provider_ = provider;
   }
-
-  // Sets up a direction connection to |client| without using Mojo.
-  void SetLocalClient(
-      mojom::FrameSinkManagerClient* client,
-      scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner = nullptr);
 
   // mojom::FrameSinkManager implementation:
   void RegisterFrameSinkId(const FrameSinkId& frame_sink_id,
@@ -234,33 +228,8 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void OnFrameTokenChanged(const FrameSinkId& frame_sink_id,
                            uint32_t frame_token);
 
-  // Returns oldest(first) parent's FrameSinkId attached to
-  // `child_frame_sink_id`, since all frame production/input processing uses the
-  // oldest embedding. To be called by non-root CompositorFrameSinks only.
-  FrameSinkId GetOldestParentByChildFrameId(
-      const FrameSinkId& child_frame_sink_id) const;
-  int GetNumParents(const FrameSinkId& frame_sink_id) const;
-  // Returns the oldest RootCompositorFrameSink's FrameSinkId associated with
-  // `child_frame_sink_id`, since all frame production/input processing uses
-  // the oldest embedding.
-  // In case `child_frame_sink_id` is not attached to a RootCompositorFrameSink
-  // FrameSink(0,0) is returned.
-  FrameSinkId GetOldestRootCompositorFrameSinkId(
-      const FrameSinkId& child_frame_sink_id) const;
-
-  // Returns children of a FrameSink that has |parent_frame_sink_id|.
-  // Returns an empty set if a parent doesn't have any children.
-  base::flat_set<FrameSinkId> GetChildrenByParent(
-      const FrameSinkId& parent_frame_sink_id) const;
   CompositorFrameSinkSupport* GetFrameSinkForId(
       const FrameSinkId& frame_sink_id) const;
-
-  // This cancels pending output requests owned by the frame sinks associated
-  // with the specified BeginFrameSource.
-  // The requets callback will be fired as part of request destruction.
-  // This may be used in case we know a frame can't be produced any time soon,
-  // so there's no point for caller to wait for the copy of output.
-  void DiscardPendingCopyOfOutputRequests(const BeginFrameSource* source);
 
   // Called when video capture starts on the target frame sink with |id|.
   void OnCaptureStarted(const FrameSinkId& id);
@@ -279,15 +248,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Returns true if an entry for this token was erased.
   bool ClearSurfaceAnimationManager(
       const blink::ViewTransitionToken& transition_token);
-
-  // Sends `copy_output_result` tagged by `destination_token` back to
-  // `mojom::FrameSinkManagerClient`.
-  void OnScreenshotCaptured(
-      const blink::SameDocNavigationScreenshotDestinationToken&
-          destination_token,
-      std::unique_ptr<CopyOutputResult> copy_output_result);
-
-  bool IsFrameSinkIdInRootSinkMap(const FrameSinkId& frame_sink_id);
 
   base::WeakPtr<FrameSinkManagerImpl> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
@@ -483,22 +443,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   SEQUENCE_CHECKER(sequence_checker_);
 
-  scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner_;
   mojo::Remote<mojom::FrameSinkManagerClient> client_remote_;
-  // There are three states this can be in:
-  //  1. Mojo client: |client_| will point to |client_remote_|, the Mojo client,
-  //     and |ui_task_runner_| will not be used. Calls to OnFrameTokenChanged()
-  //     will go through Mojo. This is the normal state.
-  //  2. Local (directly connected) client, *with* task runner: |client_| will
-  //     point to the client, |client_remote_| will not be bound to any remote
-  //     client, and calls to OnFrameTokenChanged() will be PostTasked using
-  //     |ui_task_runner_|. Used mostly for layout tests.
-  //  3. Local (directly connected) client, *without* task runner: |client_|
-  //     will point to the client, |client_remote_| will not be bound to any
-  //     remote client and |ui_task_runner_| will be nullptr, and calls to
-  //     OnFrameTokenChanged() will be directly called (without PostTask) on
-  //     |client_|. Used for some unit tests.
-  raw_ptr<mojom::FrameSinkManagerClient, DanglingUntriaged> client_ = nullptr;
 
   mojo::Receiver<mojom::FrameSinkManager> frame_sink_manager_receiver_;
 

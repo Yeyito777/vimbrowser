@@ -169,12 +169,6 @@ struct StructTraits<viz::mojom::CompositorFrameMetadataDataView,
     return metadata.offset_tag_values;
   }
 
-  static const std::optional<
-      blink::SameDocNavigationScreenshotDestinationToken>&
-  screenshot_destination(const viz::CompositorFrameMetadata& metadata) {
-    return metadata.screenshot_destination;
-  }
-
   static bool is_software(const viz::CompositorFrameMetadata& metadata) {
     return metadata.is_software;
   }

@@ -63,9 +63,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
 
   ~HostFrameSinkManager() override;
 
-  // Sets a local FrameSinkManagerImpl instance and connects directly to it.
-  void SetLocalManager(mojom::FrameSinkManager* frame_sink_manager);
-
   // Binds |this| as a FrameSinkManagerClient for |receiver| on |task_runner|.
   // On Mac |task_runner| will be the resize helper task runner. May only be
   // called once. If |task_runner| is null, it uses the default mojo task runner
@@ -98,10 +95,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   void RegisterFrameSinkId(const FrameSinkId& frame_sink_id,
                            HostFrameSinkClient* client,
                            ReportFirstSurfaceActivation report_activation);
-
-  // Returns true if RegisterFrameSinkId() was called with |frame_sink_id| and
-  // InvalidateFrameSinkId() has not been called.
-  bool IsFrameSinkIdRegistered(const FrameSinkId& frame_sink_id) const;
 
   // Invalidates `frame_sink_id` when the client is done submitting
   // CompositorFrames. If there is a CompositorFrameSink for `frame_sink_id`
@@ -212,27 +205,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
                            bool capture_exact_surface_id = false,
                            base::TimeDelta timeout = base::TimeDelta());
 
-  using ScreenshotDestinationReadyCallback =
-      base::OnceCallback<void(std::unique_ptr<CopyOutputResult>)>;
-
-  // Sets the callback which is invoked when a `CopyOutputResult` associated
-  // with `destination_token` is received by the host/browser process from the
-  // Viz process. Must be called once per `destination_token`.
-  // This is used to save screenshots for same-document navigations committed in
-  // the renderer process.
-  void SetOnCopyOutputReadyCallback(
-      const blink::SameDocNavigationScreenshotDestinationToken&
-          destination_token,
-      ScreenshotDestinationReadyCallback callback);
-
-  // Invalidates the `ScreenshotDestinationReadyCallback` for
-  // `destination_token`. Used when the destination is no longer eligible for
-  // storing the screenshot (e.g., a later-arrival screenshot after the
-  // destination is destroyed).
-  void InvalidateCopyOutputReadyCallback(
-      const blink::SameDocNavigationScreenshotDestinationToken&
-          destination_token);
-
   void Throttle(const std::vector<FrameSinkId>& ids, base::TimeDelta interval);
   void StartThrottlingAllFrameSinks(base::TimeDelta interval);
   void StopThrottlingAllFrameSinks();
@@ -241,10 +213,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   void AddHitTestRegionObserver(HitTestRegionObserver* observer) override;
   void RemoveHitTestRegionObserver(HitTestRegionObserver* observer) override;
   const DisplayHitTestQueryMap& GetDisplayHitTestQuery() const override;
-
-  void SetHitTestAsyncQueriedDebugRegions(
-      const FrameSinkId& root_frame_sink_id,
-      const std::vector<FrameSinkId>& hit_test_async_queried_debug_queue);
 
   void UpdateDebugRendererSettings(const DebugRendererSettings& debug_settings);
 
@@ -328,19 +296,11 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   void OnAggregatedHitTestRegionListUpdated(
       const FrameSinkId& frame_sink_id,
       const std::vector<AggregatedHitTestRegion>& hit_test_data) override;
-  void OnScreenshotCaptured(
-      const blink::SameDocNavigationScreenshotDestinationToken&
-          destination_token,
-      std::unique_ptr<CopyOutputResult> copy_output_result) override;
   void OnViewTransitionResourcesCaptured(
       const blink::ViewTransitionToken& transition_token) override;
 
   // Connections to/from FrameSinkManagerImpl.
   mojo::Remote<mojom::FrameSinkManager> frame_sink_manager_remote_;
-  // This will point to |frame_sink_manager_remote_| if using mojo or it may
-  // point directly at FrameSinkManagerImpl in tests. Use this to make function
-  // calls.
-  raw_ptr<mojom::FrameSinkManager> frame_sink_manager_ = nullptr;
   mojo::Receiver<mojom::FrameSinkManagerClient>
       frame_sink_manager_client_receiver_{this};
 
@@ -367,13 +327,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
 
   // This is kept in sync with implementation.
   DebugRendererSettings debug_renderer_settings_;
-
-  // When Viz sends the screenshot back to the host process,
-  // `ScreenshotDestinationReadyCallback` is invoked to stash the screenshot to
-  // the correct destination.
-  base::flat_map<blink::SameDocNavigationScreenshotDestinationToken,
-                 ScreenshotDestinationReadyCallback>
-      screenshot_destinations_;
 
   base::WeakPtrFactory<HostFrameSinkManager> weak_ptr_factory_{this};
 };

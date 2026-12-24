@@ -485,8 +485,6 @@ class CONTENT_EXPORT RenderFrameImpl
       bool is_synchronously_committed,
       blink::mojom::SameDocumentNavigationType same_document_navigation_type,
       bool is_client_redirect,
-      const std::optional<blink::SameDocNavigationScreenshotDestinationToken>&
-          screenshot_destination,
       base::UnguessableToken same_document_metrics_token) override;
   void DidFailAsyncSameDocumentCommit() override;
   void WillFreezePage() override;

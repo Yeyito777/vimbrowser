@@ -756,8 +756,7 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
         /*is_synchronously_committed=*/true, request.GetSourceElement(),
         request.GetTriggeringEventInfo(), /*is_browser_initiated=*/false,
         /*has_ua_visual_transition*/ false,
-        /*soft_navigation_heuristics_task_id=*/std::nullopt,
-        /*should_skip_screenshot=*/false);
+        /*soft_navigation_heuristics_task_id=*/std::nullopt);
     return;
   }
 

@@ -30,12 +30,6 @@ HostFrameSinkManager::HostFrameSinkManager()
 
 HostFrameSinkManager::~HostFrameSinkManager() = default;
 
-void HostFrameSinkManager::SetLocalManager(
-    mojom::FrameSinkManager* frame_sink_manager) {
-  DCHECK(!frame_sink_manager_remote_);
-  frame_sink_manager_ = frame_sink_manager;
-}
-
 void HostFrameSinkManager::BindAndSetManager(
     mojo::PendingReceiver<mojom::FrameSinkManagerClient> receiver,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
@@ -45,7 +39,6 @@ void HostFrameSinkManager::BindAndSetManager(
   frame_sink_manager_client_receiver_.Bind(std::move(receiver),
                                            std::move(task_runner));
   frame_sink_manager_remote_.Bind(std::move(remote));
-  frame_sink_manager_ = frame_sink_manager_remote_.get();
 
   frame_sink_manager_remote_.set_disconnect_handler(base::BindOnce(
       &HostFrameSinkManager::OnConnectionLost, base::Unretained(this)));
@@ -88,14 +81,8 @@ void HostFrameSinkManager::RegisterFrameSinkId(
   DCHECK(!data.has_created_compositor_frame_sink);
   data.client = client;
   data.report_activation = report_activation;
-  frame_sink_manager_->RegisterFrameSinkId(
+  frame_sink_manager_remote_->RegisterFrameSinkId(
       frame_sink_id, report_activation == ReportFirstSurfaceActivation::kYes);
-}
-
-bool HostFrameSinkManager::IsFrameSinkIdRegistered(
-    const FrameSinkId& frame_sink_id) const {
-  auto iter = frame_sink_data_map_.find(frame_sink_id);
-  return iter != frame_sink_data_map_.end() && iter->second.client != nullptr;
 }
 
 void HostFrameSinkManager::InvalidateFrameSinkId(
@@ -126,7 +113,7 @@ void HostFrameSinkManager::InvalidateFrameSinkId(
     // the platform window (eg. XWindow or HWND) get destroyed before the
     // platform window is destroyed.
     mojo::SyncCallRestrictions::ScopedAllowSyncCall allow_sync_call;
-    frame_sink_manager_->DestroyCompositorFrameSink(frame_sink_id);
+    frame_sink_manager_remote_->DestroyCompositorFrameSink(frame_sink_id);
 
     // Other synchronous IPCs continue to get processed while
     // DestroyCompositorFrameSink() is happening, so it's possible
@@ -144,8 +131,8 @@ void HostFrameSinkManager::InvalidateFrameSinkId(
                        base::Unretained(this), frame_sink_id);
   }
 
-  frame_sink_manager_->InvalidateFrameSinkId(frame_sink_id,
-                                             std::move(invalidate_callback));
+  frame_sink_manager_remote_->InvalidateFrameSinkId(
+      frame_sink_id, std::move(invalidate_callback));
 }
 
 void HostFrameSinkManager::InvalidateFrameSinkCallback(
@@ -166,7 +153,8 @@ void HostFrameSinkManager::SetFrameSinkDebugLabel(
   }
 
   data.debug_label = debug_label;
-  frame_sink_manager_->SetFrameSinkDebugLabel(frame_sink_id, debug_label);
+  frame_sink_manager_remote_->SetFrameSinkDebugLabel(frame_sink_id,
+                                                     debug_label);
 }
 
 void HostFrameSinkManager::CreateRootCompositorFrameSink(
@@ -182,8 +170,8 @@ void HostFrameSinkManager::CreateRootCompositorFrameSink(
   // If GL context is lost a new CompositorFrameSink will be created. Destroy
   // the old CompositorFrameSink first.
   if (data.has_created_compositor_frame_sink) {
-    frame_sink_manager_->DestroyCompositorFrameSink(frame_sink_id,
-                                                    base::DoNothing());
+    frame_sink_manager_remote_->DestroyCompositorFrameSink(frame_sink_id,
+                                                           base::DoNothing());
   }
 
   data.is_root = true;
@@ -193,7 +181,7 @@ void HostFrameSinkManager::CreateRootCompositorFrameSink(
   data.wait_on_destruction =
       maybe_wait_on_destruction && params->gpu_compositing;
 
-  frame_sink_manager_->CreateRootCompositorFrameSink(std::move(params));
+  frame_sink_manager_remote_->CreateRootCompositorFrameSink(std::move(params));
   display_hit_test_query_[frame_sink_id] = std::make_unique<HitTestQuery>();
 }
 
@@ -209,8 +197,8 @@ void HostFrameSinkManager::CreateFrameSinkBundle(
     const FrameSinkBundleId& bundle_id,
     mojo::PendingReceiver<mojom::FrameSinkBundle> receiver,
     mojo::PendingRemote<mojom::FrameSinkBundleClient> client) {
-  frame_sink_manager_->CreateFrameSinkBundle(bundle_id, std::move(receiver),
-                                             std::move(client));
+  frame_sink_manager_remote_->CreateFrameSinkBundle(
+      bundle_id, std::move(receiver), std::move(client));
 }
 
 void HostFrameSinkManager::CreateBundledCompositorFrameSink(
@@ -233,13 +221,13 @@ void HostFrameSinkManager::CreateFrameSink(
   // If GL context is lost a new CompositorFrameSink will be created. Destroy
   // the old CompositorFrameSink first.
   if (data.has_created_compositor_frame_sink) {
-    frame_sink_manager_->DestroyCompositorFrameSink(frame_sink_id,
-                                                    base::DoNothing());
+    frame_sink_manager_remote_->DestroyCompositorFrameSink(frame_sink_id,
+                                                           base::DoNothing());
   }
 
   data.is_root = false;
   data.has_created_compositor_frame_sink = true;
-  frame_sink_manager_->CreateCompositorFrameSink(
+  frame_sink_manager_remote_->CreateCompositorFrameSink(
       frame_sink_id, bundle_id, std::move(receiver), std::move(client));
 }
 
@@ -276,8 +264,8 @@ bool HostFrameSinkManager::RegisterFrameSinkHierarchy(
   parent_data.children.push_back(child_frame_sink_id);
 
   // Register and store the parent.
-  frame_sink_manager_->RegisterFrameSinkHierarchy(parent_frame_sink_id,
-                                                  child_frame_sink_id);
+  frame_sink_manager_remote_->RegisterFrameSinkHierarchy(parent_frame_sink_id,
+                                                         child_frame_sink_id);
 
   return true;
 }
@@ -294,15 +282,15 @@ void HostFrameSinkManager::UnregisterFrameSinkHierarchy(
     frame_sink_data_map_.erase(parent_frame_sink_id);
   }
 
-  frame_sink_manager_->UnregisterFrameSinkHierarchy(parent_frame_sink_id,
-                                                    child_frame_sink_id);
+  frame_sink_manager_remote_->UnregisterFrameSinkHierarchy(parent_frame_sink_id,
+                                                           child_frame_sink_id);
 }
 
 void HostFrameSinkManager::CreateVideoCapturer(
     mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
     uint32_t capture_version_source) {
-  frame_sink_manager_->CreateVideoCapturer(std::move(receiver),
-                                           capture_version_source);
+  frame_sink_manager_remote_->CreateVideoCapturer(std::move(receiver),
+                                                  capture_version_source);
 }
 
 std::unique_ptr<ClientFrameSinkVideoCapturer>
@@ -318,7 +306,7 @@ HostFrameSinkManager::CreateVideoCapturer(uint32_t capture_version_source) {
 
 void HostFrameSinkManager::EvictSurfaces(
     const std::vector<SurfaceId>& surface_ids) {
-  frame_sink_manager_->EvictSurfaces(surface_ids);
+  frame_sink_manager_remote_->EvictSurfaces(surface_ids);
 }
 
 void HostFrameSinkManager::RequestCopyOfOutput(
@@ -326,40 +314,22 @@ void HostFrameSinkManager::RequestCopyOfOutput(
     std::unique_ptr<CopyOutputRequest> request,
     bool capture_exact_surface_id,
     base::TimeDelta timeout) {
-  frame_sink_manager_->RequestCopyOfOutput(surface_id, std::move(request),
-                                           capture_exact_surface_id, timeout);
-}
-
-void HostFrameSinkManager::SetOnCopyOutputReadyCallback(
-    const blink::SameDocNavigationScreenshotDestinationToken& destination_token,
-    ScreenshotDestinationReadyCallback callback) {
-  CHECK(screenshot_destinations_.find(destination_token) ==
-        screenshot_destinations_.end());
-  screenshot_destinations_[destination_token] = std::move(callback);
-}
-
-void HostFrameSinkManager::InvalidateCopyOutputReadyCallback(
-    const blink::SameDocNavigationScreenshotDestinationToken&
-        destination_token) {
-  auto it = screenshot_destinations_.find(destination_token);
-  if (it == screenshot_destinations_.end()) {
-    return;
-  }
-  screenshot_destinations_.erase(it);
+  frame_sink_manager_remote_->RequestCopyOfOutput(
+      surface_id, std::move(request), capture_exact_surface_id, timeout);
 }
 
 void HostFrameSinkManager::Throttle(const std::vector<FrameSinkId>& ids,
                                     base::TimeDelta interval) {
-  frame_sink_manager_->Throttle(ids, interval);
+  frame_sink_manager_remote_->Throttle(ids, interval);
 }
 
 void HostFrameSinkManager::StartThrottlingAllFrameSinks(
     base::TimeDelta interval) {
-  frame_sink_manager_->StartThrottlingAllFrameSinks(interval);
+  frame_sink_manager_remote_->StartThrottlingAllFrameSinks(interval);
 }
 
 void HostFrameSinkManager::StopThrottlingAllFrameSinks() {
-  frame_sink_manager_->StopThrottlingAllFrameSinks();
+  frame_sink_manager_remote_->StopThrottlingAllFrameSinks();
 }
 
 void HostFrameSinkManager::AddHitTestRegionObserver(
@@ -382,12 +352,7 @@ void HostFrameSinkManager::OnConnectionLost() {
 
   frame_sink_manager_client_receiver_.reset();
 
-  // `frame_sink_manager_` points to `frame_sink_manager_remote_` if using mojo.
-  // Set `frame_sink_manager_` to nullptr before
-  // frame_sink_manager_remote_.reset() to avoid dangling ptr.
-  frame_sink_manager_ = nullptr;
   frame_sink_manager_remote_.reset();
-
 
   // CompositorFrameSinks are lost along with the connection to
   // mojom::FrameSinkManager.
@@ -409,13 +374,13 @@ void HostFrameSinkManager::RegisterAfterConnectionLoss() {
     const FrameSinkId& frame_sink_id = map_entry.first;
     FrameSinkData& data = map_entry.second;
     if (data.client) {
-      frame_sink_manager_->RegisterFrameSinkId(
+      frame_sink_manager_remote_->RegisterFrameSinkId(
           frame_sink_id,
           data.report_activation == ReportFirstSurfaceActivation::kYes);
     }
     if (!data.debug_label.empty()) {
-      frame_sink_manager_->SetFrameSinkDebugLabel(frame_sink_id,
-                                                  data.debug_label);
+      frame_sink_manager_remote_->SetFrameSinkDebugLabel(frame_sink_id,
+                                                         data.debug_label);
     }
   }
 
@@ -424,8 +389,8 @@ void HostFrameSinkManager::RegisterAfterConnectionLoss() {
     const FrameSinkId& frame_sink_id = map_entry.first;
     FrameSinkData& data = map_entry.second;
     for (auto& child_frame_sink_id : data.children) {
-      frame_sink_manager_->RegisterFrameSinkHierarchy(frame_sink_id,
-                                                      child_frame_sink_id);
+      frame_sink_manager_remote_->RegisterFrameSinkHierarchy(
+          frame_sink_id, child_frame_sink_id);
     }
   }
 }
@@ -464,18 +429,6 @@ void HostFrameSinkManager::OnAggregatedHitTestRegionListUpdated(
   }
 }
 
-void HostFrameSinkManager::OnScreenshotCaptured(
-    const blink::SameDocNavigationScreenshotDestinationToken& destination_token,
-    std::unique_ptr<CopyOutputResult> copy_output_result) {
-  auto it = screenshot_destinations_.find(destination_token);
-  if (it == screenshot_destinations_.end()) {
-    return;
-  }
-  auto callback = std::move(it->second);
-  screenshot_destinations_.erase(it);
-  std::move(callback).Run(std::move(copy_output_result));
-}
-
 void HostFrameSinkManager::OnViewTransitionResourcesCaptured(
     const blink::ViewTransitionToken& transition_token) {
   auto it = view_transition_callbacks_.find(transition_token);
@@ -491,13 +444,14 @@ void HostFrameSinkManager::OnViewTransitionResourcesCaptured(
 void HostFrameSinkManager::UpdateDebugRendererSettings(
     const DebugRendererSettings& debug_settings) {
   debug_renderer_settings_ = debug_settings;
-  frame_sink_manager_->UpdateDebugRendererSettings(debug_settings);
+  frame_sink_manager_remote_->UpdateDebugRendererSettings(debug_settings);
 }
 
 void HostFrameSinkManager::ClearUnclaimedViewTransitionResources(
     const blink::ViewTransitionToken& transition_token) {
   view_transition_callbacks_.erase(transition_token);
-  frame_sink_manager_->ClearUnclaimedViewTransitionResources(transition_token);
+  frame_sink_manager_remote_->ClearUnclaimedViewTransitionResources(
+      transition_token);
 }
 
 HostFrameSinkManager::FrameSinkData::FrameSinkData() = default;

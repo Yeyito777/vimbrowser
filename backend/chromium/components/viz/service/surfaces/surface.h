@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/containers/circular_deque.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
@@ -57,12 +56,6 @@ class SurfaceManager;
 // in SurfaceInfo: device scale factor and size. A Surface can hold up few
 // CompositorFrames at a given time:
 //
-//   Uncommitted frames: Frame that has been received, but hasn't been
-//                       processed yet. There can be up to
-//                       `max_uncommitted_frames_` in this state. If
-//                       `max_uncommitted_frames_` is zero all frames are
-//                       committed as soon as they are received.
-//
 //   Pending frame:      A pending CompositorFrame cannot be displayed on
 //                       screen. A CompositorFrame is pending when it has been
 //                       committed but has unresolved dependencies: surface Ids
@@ -87,12 +80,6 @@ class SurfaceManager;
 // deadline passes, then the CompositorFrame will activate despite missing
 // dependencies. The activated CompositorFrame can specify fallback behavior in
 // the event of missing dependencies at display time.
-//
-// On WebView display compositor runs asynchronously in regards of BeginFrame
-// and CompositorFrame submissions. To avoid frame drops due to racyness,
-// uncommitted queue mechanism is used. When client submits frame it goes to
-// the queue, and when the display compositor draws, frames are committed from
-// the queue to the pending or active frame.
 
 class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
  public:
@@ -132,17 +119,10 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
     kCommitWithNoDependencies,
   };
 
-  using CommitPredicate =
-      base::FunctionRef<bool(const SurfaceId&, const BeginFrameId&)>;
-
-  // `pending_copy_surface_id`, when valid, becomes an
-  // `active_referenced_surfaces_` of `this`.
   Surface(const SurfaceInfo& surface_info,
           SurfaceManager* surface_manager,
           SurfaceAllocationGroup* allocation_group,
-          base::WeakPtr<SurfaceClient> surface_client,
-          const SurfaceId& pending_copy_surface_id,
-          size_t max_uncommitted_frames);
+          base::WeakPtr<SurfaceClient> surface_client);
 
   Surface(const Surface&) = delete;
   Surface& operator=(const Surface&) = delete;
@@ -179,12 +159,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
       CompositorFrame frame,
       uint32_t frame_index,
       base::ScopedClosureRunner frame_rejected_callback);
-
-  // Commits frame(s) in this Surface and its dependencies. For each affected
-  // surface, the predicate will be called for each uncommitted frame in each
-  // surface from the oldest to the newest and will abort at first case of
-  // returning false.
-  void CommitFramesRecursively(const CommitPredicate& predicate);
 
   // Called if a deadline has been hit and this surface is not yet active but
   // it's marked as respecting deadlines.
@@ -315,10 +289,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
       std::unique_ptr<CopyOutputRequest> copy_request,
       CompositorRenderPassId render_pass_id);
 
-  // Called when `pending_copy_surface_id_` no longer needs to be referenced
-  // from `this`. `activation_dependencies_` will also recomputed.
-  void ResetPendingCopySurfaceId();
-
   void ClearNonRootCopyRequests();
 
  private:
@@ -392,9 +362,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
   std::optional<FrameData> pending_frame_data_;
   std::optional<FrameData> active_frame_data_;
 
-  // Queue of uncommitted frames, oldest first.
-  base::circular_deque<FrameData> uncommitted_frames_;
-
   bool seen_first_frame_activation_ = false;
   bool seen_first_surface_embedding_ = false;
 
@@ -430,15 +397,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
 
   bool is_latency_info_taken_ = false;
 
-  // Indicates there is a pending `CopyOutputRequest` against
-  // `pending_copy_surface_id_`. When valid, it keeps `pending_copy_surface_id_`
-  // reachable from `this`, and keeps `pending_copy_surface_id_` alive during
-  // the aggregation.
-  SurfaceId pending_copy_surface_id_;
-
   const raw_ptr<SurfaceAllocationGroup> allocation_group_;
-
-  const size_t max_uncommitted_frames_;
 
   uint32_t last_sent_frame_token_ = 0;
 

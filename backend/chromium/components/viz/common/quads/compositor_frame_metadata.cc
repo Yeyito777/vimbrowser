@@ -97,8 +97,6 @@ void CompositorFrameMetadata::AsValueInto(
 
   value->SetBoolean("has_shared_element_resources",
                     has_shared_element_resources);
-  value->SetBoolean("has_screenshot_destination",
-                    screenshot_destination.has_value());
   value->SetBoolean("is_software", is_software);
 
   value->BeginArray("offset_tag_definitions");
@@ -146,7 +144,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       is_mobile_optimized(other.is_mobile_optimized),
       transition_directives(other.transition_directives),
       has_shared_element_resources(other.has_shared_element_resources),
-      screenshot_destination(other.screenshot_destination),
       is_software(other.is_software),
       offset_tag_definitions(other.offset_tag_definitions),
       offset_tag_values(other.offset_tag_values),

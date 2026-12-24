@@ -1523,15 +1523,6 @@ void LayerTreeHost::SetLocalSurfaceIdFromParent(
   SetNeedsCommit();
 }
 
-void LayerTreeHost::RequestViewportScreenshot(
-    const base::UnguessableToken& token) {
-  CHECK(pending_commit_state()->new_local_surface_id_request)
-      << "Must have requested a new LocalSurfaceID before making "
-         "this request";
-  pending_commit_state()->screenshot_destination_token = token;
-  SetNeedsCommit();
-}
-
 void LayerTreeHost::SetPrimaryMainFrameItemSequenceNumber(
     int64_t primary_main_frame_item_sequence_number) {
   if (pending_commit_state()->primary_main_frame_item_sequence_number ==

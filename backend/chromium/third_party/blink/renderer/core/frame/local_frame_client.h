@@ -136,7 +136,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       mojom::blink::SameDocumentNavigationType,
       bool is_client_redirect,
       bool is_browser_initiated,
-      bool should_skip_screenshot,
       base::UnguessableToken same_document_metrics_token) {}
   virtual void DidFailAsyncSameDocumentCommit() {}
   virtual void DispatchDidOpenDocumentInputStream(const KURL&) {}

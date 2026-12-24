@@ -566,12 +566,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Requests the allocation of a new LocalSurfaceId on the compositor thread.
   void RequestNewLocalSurfaceId();
 
-  // Request to screenshot the current viewport. The screenshot will be tagged
-  // with `destination_token`. The screenshot is tagged with `token`. The caller
-  // must have requested a new `viz::LocalSurfaceID` before making this request.
-  void RequestViewportScreenshot(
-      const base::UnguessableToken& destination_token);
-
   // Request to set `primary_main_frame_item_sequence_number` on the next
   // frame's metadata.
   void SetPrimaryMainFrameItemSequenceNumber(

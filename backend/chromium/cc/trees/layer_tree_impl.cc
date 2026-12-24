@@ -828,10 +828,6 @@ void LayerTreeImpl::PullLayerTreePropertiesFrom(CommitState& commit_state) {
   if (commit_state.new_local_surface_id_request)
     RequestNewLocalSurfaceId();
 
-  if (!commit_state.screenshot_destination_token.is_empty()) {
-    SetScreenshotDestinationToken(commit_state.screenshot_destination_token);
-  }
-
   set_primary_main_frame_item_sequence_number(
       commit_state.primary_main_frame_item_sequence_number);
 
@@ -944,10 +940,6 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
   if (TakeNewLocalSurfaceIdRequest())
     target_tree->RequestNewLocalSurfaceId();
   target_tree->SetLocalSurfaceIdFromParent(local_surface_id_from_parent());
-
-  if (auto token = TakeScreenshotDestinationToken(); !token.is_empty()) {
-    target_tree->SetScreenshotDestinationToken(std::move(token));
-  }
 
   target_tree->set_primary_main_frame_item_sequence_number(
       primary_main_frame_item_sequence_number());
@@ -1501,17 +1493,6 @@ bool LayerTreeImpl::TakeNewLocalSurfaceIdRequest() {
   bool new_local_surface_id_request = new_local_surface_id_request_;
   new_local_surface_id_request_ = false;
   return new_local_surface_id_request;
-}
-
-void LayerTreeImpl::SetScreenshotDestinationToken(
-    base::UnguessableToken destination_token) {
-  screenshot_destination_ = std::move(destination_token);
-}
-
-base::UnguessableToken LayerTreeImpl::TakeScreenshotDestinationToken() {
-  base::UnguessableToken token = std::move(screenshot_destination_);
-  screenshot_destination_ = base::UnguessableToken();
-  return token;
 }
 
 void LayerTreeImpl::SetDeviceViewportRect(
