@@ -57,6 +57,8 @@ class SharedURLLoaderFactory;
 
 namespace device {
 
+class HidManagerImpl;
+
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 class PressureManagerImpl;
 #endif
@@ -193,6 +195,8 @@ class DeviceService : public mojom::DeviceService {
   const std::string geolocation_api_key_;
   WakeLockContextCallback wake_lock_context_callback_;
   WakeLockProvider wake_lock_provider_;
+
+  std::unique_ptr<HidManagerImpl> hid_manager_;
 
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   std::unique_ptr<PressureManagerImpl> pressure_manager_;

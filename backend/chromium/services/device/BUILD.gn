@@ -13,6 +13,7 @@ source_set("lib") {
   visibility = [
     ":test_support",
     ":tests",
+    "//:vimbrowser_hid_check",
     "//content/browser",
     "//content/test:test_support",
     "//services/device/public/cpp:test_support",
@@ -29,6 +30,7 @@ source_set("lib") {
     "//services/device/fingerprint",
     "//services/device/generic_sensor",
     "//services/device/geolocation",
+    "//services/device/hid",
     "//services/device/power_monitor",
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/compute_pressure:buildflags",
@@ -57,8 +59,9 @@ source_set("lib") {
     deps += [ "//services/device/media_transfer_protocol" ]
   }
 
-  # vimbrowser: the USB, HID and serial back ends are not built; their binders
-  # drop requests (WebUSB/WebHID/Web Serial and their extension APIs are gone).
+  # vimbrowser: the USB and serial back ends are not built (WebUSB, Web Serial
+  # and their extension APIs are gone). HID stays: device/gamepad reads Nintendo
+  # controllers through it, although WebHID is gone.
 }
 
 # NOTE: We use a separate component target to support global binder overrides,

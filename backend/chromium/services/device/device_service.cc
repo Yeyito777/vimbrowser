@@ -20,6 +20,7 @@
 #include "services/device/geolocation/geolocation_context.h"
 #include "services/device/geolocation/public_ip_address_geolocator.h"
 #include "services/device/geolocation/public_ip_address_location_notifier.h"
+#include "services/device/hid/hid_manager_impl.h"
 #include "services/device/power_monitor/power_monitor_message_broadcaster.h"
 #include "services/device/time_zone_monitor/time_zone_monitor.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
@@ -113,7 +114,11 @@ void DeviceService::BindPressureManager(
 
 void DeviceService::BindHidManager(
     mojo::PendingReceiver<mojom::HidManager> receiver) {
-  // vimbrowser: no HID device access (WebHID and chrome.hid are gone).
+  // vimbrowser: no page reaches this (WebHID is gone); NintendoDataFetcher does.
+  if (!hid_manager_) {
+    hid_manager_ = std::make_unique<HidManagerImpl>();
+  }
+  hid_manager_->AddReceiver(std::move(receiver));
 }
 
 

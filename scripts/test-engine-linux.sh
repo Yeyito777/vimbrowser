@@ -173,6 +173,7 @@ if (( backend )); then
     run autoninja -C "$out" -j "${JOBS:-8}" vimbrowser_checks
     run "$out/vimbrowser_crl_storage_check"
     run "$out/vimbrowser_stack_check"
+    run "$out/vimbrowser_hid_check"
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
   )

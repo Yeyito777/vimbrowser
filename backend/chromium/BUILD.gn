@@ -24,6 +24,7 @@ group("vimbrowser_checks") {
   testonly = true
   deps = [
     ":vimbrowser_crl_storage_check",
+    ":vimbrowser_hid_check",
     ":vimbrowser_mojo_check",
     ":vimbrowser_prefs_check",
   ]
@@ -47,6 +48,22 @@ if (is_linux) {
     sources = [ "vimbrowser_stack_check.cc" ]
     deps = [ "//base" ]
   }
+}
+
+# Opt in with --root-pattern=//:vimbrowser_hid_check.
+executable("vimbrowser_hid_check") {
+  testonly = true
+  sources = [ "vimbrowser_hid_check.cc" ]
+  deps = [
+    "//base",
+    "//device/gamepad",
+    "//mojo/core/embedder",
+    "//mojo/public/cpp/bindings",
+    "//services/device:lib",
+    "//services/device/hid",
+    "//services/device/public/mojom",
+    "//services/device/public/mojom:device_service",
+  ]
 }
 
 # Opt in with --root-pattern=//:vimbrowser_mojo_check. The production root
