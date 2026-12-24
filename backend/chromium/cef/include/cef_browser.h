@@ -422,19 +422,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
       CefRefPtr<CefDevToolsMessageObserver> observer) = 0;
 
   ///
-  /// If a misspelled word is currently selected in an editable node calling
-  /// this method will replace it with the specified |word|.
-  ///
-  /*--cef()--*/
-  virtual void ReplaceMisspelling(const CefString& word) = 0;
-
-  ///
-  /// Add the specified |word| to the spelling dictionary.
-  ///
-  /*--cef()--*/
-  virtual void AddWordToDictionary(const CefString& word) = 0;
-
-  ///
   /// Send a key event to the browser.
   ///
   /*--cef()--*/

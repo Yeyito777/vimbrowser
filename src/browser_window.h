@@ -328,7 +328,6 @@ class BrowserWindow final : public CefWindowDelegate,
     cef_context_menu_edit_state_flags_t edit_state_flags = CM_EDITFLAG_NONE;
     bool has_image_contents = false;
     bool editable = false;
-    bool spellcheck_enabled = false;
     bool closing = false;
     std::string page_url;
     std::string frame_url;
@@ -337,8 +336,6 @@ class BrowserWindow final : public CefWindowDelegate,
     std::string source_url;
     std::string title_text;
     std::string selection_text;
-    std::string misspelled_word;
-    std::vector<std::string> dictionary_suggestions;
     std::vector<ContextMenuItem> items;
   };
 

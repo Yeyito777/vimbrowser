@@ -264,7 +264,6 @@ bool BrowserWindow::RunNativeContextMenu(
   menu.edit_state_flags = params->GetEditStateFlags();
   menu.has_image_contents = params->HasImageContents();
   menu.editable = params->IsEditable();
-  menu.spellcheck_enabled = params->IsSpellCheckEnabled();
   menu.page_url = params->GetPageUrl().ToString();
   menu.frame_url = params->GetFrameUrl().ToString();
   menu.link_url = params->GetLinkUrl().ToString();
@@ -272,17 +271,6 @@ bool BrowserWindow::RunNativeContextMenu(
   menu.source_url = params->GetSourceUrl().ToString();
   menu.title_text = params->GetTitleText().ToString();
   menu.selection_text = params->GetSelectionText().ToString();
-  menu.misspelled_word = params->GetMisspelledWord().ToString();
-
-  std::vector<CefString> suggestions;
-  if (params->GetDictionarySuggestions(suggestions)) {
-    for (const CefString& suggestion : suggestions) {
-      if (menu.dictionary_suggestions.size() >= 5) {
-        break;
-      }
-      menu.dictionary_suggestions.push_back(suggestion.ToString());
-    }
-  }
 
   BuildNativeContextMenuItems(&menu);
   AssignMenuKeys(&menu.items);
@@ -306,26 +294,6 @@ void BrowserWindow::BuildNativeContextMenuItems(NativeContextMenu* menu) {
   items.clear();
 
   if (menu->editable) {
-    if (!menu->misspelled_word.empty()) {
-      if (!menu->dictionary_suggestions.empty()) {
-        for (size_t i = 0; i < menu->dictionary_suggestions.size() &&
-                           MENU_ID_SPELLCHECK_SUGGESTION_0 + static_cast<int>(i) <=
-                               MENU_ID_SPELLCHECK_SUGGESTION_LAST;
-             ++i) {
-          AddItem(&items,
-                  MENU_ID_SPELLCHECK_SUGGESTION_0 + static_cast<int>(i),
-                  menu->dictionary_suggestions[i],
-                  "replace misspelling");
-        }
-      } else {
-        AddItem(&items, MENU_ID_NO_SPELLING_SUGGESTIONS,
-                "No spelling suggestions", {}, false);
-      }
-      AddItem(&items, MENU_ID_ADD_TO_DICTIONARY,
-              "Add " + QuoteEllipsized(menu->misspelled_word, 28) + " to dictionary");
-      AddSeparator(&items);
-    }
-
     const auto edit = menu->edit_state_flags;
     AddItem(&items, MENU_ID_UNDO, "Undo", {}, edit & CM_EDITFLAG_CAN_UNDO);
     AddItem(&items, MENU_ID_REDO, "Redo", {}, edit & CM_EDITFLAG_CAN_REDO);
@@ -744,18 +712,6 @@ bool BrowserWindow::OnNativeContextMenuCommand(
   const std::string link_url = FirstNonEmpty(menu.unfiltered_link_url, menu.link_url);
   const std::string page_url = FirstNonEmpty(menu.page_url, ActiveTabUrl());
 
-  if (command_id >= MENU_ID_SPELLCHECK_SUGGESTION_0 &&
-      command_id <= MENU_ID_SPELLCHECK_SUGGESTION_LAST) {
-    const size_t suggestion_index =
-        static_cast<size_t>(command_id - MENU_ID_SPELLCHECK_SUGGESTION_0);
-    if (target_browser && target_browser->GetHost() &&
-        suggestion_index < menu.dictionary_suggestions.size()) {
-      target_browser->GetHost()->ReplaceMisspelling(
-          menu.dictionary_suggestions[suggestion_index]);
-    }
-    return true;
-  }
-
   switch (command_id) {
     case MENU_ID_BACK:
       if (target_browser) target_browser->GoBack();
@@ -806,14 +762,6 @@ bool BrowserWindow::OnNativeContextMenuCommand(
       } else if (target_frame) {
         target_frame->ViewSource();
       }
-      return true;
-    case MENU_ID_ADD_TO_DICTIONARY:
-      if (target_browser && target_browser->GetHost() &&
-          !menu.misspelled_word.empty()) {
-        target_browser->GetHost()->AddWordToDictionary(menu.misspelled_word);
-      }
-      return true;
-    case MENU_ID_NO_SPELLING_SUGGESTIONS:
       return true;
     case kContextCommandOpenLinkCurrent:
       if (target_browser && target_browser->GetMainFrame() && !link_url.empty()) {

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=d8a7835a61c659854c0c445c4a597ad91e60fed2$
+// $hash=734eb637c1fc0733f6fdb6c21ce7e555b3ab166e$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CONTEXT_MENU_HANDLER_CAPI_H_
@@ -222,29 +222,9 @@ typedef struct _cef_context_menu_params_t {
   cef_string_userfree_t (CEF_CALLBACK *get_selection_text)(struct _cef_context_menu_params_t* self);
 
   ///
-  /// Returns the text of the misspelled word, if any, that the context menu was
-  /// invoked on.
-  ///
-  // The resulting string must be freed by calling cef_string_userfree_free().
-  cef_string_userfree_t (CEF_CALLBACK *get_misspelled_word)(struct _cef_context_menu_params_t* self);
-
-  ///
-  /// Returns true (1) if suggestions exist, false (0) otherwise. Fills in
-  /// |suggestions| from the spell check service for the misspelled word if
-  /// there is one.
-  ///
-  int (CEF_CALLBACK *get_dictionary_suggestions)(struct _cef_context_menu_params_t* self, cef_string_list_t suggestions);
-
-  ///
   /// Returns true (1) if the context menu was invoked on an editable node.
   ///
   int (CEF_CALLBACK *is_editable)(struct _cef_context_menu_params_t* self);
-
-  ///
-  /// Returns true (1) if the context menu was invoked on an editable node where
-  /// spell-check is enabled.
-  ///
-  int (CEF_CALLBACK *is_spell_check_enabled)(struct _cef_context_menu_params_t* self);
 
   ///
   /// Returns flags representing the actions supported by the editable node, if

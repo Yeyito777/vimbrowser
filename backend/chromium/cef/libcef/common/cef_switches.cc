@@ -75,15 +75,6 @@ const char kEnableSpeechInput[] = "enable-speech-input";
 // Enable the speech input profanity filter.
 const char kEnableProfanityFilter[] = "enable-profanity-filter";
 
-// Disable spell checking.
-const char kDisableSpellChecking[] = "disable-spell-checking";
-
-// Enable the remote spelling service.
-const char kEnableSpellingService[] = "enable-spelling-service";
-
-// Override the default spellchecking language which comes from locales.pak.
-const char kOverrideSpellCheckLang[] = "override-spell-check-lang";
-
 // Disable scroll bounce (rubber-banding) on OS X Lion and newer.
 const char kDisableScrollBounce[] = "disable-scroll-bounce";
 

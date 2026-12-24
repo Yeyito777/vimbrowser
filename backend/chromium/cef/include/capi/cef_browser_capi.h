@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=f0d2380eaebbf8c0495e2927f2a15c01fba79ed8$
+// $hash=fa7ad2283c7d898ba96e32bb055314060d303e5d$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
@@ -359,17 +359,6 @@ typedef struct _cef_browser_host_t {
   /// documentation for additional usage information.
   ///
   struct _cef_registration_t* (CEF_CALLBACK *add_dev_tools_message_observer)(struct _cef_browser_host_t* self, struct _cef_dev_tools_message_observer_t* observer);
-
-  ///
-  /// If a misspelled word is currently selected in an editable node calling
-  /// this function will replace it with the specified |word|.
-  ///
-  void (CEF_CALLBACK *replace_misspelling)(struct _cef_browser_host_t* self, const cef_string_t* word);
-
-  ///
-  /// Add the specified |word| to the spelling dictionary.
-  ///
-  void (CEF_CALLBACK *add_word_to_dictionary)(struct _cef_browser_host_t* self, const cef_string_t* word);
 
   ///
   /// Send a key event to the browser.

@@ -816,10 +816,6 @@ void CefBrowserHostBase::ConfigureAutoResize() {
   }
 }
 
-void CefBrowserHostBase::ReplaceMisspelling(const CefString& /*word*/) {}
-
-void CefBrowserHostBase::AddWordToDictionary(const CefString& /*word*/) {}
-
 void CefBrowserHostBase::SendKeyEvent(const CefKeyEvent& event) {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::SendKeyEvent,

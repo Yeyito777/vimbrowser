@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c89751ca7eb824a7255970431094acbb3aeaf3de$
+// $hash=8a0cf0f9c4da4915c4288eb81e3fbbbb5a9c3d0d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CONTEXT_MENU_PARAMS_CTOCPP_H_
@@ -20,7 +20,6 @@
 #error This file can be included wrapper-side only
 #endif
 
-#include <vector>
 #include "include/cef_context_menu_handler.h"
 #include "include/capi/cef_context_menu_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
@@ -47,10 +46,7 @@ class CefContextMenuParamsCToCpp
   MediaType GetMediaType() override;
   MediaStateFlags GetMediaStateFlags() override;
   CefString GetSelectionText() override;
-  CefString GetMisspelledWord() override;
-  bool GetDictionarySuggestions(std::vector<CefString>& suggestions) override;
   bool IsEditable() override;
-  bool IsSpellCheckEnabled() override;
   EditStateFlags GetEditStateFlags() override;
 };
 

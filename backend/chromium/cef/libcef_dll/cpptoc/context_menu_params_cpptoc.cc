@@ -9,12 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=126990a5fb88bd07a3c74d87ac9ca45f59b3edae$
+// $hash=43425be261cf0bc02fd674dffcd79c57393db398$
 //
 
 #include "libcef_dll/cpptoc/context_menu_params_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
-#include "libcef_dll/transfer_util.h"
 
 namespace {
 
@@ -241,54 +240,6 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_selection_text(struct
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_misspelled_word(struct _cef_context_menu_params_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetMisspelledWord();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-int CEF_CALLBACK context_menu_params_get_dictionary_suggestions(struct _cef_context_menu_params_t* self, cef_string_list_t suggestions) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: suggestions; type: string_vec_byref
-  DCHECK(suggestions);
-  if (!suggestions) {
-    return 0;
-  }
-
-  // Translate param: suggestions; type: string_vec_byref
-  std::vector<CefString> suggestionsList;
-  transfer_string_list_contents(suggestions, suggestionsList);
-
-  // Execute
-  bool _retval = CefContextMenuParamsCppToC::Get(self)->GetDictionarySuggestions(
-      suggestionsList);
-
-  // Restore param: suggestions; type: string_vec_byref
-  cef_string_list_clear(suggestions);
-  transfer_string_list_contents(suggestionsList, suggestions);
-
-  // Return type: bool
-  return _retval;
-}
-
 int CEF_CALLBACK context_menu_params_is_editable(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -301,23 +252,6 @@ int CEF_CALLBACK context_menu_params_is_editable(struct _cef_context_menu_params
 
   // Execute
   bool _retval = CefContextMenuParamsCppToC::Get(self)->IsEditable();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK context_menu_params_is_spell_check_enabled(struct _cef_context_menu_params_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefContextMenuParamsCppToC::Get(self)->IsSpellCheckEnabled();
 
   // Return type: bool
   return _retval;
@@ -358,10 +292,7 @@ CefContextMenuParamsCppToC::CefContextMenuParamsCppToC() {
   GetStruct()->get_media_type = context_menu_params_get_media_type;
   GetStruct()->get_media_state_flags = context_menu_params_get_media_state_flags;
   GetStruct()->get_selection_text = context_menu_params_get_selection_text;
-  GetStruct()->get_misspelled_word = context_menu_params_get_misspelled_word;
-  GetStruct()->get_dictionary_suggestions = context_menu_params_get_dictionary_suggestions;
   GetStruct()->is_editable = context_menu_params_is_editable;
-  GetStruct()->is_spell_check_enabled = context_menu_params_is_spell_check_enabled;
   GetStruct()->get_edit_state_flags = context_menu_params_get_edit_state_flags;
 }
 
