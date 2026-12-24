@@ -201,8 +201,7 @@ SharedContextState::SharedContextState(
     ContextLostCallback context_lost_callback,
     GrContextType gr_context_type,
     viz::VulkanContextProvider* vulkan_context_provider,
-    DawnContextProvider* dawn_context_provider,
-    const GrContextOptionsProvider* gr_context_options_provider)
+    DawnContextProvider* dawn_context_provider)
     : context_lost_callback_(std::move(context_lost_callback)),
       gr_context_type_(gr_context_type),
       memory_tracker_(base::MakeRefCounted<MemoryTracker>(
@@ -214,7 +213,6 @@ SharedContextState::SharedContextState(
       memory_type_tracker_(memory_tracker_.get()),
       vk_context_provider_(vulkan_context_provider),
       dawn_context_provider_(dawn_context_provider),
-      gr_context_options_provider_(gr_context_options_provider),
       share_group_(std::move(share_group)),
       context_(std::move(context)),
       sk_surface_cache_(MaxNumSkSurface()) {
@@ -388,10 +386,6 @@ bool SharedContextState::InitializeGanesh(
   options.fShaderErrorHandler = this;
   if (gpu_preferences.force_max_texture_size)
     options.fMaxTextureSizeOverride = gpu_preferences.force_max_texture_size;
-
-  if (gr_context_options_provider_) {
-    gr_context_options_provider_->SetCustomGrContextOptions(options);
-  }
 
   if (gr_context_type_ == GrContextType::kGL) {
     DCHECK(context_->IsCurrent(nullptr));

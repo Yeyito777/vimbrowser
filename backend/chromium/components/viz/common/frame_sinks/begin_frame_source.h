@@ -134,16 +134,6 @@ class VIZ_COMMON_EXPORT DynamicBeginFrameDeadlineOffsetSource {
 // all BeginFrameSources *must* provide.
 class VIZ_COMMON_EXPORT BeginFrameSource {
  public:
-  // The `InputClient` will be notified of the `BeginFrame` before any
-  // `BeginFrameObservers` have been notified. This is used for prioritizing
-  // input handling (e.g. flings) to minimize latency. Only one `InputClient`
-  // can be registered at a time.
-  class VIZ_COMMON_EXPORT InputClient {
-   public:
-    virtual ~InputClient() = default;
-    virtual void OnBeginFrameForInput(const BeginFrameArgs& args) = 0;
-  };
-
   BeginFrameSource();
 
   class VIZ_COMMON_EXPORT BeginFrameArgsGenerator {
@@ -232,10 +222,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   bool RequestCallbackOnGpuAvailable();
   virtual void OnGpuNoLongerBusy() = 0;
 
-  // Notify the `InputClient` of the `BeginFrame`. This is to be called by
-  // subclasses before notifying any observers.
-  void IssueBeginFrameToInputClient(const BeginFrameArgs& args);
-
  private:
   // The higher 32 bits are used for a process restart id that changes if a
   // process allocating BeginFrameSources has been restarted. The lower 32 bits
@@ -260,8 +246,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   };
   GpuBusyThrottlingState gpu_busy_response_state_ =
       GpuBusyThrottlingState::kIdle;
-
-  raw_ptr<InputClient> input_client_ = nullptr;
 };
 
 // A BeginFrameSource that does nothing.
