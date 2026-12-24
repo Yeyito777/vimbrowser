@@ -135,6 +135,9 @@ shell_tests=(
   workload
   style_sharing
   color_scheme
+  columns
+  list_numbers
+  tokenizer
   svg_image
   mutation
   text_breaking
