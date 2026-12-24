@@ -366,6 +366,14 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   void SetVisible(bool visible);
   bool visible() const { return visible_; }
 
+  // A hidden layer normally stays in the cc tree as a hidden subtree. Every
+  // frame of the window then still builds property tree nodes for it, and
+  // pushes its layers and animations. Set this on a layer which may stay hidden
+  // for long, like a page in a background tab, to take its cc layer out of the
+  // tree while it is hidden. viz gets no reference to the surfaces below it
+  // then, so this must be off while something copies their output.
+  void SetLeavesCcTreeWhenHidden(bool leaves);
+
   // Returns the target visibility if the animator is running. Otherwise, it
   // returns the current visibility.
   bool GetTargetVisibility() const;
@@ -729,6 +737,17 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   bool IsHitTestableForCC() const { return visible_ && accept_events_; }
 
+  // Takes |cc_layer_| out of the cc tree or puts it back, after a change of
+  // |visible_| or |leaves_cc_tree_when_hidden_|.
+  void UpdateCcTreeMembership();
+
+  // Inserts the cc layer of |child| at the place of |child| in |children_|.
+  void InsertCcChild(Layer* child);
+
+  // The compositor which animators of this layer attach to. Null when a layer
+  // between this one and the root is out of the cc tree.
+  Compositor* GetCompositorForAnimators();
+
   // Gets a flattened WeakPtr list of all layers and layer masks in the tree
   // rooted from |this|.
   void GetFlattenedWeakList(std::vector<base::WeakPtr<Layer>>* flattened_list);
@@ -781,6 +800,13 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   // Visibility of this layer. See SetVisible/IsVisible for more details.
   bool visible_;
+
+  // See SetLeavesCcTreeWhenHidden().
+  bool leaves_cc_tree_when_hidden_ = false;
+
+  // True while |cc_layer_| is out of the cc tree because this layer is hidden.
+  // |parent_| and |children_| are not affected.
+  bool out_of_cc_tree_ = false;
 
   // Whether or not the layer wants to receive hit testing events. When set to
   // false, the layer will be ignored in hit testing even if it is visible. It

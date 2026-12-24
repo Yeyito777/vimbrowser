@@ -791,6 +791,7 @@ void WebContentsViewAura::CreateAuraWindow(aura::Window* context) {
                                           display::kInvalidDisplayId);
   }
   window_->layer()->SetMasksToBounds(true);
+  UpdateLayerRetention();
   window_->TrackOcclusionState();
 
   window_observer_ = std::make_unique<WindowObserver>(this);
@@ -896,7 +897,16 @@ void WebContentsViewAura::SetOverscrollControllerEnabled(bool enabled) {
     gesture_nav_simple_.reset();
 }
 
+void WebContentsViewAura::UpdateLayerRetention() {
+  // Background tabs keep their windows in the window tree. Their layers would
+  // otherwise add to the cost of every frame of the browser window. A capture
+  // of a hidden tab reads its surface through the hidden layer.
+  window_->layer()->SetLeavesCcTreeWhenHidden(
+      !web_contents_->IsBeingCaptured());
+}
+
 void WebContentsViewAura::OnCapturerCountChanged() {
+  UpdateLayerRetention();
   if (web_contents_->IsBeingCaptured()) {
     if (!video_capture_lock_ && window_->GetHost())
       video_capture_lock_ = window_->GetHost()->CreateVideoCaptureLock();

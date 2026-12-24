@@ -2127,6 +2127,12 @@ void RenderWidgetHostInputEventRouter::ShowContextMenuAtPoint(
 void RenderWidgetHostInputEventRouter::OnAggregatedHitTestRegionListUpdated(
     const viz::FrameSinkId& frame_sink_id,
     const std::vector<viz::AggregatedHitTestRegion>& hit_test_data) {
+  // Only views of child frames use this. The data comes with the frames of
+  // every window and goes to the routers of all tabs, so don't look for the
+  // regions in one which has no child frames.
+  if (owner_map_.size() <= 1) {
+    return;
+  }
   for (auto& region : hit_test_data) {
     auto iter = owner_map_.find(region.frame_sink_id);
     if (iter != owner_map_.end() && iter->second)

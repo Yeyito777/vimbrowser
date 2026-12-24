@@ -55,6 +55,13 @@ class DefaultWindowOcclusionChangeBuilder
       DCHECK_NE(occlusion_state, Window::OcclusionState::UNKNOWN);
     }
 
+    // The tracker reports every tracked window each time. Most are pages in
+    // background tabs, which stay hidden.
+    if (window->GetOcclusionState() == occlusion_state &&
+        window->occluded_region_in_root() == occluded_region) {
+      return;
+    }
+
     windows_.Add(window);
     changes_[window] = {occlusion_state, occluded_region};
   }

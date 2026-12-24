@@ -67,6 +67,41 @@ void GetOrderOfViewsWithLayers(
   }
 }
 
+// Stacks |windows|, listed from the top down, at the bottom of |parent|, so that
+// windows not associated to a view are stacked above windows with an associated
+// view.
+void StackChildrenAtBottom(aura::Window& parent,
+                           const std::vector<aura::Window*>& windows) {
+  if (windows.empty()) {
+    return;
+  }
+
+  // Put the top one at its place and each next one right below the previous
+  // one. Stacking a window where it already is does nothing, so bringing one
+  // page of many to the front moves only that one.
+  const auto& children = parent.children();
+  CHECK_LE(windows.size(), children.size());
+  const auto place = children.begin() + (windows.size() - 1);
+  aura::Window* top = windows.front();
+  if (*place != top) {
+    if (std::find(children.begin(), place, top) != place) {
+      parent.StackChildAbove(top, *place);
+    } else {
+      parent.StackChildBelow(top, *place);
+    }
+  }
+  for (size_t i = 1; i < windows.size(); ++i) {
+    parent.StackChildBelow(windows[i], windows[i - 1]);
+  }
+
+  // Other windows may have been between them. Move every window then.
+  if (!std::equal(windows.rbegin(), windows.rend(), children.begin())) {
+    for (aura::Window* window : windows) {
+      parent.StackChildAtBottom(window);
+    }
+  }
+}
+
 }  // namespace
 
 // Class which reorders windows as a result of the kHostViewKey property being
@@ -166,36 +201,31 @@ void WindowReorderer::ReorderChildWindows() {
                             &view_with_layer_order);
 
   std::vector<ui::Layer*> children_layer_order;
+  std::vector<aura::Window*> window_order;
 
   aura::WindowOcclusionTracker::ScopedPause pause_occlusion_tracking;
 
   // For the sake of simplicity, reorder both the layers owned by views and the
   // layers of windows associated with a view. Iterate through
-  // |view_with_layer_order| backwards and stack windows at the bottom so that
-  // windows not associated to a view are stacked above windows with an
-  // associated view.
+  // |view_with_layer_order| backwards, from the top down.
   for (View* view : base::Reversed(view_with_layer_order)) {
     std::vector<ui::Layer*> layers;
-    aura::Window* window = nullptr;
 
     auto hosted_window_it = hosted_windows.find(view);
     if (hosted_window_it != hosted_windows.end()) {
-      window = hosted_window_it->second;
-      layers.push_back(window->layer());
+      window_order.push_back(hosted_window_it->second);
+      layers.push_back(hosted_window_it->second->layer());
     } else {
       layers = view->GetLayersInOrder();
       std::ranges::reverse(layers);
     }
 
     DCHECK(!layers.empty());
-    if (window) {
-      parent_window.StackChildAtBottom(window);
-    }
-
     for (ui::Layer* layer : layers) {
       children_layer_order.emplace_back(layer);
     }
   }
+  StackChildrenAtBottom(parent_window, window_order);
   std::ranges::reverse(children_layer_order);
   parent_window.layer()->StackChildrenAtBottom(children_layer_order);
 }

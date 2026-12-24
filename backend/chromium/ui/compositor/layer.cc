@@ -412,11 +412,13 @@ void Layer::Add(Layer* child) {
     child->parent_->Remove(child);
   child->parent_ = this;
   children_.push_back(child);
-  cc_layer_->AddChild(child->cc_layer_.get());
+  if (!child->out_of_cc_tree_) {
+    cc_layer_->AddChild(child->cc_layer_.get());
+  }
   child->OnDeviceScaleFactorChanged(device_scale_factor_);
-  Compositor* compositor = GetCompositor();
-  if (compositor && compositor->animations_are_enabled())
+  if (Compositor* compositor = child->GetCompositorForAnimators()) {
     child->SetCompositorForAnimatorsInTree(compositor);
+  }
 }
 
 void Layer::Remove(Layer* child) {
@@ -434,9 +436,9 @@ void Layer::Remove(Layer* child) {
   if (!weak_this || !weak_child)
     return;
 
-  Compositor* compositor = GetCompositor();
-  if (compositor && compositor->animations_are_enabled())
+  if (Compositor* compositor = child->GetCompositorForAnimators()) {
     child->ResetCompositorForAnimatorsInTree(compositor);
+  }
 
   auto i = std::ranges::find(children_, child);
   CHECK(i != children_.end());
@@ -474,12 +476,12 @@ bool Layer::Contains(const Layer* other) const {
 }
 
 void Layer::SetAnimator(scoped_refptr<LayerAnimator> animator) {
-  Compositor* compositor = GetCompositor();
+  Compositor* compositor = GetCompositorForAnimators();
 
   if (animator_) {
-    if (compositor && compositor->animations_are_enabled() &&
-        !layer_mask_back_link())
+    if (compositor && !layer_mask_back_link()) {
       animator_->DetachLayerAndTimeline(compositor);
+    }
     animator_->SetDelegate(nullptr);
   }
 
@@ -487,9 +489,9 @@ void Layer::SetAnimator(scoped_refptr<LayerAnimator> animator) {
 
   if (animator_) {
     animator_->SetDelegate(this);
-    if (compositor && compositor->animations_are_enabled() &&
-        !layer_mask_back_link())
+    if (compositor && !layer_mask_back_link()) {
       animator_->AttachLayerAndTimeline(compositor);
+    }
   }
 }
 
@@ -1014,7 +1016,9 @@ void Layer::SwitchToLayer(scoped_refptr<cc::Layer> new_layer) {
 
   for (ui::Layer* child : children_) {
     DCHECK(child->cc_layer_);
-    cc_layer_->AddChild(child->cc_layer_.get());
+    if (!child->out_of_cc_tree_) {
+      cc_layer_->AddChild(child->cc_layer_.get());
+    }
   }
   cc_layer_->SetTransformOrigin(gfx::Point3F());
   cc_layer_->SetContentsOpaque(fills_bounds_opaquely_);
@@ -1431,26 +1435,30 @@ void Layer::StackChildrenAtBottom(
   new_cc_children_order.reserve(cc_layer_->children().size());
 
   for (Layer* leading_child : new_leading_children) {
-    DCHECK_EQ(leading_child->cc_layer_->parent(), cc_layer_);
     DCHECK_EQ(leading_child->parent(), this);
     new_children_order.emplace_back(leading_child);
-    new_cc_children_order.emplace_back(
-        scoped_refptr<cc::Layer>(leading_child->cc_layer_.get()));
   }
 
   base::flat_set<raw_ptr<Layer, VectorExperimental>> reordered_children(
       new_children_order);
 
-  const cc::LayerList& old_cc_children_order = cc_layer_->children();
-
-  for (size_t i = 0; i < children_.size(); ++i) {
-    if (reordered_children.count(children_.at(i)) > 0)
-      continue;
-    new_children_order.emplace_back(children_.at(i));
-    new_cc_children_order.emplace_back(old_cc_children_order.at(i));
+  for (Layer* child : children_) {
+    if (reordered_children.count(child) == 0) {
+      new_children_order.emplace_back(child);
+    }
   }
 
+  // Reordering makes the whole tree sync and redraw, also when nothing moves.
+  if (new_children_order == children_) {
+    return;
+  }
   children_ = std::move(new_children_order);
+
+  for (Layer* child : children_) {
+    if (!child->out_of_cc_tree_) {
+      new_cc_children_order.emplace_back(child->cc_layer_.get());
+    }
+  }
   cc_layer_->ReorderChildren(&new_cc_children_order);
 }
 
@@ -1635,7 +1643,9 @@ void Layer::StackRelativeTo(Layer* child, Layer* other, bool above) {
   children_.erase(children_.begin() + child_i);
   children_.insert(children_.begin() + dest_i, child);
 
-  cc_layer_->InsertChild(child->cc_layer_.get(), dest_i);
+  if (!child->out_of_cc_tree_) {
+    InsertCcChild(child);
+  }
 }
 
 bool Layer::ConvertPointForAncestor(const Layer* ancestor,
@@ -1750,6 +1760,7 @@ void Layer::SetVisibilityFromAnimation(bool visible,
   visible_ = visible;
   cc_layer_->SetHideLayerAndSubtree(!visible_);
   cc_layer_->SetHitTestable(IsHitTestableForCC());
+  UpdateCcTreeMembership();
 }
 
 void Layer::SetBrightnessFromAnimation(float brightness,
@@ -1936,6 +1947,58 @@ void Layer::RecomputePosition() {
   cc_layer_->SetPosition(gfx::PointF(bounds_.origin()) + GetSubpixelOffset());
 }
 
+void Layer::SetLeavesCcTreeWhenHidden(bool leaves) {
+  leaves_cc_tree_when_hidden_ = leaves;
+  UpdateCcTreeMembership();
+}
+
+void Layer::UpdateCcTreeMembership() {
+  const bool out_of_cc_tree = leaves_cc_tree_when_hidden_ && !visible_;
+  if (out_of_cc_tree_ == out_of_cc_tree) {
+    return;
+  }
+
+  if (out_of_cc_tree) {
+    if (Compositor* compositor = GetCompositorForAnimators()) {
+      ResetCompositorForAnimatorsInTree(compositor);
+    }
+    out_of_cc_tree_ = true;
+    if (parent_) {
+      cc_layer_->RemoveFromParent();
+    }
+    return;
+  }
+
+  out_of_cc_tree_ = false;
+  if (parent_) {
+    parent_->InsertCcChild(this);
+  }
+  if (Compositor* compositor = GetCompositorForAnimators()) {
+    SetCompositorForAnimatorsInTree(compositor);
+  }
+}
+
+void Layer::InsertCcChild(Layer* child) {
+  size_t index = 0;
+  for (Layer* sibling : children_) {
+    if (sibling == child) {
+      break;
+    }
+    index += !sibling->out_of_cc_tree_;
+  }
+  cc_layer_->InsertChild(child->cc_layer_.get(), index);
+}
+
+Compositor* Layer::GetCompositorForAnimators() {
+  Layer* root = this;
+  while (!root->out_of_cc_tree_ && root->parent_) {
+    root = root->parent_;
+  }
+  Compositor* compositor = root->out_of_cc_tree_ ? nullptr : root->compositor_;
+  return compositor && compositor->animations_are_enabled() ? compositor
+                                                             : nullptr;
+}
+
 void Layer::SetCompositorForAnimatorsInTree(Compositor* compositor) {
   DCHECK(compositor);
   LayerAnimatorCollection* collection = compositor->layer_animator_collection();
@@ -1947,7 +2010,9 @@ void Layer::SetCompositorForAnimatorsInTree(Compositor* compositor) {
   }
 
   for (ui::Layer* child : children_) {
-    child->SetCompositorForAnimatorsInTree(compositor);
+    if (!child->out_of_cc_tree_) {
+      child->SetCompositorForAnimatorsInTree(compositor);
+    }
   }
 }
 
@@ -1961,7 +2026,9 @@ void Layer::ResetCompositorForAnimatorsInTree(Compositor* compositor) {
   }
 
   for (ui::Layer* child : children_) {
-    child->ResetCompositorForAnimatorsInTree(compositor);
+    if (!child->out_of_cc_tree_) {
+      child->ResetCompositorForAnimatorsInTree(compositor);
+    }
   }
 }
 
