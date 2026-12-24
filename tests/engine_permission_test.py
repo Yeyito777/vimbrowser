@@ -9,20 +9,24 @@
 
 Run on a Linux builder: python3 tests/engine_permission_test.py RELEASE/vimbrowser
 Add --baseline OLD/vimbrowser to require the same answers from an earlier build
-for everything but the saved file handle, which used to wait forever there.
+for everything but the saved file handle, which used to wait forever there. A
+request that crashes the earlier build is reported and not compared; one that
+crashes the new build always fails. Every check runs, whatever failed before it.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import tempfile
 import time
+import traceback
 
 from Xlib import X, XK, display
 from Xlib.ext import xtest
 
 from engine_frames_test import click_button, encode, site, wait_page
-from engine_harness import launch, until
+from engine_harness import BrowserExited, launch, until
 from engine_popup_test import native_windows
 
 FAKE_DEVICES = "--use-fake-device-for-media-stream"  # Not the fake prompt.
@@ -128,25 +132,40 @@ def media(binary, port):
     print("PASS camera and microphone: dismiss, allow, deny, remember, per site", flush=True)
 
 
-def unprompted(binary):
-    answers = {}
-    with site() as port, launch(binary, url=f"http://127.0.0.1:{port}/start") as b, \
+def unprompted_one(binary, name):
+    """One request in its own browser, so a crash or a wait affects no other."""
+    with site() as port, launch(binary, url=f"http://127.0.0.1:{port}/{name}") as b, \
             native_windows(b) as windows:
         tab = b.json("tabs")["active_tabid"]
-        wait_page(b, tab, "/start")
+        tree = wait_page(b, tab, f"/{name}")
         initial = until(windows, "native window")
-        for name, request in UNPROMPTED.items():
-            # A fresh page, since an unanswered request holds back the next one.
-            assert b.js(tab, f"location.href = '/{name}'; true")
-            tree = wait_page(b, tab, f"/{name}")
-            ask(b, tab, tree, request)
-            time.sleep(1.5)
-            answers[name] = answer(b, tab)
-            assert (answers[name] or {}).get("value") != "granted", (name, answers[name])
-            assert windows() == initial, f"{name} opened a window"
-            assert b.js(tab, "1 + 1") == 2, f"{name} blocked the page"
-    print("PASS no silent grant and no window:", json.dumps(answers), flush=True)
-    return answers
+        ask(b, tab, tree, UNPROMPTED[name])
+        time.sleep(1.5)
+        got = answer(b, tab)
+        assert (got or {}).get("value") != "granted", (name, got)
+        assert windows() == initial, f"{name} opened a window"
+        assert b.js(tab, "1 + 1") == 2, f"{name} blocked the page"
+        return got
+
+
+def unprompted(binary):
+    """Answers by request, and the failures by request."""
+    answers, failed = {}, {}
+
+    def run(name):
+        try:
+            answers[name] = unprompted_one(binary, name)
+        except Exception as exc:
+            failed[name] = exc
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(run, UNPROMPTED))
+    for name in UNPROMPTED:
+        if name in failed:
+            print(f"FAIL {name}: {type(failed[name]).__name__}: {failed[name]}", flush=True)
+        else:
+            print(f"PASS {name}: no silent grant, no window:", json.dumps(answers[name]),
+                  flush=True)
+    return answers, failed
 
 
 STORE = """new Promise((ok, no) => {
@@ -253,18 +272,36 @@ def main():
     parser.add_argument("binary")
     parser.add_argument("--baseline", help="earlier build that must answer alike")
     args = parser.parse_args()
-    builds = [args.baseline] if args.baseline else []
-    seen = []
-    for binary in [*builds, args.binary]:
-        print("build", binary, flush=True)
-        with site() as port:
-            media(binary, port)
-        seen.append(unprompted(binary))
+    failures = []
+
+    def check(name, run, *parts):
+        try:
+            with site() as port:
+                run(*parts, port)
+        except Exception:
+            traceback.print_exc()
+            failures.append(name)
+
+    before = {}
     if args.baseline:
-        assert seen[0] == seen[1], {"baseline": seen[0], "now": seen[1]}
-        print("PASS same answers as the baseline", flush=True)
-    with site() as port:
-        saved_file(args.binary, port)
+        print("baseline", args.baseline, flush=True)
+        check("baseline camera and microphone", media, args.baseline)
+        before, failed = unprompted(args.baseline)
+        # Only a crash is excused, and only here.
+        failures += [f"baseline {name}" for name, exc in failed.items()
+                     if not isinstance(exc, BrowserExited)]
+    print("build", args.binary, flush=True)
+    check("camera and microphone", media, args.binary)
+    now, failed = unprompted(args.binary)
+    failures += failed
+    for name in before.keys() & now.keys():
+        if before[name] != now[name]:
+            print(f"FAIL {name}: baseline {before[name]}, now {now[name]}", flush=True)
+            failures.append(f"{name} differs from the baseline")
+    check("saved file handle", saved_file, args.binary)
+    if failures:
+        raise SystemExit("FAILED: " + ", ".join(failures))
+    print("PASS all permission checks", flush=True)
 
 
 if __name__ == "__main__":

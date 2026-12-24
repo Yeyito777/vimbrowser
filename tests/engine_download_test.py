@@ -3,20 +3,28 @@
 
 Covers a plain save and its history row, files opened when done, the save
 dialog, blocked and unconfirmed downloads, a private profile and what a restart
-makes of an unanswered warning. Linux keeps no origin mark on files. Nothing is opened for real: a
-recording xdg-open comes first in PATH, HOME is temporary, there is no session
-bus, and the user's folders and applications are never touched.
+makes of an unanswered warning. Linux keeps no origin mark on files. Nothing is
+opened for real: a recording xdg-open comes first in PATH, HOME is temporary,
+there is no session bus, and the user's folders and applications are never
+touched.
+
+Each case runs in its own process and all of them run, whatever failed before.
+Builds up to 78795030d4 abort in the "pages" case: they looked for a Chrome
+window to show a finished web page in.
 
 Run on a Linux builder: python3 tests/engine_download_test.py RELEASE/vimbrowser
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import http.server
 import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -156,15 +164,12 @@ def saved(profile, name):
 def ordinary(binary, scratch, port, opened):
     """Save, history, opening when done and an insecure site."""
     profile = Profile(scratch, "ordinary",
-                      download={"extensions_to_open": "txt:html:svg"})
+                      download={"extensions_to_open": "txt"})
     here = f"http://127.0.0.1:{port}"
     with browser(binary, profile, port) as (b, get), native_windows(b) as windows:
         initial = until(windows, "native window")
         get(here + "/get/plain.bin")
         saved(profile, "plain.bin")
-        for name in ("page.html", "drawing.svg", "paper.pdf"):
-            get(f"{here}/get/{name}")
-            saved(profile, name)
         get(here + "/get/notes.txt")
         saved(profile, "notes.txt")
         until(lambda: opened.read_text(), "notes.txt handed to the opener")
@@ -181,25 +186,27 @@ def ordinary(binary, scratch, port, opened):
         b.close_window()
 
     rows = profile.rows()
-    for name in ("plain.bin", "page.html", "drawing.svg", "paper.pdf", "notes.txt"):
-        size = len(body(name))
-        assert rows[name] == dict(state=COMPLETE, danger=NOT_DANGEROUS, reason=0, got=size,
-                                  total=size, page=here + "/page"), (name, rows[name])
+    for name in ("plain.bin", "notes.txt"):
+        recorded(rows, name, here)
     row = rows.get("setup.bin")
     assert row is None or row["state"] in (CANCELLED, INTERRUPTED), row
     print("PASS save, history, open when done, insecure download held back", flush=True)
 
     # A download still waiting for an answer about its danger is not resumed,
-    # completed or opened by the next start.
+    # completed or opened by the next start. The history is only read once a
+    # download starts, so without one the row stays as it was.
     seed_unanswered(profile, "warned.exe")
     opened.write_text("")
-    with browser(binary, profile, port) as (b, _):
-        time.sleep(3)
+    with browser(binary, profile, port) as (b, get):
+        get(here + "/get/later.bin")
+        saved(profile, "later.bin")
+        time.sleep(2)
         b.close_window()
     rows = profile.rows()
-    assert rows["plain.bin"]["state"] == COMPLETE, rows["plain.bin"]
+    for name in ("plain.bin", "later.bin"):
+        recorded(rows, name, here)
     for name in ("warned.exe", "setup.bin"):
-        # The start may also have dropped the row.
+        # Loading the history may also have dropped the row.
         row = rows.get(name)
         assert row is None or row["state"] in (CANCELLED, INTERRUPTED), (name, row)
     assert not {"setup.bin", "warned.exe"} & set(profile.names()), profile.names()
@@ -207,8 +214,35 @@ def ordinary(binary, scratch, port, opened):
     print("PASS unanswered warnings stay unconfirmed after a restart", flush=True)
 
 
+def pages(binary, scratch, port, opened):
+    """Web pages and PDFs are saved but never handed to another application."""
+    profile = Profile(scratch, "pages", download={"extensions_to_open": "html:svg:pdf"})
+    here = f"http://127.0.0.1:{port}"
+    names = ("page.html", "drawing.svg", "paper.pdf")
+    with browser(binary, profile, port) as (b, get), native_windows(b) as windows:
+        initial = until(windows, "native window")
+        for name in names:
+            get(f"{here}/get/{name}")
+            saved(profile, name)
+            time.sleep(1)
+            assert not opened.read_text(), (name, opened.read_text())
+            assert windows() == initial, f"{name} opened a window"
+        b.close_window()
+    rows = profile.rows()
+    for name in names:
+        recorded(rows, name, here)
+    print("PASS web pages and PDFs saved, not opened elsewhere", flush=True)
+
+
+def recorded(rows, name, here):
+    size = len(body(name))
+    assert rows.get(name) == dict(state=COMPLETE, danger=NOT_DANGEROUS, reason=0, got=size,
+                                  total=size, page=here + "/page"), (name, rows.get(name))
+
+
 def seed_unanswered(profile, name):
     """Copy the plain row as one that stopped at a dangerous-file warning."""
+    (profile.folder / "Unconfirmed 1.crdownload").write_text(body("plain.bin"))
     db = profile.database()
     try:
         with db:
@@ -316,20 +350,35 @@ def private(binary, scratch, port, _opened):
     print("PASS private download asks and is not recorded", flush=True)
 
 
-CASES = {f.__name__: f for f in (ordinary, blocked, prompted, private)}
+CASES = {f.__name__: f for f in (ordinary, pages, blocked, prompted, private)}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
-    parser.add_argument("--only", choices=CASES, action="append")
+    parser.add_argument("--only", choices=CASES)
     args = parser.parse_args()
     binary = str(Path(args.binary).resolve(strict=True))
-    for name in args.only or CASES:
+    if args.only:
         with tempfile.TemporaryDirectory(prefix="vb-download-") as tmp, server() as port:
             scratch = Path(tmp)
             with private_environment(scratch) as opened:
-                CASES[name](binary, scratch, port, opened)
+                CASES[args.only](binary, scratch, port, opened)
+        return
+
+    def run(name):
+        return name, subprocess.run(
+            [sys.executable, __file__, binary, "--only", name], stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, errors="replace")
+    failures = []
+    with ThreadPoolExecutor(3) as pool:
+        for name, result in pool.map(run, CASES):
+            print(f"--- {name}\n{result.stdout}", end="", flush=True)
+            if result.returncode:
+                failures.append(name)
+    if failures:
+        raise SystemExit("FAILED: " + ", ".join(failures))
+    print("PASS all download checks", flush=True)
 
 
 if __name__ == "__main__":
