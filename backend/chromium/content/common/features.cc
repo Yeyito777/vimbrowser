@@ -458,9 +458,6 @@ BASE_FEATURE(kRendererCancellationThrottleImprovements,
 // Fix for scrolling to focused editable input fields after tapping to show the
 // on-screen keyboard (crbug.com/462636368).
 
-BASE_FEATURE(kServiceWorkerAvoidMainThreadForInitialization,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // The set of ServiceWorker to bypass while making navigation request.
 // They are represented by a comma separated list of HEX encoded SHA256 hash of
 // the ServiceWorker's scripts.
