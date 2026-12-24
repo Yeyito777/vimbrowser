@@ -293,7 +293,6 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
   unsigned read_count_ = 0;
   Canvas2DColorParams color_params_;
   bool need_dispatch_context_restored_ = false;
-  base::RepeatingClosure on_restore_failed_callback_for_testing_;
 };
 
 }  // namespace blink
