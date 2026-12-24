@@ -2021,11 +2021,9 @@ NavigationURLLoaderImpl::CreateTerminalNonNetworkLoaderFactory(
       // navigations, but it is incorrect to always use first-party
       // StorageKeys for renderer-initiated navigations when third party
       // storage partitioning is enabled.
-      const std::string storage_domain;
       return CreateFileSystemURLLoaderFactory(
           ChildProcessHost::kInvalidUniqueID,
-          frame_tree_node->frame_tree_node_id(),
-          storage_partition->GetFileSystemContext(), storage_domain,
+          storage_partition->GetFileSystemContext(),
           blink::StorageKey::CreateFirstParty(url::Origin::Create(url)));
     }
 

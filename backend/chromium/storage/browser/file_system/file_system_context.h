@@ -16,7 +16,6 @@
 #include "base/containers/flat_set.h"
 #include "base/files/file.h"
 #include "base/functional/callback.h"
-#include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/ref_counted_delete_on_sequence.h"
@@ -26,11 +25,9 @@
 #include "base/threading/sequence_bound.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "components/services/storage/public/cpp/quota_error_or.h"
 #include "components/services/storage/public/mojom/quota_client.mojom.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "storage/browser/file_system/file_system_request_info.h"
 #include "storage/browser/file_system/file_system_url.h"
 #include "storage/browser/file_system/open_file_system_mode.h"
 #include "storage/browser/file_system/task_runner_bound_observer_list.h"
@@ -56,8 +53,6 @@ class Env;
 namespace storage {
 
 class AsyncFileUtil;
-class CopyOrMoveFileValidatorFactory;
-class ExternalMountPoints;
 class FileStreamReader;
 class FileStreamWriter;
 class FileSystemBackend;
@@ -68,29 +63,16 @@ class FileSystemQuotaClient;
 class FileSystemQuotaUtil;
 class FileSystemURL;
 class IsolatedFileSystemBackend;
-class MountPoints;
 class QuotaClientCallbackWrapper;
 class QuotaManagerProxy;
-class QuotaReservation;
 class SandboxFileSystemBackend;
 class SandboxFileSystemBackendDelegate;
 class SpecialStoragePolicy;
-class WatcherManager;
 
 enum class OperationType;
 
 struct BucketInfo;
 struct FileSystemInfo;
-
-// An auto mount handler will attempt to mount the file system requested in
-// `request_info`. If the URL is for this auto mount handler, it returns true
-// and calls `callback` when the attempt is complete. If the auto mounter
-// does not recognize the URL, it returns false and does not call `callback`.
-// Called on the IO thread.
-using URLRequestAutoMountHandler = base::RepeatingCallback<bool(
-    const FileSystemRequestInfo& request_info,
-    const FileSystemURL& filesystem_url,
-    base::OnceCallback<void(base::File::Error result)> callback)>;
 
 // This class keeps and provides a file system context for FileSystem API.
 // An instance of this class is created and owned by profile.
@@ -135,35 +117,20 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
   static scoped_refptr<FileSystemContext> Create(
       scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
       scoped_refptr<base::SequencedTaskRunner> file_task_runner,
-      scoped_refptr<ExternalMountPoints> external_mount_points,
       scoped_refptr<SpecialStoragePolicy> special_storage_policy,
       scoped_refptr<QuotaManagerProxy> quota_manager_proxy,
-      std::vector<std::unique_ptr<FileSystemBackend>> additional_backends,
-      const std::vector<URLRequestAutoMountHandler>& auto_mount_handlers,
       const base::FilePath& partition_path,
       const FileSystemOptions& options);
 
   // Exposed for base::MakeRefCounted(). Instances should be obtained from the
   // factory method Create().
-  FileSystemContext(
-      scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
-      scoped_refptr<base::SequencedTaskRunner> file_task_runner,
-      scoped_refptr<ExternalMountPoints> external_mount_points,
-      scoped_refptr<SpecialStoragePolicy> special_storage_policy,
-      scoped_refptr<QuotaManagerProxy> quota_manager_proxy,
-      std::vector<std::unique_ptr<FileSystemBackend>> additional_backends,
-      const std::vector<URLRequestAutoMountHandler>& auto_mount_handlers,
-      const base::FilePath& partition_path,
-      const FileSystemOptions& options,
-      base::PassKey<FileSystemContext>);
-
-  // Creates a new QuotaReservation for the given `storage_key` and `type`.
-  // Returns nullptr if `type` does not support quota or reservation fails.
-  // This should be run on `default_file_task_runner_` and the returned value
-  // should be destroyed on the runner.
-  scoped_refptr<QuotaReservation> CreateQuotaReservationOnFileTaskRunner(
-      const blink::StorageKey& storage_key,
-      FileSystemType type);
+  FileSystemContext(scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
+                    scoped_refptr<base::SequencedTaskRunner> file_task_runner,
+                    scoped_refptr<SpecialStoragePolicy> special_storage_policy,
+                    scoped_refptr<QuotaManagerProxy> quota_manager_proxy,
+                    const base::FilePath& partition_path,
+                    const FileSystemOptions& options,
+                    base::PassKey<FileSystemContext>);
 
   const scoped_refptr<QuotaManagerProxy>& quota_manager_proxy() const {
     return quota_manager_proxy_;
@@ -180,21 +147,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
   // Returns the appropriate AsyncFileUtil instance for the given `type`.
   AsyncFileUtil* GetAsyncFileUtil(FileSystemType type) const;
 
-  // Returns the appropriate CopyOrMoveFileValidatorFactory for the given
-  // `type`.  If `error_code` is File::FILE_OK and the result is nullptr,
-  // then no validator is required.
-  CopyOrMoveFileValidatorFactory* GetCopyOrMoveFileValidatorFactory(
-      FileSystemType type,
-      base::File::Error* error_code) const;
-
   // Returns the file system backend instance for the given `type`.
   // This may return nullptr if it is given an invalid or unsupported filesystem
   // type.
   FileSystemBackend* GetFileSystemBackend(FileSystemType type) const;
-
-  // Returns the watcher manager for the given `type`.
-  // This may return nullptr if the type does not support watching.
-  WatcherManager* GetWatcherManager(FileSystemType type) const;
 
   // Returns true for sandboxed filesystems. Currently this does
   // the same as GetQuotaUtil(type) != nullptr. (In an assumption that
@@ -252,12 +208,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
   // a message loop. `callback` is invoked on the caller thread.
   void ResolveURL(const FileSystemURL& url, ResolveURLCallback callback);
 
-  // Attempts to mount the filesystem needed to satisfy `request_info` made from
-  // `request_info.storage_domain_`. If an appropriate file system is not found,
-  // callback will return an error.
-  void AttemptAutoMountForURLRequest(const FileSystemRequestInfo& request_info,
-                                     StatusCallback callback);
-
   // Deletes the filesystem for the given `storage_key` and `type`. This should
   // be called on the IO thread.
   void DeleteFileSystem(const blink::StorageKey& storage_key,
@@ -279,9 +229,7 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
       const FileSystemURL& url,
       int64_t offset,
       int64_t max_bytes_to_read,
-      const base::Time& expected_modification_time,
-      file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-          file_access = base::NullCallback());
+      const base::Time& expected_modification_time);
 
   // Creates new FileStreamWriter instance to write into a file pointed by
   // `url` from `offset`.
@@ -373,13 +321,9 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
       const FileSystemURL& url,
       base::File::Error* error_code);
 
-  // For non-cracked isolated and external mount points, returns a FileSystemURL
-  // created by cracking `url`. The url is cracked using MountPoints registered
-  // as `url_crackers_`. If the url cannot be cracked, returns invalid
-  // FileSystemURL.
-  //
-  // If the original url does not point to an isolated or external filesystem,
-  // returns the original url, without attempting to crack it.
+  // Returns the FileSystemURL that a file in an isolated file system stands
+  // for, or an invalid one if there is no such file system or `url` is
+  // external. Any other url is returned as it is.
   FileSystemURL CrackFileSystemURL(const FileSystemURL& url) const;
 
   // For initial backend_map construction. This must be called only from
@@ -436,12 +380,7 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
 
   // Regular file system backends.
   const std::unique_ptr<SandboxFileSystemBackend> sandbox_backend_;
-  std::unique_ptr<IsolatedFileSystemBackend> isolated_backend_;
-
-  // Additional file system backends.
-  const std::vector<std::unique_ptr<FileSystemBackend>> additional_backends_;
-
-  std::vector<URLRequestAutoMountHandler> auto_mount_handlers_;
+  const std::unique_ptr<IsolatedFileSystemBackend> isolated_backend_;
 
   // Registered file system backends.
   // The map must be constructed in the constructor since it can be accessed
@@ -451,14 +390,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
   // backend fields.
   std::map<FileSystemType, raw_ptr<FileSystemBackend, CtnExperimental>>
       backend_map_;
-
-  // External mount points visible in the file system context (excluding system
-  // external mount points).
-  const scoped_refptr<ExternalMountPoints> external_mount_points_;
-
-  // MountPoints used to crack FileSystemURLs. The MountPoints are ordered
-  // in order they should try to crack a FileSystemURL.
-  std::vector<raw_ptr<MountPoints, VectorExperimental>> url_crackers_;
 
   // The base path of the storage partition for this context.
   const base::FilePath partition_path_;

@@ -86,7 +86,7 @@ std::vector<base::FilePath> DevToolsFileStorage::GetDraggedFileSystemPaths(
                            url::Origin::Create(file_system_url)));
   std::vector<base::FilePath> file_system_paths;
   if (root_url.is_valid() && root_url.path().empty()) {
-    std::vector<storage::MountPoints::MountPointInfo> mount_points;
+    std::vector<storage::IsolatedContext::MountPointInfo> mount_points;
     isolated_context()->GetDraggedFileInfo(root_url.filesystem_id(),
                                            &mount_points);
     for (const auto& mount_point : mount_points) {

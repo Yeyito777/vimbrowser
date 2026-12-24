@@ -59,14 +59,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationImpl
   void Copy(const FileSystemURL& src_url,
             const FileSystemURL& dest_url,
             CopyOrMoveOptionSet options,
-            ErrorBehavior error_behavior,
-            std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
             StatusCallback callback) override;
   void Move(const FileSystemURL& src_url,
             const FileSystemURL& dest_url,
             CopyOrMoveOptionSet options,
-            ErrorBehavior error_behavior,
-            std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
             StatusCallback callback) override;
   void DirectoryExists(const FileSystemURL& url,
                        StatusCallback callback) override;
@@ -100,17 +96,9 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationImpl
   void Cancel(StatusCallback cancel_callback) override;
   void CreateSnapshotFile(const FileSystemURL& path,
                           SnapshotFileCallback callback) override;
-  void CopyInForeignFile(const base::FilePath& src_local_disk_path,
-                         const FileSystemURL& dest_url,
-                         StatusCallback callback) override;
   void RemoveFile(const FileSystemURL& url, StatusCallback callback) override;
   void RemoveDirectory(const FileSystemURL& url,
                        StatusCallback callback) override;
-  void CopyFileLocal(const FileSystemURL& src_url,
-                     const FileSystemURL& dest_url,
-                     CopyOrMoveOptionSet options,
-                     const CopyFileProgressCallback& progress_callback,
-                     StatusCallback callback) override;
   void MoveFileLocal(const FileSystemURL& src_url,
                      const FileSystemURL& dest_url,
                      CopyOrMoveOptionSet options,
@@ -147,18 +135,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemOperationImpl
                          StatusCallback callback,
                          bool exclusive,
                          bool recursive);
-  void DoCopyFileLocal(const FileSystemURL& src,
-                       const FileSystemURL& dest,
-                       CopyOrMoveOptionSet options,
-                       const CopyFileProgressCallback& progress_callback,
-                       StatusCallback callback);
   void DoMoveFileLocal(const FileSystemURL& src,
                        const FileSystemURL& dest,
                        CopyOrMoveOptionSet options,
                        StatusCallback callback);
-  void DoCopyInForeignFile(const base::FilePath& src_local_disk_file_path,
-                           const FileSystemURL& dest,
-                           StatusCallback callback);
   void DoTruncate(const FileSystemURL& url,
                   StatusCallback callback,
                   int64_t length);

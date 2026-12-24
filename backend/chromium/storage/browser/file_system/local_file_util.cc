@@ -199,12 +199,10 @@ base::File::Error LocalFileUtil::Truncate(FileSystemOperationContext* context,
   return NativeFileUtil::Truncate(file_path, length);
 }
 
-base::File::Error LocalFileUtil::CopyOrMoveFile(
-    FileSystemOperationContext* context,
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    bool copy) {
+base::File::Error LocalFileUtil::MoveFile(FileSystemOperationContext* context,
+                                          const FileSystemURL& src_url,
+                                          const FileSystemURL& dest_url,
+                                          CopyOrMoveOptionSet options) {
   base::FilePath src_file_path;
   base::File::Error error = GetLocalFilePath(context, src_url, &src_file_path);
   if (error != base::File::FILE_OK)
@@ -215,26 +213,7 @@ base::File::Error LocalFileUtil::CopyOrMoveFile(
   if (error != base::File::FILE_OK)
     return error;
 
-  return NativeFileUtil::CopyOrMoveFile(
-      src_file_path, dest_file_path, options,
-      NativeFileUtil::CopyOrMoveModeForDestination(dest_url, copy));
-}
-
-base::File::Error LocalFileUtil::CopyInForeignFile(
-    FileSystemOperationContext* context,
-    const base::FilePath& src_file_path,
-    const FileSystemURL& dest_url) {
-  if (src_file_path.empty())
-    return base::File::FILE_ERROR_INVALID_OPERATION;
-
-  base::FilePath dest_file_path;
-  base::File::Error error =
-      GetLocalFilePath(context, dest_url, &dest_file_path);
-  if (error != base::File::FILE_OK)
-    return error;
-  return NativeFileUtil::CopyOrMoveFile(
-      src_file_path, dest_file_path, FileSystemOperation::CopyOrMoveOptionSet(),
-      NativeFileUtil::CopyOrMoveModeForDestination(dest_url, true /* copy */));
+  return NativeFileUtil::MoveFile(src_file_path, dest_file_path, options);
 }
 
 base::File::Error LocalFileUtil::DeleteFile(FileSystemOperationContext* context,

@@ -222,21 +222,18 @@ void SharedWorkerServiceImpl::ConnectToWorker(
 
   // Could not find an existing SharedWorkerHost to reuse. Create a new one.
 
-  // Get a storage domain.
-  auto* site_instance = render_frame_host->GetSiteInstance();
-  if (!site_instance) {
+  if (!render_frame_host->GetSiteInstance()) {
     ScriptLoadFailed(std::move(client), /*error_message=*/"");
     return;
   }
-  auto partition_domain = site_instance->GetPartitionDomain(storage_partition_);
   SharedWorkerInstance instance(
       info->url, info->options->type, info->options->credentials,
       info->options->name, storage_key, creation_context_type,
       info->same_site_cookies, info->extended_lifetime);
   host = CreateWorker(
       *render_frame_host, instance, std::move(info->content_security_policies),
-      std::move(info->outside_fetch_client_settings_object), partition_domain,
-      message_port, std::move(blob_url_loader_factory), storage_key_override);
+      std::move(info->outside_fetch_client_settings_object), message_port,
+      std::move(blob_url_loader_factory), storage_key_override);
   if (!host) {
     ScriptLoadFailed(std::move(client), /*error_message=*/"");
     return;
@@ -321,7 +318,6 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
         content_security_policies,
     blink::mojom::FetchClientSettingsObjectPtr
         outside_fetch_client_settings_object,
-    const std::string& storage_domain,
     const blink::MessagePortChannel& message_port,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     const std::optional<blink::StorageKey>& storage_key_override) {
@@ -442,8 +438,8 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
       network::mojom::RequestDestination::kSharedWorker,
       service_worker_context_, service_worker_handle_raw,
       std::move(blob_url_loader_factory), url_loader_factory_override_,
-      storage_partition_, storage_domain,
-      SharedWorkerDevToolsAgentHost::GetFor(host), host->GetDevToolsToken(),
+      storage_partition_, SharedWorkerDevToolsAgentHost::GetFor(host),
+      host->GetDevToolsToken(),
       host->instance().DoesRequireCrossSiteRequestForCookies(),
       storage_access_api_status,
       base::BindOnce(&SharedWorkerServiceImpl::StartWorker,

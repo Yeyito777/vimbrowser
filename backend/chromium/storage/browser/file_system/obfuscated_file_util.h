@@ -189,14 +189,10 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtil
   base::File::Error Truncate(FileSystemOperationContext* context,
                              const FileSystemURL& url,
                              int64_t length) override;
-  base::File::Error CopyOrMoveFile(FileSystemOperationContext* context,
-                                   const FileSystemURL& src_url,
-                                   const FileSystemURL& dest_url,
-                                   CopyOrMoveOptionSet options,
-                                   bool copy) override;
-  base::File::Error CopyInForeignFile(FileSystemOperationContext* context,
-                                      const base::FilePath& src_file_path,
-                                      const FileSystemURL& dest_url) override;
+  base::File::Error MoveFile(FileSystemOperationContext* context,
+                             const FileSystemURL& src_url,
+                             const FileSystemURL& dest_url,
+                             CopyOrMoveOptionSet options) override;
   base::File::Error DeleteFile(FileSystemOperationContext* context,
                                const FileSystemURL& url) override;
   base::File::Error DeleteDirectory(FileSystemOperationContext* context,
@@ -315,14 +311,8 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtil
                                FileInfo* dest_file_info,
                                int file_flags);
 
-  // The same as CreateAndOpenFile except that a file is not returned and if a
-  // path is provided in `source_path`, it will be used as a source from which
-  // to COPY data. If `foreign_source` is true, the source file is considered
-  // from another (on disk) file system and its path is considered not
-  // obfuscated.
+  // The same as CreateAndOpenFile except that a file is not returned.
   base::File::Error CreateFile(FileSystemOperationContext* context,
-                               const base::FilePath& source_file_path,
-                               bool foreign_source,
                                const FileSystemURL& dest_url,
                                FileInfo* dest_file_info);
 

@@ -292,25 +292,6 @@ void AsyncFileUtilAdapter::Truncate(
   DCHECK(success);
 }
 
-void AsyncFileUtilAdapter::CopyFileLocal(
-    std::unique_ptr<FileSystemOperationContext> context,
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    CopyFileProgressCallback progress_callback,
-    StatusCallback callback) {
-  // TODO(hidehiko): Support progress_callback.
-  FileSystemOperationContext* context_ptr = context.release();
-  const bool success = context_ptr->task_runner()->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&FileSystemFileUtil::CopyOrMoveFile,
-                     Unretained(sync_file_util_.get()),
-                     base::Owned(context_ptr), src_url, dest_url, options,
-                     true /* copy */),
-      std::move(callback));
-  DCHECK(success);
-}
-
 void AsyncFileUtilAdapter::MoveFileLocal(
     std::unique_ptr<FileSystemOperationContext> context,
     const FileSystemURL& src_url,
@@ -320,25 +301,9 @@ void AsyncFileUtilAdapter::MoveFileLocal(
   FileSystemOperationContext* context_ptr = context.release();
   const bool success = context_ptr->task_runner()->PostTaskAndReplyWithResult(
       FROM_HERE,
-      base::BindOnce(&FileSystemFileUtil::CopyOrMoveFile,
+      base::BindOnce(&FileSystemFileUtil::MoveFile,
                      Unretained(sync_file_util_.get()),
-                     base::Owned(context_ptr), src_url, dest_url, options,
-                     false /* copy */),
-      std::move(callback));
-  DCHECK(success);
-}
-
-void AsyncFileUtilAdapter::CopyInForeignFile(
-    std::unique_ptr<FileSystemOperationContext> context,
-    const base::FilePath& src_file_path,
-    const FileSystemURL& dest_url,
-    StatusCallback callback) {
-  FileSystemOperationContext* context_ptr = context.release();
-  const bool success = context_ptr->task_runner()->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&FileSystemFileUtil::CopyInForeignFile,
-                     Unretained(sync_file_util_.get()),
-                     base::Owned(context_ptr), src_file_path, dest_url),
+                     base::Owned(context_ptr), src_url, dest_url, options),
       std::move(callback));
   DCHECK(success);
 }

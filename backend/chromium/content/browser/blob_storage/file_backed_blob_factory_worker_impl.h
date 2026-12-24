@@ -12,7 +12,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
-#include "url/gurl.h"
 
 namespace content {
 
@@ -23,19 +22,13 @@ class CONTENT_EXPORT FileBackedBlobFactoryWorkerImpl
                                            int process_id);
   ~FileBackedBlobFactoryWorkerImpl() override;
   void BindReceiver(
-      mojo::PendingReceiver<blink::mojom::FileBackedBlobFactory> receiver,
-      const GURL& url);
+      mojo::PendingReceiver<blink::mojom::FileBackedBlobFactory> receiver);
 
   // FileBackedBlobFactoryBase:
-  GURL GetCurrentUrl() override;
   mojo::ReportBadMessageCallback GetBadMessageCallback() override;
 
  private:
-  struct BindingContext {
-    const GURL url;
-  };
-
-  mojo::ReceiverSet<FileBackedBlobFactory, BindingContext> receiver_;
+  mojo::ReceiverSet<FileBackedBlobFactory> receiver_;
 };
 
 }  // namespace content

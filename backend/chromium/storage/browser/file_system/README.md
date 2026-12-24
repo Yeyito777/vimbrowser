@@ -19,28 +19,17 @@ contains the mojom interfaces for these APIs.
 There are two kinds of file system types supported by the file system
 implementation: Internal types and public types.
 [`//storage/common/file_system/file_system_types.h`](../../common/file_system/file_system_types.h)
-has an `enum` of all the various types that exist. Many of these are Chrome OS specific or
-only make sense in the context of extensions.
+has an `enum` of all the various types that exist.
 
 ## Public Types
 
-The three public file system types are:
+The public file system types are:
 
  - Sandboxed file systems (with both a temporary and a persistent variant),
-   implemented by `storage::SandboxFileSystemBackend`;
+   implemented by `storage::SandboxFileSystemBackend`; and
  - "Isolated" file systems, which wrap one of the internal types,
    managed by `storage::IsolatedContext` and implemented by
-   `storage::IsolatedFileSystemBackend`; and
- - "External" file systems, which also wrap one of the internal types,
-   managed by `storage::ExternalMountPoints`.
-
-### External File Systems
-
-External File Systems are only used by Chrome OS. A lot of the code for this
-(besides `ExternalMountPoints` itself) lives in
-[`//chrome/browser/ash/fileapi/`](../../../chrome/browser/ash/fileapi/).
-
-TODO(mek): Document this more.
+   `storage::IsolatedFileSystemBackend`.
 
 ### Sandboxed File Systems
 
@@ -69,25 +58,13 @@ subsystem. It is created (via `content::CreateFileSystemContext`) and owned
 by each Storage Partition.
 
 It owns:
- - Via `scoped_refptr` a optional `ExternalMountPoints` instance to
-   deal with `BrowserContext` specific external file systems. Currently always
-   `nullptr`, except on Chrome OS.
+ - A `SandboxFileSystemBackendDelegate`. This is used by the
+   backend for the sandboxed file system.
 
- - A `SandboxFileSystemBackendDelegate`. This is used by both the
-   backend for the regular sandboxed file system, and for the chrome extensions
-   specific "sync" file system.
+ - The two `FileSystemBackend` instances (for sandbox and isolated file
+   systems), which it creates itself.
 
- - Via `scoped_refptr` a bunch of `FileSystemBackend` instances. These
-   are either created by the `FileSystemContext` itself (for sandbox and
-   isolated file systems) or passed in to constructor after requesting the
-   additional backends from the content embedder via
-   `ContentBrowserClient::GetAdditionalFileSystemBackends`.
-
-And further more it references:
- - An ordered set of URL crackers (`MountPoints` instances). This
-   consists of the optional browser context specific `ExternalMountPoints`,
-   a global singleton `ExternalMountPoints` and finally a global singleton
-   `IsolatedContext`.
+It cracks URLs with the global singleton `IsolatedContext`.
 
 ## `FileSystemURL`
 
@@ -103,8 +80,7 @@ instance, which does the actual work.
 
 ### `SandboxFileSystemBackendDelegate`
 
-The actual main entry point for sandboxed file systems, but as mentioned also
-used for the Chrome Extensions specific sync file system.
+The actual main entry point for sandboxed file systems.
 
 This class delegates operating on files to a `ObfuscatedFileUtil`
 instance it owns (wrapped in a `AsyncFileUtilAdapter`).

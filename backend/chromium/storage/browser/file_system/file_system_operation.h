@@ -27,7 +27,6 @@ class Time;
 
 namespace storage {
 
-class CopyOrMoveHookDelegate;
 class FileSystemContext;
 class FileSystemURL;
 class FileWriterDelegate;
@@ -35,12 +34,10 @@ class ShareableFileReference;
 
 // Operation type called by FileSystemOperationRunner.
 enum class OperationType {
-  kNone,
   kCreateFile,
   kCreateDirectory,
   kCreateSnapshotFile,
   kCopy,
-  kCopyInForeignFile,
   kMove,
   kDirectoryExists,
   kFileExists,
@@ -51,9 +48,6 @@ enum class OperationType {
   kTruncate,
   kTouchFile,
   kOpenFile,
-  kCloseFile,
-  kGetLocalPath,
-  kCancel,
 };
 
 // The interface class for FileSystemOperation implementations.
@@ -144,20 +138,6 @@ class FileSystemOperation {
                               const base::FilePath& platform_path,
                               scoped_refptr<ShareableFileReference> file_ref)>;
 
-  // Used to specify how recursive operation delegate behaves for errors.
-  // With ERROR_BEHAVIOR_ABORT, it stops following operation when it fails an
-  // operation.
-  // With ERROR_BEHAVIOR_SKIP, it continues following operation even when it
-  // fails some of the operations.
-  enum ErrorBehavior { ERROR_BEHAVIOR_ABORT, ERROR_BEHAVIOR_SKIP };
-
-  // Used for CopyFileLocal() to report progress update.
-  // |size| is the cumulative copied bytes for the copy.
-  // At the beginning the progress callback should be called with |size| = 0,
-  // and also at the ending the progress callback should be called with |size|
-  // set to the copied file size.
-  using CopyFileProgressCallback = base::RepeatingCallback<void(int64_t size)>;
-
   // The possible options for copy or move operations. Used as an EnumSet to
   // allow multiple options to be specified.
   enum class CopyOrMoveOption {
@@ -173,24 +153,8 @@ class FileSystemOperation {
     // without preserving permissions of the destination file).
     kPreserveDestinationPermissions,
 
-    // Forces the copy or move operation to use the cross-filesystem
-    // implementation.
-    kForceCrossFilesystem,
-
-    // Removes copied files that result in an error (potentially a
-    // cancellation), as these files are potentially partial/corrupted.
-    // Directories are not removed recursively, as it can lead to data loss
-    // (e.g. user changing the content of the destination folder during a copy
-    // or a move). Therefore, all successfully copied entries are preserved.
-    // The removal is best-effort: depending on the origin of the error,
-    // removing the destination file can fail.
-    // This option can impact cross-filesystem moves since they are implemented
-    // as copy + delete (only the copy step is impacted), but not
-    // same-filesystem moves where the file paths are just renamed.
-    kRemovePartiallyCopiedFilesOnError,
-
     kFirst = kPreserveLastModified,
-    kLast = kRemovePartiallyCopiedFilesOnError
+    kLast = kPreserveDestinationPermissions
   };
 
   using CopyOrMoveOptionSet = base::EnumSet<CopyOrMoveOption,
@@ -245,55 +209,36 @@ class FileSystemOperation {
   // |dest_path| as needed.
   // |option| specifies the minor behavior of Copy(). See CopyOrMoveOption's
   // comment for details.
-  // |error_behavior| specifies whether this continues operation after it
-  // failed an operation or not.
-  // |copy_or_move_hook_delegate|'s functions are periodically called to report
-  // the current state of the operation. See also the comments of
-  // CopyOrMoveHookDelegate. |copy_or_move_hook_delegate| is required.
   //
   // For recursive case this internally creates new FileSystemOperations and
   // calls:
-  // - ReadDirectory, CopyFileLocal and CreateDirectory
-  //   for same-filesystem case, or
-  // - ReadDirectory and CreateSnapshotFile on source filesystem and
-  //   CopyInForeignFile and CreateDirectory on dest filesystem
-  //   for cross-filesystem case.
+  // - ReadDirectory on source filesystem and
+  //   CreateFile and CreateDirectory on dest filesystem.
   //
-  virtual void Copy(
-      const FileSystemURL& src_path,
-      const FileSystemURL& dest_path,
-      CopyOrMoveOptionSet options,
-      ErrorBehavior error_behavior,
-      std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-      StatusCallback callback) = 0;
+  virtual void Copy(const FileSystemURL& src_path,
+                    const FileSystemURL& dest_path,
+                    CopyOrMoveOptionSet options,
+                    StatusCallback callback) = 0;
 
   // Moves a file or directory from |src_path| to |dest_path|. A new file
   // or directory is created at |dest_path| as needed.
   // |option| specifies the minor behavior of Copy(). See CopyOrMoveOption's
   // comment for details.
-  // |error_behavior| specifies whether this continues operation after it
-  // failed an operation or not.
-  // |copy_or_move_hook_delegate|'s functions are periodically called to report
-  // the current state of the operation. See also the comments of
-  // CopyOrMoveHookDelegate. |copy_or_move_hook_delegate| is required.
   //
   // For recursive case this internally creates new FileSystemOperations and
   // calls:
   // - ReadDirectory, MoveFileLocal, CreateDirectory and Remove
   //   for same-filesystem case, or
-  // - ReadDirectory, CreateSnapshotFile and Remove on source filesystem and
-  //   CopyInForeignFile and CreateDirectory on dest filesystem
+  // - ReadDirectory and Remove on source filesystem and
+  //   CreateFile and CreateDirectory on dest filesystem
   //   for cross-filesystem case.
   //
   // TODO(crbug.com/40960653): Restore directory timestamps after the Move
   //                         operation.
-  virtual void Move(
-      const FileSystemURL& src_path,
-      const FileSystemURL& dest_path,
-      CopyOrMoveOptionSet options,
-      ErrorBehavior error_behavior,
-      std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-      StatusCallback callback) = 0;
+  virtual void Move(const FileSystemURL& src_path,
+                    const FileSystemURL& dest_path,
+                    CopyOrMoveOptionSet options,
+                    StatusCallback callback) = 0;
 
   // Checks if a directory is present at |path|.
   virtual void DirectoryExists(const FileSystemURL& path,
@@ -391,20 +336,6 @@ class FileSystemOperation {
   virtual void CreateSnapshotFile(const FileSystemURL& path,
                                   SnapshotFileCallback callback) = 0;
 
-  // Copies in a single file from a different filesystem.
-  //
-  // This returns:
-  // - File::FILE_ERROR_NOT_FOUND if |src_file_path|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  virtual void CopyInForeignFile(const base::FilePath& src_local_disk_path,
-                                 const FileSystemURL& dest_url,
-                                 StatusCallback callback) = 0;
-
   // Removes a single file.
   //
   // This returns:
@@ -423,30 +354,6 @@ class FileSystemOperation {
   //
   virtual void RemoveDirectory(const FileSystemURL& url,
                                StatusCallback callback) = 0;
-
-  // Copies a file from |src_url| to |dest_url|.
-  // This must be called for files that belong to the same filesystem
-  // (i.e. type() and origin() of the |src_url| and |dest_url| must match).
-  // |option| specifies the minor behavior of Copy(). See CopyOrMoveOption's
-  // comment for details.
-  // |progress_callback| is periodically called to report the progress
-  // update. See also the comment of CopyFileProgressCallback. This callback is
-  // optional.
-  //
-  // This returns:
-  // - File::FILE_ERROR_NOT_FOUND if |src_url|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_NOT_A_FILE if |src_url| exists but is not a file.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  virtual void CopyFileLocal(const FileSystemURL& src_url,
-                             const FileSystemURL& dest_url,
-                             CopyOrMoveOptionSet options,
-                             const CopyFileProgressCallback& progress_callback,
-                             StatusCallback callback) = 0;
 
   // Moves a local file from |src_url| to |dest_url|.
   // This must be called for files that belong to the same filesystem

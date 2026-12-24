@@ -137,7 +137,6 @@ class WorkerScriptFetcher : public network::mojom::URLLoaderClient {
       scoped_refptr<network::SharedURLLoaderFactory>
           url_loader_factory_override,
       StoragePartitionImpl* storage_partition,
-      const std::string& storage_domain,
       DevToolsAgentHostImpl* devtools_agent_host,
       const base::UnguessableToken& devtools_worker_token,
       bool require_cross_site_request_for_cookies,
@@ -150,7 +149,6 @@ class WorkerScriptFetcher : public network::mojom::URLLoaderClient {
   CreateFactoryBundle(LoaderType loader_type,
                       int worker_process_id,
                       StoragePartitionImpl* storage_partition,
-                      const std::string& storage_domain,
                       bool file_support,
                       bool filesystem_url_support,
                       RenderFrameHostImpl* creator_render_frame_host,

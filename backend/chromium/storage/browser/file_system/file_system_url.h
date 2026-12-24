@@ -12,7 +12,6 @@
 #include "base/component_export.h"
 #include "base/files/file_path.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
-#include "storage/common/file_system/file_system_mount_option.h"
 #include "storage/common/file_system/file_system_types.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/gurl.h"
@@ -95,9 +94,9 @@ namespace storage {
 // identifier for the underlying, inner-most resource.
 //
 // Cracking is a concept at the C++ API level but is not part of the JS API. It
-// applies when the original URL's `mount_type()` identifies a `MountPoints`
-// subclass (`ExternalMountPoints` or `IsolatedContext`); its `virtual_path()`
-// can then be further resolved to a lower level `type()` and `path()`.
+// applies when the original URL's `mount_type()` is kFileSystemTypeIsolated, so
+// that `IsolatedContext` knows it; its `virtual_path()` can then be further
+// resolved to a lower level `type()` and `path()`.
 //
 // When recursion occurs, also known as having multiple rounds of cracking,
 // then `mount_filesystem_id()` and `filesystem_id()` return information from
@@ -107,8 +106,8 @@ namespace storage {
 //
 // Permission checking on the top-level mount information should use
 // `mount_filesystem_id()`. Low-level operations should use `filesystem_id()`,
-// as well as the `type()`, `path()` and `mount_option()` that also come from
-// the last round of cracking.
+// as well as the `type()` and `path()` that also come from the last round of
+// cracking.
 //
 // Cracking is done at `FileSystemURL`-constructor time, although the
 // non-trivial `FileSystemURL` constructors are private. Outside of test code,
@@ -125,17 +124,17 @@ namespace storage {
 //  - `type()` returns the same value as `mount_type()`
 //  - `path()` returns the same value as `virtual_path()`
 //
-// For example, if path "/media/removable" is mounted at "my_mount_name" with
-// type kFileSystemTypeFoo as an external file system, then parsing and
-// cracking "filesystem:chrome://file-manager/external/my_mount_name/x/y":
-//  - `origin()` returns "chrome://file-manager"
-//  - `mount_type()` returns kFileSystemTypeExternal
-//  - `virtual_path()` returns "my_mount_name/x/y"
-//  - `type()` returns the kFileSystemTypeFoo
+// For example, if path "/media/removable" is registered with `IsolatedContext`
+// as "ID/removable" with type kFileSystemTypeLocal, then parsing and cracking
+// "filesystem:http://example.com/isolated/ID/removable/x/y":
+//  - `origin()` returns "http://example.com"
+//  - `mount_type()` returns kFileSystemTypeIsolated
+//  - `virtual_path()` returns "ID/removable/x/y"
+//  - `type()` returns kFileSystemTypeLocal
 //  - `path()` returns "/media/removable/x/y"
 //
 // Additionally:
-//  - `filesystem_id()` returns "my_mount_name".
+//  - `filesystem_id()` returns "ID".
 //
 // The naming is unfortunate, but URL paths (what `GURL::path()` returns) are
 // not the same as what `FileSystemURL::path()` returns. The latter is not
@@ -143,15 +142,7 @@ namespace storage {
 // `FileSystemURL::path()` often locates a real file on the kernel-level file
 // system but it does not have to and sometimes it's just a string identifier
 // (presented in C++ as a `base::FilePath`) whose meaning depends on the
-// `FileSystemURL::type()`. See the `TypeImpliesPathIsReal()` method.
-//
-// For example, `kFileSystemTypeProvided` (which corresponds to the
-// https://developer.chrome.com/docs/extensions/reference/fileSystemProvider/
-// JS API) does not serve real files. For that type, `path()` returns something
-// like "/provided/extensionid:filesystemid:userhash/a/b/c.txt", where
-// "/provided" is `ash::file_system_provider::util::kProvidedMountPointRoot`.
-// The serving code path goes through the `ExternalMountPoints` class, but
-// there's no "provided" directory in the root of the real file system.
+// `FileSystemURL::type()`.
 //
 //
 // # Known Issues
@@ -188,31 +179,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemURL {
   // non-empty and its base name does not match the `virtual_path()` base name.
   FileSystemURL CreateSibling(const base::SafeBaseName& sibling_name) const;
 
-  // Methods for creating `FileSystemURL` without attempting to crack them.
-  // Should be used only in tests.
-  static FileSystemURL CreateForTest(const GURL& url);
-  static FileSystemURL CreateForTest(const blink::StorageKey& storage_key,
-                                     FileSystemType mount_type,
-                                     const base::FilePath& virtual_path);
-  static FileSystemURL CreateForTest(const blink::StorageKey& storage_key,
-                                     FileSystemType mount_type,
-                                     const base::FilePath& virtual_path,
-                                     const std::string& mount_filesystem_id,
-                                     FileSystemType cracked_type,
-                                     const base::FilePath& cracked_path,
-                                     const std::string& filesystem_id,
-                                     const FileSystemMountOption& mount_option);
-
-  // Whether a `FileSystemURL`'s `path()` refers to a real (kernel visible, can
-  // be passed to https://man7.org/linux/man-pages/man2/open.2.html) file,
-  // instead of being a string identifier in `base::FilePath` clothing.
-  //
-  // Must be called on a `FileSystemURL`'s `type()`. Do not call this method
-  // with a `mount_type()`.
-  static bool TypeImpliesPathIsReal(FileSystemType type);
-  // Instance method is provided for convenience.
-  bool TypeImpliesPathIsReal() const { return TypeImpliesPathIsReal(type()); }
-
   // Returns true if this instance represents a valid `FileSystemURL`.
   bool is_valid() const { return is_valid_; }
 
@@ -241,8 +207,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemURL {
   }
 
   FileSystemType mount_type() const { return mount_type_; }
-
-  const FileSystemMountOption& mount_option() const { return mount_option_; }
 
   // Returns the `BucketLocator` for this URL's partitioned file location. In
   // the majority of cases, this will not be populated and the default storage
@@ -276,7 +240,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemURL {
 
  private:
   friend class FileSystemContext;
-  friend class ExternalMountPoints;
   friend class IsolatedContext;
 
   FileSystemURL(const GURL& filesystem_url,
@@ -291,8 +254,7 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemURL {
                 const std::string& mount_filesystem_id,
                 FileSystemType cracked_type,
                 const base::FilePath& cracked_path,
-                const std::string& filesystem_id,
-                const FileSystemMountOption& mount_option);
+                const std::string& filesystem_id);
 
   // Used to determine if a `FileSystemURL` was default constructed.
   bool is_null_ = false;
@@ -313,7 +275,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemURL {
   FileSystemType type_;
   base::FilePath path_;
   std::string filesystem_id_;
-  FileSystemMountOption mount_option_;
 
   // Fields that must be explicitly set separately.
   std::optional<BucketLocator> bucket_;

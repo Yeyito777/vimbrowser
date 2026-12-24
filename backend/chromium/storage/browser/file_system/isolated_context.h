@@ -14,7 +14,6 @@
 #include "base/files/file_path.h"
 #include "base/lazy_instance.h"
 #include "base/synchronization/lock.h"
-#include "storage/browser/file_system/mount_points.h"
 #include "storage/common/file_system/file_system_types.h"
 
 class GURL;
@@ -37,10 +36,26 @@ class FileSystemURL;
 //
 //   filesystem:<origin>/isolated/<filesystem_id>/<name>/relative/path
 //
-// Some methods of this class are virtual just for mocking.
-//
-class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext : public MountPoints {
+class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext {
  public:
+  struct COMPONENT_EXPORT(STORAGE_BROWSER) MountPointInfo {
+    MountPointInfo();
+    MountPointInfo(const std::string& name, const base::FilePath& path);
+
+    // The name to be used to register the path. The registered file can
+    // be referred by a virtual path /<filesystem_id>/<name>.
+    // The name should NOT contain a path separator '/'.
+    std::string name;
+
+    // The path of the file.
+    base::FilePath path;
+
+    // For STL operation.
+    bool operator<(const MountPointInfo& that) const {
+      return name < that.name;
+    }
+  };
+
   class COMPONENT_EXPORT(STORAGE_BROWSER) FileInfoSet {
    public:
     FileInfoSet();
@@ -90,11 +105,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext : public MountPoints {
   IsolatedContext(const IsolatedContext&) = delete;
   IsolatedContext& operator=(const IsolatedContext&) = delete;
 
-  // Returns true if the given filesystem type is managed by IsolatedContext
-  // (i.e. if the given |type| is Isolated or External).
-  // TODO(kinuko): needs a better function name.
-  static bool IsIsolatedType(FileSystemType type);
-
   // Registers a new isolated filesystem with the given FileInfoSet |files|
   // and returns the new filesystem_id.  The files are registered with their
   // register_name as their keys so that later we can resolve the full paths
@@ -130,16 +140,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext : public MountPoints {
                                            const base::FilePath& path,
                                            std::string* register_name);
 
-  // Registers a virtual filesystem. This is different from
-  // RegisterFileSystemForPath because register_name is required, and
-  // cracked_path_prefix is allowed to be non-absolute.
-  // |register_name| is required, since we cannot infer one from the path.
-  // |cracked_path_prefix| has no parent references, but can be relative.
-  std::string RegisterFileSystemForVirtualPath(
-      FileSystemType type,
-      const std::string& register_name,
-      const base::FilePath& cracked_path_prefix);
-
   // Revokes all filesystem(s) registered for the given path.
   // This is assumed to be called when the registered path becomes
   // globally invalid, e.g. when a device for the path is detached.
@@ -167,39 +167,48 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext : public MountPoints {
   bool GetDraggedFileInfo(const std::string& filesystem_id,
                           std::vector<MountPointInfo>* files) const;
 
-  // MountPoints overrides.
-  bool HandlesFileSystemMountType(FileSystemType type) const override;
-  bool RevokeFileSystem(const std::string& filesystem_id) override;
+  // Returns the root path registered for a single-path filesystem.
+  // Returns false if the given |filesystem_id| is not valid.
   bool GetRegisteredPath(const std::string& filesystem_id,
-                         base::FilePath* path) const override;
+                         base::FilePath* path) const;
+
+  // Returns the cracked FileSystemURL for an isolated |url|, or an invalid one.
+  FileSystemURL CrackURL(const GURL& url,
+                         const blink::StorageKey& storage_key) const;
+
+  // Cracks the given |virtual_path| (which is the path part of a filesystem URL
+  // without '/isolated' prefix part) and populates the |filesystem_id|, |type|,
+  // and |path| if the <filesystem_id> part embedded in the |virtual_path| (i.e.
+  // the first component of the |virtual_path|) is a valid registered filesystem
+  // ID.
+  //
+  // Returns false if the given virtual_path cannot be cracked.
+  //
+  // Note that |path| is set to empty paths if |virtual_path| has no
+  // <relative_path> part (i.e. pointing to the virtual root).
   bool CrackVirtualPath(const base::FilePath& virtual_path,
                         std::string* filesystem_id,
                         FileSystemType* type,
                         std::string* cracked_id,
-                        base::FilePath* path,
-                        FileSystemMountOption* mount_option) const override;
-  FileSystemURL CrackURL(const GURL& url,
-                         const blink::StorageKey& storage_key) const override;
-  FileSystemURL CreateCrackedFileSystemURL(
-      const blink::StorageKey& storage_key,
-      FileSystemType type,
-      const base::FilePath& virtual_path) const override;
+                        base::FilePath* path) const;
 
   // Returns the virtual root path that looks like /<filesystem_id>.
   base::FilePath CreateVirtualRootPath(const std::string& filesystem_id) const;
 
  private:
   friend struct base::LazyInstanceTraitsBase<IsolatedContext>;
+  friend class FileSystemContext;
 
   // Represents each file system instance (defined in the .cc).
   class Instance;
 
   // Obtain an instance of this class via GetInstance().
   IsolatedContext();
-  ~IsolatedContext() override;
+  ~IsolatedContext();
 
-  // MountPoints overrides.
-  FileSystemURL CrackFileSystemURL(const FileSystemURL& url) const override;
+  // Cracks an isolated |url|. Returns an invalid FileSystemURL if it does not
+  // belong to a registered filesystem.
+  FileSystemURL CrackFileSystemURL(const FileSystemURL& url) const;
 
   // Unregisters a file system of given |filesystem_id|. Must be called with
   // lock_ held.  Returns true if the file system is unregistered.

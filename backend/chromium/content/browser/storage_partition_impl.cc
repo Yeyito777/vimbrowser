@@ -1255,10 +1255,6 @@ const base::FilePath& StoragePartitionImpl::GetPath() const {
   return partition_path_;
 }
 
-const std::string& StoragePartitionImpl::GetPartitionDomain() const {
-  return config_.partition_domain();
-}
-
 network::mojom::NetworkContext* StoragePartitionImpl::GetNetworkContext() {
   DCHECK(initialized_);
   if (!network_context_owner_->network_context.is_bound()) {
@@ -2129,7 +2125,7 @@ void StoragePartitionImpl::OnFileUploadRequested(
     const GURL& destination_url,
     OnFileUploadRequestedCallback callback) {
   NetworkContextOnFileUploadRequested(process_id, async, file_paths,
-                                      destination_url, std::move(callback));
+                                      std::move(callback));
 }
 
 void StoragePartitionImpl::OnCanSendReportingReports(

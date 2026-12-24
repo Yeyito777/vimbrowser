@@ -216,8 +216,7 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
 
   bool ShouldTrackUsage(const storage::FileSystemURL& url) const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return url.type() != storage::kFileSystemTypeTemporary &&
-           url.type() != storage::kFileSystemTypeTest;
+    return url.type() != storage::kFileSystemTypeTemporary;
   }
 
   PermissionStatus GetPermissionStatusForMode(

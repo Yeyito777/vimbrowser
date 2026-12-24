@@ -23,8 +23,6 @@
 #include "base/types/expected.h"
 #include "base/types/expected_macros.h"
 #include "base/types/pass_key.h"
-#include "components/file_access/scoped_file_access.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "net/base/file_stream.h"
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
@@ -53,13 +51,10 @@ std::unique_ptr<FileStreamReader> FileStreamReader::CreateForLocalFile(
     scoped_refptr<base::TaskRunner> task_runner,
     const base::FilePath& file_path,
     int64_t initial_offset,
-    const base::Time& expected_modification_time,
-    file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-        file_access) {
+    const base::Time& expected_modification_time) {
   return std::make_unique<LocalFileStreamReader>(
       std::move(task_runner), file_path, initial_offset,
-      expected_modification_time, base::PassKey<FileStreamReader>(),
-      std::move(file_access));
+      expected_modification_time, base::PassKey<FileStreamReader>());
 }
 
 LocalFileStreamReader::~LocalFileStreamReader() = default;
@@ -105,49 +100,25 @@ LocalFileStreamReader::LocalFileStreamReader(
     const base::FilePath& file_path,
     int64_t initial_offset,
     const base::Time& expected_modification_time,
-    base::PassKey<FileStreamReader> /*pass_key*/,
-    file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-        file_access)
+    base::PassKey<FileStreamReader> /*pass_key*/)
     : task_runner_(std::move(task_runner)),
       file_path_(file_path),
       initial_offset_(initial_offset),
-      expected_modification_time_(expected_modification_time),
-      file_access_(std::move(file_access)) {}
+      expected_modification_time_(expected_modification_time) {}
 
 void LocalFileStreamReader::Open(net::CompletionOnceCallback callback) {
   DCHECK(!has_pending_open_);
   DCHECK(!stream_impl_.get());
   has_pending_open_ = true;
 
-  base::OnceCallback<void(file_access::ScopedFileAccess)> open_cb =
-      base::BindOnce(&LocalFileStreamReader::OnScopedFileAccessRequested,
-                     weak_factory_.GetWeakPtr(), std::move(callback));
-  if (file_access_) {
-    file_access_.Run({file_path_}, std::move(open_cb));
-    return;
-  }
-
-  file_access::ScopedFileAccessDelegate::RequestDefaultFilesAccessIO(
-      {file_path_}, std::move(open_cb));
-}
-
-void LocalFileStreamReader::OnScopedFileAccessRequested(
-    net::CompletionOnceCallback callback,
-    file_access::ScopedFileAccess scoped_file_access) {
-  if (!scoped_file_access.is_allowed()) {
-    std::move(callback).Run(net::ERR_ACCESS_DENIED);
-    return;
-  }
-
-  int64_t verify_result = GetLength(base::BindOnce(
-      &LocalFileStreamReader::DidVerifyForOpen, weak_factory_.GetWeakPtr(),
-      std::move(callback), std::move(scoped_file_access)));
+  int64_t verify_result = GetLength(
+      base::BindOnce(&LocalFileStreamReader::DidVerifyForOpen,
+                     weak_factory_.GetWeakPtr(), std::move(callback)));
   DCHECK_EQ(verify_result, net::ERR_IO_PENDING);
 }
 
 void LocalFileStreamReader::DidVerifyForOpen(
     net::CompletionOnceCallback callback,
-    file_access::ScopedFileAccess scoped_file_access,
     base::expected<int64_t, net::Error> get_length_result) {
   if (!get_length_result.has_value()) {
     std::move(callback).Run(get_length_result.error());
@@ -159,15 +130,12 @@ void LocalFileStreamReader::DidVerifyForOpen(
   const int result = stream_impl_->Open(
       file_path_, kOpenFlagsForRead,
       base::BindOnce(&LocalFileStreamReader::DidOpenFileStream,
-                     weak_factory_.GetWeakPtr(),
-                     std::move(scoped_file_access)));
+                     weak_factory_.GetWeakPtr()));
   if (result != net::ERR_IO_PENDING)
     std::move(callback_).Run(result);
 }
 
-void LocalFileStreamReader::DidOpenFileStream(
-    file_access::ScopedFileAccess /*scoped_file_access*/,
-    net::Error result) {
+void LocalFileStreamReader::DidOpenFileStream(net::Error result) {
   if (result != net::OK) {
     std::move(callback_).Run(result);
     return;

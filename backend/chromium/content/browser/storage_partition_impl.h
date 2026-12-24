@@ -242,7 +242,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // Use inside content.
   void SetFontAccessManagerForTesting(
       std::unique_ptr<FontAccessManager> font_access_manager);
-  const std::string& GetPartitionDomain() const;
   FontAccessManager* GetFontAccessManager();
 
 

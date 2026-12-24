@@ -1759,16 +1759,6 @@ bool ChromeContentBrowserClient::AllowSharedWorkerBlobURLFix(
   return profile->GetPrefs()->GetBoolean(prefs::kSharedWorkerBlobURLFixEnabled);
 }
 
-void ChromeContentBrowserClient::RequestFilesAccess(
-    const std::vector<base::FilePath>& files,
-    const GURL& destination_url,
-    base::OnceCallback<void(file_access::ScopedFileAccess)>
-        continuation_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::move(continuation_callback)
-      .Run(file_access::ScopedFileAccess::Allowed());
-}
-
 void ChromeContentBrowserClient::AllowWorkerFileSystem(
     const GURL& url,
     content::BrowserContext* browser_context,
@@ -2624,25 +2614,6 @@ void ChromeContentBrowserClient::GetAdditionalAllowedSchemesForFileSystem(
 void ChromeContentBrowserClient::GetSchemesBypassingSecureContextCheckAllowlist(
     std::set<std::string>* schemes) {
   *schemes = secure_origin_allowlist::GetSchemesBypassingSecureContextCheck();
-}
-
-void ChromeContentBrowserClient::GetURLRequestAutoMountHandlers(
-    std::vector<storage::URLRequestAutoMountHandler>* handlers) {
-  for (auto& part : extra_parts_) {
-    part->GetURLRequestAutoMountHandlers(handlers);
-  }
-}
-
-void ChromeContentBrowserClient::GetAdditionalFileSystemBackends(
-    content::BrowserContext* browser_context,
-    const base::FilePath& storage_partition_path,
-    std::vector<std::unique_ptr<storage::FileSystemBackend>>*
-        additional_backends) {
-
-  for (auto& part : extra_parts_) {
-    part->GetAdditionalFileSystemBackends(
-        browser_context, storage_partition_path, additional_backends);
-  }
 }
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)

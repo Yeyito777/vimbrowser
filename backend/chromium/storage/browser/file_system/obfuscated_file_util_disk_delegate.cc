@@ -39,13 +39,6 @@ bool ObfuscatedFileUtilDiskDelegate::PathExists(const base::FilePath& path) {
   return base::PathExists(path);
 }
 
-NativeFileUtil::CopyOrMoveMode
-ObfuscatedFileUtilDiskDelegate::CopyOrMoveModeForDestination(
-    const FileSystemURL& dest_url,
-    bool copy) {
-  return NativeFileUtil::CopyOrMoveModeForDestination(dest_url, copy);
-}
-
 base::File ObfuscatedFileUtilDiskDelegate::CreateOrOpen(
     const base::FilePath& path,
     uint32_t file_flags) {
@@ -80,22 +73,6 @@ base::File::Error ObfuscatedFileUtilDiskDelegate::Truncate(
     const base::FilePath& path,
     int64_t length) {
   return NativeFileUtil::Truncate(path, length);
-}
-
-base::File::Error ObfuscatedFileUtilDiskDelegate::CopyOrMoveFile(
-    const base::FilePath& src_path,
-    const base::FilePath& dest_path,
-    FileSystemOperation::CopyOrMoveOptionSet options,
-    NativeFileUtil::CopyOrMoveMode mode) {
-  return NativeFileUtil::CopyOrMoveFile(src_path, dest_path, options, mode);
-}
-
-base::File::Error ObfuscatedFileUtilDiskDelegate::CopyInForeignFile(
-    const base::FilePath& src_path,
-    const base::FilePath& dest_path,
-    FileSystemOperation::CopyOrMoveOptionSet options,
-    NativeFileUtil::CopyOrMoveMode mode) {
-  return NativeFileUtil::CopyOrMoveFile(src_path, dest_path, options, mode);
 }
 
 base::File::Error ObfuscatedFileUtilDiskDelegate::DeleteFile(

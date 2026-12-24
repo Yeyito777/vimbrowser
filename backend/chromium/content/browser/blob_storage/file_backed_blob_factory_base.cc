@@ -18,33 +18,16 @@
 #include "storage/browser/blob/blob_impl.h"
 #include "storage/browser/blob/blob_registry_impl.h"
 #include "third_party/blink/public/mojom/blob/data_element.mojom.h"
-#include "url/gurl.h"
 
 namespace content {
 
 namespace {
-
-file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-GetAccessCallback(const GURL& url_for_file_access_checks) {
-  if (!file_access::ScopedFileAccessDelegate::HasInstance() ||
-      !url_for_file_access_checks.is_valid()) {
-    return base::NullCallback();
-  }
-
-  file_access::ScopedFileAccessDelegate* file_access =
-      file_access::ScopedFileAccessDelegate::Get();
-  CHECK(file_access);
-
-  return file_access->CreateFileAccessCallback(url_for_file_access_checks);
-}
 
 void ContinueRegisterBlob(
     mojo::PendingReceiver<blink::mojom::Blob> blob,
     std::string uuid,
     std::string content_type,
     blink::mojom::DataElementFilePtr file,
-    file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-        file_access,
     bool security_check_success,
     mojo::ReportBadMessageCallback bad_message_callback,
     scoped_refptr<ChromeBlobStorageContext> blob_storage_context,
@@ -71,9 +54,9 @@ void ContinueRegisterBlob(
 
   auto builder = std::make_unique<storage::BlobDataBuilder>(uuid);
   if (file->length > 0) {
-    builder->AppendFile(file->path, file->offset, file->length,
-                        file->expected_modification_time.value_or(base::Time()),
-                        file_access);
+    builder->AppendFile(
+        file->path, file->offset, file->length,
+        file->expected_modification_time.value_or(base::Time()));
   }
   builder->set_content_type(content_type);
 
@@ -120,8 +103,6 @@ void FileBackedBlobFactoryBase::RegisterBlobSync(
       ChildProcessSecurityPolicyImpl::GetInstance()->CanReadFile(
           ChildProcessId::FromUnsafeValue(process_id_), file->path);
 
-  GURL url_for_file_access_checks = GetCurrentUrl();
-
   if (finish_callback) {
     finish_callback =
         base::BindPostTask(base::SequencedTaskRunner::GetCurrentDefault(),
@@ -131,9 +112,7 @@ void FileBackedBlobFactoryBase::RegisterBlobSync(
   content::GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE,
       base::BindOnce(&ContinueRegisterBlob, std::move(blob), uuid, content_type,
-                     std::move(file),
-                     GetAccessCallback(url_for_file_access_checks),
-                     security_check_success,
+                     std::move(file), security_check_success,
                      base::BindPostTask(GetUIThreadTaskRunner({}),
                                         GetBadMessageCallback()),
                      blob_storage_context_, std::move(finish_callback)));

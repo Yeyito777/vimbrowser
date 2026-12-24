@@ -56,7 +56,6 @@
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
 #include "storage/browser/blob/blob_storage_context.h"
-#include "storage/browser/file_system/external_mount_points.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value.h"
 #include "url/gurl.h"
@@ -99,10 +98,6 @@ BrowserContext::~BrowserContext() {
 DownloadManager* BrowserContext::GetDownloadManager() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return impl()->GetDownloadManager();
-}
-
-storage::ExternalMountPoints* BrowserContext::GetMountPoints() {
-  return impl()->GetMountPoints();
 }
 
 BrowsingDataRemover* BrowserContext::GetBrowsingDataRemover() {

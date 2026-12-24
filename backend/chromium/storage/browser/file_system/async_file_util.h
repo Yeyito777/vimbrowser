@@ -75,8 +75,6 @@ class AsyncFileUtil {
                               const base::FilePath& platform_path,
                               scoped_refptr<ShareableFileReference> file_ref)>;
 
-  using CopyFileProgressCallback = base::RepeatingCallback<void(int64_t size)>;
-
   using CopyOrMoveOptionSet = FileSystemOperation::CopyOrMoveOptionSet;
   using GetMetadataField = FileSystemOperation::GetMetadataField;
   using GetMetadataFieldSet = FileSystemOperation::GetMetadataFieldSet;
@@ -205,37 +203,6 @@ class AsyncFileUtil {
                         int64_t length,
                         StatusCallback callback) = 0;
 
-  // Copies a file from |src_url| to |dest_url|.
-  // This must be called for files that belong to the same filesystem
-  // (i.e. type() and origin() of the |src_url| and |dest_url| must match).
-  // |progress_callback| is a callback to report the progress update.
-  // See file_system_operations.h for details. This should be called on the
-  // same thread as where the method's called (IO thread). Calling this
-  // is optional. It is recommended to use this callback for heavier operations
-  // (such as file network downloading), so that, e.g., clients (UIs) can
-  // update its state to show progress to users. This may be a null callback.
-  //
-  // FileSystemOperationImpl::Copy calls this for same-filesystem copy case.
-  //
-  // It should succeed (and overwrite) if |dest_url| exists and is a file.
-  //
-  // This reports following error code via |callback|:
-  // - File::FILE_ERROR_NOT_FOUND if |src_url|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_NOT_A_FILE if |src_url| exists but is not a file.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  virtual void CopyFileLocal(
-      std::unique_ptr<FileSystemOperationContext> context,
-      const FileSystemURL& src_url,
-      const FileSystemURL& dest_url,
-      CopyOrMoveOptionSet options,
-      CopyFileProgressCallback progress_callback,
-      StatusCallback callback) = 0;
-
   // Moves a local file from |src_url| to |dest_url|.
   // This must be called for files that belong to the same filesystem
   // (i.e. type() and origin() of the |src_url| and |dest_url| must match).
@@ -258,25 +225,6 @@ class AsyncFileUtil {
       const FileSystemURL& src_url,
       const FileSystemURL& dest_url,
       CopyOrMoveOptionSet options,
-      StatusCallback callback) = 0;
-
-  // Copies in a single file from a different filesystem.
-  //
-  // FileSystemOperationImpl::Copy or Move calls this for cross-filesystem
-  // cases.
-  //
-  // This reports following error code via |callback|:
-  // - File::FILE_ERROR_NOT_FOUND if |src_file_path|
-  //   or the parent directory of |dest_url| does not exist.
-  // - File::FILE_ERROR_INVALID_OPERATION if |dest_url| exists and
-  //   is not a file.
-  // - File::FILE_ERROR_FAILED if |dest_url| does not exist and
-  //   its parent path is a file.
-  //
-  virtual void CopyInForeignFile(
-      std::unique_ptr<FileSystemOperationContext> context,
-      const base::FilePath& src_file_path,
-      const FileSystemURL& dest_url,
       StatusCallback callback) = 0;
 
   // Deletes a single file.

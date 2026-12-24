@@ -11,7 +11,6 @@
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
-#include "url/gurl.h"
 
 namespace content {
 
@@ -34,7 +33,6 @@ class CONTENT_EXPORT FileBackedBlobFactoryFrameImpl
           receiver);
 
   // FileBackedBlobFactoryBase:
-  GURL GetCurrentUrl() override;
   mojo::ReportBadMessageCallback GetBadMessageCallback() override;
 
   mojo::AssociatedReceiver<blink::mojom::FileBackedBlobFactory> receiver_;
