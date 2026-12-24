@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/core/html/track/automatic_track_selection.h"
 
+#include "third_party/blink/renderer/bindings/core/v8/v8_text_track_kind.h"
 #include "third_party/blink/renderer/core/html/track/text_track.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
 #include "third_party/blink/renderer/platform/language.h"
@@ -29,73 +30,31 @@ class TrackGroup {
   bool has_src_lang;
 };
 
-static int TextTrackLanguageSelectionScore(const TextTrack& track) {
-  if (track.language().empty())
-    return 0;
+static bool IsVisualTrackInPreferredLanguage(const TextTrack& track) {
+  if (!track.IsVisualKind() || track.language().empty()) {
+    return false;
+  }
 
   Vector<AtomicString> languages = UserPreferredLanguages();
-  wtf_size_t language_match_index =
-      IndexOfBestMatchingLanguageInList(track.language(), languages);
-  if (language_match_index >= languages.size())
-    return 0;
-
-  return languages.size() - language_match_index;
-}
-
-static int TextTrackSelectionScore(const TextTrack& track) {
-  if (!track.IsVisualKind())
-    return 0;
-
-  return TextTrackLanguageSelectionScore(track);
+  return IndexOfBestMatchingLanguageInList(track.language(), languages) <
+         languages.size();
 }
 
 AutomaticTrackSelection::AutomaticTrackSelection(
-    const Configuration& configuration)
-    : configuration_(configuration) {}
-
-std::optional<V8TextTrackKind::Enum>
-AutomaticTrackSelection::PreferredTrackKind() const {
-  if (configuration_.text_track_kind_user_preference ==
-      TextTrackKindUserPreference::kSubtitles)
-    return V8TextTrackKind::Enum::kSubtitles;
-  if (configuration_.text_track_kind_user_preference ==
-      TextTrackKindUserPreference::kCaptions)
-    return V8TextTrackKind::Enum::kCaptions;
-  return std::nullopt;
-}
+    bool force_enable_subtitle_or_caption_track)
+    : force_enable_subtitle_or_caption_track_(
+          force_enable_subtitle_or_caption_track) {}
 
 void AutomaticTrackSelection::PerformAutomaticTextTrackSelection(
     const TrackGroup& group) {
   DCHECK(group.tracks.size());
 
   // First, find the track in the group that should be enabled (if any).
-  HeapVector<Member<TextTrack>> currently_enabled_tracks;
-  TextTrack* track_to_enable = nullptr;
   TextTrack* default_track = nullptr;
-  TextTrack* preferred_track = nullptr;
   TextTrack* fallback_track = nullptr;
-  int highest_track_score = 0;
 
   for (const auto& text_track : group.tracks) {
-    if (configuration_.disable_currently_enabled_tracks &&
-        text_track->mode() == TextTrackMode::kShowing)
-      currently_enabled_tracks.push_back(text_track);
-
-    int track_score = TextTrackSelectionScore(*text_track);
-
-    if (text_track->kind() == PreferredTrackKind())
-      track_score += 1;
-    if (track_score) {
-      // * If the text track kind is subtitles or captions and the user has
-      // indicated an interest in having a track with this text track kind, text
-      // track language, and text track label enabled, and there is no other
-      // text track in the media element's list of text tracks with a text track
-      // kind of either subtitles or captions whose text track mode is showing
-      //    Let the text track mode be showing.
-      if (track_score > highest_track_score) {
-        preferred_track = text_track;
-        highest_track_score = track_score;
-      }
+    if (IsVisualTrackInPreferredLanguage(*text_track)) {
       if (!default_track && text_track->IsDefault())
         default_track = text_track;
 
@@ -111,27 +70,14 @@ void AutomaticTrackSelection::PerformAutomaticTextTrackSelection(
     }
   }
 
-  if (configuration_.text_track_kind_user_preference !=
-      TextTrackKindUserPreference::kDefault)
-    track_to_enable = preferred_track;
+  TextTrack* track_to_enable = default_track;
 
-  if (!track_to_enable && default_track)
-    track_to_enable = default_track;
-
-  if (!track_to_enable &&
-      configuration_.force_enable_subtitle_or_caption_track &&
+  if (!track_to_enable && force_enable_subtitle_or_caption_track_ &&
       group.kind == TrackGroup::kCaptionsAndSubtitles) {
     if (fallback_track)
       track_to_enable = fallback_track;
     else
       track_to_enable = group.tracks[0];
-  }
-
-  if (currently_enabled_tracks.size()) {
-    for (const auto& text_track : currently_enabled_tracks) {
-      if (text_track != track_to_enable)
-        text_track->SetModeEnum(TextTrackMode::kDisabled);
-    }
   }
 
   if (track_to_enable)

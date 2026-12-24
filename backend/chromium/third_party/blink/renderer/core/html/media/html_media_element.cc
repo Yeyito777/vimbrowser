@@ -466,7 +466,6 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tag_name,
       text_tracks_visible_(false),
       should_perform_automatic_track_selection_(true),
       tracks_are_ready_(true),
-      processing_preference_change_(false),
       was_always_muted_(true),
       audio_tracks_(MakeGarbageCollected<AudioTrackList>(*this)),
       video_tracks_(MakeGarbageCollected<VideoTrackList>(*this)),
@@ -3566,19 +3565,8 @@ void HTMLMediaElement::HonorUserPreferencesForAutomaticTextTrackSelection() {
   if (!should_perform_automatic_track_selection_)
     return;
 
-  AutomaticTrackSelection::Configuration configuration;
-  if (processing_preference_change_)
-    configuration.disable_currently_enabled_tracks = true;
-  if (text_tracks_visible_)
-    configuration.force_enable_subtitle_or_caption_track = true;
-
-  Settings* settings = GetDocument().GetSettings();
-  if (settings) {
-    configuration.text_track_kind_user_preference =
-        settings->GetTextTrackKindUserPreference();
-  }
-
-  AutomaticTrackSelection track_selection(configuration);
+  AutomaticTrackSelection track_selection(
+      /*force_enable_subtitle_or_caption_track=*/text_tracks_visible_);
   track_selection.Perform(*text_tracks_);
 }
 
@@ -4332,51 +4320,6 @@ void HTMLMediaElement::MediaControlsDidBecomeVisible() {
   }
 }
 
-void HTMLMediaElement::SetTextTrackKindUserPreferenceForAllMediaElements(
-    Document* document) {
-  auto it = DocumentToElementSetMap().find(document);
-  if (it == DocumentToElementSetMap().end())
-    return;
-  DCHECK(it->value);
-  WeakMediaElementSet& elements = *it->value;
-  for (const auto& element : elements)
-    element->AutomaticTrackSelectionForUpdatedUserPreference();
-}
-
-void HTMLMediaElement::AutomaticTrackSelectionForUpdatedUserPreference() {
-  if (!text_tracks_ || !text_tracks_->length())
-    return;
-
-  MarkCaptionAndSubtitleTracksAsUnconfigured();
-  processing_preference_change_ = true;
-  text_tracks_visible_ = false;
-  HonorUserPreferencesForAutomaticTextTrackSelection();
-  processing_preference_change_ = false;
-
-  // If a track is set to 'showing' post performing automatic track selection,
-  // set text tracks state to visible to update the CC button and display the
-  // track.
-  text_tracks_visible_ = text_tracks_->HasShowingTracks();
-  UpdateTextTrackDisplay();
-}
-
-void HTMLMediaElement::MarkCaptionAndSubtitleTracksAsUnconfigured() {
-  if (!text_tracks_)
-    return;
-
-  // Mark all tracks as not "configured" so that
-  // honorUserPreferencesForAutomaticTextTrackSelection() will reconsider
-  // which tracks to display in light of new user preferences (e.g. default
-  // tracks should not be displayed if the user has turned off captions and
-  // non-default tracks should be displayed based on language preferences if
-  // the user has turned captions on).
-  for (unsigned i = 0; i < text_tracks_->length(); ++i) {
-    TextTrack* text_track = text_tracks_->AnonymousIndexedGetter(i);
-    if (text_track->IsVisualKind())
-      text_track->SetHasBeenConfigured(false);
-  }
-}
-
 uint64_t HTMLMediaElement::webkitAudioDecodedByteCount() const {
   if (!web_media_player_)
     return 0;
@@ -4450,9 +4393,6 @@ CueTimeline& HTMLMediaElement::GetCueTimeline() {
 void HTMLMediaElement::ConfigureTextTrackDisplay() {
   DCHECK(text_tracks_);
   DVLOG(3) << "configureTextTrackDisplay(" << *this << ")";
-
-  if (processing_preference_change_)
-    return;
 
   bool have_visible_text_track = text_tracks_->HasShowingTracks();
   text_tracks_visible_ = have_visible_text_track;
