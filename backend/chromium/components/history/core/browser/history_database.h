@@ -140,12 +140,6 @@ class HistoryDatabase : public DownloadDatabase,
   // Razes the database. Returns true if successful.
   bool Raze();
 
-  // A simple passthrough to `sql::Database::GetDiagnosticInfo()`.
-  std::string GetDiagnosticInfo(
-      int extended_error,
-      sql::Statement* statement,
-      sql::DatabaseDiagnostics* diagnostics = nullptr);
-
   // Visit table functions ----------------------------------------------------
 
   // Retrieves/Updates early expiration threshold, which specifies the earliest

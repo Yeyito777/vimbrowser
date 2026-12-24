@@ -364,16 +364,6 @@ bool HistoryDatabase::Raze() {
   return db_.Raze();
 }
 
-std::string HistoryDatabase::GetDiagnosticInfo(
-    int extended_error,
-    sql::Statement* statement,
-    sql::DatabaseDiagnostics* diagnostics) {
-  if (!db_.is_open()) {
-    return "Database is not opened.";
-  }
-  return db_.GetDiagnosticInfo(extended_error, statement, diagnostics);
-}
-
 base::Time HistoryDatabase::GetEarlyExpirationThreshold() {
   if (!cached_early_expiration_threshold_.is_null())
     return cached_early_expiration_threshold_;

@@ -126,10 +126,7 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
     virtual bool CanAddURL(const GURL& url) const = 0;
 
     // Called when the database cannot be read correctly for some reason.
-    // `diagnostics` contains information about the underlying database
-    // which can help in identifying the cause of the profile error.
-    virtual void NotifyProfileError(sql::InitStatus init_status,
-                                    const std::string& diagnostics) = 0;
+    virtual void NotifyProfileError(sql::InitStatus init_status) = 0;
 
     // Sets the in-memory history backend. The in-memory backend is created by
     // the main backend. For non-unit tests, this happens on the background
@@ -658,11 +655,6 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
   ExpireHistoryBackend expirer_;
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
-
-  // Contains diagnostic information about the sql database that is non-empty
-  // when a catastrophic error occurs.
-  std::string diagnostics_string_;
-  sql::DatabaseDiagnostics diagnostics_;
 };
 
 }  // namespace history

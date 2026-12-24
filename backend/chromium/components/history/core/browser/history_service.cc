@@ -98,12 +98,11 @@ class HistoryService::BackendDelegate : public HistoryBackend::Delegate {
     return can_add_url_ ? can_add_url_.Run(url) : url.is_valid();
   }
 
-  void NotifyProfileError(sql::InitStatus init_status,
-                          const std::string& diagnostics) override {
+  void NotifyProfileError(sql::InitStatus init_status) override {
     // Send to the history service on the main thread.
     service_task_runner_->PostTask(
         FROM_HERE, base::BindOnce(&HistoryService::NotifyProfileError,
-                                  history_service_, init_status, diagnostics));
+                                  history_service_, init_status));
   }
 
   void SetInMemoryBackend(
@@ -777,11 +776,10 @@ void HistoryService::SetInMemoryBackend(
   in_memory_backend_->AttachToHistoryService(this);
 }
 
-void HistoryService::NotifyProfileError(sql::InitStatus init_status,
-                                        const std::string& diagnostics) {
+void HistoryService::NotifyProfileError(sql::InitStatus init_status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (history_client_)
-    history_client_->NotifyProfileError(init_status, diagnostics);
+    history_client_->NotifyProfileError(init_status);
 }
 
 void HistoryService::DeleteURLs(const std::vector<GURL>& urls) {

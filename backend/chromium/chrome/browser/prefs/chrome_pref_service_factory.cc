@@ -69,7 +69,6 @@
 #include "services/preferences/public/cpp/tracked/configuration.h"
 #include "services/preferences/public/cpp/tracked/pref_names.h"
 #include "services/preferences/tracked/pref_hash_filter.h"
-#include "sql/error_delegate_util.h"
 #include "ui/base/resource/resource_bundle.h"
 
 
@@ -239,8 +238,8 @@ void PrepareFactory(PrefServiceFactory* factory,
   factory->set_command_line_prefs(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(
           base::CommandLine::ForCurrentProcess()));
-  factory->set_read_error_callback(base::BindRepeating(
-      &chrome_prefs::HandlePersistentPrefStoreReadError, pref_filename));
+  factory->set_read_error_callback(
+      base::BindRepeating(&chrome_prefs::HandlePersistentPrefStoreReadError));
   factory->set_user_prefs(std::move(user_pref_store));
 }
 
@@ -368,7 +367,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
 }
 
 void HandlePersistentPrefStoreReadError(
-    const base::FilePath& pref_filename,
     PersistentPrefStore::PrefReadError error) {
   // The error callback is always invoked back on the main thread (which is
   // BrowserThread::UI unless called during early initialization before the main
@@ -395,8 +393,7 @@ void HandlePersistentPrefStoreReadError(
       base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
           FROM_HERE,
           base::BindOnce(&ShowProfileErrorDialog, ProfileErrorType::PREFERENCES,
-                         message_id,
-                         sql::GetCorruptFileDiagnosticsInfo(pref_filename)));
+                         message_id));
     }
   }
 }

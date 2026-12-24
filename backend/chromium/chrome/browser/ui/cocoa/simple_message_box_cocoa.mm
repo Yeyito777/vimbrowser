@@ -20,8 +20,7 @@
 namespace chrome {
 
 MessageBoxResult ShowMessageBoxCocoa(std::u16string_view message,
-                                     MessageBoxType type,
-                                     std::u16string_view checkbox_text) {
+                                     MessageBoxType type) {
   startup_metric_utils::GetBrowser().SetNonBrowserUIDisplayed();
   if (internal::g_should_skip_message_box_for_test) {
     return MESSAGE_BOX_RESULT_YES;
@@ -39,25 +38,12 @@ MessageBoxResult ShowMessageBoxCocoa(std::u16string_view message,
     [alert addButtonWithTitle:l10n_util::GetNSString(IDS_OK)];
   }
 
-  NSButton* checkbox = nil;
-  if (!checkbox_text.empty()) {
-    checkbox = [[NSButton alloc] initWithFrame:NSZeroRect];
-    checkbox.buttonType = NSButtonTypeSwitch;
-    checkbox.title = base::SysUTF16ToNSString(checkbox_text);
-    [checkbox sizeToFit];
-    [alert setAccessoryView:checkbox];
-  }
-
   NSInteger result = [alert runModal];
   if (result == NSAlertSecondButtonReturn) {
     return MESSAGE_BOX_RESULT_NO;
   }
 
-  if (!checkbox || (checkbox.state == NSControlStateValueOn)) {
-    return MESSAGE_BOX_RESULT_YES;
-  }
-
-  return MESSAGE_BOX_RESULT_NO;
+  return MESSAGE_BOX_RESULT_YES;
 }
 
 }  // namespace chrome

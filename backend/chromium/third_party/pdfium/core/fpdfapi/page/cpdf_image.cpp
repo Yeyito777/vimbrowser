@@ -161,4 +161,3 @@ bool CPDF_Image::Continue(PauseIndicatorIface* pPause) {
   }
   return false;
 }
-

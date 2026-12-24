@@ -38,8 +38,7 @@ class ChromeHistoryClient : public history::HistoryClient,
       history::HistoryService* history_service) override;
   void Shutdown() override;
   history::CanAddURLCallback GetThreadSafeCanAddURLCallback() const override;
-  void NotifyProfileError(sql::InitStatus init_status,
-                          const std::string& diagnostics) override;
+  void NotifyProfileError(sql::InitStatus init_status) override;
   std::unique_ptr<history::HistoryBackendClient> CreateBackendClient() override;
   void UpdateBookmarkLastUsedTime(int64_t bookmark_node_id,
                                   base::Time time) override;
