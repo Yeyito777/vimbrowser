@@ -6,39 +6,22 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
-#include "third_party/blink/renderer/core/css/css_custom_font_data.h"
-#include "third_party/blink/renderer/core/css/css_font_face.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/platform/fonts/bitmap_glyphs_block_list.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/font_custom_platform_data.h"
 #include "third_party/blink/renderer/platform/fonts/font_description.h"
-#include "third_party/blink/renderer/platform/fonts/font_global_context.h"
 #include "third_party/blink/renderer/platform/fonts/font_selector.h"
-#include "third_party/blink/renderer/platform/fonts/font_unique_name_lookup.h"
 #include "third_party/blink/renderer/platform/fonts/simple_font_data.h"
-#include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/wtf/functional.h"
 
 namespace blink {
 
-LocalFontFaceSource::LocalFontFaceSource(CSSFontFace* css_font_face,
-                                         FontSelector* font_selector,
+LocalFontFaceSource::LocalFontFaceSource(FontSelector* font_selector,
                                          const String& font_name)
-    : face_(css_font_face),
-      font_selector_(font_selector),
+    : font_selector_(font_selector),
       font_name_(font_name) {}
 
 LocalFontFaceSource::~LocalFontFaceSource() {}
-
-bool LocalFontFaceSource::IsLocalNonBlocking() const {
-  FontUniqueNameLookup* unique_name_lookup =
-      FontGlobalContext::Get().GetFontUniqueNameLookup();
-  if (!unique_name_lookup) {
-    return true;
-  }
-  return unique_name_lookup->IsFontUniqueNameLookupReadyForSyncLookup();
-}
 
 bool LocalFontFaceSource::IsLocalFontAvailable(
     const FontDescription& font_description) const {
@@ -48,24 +31,10 @@ bool LocalFontFaceSource::IsLocalFontAvailable(
   return font_available;
 }
 
-const SimpleFontData* LocalFontFaceSource::CreateLoadingFallbackFontData(
-    const FontDescription& font_description) {
-  const SimpleFontData* temporary_font =
-      FontCache::Get().GetLastResortFallbackFont(font_description);
-  if (!temporary_font) {
-    NOTREACHED();
-  }
-  CSSCustomFontData* css_font_data = MakeGarbageCollected<CSSCustomFontData>(
-      this, CSSCustomFontData::kVisibleFallback);
-  return MakeGarbageCollected<SimpleFontData>(&temporary_font->PlatformData(),
-                                              css_font_data);
-}
-
 const SimpleFontData* LocalFontFaceSource::CreateFontData(
     const FontDescription& font_description,
     const FontSelectionCapabilities& font_selection_capabilities) {
   if (!IsValid()) {
-    ReportFontLookup(font_description);
     return nullptr;
   }
 
@@ -75,13 +44,6 @@ const SimpleFontData* LocalFontFaceSource::CreateFontData(
 
   if (!local_fonts_enabled) {
     return nullptr;
-  }
-
-  if (IsValid() && IsLoading()) {
-    const SimpleFontData* fallback_font_data =
-        CreateLoadingFallbackFontData(font_description);
-    ReportFontLookup(font_description, true /* is_loading_fallback */);
-    return fallback_font_data;
   }
 
   // FIXME(drott) crbug.com/627143: We still have the issue of matching
@@ -149,39 +111,8 @@ const SimpleFontData* LocalFontFaceSource::CreateFontData(
   return font_data_variations_palette_applied;
 }
 
-void LocalFontFaceSource::BeginLoadIfNeeded() {
-  if (IsLoaded()) {
-    return;
-  }
-
-  FontUniqueNameLookup* unique_name_lookup =
-      FontGlobalContext::Get().GetFontUniqueNameLookup();
-  DCHECK(unique_name_lookup);
-  unique_name_lookup->PrepareFontUniqueNameLookup(
-      BindOnce(&LocalFontFaceSource::NotifyFontUniqueNameLookupReady,
-               WrapWeakPersistent(this)));
-  face_->DidBeginLoad();
-}
-
-void LocalFontFaceSource::NotifyFontUniqueNameLookupReady() {
-  ClearTable();
-
-  if (face_->FontLoaded(this)) {
-    font_selector_->FontFaceInvalidated(
-        FontInvalidationReason::kGeneralInvalidation);
-  }
-}
-
-bool LocalFontFaceSource::IsLoaded() const {
-  return IsLocalNonBlocking();
-}
-
-bool LocalFontFaceSource::IsLoading() const {
-  return !IsLocalNonBlocking();
-}
-
 bool LocalFontFaceSource::IsValid() const {
-  return IsLoading() || IsLocalFontAvailable(FontDescription());
+  return IsLocalFontAvailable(FontDescription());
 }
 
 void LocalFontFaceSource::LocalFontHistograms::Record(bool load_success) {
@@ -193,7 +124,6 @@ void LocalFontFaceSource::LocalFontHistograms::Record(bool load_success) {
 }
 
 void LocalFontFaceSource::Trace(Visitor* visitor) const {
-  visitor->Trace(face_);
   visitor->Trace(font_selector_);
   CSSFontFaceSource::Trace(visitor);
 }
