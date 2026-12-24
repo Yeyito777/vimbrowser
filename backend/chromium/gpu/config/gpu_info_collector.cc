@@ -165,16 +165,8 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_OPENGL";
     case gl::ANGLE_OPENGLES:
       return "ANGLE_OPENGLES";
-    case gl::ANGLE_NULL:
-      return "ANGLE_NULL";
-    case gl::ANGLE_OPENGL_NULL:
-      return "ANGLE_OPENGL_NULL";
-    case gl::ANGLE_OPENGLES_NULL:
-      return "ANGLE_OPENGLES_NULL";
     case gl::ANGLE_VULKAN:
       return "ANGLE_VULKAN";
-    case gl::ANGLE_VULKAN_NULL:
-      return "ANGLE_VULKAN_NULL";
     case gl::ANGLE_SWIFTSHADER:
       return "ANGLE_SWIFTSHADER";
     case gl::ANGLE_OPENGL_EGL:
@@ -183,8 +175,6 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_OPENGLES_EGL";
     case gl::ANGLE_METAL:
       return "ANGLE_METAL";
-    case gl::ANGLE_METAL_NULL:
-      return "ANGLE_METAL_NULL";
     default:
       NOTREACHED();
   }
@@ -299,7 +289,7 @@ bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
     gpu_info->gl_renderer = "Disabled";
     gpu_info->gl_version = "Disabled";
     return true;
-  } else if (implementation == gl::GetSoftwareGLImplementation(command_line)) {
+  } else if (implementation == gl::GetSoftwareGLImplementation()) {
     // If using the software GL implementation, use fake vendor and
     // device ids to make sure it never gets blocklisted. It allows us
     // to proceed with loading the blocklist which may have non-device

@@ -16,9 +16,7 @@ namespace init {
 // appropriate GLSurface code to initialize it. To perform one-off GL
 // initialization you should use InitializeGLOneOff() or
 // InitializeStaticGLBindingsOneOff() +
-// InitializeGLNoExtensionsOneOff(). For tests possibly
-// InitializeStaticGLBindingsImplementation() +
-// InitializeGLOneOffPlatformImplementation() instead.
+// InitializeGLNoExtensionsOneOff().
 // |gpu_preference| specifies which GPU to use on a multi-GPU system.
 // If its value is kDefault, use the default GPU of the system.
 GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference);

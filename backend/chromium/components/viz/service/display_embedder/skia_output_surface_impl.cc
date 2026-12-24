@@ -71,7 +71,6 @@
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_gl_api_implementation.h"
-#include "ui/gl/gl_switches.h"
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "components/viz/common/gpu/vulkan_context_provider.h"
@@ -276,21 +275,16 @@ GetOrCreateGraphiteCacheController(skgpu::graphite::Recorder* recorder) {
 }  // namespace
 
 SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
-    GrDeferredDisplayListRecorder* root_ddl_recorder,
-    bool skip_draw_for_tests)
-    : ddl_recorder_(root_ddl_recorder), canvas_(ddl_recorder_->getCanvas()) {
-  Initialize(skip_draw_for_tests);
-}
+    GrDeferredDisplayListRecorder* root_ddl_recorder)
+    : ddl_recorder_(root_ddl_recorder), canvas_(ddl_recorder_->getCanvas()) {}
 
 SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
     const GrSurfaceCharacterization& characterization,
-    const gpu::Mailbox& mailbox,
-    bool skip_draw_for_tests)
+    const gpu::Mailbox& mailbox)
     : mailbox_(mailbox) {
   ddl_recorder_storage_.emplace(characterization);
   ddl_recorder_ = &ddl_recorder_storage_.value();
   canvas_ = ddl_recorder_->getCanvas();
-  Initialize(skip_draw_for_tests);
 }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -298,26 +292,15 @@ SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
     skgpu::graphite::Recorder* recorder,
     const SkImageInfo& image_info,
     skgpu::graphite::TextureInfo texture_info,
-    const gpu::Mailbox& mailbox,
-    bool skip_draw_for_tests)
+    const gpu::Mailbox& mailbox)
     : graphite_recorder_(recorder), mailbox_(mailbox) {
   CHECK(graphite_recorder_);
   canvas_ = graphite_recorder_->makeDeferredCanvas(image_info, texture_info);
-  Initialize(skip_draw_for_tests);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaOutputSurfaceImpl::ScopedPaint::~ScopedPaint() {
   CHECK(!canvas_);
-}
-
-void SkiaOutputSurfaceImpl::ScopedPaint::Initialize(bool skip_draw_for_tests) {
-  if (canvas_ && skip_draw_for_tests) {
-    auto image_info = canvas_->imageInfo();
-    no_draw_canvas_ = std::make_unique<SkNoDrawCanvas>(image_info.width(),
-                                                       image_info.height());
-    canvas_ = no_draw_canvas_.get();
-  }
 }
 
 sk_sp<GrDeferredDisplayList> SkiaOutputSurfaceImpl::ScopedPaint::DetachDDL() {
@@ -358,9 +341,8 @@ SkiaOutputSurfaceImpl::SkiaOutputSurfaceImpl(
       renderer_settings_(renderer_settings),
       debug_settings_(debug_settings),
       display_compositor_controller_(display_controller),
-      gpu_task_scheduler_(display_compositor_controller_->gpu_task_scheduler()),
-      skip_draw_for_tests_(base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableGLDrawingForTests)) {
+      gpu_task_scheduler_(
+          display_compositor_controller_->gpu_task_scheduler()) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
@@ -539,13 +521,13 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
         /*supports_multiplanar_copy=*/false);
     CHECK(texture_info.isValid());
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
-                           gpu::Mailbox(), skip_draw_for_tests_);
+                           gpu::Mailbox());
   } else
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   {
     CHECK(root_ddl_recorder_);
     reset_ddl_recorder_on_swap_ = true;
-    current_paint_.emplace(&root_ddl_recorder_.value(), skip_draw_for_tests_);
+    current_paint_.emplace(&root_ddl_recorder_.value());
   }
   return current_paint_->canvas();
 }
@@ -820,7 +802,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
       return nullptr;
     }
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
-                           mailbox, skip_draw_for_tests_);
+                           mailbox);
   } else
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   {
@@ -832,7 +814,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
       DLOG(ERROR) << "BeginPaintRenderPass: invalid GrSurfaceCharacterization";
       return nullptr;
     }
-    current_paint_.emplace(characterization, mailbox, skip_draw_for_tests_);
+    current_paint_.emplace(characterization, mailbox);
   }
 
   // We are going to overwrite the render pass when it is not for overlay, so we

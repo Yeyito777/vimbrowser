@@ -56,27 +56,17 @@ GL_INIT_EXPORT bool InitializeStaticGLBindingsOneOff();
 GL_INIT_EXPORT bool InitializeExtensionSettingsOneOffPlatform(
     GLDisplay* display);
 
-// Initializes GL bindings using the provided parameters. This might be required
-// for use in tests.
-GL_INIT_EXPORT bool InitializeStaticGLBindingsImplementation(
-    GLImplementationParts impl);
-
-// Initializes GL platform using the provided parameters. This might be required
-// for use in tests. This should be called only after GL bindings are initilzed
-// successfully.
+// Initializes GL platform using the provided parameters. This should be called
+// only after GL bindings are initialized successfully.
 // |gpu_preference| specifies which GPU to use on a multi-GPU system.
 // If its value is kDefault, use the default GPU of the system.
 GL_INIT_EXPORT GLDisplay* InitializeGLOneOffPlatformImplementation(
-    bool disable_gl_drawing,
     bool init_extensions,
     gl::GpuPreference gpu_preference);
 
 // Does the same as the above, but returns a cached display if one is already
 // initialized for the requested GPU.
 GL_INIT_EXPORT GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
-    bool fallback_to_software_gl,
-    bool disable_gl_drawing,
-    bool init_extensions,
     gl::GpuPreference gpu_preference);
 
 // Clears GL bindings and resets GL implementation.

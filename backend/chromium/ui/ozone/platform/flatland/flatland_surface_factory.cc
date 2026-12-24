@@ -69,7 +69,7 @@ class GLOzoneEGLFlatland : public GLOzoneEGL {
  protected:
   bool LoadGLES2Bindings(
       const gl::GLImplementationParts& implementation) override {
-    return LoadDefaultEGLGLES2Bindings(implementation);
+    return LoadANGLEBindings();
   }
 };
 
@@ -125,7 +125,6 @@ std::vector<gl::GLImplementationParts>
 FlatlandSurfaceFactory::GetAllowedGLImplementations() {
   return std::vector<gl::GLImplementationParts>{
       gl::GLImplementationParts(gl::kGLImplementationEGLANGLE),
-      gl::GLImplementationParts(gl::kGLImplementationStubGL),
   };
 }
 

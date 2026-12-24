@@ -108,7 +108,6 @@ std::vector<const char*> GetDisabledToggles(
 // here.
 std::vector<const char*> GetEnabledToggles(
     wgpu::BackendType backend_type,
-    bool force_fallback_adapter,
     const GpuPreferences& gpu_preferences) {
   // If a new toggle is added here, ForceDawnTogglesForSkia() which collects
   // info for about:gpu should be updated as well.
@@ -141,16 +140,6 @@ std::vector<const char*> GetEnabledToggles(
 
     // Use a single VkPipelineCache inside dawn.
     enabled_toggles.push_back("vulkan_monolithic_pipeline_cache");
-  }
-
-  // Skip expensive swiftshader vkCmdDraw* for tests.
-  // TODO(penghuang): rename kDisableGLDrawingForTests to
-  // kDisableGpuDrawingForTests
-  // TODO(crbug.com/407497928): Enable this toggle over GpuInfoCollector.
-  auto* command_line = base::CommandLine::ForCurrentProcess();
-  if (backend_type == wgpu::BackendType::Vulkan && force_fallback_adapter &&
-      command_line->HasSwitch(switches::kDisableGLDrawingForTests)) {
-    enabled_toggles.push_back("vulkan_skip_draw");
   }
 
   return enabled_toggles;
@@ -508,7 +497,7 @@ bool DawnSharedContext::Initialize(
                                            &dawn_instance_desc);
 
   std::vector<const char*> enabled_toggles =
-      GetEnabledToggles(backend_type, force_fallback_adapter, gpu_preferences);
+      GetEnabledToggles(backend_type, gpu_preferences);
   std::vector<const char*> disabled_toggles =
       GetDisabledToggles(gpu_preferences);
 

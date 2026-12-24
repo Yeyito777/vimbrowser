@@ -14,7 +14,7 @@
 #include "ui/gfx/linux/native_pixmap_dmabuf.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_surface_egl.h"
-#include "ui/gl/gl_surface_egl_x11_gles2.h"
+#include "ui/gl/gl_surface_egl_x11.h"
 #include "ui/ozone/common/egl_util.h"
 #include "ui/ozone/common/gl_ozone_egl.h"
 #include "ui/ozone/common/native_pixmap_egl_binding.h"
@@ -90,20 +90,10 @@ class GLOzoneEGLX11 : public GLOzoneEGL {
           base::MakeRefCounted<GLSurfaceEglReadbackX11>(
               display->GetAs<gl::GLDisplayEGL>(), window));
     } else {
-      switch (gl::GetGLImplementation()) {
-        case gl::kGLImplementationEGLGLES2:
-          DCHECK(window != gfx::kNullAcceleratedWidget);
-          return gl::InitializeGLSurface(new gl::NativeViewGLSurfaceEGLX11GLES2(
-              display->GetAs<gl::GLDisplayEGL>(),
-              static_cast<x11::Window>(window)));
-        case gl::kGLImplementationEGLANGLE:
-          DCHECK(window != gfx::kNullAcceleratedWidget);
-          return gl::InitializeGLSurface(new gl::NativeViewGLSurfaceEGLX11(
-              display->GetAs<gl::GLDisplayEGL>(),
-              static_cast<x11::Window>(window)));
-        default:
-          NOTREACHED();
-      }
+      DCHECK(window != gfx::kNullAcceleratedWidget);
+      return gl::InitializeGLSurface(
+          new gl::NativeViewGLSurfaceEGLX11(display->GetAs<gl::GLDisplayEGL>(),
+                                            static_cast<x11::Window>(window)));
     }
   }
 
@@ -129,7 +119,7 @@ class GLOzoneEGLX11 : public GLOzoneEGL {
 
   bool LoadGLES2Bindings(
       const gl::GLImplementationParts& implementation) override {
-    return LoadDefaultEGLGLES2Bindings(implementation);
+    return LoadANGLEBindings();
   }
 
  private:

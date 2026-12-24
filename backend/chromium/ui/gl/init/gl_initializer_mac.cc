@@ -114,7 +114,6 @@ bool InitializeStaticEGLInternal(GLImplementationParts implementation) {
 GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
   GLDisplayEGL* display = GetDisplayEGL(gpu_preference);
   switch (GetGLImplementation()) {
-    case kGLImplementationEGLGLES2:
     case kGLImplementationEGLANGLE:
       if (!InitializeDisplay(display, EGLDisplayPlatform(0))) {
         LOG(ERROR) << "GLDisplayEGL::Initialize failed.";
@@ -129,9 +128,7 @@ GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
 }
 
 bool InitializeStaticGLBindings(GLImplementationParts implementation) {
-  // Prevent reinitialization with a different implementation. Once the gpu
-  // unit tests have initialized with kGLImplementationMock, we don't want to
-  // later switch to another GL implementation.
+  // Prevent reinitialization with a different implementation.
   DCHECK_EQ(kGLImplementationNone, GetGLImplementation());
 
   // Allow the main thread or another to initialize these bindings
@@ -141,15 +138,9 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
   base::ScopedAllowBlocking allow_blocking;
 
   switch (implementation.gl) {
-    case kGLImplementationEGLGLES2:
     case kGLImplementationEGLANGLE:
       return InitializeStaticEGLInternal(implementation);
 
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      SetGLImplementationParts(implementation);
-      InitializeStaticGLBindingsGL();
-      return true;
     default:
       NOTREACHED();
   }

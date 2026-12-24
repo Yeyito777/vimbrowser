@@ -161,7 +161,7 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   }
 
   bool LoadGLES2Bindings(const gl::GLImplementationParts& impl) override {
-    return LoadDefaultEGLGLES2Bindings(impl);
+    return LoadANGLEBindings();
   }
 
  private:
@@ -224,7 +224,6 @@ GbmSurfaceFactory::GetAllowedGLImplementations() {
 GLOzone* GbmSurfaceFactory::GetGLOzone(
     const gl::GLImplementationParts& implementation) {
   switch (implementation.gl) {
-    case gl::kGLImplementationEGLGLES2:
     case gl::kGLImplementationEGLANGLE:
       return egl_implementation_.get();
     default:

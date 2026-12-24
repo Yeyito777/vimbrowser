@@ -19,10 +19,7 @@
 
 namespace gl {
 
-const char kGLImplementationEGLName[] = "egl";
 const char kGLImplementationANGLEName[] = "angle";
-const char kGLImplementationMockName[] = "mock";
-const char kGLImplementationStubName[] = "stub";
 const char kGLImplementationDisabledName[] = "disabled";
 
 const char kANGLEImplementationDefaultName[]  = "default";
@@ -30,18 +27,11 @@ const char kANGLEImplementationOpenGLName[]   = "gl";
 const char kANGLEImplementationOpenGLEGLName[] = "gl-egl";
 const char kANGLEImplementationOpenGLESName[] = "gles";
 const char kANGLEImplementationOpenGLESEGLName[] = "gles-egl";
-const char kANGLEImplementationNullName[] = "null";
 const char kANGLEImplementationVulkanName[] = "vulkan";
 const char kANGLEImplementationSwiftShaderName[] = "swiftshader";
 const char kANGLEImplementationSwiftShaderForWebGLName[] = "swiftshader-webgl";
 const char kANGLEImplementationMetalName[] = "metal";
 const char kANGLEImplementationNoneName[] = "";
-
-// Special switches for "NULL"/stub driver implementations.
-const char kANGLEImplementationOpenGLNULLName[] = "gl-null";
-const char kANGLEImplementationOpenGLESNULLName[] = "gles-null";
-const char kANGLEImplementationVulkanNULLName[] = "vulkan-null";
-const char kANGLEImplementationMetalNULLName[] = "metal-null";
 
 }  // namespace gl
 
@@ -60,11 +50,11 @@ const char kEnableGPUServiceLogging[]       = "enable-gpu-service-logging";
 // Select which ANGLE backend to use. Options are:
 //  default: Attempts several ANGLE renderers until one successfully
 //           initializes, varying ES support by platform.
-//  d3d9: Legacy D3D9 renderer, ES2 only.
-//  d3d11: D3D11 renderer, ES2 and ES3.
-//  warp: D3D11 renderer using software rasterization, ES2 and ES3.
 //  gl: Desktop GL renderer, ES2 and ES3.
 //  gles: GLES renderer, ES2 and ES3.
+//  vulkan: Vulkan renderer (Linux).
+//  metal: Metal renderer (Mac).
+//  swiftshader: The SwiftShader software renderer.
 const char kUseANGLE[]                      = "use-angle";
 
 // ANGLE features are defined per-backend in third_party/angle/include/platform
@@ -74,27 +64,9 @@ const char kEnableANGLEFeatures[] = "enable-angle-features";
 const char kDisableANGLEFeatures[] = "disable-angle-features";
 
 // Select which implementation of GL the GPU process should use. Options are:
-//  desktop: whatever desktop OpenGL the user has installed (Linux and Mac
-//           default).
-//  egl: whatever EGL / GLES2 the user has installed (Windows default - actually
-//       ANGLE).
-//  swiftshader: The SwiftShader software renderer.
+//  angle: ANGLE, on the backend that --use-angle names (default).
+//  disabled: no GL.
 const char kUseGL[]                         = "use-gl";
-
-// Flag used for Linux tests: for desktop GL bindings, try to load this GL
-// library first, but fall back to regular library if loading fails.
-const char kTestGLLib[]                     = "test-gl-lib";
-
-// Use hardware gpu, if available, for tests.
-const char kUseGpuInTests[] = "use-gpu-in-tests";
-
-// Disables GL drawing operations which produce pixel output. With this
-// the GL output will not be correct but tests will run faster.
-const char kDisableGLDrawingForTests[] = "disable-gl-drawing-for-tests";
-
-// Forces the use of software GL instead of hardware gpu for tests.
-const char kOverrideUseSoftwareGLForTests[] =
-    "override-use-software-gl-for-tests";
 
 // Disables specified comma separated GL Extensions if found.
 const char kDisableGLExtensions[] = "disable-gl-extensions";
@@ -109,8 +81,6 @@ const auto kGLSwitchesCopiedFromGpuProcessHostArray = std::to_array({
     kDisableGpuDriverBugWorkarounds,
     kDisableGpuVsync,
     kEnableGPUServiceLogging,
-    kDisableGLDrawingForTests,
-    kOverrideUseSoftwareGLForTests,
     kUseANGLE,
     kEnableUnsafeSwiftShader,
 });

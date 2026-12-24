@@ -36,7 +36,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLDirectContext.h"
-#include "third_party/skia/include/gpu/ganesh/mock/GrMockTypes.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_share_group.h"
@@ -412,17 +411,8 @@ bool SharedContextState::InitializeGanesh(
         GrDriverBugWorkarounds(workarounds.ToIntSet());
     options.fPreferExternalImagesOverES3 = true;
 
-    if (gl::GetGLImplementation() == gl::kGLImplementationStubGL) {
-      // gl::kGLImplementationStubGL doesn't implement enough functions for
-      // successful GrContext::MakeGL initialization. Fallback to mock context
-      // instead.
-      GrMockOptions mock_options;
-      owned_gr_context_ = GrDirectContext::MakeMock(&mock_options, options);
-      DCHECK(owned_gr_context_);
-    } else {
-      owned_gr_context_ =
-          GrDirectContexts::MakeGL(std::move(gr_gl_interface), options);
-    }
+    owned_gr_context_ =
+        GrDirectContexts::MakeGL(std::move(gr_gl_interface), options);
 
     gr_context_ = owned_gr_context_.get();
   } else {

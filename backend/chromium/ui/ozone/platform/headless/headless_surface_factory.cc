@@ -208,7 +208,7 @@ class GLOzoneEGLHeadless : public GLOzoneEGL {
 
   bool LoadGLES2Bindings(
       const gl::GLImplementationParts& implementation) override {
-    return LoadDefaultEGLGLES2Bindings(implementation);
+    return LoadANGLEBindings();
   }
 
  private:
@@ -236,7 +236,6 @@ HeadlessSurfaceFactory::GetAllowedGLImplementations() {
 GLOzone* HeadlessSurfaceFactory::GetGLOzone(
     const gl::GLImplementationParts& implementation) {
   switch (implementation.gl) {
-    case gl::kGLImplementationEGLGLES2:
     case gl::kGLImplementationEGLANGLE:
       return swiftshader_implementation_.get();
 

@@ -55,7 +55,7 @@ GLImplementationParts GetRequestedGLImplementation() {
   auto iter = allowed_impls.begin();
   while (iter != allowed_impls.end()) {
     // Filter out disabled software implementations
-    if (IsSwiftShaderGLImplementation(*iter) &&
+    if (IsSoftwareGLImplementation(*iter) &&
         !features::IsSwiftShaderAllowed(cmd)) {
       iter = allowed_impls.erase(iter);
       continue;
@@ -112,11 +112,8 @@ GLDisplay* InitializeGLOneOffPlatformHelper(bool init_extensions,
   TRACE_EVENT1("gpu,startup", "gl::init::InitializeGLOneOffPlatformHelper",
                "init_extensions", init_extensions);
 
-  const base::CommandLine* cmd = base::CommandLine::ForCurrentProcess();
-  bool disable_gl_drawing = cmd->HasSwitch(switches::kDisableGLDrawingForTests);
-
-  return InitializeGLOneOffPlatformImplementation(
-      disable_gl_drawing, init_extensions, gpu_preference);
+  return InitializeGLOneOffPlatformImplementation(init_extensions,
+                                                  gpu_preference);
 }
 
 }  // namespace
@@ -160,10 +157,6 @@ bool InitializeStaticGLBindingsOneOff() {
     return false;
   }
 
-  return InitializeStaticGLBindingsImplementation(impl);
-}
-
-bool InitializeStaticGLBindingsImplementation(GLImplementationParts impl) {
   if (!InitializeStaticGLBindings(impl)) {
     ShutdownGL(nullptr, /*due_to_fallback*/ false);
     return false;
@@ -172,7 +165,6 @@ bool InitializeStaticGLBindingsImplementation(GLImplementationParts impl) {
 }
 
 GLDisplay* InitializeGLOneOffPlatformImplementation(
-    bool disable_gl_drawing,
     bool init_extensions,
     gl::GpuPreference gpu_preference) {
   GLDisplay* display = InitializeGLOneOffPlatform(gpu_preference);
@@ -197,14 +189,10 @@ GLDisplay* InitializeGLOneOffPlatformImplementation(
 
   DVLOG(1) << "Using " << GetGLImplementationGLName(GetGLImplementationParts())
            << " GL implementation.";
-  SetNullDrawGLBindings(disable_gl_drawing);
   return display;
 }
 
 GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
-    bool fallback_to_software_gl,
-    bool disable_gl_drawing,
-    bool init_extensions,
     gl::GpuPreference gpu_preference) {
   gl::GLDisplay* display = gl::GetDisplay(gpu_preference);
   DCHECK(display);
@@ -214,8 +202,7 @@ GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
   }
 
   display = gl::init::InitializeGLOneOffPlatformImplementation(
-      /*disable_gl_drawing=*/false, /*init_extensions=*/true,
-      /*gpu_preference=*/gpu_preference);
+      /*init_extensions=*/true, gpu_preference);
 
   return display;
 }

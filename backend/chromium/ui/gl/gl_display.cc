@@ -161,13 +161,6 @@ EGLDisplay GetDisplayFromType(
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
-    case ANGLE_OPENGL_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     case ANGLE_OPENGLES:
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE,
@@ -180,26 +173,7 @@ EGLDisplay GetDisplayFromType(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE,
           enabled_angle_features, disabled_angle_features,
           extra_display_attribs);
-    case ANGLE_OPENGLES_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE,
-          enabled_angle_features, disabled_angle_features,
-          extra_display_attribs);
-    case ANGLE_NULL:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_NULL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     case ANGLE_VULKAN:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_VULKAN_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
@@ -214,13 +188,6 @@ EGLDisplay GetDisplayFromType(
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
-    case ANGLE_METAL_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     default:
       NOTREACHED();
   }
@@ -231,21 +198,15 @@ ANGLEImplementation GetANGLEImplementationFromDisplayType(
   switch (display_type) {
     case ANGLE_OPENGL:
     case ANGLE_OPENGL_EGL:
-    case ANGLE_OPENGL_NULL:
       return ANGLEImplementation::kOpenGL;
     case ANGLE_OPENGLES:
     case ANGLE_OPENGLES_EGL:
-    case ANGLE_OPENGLES_NULL:
       return ANGLEImplementation::kOpenGLES;
-    case ANGLE_NULL:
-      return ANGLEImplementation::kNull;
     case ANGLE_VULKAN:
-    case ANGLE_VULKAN_NULL:
       return ANGLEImplementation::kVulkan;
     case ANGLE_SWIFTSHADER:
       return ANGLEImplementation::kSwiftShader;
     case ANGLE_METAL:
-    case ANGLE_METAL_NULL:
       return ANGLEImplementation::kMetal;
     default:
       return ANGLEImplementation::kNone;
@@ -258,18 +219,10 @@ const char* DisplayTypeString(DisplayType display_type) {
       return "Default";
     case ANGLE_OPENGL:
       return "OpenGL";
-    case ANGLE_OPENGL_NULL:
-      return "OpenGLNull";
     case ANGLE_OPENGLES:
       return "OpenGLES";
-    case ANGLE_OPENGLES_NULL:
-      return "OpenGLESNull";
-    case ANGLE_NULL:
-      return "Null";
     case ANGLE_VULKAN:
       return "Vulkan";
-    case ANGLE_VULKAN_NULL:
-      return "VulkanNull";
     case ANGLE_SWIFTSHADER:
       return "SwANGLE";
     case ANGLE_OPENGL_EGL:
@@ -278,8 +231,6 @@ const char* DisplayTypeString(DisplayType display_type) {
       return "OpenGLESEGL";
     case ANGLE_METAL:
       return "Metal";
-    case ANGLE_METAL_NULL:
-      return "MetalNull";
     default:
       NOTREACHED();
   }

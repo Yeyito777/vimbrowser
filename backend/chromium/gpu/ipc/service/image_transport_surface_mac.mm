@@ -7,7 +7,6 @@
 #include "gpu/ipc/service/image_transport_surface_overlay_mac.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/buildflags.h"
-#include "ui/gl/gl_surface_stub.h"
 
 namespace gpu {
 
@@ -18,8 +17,7 @@ scoped_refptr<gl::Presenter> ImageTransportSurface::CreatePresenter(
     const GpuFeatureInfo& gpu_feature_info,
     SurfaceHandle surface_handle) {
   DCHECK_NE(surface_handle, kNullSurfaceHandle);
-  if (gl::GetGLImplementation() == gl::kGLImplementationEGLGLES2 ||
-      gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE) {
+  if (gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE) {
     return base::MakeRefCounted<ImageTransportSurfaceOverlayMacEGL>(
         std::move(context_state), surface_handle);
   }
@@ -33,12 +31,6 @@ scoped_refptr<gl::GLSurface> ImageTransportSurface::CreateNativeGLSurface(
     SurfaceHandle surface_handle,
     gl::GLSurfaceFormat format) {
   DCHECK_NE(surface_handle, kNullSurfaceHandle);
-
-  if (gl::GetGLImplementation() == gl::kGLImplementationMockGL ||
-      gl::GetGLImplementation() == gl::kGLImplementationStubGL) {
-    return base::WrapRefCounted<gl::GLSurface>(new gl::GLSurfaceStub);
-  }
-
   return nullptr;
 }
 

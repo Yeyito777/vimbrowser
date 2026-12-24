@@ -7,11 +7,9 @@
 
 #include <stdint.h>
 
-#include "ui/gl/gl_implementation.h"
-
 namespace ui {
 
-bool LoadDefaultEGLGLES2Bindings(const gl::GLImplementationParts& impl);
+bool LoadANGLEBindings();
 
 void* /* EGLConfig */ ChooseEGLConfig(void* /* EGLConfig */ display,
                                       const int32_t* attributes);

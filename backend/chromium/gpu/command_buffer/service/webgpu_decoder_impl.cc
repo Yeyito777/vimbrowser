@@ -184,9 +184,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   }
   void Destroy(bool have_context) override;
   bool MakeCurrent() override {
-    if (gl_context_.get()) {
-      gl_context_->MakeCurrentDefault();
-    }
     return true;
   }
   gl::GLContext* GetGLContext() override { return nullptr; }
@@ -896,7 +893,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   bool has_polling_work_ = false;
   bool destroyed_ = false;
 
-  scoped_refptr<gl::GLContext> gl_context_;
 
   base::WeakPtrFactory<WebGPUDecoderImpl> weak_ptr_factory_{this};
 };
@@ -1081,27 +1077,6 @@ ContextResult WebGPUDecoderImpl::Initialize(
           gpu_feature_info.status_values[GPU_FEATURE_TYPE_ACCELERATED_WEBGPU] &&
       use_webgpu_adapter_ != WebGPUAdapterName::kOpenGLES) {
     force_fallback_adapter_ = true;
-  }
-
-  // Create a Chrome-side EGL context. Dawn actually creates its own
-  // EGL contexts per-device, but since Chrome is unaware of those
-  // contexts, this wrapper context keeps Chrome's virtual context
-  // bookkeeping up-to-date.
-  // This is only an issue for native EGL/GLES, not ANGLE (which is
-  // aware of the the EGL contexts created by Dawn).
-  if (gl::GetGLImplementation() == gl::kGLImplementationEGLGLES2) {
-    scoped_refptr<gl::GLSurface> gl_surface(new gl::SurfacelessEGL(
-        gl::GLSurfaceEGL::GetGLDisplayEGL(), gfx::Size(1, 1)));
-    gl::GLContextAttribs attribs;
-    attribs.client_major_es_version = 3;
-    attribs.client_minor_es_version = 1;
-    // ES 3.1 is required for compute.
-    attribs.allow_es_version_fallback = false;
-    gl_context_ = new gl::GLContextEGL(nullptr);
-    if (!gl_context_->Initialize(gl_surface.get(), attribs)) {
-      return ContextResult::kFatalFailure;
-    }
-    DCHECK(gl_context_->default_surface());
   }
   return ContextResult::kSuccess;
 }

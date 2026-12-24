@@ -28,19 +28,8 @@ namespace gl {
 class GLApi;
 
 // The GL implementation currently in use.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. It should match enum GLImplementation
-// in /tool/metrics/histograms/enums.xml
 enum GLImplementation {
   kGLImplementationNone = 0,
-  // Note: 1, 2, 3, 4 are skipped and should not be reused.
-  // 1 used to be desktop GL.
-  // 2 used to be desktop GL core profile.
-  // 3 used to be legacy SwiftShader.
-  // 4 used to be Apple's software GL.
-  kGLImplementationEGLGLES2 = 5,  // Native EGL/GLES2
-  kGLImplementationMockGL = 6,
-  kGLImplementationStubGL = 7,
   kGLImplementationDisabled = 8,
   kGLImplementationEGLANGLE = 9,  // EGL/GL implemented using ANGLE
   kMaxValue = kGLImplementationEGLANGLE,
@@ -105,30 +94,12 @@ using GLFunctionPointerType = void (*)();
 typedef GLFunctionPointerType (*GLGetProcAddressProc)(const char* name);
 #define STDCALL
 
-// Sets stub methods for drawing operations in the GL bindings. The
-// null draw bindings default to enabled, so that draw operations do nothing.
-GL_EXPORT void SetNullDrawGLBindings(bool enabled);
-
-// TODO(danakj): Remove this when all test suites are using null-draw.
-GL_EXPORT bool HasInitializedNullDrawGLBindings();
-
 // Filter a list of disabled_extensions from GL style space-separated
 // extension_list, returning a space separated list of filtered extensions, in
 // the same order as the input.
 GL_EXPORT std::string FilterGLExtensionList(
     const char* extension_list,
     const std::vector<std::string>& disabled_extensions);
-
-// Once initialized, instantiating this turns the stub methods for drawing
-// operations off allowing drawing will occur while the object is alive.
-class GL_EXPORT DisableNullDrawGLBindings {
- public:
-  DisableNullDrawGLBindings();
-  ~DisableNullDrawGLBindings();
-
- private:
-  bool initial_enabled_;
-};
 
 // Set the current GL and ANGLE implementation.
 GL_EXPORT void SetGLImplementationParts(
@@ -150,17 +121,7 @@ GL_EXPORT void SetANGLEImplementation(ANGLEImplementation implementation);
 GL_EXPORT ANGLEImplementation GetANGLEImplementation();
 
 // Get the software GL implementation
-GL_EXPORT GLImplementationParts
-GetSoftwareGLImplementation(const base::CommandLine* command_line);
-
-// Set the command line flags to request the provided GL implementation
-GL_EXPORT void SetGLImplementationCommandLineSwitches(
-    const GLImplementationParts& implementation,
-    base::CommandLine* command_line);
-
-// Set the software GL implementation on the provided command line
-GL_EXPORT void SetSoftwareGLCommandLineSwitches(
-    base::CommandLine* command_line);
+GL_EXPORT GLImplementationParts GetSoftwareGLImplementation();
 
 // Set the software WebGL implementation on the provided command line
 GL_EXPORT void SetSoftwareWebGLCommandLineSwitches(
@@ -181,9 +142,6 @@ GetRequestedGLImplementationFromCommandLine(
 // Whether the implementation is one of the software GL implementations
 GL_EXPORT bool IsSoftwareGLImplementation(GLImplementationParts implementation);
 
-GL_EXPORT bool IsSwiftShaderGLImplementation(
-    GLImplementationParts implementation);
-
 // Get the GL implementation with a given name.
 GL_EXPORT GLImplementationParts
 GetNamedGLImplementation(const std::string& gl_name,
@@ -202,7 +160,6 @@ GL_EXPORT void AddGLNativeLibrary(base::NativeLibrary library);
 GL_EXPORT void UnloadGLNativeLibraries(bool due_to_fallback);
 
 // Set an additional function that will be called to find GL entry points.
-// Exported so that tests may set the function used in the mock implementation.
 GL_EXPORT void SetGLGetProcAddressProc(GLGetProcAddressProc proc);
 
 // Find an entry point in the current GL implementation. Note that the function
