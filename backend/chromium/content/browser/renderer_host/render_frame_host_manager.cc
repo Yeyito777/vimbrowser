@@ -277,21 +277,6 @@ bool IsSiteInstanceCompatibleWithWebExposedIsolation(
       site_instance->GetWebExposedIsolationInfo(), web_exposed_isolation_info);
 }
 
-// Helper for appending more information to the optional |reason| parameter
-// that some of the RenderFrameHostManager's methods expose for debugging /
-// diagnostic purposes.
-void AppendReason(std::string* reason, const char* value) {
-  if (!reason)
-    return;
-
-  if (!reason->empty())
-    reason->append("; ");
-  reason->append(value);
-
-  DCHECK_LT(reason->size(),
-            static_cast<size_t>(base::debug::CrashKeySize::Size256));
-}
-
 perfetto::protos::pbzero::ShouldSwapBrowsingInstance
 ShouldSwapBrowsingInstanceToProto(ShouldSwapBrowsingInstance result) {
   using ProtoLevel = perfetto::protos::pbzero::ShouldSwapBrowsingInstance;
@@ -1569,8 +1554,7 @@ base::expected<RenderFrameHostImpl*, GetFrameHostForNavigationFailed>
 RenderFrameHostManager::GetFrameHostForNavigation(
     NavigationRequest* request,
     BrowsingContextGroupSwap* browsing_context_group_swap,
-    const ProcessAllocationContext& process_allocation_context,
-    std::string* reason) {
+    const ProcessAllocationContext& process_allocation_context) {
   // GetFrameHostForNavigation will be called more than once during a navigation
   // (currently twice, on request and when it's about to commit in the
   // renderer).
@@ -1642,19 +1626,9 @@ RenderFrameHostManager::GetFrameHostForNavigation(
 
   // Now compute the SiteInstance to use for the navigation.
   IsSameSiteGetter is_same_site_getter(is_same_site);
-  std::string site_instance_reason;
-  std::string* reason_output =
-      base::FeatureList::IsEnabled(features::kHoldbackDebugReasonStringRemoval)
-          ? &site_instance_reason
-          : reason;
   scoped_refptr<SiteInstanceImpl> dest_site_instance =
       GetSiteInstanceForNavigationRequest(request, is_same_site_getter,
-                                          browsing_context_group_swap,
-                                          reason_output);
-  if (reason && base::FeatureList::IsEnabled(
-                    features::kHoldbackDebugReasonStringRemoval)) {
-    reason->append(site_instance_reason);
-  }
+                                          browsing_context_group_swap);
 
   // A subframe should always be in the same BrowsingInstance as the parent
   // (see also https://crbug.com/1107269).
@@ -1664,10 +1638,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
 
   // The SiteInstance determines whether to switch RenderFrameHost or not.
   bool use_current_rfh = current_site_instance == dest_site_instance;
-  if (!use_current_rfh) {
-    AppendReason(reason,
-                 "GetFrameHostForNavigation / mismatched-site-instance");
-  }
 
   if (frame_tree_node_->IsOutermostMainFrame()) {
     // Same-site navigations could swap BrowsingInstance as well. But we only
@@ -1683,7 +1653,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   // new one immediately.
   if (use_current_rfh && render_frame_host_->must_be_replaced_for_crash()) {
     use_current_rfh = false;
-    AppendReason(reason, "GetFrameHostForNavigation / rfh-crashed");
   }
 
   if (request->force_new_compositor()) {
@@ -1696,8 +1665,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   if (use_current_rfh &&
       render_frame_host_->ShouldChangeRenderFrameHostOnSameSiteNavigation()) {
     use_current_rfh = false;
-    AppendReason(reason,
-                 "GetFrameHostForNavigation / RenderDocument-enforcement");
   }
 
   // Create WebUI objects for this navigation if it is needed. Note that we
@@ -1730,10 +1697,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   // is safe.
   if (ShouldQueueNavigationsWhenPendingCommitRFHExists() &&
       request->ShouldQueueDueToExistingPendingCommitRFH()) {
-    AppendReason(reason, "GetFrameHostForNavigation / navigation-queuing");
-    TRACE_EVENT_INSTANT("navigation",
-                        "RenderFrameHostManager::GetFrameHostForNavigation",
-                        "reason", reason);
     return base::unexpected(
         GetFrameHostForNavigationFailed::kBlockedByPendingCommit);
   }
@@ -1814,7 +1777,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   }
 
   if (use_current_rfh) {
-    AppendReason(reason, "GetFrameHostForNavigation / use-current-rfh");
     navigation_rfh = render_frame_host_.get();
 
     // Set the associated RenderFrameHost type for the navigation, and discard
@@ -1846,8 +1808,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
     if (!speculative_render_frame_host_ ||
         speculative_render_frame_host_->GetSiteInstance() !=
             dest_site_instance.get()) {
-      AppendReason(reason, "GetFrameHostForNavigation / new-speculative-rfh");
-
       // Determine if the old speculative RFH and new speculative RFH will use
       // the same process.  If so, add a reference to that process so that
       // it won't get cleaned up when the old speculative RFH is discarded and
@@ -1875,9 +1835,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
       if (should_keep_target_process_alive) {
         dest_site_instance->GetProcess()->DecrementPendingReuseRefCount();
       }
-    } else {
-      AppendReason(reason,
-                   "GetFrameHostForNavigation / existing-speculative-rfh");
     }
     DCHECK(speculative_render_frame_host_);
 
@@ -1927,16 +1884,9 @@ RenderFrameHostManager::GetFrameHostForNavigation(
 
     if (!ReinitializeMainRenderFrame(navigation_rfh,
                                      request->navigation_metrics_token())) {
-      AppendReason(reason,
-                   "GetFrameHostForNavigation / main-frame-not-reinitialized");
-      TRACE_EVENT_INSTANT("navigation",
-                          "RenderFrameHostManager::GetFrameHostForNavigation",
-                          "reason", reason);
       return base::unexpected(
           GetFrameHostForNavigationFailed::kCouldNotReinitializeMainFrame);
     }
-    AppendReason(reason,
-                 "GetFrameHostForNavigation / main-frame-reinitialized");
 
     notify_webui_of_rf_creation = true;
 
@@ -2044,9 +1994,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
     }
   }
 
-  TRACE_EVENT_INSTANT("navigation",
-                      "RenderFrameHostManager::GetFrameHostForNavigation",
-                      "reason", reason);
   return navigation_rfh;
 }
 
@@ -2822,8 +2769,7 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
     bool should_replace_current_entry,
     bool force_new_browsing_instance,
     bool has_rel_opener,
-    BrowsingContextGroupSwap* should_swap_result,
-    std::string* reason) {
+    BrowsingContextGroupSwap* should_swap_result) {
   // On renderer-initiated navigations, when the frame initiating the navigation
   // and the frame being navigated differ, |source_instance| is set to the
   // SiteInstance of the initiating frame. |dest_instance| is present on session
@@ -2891,10 +2837,7 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   SiteInstanceDescriptor new_instance_descriptor = DetermineSiteInstanceForURL(
       dest_url_info, source_instance, current_instance, dest_instance,
       transition, error_page_process, is_same_site, *should_swap_result,
-      was_server_redirect, reason);
-  TRACE_EVENT_INSTANT("navigation",
-                      "RenderFrameHostManager::GetSiteInstanceForNavigation",
-                      "DetermineSiteInstanceForURL_reason", reason);
+      was_server_redirect);
 
   scoped_refptr<SiteInstanceImpl> new_instance = ConvertToSiteInstance(
       new_instance_descriptor, candidate_instance, source_instance);
@@ -3156,8 +3099,7 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     NavigationRequest::ErrorPageProcess error_page_process,
     IsSameSiteGetter& is_same_site,
     BrowsingContextGroupSwap browsing_context_group_swap,
-    bool was_server_redirect,
-    std::string* reason) {
+    bool was_server_redirect) {
   TRACE_EVENT("navigation",
               "RenderFrameHostManager::DetermineSiteInstanceForURL",
               ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_,
@@ -3175,8 +3117,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
       NavigationRequest::ErrorPageProcess::kCurrentProcess) {
     // If this is an error page that must reuse the current process, ensure that
     // `current_instance` is used.
-    AppendReason(reason,
-                 "DetermineSiteInstanceForURL => error-current-instance");
     return SiteInstanceDescriptor(current_instance);
   } else if (error_page_process ==
              NavigationRequest::ErrorPageProcess::kIsolatedProcess) {
@@ -3190,8 +3130,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     // reloads. In UrlInfo below we use kNone for OriginIsolationRequest since
     // error pages cannot request origin isolation: this is done implicitly in
     // the UrlInfoInit constructor.
-    AppendReason(reason,
-                 "DetermineSiteInstanceForURL => error-isolated-instance");
 
     // Top level frames ending up as error pages should use COOP: unsafe-none.
     // They should therefore be non isolated. Note that it is possible for a
@@ -3221,7 +3159,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
       CanUseDestinationInstance(dest_url_info, current_instance, dest_instance,
                                 error_page_process, browsing_context_group_swap,
                                 was_server_redirect)) {
-    AppendReason(reason, "DetermineSiteInstanceForURL => dest_instance");
     return SiteInstanceDescriptor(dest_instance);
   }
 
@@ -3229,7 +3166,7 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
   // preserve a relation to the previous BrowsingInstance.
   bool can_use_source_instance =
       CanUseSourceSiteInstance(dest_url_info, source_instance,
-                               was_server_redirect, error_page_process, reason);
+                               was_server_redirect, error_page_process);
 
   // If a swap is required, we need to force the SiteInstance AND
   // BrowsingInstance to be different ones, using CreateForURL.
@@ -3244,15 +3181,10 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     // when the origin requires a locked process).
     if (can_use_source_instance &&
         !source_instance->IsRelatedSiteInstance(current_instance)) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL => source_instance"
-                   " (browsing-instance-swap)");
       return SiteInstanceDescriptor(source_instance);
     }
 
     // Force browsing instance_swap by asking for a new, unrelated SiteInstance.
-    AppendReason(reason,
-                 "DetermineSiteInstanceForURL / browsing-instance-swap");
     return SiteInstanceDescriptor(dest_url_info,
                                   SiteInstanceRelation::UNRELATED);
   }
@@ -3267,8 +3199,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
             dest_url_info.url, parent_site_instance->GetSiteURL())) {
       // NTP is considered non-isolated.
       DCHECK(!dest_url_info.IsIsolated());
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL => parent_site_instance");
       return SiteInstanceDescriptor(parent_site_instance);
     }
   }
@@ -3279,7 +3209,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
   // commit in the SiteInstance based on FrameNavigationEntry's
   // initiator_origin.
   if (can_use_source_instance) {
-    AppendReason(reason, "DetermineSiteInstanceForURL => source_instance");
     return SiteInstanceDescriptor(source_instance);
   } else if (ShouldCreateSiteInstanceForDataUrls() &&
              dest_url_info.url.SchemeIs(url::kDataScheme) &&
@@ -3294,7 +3223,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     // TODO(crbug.com/390452841): Add support for sandboxed and PDF data:
     // subframe URLs, which require a variation of the source SiteInstance's
     // group.
-    AppendReason(reason, "DetermineSiteInstanceForURL => related_in_group");
     return SiteInstanceDescriptor(dest_url_info,
                                   SiteInstanceRelation::RELATED_IN_GROUP);
   }
@@ -3318,9 +3246,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     const SiteInfo dest_site_info =
         current_instance->DeriveSiteInfo(dest_url_info);
     if (current_instance->HasRelatedSiteInstance(dest_site_info)) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL / !current->HasSite / "
-                   "has-related-site-instance");
       return SiteInstanceDescriptor(dest_url_info,
                                     SiteInstanceRelation::RELATED);
     }
@@ -3335,9 +3260,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
         RenderProcessHostImpl::GetSoleProcessHostForSite(
             current_instance->GetIsolationContext(), dest_site_info);
     if (use_process_per_site) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL / !current->HasSite / "
-                   "process-per-site");
       return SiteInstanceDescriptor(dest_url_info,
                                     SiteInstanceRelation::RELATED);
     }
@@ -3347,20 +3269,15 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     // RenderProcessHost. Create a new SiteInstance for this URL instead (with
     // the correct process type).
     if (!current_instance->IsSuitableForUrlInfo(dest_url_info)) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL / !current->HasSite / "
-                   "!current_instance->IsSuitable");
       return SiteInstanceDescriptor(dest_url_info,
                                     SiteInstanceRelation::RELATED);
     }
 
-    AppendReason(reason, "DetermineSiteInstanceForURL => current_instance");
     return SiteInstanceDescriptor(current_instance);
   }
 
   // Use the current SiteInstance for same site navigations.
   if (is_same_site.Get(*render_frame_host_, dest_url_info)) {
-    AppendReason(reason, "DetermineSiteInstanceForURL / same-site-navigation");
     DCHECK_EQ(current_instance, render_frame_host_->GetSiteInstance());
     return SiteInstanceDescriptor(current_instance);
   }
@@ -3384,16 +3301,10 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     RenderFrameHostImpl* main_frame =
         frame_tree_node_->frame_tree().root()->current_frame_host();
     if (IsCandidateSameSite(main_frame, dest_url_info)) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL / subframe-reuse => "
-                   "main-frame-instance");
       return SiteInstanceDescriptor(main_frame->GetSiteInstance());
     }
     RenderFrameHostImpl* parent = frame_tree_node_->parent();
     if (IsCandidateSameSite(parent, dest_url_info)) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL / subframe-reuse => "
-                   "parent-instance");
       return SiteInstanceDescriptor(parent->GetSiteInstance());
     }
   }
@@ -3401,7 +3312,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     RenderFrameHostImpl* opener_frame =
         frame_tree_node_->opener()->current_frame_host();
     if (IsCandidateSameSite(opener_frame, dest_url_info)) {
-      AppendReason(reason, "DetermineSiteInstanceForURL => opener-instance");
       return SiteInstanceDescriptor(opener_frame->GetSiteInstance());
     }
   }
@@ -3433,9 +3343,6 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
     if (!parent->GetSiteInstance()->RequiresDedicatedProcess() &&
         !site_info.RequiresDedicatedProcess(parent_isolation_context) &&
         is_suitable_host) {
-      AppendReason(reason,
-                   "DetermineSiteInstanceForURL => parent-instance"
-                   " (no-strict-site-instances)");
       return SiteInstanceDescriptor(parent->GetSiteInstance());
     }
   }
@@ -3445,12 +3352,8 @@ RenderFrameHostManager::DetermineSiteInstanceForURL(
   // cannot be hosted by it.
   if (IsSiteInstanceCompatibleWithWebExposedIsolation(
           current_instance, dest_url_info.web_exposed_isolation_info)) {
-    AppendReason(reason,
-                 "DetermineSiteInstanceForURL / fallback / coop-compatible");
     return SiteInstanceDescriptor(dest_url_info, SiteInstanceRelation::RELATED);
   } else {
-    AppendReason(
-        reason, "DetermineSiteInstanceForURL / fallback / not-coop-compatible");
     return SiteInstanceDescriptor(dest_url_info,
                                   SiteInstanceRelation::UNRELATED);
   }
@@ -3672,12 +3575,8 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
     const UrlInfo& dest_url_info,
     SiteInstanceImpl* source_instance,
     bool was_server_redirect,
-    NavigationRequest::ErrorPageProcess error_page_process,
-    std::string* reason) {
+    NavigationRequest::ErrorPageProcess error_page_process) {
   if (!source_instance) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(invalid-source-instance)");
     return false;
   }
 
@@ -3691,9 +3590,6 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
       dest_url_info.url.SchemeIs(url::kDataScheme) &&
       !ShouldCreateSiteInstanceForDataUrls();
   if (!use_source_site_instance_for_data_url && !IsAbout(dest_url_info.url)) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(not-data-url-or-about-srcdoc)");
     return false;
   }
 
@@ -3702,16 +3598,10 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
   // it's possible (e.g. a sandboxed child frame in a sandboxed parent frame).
   auto& source_site_info = source_instance->GetSiteInfo();
   if (dest_url_info.is_sandboxed != source_site_info.IsSandboxed()) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(is-sandboxed-mismatched)");
     return false;
   }
   if (dest_url_info.is_sandboxed &&
       dest_url_info.unique_sandbox_id != source_site_info.unique_sandbox_id()) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(sandbox-id-mismatched)");
     return false;
   }
 
@@ -3728,9 +3618,6 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
   // `source_instance`), so we don't use the `source_instance` for data: URLs if
   // there was a server redirect.
   if (was_server_redirect && dest_url_info.url.SchemeIs(url::kDataScheme)) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(server-redirect-data-url)");
     return false;
   }
 
@@ -3738,17 +3625,11 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
   // ChromeNavigationBrowserTest.RedirectErrorPageReloadToAboutBlank.
   if (!IsSiteInstanceCompatibleWithErrorIsolation(
           source_instance, *frame_tree_node_, error_page_process)) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(error-isolation)");
     return false;
   }
 
   if (!IsSiteInstanceCompatibleWithWebExposedIsolation(
           source_instance, dest_url_info.web_exposed_isolation_info)) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(web-exposed-isolation)");
     return false;
   }
 
@@ -3756,9 +3637,6 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
           .agent_cluster_key()
           .GetCrossOriginIsolationKey() !=
       dest_url_info.cross_origin_isolation_key) {
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(cross-origin-isolation-key)");
     return false;
   }
 
@@ -3767,14 +3645,10 @@ bool RenderFrameHostManager::CanUseSourceSiteInstance(
   // a process with PDF content that was loaded from a data URL.
   if (dest_url_info.is_pdf) {
     DCHECK(!source_instance->GetProcess()->IsPdf());
-    AppendReason(reason,
-                 "CanUseSourceSiteInstance => false "
-                 "(pdf-content)");
     return false;
   }
 
   // Okay to use `source_instance`.
-  AppendReason(reason, "CanUseSourceSiteInstance => true");
   return true;
 }
 
@@ -4344,19 +4218,17 @@ bool RenderFrameHostManager::InitRenderView(
 scoped_refptr<SiteInstanceImpl>
 RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
     NavigationRequest* request,
-    BrowsingContextGroupSwap* browsing_context_group_swap,
-    std::string* reason) {
+    BrowsingContextGroupSwap* browsing_context_group_swap) {
   IsSameSiteGetter is_same_site = IsSameSiteGetter();
   return GetSiteInstanceForNavigationRequest(
-      request, is_same_site, browsing_context_group_swap, reason);
+      request, is_same_site, browsing_context_group_swap);
 }
 
 scoped_refptr<SiteInstanceImpl>
 RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
     NavigationRequest* request,
     IsSameSiteGetter& is_same_site,
-    BrowsingContextGroupSwap* browsing_context_group_swap,
-    std::string* reason) {
+    BrowsingContextGroupSwap* browsing_context_group_swap) {
   TRACE_EVENT("navigation",
               "RenderFrameHostManager::GetSiteInstanceForNavigationRequest",
               ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_,
@@ -4368,9 +4240,6 @@ RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
   // All children of MHTML documents must be MHTML documents. They all live in
   // the same process.
   if (request->IsForMhtmlSubframe()) {
-    AppendReason(reason,
-                 "GetSiteInstanceForNavigationRequest => current_site_instance"
-                 " (IsForMhtmlSubframe)");
     return base::WrapRefCounted(current_site_instance);
   }
 
@@ -4391,9 +4260,6 @@ RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
       // detailed comparison to make sure everything is compatible. E.g. if both
       // the parent and child are sandboxed, but with different flags, then we
       // may need separate SiteInstances, but that will be left for future CL.
-      AppendReason(reason,
-                   "GetSiteInstanceForNavigationRequest => compatible "
-                   "sandboxed instance (IsAboutSrcdoc)");
       // In all the non-srcdoc cases we have a value for src and hence a UrlInfo
       // from which to build a SiteInfo for the sandboxed frame. But in the case
       // of a srcdoc iframe, we're basically picking a SiteInstance that is the
@@ -4403,9 +4269,6 @@ RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
       return parent->GetSiteInstance()->GetCompatibleSandboxedSiteInstance(
           url_info, parent->GetLastCommittedOrigin());
     }
-    AppendReason(reason,
-                 "GetSiteInstanceForNavigationRequest => parent-instance"
-                 " (IsAboutSrcdoc)");
     return base::WrapRefCounted(parent->GetSiteInstance());
   }
 
@@ -4434,8 +4297,7 @@ RenderFrameHostManager::GetSiteInstanceForNavigationRequest(
           request->coop_status().browsing_instance_swap(),
           request->common_params().should_replace_current_entry,
           request->force_new_browsing_instance(),
-          request->begin_params().has_rel_opener, browsing_context_group_swap,
-          reason);
+          request->begin_params().has_rel_opener, browsing_context_group_swap);
 
   // If the NavigationRequest's dest_site_instance was present but incorrect,
   // then ensure no sensitive state is kept on the request. This can happen for

@@ -468,17 +468,11 @@ class CONTENT_EXPORT RenderFrameHostManager {
   //
   // Otherwise, on failure, returns an enum value denoting the reason for
   // failure.
-  //
-  // `reason` is an optional out-parameter that will be populated with
-  // engineer-readable information describing the reason for the method
-  // behavior.  The returned `reason` should fit into
-  // base::debug::CrashKeySize::Size256.
   base::expected<RenderFrameHostImpl*, GetFrameHostForNavigationFailed>
   GetFrameHostForNavigation(
       NavigationRequest* request,
       BrowsingContextGroupSwap* browsing_context_group_swap,
-      const ProcessAllocationContext& process_allocation_context,
-      std::string* reason = nullptr);
+      const ProcessAllocationContext& process_allocation_context);
 
   // Discards `speculative_render_frame_host_` if it exists, even if there are
   // NavigationRequests associated with it, including pending commit
@@ -617,23 +611,16 @@ class CONTENT_EXPORT RenderFrameHostManager {
   //
   // |is_same_site| is a struct to cache the output of `IsNavigationSameSite()`
   // if/when it gets called. See `IsSameSiteGetter` for more details.
-  //
-  // |reason| is an optional out-parameter that will be populated with
-  // engineer-readable information describing the reason for the method
-  // behavior.  The returned |reason| should fit into
-  // base::debug::CrashKeySize::Size256.
   scoped_refptr<SiteInstanceImpl> GetSiteInstanceForNavigationRequest(
       NavigationRequest* navigation_request,
       IsSameSiteGetter& is_same_site,
-      BrowsingContextGroupSwap* browsing_context_group_swap,
-      std::string* reason = nullptr);
+      BrowsingContextGroupSwap* browsing_context_group_swap);
 
   // Calls GetSiteInstanceForNavigationRequest with an IsSameSiteGetter that
   // does not have a cached value.
   scoped_refptr<SiteInstanceImpl> GetSiteInstanceForNavigationRequest(
       NavigationRequest* navigation_request,
-      BrowsingContextGroupSwap* browsing_context_group_swap,
-      std::string* reason = nullptr);
+      BrowsingContextGroupSwap* browsing_context_group_swap);
 
   // Helper to initialize the main RenderFrame if it's not initialized.
   // TODO(crbug.com/40615943): Remove this. For now debug URLs and
@@ -781,8 +768,7 @@ class CONTENT_EXPORT RenderFrameHostManager {
       bool should_replace_current_entry,
       bool force_new_browsing_instance,
       bool has_rel_opener,
-      BrowsingContextGroupSwap* browsing_context_group_swap,
-      std::string* reason);
+      BrowsingContextGroupSwap* browsing_context_group_swap);
 
   // Returns a descriptor of the appropriate SiteInstance object for the given
   // `dest_url_info`, possibly reusing the current, source or destination
@@ -807,8 +793,7 @@ class CONTENT_EXPORT RenderFrameHostManager {
       NavigationRequest::ErrorPageProcess error_page_process,
       IsSameSiteGetter& is_same_site,
       BrowsingContextGroupSwap browsing_context_group_swap,
-      bool was_server_redirect,
-      std::string* reason);
+      bool was_server_redirect);
 
   // Returns whether we can use the given `dest_instance` or if it is not
   // suitable anymore.
@@ -848,8 +833,7 @@ class CONTENT_EXPORT RenderFrameHostManager {
       const UrlInfo& dest_url_info,
       SiteInstanceImpl* source_instance,
       bool was_server_redirect,
-      NavigationRequest::ErrorPageProcess error_page_process,
-      std::string* reason = nullptr);
+      NavigationRequest::ErrorPageProcess error_page_process);
 
   // Converts a SiteInstanceDescriptor to the actual SiteInstance it describes.
   // If a `candidate_instance` is provided (is not nullptr) and it matches the

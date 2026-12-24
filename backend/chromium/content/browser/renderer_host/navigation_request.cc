@@ -4294,7 +4294,6 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
       << "`render_frame_host_` should not be set before the "
          "`NavigationRequest` starts to select the RFH.";
   ScopedCrashKeys crash_keys(*this);
-  std::string rfh_selected_reason;
 
   // Select an appropriate renderer to commit the navigation.
   if (IsServedFromBackForwardCache()) {
@@ -4316,19 +4315,12 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
     CHECK(entry.value()->render_frame_host());
     render_frame_host_ = entry.value()->render_frame_host()->GetSafeRef();
   } else if (response_should_be_rendered_) {
-    std::string* reason_output =
-        base::FeatureList::IsEnabled(
-            features::kHoldbackDebugReasonStringRemoval)
-            ? &rfh_selected_reason
-            : nullptr;
-
     if (auto result =
             frame_tree_node_->render_manager()->GetFrameHostForNavigation(
                 this, &browsing_context_group_swap_,
                 ProcessAllocationContext::CreateForNavigationRequest(
                     ProcessAllocationNavigationStage::kAfterResponse,
-                    navigation_id_, IsInOutermostMainFrame()),
-                reason_output);
+                    navigation_id_, IsInOutermostMainFrame()));
         result.has_value()) {
       render_frame_host_ = result.value()->GetSafeRef();
     } else {
@@ -4557,10 +4549,6 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
     // has destroyed the NavigationRequest.
     return;
   }
-
-  // TODO(crbug.com/399783247): Remove
-  SCOPED_CRASH_KEY_STRING1024("Bug1454273", "rfh_selected_reason",
-                              rfh_selected_reason);
 
   if (HasRenderFrameHost() &&
       !CheckPermissionsPoliciesForFencedFrames(GetOriginToCommit().value())) {
