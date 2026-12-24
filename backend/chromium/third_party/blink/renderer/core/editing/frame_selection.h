@@ -190,7 +190,7 @@ class CORE_EXPORT FrameSelection final
               TextGranularity,
               SetSelectionBy);
 
-  // Moves the selection extent based on the selection granularity strategy.
+  // Moves the selection extent by character.
   // This function does not allow the selection to collapse. If the new
   // extent is resolved to the same position as the current base, this
   // function will do nothing.

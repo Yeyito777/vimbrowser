@@ -127,8 +127,6 @@ class CORE_EXPORT SelectionController final
   bool HandleDoubleClick(const MouseEventWithHitTestResults&);
   bool HandleTripleClick(const MouseEventWithHitTestResults&);
 
-  void HandleTapOnCaret(const MouseEventWithHitTestResults&,
-                        const SelectionInFlatTree&);
   bool HandleTapInsideSelection(const MouseEventWithHitTestResults&,
                                 const SelectionInFlatTree&);
 

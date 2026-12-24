@@ -54,7 +54,6 @@ enum WordSide {
   kPreviousWordIfOnBoundary = true
 };
 
-enum class PlatformWordBehavior { kWordSkipSpaces, kWordDontSkipSpaces };
 enum class SentenceTrailingSpaceBehavior { kIncludeSpace, kOmitSpace };
 
 // offset functions on Node
@@ -147,12 +146,9 @@ EndOfWordPosition(const PositionInFlatTree&, WordSide = kNextWordIfOnBoundary);
 CORE_EXPORT PositionWithAffinity PreviousWordPosition(const Position&);
 CORE_EXPORT PositionInFlatTreeWithAffinity
 PreviousWordPosition(const PositionInFlatTree&);
-CORE_EXPORT PositionWithAffinity NextWordPosition(
-    const Position&,
-    PlatformWordBehavior = PlatformWordBehavior::kWordDontSkipSpaces);
-CORE_EXPORT PositionInFlatTreeWithAffinity NextWordPosition(
-    const PositionInFlatTree&,
-    PlatformWordBehavior = PlatformWordBehavior::kWordDontSkipSpaces);
+CORE_EXPORT PositionWithAffinity NextWordPosition(const Position&);
+CORE_EXPORT PositionInFlatTreeWithAffinity
+NextWordPosition(const PositionInFlatTree&);
 bool IsWordBreak(UChar);
 bool IsWordBoundary(UChar);
 

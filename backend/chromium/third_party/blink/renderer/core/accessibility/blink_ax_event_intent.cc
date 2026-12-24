@@ -216,8 +216,7 @@ BlinkAXEventIntent BlinkAXEventIntent::FromModifiedSelection(
     const SelectionModifyDirection direction,
     const TextGranularity granularity,
     const SetSelectionBy set_selection_by,
-    const TextDirection direction_of_selection,
-    const PlatformWordBehavior platform_word_behavior) {
+    const TextDirection direction_of_selection) {
   ax::mojom::blink::Command command;
   switch (alter) {
     case SelectionModifyAlteration::kExtend:
@@ -265,18 +264,8 @@ BlinkAXEventIntent BlinkAXEventIntent::FromModifiedSelection(
           text_boundary = ax::mojom::blink::TextBoundary::kWordStart;
           break;
         case ax::mojom::blink::MoveDirection::kForward:
-          switch (platform_word_behavior) {
-            case PlatformWordBehavior::kWordSkipSpaces:
-              // Windows behavior is to always move to the beginning of the next
-              // word.
-              text_boundary = ax::mojom::blink::TextBoundary::kWordStart;
-              break;
-            case PlatformWordBehavior::kWordDontSkipSpaces:
-              // Mac, Linux and ChromeOS behavior is to move to the end of the
-              // current word.
-              text_boundary = ax::mojom::blink::TextBoundary::kWordEnd;
-              break;
-          }
+          // Mac and Linux behavior is to move to the end of the current word.
+          text_boundary = ax::mojom::blink::TextBoundary::kWordEnd;
           break;
       }
       break;

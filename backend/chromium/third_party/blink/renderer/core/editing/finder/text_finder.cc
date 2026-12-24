@@ -58,7 +58,6 @@
 #include "third_party/blink/renderer/core/exported/web_view_impl.h"
 #include "third_party/blink/renderer/core/frame/find_in_page.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
@@ -156,18 +155,13 @@ static void ScrollToVisible(Range* match) {
   if (!first_node.GetLayoutObject())
     return;
 
-  Settings* settings = first_node.GetDocument().GetSettings();
-  bool smooth_find_enabled =
-      settings && settings->GetSmoothScrollForFindEnabled();
-  mojom::blink::ScrollBehavior scroll_behavior =
-      smooth_find_enabled ? mojom::blink::ScrollBehavior::kSmooth
-                          : mojom::blink::ScrollBehavior::kInstant;
   scroll_into_view_util::ScrollRectToVisible(
       *first_node.GetLayoutObject(), PhysicalRect(match->BoundingBox()),
       scroll_into_view_util::CreateScrollIntoViewParams(
           ScrollAlignment::CenterIfNeeded(), ScrollAlignment::CenterIfNeeded(),
           mojom::blink::ScrollType::kUser,
-          true /* make_visible_in_visual_viewport */, scroll_behavior,
+          true /* make_visible_in_visual_viewport */,
+          mojom::blink::ScrollBehavior::kInstant,
           true /* is_for_scroll_sequence */));
   first_node.GetDocument().SetSequentialFocusNavigationStartingPoint(
       const_cast<Node*>(&first_node));

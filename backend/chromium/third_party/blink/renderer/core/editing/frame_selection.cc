@@ -70,7 +70,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
 #include "third_party/blink/renderer/core/html/html_body_element.h"
@@ -514,17 +513,13 @@ bool FrameSelection::Modify(SelectionModifyAlteration alter,
   // Provides details to accessibility about the selection change throughout the
   // current call stack.
   base::AutoReset<bool> is_being_modified_resetter(&is_being_modified_, true);
-  const PlatformWordBehavior platform_word_behavior =
-      frame_->GetEditor().Behavior().ShouldSkipSpaceWhenMovingRight()
-          ? PlatformWordBehavior::kWordSkipSpaces
-          : PlatformWordBehavior::kWordDontSkipSpaces;
   Document& document = GetDocument();
   std::optional<ScopedBlinkAXEventIntent> scoped_blink_ax_event_intent;
   if (document.ExistingAXObjectCache()) {
     scoped_blink_ax_event_intent.emplace(
         BlinkAXEventIntent::FromModifiedSelection(
             alter, direction, granularity, set_selection_by,
-            selection_modifier.DirectionOfSelection(), platform_word_behavior),
+            selection_modifier.DirectionOfSelection()),
         &document);
   }
 
@@ -1165,15 +1160,12 @@ String FrameSelection::SelectedText() const {
 }
 
 String FrameSelection::SelectedTextForClipboard() const {
-  return ExtractSelectedText(
-      *this, TextIteratorBehavior::Builder()
-                 .SetEmitsImageAltText(
-                     frame_->GetSettings() &&
-                     frame_->GetSettings()->GetSelectionIncludesAltImageText())
-                 .SetSkipsUnselectableContent(true)
-                 .SetEntersTextControls(true)
-                 .SetIgnoresCSSTextTransforms(true)
-                 .Build());
+  return ExtractSelectedText(*this, TextIteratorBehavior::Builder()
+                                        .SetEmitsImageAltText(true)
+                                        .SetSkipsUnselectableContent(true)
+                                        .SetEntersTextControls(true)
+                                        .SetIgnoresCSSTextTransforms(true)
+                                        .Build());
 }
 
 PhysicalRect FrameSelection::AbsoluteUnclippedBounds() const {

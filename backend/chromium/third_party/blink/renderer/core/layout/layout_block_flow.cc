@@ -35,7 +35,6 @@
 #include <utility>
 
 #include "third_party/blink/renderer/core/dom/first_letter_pseudo_element.h"
-#include "third_party/blink/renderer/core/editing/editing_behavior.h"
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/editing/position_with_affinity.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -804,16 +803,6 @@ PositionWithAffinity LayoutBlockFlow::PositionForPoint(
   }
 
   return CreatePositionWithAffinity(0);
-}
-
-bool LayoutBlockFlow::ShouldMoveCaretToHorizontalBoundaryWhenPastTopOrBottom()
-    const {
-  NOT_DESTROYED();
-  return GetDocument()
-      .GetFrame()
-      ->GetEditor()
-      .Behavior()
-      .ShouldMoveCaretToHorizontalBoundaryWhenPastTopOrBottom();
 }
 
 void LayoutBlockFlow::InvalidateDisplayItemClients(
