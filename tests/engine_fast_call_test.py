@@ -103,6 +103,52 @@ const cases = {
           caught + log.after === 100;
     };
   },
+  // One long call, so the loop is replaced while it runs.
+  replaced_loop() {
+    const ctx = new OffscreenCanvas(16, 16).getContext("2d");
+    let calls = 0;
+    return function hot(n, fail) {
+      if (calls++ % 40) return true;
+      let caught = 0, after = 0;
+      for (let i = 0; i < 60000; ++i) {
+        try {
+          ctx.arc(1, 2, fail && i % 6000 === 5999 ? -1 : 3, 0, 1);
+          if (i % 50 === 0) ctx.beginPath();
+          ++after;
+        } catch (e) { ++caught; }
+      }
+      return caught === (fail ? 10 : 0) && caught + after === 60000;
+    };
+  },
+  // The whole try statement is inlined into the hot function.
+  try_inlined() {
+    const ctx = new OffscreenCanvas(16, 16).getContext("2d");
+    function draw(radius) {
+      try { ctx.arc(1, 2, radius, 0, 1); return 1; } catch (e) { return 1000; }
+    }
+    return function hot(n, fail) {
+      let sum = 0;
+      for (let i = 0; i < 100; ++i) sum += draw(fail && i % 5 === 0 ? -1 : 3);
+      ctx.beginPath();
+      return sum === (fail ? 80 + 20 * 1000 : 100);
+    };
+  },
+  // No handler in the optimized function; its caller catches.
+  caught_by_caller() {
+    const ctx = new OffscreenCanvas(16, 16).getContext("2d");
+    function draw(radius) {
+      for (let i = 0; i < 20; ++i) ctx.arc(1, 2, i === 19 ? radius : 3, 0, 1);
+      return 1;
+    }
+    return function hot(n, fail) {
+      let sum = 0;
+      for (let i = 0; i < 10; ++i) {
+        try { sum += draw(fail && i % 5 === 0 ? -1 : 3); } catch (e) { sum += 1000; }
+      }
+      ctx.beginPath();
+      return sum === (fail ? 8 + 2 * 1000 : 10);
+    };
+  },
 };
 async function runCase(name) {
   const hot = cases[name]();
@@ -174,7 +220,7 @@ def main():
     args = parser.parse_args()
     names = [line.strip()[:-4] for line in CASES.splitlines()
              if line.startswith("  ") and not line.startswith("   ") and line.endswith("() {")]
-    assert len(names) == 6, names
+    assert len(names) == 9, names
     if args.only:
         assert args.only in names, f"no such case: {args.only}"
         names = [args.only]
