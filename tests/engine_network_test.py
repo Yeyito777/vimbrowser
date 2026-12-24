@@ -68,6 +68,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             "/hop": "/headers?hopped",
             "/frame-hop": f"http://localhost:{self.server.server_port}/frame-hop-2",
             "/frame-hop-2": "/headers?framed",
+            "/frame-return": f"http://localhost:{self.server.server_port}/frame-return-2",
+            "/frame-return-2": f"http://127.0.0.1:{self.server.server_port}/headers?returned",
         }.get(path)
         if location:
             self.send_response(302)
@@ -391,6 +393,18 @@ def verify_paths(b, server, root):
             f.src = '/frame-hop'; document.body.append(f); } 1""")
         until(lambda: "framed" in server.headers, "redirected frame")
         assert "strict=set" not in server.headers["framed"].get("cookie", "")
+        # One that comes back through another site is not same-origin either,
+        # and the page may not see when that site answered.
+        server.headers.pop("returned", None)
+        redirected = resolve(b, tab, """new Promise(done => {
+            const f = document.createElement('iframe');
+            f.src = '/frame-return';
+            f.onload = () => setTimeout(() => done(performance.getEntriesByType('resource')
+                .filter(e => e.name.includes('return') && e.redirectStart).length), 50);
+            document.body.append(f);
+        })""")
+        site = server.headers["returned"]["sec-fetch-site"]
+        assert (site, redirected) == ("cross-site", {"value": 0}), (site, redirected)
         # A urn:uuid has no page behind it. It must fail and leave the frame
         # able to load something else.
         assert resolve(b, tab, """new Promise(done => {

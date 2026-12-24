@@ -283,6 +283,8 @@ class InterceptedRequest : public network::mojom::URLLoader,
  private:
   void BeforeRequestReceived(bool has_handler, bool cancel_with_unknown_scheme);
 
+  void KeepTimingAllowFailure(network::mojom::URLResponseHead& head);
+
   // Tells the request handler about response headers.
   void OnResponseHeaders(const net::HttpResponseHeaders* headers,
                          const net::RedirectInfo* redirect_info);
@@ -312,6 +314,7 @@ class InterceptedRequest : public network::mojom::URLLoader,
   const uint32_t options_;
   int redirect_limit_ = net::URLRequest::kMaxRedirects;
   bool redirect_in_progress_ = false;
+  bool timing_allow_failed_ = false;
 
   network::URLLoaderCompletionStatus status_;
   bool loader_disconnected_ = false;
@@ -522,6 +525,7 @@ void InterceptedRequest::OnReceiveResponse(
   } else {
     OnResponseHeaders(head->headers.get(), nullptr);
   }
+  KeepTimingAllowFailure(*head);
 
   target_client_->OnReceiveResponse(
       std::move(head),
@@ -558,6 +562,7 @@ void InterceptedRequest::OnReceiveRedirect(
   const auto original_url = request_.url;
   const auto original_method = request_.method;
 
+  KeepTimingAllowFailure(*head);
   target_client_->OnReceiveRedirect(redirect_info, std::move(head));
 
   request_.url = redirect_info.new_url;
@@ -565,6 +570,12 @@ void InterceptedRequest::OnReceiveRedirect(
   request_.site_for_cookies = redirect_info.new_site_for_cookies;
   request_.referrer = GURL(redirect_info.new_referrer);
   request_.referrer_policy = redirect_info.new_referrer_policy;
+
+  // Each hop is a new request to the network service, which derives
+  // Sec-Fetch-Site and the SameSite context of a navigation from the chain.
+  if (!request_.navigation_redirect_chain.empty()) {
+    request_.navigation_redirect_chain.push_back(redirect_info.new_url);
+  }
 
   if (request_.trusted_params) {
     request_.trusted_params->isolation_info =
@@ -700,6 +711,13 @@ void InterceptedRequest::BeforeRequestReceived(
     request_.credentials_mode = *original_crendentials_mode_;
     original_crendentials_mode_.reset();
   }
+}
+
+void InterceptedRequest::KeepTimingAllowFailure(
+    network::mojom::URLResponseHead& head) {
+  // A CorsURLLoader remembers this across redirects, but serves one hop here.
+  timing_allow_failed_ |= !head.timing_allow_passed;
+  head.timing_allow_passed = !timing_allow_failed_;
 }
 
 void InterceptedRequest::OnResponseHeaders(
