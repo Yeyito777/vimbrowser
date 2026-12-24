@@ -36,9 +36,6 @@ FederatedIdentityApiPermissionContext::
 content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus
 FederatedIdentityApiPermissionContext::GetApiPermissionStatus(
     const url::Origin& relying_party_embedder) {
-  if (!base::FeatureList::IsEnabled(features::kFedCm))
-    return PermissionStatus::BLOCKED_VARIATIONS;
-
   const GURL rp_embedder_url = relying_party_embedder.GetURL();
 
   const ContentSetting setting = host_content_settings_map_->GetContentSetting(

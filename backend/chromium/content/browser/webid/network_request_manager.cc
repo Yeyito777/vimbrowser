@@ -103,7 +103,7 @@ GURL ExtractEndpoint(const GURL& provider,
 std::optional<GURL> ComputeWellKnownUrl(const GURL& provider,
                                         const std::string& path) {
   GURL well_known_url;
-  if (net::IsLocalhost(provider) || IsPreservePortsForTestingEnabled()) {
+  if (net::IsLocalhost(provider)) {
     well_known_url = provider.GetWithEmptyPath();
   } else {
     std::string etld_plus_one = GetDomainAndRegistry(

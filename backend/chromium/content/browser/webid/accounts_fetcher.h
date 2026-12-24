@@ -105,19 +105,6 @@ class AccountsFetcher {
       const url::Origin& embedding_origin,
       FilterAccountsCallback filter_accounts_callback);
 
-  // Notifies metrics endpoint that either the user did not select the IDP in
-  // the prompt or that there was an error in fetching data for the IDP.
-  void SendAllFailedTokenRequestMetrics(
-      blink::mojom::FederatedAuthRequestResult result,
-      bool did_show_ui);
-  void SendSuccessfulTokenRequestMetrics(
-      const GURL& idp_config_url,
-      base::TimeDelta api_call_to_show_dialog_time,
-      base::TimeDelta show_dialog_to_continue_clicked_time,
-      base::TimeDelta account_selected_to_token_response_time,
-      base::TimeDelta api_call_to_token_response_time,
-      bool did_show_ui);
-
  private:
   void OnAllConfigAndWellKnownFetched(
       std::vector<ConfigFetcher::FetchResult> fetch_results);
@@ -173,19 +160,11 @@ class AccountsFetcher {
 
   void OnIdpMismatch(std::unique_ptr<IdentityProviderInfo> idp_info);
 
-  void SendFailedTokenRequestMetrics(
-      const GURL& metrics_endpoint,
-      blink::mojom::FederatedAuthRequestResult result,
-      bool did_show_ui);
-
   // Adds a fetch result to the end of the results_ vector and decrements
   // pending_requests_. If pending_requests_ reaches 0, runs the callback_.
   void AddResult(Result&& result);
 
   std::unique_ptr<ConfigFetcher> config_fetcher_;
-
-  // Populated in OnAllConfigAndWellKnownFetched().
-  base::flat_map<GURL, GURL> metrics_endpoints_;
 
   // Owned by RequestService.
   raw_ref<RenderFrameHost> render_frame_host_;

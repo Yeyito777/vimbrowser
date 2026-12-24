@@ -93,13 +93,7 @@ class CONTENT_EXPORT FakeIdentityRequestDialogController
 
   void CloseModalDialog() override;
 
-  void OnFlowCompleted(content::webid::FederatedLoginResult result) override;
-
   void WebContentsDestroyed() override;
-
-  void RequestIdPRegistrationPermision(
-      const url::Origin& origin,
-      base::OnceCallback<void(bool accepted)> callback) override;
 
   bool DidShowUi() const override;
 

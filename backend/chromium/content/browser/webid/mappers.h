@@ -20,8 +20,6 @@ namespace content {
 
 namespace webid {
 
-enum class FederatedLoginResult;
-
 // This header file defines functions which convert between FedCM types. It also
 // defines some constants used in some of these conversions.
 
@@ -30,26 +28,6 @@ inline constexpr char kDefaultFieldEmail[] = "email";
 inline constexpr char kDefaultFieldPicture[] = "picture";
 inline constexpr char kFieldPhoneNumber[] = "tel";
 inline constexpr char kFieldUsername[] = "username";
-
-// Error codes sent to the metrics endpoint.
-// Enum is part of public FedCM API. Do not renumber error codes.
-// The error codes are not consecutive to make adding error codes easier in
-// the future.
-enum class MetricsEndpointErrorCode {
-  kNone = 0,  // Success
-  kOther = 1,
-  // Errors triggered by how RP calls FedCM API.
-  kRpFailure = 100,
-  // User Failures.
-  kUserFailure = 200,
-  // Generic IDP Failures.
-  kIdpServerInvalidResponse = 300,
-  kIdpServerUnavailable = 301,
-  kManifestError = 302,
-  // Specific IDP Failures.
-  kAccountsEndpointInvalidResponse = 401,
-  kTokenEndpointInvalidResponse = 402,
-};
 
 // Converts a list of IdentityRequestDialogDisclosureField to a list of strings.
 // May return an empty list.
@@ -60,12 +38,6 @@ std::vector<std::string> DisclosureFieldsToStringList(
 // result, to a RequestTokenStatus, which is a renderer type, e.g. the one to be
 // exposed to web developers.
 blink::mojom::RequestTokenStatus FederatedAuthRequestResultToRequestTokenStatus(
-    blink::mojom::FederatedAuthRequestResult result);
-
-// Converts a FederatedAuthRequestResult, which is a browser type for the
-// result, to a MetricsEndpointErrorCode, which is a type used in the metrics
-// endpoint error code.
-MetricsEndpointErrorCode FederatedAuthRequestResultToMetricsEndpointErrorCode(
     blink::mojom::FederatedAuthRequestResult result);
 
 // Converts an error ParseStatus from the accounts response to a
@@ -96,11 +68,6 @@ GetDisclosureFields(const std::optional<std::vector<std::string>>& fields);
 CONTENT_EXPORT void ComputeAccountFields(
     const std::vector<IdentityRequestDialogDisclosureField>& rp_fields,
     std::vector<IdentityRequestAccountPtr>& accounts);
-
-// Converts a FederatedAuthRequestResult to a FederatedLoginResult. The later is
-// a less granular result type used by the embedder.
-FederatedLoginResult FederatedAuthRequestResultToFederatedLoginResult(
-    blink::mojom::FederatedAuthRequestResult result);
 
 }  // namespace webid
 }  // namespace content

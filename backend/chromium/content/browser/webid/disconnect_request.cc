@@ -112,7 +112,7 @@ void DisconnectRequest::SetCallbackAndStart(
   // registration API is not enabled since we only really need this for that
   // case.
   config_fetcher_->Start(
-      {{config_url, IsIdPRegistrationEnabled()}},
+      {{config_url, false}},
       /*icon_ideal_size=*/0,
       /*icon_minimum_size=*/0,
       base::BindOnce(&DisconnectRequest::OnAllConfigAndWellKnownFetched,

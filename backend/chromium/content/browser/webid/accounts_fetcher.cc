@@ -121,48 +121,6 @@ void AccountsFetcher::FetchEndpointsForIdps(
                      weak_ptr_factory_.GetWeakPtr()));
 }
 
-void AccountsFetcher::SendAllFailedTokenRequestMetrics(
-    blink::mojom::FederatedAuthRequestResult result,
-    bool did_show_ui) {
-  DCHECK(IsMetricsEndpointEnabled());
-  for (const auto& metrics_endpoint_kv : metrics_endpoints_) {
-    SendFailedTokenRequestMetrics(metrics_endpoint_kv.second, result,
-                                  did_show_ui);
-  }
-}
-
-void AccountsFetcher::SendSuccessfulTokenRequestMetrics(
-    const GURL& idp_config_url,
-    base::TimeDelta api_call_to_show_dialog_time,
-    base::TimeDelta show_dialog_to_continue_clicked_time,
-    base::TimeDelta account_selected_to_token_response_time,
-    base::TimeDelta api_call_to_token_response_time,
-    bool did_show_ui) {
-  DCHECK(IsMetricsEndpointEnabled());
-
-  for (const auto& metrics_endpoint_kv : metrics_endpoints_) {
-    const GURL& metrics_endpoint = metrics_endpoint_kv.second;
-    if (!metrics_endpoint.is_valid()) {
-      continue;
-    }
-
-    if (metrics_endpoint_kv.first == idp_config_url) {
-      network_manager_->SendSuccessfulTokenRequestMetrics(
-          metrics_endpoint, api_call_to_show_dialog_time,
-          show_dialog_to_continue_clicked_time,
-          account_selected_to_token_response_time,
-          api_call_to_token_response_time);
-    } else {
-      // Send kUserFailure so that IDP cannot tell difference between user
-      // selecting a different IDP and user dismissing dialog without
-      // selecting any IDP.
-      network_manager_->SendFailedTokenRequestMetrics(
-          metrics_endpoint, did_show_ui,
-          MetricsEndpointErrorCode::kUserFailure);
-    }
-  }
-}
-
 void AccountsFetcher::OnAllConfigAndWellKnownFetched(
     std::vector<ConfigFetcher::FetchResult> fetch_results) {
   config_fetcher_.reset();
@@ -175,9 +133,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
         fetch_result.identity_provider_config_url;
     auto get_info_it = request_get_infos_.find(identity_provider_config_url);
     CHECK(get_info_it != request_get_infos_.end());
-
-    metrics_endpoints_[identity_provider_config_url] =
-        fetch_result.endpoints.metrics;
 
     std::unique_ptr<IdentityProviderInfo> idp_info =
         std::make_unique<IdentityProviderInfo>(
@@ -219,28 +174,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
           "for privacy reasons. This will become a hard requirement in Chrome "
           "145. Please update your .well-known/web-identity file to include "
           "these endpoints.");
-
-      if (IsWellKnownEndpointValidationEnabled()) {
-        result.idp_info = std::move(idp_info);
-        result.error = FederatedAuthRequestResult::kWellKnownInvalidResponse;
-        result.should_delay_callback = false;
-        AddResult(std::move(result));
-        continue;
-      }
-    }
-
-    if (IsIdPRegistrationEnabled()) {
-      if (get_info_it->second.provider->config->type) {
-        if (!std::ranges::contains(
-                fetch_result.metadata->types,
-                get_info_it->second.provider->config->type)) {
-          result.idp_info = std::move(idp_info);
-          result.error = FederatedAuthRequestResult::kTypeNotMatching;
-          result.should_delay_callback = false;
-          AddResult(std::move(result));
-          continue;
-        }
-      }
     }
 
     if (get_info_it->second.provider->format) {
@@ -271,11 +204,6 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
         AddResult(std::move(result));
         continue;
       }
-      // Do not send metrics for IDP where the user is not signed-in in
-      // order to prevent IDP from using the user IP to make a probabilistic
-      // model of which websites a user visits.
-      idp_info->endpoints.metrics = GURL();
-
       result.idp_info = std::move(idp_info);
       result.error = FederatedAuthRequestResult::kNotSignedInWithIdp;
       result.should_delay_callback = true;
@@ -284,15 +212,10 @@ void AccountsFetcher::OnAllConfigAndWellKnownFetched(
     }
 
     GURL accounts_endpoint = idp_info->endpoints.accounts;
-    // Do not fetch accounts if the IDP is registered.
-    if (idp_info->provider->config->from_idp_registration_api) {
-      accounts_endpoint = GURL();
-    }
     std::string client_id = idp_info->provider->config->client_id;
-    const GURL& config_url = idp_info->provider->config->config_url;
 
     network_manager_->SendAccountsRequest(
-        url::Origin::Create(config_url), accounts_endpoint, client_id,
+        accounts_endpoint, client_id,
         base::BindOnce(&AccountsFetcher::OnAccountsResponseReceived,
                        weak_ptr_factory_.GetWeakPtr(), std::move(idp_info)));
   }
@@ -368,7 +291,6 @@ void AccountsFetcher::OnAccountsFetchSucceeded(
       !net::SchemefulSite::IsSameSite(embedding_origin, rp_origin);
 
   if (!need_client_metadata &&
-      !idp_info->provider->config->from_idp_registration_api &&
       !GetDisclosureFields(idp_info->provider->fields).empty()) {
     for (const auto& account : accounts.accounts) {
       if (account->idp_claimed_login_state.value_or(
@@ -624,20 +546,6 @@ void AccountsFetcher::OnIdpMismatch(
   res.idp_info = std::move(idp_info);
   res.is_mismatch = true;
   AddResult(std::move(res));
-}
-
-void AccountsFetcher::SendFailedTokenRequestMetrics(
-    const GURL& metrics_endpoint,
-    blink::mojom::FederatedAuthRequestResult result,
-    bool did_show_ui) {
-  DCHECK(IsMetricsEndpointEnabled());
-  if (!metrics_endpoint.is_valid()) {
-    return;
-  }
-
-  network_manager_->SendFailedTokenRequestMetrics(
-      metrics_endpoint, did_show_ui,
-      FederatedAuthRequestResultToMetricsEndpointErrorCode(result));
 }
 
 void AccountsFetcher::AddResult(Result&& result) {

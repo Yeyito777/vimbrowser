@@ -44,7 +44,6 @@ class RenderFrameHostImpl;
 namespace webid {
 
 class IdentityProviderInfo;
-enum class MetricsEndpointErrorCode;
 
 // Manages network requests and maintains relevant state for interaction with
 // the Identity Provider across a FedCM transaction. Owned by
@@ -89,7 +88,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
     GURL token;
     GURL accounts;
     GURL client_metadata;
-    GURL metrics;
     GURL disconnect;
   };
 
@@ -132,21 +130,8 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
     AccountsResponse(AccountsResponse&&);
     AccountsResponse& operator=(const AccountsResponse&);
 
-    // Returns potentially sign-in accounts on a given website based on the
-    // website's eTLD+1. e.g. for an origin https://login.website.example, we
-    // check if the user has any sign-in accounts from this IdP on the site
-    // "website.example".
-    std::vector<IdentityRequestAccountPtr> PotentialAccountsForSite(
-        const std::string& site) const;
-
     // The list of all accounts to be shown in the UI.
     std::vector<IdentityRequestAccountPtr> accounts;
-    // A salt used to compute hashes of the RP site (eTLD+1) to check against
-    // potentially_approved_site_hashes in each account. This allows the browser
-    // to filter accounts based on whether they have been used on the current
-    // site before, without the IdP knowing the current site until an account is
-    // selected.
-    std::string site_salt;
   };
 
   enum class DisconnectResponse {
@@ -188,11 +173,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
   using TokenRequestCallback =
       base::OnceCallback<void(FetchStatus, TokenResult&&)>;
   using ContinueOnCallback = base::OnceCallback<void(FetchStatus, const GURL&)>;
-  using RedirectToCallback =
-      base::OnceCallback<void(FetchStatus,
-                              blink::mojom::FedCmRedirectMethod,
-                              const GURL&,
-                              const std::string& request_body)>;
   using ErrorUrlTypeCallback = base::OnceCallback<void(FedCmErrorUrlType)>;
   using ImageCallback = base::OnceCallback<void(const gfx::Image&)>;
 
@@ -203,7 +183,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
       const url::Origin& relying_party,
       const url::Origin& rp_embedding_origin,
       scoped_refptr<network::SharedURLLoaderFactory> loader_factory,
-      FederatedIdentityPermissionContextDelegate* permission_delegate,
       network::mojom::ClientSecurityStatePtr client_security_state,
       content::FrameTreeNodeId frame_tree_node_id);
 
@@ -229,15 +208,8 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
                                    int rp_brand_icon_minimum_size,
                                    FetchClientMetadataCallback);
 
-  // Fetch accounts list for this user from the IDP. idp_origin is required
-  // because `accounts_url` may be empty when lightweight fedcm is enabled or
-  // when the IDP is registered. When lightweight fedcm is enabled, no actual
-  // network request will be sent if there are unexpired stored accounts for
-  // idp_origin. If there are no unexpired stored accounts and accounts_url is
-  // empty, the callback will be invoked with an empty accounts list. Returns
-  // whether a network request is sent to fetch accounts.
-  virtual bool SendAccountsRequest(const url::Origin& idp_origin,
-                                   const GURL& accounts_url,
+  // Fetch accounts list for this user from the IDP.
+  virtual void SendAccountsRequest(const GURL& accounts_url,
                                    const std::string& client_id,
                                    AccountsRequestCallback callback);
 
@@ -247,22 +219,7 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
                                 const std::string& url_encoded_post_data,
                                 TokenRequestCallback callback,
                                 ContinueOnCallback continue_on,
-                                RedirectToCallback redirect_to,
                                 ErrorUrlTypeCallback error_url_type_callback);
-
-  // Sends metrics to metrics endpoint after a token was successfully generated.
-  virtual void SendSuccessfulTokenRequestMetrics(
-      const GURL& metrics_endpoint_url,
-      base::TimeDelta api_call_to_show_dialog_time,
-      base::TimeDelta show_dialog_to_continue_clicked_time,
-      base::TimeDelta account_selected_to_token_response_time,
-      base::TimeDelta api_call_to_token_response_time);
-
-  // Sends error code to metrics endpoint when token generation fails.
-  virtual void SendFailedTokenRequestMetrics(
-      const GURL& metrics_endpoint_url,
-      bool did_show_ui,
-      MetricsEndpointErrorCode error_code);
 
   // Send logout request to a single target.
   virtual void SendLogout(const GURL& logout_url, LogoutCallback);
@@ -284,29 +241,11 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
   void FetchIdpBrandIcon(std::unique_ptr<IdentityProviderInfo> idp_info,
                          FetchIdpBrandIconCallback callback);
 
-  // Download and decode an image. The request is made uncredentialed, using
-  // `idp_origin` as the top-level-frame origin for the network isolation key,
-  // and using the LOAD_ONLY_FROM_CACHE load flag; effectively, this will never
-  // actually create network traffic and only retrieve the image from cache.
-  virtual void DownloadAndDecodeCachedImage(const url::Origin& idp_origin,
-                                            const GURL& url,
-                                            ImageCallback callback);
-
-  // Fetch account picture URLs that have been provided by accounts push;
-  // this allows for retrieval from cache later when a credential request is
-  // made later. The requests are made without credentials using `idp_origin`
-  // as the top-level-frame origin.
-  virtual void CacheAccountPictures(const url::Origin& idp_origin,
-                                    const std::vector<GURL>& picture_urls);
-
  private:
   // NetworkRequestManager:
   net::NetworkTrafficAnnotationTag CreateTrafficAnnotation() override;
 
   void FetchImage(const GURL& url, base::OnceClosure callback);
-  void FetchCachedAccountImage(const url::Origin& idp_origin,
-                               const GURL& url,
-                               base::OnceClosure callback);
   void OnImageReceived(base::OnceClosure callback,
                        GURL url,
                        const gfx::Image& image);
@@ -328,15 +267,7 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
 
   void OnDecodedImage(ImageCallback callback, const SkBitmap& decoded_bitmap);
 
-  std::unique_ptr<network::ResourceRequest> CreateCachedAccountPictureRequest(
-      const url::Origin& idp_origin,
-      const GURL& target_url,
-      bool cache_only) const;
-
   url::Origin rp_embedding_origin_;
-
-  raw_ptr<FederatedIdentityPermissionContextDelegate> permission_delegate_ =
-      nullptr;
 
   // The downloaded image data.
   std::map<GURL, gfx::Image> downloaded_images_;

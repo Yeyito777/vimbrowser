@@ -39,9 +39,6 @@ class IdentityRegistryDelegate {
   // account chooser.
   virtual bool OnResolve(GURL idp_config_url,
                          const std::optional<std::string>& account_id,
-                         blink::mojom::FedCmRedirectMethod method,
-                         const std::optional<GURL>& redirect_to,
-                         const std::string& request_body,
                          const base::Value& token) = 0;
 
   enum class Method { kClose, kResolve };

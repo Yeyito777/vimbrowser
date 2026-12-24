@@ -8,14 +8,11 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
 #include "chrome/browser/webid/federated_identity_account_keyed_permission_context.h"
-#include "chrome/browser/webid/federated_identity_identity_provider_registration_context.h"
 #include "chrome/browser/webid/federated_identity_identity_provider_signin_status_context.h"
 #include "chrome/browser/webid/google_login_status_watcher.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/webid/identity_request_account.h"
 #include "google_apis/gaia/gaia_urls.h"
-#include "third_party/blink/public/common/webid/login_status_account.h"
-#include "third_party/blink/public/common/webid/login_status_options.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 #include "url/origin.h"
 
@@ -25,9 +22,6 @@ FederatedIdentityPermissionContext::FederatedIdentityPermissionContext(
           new FederatedIdentityAccountKeyedPermissionContext(browser_context)),
       idp_signin_context_(
           new FederatedIdentityIdentityProviderSigninStatusContext(
-              browser_context)),
-      idp_registration_context_(
-          new FederatedIdentityIdentityProviderRegistrationContext(
               browser_context)) {}
 
 FederatedIdentityPermissionContext::~FederatedIdentityPermissionContext() =
@@ -47,7 +41,7 @@ void FederatedIdentityPermissionContext::WatchGoogleLoginStatus(
       base::BindRepeating(
           [](FederatedIdentityPermissionContext* self, bool logged_in) {
             self->SetIdpSigninStatus(GaiaUrls::GetInstance()->gaia_origin(),
-                                     logged_in, std::nullopt);
+                                     logged_in);
           },
           base::Unretained(this)));
 }
@@ -164,16 +158,9 @@ std::optional<bool> FederatedIdentityPermissionContext::GetIdpSigninStatus(
   return idp_signin_context_->GetSigninStatus(idp_origin);
 }
 
-base::ListValue FederatedIdentityPermissionContext::GetAccounts(
-    const url::Origin& identity_provider) {
-  return idp_signin_context_->GetAccounts(identity_provider);
-}
-
 void FederatedIdentityPermissionContext::SetIdpSigninStatus(
     const url::Origin& idp_origin,
-    bool idp_signin_status,
-    base::optional_ref<const blink::common::webid::LoginStatusOptions>
-        options) {
+    bool idp_signin_status) {
   std::optional<bool> old_idp_signin_status = GetIdpSigninStatus(idp_origin);
   // We always notify if idp_signin_status is true because the list of logged
   // in accounts may have changed.
@@ -181,27 +168,14 @@ void FederatedIdentityPermissionContext::SetIdpSigninStatus(
     return;
   }
 
-  idp_signin_context_->SetSigninStatus(idp_origin, idp_signin_status, options);
+  idp_signin_context_->SetSigninStatus(idp_origin, idp_signin_status);
 
   for (IdpSigninStatusObserver& observer : idp_signin_status_observer_list_) {
     observer.OnIdpSigninStatusReceived(idp_origin, idp_signin_status);
   }
 }
 
-std::vector<GURL> FederatedIdentityPermissionContext::GetRegisteredIdPs() {
-  return idp_registration_context_->GetRegisteredIdPs();
-}
-
-void FederatedIdentityPermissionContext::RegisterIdP(const GURL& origin) {
-  idp_registration_context_->RegisterIdP(origin);
-}
-
-void FederatedIdentityPermissionContext::UnregisterIdP(const GURL& origin) {
-  idp_registration_context_->UnregisterIdP(origin);
-}
-
 void FederatedIdentityPermissionContext::FlushScheduledSaveSettingsCalls() {
   sharing_context_->FlushScheduledSaveSettingsCalls();
   idp_signin_context_->FlushScheduledSaveSettingsCalls();
-  idp_registration_context_->FlushScheduledSaveSettingsCalls();
 }
