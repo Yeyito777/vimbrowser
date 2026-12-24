@@ -39,7 +39,7 @@ def main():
             result=data('js',tab,payload=code);assert result['ok'],result;return result['result']
         def launch():
             run('xenv','start',name)
-            cmd=f'cd {shlex.quote(str(binary.parent))};exec {shlex.quote(str(binary))} --profile-dir={shlex.quote(str(profile))} --no-sandbox > {shlex.quote(str(root/"browser.log"))} 2>&1'
+            cmd=f'cd {shlex.quote(str(binary.parent))};exec {shlex.quote(str(binary))} --profile-dir={shlex.quote(str(profile))} > {shlex.quote(str(root/"browser.log"))} 2>&1'
             run('xenv','launch','-e',name,'--workspace-index','0','--','bash','-c',cmd)
             eventually(lambda: (profile/'ipc.sock.health').exists())
         def assert_tabs(expected):
