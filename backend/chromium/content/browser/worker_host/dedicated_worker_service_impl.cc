@@ -24,22 +24,6 @@ void DedicatedWorkerServiceImpl::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
 }
 
-void DedicatedWorkerServiceImpl::EnumerateDedicatedWorkers(Observer* observer) {
-  for (const auto& kv : dedicated_worker_hosts_) {
-    const blink::DedicatedWorkerToken& dedicated_worker_token = kv.first;
-    DedicatedWorkerHost* host = kv.second;
-
-    observer->OnWorkerCreated(
-        dedicated_worker_token, host->GetProcessHost()->GetDeprecatedID(),
-        host->GetStorageKey().origin(), host->GetCreator());
-    auto& maybe_url = host->GetFinalResponseURL();
-    if (maybe_url) {
-      observer->OnFinalResponseURLDetermined(dedicated_worker_token,
-                                             *maybe_url);
-    }
-  }
-}
-
 void DedicatedWorkerServiceImpl::NotifyWorkerCreated(
     DedicatedWorkerHost* host) {
   bool inserted =

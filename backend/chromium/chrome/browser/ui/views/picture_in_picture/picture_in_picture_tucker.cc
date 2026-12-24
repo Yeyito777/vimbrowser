@@ -90,8 +90,3 @@ void PictureInPictureTucker::Untuck() {
   animation_->Start();
 }
 
-void PictureInPictureTucker::FinishAnimationForTesting() {
-  if (animation_) {
-    animation_->End();
-  }
-}

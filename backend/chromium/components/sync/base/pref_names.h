@@ -16,7 +16,6 @@ inline constexpr char kEnableLocalSyncBackend[] =
 // Specifies the local sync backend directory. The name is chosen to mimic
 // user-data-dir etc. This flag only matters if the enable-local-sync-backend
 // flag is present.
-inline constexpr char kLocalSyncBackendDir[] = "sync.local_sync_backend_dir";
 
 // This is set during the Sync-to-Signin migration  and indicates that the stats
 // table should be cleared from the account password store. This pref is

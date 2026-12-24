@@ -97,10 +97,6 @@ class CONTENT_EXPORT CrossProcessFrameConnector : public FrameConnector {
 
   ~CrossProcessFrameConnector() override;
 
-  // |view| corresponds to B2's RenderWidgetHostViewChildFrame in the example
-  // above.
-  RenderWidgetHostViewChildFrame* get_view_for_testing() { return view_; }
-
   // FrameConnector implementation.
   void SetView(RenderWidgetHostViewChildFrame* view,
                bool allow_paint_holding) override;
@@ -218,11 +214,6 @@ class CONTENT_EXPORT CrossProcessFrameConnector : public FrameConnector {
 
   blink::mojom::FrameVisibility visibility() const { return visibility_; }
 
-  void set_child_frame_crash_shown_closure_for_testing(
-      base::OnceClosure closure) {
-    child_frame_crash_shown_closure_for_testing_ = std::move(closure);
-  }
-
  protected:
   friend class MockCrossProcessFrameConnector;
   friend class SitePerProcessBrowserTestBase;
@@ -312,9 +303,6 @@ class CONTENT_EXPORT CrossProcessFrameConnector : public FrameConnector {
   // Represents CSS zoom applied to the embedding element in the parent.
   double last_received_css_zoom_factor_ = 1.0;
 
-  // Closure that will be run whenever a sad frame is shown and its visibility
-  // metrics have been logged. Used for testing only.
-  base::OnceClosure child_frame_crash_shown_closure_for_testing_;
 };
 
 }  // namespace content

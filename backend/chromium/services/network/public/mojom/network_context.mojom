@@ -55,7 +55,6 @@ import "services/network/public/mojom/shared_dictionary_usage_info.mojom";
 import "services/network/public/mojom/site_for_cookies.mojom";
 import "services/network/public/mojom/ssl_config.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
-import "services/network/public/mojom/tcp_socket.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
@@ -84,46 +83,6 @@ const uint32 kWebSocketOptionBlockAllCookies = 1;
 // cookies.
 const uint32 kWebSocketOptionBlockThirdPartyCookies = 2;
 
-// The browser can provide a CustomProxyConfig to a CustomProxyConfigClient
-// running in the network service. The network service will use the given proxy
-// configuration if a request matches the proxy rules and all the other
-// criteria contained within it.
-struct CustomProxyConfig {
-  // The custom proxy rules to use. Note that ftp:// requests are not
-  // supported.
-  ProxyRules rules;
-
-  // Whether the custom proxy config should override other sources of proxy
-  // configuration. If false, the custom config is ignored if a proxy is set in
-  // the operating system, for example.
-  bool should_override_existing_config = false;
-
-  // Whether the custom proxy config should apply to requests using
-  // non-idempotent methods. Can be true if the proxy is known to handle this
-  // case properly.
-  bool allow_non_idempotent_methods = false;
-
-  // For tunneled requests (https://, ws://, wss://), these headers are added
-  // to the CONNECT request. Headers here will overwrite matching headers on
-  // the CONNECT request if a custom proxy is used.
-  HttpRequestHeaders connect_tunnel_headers;
-};
-
-// Observer of custom proxy connections, especially for when errors occur.
-interface CustomProxyConnectionObserver {
-  // Called when use of |bad_proxy| fails due to |net_error|. |net_error| is the
-  // network error encountered, if any, and OK if the fallback was for a reason
-  // other than a network error (e.g. the proxy service was explicitly directed
-  // to skip a proxy).
-  OnFallback(ProxyChain bad_chain, int32 net_error);
-
-  // Called when the response headers for the proxy tunnel request have been
-  // received.
-  OnTunnelHeadersReceived(ProxyChain proxy_chain,
-                          uint64 chain_index,
-                          HttpResponseHeaders response_headers);
-};
-
 // Includes a pipe to a CertVerifierService for usage by the
 // NetworkContext.
 struct CertVerifierServiceRemoteParams {
@@ -134,11 +93,6 @@ struct CertVerifierServiceRemoteParams {
   // Receives notifications of changes to the CertVerifier.
   pending_receiver<cert_verifier.mojom.CertVerifierServiceClient>?
       cert_verifier_service_client_receiver;
-};
-
-// Client to update the custom proxy config.
-interface CustomProxyConfigClient {
-  OnCustomProxyConfigUpdated(CustomProxyConfig proxy_config) => ();
 };
 
 // Sent by TrustedURLLoaderHeaderClient to perform modifications for a request.
@@ -338,20 +292,6 @@ struct NetworkContextParams {
   // If both are null, the NetworkContext will not use a proxy.
   ProxyConfigWithAnnotation? initial_proxy_config;
   pending_receiver<ProxyConfigClient>? proxy_config_client_receiver;
-
-  // If |custom_proxy_config_client_receiver| is set, this context will listen
-  // for updates to the custom proxy config, and use it if applicable for URL
-  // requests.
-  // |initial_custom_proxy_config| is the initial config settings.
-  CustomProxyConfig? initial_custom_proxy_config;
-  pending_receiver<CustomProxyConfigClient>?
-      custom_proxy_config_client_receiver;
-
-  // If |initial_custom_proxy_config| or |custom_proxy_config_client_receiver|
-  // is set, information about custom proxy connections will be reported to this
-  // observer.
-  pending_remote<CustomProxyConnectionObserver>?
-      custom_proxy_connection_observer_remote;
 
   // If |proxy_config_client_request| is non-null, this is called during
   // periods of network activity, and can be used as a signal for polling-based
@@ -944,34 +884,6 @@ interface NetworkContext {
   // of the network service.
   [EnableIf=is_ct_supported]
   SetCTPolicy(CTPolicy ct_policy);
-
-  // Creates a TCP socket connected to |remote_addr|. |observer| if non-null
-  // will be used to listen for any network connection error on the newly
-  // established connection. The socket created can only be used for the purpose
-  // specified in |traffic_annotation|, and cannot be re-used for other
-  // purposes. |local_addr| should be set to null unless the caller wants to
-  // bind the socket to a specific address and port. On success, |result| is
-  // net::OK. Caller is to use |send_stream| to send data and |receive_stream|
-  // to receive data over the connection. On failure, |result| is a network
-  // error code.
-  //
-  // If the client closes |socket| before this completes, the callback will be
-  // invoked with net::ERR_ABORTED.
-  //
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateTCPConnectedSocket(
-      IPEndPoint? local_addr,
-      AddressList remote_addr_list,
-      TCPConnectedSocketOptions? tcp_connected_socket_options,
-      MutableNetworkTrafficAnnotationTag traffic_annotation,
-      pending_receiver<TCPConnectedSocket> socket,
-      pending_remote<SocketObserver>? observer)
-      => (int32 result,
-          IPEndPoint? local_addr,
-          IPEndPoint? peer_addr,
-          handle<data_pipe_consumer>? receive_stream,
-          handle<data_pipe_producer>? send_stream);
 
   // Looks up what proxy to use for a particular URL.
   // `network_anonymization_key` is used to partition the DNS cache in the case

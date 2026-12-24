@@ -20,11 +20,6 @@ class CachedMetricsProfile {
   CachedMetricsProfile& operator=(const CachedMetricsProfile&) = delete;
   ~CachedMetricsProfile();
 
-  // Returns the profile for which metrics will be gathered. Once a suitable
-  // profile has been found, future calls will continue to return the same
-  // value so that reported metrics are consistent.
-  Profile* GetMetricsProfile();
-
  private:
   // The profile for which metrics can be gathered. Once a profile is found,
   // its value is cached here so that GetMetricsProfile() can return a

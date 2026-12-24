@@ -4,22 +4,13 @@
 
 #include "content/public/browser/web_ui_controller.h"
 
-#include "content/browser/webui/web_ui_managed_interface.h"
 #include "url/gurl.h"
 
 namespace content {
 
 WebUIController::WebUIController(WebUI* web_ui) : web_ui_(web_ui) {}
 
-WebUIController::~WebUIController() {
-  RemoveWebUIManagedInterfaces(this);
-}
-
-bool WebUIController::OverrideHandleWebUIMessage(const GURL& source_url,
-                                                 const std::string& message,
-                                                 const base::ListValue& args) {
-  return false;
-}
+WebUIController::~WebUIController() = default;
 
 WebUIController::Type WebUIController::GetType() {
   return nullptr;

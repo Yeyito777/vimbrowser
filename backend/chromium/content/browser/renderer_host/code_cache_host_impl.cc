@@ -49,8 +49,6 @@ namespace content {
 
 namespace {
 
-bool use_empty_secondary_key_for_testing_ = false;
-
 enum class Operation {
   kRead,
   kWrite,
@@ -427,9 +425,6 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
       const GURL& resource_url,
       int render_process_id,
       Operation operation) {
-    if (use_empty_secondary_key_for_testing_) {
-      return GURL();
-    }
     // Case 0: check for invalid schemes.
     if (!CheckSecurityForAccessingCodeCacheData(resource_url, render_process_id,
                                                 operation)) {
@@ -711,16 +706,6 @@ std::unique_ptr<CodeCacheHostImpl> CodeCacheHostImpl::Create(
 
 CodeCacheHostImpl::~CodeCacheHostImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-}
-
-void CodeCacheHostImpl::SetCacheStorageControlForTesting(
-    storage::mojom::CacheStorageControl* cache_storage_control) {
-  cache_storage_control_for_testing_ = cache_storage_control;
-}
-
-// static
-void CodeCacheHostImpl::SetUseEmptySecondaryKeyForTesting() {
-  use_empty_secondary_key_for_testing_ = true;
 }
 
 CodeCacheHostImpl::CodeCacheHostImpl(

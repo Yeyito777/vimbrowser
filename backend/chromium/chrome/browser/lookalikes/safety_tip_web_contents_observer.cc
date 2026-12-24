@@ -194,16 +194,6 @@ SafetyTipWebContentsObserver::GetSafetyTipInfoForVisibleNavigation() const {
                    {security_state::SafetyTipStatus::kUnknown, GURL()});
 }
 
-void SafetyTipWebContentsObserver::RegisterSafetyTipCheckCallbackForTesting(
-    base::OnceClosure callback) {
-  safety_tip_check_callback_for_testing_ = std::move(callback);
-}
-
-void SafetyTipWebContentsObserver::RegisterSafetyTipCloseCallbackForTesting(
-    base::OnceClosure callback) {
-  safety_tip_close_callback_for_testing_ = std::move(callback);
-}
-
 SafetyTipWebContentsObserver::SafetyTipWebContentsObserver(
     content::WebContents* web_contents)
     : WebContentsObserver(web_contents),

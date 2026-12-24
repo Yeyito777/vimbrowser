@@ -36,26 +36,6 @@ void PosixFileDescriptorInfoImpl::Transfer(int id, base::ScopedFD fd) {
   owned_descriptors_.push_back(std::move(fd));
 }
 
-base::PlatformFile PosixFileDescriptorInfoImpl::GetFDAt(size_t i) {
-  return mapping_[i].first;
-}
-
-int PosixFileDescriptorInfoImpl::GetIDAt(size_t i) {
-  return mapping_[i].second;
-}
-
-const base::MemoryMappedFile::Region& PosixFileDescriptorInfoImpl::GetRegionAt(
-    size_t i) {
-  auto iter = ids_to_regions_.find(GetIDAt(i));
-  return (iter != ids_to_regions_.end())
-             ? iter->second
-             : base::MemoryMappedFile::Region::kWholeFile;
-}
-
-size_t PosixFileDescriptorInfoImpl::GetMappingSize() {
-  return mapping_.size();
-}
-
 bool PosixFileDescriptorInfoImpl::HasID(int id) const {
   for (unsigned i = 0; i < mapping_.size(); ++i) {
     if (mapping_[i].second == id)
@@ -63,10 +43,6 @@ bool PosixFileDescriptorInfoImpl::HasID(int id) const {
   }
 
   return false;
-}
-
-bool PosixFileDescriptorInfoImpl::OwnsFD(base::PlatformFile file) {
-  return std::ranges::contains(owned_descriptors_, file, &base::ScopedFD::get);
 }
 
 base::ScopedFD PosixFileDescriptorInfoImpl::ReleaseFD(base::PlatformFile file) {

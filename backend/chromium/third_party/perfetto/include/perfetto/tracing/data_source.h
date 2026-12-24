@@ -219,13 +219,7 @@ struct DefaultDataSourceTraits {
       internal::DataSourceStaticState* static_state,
       internal::TracingTLS* root_tls) {
     auto* ds_tls = &root_tls->data_sources_tls[static_state->index];
-    // ds_tls->static_state can be:
-    // * nullptr
-    // * equal to static_state
-    // * equal to the static state of a different data source, in tests (when
-    //   ResetForTesting() has been used)
-    // In any case, there's no need to do anything, the caller will reinitialize
-    // static_state.
+    // ds_tls->static_state can be nullptr: the caller will reinitialize it.
     return ds_tls;
   }
 
@@ -272,9 +266,6 @@ class DataSource : public DataSourceBase {
   constexpr static BufferExhaustedPolicy kBufferExhaustedPolicy =
       BufferExhaustedPolicy::kDrop;
 
-  // Whether the kBufferExhaustedPolicy policy above is overridable via config.
-  constexpr static bool kBufferExhaustedPolicyConfigurable = false;
-
   // When this flag is false, we cannot have multiple instances of this data
   // source. When a data source is already active and if we attempt
   // to start another instance of that data source (via another tracing
@@ -296,12 +287,7 @@ class DataSource : public DataSourceBase {
         ::protozero::MessageHandle<::perfetto::protos::pbzero::TracePacket>;
 
     TraceContext(TraceContext&&) noexcept = default;
-    ~TraceContext() {
-      // If the data source is being intercepted, flush the trace writer after
-      // each trace point to make sure the interceptor sees the data right away.
-      if (PERFETTO_UNLIKELY(tls_inst_->is_intercepted))
-        Flush();
-    }
+    ~TraceContext() = default;
 
     // Adds an empty trace packet to the trace to ensure that the service can
     // safely read the last event from the trace buffer.
@@ -499,8 +485,6 @@ class DataSource : public DataSourceBase {
         DerivedDataSource::kSupportsMultipleInstances;
     params.default_buffer_exhausted_policy =
         DerivedDataSource::kBufferExhaustedPolicy;
-    params.buffer_exhausted_policy_configurable =
-        DerivedDataSource::kBufferExhaustedPolicyConfigurable;
     return Helper::type().Register(
         descriptor, factory, params, no_flush,
         GetCreateTlsFn(

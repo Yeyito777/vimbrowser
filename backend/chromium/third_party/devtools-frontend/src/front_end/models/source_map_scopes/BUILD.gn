@@ -39,7 +39,6 @@ devtools_entrypoint("bundle") {
     "../../panels/timeline/*",
     "../../ui/components/text_editor/*",
     "../../ui/legacy/components/object_ui/*",
-    "../ai_assistance/*",
     "../breakpoints/*",
     "../trace_source_maps_resolver/*",
   ]

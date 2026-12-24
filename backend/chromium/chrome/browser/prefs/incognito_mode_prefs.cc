@@ -45,57 +45,11 @@ IncognitoModeAvailability IncognitoModePrefs::GetAvailability(
 }
 
 // static
-void IncognitoModePrefs::SetAvailability(
-    PrefService* prefs,
-    const IncognitoModeAvailability availability) {
-  prefs->SetInteger(policy::policy_prefs::kIncognitoModeAvailability,
-                    static_cast<int>(availability));
-}
-
-// static
 void IncognitoModePrefs::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterIntegerPref(
       policy::policy_prefs::kIncognitoModeAvailability,
       static_cast<int>(kDefaultAvailability));
-}
-
-// static
-bool IncognitoModePrefs::ShouldLaunchIncognito(
-    const base::CommandLine& command_line,
-    const PrefService* prefs) {
-  return ShouldLaunchIncognitoInternal(command_line, prefs, false);
-}
-
-// static
-bool IncognitoModePrefs::ShouldOpenSubsequentBrowsersInIncognito(
-    const base::CommandLine& command_line,
-    const PrefService* prefs) {
-  return ShouldLaunchIncognitoInternal(command_line, prefs, true);
-}
-
-// static
-bool IncognitoModePrefs::CanOpenBrowser(Profile* profile) {
-  switch (GetAvailability(profile->GetPrefs())) {
-    case IncognitoModeAvailability::kEnabled:
-      return true;
-
-    case IncognitoModeAvailability::kDisabled:
-      return !profile->IsIncognitoProfile();
-
-    case IncognitoModeAvailability::kForced:
-      return profile->IsIncognitoProfile();
-
-    default:
-      NOTREACHED();
-  }
-}
-
-// static
-bool IncognitoModePrefs::IsIncognitoAllowed(Profile* profile) {
-  return !profile->IsGuestSession() &&
-         IncognitoModePrefs::GetAvailability(profile->GetPrefs()) !=
-             IncognitoModeAvailability::kDisabled;
 }
 
 // static
@@ -123,27 +77,3 @@ IncognitoModeAvailability IncognitoModePrefs::GetAvailabilityInternal(
   return result;
 }
 
-// static
-bool IncognitoModePrefs::ShouldLaunchIncognitoInternal(
-    const base::CommandLine& command_line,
-    const PrefService* prefs,
-    const bool for_subsequent_browsers) {
-  // Note: This code only checks parental controls if the user requested
-  // to launch in incognito mode or if it was forced via prefs. This way,
-  // the parental controls check (which can be quite slow) can be avoided
-  // most of the time.
-  bool forced_by_switch = command_line.HasSwitch(switches::kIncognito);
-  if (for_subsequent_browsers) {
-    forced_by_switch =
-        forced_by_switch &&
-        browser_defaults::
-            kAlwaysOpenIncognitoBrowserIfStartedWithIncognitoSwitch;
-  }
-  bool should_use_incognito =
-      forced_by_switch ||
-      GetAvailabilityInternal(prefs, DONT_CHECK_PARENTAL_CONTROLS) ==
-          IncognitoModeAvailability::kForced;
-  return should_use_incognito &&
-         GetAvailabilityInternal(prefs, CHECK_PARENTAL_CONTROLS) !=
-             IncognitoModeAvailability::kDisabled;
-}

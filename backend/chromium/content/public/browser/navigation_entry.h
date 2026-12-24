@@ -75,15 +75,6 @@ class NavigationEntry : public base::SupportsUserData {
   virtual void SetBaseURLForDataURL(const GURL& url) = 0;
   virtual const GURL& GetBaseURLForDataURL() const = 0;
 
-#if BUILDFLAG(IS_ANDROID)
-  // The real data: URL when it is received via WebView.loadDataWithBaseUrl
-  // method. Represented as a string to circumvent the size restriction
-  // of GURLs for compatibility with legacy Android WebView apps.
-  virtual void SetDataURLAsString(
-      scoped_refptr<base::RefCountedString> data_url) = 0;
-  virtual const scoped_refptr<const base::RefCountedString>&
-  GetDataURLAsString() const = 0;
-#endif
 
   // The referring URL. Can be empty.
   virtual void SetReferrer(const content::Referrer& referrer) = 0;
@@ -258,12 +249,6 @@ class NavigationEntry : public base::SupportsUserData {
   // This persists across same-document navigations and stays the same after
   // a history navigation to an already visited document.
   virtual int64_t GetMainFrameDocumentSequenceNumber() const = 0;
-
-  // Returns true if this entry might be skipped on back/forward navigation in
-  // the UI even if there has been a user activation, due to ad related actions.
-  // TODO(crbug.com/375523824): Remove this once the underlying behaviors can
-  // be tested directly.
-  virtual bool IsPossiblySkippableAdEntryForTesting() const = 0;
 };
 
 }  // namespace content

@@ -86,7 +86,6 @@ void URLRequestContextBuilder::SetHttpNetworkSessionComponents(
       request_context->transport_security_state();
   session_context->proxy_resolution_service =
       request_context->proxy_resolution_service();
-  session_context->proxy_delegate = request_context->proxy_delegate();
   session_context->http_user_agent_settings =
       request_context->http_user_agent_settings();
   session_context->ssl_config_service = request_context->ssl_config_service();
@@ -211,11 +210,6 @@ void URLRequestContextBuilder::set_host_resolver_factory(
     HostResolver::Factory* factory) {
   DCHECK(!host_resolver_);
   host_resolver_factory_ = factory;
-}
-
-void URLRequestContextBuilder::set_proxy_delegate(
-    std::unique_ptr<ProxyDelegate> proxy_delegate) {
-  proxy_delegate_ = std::move(proxy_delegate);
 }
 
 void URLRequestContextBuilder::SetHttpAuthHandlerFactory(
@@ -383,17 +377,7 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
         context->host_resolver(), context->network_delegate(),
         context->net_log(), pac_quick_check_enabled_);
   }
-  ProxyResolutionService* proxy_resolution_service =
-      proxy_resolution_service_.get();
   context->set_proxy_resolution_service(std::move(proxy_resolution_service_));
-
-  if (proxy_delegate_) {
-    ProxyDelegate* proxy_delegate = proxy_delegate_.get();
-    context->set_proxy_delegate(std::move(proxy_delegate_));
-
-    proxy_resolution_service->SetProxyDelegate(proxy_delegate);
-    proxy_delegate->SetProxyResolutionService(proxy_resolution_service);
-  }
 
 #if BUILDFLAG(ENABLE_REPORTING)
   // Note: ReportingService::Create and NetworkErrorLoggingService::Create can

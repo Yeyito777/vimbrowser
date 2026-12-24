@@ -42,7 +42,6 @@ class CONTENT_EXPORT DelegatedFrameHostClientAura
   float GetDeviceScaleFactor() const override;
   void InvalidateLocalSurfaceIdOnEviction() override;
   viz::FrameEvictorClient::EvictIds CollectSurfaceIdsForEviction() override;
-  bool ShouldShowStaleContentOnEviction() override;
 
  private:
   raw_ptr<RenderWidgetHostViewAura> render_widget_host_view_;

@@ -45,8 +45,6 @@ Preload::PreloadingStatus PreloadingTriggeringOutcomeToProtocol(
 
 Preload::PrefetchStatus PrefetchStatusToProtocol(PrefetchStatus status) {
   switch (status) {
-    case PrefetchStatus::kPrefetchNotUsedProbeFailed:
-      return Preload::PrefetchStatusEnum::PrefetchNotUsedProbeFailed;
     case PrefetchStatus::kPrefetchNotStarted:
       return Preload::PrefetchStatusEnum::PrefetchNotStarted;
     case PrefetchStatus::kPrefetchIneligibleUserHasCookies:
@@ -65,22 +63,16 @@ Preload::PrefetchStatus PrefetchStatusToProtocol(PrefetchStatus status) {
       return Preload::PrefetchStatusEnum::PrefetchFailedNetError;
     case PrefetchStatus::kPrefetchFailedNon2XX:
       return Preload::PrefetchStatusEnum::PrefetchFailedNon2XX;
-    case PrefetchStatus::kPrefetchFailedMIMENotSupported:
-      return Preload::PrefetchStatusEnum::PrefetchFailedMIMENotSupported;
     case PrefetchStatus::kPrefetchSuccessful:
       return Preload::PrefetchStatusEnum::PrefetchSuccessfulButNotUsed;
     case PrefetchStatus::kPrefetchIneligibleRetryAfter:
       return Preload::PrefetchStatusEnum::PrefetchIneligibleRetryAfter;
     case PrefetchStatus::kPrefetchIneligiblePrefetchProxyNotAvailable:
       return Preload::PrefetchStatusEnum::PrefetchProxyNotAvailable;
-    case PrefetchStatus::kPrefetchIsPrivacyDecoy:
-      return Preload::PrefetchStatusEnum::PrefetchIsPrivacyDecoy;
     case PrefetchStatus::kPrefetchIsStale:
       return Preload::PrefetchStatusEnum::PrefetchIsStale;
     case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
       return Preload::PrefetchStatusEnum::PrefetchNotUsedCookiesChanged;
-    case PrefetchStatus::kPrefetchIneligibleHostIsNonUnique:
-      return Preload::PrefetchStatusEnum::PrefetchNotEligibleHostIsNonUnique;
     case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
       return Preload::PrefetchStatusEnum::PrefetchNotEligibleDataSaverEnabled;
     case PrefetchStatus::kPrefetchIneligibleExistingProxy:
@@ -98,10 +90,6 @@ Preload::PrefetchStatus PrefetchStatusToProtocol(PrefetchStatus status) {
       return Preload::PrefetchStatusEnum::PrefetchFailedInvalidRedirect;
     case PrefetchStatus::kPrefetchFailedIneligibleRedirect:
       return Preload::PrefetchStatusEnum::PrefetchFailedIneligibleRedirect;
-    case PrefetchStatus::
-        kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy:
-      return Preload::PrefetchStatusEnum::
-          PrefetchNotEligibleSameSiteCrossOriginPrefetchRequiredProxy;
     case PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved:
       return Preload::PrefetchStatusEnum::PrefetchEvictedAfterCandidateRemoved;
     case PrefetchStatus::kPrefetchEvictedForNewerPrefetch:

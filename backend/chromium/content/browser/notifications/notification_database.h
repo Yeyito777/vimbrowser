@@ -91,11 +91,6 @@ class CONTENT_EXPORT NotificationDatabase {
   // |create_if_missing| determines whether to create the database if necessary.
   Status Open(bool create_if_missing);
 
-  // Gets the next assignable persistent notification ID. Subsequent calls to
-  // this method will yield unique identifiers for the same database. The last
-  // used ID will be written to the database when a notification is created.
-  int64_t GetNextPersistentNotificationId();
-
   // Reads the notification data for the notification identified by
   // |notification_id| and belonging to |origin| from the database, and stores
   // it in |*notification_data|. Returns the status code.
@@ -132,12 +127,6 @@ class CONTENT_EXPORT NotificationDatabase {
       const GURL& origin,
       int64_t service_worker_registration_id,
       ReadAllNotificationsCallback callback) const;
-
-  // Reads all notification data associated with |origin| from the database, and
-  // appends the data to |notification_data_vector|. Returns the status code.
-  Status ReadAllNotificationDataForOrigin(
-      const GURL& origin,
-      std::vector<NotificationDatabaseData>* notification_data_vector) const;
 
   // Reads all notification data associated to |service_worker_registration_id|
   // belonging to |origin| from the database, and appends the data to the
@@ -245,10 +234,6 @@ class CONTENT_EXPORT NotificationDatabase {
 
   // Returns whether the database should only exist in memory.
   bool IsInMemoryDatabase() const { return path_.empty(); }
-
-  // Exposes the LevelDB database used to back this notification database.
-  // Should only be used for testing purposes.
-  leveldb::DB* GetDBForTesting() const { return db_.get(); }
 
   base::FilePath path_;
 

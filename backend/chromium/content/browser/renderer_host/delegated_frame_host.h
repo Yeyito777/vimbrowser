@@ -12,7 +12,6 @@
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/observer_list.h"
 #include "base/time/time.h"
 #include "components/viz/client/frame_evictor.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
@@ -54,7 +53,6 @@ class CONTENT_EXPORT DelegatedFrameHostClient {
   virtual float GetDeviceScaleFactor() const = 0;
   virtual void InvalidateLocalSurfaceIdOnEviction() = 0;
   virtual viz::FrameEvictorClient::EvictIds CollectSurfaceIdsForEviction() = 0;
-  virtual bool ShouldShowStaleContentOnEviction() = 0;
   virtual cc::DeadlinePolicy GetResizeDeadlinePolicy() const;
 };
 
@@ -67,19 +65,6 @@ class CONTENT_EXPORT DelegatedFrameHost
       public viz::FrameEvictorClient,
       public viz::HostFrameSinkClient {
  public:
-  enum class FrameEvictionState {
-    kNotStarted = 0,          // Frame eviction is ready.
-    kPendingEvictionRequests  // Frame eviction is paused with pending requests.
-  };
-
-  class Observer {
-   public:
-    virtual void OnFrameEvictionStateChanged(FrameEvictionState new_state) = 0;
-
-   protected:
-    virtual ~Observer() = default;
-  };
-
   // |should_register_frame_sink_id| flag indicates whether DelegatedFrameHost
   // is responsible for registering the associated FrameSinkId with the
   // compositor or not. This is set only on non-aura platforms, since aura is
@@ -92,9 +77,6 @@ class CONTENT_EXPORT DelegatedFrameHost
   DelegatedFrameHost& operator=(const DelegatedFrameHost&) = delete;
 
   ~DelegatedFrameHost() override;
-
-  void AddObserverForTesting(Observer* observer);
-  void RemoveObserverForTesting(Observer* observer);
 
   // ui::CompositorObserver implementation.
   void OnCompositingShuttingDown(ui::Compositor* compositor) override;
@@ -149,10 +131,6 @@ class CONTENT_EXPORT DelegatedFrameHost
       const gfx::Size& output_size,
       base::TimeDelta timeout,
       base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback);
-  void CopyFromCompositingSurfaceAsTexture(
-      const gfx::Rect& src_subrect,
-      const gfx::Size& output_size,
-      viz::CopyOutputRequest::CopyOutputRequestCallback callback);
 
   bool CanCopyFromCompositingSurface() const;
   const viz::FrameSinkId& frame_sink_id() const { return frame_sink_id_; }
@@ -165,14 +143,6 @@ class CONTENT_EXPORT DelegatedFrameHost
   bool HasFallbackSurface() const;
 
   viz::SurfaceId GetFallbackSurfaceIdForTesting() const;
-
-  void OnCompositingDidCommitForTesting(ui::Compositor* compositor) {
-    OnCompositingDidCommit(compositor);
-  }
-
-  gfx::Size CurrentFrameSizeInDipForTesting() const {
-    return current_frame_size_in_dip_;
-  }
 
   void DidNavigate();
 
@@ -197,26 +167,6 @@ class CONTENT_EXPORT DelegatedFrameHost
     return weak_factory_.GetWeakPtr();
   }
 
-  const ui::Layer* stale_content_layer() const {
-    return stale_content_layer_.get();
-  }
-
-  FrameEvictionState frame_eviction_state() const {
-    return frame_eviction_state_;
-  }
-
-  const viz::FrameEvictor* GetFrameEvictorForTesting() const {
-    return frame_evictor_.get();
-  }
-
-  viz::SurfaceId GetPreNavigationSurfaceIdForTesting() const {
-    return GetPreNavigationSurfaceId();
-  }
-
-  viz::SurfaceId GetFirstSurfaceIdAfterNavigationForTesting() const;
-
-  viz::SurfaceId GetBFCacheFallbackSurfaceIdForTesting() const;
-
   void SetIsFrameSinkIdOwner(bool is_owner);
 
  private:
@@ -237,8 +187,6 @@ class CONTENT_EXPORT DelegatedFrameHost
       const override;
   viz::SurfaceId GetPreNavigationSurfaceId() const override;
 
-  void DidCopyStaleContent(std::unique_ptr<viz::CopyOutputResult> result);
-
   void ContinueDelegatedFrameEviction(
       const std::vector<viz::SurfaceId>& surface_ids);
 
@@ -252,9 +200,6 @@ class CONTENT_EXPORT DelegatedFrameHost
       viz::CopyOutputRequest::ResultDestination destination,
       base::TimeDelta timeout,
       viz::CopyOutputRequest::CopyOutputRequestCallback callback);
-
-  void SetFrameEvictionStateAndNotifyObservers(
-      FrameEvictionState frame_eviction_state);
 
   const viz::FrameSinkId frame_sink_id_;
   const raw_ptr<DelegatedFrameHostClient> client_;
@@ -294,12 +239,7 @@ class CONTENT_EXPORT DelegatedFrameHost
   // latest fallback ID) or after it is used in `EmbedSurface`.
   viz::LocalSurfaceId bfcache_fallback_;
 
-  FrameEvictionState frame_eviction_state_ = FrameEvictionState::kNotStarted;
 
-  // Layer responsible for displaying the stale content for the DFHC when the
-  // actual web content frame has been evicted. This will be reset when a new
-  // compositor frame is submitted.
-  std::unique_ptr<ui::Layer> stale_content_layer_;
 
   blink::ContentToVisibleTimeReporter tab_switch_time_recorder_;
 
@@ -309,7 +249,6 @@ class CONTENT_EXPORT DelegatedFrameHost
   // owns its FrameSinkId.
   bool owns_frame_sink_id_ = false;
 
-  base::ObserverList<Observer>::Unchecked observers_;
 
   base::WeakPtrFactory<DelegatedFrameHost> weak_factory_{this};
 };

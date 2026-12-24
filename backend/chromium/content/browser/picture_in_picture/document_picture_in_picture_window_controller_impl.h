@@ -50,9 +50,6 @@ class CONTENT_EXPORT DocumentPictureInPictureWindowControllerImpl
   WebContents* GetChildWebContents() override;
   std::optional<url::Origin> GetOrigin() override;
 
-  // DocumentPictureInPictureWindowController:
-  void SetChildWebContents(WebContents* child_contents) override;
-
   // WebContentsObserver:
   void WebContentsDestroyed() override;
   void PrimaryPageChanged(Page&) override;
@@ -71,9 +68,6 @@ class CONTENT_EXPORT DocumentPictureInPictureWindowControllerImpl
   // This is the only thing that should clear `child_contents_`, and it should
   // always clear `child_contents_`.
   void NotifyClosedAndStopObserving(bool should_pause_video);
-
-  // Called when the child WebContents discovers that it's being deleted.
-  void OnChildContentsDestroyed();
 
   // Returns the web_contents() as a WebContentsImpl*.
   WebContentsImpl* GetWebContentsImpl();

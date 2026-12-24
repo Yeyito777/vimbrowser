@@ -605,46 +605,7 @@
      * @param callback
      */
     getHostConfig(callback) {
-      DevToolsAPI.sendMessageToEmbedder('getHostConfig', [], hostConfig => {
-        const majorVersion = getRemoteMajorVersion();
-        if (majorVersion && majorVersion < 129 && hostConfig?.aidaAvailability) {
-          return callback(this.hostConfigNewToOld(hostConfig));
-        }
-        return callback(hostConfig);
-      });
-    }
-
-    /**
-     * @param newConfig
-     */
-    hostConfigNewToOld(newConfig) {
-      const devToolsConsoleInsights = {
-        enabled: (newConfig.devToolsConsoleInsights?.enabled && newConfig.aidaAvailability?.enabled) ?? false,
-        aidaModelId: newConfig.devToolsConsoleInsights?.modelId ?? '',
-        aidaTemperature: newConfig.devToolsConsoleInsights?.temperature ?? 0,
-        blockedByAge: newConfig.aidaAvailability?.blockedByAge ?? true,
-        blockedByEnterprisePolicy: newConfig.aidaAvailability?.blockedByEnterprisePolicy ?? true,
-        blockedByFeatureFlag:
-            (newConfig.devToolsConsoleInsights?.enabled && newConfig.aidaAvailability?.enabled) ?? false,
-        blockedByGeo: newConfig.aidaAvailability?.blockedByGeo ?? true,
-        blockedByRollout: false,
-        disallowLogging: newConfig.aidaAvailability?.disallowLogging ?? true,
-        optIn: false
-      };
-      const devToolsFreestylerDogfood = {
-        enabled: (newConfig.devToolsFreestyler?.enabled && newConfig.aidaAvailability?.enabled) ?? false,
-        aidaModelId: newConfig.devToolsFreestyler?.modelId ?? '',
-        aidaTemperature: newConfig.devToolsFreestyler?.temperature ?? 0,
-        blockedByAge: newConfig.aidaAvailability?.blockedByAge ?? true,
-        blockedByEnterprisePolicy: newConfig.aidaAvailability?.blockedByEnterprisePolicy ?? true,
-        blockedByGeo: newConfig.aidaAvailability?.blockedByGeo ?? true
-      };
-      return {
-        devToolsConsoleInsights,
-        devToolsFreestylerDogfood,
-        devToolsVeLogging: newConfig.devToolsVeLogging,
-        isOffTheRecord: newConfig.isOffTheRecord
-      };
+      DevToolsAPI.sendMessageToEmbedder('getHostConfig', [], callback);
     }
 
     /**
@@ -1056,31 +1017,6 @@
      */
     initialTargetId() {
       return DevToolsAPI._initialTargetIdPromise;
-    }
-
-    /**
-     * @param request
-     * @param streamId
-     * @param cb
-     */
-    doAidaConversation(request, streamId, cb) {
-      DevToolsAPI.sendMessageToEmbedder('doAidaConversation', [request, streamId], cb);
-    }
-
-    /**
-     * @param request
-     * @param cb
-     */
-    aidaCodeComplete(request, cb) {
-      DevToolsAPI.sendMessageToEmbedder('aidaCodeComplete', [request], cb);
-    }
-
-    /**
-     * @param request
-     * @param cb
-     */
-    registerAidaClientEvent(request, cb) {
-      DevToolsAPI.sendMessageToEmbedder('registerAidaClientEvent', [request], cb);
     }
 
     /**

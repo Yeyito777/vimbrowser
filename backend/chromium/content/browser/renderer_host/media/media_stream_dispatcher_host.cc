@@ -591,19 +591,7 @@ void MediaStreamDispatcherHost::ReceivedBadMessage(
     bad_message::BadMessageReason reason) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  if (bad_message_callback_for_testing_) {
-    bad_message_callback_for_testing_.Run(render_process_id, reason);
-  }
-
   bad_message::ReceivedBadMessage(render_process_id, reason);
-}
-
-void MediaStreamDispatcherHost::SetBadMessageCallbackForTesting(
-    base::RepeatingCallback<void(ChildProcessId, bad_message::BadMessageReason)>
-        callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(!bad_message_callback_for_testing_);
-  bad_message_callback_for_testing_ = std::move(callback);
 }
 
 }  // namespace content

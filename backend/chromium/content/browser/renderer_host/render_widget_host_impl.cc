@@ -95,7 +95,6 @@
 #include "content/public/browser/render_widget_host_iterator.h"
 #include "content/public/browser/render_widget_host_observer.h"
 #include "content/public/browser/storage_partition.h"
-#include "content/public/browser/tracked_element_observer.h"
 #include "content/public/common/content_constants.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -549,17 +548,6 @@ RenderWidgetHost::GetRenderWidgetHosts() {
 }
 
 // static
-std::unique_ptr<RenderWidgetHostIterator>
-RenderWidgetHostImpl::GetAllRenderWidgetHosts() {
-  auto hosts = std::make_unique<RenderWidgetHostIteratorImpl>();
-  for (auto& it : g_routing_id_widget_map.Get()) {
-    hosts->Add(it.second);
-  }
-
-  return std::move(hosts);
-}
-
-// static
 RenderWidgetHostImpl* RenderWidgetHostImpl::From(RenderWidgetHost* rwh) {
   return static_cast<RenderWidgetHostImpl*>(rwh);
 }
@@ -808,10 +796,6 @@ void RenderWidgetHostImpl::Init() {
         std::move(pending_show_params_->visible_time_request));
     pending_show_params_.reset();
   }
-}
-
-bool RenderWidgetHostImpl::ShouldShowStaleContentOnEviction() {
-  return delegate_ && delegate_->ShouldShowStaleContentOnEviction();
 }
 
 void RenderWidgetHostImpl::ShutdownAndDestroyWidget(bool also_delete) {
@@ -1187,16 +1171,6 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
     visual_properties.local_surface_id = local_surface_id;
   }
 
-  if (screen_orientation_type_for_testing_) {
-    current_screen_info.orientation_type =
-        *screen_orientation_type_for_testing_;
-  }
-
-  if (screen_orientation_angle_for_testing_) {
-    current_screen_info.orientation_angle =
-        *screen_orientation_angle_for_testing_;
-  }
-
   return visual_properties;
 }
 
@@ -1515,13 +1489,6 @@ void RenderWidgetHostImpl::InitializePaintHolding(bool active) {
   new_content_rendering_timeout_->Start(new_content_rendering_delay_);
 }
 
-void RenderWidgetHostImpl::SetNewContentRenderingTimeoutForTesting(
-    base::TimeDelta timeout) {
-  CHECK(new_content_rendering_timeout_);
-  CHECK(!new_content_rendering_timeout_->IsRunning());
-  new_content_rendering_delay_ = timeout;
-}
-
 void RenderWidgetHostImpl::ForwardMouseEvent(const WebMouseEvent& mouse_event) {
   ForwardMouseEventWithLatencyInfo(mouse_event, ui::LatencyInfo());
   if (owner_delegate_) {
@@ -1806,41 +1773,12 @@ void RenderWidgetHostImpl::QueueSyntheticGestureCompleteImmediately(
   }
 }
 
-void RenderWidgetHostImpl::EnsureReadyForSyntheticGestures(
-    base::OnceClosure on_ready) {
-  CreateSyntheticGestureControllerIfNecessary();
-  if (synthetic_gesture_controller_) {
-    synthetic_gesture_controller_->EnsureRendererInitialized(
-        std::move(on_ready));
-  } else {
-    // If we couldn't create a SyntheticGestureController then we won't ever be
-    // ready.  Invoke the callback to unblock the calling code.
-    std::move(on_ready).Run();
-  }
-}
-
 void RenderWidgetHostImpl::OnCursorVisibilityStateChanged(bool is_visible) {
   GetWidgetInputHandler()->CursorVisibilityChanged(is_visible);
 }
 
-// static
-void RenderWidgetHostImpl::DisableResizeAckCheckForTesting() {
-  g_check_for_pending_visual_properties_ack = false;
-}
-
 input::InputRouter* RenderWidgetHostImpl::input_router() {
   return GetRenderInputRouter()->input_router();
-}
-
-void RenderWidgetHostImpl::AddKeyPressEventCallback(
-    const KeyPressEventCallback& callback) {
-  CHECK(!std::ranges::contains(key_press_event_callbacks_, callback));
-  key_press_event_callbacks_.push_back(callback);
-}
-
-void RenderWidgetHostImpl::RemoveKeyPressEventCallback(
-    const KeyPressEventCallback& callback) {
-  std::erase(key_press_event_callbacks_, callback);
 }
 
 void RenderWidgetHostImpl::AddMouseEventCallback(
@@ -1854,22 +1792,6 @@ void RenderWidgetHostImpl::RemoveMouseEventCallback(
   std::erase(mouse_event_callbacks_, callback);
 }
 
-void RenderWidgetHostImpl::AddSuppressShowingImeCallback(
-    const SuppressShowingImeCallback& callback) {
-  CHECK(!std::ranges::contains(suppress_showing_ime_callbacks_, callback));
-  suppress_showing_ime_callbacks_.push_back(callback);
-}
-
-void RenderWidgetHostImpl::RemoveSuppressShowingImeCallback(
-    const SuppressShowingImeCallback& callback,
-    bool trigger_ime) {
-  std::erase(suppress_showing_ime_callbacks_, callback);
-  if (trigger_ime && !saved_text_input_state_for_suppression_.is_null()) {
-    saved_text_input_state_for_suppression_->always_hide_ime = false;
-    TextInputStateChanged(std::move(saved_text_input_state_for_suppression_));
-  }
-}
-
 void RenderWidgetHostImpl::AddInputEventObserver(
     RenderWidgetHost::InputEventObserver* observer) {
   if (!input_event_observers_.HasObserver(observer)) {
@@ -1880,16 +1802,6 @@ void RenderWidgetHostImpl::AddInputEventObserver(
 void RenderWidgetHostImpl::RemoveInputEventObserver(
     RenderWidgetHost::InputEventObserver* observer) {
   input_event_observers_.RemoveObserver(observer);
-}
-
-void RenderWidgetHostImpl::AddTrackedElementObserver(
-    TrackedElementObserver* observer) {
-  tracked_element_observers_.AddObserver(observer);
-}
-
-void RenderWidgetHostImpl::RemoveTrackedElementObserver(
-    TrackedElementObserver* observer) {
-  tracked_element_observers_.RemoveObserver(observer);
 }
 
 void RenderWidgetHostImpl::AddObserver(RenderWidgetHostObserver* observer) {
@@ -2089,10 +2001,6 @@ void RenderWidgetHostImpl::InsertVisualStateCallback(
 void RenderWidgetHostImpl::SetHungRendererDelay(const base::TimeDelta& delay) {
   hung_renderer_delay_ = delay;
   GetRenderInputRouter()->SetHungRendererDelay(delay);
-}
-
-base::TimeDelta RenderWidgetHostImpl::GetHungRendererDelayForTesting() {
-  return hung_renderer_delay_;
 }
 
 RenderProcessHostPriorityClient::Priority RenderWidgetHostImpl::GetPriority() {
@@ -2661,19 +2569,6 @@ bool RenderWidgetHostImpl::IsInitializedAndNotDead() {
   return GetProcess()->IsInitializedAndNotDead();
 }
 
-void RenderWidgetHostImpl::OnInputEventPreDispatch(
-    const blink::WebInputEvent& event) {
-  if (!delegate_) {
-    return;
-  }
-
-  if (event.GetType() == WebInputEvent::Type::kMouseDown ||
-      event.GetType() == WebInputEvent::Type::kTouchStart ||
-      event.GetType() == WebInputEvent::Type::kGestureTap) {
-    delegate_->FocusOwningWebContents(this);
-  }
-}
-
 void RenderWidgetHostImpl::OnInvalidInputEventSource() {
   bad_message::ReceivedBadMessage(
       GetProcess(), bad_message::INPUT_ROUTER_INVALID_EVENT_SOURCE);
@@ -2766,10 +2661,6 @@ void RenderWidgetHostImpl::OnLocalSurfaceIdChanged(
   CHECK(!metadata.viewport_size_in_pixels.IsEmpty());
 
   visual_properties_ack_pending_ = false;
-
-  for (auto& observer : observers_) {
-    observer.RenderWidgetHostDidUpdateVisualProperties(this);
-  }
 
   if (!view_) {
     return;
@@ -3342,12 +3233,9 @@ void RenderWidgetHostImpl::OnWheelEventAck(
     const input::MouseWheelEventWithLatencyInfo& wheel_event,
     blink::mojom::InputEventResultSource ack_source,
     blink::mojom::InputEventResultState ack_result) {
-  if (!IsHidden() && view_) {
-    if (ack_result != blink::mojom::InputEventResultState::kConsumed &&
-        delegate_ && delegate_->HandleWheelEvent(wheel_event.event)) {
-      ack_result = blink::mojom::InputEventResultState::kConsumed;
-    }
-    view_->WheelEventAck(wheel_event.event, ack_result);
+  if (!IsHidden() && view_ && delegate_ &&
+      ack_result != blink::mojom::InputEventResultState::kConsumed) {
+    delegate_->HandleWheelEvent(wheel_event.event);
   }
 }
 
@@ -3684,19 +3572,6 @@ void RenderWidgetHostImpl::StopFling() {
   GetRenderInputRouter()->StopFling();
 }
 
-void RenderWidgetHostImpl::SetCompositorForFlingScheduler(
-    ui::Compositor* compositor) {
-  GetRenderInputRouter()->fling_scheduler()->SetCompositor(compositor);
-}
-
-void RenderWidgetHostImpl::SetScreenOrientationForTesting(
-    uint16_t angle,
-    display::mojom::ScreenOrientation type) {
-  screen_orientation_angle_for_testing_ = angle;
-  screen_orientation_type_for_testing_ = type;
-  SynchronizeVisualProperties();
-}
-
 void RenderWidgetHostImpl::LockKeyboard() {
   if (!keyboard_lock_allowed_ || !view_) {
     if (keyboard_lock_request_callback_) {
@@ -3748,11 +3623,6 @@ void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
   const auto& metadata =
       render_frame_metadata_provider_.LastRenderFrameMetadata();
 
-  for (TrackedElementObserver& observer : tracked_element_observers_) {
-    observer.OnTrackedElementBoundsChanged(metadata.tracked_element_bounds,
-                                           metadata.device_scale_factor);
-  }
-
   const bool mobile_optimized_state_changed =
       (is_mobile_optimized_ != metadata.is_mobile_optimized);
   is_mobile_optimized_ = metadata.is_mobile_optimized;
@@ -3775,17 +3645,6 @@ void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
       GetRootBrowserAccessibilityManager();
   if (accessibility_manager) {
     accessibility_manager->SetPageScaleFactor(metadata.page_scale_factor);
-  }
-
-  // The value |kNull| is only used to indicate an absence of vertical scroll
-  // direction and should therefore be ignored.
-  // Also, changes in vertical scroll direction are only propagated for main
-  // frames. If there is no |owner_delegate|, this is not a main frame.
-  if (metadata.new_vertical_scroll_direction !=
-          viz::VerticalScrollDirection::kNull &&
-      owner_delegate()) {
-    delegate()->OnVerticalScrollDirectionChanged(
-        metadata.new_vertical_scroll_direction);
   }
 }
 
@@ -3917,20 +3776,6 @@ RenderWidgetHostImpl::PendingShowParams::~PendingShowParams() = default;
 
 void RenderWidgetHostImpl::DisableCompositorMetricRecording() {
   compositor_metric_recorder_.reset();
-}
-
-void RenderWidgetHostImpl::ForceRedrawForTesting() {
-  CHECK(blink_widget_);
-
-  blink_widget_->ForceRedraw(base::DoNothing());
-}
-
-void RenderWidgetHostImpl::SetIsDiscarding(bool is_discarding) {
-  if (is_discarding_ == is_discarding) {
-    return;
-  }
-  is_discarding_ = is_discarding;
-  UpdatePriority();
 }
 
 RenderWidgetHostImpl::CompositorMetricRecorder::CompositorMetricRecorder(

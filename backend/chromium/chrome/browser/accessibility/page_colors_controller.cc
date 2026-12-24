@@ -86,12 +86,6 @@ void PageColorsController::OnNativeThemeUpdated(
   RecomputePageColors();
 }
 
-void PageColorsController::SetRequestedPageColors(PageColors page_colors) {
-  // Setting the pref will automatically trigger `RecomputePageColors()`.
-  profile_prefs_->SetInteger(prefs::kRequestedPageColors,
-                             std::to_underlying(page_colors));
-}
-
 void PageColorsController::RecomputePageColors() {
   // Get the current color/contrast values from the native UI theme.
   const auto* const native_theme = ui::NativeTheme::GetInstanceForNativeUi();

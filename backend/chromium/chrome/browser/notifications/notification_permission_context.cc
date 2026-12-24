@@ -15,17 +15,6 @@
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom.h"
 #include "url/gurl.h"
 
-// static
-void NotificationPermissionContext::UpdatePermission(
-    content::BrowserContext* browser_context,
-    const GURL& origin,
-    ContentSetting setting) {
-  HostContentSettingsMapFactory::GetForProfile(browser_context)
-      ->SetContentSettingDefaultScope(origin, GURL(),
-                                     ContentSettingsType::NOTIFICATIONS,
-                                     CONTENT_SETTING_BLOCK);
-}
-
 NotificationPermissionContext::NotificationPermissionContext(
     content::BrowserContext* browser_context)
     : ContentSettingPermissionContextBase(

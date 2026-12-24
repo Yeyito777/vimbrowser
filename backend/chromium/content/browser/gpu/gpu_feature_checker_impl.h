@@ -21,9 +21,6 @@ class GpuFeatureCheckerImpl : public GpuFeatureChecker,
   GpuFeatureCheckerImpl(const GpuFeatureCheckerImpl&) = delete;
   GpuFeatureCheckerImpl& operator=(const GpuFeatureCheckerImpl&) = delete;
 
-  // GpuFeatureChecker implementation.
-  void CheckGpuFeatureAvailability() override;
-
   // GpuDataManagerObserver implementation.
   void OnGpuInfoUpdate() override;
 
@@ -32,7 +29,6 @@ class GpuFeatureCheckerImpl : public GpuFeatureChecker,
 
   gpu::GpuFeatureType feature_;
   FeatureAvailableCallback callback_;
-  bool checking_ = false;
 };
 
 }  // namespace content

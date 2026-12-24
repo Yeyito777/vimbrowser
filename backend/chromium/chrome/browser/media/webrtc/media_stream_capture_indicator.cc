@@ -570,14 +570,6 @@ bool MediaStreamCaptureIndicator::CheckUsage(
   return false;
 }
 
-bool MediaStreamCaptureIndicator::IsCapturingUserMedia(
-    content::WebContents* web_contents) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return CheckUsage(web_contents, [](const WebContentsDeviceUsage* usage) {
-    return usage->IsCapturingAudio() || usage->IsCapturingVideo();
-  });
-}
-
 bool MediaStreamCaptureIndicator::IsCapturingVideo(
     content::WebContents* web_contents) const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

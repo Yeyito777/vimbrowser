@@ -105,12 +105,6 @@ inline std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-struct GlobalRenderFrameHostIdHasher {
-  std::size_t operator()(const GlobalRenderFrameHostId& id) const {
-    return base::HashInts(id.child_id.GetUnsafeValue(), id.frame_routing_id);
-  }
-};
-
 // Similar to GlobalRenderFrameHostId except that it uses FrameTokens instead
 // of routing ids.
 //

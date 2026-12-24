@@ -392,11 +392,6 @@ void RendererWebAudioDeviceImpl::NotifyRenderError() {
   webaudio_callback_->OnRenderError();
 }
 
-void RendererWebAudioDeviceImpl::SetSilentSinkTaskRunnerForTesting(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner) {
-  silent_sink_task_runner_ = std::move(task_runner);
-}
-
 scoped_refptr<base::SingleThreadTaskRunner>
 RendererWebAudioDeviceImpl::GetSilentSinkTaskRunner() {
   if (!silent_sink_task_runner_) {

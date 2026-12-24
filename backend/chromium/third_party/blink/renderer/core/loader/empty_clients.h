@@ -385,7 +385,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
   void DidCommitDocumentReplacementNavigation(DocumentLoader*) override {}
   void DispatchDidClearWindowObjectInMainWorld(LocalDOMWindow*) override {}
   void DocumentElementAvailable() override {}
-  void RunScriptsAtDocumentElementAvailable() override {}
   void RunScriptsAtDocumentReady(bool) override {}
   void RunScriptsAtDocumentIdle() override {}
 

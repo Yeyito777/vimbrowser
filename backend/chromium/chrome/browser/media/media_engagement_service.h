@@ -57,25 +57,11 @@ class MediaEngagementService : public KeyedService,
 
   ~MediaEngagementService() override;
 
-  // Returns the engagement score of |origin|.
-  double GetEngagementScore(const url::Origin& origin) const;
-
   // Returns true if `origin` has an engagement score considered high.
   // Otherwise, check the global data (`MediaEngagementPreloadedList`) if the
   // `kPreloadMediaEngagementData` feature flag is enabled and the number of
   // visits is less than the number of visits required to have an MEI score.
   virtual bool HasHighEngagement(const url::Origin& origin) const;
-
-  // Returns a map of all stored origins and their engagement levels.
-  std::map<url::Origin, double> GetScoreMapForTesting() const;
-
-  // Record a visit of a |origin|.
-  void RecordVisit(const url::Origin& origin);
-
-  // Returns an array of engagement score details for all origins which
-  // have a score.
-  std::vector<media::mojom::MediaEngagementScoreDetailsPtr> GetAllScoreDetails()
-      const;
 
   // Overridden from history::HistoryServiceObserver:
   void OnHistoryDeletions(history::HistoryService* history_service,
@@ -93,9 +79,6 @@ class MediaEngagementService : public KeyedService,
 
   MediaEngagementContentsObserver* GetContentsObserverFor(
       content::WebContents* web_contents) const;
-
-  // Sets the |history| service to observe.
-  void SetHistoryServiceForTesting(history::HistoryService* history);
 
   Profile* profile() const;
 

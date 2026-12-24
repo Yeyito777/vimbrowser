@@ -36,11 +36,6 @@ void ForceInProcessNetworkServiceImpl() {
         *g_force_network_service_process_in_or_out);
   g_force_network_service_process_in_or_out = true;
 }
-void ForceOutOfProcessNetworkServiceImpl() {
-  CHECK(!g_force_network_service_process_in_or_out ||
-        !*g_force_network_service_process_in_or_out);
-  g_force_network_service_process_in_or_out = false;
-}
 
 bool IsInProcessNetworkServiceImpl() {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(

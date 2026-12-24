@@ -122,6 +122,10 @@ class CORE_EXPORT NavigationApi final : public EventTarget {
   void InformAboutCanceledNavigation(
       CancelNavigationReason reason = CancelNavigationReason::kOther);
 
+  // Called when the browser asks for a same-document commit, before its navigate
+  // event is fired.
+  void WillCommitSameDocumentNavigationFromBrowser();
+
   // Called when a traverse is cancelled before its navigate event is fired.
   void TraverseCancelled(const String& key,
                          mojom::blink::TraverseCancelledReason reason);

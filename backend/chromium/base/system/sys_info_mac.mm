@@ -18,7 +18,6 @@
 #include "base/apple/scoped_mach_port.h"
 #include "base/byte_size.h"
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/mac/mac_util.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
@@ -53,17 +52,13 @@ std::optional<int> NumberOfPhysicalProcessors() {
 std::optional<int> NumberOfProcessorsWhenCpuSecurityMitigationEnabled() {
   g_is_cpu_security_mitigation_enabled_read = true;
 
-  if (!g_is_cpu_security_mitigation_enabled ||
-      !FeatureList::IsEnabled(kNumberOfCoresWithCpuSecurityMitigation)) {
+  if (!g_is_cpu_security_mitigation_enabled) {
     return std::nullopt;
   }
   return NumberOfPhysicalProcessors();
 }
 
 }  // namespace internal
-
-BASE_FEATURE(kNumberOfCoresWithCpuSecurityMitigation,
-             FEATURE_ENABLED_BY_DEFAULT);
 
 // static
 std::string SysInfo::OperatingSystemName() {

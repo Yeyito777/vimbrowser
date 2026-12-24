@@ -33,10 +33,6 @@ void ProfilePolicyConnector::InitForTesting(
   policy_service_ = service_for_testing_.get();
 }
 
-void ProfilePolicyConnector::OverrideIsManagedForTesting(bool is_managed) {
-  managed_for_testing_ = is_managed;
-}
-
 bool ProfilePolicyConnector::IsManaged() const {
   return managed_for_testing_;
 }

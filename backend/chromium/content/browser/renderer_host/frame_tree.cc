@@ -45,7 +45,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/frame/frame_policy.h"
-#include "third_party/blink/public/common/loader/loader_constants.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom.h"
 
 namespace content {
@@ -210,26 +209,6 @@ FrameTreeNode* FrameTree::FindByID(FrameTreeNodeId frame_tree_node_id) {
     if (node->frame_tree_node_id() == frame_tree_node_id)
       return node;
   }
-  return nullptr;
-}
-
-FrameTreeNode* FrameTree::FindByRoutingID(int process_id, int routing_id) {
-  RenderFrameHostImpl* render_frame_host =
-      RenderFrameHostImpl::FromID(process_id, routing_id);
-  if (render_frame_host) {
-    FrameTreeNode* result = render_frame_host->frame_tree_node();
-    if (this == &result->frame_tree())
-      return result;
-  }
-
-  RenderFrameProxyHost* render_frame_proxy_host =
-      RenderFrameProxyHost::FromID(process_id, routing_id);
-  if (render_frame_proxy_host) {
-    FrameTreeNode* result = render_frame_proxy_host->frame_tree_node();
-    if (this == &result->frame_tree())
-      return result;
-  }
-
   return nullptr;
 }
 
@@ -694,13 +673,6 @@ void FrameTree::FrameUnloading(FrameTreeNode* frame) {
 void FrameTree::FrameRemoved(FrameTreeNode* frame) {
   if (frame->frame_tree_node_id() == focused_frame_tree_node_id_)
     focused_frame_tree_node_id_ = FrameTreeNodeId();
-}
-
-double FrameTree::GetLoadProgress() {
-  if (root_.HasNavigation())
-    return blink::kInitialLoadProgress;
-
-  return root_.current_frame_host()->GetPage().load_progress();
 }
 
 bool FrameTree::IsLoadingIncludingInnerFrameTrees(

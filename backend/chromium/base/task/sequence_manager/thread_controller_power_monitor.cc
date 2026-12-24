@@ -4,22 +4,10 @@
 
 #include "base/task/sequence_manager/thread_controller_power_monitor.h"
 
-#include "base/feature_list.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/trace_event/trace_event.h"
 
 namespace base::sequence_manager::internal {
-
-namespace {
-
-// Activate the power management events that affect task scheduling.
-BASE_FEATURE(kUsePowerMonitorWithThreadController, FEATURE_ENABLED_BY_DEFAULT);
-
-// TODO(crbug.com/40127966): Remove this when the experiment becomes the
-// default.
-bool g_use_thread_controller_power_monitor_ = false;
-
-}  // namespace
 
 ThreadControllerPowerMonitor::ThreadControllerPowerMonitor() = default;
 
@@ -45,28 +33,7 @@ bool ThreadControllerPowerMonitor::IsProcessInPowerSuspendState() {
   return is_power_suspended_;
 }
 
-// static
-void ThreadControllerPowerMonitor::InitializeFeatures() {
-  DCHECK(!g_use_thread_controller_power_monitor_);
-  g_use_thread_controller_power_monitor_ =
-      FeatureList::IsEnabled(kUsePowerMonitorWithThreadController);
-}
-
-// static
-void ThreadControllerPowerMonitor::OverrideUsePowerMonitorForTesting(
-    bool use_power_monitor) {
-  g_use_thread_controller_power_monitor_ = use_power_monitor;
-}
-
-// static
-void ThreadControllerPowerMonitor::ResetForTesting() {
-  g_use_thread_controller_power_monitor_ = false;
-}
-
 void ThreadControllerPowerMonitor::OnSuspend() {
-  if (!g_use_thread_controller_power_monitor_) {
-    return;
-  }
   DCHECK(!is_power_suspended_);
 
   TRACE_EVENT_BEGIN("base", "ThreadController::Suspended",
@@ -76,9 +43,6 @@ void ThreadControllerPowerMonitor::OnSuspend() {
 }
 
 void ThreadControllerPowerMonitor::OnResume() {
-  if (!g_use_thread_controller_power_monitor_) {
-    return;
-  }
 
   // It is possible a suspend was already happening before the observer was
   // added to the power monitor. Ignoring the resume notification in that case.

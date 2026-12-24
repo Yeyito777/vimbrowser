@@ -5,7 +5,6 @@
 #ifndef CONTENT_BROWSER_ACCESSIBILITY_BROWSER_ACCESSIBILITY_STATE_IMPL_H_
 #define CONTENT_BROWSER_ACCESSIBILITY_BROWSER_ACCESSIBILITY_STATE_IMPL_H_
 
-#include <list>
 #include <memory>
 #include <vector>
 
@@ -62,27 +61,14 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
 
   // BrowserAccessibilityState implementation.
   ui::AXMode GetAccessibilityMode() override;
-  ui::AXMode GetAccessibilityModeForBrowserContext(
-      BrowserContext* browser_context) override;
   // Any currently running assistive tech that should prevent accessibility from
   // being auto-disabled.
   ui::AssistiveTech ActiveAssistiveTech() const override;
-  void SetPerformanceFilteringAllowed(bool enabled) override;
-  bool IsPerformanceFilteringAllowed() override;
-  base::CallbackListSubscription RegisterFocusChangedCallback(
-      FocusChangedCallback callback) override;
   std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForProcess(
-      ui::AXMode mode) override;
-  std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForBrowserContext(
-      BrowserContext* browser_context,
-      ui::AXMode mode) override;
-  std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForWebContents(
-      WebContents* web_contents,
       ui::AXMode mode) override;
   void SetAXModeChangeAllowed(bool allowed) override;
   bool IsAXModeChangeAllowed() const override;
   void SetActivationFromPlatformEnabled(bool enabled) override;
-  bool IsActivationFromPlatformEnabled() override;
   void NotifyWebContentsPreferencesChanged() const override;
 
   // ui::AXPlatform::Delegate:
@@ -108,35 +94,12 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // ProgressiveAccessibility is enabled.
   void OnWebContentsRevealed(WebContentsImpl* web_contents);
 
-  // Tracks `web_contents` for the sake of disabling accessibility later if
-  // ProgressiveAccessibility is enabled and disable_on_hide is selected. A
-  // previously-hidden WebContents becomes eligible for disablement if it is
-  // not among the last five to be hidden once it has been hidden for at least
-  // five minutes.
-  void OnWebContentsHidden(WebContentsImpl* web_contents);
-
   // Notifies the instance that `assistive_tech` is the most significant of any
   // assistive technologies discovered. AXPlatform observers are notified if
   // `assistive_tech` differs from the most recent discovery. Called by
   // subclasses or accessibility managers when they detect the presence of
   // assistive tech via platform-specific means.
   void OnAssistiveTechFound(ui::AssistiveTech assistive_tech);
-
-  void SetDiscoverAssistiveTechnologyCallbackForTesting(
-      base::RepeatingClosure callback) {
-    discover_at_callback_for_testing_ = std::move(callback);
-  }
-
-  // A hidden WebContents is guaranteed to retain its accessibility state when
-  // the ProgressiveAccessibility feature is in disable_on_hide mode for at
-  // least five minutes, plus or minus twenty seconds.
-  static base::TimeDelta GetRandomizedDisableDelay();
-  static base::TimeDelta GetMaxDisableDelay();
-
-  // The number of recently-hidden WebContents that will not have accessibility
-  // disabled if the ProgressiveAccessibility feature is on in disable_on_hide
-  // mode.
-  static constexpr int kMaxPreservedWebContents = 5;
 
  protected:
   BrowserAccessibilityStateImpl();
@@ -155,10 +118,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   ui::AXPlatform& ax_platform() { return ax_platform_; }
 
  private:
-  // Stops tracking `web_contents` for disabling accessibility while it is
-  // hidden.
-  void OnDisablerDestroyedForWebContents(WebContentsImpl* web_contents);
-
   // Combines the effective accessibility mode for the process, for
   // `web_contents`'s BrowserContext, and for `web_contents` and applies it
   // to `web_contents` if ProgressiveAccessibility is disabled or if
@@ -177,16 +136,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // `kFromPlatform` is present in it.
   ui::AXMode FilterModeFlags(ui::AXMode mode) override;
 
-  // Handles a change to the effective accessibility mode for `browser_context`.
-  void OnModeChangedForBrowserContext(BrowserContext* browser_context,
-                                      ui::AXMode old_mode,
-                                      ui::AXMode new_mode);
-
-  // Handles a change to the effective accessibility mode for `web_contents`.
-  void OnModeChangedForWebContents(WebContents* web_contents,
-                                   ui::AXMode old_mode,
-                                   ui::AXMode new_mode);
-
   // Add the AXModes + AXMode::kFromPlatform, when corresponding platform APIs
   // are used.
   void EnableAXModeFromPlatform(ui::AXMode modes_to_add);
@@ -203,11 +152,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // Changes are disallowed while running tests or when
   // --force-renderer-accessibility is used on the command line.
   bool allow_ax_mode_changes_ = true;
-
-  // Keeps track of whether performance filtering is allowed for the device.
-  // Default is true to defer to feature flag. Value may be set to false by
-  // prefs.
-  bool performance_filtering_allowed_ = true;
 
   // Tracks whether the accessibility engine has been used in any form during
   // the current session. Toggled to true when accessibility is first enabled,
@@ -240,18 +184,11 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // support the platform API calls being used.
   std::unique_ptr<ScopedAccessibilityMode> platform_ax_mode_;
 
-  // The most recently hidden WebContentses; used only when the disable-on-hide
-  // feature of ProgressiveAccessibility is enabled. This container holds the
-  // most-recently hidden WebContentses. Accessibility is disabled for each one
-  // that is pushed out of this list when a sixth element is added.
-  std::list<raw_ptr<WebContentsImpl>> last_hidden_;
-
   // Keeps track of whether screen reader presence was checked. Resets with
   // every new page load. A new check only occurs if kAXModeComplete is active
   // and a screen reader isn't running.
   bool has_recently_checked_for_screen_reader_ = false;
 
-  base::RepeatingClosure discover_at_callback_for_testing_;
   friend class ui::AXPlatform;
 };
 

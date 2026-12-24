@@ -251,47 +251,6 @@ HttpsFirstModeSetting HttpsFirstModeService::GetCurrentSetting() const {
   return HttpsFirstModeSetting::kDisabled;
 }
 
-bool HttpsFirstModeService::UpdatePrefs(
-    const HttpsFirstModeSetting& selection) {
-  if (selection != HttpsFirstModeSetting::kDisabled &&
-      selection != HttpsFirstModeSetting::kEnabledBalanced &&
-      selection != HttpsFirstModeSetting::kEnabledFull) {
-    return false;
-  }
-
-  // Update both HTTPS-First Mode preferences to match the selection.
-  //
-  // Note that the HttpsFirstModeSetting::kEnabledBalanced is not available by
-  // default. If the feature flag is disabled, then the kEnabledFull and
-  // kDisabled settings will only be mapped to the kHttpsOnlyModeEnabled pref.
-  //
-  // Note: The Security.HttpsFirstMode.SettingChanged* histograms are logged
-  // here instead of in HttpsFirstModeService::OnHttpsFirstModePrefChanged()
-  // because this will fire the pref observer _twice_, so logging the histogram
-  // in the pref observer would cause double counting.
-  switch (selection) {
-    case HttpsFirstModeSetting::kDisabled:
-      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                    HttpsFirstModeSetting::kDisabled);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
-      break;
-    case HttpsFirstModeSetting::kEnabledBalanced:
-      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                    HttpsFirstModeSetting::kEnabledBalanced);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, false);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, true);
-      break;
-    case HttpsFirstModeSetting::kEnabledFull:
-      base::UmaHistogramEnumeration("Security.HttpsFirstMode.SettingChanged2",
-                                    HttpsFirstModeSetting::kEnabledFull);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsOnlyModeEnabled, true);
-      profile_->GetPrefs()->SetBoolean(prefs::kHttpsFirstBalancedMode, false);
-      break;
-  }
-  return true;
-}
-
 void HttpsFirstModeService::SetClockForTesting(base::Clock* clock) {
   clock_ = clock;
 }
@@ -306,12 +265,6 @@ HttpsFirstModeService* HttpsFirstModeServiceFactory::GetForProfile(
 // static
 HttpsFirstModeServiceFactory* HttpsFirstModeServiceFactory::GetInstance() {
   return base::Singleton<HttpsFirstModeServiceFactory>::get();
-}
-
-// static
-BrowserContextKeyedServiceFactory::TestingFactory
-HttpsFirstModeServiceFactory::GetDefaultFactoryForTesting() {
-  return base::BindRepeating(&BuildService);
 }
 
 HttpsFirstModeServiceFactory::HttpsFirstModeServiceFactory()

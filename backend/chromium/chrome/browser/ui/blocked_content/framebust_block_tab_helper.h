@@ -27,22 +27,6 @@ class FramebustBlockTabHelper
 
   ~FramebustBlockTabHelper() override;
 
-  // Shows the blocked Framebust icon in the Omnibox for the |blocked_url|.
-  // If the icon is already visible, that URL is instead added to the vector of
-  // currently blocked URLs and the bubble view is updated. The |click_callback|
-  // will be called (if it is non-null) if the blocked URL is ever clicked.
-  void AddBlockedUrl(const GURL& blocked_url, ClickCallback click_callback);
-
-  // Returns true if at least one Framebust was blocked on this page.
-  bool HasBlockedUrls() const;
-
-  // Handles navigating to the blocked URL specified by |index| and clearing the
-  // vector of blocked URLs.
-  void OnBlockedUrlClicked(size_t index);
-
-  // Returns all of the currently blocked URLs.
-  const std::vector<GURL>& blocked_urls() const { return blocked_urls_; }
-
   blocked_content::UrlListManager* manager() { return &manager_; }
 
  private:

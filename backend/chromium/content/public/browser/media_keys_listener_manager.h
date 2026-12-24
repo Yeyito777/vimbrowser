@@ -55,20 +55,6 @@ class MediaKeysListenerManager {
                                     base::UnguessableToken web_app_request_id =
                                         base::UnguessableToken::Null()) = 0;
 
-  // Prevent the browser from using media key presses to control the active
-  // media session. This allows a caller to prevent the media key handling
-  // without registering to receive the key events.  Note that this does not
-  // prevent callers of |StartWatchingMediaKey()| from receiving media key
-  // events. This does not need to be called if |StartWatchingMediaKey()| is
-  // used, since |StartWatchingMediaKey()| will automatically prevent the
-  // browser from using the media key presses.
-  virtual void DisableInternalMediaKeyHandling() = 0;
-
-  // Allows the browser to use media key presses to control the active media.
-  // Only needs to be called if a call to |DisableInternalMediaKeyHandling()|
-  // has been made.
-  virtual void EnableInternalMediaKeyHandling() = 0;
-
  protected:
   virtual ~MediaKeysListenerManager();
 };

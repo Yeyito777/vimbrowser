@@ -99,10 +99,6 @@ int MakeRequestID();
 // using SetVerificationTimeForTesting().
 base::Time GetVerificationTime();
 
-// Override the time which is used for verifying signed exchange.
-CONTENT_EXPORT void SetVerificationTimeForTesting(
-    std::optional<base::Time> verification_time_for_testing);
-
 bool IsCookielessOnlyExchange(const net::HttpResponseHeaders& inner_headers);
 
 }  // namespace signed_exchange_utils

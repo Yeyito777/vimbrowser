@@ -36,7 +36,6 @@ decl_loopfilter_sb_fn(BF(dav1d_lpf_v_sb_uv, ext))
 
 decl_loopfilter_sb_fns(ssse3);
 decl_loopfilter_sb_fns(avx2);
-decl_loopfilter_sb_fns(avx512icl);
 
 static ALWAYS_INLINE void loop_filter_dsp_init_x86(Dav1dLoopFilterDSPContext *const c) {
     const unsigned flags = dav1d_get_cpu_flags();
@@ -55,15 +54,5 @@ static ALWAYS_INLINE void loop_filter_dsp_init_x86(Dav1dLoopFilterDSPContext *co
     c->loop_filter_sb[0][1] = BF(dav1d_lpf_v_sb_y, avx2);
     c->loop_filter_sb[1][0] = BF(dav1d_lpf_h_sb_uv, avx2);
     c->loop_filter_sb[1][1] = BF(dav1d_lpf_v_sb_uv, avx2);
-
-    if (!(flags & DAV1D_X86_CPU_FLAG_AVX512ICL)) return;
-
-    c->loop_filter_sb[0][1] = BF(dav1d_lpf_v_sb_y, avx512icl);
-    c->loop_filter_sb[1][1] = BF(dav1d_lpf_v_sb_uv, avx512icl);
-
-    if (!(flags & DAV1D_X86_CPU_FLAG_SLOW_GATHER)) {
-        c->loop_filter_sb[0][0] = BF(dav1d_lpf_h_sb_y, avx512icl);
-        c->loop_filter_sb[1][0] = BF(dav1d_lpf_h_sb_uv, avx512icl);
-    }
 #endif
 }

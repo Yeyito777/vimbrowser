@@ -83,10 +83,6 @@ class CONTENT_EXPORT NavigationThrottleRegistryBase
   // Returns the list of NavigationThrottles registered for this navigation.
   virtual std::vector<std::unique_ptr<NavigationThrottle>>& GetThrottles() = 0;
 
-  // Returns the NavigationThrottle at the given `index`. The `index` should
-  // be in a valid range.
-  virtual NavigationThrottle& GetThrottleAtIndex(size_t index) = 0;
-
   // Returns the throttles that are currently deferring the navigation.
   virtual const std::set<NavigationThrottle*>& GetDeferringThrottles()
       const = 0;
@@ -128,17 +124,11 @@ class CONTENT_EXPORT NavigationThrottleRegistryImpl
   // deferred the navigation have unblocked the navigation.
   void ResumeProcessingNavigationEvent(NavigationThrottle* resuiming_throttle);
 
-  // Sets a callback to be called when the navigation is deferred for the first
-  // time.
-  void SetFirstDeferralCallbackForTesting(base::OnceClosure callback);
-
   // Implements NavigationThrottleRegistry:
   NavigationHandle& GetNavigationHandle() override;
   void AddThrottle(
       std::unique_ptr<NavigationThrottle> navigation_throttle,
       bool first = false) override;
-  bool HasThrottle(const std::string& name) override;
-  bool EraseThrottleForTesting(const std::string& name) override;
   bool IsHTTPOrHTTPS() override;
 
   // Implements NavigationThrottleRegistryBase:
@@ -148,7 +138,6 @@ class CONTENT_EXPORT NavigationThrottleRegistryImpl
   std::vector<std::unique_ptr<NavigationThrottle>>& GetThrottles() override;
   void OnDeferProcessingNavigationEvent(
       NavigationThrottle* deferring_throttle) override;
-  NavigationThrottle& GetThrottleAtIndex(size_t index) override;
   const std::set<NavigationThrottle*>& GetDeferringThrottles() const override;
 
  private:
@@ -169,9 +158,6 @@ class CONTENT_EXPORT NavigationThrottleRegistryImpl
 
   // The throttles that are currently deferring the navigation.
   std::set<NavigationThrottle*> deferring_throttles_;
-
-  // A callback to be called when the navigation is deferred for the first time.
-  base::OnceClosure first_deferral_callback_for_testing_;
 
   base::WeakPtrFactory<NavigationThrottleRegistryImpl> weak_factory_{this};
 };

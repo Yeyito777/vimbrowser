@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/check_op.h"
-#include "base/containers/to_vector.h"
 #include "base/functional/bind.h"
 #include "base/strings/string_util.h"
 #include "net/base/host_port_pair.h"
@@ -65,8 +64,6 @@ ResolveHostRequest::ResolveHostRequest(
 }
 
 ResolveHostRequest::~ResolveHostRequest() {
-  control_handle_receiver_.reset();
-
   if (response_client_.is_bound()) {
     response_client_->OnComplete(net::ERR_NAME_NOT_RESOLVED,
                                  net::ResolveErrorInfo(net::ERR_FAILED),
@@ -77,11 +74,9 @@ ResolveHostRequest::~ResolveHostRequest() {
 }
 
 int ResolveHostRequest::Start(
-    mojo::PendingReceiver<mojom::ResolveHostHandle> control_handle_receiver,
     mojo::PendingRemote<mojom::ResolveHostClient> pending_response_client,
     net::CompletionOnceCallback callback) {
   DCHECK(internal_request_);
-  DCHECK(!control_handle_receiver_.is_bound());
   DCHECK(!response_client_.is_bound());
 
   // Unretained |this| reference is safe because if |internal_request_| goes out
@@ -97,9 +92,6 @@ int ResolveHostRequest::Start(
                                 GetAlternativeEndpoints());
     return rv;
   }
-
-  if (control_handle_receiver)
-    control_handle_receiver_.Bind(std::move(control_handle_receiver));
 
   response_client_ = std::move(response_client);
   // Unretained |this| reference is safe because connection error cannot occur
@@ -128,8 +120,6 @@ void ResolveHostRequest::OnComplete(int error) {
   DCHECK(response_client_.is_bound());
   DCHECK(callback_);
 
-  control_handle_receiver_.reset();
-  SignalNonAddressResults();
   response_client_->OnComplete(error, GetResolveErrorInfo(),
                                GetAddressResults(), GetAlternativeEndpoints());
 
@@ -177,23 +167,6 @@ net::HostResolverEndpointResults ResolveHostRequest::GetAlternativeEndpoints()
       endpoints, std::back_inserter(alternative_endpoints),
       [](const auto& endpoint) { return endpoint.metadata.IsAlternative(); });
   return alternative_endpoints;
-}
-
-void ResolveHostRequest::SignalNonAddressResults() {
-  if (cancelled_) {
-    return;
-  }
-  DCHECK(internal_request_);
-
-  if (!internal_request_->GetTextResults().empty()) {
-    response_client_->OnTextResults(
-        base::ToVector(internal_request_->GetTextResults()));
-  }
-
-  if (!internal_request_->GetHostnameResults().empty()) {
-    response_client_->OnHostnameResults(
-        base::ToVector(internal_request_->GetHostnameResults()));
-  }
 }
 
 }  // namespace network

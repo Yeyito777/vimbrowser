@@ -245,8 +245,6 @@ class BASE_EXPORT TaskQueueSelector : public WorkQueueSets::Observer {
   std::vector<int> non_empty_set_counts_;
 
   static constexpr const int kMaxNonEmptySetCount = 2;
-  // An atomic is used here because InitializeFeatures() can race with
-  // SequenceManager reading this.
   static std::atomic_int g_max_delayed_starvation_tasks;
 
   // List of active priorities, which is used to work out which priority to run

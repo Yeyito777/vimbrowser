@@ -47,7 +47,6 @@ void WriteDebugAnnotation(protos::pbzero::DebugAnnotation* annotation,
 
 namespace base::trace_event {
 namespace {
-bool g_perfetto_initialized_for_testing = false;
 }
 
 bool ConvertableToTraceFormat::AppendToProto(ProtoAppender* appender) const {
@@ -90,25 +89,6 @@ void TraceEvent::InitArgs(TraceArguments* args) {
   }
   args_.CopyStringsTo(&parameter_copy_storage_,
                       !!(flags_ & TRACE_EVENT_FLAG_COPY), &name_);
-}
-
-void SetPerfettoInitializedForTesting() {
-  g_perfetto_initialized_for_testing = true;
-}
-
-bool IsPerfettoInitializedForTesting() {
-  return g_perfetto_initialized_for_testing;
-}
-
-void InitializeInProcessPerfettoBackend() {
-  perfetto::TracingInitArgs init_args;
-  init_args.backends = perfetto::BackendType::kInProcessBackend;
-  init_args.shmem_batch_commits_duration_ms = 1000;
-  init_args.shmem_size_hint_kb = 4 * 1024;
-  init_args.shmem_direct_patching_enabled = true;
-  init_args.disallow_merging_with_system_tracks = true;
-  perfetto::Tracing::Initialize(init_args);
-  TrackEvent::Register();
 }
 
 }  // namespace base::trace_event

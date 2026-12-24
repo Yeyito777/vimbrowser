@@ -35,13 +35,6 @@ class PictureInPictureInputProtector : public PictureInPictureOcclusionObserver,
   // WidgetObserver:
   void OnWidgetDestroying(views::Widget* widget) override;
 
-  // Returns true whenever the `dialog_delegate_` Widget is occluded by
-  // Picture-in-Picture windows, false otherwise.
-  bool OccludedByPictureInPicture() const;
-
-  // Simulates Picture-in-Picture occlussion changed for testing.
-  void SimulateOcclusionStateChangedForTesting(bool occluded);
-
  private:
   // PictureInPictureOcclusionObserver:
   void OnOcclusionStateChanged(bool occluded) override;

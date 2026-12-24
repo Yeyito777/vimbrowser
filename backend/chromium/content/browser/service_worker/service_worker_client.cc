@@ -697,14 +697,6 @@ void ServiceWorkerClient::UpdateUrls(
   UpdateUrlsInternal(creation_url, top_frame_origin, storage_key);
 }
 
-void ServiceWorkerClient::UpdateUrlsAfterCommitResponseForTesting(
-    const GURL& url,
-    const std::optional<url::Origin>& top_frame_origin,
-    const blink::StorageKey& storage_key) {
-  CHECK(is_response_committed());
-  UpdateUrlsInternal(url, top_frame_origin, storage_key);
-}
-
 void ServiceWorkerClient::SetControllerRegistration(
     scoped_refptr<ServiceWorkerRegistration> controller_registration,
     bool notify_controllerchange) {
@@ -987,10 +979,6 @@ void ServiceWorkerClient::SetExecutionReady() {
       TransitionToClientPhase(ClientPhase::kExecutionReady);
       RunExecutionReadyCallbacks();
 
-      if (context_) {
-        context_->NotifyClientIsExecutionReady(*this);
-      }
-
       FlushFeatures();
       break;
 
@@ -1214,56 +1202,17 @@ void ServiceWorkerClient::FlushFeatures() {
   }
 }
 
-void ServiceWorkerClient::SetNetworkURLLoaderFactoryForTesting(
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory) {
-  CHECK_IS_TEST();
-  network_url_loader_factory_override_for_testing_ = url_loader_factory;
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 ServiceWorkerClient::CreateNetworkURLLoaderFactory(
-    CreateNetworkURLLoaderFactoryType type,
-    StoragePartitionImpl* storage_partition,
-    const network::ResourceRequest& resource_request) {
+    StoragePartitionImpl* storage_partition) {
   CHECK(!is_response_committed());
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (network_url_loader_factory_override_for_testing_) {
-    CHECK_IS_TEST();
-    return network_url_loader_factory_override_for_testing_;
-  }
 
   if (is_initiated_by_prefetch_) {
     // We skip `WillCreateURLLoaderFactory` below, because it is already
     // included in `network_url_loader_factory_for_prefetch_` (see
     // `PrefetchNetworkContext::CreateNewURLLoaderFactory()`).
-    // We also skip
-    // `CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest`,
-    // because this is a prefetch request and don't have to consult with search
-    // prefetch cache via
-    // `CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest`.
     return network_url_loader_factory_for_prefetch_;
-  }
-
-  switch (type) {
-    case CreateNetworkURLLoaderFactoryType::kNavigationPreload:
-      // Allow the embedder to intercept the URLLoader request if necessary.
-      // This must be a synchronous decision by the embedder. In the future, we
-      // may wish to support asynchronous decisions using
-      // |URLLoaderRequestInterceptor| in the same fashion that they are used
-      // for navigation requests.
-      if (ContentBrowserClient::URLLoaderRequestHandler embedder_url_loader_handler =
-              GetContentClient()
-                  ->browser()
-                  ->CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-                      ongoing_navigation_frame_tree_node_id_,
-                      resource_request)) {
-        return base::MakeRefCounted<network::SingleRequestURLLoaderFactory>(
-            std::move(embedder_url_loader_handler));
-      }
-      break;
-    case CreateNetworkURLLoaderFactoryType::kRaceNetworkRequest:
-      break;
   }
 
   // For worker clients, `ongoing_navigation_frame_tree_node_id_` is null.

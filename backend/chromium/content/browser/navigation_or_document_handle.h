@@ -47,10 +47,6 @@ class CONTENT_EXPORT NavigationOrDocumentHandle
 
   FrameTreeNode* GetFrameTreeNode() const;
 
-  // Returns the outermost top-frame origin, if available; otherwise
-  // `std::nullopt`.
-  std::optional<url::Origin> GetTopmostFrameOrigin() const;
-
   bool IsInPrimaryMainFrame() const;
 
   // Called when the navigation is committed. This is used to update

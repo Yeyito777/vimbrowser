@@ -204,7 +204,6 @@ void WorkerScriptFetcher::CreateAndStart(
     scoped_refptr<ServiceWorkerContextWrapper> service_worker_context,
     ServiceWorkerMainResourceHandle* service_worker_handle,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_override,
     StoragePartitionImpl* storage_partition,
     DevToolsAgentHostImpl* devtools_agent_host,
     const base::UnguessableToken& devtools_worker_token,
@@ -332,8 +331,7 @@ void WorkerScriptFetcher::CreateAndStart(
       std::move(resource_request), std::move(factory_bundle_for_browser),
       std::move(subresource_loader_factories),
       std::move(service_worker_context), service_worker_handle,
-      std::move(blob_url_loader_factory),
-      std::move(url_loader_factory_override), devtools_agent_host,
+      std::move(blob_url_loader_factory), devtools_agent_host,
       devtools_worker_token, require_cross_site_request_for_cookies,
       std::move(callback));
 }
@@ -354,7 +352,6 @@ void WorkerScriptFetcher::CreateScriptLoader(
     scoped_refptr<ServiceWorkerContextWrapper> service_worker_context,
     ServiceWorkerMainResourceHandle* service_worker_handle,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_override,
     DevToolsAgentHostImpl* devtools_agent_host,
     const base::UnguessableToken& devtools_worker_token,
     bool require_cross_site_request_for_cookies,
@@ -384,9 +381,6 @@ void WorkerScriptFetcher::CreateScriptLoader(
     // If we have a blob_url_loader_factory just use that directly rather than
     // creating a new URLLoaderFactoryBundle.
     url_loader_factory = std::move(blob_url_loader_factory);
-  } else if (url_loader_factory_override) {
-    // For unit tests.
-    url_loader_factory = std::move(url_loader_factory_override);
   } else {
     // Add the default factory to the bundle for browser.
     DCHECK(factory_bundle_for_browser_info);

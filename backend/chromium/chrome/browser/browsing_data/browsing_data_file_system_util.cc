@@ -6,8 +6,4 @@
 
 namespace browsing_data_file_system_util {
 
-std::vector<storage::FileSystemType> GetAdditionalFileSystemTypes() {
-  return {};
-}
-
 }  // namespace browsing_data_file_system_util

@@ -21,32 +21,15 @@ import("../../../gn/proto_library.gni")
 perfetto_proto_library("@TYPE@") {
   deps = [
     "../common:@TYPE@",
-    "../common:semantic_type_@TYPE@",
-    "ftrace:@TYPE@",
-    "gpu:@TYPE@",
-    "inode_file:@TYPE@",
-    "interceptors:@TYPE@",
-    "priority_boost:@TYPE@",
-    "process_stats:@TYPE@",
-    "profiling:@TYPE@",
-    "protovm:@TYPE@",
-    "qnx:@TYPE@",
-    "sys_stats:@TYPE@",
-    "system_info:@TYPE@",
     "track_event:@TYPE@",
   ]
 
   sources = [
     "chrome/chrome_config.proto",
     "chrome/histogram_samples.proto",
-    "chrome/scenario_config.proto",
     "chrome/system_metrics.proto",
     "chrome/v8_config.proto",
     "data_source_config.proto",
-    "etw/etw_config.proto",
-    "interceptor_config.proto",
-    "stress_test_config.proto",
-    "test_config.proto",
     "trace_config.proto",
   ]
 

@@ -19,14 +19,6 @@ ChromeRLZTrackerWebContentsObserver::ChromeRLZTrackerWebContentsObserver(
 ChromeRLZTrackerWebContentsObserver::~ChromeRLZTrackerWebContentsObserver() =
     default;
 
-// static
-void ChromeRLZTrackerWebContentsObserver::CreateForWebContentsIfNeeded(
-    content::WebContents* web_contents) {
-  if (rlz::RLZTracker::ShouldRecordChromeHomePageSearch()) {
-    CreateForWebContents(web_contents);
-  }
-}
-
 void ChromeRLZTrackerWebContentsObserver::NavigationEntryCommitted(
     const content::LoadCommittedDetails& load_details) {
   if (load_details.entry == nullptr) {

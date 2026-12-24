@@ -23,7 +23,6 @@
 #include "quiche/http2/core/spdy_framer.h"
 #include "quiche/quic/core/http/http_decoder.h"
 #include "quiche/quic/core/http/http_encoder.h"
-#include "quiche/quic/core/http/metadata_decoder.h"
 #include "quiche/quic/core/http/quic_header_list.h"
 #include "quiche/quic/core/http/quic_spdy_stream_body_manager.h"
 #include "quiche/quic/core/http/web_transport_stream_adapter.h"
@@ -73,16 +72,6 @@ class QUICHE_EXPORT QuicSpdyStream
     virtual ~Visitor() {}
   };
 
-  // Class which receives HTTP/3 METADATA.
-  class QUICHE_EXPORT MetadataVisitor {
-   public:
-    virtual ~MetadataVisitor() = default;
-
-    // Called when HTTP/3 METADATA has been received and parsed.
-    virtual void OnMetadataComplete(size_t frame_len,
-                                    const QuicHeaderList& header_list) = 0;
-  };
-
   class QUICHE_EXPORT Http3DatagramVisitor {
    public:
     virtual ~Http3DatagramVisitor() {}
@@ -91,32 +80,6 @@ class QUICHE_EXPORT QuicSpdyStream
     // the stream ID.
     virtual void OnHttp3Datagram(QuicStreamId stream_id,
                                  absl::string_view payload) = 0;
-
-    // Called when a Capsule with an unknown type is received.
-    virtual void OnUnknownCapsule(QuicStreamId stream_id,
-                                  const quiche::UnknownCapsule& capsule) = 0;
-  };
-
-  class QUICHE_EXPORT ConnectIpVisitor {
-   public:
-    virtual ~ConnectIpVisitor() {}
-
-    virtual bool OnAddressAssignCapsule(
-        const quiche::AddressAssignCapsule& capsule) = 0;
-    virtual bool OnAddressRequestCapsule(
-        const quiche::AddressRequestCapsule& capsule) = 0;
-    virtual bool OnRouteAdvertisementCapsule(
-        const quiche::RouteAdvertisementCapsule& capsule) = 0;
-    virtual void OnHeadersWritten() = 0;
-  };
-
-  class QUICHE_EXPORT ConnectUdpBindVisitor {
-   public:
-    virtual ~ConnectUdpBindVisitor() {}
-    virtual bool OnCompressionAssignCapsule(
-        const quiche::CompressionAssignCapsule& capsule) = 0;
-    virtual bool OnCompressionCloseCapsule(
-        const quiche::CompressionCloseCapsule& capsule) = 0;
   };
 
   QuicSpdyStream(QuicStreamId id, QuicSpdySession* spdy_session,
@@ -496,16 +459,6 @@ class QUICHE_EXPORT QuicSpdyStream
 
   // HTTP/3 Datagram support.
   Http3DatagramVisitor* datagram_visitor_ = nullptr;
-  // CONNECT-IP support.
-  ConnectIpVisitor* connect_ip_visitor_ = nullptr;
-  // CONNECT-UDP-BIND support.
-  ConnectUdpBindVisitor* connect_udp_bind_visitor_ = nullptr;
-
-  // Present if HTTP/3 METADATA frames should be parsed.
-  MetadataVisitor* metadata_visitor_ = nullptr;
-
-  // Present if an HTTP/3 METADATA is currently being parsed.
-  std::unique_ptr<MetadataDecoder> metadata_decoder_;
 
   // Empty if the headers are valid.
   std::string invalid_request_details_;

@@ -42,9 +42,6 @@ class CONTENT_EXPORT PrivateAggregationDataModel {
 
   virtual void GetAllDataKeys(
       base::OnceCallback<void(std::set<DataKey>)> callback) = 0;
-
-  virtual void RemovePendingDataKey(const DataKey& data_key,
-                                    base::OnceClosure callback) = 0;
 };
 
 }  // namespace content

@@ -15,7 +15,6 @@
 #include "base/clang_profiling_buildflags.h"
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
-#include "base/debug/alias.h"
 #include "base/debug/leak_annotations.h"
 #include "base/debug/profiler.h"
 #include "base/files/file.h"
@@ -28,7 +27,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/message_loop/message_pump.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/posix/global_descriptors.h"
 #include "base/power_monitor/power_monitor.h"
@@ -268,10 +266,6 @@ class ChildThreadImpl::IOThreadState
   ~IOThreadState() override = default;
 
   // mojom::ChildProcess:
-  void GetHistogramDeltas(GetHistogramDeltasCallback callback) override {
-    std::move(callback).Run(base::SerializeHistogramDeltas());
-  }
-
   void ProcessShutdown() override {
     main_thread_task_runner_->PostTask(FROM_HERE,
                                        base::BindOnce(quit_closure_));
@@ -284,13 +278,6 @@ class ChildThreadImpl::IOThreadState
     std::move(callback).Run(std::move(task_port));
   }
 #endif
-
-  // Make sure this isn't inlined, tail-called, or folded by ICF so it always
-  // shows up in stack traces.
-  NOT_TAIL_CALLED NOINLINE void CrashHungProcess() override {
-    NO_CODE_FOLDING();
-    LOG(FATAL) << "Crashing because hung";
-  }
 
   void BindServiceInterface(mojo::GenericPendingReceiver receiver) override {
     if (service_binder_)
@@ -354,10 +341,6 @@ class ChildThreadImpl::IOThreadState
   }
 
   void SetBatterySaverMode(bool battery_saver_mode_enabled) override {
-    if (battery_saver_mode_enabled) {
-    } else {
-      base::MessagePump::ResetAlignWakeUpsState();
-    }
     main_thread_task_runner_->PostTask(
         FROM_HERE,
         base::BindOnce(&ChildThreadImpl::SetBatterySaverMode, weak_main_thread_,
@@ -499,8 +482,7 @@ void ChildThreadImpl::Init(const Options& options) {
     scoped_refptr<base::SingleThreadTaskRunner> mojo_ipc_task_runner =
         GetIOTaskRunner();
     mojo_ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
-        mojo_ipc_task_runner,
-        mojo::core::ScopedIPCSupport::ShutdownPolicy::FAST);
+        std::move(mojo_ipc_task_runner));
 
     mojo::IncomingInvitation invitation = InitializeMojoIPCChannel();
     if (!invitation.is_valid()) {

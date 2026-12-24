@@ -248,36 +248,6 @@ class ChromeFileSystemAccessPermissionContext
   ContentSetting GetReadGuardContentSetting(const url::Origin& origin) const;
   ContentSetting GetWriteGuardContentSetting(const url::Origin& origin) const;
 
-  std::vector<base::FilePath> GetGrantedPaths(const url::Origin& origin);
-
-  void SetMaxIdsPerOriginForTesting(unsigned int max_ids) {
-    max_ids_per_origin_ = max_ids;
-  }
-
-  PersistedGrantStatus GetPersistedGrantStatusForTesting(
-      const url::Origin& origin) {
-    return GetPersistedGrantStatus(origin);
-  }
-
-  std::vector<std::unique_ptr<Object>> GetExtendedPersistedObjectsForTesting(
-      const url::Origin& origin) {
-    return GetExtendedPersistedObjects(origin);
-  }
-
-  PersistedGrantType GetPersistedGrantTypeForTesting(
-      const url::Origin& origin) {
-    return GetPersistedGrantType(origin);
-  }
-
-  bool HasExtendedPermissionForTesting(const url::Origin& origin,
-                                       const content::PathInfo& path_info,
-                                       HandleType handle_type,
-                                       GrantType grant_type) {
-    // TODO(crbug.com/40101962): Clean up this usage in test.
-    return CanAutoGrantViaPersistentPermission(origin, path_info.path,
-                                               handle_type, grant_type);
-  }
-
   // Converts permissions objects into a snapshot of grants categorized by
   // read/write and file/directory types. Currently, used in UI code.
   // Assumes that all objects are grants for the same origin.
@@ -292,7 +262,6 @@ class ChromeFileSystemAccessPermissionContext
     std::vector<content::PathInfo> directory_read_grants;
     std::vector<content::PathInfo> directory_write_grants;
   };
-  Grants ConvertObjectsToGrants(std::vector<std::unique_ptr<Object>> objects);
 
   // Creates a new set of persisted grants based on the currently granted,
   // active grants for a given origin.
@@ -303,19 +272,9 @@ class ChromeFileSystemAccessPermissionContext
   // Settings page).
   void RevokeGrant(const url::Origin& origin, const base::FilePath& file_path);
 
-  // Revokes `origin`'s active and extended grants, and resets the extended
-  // permission state. Currently, called from UI (i.e. Site Settings page,
-  // usage icon/bubble).
-  void RevokeGrants(const url::Origin& origin);
-
   // Revokes all the active grants in `active_permissions_map_`. This method is
   // currently used by the browsing data clearning code.
   void RevokeAllActiveGrants();
-
-  // Returns whether active or extended grants exist for the origin of the given
-  // type.
-  bool OriginHasReadAccess(const url::Origin& origin);
-  bool OriginHasWriteAccess(const url::Origin& origin);
 
   // Returns whether the origin has extended permission enabled via user
   // opt-in or by having an actively installed PWA.
@@ -323,18 +282,11 @@ class ChromeFileSystemAccessPermissionContext
 
   // Enable or disable extended permissions as a result of user
   // interaction with the File System Access Page Info UI.
-  void SetOriginExtendedPermissionByUser(const url::Origin& origin);
   void RemoveOriginExtendedPermissionByUser(const url::Origin& origin);
 
   content::BrowserContext* profile() const { return profile_; }
 
   void SetOriginHasExtendedPermissionForTesting(const url::Origin& origin);
-
-  bool RevokeActiveGrantsForTesting(
-      const url::Origin& origin,
-      base::FilePath file_path = base::FilePath()) {
-    return RevokeActiveGrants(origin, std::move(file_path));
-  }
 
   scoped_refptr<content::FileSystemAccessPermissionGrant>
   GetExtendedReadPermissionGrantForTesting(const url::Origin& origin,
@@ -344,9 +296,6 @@ class ChromeFileSystemAccessPermissionContext
   GetExtendedWritePermissionGrantForTesting(const url::Origin& origin,
                                             const content::PathInfo& path_info,
                                             HandleType handle_type);
-
-  base::AutoReset<std::optional<base::FilePath>> OverrideProfilePathForTesting(
-      const base::FilePath& profile_path_override);
 
   HostContentSettingsMap* content_settings() { return content_settings_.get(); }
 
@@ -359,13 +308,6 @@ class ChromeFileSystemAccessPermissionContext
 
   // KeyedService:
   void Shutdown() override;
-
-  // This is needed when updating path with ScopedPathOverride.
-  void ResetBlockPathsForTesting();
-
-  BlockPathRulesStatus GetBlockPathRulesStatusForTesting() {
-    return block_path_rules_status_;
-  }
 
   bool IsPathInDowngradedReadPathsForTesting(const url::Origin& origin,
                                              const base::FilePath& path);
@@ -453,11 +395,6 @@ class ChromeFileSystemAccessPermissionContext
   // This method should only be called for an origin that already has extended
   // permissions.
   void RemoveExtendedPermission(const url::Origin& origin);
-  // Upgrades permission grants to extended grants. Does not update the content
-  // setting type for extended permissions.
-  // This method should only be called for an origin that does not already
-  // have extended permissions.
-  void UpgradeToExtendedPermission(const url::Origin& origin);
 
   // Retrieve the persisted grant type for a given origin.
   PersistedGrantType GetPersistedGrantType(const url::Origin& origin);
@@ -465,10 +402,6 @@ class ChromeFileSystemAccessPermissionContext
   PersistedGrantStatus GetPersistedGrantStatus(const url::Origin& origin) const;
   void SetPersistedGrantStatus(const url::Origin& origin,
                                PersistedGrantStatus persisted_grant_status);
-
-  // Similar to GetGrantedObjects() but returns only extended grants.
-  std::vector<std::unique_ptr<Object>> GetExtendedPersistedObjects(
-      const url::Origin& origin);
 
   // Revokes the active grants for the given origin, and returns whether any is
   // revoked. If the `file_path` is provided, then only the grant matching

@@ -97,7 +97,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   CreateWebSocketHandshakeThrottleProvider() override;
   bool ShouldUseCodeCacheWithHashing(
       const blink::WebURL& request_url) const override;
-  bool IsolateStartsInBackground() override;
   blink::WebString DefaultLocale() override;
   void SetSuddenTerminationAllowed(bool allowed) override;
   viz::FrameSinkId GenerateFrameSinkId() override;
@@ -194,7 +193,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
       const blink::BrowserInterfaceBrokerProxy&) override;
   void DidStartWorkerThread() override;
   void WillStopWorkerThread() override;
-  void WorkerContextCreated(const v8::Local<v8::Context>& worker) override;
   bool AllowScriptExtensionForServiceWorker(
       const blink::WebSecurityOrigin& script_origin) override;
   blink::ProtocolHandlerSecurityLevel GetProtocolHandlerSecurityLevel(
@@ -248,8 +246,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   void SetIsLockedToSite();
 
  private:
-  bool CheckPreparsedJsCachingEnabled() const;
-
   void CollectWebGLContextInfo(blink::Platform::WebGLContextInfo* gl_info,
                                const gpu::GPUInfo& gpu_info) const;
 

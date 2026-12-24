@@ -31,7 +31,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_event_impl.h"
 #include "build/build_config.h"
-#include "third_party/perfetto/include/perfetto/tracing/console_interceptor.h"
 #include "third_party/perfetto/include/perfetto/tracing/core/chrome_config.h"  // IWYU pragma: keep
 #include "third_party/perfetto/include/perfetto/tracing/event_context.h"
 #include "third_party/perfetto/include/perfetto/tracing/internal/track_event_internal.h"
@@ -39,14 +38,11 @@
 #include "third_party/perfetto/include/perfetto/tracing/tracing.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_category_registry.h"
-#include "third_party/perfetto/protos/perfetto/config/interceptor_config.gen.h"
 #include "third_party/perfetto/protos/perfetto/trace/track_event/track_event.pbzero.h"
 
 namespace base::trace_event {
 
 namespace {
-
-TraceLog* g_trace_log_for_testing = nullptr;
 
 ThreadTicks ThreadNow() {
   return ThreadTicks::IsSupported()
@@ -252,159 +248,11 @@ TraceLog* TraceLog::GetInstance() {
   return instance.get();
 }
 
-// static
-void TraceLog::ResetForTesting() {
-  auto* self = GetInstance();
-  self->tracing_session_.reset();
-}
-
 TraceLog::TraceLog() : process_id_(base::kNullProcessId) {
   SetProcessID(GetCurrentProcId());
-  g_trace_log_for_testing = this;
 }
 
 TraceLog::~TraceLog() = default;
-
-void TraceLog::SetEnabled(const TraceConfig& trace_config) {
-  DCHECK(trace_config.process_filter_config().IsEnabled(process_id_));
-
-  AutoLock lock(lock_);
-
-  // Perfetto only supports basic wildcard filtering, so check that we're not
-  // trying to use more complex filters.
-  for (const auto& excluded :
-       trace_config.category_filter().excluded_categories()) {
-    DCHECK(excluded.find("?") == std::string::npos);
-    DCHECK(excluded.find("*") == std::string::npos ||
-           excluded.find("*") == excluded.size() - 1);
-  }
-  for (const auto& included :
-       trace_config.category_filter().included_categories()) {
-    DCHECK(included.find("?") == std::string::npos);
-    DCHECK(included.find("*") == std::string::npos ||
-           included.find("*") == included.size() - 1);
-  }
-  for (const auto& disabled :
-       trace_config.category_filter().disabled_categories()) {
-    DCHECK(disabled.find("?") == std::string::npos);
-    DCHECK(disabled.find("*") == std::string::npos ||
-           disabled.find("*") == disabled.size() - 1);
-  }
-
-  DCHECK(!trace_config.IsArgumentFilterEnabled());
-
-  // TODO(khokhlov): Avoid duplication between this code and
-  // services/tracing/public/cpp/perfetto/perfetto_config.cc.
-  perfetto::TraceConfig perfetto_config;
-  ByteSize size_limit = trace_config.GetTraceBufferSizeInBytes();
-  if (size_limit.is_zero()) {
-    size_limit = MiBU(200);
-  }
-  auto* buffer_config = perfetto_config.add_buffers();
-  buffer_config->set_size_kb(checked_cast<uint32_t>(size_limit.InKiB()));
-  switch (trace_config.GetTraceRecordMode()) {
-    case base::trace_event::RECORD_UNTIL_FULL:
-    case base::trace_event::RECORD_AS_MUCH_AS_POSSIBLE:
-      buffer_config->set_fill_policy(
-          perfetto::TraceConfig::BufferConfig::DISCARD);
-      break;
-    case base::trace_event::RECORD_CONTINUOUSLY:
-      buffer_config->set_fill_policy(
-          perfetto::TraceConfig::BufferConfig::RING_BUFFER);
-      break;
-    case base::trace_event::ECHO_TO_CONSOLE:
-      // Handled below.
-      break;
-  }
-
-  // Add the track event data source.
-  // TODO(skyostil): Configure kTraceClockId as the primary trace clock.
-  auto* data_source = perfetto_config.add_data_sources();
-  auto* source_config = data_source->mutable_config();
-  source_config->set_name("track_event");
-  source_config->set_target_buffer(0);
-  auto* source_chrome_config = source_config->mutable_chrome_config();
-  source_chrome_config->set_trace_config(trace_config.ToString());
-  source_chrome_config->set_convert_to_legacy_json(true);
-
-  if (trace_config.GetTraceRecordMode() == base::trace_event::ECHO_TO_CONSOLE) {
-    perfetto::ConsoleInterceptor::Register();
-    source_config->mutable_interceptor_config()->set_name("console");
-  }
-
-  source_config->set_track_event_config_raw(
-      trace_config.ToPerfettoTrackEventConfigRaw());
-
-  if (trace_config.IsCategoryGroupEnabled("disabled-by-default-memory-infra")) {
-    data_source = perfetto_config.add_data_sources();
-    source_config = data_source->mutable_config();
-    source_config->set_name("org.chromium.memory_instrumentation");
-    source_config->set_target_buffer(0);
-    source_chrome_config = source_config->mutable_chrome_config();
-    source_chrome_config->set_trace_config(trace_config.ToString());
-    source_chrome_config->set_convert_to_legacy_json(true);
-  }
-
-  // Clear incremental state every 0.5 seconds, so that we lose at most the
-  // first 0.5 seconds of the trace (if we wrap around Perfetto's central
-  // buffer).
-  // This value strikes balance between minimizing interned data overhead, and
-  // reducing the risk of data loss in ring buffer mode.
-  perfetto_config.mutable_incremental_state_config()->set_clear_period_ms(500);
-
-  SetEnabledImpl(trace_config, perfetto_config);
-}
-
-void TraceLog::SetEnabled(const TraceConfig& trace_config,
-                          const perfetto::TraceConfig& perfetto_config) {
-  AutoLock lock(lock_);
-  SetEnabledImpl(trace_config, perfetto_config);
-}
-
-void TraceLog::SetEnabledImpl(const TraceConfig& trace_config,
-                              const perfetto::TraceConfig& perfetto_config) {
-  DCHECK(!TrackEvent::IsEnabled());
-  CHECK(perfetto::Tracing::IsInitialized());
-  // When we're using the Perfetto client library, only tests should be
-  // recording traces directly through TraceLog. Production code should instead
-  // use perfetto::Tracing::NewTrace().
-  CHECK(IsPerfettoInitializedForTesting())
-      << "Don't use TraceLog for recording traces from non-test code. Use "
-         "perfetto::Tracing::NewTrace() instead.";
-  lock_.AssertAcquired();
-  tracing_session_ = perfetto::Tracing::NewTrace();
-
-  AutoUnlock unlock(lock_);
-  tracing_session_->Setup(perfetto_config);
-  tracing_session_->StartBlocking();
-}
-
-void TraceLog::SetDisabled() {
-  AutoLock lock(lock_);
-  SetDisabledWhileLocked();
-}
-
-void TraceLog::SetDisabledWhileLocked() {
-  if (!tracing_session_) {
-    return;
-  }
-
-  TrackEvent::Flush();
-  // If the current thread has an active task runner, allow nested tasks to run
-  // while stopping the session. This is needed by some tests, e.g., to allow
-  // data sources to properly flush themselves.
-  if (SingleThreadTaskRunner::HasCurrentDefault()) {
-    RunLoop stop_loop(RunLoop::Type::kNestableTasksAllowed);
-    auto quit_closure = stop_loop.QuitClosure();
-    tracing_session_->SetOnStopCallback(
-        [&quit_closure] { quit_closure.Run(); });
-    tracing_session_->Stop();
-    AutoUnlock unlock(lock_);
-    stop_loop.Run();
-  } else {
-    tracing_session_->StopBlocking();
-  }
-}
 
 void TraceLog::SetProcessID(ProcessId process_id) {
   process_id_ = process_id;

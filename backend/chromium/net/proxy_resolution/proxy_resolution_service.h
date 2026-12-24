@@ -49,7 +49,6 @@ namespace net {
 class ProxyResolutionRequest;
 class NetLog;
 class PacFileFetcher;
-class ProxyDelegate;
 class ProxyResolverFactory;
 struct PacFileDataWithSource;
 
@@ -136,7 +135,6 @@ class NET_EXPORT ProxyResolutionService
   // `priority` is used for DNS resolution requests issued when evaluating
   // override rules.
   int ResolveProxy(const GURL& url,
-                   const std::string& method,
                    const NetworkAnonymizationKey& network_anonymization_key,
                    ProxyInfo* results,
                    CompletionOnceCallback callback,
@@ -150,9 +148,6 @@ class NET_EXPORT ProxyResolutionService
   // Sets the PacFileFetcher dependency. This is needed if the ProxyResolver is
   // of type ProxyResolverWithoutFetch.
   void SetPacFileFetcher(std::unique_ptr<PacFileFetcher> pac_file_fetcher);
-
-  // ProxyResolutionService
-  void SetProxyDelegate(ProxyDelegate* delegate);
 
   // ProxyResolutionService
   void OnShutdown();
@@ -333,9 +328,6 @@ class NET_EXPORT ProxyResolutionService
   // asynchronously). Handles logging the result, and cleaning out
   // bad entries from the results list.
   int DidFinishResolvingProxy(
-      const GURL& url,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const std::string& method,
       ProxyInfo* result,
       int result_code,
       const NetLogWithSource& net_log);
@@ -462,7 +454,6 @@ class NET_EXPORT ProxyResolutionService
 
   THREAD_CHECKER(thread_checker_);
 
-  raw_ptr<ProxyDelegate> proxy_delegate_ = nullptr;
 
   // --- PAC runtime failure backoff handling ---
   // We throttle repeated PAC evaluations after runtime/parse errors to avoid

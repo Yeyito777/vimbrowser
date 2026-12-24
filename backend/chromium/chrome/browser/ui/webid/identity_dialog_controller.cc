@@ -295,15 +295,6 @@ content::WebContents* IdentityDialogController::GetRpWebContents() {
   return account_view_->GetRpWebContents();
 }
 
-bool IdentityDialogController::DidShowUi() const {
-  return did_show_ui_;
-}
-
-void IdentityDialogController::SetAccountSelectionViewForTesting(
-    std::unique_ptr<AccountSelectionView> account_view) {
-  account_view_ = std::move(account_view);
-}
-
 bool IdentityDialogController::TrySetAccountView() {
   if (account_view_) {
     return true;

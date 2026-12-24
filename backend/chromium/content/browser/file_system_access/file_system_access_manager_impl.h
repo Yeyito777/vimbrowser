@@ -132,9 +132,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
 
   // blink::mojom::FileSystemAccessManager:
   void GetSandboxedFileSystem(GetSandboxedFileSystemCallback callback) override;
-  void GetSandboxedFileSystemForDevtools(
-      const std::vector<std::string>& directory_path_components,
-      GetSandboxedFileSystemCallback callback) override;
   void ChooseEntries(blink::mojom::FilePickerOptionsPtr options,
                      ChooseEntriesCallback callback) override;
   void GetFileHandleFromToken(
@@ -167,10 +164,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
 
   // FileSystemAccessEntryFactory:
   blink::mojom::FileSystemAccessEntryPtr CreateFileEntryFromPath(
-      const BindingContext& binding_context,
-      const PathInfo& path_info,
-      UserAction user_action) override;
-  blink::mojom::FileSystemAccessEntryPtr CreateDirectoryEntryFromPath(
       const BindingContext& binding_context,
       const PathInfo& path_info,
       UserAction user_action) override;
@@ -218,10 +211,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
   bool IsContentious(const storage::FileSystemURL& url,
                      FileSystemAccessLockManager::LockType lock_type);
 
-  // Creates a new shared lock type for testing.
-  [[nodiscard]] FileSystemAccessLockManager::LockType
-  CreateSharedLockTypeForTesting() const;
-
   // Gets the exclusive lock type.
   [[nodiscard]] FileSystemAccessLockManager::LockType GetExclusiveLockType()
       const;
@@ -241,11 +230,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
   // Gets the `ancestor_lock_type_` for testing.
   [[nodiscard]] FileSystemAccessLockManager::LockType
   GetAncestorLockTypeForTesting() const;
-
-  // Gets a `WeakPtr` of the `FileSystemAccessLockManager` for testing if its
-  // been destroyed.
-  base::WeakPtr<FileSystemAccessLockManager> GetLockManagerWeakPtrForTesting()
-      const;
 
   // Creates a new FileSystemAccessFileWriterImpl for a given target and
   // swap file URLs. Assumes the passed in URLs are valid and represent files.
@@ -339,29 +323,10 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
 
   bool is_off_the_record() const { return off_the_record_; }
 
-  void SetPermissionContextForTesting(
-      FileSystemAccessPermissionContext* permission_context) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    permission_context_ = permission_context;
-  }
-
-  void SetFilePickerResultForTesting(std::optional<PathInfo> result_entry) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    auto_file_picker_result_for_test_ = result_entry;
-  }
-
   // A callback used to create SharedHandleState instances for testing.
   using SharedHandleStateCallback = base::RepeatingCallback<SharedHandleState(
       scoped_refptr<FileSystemAccessPermissionGrant> read_grant,
       scoped_refptr<FileSystemAccessPermissionGrant> write_grant)>;
-
-  // Sets a callback to be used to create SharedHandleState instances for
-  // testing.
-  void SetSharedHandleStateCallbackForTesting(
-      SharedHandleStateCallback callback) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    shared_handle_state_callback_for_test_ = std::move(callback);
-  }
 
   // Remove `writer` from `writer_receivers_`. It is an error to try to remove
   // a writer that doesn't exist.
@@ -722,15 +687,6 @@ class CONTENT_EXPORT FileSystemAccessManagerImpl
       directory_ids_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   std::set<GlobalRenderFrameHostId> rfhs_with_active_file_pickers_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-
-  std::optional<PathInfo> auto_file_picker_result_for_test_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-
-  // An optional callback to be used to create SharedHandleState instances for
-  // testing. If this is null, the default SharedHandleState creation logic is
-  // used.
-  SharedHandleStateCallback shared_handle_state_callback_for_test_
       GUARDED_BY_CONTEXT(sequence_checker_);
 
   // The shared lock type for SyncAccessHandle's `readonly` mode.

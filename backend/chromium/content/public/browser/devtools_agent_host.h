@@ -32,8 +32,6 @@ class ServerSocket;
 namespace content {
 
 class BrowserContext;
-class DevToolsExternalAgentProxyDelegate;
-class MojomDevToolsAgentHostDelegate;
 class DevToolsSocketFactory;
 class RenderFrameHost;
 class WebContents;
@@ -78,9 +76,6 @@ class CONTENT_EXPORT DevToolsAgentHost
   // Latest DevTools protocol version supported.
   static std::string_view GetProtocolVersion();
 
-  // Returns whether particular version of DevTools protocol is supported.
-  static bool IsSupportedProtocolVersion(const std::string& version);
-
   // Returns DevToolsAgentHost with a given |id| or nullptr of it doesn't exist.
   static scoped_refptr<DevToolsAgentHost> GetForId(const std::string& id);
 
@@ -100,26 +95,6 @@ class CONTENT_EXPORT DevToolsAgentHost
   // exists. This is equivalent to if a DevToolsAgentHost has ever been
   // created for the |web_contents|.
   static bool HasFor(WebContents* web_contents);
-
-  // Return an instance of DevToolsAgentHost associated with the specified
-  // service worker version, if such instance exists.
-  static scoped_refptr<DevToolsAgentHost> GetForServiceWorker(
-      ServiceWorkerContext* context,
-      int64_t version_id);
-
-  // Creates DevToolsAgentHost that communicates to the target by means of
-  // provided |delegate|. |delegate| ownership is passed to the created agent
-  // host.
-  static scoped_refptr<DevToolsAgentHost> Forward(
-      const std::string& id,
-      std::unique_ptr<DevToolsExternalAgentProxyDelegate> delegate);
-
-  // Creates DevToolsAgentHost that communicates to the target using mojom, and
-  // gets details from |delegate|. |delegate| ownership is passed to the created
-  // agent host.
-  static scoped_refptr<DevToolsAgentHost> CreateForMojomDelegate(
-      const std::string& id,
-      std::unique_ptr<MojomDevToolsAgentHostDelegate> delegate);
 
   using CreateServerSocketCallback =
       base::RepeatingCallback<std::unique_ptr<net::ServerSocket>(std::string*)>;
@@ -156,9 +131,6 @@ class CONTENT_EXPORT DevToolsAgentHost
       const base::FilePath& debug_frontend_dir,
       RemoteDebuggingServerMode mode = RemoteDebuggingServerMode::kDefault);
   static void StopRemoteDebuggingServer();
-  // Returns the address of the remote debugging server, if started.
-  // Returns empty string if server is not started.
-  static std::string GetRemoteDebuggingServerAddress();
 
   // Starts remote debugging for browser target for the given fd=3
   // for reading and fd=4 for writing remote debugging messages.
@@ -168,12 +140,6 @@ class CONTENT_EXPORT DevToolsAgentHost
   // Observer is notified about changes in DevToolsAgentHosts.
   static void AddObserver(DevToolsAgentHostObserver*);
   static void RemoveObserver(DevToolsAgentHostObserver*);
-
-  // Create a DevTools IO Stream from data.
-  // Returns a DevTools IO Stream handle that can be used to read and close the
-  // stream.
-  virtual std::string CreateIOStreamFromData(
-      scoped_refptr<base::RefCountedMemory>) = 0;
 
   // Attaches |client| to this agent host to start debugging.
   // Returns |true| on success. Note that some policies defined by
@@ -261,9 +227,6 @@ class CONTENT_EXPORT DevToolsAgentHost
 
   // Terminates all debugging sessions and detaches all clients.
   virtual void ForceDetachAllSessions() = 0;
-
-  // Terminates all debugging sessions and detaches all clients.
-  static void DetachAllClients();
 
   virtual RenderProcessHost* GetProcessHost() = 0;
 

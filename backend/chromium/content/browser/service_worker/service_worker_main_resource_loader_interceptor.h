@@ -100,13 +100,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoaderInterceptor final
       network::mojom::RequestDestination request_destination,
       BrowserContext* browser_context);
 
-  // Given as a callback to NavigationURLLoaderImpl.
-  void RequestHandlerWrapper(
-      network::SingleRequestURLLoaderFactory::RequestHandler handler,
-      const network::ResourceRequest& resource_request,
-      mojo::PendingReceiver<network::mojom::URLLoader> receiver,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client);
-
   // For navigations, |handle_| outlives |this|. It's owned by
   // NavigationRequest which outlives NavigationURLLoaderImpl which owns |this|.
   // For workers, |handle_| may be destroyed during interception. It's owned by

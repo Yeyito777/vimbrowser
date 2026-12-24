@@ -74,11 +74,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
   // Initialization that happens in all process types.
   void CommonEarlyInitialization();
 
-#if BUILDFLAG(IS_MAC)
-  void InitMacCrashReporter(const base::CommandLine& command_line,
-                            const std::string& process_type);
-  void SetUpInstallerPreferences(const base::CommandLine& command_line);
-#endif  // BUILDFLAG(IS_MAC)
 
   void InitializeMemorySystem();
 

@@ -10,8 +10,8 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/message_loop/message_pump.h"
 #include "base/task/common/lazy_now.h"
+#include "base/task/task_features.h"
 #include "base/time/tick_clock.h"
 #include "third_party/blink/renderer/platform/scheduler/common/throttling/budget_pool.h"
 #include "third_party/blink/renderer/platform/wtf/hash_set.h"
@@ -83,7 +83,7 @@ TaskQueueThrottler::GetNextAllowedWakeUpImpl(
       // DelayPolicy::kFlexibleNoSooner is always used for throttled tasks since
       // those tasks can tolerate having their execution being delayed.
       return base::sequence_manager::WakeUp{
-          allowed_run_time, base::MessagePump::GetLeewayForCurrentThread(),
+          allowed_run_time, base::kDefaultLeeway,
           base::subtle::DelayPolicy::kFlexibleNoSooner};
     }
   }

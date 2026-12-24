@@ -66,7 +66,6 @@ devtools_ui_module("elements") {
     "StylePropertyHighlighter.ts",
     "StylePropertyTreeElement.ts",
     "StylePropertyUtils.ts",
-    "StylesAiCodeCompletionProvider.ts",
     "StylesContainer.ts",
     "StylesSidebarPane.ts",
     "TopLayerContainer.ts",
@@ -82,8 +81,6 @@ devtools_ui_module("elements") {
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated",
-    "../../models/ai_assistance:bundle",
-    "../../models/annotations:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
     "../../models/computed_style:bundle",
@@ -137,8 +134,6 @@ devtools_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../entrypoints/*",
-    "../../models/ai_assistance/*",
-    "../../panels/ai_assistance/*",
     "../../panels/profiler/*",
     "../../panels/recorder/*",
     "../../ui/components/docs/computed_style_property/*",
@@ -198,7 +193,6 @@ devtools_ui_module("unittests") {
     "StylePropertyHighlighter.test.ts",
     "StylePropertyTreeElement.test.ts",
     "StylePropertyUtils.test.ts",
-    "StylesAiCodeCompletionProvider.test.ts",
     "StylesSidebarPane.test.ts",
     "WebCustomData.test.ts",
   ]

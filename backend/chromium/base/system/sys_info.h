@@ -30,14 +30,6 @@
 
 namespace base {
 
-#if BUILDFLAG(IS_MAC)
-// When enabled, NumberOfProcessors() returns the number of physical processors
-// instead of the number of logical processors if CPU security mitigations are
-// enabled for the current process.
-BASE_EXPORT BASE_DECLARE_FEATURE(kNumberOfCoresWithCpuSecurityMitigation);
-#endif
-
-
 namespace debug {
 FORWARD_DECLARE_TEST(SystemMetricsTest, ParseMeminfo);
 }

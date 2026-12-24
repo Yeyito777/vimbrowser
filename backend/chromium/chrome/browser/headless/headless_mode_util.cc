@@ -137,12 +137,6 @@ bool IsHeadlessMode() {
   return command_line.HasSwitch(switches::kHeadless);
 }
 
-bool IsChromeSchemeUrlAllowed() {
-  const base::CommandLine& command_line =
-      CHECK_DEREF(base::CommandLine::ForCurrentProcess());
-  return command_line.HasSwitch(switches::kAllowChromeSchemeUrl);
-}
-
 base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>
 InitHeadlessMode() {
   CHECK(IsHeadlessMode());
@@ -157,10 +151,6 @@ InitHeadlessMode() {
 namespace headless {
 
 bool IsHeadlessMode() {
-  return false;
-}
-
-bool IsChromeSchemeUrlAllowed() {
   return false;
 }
 

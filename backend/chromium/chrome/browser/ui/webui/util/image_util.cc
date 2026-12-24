@@ -15,18 +15,4 @@
 
 namespace webui {
 
-std::string MakeDataURIForImage(base::span<const uint8_t> image_data,
-                                std::string_view mime_subtype) {
-  std::string result = "data:image/";
-  result.append(mime_subtype.begin(), mime_subtype.end());
-  result += ";base64,";
-  result += base::Base64Encode(image_data);
-  return result;
-}
-
-std::string EncodePNGAndMakeDataURI(gfx::ImageSkia image, float scale_factor) {
-  const SkBitmap& bitmap = image.GetRepresentation(scale_factor).GetBitmap();
-  return skia::EncodePngAsDataUri(bitmap.pixmap());
-}
-
 }  // namespace webui

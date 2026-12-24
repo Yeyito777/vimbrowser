@@ -54,17 +54,6 @@ class ChromeBrowsingDataLifetimeManager : public KeyedService {
   // KeyedService:
   void Shutdown() override;
 
-  // Sets the end time of the period for which data must be deleted, for all
-  // configurations. If this is |end_time_for_testing| has no value, use the
-  // computed end time from each configuration.
-  void SetEndTimeForTesting(std::optional<base::Time> end_time_for_testing) {
-    end_time_for_testing_ = std::move(end_time_for_testing);
-  }
-  void SetBrowsingDataRemoverObserverForTesting(
-      content::BrowsingDataRemover::Observer* observer) {
-    testing_data_remover_observer_ = observer;
-  }
-
   // Deletes all browsing data specified by the ClearBrowsingDataOnExitList
   // policy for on the record profiles. This blocks shutdown until the required
   // data is deleted. This will be called when the last browser window of a

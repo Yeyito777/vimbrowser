@@ -30,18 +30,10 @@ class AudioDucker : public content::PageUserData<AudioDucker>,
   AudioDucker& operator=(const AudioDucker&) = delete;
   ~AudioDucker() override;
 
-  // Ducks all audio in Chrome except audio playback in our associated Page's
-  // WebContents. On Windows only, this also ducks audio from other
-  // applications. Returns true if ducking was started successfully or if we're
-  // already ducking.
-  bool StartDuckingOtherAudio();
-
   // Stops ducking started by `StartDuckingOtherAudio()`. Does nothing if we're
   // not currently ducking. Returns true if ducking was stopped successfully or
   // if we're not currently ducking.
   bool StopDuckingOtherAudio();
-
-  AudioDuckingState GetAudioDuckingState() const { return ducking_state_; }
 
  private:
   explicit AudioDucker(content::Page& page);

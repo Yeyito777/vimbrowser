@@ -51,33 +51,6 @@ const base::FilePath::StringViewType kDowngradeDeleteSuffix(
 const base::FilePath::StringViewType kSnapshotsDir(
     FILE_PATH_LITERAL("Snapshots"));
 
-base::FilePath GetLastVersionFile(const base::FilePath& user_data_dir) {
-  DCHECK(!user_data_dir.empty());
-  return user_data_dir.Append(kDowngradeLastVersionFile);
-}
-
-std::optional<base::Version> GetLastVersion(
-    const base::FilePath& user_data_dir) {
-  DCHECK(!user_data_dir.empty());
-  std::string last_version_str;
-  if (base::ReadFileToString(GetLastVersionFile(user_data_dir),
-                             &last_version_str)) {
-    base::Version version(
-        base::TrimWhitespaceASCII(last_version_str, base::TRIM_ALL));
-    if (version.IsValid())
-      return version;
-  }
-  return std::nullopt;
-}
-
-base::FilePath GetDiskCacheDir() {
-  base::FilePath disk_cache_dir =
-      g_browser_process->local_state()->GetFilePath(prefs::kDiskCacheDir);
-  if (disk_cache_dir.ReferencesParent())
-    return base::MakeAbsoluteFilePath(disk_cache_dir);
-  return disk_cache_dir;
-}
-
 base::flat_set<base::Version> GetAvailableSnapshots(
     const base::FilePath& snapshot_dir) {
   std::vector<base::Version> result;

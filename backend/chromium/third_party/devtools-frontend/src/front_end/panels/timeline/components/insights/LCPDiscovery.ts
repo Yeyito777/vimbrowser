@@ -25,10 +25,6 @@ const str_ = i18n.i18n.registerUIStrings('models/trace/insights/LCPDiscovery.ts'
 export class LCPDiscovery extends BaseInsightComponent<LCPDiscoveryInsightModel> {
   override internalName = 'lcp-discovery';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   protected override createOverlays(): Trace.Types.Overlays.Overlay[] {
     if (!this.model) {
       return [];

@@ -22,7 +22,6 @@
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/storage_partition_impl_map.h"
-#include "content/public/browser/back_forward_transition_animation_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
@@ -261,11 +260,6 @@ PrefetchService* BrowserContextImpl::GetPrefetchService() {
   }
 
   return prefetch_service_.get();
-}
-
-void BrowserContextImpl::SetPrefetchServiceForTesting(
-    std::unique_ptr<PrefetchService> prefetch_service) {
-  prefetch_service_ = std::move(prefetch_service);
 }
 
 

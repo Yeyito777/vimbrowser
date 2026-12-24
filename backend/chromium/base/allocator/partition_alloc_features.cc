@@ -6,7 +6,6 @@
 
 #include "base/base_export.h"
 #include "base/feature_list.h"
-#include "base/features.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
 #include "partition_alloc/buildflags.h"

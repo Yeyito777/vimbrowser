@@ -13,7 +13,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/types/optional_ref.h"
 #include "base/values.h"
 #include "net/base/features.h"
 #include "net/base/load_flags.h"
@@ -21,7 +20,6 @@
 #include "net/base/net_errors.h"
 #include "net/base/privacy_mode.h"
 #include "net/base/proxy_chain.h"
-#include "net/base/proxy_delegate.h"
 #include "net/base/proxy_string_util.h"
 #include "net/base/session_usage.h"
 #include "net/base/task/task_runner.h"
@@ -316,7 +314,6 @@ void HttpStreamFactory::JobController::OnStreamReady(Job* job) {
     return;
   }
 
-  NotifyOnStreamCreationAttempted(std::nullopt);
   std::unique_ptr<HttpStream> stream = job->ReleaseStream();
   DCHECK(stream);
 
@@ -430,7 +427,6 @@ void HttpStreamFactory::JobController::OnStreamFailed(Job* job, int status) {
     }
   }
 
-  NotifyOnStreamCreationAttempted(status);
   status = ReconsiderProxyAfterError(job, status);
   if (next_state_ == STATE_RESOLVE_PROXY_COMPLETE) {
     if (status == ERR_IO_PENDING) {
@@ -761,7 +757,7 @@ int HttpStreamFactory::JobController::DoResolveProxy() {
   CompletionOnceCallback io_callback =
       base::BindOnce(&JobController::OnIOComplete, base::Unretained(this));
   return session_->proxy_resolution_service()->ResolveProxy(
-      request_info_.url, request_info_.method,
+      request_info_.url,
       request_info_.network_anonymization_key, &proxy_info_,
       std::move(io_callback), &proxy_resolve_request_, net_log_, priority_);
 }
@@ -794,7 +790,6 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
   CHECK(!ws_over_h3_job_);
   DCHECK(request_info_.url.is_valid());
   DCHECK(request_info_.url.IsStandard());
-  stream_creation_attempt_start_time_ = base::TimeTicks::Now();
 
   url::SchemeHostPort destination(request_info_.url);
   DCHECK(destination.IsValid());
@@ -1451,20 +1446,6 @@ int HttpStreamFactory::JobController::ReconsiderProxyAfterError(Job* job,
 
   next_state_ = STATE_RESOLVE_PROXY_COMPLETE;
   return OK;
-}
-
-void HttpStreamFactory::JobController::NotifyOnStreamCreationAttempted(
-    base::optional_ref<int> net_error) {
-  auto* proxy_delegate = session_->context().proxy_delegate.get();
-  if (!proxy_delegate || proxy_info_.is_empty()) {
-    return;
-  }
-
-  base::TimeDelta duration =
-      base::TimeTicks::Now() - stream_creation_attempt_start_time_;
-
-  proxy_delegate->OnStreamCreationAttempted(proxy_info_.proxy_chain(), duration,
-                                            net_error);
 }
 
 }  // namespace net

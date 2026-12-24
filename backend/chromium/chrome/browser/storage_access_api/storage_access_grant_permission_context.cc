@@ -229,17 +229,6 @@ FederatedIdentityPermissionContext* IsAutograntViaFedCmAllowed(
 
 }  // namespace
 
-// static
-int StorageAccessGrantPermissionContext::GetImplicitGrantLimitForTesting() {
-  return implicit_grant_limit;
-}
-
-// static
-void StorageAccessGrantPermissionContext::SetImplicitGrantLimitForTesting(
-    int limit) {
-  implicit_grant_limit = limit;
-}
-
 StorageAccessGrantPermissionContext::StorageAccessGrantPermissionContext(
     content::BrowserContext* browser_context)
     : permissions::ContentSettingPermissionContextBase(
@@ -249,12 +238,6 @@ StorageAccessGrantPermissionContext::StorageAccessGrantPermissionContext(
 
 StorageAccessGrantPermissionContext::~StorageAccessGrantPermissionContext() =
     default;
-
-void StorageAccessGrantPermissionContext::RequestPermissionForTesting(
-    std::unique_ptr<permissions::PermissionRequestData> request_data,
-    permissions::BrowserPermissionCallback callback) {
-  RequestPermission(std::move(request_data), std::move(callback));
-}
 
 void StorageAccessGrantPermissionContext::RequestPermission(
     std::unique_ptr<permissions::PermissionRequestData> request_data,
@@ -284,12 +267,6 @@ void StorageAccessGrantPermissionContext::RequestPermission(
           },
           frame_host_id)
           .Then(std::move(callback)));
-}
-
-void StorageAccessGrantPermissionContext::DecidePermissionForTesting(
-    std::unique_ptr<permissions::PermissionRequestData> request_data,
-    permissions::BrowserPermissionCallback callback) {
-  DecidePermission(std::move(request_data), std::move(callback));
 }
 
 void StorageAccessGrantPermissionContext::DecidePermission(

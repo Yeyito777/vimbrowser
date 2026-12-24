@@ -63,8 +63,6 @@ class CONTENT_EXPORT FileChooserImpl : public blink::mojom::FileChooser {
 
   static void Create(RenderFrameHost* render_frame_host,
                      mojo::PendingReceiver<blink::mojom::FileChooser> receiver);
-  static mojo::Remote<blink::mojom::FileChooser> CreateBoundForTesting(
-      RenderFrameHostImpl* render_frame_host);
   static std::pair<FileChooserImpl*, mojo::Remote<blink::mojom::FileChooser>>
   CreateForTesting(RenderFrameHostImpl* render_frame_host);
 

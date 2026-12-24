@@ -30,8 +30,7 @@
 
 #define decl_fn(type, name) \
     decl_##type##_fn(BF(name, ssse3)); \
-    decl_##type##_fn(BF(name, avx2)); \
-    decl_##type##_fn(BF(name, avx512icl));
+    decl_##type##_fn(BF(name, avx2));
 #define init_mc_fn(type, name, suffix) \
     c->mc[type] = BF(dav1d_put_##name, suffix)
 #define init_mct_fn(type, name, suffix) \
@@ -43,7 +42,6 @@
 
 decl_8tap_fns(ssse3);
 decl_8tap_fns(avx2);
-decl_8tap_fns(avx512icl);
 
 decl_fn(mc, dav1d_put_bilin);
 decl_fn(mct, dav1d_prep_bilin);
@@ -188,29 +186,5 @@ static ALWAYS_INLINE void mc_dsp_init_x86(Dav1dMCDSPContext *const c) {
     c->warp8x8t = BF(dav1d_warp_affine_8x8t, avx2);
     c->emu_edge = BF(dav1d_emu_edge, avx2);
     c->resize = BF(dav1d_resize, avx2);
-
-    if (!(flags & DAV1D_X86_CPU_FLAG_AVX512ICL))
-        return;
-
-    init_8tap_fns(avx512icl);
-
-    init_mc_fn (FILTER_2D_BILINEAR,            bilin,               avx512icl);
-    init_mct_fn(FILTER_2D_BILINEAR,            bilin,               avx512icl);
-
-    c->avg = BF(dav1d_avg, avx512icl);
-    c->w_avg = BF(dav1d_w_avg, avx512icl);
-    c->mask = BF(dav1d_mask, avx512icl);
-    c->w_mask[0] = BF(dav1d_w_mask_444, avx512icl);
-    c->w_mask[1] = BF(dav1d_w_mask_422, avx512icl);
-    c->w_mask[2] = BF(dav1d_w_mask_420, avx512icl);
-    c->blend = BF(dav1d_blend, avx512icl);
-    c->blend_v = BF(dav1d_blend_v, avx512icl);
-    c->blend_h = BF(dav1d_blend_h, avx512icl);
-
-    if (!(flags & DAV1D_X86_CPU_FLAG_SLOW_GATHER)) {
-        c->resize = BF(dav1d_resize, avx512icl);
-        c->warp8x8  = BF(dav1d_warp_affine_8x8, avx512icl);
-        c->warp8x8t = BF(dav1d_warp_affine_8x8t, avx512icl);
-    }
 #endif
 }

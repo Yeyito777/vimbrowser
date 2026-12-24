@@ -19,15 +19,6 @@ class UnifiedAutoplayConfig {
 
   // Register profile prefs in the pref registry.
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable*);
-
-  // Checks whether autoplay should be blocked by user preference. This will be
-  // true if the block autoplay pref is true and if the default sound content
-  // setting value is not block.
-  static bool ShouldBlockAutoplay(Profile*);
-
-  // Checks whether the block autoplay toggle button should be enabled. If it is
-  // false it will still be visible but will be disabled.
-  static bool IsBlockAutoplayUserModifiable(Profile*);
 };
 
 #endif  // CHROME_BROWSER_MEDIA_UNIFIED_AUTOPLAY_CONFIG_H_

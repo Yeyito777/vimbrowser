@@ -282,11 +282,6 @@ void BrowserProcessImpl::SetQuitClosure(base::OnceClosure quit_closure) {
   quit_closure_ = std::move(quit_closure);
 }
 
-#if BUILDFLAG(IS_MAC)
-void BrowserProcessImpl::ClearQuitClosure() {
-  quit_closure_.Reset();
-}
-#endif
 
 BrowserProcessImpl::~BrowserProcessImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -421,10 +416,6 @@ void RundownTaskCounter::TimedWait(base::TimeDelta timeout) {
 }
 
 }  // namespace
-
-void BrowserProcessImpl::FlushLocalStateAndReply(base::OnceClosure reply) {
-  local_state_->CommitPendingWrite(std::move(reply));
-}
 
 void BrowserProcessImpl::EndSession() {
   // Mark all the profiles as clean.
@@ -647,15 +638,6 @@ os_crypt_async::OSCryptAsync* BrowserProcessImpl::os_crypt_async() {
   return os_crypt_async_.get();
 }
 
-void BrowserProcessImpl::set_additional_os_crypt_async_provider_for_test(
-    size_t precedence,
-    std::unique_ptr<os_crypt_async::KeyProvider> provider) {
-  CHECK(!additional_provider_for_test_);
-  CHECK(!os_crypt_async_);
-  additional_provider_for_test_.emplace(
-      std::make_pair(precedence, std::move(provider)));
-}
-
 // static
 void BrowserProcessImpl::RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kDefaultBrowserSettingEnabled, false);
@@ -774,14 +756,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   // all encryption operations to OSCrypt.
   std::vector<std::pair<size_t, std::unique_ptr<os_crypt_async::KeyProvider>>>
       providers;
-
-  if (additional_provider_for_test_) {
-    // Explicitly move the KeyProvider but leave the std::optional holding the
-    // pair, this ensures it can only be set once in testing.
-    providers.emplace_back(
-        std::get<0>(*additional_provider_for_test_),
-        std::move(std::get<1>(*additional_provider_for_test_)));
-  }
 
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)

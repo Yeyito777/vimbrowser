@@ -692,12 +692,6 @@ std::unique_ptr<WebContents> WebContents::CreateWithSessionStorage(
   return new_contents;
 }
 
-base::CallbackListSubscription
-WebContentsImpl::FriendWrapper::AddCreatedCallbackForTesting(
-    const CreatedCallback& callback) {
-  return g_created_callbacks.Get().Add(callback);
-}
-
 WebContents* WebContents::FromRenderViewHost(RenderViewHost* rvh) {
   OPTIONAL_TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
                         "WebContents::FromRenderViewHost", "render_view_host",
@@ -751,16 +745,6 @@ WebContentsImpl* WebContentsImpl::FromRenderWidgetHostImpl(
 
 bool WebContentsImpl::IsPopup() const {
   return is_popup_;
-}
-
-WindowOpenDisposition WebContentsImpl::GetOriginalWindowOpenDisposition()
-    const {
-  return original_window_open_disposition_;
-}
-
-void WebContents::SetScreenOrientationDelegate(
-    ScreenOrientationDelegate* delegate) {
-  ScreenOrientationProvider::SetDelegate(delegate);
 }
 
 // WebContentsImpl::RenderWidgetHostDestructionObserver -----------------------
@@ -960,7 +944,6 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
       maximum_zoom_percent_(
           static_cast<int>(blink::kMaximumBrowserZoomFactor * 100)),
       zoom_scroll_remainder_(0),
-      force_disable_overscroll_content_(false),
       last_dialog_suppressed_(false),
       audio_stream_monitor_(this),
       media_web_contents_observer_(
@@ -1032,11 +1015,6 @@ WebContentsImpl::~WebContentsImpl() {
   CancelDialogManagerDialogs(/*reset_state=*/true);
 
   find_request_manager_.reset();
-
-  // crbug.com/373898450: The `FrameTree` should outlive the animation manager.
-  if (view_) {
-    view_->DestroyBackForwardTransitionAnimationManager();
-  }
 
   // Shutdown the primary FrameTree.
   primary_frame_tree_.Shutdown();
@@ -1174,15 +1152,6 @@ WebContents* WebContentsImpl::FromRenderFrameHostID(int render_process_host_id,
       GlobalRenderFrameHostId(render_process_host_id, render_frame_host_id));
 }
 
-std::string WebContentsImpl::GetTitleForMediaControls() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::GetTitleForMediaControls");
-
-  if (!delegate_) {
-    return std::string();
-  }
-  return delegate_->GetTitleForMediaControls(this);
-}
-
 // Returns the NavigationController for the primary FrameTree, i.e. the one
 // whose URL is shown in the omnibox. With MPArch we can have multiple
 // FrameTrees in one WebContents and each has its own NavigationController.
@@ -1242,11 +1211,6 @@ void WebContentsImpl::SetDelegate(WebContentsDelegate* delegate) {
     if (!had_delegate) {
       RenderFrameDevToolsAgentHost::AttachToWebContents(this);
     }
-  }
-
-  // Re-read values from the new delegate and apply them.
-  if (view_) {
-    view_->SetOverscrollControllerEnabled(CanOverscrollContent());
   }
 }
 
@@ -1389,13 +1353,6 @@ std::vector<RenderFrameHostImpl*> WebContentsImpl::GetOutermostMainFrames() {
   return result;
 }
 
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-void WebContentsImpl::DecrementForbidExternalPopupMenus() {
-  DCHECK_GE(external_popup_menus_forbid_counter_, 1);
-  external_popup_menus_forbid_counter_--;
-  NotifyPreferencesChanged();
-}
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
 
 void WebContentsImpl::ExecutePageBroadcastMethod(
     PageBroadcastMethodCallback callback) {
@@ -1438,33 +1395,6 @@ RenderWidgetHostView* WebContentsImpl::GetTopLevelRenderWidgetHostView() {
   return GetRenderManager()->GetRenderWidgetHostView();
 }
 
-std::vector<RenderWidgetHostView*> WebContentsImpl::GetPopupWidgets() {
-  std::vector<RenderWidgetHostView*> result;
-  for (const auto& [_, host] : created_widgets_) {
-    RenderWidgetHostViewBase* view = host->GetView();
-    if (view && view->GetWidgetType() == WidgetType::kPopup) {
-      result.push_back(view);
-    }
-  }
-  return result;
-}
-
-RenderWidgetHost* WebContentsImpl::FindWidgetAtPoint(const gfx::PointF& point) {
-  gfx::PointF transformed_point;
-  input::RenderWidgetHostViewInput* rwhvi =
-      GetInputEventRouter()->GetRenderWidgetHostViewInputAtPoint(
-          static_cast<RenderWidgetHostViewBase*>(
-              GetTopLevelRenderWidgetHostView()),
-          point, &transformed_point);
-
-  RenderWidgetHostImpl* widget_host = RenderWidgetHostImpl::From(
-      static_cast<RenderWidgetHostViewBase*>(rwhvi)->GetRenderWidgetHost());
-  if (!widget_host) {
-    return nullptr;
-  }
-  return widget_host;
-}
-
 WebContentsView* WebContentsImpl::GetView() const {
   return view_.get();
 }
@@ -1494,13 +1424,7 @@ void WebContentsImpl::OnScreensChange(bool is_multi_screen_changed) {
 void WebContentsImpl::OnScreenOrientationChange() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::OnScreenOrientationChange");
-  DCHECK(screen_orientation_provider_);
   DidChangeScreenOrientation();
-  screen_orientation_provider_->OnOrientationChange();
-}
-
-std::optional<SkColor> WebContentsImpl::GetThemeColor() {
-  return GetPrimaryPage().theme_color();
 }
 
 std::optional<SkColor> WebContentsImpl::GetBackgroundColor() {
@@ -1557,21 +1481,6 @@ void WebContentsImpl::SetAccessibilityMode(ui::AXMode mode) {
   ForEachRenderFrameHostImplIncludingSpeculative(
       [](RenderFrameHostImpl* frame_host) {
         frame_host->UpdateAccessibilityMode();
-      });
-}
-
-void WebContentsImpl::DidCapturedSurfaceControl() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  observers_.NotifyObservers(&WebContentsObserver::OnCapturedSurfaceControl);
-}
-
-void WebContentsImpl::ResetAccessibility() {
-  // Reset accessibility for all frames, including speculative frame hosts and
-  // those in the back-forward cache.
-  ForEachRenderFrameHostImplIncludingSpeculative(
-      [](RenderFrameHostImpl* frame_host) {
-        frame_host->AccessibilityReset();
       });
 }
 
@@ -1668,10 +1577,6 @@ void WebContentsImpl::NotifyViewportFitChanged(
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::NotifyViewportFitChanged",
                         "value", static_cast<int>(value));
   observers_.NotifyObservers(&WebContentsObserver::ViewportFitChanged, value);
-}
-
-FindRequestManager* WebContentsImpl::GetFindRequestManagerForTesting() {
-  return GetOrCreateFindRequestManager();
 }
 
 void WebContentsImpl::UpdateZoom() {
@@ -1787,8 +1692,6 @@ void WebContentsImpl::SetUserAgentOverride(
     frame_tree.controller().Reload(ReloadType::BYPASSING_CACHE, true);
   });
 
-  observers_.NotifyObservers(&WebContentsObserver::UserAgentOverrideSet,
-                             ua_override);
 }
 
 const blink::UserAgentOverride& WebContentsImpl::GetUserAgentOverride() {
@@ -1809,14 +1712,6 @@ bool WebContentsImpl::ShouldOverrideUserAgentForRendererInitiatedNavigation() {
   // Otherwise, follows the setting from the last user-agent override. See
   // `override_in_new_tabs` in `SetUserAgentOverride()`.
   return should_override_user_agent_in_new_tabs_;
-}
-
-bool WebContentsImpl::IsWebContentsOnlyAccessibilityModeForTesting() {
-  return accessibility_mode_ == ui::kAXModeWebContentsOnly;
-}
-
-bool WebContentsImpl::IsFullAccessibilityModeForTesting() {
-  return accessibility_mode_ == ui::kAXModeDefaultForTests;
 }
 
 
@@ -1853,17 +1748,6 @@ bool WebContentsImpl::IsLoading() {
       /*exclude_ad_subframes=*/false);
 }
 
-bool WebContentsImpl::IsLoadingExcludingAdSubframes() const {
-  return primary_frame_tree_.IsLoadingIncludingInnerFrameTrees(
-      /*exclude_ad_subframes=*/true);
-}
-
-double WebContentsImpl::GetLoadProgress() {
-  // TODO(crbug.com/40177943): Make this MPArch friendly considering primary
-  // frame tree and its descendants.
-  return primary_frame_tree_.GetLoadProgress();
-}
-
 bool WebContentsImpl::ShouldShowLoadingUI() {
   return primary_frame_tree_.GetLoadingState() ==
          LoadingState::LOADING_UI_REQUESTED;
@@ -1873,14 +1757,6 @@ bool WebContentsImpl::IsDocumentOnLoadCompletedInPrimaryMainFrame() {
   // TODO(mparch): This should be moved to Page, and callers should use it
   // directly.
   return GetPrimaryPage().is_on_load_completed_in_main_document();
-}
-
-bool WebContentsImpl::IsWaitingForResponse() {
-  NavigationRequest* ongoing_navigation_request =
-      primary_frame_tree_.root()->navigation_request();
-
-  // An ongoing navigation request means we're waiting for a response.
-  return ongoing_navigation_request != nullptr;
 }
 
 bool WebContentsImpl::HasUncommittedNavigationInPrimaryMainFrame() {
@@ -1961,20 +1837,6 @@ bool WebContentsImpl::IsBeingCaptured() {
   return visible_capturer_count_ + hidden_capturer_count_ > 0;
 }
 
-bool WebContentsImpl::IsBeingVisiblyCaptured() {
-  return visible_capturer_count_ > 0;
-}
-
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-base::ScopedClosureRunner WebContentsImpl::ForbidExternalPopupMenus() {
-  // Disable external popups when forbidden, and re-enable them after.
-  external_popup_menus_forbid_counter_++;
-  NotifyPreferencesChanged();
-  return base::ScopedClosureRunner(
-      base::BindOnce(&WebContentsImpl::DecrementForbidExternalPopupMenus,
-                     weak_factory_.GetWeakPtr()));
-}
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
 
 bool WebContentsImpl::IsAudioMuted() {
   return audio_stream_factory_ && audio_stream_factory_->IsMuted();
@@ -2000,28 +1862,6 @@ void WebContentsImpl::SetAudioMuted(bool mute) {
 
 bool WebContentsImpl::IsCurrentlyAudible() {
   return is_currently_audible_;
-}
-
-bool WebContentsImpl::IsCapabilityActive(
-    WebContentsCapabilityType capability_type) {
-  switch (capability_type) {
-    case WebContentsCapabilityType::kBluetoothConnected:
-      return bluetooth_connected_device_count_ > 0;
-    case WebContentsCapabilityType::kBluetoothScanning:
-      return bluetooth_scanning_sessions_count_ > 0;
-    case WebContentsCapabilityType::kSerial:
-      return serial_active_frame_count_ > 0;
-    case WebContentsCapabilityType::kHID:
-      return hid_active_frame_count_ > 0;
-    case WebContentsCapabilityType::kUSB:
-      return usb_active_frame_count_ > 0;
-    case WebContentsCapabilityType::kGeolocation:
-      return geolocation_active_frame_count_ > 0;
-  }
-}
-
-bool WebContentsImpl::HasFileSystemAccessHandles() {
-  return file_system_access_handle_count_ > 0;
 }
 
 bool WebContentsImpl::HasPictureInPictureVideo() {
@@ -2110,10 +1950,6 @@ void WebContentsImpl::SetPrimaryMainFrameProcessStatus(
   NotifyNavigationStateChanged(INVALIDATE_TYPE_TAB);
 }
 
-base::TerminationStatus WebContentsImpl::GetCrashedStatus() {
-  return primary_main_frame_process_status_;
-}
-
 int WebContentsImpl::GetCrashedErrorCode() {
   return primary_main_frame_process_error_code_;
 }
@@ -2131,19 +1967,6 @@ void WebContentsImpl::NotifyNavigationStateChanged(
   if (changed_flags & INVALIDATE_TYPE_AUDIO) {
     media_web_contents_observer_->MaybeUpdateAudibleState();
   }
-
-  if (delegate_) {
-    delegate_->NavigationStateChanged(this, changed_flags);
-  }
-}
-
-void WebContentsImpl::OnVerticalScrollDirectionChanged(
-    viz::VerticalScrollDirection scroll_direction) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::OnVerticalScrollDirectionChanged",
-                        "scroll_direction", static_cast<int>(scroll_direction));
-  observers_.NotifyObservers(
-      &WebContentsObserver::DidChangeVerticalScrollDirection, scroll_direction);
 }
 
 int WebContentsImpl::GetVirtualKeyboardResizeHeight() {
@@ -2165,7 +1988,7 @@ int WebContentsImpl::GetVirtualKeyboardResizeHeight() {
     return 0;
   }
 
-  return GetDelegate() ? GetDelegate()->GetVirtualKeyboardHeight(this) : 0;
+  return 0;
 }
 
 bool WebContentsImpl::ShouldDoLearning() {
@@ -2202,10 +2025,6 @@ base::TimeTicks WebContentsImpl::GetLastActiveTimeTicks() {
   return last_active_time_ticks_;
 }
 
-base::Time WebContentsImpl::GetLastActiveTime() {
-  return last_active_time_;
-}
-
 void WebContentsImpl::WasShown() {
   TRACE_EVENT0("content", "WebContentsImpl::WasShown");
   UpdateVisibilityAndNotifyPageAndView(Visibility::VISIBLE);
@@ -2227,10 +2046,6 @@ bool WebContentsImpl::HasRecentInteraction() {
   // event, e.g. validating that a WebUI message that requires a gesture is
   // actually attached to a gesture.
   return delta <= kMaxInterval;
-}
-
-base::TimeTicks WebContentsImpl::GetLastInteractionTimeTicks() {
-  return last_interaction_time_;
 }
 
 WebContents::ScopedIgnoreInputEvents WebContentsImpl::IgnoreInputEvents(
@@ -2273,14 +2088,6 @@ WebContents::ScopedIgnoreInputEvents WebContentsImpl::IgnoreInputEvents(
       weak_factory_.GetWeakPtr(), should_ignore_a11y_input,
       audit_callback.has_value() ? std::make_optional<uint64_t>(callback_id)
                                  : std::nullopt));
-}
-
-bool WebContentsImpl::ShouldIgnoreInputEventsForTesting() {
-  return ShouldIgnoreInputEvents();
-}
-
-bool WebContentsImpl::ShouldIgnoreA11yInputEventsForTesting() {
-  return ShouldIgnoreA11yInputEvents();
 }
 
 bool WebContentsImpl::HasActiveEffectivelyFullscreenVideo() {
@@ -2374,10 +2181,6 @@ void WebContentsImpl::DispatchBeforeUnload(bool auto_cancel) {
 void WebContentsImpl::DidChangeVisibleSecurityState() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::DidChangeVisibleSecurityState");
-  if (delegate_) {
-    delegate_->VisibleSecurityStateChanged(this);
-  }
-
   SCOPED_UMA_HISTOGRAM_TIMER(
       "WebContentsObserver.DidChangeVisibleSecurityState");
   observers_.NotifyObservers(
@@ -2905,19 +2708,6 @@ void WebContentsImpl::RenderWidgetWasResized(
                              width_changed);
 }
 
-void WebContentsImpl::PreHandleDragUpdate(const DropData& drop_data,
-                                          const gfx::PointF& client_pt) {
-  if (delegate_) {
-    delegate_->PreHandleDragUpdate(drop_data, client_pt);
-  }
-}
-
-void WebContentsImpl::PreHandleDragExit() {
-  if (delegate_) {
-    delegate_->PreHandleDragExit();
-  }
-}
-
 KeyboardEventProcessingResult WebContentsImpl::PreHandleKeyboardEvent(
     const input::NativeWebKeyboardEvent& event) {
   OPTIONAL_TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
@@ -3024,17 +2814,6 @@ void WebContentsImpl::GetRenderWidgetHostAtPointAsynchronously(
       root_view, point, base::BindOnce(&RunCallback, std::move(callback)));
 }
 
-std::vector<RenderWidgetHostView*>
-WebContentsImpl::GetRenderWidgetHostViewsForTests() {
-  auto input_hosts =
-      GetInputEventRouter()->GetRenderWidgetHostViewInputsForTests();
-  std::vector<RenderWidgetHostView*> hosts;
-  for (auto host : input_hosts) {
-    hosts.push_back(static_cast<RenderWidgetHostViewBase*>(host));
-  }
-  return hosts;
-}
-
 RenderWidgetHostImpl* WebContentsImpl::GetFocusedRenderWidgetHost(
     RenderWidgetHostImpl* receiving_widget) {
   // Events for widgets other than the main frame (e.g., popup menus) should be
@@ -3072,11 +2851,9 @@ bool WebContentsImpl::CanEnterFullscreenMode(
   // blocked. Therefore, disqualify it from fullscreen if it or any upstream
   // WebContents has an active blocker.
   return delegate_ &&
-         std::ranges::all_of(GetAllOpeningWebContents(this),
-                             [](auto* opener) {
-                               return opener->fullscreen_blocker_count_ == 0;
-                             }) &&
-         delegate_->CanEnterFullscreenModeForTab(requesting_frame);
+         std::ranges::all_of(GetAllOpeningWebContents(this), [](auto* opener) {
+           return opener->fullscreen_blocker_count_ == 0;
+         });
 }
 
 void WebContentsImpl::EnterFullscreenMode(
@@ -3133,10 +2910,6 @@ void WebContentsImpl::ExitFullscreenMode(bool will_cause_resize) {
     if (!weak_ptr) {
       return;
     }
-
-    if (keyboard_lock_widget_) {
-      delegate_->CancelKeyboardLockRequest(this);
-    }
   }
 
   // The fullscreen state is communicated to the renderer through a resize
@@ -3185,10 +2958,6 @@ void WebContentsImpl::FullscreenStateChanged(
       return;
     }
 
-    if (delegate_) {
-      delegate_->FullscreenStateChangedForTab(rfh, *options);
-    }
-
     if (bool was_inserted = fullscreen_frames_.insert(rfh).second;
         was_inserted) {
       FullscreenFrameSetUpdated();
@@ -3229,7 +2998,7 @@ WebContentsImpl::GetDevicePostureProvider() {
 }
 
 bool WebContentsImpl::GetResizable() {
-  return GetDelegate() && GetDelegate()->GetCanResize();
+  return false;
 }
 
 void WebContentsImpl::FullscreenFrameSetUpdated() {
@@ -3381,11 +3150,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
   }
   SetVisibilityAndNotifyObservers(new_visibility);
 
-  if (!is_never_composited_ && hide_or_reveal &&
-      new_visibility == Visibility::HIDDEN) {
-    BrowserAccessibilityStateImpl::GetInstance()->OnWebContentsHidden(this);
-  }
-
   // We cannot show a page or capture video unless there is a valid renderer
   // associated with this web contents. The navigation controller for this page
   // must be set to active (allowing navigation to complete, a renderer and its
@@ -3420,10 +3184,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
 
 bool WebContentsImpl::IsFullscreen() {
   return delegate_ && delegate_->IsFullscreenForTabOrPending(this);
-}
-
-bool WebContentsImpl::ShouldShowStaleContentOnEviction() {
-  return GetDelegate() && GetDelegate()->ShouldShowStaleContentOnEviction(this);
 }
 
 blink::mojom::DisplayMode WebContentsImpl::GetDisplayMode() const {
@@ -3462,7 +3222,6 @@ void WebContentsImpl::RequestToLockPointer(
 
   if (widget_in_frame_tree && delegate_) {
     pointer_lock_widget_ = render_widget_host;
-    observers_.NotifyObservers(&WebContentsObserver::PointerLockRequested);
     delegate_->RequestPointerLock(this, user_gesture, last_unlocked_by_target);
   } else {
     render_widget_host->GotResponseToPointerLockRequest(
@@ -3530,7 +3289,6 @@ bool WebContentsImpl::RequestKeyboardLock(
   keyboard_lock_widget_ = render_widget_host;
 
   if (delegate_) {
-    observers_.NotifyObservers(&WebContentsObserver::KeyboardLockRequested);
     delegate_->RequestKeyboardLock(this, esc_key_locked_);
   }
   return true;
@@ -3547,15 +3305,7 @@ void WebContentsImpl::CancelKeyboardLock(
   RenderWidgetHostImpl* old_keyboard_lock_widget = keyboard_lock_widget_;
   keyboard_lock_widget_ = nullptr;
 
-  if (delegate_) {
-    delegate_->CancelKeyboardLockRequest(this);
-  }
-
   old_keyboard_lock_widget->CancelKeyboardLock();
-}
-
-RenderWidgetHostImpl* WebContentsImpl::GetKeyboardLockWidget() {
-  return keyboard_lock_widget_;
 }
 
 FrameTree* WebContentsImpl::CreateNewWindow(
@@ -3600,18 +3350,7 @@ FrameTree* WebContentsImpl::CreateNewWindow(
           opener, source_site_instance, params.window_container_type,
           opener->GetLastCommittedURL(), params.frame_name,
           params.target_url)) {
-    auto* web_contents_impl =
-        static_cast<WebContentsImpl*>(delegate_->CreateCustomWebContents(
-            opener, source_site_instance, is_new_browsing_instance,
-            opener->GetLastCommittedURL(), params.frame_name, params.target_url,
-            params.disposition, *params.features, partition_config,
-            session_storage_namespace));
-    if (!web_contents_impl) {
-      return nullptr;
-    }
-    web_contents_impl->is_popup_ =
-        params.disposition == WindowOpenDisposition::NEW_POPUP;
-    return &web_contents_impl->GetPrimaryFrameTree();
+    return nullptr;
   }
 
   bool renderer_started_hidden =
@@ -3684,7 +3423,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     // newly created object and give it one of its own member variables.
     RenderWidgetHostView* widget_view = new_view->CreateViewForWidget(
         new_contents_impl->GetRenderViewHost()->GetWidget());
-    view_->SetOverscrollControllerEnabled(CanOverscrollContent());
     if (!renderer_started_hidden) {
       // RenderWidgets for frames always initialize as hidden. If the renderer
       // created this window as visible, then we show it here.
@@ -3779,14 +3517,8 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     load_params->download_policy = params.download_policy;
     load_params->started_by_ad = params.started_by_ad;
 
-    if (delegate_ && !delegate_->ShouldResumeRequestsForCreatedWindow()) {
-      // We are in asynchronous add new contents path, delay navigation.
-      DCHECK(!contents_to_load->delayed_open_url_params_);
-      contents_to_load->delayed_load_url_params_ = std::move(load_params);
-    } else {
-      contents_to_load->GetController().LoadURLWithParams(*load_params.get());
-      contents_to_load->Focus();
-    }
+    contents_to_load->GetController().LoadURLWithParams(*load_params.get());
+    contents_to_load->Focus();
   }
 
   if (weak_new_contents) {
@@ -3922,12 +3654,8 @@ WebContents* WebContentsImpl::ShowCreatedWindow(
     return nullptr;
   }
 
-  // Mark the web contents as pending resume, then immediately do the resume if
-  // the delegate wants it.
   created->is_resume_pending_ = true;
-  if (delegate->ShouldResumeRequestsForCreatedWindow()) {
-    created->ResumeLoadingCreatedWebContents();
-  }
+  created->ResumeLoadingCreatedWebContents();
 
   return delegate->AddNewContents(this, std::move(owned_created->contents),
                                   std::move(owned_created->target_url),
@@ -4167,15 +3895,6 @@ void WebContentsImpl::AccessibilityLocationChangesReceived(
       details);
 }
 
-ui::AXNode* WebContentsImpl::GetAccessibilityRootNode() {
-  ui::BrowserAccessibilityManager* manager =
-      GetRootBrowserAccessibilityManager();
-  if (!manager || !manager->ax_tree()) {
-    return nullptr;
-  }
-  return manager->ax_tree()->root();
-}
-
 void WebContentsImpl::UnrecoverableAccessibilityError() {
   SetAccessibilityMode(ui::AXMode::kNone);
   unrecoverable_accessibility_error_ = true;
@@ -4183,14 +3902,6 @@ void WebContentsImpl::UnrecoverableAccessibilityError() {
 
 device::mojom::GeolocationContext* WebContentsImpl::GetGeolocationContext() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::GetGeolocationContext");
-  if (delegate_) {
-    auto* installed_webapp_context =
-        delegate_->GetInstalledWebappGeolocationContext();
-    if (installed_webapp_context) {
-      return installed_webapp_context;
-    }
-  }
-
   if (!geolocation_context_) {
     GetDeviceService().BindGeolocationContext(
         geolocation_context_.BindNewPipeAndPassReceiver());
@@ -4234,10 +3945,6 @@ void WebContentsImpl::SendActiveState(bool active) {
 }
 
 TextInputManager* WebContentsImpl::GetTextInputManager() {
-  if (suppress_ime_events_for_testing_) {
-    return nullptr;
-  }
-
   if (!text_input_manager_) {
     text_input_manager_ = std::make_unique<TextInputManager>();
   }
@@ -4573,7 +4280,6 @@ void WebContentsImpl::Paste() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Paste();
-  observers_.NotifyObservers(&WebContentsObserver::OnPaste);
   RecordAction(base::UserMetricsAction("Paste"));
 }
 
@@ -4586,7 +4292,6 @@ void WebContentsImpl::PasteAndMatchStyle() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->PasteAndMatchStyle();
-  observers_.NotifyObservers(&WebContentsObserver::OnPaste);
   RecordAction(base::UserMetricsAction("PasteAndMatchStyle"));
 }
 
@@ -4623,14 +4328,6 @@ void WebContentsImpl::CollapseSelection() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->CollapseSelection();
-}
-
-void WebContentsImpl::ScrollToTopOfDocument() {
-  ExecuteEditCommand("ScrollToBeginningOfDocument", std::nullopt);
-}
-
-void WebContentsImpl::ScrollToBottomOfDocument() {
-  ExecuteEditCommand("ScrollToEndOfDocument", std::nullopt);
 }
 
 void WebContentsImpl::Replace(const std::u16string& word) {
@@ -4880,10 +4577,6 @@ void WebContentsImpl::NotifyWebContentsLostFocus(
 }
 
 void WebContentsImpl::SystemDragEnded(RenderWidgetHost* source_rwh) {
-  if (delegate_) {
-    delegate_->HandleDragEnded();
-  }
-
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SystemDragEnded",
                         "render_widget_host", source_rwh);
   if (source_rwh) {
@@ -4901,23 +4594,11 @@ bool WebContentsImpl::GetClosedByUserGesture() {
   return closed_by_user_gesture_;
 }
 
-int WebContentsImpl::GetMinimumZoomPercent() {
-  return minimum_zoom_percent_;
-}
-
-int WebContentsImpl::GetMaximumZoomPercent() {
-  return maximum_zoom_percent_;
-}
-
 void WebContentsImpl::SetPageScale(float scale_factor) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SetPageScale",
                         "scale_factor", scale_factor);
   GetPrimaryMainFrame()->GetAssociatedLocalMainFrame()->SetScaleFactor(
       scale_factor);
-}
-
-void WebContentsImpl::SetIgnoreZoomGestures(bool ignore) {
-  ignore_zoom_gestures_ = ignore;
 }
 
 gfx::Size WebContentsImpl::GetPreferredSize() {
@@ -4943,20 +4624,6 @@ bool WebContentsImpl::GotResponseToPointerLockRequest(
   pointer_lock_widget_ = nullptr;
 
   return false;
-}
-
-void WebContentsImpl::GotPointerLockPermissionResponse(bool allowed) {
-  GotResponseToPointerLockRequest(
-      allowed ? blink::mojom::PointerLockResult::kSuccess
-              : blink::mojom::PointerLockResult::kPermissionDenied);
-}
-
-void WebContentsImpl::DropPointerLockForTesting() {
-  if (pointer_lock_widget_) {
-    pointer_lock_widget_->RejectPointerLockOrUnlockIfNecessary(
-        blink::mojom::PointerLockResult::kUnknownError);
-    pointer_lock_widget_ = nullptr;
-  }
 }
 
 bool WebContentsImpl::GotResponseToKeyboardLockRequest(bool allowed) {
@@ -5111,10 +4778,6 @@ void WebContentsImpl::StopFinding(StopFindAction action) {
   }
 }
 
-bool WebContentsImpl::WasEverAudible() {
-  return was_ever_audible_;
-}
-
 void WebContentsImpl::ExitFullscreen(bool will_cause_resize) {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::ExitFullscreen");
   // Clean up related state and initiate the fullscreen exit.
@@ -5135,11 +4798,7 @@ base::ScopedClosureRunner WebContentsImpl::ForSecurityDropFullscreen(
     if (!tab || !tab->GetDelegate()) {
       return false;
     }
-    const FullscreenState state = tab->GetDelegate()->GetFullscreenState(tab);
-    return state.target_mode == FullscreenMode::kContent &&
-           (display_id == display::kInvalidDisplayId ||
-            state.target_display_id == display::kInvalidDisplayId ||
-            state.target_display_id == display_id);
+    return tab->GetDelegate()->IsFullscreenForTabOrPending(tab);
   };
 
   // First, determine if any fullscreen WebContents has this WebContents as an
@@ -5224,11 +4883,7 @@ void WebContentsImpl::ResumeLoadingCreatedWebContents() {
 bool WebContentsImpl::FocusLocationBarByDefault() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::FocusLocationBarByDefault");
-  if (should_focus_location_bar_by_default_) {
-    return true;
-  }
-
-  return delegate_ && delegate_->ShouldFocusLocationBarByDefault(this);
+  return should_focus_location_bar_by_default_;
 }
 
 void WebContentsImpl::DidStartNavigation(NavigationHandle* navigation_handle) {
@@ -5639,7 +5294,6 @@ void WebContentsImpl::DidNavigateMainFramePostCommit(
     }
     OnThemeColorChanged(page);
     OnBackgroundColorChanged(page);
-    DidInferColorScheme(page);
     AXTreeIDForMainFrameHasChanged();
   }
 }
@@ -5684,15 +5338,6 @@ void WebContentsImpl::DidNavigateAnyFramePostCommit(
   }
 }
 
-bool WebContentsImpl::CanOverscrollContent() const {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::CanOverscrollContent");
-  // Disable overscroll when touch emulation is on. See crbug.com/369938.
-  if (force_disable_overscroll_content_) {
-    return false;
-  }
-  return delegate_ && delegate_->CanOverscrollContent();
-}
-
 void WebContentsImpl::OnThemeColorChanged(PageImpl& page) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::OnThemeColorChanged",
                         "page", page);
@@ -5725,35 +5370,6 @@ void WebContentsImpl::OnBackgroundColorChanged(PageImpl& page) {
           page.background_color().value());
     }
   }
-}
-
-void WebContentsImpl::DidInferColorScheme(PageImpl& page) {
-  // If the page is primary, notify embedders that the current inferred color
-  // scheme for this WebContents has changed.
-  if (page.IsPrimary()) {
-    observers_.NotifyObservers(&WebContentsObserver::InferredColorSchemeUpdated,
-                               page.inferred_color_scheme());
-    if (page.inferred_color_scheme().has_value()) {
-      bool dark = page.inferred_color_scheme().value() ==
-                  blink::mojom::PreferredColorScheme::kDark;
-      base::UmaHistogramBoolean("Power.DarkMode.InferredDarkPageColorScheme",
-                                dark);
-      if (web_preferences_ && web_preferences_->preferred_color_scheme ==
-                                  blink::mojom::PreferredColorScheme::kDark) {
-        base::UmaHistogramBoolean(
-            "Power.DarkMode.DarkColorScheme.InferredDarkPageColorScheme", dark);
-      }
-    }
-  }
-}
-
-void WebContentsImpl::OnVirtualKeyboardModeChanged(PageImpl& page) {
-  if (!page.IsPrimary()) {
-    return;
-  }
-
-  observers_.NotifyObservers(&WebContentsObserver::VirtualKeyboardModeChanged,
-                             page.virtual_keyboard_mode());
 }
 
 void WebContentsImpl::DidLoadResourceFromMemoryCache(
@@ -6050,10 +5666,6 @@ void WebContentsImpl::EnumerateDirectory(
     // Do not allow background tab to open file chooser.
     return;
   }
-  if (!delegate_->IsContentsActive(this)) {
-    // Do not allow inactive tabs to open file chooser.
-    return;
-  }
   if (active_file_chooser_) {
     // Only allow one active file chooser at one time.
     return;
@@ -6121,13 +5733,6 @@ void WebContentsImpl::UnregisterProtocolHandler(RenderFrameHostImpl* source,
   }
 
   delegate_->UnregisterProtocolHandler(source, protocol, url, user_gesture);
-}
-
-base::ScopedClosureRunner WebContentsImpl::MarkAudible() {
-  auto audible_client = audio_stream_monitor_.RegisterAudibleClient(
-      GetPrimaryMainFrame()->GetGlobalId());
-  return base::ScopedClosureRunner(
-      base::DoNothingWithBoundArgs(std::move(audible_client)));
 }
 
 void WebContentsImpl::OnServiceWorkerAccessed(
@@ -6204,12 +5809,6 @@ void WebContentsImpl::OnFirstVisuallyNonEmptyPaint(PageImpl& page) {
     observers_.NotifyObservers(&WebContentsObserver::OnBackgroundColorChanged);
     last_sent_background_color_ = page.background_color();
   }
-}
-
-void WebContentsImpl::NotifyBeforeFormRepostWarningShow() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::NotifyBeforeFormRepostWarningShow");
-  observers_.NotifyObservers(&WebContentsObserver::BeforeFormRepostWarningShow);
 }
 
 void WebContentsImpl::ActivateAndShowRepostFormWarningDialog() {
@@ -6296,23 +5895,6 @@ NavigationEntry* WebContentsImpl::GetNavigationEntryForTitle() {
   return entry;
 }
 
-void WebContentsImpl::SendChangeLoadProgress() {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SendChangeLoadProgress",
-                        "load_progress", GetLoadProgress());
-  loading_last_progress_update_ = base::TimeTicks::Now();
-
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.LoadProgressChanged");
-  observers_.NotifyObservers(&WebContentsObserver::LoadProgressChanged,
-                             GetLoadProgress());
-}
-
-void WebContentsImpl::ResetLoadProgressState() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::ResetLoadProgressState");
-  GetPrimaryPage().set_load_progress(0.0);
-  loading_weak_factory_.InvalidateWeakPtrs();
-  loading_last_progress_update_ = base::TimeTicks();
-}
-
 // Notifies the RenderWidgetHost instance about the fact that the page is
 // loading, or done loading.
 void WebContentsImpl::LoadingStateChanged(LoadingState new_state) {
@@ -6359,30 +5941,6 @@ void WebContentsImpl::NotifyNavigationEntryCommitted(
   SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.NavigationEntryCommitted");
   observers_.NotifyObservers(&WebContentsObserver::NavigationEntryCommitted,
                              load_details);
-}
-
-void WebContentsImpl::NotifyNavigationEntryChanged(
-    const EntryChangedDetails& change_details) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::NotifyNavigationEntryChanged");
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.NavigationEntryChanged");
-  observers_.NotifyObservers(&WebContentsObserver::NavigationEntryChanged,
-                             change_details);
-}
-
-void WebContentsImpl::NotifyNavigationListPruned(
-    const PrunedDetails& pruned_details) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::NotifyNavigationListPruned");
-  observers_.NotifyObservers(&WebContentsObserver::NavigationListPruned,
-                             pruned_details);
-}
-
-void WebContentsImpl::NotifyNavigationEntriesDeleted() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::NotifyNavigationEntriesDeleted");
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.NavigationEntryDeleted");
-  observers_.NotifyObservers(&WebContentsObserver::NavigationEntriesDeleted);
 }
 
 void WebContentsImpl::OnDidBlockNavigation(
@@ -6699,10 +6257,6 @@ void WebContentsImpl::RunFileChooser(
     // Do not allow background tab to open file chooser.
     return;
   }
-  if (delegate_ && !delegate_->IsContentsActive(this)) {
-    // Do not allow inactive tabs to open file chooser.
-    return;
-  }
   if (active_file_chooser_) {
     // Only allow one active file chooser at one time.
     return;
@@ -6790,11 +6344,6 @@ bool WebContentsImpl::IsPictureInPictureAllowedForFullscreenVideo() const {
       ->IsPictureInPictureAllowedForFullscreenVideo();
 }
 
-bool WebContentsImpl::IsFocusedElementEditable() {
-  RenderFrameHostImpl* frame = GetFocusedFrame();
-  return frame && frame->has_focused_editable_element();
-}
-
 bool WebContentsImpl::IsShowingContextMenu() {
   return showing_context_menu_;
 }
@@ -6851,17 +6400,6 @@ WebContentsImpl* WebContentsImpl::GetResponsibleWebContents() {
 
   return FromRenderFrameHostImpl(
       GetPrimaryMainFrame()->GetOutermostMainFrameOrEmbedder());
-}
-
-FrameTree* WebContentsImpl::GetFocusedFrameTree() {
-  return &primary_frame_tree_;
-}
-
-void WebContentsImpl::SetFocusToLocationBar() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetFocusToLocationBar");
-  if (delegate_) {
-    delegate_->SetFocusToLocationBar();
-  }
 }
 
 void WebContentsImpl::RenderViewReady(RenderViewHost* rvh) {
@@ -6932,12 +6470,6 @@ void WebContentsImpl::RenderViewTerminated(RenderViewHost* rvh,
   CancelActiveAndPendingDialogs();
 
   audio_stream_monitor_.RenderProcessGone(rvh_impl->GetProcess()->GetID());
-
-  // Reset the loading progress. TODO(avi): What does it mean to have a
-  // "renderer crash" when there is more than one renderer process serving a
-  // webpage? Once this function is called at a more granular frame level, we
-  // probably will need to more granularly reset the state here.
-  ResetLoadProgressState();
 
   SetPrimaryMainFrameProcessStatus(status, error_code);
 
@@ -7112,51 +6644,6 @@ void WebContentsImpl::DidStopLoading() {
 
 }
 
-ui::AXTreeUpdate WebContentsImpl::RequestAXTreeSnapshotWithinBrowserProcess() {
-  ui::BrowserAccessibilityManager* root_manager =
-      GetRootBrowserAccessibilityManager();
-  // A page can be fully loaded before a user turns on accessibility services,
-  // and we can be in a transient state waiting for managers.
-  if (!root_manager || !root_manager->ax_tree()) {
-    return ui::AXTreeUpdate();
-  }
-
-  ui::AXTreeUpdate combined_update;
-  ui::AXTreeCombiner combiner;
-
-  GetPrimaryMainFrame()->ForEachRenderFrameHostImplWithAction(
-      [this, &combiner](RenderFrameHostImpl* rfhi) {
-        ui::BrowserAccessibilityManager* manager =
-            rfhi->browser_accessibility_manager();
-        if (!manager) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXTree* tree = manager->ax_tree();
-        if (!tree || !tree->root()) {
-          return RenderFrameHost::FrameIterationAction::kContinue;
-        }
-
-        ui::AXTreeUpdate update_for_frame;
-        update_for_frame.root_id = tree->root()->id();
-        update_for_frame.tree_data = tree->data();
-
-        std::vector<ui::AXNodeData> nodes;
-        RecursivelyConstructAXTree(tree->root(), nodes);
-        update_for_frame.nodes = nodes;
-
-        combiner.AddTree(update_for_frame, rfhi->AccessibilityIsRootFrame());
-
-        return RenderFrameHost::FrameIterationAction::kContinue;
-      });
-
-  // Combine all the individual frame tree updates into one.
-  combiner.Combine();
-  CHECK(combiner.combined());
-  combined_update = std::move(combiner.combined().value());
-  return combined_update;
-}
-
 void WebContentsImpl::RecursivelyConstructAXTree(
     ui::AXNode* node,
     std::vector<ui::AXNodeData>& nodes) {
@@ -7164,64 +6651,6 @@ void WebContentsImpl::RecursivelyConstructAXTree(
 
   for (ui::AXNode* child : node->GetAllChildren()) {
     RecursivelyConstructAXTree(child, nodes);
-  }
-}
-
-void WebContentsImpl::DidChangeLoadProgressForMainFrame(
-    RenderFrameHostImpl* render_frame_host) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::DidChangeLoadProgressForMainFrame");
-  if (IsBeingDestroyed() ||
-      render_frame_host->frame_tree()->IsBeingDestroyed()) {
-    return;
-  }
-
-  DCHECK(render_frame_host->is_main_frame());
-  if (!render_frame_host->IsOutermostMainFrame()) {
-    // If this main frame isn't an outermost main frame but an embedded
-    // main frame then return. i.e. a fenced frame.
-    return;
-  }
-
-  if (render_frame_host->IsInPrimaryMainFrame()) {
-    double load_progress = GetLoadProgress();
-
-    // The delegate is notified immediately for the first and last updates.
-    // Also, since the message loop may be pretty busy when a page is loaded, it
-    // might not execute a posted task in a timely manner so the progress report
-    // is sent immediately if enough time has passed.
-    base::TimeDelta min_delay = minimum_delay_between_loading_updates_ms_;
-    bool delay_elapsed =
-        loading_last_progress_update_.is_null() ||
-        base::TimeTicks::Now() - loading_last_progress_update_ > min_delay;
-
-    if (load_progress == 0.0 || load_progress == 1.0 || delay_elapsed) {
-      // If there is a pending task to send progress, it is now obsolete.
-      loading_weak_factory_.InvalidateWeakPtrs();
-
-      // Notify the load progress change.
-      SendChangeLoadProgress();
-
-      // Clean-up the states if needed.
-      if (load_progress == 1.0) {
-        ResetLoadProgressState();
-      }
-      return;
-    }
-
-    if (loading_weak_factory_.HasWeakPtrs()) {
-      return;
-    }
-
-    if (min_delay == base::Milliseconds(0)) {
-      SendChangeLoadProgress();
-    } else {
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(&WebContentsImpl::SendChangeLoadProgress,
-                         loading_weak_factory_.GetWeakPtr()),
-          min_delay);
-    }
   }
 }
 
@@ -7296,18 +6725,6 @@ bool WebContentsImpl::MaybeCopyContentAreaAsBitmap(
 }
 
 
-bool WebContentsImpl::SupportsForwardTransitionAnimation() {
-  return true;
-}
-
-
-void WebContentsImpl::DidChangeName(RenderFrameHostImpl* render_frame_host,
-                                    const std::string& name) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::DidChangeName",
-                        "render_frame_host", render_frame_host, "name", name);
-  observers_.NotifyObservers(&WebContentsObserver::FrameNameChanged,
-                             render_frame_host, name);
-}
 
 void WebContentsImpl::DidReceiveUserActivation(
     RenderFrameHostImpl* render_frame_host) {
@@ -7334,16 +6751,6 @@ void WebContentsImpl::BindDisplayCutoutHost(
     safe_area_insets_host_->BindReceiver(std::move(receiver),
                                          render_frame_host);
   }
-}
-
-void WebContentsImpl::DidChangeDisplayState(
-    RenderFrameHostImpl* render_frame_host,
-    bool is_display_none) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::DidChangeDisplayState",
-                        "render_frame_host", render_frame_host,
-                        "is_display_none", is_display_none);
-  observers_.NotifyObservers(&WebContentsObserver::FrameDisplayStateChanged,
-                             render_frame_host, is_display_none);
 }
 
 void WebContentsImpl::FrameSizeChanged(RenderFrameHostImpl* render_frame_host,
@@ -7412,9 +6819,6 @@ void WebContentsImpl::UpdateTitle(RenderFrameHostImpl* render_frame_host,
     if (render_frame_host == GetPrimaryMainFrame()) {
       NotifyTitleUpdateForEntry(entry);
     }
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.TitleWasSetForMainFrame");
-    observers_.NotifyObservers(&WebContentsObserver::TitleWasSetForMainFrame,
-                               render_frame_host);
   }
 }
 
@@ -7516,10 +6920,6 @@ FrameTree* WebContentsImpl::GetDocumentPictureInPictureOpenerFrameTree() {
   }
 
   return nullptr;
-}
-
-WebContents* WebContentsImpl::GetDocumentPictureInPictureOpener() {
-  return picture_in_picture_opener_.get();
 }
 
 void WebContentsImpl::DidCallFocus() {
@@ -7686,8 +7086,6 @@ void WebContentsImpl::RendererUnresponsive(
     }
   }
 
-  observers_.NotifyObservers(&WebContentsObserver::OnRendererUnresponsive,
-                             render_widget_host->GetProcess());
   if (delegate_) {
     delegate_->RendererUnresponsive(this, render_widget_host,
                                     std::move(hang_monitor_restarter));
@@ -7698,8 +7096,6 @@ void WebContentsImpl::RendererResponsive(
     RenderWidgetHostImpl* render_widget_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::RenderResponsive",
                         "render_widget_host", render_widget_host);
-  observers_.NotifyObservers(&WebContentsObserver::OnRendererResponsive,
-                             render_widget_host->GetProcess());
 
   if (delegate_) {
     delegate_->RendererResponsive(this, render_widget_host);
@@ -7828,7 +7224,6 @@ void WebContentsImpl::CreateRenderWidgetHostViewForRenderManager(
 
   RenderWidgetHostViewBase* rwh_view =
       view_->CreateViewForWidget(render_view_host->GetWidget());
-  view_->SetOverscrollControllerEnabled(CanOverscrollContent());
   rwh_view->SetSize(GetSizeForMainFrame());
 }
 
@@ -7953,8 +7348,6 @@ void WebContentsImpl::OnDialogClosed(int render_process_id,
     // Update the URL display either way, to avoid showing a stale URL.
     NotifyNavigationStateChanged(INVALIDATE_TYPE_URL);
 
-    observers_.NotifyObservers(
-        &WebContentsObserver::BeforeUnloadDialogCancelled);
   }
 
   std::move(response_callback).Run(success, user_input);
@@ -7972,10 +7365,6 @@ void WebContentsImpl::OnDialogClosed(int render_process_id,
 
 RenderFrameHostManager* WebContentsImpl::GetRenderManager() {
   return primary_frame_tree_.root()->render_manager();
-}
-
-base::UnguessableToken WebContentsImpl::GetAudioGroupId() {
-  return GetAudioStreamFactory()->group_id();
 }
 
 const std::vector<blink::mojom::FaviconURLPtr>&
@@ -8053,260 +7442,6 @@ void WebContentsImpl::NotifyFindReply(int request_id,
   }
 }
 
-void WebContentsImpl::IncrementBluetoothConnectedDeviceCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::IncrementBluetoothConnectedDeviceCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-  // Notify for UI updates if the state changes.
-  bluetooth_connected_device_count_++;
-  if (bluetooth_connected_device_count_ == 1) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kBluetoothConnected,
-                             /*used=*/true);
-  }
-}
-
-void WebContentsImpl::DecrementBluetoothConnectedDeviceCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::DecrementBluetoothConnectedDeviceCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-  // Notify for UI updates if the state changes.
-  DCHECK_NE(bluetooth_connected_device_count_, 0u);
-  bluetooth_connected_device_count_--;
-  if (bluetooth_connected_device_count_ == 0) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kBluetoothConnected,
-                             /*used=*/false);
-  }
-}
-
-void WebContentsImpl::IncrementBluetoothScanningSessionsCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::IncrementBluetoothScanningSessionsCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the state changes.
-  bluetooth_scanning_sessions_count_++;
-  if (bluetooth_scanning_sessions_count_ == 1) {
-    NotifyNavigationStateChanged(INVALIDATE_TYPE_TAB);
-  }
-}
-
-void WebContentsImpl::DecrementBluetoothScanningSessionsCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::DecrementBluetoothScanningSessionsCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  DCHECK_NE(0u, bluetooth_scanning_sessions_count_);
-  bluetooth_scanning_sessions_count_--;
-  if (bluetooth_scanning_sessions_count_ == 0) {
-    NotifyNavigationStateChanged(INVALIDATE_TYPE_TAB);
-  }
-}
-
-void WebContentsImpl::IncrementSerialActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::IncrementSerialActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the state changes.
-  serial_active_frame_count_++;
-  if (serial_active_frame_count_ == 1) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kSerial, /*used=*/true);
-  }
-}
-
-void WebContentsImpl::DecrementSerialActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::DecrementSerialActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the state changes.
-  DCHECK_NE(0u, serial_active_frame_count_);
-  serial_active_frame_count_--;
-  if (serial_active_frame_count_ == 0) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kSerial,
-                             /*used=*/false);
-  }
-}
-
-void WebContentsImpl::IncrementHidActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::IncrementHidActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from zero to
-  // non-zero.
-  hid_active_frame_count_++;
-  if (hid_active_frame_count_ == 1) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kHID, /*used=*/true);
-  }
-}
-
-void WebContentsImpl::DecrementHidActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::DecrementHidActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from non-zero
-  // to zero.
-  DCHECK_NE(0u, hid_active_frame_count_);
-  hid_active_frame_count_--;
-  if (hid_active_frame_count_ == 0) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kHID, /*used=*/false);
-  }
-}
-
-void WebContentsImpl::IncrementGeolocationActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::IncrementGeolocationActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from zero to
-  // non-zero.
-  geolocation_active_frame_count_++;
-  if (geolocation_active_frame_count_ == 1) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kGeolocation,
-                             /*used=*/true);
-  }
-}
-
-void WebContentsImpl::DecrementGeolocationActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::DecrementGeolocationActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from non-zero
-  // to zero.
-  DCHECK_NE(0u, geolocation_active_frame_count_);
-  geolocation_active_frame_count_--;
-  if (geolocation_active_frame_count_ == 0) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kGeolocation,
-                             /*used=*/false);
-  }
-}
-
-void WebContentsImpl::OnCapabilityTypesChanged(
-    WebContentsCapabilityType capability_type,
-    bool used) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::OnCapabilityTypesChanged");
-  NotifyNavigationStateChanged(INVALIDATE_TYPE_TAB);
-  observers_.NotifyObservers(&WebContentsObserver::OnCapabilityTypesChanged,
-                             capability_type, used);
-}
-
-void WebContentsImpl::IncrementUsbActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::IncrementUsbActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from zero to
-  // non-zero.
-  usb_active_frame_count_++;
-  if (usb_active_frame_count_ == 1) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kUSB, /*used=*/true);
-  }
-}
-
-void WebContentsImpl::DecrementUsbActiveFrameCount() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::DecrementUsbActiveFrameCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the active frame count transitions from non-zero
-  // to zero.
-  DCHECK_NE(0u, usb_active_frame_count_);
-  usb_active_frame_count_--;
-  if (usb_active_frame_count_ == 0) {
-    OnCapabilityTypesChanged(WebContentsCapabilityType::kUSB, /*used=*/false);
-  }
-}
-
-void WebContentsImpl::IncrementFileSystemAccessHandleCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::IncrementFileSystemAccessHandleCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the state changes. Need both TYPE_TAB and TYPE_URL
-  // to update both the tab-level usage indicator and the usage indicator in the
-  // omnibox.
-  file_system_access_handle_count_++;
-  if (file_system_access_handle_count_ == 1) {
-    NotifyNavigationStateChanged(static_cast<content::InvalidateTypes>(
-        INVALIDATE_TYPE_TAB | INVALIDATE_TYPE_URL));
-  }
-}
-
-void WebContentsImpl::DecrementFileSystemAccessHandleCount() {
-  OPTIONAL_TRACE_EVENT0(
-      "content", "WebContentsImpl::DecrementFileSystemAccessHandleCount");
-  // Trying to invalidate the tab state while being destroyed could result in a
-  // use after free.
-  if (IsBeingDestroyed()) {
-    return;
-  }
-
-  // Notify for UI updates if the state changes. Need both TYPE_TAB and TYPE_URL
-  // to update both the tab-level usage indicator and the usage indicator in the
-  // omnibox.
-  DCHECK_NE(0u, file_system_access_handle_count_);
-  file_system_access_handle_count_--;
-  if (file_system_access_handle_count_ == 0) {
-    NotifyNavigationStateChanged(static_cast<content::InvalidateTypes>(
-        INVALIDATE_TYPE_TAB | INVALIDATE_TYPE_URL));
-  }
-}
-
 void WebContentsImpl::SetHasPersistentVideo(bool has_persistent_video) {
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SetHasPersistentVideo",
                         "has_persistent_video", has_persistent_video,
@@ -8352,12 +7487,6 @@ void WebContentsImpl::ExitPictureInPicture() {
   }
 }
 
-void WebContentsImpl::OnXrHasRenderTarget(
-    const viz::FrameSinkId& frame_sink_id) {
-  xr_render_target_ = frame_sink_id;
-  observers_.NotifyObservers(&WebContentsObserver::CaptureTargetChanged);
-}
-
 WebContentsImpl::CaptureTarget WebContentsImpl::GetCaptureTarget() {
   // We don't provide a view for the Android AR capturer. This is not a problem
   // because it is currently only used by the MouseCursorOverlayController,
@@ -8377,16 +7506,6 @@ WebContentsImpl::CaptureTarget WebContentsImpl::GetCaptureTarget() {
                        .view = host_view->GetNativeView()};
 }
 
-
-void WebContentsImpl::SetForceDisableOverscrollContent(bool force_disable) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::SetForceDisableOverscrollContent",
-                        "force_disable", force_disable);
-  force_disable_overscroll_content_ = force_disable;
-  if (view_) {
-    view_->SetOverscrollControllerEnabled(CanOverscrollContent());
-  }
-}
 
 bool WebContentsImpl::SetDeviceEmulationSize(const gfx::Size& new_size) {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetDeviceEmulationSize");
@@ -8430,15 +7549,8 @@ ForwardingAudioStreamFactory* WebContentsImpl::GetAudioStreamFactory() {
 
 std::unique_ptr<ForwardingAudioStreamFactory>
 WebContentsImpl::CreateAudioStreamFactory() {
-  std::unique_ptr<AudioStreamBrokerFactory> broker_factory;
-  if (delegate_) {
-    broker_factory = delegate_->CreateAudioStreamBrokerFactory(this);
-  }
-  if (!broker_factory) {
-    broker_factory = AudioStreamBrokerFactory::CreateImpl();
-  }
   return std::make_unique<ForwardingAudioStreamFactory>(
-      this, std::move(broker_factory));
+      this, AudioStreamBrokerFactory::CreateImpl());
 }
 
 void WebContentsImpl::MediaStartedPlaying(
@@ -8458,27 +7570,12 @@ void WebContentsImpl::MediaStoppedPlaying(
                              media_info, id, reason);
 }
 
-void WebContentsImpl::MediaMetadataChanged(
-    const WebContentsObserver::MediaPlayerInfo& media_info,
-    const MediaPlayerId& id) {
-  observers_.NotifyObservers(&WebContentsObserver::MediaMetadataChanged,
-                             media_info, id);
-}
-
 void WebContentsImpl::MediaResized(const gfx::Size& size,
                                    const MediaPlayerId& id) {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::MediaResized");
   cached_video_sizes_[id] = size;
 
   observers_.NotifyObservers(&WebContentsObserver::MediaResized, size, id);
-}
-
-void WebContentsImpl::MediaEffectivelyFullscreenChanged(bool is_fullscreen) {
-  OPTIONAL_TRACE_EVENT1("content",
-                        "WebContentsImpl::MediaEffectivelyFullscreenChanged",
-                        "is_fullscreen", is_fullscreen);
-  observers_.NotifyObservers(
-      &WebContentsObserver::MediaEffectivelyFullscreenChanged, is_fullscreen);
 }
 
 void WebContentsImpl::MediaDestroyed(const MediaPlayerId& id) {
@@ -8493,18 +7590,6 @@ void WebContentsImpl::MediaSessionCreated(MediaSession* media_session) {
 
 int WebContentsImpl::GetCurrentlyPlayingVideoCount() const {
   return media_web_contents_observer_->GetCurrentlyPlayingVideoCount();
-}
-
-std::optional<gfx::Size> WebContentsImpl::GetFullscreenVideoSize() {
-  std::optional<MediaPlayerId> id =
-      media_web_contents_observer_->GetFullscreenVideoMediaPlayerId();
-  if (id) {
-    if (auto it = cached_video_sizes_.find(id.value());
-        it != cached_video_sizes_.end()) {
-      return std::optional<gfx::Size>(it->second);
-    }
-  }
-  return std::nullopt;
 }
 
 void WebContentsImpl::AudioContextPlaybackStarted(RenderFrameHostImpl* host,
@@ -8662,18 +7747,6 @@ void WebContentsImpl::UpdateWebContentsVisibility(Visibility visibility) {
   OPTIONAL_TRACE_EVENT1("content",
                         "WebContentsImpl::UpdateWebContentsVisibility",
                         "visibility", visibility);
-
-  // For opt-in WebUIs, the WebContents's visibility will be kept VISIBLE until
-  // the first visually non-empty paint has occurred.
-  // This is an optimization to prevent the occlusion calculation from blocking
-  // the first visually non-empty paint.
-  WebUI* web_ui = GetWebUI();
-  WebUIConfig* webui_config = web_ui ? web_ui->GetWebUIConfig() : nullptr;
-  if (webui_config &&
-      webui_config->ShouldKeepVisibleUntilFirstVisuallyNonEmptyPaint() &&
-      !CompletedFirstVisuallyNonEmptyPaint()) {
-    visibility = Visibility::VISIBLE;
-  }
 
   // Occlusion is disabled when
   // |switches::kDisableBackgroundingOccludedWindowsForTesting| is specified on
@@ -8891,10 +7964,6 @@ WebContentsImpl::GetFocusedFrameWidgetInputHandler() {
   return focused_render_widget_host->GetFrameWidgetInputHandler();
 }
 
-ukm::SourceId WebContentsImpl::GetCurrentPageUkmSourceId() {
-  return GetPrimaryMainFrame()->GetPageUkmSourceId();
-}
-
 void WebContentsImpl::ForEachRenderViewHost(
     ForEachRenderViewHostTypes view_mask,
     RenderViewHostIterationCallback on_render_view_host) {
@@ -9027,14 +8096,6 @@ void WebContentsImpl::SetSupportsDraggableRegions(
       });
 }
 
-void WebContentsImpl::SetTabSwitchStartTime(base::TimeTicks start_time,
-                                            bool destination_is_loaded) {
-  GetVisibleTimeRequestTrigger().UpdateRequest(
-      start_time, destination_is_loaded,
-      /*show_reason_tab_switching=*/true,
-      /*show_reason_bfcache_restore=*/false);
-}
-
 VisibleTimeRequestTrigger& WebContentsImpl::GetVisibleTimeRequestTrigger() {
   return visible_time_request_trigger_;
 }
@@ -9067,10 +8128,6 @@ void WebContentsImpl::SetOwnerLocationForDebug(
   ownership_location_ = owner_location;
 }
 
-void WebContentsImpl::NotifyWasDiscarded() {
-  observers_.NotifyObservers(&WebContentsObserver::WasDiscarded);
-}
-
 base::ScopedClosureRunner WebContentsImpl::CreateDisallowCustomCursorScope(
     int max_dimension_dips) {
   auto* render_widget_host_base = GetPrimaryMainFrame()
@@ -9095,33 +8152,5 @@ ui::mojom::VirtualKeyboardMode WebContentsImpl::GetVirtualKeyboardMode() const {
       .virtual_keyboard_mode();
 }
 
-void WebContentsImpl::SetOverscrollNavigationEnabled(bool enabled) {
-  GetView()->SetOverscrollControllerEnabled(enabled);
-}
-
-BackForwardTransitionAnimationManager*
-WebContentsImpl::GetBackForwardTransitionAnimationManager() {
-  return GetView()->GetBackForwardTransitionAnimationManager();
-}
-
-
-void WebContentsImpl::GetMediaCaptureRawDeviceIdsOpened(
-    blink::mojom::MediaStreamType type,
-    base::OnceCallback<void(std::vector<std::string>)> callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(type == blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE ||
-        type == blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE);
-
-  MediaStreamManager* media_stream_manager =
-      BrowserMainLoop::GetInstance()->media_stream_manager();
-  if (!media_stream_manager) {
-    std::move(callback).Run({});
-    return;
-  }
-
-  media_stream_manager->GetRawDeviceIdsOpenedForFrame(
-      GetPrimaryMainFrame(), type,
-      base::BindPostTaskToCurrentDefault(std::move(callback)));
-}
 
 }  // namespace content

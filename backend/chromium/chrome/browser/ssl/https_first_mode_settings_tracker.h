@@ -74,10 +74,6 @@ class HttpsFirstModeService : public KeyedService {
 
   HttpsFirstModeSetting GetCurrentSetting() const;
 
-  // Update the underlying HTTPS-First Mode prefs based on the UI setting
-  // selection.
-  bool UpdatePrefs(const HttpsFirstModeSetting& selection);
-
   // Sets the clock for use in tests.
   void SetClockForTesting(base::Clock* clock);
 
@@ -108,10 +104,6 @@ class HttpsFirstModeServiceFactory : public ProfileKeyedServiceFactory {
   HttpsFirstModeServiceFactory(const HttpsFirstModeServiceFactory&) = delete;
   HttpsFirstModeServiceFactory& operator=(const HttpsFirstModeServiceFactory&) =
       delete;
-
-  // Returns the default factory, useful in tests where it's null by default.
-  static BrowserContextKeyedServiceFactory::TestingFactory
-  GetDefaultFactoryForTesting();
 
   // Sets the clock to use when creating the service.
   static base::Clock* SetClockForTesting(base::Clock* clock);

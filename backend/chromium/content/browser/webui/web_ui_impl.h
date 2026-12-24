@@ -80,11 +80,9 @@ class CONTENT_EXPORT WebUIImpl : public WebUI, public mojom::WebUIHost {
   void SetController(std::unique_ptr<WebUIController> controller) override;
   float GetDeviceScaleFactor() override;
   const std::u16string& GetOverriddenTitle() override;
-  void OverrideTitle(const std::u16string& title) override;
   BindingsPolicySet GetBindings() override;
   void SetBindings(BindingsPolicySet bindings) override;
   const std::vector<std::string>& GetRequestableSchemes() override;
-  void AddRequestableScheme(const char* scheme) override;
   void AddMessageHandler(std::unique_ptr<WebUIMessageHandler> handler) override;
   void RegisterMessageCallback(std::string_view message,
                                MessageCallback callback) override;
@@ -95,15 +93,6 @@ class CONTENT_EXPORT WebUIImpl : public WebUI, public mojom::WebUIHost {
   void CallJavascriptFunctionUnsafe(
       std::string_view function_name,
       base::span<const base::ValueView> args) override;
-  std::vector<std::unique_ptr<WebUIMessageHandler>>* GetHandlersForTesting()
-      override;
-
-  const mojo::AssociatedRemote<mojom::WebUI>& GetRemoteForTest() const {
-    return remote_;
-  }
-  WebUIMainFrameObserver* GetWebUIMainFrameObserverForTest() const {
-    return web_contents_observer_.get();
-  }
 
   bool HasRenderFrameHost() const;
 

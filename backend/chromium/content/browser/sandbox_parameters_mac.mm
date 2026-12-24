@@ -237,8 +237,4 @@ bool SetupSandboxParameters(sandbox::mojom::Sandbox sandbox_type,
   return true;
 }
 
-void SetNetworkTestCertsDirectoryForTesting(const base::FilePath& path) {
-  GetNetworkTestCertsDirectory().emplace(path);
-}
-
 }  // namespace content

@@ -170,11 +170,4 @@ bool BrowserURLHandlerImpl::ReverseURLRewrite(
   return false;
 }
 
-void BrowserURLHandlerImpl::RemoveHandlerForTesting(URLHandler handler) {
-  const auto it =
-      std::ranges::find(url_handlers_, handler, &HandlerPair::first);
-  CHECK(url_handlers_.end() != it);
-  url_handlers_.erase(it);
-}
-
 }  // namespace content

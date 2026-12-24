@@ -152,10 +152,6 @@ bool DesktopMediaPermissionPaneViewMac::WasPermissionButtonClicked() const {
   return clicked_;
 }
 
-void DesktopMediaPermissionPaneViewMac::SimulateClickForTesting() {
-  button_->AcceleratorPressed(ui::Accelerator());
-}
-
 void DesktopMediaPermissionPaneViewMac::OpenScreenRecordingSettingsPane() {
   clicked_ = true;
   switch (type_) {

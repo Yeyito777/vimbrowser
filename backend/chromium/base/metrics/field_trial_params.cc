@@ -13,7 +13,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
-#include "base/features.h"
 #include "base/logging.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_param_associator.h"
@@ -27,14 +26,6 @@
 #include "base/time/time_delta_from_string.h"
 
 namespace base {
-
-namespace internal {
-
-bool IsFeatureParamWithCacheEnabled() {
-  return FeatureList::IsEnabled(features::kFeatureParamWithCache);
-}
-
-}  // namespace internal
 
 template <>
 bool FeatureParam<bool>::GetWithoutCache() const {

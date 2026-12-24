@@ -11,11 +11,6 @@ namespace content {
 
 base::subtle::Atomic32 DevToolsTraceableScreenshot::number_of_instances_ = 0;
 
-// static
-base::subtle::Atomic32 DevToolsTraceableScreenshot::GetNumberOfInstances() {
-  return base::subtle::NoBarrier_Load(&number_of_instances_);
-}
-
 DevToolsTraceableScreenshot::DevToolsTraceableScreenshot(const SkBitmap& bitmap)
     : frame_(bitmap) {
   base::subtle::NoBarrier_AtomicIncrement(&number_of_instances_, 1);

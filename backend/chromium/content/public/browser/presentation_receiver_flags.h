@@ -9,14 +9,6 @@
 
 namespace content {
 
-// Disable popups, modals, and top-level navigation for presentation receivers.
-// See:
-// https://w3c.github.io/presentation-api/#creating-a-receiving-browsing-context
-constexpr network::mojom::WebSandboxFlags kPresentationReceiverSandboxFlags =
-    network::mojom::WebSandboxFlags::kModals |
-    network::mojom::WebSandboxFlags::kPopups |
-    network::mojom::WebSandboxFlags::kTopNavigation;
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_PRESENTATION_RECEIVER_FLAGS_H_

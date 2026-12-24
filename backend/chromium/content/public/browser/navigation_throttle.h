@@ -211,19 +211,6 @@ class CONTENT_EXPORT NavigationThrottle {
     return &registry_->GetNavigationHandle();
   }
 
-  // Overrides the default Resume method and replaces it by |callback|. This
-  // should only be used in tests.
-  void set_resume_callback_for_testing(const base::RepeatingClosure& callback) {
-    resume_callback_ = callback;
-  }
-
-  // Overrides the default CancelDeferredNavigation method and replaces it by
-  // |callback|. This should only be used in tests.
-  void set_cancel_deferred_navigation_callback_for_testing(
-      const base::RepeatingCallback<void(ThrottleCheckResult)> callback) {
-    cancel_deferred_navigation_callback_ = callback;
-  }
-
  protected:
   // Resumes a navigation that was previously deferred by this
   // NavigationThrottle.

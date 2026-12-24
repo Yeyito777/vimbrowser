@@ -12,7 +12,6 @@ import("../visibility.gni")
 generate_css("css_files") {
   sources = [
     "button.css",
-    "floatingButton.css",
     "textButton.css",
   ]
 }
@@ -24,7 +23,6 @@ copy_to_gen("copy_stylesheets_for_server") {
 devtools_ui_module("button") {
   sources = [
     "Button.ts",
-    "FloatingButton.ts",
   ]
 
   deps = [

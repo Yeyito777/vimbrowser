@@ -16,7 +16,6 @@
 #include "components/prefs/pref_service.h"
 
 namespace ash {
-class ChromeBrowserMainPartsAsh;
 }  // namespace ash
 
 namespace installer {
@@ -58,9 +57,6 @@ class ChromeFeatureListCreator {
   // Passes ownership of the |network_time_tracker_| to the caller.
   std::unique_ptr<network_time::NetworkTimeTracker> TakeNetworkTimeTracker();
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  std::unique_ptr<installer::InitialPreferences> TakeInitialPrefs();
-#endif
 
   PrefService* local_state() { return local_state_.get(); }
   policy::ChromeBrowserPolicyConnector* browser_policy_connector() {

@@ -9,15 +9,6 @@
 namespace blink {
 namespace trace_event {
 
-void EnableTracing(const String& category_filter) {
-  base::trace_event::TraceLog::GetInstance()->SetEnabled(
-      base::trace_event::TraceConfig(category_filter.Utf8(), ""));
-}
-
-void DisableTracing() {
-  base::trace_event::TraceLog::GetInstance()->SetDisabled();
-}
-
 void AddTraceSessionObserver(TraceSessionObserver* observer) {
   base::trace_event::TraceSessionObserverList::AddObserver(observer);
 }

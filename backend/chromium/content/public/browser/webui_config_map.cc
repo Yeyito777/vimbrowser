@@ -74,12 +74,6 @@ void WebUIConfigMap::AddWebUIConfig(std::unique_ptr<WebUIConfig> config) {
   AddWebUIConfigImpl(std::move(config));
 }
 
-void WebUIConfigMap::AddUntrustedWebUIConfig(
-    std::unique_ptr<WebUIConfig> config) {
-  CHECK_EQ(config->scheme(), kChromeUIUntrustedScheme);
-  AddWebUIConfigImpl(std::move(config));
-}
-
 void WebUIConfigMap::AddWebUIConfigImpl(std::unique_ptr<WebUIConfig> config) {
   GURL url(base::StrCat(
       {config->scheme(), url::kStandardSchemeSeparator, config->host()}));
@@ -105,8 +99,7 @@ WebUIConfig* WebUIConfigMap::GetConfig(BrowserContext* browser_context,
   }
 
   auto& config = origin_and_config->second;
-  if (!config->IsWebUIEnabled(browser_context) ||
-      !config->ShouldHandleURL(url)) {
+  if (!config->IsWebUIEnabled(browser_context)) {
     return nullptr;
   }
 

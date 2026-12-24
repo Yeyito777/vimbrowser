@@ -53,7 +53,6 @@
 #include "third_party/blink/public/mojom/frame/back_forward_cache_controller.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/frame/media_player_action.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/reporting_observer.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/sudden_termination_disabler_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
@@ -676,10 +675,6 @@ class CORE_EXPORT LocalFrame final
       std::unique_ptr<WebPrescientNetworking> prescient_networking);
 
   void CopyImageAtViewportPoint(const gfx::Point& viewport_point);
-  void MediaPlayerActionAtViewportPoint(
-      const gfx::Point& viewport_position,
-      const blink::mojom::blink::MediaPlayerActionType type,
-      bool enable);
   void RequestVideoFrameAtWithBoundsHint(
       const gfx::Point& viewport_position,
       const gfx::Size& max_size,
@@ -752,10 +747,6 @@ class CORE_EXPORT LocalFrame final
   // Explainer:
   // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history
   bool ShouldMaintainTrivialSessionHistory() const;
-
-  // Invokes on first paint, this method could be invoked multiple times, refer
-  // to FrameFirstPaint.
-  void OnFirstPaint(bool text_painted, bool image_painted);
 
   // Invoked on first contentful paint on this frame.
   void OnFirstContentfulPaint(const base::TimeTicks& paint_time,
@@ -1061,8 +1052,6 @@ class CORE_EXPORT LocalFrame final
 
   bool evict_cached_session_storage_on_freeze_or_unload_ = false;
 
-  // Indicate if the current document's color scheme was notified.
-  bool notified_color_scheme_ = false;
 
   // Stores whether this frame is affected by a CSPEE policy (from any ancestor
   // frame). Calculated browser-side and used to help determine if this frame

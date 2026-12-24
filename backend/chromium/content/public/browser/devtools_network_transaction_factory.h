@@ -16,9 +16,6 @@ class HttpTransactionFactory;
 
 namespace content {
 
-CONTENT_EXPORT std::unique_ptr<net::HttpTransactionFactory>
-CreateDevToolsNetworkTransactionFactory(net::HttpNetworkSession* session);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_DEVTOOLS_NETWORK_TRANSACTION_FACTORY_H_

@@ -79,11 +79,6 @@ class CaptureAccessHandlerBase : public MediaAccessHandler {
 
   using RequestsQueues = base::flat_map<content::WebContents*, RequestsQueue>;
 
-  static bool IsBuiltInFeedbackUI(const GURL& origin);
-
-  void UpdateExtensionTrusted(const content::MediaStreamRequest& request,
-                              bool is_allowlisted_extension);
-
   void UpdateTrusted(const content::MediaStreamRequest& request,
                      bool is_trusted);
 

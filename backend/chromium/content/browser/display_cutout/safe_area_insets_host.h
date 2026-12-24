@@ -53,10 +53,6 @@ class CONTENT_EXPORT SafeAreaInsetsHost
   virtual void RenderFrameDeleted(RenderFrameHost* rfh) = 0;
   virtual void RenderFrameCreated(RenderFrameHost* rfh) = 0;
 
-  // Updates the safe area insets on the current frame.
-  // Exposes `SendSafeAreaToFrame` to subclasses.
-  virtual void SetDisplayCutoutSafeArea(gfx::Insets insets) = 0;
-
  protected:
   explicit SafeAreaInsetsHost(WebContentsImpl*);
 

@@ -56,16 +56,8 @@ WebContents* WebContentsDelegate::AddNewContents(
   return nullptr;
 }
 
-bool WebContentsDelegate::IsContentsActive(WebContents* contents) {
-  return true;
-}
-
 bool WebContentsDelegate::HandleCursorChange(WebContents* source,
                                              const ui::Cursor& cursor) {
-  return false;
-}
-
-bool WebContentsDelegate::CanOverscrollContent() {
   return false;
 }
 
@@ -92,15 +84,7 @@ void WebContentsDelegate::BeforeUnloadFired(WebContents* web_contents,
   *proceed_to_fire_unload = true;
 }
 
-bool WebContentsDelegate::ShouldFocusLocationBarByDefault(WebContents* source) {
-  return false;
-}
-
 bool WebContentsDelegate::ShouldFocusPageAfterCrash(WebContents* source) {
-  return true;
-}
-
-bool WebContentsDelegate::ShouldResumeRequestsForCreatedWindow() {
   return true;
 }
 
@@ -137,13 +121,6 @@ bool WebContentsDelegate::PreHandleGestureEvent(
   return false;
 }
 
-bool WebContentsDelegate::CanDragEnter(
-    WebContents* source,
-    const DropData& data,
-    blink::DragOperationsMask operations_allowed) {
-  return true;
-}
-
 bool WebContentsDelegate::OnGoToEntryOffset(int offset) {
   return true;
 }
@@ -158,34 +135,9 @@ bool WebContentsDelegate::IsWebContentsCreationOverridden(
   return false;
 }
 
-WebContents* WebContentsDelegate::CreateCustomWebContents(
-    RenderFrameHost* opener,
-    SiteInstance* source_site_instance,
-    bool is_new_browsing_instance,
-    const GURL& opener_url,
-    const std::string& frame_name,
-    const GURL& target_url,
-    WindowOpenDisposition disposition,
-    const blink::mojom::WindowFeatures& window_features,
-    const StoragePartitionConfig& partition_config,
-    SessionStorageNamespace* session_storage_namespace) {
-  return nullptr;
-}
-
 JavaScriptDialogManager* WebContentsDelegate::GetJavaScriptDialogManager(
     WebContents* source) {
   return nullptr;
-}
-
-void WebContentsDelegate::CreateSmsPrompt(
-    RenderFrameHost* host,
-    const std::vector<url::Origin>& origin_list,
-    const std::string& one_time_code,
-    base::OnceCallback<void()> on_confirm,
-    base::OnceCallback<void()> on_cancel) {}
-
-bool WebContentsDelegate::GetCanResize() {
-  return false;
 }
 
 ui::mojom::WindowShowState WebContentsDelegate::GetWindowShowState() const {
@@ -195,22 +147,6 @@ ui::mojom::WindowShowState WebContentsDelegate::GetWindowShowState() const {
 bool WebContentsDelegate::IsFullscreenForTabOrPending(
     const WebContents* web_contents) {
   return false;
-}
-
-FullscreenState WebContentsDelegate::GetFullscreenState(
-    const WebContents* web_contents) const {
-  FullscreenState state;
-  state.target_mode =
-      const_cast<WebContentsDelegate*>(this)->IsFullscreenForTabOrPending(
-          web_contents)
-          ? FullscreenMode::kContent
-          : FullscreenMode::kWindowed;
-  return state;
-}
-
-bool WebContentsDelegate::CanEnterFullscreenModeForTab(
-    RenderFrameHost* requesting_frame) {
-  return true;
 }
 
 blink::mojom::DisplayMode WebContentsDelegate::GetDisplayMode(
@@ -237,12 +173,6 @@ void WebContentsDelegate::RequestKeyboardLock(WebContents* web_contents,
   // subclass that wants to conditionally accept the request, e.g., depending
   // on the permissions state.
   web_contents->GotResponseToKeyboardLockRequest(true);
-}
-
-std::unique_ptr<EyeDropper> WebContentsDelegate::OpenEyeDropper(
-    RenderFrameHost* frame,
-    EyeDropperListener* listener) {
-  return nullptr;
 }
 
 void WebContentsDelegate::RunFileChooser(
@@ -278,16 +208,6 @@ bool WebContentsDelegate::CheckMediaAccessPermission(
   LOG(ERROR) << "WebContentsDelegate::CheckMediaAccessPermission: "
              << "Not supported.";
   return false;
-}
-
-std::string WebContentsDelegate::GetTitleForMediaControls(
-    WebContents* web_contents) {
-  return {};
-}
-
-std::unique_ptr<AudioStreamBrokerFactory>
-WebContentsDelegate::CreateAudioStreamBrokerFactory(WebContents* web_contents) {
-  return nullptr;
 }
 
 
@@ -353,10 +273,6 @@ bool WebContentsDelegate::DoBrowserControlsShrinkRendererSize(
   return false;
 }
 
-int WebContentsDelegate::GetVirtualKeyboardHeight(WebContents* web_contents) {
-  return 0;
-}
-
 bool WebContentsDelegate::OnlyExpandTopControlsAtPageTop() {
   return false;
 }
@@ -385,21 +301,6 @@ PreloadingEligibility WebContentsDelegate::IsPrerender2Supported(
   return PreloadingEligibility::kPreloadingUnsupportedByWebContents;
 }
 
-NavigationController::UserAgentOverrideOption
-WebContentsDelegate::ShouldOverrideUserAgentForPreloading(const GURL& url) {
-  return NavigationController::UA_OVERRIDE_INHERIT;
-}
-
-bool WebContentsDelegate::ShouldShowStaleContentOnEviction(
-    WebContents* source) {
-  return false;
-}
-
-device::mojom::GeolocationContext*
-WebContentsDelegate::GetInstalledWebappGeolocationContext() {
-  return nullptr;
-}
-
 bool WebContentsDelegate::IsPrivileged() {
   return false;
 }
@@ -418,11 +319,6 @@ bool WebContentsDelegate::IsWaitingForPointerLockPrompt(
   return false;
 }
 
-
-std::vector<blink::mojom::RelatedApplicationPtr>
-WebContentsDelegate::GetSavedRelatedApplications(WebContents* web_contents) {
-  return {};
-}
 
 WebContents* WebContentsDelegate::GetResponsibleWebContents(
     WebContents* web_contents) {

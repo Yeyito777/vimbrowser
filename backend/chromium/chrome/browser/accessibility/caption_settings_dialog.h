@@ -14,9 +14,6 @@ class CaptionSettingsDialog {
   CaptionSettingsDialog() = delete;
   CaptionSettingsDialog(const CaptionSettingsDialog&) = delete;
   CaptionSettingsDialog& operator=(const CaptionSettingsDialog&) = delete;
-
-  // Displays the native captions manager dialog.
-  static void ShowCaptionSettingsDialog();
 };
 
 }  // namespace captions

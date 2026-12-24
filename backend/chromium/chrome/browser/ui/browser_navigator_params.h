@@ -90,10 +90,6 @@ struct NavigateParams {
 
   ~NavigateParams();
 
-  // Copies fields from |params| struct to |nav_params| struct.
-  void FillNavigateParamsFromOpenURLParams(
-      const content::OpenURLParams& params);
-
   // The URL/referrer to be loaded. Ignored if |contents_to_insert| is non-NULL.
   GURL url;
   content::Referrer referrer;

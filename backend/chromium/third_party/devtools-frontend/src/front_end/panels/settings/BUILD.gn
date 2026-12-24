@@ -10,7 +10,6 @@ import("../visibility.gni")
 
 generate_css("css_files") {
   sources = [
-    "aiSettingsTab.css",
     "editFileSystemView.css",
     "frameworkIgnoreListSettingsTab.css",
     "keybindsSettingsTab.css",
@@ -21,7 +20,6 @@ generate_css("css_files") {
 
 devtools_ui_module("settings") {
   sources = [
-    "AISettingsTab.ts",
     "EditFileSystemView.ts",
     "FrameworkIgnoreListSettingsTab.ts",
     "KeybindsSettingsTab.ts",
@@ -37,11 +35,8 @@ devtools_ui_module("settings") {
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated:protocol",
-    "../../models/ai_assistance:bundle",
-    "../../models/ai_code_generation:bundle",
     "../../models/bindings:bundle",
     "../../models/breakpoints:bundle",
-    "../../models/greendev:bundle",
     "../../models/persistence:bundle",
     "../../models/project_settings:bundle",
     "../../models/text_utils:bundle",
@@ -100,7 +95,6 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
-    "AISettingsTab.test.ts",
     "EditFileSystemView.test.ts",
     "WorkspaceSettingsTab.test.ts",
   ]

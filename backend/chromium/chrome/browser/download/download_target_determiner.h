@@ -246,11 +246,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
   void RequestConfirmationDone(DownloadConfirmationResult result,
                                const ui::SelectedFileInfo& selected_file_info);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Callback invoked after the incognito message has been accepted/rejected
-  // from the user.
-  void RequestIncognitoWarningConfirmationDone(bool accepted);
-#endif
   // Up until this point, the path that was used is considered to be a virtual
   // path. This step determines the local file system path corresponding to this
   // virtual path. The translation is done by invoking the DetermineLocalPath()
@@ -289,13 +284,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
   // danger type of the download to |danger_type|.
   void CheckDownloadUrlDone(download::DownloadDangerType danger_type);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Checks if app verification by Google Play Protect is enabled.
-  Result DoCheckAppVerification();
-
-  // Callback invoked after checking if app verification is enabled.
-  void CheckAppVerificationDone(safe_browsing::VerifyAppsEnabledResult result);
-#endif
 
   // Checks if the user has visited the referrer URL of the download prior to
   // today. The actual check is only performed if it would be needed to
@@ -360,9 +348,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
   safe_browsing::DownloadFileType::DangerLevel GetDangerLevel(
       PriorVisitsToReferrer visits) const;
 
-  // Returns the timestamp of the last download bypass.
-  std::optional<base::Time> GetLastDownloadBypassTimestamp() const;
-
   // Generates the download file name based on information from URL, response
   // headers and sniffed mime type.
   base::FilePath GenerateFileName() const;
@@ -386,11 +371,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
   bool is_filetype_handled_safely_ = false;
   download::DownloadItem::InsecureDownloadStatus insecure_download_status_;
 #if BUILDFLAG(IS_ANDROID)
-  bool is_checking_dialog_confirmed_path_;
-  // Records whether app verification by Play Protect is enabled. When
-  // enabled, we suppress warning based only on the file type since Play
-  // Protect will give higher quality warnings.
-  bool is_app_verification_enabled_;
 #endif
 #if BUILDFLAG(IS_MAC)
   // A list of tags specified by the user to be set on the file upon the

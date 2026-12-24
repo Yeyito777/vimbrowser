@@ -44,12 +44,6 @@ bool HasInterceptorOnIOThreadForTesting() {
   return s_has_interceptor;
 }
 
-void SetHasInterceptorOnIOThreadForTesting(bool has_interceptor) {
-  CHECK(!BrowserThread::IsThreadInitialized(BrowserThread::IO) ||
-        BrowserThread::CurrentlyOn(BrowserThread::IO));
-  s_has_interceptor = has_interceptor;
-}
-
 TerminalParams::TerminalParams(
     network::mojom::NetworkContext* network_context,
     network::mojom::URLLoaderFactoryParamsPtr factory_params,
@@ -88,19 +82,6 @@ TerminalParams TerminalParams::ForNetworkContext(
                         disable_secure_dns_option,
                         /*storage_partition=*/nullptr,
                         /*url_loader_factory=*/std::nullopt, process_id);
-}
-
-// static
-TerminalParams TerminalParams::ForBrowserProcess(
-    StoragePartitionImpl* storage_partition,
-    HeaderClientOption header_client_option) {
-  CHECK(storage_partition);
-  return TerminalParams(storage_partition->GetNetworkContext(),
-                        storage_partition->CreateURLLoaderFactoryParams(),
-                        header_client_option, FactoryOverrideOption::kDisallow,
-                        DisableSecureDnsOption::kDisallow, storage_partition,
-                        /*url_loader_factory=*/std::nullopt,
-                        network::mojom::kBrowserProcessId);
 }
 
 // static

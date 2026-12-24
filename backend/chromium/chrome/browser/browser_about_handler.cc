@@ -24,21 +24,6 @@
 
 namespace {
 
-bool IsChromeIgnoreUrl(const std::string& spec) {
-  return base::EqualsCaseInsensitiveASCII(spec, "chrome://ignore/");
-}
-
-bool IsNonNavigationAboutUrl(const GURL& url) {
-  if (!url.is_valid()) {
-    return false;
-  }
-
-  const std::string spec(url.spec());
-  return base::EqualsCaseInsensitiveASCII(spec, chrome::kChromeUIRestartURL) ||
-         base::EqualsCaseInsensitiveASCII(spec, chrome::kChromeUIQuitURL) ||
-         IsChromeIgnoreUrl(spec);
-}
-
 }  // namespace
 
 bool HandleChromeAboutAndChromeSyncRewrite(
@@ -74,39 +59,3 @@ bool HandleChromeAboutAndChromeSyncRewrite(
   return false;
 }
 
-bool HandleNonNavigationAboutURL(const GURL& url,
-                                 content::BrowserContext* context) {
-  if (!IsNonNavigationAboutUrl(url)) {
-    return false;
-  }
-
-  // TODO(crbug.com/418187845): Remove this check once Android is supported.
-  if (context) {
-    PolicyBlocklistService* service =
-        ChromePolicyBlocklistServiceFactory::GetForProfile(
-            Profile::FromBrowserContext(context));
-    using URLBlocklistState = policy::URLBlocklist::URLBlocklistState;
-    if (service->GetURLBlocklistState(url) ==
-        URLBlocklistState::URL_IN_BLOCKLIST) {
-      return true;
-    }
-  }
-
-  const std::string spec(url.spec());
-  if (base::EqualsCaseInsensitiveASCII(spec, chrome::kChromeUIRestartURL)) {
-    // Call AttemptRestart after chrome::Navigate() completes to avoid access of
-    // gtk objects after they are destroyed by BrowserWindowGtk::Close().
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(&chrome::AttemptRestart));
-    return true;
-  }
-  if (base::EqualsCaseInsensitiveASCII(spec, chrome::kChromeUIQuitURL)) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(&chrome::AttemptExit));
-    return true;
-  }
-  if (IsChromeIgnoreUrl(spec)) {
-    return true;
-  }
-  NOTREACHED();
-}

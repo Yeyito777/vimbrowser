@@ -18,7 +18,6 @@ BLINK_COMMON_EXPORT extern const char kDoNotTrackHeader[];
 // Initial progress value is set to 0.1 to help provide feedback as soon as a
 // load starts.
 constexpr double kInitialLoadProgress = 0.1;
-constexpr double kFinalLoadProgress = 1.0;
 
 }  // namespace blink
 

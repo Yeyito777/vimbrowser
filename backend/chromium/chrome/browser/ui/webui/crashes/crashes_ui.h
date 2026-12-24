@@ -17,13 +17,6 @@ class RefCountedMemory;
 
 class CrashesUI;
 
-class CrashesUIConfig : public content::DefaultWebUIConfig<CrashesUI> {
- public:
-  CrashesUIConfig()
-      : DefaultWebUIConfig(content::kChromeUIScheme,
-                           chrome::kChromeUICrashesHost) {}
-};
-
 class CrashesUI : public content::WebUIController {
  public:
   explicit CrashesUI(content::WebUI* web_ui);

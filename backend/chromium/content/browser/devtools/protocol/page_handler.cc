@@ -603,20 +603,6 @@ void PageHandler::RenderWidgetHostDestroyed(RenderWidgetHost* widget_host) {
   observation_.Reset();
 }
 
-void PageHandler::DidAttachInterstitialPage() {
-  if (!enabled_) {
-    return;
-  }
-  frontend_->InterstitialShown();
-}
-
-void PageHandler::DidDetachInterstitialPage() {
-  if (!enabled_) {
-    return;
-  }
-  frontend_->InterstitialHidden();
-}
-
 void PageHandler::DidRunJavaScriptDialog(const GURL& url,
                                          const base::UnguessableToken& frame_id,
                                          const std::u16string& message,

@@ -110,9 +110,6 @@ class DownloadRequestLimiter
     // Status of the download.
     DownloadStatus download_status() const { return status_; }
 
-    // The omnibox UI to be showing (or none if we shouldn't show any).
-    DownloadUiStatus download_ui_status() const { return ui_status_; }
-
     // Number of "ALLOWED" downloads.
     void increment_download_count() {
       download_count_++;
@@ -233,15 +230,6 @@ class DownloadRequestLimiter
   // anyway.
   DownloadStatus GetDownloadStatus(content::WebContents* web_contents) const;
 
-  // Returns the download UI status for a page for the purposes of showing an
-  // omnibox decoration.
-  DownloadUiStatus GetDownloadUiStatus(
-      content::WebContents* web_contents) const;
-
-  // Returns the download origin that is associated with the current UI status
-  // for the purposes of showing an omnibox decoration.
-  GURL GetDownloadOrigin(content::WebContents* web_contents) const;
-
   // Check if download can proceed and notifies the callback on UI thread.
   void CanDownload(const content::WebContents::Getter& web_contents_getter,
                    const GURL& url,
@@ -329,8 +317,6 @@ class DownloadRequestLimiter
   // Sets the callback for tests to know the result of OnCanDownloadDecided().
   using CanDownloadDecidedCallback =
       base::RepeatingCallback<void(bool /*allow*/)>;
-  void SetOnCanDownloadDecidedCallbackForTesting(
-      CanDownloadDecidedCallback callback);
 
   // TODO(bauerb): Change this to use WebContentsUserData.
   // Maps from tab to download state. The download state for a tab only exists

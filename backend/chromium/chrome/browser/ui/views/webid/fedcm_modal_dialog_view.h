@@ -102,8 +102,6 @@ class FedCmModalDialogView : public content::WebContentsObserver {
   void ResetObserver();
 
  protected:
-  Observer* GetObserverForTesting();
-
  private:
   raw_ptr<content::WebContents> source_window_{nullptr};
   raw_ptr<content::WebContents> popup_window_{nullptr};

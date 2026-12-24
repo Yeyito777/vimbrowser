@@ -16,17 +16,6 @@
 
 class MediaEngagementUI;
 
-class MediaEngagementUIConfig
-    : public content::DefaultWebUIConfig<MediaEngagementUI> {
- public:
-  MediaEngagementUIConfig()
-      : DefaultWebUIConfig(content::kChromeUIScheme,
-                           chrome::kChromeUIMediaEngagementHost) {}
-
-  // content::WebUIConfig:
-  bool IsWebUIEnabled(content::BrowserContext* browser_context) override;
-};
-
 // The UI for chrome://media-engagement/.
 class MediaEngagementUI : public ui::MojoWebUIController {
  public:

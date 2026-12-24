@@ -75,9 +75,7 @@ OAuthLoginDetector::OAuthLoginFlowInfo::~OAuthLoginFlowInfo() = default;
 
 OAuthLoginDetector::OAuthLoginDetector()
     : login_flow_start_query_params_(GetOAuthLoginStartQueryParams()),
-      login_flow_complete_query_params_(GetOAuthLoginCompleteQueryParams()) {
-  DCHECK(IsLoginDetectionFeatureEnabled());
-}
+      login_flow_complete_query_params_(GetOAuthLoginCompleteQueryParams()) {}
 
 OAuthLoginDetector::~OAuthLoginDetector() = default;
 

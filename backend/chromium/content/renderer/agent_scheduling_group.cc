@@ -290,9 +290,8 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
   if (params->window_was_opened_by_another_window)
     web_view->SetOpenedByDOM();
 
-  GetContentClient()->renderer()->WebViewCreated(
-      web_view, was_created_by_renderer,
-      params->outermost_origin ? &params->outermost_origin.value() : nullptr);
+  GetContentClient()->renderer()->WebViewCreated(web_view,
+                                                 was_created_by_renderer);
   return web_view;
 }
 

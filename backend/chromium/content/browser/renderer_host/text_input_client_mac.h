@@ -129,18 +129,6 @@ class CONTENT_EXPORT TextInputClientMac {
                           const gfx::Range& range,
                           GetStringCallback callback);
 
-  // Overrides the default AsyncRequestDelegate with a test fake. If `delegate`
-  // is nullptr, restores the default.
-  void SetAsyncRequestDelegateForTesting(
-      std::unique_ptr<AsyncRequestDelegate> delegate);
-
-  // Allows tests to call setters while already holding the lock, to prevent
-  // deadlocks when calling them from the main test thread.
-  void SetCharacterIndexWhileLockedForTesting(const RequestToken& request_token,
-                                              uint32_t index);
-  void SetFirstRectWhileLockedForTesting(const RequestToken& request_token,
-                                         const gfx::Rect& first_rect);
-
  private:
   friend base::NoDestructor<TextInputClientMac>;
 

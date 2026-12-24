@@ -141,10 +141,6 @@ void PrefetchURLLoaderServiceContext::CreatePrefetchLoaderAndStart(
     network_loader_factory_to_use = current_context.cross_origin_factory;
   }
 
-  if (prefetch_load_callback_for_testing_) {
-    prefetch_load_callback_for_testing_.Run();
-  }
-
   scoped_refptr<PrefetchedSignedExchangeCache>
       prefetched_signed_exchange_cache =
           current_context.prefetched_signed_exchange_cache;

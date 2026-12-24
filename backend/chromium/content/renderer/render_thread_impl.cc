@@ -72,7 +72,6 @@
 #include "content/common/content_switches_internal.h"
 #include "content/common/features.h"
 #include "content/common/main_frame_counter.h"
-#include "content/common/process_priority_tracker.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_client.h"
@@ -367,12 +366,6 @@ RenderThreadImpl* RenderThreadImpl::current() {
   return render_thread;
 }
 
-// static
-scoped_refptr<base::SingleThreadTaskRunner>
-RenderThreadImpl::DeprecatedGetMainTaskRunner() {
-  return g_main_task_runner.Get();
-}
-
 // In single-process mode used for debugging, we don't pass a renderer client
 // ID via command line because RenderThreadImpl lives in the same process as
 // the browser
@@ -463,8 +456,6 @@ void RenderThreadImpl::Init() {
   url_loader_throttle_provider_ =
       GetContentClient()->renderer()->CreateURLLoaderThrottleProvider(
           blink::URLLoaderThrottleProviderType::kFrame);
-
-  GetContentClient()->renderer()->RenderThreadConnected();
 
   GetAssociatedInterfaceRegistry()->AddInterface<mojom::Renderer>(
       base::BindRepeating(&RenderThreadImpl::OnRendererInterfaceReceiver,
@@ -991,10 +982,6 @@ RenderThreadImpl::SharedMainThreadContextProvider() {
 }
 
 
-base::WaitableEvent* RenderThreadImpl::GetShutdownEvent() {
-  return ChildProcess::current()->GetShutDownEvent();
-}
-
 int32_t RenderThreadImpl::GetClientId() {
   return client_id_;
 }
@@ -1095,13 +1082,6 @@ void RenderThreadImpl::SetProcessState(
       OnRendererBackgrounded();
     } else {
       OnRendererForegrounded();
-    }
-  }
-
-  if (!process_priority_.has_value() || process_priority != process_priority_) {
-    if (!IsInBrowserProcess()) {
-      ProcessPriorityTracker::GetInstance()->OnProcessPriorityChanged(
-          process_priority);
     }
   }
 
@@ -1366,10 +1346,6 @@ RenderThreadImpl::SharedCompositorWorkerContextProvider(
   return shared_worker_context_provider_;
 }
 
-bool RenderThreadImpl::RendererIsHidden() const {
-  return visible_state_ == mojom::RenderProcessVisibleState::kHidden;
-}
-
 void RenderThreadImpl::OnRendererHidden() {
   blink::WebV8Features::SetIsolatePriority(
       base::Process::Priority::kBestEffort);
@@ -1381,10 +1357,6 @@ void RenderThreadImpl::OnRendererVisible() {
   blink::WebV8Features::SetIsolatePriority(
       base::Process::Priority::kUserBlocking);
   blink_isolates_pressure_listener_.OnRendererVisible();
-}
-
-bool RenderThreadImpl::RendererIsBackgrounded() const {
-  return IsBackgrounded(process_priority_);
 }
 
 void RenderThreadImpl::OnRendererBackgrounded() {

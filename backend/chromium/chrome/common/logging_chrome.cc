@@ -21,7 +21,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/statistics_recorder.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -129,12 +128,6 @@ LoggingDestination LoggingDestFromCommandLine(
 
 }  // anonymous namespace
 
-LoggingDestination DetermineLoggingDestination(
-    const base::CommandLine& command_line) {
-  bool unused = false;
-  return LoggingDestFromCommandLine(command_line, unused);
-}
-
 
 void InitChromeLogging(const base::CommandLine& command_line,
                        OldFileDeletionState delete_old_log_file) {
@@ -210,9 +203,6 @@ void InitChromeLogging(const base::CommandLine& command_line,
       DLOG(WARNING) << "Bad log level: " << log_level;
     }
   }
-
-
-  base::StatisticsRecorder::InitLogOnShutdown();
 
   chrome_logging_initialized_ = true;
 }

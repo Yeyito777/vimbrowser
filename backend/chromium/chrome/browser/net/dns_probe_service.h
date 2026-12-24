@@ -28,9 +28,6 @@ class DnsProbeService : public KeyedService {
   // in progress or recently completed. |callback| will be called
   // asynchronously with the probe result.
   virtual void ProbeDns(ProbeCallback callback) = 0;
-
-  // Returns the DnsConfigOverrides being used to mimic the current DNS config.
-  virtual net::DnsConfigOverrides GetCurrentConfigOverridesForTesting() = 0;
 };
 
 }  // namespace chrome_browser_net

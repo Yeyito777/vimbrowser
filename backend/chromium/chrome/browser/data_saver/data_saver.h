@@ -7,15 +7,6 @@
 
 namespace data_saver {
 
-// Overrides the data saver setting when testing.
-void OverrideIsDataSaverEnabledForTesting(bool flag);
-
-// Resets the override flag.
-void ResetIsDataSaverEnabledForTesting();
-
-// Fetch and cache the Android Data Saver saver setting.
-void FetchDataSaverOSSettingAsynchronously();
-
 // Returns true if the Android Data Saver option is enabled and the device is on
 // a metered network. On non-Android OSes, this always return false. Note that
 // the result returned by this function may be stale. Making OS calls to get the

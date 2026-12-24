@@ -399,15 +399,6 @@ void FileSystemAccessManagerImpl::GetSandboxedFileSystem(
                          /*directory_path_components=*/{}, std::move(callback));
 }
 
-void FileSystemAccessManagerImpl::GetSandboxedFileSystemForDevtools(
-    const std::vector<std::string>& directory_path_components,
-    GetSandboxedFileSystemCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  GetSandboxedFileSystem(receivers_.current_context(),
-                         /*bucket=*/std::nullopt, directory_path_components,
-                         std::move(callback));
-}
-
 void FileSystemAccessManagerImpl::GetSandboxedFileSystem(
     const BindingContext& binding_context,
     const std::optional<storage::BucketLocator>& bucket,
@@ -656,14 +647,6 @@ void FileSystemAccessManagerImpl::SetDefaultPathAndShowPicker(
       GetAndMoveAcceptsTypesInfo(options->type_specific_options),
       std::move(title), std::move(default_directory),
       std::move(suggested_name_path), options->vimbrowser_activation_nonce);
-
-  if (auto_file_picker_result_for_test_) {
-    DidChooseEntries(
-        context, file_system_chooser_options, options->starting_directory_id,
-        request_directory_write_access, std::move(callback),
-        file_system_access_error::Ok(), {*auto_file_picker_result_for_test_});
-    return;
-  }
 
   ShowFilePickerOnUIThread(
       permission_context(), context.storage_key.origin(), context.frame_id,
@@ -1125,25 +1108,6 @@ FileSystemAccessManagerImpl::CreateFileEntryFromPath(
       file_path_info.display_name);
 }
 
-blink::mojom::FileSystemAccessEntryPtr
-FileSystemAccessManagerImpl::CreateDirectoryEntryFromPath(
-    const BindingContext& binding_context,
-    const content::PathInfo& file_path_info,
-    UserAction user_action) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  storage::FileSystemURL url = CreateFileSystemURLFromPath(file_path_info);
-
-  SharedHandleState shared_handle_state =
-      GetSharedHandleStateForNonSandboxedPath(
-          file_path_info, binding_context.storage_key, HandleType::kDirectory,
-          user_action);
-
-  return blink::mojom::FileSystemAccessEntry::New(
-      blink::mojom::FileSystemAccessHandle::NewDirectory(
-          CreateDirectoryHandle(binding_context, url, shared_handle_state)),
-      file_path_info.display_name);
-}
-
 mojo::PendingRemote<blink::mojom::FileSystemAccessFileHandle>
 FileSystemAccessManagerImpl::CreateFileHandle(
     const BindingContext& binding_context,
@@ -1192,11 +1156,6 @@ bool FileSystemAccessManagerImpl::IsContentious(
   return lock_manager_->IsContentious(url, lock_type);
 }
 FileSystemAccessLockManager::LockType
-FileSystemAccessManagerImpl::CreateSharedLockTypeForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return lock_manager_->CreateSharedLockType();
-}
-FileSystemAccessLockManager::LockType
 FileSystemAccessManagerImpl::GetExclusiveLockType() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return lock_manager_->GetExclusiveLockType();
@@ -1220,12 +1179,6 @@ FileSystemAccessLockManager::LockType
 FileSystemAccessManagerImpl::GetAncestorLockTypeForTesting() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return lock_manager_->GetAncestorLockTypeForTesting();  // IN-TEST
-}
-
-base::WeakPtr<FileSystemAccessLockManager>
-FileSystemAccessManagerImpl::GetLockManagerWeakPtrForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return lock_manager_->GetWeakPtrForTesting();  // IN-TEST
 }
 
 mojo::PendingRemote<blink::mojom::FileSystemAccessFileWriter>
@@ -1820,11 +1773,6 @@ FileSystemAccessManagerImpl::GetSharedHandleStateForNonSandboxedPath(
     }
   }
 
-  if (shared_handle_state_callback_for_test_) {
-    return shared_handle_state_callback_for_test_.Run(read_grant,  // IN-TEST
-                                                      write_grant);
-  }
-
   return SharedHandleState(std::move(read_grant), std::move(write_grant));
 }
 
@@ -1847,11 +1795,6 @@ FileSystemAccessManagerImpl::GetSharedHandleStateForSandboxedPath() {
   auto permission_grant =
       base::MakeRefCounted<FixedFileSystemAccessPermissionGrant>(
           PermissionStatus::GRANTED, PathInfo());
-
-  if (shared_handle_state_callback_for_test_) {
-    return shared_handle_state_callback_for_test_.Run(  // IN-TEST
-        permission_grant, permission_grant);
-  }
 
   return SharedHandleState(permission_grant, permission_grant);
 }

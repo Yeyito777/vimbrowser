@@ -23,22 +23,10 @@ namespace content {
 // subprocess.
 CONTENT_EXPORT audio::mojom::AudioService& GetAudioService();
 
-// Provides an override for the reference returned by
-// |GetAudioService()|.
-CONTENT_EXPORT base::AutoReset<audio::mojom::AudioService*>
-OverrideAudioServiceForTesting(audio::mojom::AudioService* service);
-
 // Creates an instance of AudioSystem for use with the Audio Service, bound to
 // the thread it's used on for the first time.
 CONTENT_EXPORT std::unique_ptr<media::AudioSystem>
 CreateAudioSystemForAudioService();
-
-// Returns a callback that can be invoked from any sequence to safely bind a
-// AudioStreamFactory interface receiver in the Audio Service.
-using AudioServiceStreamFactoryBinder = base::RepeatingCallback<void(
-    mojo::PendingReceiver<media::mojom::AudioStreamFactory>)>;
-CONTENT_EXPORT AudioServiceStreamFactoryBinder
-GetAudioServiceStreamFactoryBinder();
 
 }  // namespace content
 

@@ -253,16 +253,6 @@ class CONTENT_EXPORT PolicyContainerHost
     policies_.cross_origin_opener_policy = policy;
   }
 
-  void set_cross_origin_embedder_policy(
-      const network::CrossOriginEmbedderPolicy& policy) {
-    policies_.cross_origin_embedder_policy = policy;
-  }
-
-  void set_document_isolation_policy(
-      const network::DocumentIsolationPolicy& policy) {
-    policies_.document_isolation_policy = policy;
-  }
-
   // Merges the provided sandbox flags with the existing flags.
   void set_sandbox_flags(network::mojom::WebSandboxFlags sandbox_flags) {
     policies_.sandbox_flags = sandbox_flags;

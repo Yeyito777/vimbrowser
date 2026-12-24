@@ -96,11 +96,6 @@ static constexpr PacketSequenceID kMaxPacketSequenceID =
 
 constexpr uint32_t kDefaultFlushTimeoutMs = 5000;
 
-// The special id 0xffff..ffff represents the tracing session with the highest
-// bugreport score. This is used for CloneSession(kBugreportSessionId).
-constexpr TracingSessionID kBugreportSessionId =
-    static_cast<TracingSessionID>(-1);
-
 // The ID of a machine in a multi-machine tracing session.
 using MachineID = base::MachineID;
 constexpr MachineID kDefaultMachineID = base::kDefaultMachineID;

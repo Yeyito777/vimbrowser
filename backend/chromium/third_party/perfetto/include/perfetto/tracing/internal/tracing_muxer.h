@@ -23,7 +23,6 @@
 #include "perfetto/base/export.h"
 #include "perfetto/tracing/buffer_exhausted_policy.h"
 #include "perfetto/tracing/core/forward_decls.h"
-#include "perfetto/tracing/interceptor.h"
 #include "perfetto/tracing/internal/basic_types.h"
 #include "perfetto/tracing/internal/tracing_tls.h"
 #include "perfetto/tracing/platform.h"
@@ -38,13 +37,9 @@ class TracingSession;
 namespace internal {
 
 struct DataSourceParams {
-  // This is the policy configured by the data source code
-  // (DataSource::kBufferExhaustedPolicy in C++ or
-  // PerfettoDsSetBufferExhaustedPolicy in C). It can be overridden by the
-  // consumer via config if buffer_exhausted_policy_configurable is true.
+  // DataSource::kBufferExhaustedPolicy.
   BufferExhaustedPolicy default_buffer_exhausted_policy =
       BufferExhaustedPolicy::kDrop;
-  bool buffer_exhausted_policy_configurable = false;
   bool supports_multiple_instances = true;
   bool requires_callbacks_under_lock = true;
 };
@@ -97,21 +92,6 @@ class PERFETTO_EXPORT_COMPONENT TracingMuxer {
   virtual void DestroyStoppedTraceWritersForCurrentThread() = 0;
 
   uint32_t generation(std::memory_order ord) { return generation_.load(ord); }
-
-  using InterceptorFactory = std::function<std::unique_ptr<InterceptorBase>()>;
-  virtual void RegisterInterceptor(const InterceptorDescriptor&,
-                                   InterceptorFactory,
-                                   InterceptorBase::TLSFactory,
-                                   InterceptorBase::TracePacketCallback) = 0;
-
-  // Informs the tracing services to activate any of these triggers if any
-  // tracing session was waiting for them.
-  //
-  // Sends the trigger signal to all the initialized backends that are currently
-  // connected and that connect in the next `ttl_ms` milliseconds (but returns
-  // immediately anyway).
-  virtual void ActivateTriggers(const std::vector<std::string>&,
-                                uint32_t ttl_ms) = 0;
 
   base::PlatformThreadId GetCurrentThreadId() {
     return platform_->GetCurrentThreadId();

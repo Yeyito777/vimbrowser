@@ -21,7 +21,6 @@
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/log/net_log_with_source.h"
-#include "services/network/public/cpp/resolve_host_client_base.h"
 #include "services/network/public/mojom/host_resolver.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "url/gurl.h"
@@ -43,7 +42,7 @@ net::NetworkAnonymizationKey GetPendingNetworkAnonymizationKey(
 // This class contains a std::unique_ptr of itself, it is passed in through
 // Start() method, and will be freed by the OnComplete() method when resolving
 // has completed or mojo connection error has happened.
-class DnsLookupRequest : public network::ResolveHostClientBase {
+class DnsLookupRequest : public network::mojom::ResolveHostClient {
  public:
   DnsLookupRequest(int render_process_id,
                    int render_frame_id,

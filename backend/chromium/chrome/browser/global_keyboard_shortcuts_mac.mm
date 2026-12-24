@@ -237,29 +237,3 @@ int DelayedWebContentsCommandForKeyEvent(NSEvent* event) {
   return NO_COMMAND;
 }
 
-// AppKit sends an event via performKeyEquivalent: if it has at least one of the
-// command or control modifiers, and is an NSEventTypeKeyDown event.
-// CommandDispatcher supplements this by also sending event with the option
-// modifier to performKeyEquivalent:.
-bool EventUsesPerformKeyEquivalent(NSEvent* event) {
-  return ([event modifierFlags] & ui::cocoa::ModifierMaskForKeyEvent(event)) !=
-         0;
-}
-
-bool GetDefaultMacAcceleratorForCommandId(int command_id,
-                                          ui::Accelerator* accelerator) {
-  // See if it corresponds to one of the non-menu shortcuts.
-  for (const auto& shortcut : GetShortcutsNotPresentInMainMenu()) {
-    if (shortcut.chrome_command == command_id) {
-      *accelerator = AcceleratorFromShortcut(shortcut);
-      return true;
-    }
-  }
-
-  // See if it corresponds to one of the default NSMenu keyEquivalents.
-  const ui::Accelerator* default_nsmenu_equivalent =
-      AcceleratorsCocoa::GetInstance()->GetAcceleratorForCommand(command_id);
-  if (default_nsmenu_equivalent)
-    *accelerator = *default_nsmenu_equivalent;
-  return default_nsmenu_equivalent != nullptr;
-}

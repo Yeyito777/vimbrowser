@@ -45,15 +45,6 @@ class BrowserDelegate : public content::WebContentsDelegate {
       scoped_refptr<CreateParams> cef_params,
       const BrowserWindowInterface* opener);
 
-  // Optionally override Browser creation in
-  // DevToolsWindow::CreateDevToolsBrowser. The returned Browser, if any, will
-  // take ownership of |devtools_contents|.
-  static Browser* CreateDevToolsBrowser(
-      Profile* profile,
-      Browser* opener,
-      content::WebContents* inspected_web_contents,
-      std::unique_ptr<content::WebContents>& devtools_contents);
-
   ~BrowserDelegate() override = default;
 
   // Optionally override chrome::AddWebContents behavior. This is most often
@@ -68,34 +59,11 @@ class BrowserDelegate : public content::WebContentsDelegate {
   // pre-existing WebContents.
   virtual void OnWebContentsCreated(content::WebContents* new_contents) = 0;
 
-  // Add or remove ownership of the WebContents.
-  virtual void SetAsDelegate(content::WebContents* web_contents,
-                             bool set_delegate) = 0;
-
-  // Return true to show the status bubble. This should consistently return the
-  // same value for the lifespan of a Browser.
-  virtual bool ShowStatusBubble(bool show_by_default) {
-    return show_by_default;
-  }
-
   // Return true to handle (or disable) a command. ID values come from
   // chrome/app/chrome_command_ids.h.
   virtual bool HandleCommand(int command_id,
                              WindowOpenDisposition disposition) {
     return false;
-  }
-
-  // Return true if the app menu item should be visible. ID values come from
-  // chrome/app/chrome_command_ids.h.
-  virtual bool IsAppMenuItemVisible(int command_id) { return true; }
-
-  // Return true if the app menu item should be enabled. ID values come from
-  // chrome/app/chrome_command_ids.h.
-  virtual bool IsAppMenuItemEnabled(int command_id) { return true; }
-
-  // Return true if the page action icon should be visible.
-  virtual bool IsPageActionIconVisible(PageActionIconType icon_type) {
-    return true;
   }
 
   enum class ToolbarButtonType {
@@ -110,84 +78,8 @@ class BrowserDelegate : public content::WebContentsDelegate {
     kMaxValue = kAvatar,
   };
 
-  // Return true if the toolbar button should be visible.
-  virtual bool IsToolbarButtonVisible(ToolbarButtonType button_type) {
-    return true;
-  }
-
-  // Optionally modify the bounding box for the Find bar.
-  virtual void UpdateFindBarBoundingBox(gfx::Rect* bounds) {}
-
-  // Optionally modify the top inset for dialogs.
-  virtual void UpdateDialogTopInset(int* dialog_top_y) {}
-
-  // Same as RequestMediaAccessPermission but returning |callback| if the
-  // request is unhandled.
-  [[nodiscard]] virtual content::MediaResponseCallback
-  RequestMediaAccessPermissionEx(content::WebContents* web_contents,
-                                 const content::MediaStreamRequest& request,
-                                 content::MediaResponseCallback callback) {
-    return callback;
-  }
-
-  // Same as RendererUnresponsive but returning false if unhandled.
-  virtual bool RendererUnresponsiveEx(
-      content::WebContents* source,
-      content::RenderWidgetHost* render_widget_host,
-      base::RepeatingClosure hang_monitor_restarter) {
-    return false;
-  }
-
-  // Same as RendererResponsive but returning false if unhandled.
-  virtual bool RendererResponsiveEx(
-      content::WebContents* source,
-      content::RenderWidgetHost* render_widget_host) {
-    return false;
-  }
-
-  // Optionally override support for the specified window feature of type
-  // Browser::WindowFeature (passed as underlying int to avoid circular
-  // include).
-  virtual std::optional<bool> SupportsWindowFeature(int feature) const {
-    return std::nullopt;
-  }
-
-  // Returns true if draggable regions are supported.
-  virtual bool SupportsDraggableRegion() const { return false; }
-
-  // Returns the draggable region, if any, relative to the web contents.
-  // Called from PictureInPictureBrowserFrameView::NonClientHitTest and
-  // BrowserView::ShouldDescendIntoChildForEventHandling.
-  virtual const std::optional<SkRegion> GetDraggableRegion() const {
-    return std::nullopt;
-  }
-
-  // Called at the end of a fullscreen transition.
-  virtual void WindowFullscreenStateChanged() {}
-
   // Returns true if this browser is Views-hosted.
   virtual bool IsViewsHosted() const { return false; }
-
-  // Returns true if this browser has a Views-hosted opener. Only
-  // applicable for Browsers of type picture_in_picture and devtools.
-  virtual bool HasViewsHostedOpener() const { return false; }
-
-  // Same as OpenURLFromTab but only taking |navigation_handle_callback|
-  // if the return value is false. Return false to cancel the navigation
-  // or true to proceed with default chrome handling.
-  virtual bool OpenURLFromTabEx(
-      content::WebContents* source,
-      const content::OpenURLParams& params,
-      base::OnceCallback<void(content::NavigationHandle&)>&
-          navigation_handle_callback) {
-    return true;
-  }
-
-  // Same as SetContentsBounds but returning false if unhandled.
-  virtual bool SetContentsBoundsEx(content::WebContents* source,
-                                   const gfx::Rect& bounds) {
-    return false;
-  }
 };
 
 }  // namespace cef

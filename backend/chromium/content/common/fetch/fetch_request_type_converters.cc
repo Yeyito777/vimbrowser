@@ -44,11 +44,6 @@ blink::mojom::FetchCacheMode GetFetchCacheModeFromLoadFlags(int load_flags) {
 
 }  // namespace
 
-blink::mojom::FetchCacheMode GetFetchCacheModeFromLoadFlagsForTest(
-    int load_flags) {
-  return GetFetchCacheModeFromLoadFlags(load_flags);
-}
-
 }  // namespace content
 
 namespace mojo {

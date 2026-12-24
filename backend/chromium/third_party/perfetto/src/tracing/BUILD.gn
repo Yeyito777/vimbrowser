@@ -70,7 +70,6 @@ source_set("client_api_without_backends") {
     "../../include/perfetto/tracing/core",
     "../../protos/perfetto/common:zero",
     "../../protos/perfetto/config:cpp",
-    "../../protos/perfetto/config/interceptors:cpp",
     "../../protos/perfetto/config/track_event:cpp",
     "../base",
     "core",
@@ -80,13 +79,10 @@ source_set("client_api_without_backends") {
     "../../include/perfetto/tracing",
   ]
   sources = [
-    "console_interceptor.cc",
     "data_source.cc",
     "debug_annotation.cc",
     "event_context.cc",
-    "interceptor.cc",
     "internal/checked_scope.cc",
-    "internal/interceptor_trace_writer.cc",
     "internal/tracing_backend_fake.cc",
     "internal/tracing_muxer_fake.cc",
     "internal/tracing_muxer_fake.h",
@@ -99,11 +95,9 @@ source_set("client_api_without_backends") {
     "platform_windows.cc",
     "traced_value.cc",
     "tracing.cc",
-    "tracing_policy.cc",
     "track.cc",
     "track_event_category_registry.cc",
     "track_event_legacy.cc",
-    "track_event_state_tracker.cc",
     "virtual_destructors.cc",
   ]
   assert_no_deps = [ "service" ]

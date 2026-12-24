@@ -72,7 +72,6 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
   // `GetWritePermissionStatus()` if appropriate. Returns the permission status
   // for reading and writing.
   PermissionStatus GetReadWritePermissionStatus();
-  storage::FileSystemURL GetParentURLForTesting() { return GetParentURL(); }
 
   // Implementation for the GetPermissionStatus method in the
   // blink::mojom::FileSystemAccessFileHandle and DirectoryHandle interfaces.
@@ -144,7 +143,6 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
   SEQUENCE_CHECKER(sequence_checker_);
 
  private:
-  storage::FileSystemURL GetParentURL();
   void DidRequestPermission(
       blink::mojom::FileSystemAccessPermissionMode mode,
       base::OnceCallback<void(blink::mojom::FileSystemAccessErrorPtr,
@@ -215,8 +213,6 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
   // The FileSystemAccessManagerImpl that owns this instance.
   const raw_ptr<FileSystemAccessManagerImpl, DanglingUntriaged> manager_ =
       nullptr;
-  base::WeakPtr<WebContents> web_contents_
-      GUARDED_BY_CONTEXT(sequence_checker_);
   const BindingContext context_;
   storage::FileSystemURL url_ GUARDED_BY_CONTEXT(sequence_checker_);
   const SharedHandleState handle_state_;

@@ -230,20 +230,6 @@
         Chromium logo
       </message>
 
-      <!-- Page Info -->
-      <if expr="_is_chrome_for_testing_branded">
-        <then>
-          <message name="IDS_PAGE_INFO_INTERNAL_PAGE" desc="Message to display in the page info bubble when the page you are on is a chrome:// page or about:something.">
-            You're viewing a secure Chrome for Testing page
-          </message>
-        </then>
-        <else>
-          <message name="IDS_PAGE_INFO_INTERNAL_PAGE" desc="Message to display in the page info bubble when the page you are on is a chrome:// page or about:something.">
-            You're viewing a secure Chromium page
-          </message>
-        </else>
-      </if>
-
     </messages>
   </release>
 </grit>

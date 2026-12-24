@@ -69,13 +69,6 @@ class ScopedMockFirstPartySetsHandler : public content::FirstPartySetsHandler {
       base::FunctionRef<bool(const net::SchemefulSite&,
                              const net::FirstPartySetEntry&)> f) const override;
 
-  // Helper functions for tests to set up context.
-  void SetContextConfig(net::FirstPartySetsContextConfig config);
-
-  void SetCacheFilter(net::FirstPartySetsCacheFilter cache_filter);
-
-  void SetGlobalSets(net::GlobalFirstPartySets global_sets);
-
   void set_invoke_callbacks_asynchronously(bool asynchronous) {
     invoke_callbacks_asynchronously_ = asynchronous;
   }

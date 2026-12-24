@@ -88,26 +88,6 @@ void PlatformOpenVerifiedItem(const base::FilePath& path, OpenItemType type) {
 
 }  // namespace internal
 
-void OpenExternal(const GURL& url) {
-  DCHECK([NSThread isMainThread]);
-  NSURL* ns_url = net::NSURLWithGURL(url);
-
-  if (!ns_url) {
-    LOG(WARNING) << "NSWorkspace failed to open URL " << url;
-    return;
-  }
-
-  std::string url_string = url.possibly_invalid_spec();
-  [[NSWorkspace sharedWorkspace]
-                openURL:ns_url
-          configuration:[NSWorkspaceOpenConfiguration configuration]
-      completionHandler:^(NSRunningApplication* app, NSError* error) {
-        if (error) {
-          LOG(WARNING) << "NSWorkspace failed to open URL " << url_string;
-        }
-      }];
-}
-
 gfx::NativeWindow GetTopLevel(gfx::NativeView view) {
   return gfx::NativeWindow([view.GetNativeNSView() window]);
 }
@@ -157,10 +137,6 @@ bool IsVisible(gfx::NativeView native_view) {
           ![view isHiddenOrHasHiddenAncestor] &&
           [view window] &&
           [[view window] isVisible]);
-}
-
-bool IsSwipeTrackingFromScrollEventsEnabled() {
-  return NSEvent.swipeTrackingFromScrollEventsEnabled;
 }
 
 gfx::NativeWindow GetActiveWindow() {

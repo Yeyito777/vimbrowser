@@ -148,11 +148,6 @@ void VideoPictureInPictureWindowControllerImpl::EmbedSurface(
   window_->SetSurfaceId(surface_id_);
 }
 
-VideoOverlayWindow*
-VideoPictureInPictureWindowControllerImpl::GetWindowForTesting() {
-  return window_.get();
-}
-
 void VideoPictureInPictureWindowControllerImpl::UpdateLayerBounds() {
   if (active_session_ && window_ && window_->IsVisible())
     active_session_->NotifyWindowResized(window_->GetBounds().size());
@@ -610,11 +605,6 @@ void VideoPictureInPictureWindowControllerImpl::CloseInternal(
   GetWebContentsImpl()->SetHasPictureInPictureVideo(false);
   OnLeavingPictureInPicture(should_pause_video);
   surface_id_ = viz::SurfaceId();
-}
-
-const gfx::Rect& VideoPictureInPictureWindowControllerImpl::GetSourceBounds()
-    const {
-  return source_bounds_;
 }
 
 void VideoPictureInPictureWindowControllerImpl::GetMediaImage(

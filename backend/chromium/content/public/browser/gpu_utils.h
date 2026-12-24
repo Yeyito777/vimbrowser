@@ -18,11 +18,6 @@ namespace content {
 
 CONTENT_EXPORT const gpu::GpuPreferences GetGpuPreferencesFromCommandLine();
 
-// Kills the GPU process with a normal termination status.
-CONTENT_EXPORT void KillGpuProcess();
-
-CONTENT_EXPORT gpu::GpuChannelEstablishFactory* GetGpuChannelEstablishFactory();
-
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 CONTENT_EXPORT void DumpGpuProfilingData(base::OnceClosure callback);
 #endif

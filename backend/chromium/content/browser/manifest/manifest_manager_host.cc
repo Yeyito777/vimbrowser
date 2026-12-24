@@ -100,32 +100,6 @@ void ManifestManagerHost::GetManifest(GetManifestCallback callback) {
                      base::Unretained(this), request_id));
 }
 
-base::CallbackListSubscription ManifestManagerHost::GetSpecifiedManifest(
-    ManifestCallbackList::CallbackType callback) {
-  auto result = developer_manifest_callback_list_.Add(std::move(callback));
-  if (last_manifest_success_result_.has_value()) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &ManifestManagerHost::NotifyOnceSubscriptionsIfSuccessCached,
-            weak_factory_.GetWeakPtr()));
-  } else {
-    MaybeFetchManifestForSubscriptions();
-  }
-  return result;
-}
-
-base::CallbackListSubscription ManifestManagerHost::GetAllSpecifiedManifests(
-    AllManifestsCallbackList::CallbackType callback) {
-  auto result = all_manifests_callback_list_.Add(callback);
-  if (last_manifest_success_result_.has_value()) {
-    callback.Run(base::ok(last_manifest_success_result_->Clone()));
-  } else {
-    MaybeFetchManifestForSubscriptions();
-  }
-  return result;
-}
-
 void ManifestManagerHost::RequestManifestDebugInfo(
     blink::mojom::ManifestManager::RequestManifestDebugInfoCallback callback) {
   GetManifestManager().RequestManifestDebugInfo(std::move(callback));
@@ -141,7 +115,7 @@ blink::mojom::ManifestManager& ManifestManagerHost::GetManifestManager() {
   return *manifest_manager_;
 }
 
-blink::mojom::ManifestPtr ManifestManagerHost::ValidateAndMaybeOverrideManifest(
+blink::mojom::ManifestPtr ManifestManagerHost::ValidateManifest(
     blink::mojom::ManifestRequestResult result,
     blink::mojom::ManifestPtr manifest) {
   // Mojo bindings guarantee that `manifest` isn't null.
@@ -151,12 +125,6 @@ blink::mojom::ManifestPtr ManifestManagerHost::ValidateAndMaybeOverrideManifest(
       bad_message_error.has_value()) {
     mojo::ReportBadMessage(*bad_message_error);
     return blink::mojom::Manifest::New();
-  }
-  if (!blink::IsEmptyManifest(manifest)) {
-    // The manifest overriding infrastructure does not support empty manifests
-    // from errors.
-    GetContentClient()->browser()->MaybeOverrideManifest(
-        &page().GetMainDocument(), manifest);
   }
   return manifest;
 }
@@ -185,7 +153,7 @@ void ManifestManagerHost::OnRequestManifestResponse(
     const GURL& url,
     blink::mojom::ManifestPtr manifest) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  manifest = ValidateAndMaybeOverrideManifest(result, std::move(manifest));
+  manifest = ValidateManifest(result, std::move(manifest));
   auto callback = std::move(*callbacks_.Lookup(request_id));
   callbacks_.Remove(request_id);
 
@@ -197,8 +165,8 @@ void ManifestManagerHost::OnRequestManifestAndErrors(
                    blink::mojom::RequestManifestErrorPtr> result) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (result.has_value()) {
-    result = ValidateAndMaybeOverrideManifest(
-        blink::mojom::ManifestRequestResult::kSuccess, std::move(*result));
+    result = ValidateManifest(blink::mojom::ManifestRequestResult::kSuccess,
+                              std::move(*result));
     // Handle BadMessage case with an explicit error state instead of an empty
     // manifest.
     if (blink::IsEmptyManifest(*result)) {
@@ -251,19 +219,6 @@ void ManifestManagerHost::MaybeFetchManifestForSubscriptions() {
   manifest_manager.RequestManifestAndErrors(
       base::BindOnce(&ManifestManagerHost::OnRequestManifestAndErrors,
                      weak_factory_.GetWeakPtr()));
-}
-
-void ManifestManagerHost::NotifyOnceSubscriptionsIfSuccessCached() {
-  if (last_manifest_success_result_.has_value()) {
-    // This Clone COULD be avoided if we cached the full expected result.
-    // However - that gets really confusing if we also have it be optional.
-    // Since we only care about caching success, it is simpler to clone here,
-    // and just cache the success results as an optional.
-    base::expected<blink::mojom::ManifestPtr,
-                   blink::mojom::RequestManifestErrorPtr>
-        result = base::ok(last_manifest_success_result_->Clone());
-    developer_manifest_callback_list_.Notify(result);
-  }
 }
 
 bool ManifestManagerHost::HasManifestSubscriptions() const {

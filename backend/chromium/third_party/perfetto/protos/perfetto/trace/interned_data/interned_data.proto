@@ -17,7 +17,6 @@
 syntax = "proto2";
 
 import "protos/perfetto/trace/chrome/v8.proto";
-import "protos/perfetto/trace/gpu/gpu_render_stage_event.proto";
 import "protos/perfetto/trace/track_event/chrome_histogram_sample.proto";
 import "protos/perfetto/trace/track_event/debug_annotation.proto";
 import "protos/perfetto/trace/track_event/log_message.proto";
@@ -79,34 +78,8 @@ message InternedData {
   repeated InternedString build_ids = 16;
   // Paths to executable files.
   repeated InternedString mapping_paths = 17;
-  // Paths to source files.
-  repeated InternedString source_paths = 18;
-  // Names of functions used in frames below.
-  repeated InternedString function_names = 5;
   // Executable files mapped into processes.
   repeated Mapping mappings = 19;
-  // Frames of callstacks of a program.
-  repeated Frame frames = 6;
-  // A callstack of a program.
-  repeated Callstack callstacks = 7;
-
-  // Additional Vulkan information sent in a VulkanMemoryEvent message
-  repeated InternedString vulkan_memory_keys = 22;
-
-  // Graphics context of a render stage event.  This represent the GL
-  // context for an OpenGl app or the VkDevice for a Vulkan app.
-  repeated InternedGraphicsContext graphics_contexts = 23;
-
-  // Description of a GPU hardware queue or render stage.
-  repeated InternedGpuRenderStageSpecification gpu_specifications = 24;
-
-  // This is set when FtraceConfig.symbolize_ksyms = true.
-  // The id of each symbol the number that will be reported in ftrace events
-  // like sched_block_reason.caller and is obtained from a monotonic counter.
-  // The same symbol can have different indexes in different bundles.
-  // This is is NOT the real address. This is to avoid disclosing KASLR through
-  // traces.
-  repeated InternedString kernel_symbols = 26;
 
   // Interned string values in the DebugAnnotation proto.
   repeated InternedString debug_annotation_string_values = 29;
@@ -125,9 +98,6 @@ message InternedData {
   // Every V8 event is associated with an isolate, intern the isolate to remove
   // duplication.
   repeated InternedV8Isolate v8_isolate = 35;
-
-  // Interned correlation ids in track_event.
-  repeated InternedString correlation_id_str = 43;
 
   // Removed Android platform interning fields. Their tags stay reserved so
   // reduced desktop traces preserve protobuf forward compatibility.

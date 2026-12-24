@@ -1045,18 +1045,6 @@ void RenderWidgetHostViewMac::SpeakSelection() {
   GetPageTextForSpeech(base::BindOnce(ui::TextServicesContextMenu::SpeakText));
 }
 
-void RenderWidgetHostViewMac::SetWindowFrameInScreen(const gfx::Rect& rect) {
-  DCHECK(IsHeadless())
-      << "This method should only be called in headless browser!";
-  OnWindowFrameInScreenChanged(rect);
-
-  // Force screen info update because with no NSWindow in headless there is no
-  // notification to trigger it automatically. This ensures correct current
-  // screen association. Note the use of the generic variant of
-  // UpdateScreenInfo() that does not consider Cocoa provided screen info.
-  RenderWidgetHostViewBase::UpdateScreenInfo();
-}
-
 //
 // RenderWidgetHostViewCocoa uses the stored selection text,
 // which implements NSServicesRequests protocol.
@@ -1095,11 +1083,6 @@ void RenderWidgetHostViewMac::CopyFromSurface(
 void RenderWidgetHostViewMac::EnsureSurfaceSynchronizedForWebTest() {
   ++latest_capture_sequence_number_;
   browser_compositor_->ForceNewSurfaceId();
-}
-
-ui::FilteredGestureProvider*
-RenderWidgetHostViewMac::GetFilteredGestureProviderForTesting() {
-  return &gesture_provider_;
 }
 
 void RenderWidgetHostViewMac::OnDidUpdateVisualPropertiesComplete(
@@ -2441,8 +2424,6 @@ void RenderWidgetHostViewMac::OnGotStringForDictionaryOverlay(
 void RenderWidgetHostViewMac::SetTooltipText(
     const std::u16string& tooltip_text) {
   ns_view_->SetTooltipText(tooltip_text);
-  if (tooltip_observer_for_testing_)
-    tooltip_observer_for_testing_->OnTooltipTextUpdated(tooltip_text);
 }
 
 void RenderWidgetHostViewMac::UpdateWindowsNow() {
@@ -2477,10 +2458,6 @@ RenderWidgetHostViewMac::MaybeUpdateScreenInfosForHiDPI() {
 
 bool RenderWidgetHostViewMac::IsHeadless() const {
   return GetInProcessNSView() && ![GetInProcessNSView() window];
-}
-
-Class GetRenderWidgetHostViewCocoaClassForTesting() {
-  return [RenderWidgetHostViewCocoa class];
 }
 
 }  // namespace content

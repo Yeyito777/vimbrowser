@@ -37,7 +37,6 @@
 #include "content/public/browser/file_system_access_permission_context.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/generated_code_cache_settings.h"
-#include "content/public/browser/interest_group_manager.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
@@ -200,15 +199,12 @@ class Origin;
 namespace content {
 enum class SiteIsolationMode;
 class AnchorElementPreconnectDelegate;
-class BluetoothDelegate;
 class BrowserChildProcessHost;
 class BrowserContext;
 class BrowserMainParts;
 class BrowserURLHandler;
 class ClientCertificateDelegate;
 class DevToolsManagerDelegate;
-class FontAccessDelegate;
-class HidDelegate;
 class IdentityRequestDialogController;
 class LoginDelegate;
 class MediaObserver;
@@ -220,12 +216,10 @@ class PrefetchServiceDelegate;
 class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
-class SerialDelegate;
 class ServiceWorkerContext;
 class SiteInstance;
 class StoragePartition;
 class URLLoaderRequestInterceptor;
-class UsbDelegate;
 class VideoOverlayWindow;
 class VideoPictureInPictureWindowController;
 class WebContents;
@@ -316,13 +310,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // PostAfterStartupTask() API instead.
   virtual bool IsBrowserStartupComplete();
 
-  // Allows the embedder to control when to enable native ui task execution.
-  // This API is called at most once during browser process initialization when
-  // the BrowserTaskExecutor is created. It is not called if the ContentClient
-  // is not set at the time the BrowserTaskExecutor is created.
-  virtual void OnUiTaskRunnerReady(
-      base::OnceClosure enable_native_ui_task_execution_callback);
-
   // Allows the embedder to handle a request from unit tests running in the
   // content layer to consider startup complete (for the sake of
   // PostAfterStartupTask()).
@@ -340,15 +327,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Allow embedder control GPU process launch retry on failure behavior.
   virtual bool AllowGpuLaunchRetryOnIOThread();
 
-  // Called when GPU process is not used for compositing. Allow embedder to
-  // control whether to shut down the GPU process to save memory, at the cost
-  // of slower start up the next time GPU process is needed.
-  // Note this only ensures the GPU process is not used for compositing. It is
-  // the embedder's responsibility to ensure there are no other services hosted
-  // by the GPU process being used; examples include accelerated media decoders
-  // and encoders.
-  virtual bool CanShutdownGpuProcessNowOnIOThread();
-
   // Notifies that a render process will be created. This is called before
   // the content layer adds its own BrowserMessageFilters, so that the
   // embedder's IPC filters have priority.
@@ -358,21 +336,11 @@ class CONTENT_EXPORT ContentBrowserClient {
   // implementation at the appropriate moment during initialization.
   virtual void RenderProcessWillLaunch(RenderProcessHost* host) {}
 
-  // Notifies that a BrowserChildProcessHost has been created.
-  virtual void BrowserChildProcessHostCreated(BrowserChildProcessHost* host) {}
-
   // Gets the effective URL for the given actual URL, to allow an embedder to
   // group different url schemes in the same SiteInstance. If there is no
   // effective URL for the given URL, return std::nullopt.
   virtual std::optional<GURL> GetEffectiveURL(BrowserContext* browser_context,
                                               const GURL& url);
-
-  // Invoked during renderer process lock state transitions (e.g., invalid ->
-  // allows_any_site and allows_any_site -> locked_to_site) and when renderers
-  // are respawned after crashing. Note that this method is gated to be called
-  // only once per renderer to avoid reapplying static renderer settings.
-  virtual void OnRendererProcessLockedStateUpdated(RenderProcessHost* host,
-                                                   const GURL& site_url);
 
   // Returns true if effective URLs should be compared when choosing a
   // SiteInstance for a navigation to |destination_url|.
@@ -384,13 +352,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       bool is_outermost_main_frame,
       const GURL& candidate_url,
       const GURL& destination_url);
-
-  // Returns true if the user intentionally initiated the navigation. This is
-  // used to determine whether we should process debug URLs like chrome://crash.
-  // The default implementation checks whether the transition was initiated via
-  // the address bar (rather than whether it was typed) to permit the pasting of
-  // debug URLs.
-  virtual bool IsExplicitNavigation(ui::PageTransition transition);
 
   // Returns whether all instances of the specified site URL should be
   // rendered by the same process, rather than using process-per-site-instance.
@@ -539,13 +500,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void GetAdditionalViewSourceSchemes(
       std::vector<std::string>* additional_schemes);
 
-  // Allow the embedder to return true for URLs with any additional schemes that
-  // should be considered as internal browser pages, beyond
-  // content::kChromeUIScheme. Unlike GetAdditionalWebUISchemes, this only needs
-  // to return true for pages that can be visible during back/forward
-  // navigations. Defaults to returning false.
-  virtual bool IsInternalScheme(const GURL& url);
-
   // Computes the IPAddressSpace of the given URL with embedder knowledge.
   // This is used to assign values to special schemes recognized only by the
   // embedders of content/. Returns kUnknown if no such scheme was found.
@@ -584,23 +538,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // This is called on the UI thread.
   virtual bool CanCommitURL(RenderProcessHost* process_host, const GURL& url);
 
-  // Allows the embedder to override parameters when navigating. Called for both
-  // opening new URLs and when transferring URLs across processes.
-  // If the initiator of the navigation is set, `source_process_site_url` is
-  // the site URL that the initiator's process is locked to. Generally the
-  // initiator is set on renderer-initiated navigations, but not on
-  // browser-initiated navigations.
-  virtual void OverrideNavigationParams(
-      std::optional<GURL> source_process_site_url,
-      ui::PageTransition* transition,
-      bool* is_renderer_initiated,
-      content::Referrer* referrer,
-      std::optional<url::Origin>* initiator_origin) {}
-
-  // Called when the process of a cross-process subframe has gone.
-  virtual void CrossProcessSubframeRenderProcessGone(
-      RenderFrameHost* render_frame_host) {}
-
   // Temporary hack to determine whether to skip OOPIFs on the new tab page.
   // TODO(creis): Remove when https://crbug.com/566091 is fixed.
   virtual bool ShouldStayInParentProcessForNTP(const GURL& url,
@@ -622,22 +559,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Must be less than or equal to the total number of RenderProcessHosts.
   virtual size_t GetProcessCountToIgnoreForLimit();
 
-  // Allows the embedder to define a baseline permissions policy for an isolated
-  // app origin; if supported, permissions policies derived from the
-  // Permissions-Policy header of any document will be downscaled to respect the
-  // baseline.
-  //
-  // Say, the returned baseline is equal to { cross-origin-isolated: (self) }.
-  // Then a Permissions-Policy: cross-origin-isolated=(*), direct-sockets=(self)
-  // header will be effectively reduced to cross-origin-isolated=(self).
-  //
-  // It's valid to return false to disable this functionality; in this case the
-  // Permissions-Policy header will not be affected.
-  virtual bool SupportsBaselinePermissionsPolicyForIsolatedApp();
-  virtual std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>
-  GetBaselinePermissionsPolicyForIsolatedApp(BrowserContext* browser_context,
-                                             const url::Origin& app_origin);
-
   // Returns whether a new process should be created or an existing one should
   // be reused based on the URL we want to load. This should return false,
   // unless there is a good reason otherwise.
@@ -653,11 +574,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // this if there is a reason to avoid the reuse.
   virtual bool ShouldEmbeddedFramesTryToReuseExistingProcess(
       RenderFrameHost* outermost_main_frame);
-
-  // Returns whether a process that no longer has active RenderFrameHosts (or
-  // other reasons to be kept alive) can safely exit. This should return true,
-  // unless the embedder cannot easily handle a process exit in non-live frames.
-  virtual bool ShouldAllowNoLongerUsedProcessToExit();
 
   // Called when a SiteInstance is first associated with both a process and a
   // site. SiteInstances may be created with or without a site, and they may
@@ -717,11 +633,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool ShouldDisableSiteIsolation(
       SiteIsolationMode site_isolation_mode);
 
-  // Allows the embedder to programmatically control whether the origin-keyed
-  // processes by default feature should be disabled. Note that this is ignored
-  // if GetOverrideValueForOriginKeyedProcesses() returns true.
-  virtual bool ShouldDisableOriginIsolation();
-
   // Retrieves names of any additional site isolation modes from the embedder.
   virtual std::vector<std::string> GetAdditionalSiteIsolationModes();
 
@@ -732,13 +643,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* context,
       const url::Origin& origin,
       ChildProcessSecurityPolicy::IsolatedOriginSource source) {}
-
-  // Returns true if the given URL needs be loaded with the "isolated
-  // application" isolation level. COOP/COEP headers must also be properly set
-  // in order to enable the application isolation level.
-  virtual bool ShouldUrlUseApplicationIsolationLevel(
-      BrowserContext* browser_context,
-      const GURL& url);
 
   // Returns true if the given `url` hosts a Top Chrome WebUI.
   // This allows the embedder to identify WebUIs that are part of the browser
@@ -761,12 +665,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsMultiCaptureAllowed(
       content::RenderFrameHost* render_frame_host);
 
-  // Allow the embedder to control the maximum renderer process count. Only
-  // applies if it is set to a non-zero value.  Once this limit is exceeded,
-  // existing processes will be reused whenever possible, see
-  // `ShouldTryToUseExistingProcessHost()`.
-  virtual size_t GetMaxRendererProcessCountOverride();
-
   // Indicates whether a file path should be accessible via file URL given a
   // request from a browser context which lives within |profile_path|.
   //
@@ -778,11 +676,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsFileAccessAllowed(const base::FilePath& path,
                                    const base::FilePath& absolute_path,
                                    const base::FilePath& profile_path);
-
-  // Indicates whether to force the MIME sniffer to sniff file URLs for HTML.
-  // By default, disabled. May be called on either the UI or IO threads.
-  // See https://crbug.com/777737
-  virtual bool ForceSniffingFileUrlsForHtml();
 
   // Allows the embedder to pass extra command line flags.
   // switches::kProcessType will already be set at this point.
@@ -855,20 +748,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool ShouldTryToUpdateServiceWorkerRegistration(
       const GURL& scope,
       BrowserContext* browser_context);
-
-  // Allows the embedder to enable process-wide blink features before starting a
-  // service worker. This is similar to
-  // `blink.mojom.CommitNavigationParams.force_enabled_origin_trials` but for
-  // RuntimeFeatures instead of Origin Trials.
-  //
-  // This method is only called when the process that will run the Service
-  // Worker is isolated. These features can be highly privileged, so the
-  // renderer process with such features enabled shouldn't be used for other
-  // sites.
-  virtual void UpdateEnabledBlinkRuntimeFeaturesInIsolatedWorker(
-      BrowserContext* context,
-      const GURL& script_url,
-      std::vector<std::string>& out_forced_enabled_runtime_features);
 
   // Allow the embedder to control if a Shared Worker can be connected from a
   // given tab.
@@ -949,18 +828,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const std::vector<GlobalRenderFrameHostId>& render_frames,
       const blink::StorageKey& storage_key);
 
-  // Allow the embedder to control whether we can use Web Bluetooth.
-  // TODO(crbug.com/40458188): Replace this with a use of the permission system.
-  enum class AllowWebBluetoothResult {
-    ALLOW,
-    BLOCK_POLICY,
-    BLOCK_GLOBALLY_DISABLED,
-  };
-  virtual AllowWebBluetoothResult AllowWebBluetooth(
-      content::BrowserContext* browser_context,
-      const url::Origin& requesting_origin,
-      const url::Origin& embedding_origin);
-
   // Returns a blocklist of UUIDs that have restrictions when accessed
   // via Web Bluetooth. Parsed by BluetoothBlocklist::Add().
   //
@@ -975,20 +842,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Example:
   // "1812:e, 00001800-0000-1000-8000-00805f9b34fb:w, ignored:1, alsoignored."
   virtual std::string GetWebBluetoothBlocklist();
-
-  // Called when a Fledge auction is complete (without being aborted). If there
-  // is a winner, `winner_data_key` should be non-null. `is_server_auction`
-  // should be true if any component of the auction was a B&A server auction.
-  // `is_on_device_auction` should be true if any component of the auction was
-  // on-device. If the auction contained both B&A server and on-device auctions,
-  // both `is_server_auction` and `is_on_device_auction` should be true.
-  virtual void OnAuctionComplete(
-      RenderFrameHost* render_frame_host,
-      std::optional<content::InterestGroupManager::InterestGroupDataKey>
-          winner_data_key,
-      bool is_server_auction,
-      bool is_on_device_auction,
-      AuctionResult result);
 
   // Returns whether cookies should be allowed for requests to `url`, fetched
   // from contexts whose storage is keyed on `storage_key`.
@@ -1045,12 +898,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       content::WebContents* web_contents);
 
-  // Prewarms the ServiceWorker registration of the DefaultSearchEngine (DSE) by
-  // prefetching it from the database.
-  virtual void PrewarmServiceWorkerRegistrationForDSE(
-      BrowserContext* browser_context,
-      ServiceWorkerContext& service_worker_context);
-
   // Allows the embedder to override the LocationProvider implementation.
   // Return nullptr to indicate the default one for the platform should be
   // created. This is used by Qt, see
@@ -1063,11 +910,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // nullptr.
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetSystemSharedURLLoaderFactory();
-
-  // Returns the system network context. This shouldn't be used to create a
-  // URLLoaderFactory, instead use GetSystemSharedURLLoaderFactory(). Must be
-  // called on the UI thread. The default implementation returns nullptr.
-  virtual network::mojom::NetworkContext* GetSystemNetworkContext();
 
   // Allows an embedder to provide a Google API Key to use for network
   // geolocation queries.
@@ -1083,14 +925,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual device::GeolocationSystemPermissionManager*
   GetGeolocationSystemPermissionManager();
 
-
-  // Allows the embedder to provide a storage partition configuration for a
-  // site. A storage partition configuration includes a domain of the embedder's
-  // choice, an optional name within that domain, and whether the partition is
-  // in-memory only.
-  virtual StoragePartitionConfig GetStoragePartitionConfigForSite(
-      BrowserContext* browser_context,
-      const GURL& site);
 
   // Allows the embedder to provide settings that determine if generated code
   // can be cached and the amount of disk space used for caching generated code.
@@ -1157,11 +991,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       bool opener_suppressed,
       bool* no_javascript_access,
       content::WindowCreatedCallback* on_created);
-
-  // Applies policy-dictated changes to the manifest that was loaded from the
-  // provided render_frame_host.
-  virtual void MaybeOverrideManifest(RenderFrameHost* render_frame_host,
-                                     blink::mojom::ManifestPtr& manifest) {}
 
   // Called by WebContents to override the web preferences that are used by
   // the renderer. The content layer will add its own settings, and then it's up
@@ -1263,10 +1092,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::optional<base::TimeDelta> GetSpareRendererDelayForSiteURL(
       const GURL& site_url);
 
-  // Whether system-wide performance trace collection using the external system
-  // tracing service is enabled.
-  virtual bool IsSystemWideTracingEnabled();
-
   // Allows to register browser interfaces exposed through the
   // RenderProcessHost. Note that interface factory callbacks added to
   // |registry| will by default be run immediately on the IO thread, unless a
@@ -1363,20 +1188,10 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::unique_ptr<NavigationUIData> GetNavigationUIData(
       NavigationHandle* navigation_handle);
 
-  // Allows the embedder to provide its own AudioManager implementation.
-  // If this function returns nullptr, a default platform implementation
-  // will be used.
-  virtual std::unique_ptr<media::AudioManager> CreateAudioManager(
-      media::AudioLogFactory* audio_log_factory);
-
   // The ScreenEnumerator object can be used to query all attached screens
   // at once. This function should be called on the IO thread.
   virtual std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
       const;
-
-  // Returns true if (and only if) CreateAudioManager() is implemented and
-  // returns a non-null value.
-  virtual bool OverridesAudioManager();
 
   // Populates |mappings| with all files that need to be mapped before launching
   // a child process.
@@ -1644,103 +1459,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       network::mojom::URLLoaderFactoryOverridePtr* factory_override,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
 
-  // Returns true when the embedder wants to intercept a websocket connection.
-  virtual bool WillInterceptWebSocket(RenderFrameHost* frame);
-
-  // Returns the WebSocket creation options.
-  virtual uint32_t GetWebSocketOptions(RenderFrameHost* frame);
-
-  using WebSocketFactory = base::OnceCallback<void(
-      const GURL& /* url */,
-      std::vector<network::mojom::HttpHeaderPtr> /* additional_headers */,
-      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>,
-      mojo::PendingRemote<network::mojom::WebSocketAuthenticationHandler>,
-      mojo::PendingRemote<network::mojom::TrustedHeaderClient>)>;
-
-  // Allows the embedder to intercept a WebSocket connection. This is called
-  // only when WillInterceptWebSocket returns true.
-  //
-  // |factory| provides a way to create a usual WebSocket connection. |url|,
-  // |requested_protocols|, |user_agent|, |handshake_client| are arguments
-  // given from the renderer.
-  //
-  // Always called on the UI thread and only when the Network Service is
-  // enabled.
-  virtual void CreateWebSocket(
-      RenderFrameHost* frame,
-      WebSocketFactory factory,
-      const GURL& url,
-      const net::SiteForCookies& site_for_cookies,
-      const std::optional<std::string>& user_agent,
-      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-          handshake_client);
-
-  // Allows the embedder to control if establishing a WebTransport connection is
-  // allowed.
-  //
-  // `process_id` is the ID of the process which hosts the initiator context.
-  // `frame_routing_id` is the ID of the frame with which the initiator context
-  // is associated, or IPC::mojom::kRoutingIdNone if there is no associated
-  // frame. `url` is the destination URL and `initiator_origin` is the origin of
-  // the initiator context. When the connection is blocked, `callback` is called
-  // with `error`. `handshake_client` will be proxied to block the connection
-  // while handshaking.
-  using WillCreateWebTransportCallback = base::OnceCallback<void(
-      mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-          handshake_client,
-      std::optional<network::mojom::WebTransportErrorPtr> error)>;
-  virtual void WillCreateWebTransport(
-      int process_id,
-      int frame_routing_id,
-      const GURL& url,
-      const url::Origin& initiator_origin,
-      mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-          handshake_client,
-      WillCreateWebTransportCallback callback);
-
-  // Allows the embedder to intercept or replace the mojo objects used for
-  // preference-following access to cookies. This is primarily used for objects
-  // vended to renderer processes for limited, origin-locked (to |origin|),
-  // access to script-accessible cookies from JavaScript, so returned objects
-  // should treat their inputs as untrusted. |site_for_cookies| held by
-  // |isolation_info| represents which domains the cookie manager should
-  // consider to be first-party, for purposes of SameSite cookies and any
-  // third-party cookie blocking the embedder may implement (if
-  // |site_for_cookies| is empty, no domains are first-party).
-  // |top_frame_origin| held by |isolation_info| represents the domain for
-  // top-level frame, and can be used to look up preferences that are dependent
-  // on that.
-  //
-  // |*receiver| is always valid upon entry.
-  //
-  // If this methods returns true, it should have created an object bound to
-  // |*receiver|, and the value of |*receiver| afterwards is unusable.
-  //
-  // If the method returns false, it's the caller's responsibility to create
-  // an appropriate RestrictedCookieManager bound to the value of |*receiver|
-  // after it finishes executing --- the implementation is permitted to swap out
-  // the value of |*receiver| for a different one (which permits interposition
-  // of a proxy object).
-  //
-  // If |is_service_worker| is false, then |process_id| and |routing_id|
-  // describe the frame the result is to be used from. If it's true, operations
-  // are not bound to a particular frame, but are in context of a service worker
-  // appropriate for |origin|.
-  //
-  // This is called on the UI thread.
-  virtual bool WillCreateRestrictedCookieManager(
-      network::mojom::RestrictedCookieManagerRole role,
-      BrowserContext* browser_context,
-      const url::Origin& origin,
-      const net::IsolationInfo& isolation_info,
-      bool is_service_worker,
-      int process_id,
-      int routing_id,
-      mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver);
-
-  // Called on the UI thread to collect navigation request interceptors.
-  // |is_pdf| identifies the browser's internal PDF content navigation. It
-  // does not predict the MIME type of an incoming network response.
   virtual std::vector<std::unique_ptr<URLLoaderRequestInterceptor>>
   WillCreateURLLoaderRequestInterceptors(
       content::NavigationUIData* navigation_ui_data,
@@ -1755,19 +1473,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const network::ResourceRequest& resource_request,
       mojo::PendingReceiver<network::mojom::URLLoader> url_loader_receiver,
       mojo::PendingRemote<network::mojom::URLLoaderClient> client)>;
-
-  // Allows the embedder to return a callback that is capable of loading a
-  // service worker initiated navigational preload request (e.g., navigation
-  // preload or synthetic response). Similar to
-  // |WillCreateURLLoaderRequestInterceptors()|, but only allows for synchronous
-  // decisions of whether to handle the preload request with no fallback. As a
-  // result of being synchronous, the embedder can decide which, if there are
-  // multiple, URLLoader handlers is appropriate. If the embedder returns a null
-  // callback, the default behavior will be used to fetch the request.
-  virtual URLLoaderRequestHandler
-  CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-      FrameTreeNodeId frame_tree_node_id,
-      const network::ResourceRequest& resource_request);
 
   // Called when the NetworkService, accessible through
   // content::GetNetworkService(), is created. Implementations should avoid
@@ -1816,43 +1521,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual base::DictValue GetNetLogConstants();
 
 
-  // Returns true if navigation can synchronously continue if the frame being
-  // navigated (and all child frames) do not have beforeunload handlers.
-  //
-  // Synchronously continuing with navigation can lead to trying to start
-  // another navigation synchronously while the first navigation is still being
-  // processed on the stack. This results in re-entrancy which is unsafe and
-  // triggers a CHECK.
-  //
-  // If this returns false, PostTask() is used to instead asynchronously
-  // continue the navigation to avoid the re-entrancy issue.
-  //
-  // Embedders like Android WebView have to set this to false because they
-  // cannot guarantee that this would never occur - in particular, there are
-  // existing Android WebView apps that do the problematic sync navigation.
-  virtual bool SupportsAvoidUnnecessaryBeforeUnloadCheckSync();
-
-  // Whether same-site RenderFrameHost swaps due to RenderDocument is allowed
-  // for navigations from `rfh`. Embedders can choose to disallow this if there
-  // are cases that are not correctly supported yet.
-  enum ShouldAllowSameSiteRenderFrameHostChangeResult {
-    // The embedder doesn't allow the same-site RenderFrameHost change.
-    kNotAllowed,
-    // The embedder allows the same-site RenderFrameHost change. Depending on
-    // the RenderDocument feature flag state in //content, this might not
-    // actually result in a RenderFrameHost change.
-    kAllowed,
-    // The embedder allows a same-site RenderFrameHost change on both main
-    // frames and subframes, regardless of the RenderDocument feature flag or
-    // parameter state in //content. This allows embedders to fully control
-    // RenderDocument behavior without setting RenderDocument feature flag or
-    // parameter.
-    kAllowedOverrideLevel
-  };
-
-  virtual ShouldAllowSameSiteRenderFrameHostChangeResult
-  ShouldAllowSameSiteRenderFrameHostChange(const content::RenderFrameHost& rfh);
-
   // Called on IO or UI thread to determine whether or not to allow load and
   // render MHTML page from http/https URLs.
   virtual bool AllowRenderingMhtmlOverHttp(
@@ -1864,22 +1532,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url,
       const std::string& mime_type);
-
-  // Allows the embedder to provide an implementation of the Serial API.
-  virtual SerialDelegate* GetSerialDelegate();
-
-  // Allows the embedder to provide an implementation of the WebHID API.
-  virtual HidDelegate* GetHidDelegate();
-
-  // Allows the embedder to provide an implementation of the Web Bluetooth API.
-  virtual BluetoothDelegate* GetBluetoothDelegate();
-
-  // Allows the embedder to provide an implementation of the WebUSB API.
-  virtual UsbDelegate* GetUsbDelegate();
-
-  // Allows the embedder to provide an implementation of the Local Font Access
-  // API.
-  virtual FontAccessDelegate* GetFontAccessDelegate();
 
 
   // Get platform ClientCertStore. May return nullptr. Called on the UI thread.
@@ -2038,10 +1690,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Used as part of the user agent string.
   virtual std::string GetProduct();
 
-  // Returns the Chrome-specific product string. This is used for compatibility
-  // purposes with external tools like Selenium.
-  virtual std::string GetChromeProduct() { return GetProduct(); }
-
   // Returns the user agent. Content may cache this value.
   virtual std::string GetUserAgent();
 
@@ -2074,24 +1722,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       network::mojom::URLResponseHead& head,
       network::mojom::URLLoaderClientEndpoints& endpoints,
       mojo::ScopedDataPipeConsumerHandle& body);
-
-  // Possibly augment |download_policy| based on the status of |frame_host| as
-  // well as |user_gesture|.
-  virtual void AugmentNavigationDownloadPolicy(
-      RenderFrameHost* frame_host,
-      bool user_gesture,
-      blink::NavigationDownloadPolicy* download_policy);
-
-  // Returns whether a site is blocked to use Bluetooth scanning API.
-  virtual bool IsBluetoothScanningBlocked(
-      content::BrowserContext* browser_context,
-      const url::Origin& requesting_origin,
-      const url::Origin& embedding_origin);
-
-  // Blocks a site to use Bluetooth scanning API.
-  virtual void BlockBluetoothScanning(content::BrowserContext* browser_context,
-                                      const url::Origin& requesting_origin,
-                                      const url::Origin& embedding_origin);
 
   // Returns via callback:
   //  1. A boolean indicating whether persistent device IDs are allowed.
@@ -2177,11 +1807,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       IsClipboardCopyAllowedCallback callback);
 
 
-  // External applications and services may launch the browser in a mode which
-  // exposes browser control interfaces via Mojo. Any such interface binding
-  // request received from an external client is passed to this method.
-  virtual void BindBrowserControlInterface(mojo::ScopedMessagePipeHandle pipe);
-
   // Returns true when a context (e.g., iframe) whose URL is |url| should
   // inherit the parent COEP value implicitly, similar to "blob:"
   virtual bool ShouldInheritCrossOriginEmbedderPolicyImplicitly(
@@ -2192,14 +1817,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // response.
   virtual bool ShouldServiceWorkerInheritPolicyContainerFromCreator(
       const GURL& url);
-
-  // Allows the embedder to grant `child_id` access to additional origins.
-  // This is needed for Service Workers running in non-web-safe origins.
-  // This will only be called if the worker process is locked to the same
-  // origin as `script_url`.
-  virtual void GrantAdditionalRequestPrivilegesToWorkerProcess(
-      int child_id,
-      const GURL& script_url);
 
   enum class LocalNetworkAccessRequestPolicyOverride {
     kForceAllow,
@@ -2244,10 +1861,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const std::optional<base::SafeRef<ProcessSelectionUserData>>&
           process_selection_user_data,
       const GURL& site_url);
-
-  // Whether Advanced Protection is enabled for Android.
-  // Returns false if build is not Android.
-  virtual bool IsAndroidAdvancedProtectionEnabled();
 
   // Returns the Origin Trials Settings. If the embedder does not support Origin
   // Trials, the method will return a null
@@ -2344,12 +1957,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       int32_t error_code);
 
-  // Whether the outermost origin should be sent to the renderer. This is
-  // needed if the outermost origin is an extension, but for normal pages
-  // we do not want to expose this.
-  virtual bool ShouldSendOutermostOriginToRenderer(
-      const url::Origin& outermost_origin);
-
   // Returns true if a given filesystem: `url` navigation is allowed (i.e.
   // originates from a Chrome App). Returns false for all other
   // navigations.
@@ -2357,22 +1964,8 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url);
 
-  // Called when optionally blockable insecure content is displayed on a secure
-  // page (resulting in mixed content).
-  virtual void OnDisplayInsecureContent(WebContents* web_contents) {}
-
 #if BUILDFLAG(IS_MAC)
-  // Gets the suffix for an embedder-specific helper child process. The
-  // |child_flags| is a value greater than
-  // ChildProcessHost::CHILD_EMBEDDER_FIRST. The embedder-specific helper app
-  // bundle should be placed next to the known //content Mac helpers in the
-  // framework bundle.
-  virtual std::string GetChildProcessSuffix(int child_flags);
 #endif  // BUILDFLAG(IS_MAC)
-
-  // Checks if Isolated Web Apps are enabled, e.g. by feature flag
-  // or in any other way.
-  virtual bool AreIsolatedWebAppsEnabled(BrowserContext* browser_context);
 
   // Checks if file or directory pickers from the file system access web API
   // require a user gesture (transient activation). They usually do, but this
@@ -2432,15 +2025,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* browser_context,
       blink::WebMediaDeviceInfoArray& infos);
 
-  enum class MultiCaptureChanged { kStarted, kStopped };
-
-  // Notifies embedders that a the `state` of a multi capture with `label`
-  // changed for a certain `capturer_rfh_id`.
-  virtual void NotifyMultiCaptureStateChanged(
-      GlobalRenderFrameHostId capturer_rfh_id,
-      const std::string& label,
-      MultiCaptureChanged state);
-
   // BTM will be enabled in browser contexts for which this returns true. The
   // default implementation returns true for all contexts.
   virtual bool ShouldEnableBtm(BrowserContext* browser_context);
@@ -2480,32 +2064,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // today to suppress the event when the user navigates to the new tab page.
   virtual bool ShouldSuppressAXLoadComplete(RenderFrameHost* rfh);
 
-  // Given the last committed URL of the RenderFrameHost, |frame_url|, and the
-  // |manifest_id| of an app, the embedder should call |callback| with the
-  // first matching web app ensuring:
-  //
-  // - |manifest_id| is equal to the found app id.
-  // - |frame_url| is within the scope of the found app.
-  // - The found app is locally installed in |browser_context|.
-  //
-  // When no app is found, |callback| should be called with a nullopt.
-  virtual void QueryInstalledWebAppsByManifestId(
-      const GURL& frame_url,
-      const GURL& manifest_id,
-      content::BrowserContext* browser_context,
-      base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
-          callback);
-
-  // Indicates whether this client allows paint holding in cross-origin
-  // navigations even if there was no user activation.
-  virtual bool AllowNonActivatedCrossOriginPaintHolding();
-
-  // Called when the tracing service is started.
-  virtual void OnTracingServiceStarted() {}
-
-  // Called when the tracing service has stopped.
-  virtual void OnTracingServiceStopped() {}
-
   // Embedders can override the cross origin embedder policy of a local URL
   // navigation. A local URL is a URL with a local scheme as defined in
   // https://fetch.spec.whatwg.org/#local-scheme. Returns the cross origin
@@ -2519,11 +2077,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // a higher layer.
   virtual bool ShouldEnableSubframeZoom();
 
-  // Should return true if the process priority of a renderer can be dynamically
-  // adjusted depending on its visibility and other properties (i.e. audibility,
-  // mirroring, etc). Defaults to returning true.
-  virtual bool IsRendererProcessPriorityEnabled();
-
   // Allows embedder to override the clipboard types if a policy has inspected
   // or modified the clipboard content. This is called by the browser process
   // when a renderer needs to read available formats. Returns `std::nullopt` if
@@ -2532,35 +2085,9 @@ class CONTENT_EXPORT ContentBrowserClient {
   GetClipboardTypesIfPolicyApplied(
       const ui::ClipboardSequenceNumberToken& seqno);
 
-  // Gives the content embedder a chance to disallow a credential request,
-  // for example if there's an active actor task in the tab associated with
-  // `web_contents`.
-  virtual bool ShouldDisallowCredentialRequest(WebContents* web_contents);
-
-  // Whether to animate back-forward transition gestures with a screenshot of
-  // the destination.
-  virtual bool ShouldAnimateBackForwardTransitions();
-
   // Returns the CPU performance tier, which exposes some information about how
   // powerful the user device is.
   virtual blink::mojom::PerformanceTier GetCpuPerformanceTier();
-
-  // Describes the type of logins assisted by the browser via passkeys or
-  // federation.
-  enum class AssistedLoginType {
-    kFedCmPassive,
-    kFedCmActive,
-    kPasskeyStoredInGPM,
-    kPasskeyStoredInWindowsHello,
-    kPasskeyStoredInICloudKeychain,
-    kPasskeyStoredInChromeProfile,
-    kPasskeyHybrid,
-    kPasskeySecurityKey,
-  };
-
-  // Records a browser-assisted login. This is used to record metrics in the
-  // embedder. This covers federated and webauthn assisted logins.
-  virtual void RecordAssistedLogin(AssistedLoginType login_type);
 
   // Determines whether storage quota behavior is overridden by either a user
   // choice or enterprise policy. True should result in static values being
@@ -2569,13 +2096,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns std::nullopt if there is no overridden value.
   virtual std::optional<bool> GetOverrideValueForStaticStorageQuota(
       BrowserContext* browser_context);
-
-  // Returns a URL prefix for a server that resolves DNS TXT records or the
-  // empty string if this is not supported.
-  // The record to query will be appended to this string (url-escaped). The
-  // returned data must be JSON in the the format described here:
-  // https://developers.google.com/speed/public-dns/docs/doh/json
-  virtual std::string GetDnsTxtResolverUrlPrefix();
 
   // Allows the embedder to modify the request headers for a prefetch request
   // initiated by `content::PrefetchContainer` (not by other prefetches).
@@ -2606,12 +2126,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void UpdateCorsExemptHeaderForPrefetch(
       network::mojom::NetworkContextParams* params);
 
-  // Returns whether to enable concrete cross-origin isolation, which gives
-  // access to cross-origin isolated APIs. If this return false, logical
-  // cross-origin isolation will be applied instead, which applies web-visible
-  // restrictions but does not give access to cross-origin isolated APIs.
-  virtual bool OriginSupportsConcreteCrossOriginIsolation(
-      const url::Origin& origin);
 };
 
 }  // namespace content

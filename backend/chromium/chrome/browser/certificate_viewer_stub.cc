@@ -4,4 +4,3 @@
 
 #include "chrome/browser/certificate_viewer.h"
 
-void MockCertificateViewerForTesting() {}

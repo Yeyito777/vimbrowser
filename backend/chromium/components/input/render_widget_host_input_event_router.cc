@@ -775,9 +775,6 @@ void RenderWidgetHostInputEventRouter::DispatchMouseWheelEvent(
   }
 
   if (!target) {
-    root_view->WheelEventAck(
-        mouse_wheel_event,
-        blink::mojom::InputEventResultState::kNoConsumerExists);
     return;
   }
 

@@ -146,10 +146,6 @@ class CONTENT_EXPORT GeneratedCodeCache {
                               base::Time time,
                               base::OnceClosure callback);
 
-  void CollectStatisticsForTest(const GURL& resource_url,
-                                const GURL& origin_lock,
-                                GeneratedCodeCache::CacheEntryStatus status);
-
   const base::FilePath& path() const { return path_; }
 
  private:

@@ -81,19 +81,6 @@ class StorageAccessGrantPermissionContext
 
   ~StorageAccessGrantPermissionContext() override;
 
-  // Exposes `RequestPermission` for tests.
-  void RequestPermissionForTesting(
-      std::unique_ptr<permissions::PermissionRequestData> request_data,
-      permissions::BrowserPermissionCallback callback);
-
-  // Exposes `DecidePermission` for tests.
-  void DecidePermissionForTesting(
-      std::unique_ptr<permissions::PermissionRequestData> request_data,
-      permissions::BrowserPermissionCallback callback);
-
-  static int GetImplicitGrantLimitForTesting();
-  static void SetImplicitGrantLimitForTesting(int limit);
-
  private:
   // PermissionContextBase:
   void RequestPermission(

@@ -217,40 +217,6 @@ void FirstPartySetsHandlerImplInstance::SetPublicFirstPartySets(
   sets_loader_->SetComponentSets(version, std::move(sets_file));
 }
 
-void FirstPartySetsHandlerImplInstance::GetPersistedSetsForTesting(
-    const std::string& browser_context_id,
-    base::OnceCallback<void(
-        std::optional<std::pair<net::GlobalFirstPartySets,
-                                net::FirstPartySetsContextConfig>>)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!browser_context_id.empty());
-  if (db_helper_.is_null()) {
-    std::move(callback).Run(std::nullopt);
-    return;
-  }
-  db_helper_
-      .AsyncCall(&FirstPartySetsHandlerDatabaseHelper::
-                     GetGlobalSetsAndConfigForTesting)  // IN-TEST
-      .WithArgs(browser_context_id)
-      .Then(std::move(callback));
-}
-
-void FirstPartySetsHandlerImplInstance::HasBrowserContextClearedForTesting(
-    const std::string& browser_context_id,
-    base::OnceCallback<void(std::optional<bool>)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!browser_context_id.empty());
-  if (db_helper_.is_null()) {
-    std::move(callback).Run(std::nullopt);
-    return;
-  }
-  db_helper_
-      .AsyncCall(&FirstPartySetsHandlerDatabaseHelper::
-                     HasEntryInBrowserContextsClearedForTesting)  // IN-TEST
-      .WithArgs(browser_context_id)
-      .Then(std::move(callback));
-}
-
 void FirstPartySetsHandlerImplInstance::SetCompleteSets(
     net::GlobalFirstPartySets sets) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

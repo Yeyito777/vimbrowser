@@ -23,10 +23,6 @@ const {widgetConfig} = UI.Widget;
 export class ForcedReflow extends BaseInsightComponent<ForcedReflowInsightModel> {
   override internalName = 'forced-reflow';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   mapToRow(data: Trace.Insights.Models.ForcedReflow.BottomUpCallStack): TableDataRow {
     return {
       values: [this.#linkifyUrl(data.bottomUpData)],

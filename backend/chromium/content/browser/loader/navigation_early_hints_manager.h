@@ -116,15 +116,9 @@ class CONTENT_EXPORT NavigationEarlyHintsManager {
 
   std::vector<GURL> TakePreloadedResourceURLs();
 
-  // True when there are at least one inflight preloads.
-  bool HasInflightPreloads() const;
-
   std::optional<base::TimeTicks> first_early_hints_receive_time() const {
     return first_early_hints_receive_time_;
   }
-
-  void WaitForPreloadsFinishedForTesting(
-      base::OnceCallback<void(PreloadedResources)> callback);
 
   void SetNetworkContextForTesting(
       network::mojom::NetworkContext* network_context);
@@ -197,9 +191,6 @@ class CONTENT_EXPORT NavigationEarlyHintsManager {
   // Set to true when preload or preconnect Link headers are received. Used for
   // metrics recording.
   bool was_resource_hints_received_ = false;
-
-  base::OnceCallback<void(PreloadedResources)>
-      preloads_completion_callback_for_testing_;
 
   raw_ptr<network::mojom::NetworkContext, DanglingUntriaged>
       network_context_for_testing_ = nullptr;

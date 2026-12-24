@@ -69,10 +69,6 @@ struct SessionStartupPref {
   static bool TypeIsManaged(const PrefService* prefs);
   static bool URLsAreManaged(const PrefService* prefs);
 
-  // Whether the startup type has a recommended value (regardless of whether or
-  // not that value is in use).
-  static bool TypeHasRecommendedValue(const PrefService* prefs);
-
   // Whether the startup type has not been overridden from its default.
   static bool TypeIsDefault(const PrefService* prefs);
 
@@ -92,10 +88,6 @@ struct SessionStartupPref {
   // opened.
   bool ShouldOpenUrls() const;
 
-#if !BUILDFLAG(IS_ANDROID)
-  // Convert to StartupTabs.
-  StartupTabs ToStartupTabs() const;
-#endif
 
   // What to do on startup.
   Type type;

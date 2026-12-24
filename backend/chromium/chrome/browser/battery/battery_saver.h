@@ -7,12 +7,6 @@
 
 namespace battery {
 
-// Overrides the battery saver setting when testing.
-void OverrideIsBatterySaverEnabledForTesting(bool is_battery_saver_mode);
-
-// Resets the override flag.
-void ResetIsBatterySaverEnabledForTesting();
-
 // Returns true if the Android Battery Saver option is enabled. On non-Android
 // OSes, this always return false.
 bool IsBatterySaverEnabled();

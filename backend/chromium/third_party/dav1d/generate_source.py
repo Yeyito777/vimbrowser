@@ -45,7 +45,8 @@ def _WriteGn(fd):
     # NOTE: $arch_template_sources are empty as of Dec 2022. If they remain
     # empty over the next few rolls we should remove them.
     _WriteArray(fd, "x86_asm_sources", _Glob("libdav1d/src/x86/*.asm"),
-                ["libdav1d/src/x86/filmgrain_common.asm"])
+                ["libdav1d/src/x86/filmgrain_common.asm"] +
+                _Glob("libdav1d/src/x86/*_avx512.asm"))
     _WriteArray(fd, "x86_template_sources", _Glob("libdav1d/src/x86/*_tmpl.c"))
 
     _WriteArray(

@@ -66,10 +66,6 @@ class PlatformNotificationServiceProxy {
   // Schedules a notification with |data|.
   void ScheduleNotification(const NotificationDatabaseData& data);
 
-  // Gets the next notification trigger or base::Time::Max if none set. Must be
-  // called on the UI thread.
-  base::Time GetNextTrigger();
-
   // Records a given notification to UKM. Must be called on the UI thread.
   void RecordNotificationUkmEvent(const NotificationDatabaseData& data);
 

@@ -366,12 +366,6 @@ void TracingServiceImpl::DisconnectConsumer(ConsumerEndpointImpl* consumer) {
       }));
 }
 
-std::unique_ptr<TracingService::RelayEndpoint>
-TracingServiceImpl::ConnectRelayClient(RelayClientID) {
-  // Only traced's own IPC host connects other machines.
-  return nullptr;
-}
-
 base::Status TracingServiceImpl::EnableTracing(ConsumerEndpointImpl* consumer,
                                                const TraceConfig& cfg,
                                                base::ScopedFile fd) {
@@ -872,7 +866,7 @@ void TracingServiceImpl::DisableTracing(TracingSessionID tsid,
 
   tracing_session->state = TracingSession::DISABLING_WAITING_STOP_ACKS;
   weak_runner_.PostDelayedTask([this, tsid] { OnDisableTracingTimeout(tsid); },
-                               tracing_session->data_source_stop_timeout_ms());
+                               kDataSourceStopTimeoutMs);
 
   // Deliberately NOT removing the session from |tracing_session_|, it's still
   // needed to call ReadBuffers(). FreeBuffers() will erase() the session.
@@ -1030,9 +1024,9 @@ void TracingServiceImpl::NotifyDataSourceStopped(
   }  // for (tracing_session)
 }
 
-// Always invoked TraceConfig.data_source_stop_timeout_ms (by default
-// kDataSourceStopTimeoutMs) after DisableTracing(). In nominal conditions all
-// data sources should have acked the stop and this will early out.
+// Always invoked kDataSourceStopTimeoutMs after DisableTracing(). In nominal
+// conditions all data sources should have acked the stop and this will early
+// out.
 void TracingServiceImpl::OnDisableTracingTimeout(TracingSessionID tsid) {
   PERFETTO_DCHECK_THREAD(thread_checker_);
   TracingSession* tracing_session = GetTracingSession(tsid);
@@ -1106,7 +1100,7 @@ void TracingServiceImpl::Flush(TracingSessionID tsid,
   }
 
   if (!timeout_ms)
-    timeout_ms = tracing_session->flush_timeout_ms();
+    timeout_ms = kDefaultFlushTimeoutMs;
 
   if (tracing_session->pending_flushes.size() > 1000) {
     PERFETTO_ELOG("Too many flushes (%zu) pending for the tracing session",
@@ -1990,12 +1984,6 @@ DataSourceInstance* TracingServiceImpl::SetupDataSource(
   DataSourceConfig& ds_config = ds_instance->config;
   ds_config.set_trace_duration_ms(tracing_session->config.duration_ms());
 
-  ds_config.set_stop_timeout_ms(tracing_session->data_source_stop_timeout_ms());
-  // The consumer can't set these. They are cleared because startup tracing
-  // (ComputeStartupConfigHash()) compares the serialized config.
-  ds_config.set_enable_extra_guardrails(false);
-  ds_config.set_session_initiator(
-      DataSourceConfig::SESSION_INITIATOR_UNSPECIFIED);
   ds_config.set_tracing_session_id(tracing_session->id);
   BufferID global_id = tracing_session->buffers_index[relative_buffer_id];
   PERFETTO_DCHECK(global_id);
@@ -2416,8 +2404,7 @@ TraceStats TracingServiceImpl::GetTraceStats(TracingSession* tracing_session) {
     *trace_stats.add_buffer_stats() = buf->stats();
   }  // for (buf in session).
 
-  if (!tracing_session->config.builtin_data_sources()
-           .disable_chunk_usage_histograms()) {
+  {
     // Emit chunk usage stats broken down by sequence ID (i.e. by trace-writer).
     // Writer stats are updated by each TraceBuffer object at ReadBuffers time,
     // and there can be >1 buffer per session. A trace writer never writes to
@@ -2455,7 +2442,7 @@ TraceStats TracingServiceImpl::GetTraceStats(TracingSession* tracing_session) {
         }
       }  // for each sequence (writer).
     }  // for each buffer.
-  }  // if (!disable_chunk_usage_histograms)
+  }
 
   return trace_stats;
 }

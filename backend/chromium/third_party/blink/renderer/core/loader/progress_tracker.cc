@@ -44,13 +44,8 @@ namespace blink {
 
 static constexpr int kProgressItemDefaultEstimatedLength = 1024 * 1024;
 
-static constexpr double kProgressNotificationInterval = 0.02;
-static constexpr double kProgressNotificationTimeInterval = 0.1;
-
 ProgressTracker::ProgressTracker(LocalFrame* frame)
     : frame_(frame),
-      last_notified_progress_value_(0),
-      last_notified_progress_time_(0),
       finished_parsing_(false),
       did_first_contentful_paint_(false),
       progress_value_(0) {}
@@ -74,8 +69,6 @@ double ProgressTracker::EstimatedProgress() const {
 void ProgressTracker::Reset() {
   progress_items_.clear();
   progress_value_ = 0;
-  last_notified_progress_value_ = 0;
-  last_notified_progress_time_ = 0;
   finished_parsing_ = false;
   did_first_contentful_paint_ = false;
   bytes_received_ = 0;
@@ -99,7 +92,6 @@ void ProgressTracker::ProgressStarted() {
 void ProgressTracker::ProgressCompleted() {
   DCHECK(frame_->IsLoading());
   frame_->SetIsLoading(false);
-  SendFinalProgress();
   Reset();
   probe::FrameStoppedLoading(frame_);
   GetLocalFrameClient()->DidStopLoading();
@@ -108,19 +100,12 @@ void ProgressTracker::ProgressCompleted() {
 
 void ProgressTracker::FinishedParsing() {
   finished_parsing_ = true;
-  MaybeSendProgress();
+  UpdateProgress();
 }
 
 void ProgressTracker::DidFirstContentfulPaint() {
   did_first_contentful_paint_ = true;
-  MaybeSendProgress();
-}
-
-void ProgressTracker::SendFinalProgress() {
-  if (progress_value_ == 1)
-    return;
-  progress_value_ = 1;
-  frame_->GetLocalFrameHostRemote().DidChangeLoadProgress(progress_value_);
+  UpdateProgress();
 }
 
 void ProgressTracker::WillStartLoading(uint64_t identifier,
@@ -157,7 +142,7 @@ void ProgressTracker::IncrementProgress(uint64_t identifier, uint64_t length) {
                                  ? bytes_received * 2
                                  : progress_item.estimated_length;
   UpdateProgressItem(progress_item, bytes_received, estimated_length);
-  MaybeSendProgress();
+  UpdateProgress();
 }
 
 bool ProgressTracker::HaveParsedAndPainted() {
@@ -177,7 +162,7 @@ void ProgressTracker::UpdateProgressItem(ProgressItem& item,
   item.estimated_length = estimated_length;
 }
 
-void ProgressTracker::MaybeSendProgress() {
+void ProgressTracker::UpdateProgress() {
   if (!frame_->IsLoading())
     return;
 
@@ -189,7 +174,7 @@ void ProgressTracker::MaybeSendProgress() {
 
   if (HaveParsedAndPainted() &&
       estimated_bytes_for_pending_requests_ == bytes_received_) {
-    SendFinalProgress();
+    progress_value_ = 1;
     return;
   }
 
@@ -204,20 +189,6 @@ void ProgressTracker::MaybeSendProgress() {
   // Always leave space at the end. This helps show the user that we're not
   // done until we're done.
   DCHECK_LE(progress_value_, 0.9);
-  if (progress_value_ < last_notified_progress_value_)
-    return;
-
-  double now = base::Time::Now().InSecondsFSinceUnixEpoch();
-  double notified_progress_time_delta = now - last_notified_progress_time_;
-
-  double notification_progress_delta =
-      progress_value_ - last_notified_progress_value_;
-  if (notification_progress_delta >= kProgressNotificationInterval ||
-      notified_progress_time_delta >= kProgressNotificationTimeInterval) {
-    frame_->GetLocalFrameHostRemote().DidChangeLoadProgress(progress_value_);
-    last_notified_progress_value_ = progress_value_;
-    last_notified_progress_time_ = now;
-  }
 }
 
 void ProgressTracker::CompleteProgress(uint64_t identifier) {
@@ -228,7 +199,7 @@ void ProgressTracker::CompleteProgress(uint64_t identifier) {
   ProgressItem& progress_item = item->value;
   UpdateProgressItem(item->value, progress_item.bytes_received,
                      progress_item.bytes_received);
-  MaybeSendProgress();
+  UpdateProgress();
 }
 
 }  // namespace blink

@@ -24,7 +24,6 @@ class TaskRunner;
 }  // namespace base
 
 namespace media {
-class Demuxer;
 class MediaLog;
 class RendererFactory;
 class SwitchableAudioRendererSink;
@@ -86,8 +85,7 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool is_background_suspend_enabled,
       bool is_background_video_playback_enabled,
-      bool is_background_video_track_optimization_supported,
-      std::unique_ptr<media::Demuxer> demuxer_override);
+      bool is_background_video_track_optimization_supported);
 
  private:
   // Media resource cache.

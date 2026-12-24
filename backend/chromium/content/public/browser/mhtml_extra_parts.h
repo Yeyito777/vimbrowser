@@ -19,15 +19,6 @@ class CONTENT_EXPORT MHTMLExtraParts : public base::SupportsUserData::Data {
   // Retrieves the extra data from the web contents.
   static MHTMLExtraParts* FromWebContents(WebContents* contents);
 
-  // Add an extra MHTML part to the data structure stored by the WebContents.
-  // This will take care of generating the boundary line.  This will also set
-  // the content-type and content-location headers to the values provided, and
-  // use the body provided.
-  virtual void AddExtraMHTMLPart(const std::string& content_type,
-                                 const std::string& content_location,
-                                 const std::string& extra_headers,
-                                 const std::string& body) = 0;
-
   // Returns the number of extra parts added.
   virtual int64_t size() = 0;
 };

@@ -23,7 +23,6 @@
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
-#include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -68,8 +67,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   base::android::ScopedJavaLocalRef<jobject> GetJavaPage() override;
 #endif
 
-  base::WeakPtr<PageImpl> GetWeakPtrImpl();
-
   virtual void UpdateManifestUrl(const GURL& manifest_url);
 
   RenderFrameHostImpl& GetMainDocument() const;
@@ -81,18 +78,10 @@ class CONTENT_EXPORT PageImpl : public Page {
     is_on_load_completed_in_main_document_ = completed;
   }
 
-  std::optional<base::TimeDelta> GetFirstContentfulPaintInMainDocumentDuration()
-      const {
-    return first_contentful_paint_in_main_document_duration_;
-  }
-
   void SetFirstContentfulPaintInMainDocumentDuration(base::TimeDelta duration) {
     first_contentful_paint_in_main_document_duration_ = duration;
   }
 
-  bool is_main_document_element_available() const {
-    return is_main_document_element_available_;
-  }
   void set_is_main_document_element_available(bool completed) {
     is_main_document_element_available_ = completed;
   }
@@ -118,9 +107,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   void DidChangeBackgroundColor(SkColor4f background_color, bool color_adjust);
 
-  // Notifies the page's color scheme was inferred.
-  void DidInferColorScheme(blink::mojom::PreferredColorScheme color_scheme);
-
   void NotifyPageBecameCurrent();
 
   std::optional<SkColor> theme_color() const {
@@ -129,11 +115,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   std::optional<SkColor> background_color() const {
     return main_document_background_color_;
-  }
-
-  std::optional<blink::mojom::PreferredColorScheme> inferred_color_scheme()
-      const {
-    return main_document_inferred_color_scheme_;
   }
 
   void SetContentsMimeType(std::string mime_type);
@@ -148,9 +129,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   void set_last_main_document_source_id(ukm::SourceId id) {
     last_main_document_source_id_ = id;
   }
-  ukm::SourceId last_main_document_source_id() const {
-    return last_main_document_source_id_;
-  }
 
   // Hide or show the browser controls for the given Page, based on allowed
   // states, desired state and whether the transition should be animated or
@@ -163,11 +141,6 @@ class CONTENT_EXPORT PageImpl : public Page {
           offset_tag_modifications);
 
   float GetPageScaleFactor() const;
-
-  void set_load_progress(double load_progress) {
-    load_progress_ = load_progress;
-  }
-  double load_progress() const { return load_progress_; }
 
   // The env() variables for virtual keyboard overlay and context menu insets
   // are page-level, and don't get propagated into iframes, because a) that
@@ -228,10 +201,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // True if plugin zoom level is set for the main document.
   bool uses_temporary_zoom_level_ = false;
 
-  // Overall load progress of this Page. Initial load progress value is 0.0
-  // before the load has begun.
-  double load_progress_ = 0.0;
-
   // Web application manifest URL for this page.
   // See https://w3c.github.io/manifest/#web-application-manifest.
   //
@@ -268,10 +237,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   // The background color for the underlying document as computed by CSS.
   std::optional<SkColor> main_document_background_color_;
-
-  // The inferred color scheme of the document.
-  std::optional<blink::mojom::PreferredColorScheme>
-      main_document_inferred_color_scheme_;
 
   // Contents MIME type for the main document. It can be used to check whether
   // we can do something for special contents.

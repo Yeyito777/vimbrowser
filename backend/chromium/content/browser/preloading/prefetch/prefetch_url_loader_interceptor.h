@@ -46,11 +46,6 @@ class CONTENT_EXPORT PrefetchURLLoaderInterceptor final
       NavigationLoaderInterceptor::LoaderCallback callback,
       NavigationLoaderInterceptor::FallbackCallback fallback_callback) override;
 
-  // Sets a callback to be called on |OnGetPrefetchComplete| to inform whether
-  // the prefetch is served, used only for test purpose.
-  static void SetPrefetchCompleteCallbackForTesting(
-      PrefetchCompleteCallbackForTesting callback);
-
  protected:
   FrameTreeNodeId GetFrameTreeNodeId() const { return frame_tree_node_id_; }
 

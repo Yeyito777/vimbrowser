@@ -35,7 +35,3 @@ void SystemNotificationHelper::Display(
 
 void SystemNotificationHelper::Close(const std::string& notification_id) {}
 
-void SystemNotificationHelper::SetSystemServiceForTesting(
-    std::unique_ptr<NotificationDisplayService> service) {
-  system_service_ = std::move(service);
-}

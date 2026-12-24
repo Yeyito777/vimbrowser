@@ -17,7 +17,6 @@
 #include "base/observer_list.h"
 #include "content/browser/devtools/protocol/protocol.h"
 #include "content/public/browser/devtools_agent_host_client_channel.h"
-#include "content/public/browser/devtools_external_agent_proxy.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -28,7 +27,6 @@ namespace content {
 
 class DevToolsAgentHostClient;
 class DevToolsAgentHostImpl;
-class DevToolsExternalAgentProxyDelegate;
 
 namespace protocol {
 class DevToolsDomainHandler;
@@ -51,7 +49,6 @@ class LogHandler;
 
 class DevToolsSession : public protocol::FrontendChannel,
                         public blink::mojom::DevToolsSessionHost,
-                        public DevToolsExternalAgentProxy,
                         public content::DevToolsAgentHostClientChannel {
  public:
   static int GetRootSessionCount();
@@ -104,7 +101,6 @@ class DevToolsSession : public protocol::FrontendChannel,
     return handler_ptr;
   }
 
-  void TurnIntoExternalProxy(DevToolsExternalAgentProxyDelegate* delegate);
 
   void AttachToAgent(blink::mojom::DevToolsAgent* agent,
                      bool force_using_io_session);
@@ -198,10 +194,6 @@ class DevToolsSession : public protocol::FrontendChannel,
       blink::mojom::DevToolsMessagePtr message,
       blink::mojom::DevToolsSessionStatePtr updates) override;
 
-  // DevToolsExternalAgentProxy implementation.
-  void DispatchOnClientHost(base::span<const uint8_t> message) override;
-  void ConnectionClosed() override;
-
   // Merges the |updates| received from the renderer into session_state_cookie_.
   void ApplySessionStateUpdates(blink::mojom::DevToolsSessionStatePtr updates);
 
@@ -259,7 +251,6 @@ class DevToolsSession : public protocol::FrontendChannel,
   base::flat_map<std::string, raw_ptr<DevToolsSession, CtnExperimental>>
       child_sessions_;
   base::OnceClosure runtime_resume_;
-  raw_ptr<DevToolsExternalAgentProxyDelegate> proxy_delegate_ = nullptr;
   base::ObserverList<ChildObserver,
                      true,
                      base::ObserverListReentrancyPolicy::kDisallowReentrancy>

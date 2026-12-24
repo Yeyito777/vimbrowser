@@ -164,12 +164,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
   // state.
   void OnNetworkProviderDestroyed();
 
-  // May be false if OnNetworkProviderDestroyed() has already been called.
-  // This should only be used by tests. It should only be called from the
-  // window thread or main thread as the value may not be accurate otherwise.
-  // See comments of |container_host_|.
-  bool has_container_host_for_testing() const;
-
   // Called when blink::IdlenessDetector emits its network idle signal. Tells
   // the browser process that this page is quiet soon after page load, as a
   // hint to start the service worker update check.

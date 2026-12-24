@@ -633,59 +633,6 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
   return std::nullopt;
 }
 
-#if BUILDFLAG(IS_MAC)
-void ChromeMainDelegate::InitMacCrashReporter(
-    const base::CommandLine& command_line,
-    const std::string& process_type) {
-  // TODO(mark): Right now, InitializeCrashpad() needs to be called after
-  // CommandLine::Init() and chrome::RegisterPathProvider().  Ideally, Crashpad
-  // initialization could occur sooner, preferably even before the framework
-  // dylib is even loaded, to catch potential early crashes.
-
-  const bool browser_process = process_type.empty();
-
-  crash_reporter::InitializeCrashpad(/*initial_client=*/browser_process,
-                                     process_type);
-
-  if (!browser_process) {
-    std::string metrics_client_id =
-        command_line.GetSwitchValueASCII(switches::kMetricsClientID);
-    crash_keys::SetMetricsClientIdFromGUID(metrics_client_id);
-  }
-
-  // Mac Chrome is packaged with a main app bundle and a helper app bundle.
-  // The main app bundle should only be used for the browser process, so it
-  // should never see a --type switch (switches::kProcessType).  Likewise,
-  // the helper should always have a --type switch.
-  //
-  // This check is done this late so there is already a call to
-  // base::apple::IsBackgroundOnlyProcess(), so there is no change in
-  // startup/initialization order.
-
-  // The helper's Info.plist marks it as a background only app.
-  if (base::apple::IsBackgroundOnlyProcess()) {
-    CHECK(command_line.HasSwitch(switches::kProcessType) &&
-          !process_type.empty())
-        << "Helper application requires --type.";
-  } else if (base::apple::AmIBundled()) {
-    CHECK(!command_line.HasSwitch(switches::kProcessType) &&
-          process_type.empty())
-        << "Main application forbids --type, saw " << process_type;
-  }
-}
-
-void ChromeMainDelegate::SetUpInstallerPreferences(
-    const base::CommandLine& command_line) {
-  const bool uma_setting = command_line.HasSwitch(switches::kEnableUserMetrics);
-  const bool default_browser_setting =
-      command_line.HasSwitch(switches::kMakeChromeDefault);
-
-  if (uma_setting)
-    crash_reporter::SetUploadConsent(uma_setting);
-  if (default_browser_setting)
-    shell_integration::SetAsDefaultBrowser();
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 void ChromeMainDelegate::PreSandboxStartup() {
   const base::CommandLine& command_line =

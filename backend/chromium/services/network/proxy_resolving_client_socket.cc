@@ -22,7 +22,6 @@
 #include "net/base/net_errors.h"
 #include "net/base/network_anonymization_key.h"
 #include "net/base/privacy_mode.h"
-#include "net/base/proxy_delegate.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/http/http_auth_controller.h"
 #include "net/http/http_network_session.h"
@@ -234,7 +233,7 @@ int ProxyResolvingClientSocket::DoProxyResolve() {
   // base::Unretained(this) is safe because resolution request is canceled when
   // |proxy_resolve_request_| is destroyed.
   return network_session_->proxy_resolution_service()->ResolveProxy(
-      url_, net::HttpRequestHeaders::kPostMethod, network_anonymization_key_,
+      url_, network_anonymization_key_,
       &proxy_info_,
       base::BindOnce(&ProxyResolvingClientSocket::OnIOComplete,
                      base::Unretained(this)),
@@ -322,8 +321,7 @@ int ProxyResolvingClientSocket::ReconsiderProxyAfterError(int error) {
 
   // Check if the error was a proxy failure.
   if (!net::CanFalloverToNextProxy(
-          proxy_info_.proxy_chain(), error, &error,
-          common_connect_job_params_->proxy_delegate)) {
+          proxy_info_.proxy_chain(), error, &error)) {
     return error;
   }
 

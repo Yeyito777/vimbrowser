@@ -40,7 +40,6 @@ import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import * as Annotations from '../../models/annotations/annotations.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
@@ -339,14 +338,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
         (UI.UIUtils.createFileSelectorElement(this.networkLogView.onLoadFromFile.bind(this.networkLogView)) as
          HTMLElement);
     panel.element.appendChild(this.fileSelectorElement);
-
-    if (Annotations.AnnotationRepository.annotationsEnabled()) {
-      const dataGrid = this.networkLogView.getDataGrid();
-      if (dataGrid) {
-        PanelCommon.AnnotationManager.instance().initializePlacementForAnnotationType(
-            Annotations.AnnotationType.NETWORK_REQUEST, this.resolveInitialState.bind(this), dataGrid.scrollContainer);
-      }
-    }
 
     this.detailsWidget = new UI.Widget.VBox();
     this.detailsWidget.element.classList.add('network-details-view');
@@ -661,11 +652,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
 
     // Record the network tool load time after the panel has loaded.
     Host.userMetrics.panelLoaded('network', 'DevTools.Launch.Network');
-
-    if (Annotations.AnnotationRepository.annotationsEnabled()) {
-      void PanelCommon.AnnotationManager.instance().resolveAnnotationsOfType(
-          Annotations.AnnotationType.NETWORK_REQUEST);
-    }
   }
 
   override willHide(): void {
@@ -763,47 +749,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
     this.networkItemView.show(this.detailsWidget.element);
     this.splitWidget.showBoth();
     return this.networkItemView;
-  }
-
-  async resolveInitialState(
-      parentElement: Element, reveal: boolean, lookupId: string,
-      anchor?: SDK.DOMModel.DOMNode|SDK.NetworkRequest.NetworkRequest): Promise<{x: number, y: number}|null> {
-    let request = anchor as SDK.NetworkRequest.NetworkRequest;
-    if (!this.isShowing()) {
-      return null;
-    }
-
-    if (!request) {
-      const networkManager =
-          SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.NetworkManager.NetworkManager);
-      if (!networkManager) {
-        return null;
-      }
-
-      const requests = Logs.NetworkLog.NetworkLog.instance().requestsForId(lookupId);
-      if (requests.length === 0) {
-        console.warn('Network Request list is empty');
-        return null;
-      }
-      request = requests[0];
-    }
-
-    if (reveal) {
-      await Common.Revealer.reveal(request);
-      await this.selectAndActivateRequest(request);
-    }
-
-    const requestNode = this.networkLogView?.nodeForRequest(request);
-    if (requestNode?.element()) {
-      const targetRect = requestNode.element().getBoundingClientRect();
-      const parentRect = parentElement.getBoundingClientRect();
-      const relativeX = 4;
-      const relativeY = targetRect.y - parentRect.y + parentElement.scrollTop;
-      return {x: relativeX, y: relativeY};
-    }
-
-    console.warn('Could not find element for request:', anchor);
-    return null;
   }
 
   private updateUI(): void {
@@ -905,13 +850,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
         Trace.Types.Timing.Milli(this.calculator.minimumBoundary() * 1000),
         Trace.Types.Timing.Milli(this.calculator.maximumBoundary() * 1000));
     this.networkOverview.updateRequest(request);
-
-    if (Annotations.AnnotationRepository.annotationsEnabled()) {
-      requestAnimationFrame(() => {
-        void PanelCommon.AnnotationManager.instance().resolveAnnotationsOfType(
-            Annotations.AnnotationType.NETWORK_REQUEST);
-      });
-    }
   }
 
   resolveLocation(locationName: string): UI.View.ViewLocation|null {

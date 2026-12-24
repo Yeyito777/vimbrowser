@@ -87,6 +87,7 @@
 #include "content/child/sandboxed_process_thread_type_handler.h"
 #include "content/common/gpu_pre_sandbox_hook_linux.h"
 #include "sandbox/policy/linux/sandbox_linux.h"
+#include "sandbox/policy/linux/sandbox_seccomp_bpf_linux.h"
 #include "sandbox/policy/sandbox_type.h"
 #endif
 
@@ -403,8 +404,6 @@ bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
     sandbox::policy::SandboxLinux::GetInstance()->StopThread(trace_thread);
   }
 
-  // SandboxLinux::InitializeSandbox() must always be called
-  // with only one thread.
   sandbox::policy::SandboxLinux::Options sandbox_options;
   if (gpu_info) {
     // We have to enable sandbox settings for all GPUs in the system
@@ -426,6 +425,17 @@ bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
         sandbox_options.use_nvidia_specific_policies = true;
     }
   }
+  // Mesa's radeonsi has worker threads by now, and software rendering (vendor
+  // 0) sometimes, so the filter goes on all threads at once. Other GPUs keep the
+  // rule of one thread: what their drivers need behind the filter has not been
+  // tried.
+  sandbox_options.allow_threads_during_sandbox_init =
+      gpu_info &&
+      (angle::IsAMD(gpu_info->active_gpu().vendor_id) ||
+       gpu_info->active_gpu().vendor_id == 0) &&
+      !sandbox_options.use_intel_specific_policies &&
+      !sandbox_options.use_nvidia_specific_policies &&
+      sandbox::policy::SandboxSeccompBPF::SupportsSandboxWithTsync();
   sandbox_options.accelerated_video_decode_enabled =
       !gpu_prefs.disable_accelerated_video_decode;
   sandbox_options.accelerated_video_encode_enabled =

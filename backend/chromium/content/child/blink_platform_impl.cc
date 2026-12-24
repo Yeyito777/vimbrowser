@@ -64,13 +64,6 @@ using blink::WebURLError;
 namespace content {
 namespace {
 
-// This must match third_party/WebKit/public/blink_resources.grd.
-struct DataResource {
-  const char* name;
-  int id;
-  ui::ResourceScaleFactor scale_factor;
-};
-
 class NestedMessageLoopRunnerImpl
     : public blink::Platform::NestedMessageLoopRunner {
  public:

@@ -11,10 +11,6 @@
 
 namespace browsing_data_file_system_util {
 
-// Returns chrome-specific file system types to use when constructing a
-// browsing_data::FileSystemHelper.
-std::vector<storage::FileSystemType> GetAdditionalFileSystemTypes();
-
 }  // namespace browsing_data_file_system_util
 
 #endif  // CHROME_BROWSER_BROWSING_DATA_BROWSING_DATA_FILE_SYSTEM_UTIL_H_

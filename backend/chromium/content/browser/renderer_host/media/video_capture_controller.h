@@ -84,8 +84,6 @@ class CONTENT_EXPORT VideoCaptureController
   bool ResumeClient(const VideoCaptureControllerID& id,
                     VideoCaptureControllerEventHandler* event_handler);
 
-  size_t GetClientCount() const;
-
   // Return true if there is client that isn't paused.
   bool HasActiveClient() const;
 
@@ -106,8 +104,6 @@ class CONTENT_EXPORT VideoCaptureController
                     const media::VideoCaptureFeedback& feedback);
 
   const std::optional<media::VideoCaptureFormat> GetVideoCaptureFormat() const;
-
-  bool has_received_frames() const { return has_received_frames_; }
 
   const std::optional<url::Origin> GetFirstClientOrigin() const;
 

@@ -116,18 +116,6 @@ bool StubResolverConfigReader::ShouldDisableDohForParentalControls() {
   return false;
 }
 
-void StubResolverConfigReader::SetOverrideDnsOverHttpsConfigSource(
-    std::unique_ptr<DnsOverHttpsConfigSource> doh_source) {
-  override_doh_source_ = std::move(doh_source);
-
-  if (override_doh_source_) {
-    override_doh_source_->SetDohChangeCallback(base::BindRepeating(
-        &StubResolverConfigReader::UpdateNetworkService,
-        weak_factory_.GetWeakPtr(), /*record_metrics=*/false));
-  }
-  UpdateNetworkService(/*record_metrics=*/false);
-}
-
 const DnsOverHttpsConfigSource*
 StubResolverConfigReader::GetDnsOverHttpsConfigSource() const {
   if (override_doh_source_) {

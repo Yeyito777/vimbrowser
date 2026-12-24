@@ -37,9 +37,6 @@ class RecentlyAudibleHelper
 
   ~RecentlyAudibleHelper() override;
 
-  // Returns true if the WebContents was ever audible over its lifetime.
-  bool WasEverAudible() const;
-
   // Returns true if the WebContents is currently audible.
   bool IsCurrentlyAudible() const;
 
@@ -47,26 +44,9 @@ class RecentlyAudibleHelper
   // recently.
   bool WasRecentlyAudible() const;
 
-  // Registers the provided repeating callback for notifications. Destroying
-  // the returned subscription will unregister the callback. This is safe to do
-  // while in the context of the callback itself.
-  base::CallbackListSubscription RegisterRecentlyAudibleChangedCallback(
-      const Callback& callback);
-
   // Allows replacing the tick clock that is used by this class. Setting it back
   // to nullptr will restore the default tick clock.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
-
-  // State transition functions for testing. These do not invoke callbacks but
-  // modify state such that WasEverAudible/IsCurrentlyAudible/WasRecentlyAudible
-  // will return as expected. They also ensure the internal state of the timer
-  // is as expected.
-  void SetCurrentlyAudibleForTesting();
-  void SetRecentlyAudibleForTesting();
-  void SetNotRecentlyAudibleForTesting();
-
-  // Simulates the recently audible timer firing.
-  void FireRecentlyAudibleTimerForTesting();
 
  private:
   friend class RecentlyAudibleHelperTest;

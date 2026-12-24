@@ -4,7 +4,6 @@
 
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
-import * as AIAssistance from '../../../models/ai_assistance/ai_assistance.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import * as Trace from '../../../models/trace/trace.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
@@ -411,12 +410,10 @@ export class SidebarSingleInsightSet extends UI.Widget.Widget {
 
     const {insightName, model} = insightData;
     const activeInsight = this.#data.activeInsight;
-    const agentFocus = AIAssistance.AIContext.AgentFocus.fromInsight(this.#data.parsedTrace, model);
 
     const widgetElement =
         this.#insightRenderer.renderInsightToWidgetElement(this.#data.parsedTrace, insightSet, model, insightName, {
           selected: activeInsight?.model === model,
-          agentFocus,
           fieldMetrics,
         });
 

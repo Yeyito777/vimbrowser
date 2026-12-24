@@ -53,20 +53,7 @@ class StatusIconMenuModel : public ui::SimpleMenuModel,
   ~StatusIconMenuModel() override;
 
   // Methods for seting the state of specific command ids.
-  void SetCommandIdChecked(int command_id, bool checked);
   void SetCommandIdEnabled(int command_id, bool enabled);
-  void SetCommandIdVisible(int command_id, bool visible);
-
-  // Sets the accelerator for the specified command id.
-  void SetAcceleratorForCommandId(
-      int command_id, const ui::Accelerator* accelerator);
-
-  // Calling any of these "change" methods will mark the menu item as "dynamic"
-  // (see menu_model.h:IsItemDynamicAt) which many platforms take as a cue to
-  // refresh the label and icon of the menu item each time the menu is
-  // shown.
-  void ChangeLabelForCommandId(int command_id, const std::u16string& label);
-  void ChangeIconForCommandId(int command_id, const gfx::Image& icon);
 
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);

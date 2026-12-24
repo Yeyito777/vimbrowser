@@ -13,12 +13,6 @@
 namespace content {
 
 // static
-uint32_t PseudonymizationUtil::PseudonymizeStringForTesting(
-    std::string_view string) {
-  return PseudonymizeString(string);
-}
-
-// static
 uint32_t PseudonymizationUtil::PseudonymizeString(std::string_view string) {
   crypto::hash::Hasher hash(crypto::hash::kSha256);
   hash.Update(string);

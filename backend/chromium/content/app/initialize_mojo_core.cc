@@ -6,29 +6,19 @@
 
 #include "base/check_op.h"
 #include "base/command_line.h"
-#include "base/feature_list.h"
-#include "base/logging.h"
 #include "build/build_config.h"
 #include "content/public/common/content_switches.h"
 #include "mojo/core/embedder/configuration.h"
 #include "mojo/core/embedder/embedder.h"
 #include "mojo/public/c/system/functions.h"
 #include "mojo/public/c/system/types.h"
-#include "mojo/public/cpp/base/shared_memory_utils.h"
 #include "mojo/public/cpp/platform/platform_channel.h"
 #include "sandbox/policy/sandbox_type.h"
 
 namespace content {
 
 void InitializeMojoCore() {
-  if (base::FeatureList::GetInstance()) {
-    mojo::core::InitFeatures();
-  } else {
-    DLOG(FATAL) << "Initializing Mojo without a FeatureList";
-  }
-
   mojo::core::Configuration config;
-  config.max_message_num_bytes = 128 * 1024 * 1024;
 
   // If this is the browser process and there's no Mojo invitation pipe on the
   // command line, we will serve as the global Mojo broker.
@@ -41,7 +31,6 @@ void InitializeMojoCore() {
         !mojo::PlatformChannel::CommandLineHasPassedEndpoint(command_line);
     if (!config.is_broker_process)
       config.force_direct_shared_memory_allocation = true;
-  } else {
   }
 
   mojo::core::Init(config);
@@ -54,8 +43,7 @@ void InitializeMojoCore() {
   // will simply fail.
   //
   // Note #2: some platforms can directly allocated shared memory in a
-  // sandboxed process. The defines below must be in sync with the
-  // implementation of mojo::NodeController::CreateSharedBuffer().
+  // sandboxed process.
 #if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA) && !BUILDFLAG(IS_ANDROID)
   if (sandbox::policy::IsUnsandboxedSandboxType(
           sandbox::policy::SandboxTypeFromCommandLine(
@@ -71,7 +59,7 @@ void InitializeMojoCore() {
     DCHECK(!config.is_broker_process);
     // Otherwise, this is a sandboxed process that will need brokering to
     // allocate shared memory.
-    mojo::SharedMemoryUtils::InstallBaseHooks();
+    mojo::core::InstallMojoIpczBaseSharedMemoryHooks();
   }
 #endif  // !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA)
 }

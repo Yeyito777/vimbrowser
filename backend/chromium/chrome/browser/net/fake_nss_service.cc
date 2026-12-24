@@ -83,10 +83,6 @@ FakeNssService::~FakeNssService() {
                                                  std::move(nss_cert_database_));
 }
 
-NssCertDatabaseGetter FakeNssService::CreateNSSCertDatabaseGetterForIOThread() {
-  return base::BindOnce(&NssGetterForIOThread, nss_cert_database_.get());
-}
-
 PK11SlotInfo* FakeNssService::GetPublicSlot() const {
   return public_slot_->slot();
 }

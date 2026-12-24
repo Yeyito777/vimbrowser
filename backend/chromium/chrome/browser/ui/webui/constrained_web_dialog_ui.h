@@ -55,16 +55,6 @@ class ConstrainedWebDialogDelegate {
   // Returns the native type used to display the dialog.
   virtual gfx::NativeWindow GetNativeDialog() = 0;
 
-  // Returns the minimum size for the dialog.
-  virtual gfx::Size GetConstrainedWebDialogMinimumSize() const = 0;
-
-  // Returns the maximum size for the dialog.
-  virtual gfx::Size GetConstrainedWebDialogMaximumSize() const = 0;
-
-  // Returns the preferred size for the dialog, or an empty size if
-  // the dialog has been closed.
-  virtual gfx::Size GetConstrainedWebDialogPreferredSize() const = 0;
-
  protected:
   virtual ~ConstrainedWebDialogDelegate() = default;
 };
@@ -109,26 +99,6 @@ class ConstrainedWebDialogUI : public content::WebUIController {
 // |delegate| controls the behavior of the dialog.
 // |overshadowed| is the tab being overshadowed by the dialog.
 ConstrainedWebDialogDelegate* ShowConstrainedWebDialog(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<ui::WebDialogDelegate> delegate,
-    content::WebContents* overshadowed);
-
-// Create and show a constrained HTML dialog with auto-resize enabled. The
-// dialog is shown automatically after document load has completed to avoid UI
-// jankiness.
-// |browser_context| is used to construct the dialog's WebContents.
-// |delegate| controls the behavior of the dialog.
-// |overshadowed| is the tab being overshadowed by the dialog.
-// |min_size| is the minimum size of the dialog.
-// |max_size| is the maximum size of the dialog.
-ConstrainedWebDialogDelegate* ShowConstrainedWebDialogWithAutoResize(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<ui::WebDialogDelegate> delegate,
-    content::WebContents* overshadowed,
-    const gfx::Size& min_size,
-    const gfx::Size& max_size);
-
-views::WidgetDelegate* GetConstrainedWebDialogForAccessibilityTesting(
     content::BrowserContext* browser_context,
     std::unique_ptr<ui::WebDialogDelegate> delegate,
     content::WebContents* overshadowed);

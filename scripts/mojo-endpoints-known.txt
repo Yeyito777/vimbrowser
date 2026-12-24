@@ -60,8 +60,6 @@ broken SmartCardContext linux  # never compiled here; only unbuilt files name it
 broken SmartCardContext mac  # never compiled here; only unbuilt files name it
 broken SmartCardContextFactory linux  # never compiled here; only unbuilt files name it
 broken SmartCardContextFactory mac  # never compiled here; only unbuilt files name it
-broken SocketObserver linux
-broken SocketObserver mac
 broken SystemProxyResolver linux
 broken TabStripService linux
 broken TabStripService mac

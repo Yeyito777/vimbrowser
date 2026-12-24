@@ -34,13 +34,6 @@ AudioCapturePermissionCheckerMac::~AudioCapturePermissionCheckerMac() {
   }
 }
 
-void AudioCapturePermissionCheckerMac::SetAudioStreamFactoryForTest(
-    mojo::PendingRemote<media::mojom::AudioStreamFactory>
-        audio_stream_factory) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  audio_stream_factory_for_test_ = std::move(audio_stream_factory);
-}
-
 AudioCapturePermissionChecker::State
 AudioCapturePermissionCheckerMac::GetState() const {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
@@ -57,12 +50,8 @@ void AudioCapturePermissionCheckerMac::RunCheck() {
   audio_permission_state_ = State::kChecking;
 
   mojo::PendingRemote<media::mojom::AudioStreamFactory> audio_stream_factory;
-  if (audio_stream_factory_for_test_) {
-    audio_stream_factory = std::move(audio_stream_factory_for_test_);
-  } else {
-    content::GetAudioService().BindStreamFactory(
-        audio_stream_factory.InitWithNewPipeAndPassReceiver());
-  }
+  content::GetAudioService().BindStreamFactory(
+      audio_stream_factory.InitWithNewPipeAndPassReceiver());
 
   // Reasonable default parameters.
   media::AudioParameters params(

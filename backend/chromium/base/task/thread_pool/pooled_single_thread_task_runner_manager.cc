@@ -16,11 +16,11 @@
 #include "base/functional/callback.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/message_loop/message_pump.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/atomic_flag.h"
 #include "base/task/default_delayed_task_handle_delegate.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/task/task_features.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool/delayed_task_manager.h"
 #include "base/task/thread_pool/priority_queue.h"
@@ -32,7 +32,6 @@
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-
 
 namespace base::internal {
 
@@ -54,8 +53,6 @@ namespace {
 // thread pool.
 bool g_manager_is_alive = false;
 
-bool g_use_utility_thread_group = false;
-
 size_t GetEnvironmentIndexForTraits(const TaskTraits& traits,
                                     ThreadType originating_thread_type) {
   const ThreadType effective_thread_type =
@@ -64,16 +61,10 @@ size_t GetEnvironmentIndexForTraits(const TaskTraits& traits,
       effective_thread_type == ThreadType::kBackground &&
       traits.thread_policy() == ThreadPolicy::PREFER_BACKGROUND &&
       CanUseBackgroundThreadTypeForWorkerThread();
-  const bool is_utility =
-      !is_background && effective_thread_type <= ThreadType::kUtility &&
-      traits.thread_policy() == ThreadPolicy::PREFER_BACKGROUND &&
-      g_use_utility_thread_group;
   if (traits.may_block() || traits.with_base_sync_primitives()) {
-    return is_background ? BACKGROUND_BLOCKING
-           : is_utility  ? UTILITY_BLOCKING
-                         : FOREGROUND_BLOCKING;
+    return is_background ? BACKGROUND_BLOCKING : FOREGROUND_BLOCKING;
   }
-  return is_background ? BACKGROUND : is_utility ? UTILITY : FOREGROUND;
+  return is_background ? BACKGROUND : FOREGROUND;
 }
 
 // Allows for checking the PlatformThread::CurrentRef() against a set
@@ -333,7 +324,7 @@ class PooledSingleThreadTaskRunnerManager::PooledSingleThreadTaskRunner
     }
 
     Task task(from_here, std::move(closure), TimeTicks::Now(), delay,
-              MessagePump::GetLeewayIgnoringThreadOverride());
+              kDefaultLeeway);
     return PostTask(std::move(task));
   }
 
@@ -347,7 +338,7 @@ class PooledSingleThreadTaskRunnerManager::PooledSingleThreadTaskRunner
     }
 
     Task task(from_here, std::move(closure), TimeTicks::Now(), delayed_run_time,
-              MessagePump::GetLeewayIgnoringThreadOverride(), delay_policy);
+              kDefaultLeeway, delay_policy);
     return PostTask(std::move(task));
   }
 
@@ -447,7 +438,6 @@ PooledSingleThreadTaskRunnerManager::PooledSingleThreadTaskRunnerManager(
 PooledSingleThreadTaskRunnerManager::~PooledSingleThreadTaskRunnerManager() {
   DCHECK(g_manager_is_alive);
   g_manager_is_alive = false;
-  g_use_utility_thread_group = false;
 }
 
 void PooledSingleThreadTaskRunnerManager::Start(
@@ -459,9 +449,6 @@ void PooledSingleThreadTaskRunnerManager::Start(
   DCHECK(io_thread_task_runner);
   io_thread_task_runner_ = std::move(io_thread_task_runner);
 #endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
-  g_use_utility_thread_group = CanUseUtilityThreadTypeForWorkerThread() &&
-                               FeatureList::IsEnabled(kUseUtilityThreadGroup);
 
   decltype(workers_) workers_to_start;
   {

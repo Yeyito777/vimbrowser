@@ -41,12 +41,6 @@ class MHTMLExtraPartsImpl : public content::MHTMLExtraParts {
   // Return the number of extra parts added.
   int64_t size() override;
 
-  // Creates a MHTMLExtraDataPart and adds it to our vector of parts.
-  void AddExtraMHTMLPart(const std::string& content_type,
-                         const std::string& content_location,
-                         const std::string& extra_headers,
-                         const std::string& body) override;
-
  private:
   std::vector<MHTMLExtraDataPart> parts_;
 };

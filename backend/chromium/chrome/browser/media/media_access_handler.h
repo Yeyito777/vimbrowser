@@ -67,15 +67,6 @@ class MediaAccessHandler {
                                               bool is_secure) {}
 
  protected:
-  // Helper function for derived classes which takes in whether audio/video
-  // permissions are allowed and queries for the requested devices, running the
-  // callback with the appropriate device list and status.
-  static void CheckDevicesAndRunCallback(
-      content::WebContents* web_contents,
-      const content::MediaStreamRequest& request,
-      content::MediaResponseCallback callback,
-      bool audio_allowed,
-      bool video_allowed);
 };
 
 #endif  // CHROME_BROWSER_MEDIA_MEDIA_ACCESS_HANDLER_H_

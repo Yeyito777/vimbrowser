@@ -172,8 +172,7 @@ bool Transport::Activate(IpczHandle transport,
     ipcz_transport_ = transport;
     activity_handler_ = activity_handler;
     self_reference_for_channel_ = base::WrapRefCounted(this);
-    channel_ = Channel::CreateForIpczDriver(this, std::move(inactive_endpoint_),
-                                            io_task_runner_);
+    channel_ = Channel::Create(this, std::move(inactive_endpoint_), io_task_runner_);
     if (leak_channel_on_shutdown_) {
       io_task_runner_->PostTask(
           FROM_HERE,
@@ -193,13 +192,6 @@ bool Transport::Activate(IpczHandle transport,
   // within Start(), so it's critical that we don't call it while holding our
   // lock.
   channel->Start();
-
-  if (channel->SupportsChannelUpgrade() &&
-      source_type() == EndpointType::kBroker &&
-      destination_type() == EndpointType::kNonBroker) {
-    base::AutoLock lock(lock_);
-    channel->OfferChannelUpgrade();
-  }
 
   for (auto& transmission : pending_transmissions) {
     channel->WriteNextIpczMessage(base::span(transmission.bytes),

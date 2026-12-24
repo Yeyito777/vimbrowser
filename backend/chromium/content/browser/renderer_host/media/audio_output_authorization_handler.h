@@ -69,10 +69,6 @@ class CONTENT_EXPORT AudioOutputAuthorizationHandler {
       const std::string& device_id,
       AuthorizationCompletedCallback cb) const;
 
-  // Calling this method will make the checks for permission from the user
-  // always return |override_value|.
-  void OverridePermissionsForTesting(bool override_value);
-
   // Calling this method will grant authorization to the device with the given
   // hashed id until this method is called again with a different id. If
   // |hashed_device_id| is the empty string, then this permission will be unset.

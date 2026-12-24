@@ -744,12 +744,6 @@ std::string RenderFrameDevToolsAgentHost::GetType() {
 }
 
 std::string RenderFrameDevToolsAgentHost::GetTitle() {
-  DevToolsManager* manager = DevToolsManager::GetInstance();
-  if (manager->delegate() && web_contents()) {
-    std::string title = manager->delegate()->GetTargetTitle(web_contents());
-    if (!title.empty())
-      return title;
-  }
   if (frame_host_) {
     if (IsChildFrame())
       return frame_host_->GetLastCommittedURL().spec();
@@ -765,13 +759,6 @@ std::string RenderFrameDevToolsAgentHost::GetTitle() {
   if (web_contents())
     return base::UTF16ToUTF8(web_contents()->GetTitle());
   return GetURL().spec();
-}
-
-std::string RenderFrameDevToolsAgentHost::GetDescription() {
-  DevToolsManager* manager = DevToolsManager::GetInstance();
-  if (manager->delegate() && web_contents())
-    return manager->delegate()->GetTargetDescription(web_contents());
-  return std::string();
 }
 
 GURL RenderFrameDevToolsAgentHost::GetURL() {

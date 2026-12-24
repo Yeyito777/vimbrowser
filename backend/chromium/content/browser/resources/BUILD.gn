@@ -7,7 +7,6 @@ import("//chrome/browser/buildflags.gni")
 group("resources") {
   public_deps = [
     "gpu:resources",
-    "histograms:resources",
     "indexed_db:resources",
     "net:resources",
     "process:resources",

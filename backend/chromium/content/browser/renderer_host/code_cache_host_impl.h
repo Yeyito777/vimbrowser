@@ -105,11 +105,6 @@ class CONTENT_EXPORT CodeCacheHostImpl : public blink::mojom::CodeCacheHost {
 
   ~CodeCacheHostImpl() override;
 
-  void SetCacheStorageControlForTesting(
-      storage::mojom::CacheStorageControl* cache_storage_control);
-
-  static void SetUseEmptySecondaryKeyForTesting();
-
  protected:
   CodeCacheHostImpl(
       int render_process_id,

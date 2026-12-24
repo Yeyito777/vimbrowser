@@ -122,7 +122,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
       mojo::ScopedInterfaceEndpointHandle handle) override;
   void OnChannelConnected(int32_t peer_pid) override;
   void OnChannelError() override;
-  bool on_channel_error_called() const { return on_channel_error_called_; }
 
   bool IsInBrowserProcess() const;
 

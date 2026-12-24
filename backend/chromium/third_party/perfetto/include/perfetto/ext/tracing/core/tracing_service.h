@@ -68,7 +68,6 @@ class PERFETTO_EXPORT_COMPONENT ProducerEndpoint {
   // identified by their name (i.e. DataSourceDescriptor.name)
   virtual void RegisterDataSource(const DataSourceDescriptor&) = 0;
   virtual void UpdateDataSource(const DataSourceDescriptor&) = 0;
-  virtual void UnregisterDataSource(const std::string& name) = 0;
 
   // Associate the trace writer with the given |writer_id| with
   // |target_buffer|. The service may use this information to retrieve and
@@ -143,15 +142,6 @@ class PERFETTO_EXPORT_COMPONENT ProducerEndpoint {
   // DataSourceDescriptor.will_notify_on_stop.
   virtual void NotifyDataSourceStopped(DataSourceInstanceID) = 0;
 
-  // This informs the service to activate any of these triggers if any tracing
-  // session was waiting for them.
-  virtual void ActivateTriggers(const std::vector<std::string>&) = 0;
-
-  // Emits a synchronization barrier to linearize with the service. When
-  // |callback| is invoked, the caller has the guarantee that the service has
-  // seen and processed all the requests sent by this producer prior to the
-  // Sync() call. Used mainly in tests.
-  virtual void Sync(std::function<void()> callback) = 0;
 };  // class ProducerEndpoint.
 
 // The API for the Consumer port of the Service.
@@ -189,51 +179,6 @@ class PERFETTO_EXPORT_COMPONENT ConsumerEndpoint {
 
   virtual void DisableTracing() = 0;
 
-  // Clones an existing tracing session and attaches to it. The session is
-  // cloned in read-only mode and can only be used to read a snapshot of an
-  // existing tracing session. Will invoke Consumer::OnSessionCloned().
-  struct CloneSessionArgs {
-    // Exactly one between tsid and unique_session_name should be set.
-
-    // The id of the tracing session that should be cloned. If
-    // kBugreportSessionId (0xff...ff) the session with the highest bugreport
-    // score is cloned (if any exists).
-    TracingSessionID tsid = 0;
-
-    // The unique_session_name of the session that should be cloned.
-    std::string unique_session_name;
-
-    // If set, the trace filter will not have effect on the cloned session.
-    // Used for bugreports.
-    bool skip_trace_filter = false;
-
-    // If set, affects the generation of the FlushFlags::CloneTarget to be set
-    // to kBugreport when requesting the flush to the producers.
-    bool for_bugreport = false;
-
-    // If not empty, this is stored in the trace as name of the trigger that
-    // caused the clone.
-    std::string clone_trigger_name;
-    // If not empty, this is stored in the trace as name of the producer that
-    // triggered the clone.
-    std::string clone_trigger_producer_name;
-    // If not zero, this is stored in the trace as uid of the producer that
-    // triggered the clone.
-    uid_t clone_trigger_trusted_producer_uid = 0;
-    // If not zero, this is stored in the trace as timestamp of the trigger that
-    // caused the clone.
-    uint64_t clone_trigger_boot_time_ns = 0;
-    // If not zero, this is stored in the trace as the configured delay (in
-    // milliseconds) of the trigger that caused the clone.
-    uint64_t clone_trigger_delay_ms = 0;
-
-    // If valid, and the session that should be cloned is 'write_into_file'
-    // session, traced writes the cloned session content to this file
-    // descriptor, instead of writing it in the cloned session buffers.
-    base::ScopedFile output_file_fd;
-  };
-  virtual void CloneSession(CloneSessionArgs) = 0;
-
   // Requests all data sources to flush their data immediately and invokes the
   // passed callback once all of them have acked the flush (in which case
   // the callback argument |success| will be true) or |timeout_ms| are elapsed
@@ -257,12 +202,6 @@ class PERFETTO_EXPORT_COMPONENT ConsumerEndpoint {
 
   virtual void FreeBuffers() = 0;
 
-  // Will call OnDetach().
-  virtual void Detach(const std::string& key) = 0;
-
-  // Will call OnAttach().
-  virtual void Attach(const std::string& key) = 0;
-
   // Will call OnTraceStats().
   virtual void GetTraceStats() = 0;
 
@@ -274,36 +213,6 @@ class PERFETTO_EXPORT_COMPONENT ConsumerEndpoint {
   // TODO(eseckler): Extend this to support producers & data sources.
   virtual void ObserveEvents(uint32_t events_mask) = 0;
 
-  // Used to obtain the list of connected data sources and other info about
-  // the tracing service.
-  struct QueryServiceStateArgs {
-    // If set, only the TracingServiceState.tracing_sessions is filled.
-    bool sessions_only = false;
-  };
-  using QueryServiceStateCallback =
-      std::function<void(bool success, const TracingServiceState&)>;
-  virtual void QueryServiceState(QueryServiceStateArgs,
-                                 QueryServiceStateCallback) = 0;
-
-  // Used for feature detection. Makes sense only when the consumer and the
-  // service talk over IPC and can be from different versions.
-  using QueryCapabilitiesCallback =
-      std::function<void(const TracingServiceCapabilities&)>;
-  virtual void QueryCapabilities(QueryCapabilitiesCallback) = 0;
-
-  // If any tracing session with TraceConfig.bugreport_score > 0 is running,
-  // this will pick the highest-score one, stop it and save it into a fixed
-  // path (See kBugreportTracePath).
-  // The callback is invoked when the file has been saved, in case of success,
-  // or whenever an error occurs.
-  // Args:
-  // - success: if true, an eligible trace was found and saved into file.
-  //            If false, either there was no eligible trace running or
-  //            something else failed (See |msg|).
-  // - msg: human readable diagnostic messages to debug failures.
-  using SaveTraceForBugreportCallback =
-      std::function<void(bool /*success*/, const std::string& /*msg*/)>;
-  virtual void SaveTraceForBugreport(SaveTraceForBugreportCallback) = 0;
 };  // class ConsumerEndpoint.
 
 struct PERFETTO_EXPORT_COMPONENT TracingServiceInitOpts {
@@ -331,28 +240,6 @@ struct PERFETTO_EXPORT_COMPONENT TracingServiceInitOpts {
   std::vector<ProtoExtensionDescriptor> extension_descriptors;
 };
 
-// The API for the Relay port of the Service. Subclassed by the
-// tracing_service_impl.cc business logic when returning it in response to the
-// ConnectRelayClient() method.
-class PERFETTO_EXPORT_COMPONENT RelayEndpoint {
- public:
-  virtual ~RelayEndpoint();
-
-  // A snapshot of client and host clocks.
-  struct SyncClockSnapshot {
-    base::ClockSnapshotVector client_clock_snapshots;
-    base::ClockSnapshotVector host_clock_snapshots;
-  };
-
-  enum class SyncMode : uint32_t { PING = 1, UPDATE = 2 };
-
-  virtual void CacheSystemInfo(std::vector<uint8_t> serialized_system_info) = 0;
-  virtual void SyncClocks(SyncMode sync_mode,
-                          base::ClockSnapshotVector client_clocks,
-                          base::ClockSnapshotVector host_clocks) = 0;
-  virtual void Disconnect() = 0;
-};
-
 // The public API of the tracing Service business logic.
 //
 // Exposed to:
@@ -367,7 +254,6 @@ class PERFETTO_EXPORT_COMPONENT TracingService {
  public:
   using ProducerEndpoint = perfetto::ProducerEndpoint;
   using ConsumerEndpoint = perfetto::ConsumerEndpoint;
-  using RelayEndpoint = perfetto::RelayEndpoint;
   using InitOpts = TracingServiceInitOpts;
 
   // Default sizes used by the service implementation and client library.
@@ -469,17 +355,6 @@ class PERFETTO_EXPORT_COMPONENT TracingService {
   // This feature is currently used by Chrome.
   virtual void SetSMBScrapingEnabled(bool enabled) = 0;
 
-  using RelayClientID = std::pair<base::MachineID, /*client ID*/ uint64_t>;
-  // Connects a remote RelayClient instance and obtains a RelayEndpoint, which
-  // is a 1:1 channel between one RelayClient and the Service. To disconnect
-  // just call Disconnect() of the RelayEndpoint instance. The relay client is
-  // connected using an identifier of MachineID and client ID. The service
-  // doesn't hold an object that represents the client because the relay port
-  // only has a client-to-host SyncClock() method.
-  //
-  // TODO(chinglinyu): connect the relay client using a RelayClient* object when
-  // we need host-to-client RPC method.
-  virtual std::unique_ptr<RelayEndpoint> ConnectRelayClient(RelayClientID) = 0;
 };
 
 }  // namespace perfetto

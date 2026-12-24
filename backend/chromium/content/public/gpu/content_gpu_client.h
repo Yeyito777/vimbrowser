@@ -54,9 +54,6 @@ class CONTENT_EXPORT ContentGpuClient {
   virtual gpu::SyncPointManager* GetSyncPointManager();
   virtual gpu::SharedImageManager* GetSharedImageManager();
   virtual gpu::Scheduler* GetScheduler();
-  virtual viz::VizCompositorThreadRunner* GetVizCompositorThreadRunner();
-  virtual const gpu::SharedContextState::GrContextOptionsProvider*
-  GetGrContextOptionsProvider();
 #endif
 };
 

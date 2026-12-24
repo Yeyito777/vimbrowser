@@ -70,14 +70,6 @@ class ProcessResourceUsage {
   // usage data is updated, or when the IPC connection is lost.
   void Refresh(base::OnceClosure callback);
 
-  // Get V8 memory usage information.
-  bool ReportsV8MemoryStats() const;
-  size_t GetV8MemoryAllocated() const;
-  size_t GetV8MemoryUsed() const;
-
-  // Get Blink resource cache information.
-  blink::WebCacheResourceTypeStats GetBlinkMemoryCacheStats() const;
-
  private:
   // Mojo IPC callback.
   void OnRefreshDone(content::mojom::ResourceUsageDataPtr data);

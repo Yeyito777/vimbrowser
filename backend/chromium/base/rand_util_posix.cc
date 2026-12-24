@@ -15,7 +15,6 @@
 #include "base/check.h"
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/feature_list.h"
 #include "base/files/file_util.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
@@ -23,7 +22,6 @@
 #include "base/system/sys_info.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "third_party/boringssl/src/include/openssl/rand.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "third_party/lss/linux_syscall_support.h"
@@ -87,40 +85,7 @@ bool GetRandomSyscall(void* output, size_t output_length) {
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
         // BUILDFLAG(IS_ANDROID)
 
-}  // namespace
-
-namespace internal {
-
-namespace {
-
-// The BoringSSl helpers are duplicated in rand_util_fuchsia.cc and
-// rand_util_win.cc.
-std::atomic<bool> g_use_boringssl;
-
-BASE_FEATURE(kUseBoringSSLForRandBytes, FEATURE_DISABLED_BY_DEFAULT);
-
-}  // namespace
-
-void ConfigureBoringSSLBackedRandBytesFieldTrial() {
-  g_use_boringssl.store(FeatureList::IsEnabled(kUseBoringSSLForRandBytes),
-                        std::memory_order_relaxed);
-}
-
-bool UseBoringSSLForRandBytes() {
-  return g_use_boringssl.load(std::memory_order_relaxed);
-}
-
-}  // namespace internal
-
-namespace {
-
-void RandBytesInternal(span<uint8_t> output, bool avoid_allocation) {
-  // The BoringSSL experiment takes priority over everything else.
-  if (!avoid_allocation && internal::UseBoringSSLForRandBytes()) {
-    // BoringSSL's RAND_bytes always returns 1. Any error aborts the program.
-    (void)RAND_bytes(output.data(), output.size());
-    return;
-  }
+void RandBytesInternal(span<uint8_t> output) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
   // On Android it is mandatory to check that the kernel _version_ has the
   // support for a syscall before calling. The same check is made on Linux and
@@ -153,7 +118,7 @@ namespace internal {
 
 double RandDoubleAvoidAllocation() {
   uint64_t number;
-  RandBytesInternal(byte_span_from_ref(number), /*avoid_allocation=*/true);
+  RandBytesInternal(byte_span_from_ref(number));
   // This transformation is explained in rand_util.cc.
   return (number >> 11) * 0x1.0p-53;
 }
@@ -161,7 +126,7 @@ double RandDoubleAvoidAllocation() {
 }  // namespace internal
 
 void RandBytes(span<uint8_t> output) {
-  RandBytesInternal(output, /*avoid_allocation=*/false);
+  RandBytesInternal(output);
 }
 
 int GetUrandomFD() {

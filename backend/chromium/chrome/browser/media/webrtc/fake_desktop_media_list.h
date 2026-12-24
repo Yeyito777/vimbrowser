@@ -36,7 +36,6 @@ class FakeDesktopMediaList : public DesktopMediaList {
   }
 
   // DesktopMediaList implementation:
-  void SetUpdatePeriod(base::TimeDelta period) override;
   void SetThumbnailSize(const gfx::Size& thumbnail_size) override;
   void SetViewDialogWindowId(content::DesktopMediaID dialog_id) override;
   void StartUpdating(DesktopMediaListObserver* observer) override;

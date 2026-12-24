@@ -6,7 +6,6 @@ source_set("status_icons") {
   sources = [
     "status_icon.h",
     "status_icon_menu_model.h",
-    "status_icon_observer.h",
     "status_tray.h",
   ]
 

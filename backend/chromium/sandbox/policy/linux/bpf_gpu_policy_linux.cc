@@ -13,8 +13,10 @@
 #include "base/compiler_specific.h"
 #include "build/build_config.h"
 #include "sandbox/linux/bpf_dsl/bpf_dsl.h"
+#include "sandbox/linux/seccomp-bpf-helpers/sigsys_handlers.h"
 #include "sandbox/linux/seccomp-bpf-helpers/syscall_parameters_restrictions.h"
 #include "sandbox/linux/seccomp-bpf-helpers/syscall_sets.h"
+#include "sandbox/linux/services/syscall_wrappers.h"
 #include "sandbox/linux/syscall_broker/broker_process.h"
 #include "sandbox/linux/system_headers/linux_syscalls.h"
 #include "sandbox/policy/linux/bpf_base_policy_linux.h"
@@ -23,16 +25,32 @@
 
 using sandbox::bpf_dsl::AllOf;
 using sandbox::bpf_dsl::Allow;
+using sandbox::bpf_dsl::AnyOf;
 using sandbox::bpf_dsl::Arg;
 using sandbox::bpf_dsl::BoolExpr;
 using sandbox::bpf_dsl::Error;
 using sandbox::bpf_dsl::If;
 using sandbox::bpf_dsl::ResultExpr;
+using sandbox::bpf_dsl::Switch;
 using sandbox::bpf_dsl::Trap;
 using sandbox::syscall_broker::BrokerProcess;
 
 namespace sandbox {
 namespace policy {
+
+namespace {
+
+// Mesa sets the CPUs and the priority of its worker threads from other
+// threads. The filter can't tell whose thread an id names, so only the calling
+// thread's own passes; for the others the call fails, which Mesa accepts.
+intptr_t SchedHandler(const arch_seccomp_data& args, void* aux) {
+  if (args.args[0] == static_cast<uint64_t>(sys_gettid())) {
+    return SIGSYSSchedHandler(args, aux);
+  }
+  return -EPERM;
+}
+
+}  // namespace
 
 GpuProcessPolicy::GpuProcessPolicy(MremapPolicy mremap_policy)
     : mremap_policy_(mremap_policy) {}
@@ -64,7 +82,12 @@ ResultExpr GpuProcessPolicy::EvaluateSyscall(int sysno) const {
       BoolExpr add_seals =
           AllOf(cmd == F_ADD_SEALS, (arg & ~kAllowedMask) == 0);
 
-      return If(add_seals, Allow()).Else(BPFBasePolicy::EvaluateSyscall(sysno));
+      // Mesa asks whether two of its descriptors are the same open file:
+      // F_DUPFD_QUERY of Linux 6.10, which the sysroot's headers don't have.
+      const unsigned int kDupFdQuery = 1027;
+
+      return If(AnyOf(add_seals, cmd == kDupFdQuery), Allow())
+          .Else(BPFBasePolicy::EvaluateSyscall(sysno));
     }
     case __NR_fdatasync:
     case __NR_ftruncate:
@@ -101,7 +124,12 @@ ResultExpr GpuProcessPolicy::EvaluateSyscall(int sysno) const {
     case __NR_uname:  // https://crbug.com/1075934
       return Allow();
     case __NR_sched_setaffinity:
-      return RestrictSchedTarget(GetPolicyPid(), sysno);
+    case __NR_sched_setscheduler: {
+      const Arg<pid_t> pid(0);
+      return Switch(pid)
+          .Cases({0, GetPolicyPid()}, Allow())
+          .Default(Trap(SchedHandler, nullptr));
+    }
     case __NR_prlimit64:
       return RestrictPrlimit64(GetPolicyPid());
     case __NR_memfd_create:

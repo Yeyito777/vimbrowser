@@ -48,32 +48,10 @@ namespace chrome {
 void ShowTabModal(std::unique_ptr<ui::DialogModel> dialog_model,
                   content::WebContents* web_contents);
 
-// Creates and shows an HTML dialog with the given delegate and context.
-// The window is automatically destroyed when it is closed.
-// Returns the created window.
-//
-// Make sure to use the returned window only when you know it is safe
-// to do so, i.e. before OnDialogClosed() is called on the delegate.
-gfx::NativeWindow ShowWebDialog(gfx::NativeView parent,
-                                content::BrowserContext* context,
-                                ui::WebDialogDelegate* delegate,
-                                bool show = true);
-
 // Returns a OnceClosure that client code can call to close the device chooser.
 // This OnceClosure references the actual dialog as a WeakPtr, so it's safe to
 // call at any point.
-#if defined(TOOLKIT_VIEWS)
-base::OnceClosure ShowDeviceChooserDialog(
-    content::RenderFrameHost* owner,
-    std::unique_ptr<permissions::ChooserController> controller);
-#endif
 
 }  // namespace chrome
-
-void ShowFolderUploadConfirmationDialog(
-    const base::FilePath& path,
-    base::OnceCallback<void(const std::vector<ui::SelectedFileInfo>&)> callback,
-    std::vector<ui::SelectedFileInfo> selected_files,
-    content::WebContents* web_contents);
 
 #endif  // CHROME_BROWSER_UI_DIALOGS_BROWSER_DIALOGS_H_

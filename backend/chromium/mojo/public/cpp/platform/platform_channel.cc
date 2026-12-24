@@ -14,7 +14,6 @@
 #include "base/numerics/clamped_math.h"
 #include "build/build_config.h"
 #include "mojo/buildflags.h"
-#include "mojo/core/embedder/features.h"
 
 #include <fcntl.h>
 #include <sys/types.h>

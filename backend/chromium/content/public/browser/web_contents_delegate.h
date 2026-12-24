@@ -18,8 +18,6 @@
 #include "base/types/expected.h"
 #include "build/build_config.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/eye_dropper.h"
-#include "content/public/browser/fullscreen_types.h"
 #include "content/public/browser/invalidate_type.h"
 #include "content/public/browser/media_stream_request.h"
 #include "content/public/browser/navigation_controller.h"
@@ -89,7 +87,6 @@ namespace content {
 class AudioStreamBrokerFactory;
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE)
 #endif
-class EyeDropperListener;
 class FileSelectListener;
 class JavaScriptDialogManager;
 class RenderFrameHost;
@@ -150,16 +147,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool ShouldAllowRendererInitiatedCrossProcessNavigation(
       bool is_outermost_main_frame_navigation);
 
-  // Called to inform the delegate that the WebContents's navigation state
-  // changed. The |changed_flags| indicates the parts of the navigation state
-  // that have been updated.
-  virtual void NavigationStateChanged(WebContents* source,
-                                      InvalidateTypes changed_flags) {}
-
-  // Called to inform the delegate that the WebContent's visible
-  // security state changed and that security UI should be updated.
-  virtual void VisibleSecurityStateChanged(WebContents* source) {}
-
   // Creates a new tab with the already-created WebContents `new_contents`.
   // The window for the added contents should be reparented correctly when this
   // method returns. `target_url` is set to the value provided when
@@ -186,14 +173,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   // Selects the specified contents, bringing its container to the front.
   virtual void ActivateContents(WebContents* contents) {}
 
-  // A WebContents within a browser is considered active if it is the "active"
-  // tab in the browser's tab strip. A non-active WebContents cannot have focus,
-  // but it is possible for an active WebContents to not be focused if focus is
-  // elsewhere in the browser.Just because a WebContents is visible, doesn't
-  // mean it is active due to the SplitView feature. WebContents outside a
-  // browser are always considered active.
-  virtual bool IsContentsActive(WebContents* contents);
-
   // Notifies the delegate that this contents is starting or is done loading
   // some resource. The delegate should use this notification to represent
   // loading feedback. See WebContents::IsLoading()
@@ -219,10 +198,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   // Notification that the target URL has changed.
   virtual void UpdateTargetURL(WebContents* source, const GURL& url) {}
 
-  // Notification that a mouse `event` was dispatched to the WebContents's view.
-  virtual void ContentsMouseEvent(WebContents* source, const ui::Event& event) {
-  }
-
   // Called when the page asks for a different cursor. Return true to keep the
   // current one.
   virtual bool HandleCursorChange(WebContents* source,
@@ -230,10 +205,6 @@ class CONTENT_EXPORT WebContentsDelegate {
 
   // Request the delegate to change the zoom level of the current tab.
   virtual void ContentsZoomChange(bool zoom_in) {}
-
-  // Called to determine if the WebContents can be overscrolled with touch/wheel
-  // gestures.
-  virtual bool CanOverscrollContent();
 
   // Returns true if javascript dialogs and unload alerts are suppressed.
   // Default is false.
@@ -263,25 +234,9 @@ class CONTENT_EXPORT WebContentsDelegate {
                                  bool proceed,
                                  bool* proceed_to_fire_unload);
 
-  // Returns true if the location bar should be focused by default rather than
-  // the page contents. NOTE: this is only used if WebContents can't determine
-  // for itself whether the location bar should be focused by default. For a
-  // complete check, you should use WebContents::FocusLocationBarByDefault().
-  virtual bool ShouldFocusLocationBarByDefault(WebContents* source);
-
-  // Sets focus to the location bar or some other place that is appropriate.
-  // This is called when the tab wants to encourage user input, like for the
-  // new tab page.
-  virtual void SetFocusToLocationBar() {}
-
   // Returns whether the page should be focused when transitioning from crashed
   // to live. Default is true.
   virtual bool ShouldFocusPageAfterCrash(WebContents* source);
-
-  // Returns whether the page should resume accepting requests for the new
-  // window. This is used when window creation is asynchronous
-  // and the navigations need to be delayed. Default is true.
-  virtual bool ShouldResumeRequestsForCreatedWindow();
 
   // This is called when WebKit tells us that it is done tabbing through
   // controls on the page. Provides a way for WebContentsDelegates to handle
@@ -304,15 +259,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool HandleContextMenu(RenderFrameHost& render_frame_host,
                                  const ContextMenuParams& params);
 
-  // Allows delegates to handle mouse drag events before sending to the
-  // renderer. Returns true if the event was handled, false otherwise. A true
-  // value means no more processing should happen on the event. The default
-  // return value is false.
-  virtual void PreHandleDragUpdate(const DropData& drop_data,
-                                   const gfx::PointF& client_pt) {}
-  virtual void PreHandleDragExit() {}
-  virtual void HandleDragEnded() {}
-
   // Allows delegates to handle keyboard events before sending to the renderer.
   // See enum for description of return values.
   virtual KeyboardEventProcessingResult PreHandleKeyboardEvent(
@@ -334,13 +280,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool PreHandleGestureEvent(WebContents* source,
                                      const blink::WebGestureEvent& event);
 
-  // Called when an external drag event enters the web contents window. Return
-  // true to allow dragging and dropping on the web contents window or false to
-  // cancel the operation. This method is used by Chromium Embedded Framework.
-  virtual bool CanDragEnter(WebContents* source,
-                            const DropData& data,
-                            blink::DragOperationsMask operations_allowed);
-
   // Shows the repost form confirmation dialog box.
   virtual void ShowRepostFormWarningDialog(WebContents* source) {}
 
@@ -360,27 +299,6 @@ class CONTENT_EXPORT WebContentsDelegate {
       const GURL& opener_url,
       const std::string& frame_name,
       const GURL& target_url);
-
-  // Allow delegate to creates a custom WebContents when
-  // WebContents::CreateNewWindow() is called. This function is only called
-  // when IsWebContentsCreationOverridden() returns true.
-  //
-  // In general, a delegate should return a pointer to a created WebContents
-  // so that the opener can be given a references to it as appropriate.
-  // Returning nullptr also makes sense if the delegate wishes to suppress
-  // all window creation, or if the delegate wants to ensure the opener
-  // cannot get a reference effectively creating a new browsing instance.
-  virtual WebContents* CreateCustomWebContents(
-      RenderFrameHost* opener,
-      SiteInstance* source_site_instance,
-      bool is_new_browsing_instance,
-      const GURL& opener_url,
-      const std::string& frame_name,
-      const GURL& target_url,
-      WindowOpenDisposition disposition,
-      const blink::mojom::WindowFeatures& window_features,
-      const StoragePartitionConfig& partition_config,
-      SessionStorageNamespace* session_storage_namespace);
 
   // Notifies the delegate about the creation of a new WebContents. This
   // typically happens when popups are created.
@@ -420,14 +338,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual JavaScriptDialogManager* GetJavaScriptDialogManager(
       WebContents* source);
 
-  // Called when an eye dropper should open. Returns the eye dropper window.
-  // The eye dropper is responsible for calling listener->ColorSelected() or
-  // listener->ColorSelectionCanceled().
-  // The ownership of the returned pointer is transferred to the caller.
-  virtual std::unique_ptr<EyeDropper> OpenEyeDropper(
-      RenderFrameHost* frame,
-      EyeDropperListener* listener);
-
   // Called when a file selection is to be done.
   // This function is responsible for calling listener->FileSelected() or
   // listener->FileSelectionCanceled().
@@ -445,24 +355,9 @@ class CONTENT_EXPORT WebContentsDelegate {
                                   scoped_refptr<FileSelectListener> listener,
                                   const base::FilePath& path);
 
-  // Creates an info bar for the user to control the receiving of the SMS.
-  virtual void CreateSmsPrompt(RenderFrameHost*,
-                               const std::vector<url::Origin>&,
-                               const std::string& one_time_code,
-                               base::OnceCallback<void()> on_confirm,
-                               base::OnceCallback<void()> on_cancel);
-
-  // Returns the overall resizability of the `BrowserView` when considering
-  // both the value set by the AWC API and browser's "native" resizability.
-  virtual bool GetCanResize();
-
   // This returns the current state of the window, mappable to display-state
   // values: normal/minimized/maximized/fullscreen.
   virtual ui::mojom::WindowShowState GetWindowShowState() const;
-
-  // Returns whether entering fullscreen with |EnterFullscreenModeForTab()| is
-  // allowed.
-  virtual bool CanEnterFullscreenModeForTab(RenderFrameHost* requesting_frame);
 
   // Called when the renderer puts a tab into fullscreen mode.
   // |requesting_frame| is the specific content frame requesting fullscreen.
@@ -471,19 +366,11 @@ class CONTENT_EXPORT WebContentsDelegate {
       RenderFrameHost* requesting_frame,
       const blink::mojom::FullscreenOptions& options) {}
 
-  virtual void FullscreenStateChangedForTab(
-      RenderFrameHost* requesting_frame,
-      const blink::mojom::FullscreenOptions& options) {}
-
   // Called when the renderer puts a tab out of fullscreen mode.
   virtual void ExitFullscreenModeForTab(WebContents*) {}
 
   // Returns true if `web_contents` is, or is transitioning to, tab-fullscreen.
   virtual bool IsFullscreenForTabOrPending(const WebContents* web_contents);
-
-  // Returns fullscreen state information about the given `web_contents`.
-  virtual FullscreenState GetFullscreenState(
-      const WebContents* web_contents) const;
 
   // Returns the actual display mode of the top-level browsing context.
   // For example, it should return 'blink::mojom::DisplayModeFullscreen'
@@ -551,9 +438,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual void RequestKeyboardLock(WebContents* web_contents,
                                    bool esc_key_locked);
 
-  // Notification that the keyboard lock request has been canceled.
-  virtual void CancelKeyboardLockRequest(WebContents* web_contents) {}
-
   // Asks permission to use the camera and/or microphone. If permission is
   // granted, a call should be made to |callback| with the devices. If the
   // request is denied, a call should be made to |callback| with an empty list
@@ -569,19 +453,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool CheckMediaAccessPermission(RenderFrameHost* render_frame_host,
                                           const url::Origin& security_origin,
                                           blink::mojom::MediaStreamType type);
-
-  // Returns the human-readable name for title in Media Controls.
-  // If the returned value is an empty string, it means that there is no
-  // human-readable name.
-  // For example, this returns an extension name for title instead of extension
-  // url.
-  virtual std::string GetTitleForMediaControls(WebContents* web_contents);
-
-  // Returns AudioStreamBrokerFactory to use to create AudioStreamBroker when
-  // creating audio I/O streams. Returned `AudioStreamBrokerFactory` is used and
-  // deleted on the IO thread.
-  virtual std::unique_ptr<AudioStreamBrokerFactory>
-  CreateAudioStreamBrokerFactory(WebContents* web_contents);
 
 
   // Returns the size for the new render view created for the pending entry in
@@ -633,7 +504,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual int GetBottomControlsMinHeight();
   virtual bool ShouldAnimateBrowserControlsHeightChanges();
   virtual bool DoBrowserControlsShrinkRendererSize(WebContents* web_contents);
-  virtual int GetVirtualKeyboardHeight(WebContents* web_contents);
   // Returns true if the top controls should only expand at the top of the page,
   // so they'll only be visible if the page is scrolled to the top.
   virtual bool OnlyExpandTopControlsAtPageTop();
@@ -679,35 +549,10 @@ class CONTENT_EXPORT WebContentsDelegate {
       WebContents& web_contents,
       PreloadingTriggerType trigger_type);
 
-  // Returns whether to override user agent for prerendering navigation. `url`
-  // is the target URL of the request. This function can be called repeatedly
-  // for each URL in the redirect chain.
-  virtual NavigationController::UserAgentOverrideOption
-  ShouldOverrideUserAgentForPreloading(const GURL& url);
-
-  // Returns true if the widget's frame content needs to be stored before
-  // eviction and displayed until a new frame is generated. If false, a white
-  // solid color is displayed instead.
-  virtual bool ShouldShowStaleContentOnEviction(WebContents* source);
-
-  // Returns a  InstalledWebappGeolocationContext if this web content is running
-  // in a installed webapp and geolocation should be deleagted from the
-  // installed webapp; otherwise returns nullptr.
-  virtual device::mojom::GeolocationContext*
-  GetInstalledWebappGeolocationContext();
-
   // Whether the WebContents is privileged.
   // It's used to prevent drag and drop between privileged and non-privileged
   // WebContents.
   virtual bool IsPrivileged();
-
-  // CloseWatcher web API support. If the currently focused frame has a
-  // CloseWatcher registered in JavaScript, the CloseWatcher should receive the
-  // next "close" operation, based on what the OS convention for closing is.
-  // This function is called when the focused frame changes or a CloseWatcher
-  // is registered/unregistered to update whether the CloseWatcher should
-  // intercept.
-  virtual void DidChangeCloseSignalInterceptStatus() {}
 
   // Updates the draggable regions defined by the app-region CSS property.
   virtual void DraggableRegionsChanged(
@@ -732,16 +577,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool MaybeCopyContentAreaAsBitmap(
       base::OnceCallback<void(const SkBitmap&)> callback);
 
-
-  // Returns the saved related_applications web app manifest field associated
-  // with the given `web_contents`. The information is saved via the
-  // installation of a web app, where the url of the `web_contents` is in-scope
-  // of an installed web app. Returns an empty vector if `web_contents` is not
-  // associated with an installed web app or `related_applications` is empty.
-  // See:
-  // https://wicg.github.io/manifest-incubations/index.html#related_applications-member
-  virtual std::vector<blink::mojom::RelatedApplicationPtr>
-  GetSavedRelatedApplications(WebContents* web_contents);
 
   // If this returns non-null, overrides the behavior of
   // WebContents::GetResponsibleWebContents.

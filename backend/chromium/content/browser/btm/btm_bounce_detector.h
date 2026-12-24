@@ -140,8 +140,6 @@ class CONTENT_EXPORT BtmRedirectContext {
 
   size_t size() const { return redirects_.size(); }
 
-  const GURL& GetInitialURLForTesting() const { return initial_url_; }
-
   void SetRedirectChainHandlerForTesting(BtmRedirectChainHandler handler) {
     handler_ = handler;
   }
@@ -158,12 +156,6 @@ class CONTENT_EXPORT BtmRedirectContext {
 
   // Return all sites that had an interaction in the current redirect context.
   std::set<std::string> AllSitesWithUserActivationOrAuthn() const;
-
-  // Returns the server redirects from the last navigation. Note that due to
-  // limitations in C++ the BtmRedirect objects are unavoidably mutable.
-  // Clients MUST NOT modify them.
-  base::span<const BtmRedirectPtr>
-  GetServerRedirectsSinceLastPrimaryPageChange() const;
 
  private:
   void AppendClientRedirect(BtmRedirectPtr client_redirect);
@@ -352,12 +344,6 @@ class CONTENT_EXPORT BtmBounceDetector {
   void OnClientBounceDetectionTimeout();
 
  private:
-  // Whether or not the `last_time` timestamp should be updated yet. This is
-  // used to enforce throttling of timestamp updates, reducing the number of
-  // writes to the DIPS db.
-  bool ShouldUpdateTimestamp(base::optional_ref<const base::Time> last_time,
-                             base::Time now);
-
   raw_ptr<const base::TickClock> tick_clock_;
   raw_ptr<const base::Clock> clock_;
   raw_ptr<BtmBounceDetectorDelegate> delegate_;
@@ -493,11 +479,6 @@ class CONTENT_EXPORT BtmWebContentsObserver
 
   ~BtmWebContentsObserver() override;
 
-  // Use the passed handler instead of BtmWebContentsObserver::EmitBtmIssue().
-  void SetIssueReportingCallbackForTesting(BtmIssueReportingCallback callback) {
-    issue_reporting_callback_ = callback;
-  }
-
   // TODO(rtarpine): make this take a Clock&.
   void SetClockForTesting(base::Clock* clock) {
     DCHECK(btm_service_);
@@ -521,7 +502,6 @@ class CONTENT_EXPORT BtmWebContentsObserver
   void RecordEvent(BtmRecordedEvent event,
                    const GURL& url,
                    const base::Time& time);
-  void OnStatefulBounce(const GURL& final_url);
 
   // Start RedirectChainDetector::Observer overrides:
   void ReportRedirectors(const std::set<std::string>& sites) override;

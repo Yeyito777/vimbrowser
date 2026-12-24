@@ -106,14 +106,6 @@ RenderFrameProxyHost* RenderFrameProxyHost::FromFrameToken(
              : nullptr;
 }
 
-// static
-bool RenderFrameProxyHost::IsFrameTokenInUse(
-    const blink::RemoteFrameToken& frame_token) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  TokenFrameMap* frames = &GetTokenFrameProxyMap();
-  return frames->find(frame_token) != frames->end();
-}
-
 RenderFrameProxyHost::RenderFrameProxyHost(
     SiteInstanceGroup* site_instance_group,
     scoped_refptr<RenderViewHostImpl> render_view_host,
@@ -677,8 +669,6 @@ void RenderFrameProxyHost::OpenURL(blink::mojom::OpenURLParamsPtr params) {
   // Augment |download_policy| for situations that were not covered on the
   // renderer side, e.g. status not available on remote frame, etc.
   blink::NavigationDownloadPolicy download_policy = params->download_policy;
-  GetContentClient()->browser()->AugmentNavigationDownloadPolicy(
-      current_rfh, params->user_gesture, &download_policy);
 
   if ((frame_tree_node_->pending_frame_policy().sandbox_flags &
        network::mojom::WebSandboxFlags::kDownloads) !=
@@ -763,22 +753,6 @@ void RenderFrameProxyHost::AdvanceFocus(
   } else {
     target_rfh->AdvanceFocus(focus_type, source_proxy);
   }
-}
-
-bool RenderFrameProxyHost::IsInertForTesting() {
-  return cross_process_frame_connector_->IsInert();
-}
-
-mojo::PendingAssociatedReceiver<blink::mojom::RemoteFrame>
-RenderFrameProxyHost::BindRemoteFrameReceiverForTesting() {
-  remote_frame_.reset();
-  return remote_frame_.BindNewEndpointAndPassDedicatedReceiver();
-}
-
-mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrame>
-RenderFrameProxyHost::BindRemoteMainFrameReceiverForTesting() {
-  remote_main_frame_.reset();
-  return remote_main_frame_.BindNewEndpointAndPassDedicatedReceiver();
 }
 
 blink::mojom::RemoteFrameInterfacesFromBrowserPtr

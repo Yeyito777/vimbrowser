@@ -65,9 +65,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   GpuProcessHost(const GpuProcessHost&) = delete;
   GpuProcessHost& operator=(const GpuProcessHost&) = delete;
 
-  // Returns whether there is an active GPU process or not.
-  static void GetHasGpuProcess(base::OnceCallback<void(bool)> callback);
-
   // Helper function to run a callback on the UI thread. The callback receives
   // the appropriate GpuProcessHost instance. Note that the callback can be
   // called with a null host (e.g. when |force_create| is false, and no
@@ -85,10 +82,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
 
   // Forcefully terminates the GPU process.
   void ForceShutdown();
-
-  // Dumps the stack of the child process without crashing it.
-  // Only implemented on Android.
-  void DumpProcessStack();
 
   // Asks the GPU process to run a service instance corresponding to the
   // specific interface receiver type carried by |receiver|. The interface must
@@ -108,8 +101,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
 
   CONTENT_EXPORT viz::mojom::GpuService* gpu_service();
 
-
-  CONTENT_EXPORT int GetIDForTesting() const;
 
   viz::GpuHostImpl* gpu_host() { return gpu_host_.get(); }
 
@@ -150,7 +141,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
       const gfx::GpuExtraInfo& gpu_extra_info) override;
   void DidFailInitialize() override;
   void DidCreateContextSuccessfully() override;
-  void MaybeShutdownGpuProcess() override;
   void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) override;
 #if BUILDFLAG(USE_DAWN)
   std::string GetIsolationKey(

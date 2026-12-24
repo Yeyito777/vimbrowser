@@ -18,15 +18,6 @@
 
 namespace enterprise_data_protection {
 
-void PasteIfAllowedByPolicy(
-    const content::ClipboardEndpoint& source,
-    const content::ClipboardEndpoint& destination,
-    const ui::ClipboardMetadata& metadata,
-    content::ClipboardPasteData clipboard_paste_data,
-    content::ContentBrowserClient::IsClipboardPasteAllowedCallback callback) {
-  std::move(callback).Run(std::move(clipboard_paste_data));
-}
-
 void IsClipboardCopyAllowedByPolicy(
     const content::ClipboardEndpoint& source,
     const ui::ClipboardMetadata& metadata,
@@ -38,26 +29,6 @@ void IsClipboardCopyAllowedByPolicy(
 bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
                            const content::DropData& drop_data) {
   return true;
-}
-
-void ReplaceSameTabClipboardDataIfRequiredByPolicy(
-    ui::ClipboardSequenceNumberToken seqno,
-    content::ClipboardPasteData& data) {}
-
-bool CanPopulateFindBarFromSelection(content::WebContents* web_contents) {
-  return true;
-}
-
-bool ReplaceCopyFromFindBar(std::u16string_view selected_text,
-                            content::WebContents* web_contents,
-                            std::u16string* replacement) {
-  return false;
-}
-
-void ReplacePasteToFindBar(
-    content::WebContents* web_contents,
-    base::OnceCallback<void(std::optional<std::u16string>)> callback) {
-  std::move(callback).Run(std::nullopt);
 }
 
 }  // namespace enterprise_data_protection

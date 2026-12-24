@@ -28,13 +28,6 @@ class AnnotationControl {
   // Note: Currently only supports boolean value policies.
   AnnotationControl& Add(std::string policy_name, base::Value value);
 
-  // Given current policy values, return whether the annotation should be
-  // blocked. Note that a return value of false does NOT necessarily mean that
-  // the annotation is enabled, since some functionality may be disabled by
-  // default or disabled by user settings. This instead returns whether the
-  // network annotation is EXPLICITLY disabled by policy values.
-  bool IsBlockedByPolicies(const policy::PolicyMap& policies) const;
-
  private:
   std::map<std::string, bool> policy_values_;
 };

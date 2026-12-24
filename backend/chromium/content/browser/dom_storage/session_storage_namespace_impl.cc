@@ -61,10 +61,6 @@ const std::string& SessionStorageNamespaceImpl::id() {
   return namespace_id_;
 }
 
-void SessionStorageNamespaceImpl::SetShouldPersist(bool should_persist) {
-  should_persist_ = should_persist;
-}
-
 bool SessionStorageNamespaceImpl::should_persist() {
   return should_persist_;
 }

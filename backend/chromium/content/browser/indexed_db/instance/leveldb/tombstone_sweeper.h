@@ -115,14 +115,6 @@ class CONTENT_EXPORT LevelDbTombstoneSweeper
     std::optional<IndexDataKey> index_it_key;
   };
 
-  void SetStartSeedsForTesting(size_t database_seed,
-                               size_t object_store_seed,
-                               size_t index_seed) {
-    sweep_state_.start_database_seed = database_seed;
-    sweep_state_.start_object_store_seed = object_store_seed;
-    sweep_state_.start_index_seed = index_seed;
-  }
-
   Status FlushDeletions();
 
   bool ShouldContinueIteration(SweepStatus* sweep_status, int* round_iters);

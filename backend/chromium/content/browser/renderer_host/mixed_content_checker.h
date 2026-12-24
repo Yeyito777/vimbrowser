@@ -90,8 +90,6 @@ class CONTENT_EXPORT MixedContentChecker {
                                                   const GURL& url);
 
   FRIEND_TEST_ALL_PREFIXES(MixedContentCheckerTest, IsMixedContent);
-  // This mirrors `blink::MixedContentChecker::IsMixedContent()`.
-  static bool IsMixedContentForTesting(const GURL& origin_url, const GURL& url);
 
   // Keeps track of mixed content features encountered while running one of the
   // navigation throttling steps. These values are reported to the respective

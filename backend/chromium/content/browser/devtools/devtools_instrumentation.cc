@@ -694,14 +694,6 @@ void OnPrefetchRequestComplete(
                    status);
 }
 
-void OnPrefetchBodyDataReceived(FrameTreeNode* frame_tree_node,
-                                const std::string& request_id,
-                                const std::string& body,
-                                bool is_base64_encoded) {
-  DispatchToAgents(frame_tree_node, &protocol::NetworkHandler::BodyDataReceived,
-                   request_id, body, is_base64_encoded);
-}
-
 void DidUpdatePrerenderStatus(
     FrameTreeNodeId initiator_frame_tree_node_id,
     const base::UnguessableToken& initiator_devtools_navigation_token,
@@ -2079,49 +2071,6 @@ void OnWorkerMainScriptRequestWillBeSent(
       protocol::Network::Initiator::TypeEnum::Other, ftn->current_url(),
       /*initiator_devtools_request_id*/ "",
       ancestor_frame_host.devtools_frame_token(), timestamp);
-}
-
-void LogWorkletMessage(RenderFrameHostImpl& frame_host,
-                       blink::mojom::ConsoleMessageLevel log_level,
-                       const std::string& message) {
-  FrameTreeNode* ftn = frame_host.frame_tree_node();
-  if (!ftn) {
-    return;
-  }
-
-  std::string log_level_string;
-  switch (log_level) {
-    case blink::mojom::ConsoleMessageLevel::kVerbose:
-      log_level_string = protocol::Log::LogEntry::LevelEnum::Verbose;
-      break;
-    case blink::mojom::ConsoleMessageLevel::kInfo:
-      log_level_string = protocol::Log::LogEntry::LevelEnum::Info;
-      break;
-    case blink::mojom::ConsoleMessageLevel::kWarning:
-      log_level_string = protocol::Log::LogEntry::LevelEnum::Warning;
-      break;
-    case blink::mojom::ConsoleMessageLevel::kError:
-      log_level_string = protocol::Log::LogEntry::LevelEnum::Error;
-      break;
-  }
-
-  DCHECK(!log_level_string.empty());
-
-  auto entry =
-      protocol::Log::LogEntry::Create()
-          .SetSource(protocol::Log::LogEntry::SourceEnum::Other)
-          .SetLevel(log_level_string)
-          .SetText(message)
-          .SetTimestamp(base::Time::Now().InMillisecondsFSinceUnixEpoch())
-          .Build();
-  DispatchToAgents(ftn, &protocol::LogHandler::EntryAdded, entry.get());
-
-  // Manually trigger RenderFrameHostImpl::DidAddMessageToConsole, so that the
-  // observer behavior aligns more with the observer behavior for the regular
-  // devtools logging path from the renderer.
-  frame_host.DidAddMessageToConsole(log_level, base::UTF8ToUTF16(message),
-                                    /*line_no=*/0, /*source_id=*/{},
-                                    /*untrusted_stack_trace=*/{});
 }
 
 void ApplyNetworkContextParamsOverrides(

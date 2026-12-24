@@ -45,19 +45,4 @@ int64_t MHTMLExtraPartsImpl::size() {
   return parts_.size();
 }
 
-void MHTMLExtraPartsImpl::AddExtraMHTMLPart(const std::string& content_type,
-                                            const std::string& content_location,
-                                            const std::string& extra_headers,
-                                            const std::string& body) {
-  MHTMLExtraDataPart part;
-  part.content_type = content_type;
-  part.content_location = content_location;
-  part.extra_headers = extra_headers;
-  part.body = body;
-
-  // Add this part to the list of parts to be saved out when the file is
-  // written.
-  parts_.emplace_back(std::move(part));
-}
-
 }  // namespace content

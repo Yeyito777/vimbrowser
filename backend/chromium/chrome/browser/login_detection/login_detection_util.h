@@ -17,9 +17,6 @@ namespace login_detection {
 // Enables login detection to sited based on various heuristics.
 BASE_DECLARE_FEATURE(kLoginDetection);
 
-// Returns whether login detection should be enabled.
-bool IsLoginDetectionFeatureEnabled();
-
 // Returns the site which is the scheme and effective TLD+1 of the URL. The
 // other components of the URL such as the port and path are ignored.
 std::string GetSiteNameForURL(const GURL& url);
@@ -39,10 +36,6 @@ size_t GetOAuthLoginFlowStartToCompleteLimit();
 // Returns the maximum allowed number of OAuth logged-in sites. This is to cap
 // the size of the pref that stores the list.
 size_t GetOauthLoggedInSitesMaxSize();
-
-// Returns the sites retrieved from field trial, that should be treated as
-// logged-in.
-std::vector<std::string> GetLoggedInSitesFromFieldTrial();
 
 }  // namespace login_detection
 

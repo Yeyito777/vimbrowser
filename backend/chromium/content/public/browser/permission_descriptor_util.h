@@ -21,15 +21,6 @@ class PermissionDescriptorUtil {
   CONTENT_EXPORT static blink::mojom::PermissionDescriptorPtr
   CreatePermissionDescriptorForPermissionType(
       blink::PermissionType permission_type);
-
-  // Utility function that creates a vector of default
-  // `PermissionDescriptorPtr`s for a vector of `PermissionType. Used only for
-  // simple ContentSetting types without options while refactorings to support
-  // permission options are performed.
-  // TODO(https://crbug.com/406755622): Remove mapping function
-  CONTENT_EXPORT static std::vector<blink::mojom::PermissionDescriptorPtr>
-  CreatePermissionDescriptorForPermissionTypes(
-      const std::vector<blink::PermissionType>& permission_types);
 };
 
 }  // namespace content

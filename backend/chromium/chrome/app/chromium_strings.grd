@@ -211,9 +211,6 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
           </message>
         </else>
       </if>
-      <message name="IDS_PRODUCT_LOGO_ENTERPRISE_ALT_TEXT" desc="Alt text for the Chromium Enterprise logo image.">
-        Chromium Enterprise logo
-      </message>
       <!-- Accessible window title format - includes the channel, and the same
            on all browser platforms rather than different on ChromeOS. -->
       <if expr="_is_chrome_for_testing_branded">
@@ -234,19 +231,6 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
           </message>
         </else>
       </if>
-      <if expr="is_macosx">
-        <message name="IDS_MACOS_OBSOLETE" desc="A message displayed on an at-launch infobar and About (Help) page warning the user that the OS version they are using will soon be or is already unsupported.">
-          To get future Chromium updates, you'll need macOS 13 or later. This computer is using macOS 12.
-        </message>
-      </if>
-      <if expr="is_linux">
-        <message name="IDS_LINUX_OBSOLETE" desc="A message displayed on an at-launch infobar and about:help warning the user that the OS version they are using is no longer supported.">
-          Chromium may not function correctly because it is no longer supported on this Linux distribution
-        </message>
-      </if>
-      <message name="IDS_ACCNAME_APP" desc="The accessible name for the app menu." translateable="false">
-        Chromium
-      </message>
       <!-- General app failure messages -->
       <message name="IDS_PROFILE_TOO_NEW_ERROR" desc="Error displayed on startup when the profile is from a newer version of the product and can not be read">
 Your profile can not be used because it is from a newer version of Chromium.
@@ -264,81 +248,13 @@ Your preferences file is corrupt or invalid.
 Chromium is unable to recover your settings.
       </message>
 
-      <if expr="is_linux">
-        <message name="IDS_DESKTOP_SHORTCUT_COMMENT" desc="Description of the desktop shortcut file which will open a Chrome tab at a given url.">
-          Open <ph name="URL">$1<ex>https://www.example-url.com/</ex></ph> in a new tab in Chromium.
-        </message>
-      </if>
-
-      <!-- Quit all apps confirmation dialog -->
-      <if expr="is_macosx">
-        <message name="IDS_QUIT_WITH_APPS_TITLE" desc="Title for a notification explaining that Chrome is running in the background.">
-          Chromium is in background mode.
-        </message>
-      </if>
-
       <!-- Main Chrome menu -->
-      <message name="IDS_APPMENU_TOOLTIP" desc="The tooltip to show for the browser menu">
-        Customize and control Chromium
-      </message>
-
-      <if expr="use_titlecase and (not is_chromeos)">
-        <if expr="_is_chrome_for_testing_branded">
-          <then>
-            <message name="IDS_ABOUT" desc="In Title Case: The text label of the About Chrome for Testing menu item">
-              About &amp;Google Chrome for Testing
-            </message>
-          </then>
-          <else>
-            <message name="IDS_ABOUT" desc="In Title Case: The text label of the About Chrome menu item">
-              About &amp;Chromium
-            </message>
-          </else>
-        </if>
-      </if>
-      <if expr="not use_titlecase and (not is_chromeos)">
-        <if expr="_is_chrome_for_testing_branded">
-          <then>
-            <message name="IDS_ABOUT" desc="The text label of the About Chrome for Testing menu item">
-              About &amp;Google Chrome for Testing
-            </message>
-          </then>
-          <else>
-            <message name="IDS_ABOUT" desc="The text label of the About Chrome menu item">
-              About &amp;Chromium
-            </message>
-          </else>
-        </if>
-      </if>
 
       <if expr="is_macosx">
-        <message name="IDS_APP_MENU_PRODUCT_NAME" desc="The application's short name, used for the Mac's application menu, activity monitor, etc. This should be less than 16 characters. Example: Chrome, not Google Chrome." translateable="false">
-          Chromium
-        </message>
         <message name="IDS_HELPER_NAME" desc="The helper application's name.  Should contain the Chrome application name (IDS_PRODUCT_NAME). Example: Google Chrome Helper.">
           Chromium Helper
         </message>
       </if>
-
-      <!-- Chrome sign-in page -->
-      <message name="IDS_CHROME_SIGNIN_TITLE" desc="Title on the about:chrome-signin page" translateable="false">
-        Chromium
-      </message>
-
-      <!-- One click sign-in infobar -->
-      <if expr="not is_chromeos">
-        <message name="IDS_SYNC_WRONG_EMAIL" desc="Message shown when sync setup failed due to the user entering the wrong email address for sign-in.">
-          You were signed in to Chromium as <ph name="USER_EMAIL_ADDRESS">$1<ex>foo@gmail.com</ex></ph>. Please use the same account to sign in again.
-        </message>
-        <message name="IDS_SYNC_USED_PROFILE_ERROR" desc="An error message shown when user tries to sign in to a profile that is used by other user name before.">
-          Someone previously signed in to Chromium on this computer as <ph name="ACCOUNT_EMAIL_LAST">$1<ex>user@example.com</ex></ph>. Please create a new Chromium user to keep your information separate.
-        </message>
-      </if>
-
-      <!-- Profile Menu -->
-      <message name="IDS_PROFILE_MENU_PLACEHOLDER_PROFILE_NAME" desc="Placeholder profile name, used when the user did not enter a name for their profile.">
-        Your Chromium
-      </message>
 
       <!-- App shortcuts -->
       <message name="IDS_APP_SHORTCUTS_SUBDIR_NAME" desc="Name for the Chromium Apps Start Menu folder name.">
@@ -366,40 +282,12 @@ Chromium is unable to recover your settings.
         </message>
       </if>
 
-      <!-- Webstore strings -->
-      <message name="IDS_WEBSTORE_APP_DESCRIPTION" desc="Description for the WebStore app.">
-        Discover great apps, games, extensions and themes for Chromium.
-      </message>
-
-        <if expr="not use_titlecase">
-          <message name="IDS_CONTENT_CONTEXT_OPENLINKNEWTAB_INAPP" desc="The name of the command to open a link in a newly created browser tab when the user is in an app window">
-            Open link in new Chromium &amp;tab
-          </message>
-          <message name="IDS_CONTENT_CONTEXT_OPENLINKOFFTHERECORD_INAPP" desc="The name of the command to open a link in an Incognito browser window when the user is in an app window">
-            Open link in Chromium inco&amp;gnito window
-          </message>
-        </if>
-        <if expr="use_titlecase">
-          <message name="IDS_CONTENT_CONTEXT_OPENLINKNEWTAB_INAPP" desc="In Title Case: The name of the command to open a link in a newly created browser tab when the user is in an app window">
-            Open Link in New Chromium &amp;tab
-          </message>
-          <message name="IDS_CONTENT_CONTEXT_OPENLINKOFFTHERECORD_INAPP" desc="In Title Case: The name of the command to open a link in an Incognito browser window when the user is in an app window">
-            Open Link in Chromium Inco&amp;gnito Window
-          </message>
-        </if>
-
       <!-- Desktop Capture -->
       <message name="IDS_DESKTOP_MEDIA_PICKER_SOURCE_TYPE_TAB" desc="Text for the button on the window picker dialog, clicking which takes one to tab sharing">
         Chromium Tab
       </message>
-      <message name="IDS_DESKTOP_MEDIA_PICKER_SCREEN_PERMISSION_TEXT_MAC" desc="Instructive text for how to enable screen recording on Mac when trying to share a screen." >
-        To share your screen, allow screen recording for Chromium in System Settings
-      </message>
       <message name="IDS_DESKTOP_MEDIA_PICKER_SCREEN_PERMISSION_TEXT_PERIOD_MAC" desc="Instructive text for how to enable screen recording on Mac when trying to share a screen, ending with period to allow a supplementary text to follow." >
         To share your screen, allow screen recording for Chromium in System Settings.
-      </message>
-      <message name="IDS_DESKTOP_MEDIA_PICKER_WINDOW_PERMISSION_TEXT_MAC" desc="Instructive text for how to enable screen recording on Mac when trying to share a window." >
-        To share your window, allow screen recording for Chromium in System Settings
       </message>
       <message name="IDS_DESKTOP_MEDIA_PICKER_WINDOW_PERMISSION_TEXT_PERIOD_MAC" desc="Instructive text for how to enable screen recording on Mac when trying to share a window, ending with period to allow a supplementary text to follow." >
         To share your window, allow screen recording for Chromium in System Settings.
@@ -425,13 +313,6 @@ Chromium is unable to recover your settings.
       <message name="IDS_DESKTOP_MEDIA_PICKER_TITLE_WEB_CONTENTS_ONLY" desc="Title for the window picker dialog shown when desktop capture of a tab is requested by an app.">
         Share a Chromium tab
       </message>
-
-      <if expr="not is_chromeos">
-        <!-- Profile Picker -->
-        <message name="IDS_PROFILE_PICKER_FORCE_SIGN_IN_ERROR_DIALOG_NOT_SUPPORTED_BY_GLIC_FLOW_BODY" desc="Body of the force sign in error dialog, the dialog is shown when the user attempts to reauth a profile while in the Glic version. This flow is not supported in this version of the picker. The overall purpose of the dialog is to redirect the user to the regular picker to finalize the reauth." translateable="false">
-          To use this profile with Glic, open Chromium and sign in
-        </message>
-      </if>
 
       <!-- New Create Shortcut View Strings -->
       <if expr="is_macosx">

@@ -106,16 +106,6 @@ class StubResolverConfigReader {
   virtual bool ShouldDisableDohForParentalControls();
 
 
-  void OverrideParentalControlsForTesting(bool parental_controls_override) {
-    parental_controls_testing_override_ = parental_controls_override;
-  }
-
-  // Overrides the default implementation for the class which monitors
-  // DNS-over-HTTPS config changes. If `doh_source` is a null pointer, it clears
-  // the override and resets to the default behaviour.
-  void SetOverrideDnsOverHttpsConfigSource(
-      std::unique_ptr<DnsOverHttpsConfigSource> doh_source);
-
 
  private:
   void OnParentalControlsDelayTimer();

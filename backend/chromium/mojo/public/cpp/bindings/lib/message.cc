@@ -12,7 +12,6 @@
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/lazy_instance.h"
@@ -32,18 +31,8 @@ namespace mojo {
 
 namespace {
 
-BASE_FEATURE(kMojoBindingsInlineSLS, base::FEATURE_ENABLED_BY_DEFAULT);
-
-base::GenericSequenceLocalStorageSlot<internal::MessageDispatchContext*>&
-GetSLSMessageDispatchContext() {
-  static base::GenericSequenceLocalStorageSlot<
-      internal::MessageDispatchContext*>
-      sls;
-  return sls;
-}
-
 base::SmallSequenceLocalStorageSlot<internal::MessageDispatchContext*>&
-GetSmallSLSMessageDispatchContext() {
+GetSLSMessageDispatchContext() {
   static base::SmallSequenceLocalStorageSlot<internal::MessageDispatchContext*>
       sls;
   return sls;
@@ -52,19 +41,11 @@ GetSmallSLSMessageDispatchContext() {
 thread_local base::MetricsSubSampler g_sub_sampler;
 
 void SetMessageDispatchContext(internal::MessageDispatchContext* context) {
-  if (base::FeatureList::IsEnabled(kMojoBindingsInlineSLS)) {
-    GetSmallSLSMessageDispatchContext().emplace(context);
-  } else {
-    GetSLSMessageDispatchContext().emplace(context);
-  }
+  GetSLSMessageDispatchContext().emplace(context);
 }
 
 internal::MessageDispatchContext* GetMessageDispatchContext() {
-  if (base::FeatureList::IsEnabled(kMojoBindingsInlineSLS)) {
-    return GetSmallSLSMessageDispatchContext().GetOrCreateValue();
-  } else {
-    return GetSLSMessageDispatchContext().GetOrCreateValue();
-  }
+  return GetSLSMessageDispatchContext().GetOrCreateValue();
 }
 
 void DoNotifyBadMessage(Message message, std::string_view error) {

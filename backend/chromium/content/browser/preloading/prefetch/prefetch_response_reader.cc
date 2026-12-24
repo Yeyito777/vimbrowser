@@ -29,14 +29,12 @@ PrefetchStreamingURLLoaderStatus
 GetStatusForRecordingFromErrorOnResponseReceived(
     PrefetchErrorOnResponseReceived status) {
   switch (status) {
-    case PrefetchErrorOnResponseReceived::kPrefetchWasDecoy:
-      return PrefetchStreamingURLLoaderStatus::kPrefetchWasDecoy;
+    case PrefetchErrorOnResponseReceived::kPrefetchGone:
+      return PrefetchStreamingURLLoaderStatus::kPrefetchGone;
     case PrefetchErrorOnResponseReceived::kFailedInvalidHeaders:
       return PrefetchStreamingURLLoaderStatus::kFailedInvalidHeaders;
     case PrefetchErrorOnResponseReceived::kFailedNon2XX:
       return PrefetchStreamingURLLoaderStatus::kFailedNon2XX;
-    case PrefetchErrorOnResponseReceived::kFailedMIMENotSupported:
-      return PrefetchStreamingURLLoaderStatus::kFailedMIMENotSupported;
   }
 }
 
@@ -67,21 +65,6 @@ bool PrefetchResponseReader::Servable(
 
     case LoadState::kFailed:
       CHECK(response_complete_time_);
-      return false;
-  }
-}
-
-bool PrefetchResponseReader::IsWaitingForResponse() const {
-  switch (load_state()) {
-    case LoadState::kStarted:
-      return true;
-
-    case LoadState::kResponseReceived:
-    case LoadState::kRedirectHandled:
-    case LoadState::kCompleted:
-    case LoadState::kFailedResponseReceived:
-    case LoadState::kFailed:
-    case LoadState::kFailedRedirect:
       return false;
   }
 }
@@ -123,11 +106,6 @@ void PrefetchResponseReader::SetStreamingURLLoader(
     base::WeakPtr<PrefetchStreamingURLLoader> streaming_url_loader) {
   CHECK(!streaming_url_loader_);
   streaming_url_loader_ = std::move(streaming_url_loader);
-}
-
-base::WeakPtr<PrefetchStreamingURLLoader>
-PrefetchResponseReader::GetStreamingLoader() const {
-  return streaming_url_loader_;
 }
 
 void PrefetchResponseReader::MaybeReleaseSoonSelfPointer() {

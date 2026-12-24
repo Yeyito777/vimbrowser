@@ -167,59 +167,6 @@ void ObliterateOneDirectory(const base::FilePath& current_dir,
   }
 }
 
-// Synchronously attempts to delete |unnormalized_root|, preserving only
-// entries in |paths_to_keep|. If there are no entries in |paths_to_keep| on
-// disk, then it completely removes |unnormalized_root|. All paths must be
-// absolute paths.
-void BlockingObliteratePath(
-    const base::FilePath& unnormalized_browser_context_root,
-    const base::FilePath& unnormalized_root,
-    const std::vector<base::FilePath>& paths_to_keep,
-    const scoped_refptr<base::TaskRunner>& closure_runner,
-    base::OnceClosure on_gc_required) {
-  // Early exit required because MakeAbsoluteFilePath() will fail on POSIX
-  // if |unnormalized_root| does not exist. This is safe because there is
-  // nothing to do in this situation anwyays.
-  if (!base::PathExists(unnormalized_root)) {
-    return;
-  }
-
-  // Never try to obliterate things outside of the browser context root or the
-  // browser context root itself. Die hard.
-  base::FilePath root = base::MakeAbsoluteFilePath(unnormalized_root);
-  base::FilePath browser_context_root =
-      base::MakeAbsoluteFilePath(unnormalized_browser_context_root);
-  CHECK(!root.empty());
-  CHECK(!browser_context_root.empty());
-  CHECK(browser_context_root.IsParent(root) && browser_context_root != root);
-
-  // Reduce |paths_to_keep| set to those under the root and actually on disk.
-  std::vector<base::FilePath> valid_paths_to_keep;
-  for (auto it = paths_to_keep.begin(); it != paths_to_keep.end(); ++it) {
-    if (root.IsParent(*it) && base::PathExists(*it))
-      valid_paths_to_keep.push_back(*it);
-  }
-
-  // If none of the |paths_to_keep| are valid anymore then we just whack the
-  // root and be done with it.  Otherwise, signal garbage collection and do
-  // a best-effort delete of the on-disk structures.
-  if (valid_paths_to_keep.empty()) {
-    base::DeletePathRecursively(root);
-    return;
-  }
-  closure_runner->PostTask(FROM_HERE, std::move(on_gc_required));
-
-  // Otherwise, start at the root and delete everything that is not in
-  // |valid_paths_to_keep|.
-  std::vector<base::FilePath> paths_to_consider;
-  paths_to_consider.push_back(root);
-  while(!paths_to_consider.empty()) {
-    base::FilePath path = paths_to_consider.back();
-    paths_to_consider.pop_back();
-    ObliterateOneDirectory(path, valid_paths_to_keep, &paths_to_consider);
-  }
-}
-
 // Ensures each path in |active_paths| is a direct child of storage_root.
 void NormalizeActivePaths(const base::FilePath& storage_root,
                           std::unordered_set<base::FilePath>* active_paths) {
@@ -360,60 +307,6 @@ StoragePartitionImpl* StoragePartitionImplMap::Get(
   PostCreateInitialization(partition, partition_config.in_memory());
 
   return partition;
-}
-
-void StoragePartitionImplMap::AsyncObliterate(
-    const std::string& partition_domain,
-    base::OnceClosure on_gc_required,
-    base::OnceClosure done_callback) {
-  // Find the active partitions for the domain. Because these partitions are
-  // active, it is not possible to just delete the directories that contain
-  // the backing data structures without causing the browser to crash. Instead,
-  // of deleteing the directory, we tell each storage context later to
-  // remove any data they have saved. This will leave the directory structure
-  // intact but it will only contain empty databases.
-  std::vector<StoragePartitionImpl*> active_partitions;
-  std::vector<base::FilePath> paths_to_keep;
-  for (PartitionMap::const_iterator it = partitions_.begin();
-       it != partitions_.end();
-       ++it) {
-    const StoragePartitionConfig& config = it->first;
-    if (config.partition_domain() == partition_domain) {
-      active_partitions.push_back(it->second.get());
-      if (!config.in_memory()) {
-        paths_to_keep.push_back(it->second->GetPath());
-      }
-    }
-  }
-
-  // Create a barrier closure for keeping track of the callbacks in
-  // AsyncObliterate(). We have one callback for each active partition that is
-  // cleared and an additional one for BlockingObliteratePath()'s task reply.
-  int num_tasks = active_partitions.size() + 1;
-  auto subtask_done_callback =
-      base::BarrierClosure(num_tasks, std::move(done_callback));
-
-  for (auto*& active_partition : active_partitions) {
-    active_partition->ClearData(
-        // All except shader cache.
-        ~StoragePartition::REMOVE_DATA_MASK_SHADER_CACHE, blink::StorageKey(),
-        base::Time(), base::Time::Max(), subtask_done_callback);
-  }
-
-  // Start a best-effort delete of the on-disk storage excluding paths that are
-  // known to still be in use. This is to delete any previously created
-  // StoragePartition state that just happens to not have been used during this
-  // run of the browser.
-  base::FilePath domain_root = browser_context_->GetPath().Append(
-      GetStoragePartitionDomainPath(partition_domain));
-
-  base::ThreadPool::PostTaskAndReply(
-      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
-      base::BindOnce(&BlockingObliteratePath, browser_context_->GetPath(),
-                     domain_root, paths_to_keep,
-                     base::SingleThreadTaskRunner::GetCurrentDefault(),
-                     std::move(on_gc_required)),
-      subtask_done_callback);
 }
 
 void StoragePartitionImplMap::GarbageCollect(

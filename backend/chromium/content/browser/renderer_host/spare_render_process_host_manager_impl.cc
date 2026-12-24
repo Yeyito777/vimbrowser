@@ -256,30 +256,9 @@ SpareRenderProcessHostManagerImpl& SpareRenderProcessHostManagerImpl::Get() {
   return *s_instance;
 }
 
-void SpareRenderProcessHostManagerImpl::AddObserver(Observer* observer) {
-  observer_list_.AddObserver(observer);
-}
-
-void SpareRenderProcessHostManagerImpl::RemoveObserver(Observer* observer) {
-  observer_list_.RemoveObserver(observer);
-}
-
 const std::vector<RenderProcessHost*>&
 SpareRenderProcessHostManagerImpl::GetSpares() {
   return spare_rphs_;
-}
-
-std::vector<ChildProcessId> SpareRenderProcessHostManagerImpl::GetSpareIds() {
-  std::vector<ChildProcessId> spare_ids;
-  spare_ids.reserve(spare_rphs_.size());
-  for (RenderProcessHost* spare_rph : spare_rphs_) {
-    spare_ids.push_back(spare_rph->GetID());
-  }
-  return spare_ids;
-}
-
-void SpareRenderProcessHostManagerImpl::CleanupSparesForTesting() {
-  CleanupSpares(std::nullopt);
 }
 
 RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
@@ -564,10 +543,6 @@ void SpareRenderProcessHostManagerImpl::CleanupSpares(
     if (!spare_rph->AreRefCountsDisabled()) {
       spare_rph->Cleanup();
     }
-
-    for (auto& observer : observer_list_) {
-      observer.OnSpareRenderProcessHostRemoved(spare_rph);
-    }
   }
   if (dispatch_result.has_value()) {
     no_spare_renderer_reason_ =
@@ -585,9 +560,6 @@ void SpareRenderProcessHostManagerImpl::ReleaseSpare(
                                 dispatch_result);
   CHECK_EQ(removed, 1u);
   host->RemoveObserver(this);
-  for (auto& observer : observer_list_) {
-    observer.OnSpareRenderProcessHostRemoved(host);
-  }
 
   if (spare_rphs_.empty()) {
     no_spare_renderer_reason_ = MapToNoSpareRendererReason(dispatch_result);
@@ -603,10 +575,6 @@ void SpareRenderProcessHostManagerImpl::RenderProcessReady(
                       process_startup_timer_->Elapsed());
 
   process_startup_timer_.reset();
-
-  for (auto& observer : observer_list_) {
-    observer.OnSpareRenderProcessHostReady(host);
-  }
 }
 
 void SpareRenderProcessHostManagerImpl::RenderProcessExited(

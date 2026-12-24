@@ -36,8 +36,6 @@ class CONTENT_EXPORT DocumentRef {
 
   ~DocumentRef();
 
-  RenderFrameHost& AsRenderFrameHost() const { return *safe_document_; }
-
  private:
   explicit DocumentRef(base::SafeRef<RenderFrameHost> safe_document);
 

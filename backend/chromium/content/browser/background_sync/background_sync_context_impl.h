@@ -59,9 +59,6 @@ class CONTENT_EXPORT BackgroundSyncContextImpl
   friend class base::RefCounted<BackgroundSyncContextImpl>;
   ~BackgroundSyncContextImpl() override;
 
-  void set_background_sync_manager_for_testing(
-      std::unique_ptr<BackgroundSyncManager> manager);
-
  private:
   friend class BackgroundSyncManagerTest;
 

@@ -27,10 +27,6 @@ std::u16string ChromeMediaSessionClient::GetTitlePlaceholder() const {
       IDS_MEDIA_CONTROLS_TITLE_PLACEHOLDER_INCOGNITO);
 }
 
-std::u16string ChromeMediaSessionClient::GetSourceTitlePlaceholder() const {
-  return std::u16string();
-}
-
 std::u16string ChromeMediaSessionClient::GetArtistPlaceholder() const {
   return std::u16string();
 }

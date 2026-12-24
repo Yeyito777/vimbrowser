@@ -47,23 +47,6 @@ class SafetyTipWebContentsObserver
   // was not actually shown because the feature was disabled.
   security_state::SafetyTipInfo GetSafetyTipInfoForVisibleNavigation() const;
 
-  // Allows tests to register a callback to be called when the next safety tip
-  // check finishes.
-  void RegisterSafetyTipCheckCallbackForTesting(base::OnceClosure callback);
-
-  // Allows tests to register a callback called when the warning closes.
-  void RegisterSafetyTipCloseCallbackForTesting(base::OnceClosure callback);
-
-  // Allows tests to see whether a safety tip check has already completed since
-  // construction or last reset, and selectively register a callback if not.
-  bool safety_tip_check_pending_for_testing() {
-    return safety_tip_check_pending_for_testing_;
-  }
-
-  void reset_safety_tip_check_pending_for_testing() {
-    safety_tip_check_pending_for_testing_ = true;
-  }
-
  private:
   friend class content::WebContentsUserData<SafetyTipWebContentsObserver>;
 

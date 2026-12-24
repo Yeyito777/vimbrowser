@@ -13,21 +13,34 @@
 #include "libANGLE/Version.h"
 #include "libANGLE/renderer/gl/FunctionsGL.h"
 
-#define ASSIGN(NAME, FP)                                            \
-    do                                                              \
-    {                                                               \
-        FP = reinterpret_cast<decltype(FP)>(loadProcAddress(NAME)); \
+#define ASSIGN(NAME, FP)                                     \
+    do                                                       \
+    {                                                        \
+        FP = reinterpret_cast<decltype(FP)>(loadProc(NAME)); \
     } while (0)
 
 namespace rx
 {
+namespace
+{
+ANGLE_NOINLINE bool HasExtension(const std::set<std::string> &extensions, const char *name)
+{
+    return extensions.count(name) != 0;
+}
+}  // anonymous namespace
+
 DispatchTableGL::DispatchTableGL() = default;
+
+ANGLE_NOINLINE void *DispatchTableGL::loadProc(const char *function) const
+{
+    return loadProcAddress(function);
+}
 
 void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
                                          const std::set<std::string> &extensions)
 {
 #if defined(ANGLE_ENABLE_GL_DESKTOP_BACKEND)
-    if (extensions.count("GL_ARB_ES2_compatibility") != 0)
+    if (HasExtension(extensions, "GL_ARB_ES2_compatibility"))
     {
         ASSIGN("glClearDepthf", clearDepthf);
         ASSIGN("glDepthRangef", depthRangef);
@@ -36,17 +49,17 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glShaderBinary", shaderBinary);
     }
 
-    if (extensions.count("GL_ARB_ES3_1_compatibility") != 0)
+    if (HasExtension(extensions, "GL_ARB_ES3_1_compatibility"))
     {
         ASSIGN("glMemoryBarrierByRegion", memoryBarrierByRegion);
     }
 
-    if (extensions.count("GL_ARB_ES3_2_compatibility") != 0)
+    if (HasExtension(extensions, "GL_ARB_ES3_2_compatibility"))
     {
         ASSIGN("glPrimitiveBoundingBoxARB", primitiveBoundingBox);
     }
 
-    if (extensions.count("GL_ARB_base_instance") != 0)
+    if (HasExtension(extensions, "GL_ARB_base_instance"))
     {
         ASSIGN("glDrawArraysInstancedBaseInstance", drawArraysInstancedBaseInstance);
         ASSIGN("glDrawElementsInstancedBaseInstance", drawElementsInstancedBaseInstance);
@@ -54,56 +67,56 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
                drawElementsInstancedBaseVertexBaseInstance);
     }
 
-    if (extensions.count("GL_ARB_blend_func_extended") != 0)
+    if (HasExtension(extensions, "GL_ARB_blend_func_extended"))
     {
         ASSIGN("glBindFragDataLocationIndexed", bindFragDataLocationIndexed);
         ASSIGN("glGetFragDataIndex", getFragDataIndex);
     }
 
-    if (extensions.count("GL_ARB_buffer_storage") != 0)
+    if (HasExtension(extensions, "GL_ARB_buffer_storage"))
     {
         ASSIGN("glBufferStorage", bufferStorage);
     }
 
-    if (extensions.count("GL_ARB_clear_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_clear_buffer_object"))
     {
         ASSIGN("glClearBufferData", clearBufferData);
         ASSIGN("glClearBufferSubData", clearBufferSubData);
     }
 
-    if (extensions.count("GL_ARB_clear_texture") != 0)
+    if (HasExtension(extensions, "GL_ARB_clear_texture"))
     {
         ASSIGN("glClearTexImage", clearTexImage);
         ASSIGN("glClearTexSubImage", clearTexSubImage);
     }
 
-    if (extensions.count("GL_ARB_clip_control") != 0)
+    if (HasExtension(extensions, "GL_ARB_clip_control"))
     {
         ASSIGN("glClipControl", clipControl);
     }
 
-    if (extensions.count("GL_ARB_color_buffer_float") != 0)
+    if (HasExtension(extensions, "GL_ARB_color_buffer_float"))
     {
         ASSIGN("glClampColorARB", clampColor);
     }
 
-    if (extensions.count("GL_ARB_compute_shader") != 0)
+    if (HasExtension(extensions, "GL_ARB_compute_shader"))
     {
         ASSIGN("glDispatchCompute", dispatchCompute);
         ASSIGN("glDispatchComputeIndirect", dispatchComputeIndirect);
     }
 
-    if (extensions.count("GL_ARB_copy_buffer") != 0)
+    if (HasExtension(extensions, "GL_ARB_copy_buffer"))
     {
         ASSIGN("glCopyBufferSubData", copyBufferSubData);
     }
 
-    if (extensions.count("GL_ARB_copy_image") != 0)
+    if (HasExtension(extensions, "GL_ARB_copy_image"))
     {
         ASSIGN("glCopyImageSubData", copyImageSubData);
     }
 
-    if (extensions.count("GL_ARB_debug_output") != 0)
+    if (HasExtension(extensions, "GL_ARB_debug_output"))
     {
         ASSIGN("glDebugMessageCallbackARB", debugMessageCallback);
         ASSIGN("glDebugMessageControlARB", debugMessageControl);
@@ -111,7 +124,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glGetDebugMessageLogARB", getDebugMessageLog);
     }
 
-    if (extensions.count("GL_ARB_direct_state_access") != 0)
+    if (HasExtension(extensions, "GL_ARB_direct_state_access"))
     {
         ASSIGN("glBindTextureUnit", bindTextureUnit);
         ASSIGN("glBlitNamedFramebuffer", blitNamedFramebuffer);
@@ -213,12 +226,12 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexArrayVertexBuffers", vertexArrayVertexBuffers);
     }
 
-    if (extensions.count("GL_ARB_draw_buffers") != 0)
+    if (HasExtension(extensions, "GL_ARB_draw_buffers"))
     {
         ASSIGN("glDrawBuffersARB", drawBuffers);
     }
 
-    if (extensions.count("GL_ARB_draw_buffers_blend") != 0)
+    if (HasExtension(extensions, "GL_ARB_draw_buffers_blend"))
     {
         ASSIGN("glBlendEquationSeparateiARB", blendEquationSeparatei);
         ASSIGN("glBlendEquationiARB", blendEquationi);
@@ -226,7 +239,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glBlendFunciARB", blendFunci);
     }
 
-    if (extensions.count("GL_ARB_draw_elements_base_vertex") != 0)
+    if (HasExtension(extensions, "GL_ARB_draw_elements_base_vertex"))
     {
         ASSIGN("glDrawElementsBaseVertex", drawElementsBaseVertex);
         ASSIGN("glDrawElementsInstancedBaseVertex", drawElementsInstancedBaseVertex);
@@ -234,31 +247,31 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glMultiDrawElementsBaseVertex", multiDrawElementsBaseVertex);
     }
 
-    if (extensions.count("GL_ARB_draw_indirect") != 0)
+    if (HasExtension(extensions, "GL_ARB_draw_indirect"))
     {
         ASSIGN("glDrawArraysIndirect", drawArraysIndirect);
         ASSIGN("glDrawElementsIndirect", drawElementsIndirect);
     }
 
-    if (extensions.count("GL_ARB_draw_instanced") != 0)
+    if (HasExtension(extensions, "GL_ARB_draw_instanced"))
     {
         ASSIGN("glDrawArraysInstancedARB", drawArraysInstanced);
         ASSIGN("glDrawElementsInstancedARB", drawElementsInstanced);
     }
 
-    if (extensions.count("GL_ARB_fragment_program") != 0)
+    if (HasExtension(extensions, "GL_ARB_fragment_program"))
     {
         ASSIGN("glGetProgramivARB", getProgramiv);
         ASSIGN("glIsProgramARB", isProgram);
     }
 
-    if (extensions.count("GL_ARB_framebuffer_no_attachments") != 0)
+    if (HasExtension(extensions, "GL_ARB_framebuffer_no_attachments"))
     {
         ASSIGN("glFramebufferParameteri", framebufferParameteri);
         ASSIGN("glGetFramebufferParameteriv", getFramebufferParameteriv);
     }
 
-    if (extensions.count("GL_ARB_framebuffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_framebuffer_object"))
     {
         ASSIGN("glBindFramebuffer", bindFramebuffer);
         ASSIGN("glBindRenderbuffer", bindRenderbuffer);
@@ -282,27 +295,27 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glRenderbufferStorageMultisample", renderbufferStorageMultisample);
     }
 
-    if (extensions.count("GL_ARB_geometry_shader4") != 0)
+    if (HasExtension(extensions, "GL_ARB_geometry_shader4"))
     {
         ASSIGN("glFramebufferTextureARB", framebufferTexture);
         ASSIGN("glFramebufferTextureLayerARB", framebufferTextureLayer);
         ASSIGN("glProgramParameteriARB", programParameteri);
     }
 
-    if (extensions.count("GL_ARB_get_program_binary") != 0)
+    if (HasExtension(extensions, "GL_ARB_get_program_binary"))
     {
         ASSIGN("glGetProgramBinary", getProgramBinary);
         ASSIGN("glProgramBinary", programBinary);
         ASSIGN("glProgramParameteri", programParameteri);
     }
 
-    if (extensions.count("GL_ARB_get_texture_sub_image") != 0)
+    if (HasExtension(extensions, "GL_ARB_get_texture_sub_image"))
     {
         ASSIGN("glGetCompressedTextureSubImage", getCompressedTextureSubImage);
         ASSIGN("glGetTextureSubImage", getTextureSubImage);
     }
 
-    if (extensions.count("GL_ARB_gpu_shader_fp64") != 0)
+    if (HasExtension(extensions, "GL_ARB_gpu_shader_fp64"))
     {
         ASSIGN("glGetUniformdv", getUniformdv);
         ASSIGN("glUniform1d", uniform1d);
@@ -324,28 +337,28 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glUniformMatrix4x3dv", uniformMatrix4x3dv);
     }
 
-    if (extensions.count("GL_ARB_imaging") != 0)
+    if (HasExtension(extensions, "GL_ARB_imaging"))
     {
         ASSIGN("glBlendColor", blendColor);
         ASSIGN("glBlendEquation", blendEquation);
     }
 
-    if (extensions.count("GL_ARB_instanced_arrays") != 0)
+    if (HasExtension(extensions, "GL_ARB_instanced_arrays"))
     {
         ASSIGN("glVertexAttribDivisorARB", vertexAttribDivisor);
     }
 
-    if (extensions.count("GL_ARB_internalformat_query") != 0)
+    if (HasExtension(extensions, "GL_ARB_internalformat_query"))
     {
         ASSIGN("glGetInternalformativ", getInternalformativ);
     }
 
-    if (extensions.count("GL_ARB_internalformat_query2") != 0)
+    if (HasExtension(extensions, "GL_ARB_internalformat_query2"))
     {
         ASSIGN("glGetInternalformati64v", getInternalformati64v);
     }
 
-    if (extensions.count("GL_ARB_invalidate_subdata") != 0)
+    if (HasExtension(extensions, "GL_ARB_invalidate_subdata"))
     {
         ASSIGN("glInvalidateBufferData", invalidateBufferData);
         ASSIGN("glInvalidateBufferSubData", invalidateBufferSubData);
@@ -355,13 +368,13 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glInvalidateTexSubImage", invalidateTexSubImage);
     }
 
-    if (extensions.count("GL_ARB_map_buffer_range") != 0)
+    if (HasExtension(extensions, "GL_ARB_map_buffer_range"))
     {
         ASSIGN("glFlushMappedBufferRange", flushMappedBufferRange);
         ASSIGN("glMapBufferRange", mapBufferRange);
     }
 
-    if (extensions.count("GL_ARB_multi_bind") != 0)
+    if (HasExtension(extensions, "GL_ARB_multi_bind"))
     {
         ASSIGN("glBindBuffersBase", bindBuffersBase);
         ASSIGN("glBindBuffersRange", bindBuffersRange);
@@ -371,23 +384,23 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glBindVertexBuffers", bindVertexBuffers);
     }
 
-    if (extensions.count("GL_ARB_multi_draw_indirect") != 0)
+    if (HasExtension(extensions, "GL_ARB_multi_draw_indirect"))
     {
         ASSIGN("glMultiDrawArraysIndirect", multiDrawArraysIndirect);
         ASSIGN("glMultiDrawElementsIndirect", multiDrawElementsIndirect);
     }
 
-    if (extensions.count("GL_ARB_multisample") != 0)
+    if (HasExtension(extensions, "GL_ARB_multisample"))
     {
         ASSIGN("glSampleCoverageARB", sampleCoverage);
     }
 
-    if (extensions.count("GL_ARB_multitexture") != 0)
+    if (HasExtension(extensions, "GL_ARB_multitexture"))
     {
         ASSIGN("glActiveTextureARB", activeTexture);
     }
 
-    if (extensions.count("GL_ARB_occlusion_query") != 0)
+    if (HasExtension(extensions, "GL_ARB_occlusion_query"))
     {
         ASSIGN("glBeginQueryARB", beginQuery);
         ASSIGN("glDeleteQueriesARB", deleteQueries);
@@ -399,18 +412,18 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glIsQueryARB", isQuery);
     }
 
-    if (extensions.count("GL_ARB_parallel_shader_compile") != 0)
+    if (HasExtension(extensions, "GL_ARB_parallel_shader_compile"))
     {
         ASSIGN("glMaxShaderCompilerThreadsARB", maxShaderCompilerThreadsARB);
     }
 
-    if (extensions.count("GL_ARB_point_parameters") != 0)
+    if (HasExtension(extensions, "GL_ARB_point_parameters"))
     {
         ASSIGN("glPointParameterfARB", pointParameterf);
         ASSIGN("glPointParameterfvARB", pointParameterfv);
     }
 
-    if (extensions.count("GL_ARB_program_interface_query") != 0)
+    if (HasExtension(extensions, "GL_ARB_program_interface_query"))
     {
         ASSIGN("glGetProgramInterfaceiv", getProgramInterfaceiv);
         ASSIGN("glGetProgramResourceIndex", getProgramResourceIndex);
@@ -420,12 +433,12 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glGetProgramResourceiv", getProgramResourceiv);
     }
 
-    if (extensions.count("GL_ARB_provoking_vertex") != 0)
+    if (HasExtension(extensions, "GL_ARB_provoking_vertex"))
     {
         ASSIGN("glProvokingVertex", provokingVertex);
     }
 
-    if (extensions.count("GL_ARB_robustness") != 0)
+    if (HasExtension(extensions, "GL_ARB_robustness"))
     {
         ASSIGN("glGetGraphicsResetStatusARB", getGraphicsResetStatus);
         ASSIGN("glGetnCompressedTexImageARB", getnCompressedTexImage);
@@ -437,12 +450,12 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glReadnPixelsARB", readnPixels);
     }
 
-    if (extensions.count("GL_ARB_sample_shading") != 0)
+    if (HasExtension(extensions, "GL_ARB_sample_shading"))
     {
         ASSIGN("glMinSampleShadingARB", minSampleShading);
     }
 
-    if (extensions.count("GL_ARB_sampler_objects") != 0)
+    if (HasExtension(extensions, "GL_ARB_sampler_objects"))
     {
         ASSIGN("glBindSampler", bindSampler);
         ASSIGN("glDeleteSamplers", deleteSamplers);
@@ -460,7 +473,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glSamplerParameteriv", samplerParameteriv);
     }
 
-    if (extensions.count("GL_ARB_separate_shader_objects") != 0)
+    if (HasExtension(extensions, "GL_ARB_separate_shader_objects"))
     {
         ASSIGN("glActiveShaderProgram", activeShaderProgram);
         ASSIGN("glBindProgramPipeline", bindProgramPipeline);
@@ -525,18 +538,18 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glValidateProgramPipeline", validateProgramPipeline);
     }
 
-    if (extensions.count("GL_ARB_shader_atomic_counters") != 0)
+    if (HasExtension(extensions, "GL_ARB_shader_atomic_counters"))
     {
         ASSIGN("glGetActiveAtomicCounterBufferiv", getActiveAtomicCounterBufferiv);
     }
 
-    if (extensions.count("GL_ARB_shader_image_load_store") != 0)
+    if (HasExtension(extensions, "GL_ARB_shader_image_load_store"))
     {
         ASSIGN("glBindImageTexture", bindImageTexture);
         ASSIGN("glMemoryBarrier", memoryBarrier);
     }
 
-    if (extensions.count("GL_ARB_shader_objects") != 0)
+    if (HasExtension(extensions, "GL_ARB_shader_objects"))
     {
         ASSIGN("glCompileShaderARB", compileShader);
         ASSIGN("glGetActiveUniformARB", getActiveUniform);
@@ -568,12 +581,12 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glValidateProgramARB", validateProgram);
     }
 
-    if (extensions.count("GL_ARB_shader_storage_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_shader_storage_buffer_object"))
     {
         ASSIGN("glShaderStorageBlockBinding", shaderStorageBlockBinding);
     }
 
-    if (extensions.count("GL_ARB_shader_subroutine") != 0)
+    if (HasExtension(extensions, "GL_ARB_shader_subroutine"))
     {
         ASSIGN("glGetActiveSubroutineName", getActiveSubroutineName);
         ASSIGN("glGetActiveSubroutineUniformName", getActiveSubroutineUniformName);
@@ -585,7 +598,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glUniformSubroutinesuiv", uniformSubroutinesuiv);
     }
 
-    if (extensions.count("GL_ARB_sync") != 0)
+    if (HasExtension(extensions, "GL_ARB_sync"))
     {
         ASSIGN("glClientWaitSync", clientWaitSync);
         ASSIGN("glDeleteSync", deleteSync);
@@ -596,28 +609,28 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glWaitSync", waitSync);
     }
 
-    if (extensions.count("GL_ARB_tessellation_shader") != 0)
+    if (HasExtension(extensions, "GL_ARB_tessellation_shader"))
     {
         ASSIGN("glPatchParameterfv", patchParameterfv);
         ASSIGN("glPatchParameteri", patchParameteri);
     }
 
-    if (extensions.count("GL_ARB_texture_barrier") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_barrier"))
     {
         ASSIGN("glTextureBarrier", textureBarrier);
     }
 
-    if (extensions.count("GL_ARB_texture_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_buffer_object"))
     {
         ASSIGN("glTexBufferARB", texBuffer);
     }
 
-    if (extensions.count("GL_ARB_texture_buffer_range") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_buffer_range"))
     {
         ASSIGN("glTexBufferRange", texBufferRange);
     }
 
-    if (extensions.count("GL_ARB_texture_compression") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_compression"))
     {
         ASSIGN("glCompressedTexImage1DARB", compressedTexImage1D);
         ASSIGN("glCompressedTexImage2DARB", compressedTexImage2D);
@@ -628,7 +641,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glGetCompressedTexImageARB", getCompressedTexImage);
     }
 
-    if (extensions.count("GL_ARB_texture_multisample") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_multisample"))
     {
         ASSIGN("glGetMultisamplefv", getMultisamplefv);
         ASSIGN("glSampleMaski", sampleMaski);
@@ -636,32 +649,32 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glTexImage3DMultisample", texImage3DMultisample);
     }
 
-    if (extensions.count("GL_ARB_texture_storage") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_storage"))
     {
         ASSIGN("glTexStorage1D", texStorage1D);
         ASSIGN("glTexStorage2D", texStorage2D);
         ASSIGN("glTexStorage3D", texStorage3D);
     }
 
-    if (extensions.count("GL_ARB_texture_storage_multisample") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_storage_multisample"))
     {
         ASSIGN("glTexStorage2DMultisample", texStorage2DMultisample);
         ASSIGN("glTexStorage3DMultisample", texStorage3DMultisample);
     }
 
-    if (extensions.count("GL_ARB_texture_view") != 0)
+    if (HasExtension(extensions, "GL_ARB_texture_view"))
     {
         ASSIGN("glTextureView", textureView);
     }
 
-    if (extensions.count("GL_ARB_timer_query") != 0)
+    if (HasExtension(extensions, "GL_ARB_timer_query"))
     {
         ASSIGN("glGetQueryObjecti64v", getQueryObjecti64v);
         ASSIGN("glGetQueryObjectui64v", getQueryObjectui64v);
         ASSIGN("glQueryCounter", queryCounter);
     }
 
-    if (extensions.count("GL_ARB_transform_feedback2") != 0)
+    if (HasExtension(extensions, "GL_ARB_transform_feedback2"))
     {
         ASSIGN("glBindTransformFeedback", bindTransformFeedback);
         ASSIGN("glDeleteTransformFeedbacks", deleteTransformFeedbacks);
@@ -672,7 +685,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glResumeTransformFeedback", resumeTransformFeedback);
     }
 
-    if (extensions.count("GL_ARB_transform_feedback3") != 0)
+    if (HasExtension(extensions, "GL_ARB_transform_feedback3"))
     {
         ASSIGN("glBeginQueryIndexed", beginQueryIndexed);
         ASSIGN("glDrawTransformFeedbackStream", drawTransformFeedbackStream);
@@ -680,13 +693,13 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glGetQueryIndexediv", getQueryIndexediv);
     }
 
-    if (extensions.count("GL_ARB_transform_feedback_instanced") != 0)
+    if (HasExtension(extensions, "GL_ARB_transform_feedback_instanced"))
     {
         ASSIGN("glDrawTransformFeedbackInstanced", drawTransformFeedbackInstanced);
         ASSIGN("glDrawTransformFeedbackStreamInstanced", drawTransformFeedbackStreamInstanced);
     }
 
-    if (extensions.count("GL_ARB_uniform_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_uniform_buffer_object"))
     {
         ASSIGN("glBindBufferBase", bindBufferBase);
         ASSIGN("glBindBufferRange", bindBufferRange);
@@ -700,7 +713,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glUniformBlockBinding", uniformBlockBinding);
     }
 
-    if (extensions.count("GL_ARB_vertex_array_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_array_object"))
     {
         ASSIGN("glBindVertexArray", bindVertexArray);
         ASSIGN("glDeleteVertexArrays", deleteVertexArrays);
@@ -708,7 +721,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glIsVertexArray", isVertexArray);
     }
 
-    if (extensions.count("GL_ARB_vertex_attrib_64bit") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_attrib_64bit"))
     {
         ASSIGN("glGetVertexAttribLdv", getVertexAttribLdv);
         ASSIGN("glVertexAttribL1d", vertexAttribL1d);
@@ -722,7 +735,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribLPointer", vertexAttribLPointer);
     }
 
-    if (extensions.count("GL_ARB_vertex_attrib_binding") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_attrib_binding"))
     {
         ASSIGN("glBindVertexBuffer", bindVertexBuffer);
         ASSIGN("glVertexAttribBinding", vertexAttribBinding);
@@ -732,7 +745,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexBindingDivisor", vertexBindingDivisor);
     }
 
-    if (extensions.count("GL_ARB_vertex_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_buffer_object"))
     {
         ASSIGN("glBindBufferARB", bindBuffer);
         ASSIGN("glBufferDataARB", bufferData);
@@ -747,7 +760,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glUnmapBufferARB", unmapBuffer);
     }
 
-    if (extensions.count("GL_ARB_vertex_program") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_program"))
     {
         ASSIGN("glDisableVertexAttribArrayARB", disableVertexAttribArray);
         ASSIGN("glEnableVertexAttribArrayARB", enableVertexAttribArray);
@@ -796,7 +809,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribPointerARB", vertexAttribPointer);
     }
 
-    if (extensions.count("GL_ARB_vertex_shader") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_shader"))
     {
         ASSIGN("glBindAttribLocationARB", bindAttribLocation);
         ASSIGN("glDisableVertexAttribArrayARB", disableVertexAttribArray);
@@ -846,7 +859,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribPointerARB", vertexAttribPointer);
     }
 
-    if (extensions.count("GL_ARB_vertex_type_2_10_10_10_rev") != 0)
+    if (HasExtension(extensions, "GL_ARB_vertex_type_2_10_10_10_rev"))
     {
         ASSIGN("glVertexAttribP1ui", vertexAttribP1ui);
         ASSIGN("glVertexAttribP1uiv", vertexAttribP1uiv);
@@ -858,7 +871,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribP4uiv", vertexAttribP4uiv);
     }
 
-    if (extensions.count("GL_ARB_viewport_array") != 0)
+    if (HasExtension(extensions, "GL_ARB_viewport_array"))
     {
         ASSIGN("glDepthRangeArrayv", depthRangeArrayv);
         ASSIGN("glDepthRangeIndexed", depthRangeIndexed);
@@ -872,27 +885,27 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glViewportIndexedfv", viewportIndexedfv);
     }
 
-    if (extensions.count("GL_EXT_blend_color") != 0)
+    if (HasExtension(extensions, "GL_EXT_blend_color"))
     {
         ASSIGN("glBlendColorEXT", blendColor);
     }
 
-    if (extensions.count("GL_EXT_blend_equation_separate") != 0)
+    if (HasExtension(extensions, "GL_EXT_blend_equation_separate"))
     {
         ASSIGN("glBlendEquationSeparateEXT", blendEquationSeparate);
     }
 
-    if (extensions.count("GL_EXT_blend_func_separate") != 0)
+    if (HasExtension(extensions, "GL_EXT_blend_func_separate"))
     {
         ASSIGN("glBlendFuncSeparateEXT", blendFuncSeparate);
     }
 
-    if (extensions.count("GL_EXT_blend_minmax") != 0)
+    if (HasExtension(extensions, "GL_EXT_blend_minmax"))
     {
         ASSIGN("glBlendEquationEXT", blendEquation);
     }
 
-    if (extensions.count("GL_EXT_copy_texture") != 0)
+    if (HasExtension(extensions, "GL_EXT_copy_texture"))
     {
         ASSIGN("glCopyTexImage1DEXT", copyTexImage1D);
         ASSIGN("glCopyTexImage2DEXT", copyTexImage2D);
@@ -901,7 +914,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glCopyTexSubImage3DEXT", copyTexSubImage3D);
     }
 
-    if (extensions.count("GL_EXT_direct_state_access") != 0)
+    if (HasExtension(extensions, "GL_EXT_direct_state_access"))
     {
         ASSIGN("glCheckNamedFramebufferStatusEXT", checkNamedFramebufferStatus);
         ASSIGN("glClearNamedBufferDataEXT", clearNamedBufferData);
@@ -1011,24 +1024,24 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glUnmapNamedBufferEXT", unmapNamedBuffer);
     }
 
-    if (extensions.count("GL_EXT_draw_range_elements") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_range_elements"))
     {
         ASSIGN("glDrawRangeElementsEXT", drawRangeElements);
     }
 
-    if (extensions.count("GL_EXT_framebuffer_blit") != 0)
+    if (HasExtension(extensions, "GL_EXT_framebuffer_blit"))
     {
         ASSIGN("glBlitFramebufferEXT", blitFramebuffer);
         ASSIGN("glBlitFramebufferEXT", blitFramebufferEXT);
     }
 
-    if (extensions.count("GL_EXT_framebuffer_multisample") != 0)
+    if (HasExtension(extensions, "GL_EXT_framebuffer_multisample"))
     {
         ASSIGN("glRenderbufferStorageMultisampleEXT", renderbufferStorageMultisample);
         ASSIGN("glRenderbufferStorageMultisampleEXT", renderbufferStorageMultisampleEXT);
     }
 
-    if (extensions.count("GL_EXT_framebuffer_object") != 0)
+    if (HasExtension(extensions, "GL_EXT_framebuffer_object"))
     {
         ASSIGN("glBindFramebufferEXT", bindFramebuffer);
         ASSIGN("glBindRenderbufferEXT", bindRenderbuffer);
@@ -1049,12 +1062,12 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glRenderbufferStorageEXT", renderbufferStorage);
     }
 
-    if (extensions.count("GL_EXT_geometry_shader4") != 0)
+    if (HasExtension(extensions, "GL_EXT_geometry_shader4"))
     {
         ASSIGN("glProgramParameteriEXT", programParameteri);
     }
 
-    if (extensions.count("GL_EXT_gpu_shader4") != 0)
+    if (HasExtension(extensions, "GL_EXT_gpu_shader4"))
     {
         ASSIGN("glBindFragDataLocationEXT", bindFragDataLocation);
         ASSIGN("glGetFragDataLocationEXT", getFragDataLocation);
@@ -1092,52 +1105,52 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribIPointerEXT", vertexAttribIPointer);
     }
 
-    if (extensions.count("GL_EXT_point_parameters") != 0)
+    if (HasExtension(extensions, "GL_EXT_point_parameters"))
     {
         ASSIGN("glPointParameterfEXT", pointParameterf);
         ASSIGN("glPointParameterfvEXT", pointParameterfv);
     }
 
-    if (extensions.count("GL_EXT_polygon_offset") != 0)
+    if (HasExtension(extensions, "GL_EXT_polygon_offset"))
     {
         ASSIGN("glPolygonOffsetEXT", polygonOffset);
     }
 
-    if (extensions.count("GL_EXT_provoking_vertex") != 0)
+    if (HasExtension(extensions, "GL_EXT_provoking_vertex"))
     {
         ASSIGN("glProvokingVertexEXT", provokingVertex);
     }
 
-    if (extensions.count("GL_EXT_shader_image_load_store") != 0)
+    if (HasExtension(extensions, "GL_EXT_shader_image_load_store"))
     {
         ASSIGN("glBindImageTextureEXT", bindImageTexture);
         ASSIGN("glMemoryBarrierEXT", memoryBarrier);
     }
 
-    if (extensions.count("GL_EXT_subtexture") != 0)
+    if (HasExtension(extensions, "GL_EXT_subtexture"))
     {
         ASSIGN("glTexSubImage1DEXT", texSubImage1D);
         ASSIGN("glTexSubImage2DEXT", texSubImage2D);
     }
 
-    if (extensions.count("GL_EXT_texture3D") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture3D"))
     {
         ASSIGN("glTexImage3DEXT", texImage3D);
         ASSIGN("glTexSubImage3DEXT", texSubImage3D);
     }
 
-    if (extensions.count("GL_EXT_texture_array") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_array"))
     {
         ASSIGN("glFramebufferTextureLayerEXT", framebufferTextureLayer);
     }
 
-    if (extensions.count("GL_EXT_texture_buffer_object") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_buffer_object"))
     {
         ASSIGN("glTexBufferEXT", texBuffer);
         ASSIGN("glTexBufferEXT", texBufferEXT);
     }
 
-    if (extensions.count("GL_EXT_texture_integer") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_integer"))
     {
         ASSIGN("glGetTexParameterIivEXT", getTexParameterIiv);
         ASSIGN("glGetTexParameterIuivEXT", getTexParameterIuiv);
@@ -1145,7 +1158,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glTexParameterIuivEXT", texParameterIuiv);
     }
 
-    if (extensions.count("GL_EXT_texture_object") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_object"))
     {
         ASSIGN("glBindTextureEXT", bindTexture);
         ASSIGN("glDeleteTexturesEXT", deleteTextures);
@@ -1153,13 +1166,13 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glIsTextureEXT", isTexture);
     }
 
-    if (extensions.count("GL_EXT_timer_query") != 0)
+    if (HasExtension(extensions, "GL_EXT_timer_query"))
     {
         ASSIGN("glGetQueryObjecti64vEXT", getQueryObjecti64v);
         ASSIGN("glGetQueryObjectui64vEXT", getQueryObjectui64v);
     }
 
-    if (extensions.count("GL_EXT_transform_feedback") != 0)
+    if (HasExtension(extensions, "GL_EXT_transform_feedback"))
     {
         ASSIGN("glBeginTransformFeedbackEXT", beginTransformFeedback);
         ASSIGN("glBindBufferBaseEXT", bindBufferBase);
@@ -1169,13 +1182,13 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glTransformFeedbackVaryingsEXT", transformFeedbackVaryings);
     }
 
-    if (extensions.count("GL_EXT_vertex_array") != 0)
+    if (HasExtension(extensions, "GL_EXT_vertex_array"))
     {
         ASSIGN("glDrawArraysEXT", drawArrays);
         ASSIGN("glGetPointervEXT", getPointerv);
     }
 
-    if (extensions.count("GL_EXT_vertex_attrib_64bit") != 0)
+    if (HasExtension(extensions, "GL_EXT_vertex_attrib_64bit"))
     {
         ASSIGN("glGetVertexAttribLdvEXT", getVertexAttribLdv);
         ASSIGN("glVertexAttribL1dEXT", vertexAttribL1d);
@@ -1189,7 +1202,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribLPointerEXT", vertexAttribLPointer);
     }
 
-    if (extensions.count("GL_KHR_debug") != 0)
+    if (HasExtension(extensions, "GL_KHR_debug"))
     {
         ASSIGN("glDebugMessageCallback", debugMessageCallback);
         ASSIGN("glDebugMessageControl", debugMessageControl);
@@ -1204,7 +1217,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glPushDebugGroup", pushDebugGroup);
     }
 
-    if (extensions.count("GL_KHR_robustness") != 0)
+    if (HasExtension(extensions, "GL_KHR_robustness"))
     {
         ASSIGN("glGetGraphicsResetStatus", getGraphicsResetStatus);
         ASSIGN("glGetnUniformfv", getnUniformfv);
@@ -1213,13 +1226,13 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glReadnPixels", readnPixels);
     }
 
-    if (extensions.count("GL_NV_geometry_program4") != 0)
+    if (HasExtension(extensions, "GL_NV_geometry_program4"))
     {
         ASSIGN("glFramebufferTextureEXT", framebufferTexture);
         ASSIGN("glFramebufferTextureLayerEXT", framebufferTextureLayer);
     }
 
-    if (extensions.count("GL_NV_vertex_program4") != 0)
+    if (HasExtension(extensions, "GL_NV_vertex_program4"))
     {
         ASSIGN("glGetVertexAttribIivEXT", getVertexAttribIiv);
         ASSIGN("glGetVertexAttribIuivEXT", getVertexAttribIuiv);
@@ -1246,7 +1259,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
         ASSIGN("glVertexAttribIPointerEXT", vertexAttribIPointer);
     }
 
-    if (extensions.count("GL_OES_single_precision") != 0)
+    if (HasExtension(extensions, "GL_OES_single_precision"))
     {
         ASSIGN("glClearDepthfOES", clearDepthf);
         ASSIGN("glDepthRangefOES", depthRangef);
@@ -1984,7 +1997,7 @@ void DispatchTableGL::initProcsDesktopGL(const gl::Version &version,
 void DispatchTableGL::initProcsGLES(const gl::Version &version,
                                     const std::set<std::string> &extensions)
 {
-    if (extensions.count("GL_EXT_base_instance") != 0)
+    if (HasExtension(extensions, "GL_EXT_base_instance"))
     {
         ASSIGN("glDrawArraysInstancedBaseInstanceEXT", drawArraysInstancedBaseInstance);
         ASSIGN("glDrawElementsInstancedBaseInstanceEXT", drawElementsInstancedBaseInstance);
@@ -1992,7 +2005,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
                drawElementsInstancedBaseVertexBaseInstance);
     }
 
-    if (extensions.count("GL_EXT_blend_func_extended") != 0)
+    if (HasExtension(extensions, "GL_EXT_blend_func_extended"))
     {
         ASSIGN("glBindFragDataLocationEXT", bindFragDataLocation);
         ASSIGN("glBindFragDataLocationIndexedEXT", bindFragDataLocationIndexed);
@@ -2000,33 +2013,33 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glGetProgramResourceLocationIndexEXT", getProgramResourceLocationIndex);
     }
 
-    if (extensions.count("GL_EXT_buffer_storage") != 0)
+    if (HasExtension(extensions, "GL_EXT_buffer_storage"))
     {
         ASSIGN("glBufferStorageEXT", bufferStorage);
     }
 
-    if (extensions.count("GL_EXT_clear_texture") != 0)
+    if (HasExtension(extensions, "GL_EXT_clear_texture"))
     {
         ASSIGN("glClearTexImageEXT", clearTexImage);
         ASSIGN("glClearTexSubImageEXT", clearTexSubImage);
     }
 
-    if (extensions.count("GL_EXT_clip_control") != 0)
+    if (HasExtension(extensions, "GL_EXT_clip_control"))
     {
         ASSIGN("glClipControlEXT", clipControl);
     }
 
-    if (extensions.count("GL_EXT_copy_image") != 0)
+    if (HasExtension(extensions, "GL_EXT_copy_image"))
     {
         ASSIGN("glCopyImageSubDataEXT", copyImageSubData);
     }
 
-    if (extensions.count("GL_EXT_discard_framebuffer") != 0)
+    if (HasExtension(extensions, "GL_EXT_discard_framebuffer"))
     {
         ASSIGN("glDiscardFramebufferEXT", discardFramebufferEXT);
     }
 
-    if (extensions.count("GL_EXT_disjoint_timer_query") != 0)
+    if (HasExtension(extensions, "GL_EXT_disjoint_timer_query"))
     {
         ASSIGN("glBeginQueryEXT", beginQuery);
         ASSIGN("glDeleteQueriesEXT", deleteQueries);
@@ -2042,12 +2055,12 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glQueryCounterEXT", queryCounter);
     }
 
-    if (extensions.count("GL_EXT_draw_buffers") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_buffers"))
     {
         ASSIGN("glDrawBuffersEXT", drawBuffers);
     }
 
-    if (extensions.count("GL_EXT_draw_buffers_indexed") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_buffers_indexed"))
     {
         ASSIGN("glBlendEquationSeparateiEXT", blendEquationSeparatei);
         ASSIGN("glBlendEquationiEXT", blendEquationi);
@@ -2059,7 +2072,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glIsEnablediEXT", isEnabledi);
     }
 
-    if (extensions.count("GL_EXT_draw_elements_base_vertex") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_elements_base_vertex"))
     {
         ASSIGN("glDrawElementsBaseVertexEXT", drawElementsBaseVertex);
         ASSIGN("glDrawElementsInstancedBaseVertexEXT", drawElementsInstancedBaseVertex);
@@ -2067,47 +2080,47 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glMultiDrawElementsBaseVertexEXT", multiDrawElementsBaseVertex);
     }
 
-    if (extensions.count("GL_EXT_draw_transform_feedback") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_transform_feedback"))
     {
         ASSIGN("glDrawTransformFeedbackEXT", drawTransformFeedback);
         ASSIGN("glDrawTransformFeedbackInstancedEXT", drawTransformFeedbackInstanced);
     }
 
-    if (extensions.count("GL_EXT_geometry_shader") != 0)
+    if (HasExtension(extensions, "GL_EXT_geometry_shader"))
     {
         ASSIGN("glFramebufferTextureEXT", framebufferTexture);
     }
 
-    if (extensions.count("GL_EXT_instanced_arrays") != 0)
+    if (HasExtension(extensions, "GL_EXT_instanced_arrays"))
     {
         ASSIGN("glVertexAttribDivisorEXT", vertexAttribDivisor);
     }
 
-    if (extensions.count("GL_EXT_map_buffer_range") != 0)
+    if (HasExtension(extensions, "GL_EXT_map_buffer_range"))
     {
         ASSIGN("glFlushMappedBufferRangeEXT", flushMappedBufferRange);
         ASSIGN("glMapBufferRangeEXT", mapBufferRange);
     }
 
-    if (extensions.count("GL_EXT_multi_draw_indirect") != 0)
+    if (HasExtension(extensions, "GL_EXT_multi_draw_indirect"))
     {
         ASSIGN("glMultiDrawArraysIndirectEXT", multiDrawArraysIndirect);
         ASSIGN("glMultiDrawElementsIndirectEXT", multiDrawElementsIndirect);
     }
 
-    if (extensions.count("GL_EXT_multisampled_render_to_texture") != 0)
+    if (HasExtension(extensions, "GL_EXT_multisampled_render_to_texture"))
     {
         ASSIGN("glFramebufferTexture2DMultisampleEXT", framebufferTexture2DMultisampleEXT);
         ASSIGN("glRenderbufferStorageMultisampleEXT", renderbufferStorageMultisample);
         ASSIGN("glRenderbufferStorageMultisampleEXT", renderbufferStorageMultisampleEXT);
     }
 
-    if (extensions.count("GL_EXT_multiview_draw_buffers") != 0)
+    if (HasExtension(extensions, "GL_EXT_multiview_draw_buffers"))
     {
         ASSIGN("glGetIntegeri_vEXT", getIntegeri_v);
     }
 
-    if (extensions.count("GL_EXT_occlusion_query_boolean") != 0)
+    if (HasExtension(extensions, "GL_EXT_occlusion_query_boolean"))
     {
         ASSIGN("glBeginQueryEXT", beginQuery);
         ASSIGN("glDeleteQueriesEXT", deleteQueries);
@@ -2118,12 +2131,12 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glIsQueryEXT", isQuery);
     }
 
-    if (extensions.count("GL_EXT_primitive_bounding_box") != 0)
+    if (HasExtension(extensions, "GL_EXT_primitive_bounding_box"))
     {
         ASSIGN("glPrimitiveBoundingBoxEXT", primitiveBoundingBox);
     }
 
-    if (extensions.count("GL_EXT_robustness") != 0)
+    if (HasExtension(extensions, "GL_EXT_robustness"))
     {
         ASSIGN("glGetGraphicsResetStatusEXT", getGraphicsResetStatus);
         ASSIGN("glGetnUniformfvEXT", getnUniformfv);
@@ -2131,7 +2144,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glReadnPixelsEXT", readnPixels);
     }
 
-    if (extensions.count("GL_EXT_separate_shader_objects") != 0)
+    if (HasExtension(extensions, "GL_EXT_separate_shader_objects"))
     {
         ASSIGN("glActiveShaderProgramEXT", activeShaderProgram);
         ASSIGN("glBindProgramPipelineEXT", bindProgramPipeline);
@@ -2179,12 +2192,12 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glValidateProgramPipelineEXT", validateProgramPipeline);
     }
 
-    if (extensions.count("GL_EXT_tessellation_shader") != 0)
+    if (HasExtension(extensions, "GL_EXT_tessellation_shader"))
     {
         ASSIGN("glPatchParameteriEXT", patchParameteri);
     }
 
-    if (extensions.count("GL_EXT_texture_border_clamp") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_border_clamp"))
     {
         ASSIGN("glGetSamplerParameterIivEXT", getSamplerParameterIiv);
         ASSIGN("glGetSamplerParameterIuivEXT", getSamplerParameterIuiv);
@@ -2196,7 +2209,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glTexParameterIuivEXT", texParameterIuiv);
     }
 
-    if (extensions.count("GL_EXT_texture_buffer") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_buffer"))
     {
         ASSIGN("glTexBufferEXT", texBuffer);
         ASSIGN("glTexBufferEXT", texBufferEXT);
@@ -2204,18 +2217,18 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glTexBufferRangeEXT", texBufferRangeEXT);
     }
 
-    if (extensions.count("GL_EXT_texture_view") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_view"))
     {
         ASSIGN("glTextureViewEXT", textureView);
     }
 
-    if (extensions.count("GL_IMG_multisampled_render_to_texture") != 0)
+    if (HasExtension(extensions, "GL_IMG_multisampled_render_to_texture"))
     {
         ASSIGN("glFramebufferTexture2DMultisampleIMG", framebufferTexture2DMultisampleIMG);
         ASSIGN("glRenderbufferStorageMultisampleIMG", renderbufferStorageMultisampleIMG);
     }
 
-    if (extensions.count("GL_KHR_debug") != 0)
+    if (HasExtension(extensions, "GL_KHR_debug"))
     {
         ASSIGN("glDebugMessageCallbackKHR", debugMessageCallback);
         ASSIGN("glDebugMessageControlKHR", debugMessageControl);
@@ -2230,7 +2243,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glPushDebugGroupKHR", pushDebugGroup);
     }
 
-    if (extensions.count("GL_KHR_robustness") != 0)
+    if (HasExtension(extensions, "GL_KHR_robustness"))
     {
         ASSIGN("glGetGraphicsResetStatusKHR", getGraphicsResetStatus);
         ASSIGN("glGetnUniformfvKHR", getnUniformfv);
@@ -2239,7 +2252,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glReadnPixelsKHR", readnPixels);
     }
 
-    if (extensions.count("GL_MESA_sampler_objects") != 0)
+    if (HasExtension(extensions, "GL_MESA_sampler_objects"))
     {
         ASSIGN("glBindSampler", bindSampler);
         ASSIGN("glDeleteSamplers", deleteSamplers);
@@ -2253,33 +2266,33 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glSamplerParameteriv", samplerParameteriv);
     }
 
-    if (extensions.count("GL_NV_framebuffer_blit") != 0)
+    if (HasExtension(extensions, "GL_NV_framebuffer_blit"))
     {
         ASSIGN("glBlitFramebufferNV", blitFramebufferNV);
     }
 
-    if (extensions.count("GL_NV_polygon_mode") != 0)
+    if (HasExtension(extensions, "GL_NV_polygon_mode"))
     {
         ASSIGN("glPolygonModeNV", polygonModeNV);
     }
 
-    if (extensions.count("GL_OES_EGL_image") != 0)
+    if (HasExtension(extensions, "GL_OES_EGL_image"))
     {
         ASSIGN("glEGLImageTargetRenderbufferStorageOES", eGLImageTargetRenderbufferStorageOES);
         ASSIGN("glEGLImageTargetTexture2DOES", eGLImageTargetTexture2DOES);
     }
 
-    if (extensions.count("GL_OES_EGL_image_external") != 0)
+    if (HasExtension(extensions, "GL_OES_EGL_image_external"))
     {
         ASSIGN("glEGLImageTargetTexture2DOES", eGLImageTargetTexture2DOES);
     }
 
-    if (extensions.count("GL_OES_copy_image") != 0)
+    if (HasExtension(extensions, "GL_OES_copy_image"))
     {
         ASSIGN("glCopyImageSubDataOES", copyImageSubData);
     }
 
-    if (extensions.count("GL_OES_draw_buffers_indexed") != 0)
+    if (HasExtension(extensions, "GL_OES_draw_buffers_indexed"))
     {
         ASSIGN("glBlendEquationSeparateiOES", blendEquationSeparatei);
         ASSIGN("glBlendEquationiOES", blendEquationi);
@@ -2291,7 +2304,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glIsEnablediOES", isEnabledi);
     }
 
-    if (extensions.count("GL_OES_draw_elements_base_vertex") != 0)
+    if (HasExtension(extensions, "GL_OES_draw_elements_base_vertex"))
     {
         ASSIGN("glDrawElementsBaseVertexOES", drawElementsBaseVertex);
         ASSIGN("glDrawElementsInstancedBaseVertexOES", drawElementsInstancedBaseVertex);
@@ -2299,40 +2312,40 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glMultiDrawElementsBaseVertexEXT", multiDrawElementsBaseVertex);
     }
 
-    if (extensions.count("GL_OES_geometry_shader") != 0)
+    if (HasExtension(extensions, "GL_OES_geometry_shader"))
     {
         ASSIGN("glFramebufferTextureOES", framebufferTexture);
     }
 
-    if (extensions.count("GL_OES_get_program_binary") != 0)
+    if (HasExtension(extensions, "GL_OES_get_program_binary"))
     {
         ASSIGN("glGetProgramBinaryOES", getProgramBinary);
         ASSIGN("glProgramBinaryOES", programBinary);
     }
 
-    if (extensions.count("GL_OES_mapbuffer") != 0)
+    if (HasExtension(extensions, "GL_OES_mapbuffer"))
     {
         ASSIGN("glGetBufferPointervOES", getBufferPointerv);
         ASSIGN("glMapBufferOES", mapBuffer);
         ASSIGN("glUnmapBufferOES", unmapBuffer);
     }
 
-    if (extensions.count("GL_OES_primitive_bounding_box") != 0)
+    if (HasExtension(extensions, "GL_OES_primitive_bounding_box"))
     {
         ASSIGN("glPrimitiveBoundingBoxOES", primitiveBoundingBox);
     }
 
-    if (extensions.count("GL_OES_sample_shading") != 0)
+    if (HasExtension(extensions, "GL_OES_sample_shading"))
     {
         ASSIGN("glMinSampleShadingOES", minSampleShading);
     }
 
-    if (extensions.count("GL_OES_tessellation_shader") != 0)
+    if (HasExtension(extensions, "GL_OES_tessellation_shader"))
     {
         ASSIGN("glPatchParameteriOES", patchParameteri);
     }
 
-    if (extensions.count("GL_OES_texture_3D") != 0)
+    if (HasExtension(extensions, "GL_OES_texture_3D"))
     {
         ASSIGN("glCompressedTexImage3DOES", compressedTexImage3D);
         ASSIGN("glCompressedTexSubImage3DOES", compressedTexSubImage3D);
@@ -2342,7 +2355,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glTexSubImage3DOES", texSubImage3D);
     }
 
-    if (extensions.count("GL_OES_texture_border_clamp") != 0)
+    if (HasExtension(extensions, "GL_OES_texture_border_clamp"))
     {
         ASSIGN("glGetSamplerParameterIivOES", getSamplerParameterIiv);
         ASSIGN("glGetSamplerParameterIuivOES", getSamplerParameterIuiv);
@@ -2354,7 +2367,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glTexParameterIuivOES", texParameterIuiv);
     }
 
-    if (extensions.count("GL_OES_texture_buffer") != 0)
+    if (HasExtension(extensions, "GL_OES_texture_buffer"))
     {
         ASSIGN("glTexBufferOES", texBuffer);
         ASSIGN("glTexBufferOES", texBufferOES);
@@ -2362,17 +2375,17 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glTexBufferRangeOES", texBufferRangeOES);
     }
 
-    if (extensions.count("GL_OES_texture_storage_multisample_2d_array") != 0)
+    if (HasExtension(extensions, "GL_OES_texture_storage_multisample_2d_array"))
     {
         ASSIGN("glTexStorage3DMultisampleOES", texStorage3DMultisample);
     }
 
-    if (extensions.count("GL_OES_texture_view") != 0)
+    if (HasExtension(extensions, "GL_OES_texture_view"))
     {
         ASSIGN("glTextureViewOES", textureView);
     }
 
-    if (extensions.count("GL_OES_vertex_array_object") != 0)
+    if (HasExtension(extensions, "GL_OES_vertex_array_object"))
     {
         ASSIGN("glBindVertexArrayOES", bindVertexArray);
         ASSIGN("glDeleteVertexArraysOES", deleteVertexArrays);
@@ -2380,7 +2393,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glIsVertexArrayOES", isVertexArray);
     }
 
-    if (extensions.count("GL_OES_viewport_array") != 0)
+    if (HasExtension(extensions, "GL_OES_viewport_array"))
     {
         ASSIGN("glDisableiOES", disablei);
         ASSIGN("glEnableiOES", enablei);
@@ -2394,7 +2407,7 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
         ASSIGN("glViewportIndexedfvOES", viewportIndexedfv);
     }
 
-    if (extensions.count("GL_QCOM_tiled_rendering") != 0)
+    if (HasExtension(extensions, "GL_QCOM_tiled_rendering"))
     {
         ASSIGN("glEndTilingQCOM", endTilingQCOM);
         ASSIGN("glStartTilingQCOM", startTilingQCOM);
@@ -2777,25 +2790,25 @@ void DispatchTableGL::initProcsGLES(const gl::Version &version,
 
 void DispatchTableGL::initProcsSharedExtensions(const std::set<std::string> &extensions)
 {
-    if (extensions.count("GL_EXT_debug_label") != 0)
+    if (HasExtension(extensions, "GL_EXT_debug_label"))
     {
         ASSIGN("glGetObjectLabelEXT", getObjectLabel);
     }
 
-    if (extensions.count("GL_EXT_debug_marker") != 0)
+    if (HasExtension(extensions, "GL_EXT_debug_marker"))
     {
         ASSIGN("glInsertEventMarkerEXT", insertEventMarkerEXT);
         ASSIGN("glPopGroupMarkerEXT", popGroupMarkerEXT);
         ASSIGN("glPushGroupMarkerEXT", pushGroupMarkerEXT);
     }
 
-    if (extensions.count("GL_EXT_draw_instanced") != 0)
+    if (HasExtension(extensions, "GL_EXT_draw_instanced"))
     {
         ASSIGN("glDrawArraysInstancedEXT", drawArraysInstanced);
         ASSIGN("glDrawElementsInstancedEXT", drawElementsInstanced);
     }
 
-    if (extensions.count("GL_EXT_memory_object") != 0)
+    if (HasExtension(extensions, "GL_EXT_memory_object"))
     {
         ASSIGN("glBufferStorageMemEXT", bufferStorageMemEXT);
         ASSIGN("glCreateMemoryObjectsEXT", createMemoryObjectsEXT);
@@ -2816,29 +2829,29 @@ void DispatchTableGL::initProcsSharedExtensions(const std::set<std::string> &ext
         ASSIGN("glTextureStorageMem3DMultisampleEXT", textureStorageMem3DMultisampleEXT);
     }
 
-    if (extensions.count("GL_EXT_memory_object_fd") != 0)
+    if (HasExtension(extensions, "GL_EXT_memory_object_fd"))
     {
         ASSIGN("glImportMemoryFdEXT", importMemoryFdEXT);
     }
 
-    if (extensions.count("GL_EXT_memory_object_win32") != 0)
+    if (HasExtension(extensions, "GL_EXT_memory_object_win32"))
     {
         ASSIGN("glImportMemoryWin32HandleEXT", importMemoryWin32HandleEXT);
         ASSIGN("glImportMemoryWin32NameEXT", importMemoryWin32NameEXT);
     }
 
-    if (extensions.count("GL_EXT_multi_draw_arrays") != 0)
+    if (HasExtension(extensions, "GL_EXT_multi_draw_arrays"))
     {
         ASSIGN("glMultiDrawArraysEXT", multiDrawArrays);
         ASSIGN("glMultiDrawElementsEXT", multiDrawElements);
     }
 
-    if (extensions.count("GL_EXT_polygon_offset_clamp") != 0)
+    if (HasExtension(extensions, "GL_EXT_polygon_offset_clamp"))
     {
         ASSIGN("glPolygonOffsetClampEXT", polygonOffsetClampEXT);
     }
 
-    if (extensions.count("GL_EXT_semaphore") != 0)
+    if (HasExtension(extensions, "GL_EXT_semaphore"))
     {
         ASSIGN("glDeleteSemaphoresEXT", deleteSemaphoresEXT);
         ASSIGN("glGenSemaphoresEXT", genSemaphoresEXT);
@@ -2851,23 +2864,23 @@ void DispatchTableGL::initProcsSharedExtensions(const std::set<std::string> &ext
         ASSIGN("glWaitSemaphoreEXT", waitSemaphoreEXT);
     }
 
-    if (extensions.count("GL_EXT_semaphore_fd") != 0)
+    if (HasExtension(extensions, "GL_EXT_semaphore_fd"))
     {
         ASSIGN("glImportSemaphoreFdEXT", importSemaphoreFdEXT);
     }
 
-    if (extensions.count("GL_EXT_semaphore_win32") != 0)
+    if (HasExtension(extensions, "GL_EXT_semaphore_win32"))
     {
         ASSIGN("glImportSemaphoreWin32HandleEXT", importSemaphoreWin32HandleEXT);
         ASSIGN("glImportSemaphoreWin32NameEXT", importSemaphoreWin32NameEXT);
     }
 
-    if (extensions.count("GL_EXT_shader_framebuffer_fetch_non_coherent") != 0)
+    if (HasExtension(extensions, "GL_EXT_shader_framebuffer_fetch_non_coherent"))
     {
         ASSIGN("glFramebufferFetchBarrierEXT", framebufferFetchBarrierEXT);
     }
 
-    if (extensions.count("GL_EXT_texture_storage") != 0)
+    if (HasExtension(extensions, "GL_EXT_texture_storage"))
     {
         ASSIGN("glTexStorage1DEXT", texStorage1D);
         ASSIGN("glTexStorage2DEXT", texStorage2D);
@@ -2877,22 +2890,22 @@ void DispatchTableGL::initProcsSharedExtensions(const std::set<std::string> &ext
         ASSIGN("glTextureStorage3DEXT", textureStorage3D);
     }
 
-    if (extensions.count("GL_KHR_blend_equation_advanced") != 0)
+    if (HasExtension(extensions, "GL_KHR_blend_equation_advanced"))
     {
         ASSIGN("glBlendBarrierKHR", blendBarrier);
     }
 
-    if (extensions.count("GL_KHR_parallel_shader_compile") != 0)
+    if (HasExtension(extensions, "GL_KHR_parallel_shader_compile"))
     {
         ASSIGN("glMaxShaderCompilerThreadsKHR", maxShaderCompilerThreadsKHR);
     }
 
-    if (extensions.count("GL_MESA_framebuffer_flip_y") != 0)
+    if (HasExtension(extensions, "GL_MESA_framebuffer_flip_y"))
     {
         ASSIGN("glFramebufferParameteriMESA", framebufferParameteriMESA);
     }
 
-    if (extensions.count("GL_NV_fence") != 0)
+    if (HasExtension(extensions, "GL_NV_fence"))
     {
         ASSIGN("glDeleteFencesNV", deleteFencesNV);
         ASSIGN("glFinishFenceNV", finishFenceNV);
@@ -2903,17 +2916,17 @@ void DispatchTableGL::initProcsSharedExtensions(const std::set<std::string> &ext
         ASSIGN("glTestFenceNV", testFenceNV);
     }
 
-    if (extensions.count("GL_NV_framebuffer_mixed_samples") != 0)
+    if (HasExtension(extensions, "GL_NV_framebuffer_mixed_samples"))
     {
         ASSIGN("glCoverageModulationNV", coverageModulationNV);
     }
 
-    if (extensions.count("GL_NV_internalformat_sample_query") != 0)
+    if (HasExtension(extensions, "GL_NV_internalformat_sample_query"))
     {
         ASSIGN("glGetInternalformatSampleivNV", getInternalformatSampleivNV);
     }
 
-    if (extensions.count("GL_OVR_multiview") != 0)
+    if (HasExtension(extensions, "GL_OVR_multiview"))
     {
         ASSIGN("glFramebufferTextureMultiviewOVR", framebufferTextureMultiviewOVR);
         ASSIGN("glNamedFramebufferTextureMultiviewOVR", namedFramebufferTextureMultiviewOVR);

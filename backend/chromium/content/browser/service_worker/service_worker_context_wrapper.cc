@@ -145,46 +145,6 @@ void DidStartWorker(
            version->worker_host()->token());
 }
 
-void FoundRegistrationForStartWorker(
-    ServiceWorkerContext::StartWorkerCallback info_callback,
-    ServiceWorkerContext::StatusCodeResponseCallback failure_callback,
-    blink::ServiceWorkerStatusCode service_worker_status,
-    scoped_refptr<ServiceWorkerRegistration> registration) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (service_worker_status != blink::ServiceWorkerStatusCode::kOk) {
-    std::move(failure_callback)
-        .Run(StatusCodeResponse{.status_code = service_worker_status});
-    return;
-  }
-
-  ServiceWorkerVersion* version_ptr = registration->active_version()
-                                          ? registration->active_version()
-                                          : registration->installing_version();
-  // Since FindRegistrationForScope returned
-  // blink::ServiceWorkerStatusCode::kOk, there must have been either:
-  // - an active version, which optionally might have activated from a waiting
-  //   version (as DidFindRegistrationForFindImpl will activate any waiting
-  //   version).
-  // - or an installing version.
-  // However, if the installation is rejected, the installing version can go
-  // away by the time we reach here from DidFindRegistrationForFindImpl.
-  if (!version_ptr) {
-    std::move(failure_callback)
-        .Run(StatusCodeResponse{.status_code = service_worker_status});
-    return;
-  }
-
-  // Note: There might be a remote possibility that |registration|'s |version|
-  // might change between here and DidStartWorker, so bind |version| to
-  // RunAfterStartWorker.
-  scoped_refptr<ServiceWorkerVersion> version =
-      base::WrapRefCounted(version_ptr);
-  version->RunAfterStartWorker(
-      ServiceWorkerMetrics::EventType::EXTERNAL_REQUEST,
-      base::BindOnce(&DidStartWorker, version, std::move(info_callback),
-                     std::move(failure_callback)));
-}
-
 void RunOnceClosure(scoped_refptr<ServiceWorkerContextWrapper> ref_holder,
                     base::OnceClosure task) {
   std::move(task).Run();
@@ -219,26 +179,7 @@ class WrapResultCallbackToTakeStatusCode {
   ServiceWorkerContext::ResultCallback callback_;
 };
 
-void RunOrPostTaskOnUIThread(const base::Location& location,
-                             base::OnceClosure task) {
-  if (BrowserThread::CurrentlyOn(BrowserThread::UI)) {
-    std::move(task).Run();
-  } else {
-    GetUIThreadTaskRunner({})->PostTask(location, std::move(task));
-  }
-}
-
 }  // namespace
-
-ServiceWorkerContextSynchronousObserverList::
-    ServiceWorkerContextSynchronousObserverList() = default;
-ServiceWorkerContextSynchronousObserverList::
-    ~ServiceWorkerContextSynchronousObserverList() = default;
-
-// static
-bool ServiceWorkerContext::ScopeMatches(const GURL& scope, const GURL& url) {
-  return blink::ServiceWorkerScopeMatches(scope, url);
-}
 
 // static
 void ServiceWorkerContext::RunTask(
@@ -257,8 +198,6 @@ ServiceWorkerContextWrapper::ServiceWorkerContextWrapper(
     BrowserContext* browser_context)
     : core_observer_list_(
           base::MakeRefCounted<ServiceWorkerContextObserverList>()),
-      core_sync_observer_list_(
-          base::MakeRefCounted<ServiceWorkerContextSynchronousObserverList>()),
       browser_context_(browser_context),
       process_manager_(std::make_unique<ServiceWorkerProcessManager>()) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -301,17 +240,13 @@ void ServiceWorkerContextWrapper::InitInternal(
   context_core_ = std::make_unique<ServiceWorkerContextCore>(
       quota_manager_proxy, special_storage_policy,
       std::move(non_network_pending_loader_factory_bundle_for_update_check),
-      core_observer_list_.get(), core_sync_observer_list_.get(), this);
-
-  GetContentClient()->browser()->PrewarmServiceWorkerRegistrationForDSE(
-      browser_context, *this);
+      core_observer_list_.get(), this);
 }
 
 void ServiceWorkerContextWrapper::Shutdown() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   ClearRunningServiceWorkers();
-  NotifyRunningServiceWorkerStoppedToSynchronousObserver();
   storage_partition_ = nullptr;
   context_core_.reset();
   // Shutdown the `process_manager_` at the end so that the steps above can have
@@ -463,14 +398,6 @@ void ServiceWorkerContextWrapper::OnPushEventFinished(
   }
 }
 
-void ServiceWorkerContextWrapper::OnStarting(int64_t version_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  for (auto& observer : observer_list_) {
-    observer.OnVersionStartingRunning(version_id);
-  }
-}
-
 void ServiceWorkerContextWrapper::OnStarted(
     int64_t version_id,
     const GURL& scope,
@@ -495,14 +422,6 @@ void ServiceWorkerContextWrapper::OnStarted(
   const auto& running_info = insertion_result.first->second;
   for (auto& observer : observer_list_)
     observer.OnVersionStartedRunning(version_id, running_info);
-}
-
-void ServiceWorkerContextWrapper::OnStopping(int64_t version_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  for (auto& observer : observer_list_) {
-    observer.OnVersionStoppingRunning(version_id);
-  }
 }
 
 void ServiceWorkerContextWrapper::OnStopped(int64_t version_id) {
@@ -534,13 +453,6 @@ void ServiceWorkerContextWrapper::OnVersionStateChanged(
     it->second.version_status = GetRunningInfoVersionStatusForStatus(status);
   }
 
-  if (status == ServiceWorkerVersion::Status::ACTIVATED) {
-    for (auto& observer : observer_list_)
-      observer.OnVersionActivated(version_id, scope);
-  } else if (status == ServiceWorkerVersion::Status::REDUNDANT) {
-    for (auto& observer : observer_list_)
-      observer.OnVersionRedundant(version_id, scope);
-  }
 }
 
 void ServiceWorkerContextWrapper::AddObserver(
@@ -555,31 +467,6 @@ void ServiceWorkerContextWrapper::RemoveObserver(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   observer_list_.RemoveObserver(observer);
-}
-
-void ServiceWorkerContextWrapper::AddSyncObserver(
-    ServiceWorkerContextObserverSynchronous* observer) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  core_sync_observer_list_->observers.AddObserver(observer);
-}
-
-void ServiceWorkerContextWrapper::RemoveSyncObserver(
-    ServiceWorkerContextObserverSynchronous* observer) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  core_sync_observer_list_->observers.RemoveObserver(observer);
-}
-
-void ServiceWorkerContextWrapper::
-    NotifyRunningServiceWorkerStoppedToSynchronousObserver() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  for (const auto& kv : running_service_workers_) {
-    for (auto& observer : core_sync_observer_list_->observers) {
-      observer.OnStoppedSync(/*version_id=*/kv.first,
-                             /*scope=*/kv.second.scope,
-                             /*service_worker_token=*/kv.second.token);
-    }
-  }
 }
 
 void ServiceWorkerContextWrapper::RegisterServiceWorker(
@@ -636,14 +523,6 @@ void ServiceWorkerContextWrapper::UnregisterServiceWorker(
   UnregisterServiceWorkerImpl(scope, key, std::move(callback));
 }
 
-void ServiceWorkerContextWrapper::UnregisterServiceWorkerImmediately(
-    const GURL& scope,
-    const blink::StorageKey& key,
-    StatusCodeCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  UnregisterServiceWorkerImmediatelyImpl(scope, key, std::move(callback));
-}
-
 void ServiceWorkerContextWrapper::UnregisterServiceWorkerImpl(
     const GURL& scope,
     const blink::StorageKey& key,
@@ -663,39 +542,6 @@ void ServiceWorkerContextWrapper::UnregisterServiceWorkerImpl(
       std::move(callback));
 }
 
-void ServiceWorkerContextWrapper::UnregisterServiceWorkerImmediatelyImpl(
-    const GURL& scope,
-    const blink::StorageKey& key,
-    StatusCodeCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context_core_) {
-    GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE, base::BindOnce(std::move(callback),
-                                  blink::ServiceWorkerStatusCode::kErrorAbort));
-    return;
-  }
-  context()->UnregisterServiceWorker(
-      net::SimplifyUrlForRequest(scope), key,
-      /*is_immediate=*/true,
-      ServiceWorkerRegistration::DeleteInitiator::kContentPublicApi,
-      std::move(callback));
-}
-
-ServiceWorkerExternalRequestResult
-ServiceWorkerContextWrapper::StartingExternalRequest(
-    int64_t service_worker_version_id,
-    ServiceWorkerExternalRequestTimeoutType timeout_type,
-    const base::Uuid& request_uuid) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context())
-    return ServiceWorkerExternalRequestResult::kNullContext;
-  scoped_refptr<ServiceWorkerVersion> version =
-      context()->GetLiveVersion(service_worker_version_id);
-  if (!version)
-    return ServiceWorkerExternalRequestResult::kWorkerNotFound;
-  return version->StartExternalRequest(request_uuid, timeout_type);
-}
-
 bool ServiceWorkerContextWrapper::ExecuteScriptForTest(
     const std::string& script,
     int64_t service_worker_version_id,
@@ -711,56 +557,12 @@ bool ServiceWorkerContextWrapper::ExecuteScriptForTest(
   return true;
 }
 
-ServiceWorkerExternalRequestResult
-ServiceWorkerContextWrapper::FinishedExternalRequest(
-    int64_t service_worker_version_id,
-    const base::Uuid& request_uuid) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context())
-    return ServiceWorkerExternalRequestResult::kNullContext;
-  scoped_refptr<ServiceWorkerVersion> version =
-      context()->GetLiveVersion(service_worker_version_id);
-  if (!version)
-    return ServiceWorkerExternalRequestResult::kWorkerNotFound;
-  return version->FinishExternalRequest(request_uuid);
-}
-
-size_t ServiceWorkerContextWrapper::CountExternalRequestsForTest(
-    const blink::StorageKey& key) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  std::vector<ServiceWorkerVersionInfo> live_version_info =
-      GetAllLiveVersionInfo();
-  for (const ServiceWorkerVersionInfo& info : live_version_info) {
-    ServiceWorkerVersion* version = GetLiveVersion(info.version_id);
-    if (version && version->key() == key) {
-      return version->GetExternalRequestCountForTest();  // IN-TEST
-    }
-  }
-
-  return 0u;
-}
-
 bool ServiceWorkerContextWrapper::MaybeHasRegistrationForStorageKey(
     const blink::StorageKey& key) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return context()
              ? context()->registry().MaybeHasRegistrationForStorageKey(key)
              : true;
-}
-
-void ServiceWorkerContextWrapper::GetAllStorageKeysInfo(
-    GetUsageInfoCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context_core_) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(std::move(callback), std::vector<StorageUsageInfo>()));
-    return;
-  }
-  context()->registry().GetAllRegistrationsInfos(base::BindOnce(
-      &ServiceWorkerContextWrapper::DidGetAllRegistrationsForGetAllStorageKeys,
-      this, std::move(callback)));
 }
 
 void ServiceWorkerContextWrapper::DeleteForStorageKey(
@@ -825,56 +627,6 @@ void ServiceWorkerContextWrapper::ClearAllServiceWorkersForTest(
     return;
   }
   context_core_->ClearAllServiceWorkersForTest(std::move(callback));
-}
-
-void ServiceWorkerContextWrapper::StartWorkerForScope(
-    const GURL& scope,
-    const blink::StorageKey& key,
-    StartWorkerCallback info_callback,
-    StatusCodeResponseCallback failure_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  FindRegistrationForScopeImpl(
-      scope, key,
-      /*include_installing_version=*/true,
-      base::BindOnce(&FoundRegistrationForStartWorker, std::move(info_callback),
-                     std::move(failure_callback)));
-}
-
-void ServiceWorkerContextWrapper::StartServiceWorkerAndDispatchMessage(
-    const GURL& scope,
-    const blink::StorageKey& key,
-    blink::TransferableMessage message,
-    ResultCallback result_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // Ensure the callback is called asynchronously.
-  auto wrapped_callback = base::BindOnce(
-      [](ResultCallback callback, bool success) {
-        GetUIThreadTaskRunner({})->PostTask(
-            FROM_HERE, base::BindOnce(std::move(callback), success));
-      },
-      std::move(result_callback));
-
-  // As we don't track tasks between workers and renderers, we can nullify the
-  // message's task state ID.
-  message.task_state_id = std::nullopt;
-
-  // TODO(crbug.com/40820909): Don't post task to the UI thread. Instead,
-  // make all call sites run on the UI thread.
-  RunOrPostTaskOnUIThread(
-      FROM_HERE,
-      base::BindOnce(&ServiceWorkerContextWrapper::
-                         StartServiceWorkerAndDispatchMessageOnUIThread,
-                     this, scope, key, std::move(message),
-                     base::BindOnce(
-                         [](ResultCallback callback,
-                            scoped_refptr<base::TaskRunner> callback_runner,
-                            bool success) {
-                           callback_runner->PostTask(
-                               FROM_HERE,
-                               base::BindOnce(std::move(callback), success));
-                         },
-                         std::move(wrapped_callback),
-                         base::SingleThreadTaskRunner::GetCurrentDefault())));
 }
 
 void ServiceWorkerContextWrapper::
@@ -1023,20 +775,6 @@ void ServiceWorkerContextWrapper::WarmUpServiceWorker(
   }
 }
 
-void ServiceWorkerContextWrapper::StopAllServiceWorkersForStorageKey(
-    const blink::StorageKey& key) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context_core_.get()) {
-    return;
-  }
-  std::vector<ServiceWorkerVersionInfo> live_versions = GetAllLiveVersionInfo();
-  for (const ServiceWorkerVersionInfo& info : live_versions) {
-    ServiceWorkerVersion* version = GetLiveVersion(info.version_id);
-    if (version && version->key() == key)
-      version->StopWorker(base::DoNothing());
-  }
-}
-
 void ServiceWorkerContextWrapper::StopAllServiceWorkers(
     base::OnceClosure callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -1062,45 +800,12 @@ ServiceWorkerContextWrapper::GetRunningServiceWorkerInfos() {
   return running_service_workers_;
 }
 
-bool ServiceWorkerContextWrapper::IsLiveStartingServiceWorker(
-    int64_t service_worker_version_id) {
-  auto* version = GetLiveServiceWorker(service_worker_version_id);
-  return (version) ? version->running_status() ==
-                         blink::EmbeddedWorkerStatus::kStarting
-                   : false;
-}
-
 bool ServiceWorkerContextWrapper::IsLiveRunningServiceWorker(
     int64_t service_worker_version_id) {
   auto* version = GetLiveServiceWorker(service_worker_version_id);
   return (version) ? version->running_status() ==
                          blink::EmbeddedWorkerStatus::kRunning
                    : false;
-}
-
-bool ServiceWorkerContextWrapper::IsLiveServiceWorkerWithToken(
-    int64_t service_worker_version_id,
-    const blink::ServiceWorkerToken& token) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  auto* version = GetLiveServiceWorker(service_worker_version_id);
-  return version && version->worker_host() &&
-         version->worker_host()->token() == token &&
-         (version->running_status() == blink::EmbeddedWorkerStatus::kStarting ||
-          version->running_status() == blink::EmbeddedWorkerStatus::kRunning);
-}
-
-service_manager::InterfaceProvider&
-ServiceWorkerContextWrapper::GetRemoteInterfaces(
-    int64_t service_worker_version_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(IsLiveStartingServiceWorker(service_worker_version_id) ||
-        IsLiveRunningServiceWorker(service_worker_version_id));
-
-  // This function should only be called on live running service workers
-  // so it should be safe to dereference the returned pointer without
-  // checking it first.
-  auto& version = *context()->GetLiveVersion(service_worker_version_id);
-  return version.worker_host()->remote_interfaces();
 }
 
 blink::AssociatedInterfaceProvider&
@@ -1125,14 +830,6 @@ void ServiceWorkerContextWrapper::AddMessageToConsole(
   if (version) {
     version->AddMessageToConsole(level, message);
   }
-}
-
-std::optional<ServiceWorkerRunningInfo>
-ServiceWorkerContextWrapper::GetRunningServiceWorkerInfo(int64_t version_id) {
-  const auto search = running_service_workers_.find(version_id);
-  return search != running_service_workers_.end()
-             ? std::make_optional<ServiceWorkerRunningInfo>(search->second)
-             : std::nullopt;
 }
 
 scoped_refptr<ServiceWorkerRegistration>
@@ -1200,42 +897,6 @@ ServiceWorkerContextWrapper::GetWindowClientFrameRoutingIds(
   }
 
   return rfh_ids;
-}
-
-void ServiceWorkerContextWrapper::FindReadyRegistrationForClientUrl(
-    const GURL& client_url,
-    const blink::StorageKey& key,
-    FindRegistrationCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context_core_) {
-    std::move(callback).Run(blink::ServiceWorkerStatusCode::kErrorAbort,
-                            nullptr);
-    return;
-  }
-  context_core_->registry().FindRegistrationForClientUrl(
-      ServiceWorkerRegistry::Purpose::kNotForNavigation,
-      net::SimplifyUrlForRequest(client_url), key,
-      base::BindOnce(
-          &ServiceWorkerContextWrapper::DidFindRegistrationForFindImpl, this,
-          /*include_installing_version=*/false, std::move(callback)));
-}
-
-void ServiceWorkerContextWrapper::FindReadyRegistrationForScope(
-    const GURL& scope,
-    const blink::StorageKey& key,
-    FindRegistrationCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!context_core_) {
-    std::move(callback).Run(blink::ServiceWorkerStatusCode::kErrorAbort,
-                            nullptr);
-    return;
-  }
-  const bool include_installing_version = false;
-  context_core_->registry().FindRegistrationForScope(
-      net::SimplifyUrlForRequest(scope), key,
-      base::BindOnce(
-          &ServiceWorkerContextWrapper::DidFindRegistrationForFindImpl, this,
-          include_installing_version, std::move(callback)));
 }
 
 void ServiceWorkerContextWrapper::FindRegistrationForScope(
@@ -1311,57 +972,6 @@ void ServiceWorkerContextWrapper::GetRegistrationsForStorageKey(
                                                           std::move(callback));
 }
 
-void ServiceWorkerContextWrapper::GetRegistrationUserData(
-    int64_t registration_id,
-    const std::vector<std::string>& keys,
-    GetUserDataCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!context_core_) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(std::move(callback), std::vector<std::string>(),
-                       blink::ServiceWorkerStatusCode::kErrorAbort));
-    return;
-  }
-  context_core_->registry().GetUserData(registration_id, keys,
-                                        std::move(callback));
-}
-
-void ServiceWorkerContextWrapper::GetRegistrationUserDataByKeyPrefix(
-    int64_t registration_id,
-    const std::string& key_prefix,
-    GetUserDataCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!context_core_) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(std::move(callback), std::vector<std::string>(),
-                       blink::ServiceWorkerStatusCode::kErrorAbort));
-    return;
-  }
-  context_core_->registry().GetUserDataByKeyPrefix(registration_id, key_prefix,
-                                                   std::move(callback));
-}
-
-void ServiceWorkerContextWrapper::GetRegistrationUserKeysAndDataByKeyPrefix(
-    int64_t registration_id,
-    const std::string& key_prefix,
-    GetUserKeysAndDataCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!context_core_) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(std::move(callback),
-                                  blink::ServiceWorkerStatusCode::kErrorAbort,
-                                  base::flat_map<std::string, std::string>()));
-    return;
-  }
-  context_core_->registry().GetUserKeysAndDataByKeyPrefix(
-      registration_id, key_prefix, std::move(callback));
-}
-
 void ServiceWorkerContextWrapper::StoreRegistrationUserData(
     int64_t registration_id,
     const blink::StorageKey& key,
@@ -1394,22 +1004,6 @@ void ServiceWorkerContextWrapper::ClearRegistrationUserData(
   }
   context_core_->registry().ClearUserData(registration_id, keys,
                                           std::move(callback));
-}
-
-void ServiceWorkerContextWrapper::ClearRegistrationUserDataByKeyPrefixes(
-    int64_t registration_id,
-    const std::vector<std::string>& key_prefixes,
-    StatusCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!context_core_) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(std::move(callback),
-                                  blink::ServiceWorkerStatusCode::kErrorAbort));
-    return;
-  }
-  context_core_->registry().ClearUserDataByKeyPrefixes(
-      registration_id, key_prefixes, std::move(callback));
 }
 
 void ServiceWorkerContextWrapper::GetUserDataForAllRegistrations(
@@ -1662,35 +1256,6 @@ void ServiceWorkerContextWrapper::DidDeleteAndStartOver(
   context_core_->OnStorageWiped();
 }
 
-void ServiceWorkerContextWrapper::DidGetAllRegistrationsForGetAllStorageKeys(
-    GetUsageInfoCallback callback,
-    blink::ServiceWorkerStatusCode status,
-    const std::vector<ServiceWorkerRegistrationInfo>& registrations) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::vector<StorageUsageInfo> usage_infos;
-
-  std::map<blink::StorageKey, StorageUsageInfo> storage_keys;
-  for (const auto& registration_info : registrations) {
-    blink::StorageKey storage_key = registration_info.key;
-
-    auto it = storage_keys.find(storage_key);
-    if (it == storage_keys.end()) {
-      storage_keys[storage_key] = StorageUsageInfo(
-          storage_key, registration_info.stored_version_size.InBytes(),
-          base::Time());
-    } else {
-      it->second.total_size_bytes +=
-          registration_info.stored_version_size.InBytes();
-    }
-  }
-
-  for (const auto& storage_key_info_pair : storage_keys) {
-    usage_infos.push_back(storage_key_info_pair.second);
-  }
-
-  std::move(callback).Run(usage_infos);
-}
-
 void ServiceWorkerContextWrapper::DidFindRegistrationForUpdate(
     blink::ServiceWorkerStatusCode status,
     scoped_refptr<ServiceWorkerRegistration> registration) {
@@ -1841,23 +1406,6 @@ ServiceWorkerContextWrapper::
   return factory_bundle;
 }
 
-void ServiceWorkerContextWrapper::SetStorageControlBinderForTest(
-    StorageControlBinder binder) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  storage_control_binder_for_test_ = std::move(binder);
-}
-
-void ServiceWorkerContextWrapper::SetForceUpdateOnPageLoadForTesting(
-    bool force_update_on_page_load) {
-  SetForceUpdateOnPageLoad(force_update_on_page_load);
-}
-
-void ServiceWorkerContextWrapper::SetLoaderFactoryForUpdateCheckForTest(
-    scoped_refptr<network::SharedURLLoaderFactory> loader_factory) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  loader_factory_for_test_ = std::move(loader_factory);
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 ServiceWorkerContextWrapper::GetLoaderFactoryForUpdateCheck(
     const GURL& scope,
@@ -1886,10 +1434,6 @@ ServiceWorkerContextWrapper::GetLoaderFactoryForBrowserInitiatedRequest(
     std::optional<int64_t> version_id,
     network::mojom::ClientSecurityStatePtr client_security_state) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // TODO(falken): Replace this with URLLoaderInterceptor.
-  if (loader_factory_for_test_)
-    return loader_factory_for_test_;
 
   if (!storage_partition()) {
     return nullptr;

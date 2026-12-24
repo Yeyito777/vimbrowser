@@ -1750,11 +1750,6 @@ void FrameLoader::DispatchDocumentElementAvailable() {
   Client()->DocumentElementAvailable();
 }
 
-void FrameLoader::RunScriptsAtDocumentElementAvailable() {
-  Client()->RunScriptsAtDocumentElementAvailable();
-  // The frame might be detached at this point.
-}
-
 void FrameLoader::DispatchDidClearDocumentOfWindowObject() {
   if (state_ == State::kUninitialized)
     return;

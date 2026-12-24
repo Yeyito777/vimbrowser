@@ -93,19 +93,4 @@ bool ScopedMockFirstPartySetsHandler::ForEachEffectiveSetEntry(
   return global_sets_.ForEachEffectiveSetEntry(config, f);
 }
 
-void ScopedMockFirstPartySetsHandler::SetContextConfig(
-    net::FirstPartySetsContextConfig config) {
-  config_ = std::move(config);
-}
-
-void ScopedMockFirstPartySetsHandler::SetCacheFilter(
-    net::FirstPartySetsCacheFilter cache_filter) {
-  cache_filter_ = std::move(cache_filter);
-}
-
-void ScopedMockFirstPartySetsHandler::SetGlobalSets(
-    net::GlobalFirstPartySets global_sets) {
-  global_sets_ = std::move(global_sets);
-}
-
 }  // namespace first_party_sets

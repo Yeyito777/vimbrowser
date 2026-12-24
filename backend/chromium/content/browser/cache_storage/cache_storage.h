@@ -173,11 +173,6 @@ class CONTENT_EXPORT CacheStorage : public CacheStorageCacheObserver {
   // an estimate only since the cache may be modified at any time.
   void Size(SizeCallback callback);
 
-  // The functions below are for tests to verify that the operations run
-  // serially.
-  CacheStorageSchedulerId StartAsyncOperationForTesting();
-  void CompleteAsyncOperationForTesting(CacheStorageSchedulerId id);
-
   // Removes the manager reference. Called before this storage is deleted by the
   // manager, since it is removed from manager's storage map before deleting.
   void ResetManager();
@@ -220,9 +215,6 @@ class CONTENT_EXPORT CacheStorage : public CacheStorageCacheObserver {
 
   typedef std::map<std::u16string, std::unique_ptr<CacheStorageCache>> CacheMap;
 
-  // Generate a new padding key. For testing only and *not thread safe*.
-  static void GenerateNewKeyForTesting();
-
   // Returns a CacheStorageCacheHandle for the given name if the name is known.
   // If the CacheStorageCache has been deleted, creates a new one.
   CacheStorageCacheHandle GetLoadedCache(const std::u16string& cache_name);
@@ -262,7 +254,6 @@ class CONTENT_EXPORT CacheStorage : public CacheStorageCacheObserver {
   void DeleteCacheFinalize(CacheStorageCache* doomed_cache);
   void DeleteCacheDidGetSize(CacheStorageCache* doomed_cache,
                              int64_t cache_size);
-  void DeleteCacheDidCleanUp(bool success);
 
   // The EnumerateCache callbacks are below.
   void EnumerateCachesImpl(int64_t trace_id, EnumerateCachesCallback callback);
@@ -318,10 +309,6 @@ class CONTENT_EXPORT CacheStorage : public CacheStorageCacheObserver {
   void WriteIndex(base::OnceCallback<void(bool)> callback);
   void WriteIndexImpl(base::OnceCallback<void(bool)> callback);
   bool index_write_pending() const { return !index_write_task_.IsCancelled(); }
-  // Start a scheduled index write immediately. Returns true if a write was
-  // scheduled, or false if not.
-  bool InitiateScheduledIndexWriteForTest(
-      base::OnceCallback<void(bool)> callback);
 
   void FlushIndexIfDirty();
 

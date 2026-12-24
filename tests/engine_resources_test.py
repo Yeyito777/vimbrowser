@@ -37,7 +37,6 @@ PAGES = {
         document.querySelector('#dns-view-clear-cache')""",
     "gpu": """document.querySelector('info-view').shadowRoot
         .querySelector('#content').textContent.includes('Graphics Feature Status')""",
-    "histograms": "document.querySelector('#histograms').children.length > 0",
     "indexeddb-internals": """document.querySelector('#indexeddb-list')
         .textContent.includes(FIXTURE)""",
     "media-internals": """document.querySelector('#players-tab-button') &&
@@ -64,7 +63,7 @@ EMPTY = ["accessibility", "system", "terms"]
 CLOSED = ["quota-internals", "traces-internals", "view-cert"]
 REMOVED = """app-service-internals browser-switch color-pipeline-internals components
     content-annotator-internals crashes device-log flags infobar-internals
-    internal-debug-pages-disabled local-state memory-internals predictors
+    histograms internal-debug-pages-disabled local-state memory-internals predictors
     profile-internals profile-picker regional-capabilities-internals safe-browsing
     settings signin-internals tab-strip-internals updater user-actions
     web-app-internals webuijserror""".split()

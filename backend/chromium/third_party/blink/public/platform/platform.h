@@ -310,10 +310,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return nullptr;
   }
 
-  // Whether or not newly created Isolates are indicated to be in the background
-  // or not.
-  virtual bool IsolateStartsInBackground() { return false; }
-
   // Allows the embedder to control whether the renderer should leverage the
   // compiled code cache with hashing for a given `request_url`.
   virtual bool ShouldUseCodeCacheWithHashing(const WebURL& request_url) const {
@@ -637,7 +633,6 @@ class BLINK_PLATFORM_EXPORT Platform {
                                          const BrowserInterfaceBrokerProxy&);
   virtual void DidStartWorkerThread() {}
   virtual void WillStopWorkerThread() {}
-  virtual void WorkerContextCreated(const v8::Local<v8::Context>& worker) {}
   virtual bool AllowScriptExtensionForServiceWorker(
       const WebSecurityOrigin& script_origin) {
     return false;

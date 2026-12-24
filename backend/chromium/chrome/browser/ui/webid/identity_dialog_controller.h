@@ -101,7 +101,6 @@ class IdentityDialogController
       DismissCallback dismiss_callback) override;
   void CloseModalDialog() override;
   content::WebContents* GetRpWebContents() override;
-  bool DidShowUi() const override;
 
   // AccountSelectionView::Delegate:
   void OnAccountSelected(
@@ -115,10 +114,6 @@ class IdentityDialogController
   void OnAccountsDisplayed() override;
   gfx::NativeView GetNativeView() override;
   content::WebContents* GetWebContents() override;
-
-  // Allows setting a mock AccountSelectionView for testing purposes.
-  void SetAccountSelectionViewForTesting(
-      std::unique_ptr<AccountSelectionView> account_view);
 
  private:
   friend class IdentityDialogControllerTest;

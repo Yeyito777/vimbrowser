@@ -42,7 +42,6 @@ CONTENT_EXPORT void SetInterceptorForTesting(const Interceptor& interceptor);
 // Basically the same as `!!GetTestingInterceptor()`, and introduced to avoid
 // possible race conditions between UI/IO threads.
 CONTENT_EXPORT bool HasInterceptorOnIOThreadForTesting();
-CONTENT_EXPORT void SetHasInterceptorOnIOThreadForTesting(bool has_interceptor);
 
 // A parameter object for `ContentBrowserClient::WillCreateURLLoaderFactory()`.
 class CONTENT_EXPORT ContentClientParams final {
@@ -112,22 +111,6 @@ class CONTENT_EXPORT TerminalParams final {
           FactoryOverrideOption::kDisallow,
       DisableSecureDnsOption disable_secure_dns_option =
           DisableSecureDnsOption::kDisallow);
-
-  // Connects to `storage_partition->GetURLLoaderFactoryForBrowserProcess()`
-  // if possible, or otherwise fallback to
-  // `storage_partition->GetNetworkContext()->CreateURLLoaderFactory(
-  //      storage_partition->CreateURLLoaderFactoryParams())`.
-  //
-  // This is equivalent to
-  // `TerminalParams::ForNetworkContext(
-  //      storage_partition->GetNetworkContext(),
-  //      storage_partition->CreateURLLoaderFactoryParams(), ...)`
-  // except that for `ForBrowserProcess()`
-  // -  `GetURLLoaderFactoryForBrowserProcess()` can be used if possible, while
-  // - `FactoryOverrideOption`/`DisableSecureDnsOption` must be `kDisallow`.
-  static TerminalParams ForBrowserProcess(
-      StoragePartitionImpl* storage_partition,
-      HeaderClientOption header_client_option = HeaderClientOption::kDisallow);
 
   // Connects to the given URLLoaderFactory(-ish) object.
   // This should be used only for requests not served by the network service,

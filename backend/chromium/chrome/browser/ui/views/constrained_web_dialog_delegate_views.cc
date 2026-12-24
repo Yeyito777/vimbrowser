@@ -68,9 +68,6 @@ class ConstrainedDialogWebView : public views::WebView,
   std::unique_ptr<content::WebContents> ReleaseWebContents() override;
   gfx::NativeWindow GetNativeDialog() override;
   content::WebContents* GetWebContents() override;
-  gfx::Size GetConstrainedWebDialogPreferredSize() const override;
-  gfx::Size GetConstrainedWebDialogMinimumSize() const override;
-  gfx::Size GetConstrainedWebDialogMaximumSize() const override;
 
   // views::WidgetDelegate:
   views::View* GetInitiallyFocusedView() override;
@@ -207,12 +204,6 @@ class ConstrainedWebDialogDelegateViews
   void OnDialogCloseFromWebUI() override;
   std::unique_ptr<content::WebContents> ReleaseWebContents() override;
   content::WebContents* GetWebContents() override;
-  gfx::Size GetConstrainedWebDialogMinimumSize() const override;
-  gfx::Size GetConstrainedWebDialogMaximumSize() const override;
-  gfx::Size GetConstrainedWebDialogPreferredSize() const override;
-
-  // Resize the dialog to the given size.
-  virtual void ResizeToGivenSize(const gfx::Size size);
 
   // ui::WebDialogWebContentsDelegate:
   void CloseContents(content::WebContents* source) override {
@@ -329,27 +320,6 @@ WebContents* ConstrainedWebDialogDelegateViews::GetWebContents() {
   return web_contents_.get();
 }
 
-gfx::Size
-ConstrainedWebDialogDelegateViews::GetConstrainedWebDialogMinimumSize() const {
-  NOTREACHED();
-}
-
-gfx::Size
-ConstrainedWebDialogDelegateViews::GetConstrainedWebDialogMaximumSize() const {
-  NOTREACHED();
-}
-
-gfx::Size
-ConstrainedWebDialogDelegateViews::GetConstrainedWebDialogPreferredSize()
-    const {
-  NOTREACHED();
-}
-
-void ConstrainedWebDialogDelegateViews::ResizeToGivenSize(
-    const gfx::Size size) {
-  NOTREACHED();
-}
-
 ConstrainedDialogWebView::ConstrainedDialogWebView(
     content::BrowserContext* browser_context,
     std::unique_ptr<ui::WebDialogDelegate> delegate,
@@ -405,19 +375,6 @@ gfx::NativeWindow ConstrainedDialogWebView::GetNativeDialog() {
 
 content::WebContents* ConstrainedDialogWebView::GetWebContents() {
   return impl_->GetWebContents();
-}
-
-gfx::Size ConstrainedDialogWebView::GetConstrainedWebDialogPreferredSize()
-    const {
-  return GetPreferredSize();
-}
-
-gfx::Size ConstrainedDialogWebView::GetConstrainedWebDialogMinimumSize() const {
-  return GetMinimumSize();
-}
-
-gfx::Size ConstrainedDialogWebView::GetConstrainedWebDialogMaximumSize() const {
-  return GetMaximumSize();
 }
 
 views::View* ConstrainedDialogWebView::GetInitiallyFocusedView() {
@@ -525,33 +482,3 @@ ConstrainedWebDialogDelegate* ShowConstrainedWebDialog(
   return dialog;
 }
 
-ConstrainedWebDialogDelegate* ShowConstrainedWebDialogWithAutoResize(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<ui::WebDialogDelegate> delegate,
-    content::WebContents* web_contents,
-    const gfx::Size& min_size,
-    const gfx::Size& max_size) {
-  DCHECK(!min_size.IsEmpty());
-  DCHECK(!max_size.IsEmpty());
-  ConstrainedDialogWebView* dialog = new ConstrainedDialogWebView(
-      browser_context, std::move(delegate), web_contents, min_size, max_size);
-
-  // For embedded WebContents, use the embedder's WebContents for constrained
-  // window.
-  content::WebContents* top_level_web_contents =
-      constrained_window::GetTopLevelWebContents(web_contents);
-  DCHECK(top_level_web_contents);
-  constrained_window::CreateWebModalDialogViews(dialog, top_level_web_contents);
-  return dialog;
-}
-
-views::WidgetDelegate* GetConstrainedWebDialogForAccessibilityTesting(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<ui::WebDialogDelegate> delegate,
-    content::WebContents* web_contents) {
-  ConstrainedDialogWebView* dialog =
-      new ConstrainedDialogWebView(browser_context, std::move(delegate),
-                                   web_contents, gfx::Size(), gfx::Size());
-  constrained_window::ShowWebModalDialogViews(dialog, web_contents);
-  return dialog;
-}

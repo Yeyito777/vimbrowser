@@ -96,10 +96,6 @@ class CONTENT_EXPORT CacheStorageIndex {
   // CacheStorage::kSizeUnknown if the specified cache does not exist.
   int64_t GetCacheSizeForTesting(const std::u16string& cache_name) const;
 
-  // Return the padding (in bytes) of the specified cache. Will return
-  // CacheStorage::kSizeUnknown if the specified cache does not exist.
-  int64_t GetCachePaddingForTesting(const std::u16string& cache_name) const;
-
   // Use a list to keep saved iterators valid during insert/erase.
   // Note: ordered by cache creation.
   std::list<CacheMetadata> ordered_cache_metadata_;

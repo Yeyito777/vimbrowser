@@ -14,7 +14,6 @@
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/protocol.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
-#include "content/public/browser/devtools_external_agent_proxy_delegate.h"
 #include "content/public/browser/devtools_manager_delegate.h"
 #include "content/public/browser/network_service_instance.h"
 #include "third_party/inspector_protocol/crdtp/cbor.h"
@@ -137,8 +136,6 @@ DevToolsSession::~DevToolsSession() {
     --g_root_session_count;
     CHECK_GE(g_root_session_count, 0);
   }
-  if (proxy_delegate_)
-    proxy_delegate_->Detach(this);
   // It is Ok for session to be deleted without the dispose -
   // it can be kicked out by an extension connect / disconnect.
   if (dispatcher_)
@@ -180,12 +177,6 @@ void DevToolsSession::AddHandler(
 
 void DevToolsSession::SetBrowserOnly(bool browser_only) {
   browser_only_ = browser_only;
-}
-
-void DevToolsSession::TurnIntoExternalProxy(
-    DevToolsExternalAgentProxyDelegate* proxy_delegate) {
-  proxy_delegate_ = proxy_delegate;
-  proxy_delegate_->Attach(this);
 }
 
 void DevToolsSession::AttachToAgent(blink::mojom::DevToolsAgent* agent,
@@ -280,28 +271,6 @@ void DevToolsSession::DispatchProtocolMessage(
     }
   }
 
-  // If the session is in proxy mode, then |message| will be sent to
-  // an external session, so it needs to be sent as JSON.
-  // TODO(dgozman): revisit the proxy delegate.
-  if (proxy_delegate_) {                   // External session wants JSON.
-    if (!client_->UsesBinaryProtocol()) {  // Client sent JSON.
-      proxy_delegate_->SendMessageToBackend(this, message);
-      return;
-    }
-    // External session wants JSON, but client provided CBOR.
-    std::vector<uint8_t> json;
-    crdtp::Status status =
-        crdtp::json::ConvertCBORToJSON(crdtp::SpanFrom(message), &json);
-    if (status.ok()) {
-      proxy_delegate_->SendMessageToBackend(this, json);
-      return;
-    }
-    DispatchProtocolMessageToClient(
-        crdtp::CreateErrorNotification(
-            crdtp::DispatchResponse::ParseError(status.ToASCIIString()))
-            ->Serialize());
-    return;
-  }
   // Before dispatching, convert the message to CBOR if needed.
   std::vector<uint8_t> converted_cbor_message;
   if (!client_->UsesBinaryProtocol()) {  // Client sent JSON.
@@ -347,7 +316,6 @@ void DevToolsSession::DispatchProtocolMessage(
     return;
   }
   DevToolsSession* session = it->second;
-  DCHECK(!session->proxy_delegate_);
   session->DispatchProtocolMessageInternal(std::move(dispatchable), message);
 }
 
@@ -571,34 +539,6 @@ void DevToolsSession::DispatchProtocolNotification(
   DispatchProtocolResponseOrNotification(client_, agent_host_,
                                          std::move(message));
   // |this| may be deleted at this point.
-}
-
-void DevToolsSession::DispatchOnClientHost(base::span<const uint8_t> message) {
-  // |message| either comes from a web socket, in which case it's JSON.
-  // Or it comes from another devtools_session, in which case it may be CBOR
-  // already. We auto-detect and convert to what the client wants as needed.
-  bool is_cbor_message = crdtp::cbor::IsCBORMessage(crdtp::SpanFrom(message));
-  if (client_->UsesBinaryProtocol() == is_cbor_message) {
-    client_->DispatchProtocolMessage(agent_host_, message);
-    return;
-  }
-  std::vector<uint8_t> converted;
-  crdtp::Status status =
-      client_->UsesBinaryProtocol()
-          ? crdtp::json::ConvertJSONToCBOR(crdtp::SpanFrom(message), &converted)
-          : crdtp::json::ConvertCBORToJSON(crdtp::SpanFrom(message),
-                                           &converted);
-  LOG_IF(ERROR, !status.ok()) << status.ToASCIIString();
-  client_->DispatchProtocolMessage(agent_host_, converted);
-  // |this| may be deleted at this point.
-}
-
-void DevToolsSession::ConnectionClosed() {
-  DevToolsAgentHostClient* client = client_;
-  DevToolsAgentHostImpl* agent_host = agent_host_;
-  agent_host->DetachInternal(this);
-  // |this| is deleted here, do not use any fields below.
-  client->AgentHostClosed(agent_host);
 }
 
 void DevToolsSession::ApplySessionStateUpdates(

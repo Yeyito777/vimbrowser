@@ -64,13 +64,7 @@ class CONTENT_EXPORT PrefetchedSignedExchangeCache
       FrameTreeNodeId frame_tree_node_id,
       const net::IsolationInfo& isolation_info);
 
-  const EntryMap& GetExchanges();
-
   void RecordHistograms();
-
-  // Adds/removes test observers.
-  void AddObserverForTesting(TestObserver* observer);
-  void RemoveObserverForTesting(const TestObserver* observer);
 
  private:
   friend class base::RefCountedThreadSafe<PrefetchedSignedExchangeCache>;

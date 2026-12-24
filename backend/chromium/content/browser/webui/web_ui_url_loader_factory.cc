@@ -367,13 +367,4 @@ CreateWebUIURLLoaderFactory(RenderFrameHost* render_frame_host,
       FrameTreeNode::From(render_frame_host), scheme, std::move(allowed_hosts));
 }
 
-mojo::PendingRemote<network::mojom::URLLoaderFactory>
-CreateWebUIServiceWorkerLoaderFactory(
-    BrowserContext* browser_context,
-    const std::string& scheme,
-    base::flat_set<std::string> allowed_hosts) {
-  return WebUIURLLoaderFactory::CreateForServiceWorker(
-      browser_context, scheme, std::move(allowed_hosts));
-}
-
 }  // namespace content

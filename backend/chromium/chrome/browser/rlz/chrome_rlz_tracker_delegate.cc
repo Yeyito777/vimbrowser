@@ -71,40 +71,6 @@ void ChromeRLZTrackerDelegate::RegisterProfilePrefs(
 #endif
 }
 
-// static
-bool ChromeRLZTrackerDelegate::IsGoogleDefaultSearch(Profile* profile) {
-  bool is_google_default_search = false;
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  if (template_url_service) {
-    const TemplateURL* url_template =
-        template_url_service->GetDefaultSearchProvider();
-    is_google_default_search = url_template &&
-                               url_template->url_ref().HasGoogleBaseURLs(
-                                   template_url_service->search_terms_data());
-  }
-  return is_google_default_search;
-}
-
-// static
-bool ChromeRLZTrackerDelegate::IsGoogleHomepage(Profile* profile) {
-  return google_util::IsGoogleHomePageUrl(
-      GURL(profile->GetPrefs()->GetString(prefs::kHomePage)));
-}
-
-// static
-bool ChromeRLZTrackerDelegate::IsGoogleInStartpages(Profile* profile) {
-  bool is_google_in_startpages = false;
-  SessionStartupPref session_startup_prefs =
-      startup::GetSessionStartupPref(
-          *base::CommandLine::ForCurrentProcess(), profile);
-  if (session_startup_prefs.type == SessionStartupPref::URLS) {
-    is_google_in_startpages = std::ranges::contains(
-        session_startup_prefs.urls, true, google_util::IsGoogleHomePageUrl);
-  }
-  return is_google_in_startpages;
-}
-
 void ChromeRLZTrackerDelegate::Cleanup() {
   on_homepage_search_callback_.Reset();
 }

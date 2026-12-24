@@ -82,11 +82,6 @@ class CONTENT_EXPORT SubresourceProxyingURLLoaderService final
       scoped_refptr<PrefetchedSignedExchangeCache>
           prefetched_signed_exchange_cache);
 
-  PrefetchURLLoaderServiceContext&
-  prefetch_url_loader_service_context_for_testing() {
-    return *prefetch_url_loader_service_context_;
-  }
-
  private:
   // network::mojom::URLLoaderFactory:
   void CreateLoaderAndStart(

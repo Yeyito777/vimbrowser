@@ -327,9 +327,6 @@ std::unique_ptr<PrefService> CreateProfilePrefs(
   return pref_service;
 }
 
-void DisableDomainCheckForTesting() {
-}
-
 bool InitializePrefsFromMasterPrefs(
     const base::FilePath& profile_path,
     base::DictValue master_prefs,
@@ -346,14 +343,6 @@ base::Time GetResetTime(Profile* profile) {
 
 void ClearResetTime(Profile* profile) {
   ProfilePrefStoreManager::ClearResetTime(profile->GetPrefs());
-}
-
-const base::ListValue& GetTamperedPrefList(Profile* profile) {
-  return profile->GetPrefs()->GetList(user_prefs::kTrackedPreferencesReset);
-}
-
-void ClearTamperedPrefList(Profile* profile) {
-  profile->GetPrefs()->ClearPref(user_prefs::kTrackedPreferencesReset);
 }
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {

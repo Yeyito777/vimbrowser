@@ -46,7 +46,6 @@
 #include "perfetto/tracing/internal/tracing_muxer.h"
 #include "perfetto/tracing/tracing.h"
 
-#include "protos/perfetto/common/interceptor_descriptor.gen.h"
 
 namespace perfetto {
 
@@ -60,14 +59,6 @@ struct TracingInitArgs;
 
 namespace base {
 class TaskRunner;
-}
-
-namespace shlib {
-void ResetForTesting();
-}
-
-namespace test {
-class TracingMuxerImplInternalsForTest;
 }
 
 namespace internal {
@@ -119,8 +110,6 @@ class TracingMuxerImpl : public TracingMuxer {
   };
 
   static void InitializeInstance(const TracingInitArgs&);
-  static void ResetForTesting();
-  static void Shutdown();
 
   // TracingMuxer implementation.
   bool RegisterDataSource(const DataSourceDescriptor&,
@@ -136,22 +125,12 @@ class TracingMuxerImpl : public TracingMuxer {
       DataSourceState*,
       BufferExhaustedPolicy buffer_exhausted_policy) override;
   void DestroyStoppedTraceWritersForCurrentThread() override;
-  void RegisterInterceptor(const InterceptorDescriptor&,
-                           InterceptorFactory,
-                           InterceptorBase::TLSFactory,
-                           InterceptorBase::TracePacketCallback) override;
-
-  void ActivateTriggers(const std::vector<std::string>&, uint32_t) override;
 
   std::unique_ptr<TracingSession> CreateTracingSession(
       BackendType,
       TracingConsumerBackend* (*system_backend_factory)());
-  std::unique_ptr<StartupTracingSession> CreateStartupTracingSession(
-      const TraceConfig& config,
-      Tracing::SetupStartupTracingOpts);
-  std::unique_ptr<StartupTracingSession> CreateStartupTracingSessionBlocking(
-      const TraceConfig& config,
-      Tracing::SetupStartupTracingOpts);
+  void CreateStartupTracingSessionBlocking(const TraceConfig& config,
+                                           Tracing::SetupStartupTracingOpts);
 
   // Producer-side bookkeeping methods.
   void UpdateDataSourcesOnAllBackends();
@@ -162,16 +141,12 @@ class TracingMuxerImpl : public TracingMuxer {
   void StartDataSource(TracingBackendId, DataSourceInstanceID);
   void StopDataSource_AsyncBegin(TracingBackendId, DataSourceInstanceID);
   void ClearDataSourceIncrementalState(TracingBackendId, DataSourceInstanceID);
-  void SyncProducersForTesting();
 
   // Consumer-side bookkeeping methods.
   void SetupTracingSession(TracingSessionGlobalID,
                            const std::shared_ptr<TraceConfig>&,
                            base::ScopedFile trace_fd = base::ScopedFile());
   void StartTracingSession(TracingSessionGlobalID);
-  void CloneTracingSession(TracingSessionGlobalID,
-                           TracingSession::CloneTraceArgs,
-                           TracingSession::CloneTraceCallback);
   void ChangeTracingSessionConfig(TracingSessionGlobalID, const TraceConfig&);
   void StopTracingSession(TracingSessionGlobalID);
   void DestroyTracingSession(TracingSessionGlobalID);
@@ -183,26 +158,8 @@ class TracingMuxerImpl : public TracingMuxer {
       std::function<void(TracingSession::ReadTraceCallbackArgs)>);
   void GetTraceStats(TracingSessionGlobalID,
                      TracingSession::GetTraceStatsCallback);
-  void QueryServiceState(TracingSessionGlobalID,
-                         TracingSession::QueryServiceStateCallback);
-
-  // Sets the batching period to |batch_commits_duration_ms| on the backends
-  // with type |backend_type|.
-  void SetBatchCommitsDurationForTesting(uint32_t batch_commits_duration_ms,
-                                         BackendType backend_type);
-
-  // Enables direct SMB patching on the backends with type |backend_type| (see
-  // SharedMemoryArbiter::EnableDirectSMBPatching). Returns true if the
-  // operation succeeded for all backends with type |backend_type|, false
-  // otherwise.
-  bool EnableDirectSMBPatchingForTesting(BackendType backend_type);
-
-  void SetMaxProducerReconnectionsForTesting(uint32_t count);
 
  private:
-  friend class test::TracingMuxerImplInternalsForTest;
-  friend void shlib::ResetForTesting();
-
   // For each TracingBackend we create and register one ProducerImpl instance.
   // This talks to the producer-side of the service, gets start/stop requests
   // from it and routes them to the registered data sources.
@@ -241,7 +198,6 @@ class TracingMuxerImpl : public TracingMuxer {
     void ClearIncrementalState(const DataSourceInstanceID*, size_t) override;
 
     bool SweepDeadServices();
-    void SendOnConnectTriggers();
     void NotifyFlushForDataSourceDone(DataSourceInstanceID, FlushRequestID);
 
     PERFETTO_THREAD_CHECKER(thread_checker_)
@@ -268,10 +224,6 @@ class TracingMuxerImpl : public TracingMuxer {
     // we keep the old services around and periodically try to clean up ones
     // that no longer have any writers (see SweepDeadServices).
     std::list<std::shared_ptr<ProducerEndpoint>> dead_services_;
-
-    // Triggers that should be sent when the service connects (trigger_name,
-    // expiration).
-    std::list<std::pair<std::string, base::TimeMillis>> on_connect_triggers_;
 
     std::map<FlushRequestID, std::set<DataSourceInstanceID>> pending_flushes_;
 
@@ -306,11 +258,8 @@ class TracingMuxerImpl : public TracingMuxer {
     void OnDisconnect() override;
     void OnTracingDisabled(const std::string& error) override;
     void OnTraceData(std::vector<TracePacket>, bool has_more) override;
-    void OnDetach(bool success) override;
-    void OnAttach(bool success, const TraceConfig&) override;
     void OnTraceStats(bool success, const TraceStats&) override;
     void OnObservableEvents(const ObservableEvents&) override;
-    void OnSessionCloned(const OnSessionClonedArgs&) override;
 
     void NotifyStartComplete();
     void NotifyError(const TracingError&);
@@ -336,10 +285,6 @@ class TracingMuxerImpl : public TracingMuxer {
     // Similarly we need to buffer a call to get trace statistics if the
     // consumer wasn't connected yet.
     bool get_trace_stats_pending_ = false;
-
-    // Similarly we need to buffer a session cloning args if the session is
-    // cloning another sesison before the consumer was connected.
-    std::optional<ConsumerEndpoint::CloneSessionArgs> session_to_clone_;
 
     // Whether this session was already stopped. This will happen in response to
     // Stop{,Blocking}, but also if the service stops the session for us
@@ -369,18 +314,12 @@ class TracingMuxerImpl : public TracingMuxer {
     // An internal callback used to implement StopBlocking().
     std::function<void()> blocking_stop_complete_callback_;
 
-    // Callback for a pending call to CloneTrace().
-    TracingSession::CloneTraceCallback clone_trace_callback_;
-
     // Callback passed to ReadTrace().
     std::function<void(TracingSession::ReadTraceCallbackArgs)>
         read_trace_callback_;
 
     // Callback passed to GetTraceStats().
     TracingSession::GetTraceStatsCallback get_trace_stats_callback_;
-
-    // Callback for a pending call to QueryServiceState().
-    TracingSession::QueryServiceStateCallback query_service_state_callback_;
 
     // The states of all data sources in this tracing session. |true| means the
     // data source has started tracing.
@@ -400,7 +339,6 @@ class TracingMuxerImpl : public TracingMuxer {
     void Setup(const TraceConfig&, int fd) override;
     void Start() override;
     void StartBlocking() override;
-    void CloneTrace(CloneTraceArgs args, CloneTraceCallback) override;
     void SetOnStartCallback(std::function<void()>) override;
     void SetOnErrorCallback(std::function<void(TracingError)>) override;
     void Stop() override;
@@ -409,7 +347,6 @@ class TracingMuxerImpl : public TracingMuxer {
     void ReadTrace(ReadTraceCallback) override;
     void SetOnStopCallback(std::function<void()>) override;
     void GetTraceStats(GetTraceStatsCallback) override;
-    void QueryServiceState(QueryServiceStateCallback) override;
     void ChangeTraceConfig(const TraceConfig&) override;
 
    private:
@@ -418,39 +355,12 @@ class TracingMuxerImpl : public TracingMuxer {
     BackendType const backend_type_;
   };
 
-  // This object is returned to API clients when they call
-  // Tracing::SetupStartupTracing().
-  class StartupTracingSessionImpl : public StartupTracingSession {
-   public:
-    StartupTracingSessionImpl(TracingMuxerImpl*,
-                              TracingSessionGlobalID,
-                              BackendType);
-    ~StartupTracingSessionImpl() override;
-    void Abort() override;
-    void AbortBlocking() override;
-
-   private:
-    TracingMuxerImpl* const muxer_;
-    TracingSessionGlobalID const session_id_;
-    BackendType backend_type_;
-  };
-
-  struct RegisteredInterceptor {
-    protos::gen::InterceptorDescriptor descriptor;
-    InterceptorFactory factory{};
-    InterceptorBase::TLSFactory tls_factory{};
-    InterceptorBase::TracePacketCallback packet_callback{};
-  };
-
   struct RegisteredStartupSession {
     TracingSessionID session_id = 0;
     int num_unbound_data_sources = 0;
 
     bool is_aborting = false;
     int num_aborting_data_sources = 0;
-
-    std::function<void()> on_aborted;
-    std::function<void()> on_adopted;
   };
 
   struct RegisteredProducerBackend {
@@ -492,8 +402,6 @@ class TracingMuxerImpl : public TracingMuxer {
   void InitializeConsumer(TracingSessionGlobalID session_id);
   void OnConsumerDisconnected(ConsumerImpl* consumer);
   void OnProducerDisconnected(ProducerImpl* producer);
-  // Test only method.
-  void SweepDeadBackends();
 
   struct FindDataSourceRes {
     FindDataSourceRes() = default;
@@ -537,11 +445,7 @@ class TracingMuxerImpl : public TracingMuxer {
                                 const FindDataSourceRes&,
                                 FlushRequestID);
   void AbortStartupTracingSession(TracingSessionGlobalID, BackendType);
-  // When ResetForTesting() is executed, `cb` will be called on the calling
-  // thread and on the muxer thread.
-  void AppendResetForTestingCallback(std::function<void()> cb);
 
-  // WARNING: If you add new state here, be sure to update ResetForTesting.
   std::unique_ptr<base::TaskRunner> task_runner_;
   std::vector<RegisteredDataSource> data_sources_;
   // These lists can only have one backend per BackendType. The elements are
@@ -549,30 +453,9 @@ class TracingMuxerImpl : public TracingMuxer {
   // contain a fake low-priority kUnspecifiedBackend at the end.
   std::list<RegisteredProducerBackend> producer_backends_;
   std::list<RegisteredConsumerBackend> consumer_backends_;
-  std::vector<RegisteredInterceptor> interceptors_;
-  TracingPolicy* policy_ = nullptr;
-
-  // Learn more at TracingInitArgs::supports_multiple_data_source_instances
-  bool supports_multiple_data_source_instances_ = true;
 
   std::atomic<TracingSessionGlobalID> next_tracing_session_id_{};
   std::atomic<uint32_t> next_data_source_index_{};
-  uint32_t muxer_id_for_testing_{};
-
-  // Maximum number of times we will try to reconnect producer backend.
-  // Should only be modified for testing purposes.
-  std::atomic<uint32_t> max_producer_reconnections_{100u};
-
-  // Test only member.
-  // After ResetForTesting() is called, holds tracing backends which needs to be
-  // kept alive until all inbound references have gone away. See
-  // SweepDeadBackends().
-  std::list<RegisteredProducerBackend> dead_backends_;
-
-  // Test only member.
-  // Executes these cleanup functions on the calling thread and on the muxer
-  // thread when ResetForTesting() is called.
-  std::list<std::function<void()>> reset_callbacks_;
 
   PERFETTO_THREAD_CHECKER(thread_checker_)
 };

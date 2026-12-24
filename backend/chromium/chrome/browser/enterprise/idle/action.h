@@ -43,10 +43,6 @@ class Action {
   // runs `continuation` with the result.
   virtual void Run(Profile* profile, Continuation continuation) = 0;
 
-  // Returns true if running this action on `profile` is destructive. If it is,
-  // a warning dialog will be shown to inform the user.
-  virtual bool ShouldNotifyUserOfPendingDestructiveAction(Profile* profile) = 0;
-
   int priority() const { return priority_; }
 
  private:
@@ -78,8 +74,6 @@ class ActionFactory {
   virtual ActionQueue Build(Profile* profile,
                             const std::vector<ActionType>& action_names);
 
-  void SetBrowsingDataRemoverForTesting(content::BrowsingDataRemover* remover);
-
  protected:
   friend class base::NoDestructor<ActionFactory>;
 
@@ -89,10 +83,6 @@ class ActionFactory {
       browsing_data_remover_for_testing_;
 };
 
-#if !BUILDFLAG(IS_ANDROID)
-IdleDialog::ActionSet ActionsToActionSet(
-    const base::flat_set<ActionType>& action_types);
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 }  // namespace enterprise_idle
 

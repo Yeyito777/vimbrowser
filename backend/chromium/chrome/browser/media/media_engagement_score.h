@@ -80,9 +80,6 @@ class MediaEngagementScore final {
     last_media_playback_time_ = new_time;
   }
 
-  // Get a breakdown of the score that can be serialized by Mojo.
-  media::mojom::MediaEngagementScoreDetailsPtr GetScoreDetails() const;
-
  protected:
   friend class MediaEngagementAutoplayBrowserTest;
   friend class MediaEngagementContentsObserverTest;

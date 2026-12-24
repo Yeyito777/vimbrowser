@@ -259,15 +259,3 @@ void ShowCertExportDialog(content::WebContents* web_contents,
                /*full_export=*/false);
 }
 
-#if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-void ShowCertExportDialogSaveAll(
-    content::WebContents* web_contents,
-    gfx::NativeWindow parent,
-    std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs,
-    const std::string& suggested_file_name) {
-  DCHECK(!certs.empty());
-  // Exporter is self-deleting.
-  new Exporter(web_contents, parent, std::move(certs), suggested_file_name,
-               /*full_export=*/true);
-}
-#endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)

@@ -462,12 +462,6 @@ PrefetchedSignedExchangeCache::MaybeCreateInterceptor(
       exchange->Clone(), std::move(info_list), std::move(cookie_manager));
 }
 
-const PrefetchedSignedExchangeCache::EntryMap&
-PrefetchedSignedExchangeCache::GetExchanges() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return exchanges_;
-}
-
 void PrefetchedSignedExchangeCache::RecordHistograms() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (exchanges_.empty())
@@ -541,16 +535,6 @@ PrefetchedSignedExchangeCache::GetInfoListForNavigation(
     ++exchanges_it;
   }
   return info_list;
-}
-
-void PrefetchedSignedExchangeCache::AddObserverForTesting(
-    TestObserver* observer) {
-  test_observers_.AddObserver(observer);
-}
-
-void PrefetchedSignedExchangeCache::RemoveObserverForTesting(
-    const TestObserver* observer) {
-  test_observers_.RemoveObserver(observer);
 }
 
 }  // namespace content

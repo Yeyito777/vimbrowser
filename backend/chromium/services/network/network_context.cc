@@ -115,7 +115,6 @@
 #include "services/network/net_log_exporter.h"
 #include "services/network/network_service.h"
 #include "services/network/network_service_network_delegate.h"
-#include "services/network/network_service_proxy_delegate.h"
 #include "services/network/proxy_config_service_mojo.h"
 #include "services/network/proxy_lookup_request.h"
 #include "services/network/public/cpp/cert_verifier/mojo_cert_verifier.h"
@@ -573,8 +572,6 @@ NetworkContext::NetworkContext(
   receiver_.set_disconnect_handler(base::BindOnce(
       &NetworkContext::OnConnectionError, base::Unretained(this)));
 
-  socket_factory_ = std::make_unique<SocketFactory>(
-      url_request_context_->net_log(), url_request_context_);
   resource_scheduler_ = std::make_unique<ResourceScheduler>();
 
   if (params_->http_auth_static_network_context_params) {
@@ -617,9 +614,6 @@ NetworkContext::NetworkContext(
           /*first_party_sets_access_delegate=*/nullptr,
           /*params=*/nullptr,
           /*tpcd_metadata_manager=*/nullptr)),
-      socket_factory_(
-          std::make_unique<SocketFactory>(url_request_context_->net_log(),
-                                          url_request_context)),
       cors_preflight_controller_(network_service),
       http_auth_merged_preferences_(network_service) {
   // May be nullptr in tests.
@@ -1242,20 +1236,6 @@ void NetworkContext::SetCTPolicy(mojom::CTPolicyPtr ct_policy) {
 }
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
 
-void NetworkContext::CreateTCPConnectedSocket(
-    const std::optional<net::IPEndPoint>& local_addr,
-    const net::AddressList& remote_addr_list,
-    mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    mojo::PendingReceiver<mojom::TCPConnectedSocket> receiver,
-    mojo::PendingRemote<mojom::SocketObserver> observer,
-    CreateTCPConnectedSocketCallback callback) {
-  socket_factory_->CreateTCPConnectedSocket(
-      local_addr, remote_addr_list, std::move(tcp_connected_socket_options),
-      static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
-      std::move(receiver), std::move(observer), std::move(callback));
-}
-
 void NetworkContext::LookUpProxyForURL(
     const GURL& url,
     const net::NetworkAnonymizationKey& network_anonyization_key,
@@ -1826,14 +1806,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                                                       this);
   network_delegate_ = network_delegate.get();
   builder.set_network_delegate(std::move(network_delegate));
-
-  if (params_->initial_custom_proxy_config ||
-      params_->custom_proxy_config_client_receiver) {
-    builder.set_proxy_delegate(std::make_unique<NetworkServiceProxyDelegate>(
-        std::move(params_->initial_custom_proxy_config),
-        std::move(params_->custom_proxy_config_client_receiver),
-        std::move(params_->custom_proxy_connection_observer_remote)));
-  }
 
   net::NetLog* net_log = nullptr;
   if (network_service_) {

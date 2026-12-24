@@ -77,11 +77,6 @@ ChromeZoomLevelPrefs::ChromeZoomLevelPrefs(
 
 ChromeZoomLevelPrefs::~ChromeZoomLevelPrefs() = default;
 
-std::string ChromeZoomLevelPrefs::GetPartitionKeyForTesting(
-    const base::FilePath& relative_path) {
-  return GetPartitionKey(relative_path);
-}
-
 void ChromeZoomLevelPrefs::SetDefaultZoomLevelPref(double level) {
   if (blink::ZoomValuesEqual(level, host_zoom_map_->GetDefaultZoomLevel())) {
     return;
@@ -102,10 +97,6 @@ double ChromeZoomLevelPrefs::GetDefaultZoomLevelPref() const {
   const base::DictValue& default_zoom_level_dictionary =
       pref_service_->GetDict(prefs::kPartitionDefaultZoomLevel);
   return default_zoom_level_dictionary.FindDouble(partition_key_).value_or(0.0);
-}
-
-double ChromeZoomLevelPrefs::GetDefaultZoomFactor() const {
-  return blink::ZoomLevelToZoomFactor(GetDefaultZoomLevelPref());
 }
 
 base::CallbackListSubscription

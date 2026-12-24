@@ -599,8 +599,6 @@ void BrowserMainLoop::PostCreateMainMessageLoop() {
     online_state_observer_ = std::make_unique<BrowserOnlineStateObserver>();
   }
 
-  { base::SetRecordActionTaskRunner(GetUIThreadTaskRunner({})); }
-
   // TODO(boliu): kSingleProcess check is a temporary workaround for
   // in-process Android WebView. crbug.com/503724 tracks proper fix.
   // Also check to see if a discardable memory manager was set (e.g. unit tests)
@@ -886,8 +884,6 @@ void BrowserMainLoop::RunMainMessageLoop() {
     return;
 
   auto main_run_loop = std::make_unique<base::RunLoop>();
-  if (parts_)
-    parts_->WillRunMainMessageLoop(main_run_loop);
 
 #if BUILDFLAG(IS_MAC)
   // Call Recycle() here as late as possible, before going into the loop because
@@ -1240,16 +1236,10 @@ void BrowserMainLoop::InitializeMojo() {
 void BrowserMainLoop::InitializeAudio() {
   DCHECK(!audio_manager_);
 
-  audio_manager_ = GetContentClient()->browser()->CreateAudioManager(
-      MediaInternals::GetInstance());
-  DCHECK_EQ(!!audio_manager_,
-            GetContentClient()->browser()->OverridesAudioManager());
-
   // Do not initialize |audio_manager_| if running out of process.
-  if (!audio_manager_ &&
-      (base::CommandLine::ForCurrentProcess()->HasSwitch(
-           switches::kSingleProcess) ||
-       !base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess))) {
+  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+          switches::kSingleProcess) ||
+      !base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess)) {
     audio_manager_ =
         media::AudioManager::Create(std::make_unique<media::AudioThreadImpl>(),
                                     MediaInternals::GetInstance());
@@ -1281,18 +1271,6 @@ void BrowserMainLoop::InitializeAudio() {
 
   audio_system_ = CreateAudioSystemForAudioService();
   CHECK(audio_system_);
-}
-
-bool BrowserMainLoop::AudioServiceOutOfProcess() const {
-  // Returns true iff kAudioServiceOutOfProcess feature is enabled and if the
-  // embedder does not provide its own in-process AudioManager.
-  return base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess) &&
-         !GetContentClient()->browser()->OverridesAudioManager();
-}
-
-base::PlatformThreadId BrowserMainLoop::GetIOThreadId() {
-  CHECK(io_thread_ && io_thread_->IsRunning());
-  return io_thread_->GetThreadId();
 }
 
 }  // namespace content

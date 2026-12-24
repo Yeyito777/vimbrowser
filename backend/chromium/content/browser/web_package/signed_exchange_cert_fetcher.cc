@@ -50,10 +50,6 @@ const size_t kMaxCertSizeForSignedExchange = 100 * 1024;
 static size_t g_max_cert_size_for_signed_exchange =
     kMaxCertSizeForSignedExchange;
 
-void ResetMaxCertSizeForTest() {
-  g_max_cert_size_for_signed_exchange = kMaxCertSizeForSignedExchange;
-}
-
 const net::NetworkTrafficAnnotationTag kCertFetcherTrafficAnnotation =
     net::DefineNetworkTrafficAnnotation("sigined_exchange_cert_fetcher", R"(
     semantics {
@@ -360,13 +356,6 @@ void SignedExchangeCertFetcher::MaybeNotifyCompletionToDevtools(
   DCHECK(cert_request_id_);
   devtools_proxy_->CertificateRequestCompleted(*cert_request_id_, status);
   has_notified_completion_to_devtools_ = true;
-}
-
-// static
-base::ScopedClosureRunner SignedExchangeCertFetcher::SetMaxCertSizeForTest(
-    size_t max_cert_size) {
-  g_max_cert_size_for_signed_exchange = max_cert_size;
-  return base::ScopedClosureRunner(base::BindOnce(&ResetMaxCertSizeForTest));
 }
 
 }  // namespace content

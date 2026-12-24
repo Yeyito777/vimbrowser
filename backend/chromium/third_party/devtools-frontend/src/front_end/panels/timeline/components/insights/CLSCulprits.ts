@@ -19,10 +19,6 @@ const {html} = Lit;
 export class CLSCulprits extends BaseInsightComponent<CLSCulpritsInsightModel> {
   override internalName = 'cls-culprits';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   override createOverlays(): Trace.Types.Overlays.Overlay[] {
     if (!this.model) {
       return [];

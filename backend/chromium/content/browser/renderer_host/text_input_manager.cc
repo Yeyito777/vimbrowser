@@ -372,22 +372,6 @@ bool TextInputManager::HasObserver(Observer* observer) const {
   return observer_list_.HasObserver(observer);
 }
 
-size_t TextInputManager::GetRegisteredViewsCountForTesting() {
-  return text_input_state_map_.size();
-}
-
-ui::TextInputType TextInputManager::GetTextInputTypeForViewForTesting(
-    RenderWidgetHostViewBase* view) {
-  DCHECK(IsRegistered(view));
-  return text_input_state_map_[view]->type;
-}
-
-const gfx::Range* TextInputManager::GetCompositionRangeForTesting() const {
-  if (auto* info = GetCompositionRangeInfo())
-    return &info->range;
-  return nullptr;
-}
-
 void TextInputManager::NotifyObserversAboutInputStateUpdate(
     RenderWidgetHostViewBase* updated_view,
     bool did_update_state) {

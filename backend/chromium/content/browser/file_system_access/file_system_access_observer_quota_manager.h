@@ -67,8 +67,6 @@ class CONTENT_EXPORT FileSystemAccessObserverQuotaManager
 
   Handle CreateHandle();
 
-  size_t GetTotalUsageForTesting() { return total_usage_; }
-
   // Since what OS resource represents differs by platform, the bucket sizing
   // would result in different # of buckets. The bucket spacing of 1.1 is
   // chosen to give minimum of ~50 bucket size on all platforms (i.e. the lowest

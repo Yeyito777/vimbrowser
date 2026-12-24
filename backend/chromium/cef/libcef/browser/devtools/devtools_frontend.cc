@@ -147,9 +147,6 @@ class BindingsDelegate : public DevToolsUIBindings::Delegate {
       frontend_->ShowCertificateViewer(cert_chain);
     }
   }
-  int GetDockStateForLogging() override { return 0; }
-  int GetOpenedByForLogging() override { return 0; }
-  int GetClosedByForLogging() override { return 0; }
 
   base::WeakPtr<CefDevToolsFrontend> frontend_;
 };

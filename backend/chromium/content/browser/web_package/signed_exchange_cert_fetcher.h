@@ -85,8 +85,6 @@ class CONTENT_EXPORT SignedExchangeCertFetcher
   FRIEND_TEST_ALL_PREFIXES(SignedExchangeCertFetcherTest,
                            MaxCertSize_ContentLengthCheck);
 
-  static base::ScopedClosureRunner SetMaxCertSizeForTest(size_t max_cert_size);
-
   SignedExchangeCertFetcher(
       scoped_refptr<network::SharedURLLoaderFactory> shared_url_loader_factory,
       std::vector<std::unique_ptr<blink::URLLoaderThrottle>> throttles,

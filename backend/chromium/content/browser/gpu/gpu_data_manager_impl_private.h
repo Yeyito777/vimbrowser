@@ -108,11 +108,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   bool Are3DAPIsBlocked(const GURL& top_origin_url,
                         ThreeDAPIType requester);
 
-  void Notify3DAPIBlocked(const GURL& top_origin_url,
-                          int render_process_id,
-                          int render_frame_id,
-                          ThreeDAPIType requester);
-
   gpu::GpuMode GetGpuMode() const;
   void FallBackToNextGpuMode();
   void FallBackToNextGpuModeDueToCrash();
@@ -208,7 +203,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   void ExpireOldBlockedDomainsAtTime(base::Time at_time) const;
   DomainBlockStatus Are3DAPIsBlockedAtTime(const GURL& url,
                                            base::Time at_time) const;
-  base::TimeDelta GetDomainBlockingExpirationPeriod() const;
 
   // Notify all observers whenever there is a GPU info update.
   void NotifyGpuInfoUpdate();
@@ -270,7 +264,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
 
   bool disable_gpu_compositing_ = false;
 #if BUILDFLAG(IS_LINUX)
-  bool is_gpu_memory_buffer_NV12_supported_ = false;
 #endif  // BUILDFLAG(IS_LINUX)
 
   bool is_gpu_rasterization_for_ui_enabled_ = true;

@@ -252,10 +252,6 @@ class CONTENT_EXPORT CacheStorageCache {
   void DropHandleRef();
   bool IsUnreferenced() const;
 
-  //  the default scheduler with a customized scheduler for testing.
-  // The current scheduler must be idle.
-  void SetSchedulerForTesting(std::unique_ptr<CacheStorageScheduler> scheduler);
-
   static CacheStorageCache* From(const CacheStorageCacheHandle& handle) {
     return static_cast<CacheStorageCache*>(handle.value());
   }
@@ -390,16 +386,6 @@ class CONTENT_EXPORT CacheStorageCache {
                          int64_t trace_id,
                          scoped_refptr<net::IOBuffer> buffer,
                          int buf_len);
-  void WriteSideDataDidGetUsageAndQuota(
-      ErrorCallback callback,
-      const GURL& url,
-      base::Time expected_response_time,
-      int64_t trace_id,
-      scoped_refptr<net::IOBuffer> buffer,
-      int buf_len,
-      blink::mojom::QuotaStatusCode status_code,
-      int64_t usage,
-      int64_t quota);
   void WriteSideDataDidOpenEntry(ErrorCallback callback,
                                  base::Time expected_response_time,
                                  int64_t trace_id,
@@ -442,10 +428,6 @@ class CONTENT_EXPORT CacheStorageCache {
   void PutImpl(std::unique_ptr<PutContext> put_context);
   void PutDidDeleteEntry(std::unique_ptr<PutContext> put_context,
                          blink::mojom::CacheStorageError error);
-  void PutDidGetUsageAndQuota(std::unique_ptr<PutContext> put_context,
-                              blink::mojom::QuotaStatusCode status_code,
-                              int64_t usage,
-                              int64_t quota);
   void PutDidCreateEntry(std::unique_ptr<PutContext> put_context,
                          disk_cache::EntryResult result);
   void PutDidWriteHeaders(std::unique_ptr<PutContext> put_context,
@@ -511,7 +493,6 @@ class CONTENT_EXPORT CacheStorageCache {
                               disk_cache::BackendResult result);
 
   // Calculate the size and padding of the cache.
-  void CalculateCacheSizePadding(SizePaddingCallback callback);
   void CalculateCacheSizePaddingGotSize(SizePaddingCallback callback,
                                         int64_t cache_size);
   void PaddingDidQueryCache(

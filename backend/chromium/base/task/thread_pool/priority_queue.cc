@@ -203,14 +203,6 @@ void PriorityQueue::EnableFlushTaskSourcesOnDestroyForTesting() {
   is_flush_task_sources_on_destroy_enabled_ = true;
 }
 
-void PriorityQueue::swap(PriorityQueue& other) {
-  container_.swap(other.container_);
-  std::swap(num_foreground_task_sources_, other.num_foreground_task_sources_);
-  std::swap(num_background_task_sources_, other.num_background_task_sources_);
-  std::swap(is_flush_task_sources_on_destroy_enabled_,
-            other.is_flush_task_sources_on_destroy_enabled_);
-}
-
 void PriorityQueue::DecrementNumTaskSourcesForThreadType(
     ThreadType thread_type) {
   if (thread_type != ThreadType::kBackground) {

@@ -68,12 +68,6 @@ GetBindHostReceiverInterceptor() {
 }
 }  // namespace
 
-// static
-void RenderProcessHost::InterceptBindHostReceiverForTesting(
-    BindHostReceiverInterceptor callback) {
-  GetBindHostReceiverInterceptor() = std::move(callback);
-}
-
 void RenderProcessHostImpl::OnBindHostReceiver(
     mojo::GenericPendingReceiver receiver) {
   GetContentClient()->browser()->BindHostReceiverForRenderer(

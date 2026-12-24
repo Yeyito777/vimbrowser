@@ -27,7 +27,6 @@
 #include "content/browser/download/drag_download_file.h"
 #include "content/browser/download/drag_download_util.h"
 #include "content/browser/renderer_host/popup_menu_helper_mac.h"
-#include "content/browser/renderer_host/render_view_host_factory.h"
 #include "content/browser/renderer_host/render_view_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_view_mac.h"
 #include "content/browser/web_contents/web_contents_impl.h"
@@ -89,18 +88,6 @@ void SetReadWritePermissionsForFile(base::File& file) {
 }
 
 }  // namespace
-
-// static
-void WebContentsViewMac::InstallCreateHookForTests(
-    RenderWidgetHostViewCreateFunction create_render_widget_host_view) {
-  CHECK_EQ(nullptr, g_create_render_widget_host_view);
-  g_create_render_widget_host_view = create_render_widget_host_view;
-}
-
-void WebContentsViewMac::SetReadWritePermissionsForFileForTests(
-    base::File& file) {
-  SetReadWritePermissionsForFile(file);
-}
 
 std::unique_ptr<WebContentsView> CreateWebContentsView(
     WebContentsImpl* web_contents,
@@ -192,13 +179,6 @@ void WebContentsViewMac::OnCapturerCountChanged() {}
 
 void WebContentsViewMac::FullscreenStateChanged(bool is_fullscreen) {}
 
-BackForwardTransitionAnimationManager*
-WebContentsViewMac::GetBackForwardTransitionAnimationManager() {
-  return nullptr;
-}
-
-void WebContentsViewMac::DestroyBackForwardTransitionAnimationManager() {}
-
 void WebContentsViewMac::StartDragging(
     const DropData& drop_data,
     const url::Origin& source_origin,
@@ -285,10 +265,9 @@ void WebContentsViewMac::SetInitialFocus() {
   if (delegate())
     delegate()->ResetStoredFocus();
 
-  if (web_contents_->FocusLocationBarByDefault())
-    web_contents_->SetFocusToLocationBar();
-  else
+  if (!web_contents_->FocusLocationBarByDefault()) {
     Focus();
+  }
 }
 
 void WebContentsViewMac::StoreFocus() {
@@ -415,19 +394,11 @@ void WebContentsViewMac::CreateView(gfx::NativeView context) {
                                                               this);
 
   drag_dest_ = [[WebDragDest alloc] initWithWebContentsImpl:web_contents_];
-  if (delegate_)
-    [drag_dest_ setDragDelegate:delegate_->GetDragDestDelegate()];
 }
 
 RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForWidget(
     RenderWidgetHost* render_widget_host) {
   if (render_widget_host->GetView()) {
-    // During testing, the view will already be set up in most cases to the
-    // test view, so we don't want to clobber it with a real one. To verify that
-    // this actually is happening (and somebody isn't accidentally creating the
-    // view twice), we check for the RVH Factory, which will be set when we're
-    // making special ones (which go along with the special views).
-    DCHECK(RenderViewHostFactory::has_factory());
     return static_cast<RenderWidgetHostViewBase*>(
         render_widget_host->GetView());
   }
@@ -497,9 +468,6 @@ void WebContentsViewMac::RenderViewReady() {}
 void WebContentsViewMac::RenderViewHostChanged(RenderViewHost* old_host,
                                                RenderViewHost* new_host) {}
 
-void WebContentsViewMac::SetOverscrollControllerEnabled(bool enabled) {
-}
-
 // Arrange to call CloseTab() after we're back to the main event loop.
 // The obvious way to do this would be to post a NonNestable task, but that
 // would fire when the event-tracking loop polls for events.  So we need to
@@ -540,11 +508,6 @@ std::list<RenderWidgetHostViewMac*> WebContentsViewMac::GetChildViews() {
 // WebContentsViewMac, mojom::WebContentsNSViewHost:
 
 void WebContentsViewMac::OnMouseEvent(std::unique_ptr<ui::Event> event) {
-  if (!web_contents_ || !web_contents_->GetDelegate() || !event) {
-    return;
-  }
-
-  web_contents_->GetDelegate()->ContentsMouseEvent(web_contents_, *event);
 }
 
 void WebContentsViewMac::OnBecameFirstResponder(SelectionDirection direction) {

@@ -53,21 +53,16 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
                             handle_request_callback) override;
   void OverrideContentSecurityPolicy(network::mojom::CSPDirectiveName directive,
                                      const std::string& value) override;
-  void OverrideCrossOriginOpenerPolicy(const std::string& value) override;
-  void OverrideCrossOriginEmbedderPolicy(const std::string& value) override;
-  void OverrideCrossOriginResourcePolicy(const std::string& value) override;
   void DisableTrustedTypesCSP() override;
   void DisableDenyXFrameOptions() override;
   void EnableReplaceI18nInJS() override;
   std::string GetSource() override;
   url::Origin GetOrigin() override;
-  void SetSupportedScheme(std::string_view scheme) override;
 
   // Add the locale to the load time data defaults. May be called repeatedly.
   void EnsureLoadTimeDataDefaultsAdded();
 
   bool IsWebUIDataSourceImpl() const override;
-  void AddFrameAncestor(const GURL& frame_ancestor) override;
 
   // URL path to resource ID (Grit IDR) map.
   const std::map<std::string, int>& path_to_idr_map() const {
@@ -81,9 +76,6 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
   // Completes a request by sending our dictionary of localized strings.
   void SendLocalizedStringsAsJSON(URLDataSource::GotDataCallback callback,
                                   bool from_js_module);
-
-  // Protected for testing.
-  virtual const base::DictValue* GetLocalizedStrings() const;
 
   // Protected for testing.
   int URLToIdrOrDefault(const GURL& url) const;
@@ -103,11 +95,6 @@ class CONTENT_EXPORT WebUIDataSourceImpl : public URLDataSourceImpl,
   void StartDataRequest(const GURL& url,
                         const WebContents::Getter& wc_getter,
                         URLDataSource::GotDataCallback callback);
-
-  // Note: this must be called before StartDataRequest() to have an effect.
-  void disable_load_time_data_defaults_for_testing() {
-    add_load_time_data_defaults_ = false;
-  }
 
   bool ShouldReplaceI18nInJS() const;
 

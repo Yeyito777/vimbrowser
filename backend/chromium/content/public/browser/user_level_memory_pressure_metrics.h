@@ -12,14 +12,6 @@
 
 namespace content {
 
-// A struct to hold various memory metrics for experimental purposes.
-struct UserLevelMemoryPressureMetrics {
-  base::ByteCount total_private_footprint;
-  base::ByteCount available_memory;
-  int total_process_count;
-  int visible_renderer_count;
-};
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_USER_LEVEL_MEMORY_PRESSURE_METRICS_H_

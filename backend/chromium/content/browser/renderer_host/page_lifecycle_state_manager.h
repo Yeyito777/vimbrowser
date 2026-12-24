@@ -23,18 +23,6 @@ class RenderViewHostImpl;
 // `RenderViewHostImpl`.
 class CONTENT_EXPORT PageLifecycleStateManager {
  public:
-  class CONTENT_EXPORT TestDelegate {
-   public:
-    TestDelegate();
-    virtual ~TestDelegate();
-    virtual void OnLastAcknowledgedStateChanged(
-        const blink::mojom::PageLifecycleState& old_state,
-        const blink::mojom::PageLifecycleState& new_state);
-    virtual void OnUpdateSentToRenderer(
-        const blink::mojom::PageLifecycleState& new_state);
-    virtual void OnDeleted();
-  };
-
   explicit PageLifecycleStateManager(
       RenderViewHostImpl* render_view_host_impl,
       blink::mojom::PageVisibilityState frame_tree_visibility);
@@ -88,8 +76,6 @@ class CONTENT_EXPORT PageLifecycleStateManager {
   // this page. E.g. while a page is in the back-forward cache the page should
   // be performing no work and thus not sending any IPCs.
   bool RendererExpectedToSendChannelAssociatedIpcs() const;
-
-  void SetDelegateForTesting(TestDelegate* test_delegate_);
 
  private:
   // Send mojo message to renderer if the effective (page) lifecycle state has
@@ -149,8 +135,6 @@ class CONTENT_EXPORT PageLifecycleStateManager {
   blink::mojom::PageLifecycleStatePtr last_state_sent_to_renderer_;
 
   base::OneShotTimer back_forward_cache_timeout_monitor_;
-
-  raw_ptr<TestDelegate> test_delegate_{nullptr};
 
   // NOTE: This must be the last member.
   base::WeakPtrFactory<PageLifecycleStateManager> weak_ptr_factory_{this};

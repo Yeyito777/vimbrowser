@@ -44,9 +44,6 @@ class LoginHandler : public content::LoginDelegate {
   // Call after `Create()` to show the dialog.
   void ShowLoginPrompt(const GURL& request_url);
 
-  // Exposed for testing.
-  static std::vector<LoginHandler*> GetAllLoginHandlersForTest();
-
   // Resend the request with authentication credentials.
   // This function can be called from either thread.
   void SetAuth(std::u16string_view username, std::u16string_view password);

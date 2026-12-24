@@ -70,7 +70,6 @@
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
-#include "chrome/browser/enterprise/reporting/prefs.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
 #include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/font_family_cache.h"
@@ -395,26 +394,11 @@ bool IsViewerProcess(content::RenderProcessHost* host) {
   return host->GetUserData(&kPdfViewerProcessKey) != nullptr;
 }
 
-// Whether to disable caching of the advanced-protection state in
-// ShouldEnableStrictSiteIsolation().
-bool g_disable_advanced_protection_caching_for_tests = false;
-
 // Cached version of the locale so we can return the locale on the I/O
 // thread.
 std::string& GetIOThreadApplicationLocale() {
   static base::NoDestructor<std::string> s;
   return *s;
-}
-
-// Returns a copy of the given url with its host set to given host and path set
-// to given path. Other parts of the url will be the same.
-GURL ReplaceURLHostAndPath(const GURL& url,
-                           const std::string& host,
-                           const std::string& path) {
-  GURL::Replacements replacements;
-  replacements.SetHostStr(host);
-  replacements.SetPathStr(path);
-  return url.ReplaceComponents(replacements);
 }
 
 // Handles the rewriting of the new tab page URL based on group policy.
@@ -599,8 +583,6 @@ CreatePopupNavigationDelegate(NavigateParams params) {
 ChromeContentBrowserClient::PopupNavigationDelegateFactory
     g_popup_navigation_delegate_factory = &CreatePopupNavigationDelegate;
 
-#if !BUILDFLAG(CHROME_FOR_TESTING)
-#endif
 
 ProfileSelections GetHumanProfileSelections() {
   return ProfileSelections::Builder()
@@ -617,12 +599,6 @@ bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
 }
 
 }  // namespace
-
-// static
-ChromeContentBrowserClient::PopupNavigationDelegateFactory&
-ChromeContentBrowserClient::GetPopupNavigationDelegateFactoryForTesting() {
-  return g_popup_navigation_delegate_factory;
-}
 
 ChromeContentBrowserClient::ChromeContentBrowserClient() {
   keepalive_timer_.reset(new base::OneShotTimer());
@@ -759,11 +735,6 @@ void ChromeContentBrowserClient::SetApplicationLocale(
 
   content::GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&SetApplicationLocaleOnIOThread, locale));
-}
-
-// static
-void ChromeContentBrowserClient::DisableAdvancedProtectionCachingForTests() {
-  g_disable_advanced_protection_caching_for_tests = true;
 }
 
 std::unique_ptr<content::BrowserMainParts>
@@ -970,13 +941,6 @@ void ChromeContentBrowserClient::GetAdditionalWebUISchemes(
   additional_schemes->emplace_back(chrome::kChromeSearchScheme);
   additional_schemes->emplace_back(dom_distiller::kDomDistillerScheme);
   additional_schemes->emplace_back(content::kChromeDevToolsScheme);
-}
-
-bool ChromeContentBrowserClient::IsInternalScheme(const GURL& url) {
-  if (!url.is_valid()) {
-    return false;
-  }
-  return url.SchemeIs(chrome::kChromeNativeScheme);
 }
 
 void ChromeContentBrowserClient::GetAdditionalViewSourceSchemes(
@@ -1200,10 +1164,6 @@ void ChromeContentBrowserClient::WillComputeSiteForNavigation(
   }
 }
 
-bool ChromeContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
-  return false;
-}
-
 bool ChromeContentBrowserClient::ShouldEnableStrictSiteIsolation() {
   return true;
 }
@@ -1225,11 +1185,6 @@ bool ChromeContentBrowserClient::ShouldDisableSiteIsolation(
     content::SiteIsolationMode site_isolation_mode) {
   return site_isolation::SiteIsolationPolicy::
       ShouldDisableSiteIsolationDueToMemoryThreshold(site_isolation_mode);
-}
-
-bool ChromeContentBrowserClient::ShouldDisableOriginIsolation() {
-  return site_isolation::SiteIsolationPolicy::
-      ShouldDisableOriginIsolationDueToMemoryThreshold();
 }
 
 std::vector<std::string>
@@ -1670,35 +1625,6 @@ bool ChromeContentBrowserClient::AllowWorkerWebLocks(
                                                storage_key);
 }
 
-ChromeContentBrowserClient::AllowWebBluetoothResult
-ChromeContentBrowserClient::AllowWebBluetooth(
-    content::BrowserContext* browser_context,
-    const url::Origin& requesting_origin,
-    const url::Origin& embedding_origin) {
-  // TODO(crbug.com/40462828): Don't disable if
-  // base::CommandLine::ForCurrentProcess()->
-  // HasSwitch(switches::kEnableWebBluetooth) is true.
-  if (base::GetFieldTrialParamValue(
-          permissions::ContentSettingPermissionContextBase::
-              kPermissionsKillSwitchFieldStudy,
-          "Bluetooth") == permissions::ContentSettingPermissionContextBase::
-                              kPermissionsKillSwitchBlockedValue) {
-    // The kill switch is enabled for this permission. Block requests.
-    return AllowWebBluetoothResult::BLOCK_GLOBALLY_DISABLED;
-  }
-
-  const HostContentSettingsMap* const content_settings =
-      HostContentSettingsMapFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-
-  if (content_settings->GetContentSetting(
-          requesting_origin.GetURL(), embedding_origin.GetURL(),
-          ContentSettingsType::BLUETOOTH_GUARD) == CONTENT_SETTING_BLOCK) {
-    return AllowWebBluetoothResult::BLOCK_POLICY;
-  }
-  return AllowWebBluetoothResult::ALLOW;
-}
-
 std::string ChromeContentBrowserClient::GetWebBluetoothBlocklist() {
   return base::GetFieldTrialParamValue("WebBluetoothBlocklist",
                                        "blocklist_additions");
@@ -1774,13 +1700,6 @@ ChromeContentBrowserClient::GetSystemSharedURLLoaderFactory() {
 
   return SystemNetworkContextManager::GetInstance()
       ->GetSharedURLLoaderFactory();
-}
-
-network::mojom::NetworkContext*
-ChromeContentBrowserClient::GetSystemNetworkContext() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(g_browser_process->system_network_context_manager());
-  return g_browser_process->system_network_context_manager()->GetContext();
 }
 
 std::string ChromeContentBrowserClient::GetGeolocationApiKey() {
@@ -2770,16 +2689,6 @@ void ChromeContentBrowserClient::
 
 namespace {
 
-bool IsDisabledInternalWebUI(const GURL& url) {
-  if (!content::IsInternalWebUI(url)) {
-    return false;
-  }
-
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  return !local_state->GetBoolean(chrome_urls::kInternalOnlyUisEnabled);
-}
-
 }  // namespace
 
 void ChromeContentBrowserClient::
@@ -3028,115 +2937,9 @@ void ChromeContentBrowserClient::RegisterRendererPreferenceWatcher(
   }
 }
 
-// Static; handles rewriting Web UI URLs.
-bool ChromeContentBrowserClient::HandleWebUI(
-    GURL* url,
-    content::BrowserContext* browser_context) {
-  DCHECK(browser_context);
-
-  // Rewrite chrome://help to chrome://settings/help.
-  if (url->SchemeIs(content::kChromeUIScheme) &&
-      url->GetHost() == chrome::kChromeUIHelpHost) {
-    *url = ReplaceURLHostAndPath(*url, chrome::kChromeUISettingsHost,
-                                 chrome::kChromeUIHelpHost);
-  }
-
-#if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-  if (url->SchemeIs(content::kChromeUIScheme) &&
-      url->GetHost() == chrome::kChromeUISettingsHost &&
-      url->GetPath() == chrome::kChromeUICertificateRedirectPath) {
-    *url = GURL(chrome::kChromeUICertificateManagerDialogURL);
-    return true;
-  }
-#endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-
-  if (IsDisabledInternalWebUI(*url)) {
-    GURL::Replacements replacements;
-    std::string query("host=" + url->spec());
-    replacements.SetQueryStr(query);
-    *url = GURL(chrome::kChromeUIInternalDebugPagesDisabledURL)
-               .ReplaceComponents(replacements);
-  }
-
-  if (!ChromeWebUIControllerFactory::GetInstance()->UseWebUIForURL(
-          browser_context, *url) &&
-      !content::WebUIConfigMap::GetInstance().GetConfig(browser_context,
-                                                        *url)) {
-    return false;
-  }
-
-  return true;
-}
-
-// static
-bool ChromeContentBrowserClient::HandleWebUIReverse(
-    GURL* url,
-    content::BrowserContext* browser_context) {
-#if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-  // No need to actually reverse-rewrite the URL, but return true to update the
-  // displayed URL when rewriting chrome://settings/certificates to
-  // chrome://certificate-manager
-  if (url->SchemeIs(content::kChromeUIScheme) &&
-      url->GetHost() == chrome::kChromeUICertificateManagerHost) {
-    return true;
-  }
-#endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-
-  // No need to actually reverse-rewrite the URL, but return true to update the
-  // displayed URL when rewriting chrome://help to chrome://settings/help.
-  return url->SchemeIs(content::kChromeUIScheme) &&
-         url->GetHost() == chrome::kChromeUISettingsHost;
-}
-
-void ChromeContentBrowserClient::AddExtraPart(
-    std::unique_ptr<ChromeContentBrowserClientParts> part) {
-  extra_parts_.push_back(std::move(part));
-}
-
 std::unique_ptr<HttpAuthCoordinator>
 ChromeContentBrowserClient::CreateHttpAuthCoordinator() {
   return std::make_unique<HttpAuthCoordinator>();
-}
-
-scoped_refptr<safe_browsing::UrlCheckerDelegate>
-ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate(
-    bool safe_browsing_enabled_for_profile,
-    bool should_check_on_sb_disabled,
-    const std::vector<std::string>& allowlist_domains) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  // Should not bypass safe browsing check if the check is for enterprise
-  // lookup.
-  if (!safe_browsing_enabled_for_profile && !should_check_on_sb_disabled) {
-    return nullptr;
-  }
-
-  // Update allowlist domains.
-  if (safe_browsing_url_checker_delegate_) {
-    safe_browsing_url_checker_delegate_->SetPolicyAllowlistDomains(
-        allowlist_domains);
-  }
-
-  return safe_browsing_url_checker_delegate_;
-}
-
-safe_browsing::RealTimeUrlLookupServiceBase*
-ChromeContentBrowserClient::GetUrlLookupService(
-    content::BrowserContext* browser_context,
-    bool is_enterprise_lookup_enabled,
-    bool is_consumer_lookup_enabled) {
-  return nullptr;
-}
-
-safe_browsing::AsyncCheckTracker*
-ChromeContentBrowserClient::GetAsyncCheckTracker(
-    const base::RepeatingCallback<content::WebContents*()>& wc_getter,
-    bool is_enterprise_lookup_enabled,
-    bool is_consumer_lookup_enabled,
-    safe_browsing::hash_realtime_utils::HashRealTimeSelection
-        hash_realtime_selection,
-    content::FrameTreeNodeId frame_tree_node_id) {
-  return nullptr;
 }
 
 void ChromeContentBrowserClient::ReportLegacyTechEvent(
@@ -3253,36 +3056,6 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   using URLBlocklistState = policy::URLBlocklist::URLBlocklistState;
   URLBlocklistState blocklist_state = service->GetURLBlocklistState(url);
   return blocklist_state == URLBlocklistState::URL_IN_BLOCKLIST;
-}
-
-bool ChromeContentBrowserClient::IsBluetoothScanningBlocked(
-    content::BrowserContext* browser_context,
-    const url::Origin& requesting_origin,
-    const url::Origin& embedding_origin) {
-  const HostContentSettingsMap* const content_settings =
-      HostContentSettingsMapFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-
-  if (content_settings->GetContentSetting(
-          requesting_origin.GetURL(), embedding_origin.GetURL(),
-          ContentSettingsType::BLUETOOTH_SCANNING) == CONTENT_SETTING_BLOCK) {
-    return true;
-  }
-
-  return false;
-}
-
-void ChromeContentBrowserClient::BlockBluetoothScanning(
-    content::BrowserContext* browser_context,
-    const url::Origin& requesting_origin,
-    const url::Origin& embedding_origin) {
-  HostContentSettingsMap* const content_settings =
-      HostContentSettingsMapFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-
-  content_settings->SetContentSettingDefaultScope(
-      requesting_origin.GetURL(), embedding_origin.GetURL(),
-      ContentSettingsType::BLUETOOTH_SCANNING, CONTENT_SETTING_BLOCK);
 }
 
 void ChromeContentBrowserClient::GetMediaDeviceIDSalt(
@@ -3888,11 +3661,6 @@ bool ChromeContentBrowserClient::ShouldSuppressAXLoadComplete(
          url == GURL(chrome::kChromeUINewTabPageURL);
 }
 
-void ChromeContentBrowserClient::AddExtraPartForTesting(
-    std::unique_ptr<ChromeContentBrowserClientParts> part) {
-  AddExtraPart(std::move(part));
-}
-
 bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 #if BUILDFLAG(ENABLE_PDF)
   return true;
@@ -3950,12 +3718,6 @@ ChromeContentBrowserClient::GetOverrideValueForStaticStorageQuota(
   } else {
     return std::nullopt;
   }
-}
-
-std::string ChromeContentBrowserClient::GetDnsTxtResolverUrlPrefix() {
-  static constexpr char kGoogleDnsResolverUrl[] =
-      "https://dns.google/resolve?type=txt&do=1&name=";
-  return kGoogleDnsResolverUrl;
 }
 
 void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(

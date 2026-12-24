@@ -46,12 +46,6 @@ class CrossThreadProtocolCallback {
   std::unique_ptr<ProtocolCallback> callback_;
 };
 
-template <typename ProtocolCallback>
-CrossThreadProtocolCallback<ProtocolCallback> WrapForAnotherThread(
-    std::unique_ptr<ProtocolCallback> callback) {
-  return CrossThreadProtocolCallback<ProtocolCallback>(std::move(callback));
-}
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_DEVTOOLS_CROSS_THREAD_PROTOCOL_CALLBACK_H_

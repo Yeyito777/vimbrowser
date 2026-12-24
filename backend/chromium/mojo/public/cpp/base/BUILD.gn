@@ -11,8 +11,6 @@ component("base") {
   sources = [
     "big_buffer.cc",
     "big_buffer.h",
-    "shared_memory_utils.cc",
-    "shared_memory_utils.h",
     "shared_memory_version.cc",
     "shared_memory_version.h",
   ]

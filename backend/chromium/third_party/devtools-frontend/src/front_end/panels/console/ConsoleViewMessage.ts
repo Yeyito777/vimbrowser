@@ -40,10 +40,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Bindings from '../../models/bindings/bindings.js';
-import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
-import * as Greendev from '../../models/greendev/greendev.js';
 import type * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as TextUtils from '../../models/text_utils/text_utils.js';
@@ -61,10 +58,8 @@ import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
-import * as AiAssistancePanel from '../ai_assistance/ai_assistance.js';
 
 import {format, updateStyle} from './ConsoleFormat.js';
-import {ConsoleInsightTeaser} from './ConsoleInsightTeaser.js';
 import consoleViewStyles from './consoleView.css.js';
 import type {ConsoleViewportElement} from './ConsoleViewport.js';
 import {augmentErrorStackWithScriptIds, parseSourcePositionsFromErrorStack} from './ErrorStackParser.js';
@@ -197,30 +192,6 @@ const UIStrings = {
    */
   stackMessageCollapsed: 'Stack table collapsed',
   /**
-   * @description Message to offer insights for a console error message
-   */
-  explainThisError: 'Understand this error',
-  /**
-   * @description Message to offer insights for a console warning message
-   */
-  explainThisWarning: 'Understand this warning',
-  /**
-   * @description Message to offer insights for a console message
-   */
-  explainThisMessage: 'Understand this message',
-  /**
-   * @description Message to offer insights for a console error message
-   */
-  explainThisErrorWithAI: 'Understand this error. Powered by AI.',
-  /**
-   * @description Message to offer insights for a console warning message
-   */
-  explainThisWarningWithAI: 'Understand this warning. Powered by AI.',
-  /**
-   * @description Message to offer insights for a console message
-   */
-  explainThisMessageWithAI: 'Understand this message. Powered by AI',
-  /**
    * @description Element text content in Object Properties Section
    */
   dots: '(...)',
@@ -274,19 +245,6 @@ const parameterToRemoteObject = (runtimeModel: SDK.RuntimeModel.RuntimeModel|nul
           return runtimeModel.createRemoteObjectFromPrimitiveValue(parameter);
         };
 
-const EXPLAIN_HOVER_ACTION_ID = 'explain.console-message.hover';
-const EXPLAIN_CONTEXT_ERROR_ACTION_ID = 'explain.console-message.context.error';
-const EXPLAIN_CONTEXT_WARNING_ACTION_ID = 'explain.console-message.context.warning';
-const EXPLAIN_CONTEXT_OTHER_ACTION_ID = 'explain.console-message.context.other';
-
-const hoverButtonObserver = new IntersectionObserver(results => {
-  for (const result of results) {
-    if (result.intersectionRatio > 0) {
-      Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightHoverButtonShown);
-    }
-  }
-});
-
 function appendOrShow(parent: Element, child: DocumentFragment|UI.Widget.Widget): void {
   if (child instanceof UI.Widget.Widget) {
     child.show(parent, null, /* suppressOprhanWidgetError=*/ true);
@@ -333,7 +291,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   private requestResolver: Logs.RequestResolver.RequestResolver;
   private issueResolver: IssuesManager.IssueResolver.IssueResolver;
   #adjacentUserCommandResult = false;
-  #teaser: ConsoleInsightTeaser|undefined = undefined;
 
   /** Formatting Error#stack is asynchronous. Allow tests to wait for the result */
   #formatErrorStackPromiseForTest = Promise.resolve();
@@ -372,24 +329,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.groupKeyInternal = '';
     this.repeatCountElement = null;
     this.consoleGroupInternal = null;
-  }
-
-  setInsight(insight: HTMLElement): void {
-    this.elementInternal?.querySelector('.devtools-console-insight')?.remove();
-    this.elementInternal?.append(insight);
-    this.elementInternal?.classList.toggle('has-insight', true);
-    insight.addEventListener('close', () => {
-      Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightClosed);
-      this.elementInternal?.classList.toggle('has-insight', false);
-      const widget = UI.Widget.Widget.get(insight);
-      if (widget) {
-        widget.detach();
-      } else {
-        this.elementInternal?.removeChild(insight);
-      }
-      this.#teaser?.setInactive(false);
-    }, {once: true});
-    this.#teaser?.setInactive(true);
   }
 
   element(): HTMLElement {
@@ -1397,34 +1336,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return this.contentElementInternal;
   }
 
-  #startTeaserGeneration(): void {
-    if (!this.elementInternal) {
-      return;
-    }
-    if (this.shouldShowTeaser()) {
-      if (!this.#teaser) {
-        const uuid = crypto.randomUUID();
-        this.elementInternal.setAttribute('aria-details', `teaser-${uuid}`);
-        this.#teaser = new ConsoleInsightTeaser(uuid, this);
-        this.#teaser.show(this.elementInternal, this.consoleRowWrapper);
-      }
-      this.#teaser.maybeGenerateTeaser();
-    } else {  // Removes teaser if preferences have changed
-      this.#teaser?.detach();
-      this.#teaser = undefined;
-    }
-  }
-
-  #abortTeaserGeneration(): void {
-    if (this.#teaser) {
-      const {okToRemove} = this.#teaser.abortTeaserGeneration();
-      if (okToRemove) {
-        this.#teaser.detach();
-        this.#teaser = undefined;
-      }
-    }
-  }
-
   toMessageElement(): HTMLElement {
     if (this.elementInternal) {
       return this.elementInternal;
@@ -1432,10 +1343,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.elementInternal = document.createElement('div');
     this.elementInternal.tabIndex = -1;
     this.elementInternal.addEventListener('keydown', (this.onKeyDown.bind(this) as EventListener));
-    this.elementInternal.addEventListener('mouseenter', this.#startTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('focusin', this.#startTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('mouseleave', this.#abortTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('focusout', this.#abortTeaserGeneration.bind(this));
     this.updateMessageElement();
     this.elementInternal.classList.toggle('console-adjacent-user-command-result', this.#adjacentUserCommandResult);
     return this.elementInternal;
@@ -1504,183 +1411,9 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
 
     this.consoleRowWrapper.appendChild(this.contentElement());
 
-    if (UI.ActionRegistry.ActionRegistry.instance().hasAction(EXPLAIN_HOVER_ACTION_ID) && this.shouldShowInsights()) {
-      Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightConsoleMessageShown);
-      this.consoleRowWrapper.append(this.#createHoverButton());
-    }
-
-    const breakpointAgentEnabled = Greendev.Prototypes.instance().isEnabled('breakpointDebuggerAgent');
-    if (breakpointAgentEnabled && this.message.level === Protocol.Log.LogEntryLevel.Error) {
-      this.consoleRowWrapper.append(this.#createBreakpointButton());
-    }
-
     if (this.repeatCountInternal > 1) {
       this.showRepeatCountElement();
     }
-  }
-
-  shouldShowInsights(): boolean {
-    if (this.message.source === Common.Console.FrontendMessageSource.ConsoleAPI &&
-        this.message.stackTrace?.callFrames[0]?.url === '') {
-      // Do not show insights for direct calls to Console APIs from within DevTools Console.
-      return false;
-    }
-    if (this.message.messageText === '' || this.message.source === Common.Console.FrontendMessageSource.SELF_XSS) {
-      return false;
-    }
-    return this.message.level === Protocol.Log.LogEntryLevel.Error ||
-        this.message.level === Protocol.Log.LogEntryLevel.Warning;
-  }
-
-  shouldShowTeaser(): boolean {
-    if (!this.shouldShowInsights()) {
-      return false;
-    }
-    if (!Common.Settings.Settings.instance().moduleSetting('console-insight-teasers-enabled').getIfNotDisabled() ||
-        !AiAssistanceModel.BuiltInAi.BuiltInAi.instance().isEventuallyAvailable()) {
-      return false;
-    }
-    const devtoolsLocale = i18n.DevToolsLocale.DevToolsLocale.instance();
-    if (!devtoolsLocale.locale.startsWith('en-')) {
-      return false;
-    }
-    return true;
-  }
-
-  getExplainLabel(): string {
-    if (this.message.level === Protocol.Log.LogEntryLevel.Error) {
-      return i18nString(UIStrings.explainThisError);
-    }
-    if (this.message.level === Protocol.Log.LogEntryLevel.Warning) {
-      return i18nString(UIStrings.explainThisWarning);
-    }
-    return i18nString(UIStrings.explainThisMessage);
-  }
-
-  #getExplainAriaLabel(): string {
-    if (this.message.level === Protocol.Log.LogEntryLevel.Error) {
-      return i18nString(UIStrings.explainThisErrorWithAI);
-    }
-    if (this.message.level === Protocol.Log.LogEntryLevel.Warning) {
-      return i18nString(UIStrings.explainThisWarningWithAI);
-    }
-    return i18nString(UIStrings.explainThisMessageWithAI);
-  }
-
-  getExplainActionId(): string {
-    if (this.message.level === Protocol.Log.LogEntryLevel.Error) {
-      return EXPLAIN_CONTEXT_ERROR_ACTION_ID;
-    }
-    if (this.message.level === Protocol.Log.LogEntryLevel.Warning) {
-      return EXPLAIN_CONTEXT_WARNING_ACTION_ID;
-    }
-    return EXPLAIN_CONTEXT_OTHER_ACTION_ID;
-  }
-
-  #createHoverButton(): HTMLButtonElement {
-    const icon = new Icon();
-    icon.name = 'lightbulb-spark';
-    icon.style.color = 'var(--devtools-icon-color)';
-    icon.classList.add('medium');
-    const button = document.createElement('button');
-    button.append(icon);
-    button.onclick = (event: Event) => {
-      event.stopPropagation();
-      UI.Context.Context.instance().setFlavor(ConsoleViewMessage, this);
-      const action = UI.ActionRegistry.ActionRegistry.instance().getAction(EXPLAIN_HOVER_ACTION_ID);
-      void action.execute();
-    };
-    const label = document.createElement('div');
-    label.classList.add('button-label');
-    const text = document.createElement('div');
-    text.innerText = this.getExplainLabel();
-    label.append(text);
-    button.append(label);
-    button.classList.add('hover-button');
-    button.ariaLabel = this.#getExplainAriaLabel();
-    button.tabIndex = 0;
-    button.setAttribute('jslog', `${VisualLogging.action(EXPLAIN_HOVER_ACTION_ID).track({click: true})}`);
-    hoverButtonObserver.observe(button);
-    return button;
-  }
-
-  #createBreakpointButton(): HTMLButtonElement {
-    const button = document.createElement('button');
-
-    const icon = new Icon();
-    icon.name = 'bug';
-    icon.style.color = 'var(--devtools-icon-color)';
-    icon.classList.add('medium');
-    button.append(icon);
-
-    const label = document.createElement('div');
-    label.classList.add('button-label');
-    const text = document.createElement('div');
-    text.innerText = 'Debug with breakpoint AI';
-    label.append(text);
-    button.append(label);
-    button.classList.add('hover-button');
-    // Offset the button to the left of the existing one (24px width + 6px right + gap)
-    if (this.shouldShowInsights()) {
-      button.style.right = '36px';
-    }
-    button.ariaLabel = 'Debug with breakpoint AI';
-    button.tabIndex = 0;
-
-    button.onclick = async (event: Event) => {
-      event.stopPropagation();
-      const runtimeModel = this.message.runtimeModel();
-      if (!runtimeModel) {
-        return;
-      }
-      const debuggerModel = runtimeModel.debuggerModel();
-      const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
-      let uiLocation: Workspace.UISourceCode.UILocation|null = null;
-
-      // 1. Try stack trace latest called line
-      if (this.message.stackTrace?.callFrames.length) {
-        const callFrame = this.message.stackTrace.callFrames[0];
-        if (callFrame.scriptId) {
-          const script = debuggerModel.scriptForId(callFrame.scriptId);
-          if (script) {
-            const rawLocation = new SDK.DebuggerModel.Location(
-                debuggerModel, callFrame.scriptId, callFrame.lineNumber, callFrame.columnNumber);
-            uiLocation = await debuggerWorkspaceBinding.rawLocationToUILocation(rawLocation);
-          }
-        }
-      }
-
-      // 2. Try scriptId on message
-      if (!uiLocation && this.message.scriptId) {
-        const script = debuggerModel.scriptForId(this.message.scriptId);
-        if (script) {
-          const rawLocation = new SDK.DebuggerModel.Location(
-              debuggerModel, this.message.scriptId, this.message.line, this.message.column);
-          uiLocation = await debuggerWorkspaceBinding.rawLocationToUILocation(rawLocation);
-        }
-      }
-
-      // 3. Try URL
-      if (!uiLocation && this.message.url) {
-        const uiSourceCode = Workspace.Workspace.WorkspaceImpl.instance().uiSourceCodeForURL(this.message.url);
-        if (uiSourceCode) {
-          uiLocation = uiSourceCode.uiLocation(this.message.line, this.message.column);
-        }
-      }
-
-      if (uiLocation) {
-        await Common.Revealer.reveal(uiLocation);
-        const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance();
-        await breakpointManager.setBreakpoint(
-            uiLocation.uiSourceCode, uiLocation.lineNumber, uiLocation.columnNumber,
-            Breakpoints.BreakpointManager.EMPTY_BREAKPOINT_CONDITION, /* enabled */ true,
-            /* isLogpoint */ false, Breakpoints.BreakpointManager.BreakpointOrigin.OTHER);
-        const aiPanel = await AiAssistancePanel.AiAssistancePanel.instance();
-        void aiPanel.handleBreakpointConversation(uiLocation, this.text);
-      }
-    };
-
-    return button;
   }
 
   private shouldRenderAsWarning(): boolean {

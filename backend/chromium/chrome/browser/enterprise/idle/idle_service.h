@@ -42,16 +42,8 @@ class IdleService : public KeyedService,
   base::TimeDelta GetTimeout() const;
 
  private:
-  // Called when the IdleTimeout policy changes, via the
-  // "idle_profile_close_timeout" pref it's mapped to.
-  void OnIdleTimeoutPrefChanged();
-
   raw_ptr<Profile> const profile_;
-  std::unique_ptr<ActionRunner> action_runner_;
   PrefChangeRegistrar pref_change_registrar_;
-
-  bool is_idle_ = false;
-  base::TimeDelta idle_threshold_;
 
   base::ScopedObservation<ui::IdlePollingService,
                           ui::IdlePollingService::Observer>

@@ -75,11 +75,6 @@ class IdentityProviderInfo;
 // the user to interact with the IDP.
 class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
  public:
-  enum class LogoutResponse {
-    kSuccess,
-    kError,
-  };
-
   struct CONTENT_EXPORT Endpoints {
     Endpoints();
     ~Endpoints();
@@ -167,7 +162,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
       void(FetchStatus, Endpoints, IdentityProviderMetadata)>;
   using FetchClientMetadataCallback =
       base::OnceCallback<void(FetchStatus, ClientMetadata)>;
-  using LogoutCallback = base::OnceCallback<void()>;
   using DisconnectCallback =
       base::OnceCallback<void(FetchStatus, const std::string&)>;
   using TokenRequestCallback =
@@ -220,9 +214,6 @@ class CONTENT_EXPORT IdpNetworkRequestManager : public NetworkRequestManager {
                                 TokenRequestCallback callback,
                                 ContinueOnCallback continue_on,
                                 ErrorUrlTypeCallback error_url_type_callback);
-
-  // Send logout request to a single target.
-  virtual void SendLogout(const GURL& logout_url, LogoutCallback);
 
   // Send a disconnect request to the IDP.
   virtual void SendDisconnectRequest(const GURL& disconnect_url,

@@ -34,10 +34,6 @@ class AudioCapturePermissionCheckerMac : public AudioCapturePermissionChecker,
       base::RepeatingCallback<void(void)> callback);
   ~AudioCapturePermissionCheckerMac() override;
 
-  void SetAudioStreamFactoryForTest(
-      mojo::PendingRemote<media::mojom::AudioStreamFactory>
-          audio_stream_factory);
-
   // AudioCapturePermissionChecker implementation.
   State GetState() const override;
   void RunCheck() override;
@@ -57,8 +53,6 @@ class AudioCapturePermissionCheckerMac : public AudioCapturePermissionChecker,
   base::RepeatingCallback<void(void)> callback_;
   std::unique_ptr<audio::InputIPC> input_ipc_;
 
-  mojo::PendingRemote<media::mojom::AudioStreamFactory>
-      audio_stream_factory_for_test_;
 };
 
 #endif  // CHROME_BROWSER_UI_VIEWS_DESKTOP_CAPTURE_AUDIO_CAPTURE_PERMISSION_CHECKER_MAC_H_

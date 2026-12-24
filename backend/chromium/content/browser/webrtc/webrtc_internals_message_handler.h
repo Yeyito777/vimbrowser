@@ -46,7 +46,6 @@ class CONTENT_EXPORT WebRTCInternalsMessageHandler
 
   // Javascript message handler.
   void OnGetStandardStats(const base::ListValue& list);
-  void OnGetCurrentState(const base::ListValue& list);
   void OnSetAudioDebugRecordingsEnabled(bool enable,
                                         const base::ListValue& list);
   void OnSetEventLogRecordingsEnabled(bool enable, const base::ListValue& list);

@@ -105,9 +105,6 @@ class CONTENT_EXPORT PrefetchStreamingURLLoader
   // Only for CHECK()ing.
   NOINLINE bool IsDeletionScheduledForCHECK() const;
 
-  void SetOnDeletionScheduledForTests(
-      base::OnceClosure on_deletion_scheduled_for_tests);
-
  private:
   void StartServiceWorkerInterceptor(
       BrowserContext* browser_context,
@@ -170,10 +167,6 @@ class CONTENT_EXPORT PrefetchStreamingURLLoader
   // request.
   OnPrefetchResponseStartedCallback on_prefetch_response_started_callback_;
   OnPrefetchRedirectCallback on_prefetch_redirect_callback_;
-
-  // Called when deletion is scheduled. Only for testing corner cases around
-  // deletion.
-  base::OnceClosure on_deletion_scheduled_for_tests_;
 
   // Called just before URLLoaderFactory is started. At that time, ServiceWorker
   // interceptor (if any) is already done, and it's known whether there is a
