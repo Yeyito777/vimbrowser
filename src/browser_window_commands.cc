@@ -198,6 +198,7 @@ void BrowserWindow::BeginCommandText(std::string text) {
   focus_area_ = FocusArea::kCommandLine;
   mode_ = Mode::kCommandOpenCurrent;
   command_text_ = std::move(text);
+  command_opening_char_pending_ = command_text_.size() == 1;
   vim::Reset(command_vim_, command_text_.size());
   ClearCommandAutocomplete();
   UpdateCommandAutocomplete();

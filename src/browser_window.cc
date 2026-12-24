@@ -2415,6 +2415,15 @@ void BrowserWindow::OnAfterUserAction(CefRefPtr<CefTextfield> textfield) {
     return;
   }
 
+  // Without GTK there is no input method that takes the character of the key
+  // that opened the command line, so it can reach the field, which has the
+  // focus by then.
+  if (std::exchange(command_opening_char_pending_, false) &&
+      textfield->GetText().ToString() == command_text_ + command_text_) {
+    SetCommandText(command_text_);
+    return;
+  }
+
   // CEF can apply Backspace natively without routing a modeled key event. In
   // sidebar search the / or ? prompt is not query text, so deleting the empty
   // field is the native equivalent of Exocortex's "Backspace closes search".

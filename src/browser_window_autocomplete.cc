@@ -447,6 +447,7 @@ bool BrowserWindow::HandleCommandModeKey(const CefKeyEvent &event) {
   if (mode_ == Mode::kNormal) {
     return false;
   }
+  command_opening_char_pending_ = false;
 
   // Tab belongs exclusively to command completion. Handle it before syncing
   // the native field so a platform focus traversal/selection can never leak

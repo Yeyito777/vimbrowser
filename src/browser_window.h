@@ -770,6 +770,8 @@ class BrowserWindow final : public CefWindowDelegate,
   std::optional<char> suppress_next_website_char_;
   std::optional<char> suppress_next_devtools_char_;
   bool suppress_next_char_event_ = false;
+  // The key that opened the command line may still put its character there.
+  bool command_opening_char_pending_ = false;
   bool sidebar_visible_ = true;
   bool bulk_tab_update_ = false;
   bool show_mode_indicator_ = true;
