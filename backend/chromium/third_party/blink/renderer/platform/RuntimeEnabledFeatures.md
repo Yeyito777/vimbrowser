@@ -82,10 +82,13 @@ If a feature is not stable and no longer under active development, remove `statu
 A feature that is `stable` or `test` on both Linux and Mac is a constant: it has
 no variable, setter or `base::Feature`, and IDL guarded by an enabled one is
 exposed unconditionally, which puts it in the V8 context snapshot. Add
-`switchable: true` if code must set the feature or read its `base::Feature`.
-`--enable-features`, `--disable-features` and the `blink-features` switches
-don't affect fixed features. Origin trial, `public` and browser-controlled
-features, and features with any other status, stay variable.
+`switchable: true` if code must set the feature or read its `base::Feature`, or
+if it is something people switch themselves: a device, identity, capture, memory
+or fingerprintable API, or input behavior. `--enable-features`,
+`--disable-features` and the `blink-features` switches don't affect fixed
+features. Origin trial, `public` and browser-controlled features, and features
+with any other status, stay variable. `scripts/check-runtime-features.py`
+compares values and IDL exposure with the last revision without fixed features.
 
 ### Blink Features and Chromium Features
 

@@ -102,7 +102,9 @@
     // vimbrowser: features that are "stable" or "test" on both Linux and Mac
     // never change, so the generators make them constants and give them no
     // base::Feature. switchable keeps a feature variable, which it must be if
-    // code sets it or reads its base::Feature. Origin trial, public and
+    // code sets it or reads its base::Feature. It is also kept for what people
+    // turn off (or on) themselves: device, identity, capture, memory and
+    // fingerprintable APIs, and input behavior. Origin trial, public and
     // browser-controlled features are always variable.
     switchable: {
       valid_type: "bool",
@@ -599,6 +601,7 @@
     {
       // AudioContext.playbackStats interface.
       name: "AudioContextPlaybackStats",
+      switchable: true,
       status: "stable",
     },
     {
@@ -911,6 +914,7 @@
     },
     {
       name: "CaptureController",
+      switchable: true,
       status: {"Android": "", "default": "stable"},
     },
     {
@@ -1010,6 +1014,7 @@
       // hints (from 3Ps, or itself) via the getHighEntropyValues API.
       // crbug.com/385161047
       name: "ClientHintUAHighEntropyValuesPermissionPolicy",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2124,6 +2129,7 @@
     },
     {
       name: "DocumentPictureInPictureAPI",
+      switchable: true,
       status: {
         "Android": "",
         "default": "stable",
@@ -2545,6 +2551,7 @@
     {
       // OPFS File System Access API.
       name: "FileSystemAccessOriginPrivate",
+      switchable: true,
       status: "stable",
     },
     {
@@ -2925,6 +2932,7 @@
     },
     {
       name: "GetUserMediaEchoCancellationModes",
+      switchable: true,
       status: "stable",
     },
     {
@@ -3473,6 +3481,7 @@
     },
     {
       name:"MeasureMemory",
+      switchable: true,
       status:"stable",
     },
     {
@@ -3585,6 +3594,7 @@
     // "experimental" is the support on other platforms.
     {
       name: "MiddleClickAutoscroll",
+      switchable: true,
       status: "test",
     },
     // Killswitch for crbug.com/40062462 fix.
@@ -3676,6 +3686,7 @@
     },
     {
       name: "NavigatorContentUtils",
+      switchable: true,
       // Android does not yet support NavigatorContentUtils.
       status: {"Android": "", "default": "stable"},
     },
@@ -4065,6 +4076,7 @@
     },
     {
       name: "PointerEventDeviceId",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4218,6 +4230,7 @@
     },
     {
       name: "ProfilerAPI",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4379,6 +4392,7 @@
     },
     {
       name: "RemoveDataUrlInSvgUse",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4612,6 +4626,7 @@
     },
     {
       name: "ScrollbarColor",
+      switchable: true,
       status: "stable",
     },
     {
@@ -4620,6 +4635,7 @@
     },
     {
       name: "ScrollbarWidth",
+      switchable: true,
       status: "stable",
     },
     {
@@ -5749,6 +5765,7 @@
     },
     {
       name: "ViewportHeightClientHintHeader",
+      switchable: true,
       status: "stable",
     },
     {
@@ -5792,6 +5809,7 @@
       // stable, but we need to keep this feature around for code and IDLs that
       // should work with both screen and system wake locks.
       name: "WakeLock",
+      switchable: true,
       status: "stable",
       implied_by: ["SystemWakeLock"],
     },
@@ -5889,6 +5907,7 @@
     // supporting APIs, see runtime_features.cc.
     {
       name: "WebAuth",
+      switchable: true,
       status: "stable",
     },
     // When enabled adds the authenticator attachment used for registration and
@@ -6058,6 +6077,7 @@
     },
     {
       name: "WebHID",
+      switchable: true,
       status: {"Android": "", "default": "stable"},
     },
     {
@@ -6147,6 +6167,7 @@
     },
     {
       name: "WebSocketStream",
+      switchable: true,
       status: "stable",
     },
     {
