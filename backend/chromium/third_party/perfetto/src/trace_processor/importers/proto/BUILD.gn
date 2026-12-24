@@ -14,6 +14,17 @@
 
 import("../../../../gn/perfetto_cc_proto_descriptor.gni")
 
+source_set("chrome_names") {
+  sources = [
+    "chrome_names.cc",
+    "chrome_names.h",
+  ]
+  deps = [
+    "../../../../gn:default_deps",
+    "../../../../protos/third_party/chromium:zero",
+  ]
+}
+
 source_set("minimal") {
   sources = [
     "active_chrome_processes_tracker.cc",
@@ -69,6 +80,7 @@ source_set("minimal") {
   ]
   public_deps = [ ":proto_importer_module" ]
   deps = [
+    ":chrome_names",
     ":gen_cc_chrome_track_event_descriptor",
     ":gen_cc_track_event_descriptor",
     "../../../../gn:default_deps",

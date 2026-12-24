@@ -217,6 +217,7 @@ if (( backend )); then
     run "$out/vimbrowser_hid_check"
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
+    run python3 ../../tests/trace_json_test.py "$binary" "$out/vimbrowser_trace_json_check"
   )
 else
   finish_checks

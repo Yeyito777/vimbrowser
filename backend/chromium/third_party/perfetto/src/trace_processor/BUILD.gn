@@ -75,6 +75,37 @@ source_set("export_json") {
   public_deps = [ "../../include/perfetto/ext/trace_processor:export_json" ]
 }
 
+# The JSON export that Chromium ships.
+source_set("trace_to_json") {
+  sources = [ "trace_to_json.cc" ]
+  deps = [
+    "../../gn:default_deps",
+    "../../protos/perfetto/common:zero",
+    "../../protos/perfetto/trace:zero",
+    "../../protos/perfetto/trace/chrome:zero",
+    "../../protos/perfetto/trace/interned_data:zero",
+    "../../protos/perfetto/trace/profiling:zero",
+    "../../protos/perfetto/trace/ps:zero",
+    "../../protos/perfetto/trace/track_event:zero",
+    "../../protos/third_party/chromium:zero",
+    "../base",
+    "../protozero",
+    "importers/memory_tracker:graph_processor",
+    "importers/proto:chrome_names",
+    "importers/proto:gen_cc_chrome_track_event_descriptor",
+    "importers/proto:gen_cc_track_event_descriptor",
+    "util:blob",
+    "util:clock",
+    "util:descriptors",
+    "util:interned_message_view",
+    "util:json_parser",
+    "util:json_serializer",
+    "util:json_value",
+    "util:proto_to_args_parser",
+  ]
+  public_deps = [ "../../include/perfetto/ext/trace_processor:trace_to_json" ]
+}
+
 source_set("metatrace") {
   sources = [
     "tp_metatrace.cc",

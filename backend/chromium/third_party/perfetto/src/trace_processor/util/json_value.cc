@@ -429,6 +429,10 @@ base::StatusOr<Dom> ParseRecursive(Iterator& iter) {
 
 }  // namespace
 
+void Serialize(const Dom& value, JsonSerializer& serializer) {
+  SerializeValue(value, serializer);
+}
+
 std::string Serialize(const Dom& value) {
   JsonSerializer s;
   SerializeValue(value, s);

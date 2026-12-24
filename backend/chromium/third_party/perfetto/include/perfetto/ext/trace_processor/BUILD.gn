@@ -19,6 +19,11 @@ source_set("export_json") {
   sources = [ "export_json.h" ]
 }
 
+source_set("trace_to_json") {
+  sources = [ "trace_to_json.h" ]
+  deps = [ "../../base" ]
+}
+
 source_set("demangle") {
   sources = [ "demangle.h" ]
 }

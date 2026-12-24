@@ -45,6 +45,7 @@ enum class Type {
 
 // Forward declaration.
 class Dom;
+class JsonSerializer;
 
 // Returns a reference to a static null Dom value.
 const Dom& NullDom();
@@ -183,6 +184,9 @@ class Dom {
 
 // Serializes a Dom value to a JSON string.
 std::string Serialize(const Dom& value);
+
+// Adds the value to the output of |serializer|.
+void Serialize(const Dom& value, JsonSerializer& serializer);
 
 // Parses a JSON string into a Dom value.
 // Returns an error status if parsing fails.

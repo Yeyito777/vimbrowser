@@ -25,7 +25,7 @@
 
 namespace perfetto {
 namespace trace_processor {
-class TraceProcessorStorage;
+class TraceToJson;
 }  // namespace trace_processor
 }  // namespace perfetto
 
@@ -93,7 +93,6 @@ class ConsumerHost : public perfetto::Consumer, public mojom::ConsumerHost {
         DisableTracingAndEmitJsonCallback callback) override;
 
    private:
-    void ExportJson();
     void OnJSONTraceData(std::string json, bool has_more);
     void OnEnableTracingTimeout();
     void MaybeSendEnableTracingAck();
@@ -107,8 +106,8 @@ class ConsumerHost : public perfetto::Consumer, public mojom::ConsumerHost {
     base::SequenceBound<StreamWriter> read_buffers_stream_writer_;
     RequestBufferUsageCallback request_buffer_usage_callback_;
     CloneSessionCallback on_session_cloned_callback_;
-    std::unique_ptr<perfetto::trace_processor::TraceProcessorStorage>
-        trace_processor_;
+    // Set when the trace is read as JSON.
+    std::unique_ptr<perfetto::trace_processor::TraceToJson> trace_to_json_;
     std::string json_agent_label_filter_;
     base::OnceCallback<void(bool)> flush_callback_;
     base::OnceClosure on_disabled_callback_;

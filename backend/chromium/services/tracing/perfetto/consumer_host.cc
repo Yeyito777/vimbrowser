@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/compiler_specific.h"
 #include "base/containers/span.h"
 #include "base/logging.h"
 #include "base/notreached.h"
@@ -29,13 +28,11 @@
 #include "services/tracing/perfetto/perfetto_service.h"
 #include "services/tracing/perfetto/privacy_filtering_check.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_session.h"
-#include "third_party/perfetto/include/perfetto/ext/trace_processor/export_json.h"
+#include "third_party/perfetto/include/perfetto/ext/trace_processor/trace_to_json.h"
 #include "third_party/perfetto/include/perfetto/ext/tracing/core/observable_events.h"
 #include "third_party/perfetto/include/perfetto/ext/tracing/core/slice.h"
 #include "third_party/perfetto/include/perfetto/ext/tracing/core/trace_packet.h"
 #include "third_party/perfetto/include/perfetto/ext/tracing/core/trace_stats.h"
-#include "third_party/perfetto/include/perfetto/trace_processor/basic_types.h"
-#include "third_party/perfetto/include/perfetto/trace_processor/trace_processor_storage.h"
 #include "third_party/perfetto/include/perfetto/tracing/core/trace_config.h"
 #include "third_party/perfetto/protos/perfetto/config/trace_config.pb.h"
 
@@ -44,44 +41,6 @@ namespace tracing {
 namespace {
 
 const int32_t kEnableTracingTimeoutSeconds = 10;
-
-class JsonStringOutputWriter
-    : public perfetto::trace_processor::json::OutputWriter {
- public:
-  using FlushCallback =
-      base::RepeatingCallback<void(std::string json, bool has_more)>;
-
-  JsonStringOutputWriter(FlushCallback flush_callback)
-      : flush_callback_(std::move(flush_callback)) {
-    buffer_.reserve(kBufferReserveCapacity);
-  }
-
-  ~JsonStringOutputWriter() override {
-    flush_callback_.Run(std::move(buffer_), false);
-  }
-
-  perfetto::trace_processor::util::Status AppendString(
-      const std::string& string) override {
-    buffer_ += string;
-    if (buffer_.size() > kBufferLimitInBytes) {
-      flush_callback_.Run(std::move(buffer_), true);
-      // Reset the buffer_ after moving it above.
-      buffer_.clear();
-      buffer_.reserve(kBufferReserveCapacity);
-    }
-    return perfetto::trace_processor::util::OkStatus();
-  }
-
- private:
-  static constexpr size_t kBufferLimitInBytes = 100 * 1024;
-  // Since we write each string before checking the limit, we'll always go
-  // slightly over and hence we reserve some extra space to avoid most
-  // reallocs.
-  static constexpr size_t kBufferReserveCapacity = kBufferLimitInBytes * 5 / 4;
-
-  FlushCallback flush_callback_;
-  std::string buffer_;
-};
 
 }  // namespace
 
@@ -364,7 +323,7 @@ void ConsumerHost::TracingSession::OnTracingDisabled(const std::string& error) {
   tracing_session_client_->OnTracingDisabled(
       /*tracing_succeeded=*/error.empty());
 
-  if (trace_processor_) {
+  if (trace_to_json_) {
     host_->consumer_endpoint()->ReadBuffers();
   }
 
@@ -417,33 +376,13 @@ void ConsumerHost::TracingSession::DisableTracingAndEmitJson(
       base::SequencedTaskRunner::GetCurrentDefault());
 
   json_agent_label_filter_ = agent_label_filter;
-
-  perfetto::trace_processor::Config processor_config;
-  trace_processor_ =
-      perfetto::trace_processor::TraceProcessorStorage::CreateInstance(
-          processor_config);
+  trace_to_json_ = std::make_unique<perfetto::trace_processor::TraceToJson>();
 
   if (tracing_enabled_) {
     DisableTracing();
   } else {
     host_->consumer_endpoint()->ReadBuffers();
   }
-}
-
-void ConsumerHost::TracingSession::ExportJson() {
-  perfetto::trace_processor::json::LabelFilterPredicate label_filter;
-
-  if (!json_agent_label_filter_.empty()) {
-    label_filter = [this](const char* label) {
-      return UNSAFE_TODO(strcmp(label, json_agent_label_filter_.c_str())) == 0;
-    };
-  }
-
-  JsonStringOutputWriter output_writer(base::BindRepeating(
-      &ConsumerHost::TracingSession::OnJSONTraceData, base::Unretained(this)));
-  auto status = perfetto::trace_processor::json::ExportJson(
-      trace_processor_.get(), &output_writer, nullptr, nullptr, label_filter);
-  DCHECK(status.ok()) << status.message();
 }
 
 void ConsumerHost::TracingSession::OnJSONTraceData(std::string json,
@@ -485,21 +424,14 @@ void ConsumerHost::TracingSession::OnTraceData(
     tracing::PrivacyFilteringCheck::RemoveBlockedFields(chunk);
   }
 
-  // If |trace_processor_| was initialized, then export trace as JSON.
-  if (trace_processor_) {
-    auto status =
-        trace_processor_->Parse(perfetto::trace_processor::TraceBlobView(
-            perfetto::trace_processor::TraceBlob::CopyFrom(
-                reinterpret_cast<uint8_t*>(chunk.data()), chunk.size())));
-    // TODO(eseckler): There's no way to propagate this error at the moment - If
-    // one occurs on production builds, we silently ignore it and will end up
-    // producing an empty JSON result.
-    DCHECK(status.ok()) << status.message();
+  if (trace_to_json_) {
+    trace_to_json_->Append(std::move(chunk));
     if (!has_more) {
-      status = trace_processor_->NotifyEndOfFile();
-      DCHECK(status.ok()) << status.message();
-      ExportJson();
-      trace_processor_.reset();
+      trace_to_json_->Write(json_agent_label_filter_,
+                            [this](std::string json, bool more) {
+                              OnJSONTraceData(std::move(json), more);
+                            });
+      trace_to_json_.reset();
     }
     return;
   }
