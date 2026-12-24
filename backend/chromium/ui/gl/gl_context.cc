@@ -39,7 +39,6 @@ constinit thread_local GLContext* current_context = nullptr;
 // static
 std::atomic<int32_t> GLContext::total_gl_contexts_ = 0;
 // static
-bool GLContext::switchable_gpus_supported_ = false;
 
 GLContext::ScopedReleaseCurrent::ScopedReleaseCurrent() : canceled_(false) {}
 
@@ -85,17 +84,6 @@ GLContext::~GLContext() {
 // static
 int32_t GLContext::TotalGLContexts() {
   return total_gl_contexts_.load(std::memory_order_relaxed);
-}
-
-// static
-bool GLContext::SwitchableGPUsSupported() {
-  return switchable_gpus_supported_;
-}
-
-// static
-void GLContext::SetSwitchableGPUsSupported() {
-  DCHECK(!switchable_gpus_supported_);
-  switchable_gpus_supported_ = true;
 }
 
 bool GLContext::Initialize(GLSurface* compatible_surface,
@@ -150,10 +138,6 @@ GLApi* GLContext::CreateGLApi(DriverGL* driver) {
   real_gl_api_->SetDisabledExtensions(disabled_gl_extensions_);
   real_gl_api_->Initialize(driver);
   return real_gl_api_;
-}
-
-bool GLContext::ForceGpuSwitchIfNeeded() {
-  return true;
 }
 
 std::string GLContext::GetGLVersion() {

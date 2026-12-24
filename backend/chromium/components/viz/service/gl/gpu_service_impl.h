@@ -151,10 +151,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
                   const std::string& key,
                   const std::string& data) override;
-  void GpuSwitched() override;
-  void DisplayAdded() override;
-  void DisplayRemoved() override;
-  void DisplayMetricsChanged() override;
   void DestroyAllChannels() override;
   void OnBackgroundCleanup() override;
   void OnBackgrounded() override;

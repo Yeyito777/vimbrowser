@@ -1327,9 +1327,6 @@ GLuint GL_APIENTRY GLES2GetLastFlushIdCHROMIUM() {
 void GL_APIENTRY GLES2SetActiveURLCHROMIUM(const char* url) {
   gles2::GetGLContext()->SetActiveURLCHROMIUM(url);
 }
-void GL_APIENTRY GLES2ContextVisibilityHintCHROMIUM(GLboolean visibility) {
-  gles2::GetGLContext()->ContextVisibilityHintCHROMIUM(visibility);
-}
 GLenum GL_APIENTRY GLES2GetGraphicsResetStatusKHR() {
   return gles2::GetGLContext()->GetGraphicsResetStatusKHR();
 }
@@ -2523,10 +2520,6 @@ extern const NameToFunc g_gles2_function_table[] = {
     {
         "glSetActiveURLCHROMIUM",
         reinterpret_cast<GLES2FunctionPointer>(glSetActiveURLCHROMIUM),
-    },
-    {
-        "glContextVisibilityHintCHROMIUM",
-        reinterpret_cast<GLES2FunctionPointer>(glContextVisibilityHintCHROMIUM),
     },
     {
         "glGetGraphicsResetStatusKHR",

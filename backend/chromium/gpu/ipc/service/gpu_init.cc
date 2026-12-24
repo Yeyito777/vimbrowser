@@ -36,7 +36,6 @@
 #include "gpu/config/gpu_info_collector.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/config/gpu_switches.h"
-#include "gpu/config/gpu_switching.h"
 #include "gpu/config/gpu_util.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
 #include "ui/base/ui_base_features.h"
@@ -201,13 +200,6 @@ void SetupGLDisplayManagerEGL(const GPUInfo& gpu_info,
                             system_device_id_default);
     return;
   }
-  if (gpu_feature_info.IsWorkaroundEnabled(FORCE_HIGH_PERFORMANCE_GPU) &&
-      system_device_id_high_perf) {
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                            system_device_id_high_perf);
-    return;
-  }
-
   if (gpu_default == gpu_high_perf) {
     // If the default GPU is already the high performance GPU, then it's better
     // for Chrome to always use this GPU.
@@ -234,9 +226,7 @@ void SetupGLDisplayManagerEGL(const GPUInfo& gpu_info,
 
 GpuInit::GpuInit() = default;
 
-GpuInit::~GpuInit() {
-  StopForceDiscreteGPU();
-}
+GpuInit::~GpuInit() = default;
 
 bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
                                         const GpuPreferences& gpu_preferences) {
@@ -273,10 +263,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   gpu_info_.in_process_gpu = false;
 
   DCHECK_EQ(gl::GetGLImplementation(), gl::kGLImplementationNone);
-  if (SwitchableGPUsSupported(gpu_info_, *command_line)) {
-    InitializeSwitchableGPUs(
-        gpu_feature_info_.enabled_gpu_driver_bug_workarounds);
-  }
   gl_use_swiftshader_ = EnableSwiftShaderIfNeeded(
       command_line, gpu_feature_info_,
       gpu_preferences_.disable_software_rasterizer, needs_more_info);
@@ -736,10 +722,6 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
 #endif  // defined(SUBPIXEL_FONT_RENDERING_DISABLED)
   gpu_feature_info_ = ComputeGpuFeatureInfo(gpu_info_, gpu_preferences_,
                                             command_line, &needs_more_info);
-  if (SwitchableGPUsSupported(gpu_info_, *command_line)) {
-    InitializeSwitchableGPUs(
-        gpu_feature_info_.enabled_gpu_driver_bug_workarounds);
-  }
 
   gl::GLDisplay* gl_display = nullptr;
 

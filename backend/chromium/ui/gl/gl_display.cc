@@ -30,7 +30,6 @@
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface.h"
-#include "ui/gl/gpu_switching_manager.h"
 
 
 using ui::GetLastEGLErrorString;
@@ -86,26 +85,6 @@ EGLDisplay GetPlatformANGLEDisplay(
     }
   }
   // TODO(dbehr) Add an attrib to Angle to pass EGL platform.
-
-  if (g_driver_egl.client_ext.b_EGL_ANGLE_display_power_preference) {
-    GpuPreference pref =
-        GLSurface::AdjustGpuPreference(GpuPreference::kDefault);
-    switch (pref) {
-      case GpuPreference::kDefault:
-        // Don't request any GPU, let ANGLE and the native driver decide.
-        break;
-      case GpuPreference::kLowPower:
-        display_attribs.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        display_attribs.push_back(EGL_LOW_POWER_ANGLE);
-        break;
-      case GpuPreference::kHighPerformance:
-        display_attribs.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        display_attribs.push_back(EGL_HIGH_POWER_ANGLE);
-        break;
-      default:
-        NOTREACHED();
-    }
-  }
 
   display_attribs.push_back(EGL_PLATFORM_ANGLE_DEBUG_LAYERS_ENABLED_ANGLE);
   display_attribs.push_back(GetANGLEDebugLayerFlag()->IsSet() ? EGL_TRUE
@@ -287,16 +266,6 @@ GLDisplayPlatform* GLDisplay::GetAs() {
 template EXPORT_TEMPLATE_DEFINE(GL_EXPORT)
     GLDisplayEGL* GLDisplay::GetAs<GLDisplayEGL>();
 
-GLDisplayEGL::EGLGpuSwitchingObserver::EGLGpuSwitchingObserver(
-    EGLDisplay display)
-    : display_(display) {
-  DCHECK(display != EGL_NO_DISPLAY);
-}
-
-void GLDisplayEGL::EGLGpuSwitchingObserver::OnGpuSwitched() {
-  eglHandleGPUSwitchANGLE(display_);
-}
-
 // Because on Apple platforms there is a member variable of a type (ObjCStorage)
 // that is defined in gl_display_egl.mm, the constructor/destructor also have to
 // be there. If making changes to this copy, be sure to adjust the other.
@@ -316,12 +285,6 @@ EGLDisplay GLDisplayEGL::GetDisplay() const {
 void GLDisplayEGL::Shutdown() {
   if (display_ == EGL_NO_DISPLAY)
     return;
-
-  if (gpu_switching_observer_.get()) {
-    ui::GpuSwitchingManager::GetInstance()->RemoveObserver(
-        gpu_switching_observer_.get());
-    gpu_switching_observer_.reset();
-  }
 
   DCHECK(g_driver_egl.fn.eglGetProcAddressFn);
   angle::ResetPlatform(display_, g_driver_egl.fn.eglGetProcAddressFn);
@@ -382,7 +345,7 @@ bool GLDisplayEGL::Initialize(bool supports_angle,
                          /*existing_display=*/nullptr)) {
     return false;
   }
-  InitializeCommon(/*for_testing=*/false);
+  InitializeCommon();
 
   return true;
 }
@@ -411,15 +374,9 @@ bool GLDisplayEGL::Initialize(GLDisplay* other_display) {
     return false;
   }
 
-  InitializeCommon(/*for_testing=*/false);
+  InitializeCommon();
 
   return true;
-}
-
-void GLDisplayEGL::InitializeForTesting() {
-  display_ = eglGetCurrentDisplay();
-  ext->InitializeExtensionSettings(display_);
-  InitializeCommon(/*for_testing=*/true);
 }
 
 bool GLDisplayEGL::InitializeExtensionSettings() {
@@ -531,7 +488,7 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
   return false;
 }
 
-void GLDisplayEGL::InitializeCommon(bool for_testing) {
+void GLDisplayEGL::InitializeCommon() {
   TRACE_EVENT("gpu,startup", "gl::GLDisplayEGL::InitializeCommon");
   // According to https://source.android.com/compatibility/android-cdd.html the
   // EGL_IMG_context_priority extension is mandatory for Virtual Reality High
@@ -587,15 +544,6 @@ void GLDisplayEGL::InitializeCommon(bool for_testing) {
   // LINT.IfChange(AndroidSurfaceControlCondition)
   egl_android_native_fence_sync_supported_ =
       ext->b_EGL_ANDROID_native_fence_sync;
-
-  if (!for_testing) {
-    if (ext->b_EGL_ANGLE_power_preference) {
-      gpu_switching_observer_ =
-          std::make_unique<EGLGpuSwitchingObserver>(display_);
-      ui::GpuSwitchingManager::GetInstance()->AddObserver(
-          gpu_switching_observer_.get());
-    }
-  }
 
 #if BUILDFLAG(IS_APPLE)
   InitMetalSharedEventStorage();

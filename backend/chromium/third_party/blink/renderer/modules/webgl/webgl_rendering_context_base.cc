@@ -647,12 +647,6 @@ WebGLRenderingContextBase::CreateContextProviderInternal(
   bool prefer_low_power_gpu =
       (PowerPreferenceToGpuPreference(attributes.power_preference) ==
        gl::GpuPreference::kLowPower);
-  // To run our tests with Chrome rendering on the low power GPU and WebGL on
-  // the high performance GPU, we need to force the power preference attribute.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kForceHighPerformanceGPUForWebGL)) {
-    prefer_low_power_gpu = false;
-  }
 
   const auto& url = execution_context->Url();
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider =
@@ -869,13 +863,6 @@ scoped_refptr<StaticBitmapImage> WebGLRenderingContextBase::GetImage() {
         kBackBuffer, viz::SharedImageFormat::N32Format(), kPremul_SkAlphaType,
         kTopLeft_GrSurfaceOrigin);
   }
-}
-
-void WebGLRenderingContextBase::
-    UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta) {
-  DCHECK(delta >= -1 && delta <= 1);
-  number_of_user_allocated_multisampled_renderbuffers_ += delta;
-  DCHECK_GE(number_of_user_allocated_multisampled_renderbuffers_, 0);
 }
 
 namespace {
@@ -1101,8 +1088,7 @@ WebGLRenderingContextBase::WebGLRenderingContextBase(
                      this,
                      &WebGLRenderingContextBase::MaybeRestoreContext),
       num_gl_errors_to_console_allowed_(kMaxGLErrorsAllowedToConsole),
-      context_type_(context_type),
-      number_of_user_allocated_multisampled_renderbuffers_(0) {
+      context_type_(context_type) {
   DCHECK(context_provider);
 
   max_viewport_dims_ = {};
@@ -1312,8 +1298,6 @@ void WebGLRenderingContextBase::InitializeNewContext() {
   ADD_VALUES_TO_SET(supported_types_, kSupportedTypesES2);
   supported_tex_image_source_types_.clear();
   ADD_VALUES_TO_SET(supported_tex_image_source_types_, kSupportedTypesES2);
-
-  number_of_user_allocated_multisampled_renderbuffers_ = 0;
 
   // The DrawingBuffer was unable to store the state that dirtied when it was
   // initialized. Restore it now.
@@ -5023,8 +5007,6 @@ void WebGLRenderingContextBase::RenderbufferStorageImpl(
                         "invalid internalformat");
       break;
   }
-  UpdateNumberOfUserAllocatedMultisampledRenderbuffers(
-      renderbuffer_binding_->UpdateMultisampleState(false));
 }
 
 void WebGLRenderingContextBase::renderbufferStorage(GLenum target,
@@ -7273,20 +7255,6 @@ void WebGLRenderingContextBase::
     DrawingBufferClientRestorePixelUnpackBufferBinding() {}
 void WebGLRenderingContextBase::
     DrawingBufferClientRestorePixelPackBufferBinding() {}
-
-bool WebGLRenderingContextBase::
-    DrawingBufferClientUserAllocatedMultisampledRenderbuffers() {
-  return number_of_user_allocated_multisampled_renderbuffers_ > 0;
-}
-
-void WebGLRenderingContextBase::
-    DrawingBufferClientForceLostContextWithAutoRecovery(const char* reason) {
-  ForceLostContext(WebGLRenderingContextBase::kSyntheticLostContext,
-                   WebGLRenderingContextBase::kAuto);
-  if (reason) {
-    PrintWarningToConsole(reason);
-  }
-}
 
 void WebGLRenderingContextBase::DrawingBufferClientInitializeLayer(
     cc::Layer* layer) {

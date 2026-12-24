@@ -264,26 +264,6 @@ bool GLContextEGL::InitializeImpl(GLSurface* compatible_surface,
     context_attributes.push_back(EGL_FALSE);
   }
 
-  if (gl_display_->ext->b_EGL_ANGLE_power_preference) {
-    GpuPreference pref = attribs.gpu_preference;
-    pref = GLSurface::AdjustGpuPreference(pref);
-    switch (pref) {
-      case GpuPreference::kDefault:
-        // Don't request any GPU, let ANGLE and the native driver decide.
-        break;
-      case GpuPreference::kLowPower:
-        context_attributes.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        context_attributes.push_back(EGL_LOW_POWER_ANGLE);
-        break;
-      case GpuPreference::kHighPerformance:
-        context_attributes.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        context_attributes.push_back(EGL_HIGH_POWER_ANGLE);
-        break;
-      default:
-        NOTREACHED();
-    }
-  }
-
   angle_context_virtualization_group_number_ =
       attribs.angle_context_virtualization_group_number;
   if (gl_display_->ext->b_EGL_ANGLE_context_virtualization) {
@@ -366,18 +346,6 @@ void GLContextEGL::Destroy() {
     }
 
     context_ = nullptr;
-  }
-}
-
-void GLContextEGL::SetVisibility(bool visibility) {
-  if (gl_display_->ext->b_EGL_ANGLE_power_preference) {
-    // It doesn't matter whether this context was explicitly allocated
-    // with a power preference - ANGLE will take care of any default behavior.
-    if (visibility) {
-      eglReacquireHighPowerGPUANGLE(gl_display_->GetDisplay(), context_);
-    } else {
-      eglReleaseHighPowerGPUANGLE(gl_display_->GetDisplay(), context_);
-    }
   }
 }
 

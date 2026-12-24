@@ -114,10 +114,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
     virtual void DrawingBufferClientRestoreFramebufferBinding() = 0;
     virtual void DrawingBufferClientRestorePixelUnpackBufferBinding() = 0;
     virtual void DrawingBufferClientRestorePixelPackBufferBinding() = 0;
-    virtual bool
-    DrawingBufferClientUserAllocatedMultisampledRenderbuffers() = 0;
-    virtual void DrawingBufferClientForceLostContextWithAutoRecovery(
-        const char* reason) = 0;
     virtual void DrawingBufferClientInitializeLayer(cc::Layer* layer) = 0;
   };
 
@@ -463,14 +459,11 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
       SourceDrawingBuffer src_buffer,
       CopyFunctionRef copy_function);
 
-  enum ClearOption { kClearOnlyMultisampledFBO, kClearAllFBOs };
-
   // Clears out newly-allocated framebuffers (really, renderbuffers / textures).
-  void ClearNewlyAllocatedFramebuffers(ClearOption clear_option);
+  void ClearNewlyAllocatedFramebuffers();
 
   // The same as clearFramebuffers(), but leaves GL state dirty.
-  void ClearFramebuffersInternal(GLbitfield clear_mask,
-                                 ClearOption clear_option);
+  void ClearFramebuffersInternal(GLbitfield clear_mask);
 
   // The same as reset(), but leaves GL state dirty.
   bool ResizeFramebufferInternal(GLenum requested_format,
@@ -704,8 +697,7 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
 
   bool opengl_flip_y_extension_;
 
-  const gl::GpuPreference initial_gpu_;
-  gl::GpuPreference current_active_gpu_;
+  const gl::GpuPreference gpu_preference_;
 
   std::unique_ptr<WebGraphicsSharedImageInterfaceProvider>
       shared_image_interface_provider_for_bitmap_test_;

@@ -619,8 +619,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
 
-  void UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta);
-
   // The maximum supported size of an ArrayBuffer is the maximum size that can
   // be allocated in JavaScript. This maximum is defined by the maximum size
   // PartitionAlloc can allocate.
@@ -725,9 +723,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void DrawingBufferClientRestoreFramebufferBinding() override;
   void DrawingBufferClientRestorePixelUnpackBufferBinding() override;
   void DrawingBufferClientRestorePixelPackBufferBinding() override;
-  bool DrawingBufferClientUserAllocatedMultisampledRenderbuffers() override;
-  void DrawingBufferClientForceLostContextWithAutoRecovery(
-      const char* reason) override;
   void DrawingBufferClientInitializeLayer(cc::Layer* layer) override;
 
   // All draw calls should go through this wrapper so that various
@@ -1988,8 +1983,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // convert these two fields to use that instead.
   HeapVector<Member<WebGLProgram>> program_completion_query_list_;
   HeapHashMap<Member<WebGLProgram>, GLuint> program_completion_query_map_;
-
-  int number_of_user_allocated_multisampled_renderbuffers_;
 
   bool has_been_drawn_to_ = false;
 

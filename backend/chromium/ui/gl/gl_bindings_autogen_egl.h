@@ -149,7 +149,6 @@ typedef EGLBoolean(GL_BINDING_CALL* eglGetSyncValuesCHROMIUMProc)(
     EGLuint64CHROMIUM* ust,
     EGLuint64CHROMIUM* msc,
     EGLuint64CHROMIUM* sbc);
-typedef void(GL_BINDING_CALL* eglHandleGPUSwitchANGLEProc)(EGLDisplay dpy);
 typedef EGLBoolean(GL_BINDING_CALL* eglInitializeProc)(EGLDisplay dpy,
                                                        EGLint* major,
                                                        EGLint* minor);
@@ -197,11 +196,6 @@ typedef EGLBoolean(GL_BINDING_CALL* eglQuerySurfacePointerANGLEProc)(
     EGLSurface surface,
     EGLint attribute,
     void** value);
-typedef void(GL_BINDING_CALL* eglReacquireHighPowerGPUANGLEProc)(
-    EGLDisplay dpy,
-    EGLContext ctx);
-typedef void(GL_BINDING_CALL* eglReleaseHighPowerGPUANGLEProc)(EGLDisplay dpy,
-                                                               EGLContext ctx);
 typedef EGLBoolean(GL_BINDING_CALL* eglReleaseTexImageProc)(EGLDisplay dpy,
                                                             EGLSurface surface,
                                                             EGLint buffer);
@@ -238,7 +232,6 @@ typedef void(GL_BINDING_CALL* eglWaitUntilWorkScheduledANGLEProc)(
     EGLDisplay dpy);
 
 struct GL_EXPORT ClientExtensionsEGL {
-  bool b_EGL_ANGLE_display_power_preference;
   bool b_EGL_ANGLE_feature_control;
   bool b_EGL_ANGLE_no_error;
   bool b_EGL_ANGLE_platform_angle;
@@ -285,7 +278,6 @@ struct GL_EXPORT DisplayExtensionsEGL {
   bool b_EGL_ANGLE_keyed_mutex;
   bool b_EGL_ANGLE_metal_shared_event_sync;
   bool b_EGL_ANGLE_no_error;
-  bool b_EGL_ANGLE_power_preference;
   bool b_EGL_ANGLE_query_surface_pointer;
   bool b_EGL_ANGLE_robust_resource_initialization;
   bool b_EGL_ANGLE_surface_d3d_texture_2d_share_handle;
@@ -365,7 +357,6 @@ struct ProcsEGL {
   eglGetProcAddressProc eglGetProcAddressFn;
   eglGetSyncAttribKHRProc eglGetSyncAttribKHRFn;
   eglGetSyncValuesCHROMIUMProc eglGetSyncValuesCHROMIUMFn;
-  eglHandleGPUSwitchANGLEProc eglHandleGPUSwitchANGLEFn;
   eglInitializeProc eglInitializeFn;
   eglLockVulkanQueueANGLEProc eglLockVulkanQueueANGLEFn;
   eglMakeCurrentProc eglMakeCurrentFn;
@@ -379,8 +370,6 @@ struct ProcsEGL {
   eglQueryStringiANGLEProc eglQueryStringiANGLEFn;
   eglQuerySurfaceProc eglQuerySurfaceFn;
   eglQuerySurfacePointerANGLEProc eglQuerySurfacePointerANGLEFn;
-  eglReacquireHighPowerGPUANGLEProc eglReacquireHighPowerGPUANGLEFn;
-  eglReleaseHighPowerGPUANGLEProc eglReleaseHighPowerGPUANGLEFn;
   eglReleaseTexImageProc eglReleaseTexImageFn;
   eglSetBlobCacheFuncsANDROIDProc eglSetBlobCacheFuncsANDROIDFn;
   eglSetValidationEnabledANGLEProc eglSetValidationEnabledANGLEFn;
@@ -513,7 +502,6 @@ class GL_EXPORT EGLApi {
                                                 EGLuint64CHROMIUM* ust,
                                                 EGLuint64CHROMIUM* msc,
                                                 EGLuint64CHROMIUM* sbc) = 0;
-  virtual void eglHandleGPUSwitchANGLEFn(EGLDisplay dpy) = 0;
   virtual EGLBoolean eglInitializeFn(EGLDisplay dpy,
                                      EGLint* major,
                                      EGLint* minor) = 0;
@@ -554,10 +542,6 @@ class GL_EXPORT EGLApi {
                                                    EGLSurface surface,
                                                    EGLint attribute,
                                                    void** value) = 0;
-  virtual void eglReacquireHighPowerGPUANGLEFn(EGLDisplay dpy,
-                                               EGLContext ctx) = 0;
-  virtual void eglReleaseHighPowerGPUANGLEFn(EGLDisplay dpy,
-                                             EGLContext ctx) = 0;
   virtual EGLBoolean eglReleaseTexImageFn(EGLDisplay dpy,
                                           EGLSurface surface,
                                           EGLint buffer) = 0;
@@ -639,8 +623,6 @@ class GL_EXPORT EGLApi {
 #define eglGetSyncAttribKHR ::gl::g_current_egl_context->eglGetSyncAttribKHRFn
 #define eglGetSyncValuesCHROMIUM \
   ::gl::g_current_egl_context->eglGetSyncValuesCHROMIUMFn
-#define eglHandleGPUSwitchANGLE \
-  ::gl::g_current_egl_context->eglHandleGPUSwitchANGLEFn
 #define eglInitialize ::gl::g_current_egl_context->eglInitializeFn
 #define eglLockVulkanQueueANGLE \
   ::gl::g_current_egl_context->eglLockVulkanQueueANGLEFn
@@ -660,10 +642,6 @@ class GL_EXPORT EGLApi {
 #define eglQuerySurface ::gl::g_current_egl_context->eglQuerySurfaceFn
 #define eglQuerySurfacePointerANGLE \
   ::gl::g_current_egl_context->eglQuerySurfacePointerANGLEFn
-#define eglReacquireHighPowerGPUANGLE \
-  ::gl::g_current_egl_context->eglReacquireHighPowerGPUANGLEFn
-#define eglReleaseHighPowerGPUANGLE \
-  ::gl::g_current_egl_context->eglReleaseHighPowerGPUANGLEFn
 #define eglReleaseTexImage ::gl::g_current_egl_context->eglReleaseTexImageFn
 #define eglSetBlobCacheFuncsANDROID \
   ::gl::g_current_egl_context->eglSetBlobCacheFuncsANDROIDFn

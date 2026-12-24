@@ -13,7 +13,6 @@
 
 #include "build/build_config.h"
 #include "ui/gl/gl_export.h"
-#include "ui/gl/gpu_switching_observer.h"
 
 #if BUILDFLAG(IS_APPLE)
 #if __OBJC__
@@ -116,7 +115,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
                   std::vector<DisplayType> init_displays,
                   EGLDisplayPlatform native_display);
   bool Initialize(GLDisplay* other_display) override;
-  void InitializeForTesting();
   bool InitializeExtensionSettings();
 
   std::unique_ptr<DisplayExtensionsEGL> ext;
@@ -139,23 +137,13 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
   friend class GLDisplayManager<GLDisplayEGL>;
   friend class EGLApiTest;
 
-  class EGLGpuSwitchingObserver final : public ui::GpuSwitchingObserver {
-   public:
-    explicit EGLGpuSwitchingObserver(EGLDisplay display);
-    ~EGLGpuSwitchingObserver() override = default;
-    void OnGpuSwitched() override;
-
-   private:
-    EGLDisplay display_ = EGL_NO_DISPLAY;
-  };
-
   GLDisplayEGL(uint64_t system_device_id, DisplayKey display_key);
 
   bool InitializeDisplay(bool supports_angle,
                          std::vector<DisplayType> init_displays,
                          EGLDisplayPlatform native_display,
                          gl::GLDisplayEGL* existing_display);
-  void InitializeCommon(bool for_testing);
+  void InitializeCommon();
 
   EGLDisplay display_ = EGL_NO_DISPLAY;
   EGLDisplayPlatform native_display_ = EGLDisplayPlatform(EGL_DEFAULT_DISPLAY);
@@ -164,8 +152,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
   bool egl_surfaceless_context_supported_ = false;
   bool egl_context_priority_supported_ = false;
   bool egl_android_native_fence_sync_supported_ = false;
-
-  std::unique_ptr<EGLGpuSwitchingObserver> gpu_switching_observer_;
 
 #if BUILDFLAG(IS_APPLE)
   struct ObjCStorage;
