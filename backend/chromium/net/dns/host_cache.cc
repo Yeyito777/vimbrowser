@@ -59,7 +59,6 @@ const char kSecureKey[] = "secure";
 const char kNetworkAnonymizationKey[] = "network_anonymization_key";
 const char kExpirationKey[] = "expiration";
 const char kTtlKey[] = "ttl";
-const char kPinnedKey[] = "pinned";
 const char kNetworkChangesKey[] = "network_changes";
 const char kNetErrorKey[] = "net_error";
 const char kIpEndpointsKey[] = "ip_endpoints";
@@ -69,7 +68,6 @@ const char kEndpointMetadatasKey[] = "endpoint_metadatas";
 const char kEndpointMetadataWeightKey[] = "endpoint_metadata_weight";
 const char kEndpointMetadataValueKey[] = "endpoint_metadata_value";
 const char kAliasesKey[] = "aliases";
-const char kAddressesKey[] = "addresses";
 const char kTextRecordsKey[] = "text_records";
 const char kHostnameResultsKey[] = "hostname_results";
 const char kHostPortsKey[] = "host_ports";
@@ -82,72 +80,12 @@ base::Value IpEndpointToValue(const IPEndPoint& endpoint) {
   return base::Value(std::move(dictionary));
 }
 
-std::optional<IPEndPoint> IpEndpointFromValue(const base::Value& value) {
-  if (!value.is_dict())
-    return std::nullopt;
-
-  const base::DictValue& dict = value.GetDict();
-  const std::string* ip_str = dict.FindString(kEndpointAddressKey);
-  std::optional<int> port = dict.FindInt(kEndpointPortKey);
-
-  if (!ip_str || !port ||
-      !base::IsValueInRangeForNumericType<uint16_t>(port.value())) {
-    return std::nullopt;
-  }
-
-  IPAddress ip;
-  if (!ip.AssignFromIPLiteral(*ip_str))
-    return std::nullopt;
-
-  return IPEndPoint(ip, base::checked_cast<uint16_t>(port.value()));
-}
-
 base::Value EndpointMetadataPairToValue(
     const std::pair<HttpsRecordPriority, ConnectionEndpointMetadata>& pair) {
   base::DictValue dictionary;
   dictionary.Set(kEndpointMetadataWeightKey, pair.first);
   dictionary.Set(kEndpointMetadataValueKey, pair.second.ToValue());
   return base::Value(std::move(dictionary));
-}
-
-std::optional<std::pair<HttpsRecordPriority, ConnectionEndpointMetadata>>
-EndpointMetadataPairFromValue(const base::Value& value) {
-  if (!value.is_dict())
-    return std::nullopt;
-
-  const base::DictValue& dict = value.GetDict();
-  std::optional<int> priority = dict.FindInt(kEndpointMetadataWeightKey);
-  const base::Value* metadata_value = dict.Find(kEndpointMetadataValueKey);
-
-  if (!priority || !base::IsValueInRangeForNumericType<HttpsRecordPriority>(
-                       priority.value())) {
-    return std::nullopt;
-  }
-
-  if (!metadata_value)
-    return std::nullopt;
-  std::optional<ConnectionEndpointMetadata> metadata =
-      ConnectionEndpointMetadata::FromValue(*metadata_value);
-  if (!metadata)
-    return std::nullopt;
-
-  return std::pair(base::checked_cast<HttpsRecordPriority>(priority.value()),
-                   std::move(metadata).value());
-}
-
-bool IPEndPointsFromLegacyAddressListValue(
-    const base::ListValue& value,
-    std::vector<IPEndPoint>& ip_endpoints) {
-  DCHECK(ip_endpoints.empty());
-  for (const auto& it : value) {
-    IPAddress address;
-    const std::string* addr_string = it.GetIfString();
-    if (!addr_string || !address.AssignFromIPLiteral(*addr_string)) {
-      return false;
-    }
-    ip_endpoints.emplace_back(address, 0);
-  }
-  return true;
 }
 
 template <typename T>
@@ -189,14 +127,6 @@ const std::string& GetHostname(
   return *hostname;
 }
 
-std::optional<DnsQueryType> GetDnsQueryType(int dns_query_type) {
-  for (const auto& type : kDnsQueryTypes) {
-    if (base::strict_cast<int>(type.first) == dns_query_type)
-      return type.first;
-  }
-  return std::nullopt;
-}
-
 const std::string GetHistogramName(std::string_view histogram_name,
                                    const HostCache::Key& key) {
   constexpr std::string_view kHistogramPrefix = "Net.DNS.HostCache.";
@@ -207,14 +137,6 @@ const std::string GetHistogramName(std::string_view histogram_name,
 }
 
 }  // namespace
-
-// Used in histograms; do not modify existing values.
-enum HostCache::SetOutcome : int {
-  SET_INSERT = 0,
-  SET_UPDATE_VALID = 1,
-  SET_UPDATE_STALE = 2,
-  MAX_SET_OUTCOME
-};
 
 HostCache::Key::Key(std::variant<url::SchemeHostPort, std::string> host,
                     DnsQueryType dns_query_type,
@@ -473,9 +395,6 @@ HostCache::Entry HostCache::Entry::MergeEntries(Entry front, Entry back) {
   front.network_changes_ =
       std::max(front.network_changes(), back.network_changes());
 
-  front.total_hits_ = front.total_hits_ + back.total_hits_;
-  front.stale_hits_ = front.stale_hits_ + back.stale_hits_;
-
   return front;
 }
 
@@ -527,45 +446,16 @@ HostCache::Entry::Entry(const HostCache::Entry& entry,
       text_records_(entry.text_records()),
       hostnames_(entry.hostnames()),
       source_(entry.source()),
-      pinning_(entry.pinning()),
       canonical_names_(entry.canonical_names()),
       ttl_(entry.ttl()),
       expires_(now + ttl),
-      network_changes_(network_changes) {}
-
-HostCache::Entry::Entry(
-    int error,
-    std::vector<IPEndPoint> ip_endpoints,
-    std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata>
-        endpoint_metadatas,
-    std::set<std::string> aliases,
-    std::vector<std::string>&& text_records,
-    std::vector<HostPortPair>&& hostnames,
-    Source source,
-    base::TimeTicks expires,
-    int network_changes)
-    : error_(error),
-      ip_endpoints_(std::move(ip_endpoints)),
-      endpoint_metadatas_(std::move(endpoint_metadatas)),
-      aliases_(std::move(aliases)),
-      text_records_(std::move(text_records)),
-      hostnames_(std::move(hostnames)),
-      source_(source),
-      expires_(expires),
       network_changes_(network_changes) {}
 
 bool HostCache::Entry::IsStale(base::TimeTicks now, int network_changes) const {
   EntryStaleness stale;
   stale.expired_by = now - expires_;
   stale.network_changes = network_changes - network_changes_;
-  stale.stale_hits = stale_hits_;
   return stale.is_stale();
-}
-
-void HostCache::Entry::CountHit(bool hit_is_stale) {
-  ++total_hits_;
-  if (hit_is_stale)
-    ++stale_hits_;
 }
 
 void HostCache::Entry::GetStaleness(base::TimeTicks now,
@@ -574,7 +464,6 @@ void HostCache::Entry::GetStaleness(base::TimeTicks now,
   DCHECK(out);
   out->expired_by = now - expires_;
   out->network_changes = network_changes - network_changes_;
-  out->stale_hits = stale_hits_;
 }
 
 base::Value HostCache::Entry::NetLogParams() const {
@@ -586,17 +475,12 @@ base::DictValue HostCache::Entry::GetAsValue(bool include_staleness) const {
 
   if (include_staleness) {
     // The kExpirationKey value is using TimeTicks instead of Time used if
-    // |include_staleness| is false, so it cannot be used to deserialize.
-    // This is ok as it is used only for netlog.
+    // |include_staleness| is false.
     entry_dict.Set(kExpirationKey, NetLog::TickCountToString(expires()));
     entry_dict.Set(kTtlKey, base::saturated_cast<int>(ttl().InMilliseconds()));
     entry_dict.Set(kNetworkChangesKey, network_changes());
-    // The "pinned" status is meaningful only if "network_changes" is also
-    // preserved.
-    if (pinning())
-      entry_dict.Set(kPinnedKey, *pinning());
   } else {
-    // Convert expiration time in TimeTicks to Time for serialization, using a
+    // Convert expiration time in TimeTicks to Time, using a
     // string because base::Value doesn't handle 64-bit integers.
     base::Time expiration_time =
         base::Time::Now() - (base::TimeTicks::Now() - expires());
@@ -672,10 +556,6 @@ std::optional<base::TimeDelta> HostCache::Entry::TtlFromInternalResults(
   return smallest_ttl;
 }
 
-// static
-const HostCache::EntryStaleness HostCache::kNotStale = {base::Seconds(-1), 0,
-                                                        0};
-
 HostCache::HostCache(size_t max_entries)
     : max_entries_(max_entries),
       tick_clock_(base::DefaultTickClock::GetInstance()) {}
@@ -693,45 +573,16 @@ HostCache::Lookup(const Key& key, base::TimeTicks now, bool ignore_secure) {
 
   auto* result = LookupInternalIgnoringFields(key, now, ignore_secure);
   if (!result) {
-    RecordLookup(LookupOutcome::kLookupMissAbsent, now, key, nullptr);
+    RecordLookup(LookupOutcome::kLookupMissAbsent, key);
     return nullptr;
   }
 
-  auto* entry = &result->second;
-  if (entry->IsStale(now, network_changes_)) {
-    RecordLookup(LookupOutcome::kLookupMissStale, now, result->first, entry);
+  if (result->second.IsStale(now, network_changes_)) {
+    RecordLookup(LookupOutcome::kLookupMissStale, result->first);
     return nullptr;
   }
 
-  entry->CountHit(/* hit_is_stale= */ false);
-  RecordLookup(LookupOutcome::kLookupHitValid, now, result->first, entry);
-  return result;
-}
-
-const std::pair<const HostCache::Key, HostCache::Entry>* HostCache::LookupStale(
-    const Key& key,
-    base::TimeTicks now,
-    HostCache::EntryStaleness* stale_out,
-    bool ignore_secure) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (caching_is_disabled())
-    return nullptr;
-
-  auto* result = LookupInternalIgnoringFields(key, now, ignore_secure);
-  if (!result) {
-    RecordLookup(LookupOutcome::kLookupMissAbsent, now, key, nullptr);
-    return nullptr;
-  }
-
-  auto* entry = &result->second;
-  bool is_stale = entry->IsStale(now, network_changes_);
-  entry->CountHit(/* hit_is_stale= */ is_stale);
-  RecordLookup(is_stale ? LookupOutcome::kLookupHitStale
-                        : LookupOutcome::kLookupHitValid,
-               now, result->first, entry);
-
-  if (stale_out)
-    entry->GetStaleness(now, network_changes_, stale_out);
+  RecordLookup(LookupOutcome::kLookupHitValid, result->first);
   return result;
 }
 
@@ -806,62 +657,25 @@ void HostCache::Set(const Key& key,
   if (caching_is_disabled())
     return;
 
-  bool has_active_pin = false;
-  bool result_changed = false;
   auto it = entries_.find(key);
   if (it != entries_.end()) {
-    has_active_pin = HasActivePin(it->second);
-
-    // TODO(juliatuttle): Remember some old metadata (hit count or frequency or
-    // something like that) if it's useful for better eviction algorithms?
-    result_changed = entry.error() == OK && !it->second.ContentsEqual(entry);
     entries_.erase(it);
-  } else {
-    result_changed = true;
-    // This loop almost always runs at most once, for total runtime
-    // O(max_entries_).  It only runs more than once if the cache was over-full
-    // due to pinned entries, and this is the first call to Set() after
-    // Invalidate().  The amortized cost remains O(size()) per call to Set().
-    while (size() >= max_entries_ && EvictOneEntry(now)) {
-    }
+  } else if (size() >= max_entries_) {
+    EvictOneEntry(now);
   }
 
-  Entry entry_for_cache(entry, now, ttl, network_changes_);
-  entry_for_cache.set_pinning(entry.pinning().value_or(has_active_pin));
-  AddEntry(key, std::move(entry_for_cache));
-
-  if (delegate_ && result_changed)
-    delegate_->ScheduleWrite();
-}
-
-void HostCache::AddEntry(const Key& key, Entry&& entry) {
-  DCHECK_EQ(0u, entries_.count(key));
-  DCHECK(entry.pinning().has_value());
-  entries_.emplace(key, std::move(entry));
+  entries_.emplace(key, Entry(entry, now, ttl, network_changes_));
 }
 
 void HostCache::Invalidate() {
   ++network_changes_;
 }
 
-void HostCache::set_persistence_delegate(PersistenceDelegate* delegate) {
-  // A PersistenceDelegate shouldn't be added if there already was one, and
-  // shouldn't be removed (by setting to nullptr) if it wasn't previously there.
-  DCHECK_NE(delegate == nullptr, delegate_ == nullptr);
-  delegate_ = delegate;
-}
-
 void HostCache::clear() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   RecordEraseAll(EraseReason::kEraseClear, tick_clock_->NowTicks());
 
-  // Don't bother scheduling a write if there's nothing to clear.
-  if (size() == 0)
-    return;
-
   entries_.clear();
-  if (delegate_)
-    delegate_->ScheduleWrite();
 }
 
 void HostCache::ClearForHosts(
@@ -873,7 +687,6 @@ void HostCache::ClearForHosts(
     return;
   }
 
-  bool changed = false;
   base::TimeTicks now = tick_clock_->NowTicks();
   for (auto it = entries_.begin(); it != entries_.end();) {
     auto next_it = std::next(it);
@@ -881,41 +694,20 @@ void HostCache::ClearForHosts(
     if (host_filter.Run(GetHostname(it->first.host))) {
       RecordErase(EraseReason::kEraseClear, now, it->first, it->second);
       entries_.erase(it);
-      changed = true;
     }
 
     it = next_it;
   }
-
-  if (delegate_ && changed)
-    delegate_->ScheduleWrite();
 }
 
-void HostCache::GetList(base::ListValue& entry_list,
-                        bool include_staleness,
-                        SerializationType serialization_type) const {
+void HostCache::GetList(base::ListValue& entry_list) const {
   entry_list.clear();
 
   for (const auto& pair : entries_) {
     const Key& key = pair.first;
     const Entry& entry = pair.second;
 
-    base::Value network_anonymization_key_value;
-    if (serialization_type == SerializationType::kRestorable) {
-      // Don't save entries associated with ephemeral NetworkAnonymizationKeys.
-      if (!key.network_anonymization_key.ToValue(
-              &network_anonymization_key_value)) {
-        continue;
-      }
-    } else {
-      // ToValue() fails for transient NAKs, since they should never be
-      // serialized to disk in a restorable format, so use ToDebugString() when
-      // serializing for debugging instead of for restoring from disk.
-      network_anonymization_key_value =
-          base::Value(key.network_anonymization_key.ToDebugString());
-    }
-
-    base::DictValue entry_dict = entry.GetAsValue(include_staleness);
+    base::DictValue entry_dict = entry.GetAsValue(/*include_staleness=*/true);
 
     const auto* host = std::get_if<url::SchemeHostPort>(&key.host);
     if (host) {
@@ -932,224 +724,11 @@ void HostCache::GetList(base::ListValue& entry_list,
     entry_dict.Set(kHostResolverSourceKey,
                    base::strict_cast<int>(key.host_resolver_source));
     entry_dict.Set(kNetworkAnonymizationKey,
-                   std::move(network_anonymization_key_value));
+                   key.network_anonymization_key.ToDebugString());
     entry_dict.Set(kSecureKey, key.secure);
 
     entry_list.Append(std::move(entry_dict));
   }
-}
-
-bool HostCache::RestoreFromListValue(const base::ListValue& old_cache) {
-  // Reset the restore size to 0.
-  restore_size_ = 0;
-
-  for (const auto& entry : old_cache) {
-    // If the cache is already full, don't bother prioritizing what to evict,
-    // just stop restoring.
-    if (size() == max_entries_)
-      break;
-
-    if (!entry.is_dict())
-      return false;
-
-    const base::DictValue& entry_dict = entry.GetDict();
-    const std::string* hostname_ptr = entry_dict.FindString(kHostnameKey);
-    if (!hostname_ptr || !IsValidHostname(*hostname_ptr)) {
-      return false;
-    }
-
-    // Use presence of scheme to determine host type.
-    const std::string* scheme_ptr = entry_dict.FindString(kSchemeKey);
-    std::variant<url::SchemeHostPort, std::string> host;
-    if (scheme_ptr) {
-      std::optional<int> port = entry_dict.FindInt(kPortKey);
-      if (!port || !base::IsValueInRangeForNumericType<uint16_t>(port.value()))
-        return false;
-
-      url::SchemeHostPort scheme_host_port(*scheme_ptr, *hostname_ptr,
-                                           port.value());
-      if (!scheme_host_port.IsValid())
-        return false;
-      host = std::move(scheme_host_port);
-    } else {
-      host = *hostname_ptr;
-    }
-
-    const std::string* expiration_ptr = entry_dict.FindString(kExpirationKey);
-    std::optional<int> maybe_flags = entry_dict.FindInt(kFlagsKey);
-    if (expiration_ptr == nullptr || !maybe_flags.has_value())
-      return false;
-    std::string expiration(*expiration_ptr);
-    HostResolverFlags flags = maybe_flags.value();
-
-    std::optional<int> maybe_dns_query_type =
-        entry_dict.FindInt(kDnsQueryTypeKey);
-    if (!maybe_dns_query_type.has_value())
-      return false;
-    std::optional<DnsQueryType> dns_query_type =
-        GetDnsQueryType(maybe_dns_query_type.value());
-    if (!dns_query_type.has_value())
-      return false;
-    // HostResolverSource is optional.
-    int host_resolver_source =
-        entry_dict.FindInt(kHostResolverSourceKey)
-            .value_or(base::strict_cast<int>(HostResolverSource::ANY));
-
-    const base::Value* network_anonymization_key_value =
-        entry_dict.Find(kNetworkAnonymizationKey);
-    NetworkAnonymizationKey network_anonymization_key;
-    if (!network_anonymization_key_value ||
-        network_anonymization_key_value->type() == base::Value::Type::STRING ||
-        !NetworkAnonymizationKey::FromValue(*network_anonymization_key_value,
-                                            &network_anonymization_key)) {
-      return false;
-    }
-
-    bool secure = entry_dict.FindBool(kSecureKey).value_or(false);
-
-    int error = OK;
-    const base::ListValue* ip_endpoints_list = nullptr;
-    const base::ListValue* endpoint_metadatas_list = nullptr;
-    const base::ListValue* aliases_list = nullptr;
-    const base::ListValue* legacy_addresses_list = nullptr;
-    const base::ListValue* text_records_list = nullptr;
-    const base::ListValue* hostname_records_list = nullptr;
-    const base::ListValue* host_ports_list = nullptr;
-    const base::ListValue* canonical_names_list = nullptr;
-    std::optional<int> maybe_error = entry_dict.FindInt(kNetErrorKey);
-    std::optional<bool> maybe_pinned = entry_dict.FindBool(kPinnedKey);
-    if (maybe_error.has_value()) {
-      error = maybe_error.value();
-    } else {
-      ip_endpoints_list = entry_dict.FindList(kIpEndpointsKey);
-      endpoint_metadatas_list = entry_dict.FindList(kEndpointMetadatasKey);
-      aliases_list = entry_dict.FindList(kAliasesKey);
-      legacy_addresses_list = entry_dict.FindList(kAddressesKey);
-      text_records_list = entry_dict.FindList(kTextRecordsKey);
-      hostname_records_list = entry_dict.FindList(kHostnameResultsKey);
-      host_ports_list = entry_dict.FindList(kHostPortsKey);
-      canonical_names_list = entry_dict.FindList(kCanonicalNamesKey);
-
-      if ((hostname_records_list == nullptr && host_ports_list != nullptr) ||
-          (hostname_records_list != nullptr && host_ports_list == nullptr)) {
-        return false;
-      }
-    }
-
-    int64_t time_internal;
-    if (!base::StringToInt64(expiration, &time_internal))
-      return false;
-
-    base::TimeTicks expiration_time =
-        tick_clock_->NowTicks() -
-        (base::Time::Now() - base::Time::FromInternalValue(time_internal));
-
-    std::vector<IPEndPoint> ip_endpoints;
-    if (ip_endpoints_list) {
-      for (const base::Value& ip_endpoint_value : *ip_endpoints_list) {
-        std::optional<IPEndPoint> ip_endpoint =
-            IpEndpointFromValue(ip_endpoint_value);
-        if (!ip_endpoint)
-          return false;
-        ip_endpoints.push_back(std::move(ip_endpoint).value());
-      }
-    }
-
-    std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata>
-        endpoint_metadatas;
-    if (endpoint_metadatas_list) {
-      for (const base::Value& endpoint_metadata_value :
-           *endpoint_metadatas_list) {
-        std::optional<
-            std::pair<HttpsRecordPriority, ConnectionEndpointMetadata>>
-            pair = EndpointMetadataPairFromValue(endpoint_metadata_value);
-        if (!pair)
-          return false;
-        endpoint_metadatas.insert(std::move(pair).value());
-      }
-    }
-
-    std::set<std::string> aliases;
-    if (aliases_list) {
-      for (const base::Value& alias_value : *aliases_list) {
-        if (!alias_value.is_string())
-          return false;
-        aliases.insert(alias_value.GetString());
-      }
-    }
-
-    // `addresses` field was supported until M105. We keep reading this field
-    // for backward compatibility for several milestones.
-    if (legacy_addresses_list) {
-      if (!ip_endpoints.empty()) {
-        return false;
-      }
-      if (!IPEndPointsFromLegacyAddressListValue(*legacy_addresses_list,
-                                                 ip_endpoints)) {
-        return false;
-      }
-    }
-
-    std::vector<std::string> text_records;
-    if (text_records_list) {
-      for (const base::Value& value : *text_records_list) {
-        if (!value.is_string())
-          return false;
-        text_records.push_back(value.GetString());
-      }
-    }
-
-    std::vector<HostPortPair> hostname_records;
-    if (hostname_records_list) {
-      DCHECK(host_ports_list);
-      if (hostname_records_list->size() != host_ports_list->size()) {
-        return false;
-      }
-
-      for (size_t i = 0; i < hostname_records_list->size(); ++i) {
-        if (!(*hostname_records_list)[i].is_string() ||
-            !(*host_ports_list)[i].is_int() ||
-            !base::IsValueInRangeForNumericType<uint16_t>(
-                (*host_ports_list)[i].GetInt())) {
-          return false;
-        }
-        hostname_records.emplace_back(
-            (*hostname_records_list)[i].GetString(),
-            base::checked_cast<uint16_t>((*host_ports_list)[i].GetInt()));
-      }
-    }
-
-    std::set<std::string> canonical_names;
-    if (canonical_names_list) {
-      for (const auto& item : *canonical_names_list) {
-        const std::string* name = item.GetIfString();
-        if (!name)
-          return false;
-        canonical_names.insert(*name);
-      }
-    }
-
-    Key key(std::move(host), dns_query_type.value(), flags,
-            static_cast<HostResolverSource>(host_resolver_source),
-            network_anonymization_key);
-    key.secure = secure;
-
-    // If the key is already in the cache, assume it's more recent and don't
-    // replace the entry.
-    auto found = entries_.find(key);
-    if (found == entries_.end()) {
-      Entry new_entry(error, std::move(ip_endpoints),
-                      std::move(endpoint_metadatas), std::move(aliases),
-                      std::move(text_records), std::move(hostname_records),
-                      Entry::SOURCE_UNKNOWN, expiration_time,
-                      network_changes_ - 1);
-      new_entry.set_pinning(maybe_pinned.value_or(false));
-      new_entry.set_canonical_names(std::move(canonical_names));
-      AddEntry(key, std::move(new_entry));
-      restore_size_++;
-    }
-  }
-  return true;
 }
 
 size_t HostCache::size() const {
@@ -1162,22 +741,13 @@ size_t HostCache::max_entries() const {
   return max_entries_;
 }
 
-bool HostCache::EvictOneEntry(base::TimeTicks now) {
-  DCHECK_LT(0u, entries_.size());
+void HostCache::EvictOneEntry(base::TimeTicks now) {
+  DCHECK(!entries_.empty());
 
-  std::optional<net::HostCache::EntryMap::iterator> oldest_it;
-  for (auto it = entries_.begin(); it != entries_.end(); ++it) {
+  auto oldest_it = entries_.begin();
+  for (auto it = std::next(oldest_it); it != entries_.end(); ++it) {
     const Entry& entry = it->second;
-    if (HasActivePin(entry)) {
-      continue;
-    }
-
-    if (!oldest_it) {
-      oldest_it = it;
-      continue;
-    }
-
-    const Entry& oldest = (*oldest_it)->second;
+    const Entry& oldest = oldest_it->second;
     if ((entry.expires() < oldest.expires()) &&
         (entry.IsStale(now, network_changes_) ||
          !oldest.IsStale(now, network_changes_))) {
@@ -1185,33 +755,13 @@ bool HostCache::EvictOneEntry(base::TimeTicks now) {
     }
   }
 
-  if (oldest_it) {
-    RecordErase(EraseReason::kEraseEvict, now, (*oldest_it)->first,
-                (*oldest_it)->second);
-    entries_.erase(*oldest_it);
-    return true;
-  }
-  return false;
+  RecordErase(EraseReason::kEraseEvict, now, oldest_it->first,
+              oldest_it->second);
+  entries_.erase(oldest_it);
 }
 
-bool HostCache::HasActivePin(const Entry& entry) {
-  return entry.pinning().value_or(false) &&
-         entry.network_changes() == network_changes();
-}
-
-void HostCache::RecordLookup(LookupOutcome outcome,
-                             base::TimeTicks now,
-                             const Key& key,
-                             const Entry* entry) {
+void HostCache::RecordLookup(LookupOutcome outcome, const Key& key) {
   base::UmaHistogramEnumeration(GetHistogramName("Lookup", key), outcome);
-  if (outcome == LookupOutcome::kLookupHitStale) {
-    CHECK_NE(entry, nullptr);
-    base::UmaHistogramLongTimes(GetHistogramName("LookupStale.ExpiredBy", key),
-                                now - entry->expires());
-    base::UmaHistogramCounts1000(
-        GetHistogramName("LookupStale.NetworkChanges", key),
-        network_changes_ - entry->network_changes());
-  }
 }
 
 void HostCache::RecordErase(EraseReason reason,
@@ -1227,8 +777,6 @@ void HostCache::RecordErase(EraseReason reason,
     base::UmaHistogramCounts1000(
         GetHistogramName("EraseStale.NetworkChanges", key),
         stale.network_changes);
-    base::UmaHistogramCounts1000(GetHistogramName("EraseStale.StaleHits", key),
-                                 entry.stale_hits());
   } else {
     base::UmaHistogramLongTimes(GetHistogramName("EraseValid.ValidFor", key),
                                 -stale.expired_by);
@@ -1242,10 +790,3 @@ void HostCache::RecordEraseAll(EraseReason reason, base::TimeTicks now) {
 }
 
 }  // namespace net
-
-// Debug logging support
-std::ostream& operator<<(std::ostream& out,
-                         const net::HostCache::EntryStaleness& s) {
-  return out << "EntryStaleness{" << s.expired_by << ", " << s.network_changes
-             << ", " << s.stale_hits << "}";
-}

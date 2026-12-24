@@ -26,10 +26,6 @@ bool StringToNumber(std::string_view input, uint32_t* output) {
   return base::StringToUint(input, output);
 }
 
-bool StringToNumber(std::string_view input, int64_t* output) {
-  return base::StringToInt64(input, output);
-}
-
 bool StringToNumber(std::string_view input, uint64_t* output) {
   return base::StringToUint64(input, output);
 }

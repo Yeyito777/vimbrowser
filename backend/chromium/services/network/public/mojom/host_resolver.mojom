@@ -223,10 +223,6 @@ struct ResolveHostParameters {
     // Results may come from the host cache if non-stale.
     ALLOWED,
 
-    // Results may come from the host cache even if stale (by expiration or
-    // network changes).
-    STALE_ALLOWED,
-
     // Results will not come from the host cache.
     DISALLOWED,
   };

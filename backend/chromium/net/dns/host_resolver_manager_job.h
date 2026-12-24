@@ -277,7 +277,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
 
   void CompleteRequestsWithoutCache(
       const HostCache::Entry& results,
-      std::optional<HostCache::EntryStaleness> stale_info,
       TaskType task_type);
 
   // Convenience wrapper for CompleteRequests in case of failure.

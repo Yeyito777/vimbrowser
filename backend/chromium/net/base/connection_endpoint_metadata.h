@@ -43,8 +43,6 @@ struct NET_EXPORT_PRIVATE ConnectionEndpointMetadata {
   bool operator<(const ConnectionEndpointMetadata& other) const;
 
   base::Value ToValue() const;
-  static std::optional<ConnectionEndpointMetadata> FromValue(
-      const base::Value& value);
 
   // Returns true if this metadata describes an alternative endpoint (that is,
   // from an HTTPS/SVCB record) and false if it is an authority endpoint (that

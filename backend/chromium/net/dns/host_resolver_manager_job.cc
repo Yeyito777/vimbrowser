@@ -618,18 +618,12 @@ void HostResolverManager::Job::OnSystemTaskComplete(
 }
 
 void HostResolverManager::Job::InsecureCacheLookup() {
-  // Insecure cache lookups for requests allowing stale results should have
-  // occurred prior to Job creation.
-  DCHECK(cache_usage_ != ResolveHostParameters::CacheUsage::STALE_ALLOWED);
-  std::optional<HostCache::EntryStaleness> stale_info;
   std::optional<HostCache::Entry> resolved = resolver_->MaybeServeFromCache(
       host_cache_, key_.ToCacheKey(/*secure=*/false), cache_usage_,
-      false /* ignore_secure */, net_log_, &stale_info);
+      false /* ignore_secure */, net_log_);
 
   if (resolved) {
-    DCHECK(stale_info);
-    DCHECK(!stale_info.value().is_stale());
-    CompleteRequestsWithoutCache(resolved.value(), std::move(stale_info),
+    CompleteRequestsWithoutCache(resolved.value(),
                                  TaskType::INSECURE_CACHE_LOOKUP);
   } else {
     RunNextTask();
@@ -838,8 +832,7 @@ void HostResolverManager::Job::OnMdnsTaskComplete() {
   }
   // MDNS uses a separate cache, so skip saving result to cache.
   // TODO(crbug.com/40611558): Consider merging caches.
-  CompleteRequestsWithoutCache(legacy_results, /*stale_info=*/std::nullopt,
-                               TaskType::MDNS);
+  CompleteRequestsWithoutCache(legacy_results, TaskType::MDNS);
 }
 
 void HostResolverManager::Job::OnMdnsImmediateFailure(int rv) {
@@ -869,8 +862,7 @@ void HostResolverManager::Job::OnNat64TaskComplete(
                                   tick_clock_->NowTicks(),
                                   HostCache::Entry::SOURCE_UNKNOWN);
 
-  CompleteRequestsWithoutCache(legacy_results, /*stale_info=*/std::nullopt,
-                               TaskType::NAT64);
+  CompleteRequestsWithoutCache(legacy_results, TaskType::NAT64);
 }
 
 void HostResolverManager::Job::RecordJobHistograms(
@@ -1031,17 +1023,7 @@ void HostResolverManager::Job::CompleteRequests(
 
 void HostResolverManager::Job::CompleteRequestsWithoutCache(
     const HostCache::Entry& results,
-    std::optional<HostCache::EntryStaleness> stale_info,
     TaskType task_type) {
-  // Record the stale_info for all non-speculative requests, if it exists.
-  if (stale_info) {
-    for (auto* node = requests_.head(); node != requests_.end();
-         node = node->next()) {
-      if (!node->value()->parameters().is_speculative) {
-        node->value()->set_stale_info(stale_info.value());
-      }
-    }
-  }
   CompleteRequests(results, base::TimeDelta(), false /* allow_cache */,
                    false /* secure */, task_type);
 }

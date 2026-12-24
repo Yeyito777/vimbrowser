@@ -99,9 +99,6 @@ class NET_EXPORT HostCache {
     // Number of network changes since this result was cached.
     int network_changes;
 
-    // Number of hits to the cache entry while stale (expired or past-network).
-    int stale_hits;
-
     bool is_stale() const {
       return network_changes > 0 || expired_by >= base::TimeDelta();
     }
@@ -168,11 +165,9 @@ class NET_EXPORT HostCache {
 
     bool operator==(const Entry& other) const {
       return ContentsEqual(other) &&
-             std::tie(source_, pinning_, ttl_, expires_, network_changes_,
-                      total_hits_, stale_hits_) ==
-                 std::tie(other.source_, other.pinning_, other.ttl_,
-                          other.expires_, other.network_changes_,
-                          other.total_hits_, other.stale_hits_);
+             std::tie(source_, ttl_, expires_, network_changes_) ==
+                 std::tie(other.source_, other.ttl_, other.expires_,
+                          other.network_changes_);
     }
 
     bool ContentsEqual(const Entry& other) const {
@@ -213,8 +208,6 @@ class NET_EXPORT HostCache {
     void set_hostnames(std::vector<HostPortPair> hostnames) {
       hostnames_ = std::move(hostnames);
     }
-    std::optional<bool> pinning() const { return pinning_; }
-    void set_pinning(std::optional<bool> pinning) { pinning_ = pinning; }
 
     const std::set<std::string>& canonical_names() const {
       return canonical_names_;
@@ -267,17 +260,6 @@ class NET_EXPORT HostCache {
           base::TimeDelta ttl,
           int network_changes);
 
-    Entry(int error,
-          std::vector<IPEndPoint> ip_endpoints,
-          std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata>
-              endpoint_metadatas,
-          std::set<std::string> aliases,
-          std::vector<std::string>&& text_results,
-          std::vector<HostPortPair>&& hostnames,
-          Source source,
-          base::TimeTicks expires,
-          int network_changes);
-
     void SetResult(
         std::multimap<HttpsRecordPriority, ConnectionEndpointMetadata>
             endpoint_metadatas) {
@@ -290,11 +272,7 @@ class NET_EXPORT HostCache {
       hostnames_ = std::move(hostnames);
     }
 
-    int total_hits() const { return total_hits_; }
-    int stale_hits() const { return stale_hits_; }
-
     bool IsStale(base::TimeTicks now, int network_changes) const;
-    void CountHit(bool hit_is_stale);
     void GetStaleness(base::TimeTicks now,
                       int network_changes,
                       EntryStaleness* out) const;
@@ -312,14 +290,6 @@ class NET_EXPORT HostCache {
 
     // Where results were obtained (e.g. DNS lookup, hosts file, etc).
     Source source_ = SOURCE_UNKNOWN;
-    // If true, this entry cannot be evicted from the cache until after the next
-    // network change.  When an Entry is replaced by one whose pinning flag
-    // is not set, HostCache will copy this flag to the replacement.
-    // If this flag is null, HostCache will set it to false for simplicity.
-    // Note: This flag is not yet used, and should be removed if the proposals
-    // for followup queries after insecure/expired bootstrap are abandoned (see
-    // TODO(crbug.com/40178456) in HostResolverManager).
-    std::optional<bool> pinning_;
 
     // The final name at the end of the alias chain that was the record name for
     // the A/AAAA records.
@@ -333,36 +303,9 @@ class NET_EXPORT HostCache {
     // later be compared to it to see if the entry was received on the current
     // network.
     int network_changes_ = -1;
-    // Use clamped math to cap hit counts at INT_MAX.
-    base::ClampedNumeric<int> total_hits_ = 0;
-    base::ClampedNumeric<int> stale_hits_ = 0;
-  };
-
-  // Interface for interacting with persistent storage, to be provided by the
-  // embedder. Does not include support for writes that must happen immediately.
-  class PersistenceDelegate {
-   public:
-    // Calling ScheduleWrite() signals that data has changed and should be
-    // written to persistent storage. The write might be delayed.
-    virtual void ScheduleWrite() = 0;
   };
 
   using EntryMap = std::map<Key, Entry>;
-
-  // The two ways to serialize the cache to a value.
-  enum class SerializationType {
-    // Entries with transient NetworkAnonymizationKeys are not serialized, and
-    // RestoreFromListValue() can load the returned value.
-    kRestorable,
-    // Entries with transient NetworkAnonymizationKeys are serialized, and
-    // RestoreFromListValue() cannot load the returned value, since the debug
-    // serialization of NetworkAnonymizationKeys is used instead of the
-    // deserializable representation.
-    kDebug,
-  };
-
-  // A HostCache::EntryStaleness representing a non-stale (fresh) cache entry.
-  static const HostCache::EntryStaleness kNotStale;
 
   // Constructs a HostCache that stores up to |max_entries|.
   explicit HostCache(size_t max_entries);
@@ -379,15 +322,6 @@ class NET_EXPORT HostCache {
                                             base::TimeTicks now,
                                             bool ignore_secure = false);
 
-  // Returns a pointer to the matching (key, entry) pair, whether it is valid or
-  // stale at time |now|. Fills in |stale_out| with information about how stale
-  // it is. If |ignore_secure| is true, ignores the secure field in |key| when
-  // looking for a match. If there is no matching entry, returns NULL.
-  const std::pair<const Key, Entry>* LookupStale(const Key& key,
-                                                 base::TimeTicks now,
-                                                 EntryStaleness* stale_out,
-                                                 bool ignore_secure = false);
-
   // Overwrites or creates an entry for |key|.
   // |entry| is the value to set, |now| is the current time
   // |ttl| is the "time to live".
@@ -398,8 +332,6 @@ class NET_EXPORT HostCache {
 
   // Marks all entries as stale on account of a network change.
   void Invalidate();
-
-  void set_persistence_delegate(PersistenceDelegate* delegate);
 
   void set_tick_clock_for_testing(const base::TickClock* tick_clock) {
     tick_clock_ = tick_clock;
@@ -412,19 +344,9 @@ class NET_EXPORT HostCache {
   void ClearForHosts(
       const base::RepeatingCallback<bool(const std::string&)>& host_filter);
 
-  // Fills the provided base::Value with the contents of the cache for
-  // serialization. `entry_list` must be non-null list, and will be cleared
-  // before adding the cache contents.
-  void GetList(base::ListValue& entry_list,
-               bool include_staleness,
-               SerializationType serialization_type) const;
-  // Takes a base::Value list representing cache entries and stores them in the
-  // cache, skipping any that already have entries. Returns true on success,
-  // false on failure.
-  bool RestoreFromListValue(const base::ListValue& old_cache);
-  // Returns the number of entries that were restored in the last call to
-  // RestoreFromListValue().
-  size_t last_restore_size() const { return restore_size_; }
+  // Fills `entry_list` with the contents of the cache for the NetLog. The list
+  // is cleared first.
+  void GetList(base::ListValue& entry_list) const;
 
   // Returns the number of entries in the cache.
   size_t size() const;
@@ -437,8 +359,6 @@ class NET_EXPORT HostCache {
  private:
   FRIEND_TEST_ALL_PREFIXES(HostCacheTest, NoCache);
 
-  enum SetOutcome : int;
-
   // The result of cache lookup.
   //
   // These values are persisted to logs. Entries should not be renumbered and
@@ -449,8 +369,7 @@ class NET_EXPORT HostCache {
     kLookupMissAbsent = 0,
     kLookupMissStale = 1,
     kLookupHitValid = 2,
-    kLookupHitStale = 3,
-    kMaxValue = kLookupHitStale
+    kMaxValue = kLookupHitValid
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:LookupOutcome)
 
@@ -489,11 +408,8 @@ class NET_EXPORT HostCache {
   // match for |key| is required.
   std::pair<const Key, Entry>* LookupInternal(const Key& key);
 
-  // Record cache lookup metrics for the `entry`.
-  void RecordLookup(LookupOutcome outcome,
-                    base::TimeTicks now,
-                    const Key& key,
-                    const Entry* entry);
+  // Record cache lookup metrics.
+  void RecordLookup(LookupOutcome outcome, const Key& key);
 
   // Record cache erase metrics for the `entry`.
   void RecordErase(EraseReason reason,
@@ -507,23 +423,14 @@ class NET_EXPORT HostCache {
   // Returns true if this HostCache can contain no entries.
   bool caching_is_disabled() const { return max_entries_ == 0; }
 
-  // Returns true if an entry was removed.
-  bool EvictOneEntry(base::TimeTicks now);
-  // Helper to check if an Entry is currently pinned in the cache.
-  bool HasActivePin(const Entry& entry);
-  // Helper to insert an Entry into the cache.
-  void AddEntry(const Key& key, Entry&& entry);
+  // Removes the oldest entry. The cache must not be empty.
+  void EvictOneEntry(base::TimeTicks now);
 
   // Map from hostname (presumably in lowercase canonicalized format) to
   // a resolved result entry.
   EntryMap entries_;
   size_t max_entries_;
   int network_changes_ = 0;
-  // Number of cache entries that were restored in the last call to
-  // RestoreFromListValue(). Used in histograms.
-  size_t restore_size_ = 0;
-
-  raw_ptr<PersistenceDelegate> delegate_ = nullptr;
   // Shared tick clock, overridden for testing.
   raw_ptr<const base::TickClock> tick_clock_;
 
@@ -531,9 +438,5 @@ class NET_EXPORT HostCache {
 };
 
 }  // namespace net
-
-// Debug logging support
-std::ostream& operator<<(std::ostream& out,
-                         const net::HostCache::EntryStaleness& s);
 
 #endif  // NET_DNS_HOST_CACHE_H_

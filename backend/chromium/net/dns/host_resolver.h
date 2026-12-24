@@ -177,16 +177,6 @@ class NET_EXPORT HostResolver {
     // |ERR_IO_PENDING|.
     virtual ResolveErrorInfo GetResolveErrorInfo() const = 0;
 
-    // Information about the result's staleness in the host cache. Only
-    // available if results were received from the host cache, otherwise
-    // returns nullopt.
-    //
-    // Should only be called after Start() signals completion, either by
-    // invoking the callback or by returning a result other than
-    // |ERR_IO_PENDING|.
-    virtual const std::optional<HostCache::EntryStaleness>& GetStaleInfo()
-        const = 0;
-
     // Changes the priority of the specified request. Can only be called while
     // the request is running (after Start() returns |ERR_IO_PENDING| and before
     // the callback is invoked).
@@ -294,12 +284,6 @@ class NET_EXPORT HostResolver {
       // Results may come from the host cache if non-stale, or may be fresh
       // responses from resolvers.
       ALLOWED,
-
-      // Results may come from the host cache even if stale (by expiration or
-      // network changes). In secure dns AUTOMATIC mode, the cache is checked
-      // for both secure and insecure results prior to any secure DNS lookups to
-      // minimize response time.
-      STALE_ALLOWED,
 
       // Results will not come from the host cache.
       DISALLOWED,

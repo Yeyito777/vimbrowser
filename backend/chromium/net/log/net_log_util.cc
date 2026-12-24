@@ -351,8 +351,7 @@ NET_EXPORT base::DictValue GetNetInfo(URLRequestContext* context) {
     HostCache* cache = host_resolver->GetHostCache();
     if (cache) {
       base::ListValue cache_contents_list;
-      cache->GetList(cache_contents_list, true /* include_staleness */,
-                     HostCache::SerializationType::kDebug);
+      cache->GetList(cache_contents_list);
 
       net_info_dict.Set(
           kNetInfoHostResolver,
