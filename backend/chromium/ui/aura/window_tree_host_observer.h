@@ -44,10 +44,6 @@ class AURA_EXPORT WindowTreeHostObserver : public base::CheckedObserver {
   virtual void OnHostWillProcessBoundsChange(WindowTreeHost* host) {}
   virtual void OnHostDidProcessBoundsChange(WindowTreeHost* host) {}
 
-  virtual void OnCompositingFrameSinksToThrottleUpdated(
-      const aura::WindowTreeHost* host,
-      const base::flat_set<viz::FrameSinkId>& ids) {}
-
   virtual void OnSetPreferredRefreshRate(WindowTreeHost* host,
                                          float preferred_refresh_rate) {}
 

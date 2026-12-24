@@ -322,7 +322,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   void CreateCompositor(bool force_software_compositor = false,
                         bool use_external_begin_frame_control = false,
-                        bool enable_compositing_based_throttling = false,
                         size_t memory_limit_when_visible_mb = 0);
 
   void InitCompositor();
@@ -423,8 +422,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Overridden from CompositorObserver:
   void OnCompositingAckDeprecated(ui::Compositor* compositor) final;
   void OnCompositingChildResizing(ui::Compositor* compositor) final;
-  void OnFrameSinksToThrottleUpdated(
-      const base::flat_set<viz::FrameSinkId>& ids) final;
   void OnSetPreferredRefreshRate(ui::Compositor*,
                                  float preferred_refresh_rate) override;
   void OnFirstSurfaceActivation(ui::Compositor* compositor,

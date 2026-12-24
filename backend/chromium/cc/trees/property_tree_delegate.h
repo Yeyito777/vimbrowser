@@ -24,10 +24,9 @@ enum class ScrollSourceType;
 
 // This is an interface that LayerTreeHosts and LayerTreeHostClients can
 // implement to control how the host's property trees are kept up to date.
-// There are two default implementations, in PropertyTreeLayerListDelegate and
+// There are two implementations, PropertyTreeLayerListDelegate and
 // PropertyTreeLayerTreeDelegate, depending on whether the LayerTreeHost is in
-// layer list mode or not, but the client can also provide its own delegate via
-// the `LayerTreeHost::InitParams.property_tree_delegate` field.
+// layer list mode or not.
 // TODO(crbug.com/389771428): This will eventually be removed once the
 // ui::Compositor has been updated to use a LayerTreeHost in layer list mode.
 // The multiple implementations will no longer be needed and the

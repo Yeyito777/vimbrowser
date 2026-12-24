@@ -72,9 +72,6 @@ class COMPOSITOR_EXPORT CompositorObserver {
       uint32_t frame_token,
       const gfx::PresentationFeedback& feedback) {}
 
-  virtual void OnFrameSinksToThrottleUpdated(
-      const base::flat_set<viz::FrameSinkId>& ids) {}
-
   // Called at the end of the BeginMainFrame.
   virtual void OnDidBeginMainFrame(Compositor* compositor) {}
 

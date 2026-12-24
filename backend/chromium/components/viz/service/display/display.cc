@@ -20,6 +20,7 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
+#include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/task_annotator.h"
@@ -905,7 +906,10 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
                                                    base::TimeTicks::Now());
     }
 
-    OverdrawTracker::EstimateAndRecordOverdrawAsUMAMetric(&frame);
+    // Estimating overdraw maps every quad of the frame, so only sample it.
+    if (base::ShouldRecordSubsampledMetric(0.001)) {
+      OverdrawTracker::EstimateAndRecordOverdrawAsUMAMetric(&frame);
+    }
 
     draw_timer.emplace();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,

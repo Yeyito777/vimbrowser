@@ -674,13 +674,6 @@ bool SingleThreadProxy::IsInSynchronousComposite() const {
   return inside_synchronous_composite_;
 }
 
-void SingleThreadProxy::FrameSinksToThrottleUpdated(
-    const base::flat_set<viz::FrameSinkId>& ids) {
-  DCHECK(!task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread());
-  single_thread_client_->FrameSinksToThrottleUpdated(ids);
-}
-
 void SingleThreadProxy::RequestBeginMainFrameNotExpected(bool new_state) {
   DCHECK(task_runner_provider_->IsMainThread());
   if (scheduler_on_impl_thread_) {

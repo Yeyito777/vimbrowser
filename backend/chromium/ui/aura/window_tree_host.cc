@@ -526,7 +526,6 @@ void WindowTreeHost::OnAcceleratedWidgetMadeVisible(bool value) {
 
 void WindowTreeHost::CreateCompositor(bool force_software_compositor,
                                       bool use_external_begin_frame_control,
-                                      bool enable_compositing_based_throttling,
                                       size_t memory_limit_when_visible_mb) {
   Env* env = Env::GetInstance();
   ui::ContextFactory* context_factory = env->context_factory();
@@ -536,7 +535,7 @@ void WindowTreeHost::CreateCompositor(bool force_software_compositor,
       base::SingleThreadTaskRunner::GetCurrentDefault(),
       features::IsPixelCanvasRecordingEnabled(),
       use_external_begin_frame_control, force_software_compositor,
-      enable_compositing_based_throttling, memory_limit_when_visible_mb);
+      memory_limit_when_visible_mb);
   compositor_->AddObserver(this);
   if (!dispatcher()) {
     window()->Init(ui::LAYER_NOT_DRAWN);
@@ -771,13 +770,6 @@ void WindowTreeHost::OnCompositingAckDeprecated(ui::Compositor* compositor) {
 void WindowTreeHost::OnCompositingChildResizing(ui::Compositor* compositor) {
   // Currently, input is only throttled on ash and is not well supported on
   // other platforms. See crbug.com/41359082.
-}
-
-void WindowTreeHost::OnFrameSinksToThrottleUpdated(
-    const base::flat_set<viz::FrameSinkId>& ids) {
-  observers_.Notify(
-      &WindowTreeHostObserver::OnCompositingFrameSinksToThrottleUpdated, this,
-      ids);
 }
 
 void WindowTreeHost::OnSetPreferredRefreshRate(ui::Compositor*,

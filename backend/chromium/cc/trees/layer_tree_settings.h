@@ -174,12 +174,6 @@ class CC_EXPORT LayerTreeSettings {
   // See crbug.com/1008483.
   bool enable_backface_visibility_interop = false;
 
-  // Enables ThrottleDecider which produces a list of FrameSinkIds that are
-  // candidates for throttling.
-  // LayerTreeHostSingleThreadClient::FrameSinksToThrottleUpdated() will be
-  // called with candidates.
-  bool enable_compositing_based_throttling = false;
-
   // Whether it is a LayerTree for ui.
   bool is_layer_tree_for_ui = false;
 
