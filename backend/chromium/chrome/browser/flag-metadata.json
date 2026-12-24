@@ -4228,12 +4228,6 @@
     "expiry_milestone": -1
   },
   {
-    "name": "enable-vulkan",
-    "owners": [ "vasilyt@chromium.org", "kylechar@chromium.org" ],
-    // Used to switch between the Vulkan or GL Skia backends by developers.
-    "expiry_milestone": -1
-  },
-  {
     "name": "enable-waitable-swap-chain",
     "owners": [ "alex.forrence@gmail.com", "sunnyps@chromium.org" ],
     "expiry_milestone": 120
@@ -9798,11 +9792,6 @@
     "name": "visited-url-ranking-service-history-visibility-score-filter",
     "owners": ["romanarora@chromium.org", "ssid@chromium.org", "chrome-desktop-ntp@google.com"],
     "expiry_milestone": 140
-  },
-  {
-    "name": "vulkan-from-angle",
-    "owners": [ "syoussefi@chromium.org" ],
-    "expiry_milestone": 150
   },
   {
     "name": "wait-threshold-seconds-for-capabilities-api",

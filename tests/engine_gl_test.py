@@ -9,7 +9,7 @@ Each mode is a fresh browser with a disposable profile, on a private display:
   hardware  the machine's own driver. Only runs when asked for with --mode
 All checks run, the GPU process is crashed once, and all of them run again.
 
-Pass browser switches with --switch, e.g. --switch=--enable-features=Vulkan. Run
+Pass browser switches with --switch, e.g. --switch=--use-angle=vulkan. Run
 an older build with the same arguments as a control for a failure.
 Requires Xvfb on Linux, python3-pil and python3-websocket.
 """

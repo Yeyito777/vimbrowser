@@ -12,6 +12,7 @@
 #include "build/build_config.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_switches.h"
+#include "gpu/vulkan/buildflags.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_surface_egl.h"
 #include "ui/gl/gl_switches.h"
@@ -297,7 +298,11 @@ bool IsForceEnableWebGpuInterop() {
 #endif
 
 bool IsUsingVulkan() {
+#if BUILDFLAG(ENABLE_VULKAN)
   return base::FeatureList::IsEnabled(kVulkan);
+#else
+  return false;
+#endif
 }
 
 bool IsUsingThreadSafeMediaForWebView() {

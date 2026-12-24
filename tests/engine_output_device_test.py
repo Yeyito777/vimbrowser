@@ -5,13 +5,14 @@ Linux: python3 tests/engine_output_device_test.py build-ci/Release/vimbrowser
 
 Each mode is a fresh browser with a disposable profile, on a private Xvfb:
   software  no GPU process, the software compositor draws into the window
-  vulkan    the compositor on Vulkan through the bundled SwiftShader
-  gl        the compositor on the machine's own GL driver. Only with --mode
   headless  --ozone-platform=headless, which has no X window to look at
+  gl        the compositor on the machine's own GL driver. Only with --mode
+  angle-vulkan  the same through ANGLE's Vulkan backend. Only with --mode, and
+            the X server must have DRI3, or ANGLE cannot draw into a window
 Every round paints a new color over the whole page and then a small box, and
 looks for both in the pixels of the X server, so a stale frame, a missing
-partial update and a window nobody draws all fail. The gl and vulkan modes then
-crash the GPU process until the browser gives up on it, with a round after each
+partial update and a window nobody draws all fail. The modes with a GPU then
+crash its process until the browser gives up on it, with a round after each
 crash. The last round must run on the software compositor.
 Requires Xvfb, python3-pil with XCB support, and python3-websocket.
 """
@@ -27,11 +28,11 @@ from engine_harness import launch, until
 GPU = ("--ignore-gpu-blocklist",)
 MODES = {
     "software": (),
-    "vulkan": (*GPU, "--enable-features=Vulkan", "--use-vulkan=swiftshader"),
-    "gl": GPU,
     "headless": ("--ozone-platform=headless",),
+    "gl": GPU,
+    "angle-vulkan": (*GPU, "--use-gl=angle", "--use-angle=vulkan"),
 }
-CRASH_MODES = ("gl", "vulkan")
+CRASH_MODES = ("gl", "angle-vulkan")
 # The browser changes to the next mode on the third crash, and there may be
 # more than one mode between the first one and software.
 MAX_CRASHES = 12
@@ -41,6 +42,10 @@ PAGE = ("data:text/html,<title>Output</title><style>body{margin:0;overflow:hidde
 
 def compositing(browser):
     return browser.browser_cdp("SystemInfo.getInfo")["gpu"]["featureStatus"]["gpu_compositing"]
+
+
+def renderer(browser):
+    return browser.browser_cdp("SystemInfo.getInfo")["gpu"]["auxAttributes"]["glRenderer"]
 
 
 def gpu_process(browser):
@@ -89,6 +94,8 @@ def run_mode(binary, mode, extra):
         seen = [compositing(browser)]
         if mode in CRASH_MODES:
             assert "software" not in seen[0], f"{mode} started as {seen[0]}, so it proves nothing"
+            if mode == "angle-vulkan":
+                assert "Vulkan" in renderer(browser), renderer(browser)
             while "software" not in seen[-1]:
                 assert len(seen) <= MAX_CRASHES, f"never fell back to software: {seen}"
                 old = gpu_process(browser)
@@ -104,11 +111,11 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary")
     parser.add_argument("--mode", action="append", choices=MODES,
-                        help="repeatable, default software, vulkan and headless")
+                        help="repeatable, default software and headless")
     parser.add_argument("--switch", action="append", default=[], metavar="SWITCH",
                         help="extra browser switch, repeatable")
     args = parser.parse_args()
-    for mode in args.mode or ("software", "vulkan", "headless"):
+    for mode in args.mode or ("software", "headless"):
         print(json.dumps(run_mode(args.binary, mode, args.switch)), flush=True)
 
 

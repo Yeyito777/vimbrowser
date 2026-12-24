@@ -79,7 +79,6 @@
   "enable-ui-devtools",
   "enable-unsafe-webgpu",
   "enable-virtual-keyboard",
-  "enable-vulkan",
   "enable-web-authentication-testing-api",
   "enable-web-payments-experimental-features",
   "enable-webassembly-baseline",
