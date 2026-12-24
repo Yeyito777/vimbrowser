@@ -39,6 +39,12 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ProxyToResponder {
   // releases the responder.
   void Send(Message& message);
 
+  // Same as above for a response with the given name and flags whose parameters
+  // struct has no fields. `params_version` is the version of that struct.
+  void SendWithoutParams(uint32_t name,
+                         uint32_t flags,
+                         uint32_t params_version);
+
  private:
   std::unique_ptr<MessageReceiverWithStatus> responder_;
   uint64_t request_id_;

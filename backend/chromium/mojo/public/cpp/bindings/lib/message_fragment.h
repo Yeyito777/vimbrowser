@@ -6,6 +6,7 @@
 #define MOJO_PUBLIC_CPP_BINDINGS_LIB_MESSAGE_FRAGMENT_H_
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include <type_traits>
 
@@ -25,6 +26,12 @@ namespace internal {
 // std::optional because this is used heavily in generated code, so code size
 // is particularly relevant.
 constexpr size_t kInvalidFragmentIndex = std::numeric_limits<size_t>::max();
+
+// Encodes at `offset` a pointer to the fragment of `message` at `index`, or a
+// null pointer for `kInvalidFragmentIndex`. `offset` must lie within an earlier
+// fragment of the same message.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+void EncodeFragmentPointer(Message& message, size_t index, uint64_t* offset);
 
 // MessageFragment provides a common interface for serialization code to
 // allocate, initialize, and expose convenient access to aligned blocks of data
@@ -68,6 +75,12 @@ class MessageFragment {
   }
 
   T* operator->() { return data(); }
+
+  // Makes `pointer`, which must lie within an earlier fragment of the same
+  // Message, refer to this fragment, or null if this fragment is null.
+  void EncodeTo(Pointer<T>* pointer) {
+    EncodeFragmentPointer(message_, index_, &pointer->offset);
+  }
 
   // Allocates and claims `sizeof(T)` bytes on the end of the Message's payload,
   // and initializes a new `T` in place.
@@ -202,6 +215,12 @@ class MessageFragment<Array_Data<T>> {
   }
 
   Array_Data<T>* operator->() { return data(); }
+
+  // Makes `pointer`, which must lie within an earlier fragment of the same
+  // Message, refer to this fragment, or null if this fragment is null.
+  void EncodeTo(Pointer<Array_Data<T>>* pointer) {
+    EncodeFragmentPointer(message_, index_, &pointer->offset);
+  }
 
   // Allocates and claims enough memory for `num_elements` elements of type `T`,
   // plus an array header, and initializes a new `Array_Data<T>` in place.
