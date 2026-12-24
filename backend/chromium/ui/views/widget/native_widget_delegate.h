@@ -10,7 +10,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/views/views_export.h"
 
-
 namespace gfx {
 class Point;
 class Size;

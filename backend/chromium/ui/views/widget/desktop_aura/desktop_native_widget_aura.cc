@@ -836,11 +836,6 @@ void DesktopNativeWidgetAura::SetWindowIcons(const gfx::ImageSkia& window_icon,
   if (desktop_window_tree_host_) {
     desktop_window_tree_host_->SetWindowIcons(window_icon, app_icon);
   }
-
-  if (content_window_) {
-    NativeWidgetAura::AssignIconToAuraWindow(content_window_, window_icon,
-                                             app_icon);
-  }
 }
 
 void DesktopNativeWidgetAura::InitModalType(ui::mojom::ModalType modal_type) {

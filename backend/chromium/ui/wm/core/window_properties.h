@@ -21,20 +21,12 @@ enum WindowVisibilityAnimationTransition {
 
 // Alphabetical sort.
 
-// Property to tell if the container uses screen coordinates for the child
-// windows.
-COMPONENT_EXPORT(UI_WM)
-extern const ui::ClassProperty<bool>* const kUsesScreenCoordinatesKey;
-
 COMPONENT_EXPORT(UI_WM)
 extern const ui::ClassProperty<WindowVisibilityAnimationTransition>* const
     kWindowVisibilityAnimationTransitionKey;
 
 COMPONENT_EXPORT(UI_WM)
 extern const ui::ClassProperty<int>* const kWindowVisibilityAnimationTypeKey;
-
-COMPONENT_EXPORT(UI_WM)
-extern const ui::ClassProperty<bool>* const kPersistableKey;
 
 }  // namespace wm
 

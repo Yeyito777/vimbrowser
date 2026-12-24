@@ -83,9 +83,6 @@ gfx::Range StripAcceleratorChars(int flags, std::u16string* text) {
 
 namespace views {
 
-DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(CascadingProperty<SkColor>,
-                                   kCascadingLabelEnabledColor)
-
 Label::Label(std::u16string_view text)
     : Label(text, style::CONTEXT_LABEL, style::STYLE_PRIMARY) {}
 
@@ -1312,11 +1309,8 @@ void Label::UpdateColorsFromTheme() {
     resolved_enabled_color_ =
         requested_enabled_color_->ResolveToSkColor(color_provider);
   } else {
-    const std::optional<SkColor> cascading_color =
-        GetCascadingProperty(this, kCascadingLabelEnabledColor);
-    resolved_enabled_color_ =
-        cascading_color.value_or(GetColorProvider()->GetColor(
-            TypographyProvider::Get().GetColorId(text_context_, text_style_)));
+    resolved_enabled_color_ = color_provider->GetColor(
+        TypographyProvider::Get().GetColorId(text_context_, text_style_));
   }
 
   if (requested_background_color_) {

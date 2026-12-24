@@ -228,8 +228,9 @@ void ShadowController::Impl::OnWindowBoundsChanged(
     const gfx::Rect& new_bounds,
     ui::PropertyChangeReason reason) {
   ui::Shadow* shadow = GetShadowForWindow(window);
-  if (shadow && window->GetProperty(aura::client::kUseWindowBoundsForShadow))
+  if (shadow) {
     shadow->SetContentBounds(gfx::Rect(new_bounds.size()));
+  }
 }
 
 void ShadowController::Impl::OnWindowDestroyed(aura::Window* window) {

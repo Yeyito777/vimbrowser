@@ -3812,12 +3812,6 @@ void WebContentsImpl::AXTreeIDForMainFrameHasChanged() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::AXTreeIDForMainFrameHasChanged");
 
-  RenderWidgetHostViewBase* rwhv =
-      static_cast<RenderWidgetHostViewBase*>(GetRenderWidgetHostView());
-  if (rwhv) {
-    rwhv->SetMainFrameAXTreeID(GetPrimaryMainFrame()->GetAXTreeID());
-  }
-
   observers_.NotifyObservers(
       &WebContentsObserver::AXTreeIDForMainFrameHasChanged);
 }
@@ -6308,12 +6302,6 @@ void WebContentsImpl::RenderViewReady(RenderViewHost* rvh) {
     return;
   }
 
-  RenderWidgetHostViewBase* rwhv =
-      static_cast<RenderWidgetHostViewBase*>(GetRenderWidgetHostView());
-  if (rwhv) {
-    rwhv->SetMainFrameAXTreeID(GetPrimaryMainFrame()->GetAXTreeID());
-  }
-
   notify_disconnection_ = true;
 
   {
@@ -7060,8 +7048,6 @@ void WebContentsImpl::NotifySwappedFromRenderManager(
 
     auto* rwhv = static_cast<RenderWidgetHostViewBase*>(new_frame->GetView());
     if (rwhv) {
-      rwhv->SetMainFrameAXTreeID(new_frame->GetAXTreeID());
-
       // The RenderWidgetHostView for the speculative RenderFrameHost is not
       // resized with the current RenderFrameHost while a navigation is
       // pending. So when we swap in the main frame, we need to update the

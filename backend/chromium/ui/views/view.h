@@ -125,7 +125,6 @@ class ViewObserver;
 class Widget;
 class WordLookupClient;
 enum class PropertyEffects;
-FORWARD_DECLARE_TEST(WebViewUnitTest, CrashedOverlayView);
 
 namespace internal {
 class PreEventDispatchHandler;
@@ -303,7 +302,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
     friend class ::exo::ShellSurfaceBase;
     friend class ::eye_dropper::EyeDropperView;
     friend class SubmenuView;
-    FRIEND_TEST_ALL_PREFIXES(WebViewUnitTest, CrashedOverlayView);
 
     OwnedByClientPassKey() = default;
   };

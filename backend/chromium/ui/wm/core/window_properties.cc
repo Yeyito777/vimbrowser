@@ -11,8 +11,6 @@ DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(COMPONENT_EXPORT(UI_WM),
 
 namespace wm {
 
-DEFINE_UI_CLASS_PROPERTY_KEY(bool, kPersistableKey, true)
-DEFINE_UI_CLASS_PROPERTY_KEY(bool, kUsesScreenCoordinatesKey, false)
 DEFINE_UI_CLASS_PROPERTY_KEY(WindowVisibilityAnimationTransition,
                              kWindowVisibilityAnimationTransitionKey,
                              ANIMATE_BOTH)

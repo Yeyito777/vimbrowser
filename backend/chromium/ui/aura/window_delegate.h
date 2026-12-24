@@ -12,7 +12,6 @@
 #include "ui/events/event_handler.h"
 #include "ui/gfx/native_ui_types.h"
 
-
 namespace gfx {
 class Point;
 class Rect;

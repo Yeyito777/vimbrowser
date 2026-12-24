@@ -164,25 +164,15 @@ class VIEWS_EXPORT TableLayout : public LayoutManagerBase {
   // host view.
   gfx::Size SizeRowsAndColumns(const SizeBounds& bounds) const;
 
-  // If `view_state`'s remaining height is > 0, it is distributed among the rows
-  // it touches. This is used during layout to make sure the rows can
-  // accommodate a view.
-  void DistributeRemainingHeight(ViewState& view_state) const;
-
   // Sets the size of each linked column to be the same.
   void UnifyLinkedColumnSizes() const;
-
-  // Makes sure the columns touched by view state are big enough for the view.
-  void DistributeRemainingWidth(ViewState& view_state) const;
 
   // Returns the total width needed for these columns.
   int LayoutWidth() const;
 
-  // Calculates the preferred width of each view, as well as updating the
-  // ViewStates' `remaining_width`.
+  // Calculates the preferred width of each view.
   void CalculateSize(SizeCalculationType type,
-                     const std::vector<raw_ptr<ViewState, VectorExperimental>>&
-                         view_states) const;
+                     std::vector<ViewState>& view_states) const;
 
   // Distributes `delta` among the resizable columns.
   void Resize(int delta) const;
@@ -192,8 +182,8 @@ class VIEWS_EXPORT TableLayout : public LayoutManagerBase {
   // target width.
   void ResizeUsingMin(int delta) const;
 
-  // Only use the minimum size if any of the columns the view is in
-  // is resizable. Fixed columns will retain their fixed width.
+  // Only use the minimum size if the column the view is in is resizable. Fixed
+  // columns will retain their fixed width.
   bool CanUseMinimum(const ViewState& view_state) const;
 
   // Columns.
@@ -209,12 +199,7 @@ class VIEWS_EXPORT TableLayout : public LayoutManagerBase {
   // Minimum preferred size.
   gfx::Size minimum_size_;
 
-  // ViewStates sorted based on row_span in ascending order.
-  mutable std::vector<std::unique_ptr<ViewState>> view_states_by_row_span_;
-
-  // ViewStates sorted based on column_span in ascending order.
-  mutable std::vector<raw_ptr<ViewState, VectorExperimental>>
-      view_states_by_col_span_;
+  mutable std::vector<ViewState> view_states_;
 };
 
 }  // namespace views

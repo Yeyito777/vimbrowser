@@ -28,7 +28,6 @@ component("platform_window") {
 
   if (is_linux || is_chromeos) {
     sources += [
-      "extensions/system_modal_extension.h",
       "extensions/x11_extension.cc",
       "extensions/x11_extension.h",
       "extensions/x11_extension_delegate.h",

@@ -233,11 +233,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   // Used for tab dragging in move loop requests.
   WindowMoveClientPlatform window_move_client_;
 
-  // The content window shape can be set from either SetShape or default window
-  // mask. When explicitly setting from SetShape, |explicitly_set_shape_:true|
-  // to prevent clipping the canvas before painting for default window mask.
-  bool is_shape_explicitly_set_ = false;
-
   base::WeakPtrFactory<DesktopWindowTreeHostPlatform> close_widget_factory_{
       this};
 };

@@ -247,7 +247,6 @@ VIEW_BUILDER_PROPERTY(content::WebContents*, WebContents)
 VIEW_BUILDER_METHOD(EnableSizingFromWebContents,
                     const gfx::Size&,
                     const gfx::Size&)
-VIEW_BUILDER_PROPERTY(View*, CrashedOverlayView)
 VIEW_BUILDER_METHOD(set_is_primary_web_contents_for_window, bool)
 VIEW_BUILDER_METHOD(set_allow_accelerators, bool)
 END_VIEW_BUILDER

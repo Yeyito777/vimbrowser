@@ -78,10 +78,6 @@ class VIEWS_EXPORT StyledLabel : public View {
 
     // Accessible name for the range.
     std::u16string accessible_name;
-
-    // A custom view shown instead of the underlying text. Ownership of custom
-    // views must be passed to StyledLabel via AddCustomView().
-    raw_ptr<View> custom_view = nullptr;
   };
 
   // Sizing information for laying out the label based on a particular width.
@@ -210,8 +206,7 @@ class VIEWS_EXPORT StyledLabel : public View {
       const gfx::Range& range,
       LinkFragment** previous_link_component) const;
 
-  // Remove all child views. Place all custom views back into custom_views_ and
-  // delete the rest.
+  // Removes all child views.
   void RemoveOrDeleteAllChildViews();
 
   void RecreateChildViews();
@@ -225,11 +220,6 @@ class VIEWS_EXPORT StyledLabel : public View {
 
   std::optional<int> line_height_;
   int fixed_width_ = 0;
-
-  // Temporarily owns the custom views until they've been been placed into the
-  // StyledLabel's child list. This list also holds the custom views during
-  // layout.
-  std::list<std::unique_ptr<View>> custom_views_;
 
   // Temporarily owns the views to be deleted during layout. These views might
   // still be referenced on the stack. If we delete them immediately, UaFs

@@ -128,13 +128,8 @@ void SetWindowFullscreen(aura::Window* window,
       window->SetProperty(aura::client::kRestoreShowStateKey,
                           current_show_state);
     }
-    // Set fullscreen display id first, so it's available when the show state
-    // property change is processed.
-    window->SetProperty(aura::client::kFullscreenTargetDisplayIdKey,
-                        target_display_id);
     window->SetProperty(aura::client::kShowStateKey,
                         ui::mojom::WindowShowState::kFullscreen);
-    window->ClearProperty(aura::client::kFullscreenTargetDisplayIdKey);
   } else {
     Restore(window);
   }
@@ -150,10 +145,8 @@ ui::mojom::WindowShowState GetWindowState(const aura::Window* window) {
 }
 
 void Restore(aura::Window* window) {
-  window->SetProperty(aura::client::kIsRestoringKey, true);
   window->SetProperty(aura::client::kShowStateKey,
                       window->GetProperty(aura::client::kRestoreShowStateKey));
-  window->ClearProperty(aura::client::kIsRestoringKey);
 }
 
 aura::Window* GetActivatableWindow(aura::Window* window) {

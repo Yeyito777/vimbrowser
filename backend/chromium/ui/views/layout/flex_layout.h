@@ -47,9 +47,6 @@ class View;
 // | interior margin>      <margin [view]
 // |         <margin [view] margin>       ...
 //
-// Views can have their own internal padding, using the kInternalPaddingKey
-// property, which is subtracted from the margin space between child views.
-//
 // Calling SetVisible(false) on a child view outside of the FlexLayout will
 // result in the child view being hidden until SetVisible(true) is called. This
 // is irrespective of whether the FlexLayout has set the child view to be
@@ -181,11 +178,10 @@ class VIEWS_EXPORT FlexLayout : public LayoutManagerBase {
   Inset1D GetCrossAxisMargins(const FlexLayoutData& layout,
                               size_t child_index) const;
 
-  // Calculates a margin between two child views based on each's margin,
-  // inter-child spacing, and any internal padding present in one or both
-  // elements. Uses properties of the layout, like whether adjacent margins
-  // should be collapsed.
-  int CalculateMargin(int margin1, int margin2, int internal_padding) const;
+  // Calculates a margin between two child views based on each's margin and
+  // inter-child spacing. Uses properties of the layout, like whether adjacent
+  // margins should be collapsed.
+  int CalculateMargin(int margin1, int margin2) const;
 
   // Calculates the cross-layout space available to a view based on the
   // available space and margins.

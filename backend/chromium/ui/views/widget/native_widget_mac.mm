@@ -190,11 +190,9 @@ void NativeWidgetMac::OnWindowKeyStatusChanged(
   }
 }
 
-void NativeWidgetMac::OnWindowWillStartLiveResize() {
-}
+void NativeWidgetMac::OnWindowWillStartLiveResize() {}
 
-void NativeWidgetMac::OnWindowDidEndLiveResize() {
-}
+void NativeWidgetMac::OnWindowDidEndLiveResize() {}
 
 int32_t NativeWidgetMac::SheetOffsetY() {
   return 0;

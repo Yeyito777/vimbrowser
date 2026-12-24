@@ -21,7 +21,6 @@
 #include "ui/gfx/text_constants.h"
 #include "ui/menus/simple_menu_model.h"
 #include "ui/views/buildflags.h"
-#include "ui/views/cascading_property.h"
 #include "ui/views/context_menu_controller.h"
 #include "ui/views/metadata/view_factory.h"
 #include "ui/views/selection_controller_delegate.h"
@@ -34,9 +33,6 @@ namespace views {
 class LabelSelectionTest;
 class MenuRunner;
 class SelectionController;
-
-VIEWS_EXPORT extern const ui::ClassProperty<CascadingProperty<SkColor>*>* const
-    kCascadingLabelEnabledColor;
 
 // A view subclass that can display a string.
 class VIEWS_EXPORT Label : public View,

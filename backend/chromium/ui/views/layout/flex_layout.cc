@@ -51,9 +51,8 @@ struct FlexChildData {
         << current_size.ToString() << " min " << minimum_size.ToString()
         << " base " << flex_base_content_size.ToString() << " max "
         << maximum_size.ToString() << " margins " << margins.ToString()
-        << (using_default_margins ? " (using default)" : "") << " padding "
-        << internal_padding.ToString() << " bounds " << actual_bounds.ToString()
-        << " }";
+        << (using_default_margins ? " (using default)" : "") << " bounds "
+        << actual_bounds.ToString() << " }";
     return oss.str();
   }
 
@@ -65,7 +64,6 @@ struct FlexChildData {
   NormalizedSize flex_base_content_size;
   NormalizedInsets margins;
   bool using_default_margins = true;
-  NormalizedInsets internal_padding;
   NormalizedRect actual_bounds;
   FlexSpecification flex;
 };
@@ -547,9 +545,6 @@ void FlexLayout::InitializeChildData(
         Normalize(orientation(),
                   GetViewProperty(child, layout_defaults_, views::kMarginsKey,
                                   &flex_child.using_default_margins));
-    flex_child.internal_padding = Normalize(
-        orientation(),
-        GetViewProperty(child, layout_defaults_, views::kInternalPaddingKey));
 
     const SizeBound available_cross =
         GetAvailableCrossAxisSize(data, view_index, bounds);
@@ -682,21 +677,17 @@ Inset1D FlexLayout::GetCrossAxisMargins(const FlexLayoutData& layout,
   const FlexChildData& child_data = layout.child_data[child_index];
   const int leading_margin =
       CalculateMargin(layout.interior_margin.cross_leading(),
-                      child_data.margins.cross_leading(),
-                      child_data.internal_padding.cross_leading());
+                      child_data.margins.cross_leading());
   const int trailing_margin =
       CalculateMargin(layout.interior_margin.cross_trailing(),
-                      child_data.margins.cross_trailing(),
-                      child_data.internal_padding.cross_trailing());
+                      child_data.margins.cross_trailing());
   return Inset1D(leading_margin, trailing_margin);
 }
 
-int FlexLayout::CalculateMargin(int margin1,
-                                int margin2,
-                                int internal_padding) const {
+int FlexLayout::CalculateMargin(int margin1, int margin2) const {
   const int result =
       collapse_margins() ? std::max(margin1, margin2) : margin1 + margin2;
-  return std::max(0, result - internal_padding);
+  return std::max(0, result);
 }
 
 SizeBound FlexLayout::GetAvailableCrossAxisSize(
@@ -732,13 +723,7 @@ int FlexLayout::CalculateChildSpacing(
   const int right_margin =
       child2 ? child2_leading : layout.interior_margin.main_trailing();
 
-  const int left_padding =
-      child1 ? child1->internal_padding.main_trailing() : 0;
-  const int right_padding =
-      child2 ? child2->internal_padding.main_leading() : 0;
-
-  return CalculateMargin(left_margin, right_margin,
-                         left_padding + right_padding);
+  return CalculateMargin(left_margin, right_margin);
 }
 
 void FlexLayout::UpdateLayoutFromChildren(

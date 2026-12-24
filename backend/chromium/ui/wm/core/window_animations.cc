@@ -110,9 +110,7 @@ class HidingWindowAnimationObserverBase : public aura::WindowObserver {
   // Invoked when the hiding animation is completed.  It will delete
   // 'this', and no operation should be made on this object after this
   // point.
-  void OnAnimationCompleted() {
-    delete this;
-  }
+  void OnAnimationCompleted() { delete this; }
 
  private:
   // Invoked when the window is destroyed (or destroying).

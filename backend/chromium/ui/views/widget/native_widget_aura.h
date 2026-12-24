@@ -68,11 +68,6 @@ class VIEWS_EXPORT NativeWidgetAura : public internal::NativeWidgetPrivate,
       internal::NativeWidgetPrivate* native_widget,
       aura::Window* window);
 
-  // Assign an icon to aura window.
-  static void AssignIconToAuraWindow(aura::Window* window,
-                                     const gfx::ImageSkia& window_icon,
-                                     const gfx::ImageSkia& app_icon);
-
   // If necessary, sets the ShadowElevation of |window| from |params|.
   static void SetShadowElevationFromInitParams(
       aura::Window* window,

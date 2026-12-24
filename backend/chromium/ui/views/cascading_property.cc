@@ -10,9 +10,6 @@
 #include "ui/gfx/color_utils.h"
 
 DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(VIEWS_EXPORT,
-                                       views::CascadingProperty<SkColor>*)
-
-DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(VIEWS_EXPORT,
                                        views::CascadingProperty<views::View*>*)
 
 namespace views {
@@ -31,9 +28,6 @@ class CascadingRadioGroupView final : public CascadingProperty<View*> {
 
 }  // namespace
 
-DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(CascadingProperty<SkColor>,
-                                   kCascadingBackgroundColor)
-
 DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(CascadingProperty<View*>,
                                    kCascadingRadioGroupView)
 
@@ -45,10 +39,7 @@ void SetCascadingRadioGroupView(
 }
 
 SkColor GetCascadingBackgroundColor(View* view) {
-  const std::optional<SkColor> color =
-      GetCascadingProperty(view, kCascadingBackgroundColor);
-  return color.value_or(
-      view->GetColorProvider()->GetColor(ui::kColorWindowBackground));
+  return view->GetColorProvider()->GetColor(ui::kColorWindowBackground);
 }
 
 SkColor GetCascadingAccentColor(View* view) {
