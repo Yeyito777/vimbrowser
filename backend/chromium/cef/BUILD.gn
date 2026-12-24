@@ -858,7 +858,9 @@ source_set("libcef_static") {
   }
 
   if (v8_use_external_startup_data && use_v8_context_snapshot) {
-    deps += [ "//tools/v8_context_snapshot" ]
+    # Only read at runtime. As a compile dependency it would hold back every
+    # source in this target until Blink is linked into the snapshot generator.
+    data_deps = [ "//tools/v8_context_snapshot" ]
   }
 
   if (use_aura) {

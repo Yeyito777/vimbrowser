@@ -25,8 +25,11 @@
 namespace perfetto {
 namespace internal {
 
+// The overloads below hand |event_ctx| on by reference. The caller owns it and
+// finalizes the event by destroying it, unless a lambda consumes it.
+
 // No arguments means that we don't have to write anything.
-PERFETTO_ALWAYS_INLINE inline void WriteTrackEventArgs(EventContext) {}
+PERFETTO_ALWAYS_INLINE inline void WriteTrackEventArgs(EventContext&&) {}
 
 namespace {
 
@@ -100,7 +103,7 @@ template <typename ArgumentFunction,
           typename ArgFunctionCheck = typename std::enable_if<
               IsValidTraceLambda<ArgumentFunction>()>::type>
 PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(
-    EventContext event_ctx,
+    EventContext&& event_ctx,
     const ArgumentFunction& arg_function) {
   arg_function(std::move(event_ctx));
 }
@@ -108,7 +111,7 @@ PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(
 // Forward-declare the specification for writing untyped arguments to ensure
 // that typed specification could recursively pick it up.
 template <typename ArgValue, typename... Args>
-PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
+PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext&& event_ctx,
                                                 const char* arg_name,
                                                 ArgValue&& arg_value,
                                                 Args&&... args);
@@ -118,7 +121,7 @@ template <typename FieldMetadataType,
           typename... Args,
           typename FieldMetadataTypeCheck = typename std::enable_if<
               IsFieldMetadataType<FieldMetadataType>()>::type>
-PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
+PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext&& event_ctx,
                                                 FieldMetadataType field_name,
                                                 ArgValue&& arg_value,
                                                 Args&&... args);
@@ -128,7 +131,7 @@ template <typename ArgumentFunction,
           typename ArgFunctionCheck = typename std::enable_if<
               IsValidTraceLambdaTakingReference<ArgumentFunction>()>::type>
 PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(
-    EventContext event_ctx,
+    EventContext&& event_ctx,
     const ArgumentFunction& arg_function,
     Args&&... args) {
   // |arg_function| will capture EventContext by reference, so std::move isn't
@@ -143,7 +146,7 @@ template <typename FieldMetadataType,
           typename ArgValue,
           typename... Args,
           typename FieldMetadataTypeCheck>
-PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
+PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext&& event_ctx,
                                                 FieldMetadataType field_name,
                                                 ArgValue&& arg_value,
                                                 Args&&... args) {
@@ -164,7 +167,7 @@ PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
 
 // Write one debug annotation and recursively write the rest of the arguments.
 template <typename ArgValue, typename... Args>
-PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
+PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext&& event_ctx,
                                                 const char* arg_name,
                                                 ArgValue&& arg_value,
                                                 Args&&... args) {
@@ -174,7 +177,7 @@ PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
 
 // Write one debug annotation and recursively write the rest of the arguments.
 template <typename ArgValue, typename... Args>
-PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext event_ctx,
+PERFETTO_ALWAYS_INLINE void WriteTrackEventArgs(EventContext&& event_ctx,
                                                 DynamicString arg_name,
                                                 ArgValue&& arg_value,
                                                 Args&&... args) {
