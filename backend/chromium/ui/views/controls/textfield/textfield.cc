@@ -218,6 +218,8 @@ Textfield::Textfield()
   auto cursor_view = std::make_unique<View>();
   cursor_view->SetPaintToLayer(ui::LAYER_SOLID_COLOR);
   cursor_view->layer()->SetName("Textfield::CursorView");
+  // The sidebar is made of read-only textfields, which never show a cursor.
+  cursor_view->layer()->SetLeavesCcTreeWhenHidden(true);
   cursor_view->GetViewAccessibility().SetIsIgnored(true);
   cursor_view_ = AddChildView(std::move(cursor_view));
   GetRenderText()->SetFontList(GetDefaultFontList());

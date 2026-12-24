@@ -246,11 +246,14 @@ void NativeViewHostAura::ShowWidget(int x,
   gfx::Point clip_offset = clipping_window_->bounds().origin();
   host_->native_view()->SetBounds(
       gfx::Rect(x - clip_offset.x(), y - clip_offset.y(), native_w, native_h));
+  // Both changes at once, so that occlusion is computed once.
+  aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
   host_->native_view()->Show();
   clipping_window_->Show();
 }
 
 void NativeViewHostAura::HideWidget() {
+  aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
   host_->native_view()->Hide();
   clipping_window_->Hide();
 }
@@ -312,6 +315,8 @@ void NativeViewHostAura::CreateClippingWindow() {
   clipping_window_->set_owned_by_parent(false);
   clipping_window_->SetName("NativeViewHostAuraClip");
   clipping_window_->layer()->SetMasksToBounds(true);
+  // The page of a hidden tab may be out of the tree. See WebContentsViewAura.
+  clipping_window_->layer()->SetLeavesCcTreeWhenEmpty();
   clipping_window_->SetProperty(views::kHostViewKey, static_cast<View*>(host_));
   UpdateInsets();
 }

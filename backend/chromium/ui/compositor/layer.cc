@@ -419,6 +419,7 @@ void Layer::Add(Layer* child) {
   if (Compositor* compositor = child->GetCompositorForAnimators()) {
     child->SetCompositorForAnimatorsInTree(compositor);
   }
+  UpdateCcTreeMembership();
 }
 
 void Layer::Remove(Layer* child) {
@@ -445,6 +446,7 @@ void Layer::Remove(Layer* child) {
   children_.erase(i);
   child->parent_ = nullptr;
   child->cc_layer_->RemoveFromParent();
+  UpdateCcTreeMembership();
 }
 
 void Layer::StackAtTop(Layer* child) {
@@ -1952,8 +1954,16 @@ void Layer::SetLeavesCcTreeWhenHidden(bool leaves) {
   UpdateCcTreeMembership();
 }
 
+void Layer::SetLeavesCcTreeWhenEmpty() {
+  DCHECK_EQ(type_, LAYER_NOT_DRAWN);
+  leaves_cc_tree_when_empty_ = true;
+  UpdateCcTreeMembership();
+}
+
 void Layer::UpdateCcTreeMembership() {
-  const bool out_of_cc_tree = leaves_cc_tree_when_hidden_ && !visible_;
+  const bool out_of_cc_tree =
+      (leaves_cc_tree_when_hidden_ && !visible_) ||
+      (leaves_cc_tree_when_empty_ && cc_layer_->children().empty());
   if (out_of_cc_tree_ == out_of_cc_tree) {
     return;
   }
@@ -1965,6 +1975,7 @@ void Layer::UpdateCcTreeMembership() {
     out_of_cc_tree_ = true;
     if (parent_) {
       cc_layer_->RemoveFromParent();
+      parent_->UpdateCcTreeMembership();
     }
     return;
   }
@@ -1975,6 +1986,9 @@ void Layer::UpdateCcTreeMembership() {
   }
   if (Compositor* compositor = GetCompositorForAnimators()) {
     SetCompositorForAnimatorsInTree(compositor);
+  }
+  if (parent_) {
+    parent_->UpdateCcTreeMembership();
   }
 }
 

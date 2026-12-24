@@ -374,6 +374,10 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // then, so this must be off while something copies their output.
   void SetLeavesCcTreeWhenHidden(bool leaves);
 
+  // For a layer which only holds others: takes its cc layer out of the tree
+  // while none of its children has one there.
+  void SetLeavesCcTreeWhenEmpty();
+
   // Returns the target visibility if the animator is running. Otherwise, it
   // returns the current visibility.
   bool GetTargetVisibility() const;
@@ -738,7 +742,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   bool IsHitTestableForCC() const { return visible_ && accept_events_; }
 
   // Takes |cc_layer_| out of the cc tree or puts it back, after a change of
-  // |visible_| or |leaves_cc_tree_when_hidden_|.
+  // |visible_|, the children or the settings above.
   void UpdateCcTreeMembership();
 
   // Inserts the cc layer of |child| at the place of |child| in |children_|.
@@ -804,7 +808,11 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // See SetLeavesCcTreeWhenHidden().
   bool leaves_cc_tree_when_hidden_ = false;
 
-  // True while |cc_layer_| is out of the cc tree because this layer is hidden.
+  // See SetLeavesCcTreeWhenEmpty().
+  bool leaves_cc_tree_when_empty_ = false;
+
+  // True while |cc_layer_| is out of the cc tree because this layer is hidden
+  // or empty.
   // |parent_| and |children_| are not affected.
   bool out_of_cc_tree_ = false;
 
