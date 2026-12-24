@@ -9,7 +9,6 @@
 #include "net/dns/public/dns_over_https_config.h"
 #include "net/dns/public/dns_over_https_server_config.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/mdns_listener_update_type.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/dns/public/secure_dns_mode.h"
 #include "net/dns/public/secure_dns_policy.h"
@@ -21,7 +20,6 @@ namespace mojo {
 
 using Tristate = network::mojom::DnsConfigOverrides_Tristate;
 using HostResolverSource = network::mojom::ResolveHostParameters_Source;
-using MdnsListenerUpdateType = network::mojom::MdnsListenClient_UpdateType;
 
 using network::mojom::DnsConfigOverridesDataView;
 using network::mojom::DnsQueryType;
@@ -275,37 +273,6 @@ bool EnumTraits<HostResolverSource, net::HostResolverSource>::FromMojom(
       return true;
     case HostResolverSource::LOCAL_ONLY:
       *output = net::HostResolverSource::LOCAL_ONLY;
-      return true;
-  }
-}
-
-// static
-MdnsListenerUpdateType
-EnumTraits<MdnsListenerUpdateType, net::MdnsListenerUpdateType>::ToMojom(
-    net::MdnsListenerUpdateType input) {
-  switch (input) {
-    case net::MdnsListenerUpdateType::kAdded:
-      return MdnsListenerUpdateType::ADDED;
-    case net::MdnsListenerUpdateType::kChanged:
-      return MdnsListenerUpdateType::CHANGED;
-    case net::MdnsListenerUpdateType::kRemoved:
-      return MdnsListenerUpdateType::REMOVED;
-  }
-}
-
-// static
-bool EnumTraits<MdnsListenerUpdateType, net::MdnsListenerUpdateType>::FromMojom(
-    MdnsListenerUpdateType input,
-    net::MdnsListenerUpdateType* output) {
-  switch (input) {
-    case MdnsListenerUpdateType::ADDED:
-      *output = net::MdnsListenerUpdateType::kAdded;
-      return true;
-    case MdnsListenerUpdateType::CHANGED:
-      *output = net::MdnsListenerUpdateType::kChanged;
-      return true;
-    case MdnsListenerUpdateType::REMOVED:
-      *output = net::MdnsListenerUpdateType::kRemoved;
       return true;
   }
 }

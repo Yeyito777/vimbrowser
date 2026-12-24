@@ -25,7 +25,6 @@
 #include "net/dns/public/dns_over_https_server_config.h"
 #include "net/dns/public/dns_query_type.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/mdns_listener_update_type.h"
 #include "net/dns/public/secure_dns_mode.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "services/network/public/mojom/host_resolver.mojom-shared.h"
@@ -137,16 +136,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_HOST_RESOLVER)
       net::HostResolverSource input);
   static bool FromMojom(network::mojom::ResolveHostParameters_Source input,
                         net::HostResolverSource* output);
-};
-
-template <>
-struct COMPONENT_EXPORT(NETWORK_CPP_HOST_RESOLVER)
-    EnumTraits<network::mojom::MdnsListenClient_UpdateType,
-               net::MdnsListenerUpdateType> {
-  static network::mojom::MdnsListenClient_UpdateType ToMojom(
-      net::MdnsListenerUpdateType input);
-  static bool FromMojom(network::mojom::MdnsListenClient_UpdateType input,
-                        net::MdnsListenerUpdateType* output);
 };
 
 template <>

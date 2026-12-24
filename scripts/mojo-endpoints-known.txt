@@ -39,8 +39,6 @@ broken HidConnectionWatcher linux  # optional; gamepads and security keys pass n
 broken HidConnectionWatcher mac
 broken ImeRenderWidgetHost linux
 broken ImeRenderWidgetHost mac
-broken MdnsListenClient linux
-broken MdnsListenClient mac
 broken MediaEngagementScoreDetailsProvider linux
 broken MediaEngagementScoreDetailsProvider mac
 broken MtpManagerClient linux

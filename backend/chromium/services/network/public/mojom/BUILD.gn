@@ -1499,10 +1499,6 @@ mojom("mojom_host_resolver") {
           cpp = "::net::HostResolverSource"
         },
         {
-          mojom = "network.mojom.MdnsListenClient.UpdateType"
-          cpp = "::net::MdnsListenerUpdateType"
-        },
-        {
           mojom = "network.mojom.SecureDnsMode"
           cpp = "::net::SecureDnsMode"
         },

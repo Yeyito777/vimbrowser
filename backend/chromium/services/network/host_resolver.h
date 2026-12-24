@@ -28,7 +28,6 @@ class NetworkAnonymizationKey;
 }  // namespace net
 
 namespace network {
-class HostResolverMdnsListener;
 class ResolveHostRequest;
 
 class COMPONENT_EXPORT(NETWORK_SERVICE) HostResolver
@@ -64,10 +63,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) HostResolver
       const net::NetworkAnonymizationKey& network_anonymization_key,
       mojom::ResolveHostParametersPtr optional_parameters,
       mojo::PendingRemote<mojom::ResolveHostClient> response_client) override;
-  void MdnsListen(const net::HostPortPair& host,
-                  net::DnsQueryType query_type,
-                  mojo::PendingRemote<mojom::MdnsListenClient> response_client,
-                  MdnsListenCallback callback) override;
 
   size_t GetNumOutstandingRequestsForTesting() const;
 
@@ -79,7 +74,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) HostResolver
  private:
   void AsyncSetUp();
   void OnResolveHostComplete(ResolveHostRequest* request, int error);
-  void OnMdnsListenerCancelled(HostResolverMdnsListener* listener);
   void OnConnectionError();
 
   mojo::Receiver<mojom::HostResolver> receiver_;
@@ -87,8 +81,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) HostResolver
   ConnectionShutdownCallback connection_shutdown_callback_;
   std::set<std::unique_ptr<ResolveHostRequest>, base::UniquePtrComparator>
       requests_;
-  std::set<std::unique_ptr<HostResolverMdnsListener>, base::UniquePtrComparator>
-      listeners_;
 
   const std::unique_ptr<net::HostResolver> owned_internal_resolver_;
   const raw_ptr<net::HostResolver> internal_resolver_;

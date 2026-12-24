@@ -65,9 +65,6 @@ class NET_EXPORT ContextHostResolver : public HostResolver {
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) override;
   std::unique_ptr<ProbeRequest> CreateDohProbeRequest() override;
-  std::unique_ptr<MdnsListener> CreateMdnsListener(
-      const HostPortPair& host,
-      DnsQueryType query_type) override;
   HostCache* GetHostCache() override;
   base::DictValue GetDnsConfigAsValue() const override;
   void SetRequestContext(URLRequestContext* request_context) override;

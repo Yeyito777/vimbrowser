@@ -300,14 +300,6 @@ HostResolver::CreateDohProbeRequest() {
   NOTREACHED();
 }
 
-std::unique_ptr<HostResolver::MdnsListener> HostResolver::CreateMdnsListener(
-    const HostPortPair& host,
-    DnsQueryType query_type) {
-  // Should be overridden in any HostResolver implementation where this method
-  // may be called.
-  NOTREACHED();
-}
-
 HostCache* HostResolver::GetHostCache() {
   return nullptr;
 }

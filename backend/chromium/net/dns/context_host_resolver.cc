@@ -139,12 +139,6 @@ ContextHostResolver::CreateDohProbeRequest() {
   return manager_->CreateDohProbeRequest(resolve_context_.get());
 }
 
-std::unique_ptr<HostResolver::MdnsListener>
-ContextHostResolver::CreateMdnsListener(const HostPortPair& host,
-                                        DnsQueryType query_type) {
-  return manager_->CreateMdnsListener(host, query_type);
-}
-
 HostCache* ContextHostResolver::GetHostCache() {
   return resolve_context_->host_cache();
 }

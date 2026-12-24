@@ -32,7 +32,6 @@
 #include "net/dns/public/dns_query_type.h"
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/mdns_listener_update_type.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/log/net_log_with_source.h"
@@ -375,43 +374,6 @@ class NET_EXPORT HostResolver {
     SecureDnsPolicy secure_dns_policy = SecureDnsPolicy::kAllow;
   };
 
-  // Handler for an ongoing MDNS listening operation. Created by
-  // HostResolver::CreateMdnsListener().
-  class MdnsListener {
-   public:
-    // Delegate type for result update notifications from MdnsListener. All
-    // methods have a |result_type| field to allow a single delegate to be
-    // passed to multiple MdnsListeners and be used to listen for updates for
-    // multiple types for the same host.
-    class Delegate {
-     public:
-      virtual ~Delegate() = default;
-
-      virtual void OnAddressResult(MdnsListenerUpdateType update_type,
-                                   DnsQueryType result_type,
-                                   IPEndPoint address) = 0;
-      virtual void OnTextResult(MdnsListenerUpdateType update_type,
-                                DnsQueryType result_type,
-                                std::vector<std::string> text_records) = 0;
-      virtual void OnHostnameResult(MdnsListenerUpdateType update_type,
-                                    DnsQueryType result_type,
-                                    HostPortPair host) = 0;
-
-      // For results which may be valid MDNS but are not handled/parsed by
-      // HostResolver, e.g. pointers to the root domain.
-      virtual void OnUnhandledResult(MdnsListenerUpdateType update_type,
-                                     DnsQueryType result_type) = 0;
-    };
-
-    // Destruction cancels the listening operation.
-    virtual ~MdnsListener() = default;
-
-    // Begins the listening operation, invoking |delegate| whenever results are
-    // updated. |delegate| will no longer be called once the listening operation
-    // is cancelled (via destruction of |this|).
-    virtual int Start(Delegate* delegate) = 0;
-  };
-
   HostResolver(const HostResolver&) = delete;
   HostResolver& operator=(const HostResolver&) = delete;
 
@@ -448,11 +410,6 @@ class NET_EXPORT HostResolver {
   // Creates a request to probe configured DoH servers to find which can be used
   // successfully.
   virtual std::unique_ptr<ProbeRequest> CreateDohProbeRequest();
-
-  // Create a listener to watch for updates to an MDNS result.
-  virtual std::unique_ptr<MdnsListener> CreateMdnsListener(
-      const HostPortPair& host,
-      DnsQueryType query_type);
 
   // Returns the HostResolverCache |this| uses, or NULL if there isn't one.
   // Used primarily to clear the cache and for getting debug information.

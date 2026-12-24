@@ -75,8 +75,6 @@ component("network_service") {
     "file_opener_for_upload.h",
     "host_resolver.cc",
     "host_resolver.h",
-    "host_resolver_mdns_listener.cc",
-    "host_resolver_mdns_listener.h",
     "http_auth_cache_proxy_copier.cc",
     "http_auth_cache_proxy_copier.h",
     "http_cache_data_counter.cc",

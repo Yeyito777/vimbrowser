@@ -281,35 +281,9 @@ struct ResolveHostParameters {
   mojo_base.mojom.UnguessableToken? network_restrictions_id;
 };
 
-// Response interface used to receive notifications from
-// HostResolver::MdnsListen requests. All methods have a |query_type| field to
-// allow a single BindingSet and implementation to be used to listen for updates
-// for multiple types for the same host.
-interface MdnsListenClient {
-  enum UpdateType {
-    ADDED,
-    CHANGED,
-    REMOVED
-  };
-
-  OnAddressResult(UpdateType update_type,
-                  DnsQueryType query_type,
-                  IPEndPoint endpoint);
-  OnTextResult(UpdateType update_type,
-               DnsQueryType query_type,
-               array<string> text_records);
-  OnHostnameResult(UpdateType update_type,
-                   DnsQueryType query_type,
-                   HostPortPair host);
-
-  // For results which may be valid MDNS but are not handled/parsed by network
-  // service, e.g. pointers to the root domain.
-  OnUnhandledResult(UpdateType update_type, DnsQueryType query_type);
-};
-
 // Interface that can be passed to code/processes without direct access to
 // NetworkContext to make ResolveHost requests. If destroyed, all outstanding
-// ResolveHost and MdnsListen requests from the destroyed interface will be
+// ResolveHost requests from the destroyed interface will be
 // cancelled.
 interface HostResolver {
   // Resolves the given hostname (or IP address literal). Results are a network
@@ -346,18 +320,6 @@ interface HostResolver {
               NetworkAnonymizationKey network_anonymization_key,
               ResolveHostParameters? optional_parameters,
               pending_remote<ResolveHostClient> response_client);
-
-  // Starts a listener to watch for updates to a multicast DNS result. Result is
-  // a network error code indicating the success of starting the listener. On
-  // success (result OK), |response_client| will begin receiving update
-  // notifications.
-  //
-  // All outstanding listeners are cancelled and will receive no further
-  // notifications if the HostResolver or parent NetworkContext are destroyed.
-  MdnsListen(HostPortPair host,
-             DnsQueryType query_type,
-             pending_remote<MdnsListenClient> response_client)
-      => (int32 result);
 };
 
 // A client interface that subscribes to DNS config change events from

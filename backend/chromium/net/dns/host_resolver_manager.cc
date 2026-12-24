@@ -90,7 +90,6 @@
 #include "net/dns/host_resolver_internal_result.h"
 #include "net/dns/host_resolver_manager_job.h"
 #include "net/dns/host_resolver_manager_request_impl.h"
-#include "net/dns/host_resolver_mdns_listener_impl.h"
 #include "net/dns/host_resolver_mdns_task.h"
 #include "net/dns/host_resolver_nat64_task.h"
 #include "net/dns/host_resolver_proc.h"
@@ -544,28 +543,6 @@ HostResolverManager::CreateDohProbeRequest(ResolveContext* context) {
 
   return std::make_unique<ProbeRequestImpl>(context->GetWeakPtr(),
                                             weak_ptr_factory_.GetWeakPtr());
-}
-
-std::unique_ptr<HostResolver::MdnsListener>
-HostResolverManager::CreateMdnsListener(const HostPortPair& host,
-                                        DnsQueryType query_type) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK_NE(DnsQueryType::UNSPECIFIED, query_type);
-
-  auto listener =
-      std::make_unique<HostResolverMdnsListenerImpl>(host, query_type);
-
-  MDnsClient* client;
-  int rv = GetOrCreateMdnsClient(&client);
-
-  if (rv == OK) {
-    std::unique_ptr<net::MDnsListener> inner_listener = client->CreateListener(
-        DnsQueryTypeToQtype(query_type), host.host(), listener.get());
-    listener->set_inner_listener(std::move(inner_listener));
-  } else {
-    listener->set_initialization_error(rv);
-  }
-  return listener;
 }
 
 void HostResolverManager::SetInsecureDnsClientEnabled(

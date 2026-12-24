@@ -38,7 +38,6 @@
 #include "net/dns/public/dns_query_type.h"
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/mdns_listener_update_type.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/log/net_log_with_source.h"
 #include "url/scheme_host_port.h"
@@ -95,7 +94,6 @@ class MockHostResolverBase : public HostResolver {
   class RequestBase;
   class RequestImpl;
   class ProbeRequestImpl;
-  class MdnsListenerImpl;
 
  public:
   class RuleResolver {
@@ -290,9 +288,6 @@ class MockHostResolverBase : public HostResolver {
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) override;
   std::unique_ptr<ProbeRequest> CreateDohProbeRequest() override;
-  std::unique_ptr<MdnsListener> CreateMdnsListener(
-      const HostPortPair& host,
-      DnsQueryType query_type) override;
   HostCache* GetHostCache() override;
   void SetRequestContext(URLRequestContext* request_context) override {}
   std::unique_ptr<CanaryDomainService> CreateCanaryDomainService() override;
@@ -388,22 +383,6 @@ class MockHostResolverBase : public HostResolver {
 
   bool IsDohProbeRunning() const { return state_->IsDohProbeRunning(); }
 
-  void TriggerMdnsListeners(const HostPortPair& host,
-                            DnsQueryType query_type,
-                            MdnsListenerUpdateType update_type,
-                            const IPEndPoint& address_result);
-  void TriggerMdnsListeners(const HostPortPair& host,
-                            DnsQueryType query_type,
-                            MdnsListenerUpdateType update_type,
-                            const std::vector<std::string>& text_result);
-  void TriggerMdnsListeners(const HostPortPair& host,
-                            DnsQueryType query_type,
-                            MdnsListenerUpdateType update_type,
-                            const HostPortPair& host_result);
-  void TriggerMdnsListeners(const HostPortPair& host,
-                            DnsQueryType query_type,
-                            MdnsListenerUpdateType update_type);
-
   void set_tick_clock(const base::TickClock* tick_clock) {
     tick_clock_ = tick_clock;
   }
@@ -449,9 +428,6 @@ class MockHostResolverBase : public HostResolver {
       std::optional<HostCache::EntryStaleness>* out_stale_info);
   int DoSynchronousResolution(RequestBase& request);
 
-  void AddListener(MdnsListenerImpl* listener);
-  void RemoveCancelledListener(MdnsListenerImpl* listener);
-
   RequestPriority last_request_priority_ = DEFAULT_PRIORITY;
   std::optional<NetworkAnonymizationKey>
       last_request_network_anonymization_key_;
@@ -466,8 +442,6 @@ class MockHostResolverBase : public HostResolver {
 
   const int initial_cache_invalidation_num_;
   std::map<HostCache::Key, int> cache_invalidation_nums_;
-
-  std::set<raw_ptr<MdnsListenerImpl, SetExperimental>> listeners_;
 
   size_t next_request_id_ = 1;
 

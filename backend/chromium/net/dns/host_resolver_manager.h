@@ -102,7 +102,6 @@ class NET_EXPORT HostResolverManager
       public NetworkChangeNotifier::ConnectionTypeObserver,
       public SystemDnsConfigChangeNotifier::Observer {
  public:
-  using MdnsListener = HostResolver::MdnsListener;
   using ResolveHostParameters = HostResolver::ResolveHostParameters;
   using PassKey = base::PassKey<HostResolverManager>;
 
@@ -166,8 +165,6 @@ class NET_EXPORT HostResolverManager
   // to be the context of the calling ContextHostResolver.
   std::unique_ptr<HostResolver::ProbeRequest> CreateDohProbeRequest(
       ResolveContext* resolve_context);
-  std::unique_ptr<MdnsListener> CreateMdnsListener(const HostPortPair& host,
-                                                   DnsQueryType query_type);
 
   // Enables or disables the built-in asynchronous DnsClient. If enabled, by
   // default (when no |ResolveHostParameters::source| is specified), the

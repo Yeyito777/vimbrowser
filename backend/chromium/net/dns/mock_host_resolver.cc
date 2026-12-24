@@ -56,7 +56,6 @@
 #include "net/dns/public/dns_query_type.h"
 #include "net/dns/public/host_resolver_results.h"
 #include "net/dns/public/host_resolver_source.h"
-#include "net/dns/public/mdns_listener_update_type.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/log/net_log_with_source.h"
@@ -408,66 +407,6 @@ class MockHostResolverBase::ProbeRequestImpl
   base::WeakPtr<MockHostResolverBase> resolver_;
 };
 
-class MockHostResolverBase::MdnsListenerImpl
-    : public HostResolver::MdnsListener {
- public:
-  MdnsListenerImpl(const HostPortPair& host,
-                   DnsQueryType query_type,
-                   base::WeakPtr<MockHostResolverBase> resolver)
-      : host_(host), query_type_(query_type), resolver_(resolver) {
-    DCHECK_NE(DnsQueryType::UNSPECIFIED, query_type_);
-    DCHECK(resolver_);
-  }
-
-  ~MdnsListenerImpl() override {
-    if (resolver_)
-      resolver_->RemoveCancelledListener(this);
-  }
-
-  int Start(Delegate* delegate) override {
-    DCHECK(delegate);
-    DCHECK(!delegate_);
-    DCHECK(resolver_);
-
-    delegate_ = delegate;
-    resolver_->AddListener(this);
-
-    return OK;
-  }
-
-  void TriggerAddressResult(MdnsListenerUpdateType update_type,
-                            IPEndPoint address) {
-    delegate_->OnAddressResult(update_type, query_type_, std::move(address));
-  }
-
-  void TriggerTextResult(MdnsListenerUpdateType update_type,
-                         std::vector<std::string> text_records) {
-    delegate_->OnTextResult(update_type, query_type_, std::move(text_records));
-  }
-
-  void TriggerHostnameResult(MdnsListenerUpdateType update_type,
-                             HostPortPair host) {
-    delegate_->OnHostnameResult(update_type, query_type_, std::move(host));
-  }
-
-  void TriggerUnhandledResult(MdnsListenerUpdateType update_type) {
-    delegate_->OnUnhandledResult(update_type, query_type_);
-  }
-
-  const HostPortPair& host() const { return host_; }
-  DnsQueryType query_type() const { return query_type_; }
-
- private:
-  const HostPortPair host_;
-  const DnsQueryType query_type_;
-
-  raw_ptr<Delegate> delegate_ = nullptr;
-
-  // Use a WeakPtr as the resolver may be destroyed while there are still
-  // outstanding listener objects.
-  base::WeakPtr<MockHostResolverBase> resolver_;
-};
-
 MockHostResolverBase::RuleResolver::RuleKey::RuleKey() = default;
 
 MockHostResolverBase::RuleResolver::RuleKey::~RuleKey() = default;
@@ -752,13 +691,6 @@ MockHostResolverBase::CreateDohProbeRequest() {
   return std::make_unique<ProbeRequestImpl>(weak_ptr_factory_.GetWeakPtr());
 }
 
-std::unique_ptr<HostResolver::MdnsListener>
-MockHostResolverBase::CreateMdnsListener(const HostPortPair& host,
-                                         DnsQueryType query_type) {
-  return std::make_unique<MdnsListenerImpl>(host, query_type,
-                                            weak_ptr_factory_.GetWeakPtr());
-}
-
 HostCache* MockHostResolverBase::GetHostCache() {
   return cache_.get();
 }
@@ -871,49 +803,6 @@ MockHostResolverBase::request_network_anonymization_key(size_t id) {
 void MockHostResolverBase::ResolveOnlyRequestNow() {
   DCHECK_EQ(1u, state_->mutable_requests().size());
   ResolveNow(state_->mutable_requests().begin()->first);
-}
-
-void MockHostResolverBase::TriggerMdnsListeners(
-    const HostPortPair& host,
-    DnsQueryType query_type,
-    MdnsListenerUpdateType update_type,
-    const IPEndPoint& address_result) {
-  for (MdnsListenerImpl* listener : listeners_) {
-    if (listener->host() == host && listener->query_type() == query_type)
-      listener->TriggerAddressResult(update_type, address_result);
-  }
-}
-
-void MockHostResolverBase::TriggerMdnsListeners(
-    const HostPortPair& host,
-    DnsQueryType query_type,
-    MdnsListenerUpdateType update_type,
-    const std::vector<std::string>& text_result) {
-  for (MdnsListenerImpl* listener : listeners_) {
-    if (listener->host() == host && listener->query_type() == query_type)
-      listener->TriggerTextResult(update_type, text_result);
-  }
-}
-
-void MockHostResolverBase::TriggerMdnsListeners(
-    const HostPortPair& host,
-    DnsQueryType query_type,
-    MdnsListenerUpdateType update_type,
-    const HostPortPair& host_result) {
-  for (MdnsListenerImpl* listener : listeners_) {
-    if (listener->host() == host && listener->query_type() == query_type)
-      listener->TriggerHostnameResult(update_type, host_result);
-  }
-}
-
-void MockHostResolverBase::TriggerMdnsListeners(
-    const HostPortPair& host,
-    DnsQueryType query_type,
-    MdnsListenerUpdateType update_type) {
-  for (MdnsListenerImpl* listener : listeners_) {
-    if (listener->host() == host && listener->query_type() == query_type)
-      listener->TriggerUnhandledResult(update_type);
-  }
 }
 
 MockHostResolverBase::RequestBase* MockHostResolverBase::request(size_t id) {
@@ -1130,14 +1019,6 @@ int MockHostResolverBase::DoSynchronousResolution(RequestBase& request) {
   }
 
   return SquashErrorCode(error);
-}
-
-void MockHostResolverBase::AddListener(MdnsListenerImpl* listener) {
-  listeners_.insert(listener);
-}
-
-void MockHostResolverBase::RemoveCancelledListener(MdnsListenerImpl* listener) {
-  listeners_.erase(listener);
 }
 
 MockHostResolverFactory::MockHostResolverFactory(
