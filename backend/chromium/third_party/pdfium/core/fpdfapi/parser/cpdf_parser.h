@@ -19,20 +19,18 @@
 #include "core/fpdfapi/parser/cpdf_cross_ref_table.h"
 #include "core/fpdfapi/parser/cpdf_indirect_object_holder.h"
 #include "core/fxcrt/bytestring.h"
+#include "core/fxcrt/fx_stream.h"
 #include "core/fxcrt/fx_types.h"
 #include "core/fxcrt/retain_ptr.h"
 #include "core/fxcrt/unowned_ptr.h"
 
 class CPDF_Array;
 class CPDF_Dictionary;
-class CPDF_LinearizedHeader;
 class CPDF_Object;
 class CPDF_ObjectStream;
-class CPDF_ReadValidator;
 class CPDF_SecurityHandler;
 class CPDF_SyntaxParser;
 class IFX_ArchiveStream;
-class IFX_SeekableReadStream;
 
 class CPDF_Parser {
  public:
@@ -71,8 +69,6 @@ class CPDF_Parser {
 
   Error StartParse(RetainPtr<IFX_SeekableReadStream> pFile,
                    const ByteString& password);
-  Error StartLinearizedParse(RetainPtr<CPDF_ReadValidator> validator,
-                             const ByteString& password);
 
   ByteString GetPassword() const { return password_; }
 
@@ -109,40 +105,26 @@ class CPDF_Parser {
   bool IsXRefStream() const { return xref_stream_; }
 
   FX_FILESIZE GetDocumentSize() const;
-  uint32_t GetFirstPageNo() const;
-  const CPDF_LinearizedHeader* GetLinearizedHeader() const {
-    return linearized_.get();
-  }
 
   bool xref_table_rebuilt() const { return xref_table_rebuilt_; }
 
-  std::vector<unsigned int> GetTrailerEnds();
   bool WriteToArchive(IFX_ArchiveStream* archive, FX_FILESIZE src_size);
 
   const CPDF_CrossRefTable* GetCrossRefTableForTesting() const {
     return cross_ref_table_.get();
   }
 
-  CPDF_Dictionary* GetMutableTrailerForTesting();
-
   RetainPtr<CPDF_Object> ParseIndirectObjectAtForTesting(FX_FILESIZE pos) {
     return ParseIndirectObjectAt(pos, 0);
   }
-
-  void SetLinearizedHeaderForTesting(
-      std::unique_ptr<CPDF_LinearizedHeader> pLinearized);
 
  protected:
   bool LoadCrossRefTable(FX_FILESIZE pos, bool skip);
   bool RebuildCrossRef();
   Error StartParseInternal();
   FX_FILESIZE ParseStartXRef();
-  std::unique_ptr<CPDF_LinearizedHeader> ParseLinearizedHeader();
-
-  void SetSyntaxParserForTesting(std::unique_ptr<CPDF_SyntaxParser> parser);
 
  private:
-  friend class CPDF_DataAvail;
 
   struct CrossRefObjData {
     uint32_t obj_num = 0;
@@ -161,9 +143,6 @@ class CPDF_Parser {
   RetainPtr<CPDF_Dictionary> LoadTrailer();
   Error SetEncryptHandler();
   void ReleaseEncryptHandler();
-  bool LoadLinearizedAllCrossRefTable(FX_FILESIZE main_xref_offset);
-  bool LoadLinearizedAllCrossRefStream(FX_FILESIZE main_xref_offset);
-  Error LoadLinearizedMainXRefTable();
 
   const CPDF_ObjectStream* GetObjectStream(uint32_t object_number);
   RetainPtr<const CPDF_Dictionary> GetRoot() const;
@@ -184,7 +163,7 @@ class CPDF_Parser {
   bool ParseCrossRefTable(std::vector<CrossRefObjData>* out_objects);
   void MergeCrossRefObjectsData(const std::vector<CrossRefObjData>& objects);
 
-  bool InitSyntaxParser(RetainPtr<CPDF_ReadValidator> validator);
+  bool InitSyntaxParser(RetainPtr<IFX_SeekableReadStream> file_access);
   bool ParseFileVersion();
   void SetPassword(const ByteString& password) { password_ = password; }
 
@@ -202,7 +181,6 @@ class CPDF_Parser {
   std::unique_ptr<CPDF_CrossRefTable> cross_ref_table_;
   FX_FILESIZE last_xref_offset_ = 0;
   ByteString password_;
-  std::unique_ptr<CPDF_LinearizedHeader> linearized_;
 
   // A map of object numbers to indirect streams.
   std::map<uint32_t, std::unique_ptr<CPDF_ObjectStream>> object_stream_map_;

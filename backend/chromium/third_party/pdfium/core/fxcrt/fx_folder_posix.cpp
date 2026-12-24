@@ -8,13 +8,8 @@
 
 #include <memory>
 
-#include "build/build_config.h"
 #include "core/fxcrt/ptr_util.h"
 #include "core/fxcrt/unowned_ptr.h"
-
-#if BUILDFLAG(IS_WIN)
-#error "built on wrong platform"
-#endif
 
 #include <dirent.h>
 #include <sys/stat.h>

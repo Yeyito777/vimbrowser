@@ -148,11 +148,6 @@ bool ReentrantToBooleanHelper(v8::Isolate* pIsolate,
   return pValue->BooleanValue(pIsolate);
 }
 
-float ReentrantToFloatHelper(v8::Isolate* pIsolate,
-                             v8::Local<v8::Value> pValue) {
-  return static_cast<float>(ReentrantToDoubleHelper(pIsolate, pValue));
-}
-
 double ReentrantToDoubleHelper(v8::Isolate* pIsolate,
                                v8::Local<v8::Value> pValue) {
   if (pValue.IsEmpty()) {
@@ -256,34 +251,6 @@ std::vector<WideString> ReentrantGetObjectPropertyNamesHelper(
   return result;
 }
 
-bool ReentrantHasObjectOwnPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName) {
-  if (pObj.IsEmpty()) {
-    return false;
-  }
-
-  v8::TryCatch squash_exceptions(pIsolate);
-  v8::Local<v8::Context> context = pIsolate->GetCurrentContext();
-  v8::Local<v8::String> hKey =
-      fxv8::NewStringHelper(pIsolate, bsUTF8PropertyName);
-  return pObj->HasRealNamedProperty(context, hKey).FromJust();
-}
-
-bool ReentrantSetObjectOwnPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName,
-                                         v8::Local<v8::Value> pValue) {
-  if (pObj.IsEmpty() || pValue.IsEmpty()) {
-    return false;
-  }
-
-  v8::TryCatch squash_exceptions(pIsolate);
-  v8::Local<v8::String> name = NewStringHelper(pIsolate, bsUTF8PropertyName);
-  return pObj->DefineOwnProperty(pIsolate->GetCurrentContext(), name, pValue)
-      .FromMaybe(false);
-}
-
 bool ReentrantPutObjectPropertyHelper(v8::Isolate* pIsolate,
                                       v8::Local<v8::Object> pObj,
                                       ByteStringView bsUTF8PropertyName,
@@ -296,15 +263,6 @@ bool ReentrantPutObjectPropertyHelper(v8::Isolate* pIsolate,
   v8::Local<v8::String> name = NewStringHelper(pIsolate, bsUTF8PropertyName);
   v8::Maybe<bool> result = pObj->Set(pIsolate->GetCurrentContext(), name, pPut);
   return result.IsJust() && result.FromJust();
-}
-
-void ReentrantDeleteObjectPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName) {
-  v8::TryCatch squash_exceptions(pIsolate);
-  pObj->Delete(pIsolate->GetCurrentContext(),
-               fxv8::NewStringHelper(pIsolate, bsUTF8PropertyName))
-      .FromJust();
 }
 
 bool ReentrantPutArrayElementHelper(v8::Isolate* pIsolate,

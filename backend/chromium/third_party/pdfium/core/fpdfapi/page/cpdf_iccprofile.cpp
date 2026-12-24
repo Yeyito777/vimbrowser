@@ -62,6 +62,3 @@ void CPDF_IccProfile::TranslateScanline(pdfium::span<uint8_t> pDest,
   transform_->TranslateScanline(pDest, pSrc, pixels);
 }
 
-RetainPtr<const CPDF_StreamAcc> CPDF_IccProfile::GetStreamAcc() const {
-  return stream_acc_;
-}

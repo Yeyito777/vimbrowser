@@ -21,15 +21,9 @@ class CPDF_GenerateAP {
                              CPDF_Dictionary* pAnnotDict,
                              FormType type);
 
-  static void GenerateEmptyAP(CPDF_Document* doc, CPDF_Dictionary* pAnnotDict);
-
   static bool GenerateAnnotAP(CPDF_Document* doc,
                               CPDF_Dictionary* pAnnotDict,
                               CPDF_Annot::Subtype subtype);
-
-  static bool GenerateDefaultAppearanceWithColor(CPDF_Document* doc,
-                                                 CPDF_Dictionary* annot_dict,
-                                                 const CFX_Color& color);
 
   CPDF_GenerateAP() = delete;
   CPDF_GenerateAP(const CPDF_GenerateAP&) = delete;

@@ -13,7 +13,6 @@
 #include <iterator>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/fx_extension.h"
 #include "core/fxcrt/fx_safe_types.h"
 #include "core/fxcrt/fx_system.h"
@@ -37,26 +36,6 @@ void MatchFloatRange(float f1, float f2, int* i1, int* i2) {
     *i2 = 0;
   }
 }
-
-#if BUILDFLAG(IS_WIN)
-static_assert(sizeof(FX_RECT) == sizeof(RECT), "FX_RECT vs. RECT mismatch");
-static_assert(offsetof(FX_RECT, left) == offsetof(RECT, left),
-              "FX_RECT vs. RECT mismatch");
-static_assert(offsetof(FX_RECT, top) == offsetof(RECT, top),
-              "FX_RECT vs. RECT mismatch");
-static_assert(offsetof(FX_RECT, right) == offsetof(RECT, right),
-              "FX_RECT vs. RECT mismatch");
-static_assert(offsetof(FX_RECT, bottom) == offsetof(RECT, bottom),
-              "FX_RECT vs. RECT mismatch");
-static_assert(sizeof(FX_RECT::left) == sizeof(RECT::left),
-              "FX_RECT vs. RECT mismatch");
-static_assert(sizeof(FX_RECT::top) == sizeof(RECT::top),
-              "FX_RECT vs. RECT mismatch");
-static_assert(sizeof(FX_RECT::right) == sizeof(RECT::right),
-              "FX_RECT vs. RECT mismatch");
-static_assert(sizeof(FX_RECT::bottom) == sizeof(RECT::bottom),
-              "FX_RECT vs. RECT mismatch");
-#endif
 
 }  // namespace
 
@@ -193,16 +172,6 @@ FX_RECT CFX_FloatRect::GetOuterRect() const {
   rect.bottom = pdfium::saturated_cast<int>(ceil(top));
   rect.right = pdfium::saturated_cast<int>(ceil(right));
   rect.top = pdfium::saturated_cast<int>(floor(bottom));
-  rect.Normalize();
-  return rect;
-}
-
-FX_RECT CFX_FloatRect::GetInnerRect() const {
-  FX_RECT rect;
-  rect.left = pdfium::saturated_cast<int>(ceil(left));
-  rect.bottom = pdfium::saturated_cast<int>(floor(top));
-  rect.right = pdfium::saturated_cast<int>(floor(right));
-  rect.top = pdfium::saturated_cast<int>(ceil(bottom));
   rect.Normalize();
   return rect;
 }
@@ -405,11 +374,6 @@ bool CFX_Matrix::IsScaled() const {
 void CFX_Matrix::Translate(float x, float y) {
   e += x;
   f += y;
-}
-
-void CFX_Matrix::TranslatePrepend(float x, float y) {
-  e += x * a + y * c;
-  f += y * d + x * b;
 }
 
 void CFX_Matrix::Scale(float sx, float sy) {

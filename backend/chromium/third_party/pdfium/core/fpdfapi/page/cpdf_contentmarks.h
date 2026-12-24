@@ -37,7 +37,6 @@ class CPDF_ContentMarks {
                                    RetainPtr<CPDF_Dictionary> dict,
                                    const ByteString& property_name);
   bool RemoveMark(CPDF_ContentMarkItem* pMarkItem);
-  size_t FindFirstDifference(const CPDF_ContentMarks* other) const;
 
  private:
   class MarkData final : public Retainable {

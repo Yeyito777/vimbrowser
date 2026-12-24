@@ -6,7 +6,6 @@
 
 #include "core/fpdfapi/render/cpdf_progressiverenderer.h"
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_image.h"
 #include "core/fpdfapi/page/cpdf_imageobject.h"
 #include "core/fpdfapi/page/cpdf_pageimagecache.h"
@@ -82,14 +81,6 @@ void CPDF_ProgressiveRenderer::Continue(PauseIndicatorIface* pPause) {
           pCurObj->GetRect().top >= clip_rect_.bottom) {
         if (options_->GetOptions().bBreakForMasks && pCurObj->IsImage() &&
             pCurObj->AsImage()->GetImage()->IsMask()) {
-#if BUILDFLAG(IS_WIN)
-          if (device_->GetDeviceType() == DeviceType::kPrinter) {
-            last_object_rendered_ = iter;
-            render_status_->ProcessClipPath(pCurObj->clip_path(),
-                                            current_layer_->GetMatrix());
-            return;
-          }
-#endif
           is_mask = true;
         }
         if (render_status_->ContinueSingleObject(

@@ -25,35 +25,22 @@
 #include "fpdfsdk/cpdfsdk_helpers.h"
 #include "fpdfsdk/cpdfsdk_interactiveform.h"
 
-#ifdef PDF_ENABLE_XFA
-#include "fpdfsdk/fpdfxfa/cpdfxfa_page.h"
-#include "fpdfsdk/fpdfxfa/cpdfxfa_widget.h"
-#include "xfa/fxfa/cxfa_ffpageview.h"
-#endif  // PDF_ENABLE_XFA
-
 CPDFSDK_PageView::CPDFSDK_PageView(CPDFSDK_FormFillEnvironment* pFormFillEnv,
-                                   IPDF_Page* page)
+                                   CPDF_Page* page)
     : page_(page), form_fill_env_(pFormFillEnv) {
   DCHECK(page_);
-  CPDF_Page* pPDFPage = ToPDFPage(page);
-  if (pPDFPage) {
-    CPDFSDK_InteractiveForm* pForm = pFormFillEnv->GetInteractiveForm();
-    CPDF_InteractiveForm* pPDFForm = pForm->GetInteractiveForm();
-    pPDFForm->FixPageFields(pPDFPage);
-    if (!page->AsXFAPage()) {
-      pPDFPage->SetView(this);
-    }
-  }
+  CPDFSDK_InteractiveForm* pForm = pFormFillEnv->GetInteractiveForm();
+  CPDF_InteractiveForm* pPDFForm = pForm->GetInteractiveForm();
+  pPDFForm->FixPageFields(page);
+  page->SetView(this);
 }
 
 CPDFSDK_PageView::~CPDFSDK_PageView() {
-  if (!page_->AsXFAPage()) {
-    // Deleting from `sdkannot_array_` below can cause the page pointed to by
-    // `page_` to be freed, which will cause issues if we try to cleanup the
-    // pageview pointer in `page_`. So, reset the pageview pointer before doing
-    // anything else.
-    page_->AsPDFPage()->SetView(nullptr);
-  }
+  // Deleting from `sdkannot_array_` below can cause the page pointed to by
+  // `page_` to be freed, which will cause issues if we try to cleanup the
+  // pageview pointer in `page_`. So, reset the pageview pointer before doing
+  // anything else.
+  page_->SetView(nullptr);
 
   // Manually reset elements to ensure they are deleted in order.
   for (std::unique_ptr<CPDFSDK_Annot>& pAnnot : sdkannot_array_) {
@@ -75,17 +62,6 @@ void CPDFSDK_PageView::PageView_OnDraw(CFX_RenderDevice* pDevice,
                                        CPDF_RenderOptions* pOptions,
                                        const FX_RECT& pClip) {
   matrix_ = mtUser2Device;
-
-#ifdef PDF_ENABLE_XFA
-  IPDF_Page* pPage = GetXFAPage();
-  CPDF_Document::Extension* context =
-      pPage ? pPage->GetDocument()->GetExtension() : nullptr;
-  if (context && context->ContainsExtensionFullForm()) {
-    static_cast<CPDFXFA_Page*>(pPage)->DrawFocusAnnot(pDevice, GetFocusAnnot(),
-                                                      mtUser2Device, pClip);
-    return;
-  }
-#endif  // PDF_ENABLE_XFA
 
   // for pdf/static xfa.
   auto annot_iteration = CPDFSDK_AnnotIteration::CreateForDrawing(this);
@@ -113,12 +89,6 @@ std::unique_ptr<CPDFSDK_Annot> CPDFSDK_PageView::NewAnnot(CPDF_Annot* annot) {
     return ret;
   }
 
-#ifdef PDF_ENABLE_XFA
-  if (sub_type == CPDF_Annot::Subtype::XFAWIDGET) {
-    return nullptr;
-  }
-#endif  // PDF_ENABLE_XFA
-
   return std::make_unique<CPDFSDK_BAAnnot>(annot, this);
 }
 
@@ -141,9 +111,6 @@ CPDFSDK_Annot* CPDFSDK_PageView::GetFXWidgetAtPoint(const CFX_PointF& point) {
   for (const auto& pSDKAnnot : annot_iteration) {
     const CPDF_Annot::Subtype sub_type = pSDKAnnot->GetAnnotSubtype();
     bool do_hit_test = sub_type == CPDF_Annot::Subtype::WIDGET;
-#ifdef PDF_ENABLE_XFA
-    do_hit_test = do_hit_test || sub_type == CPDF_Annot::Subtype::XFAWIDGET;
-#endif  // PDF_ENABLE_XFA
     if (do_hit_test && pSDKAnnot->DoHitTest(point)) {
       return pSDKAnnot.Get();
     }
@@ -151,58 +118,12 @@ CPDFSDK_Annot* CPDFSDK_PageView::GetFXWidgetAtPoint(const CFX_PointF& point) {
   return nullptr;
 }
 
-#ifdef PDF_ENABLE_XFA
-CPDFSDK_Annot* CPDFSDK_PageView::AddAnnotForFFWidget(CXFA_FFWidget* pWidget) {
-  CPDFSDK_Annot* pSDKAnnot = GetAnnotForFFWidget(pWidget);
-  if (pSDKAnnot) {
-    return pSDKAnnot;
-  }
-
-  sdkannot_array_.push_back(std::make_unique<CPDFXFA_Widget>(pWidget, this));
-  return sdkannot_array_.back().get();
-}
-
-void CPDFSDK_PageView::DeleteAnnotForFFWidget(CXFA_FFWidget* pWidget) {
-  ObservedPtr<CPDFSDK_Annot> pAnnot(GetAnnotForFFWidget(pWidget));
-  if (!pAnnot) {
-    return;
-  }
-  IPDF_Page* pPage = pAnnot->GetXFAPage();
-  if (!pPage) {
-    return;
-  }
-  CPDF_Document::Extension* context = pPage->GetDocument()->GetExtension();
-  if (context && !context->ContainsExtensionForm()) {
-    return;
-  }
-  if (GetFocusAnnot() == pAnnot) {
-    // May invoke JS, invalidating pAnnot.
-    form_fill_env_->KillFocusAnnot({});
-  }
-  if (pAnnot) {
-    auto it = std::ranges::find_if(sdkannot_array_,
-                                   pdfium::MatchesUniquePtr(pAnnot.Get()));
-    if (it != sdkannot_array_.end()) {
-      sdkannot_array_.erase(it);
-    }
-  }
-  if (capture_widget_.Get() == pAnnot) {
-    capture_widget_.Reset();
-  }
-}
-
-CPDFXFA_Page* CPDFSDK_PageView::XFAPageIfNotBackedByPDFPage() {
-  auto* pPage = static_cast<CPDFXFA_Page*>(GetXFAPage());
-  return pPage && !pPage->AsPDFPage() ? pPage : nullptr;
-}
-#endif  // PDF_ENABLE_XFA
-
 CPDF_Document* CPDFSDK_PageView::GetPDFDocument() {
   return page_->GetDocument();
 }
 
 CPDF_Page* CPDFSDK_PageView::GetPDFPage() const {
-  return ToPDFPage(page_);
+  return page_;
 }
 
 CPDFSDK_InteractiveForm* CPDFSDK_PageView::GetInteractiveForm() const {
@@ -228,71 +149,27 @@ CPDFSDK_Annot* CPDFSDK_PageView::GetAnnotByDict(const CPDF_Dictionary* dict) {
   return nullptr;
 }
 
-#ifdef PDF_ENABLE_XFA
-CPDFSDK_Annot* CPDFSDK_PageView::GetAnnotForFFWidget(CXFA_FFWidget* pWidget) {
-  if (!pWidget) {
-    return nullptr;
-  }
-
-  for (std::unique_ptr<CPDFSDK_Annot>& pAnnot : sdkannot_array_) {
-    CPDFXFA_Widget* pCurrentWidget = pAnnot->AsXFAWidget();
-    if (pCurrentWidget && pCurrentWidget->GetXFAFFWidget() == pWidget) {
-      return pAnnot.get();
-    }
-  }
-  return nullptr;
-}
-
-IPDF_Page* CPDFSDK_PageView::GetXFAPage() {
-  return ToXFAPage(page_);
-}
-#endif  // PDF_ENABLE_XFA
-
 WideString CPDFSDK_PageView::GetFocusedFormText() {
   CPDFSDK_Annot* annot = GetFocusAnnot();
   return annot ? annot->GetText() : WideString();
 }
 
 CPDFSDK_Annot* CPDFSDK_PageView::GetNextAnnot(CPDFSDK_Annot* pAnnot) {
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Page* pXFAPage = XFAPageIfNotBackedByPDFPage();
-  if (pXFAPage) {
-    return pXFAPage->GetNextXFAAnnot(pAnnot);
-  }
-#endif  // PDF_ENABLE_XFA
   CPDFSDK_AnnotIterator ai(this, GetFormFillEnv()->GetFocusableAnnotSubtypes());
   return ai.GetNextAnnot(pAnnot);
 }
 
 CPDFSDK_Annot* CPDFSDK_PageView::GetPrevAnnot(CPDFSDK_Annot* pAnnot) {
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Page* pXFAPage = XFAPageIfNotBackedByPDFPage();
-  if (pXFAPage) {
-    return pXFAPage->GetPrevXFAAnnot(pAnnot);
-  }
-#endif  // PDF_ENABLE_XFA
   CPDFSDK_AnnotIterator ai(this, GetFormFillEnv()->GetFocusableAnnotSubtypes());
   return ai.GetPrevAnnot(pAnnot);
 }
 
 CPDFSDK_Annot* CPDFSDK_PageView::GetFirstFocusableAnnot() {
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Page* pXFAPage = XFAPageIfNotBackedByPDFPage();
-  if (pXFAPage) {
-    return pXFAPage->GetFirstXFAAnnot(this);
-  }
-#endif  // PDF_ENABLE_XFA
   CPDFSDK_AnnotIterator ai(this, GetFormFillEnv()->GetFocusableAnnotSubtypes());
   return ai.GetFirstAnnot();
 }
 
 CPDFSDK_Annot* CPDFSDK_PageView::GetLastFocusableAnnot() {
-#ifdef PDF_ENABLE_XFA
-  CPDFXFA_Page* pXFAPage = XFAPageIfNotBackedByPDFPage();
-  if (pXFAPage) {
-    return pXFAPage->GetLastXFAAnnot(this);
-  }
-#endif  // PDF_ENABLE_XFA
   CPDFSDK_AnnotIterator ai(this, GetFormFillEnv()->GetFocusableAnnotSubtypes());
   return ai.GetLastAnnot();
 }
@@ -573,24 +450,6 @@ void CPDFSDK_PageView::LoadFXAnnots() {
   AutoRestorer<bool> lock(&locked_);
   locked_ = true;
 
-#ifdef PDF_ENABLE_XFA
-  RetainPtr<CPDFXFA_Page> protector(ToXFAPage(page_));
-  CPDF_Document::Extension* context = form_fill_env_->GetDocExtension();
-  if (context && context->ContainsExtensionFullForm()) {
-    CXFA_FFPageView* pageView = protector->GetXFAPageView();
-    CXFA_FFPageWidgetIterator pWidgetHandler(
-        pageView, Mask<XFA_WidgetStatus>{XFA_WidgetStatus::kVisible,
-                                         XFA_WidgetStatus::kViewable});
-
-    while (CXFA_FFWidget* pXFAAnnot = pWidgetHandler.MoveToNext()) {
-      sdkannot_array_.push_back(
-          std::make_unique<CPDFXFA_Widget>(pXFAAnnot, this));
-      sdkannot_array_.back()->OnLoad();
-    }
-    return;
-  }
-#endif  // PDF_ENABLE_XFA
-
   CPDF_Page* pPage = GetPDFPage();
   DCHECK(pPage);
   bool bUpdateAP = CPDF_InteractiveForm::IsUpdateAPEnabled();
@@ -624,13 +483,6 @@ void CPDFSDK_PageView::UpdateView(CPDFSDK_Annot* pAnnot) {
 }
 
 int CPDFSDK_PageView::GetPageIndex() const {
-#ifdef PDF_ENABLE_XFA
-  CPDF_Document::Extension* context = page_->GetDocument()->GetExtension();
-  if (context && context->ContainsExtensionFullForm()) {
-    CXFA_FFPageView* pPageView = page_->AsXFAPage()->GetXFAPageView();
-    return pPageView ? pPageView->GetLayoutItem()->GetPageIndex() : -1;
-  }
-#endif  // PDF_ENABLE_XFA
   return GetPageIndexForStaticPDF();
 }
 

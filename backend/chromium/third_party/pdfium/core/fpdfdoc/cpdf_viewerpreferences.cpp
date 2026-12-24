@@ -21,41 +21,6 @@ bool CPDF_ViewerPreferences::IsDirectionR2L() const {
   return dict && dict->GetByteStringFor("Direction") == "R2L";
 }
 
-bool CPDF_ViewerPreferences::PrintScaling() const {
-  RetainPtr<const CPDF_Dictionary> dict = GetViewerPreferences();
-  return !dict || dict->GetByteStringFor("PrintScaling") != "None";
-}
-
-int32_t CPDF_ViewerPreferences::NumCopies() const {
-  RetainPtr<const CPDF_Dictionary> dict = GetViewerPreferences();
-  return dict ? dict->GetIntegerFor("NumCopies") : 1;
-}
-
-RetainPtr<const CPDF_Array> CPDF_ViewerPreferences::PrintPageRange() const {
-  RetainPtr<const CPDF_Dictionary> dict = GetViewerPreferences();
-  return dict ? dict->GetArrayFor("PrintPageRange") : nullptr;
-}
-
-ByteString CPDF_ViewerPreferences::Duplex() const {
-  RetainPtr<const CPDF_Dictionary> dict = GetViewerPreferences();
-  return dict ? dict->GetByteStringFor("Duplex") : ByteString("None");
-}
-
-std::optional<ByteString> CPDF_ViewerPreferences::GenericName(
-    ByteStringView key) const {
-  RetainPtr<const CPDF_Dictionary> dict = GetViewerPreferences();
-  if (!dict) {
-    return std::nullopt;
-  }
-
-  RetainPtr<const CPDF_Name> pName = ToName(dict->GetObjectFor(key));
-  if (!pName) {
-    return std::nullopt;
-  }
-
-  return pName->GetString();
-}
-
 RetainPtr<const CPDF_Dictionary> CPDF_ViewerPreferences::GetViewerPreferences()
     const {
   const CPDF_Dictionary* dict = doc_->GetRoot();

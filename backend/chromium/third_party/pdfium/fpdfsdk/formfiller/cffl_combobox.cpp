@@ -240,18 +240,6 @@ bool CFFL_ComboBox::IsIndexSelected(int index) {
   return pWnd && index == pWnd->GetSelect();
 }
 
-#ifdef PDF_ENABLE_XFA
-bool CFFL_ComboBox::IsFieldFull(const CPDFSDK_PageView* pPageView) {
-  CPWL_ComboBox* pComboBox = GetPWLComboBox(pPageView);
-  if (!pComboBox) {
-    return false;
-  }
-
-  CPWL_Edit* pEdit = pComboBox->GetEdit();
-  return pEdit && pEdit->IsTextFull();
-}
-#endif  // PDF_ENABLE_XFA
-
 void CFFL_ComboBox::OnSetFocusForEdit(CPWL_Edit* pEdit) {
   pEdit->SetCharSet(FX_Charset::kChineseSimplified);
   pEdit->SetReadyToInput();

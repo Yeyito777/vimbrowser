@@ -58,8 +58,6 @@ int32_t ReentrantToInt32Helper(v8::Isolate* pIsolate,
                                v8::Local<v8::Value> pValue);
 bool ReentrantToBooleanHelper(v8::Isolate* pIsolate,
                               v8::Local<v8::Value> pValue);
-float ReentrantToFloatHelper(v8::Isolate* pIsolate,
-                             v8::Local<v8::Value> pValue);
 double ReentrantToDoubleHelper(v8::Isolate* pIsolate,
                                v8::Local<v8::Value> pValue);
 WideString ReentrantToWideStringHelper(v8::Isolate* pIsolate,
@@ -78,20 +76,10 @@ v8::Local<v8::Value> ReentrantGetObjectPropertyHelper(
 std::vector<WideString> ReentrantGetObjectPropertyNamesHelper(
     v8::Isolate* pIsolate,
     v8::Local<v8::Object> pObj);
-bool ReentrantHasObjectOwnPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName);
-bool ReentrantSetObjectOwnPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName,
-                                         v8::Local<v8::Value> pValue);
 bool ReentrantPutObjectPropertyHelper(v8::Isolate* pIsolate,
                                       v8::Local<v8::Object> pObj,
                                       ByteStringView bsUTF8PropertyName,
                                       v8::Local<v8::Value> pPut);
-void ReentrantDeleteObjectPropertyHelper(v8::Isolate* pIsolate,
-                                         v8::Local<v8::Object> pObj,
-                                         ByteStringView bsUTF8PropertyName);
 
 bool ReentrantPutArrayElementHelper(v8::Isolate* pIsolate,
                                     v8::Local<v8::Array> pArray,

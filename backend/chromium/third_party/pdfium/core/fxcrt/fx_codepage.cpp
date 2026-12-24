@@ -11,12 +11,7 @@
 #include <iterator>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/numerics/safe_math.h"
-
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-#endif
 
 namespace {
 
@@ -217,11 +212,7 @@ const std::array<FX_CharsetUnicodes, 8> kFX_CharsetUnicodes = {{
 }};
 
 FX_CodePage FX_GetACP() {
-#if BUILDFLAG(IS_WIN)
-  return static_cast<FX_CodePage>(GetACP());
-#else
   return FX_CodePage::kDefANSI;
-#endif
 }
 
 FX_CodePage FX_GetCodePageFromCharset(FX_Charset charset) {
@@ -293,13 +284,6 @@ bool FX_CharSetIsCJK(FX_Charset uCharset) {
 size_t FX_WideCharToMultiByte(FX_CodePage codepage,
                               WideStringView wstr,
                               pdfium::span<char> buf) {
-#if BUILDFLAG(IS_WIN)
-  int input_len = pdfium::checked_cast<int>(wstr.GetLength());
-  int output_len = pdfium::checked_cast<int>(buf.size());
-  return WideCharToMultiByte(static_cast<UINT>(codepage), 0,
-                             wstr.unterminated_c_str(), input_len, buf.data(),
-                             output_len, nullptr, nullptr);
-#else
   size_t len = 0;
   for (size_t i = 0; i < wstr.GetLength(); i++) {
     if (wstr[i] < 0x100) {
@@ -310,19 +294,11 @@ size_t FX_WideCharToMultiByte(FX_CodePage codepage,
     }
   }
   return len;
-#endif
 }
 
 size_t FX_MultiByteToWideChar(FX_CodePage codepage,
                               ByteStringView bstr,
                               pdfium::span<wchar_t> buf) {
-#if BUILDFLAG(IS_WIN)
-  const int input_len = pdfium::checked_cast<int>(bstr.GetLength());
-  const int output_len = pdfium::checked_cast<int>(buf.size());
-  return MultiByteToWideChar(static_cast<UINT>(codepage), 0,
-                             bstr.unterminated_c_str(), input_len, buf.data(),
-                             output_len);
-#else
   size_t wlen = 0;
   for (size_t i = 0; i < bstr.GetLength(); i++) {
     if (wlen < buf.size()) {
@@ -331,5 +307,4 @@ size_t FX_MultiByteToWideChar(FX_CodePage codepage,
     wlen++;
   }
   return wlen;
-#endif
 }

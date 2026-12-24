@@ -28,11 +28,9 @@ namespace {
 
 int g_last_timer_id = 0;
 
-#if defined(PDF_ENABLE_V8)
 std::string WideStringToString(FPDF_WIDESTRING wide_string) {
   return base::UTF16ToUTF8(reinterpret_cast<const char16_t*>(wide_string));
 }
-#endif
 
 }  // namespace
 
@@ -81,7 +79,6 @@ PDFiumFormFiller::PDFiumFormFiller(PDFiumEngine* engine,
   FPDF_FORMFILLINFO::FFI_GetLanguage = nullptr;
   FPDF_FORMFILLINFO::m_pJsPlatform = nullptr;
 
-#if defined(PDF_ENABLE_V8)
   if (script_option != ScriptOption::kNoJavaScript) {
     FPDF_FORMFILLINFO::m_pJsPlatform = this;
     IPDF_JSPLATFORM::version = 3;
@@ -95,27 +92,6 @@ PDFiumFormFiller::PDFiumFormFiller(PDFiumEngine* engine,
     IPDF_JSPLATFORM::Doc_gotoPage = Form_GotoPage;
     IPDF_JSPLATFORM::Field_browse = nullptr;
   }
-#if defined(PDF_ENABLE_XFA)
-  if (script_option == ScriptOption::kJavaScriptAndXFA) {
-    FPDF_FORMFILLINFO::xfa_disabled = false;
-    FPDF_FORMFILLINFO::FFI_EmailTo = Form_EmailTo;
-    FPDF_FORMFILLINFO::FFI_DisplayCaret = Form_DisplayCaret;
-    FPDF_FORMFILLINFO::FFI_SetCurrentPage = Form_SetCurrentPage;
-    FPDF_FORMFILLINFO::FFI_GetCurrentPageIndex = Form_GetCurrentPageIndex;
-    FPDF_FORMFILLINFO::FFI_GetPageViewRect = Form_GetPageViewRect;
-    FPDF_FORMFILLINFO::FFI_GetPlatform = Form_GetPlatform;
-    FPDF_FORMFILLINFO::FFI_PageEvent = Form_PageEvent;
-    FPDF_FORMFILLINFO::FFI_PopupMenu = Form_PopupMenu;
-    FPDF_FORMFILLINFO::FFI_PostRequestURL = Form_PostRequestURL;
-    FPDF_FORMFILLINFO::FFI_PutRequestURL = Form_PutRequestURL;
-    FPDF_FORMFILLINFO::FFI_UploadTo = Form_UploadTo;
-    FPDF_FORMFILLINFO::FFI_DownloadFromURL = Form_DownloadFromURL;
-    FPDF_FORMFILLINFO::FFI_OpenFile = Form_OpenFile;
-    FPDF_FORMFILLINFO::FFI_GotoURL = Form_GotoURL;
-    FPDF_FORMFILLINFO::FFI_GetLanguage = Form_GetLanguage;
-  }
-#endif  // defined(PDF_ENABLE_XFA)
-#endif  // defined(PDF_ENABLE_V8)
 }
 
 PDFiumFormFiller::~PDFiumFormFiller() = default;
@@ -343,226 +319,6 @@ void PDFiumFormFiller::Form_DoURIActionWithKeyboardModifier(
   engine->client_->NavigateTo(std::string(uri), disposition);
 }
 
-#if defined(PDF_ENABLE_V8)
-#if defined(PDF_ENABLE_XFA)
-
-// static
-void PDFiumFormFiller::Form_EmailTo(FPDF_FORMFILLINFO* param,
-                                    FPDF_FILEHANDLER* file_handler,
-                                    FPDF_WIDESTRING to,
-                                    FPDF_WIDESTRING subject,
-                                    FPDF_WIDESTRING cc,
-                                    FPDF_WIDESTRING bcc,
-                                    FPDF_WIDESTRING message) {
-  std::string to_str = WideStringToString(to);
-  std::string subject_str = WideStringToString(subject);
-  std::string cc_str = WideStringToString(cc);
-  std::string bcc_str = WideStringToString(bcc);
-  std::string message_str = WideStringToString(message);
-
-  EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
-  PDFiumEngine* engine = engine_scope.engine();
-  engine->client_->Email(to_str, cc_str, bcc_str, subject_str, message_str);
-}
-
-// static
-void PDFiumFormFiller::Form_DisplayCaret(FPDF_FORMFILLINFO* param,
-                                         FPDF_PAGE page,
-                                         FPDF_BOOL visible,
-                                         double left,
-                                         double top,
-                                         double right,
-                                         double bottom) {}
-
-// static
-void PDFiumFormFiller::Form_SetCurrentPage(FPDF_FORMFILLINFO* param,
-                                           FPDF_DOCUMENT document,
-                                           int page) {
-  EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
-  PDFiumEngine* engine = engine_scope.engine();
-  engine->ScrollToPage(page);
-}
-
-// static
-int PDFiumFormFiller::Form_GetCurrentPageIndex(FPDF_FORMFILLINFO* param,
-                                               FPDF_DOCUMENT document) {
-  EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
-  PDFiumEngine* engine = engine_scope.engine();
-  return engine->GetMostVisiblePage();
-}
-
-// static
-void PDFiumFormFiller::Form_GetPageViewRect(FPDF_FORMFILLINFO* param,
-                                            FPDF_PAGE page,
-                                            double* left,
-                                            double* top,
-                                            double* right,
-                                            double* bottom) {
-  EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
-  PDFiumEngine* engine = engine_scope.engine();
-  int page_index = engine->GetVisiblePageIndex(page);
-  if (!engine->PageIndexInBounds(page_index)) {
-    *left = 0;
-    *right = 0;
-    *top = 0;
-    *bottom = 0;
-    return;
-  }
-
-  gfx::Rect page_view_rect = engine->GetPageContentsRect(page_index);
-
-  float page_width = FPDF_GetPageWidth(page);
-  float page_height = FPDF_GetPageHeight(page);
-
-  // To convert from a screen scale to a page scale, we multiply by
-  // (page_height / page_view_rect.height()) and
-  // (page_width / page_view_rect.width()),
-  // The base point of the page in screen coords is (page_view_rect.x(),
-  // page_view_rect.y()).
-  // Therefore, to convert an x position from screen to page
-  // coords, we use (page_width * (x - base_x) / page_view_rect.width()).
-  // For y positions, (page_height * (y - base_y) / page_view_rect.height()).
-
-  // The top-most x position that is visible on the screen is the top of the
-  // plugin area, which is y = 0.
-  float screen_top_in_page_coords =
-      page_height * (0 - page_view_rect.y()) / page_view_rect.height();
-  // The bottom-most y position that is visible on the screen is the bottom of
-  // the plugin area, which is y = engine->plugin_size().height().
-  float screen_bottom_in_page_coords =
-      page_height * (engine->plugin_size().height() - page_view_rect.y()) /
-      page_view_rect.height();
-  // The left-most x position that is visible on the screen is the left of the
-  // plugin area, which is x = 0.
-  float screen_left_in_page_coords =
-      page_width * (0 - page_view_rect.x()) / page_view_rect.width();
-  // The right-most x position that is visible on the screen is the right of the
-  // plugin area, which is x = engine->plugin_size().width().
-  float screen_right_in_page_coords =
-      page_width * (engine->plugin_size().width() - page_view_rect.x()) /
-      page_view_rect.width();
-
-  // Return the edge of the screen or of the page, since we're restricted to
-  // both.
-  *left = std::max(screen_left_in_page_coords, 0.0f);
-  *right = std::min(screen_right_in_page_coords, page_width);
-  *top = std::max(screen_top_in_page_coords, 0.0f);
-  *bottom = std::min(screen_bottom_in_page_coords, page_height);
-}
-
-// static
-int PDFiumFormFiller::Form_GetPlatform(FPDF_FORMFILLINFO* param,
-                                       void* platform,
-                                       int length) {
-  int platform_flag = -1;
-
-#if defined(WIN32)
-  platform_flag = 0;
-#elif defined(__linux__)
-  platform_flag = 1;
-#else
-  platform_flag = 2;
-#endif
-
-  std::string javascript =
-      "alert(\"Platform:" + base::NumberToString(platform_flag) + "\")";
-
-  return platform_flag;
-}
-
-// static
-void PDFiumFormFiller::Form_PageEvent(FPDF_FORMFILLINFO* param,
-                                      int page_count,
-                                      unsigned long event_type) {
-  DCHECK(page_count != 0);
-  DCHECK(event_type == FXFA_PAGEVIEWEVENT_POSTADDED ||
-         event_type == FXFA_PAGEVIEWEVENT_POSTREMOVED);
-
-  EngineInIsolateScope engine_scope = GetEngineInIsolateScope(param);
-  PDFiumEngine* engine = engine_scope.engine();
-  engine->UpdatePageCount();
-}
-
-// static
-FPDF_BOOL PDFiumFormFiller::Form_PopupMenu(FPDF_FORMFILLINFO* param,
-                                           FPDF_PAGE page,
-                                           FPDF_WIDGET widget,
-                                           int menu_flag,
-                                           float x,
-                                           float y) {
-  return false;
-}
-
-// static
-FPDF_BOOL PDFiumFormFiller::Form_PostRequestURL(FPDF_FORMFILLINFO* param,
-                                                FPDF_WIDESTRING url,
-                                                FPDF_WIDESTRING data,
-                                                FPDF_WIDESTRING content_type,
-                                                FPDF_WIDESTRING encode,
-                                                FPDF_WIDESTRING header,
-                                                FPDF_BSTR* response) {
-  // NOTE: Think hard about the privacy implications before allowing
-  // a PDF file to perform this action, as it might be used for beaconing.
-  return true;
-}
-
-// static
-FPDF_BOOL PDFiumFormFiller::Form_PutRequestURL(FPDF_FORMFILLINFO* param,
-                                               FPDF_WIDESTRING url,
-                                               FPDF_WIDESTRING data,
-                                               FPDF_WIDESTRING encode) {
-  // NOTE: Think hard about the privacy implications before allowing
-  // a PDF file to perform this action, as it might be used for beaconing.
-  return true;
-}
-
-// static
-void PDFiumFormFiller::Form_UploadTo(FPDF_FORMFILLINFO* param,
-                                     FPDF_FILEHANDLER* file_handle,
-                                     int file_flag,
-                                     FPDF_WIDESTRING to) {
-  // NOTE: Think hard about the privacy implications before allowing
-  // a PDF file to perform this action, as it might be used for beaconing.
-}
-
-// static
-FPDF_FILEHANDLER* PDFiumFormFiller::Form_DownloadFromURL(
-    FPDF_FORMFILLINFO* param,
-    FPDF_WIDESTRING url) {
-  // NOTE: Think hard about the security implications before allowing
-  // a PDF file to perform this action. Also think hard about the privacy
-  // implications, as it might be used for beaconing.
-  return nullptr;
-}
-
-// static
-FPDF_FILEHANDLER* PDFiumFormFiller::Form_OpenFile(FPDF_FORMFILLINFO* param,
-                                                  int file_flag,
-                                                  FPDF_WIDESTRING url,
-                                                  const char* mode) {
-  // NOTE: Think hard about the security implications before allowing
-  // a PDF file to perform this action.
-  return nullptr;
-}
-
-// static
-void PDFiumFormFiller::Form_GotoURL(FPDF_FORMFILLINFO* param,
-                                    FPDF_DOCUMENT document,
-                                    FPDF_WIDESTRING url) {
-  // NOTE: Think hard about the security implications before allowing
-  // a PDF file to perform this action. Also think hard about the privacy
-  // implications, as it might be used for beaconing.
-}
-
-// static
-int PDFiumFormFiller::Form_GetLanguage(FPDF_FORMFILLINFO* param,
-                                       void* language,
-                                       int length) {
-  return 0;
-}
-
-#endif  // defined(PDF_ENABLE_XFA)
-
 // static
 int PDFiumFormFiller::Form_Alert(IPDF_JSPLATFORM* param,
                                  FPDF_WIDESTRING message,
@@ -696,8 +452,6 @@ void PDFiumFormFiller::Form_GotoPage(IPDF_JSPLATFORM* param, int page_number) {
   PDFiumEngine* engine = engine_scope.engine();
   engine->ScrollToPage(page_number);
 }
-
-#endif  // defined(PDF_ENABLE_V8)
 
 PDFiumFormFiller::EngineInIsolateScope::EngineInIsolateScope(
     PDFiumEngine* engine,

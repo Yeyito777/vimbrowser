@@ -315,10 +315,6 @@ bool CPWL_ListBox::IsMultipleSel() const {
   return list_ctrl_->IsMultipleSel();
 }
 
-int32_t CPWL_ListBox::GetCaretIndex() const {
-  return list_ctrl_->GetCaret();
-}
-
 int32_t CPWL_ListBox::GetCurSel() const {
   return list_ctrl_->GetSelect();
 }

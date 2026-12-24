@@ -52,24 +52,6 @@ bool IsFormFieldTypeComboOrText(FormFieldType fieldType) {
   }
 }
 
-#ifdef PDF_ENABLE_XFA
-bool IsFormFieldTypeXFA(FormFieldType fieldType) {
-  switch (fieldType) {
-    case FormFieldType::kXFA:
-    case FormFieldType::kXFA_CheckBox:
-    case FormFieldType::kXFA_ComboBox:
-    case FormFieldType::kXFA_ImageField:
-    case FormFieldType::kXFA_ListBox:
-    case FormFieldType::kXFA_PushButton:
-    case FormFieldType::kXFA_Signature:
-    case FormFieldType::kXFA_TextField:
-      return true;
-    default:
-      return false;
-  }
-}
-#endif  // PDF_ENABLE_XFA
-
 ByteString FDFToURLEncodedData(ByteString buffer) {
   std::unique_ptr<CFDF_Document> pFDF =
       CFDF_Document::ParseMemory(buffer.unsigned_span());
@@ -227,32 +209,6 @@ bool CPDFSDK_InteractiveForm::IsCalculateEnabled() const {
   return calculate_;
 }
 
-#ifdef PDF_ENABLE_XFA
-void CPDFSDK_InteractiveForm::XfaEnableCalculate(bool bEnabled) {
-  xfa_calculate_ = bEnabled;
-}
-
-bool CPDFSDK_InteractiveForm::IsXfaCalculateEnabled() const {
-  return xfa_calculate_;
-}
-
-bool CPDFSDK_InteractiveForm::IsXfaValidationsEnabled() {
-  return xfa_validations_enabled_;
-}
-void CPDFSDK_InteractiveForm::XfaSetValidationsEnabled(bool bEnabled) {
-  xfa_validations_enabled_ = bEnabled;
-}
-
-void CPDFSDK_InteractiveForm::SynchronizeField(CPDF_FormField* pFormField) {
-  for (int i = 0, sz = pFormField->CountControls(); i < sz; i++) {
-    CPDF_FormControl* pFormCtrl = pFormField->GetControl(i);
-    if (CPDFSDK_Widget* pWidget = GetWidget(pFormCtrl)) {
-      pWidget->Synchronize(false);
-    }
-  }
-}
-#endif  // PDF_ENABLE_XFA
-
 void CPDFSDK_InteractiveForm::OnCalculate(CPDF_FormField* pFormField) {
   if (!form_fill_env_->IsJSPlatformPresent()) {
     return;
@@ -367,7 +323,7 @@ void CPDFSDK_InteractiveForm::UpdateField(CPDF_FormField* pFormField) {
       continue;
     }
 
-    IPDF_Page* pPage = pWidget->GetPage();
+    CPDF_Page* pPage = pWidget->GetPDFPage();
     FX_RECT rect =
         formfiller->GetViewBBox(form_fill_env_->GetPageView(pPage), pWidget);
     form_fill_env_->Invalidate(pPage, rect);
@@ -572,10 +528,6 @@ bool CPDFSDK_InteractiveForm::BeforeValueChange(CPDF_FormField* pField,
 }
 
 void CPDFSDK_InteractiveForm::AfterValueChange(CPDF_FormField* pField) {
-#ifdef PDF_ENABLE_XFA
-  SynchronizeField(pField);
-#endif  // PDF_ENABLE_XFA
-
   FormFieldType fieldType = pField->GetFieldType();
   if (!IsFormFieldTypeComboOrText(fieldType)) {
     return;
@@ -627,15 +579,6 @@ bool CPDFSDK_InteractiveForm::IsNeedHighLight(FormFieldType fieldType) const {
     return false;
   }
 
-#ifdef PDF_ENABLE_XFA
-  // For the XFA fields, we need to return if the specific field type has
-  // highlight enabled or if the general XFA field type has it enabled.
-  if (IsFormFieldTypeXFA(fieldType)) {
-    if (!needs_highlight_[static_cast<size_t>(fieldType)]) {
-      return needs_highlight_[static_cast<size_t>(FormFieldType::kXFA)];
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   return needs_highlight_[static_cast<size_t>(fieldType)];
 }
 
@@ -667,15 +610,5 @@ FX_COLORREF CPDFSDK_InteractiveForm::GetHighlightColor(
     return kWhiteBGR;
   }
 
-#ifdef PDF_ENABLE_XFA
-  // For the XFA fields, we need to return the specific field type highlight
-  // colour or the general XFA field type colour if present.
-  if (IsFormFieldTypeXFA(fieldType)) {
-    if (!needs_highlight_[static_cast<size_t>(fieldType)] &&
-        needs_highlight_[static_cast<size_t>(FormFieldType::kXFA)]) {
-      return highlight_color_[static_cast<size_t>(FormFieldType::kXFA)];
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   return highlight_color_[static_cast<size_t>(fieldType)];
 }

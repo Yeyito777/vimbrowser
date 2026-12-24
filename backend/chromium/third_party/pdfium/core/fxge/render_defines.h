@@ -23,10 +23,5 @@
 #define FXRC_BYTEMASK_OUTPUT 0x40
 // Assuming these are Skia-only for now. If this assumption changes, update both
 // the #if logic here, as well as the callsites that check these capabilities.
-#if defined(PDF_USE_SKIA)
-#define FXRC_FILLSTROKE_PATH 0x80
-#define FXRC_SHADING 0x100
-#define FXRC_PREMULTIPLIED_ALPHA 0x200
-#endif
 
 #endif  // CORE_FXGE_RENDER_DEFINES_H_

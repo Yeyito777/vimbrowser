@@ -15,6 +15,7 @@
 
 #include "core/fpdfapi/parser/cpdf_stream.h"
 #include "core/fxcrt/data_vector.h"
+#include "core/fxcrt/fx_stream.h"
 #include "core/fxcrt/fx_types.h"
 #include "core/fxcrt/retain_ptr.h"
 #include "core/fxcrt/span.h"
@@ -25,9 +26,7 @@
 class CPDF_Dictionary;
 class CPDF_IndirectObjectHolder;
 class CPDF_Object;
-class CPDF_ReadValidator;
 class CPDF_Stream;
-class IFX_SeekableReadStream;
 
 class CPDF_SyntaxParser {
  public:
@@ -38,12 +37,8 @@ class CPDF_SyntaxParser {
     bool is_number;
   };
 
-  static std::unique_ptr<CPDF_SyntaxParser> CreateForTesting(
-      RetainPtr<IFX_SeekableReadStream> pFileAccess,
-      FX_FILESIZE HeaderOffset);
-
   explicit CPDF_SyntaxParser(RetainPtr<IFX_SeekableReadStream> pFileAccess);
-  CPDF_SyntaxParser(RetainPtr<CPDF_ReadValidator> pValidator,
+  CPDF_SyntaxParser(RetainPtr<IFX_SeekableReadStream> pFileAccess,
                     FX_FILESIZE HeaderOffset);
   ~CPDF_SyntaxParser();
 
@@ -67,9 +62,7 @@ class CPDF_SyntaxParser {
   bool ReadBlock(pdfium::span<uint8_t> buffer);
   bool GetCharAt(FX_FILESIZE pos, uint8_t& ch);
   WordResult GetNextWord();
-  ByteString PeekNextWord();
 
-  RetainPtr<CPDF_ReadValidator> GetValidator() const;
   uint32_t GetDirectNum();
   bool GetNextChar(uint8_t& ch);
 
@@ -91,7 +84,6 @@ class CPDF_SyntaxParser {
  private:
   enum class WordType : bool { kWord, kNumber };
 
-  friend class CPDF_DataAvail;
   friend class cpdf_syntax_parser_ReadHexString_Test;
 
   static constexpr int kParserMaxRecursionDepth = 64;
@@ -116,7 +108,7 @@ class CPDF_SyntaxParser {
       CPDF_IndirectObjectHolder* pObjList,
       ParseType parse_type);
 
-  RetainPtr<CPDF_ReadValidator> file_access_;
+  RetainPtr<IFX_SeekableReadStream> file_access_;
   // The syntax parser use position relative to header offset.
   // The header contains at file start, and can follow after some stuff. We
   // ignore this stuff.

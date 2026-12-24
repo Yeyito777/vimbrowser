@@ -69,12 +69,6 @@ FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
   pPage->SetRenderContext(std::move(owned_context));
   context->return_premultiplied_ = pBitmap->IsPremultiplied();
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer()) {
-    pBitmap->PreMultiply();
-  }
-#endif
-
   auto device = std::make_unique<CFX_DefaultRenderDevice>();
   device->AttachWithRgbByteOrder(pBitmap, !!(flags & FPDF_REVERSE_BYTE_ORDER));
   context->device_ = std::move(device);
@@ -85,13 +79,6 @@ FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
                                 /*need_to_restore=*/false, &pause_adapter);
 
   if (!context->renderer_) {
-#if defined(PDF_USE_SKIA)
-    if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-        !context->return_premultiplied_) {
-      pBitmap->UnPreMultiply();
-    }
-#endif  // defined(PDF_USE_SKIA)
-
     return FPDF_RENDER_FAILED;
   }
 
@@ -105,12 +92,6 @@ FPDF_RenderPageBitmapWithColorScheme_Start(FPDF_BITMAP bitmap,
     return FPDF_RENDER_TOBECONTINUED;
   }
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-      !context->return_premultiplied_) {
-    pBitmap->UnPreMultiply();
-  }
-#endif  // defined(PDF_USE_SKIA)
   return status;
 }
 
@@ -153,12 +134,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_RenderPage_Continue(FPDF_PAGE page,
     return FPDF_RENDER_TOBECONTINUED;
   }
 
-#if defined(PDF_USE_SKIA)
-  if (CFX_DefaultRenderDevice::UseSkiaRenderer() &&
-      !context->return_premultiplied_) {
-    context->device_->GetBitmap()->UnPreMultiply();
-  }
-#endif  // defined(PDF_USE_SKIA)
   return status;
 }
 

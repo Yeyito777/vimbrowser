@@ -11,7 +11,6 @@
 #include <limits>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fxcrt/byteorder.h"
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/compiler_specific.h"
@@ -174,11 +173,7 @@ void CFX_FolderFontInfo::ScanPath(const ByteString& path) {
     }
 
     ByteString fullpath = path;
-#if BUILDFLAG(IS_WIN)
-    fullpath += "\\";
-#else
     fullpath += "/";
-#endif
 
     fullpath += filename;
     bFolder ? ScanPath(fullpath) : ScanFile(fullpath);

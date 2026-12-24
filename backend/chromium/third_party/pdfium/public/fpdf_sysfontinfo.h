@@ -229,49 +229,23 @@ typedef struct FPDF_CharsetFontMap_ {
 // Return Value:
 //     Pointer to the Charset Font Map.
 // Note:
-//     Once FPDF_GetDefaultTTFMapCount() and FPDF_GetDefaultTTFMapEntry() are no
-//     longer experimental, this API will be marked as deprecated.
-//     See https://crbug.com/348468114
-FPDF_EXPORT const FPDF_CharsetFontMap* FPDF_CALLCONV FPDF_GetDefaultTTFMap();
-
 // Experimental API.
 //
 // Function: FPDF_GetDefaultTTFMapCount
 //    Returns the number of entries in the default character set to TT Font name
 //    map.
 // Parameters:
-//    None.
-// Return Value:
-//    The number of entries in the map.
-FPDF_EXPORT size_t FPDF_CALLCONV FPDF_GetDefaultTTFMapCount();
-
 // Experimental API.
 //
 // Function: FPDF_GetDefaultTTFMapEntry
 //    Returns an entry in the default character set to TT Font name map.
 // Parameters:
-//    index    -   The index to the entry in the map to retrieve.
-// Return Value:
-//     A pointer to the entry, if it is in the map, or NULL if the index is out
-//     of bounds.
-FPDF_EXPORT const FPDF_CharsetFontMap* FPDF_CALLCONV
-FPDF_GetDefaultTTFMapEntry(size_t index);
-
 // Function: FPDF_AddInstalledFont
 //          Add a system font to the list in PDFium.
 // Comments:
 //          This function is only called during the system font list building
 //          process.
 // Parameters:
-//          mapper          -   Opaque pointer to Foxit font mapper
-//          face            -   The font face name
-//          charset         -   Font character set. See above defined constants.
-// Return Value:
-//          None.
-FPDF_EXPORT void FPDF_CALLCONV FPDF_AddInstalledFont(void* mapper,
-                                                     const char* face,
-                                                     int charset);
-
 // Function: FPDF_SetSystemFontInfo
 //          Set the system font info interface into PDFium
 // Parameters:
@@ -298,11 +272,6 @@ FPDF_SetSystemFontInfo(FPDF_SYSFONTINFO* font_info);
 //          Application should call FPDF_FreeDefaultSystemFontInfo to free the
 //          returned pointer.
 // Comments:
-//          For some platforms, PDFium implements a default version of system
-//          font info interface. The default implementation can be passed to
-//          FPDF_SetSystemFontInfo().
-FPDF_EXPORT FPDF_SYSFONTINFO* FPDF_CALLCONV FPDF_GetDefaultSystemFontInfo();
-
 // Function: FPDF_FreeDefaultSystemFontInfo
 //           Free a default system font info interface
 // Parameters:
@@ -310,11 +279,6 @@ FPDF_EXPORT FPDF_SYSFONTINFO* FPDF_CALLCONV FPDF_GetDefaultSystemFontInfo();
 // Return Value:
 //           None
 // Comments:
-//           This function should be called on the output from
-//           FPDF_GetDefaultSystemFontInfo() once it is no longer needed.
-FPDF_EXPORT void FPDF_CALLCONV
-FPDF_FreeDefaultSystemFontInfo(FPDF_SYSFONTINFO* font_info);
-
 #ifdef __cplusplus
 }
 #endif

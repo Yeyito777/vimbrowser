@@ -80,9 +80,6 @@ class PDFiumPage {
   // Gets the number of characters in the page.
   int GetCharCount();
 
-  // Resets loaded text and loads it again.
-  void ReloadTextPage();
-
   // Get all the chars from the page.
   std::vector<AccessibilityCharInfo> GetCharInfo();
 
@@ -137,9 +134,6 @@ class PDFiumPage {
   // image pixels in the `image_data` field. Otherwise do not populate the
   // `image_data` field.
   std::vector<AccessibilityImageInfo> GetImageInfo();
-
-  // Returns the indices of image objects.
-  std::vector<int> GetImageObjectIndices();
 
   // For all the highlights on the page, get their underlying text ranges and
   // bounding boxes.

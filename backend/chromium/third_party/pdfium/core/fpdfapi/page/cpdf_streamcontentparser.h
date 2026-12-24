@@ -68,9 +68,6 @@ class CPDF_StreamContentParser {
   RetainPtr<CPDF_Font> FindFont(const ByteString& name);
   CPDF_PageObjectHolder::CTMMap TakeAllCTMs();
 
-  static ByteStringView FindKeyAbbreviationForTesting(ByteStringView abbr);
-  static ByteStringView FindValueAbbreviationForTesting(ByteStringView abbr);
-
  private:
   enum class RenderType : bool { kFill = false, kStroke = true };
 
@@ -206,7 +203,6 @@ class CPDF_StreamContentParser {
   void Handle_CurveTo_13();
   void Handle_NextLineShowText();
   void Handle_NextLineShowText_Space();
-  void Handle_Invalid();
 
   UnownedPtr<CPDF_Document> const document_;
   RetainPtr<CPDF_Dictionary> const page_resources_;

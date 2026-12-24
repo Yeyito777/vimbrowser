@@ -245,11 +245,6 @@ bool CFFL_InteractiveFormFiller::OnLButtonUp(
   if (OnButtonUp(pWidget, pPageView, nFlags) || !pWidget) {
     return true;
   }
-#ifdef PDF_ENABLE_XFA
-  if (OnClick(pWidget, pPageView, nFlags) || !pWidget) {
-    return true;
-  }
-#endif  // PDF_ENABLE_XFA
   return bRet;
 }
 
@@ -467,17 +462,17 @@ void CFFL_InteractiveFormFiller::OnSetFieldInputFocus(const WideString& text) {
   callback_iface_->OnSetFieldInputFocus(text);
 }
 
-void CFFL_InteractiveFormFiller::Invalidate(IPDF_Page* pPage,
+void CFFL_InteractiveFormFiller::Invalidate(CPDF_Page* pPage,
                                             const FX_RECT& rect) {
   callback_iface_->Invalidate(pPage, rect);
 }
 
 CPDFSDK_PageView* CFFL_InteractiveFormFiller::GetOrCreatePageView(
-    IPDF_Page* pPage) {
+    CPDF_Page* pPage) {
   return callback_iface_->GetOrCreatePageView(pPage);
 }
 
-CPDFSDK_PageView* CFFL_InteractiveFormFiller::GetPageView(IPDF_Page* pPage) {
+CPDFSDK_PageView* CFFL_InteractiveFormFiller::GetPageView(CPDF_Page* pPage) {
   return callback_iface_->GetPageView(pPage);
 }
 
@@ -807,155 +802,6 @@ void CFFL_InteractiveFormFiller::OnFormat(
   callback_iface_->OnFormat(pObserved);
 }
 
-#ifdef PDF_ENABLE_XFA
-bool CFFL_InteractiveFormFiller::OnClick(ObservedPtr<CPDFSDK_Widget>& pWidget,
-                                         const CPDFSDK_PageView* pPageView,
-                                         Mask<FWL_EVENTFLAG> nFlag) {
-  if (notifying_) {
-    return false;
-  }
-
-  if (!pWidget->HasXFAAAction(PDFSDK_XFA_Click)) {
-    return false;
-  }
-
-  uint32_t nAge = pWidget->GetAppearanceAge();
-  uint32_t nValueAge = pWidget->GetValueAge();
-  {
-    AutoRestorer<bool> restorer(&notifying_);
-    notifying_ = true;
-
-    CFFL_FieldAction fa;
-    fa.bModifier = CPWL_Wnd::IsCTRLKeyDown(nFlag);
-    fa.bShift = CPWL_Wnd::IsSHIFTKeyDown(nFlag);
-
-    pWidget->OnXFAAAction(PDFSDK_XFA_Click, &fa, pPageView);
-  }
-  if (!pWidget || !IsValidAnnot(pPageView, pWidget.Get())) {
-    return true;
-  }
-  if (nAge == pWidget->GetAppearanceAge()) {
-    return false;
-  }
-
-  CFFL_FormField* pFormField = GetFormField(pWidget.Get());
-  if (pFormField) {
-    pFormField->ResetPWLWindowForValueAge(pPageView, pWidget.Get(), nValueAge);
-  }
-  return false;
-}
-
-bool CFFL_InteractiveFormFiller::OnFull(ObservedPtr<CPDFSDK_Widget>& pWidget,
-                                        const CPDFSDK_PageView* pPageView,
-                                        Mask<FWL_EVENTFLAG> nFlag) {
-  if (notifying_) {
-    return false;
-  }
-
-  if (!pWidget->HasXFAAAction(PDFSDK_XFA_Full)) {
-    return false;
-  }
-
-  uint32_t nAge = pWidget->GetAppearanceAge();
-  uint32_t nValueAge = pWidget->GetValueAge();
-  {
-    AutoRestorer<bool> restorer(&notifying_);
-    notifying_ = true;
-
-    CFFL_FieldAction fa;
-    fa.bModifier = CPWL_Wnd::IsCTRLKeyDown(nFlag);
-    fa.bShift = CPWL_Wnd::IsSHIFTKeyDown(nFlag);
-    pWidget->OnXFAAAction(PDFSDK_XFA_Full, &fa, pPageView);
-  }
-  if (!pWidget || !IsValidAnnot(pPageView, pWidget.Get())) {
-    return true;
-  }
-  if (nAge == pWidget->GetAppearanceAge()) {
-    return false;
-  }
-
-  CFFL_FormField* pFormField = GetFormField(pWidget.Get());
-  if (pFormField) {
-    pFormField->ResetPWLWindowForValueAge(pPageView, pWidget.Get(), nValueAge);
-  }
-  return true;
-}
-
-bool CFFL_InteractiveFormFiller::OnPreOpen(ObservedPtr<CPDFSDK_Widget>& pWidget,
-                                           const CPDFSDK_PageView* pPageView,
-                                           Mask<FWL_EVENTFLAG> nFlag) {
-  if (notifying_) {
-    return false;
-  }
-
-  if (!pWidget->HasXFAAAction(PDFSDK_XFA_PreOpen)) {
-    return false;
-  }
-
-  uint32_t nAge = pWidget->GetAppearanceAge();
-  uint32_t nValueAge = pWidget->GetValueAge();
-  {
-    AutoRestorer<bool> restorer(&notifying_);
-    notifying_ = true;
-
-    CFFL_FieldAction fa;
-    fa.bModifier = CPWL_Wnd::IsCTRLKeyDown(nFlag);
-    fa.bShift = CPWL_Wnd::IsSHIFTKeyDown(nFlag);
-    pWidget->OnXFAAAction(PDFSDK_XFA_PreOpen, &fa, pPageView);
-  }
-  if (!pWidget || !IsValidAnnot(pPageView, pWidget.Get())) {
-    return true;
-  }
-  if (nAge == pWidget->GetAppearanceAge()) {
-    return false;
-  }
-
-  CFFL_FormField* pFormField = GetFormField(pWidget.Get());
-  if (pFormField) {
-    pFormField->ResetPWLWindowForValueAge(pPageView, pWidget.Get(), nValueAge);
-  }
-  return true;
-}
-
-bool CFFL_InteractiveFormFiller::OnPostOpen(
-    ObservedPtr<CPDFSDK_Widget>& pWidget,
-    const CPDFSDK_PageView* pPageView,
-    Mask<FWL_EVENTFLAG> nFlag) {
-  if (notifying_) {
-    return false;
-  }
-
-  if (!pWidget->HasXFAAAction(PDFSDK_XFA_PostOpen)) {
-    return false;
-  }
-
-  uint32_t nAge = pWidget->GetAppearanceAge();
-  uint32_t nValueAge = pWidget->GetValueAge();
-  {
-    AutoRestorer<bool> restorer(&notifying_);
-    notifying_ = true;
-
-    CFFL_FieldAction fa;
-    fa.bModifier = CPWL_Wnd::IsCTRLKeyDown(nFlag);
-    fa.bShift = CPWL_Wnd::IsSHIFTKeyDown(nFlag);
-    pWidget->OnXFAAAction(PDFSDK_XFA_PostOpen, &fa, pPageView);
-  }
-  if (!pWidget || !IsValidAnnot(pPageView, pWidget.Get())) {
-    return true;
-  }
-
-  if (nAge == pWidget->GetAppearanceAge()) {
-    return false;
-  }
-
-  CFFL_FormField* pFormField = GetFormField(pWidget.Get());
-  if (pFormField) {
-    pFormField->ResetPWLWindowForValueAge(pPageView, pWidget.Get(), nValueAge);
-  }
-  return true;
-}
-#endif  // PDF_ENABLE_XFA
-
 // static
 bool CFFL_InteractiveFormFiller::IsValidAnnot(const CPDFSDK_PageView* pPageView,
                                               CPDFSDK_Widget* pWidget) {
@@ -978,14 +824,6 @@ CFFL_InteractiveFormFiller::OnBeforeKeyStroke(
   DCHECK(pWidget);
 
   CFFL_FormField* pFormField = GetFormField(pWidget.Get());
-
-#ifdef PDF_ENABLE_XFA
-  if (pFormField->IsFieldFull(pPageView)) {
-    if (OnFull(pWidget, pPageView, nFlag) || !pWidget) {
-      return {true, true};
-    }
-  }
-#endif  // PDF_ENABLE_XFA
 
   if (notifying_ || !pWidget->GetAAction(CPDF_AAction::kKeyStroke).HasDict()) {
     return {true, false};
@@ -1048,27 +886,11 @@ CFFL_InteractiveFormFiller::OnBeforeKeyStroke(
 bool CFFL_InteractiveFormFiller::OnPopupPreOpen(
     const IPWL_FillerNotify::PerWindowData* pAttached,
     Mask<FWL_EVENTFLAG> nFlag) {
-#ifdef PDF_ENABLE_XFA
-  auto* pData = static_cast<const CFFL_PerWindowData*>(pAttached);
-  DCHECK(pData->GetWidget());
-
-  ObservedPtr<CPDFSDK_Widget> pObserved(pData->GetWidget());
-  return OnPreOpen(pObserved, pData->GetPageView(), nFlag) || !pObserved;
-#else
   return false;
-#endif
 }
 
 bool CFFL_InteractiveFormFiller::OnPopupPostOpen(
     const IPWL_FillerNotify::PerWindowData* pAttached,
     Mask<FWL_EVENTFLAG> nFlag) {
-#ifdef PDF_ENABLE_XFA
-  auto* pData = static_cast<const CFFL_PerWindowData*>(pAttached);
-  DCHECK(pData->GetWidget());
-
-  ObservedPtr<CPDFSDK_Widget> pObserved(pData->GetWidget());
-  return OnPostOpen(pObserved, pData->GetPageView(), nFlag) || !pObserved;
-#else
   return false;
-#endif
 }

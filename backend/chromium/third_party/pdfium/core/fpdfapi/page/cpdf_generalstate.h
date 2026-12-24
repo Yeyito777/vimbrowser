@@ -32,7 +32,6 @@ class CPDF_GeneralState {
 
   void SetRenderIntent(const ByteString& ri);
 
-  ByteString GetBlendMode() const;
   BlendMode GetBlendType() const;
   void SetBlendType(BlendMode type);
 
@@ -42,7 +41,6 @@ class CPDF_GeneralState {
   float GetStrokeAlpha() const;
   void SetStrokeAlpha(float alpha);
 
-  RetainPtr<const CPDF_Dictionary> GetSoftMask() const;
   RetainPtr<CPDF_Dictionary> GetMutableSoftMask();
   void SetSoftMask(RetainPtr<CPDF_Dictionary> dict);
 
@@ -60,7 +58,6 @@ class CPDF_GeneralState {
   bool GetFillOP() const;
   void SetFillOP(bool op);
 
-  bool GetStrokeOP() const;
   void SetStrokeOP(bool op);
 
   int GetOPMode() const;
@@ -79,9 +76,7 @@ class CPDF_GeneralState {
   void SetAlphaSource(bool source);
   void SetTextKnockout(bool knockout);
 
-  void SetGraphicsResourceNames(std::vector<ByteString> names);
   void AppendGraphicsResourceName(ByteString name);
-  pdfium::span<const ByteString> GetGraphicsResourceNames() const;
 
  private:
   class StateData final : public Retainable {

@@ -9,7 +9,6 @@
 #include <memory>
 #include <utility>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_pageimagecache.h"
 #include "core/fpdfapi/render/cpdf_pagerendercontext.h"
 #include "core/fpdfapi/render/cpdf_progressiverenderer.h"
@@ -72,9 +71,6 @@ void RenderPageImpl(CPDF_PageRenderContext* context,
     CPDF_AnnotList* pList = pOwnedList.get();
     context->annots_ = std::move(pOwnedList);
     bool is_printing = (flags & FPDF_PRINTING);
-#if BUILDFLAG(IS_WIN)
-    is_printing |= context->device_->GetDeviceType() == DeviceType::kPrinter;
-#endif
 
     // TODO(https://crbug.com/42271964) - maybe pass true here.
     const bool bShowWidget = false;
@@ -91,16 +87,6 @@ void RenderPageImpl(CPDF_PageRenderContext* context,
 }
 
 }  // namespace
-
-void CPDFSDK_RenderPage(CPDF_PageRenderContext* context,
-                        CPDF_Page* pPage,
-                        const CFX_Matrix& matrix,
-                        const FX_RECT& clipping_rect,
-                        int flags,
-                        const FPDF_COLORSCHEME* color_scheme) {
-  RenderPageImpl(context, pPage, matrix, clipping_rect, flags, color_scheme,
-                 /*need_to_restore=*/true, /*pause=*/nullptr);
-}
 
 void CPDFSDK_RenderPageWithContext(CPDF_PageRenderContext* context,
                                    CPDF_Page* pPage,

@@ -93,8 +93,6 @@ class CPDF_PSProc {
   bool Parse(CPDF_SimpleParser* parser, int depth);
   bool Execute(CPDF_PSEngine* pEngine);
 
-  // These methods are exposed for testing.
-  void AddOperatorForTesting(ByteStringView word);
   const std::unique_ptr<CPDF_PSOP>& last_operator() {
     return operators_.back();
   }

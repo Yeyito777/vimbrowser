@@ -270,13 +270,6 @@ gfx::Rect PaintAggregator::ScrollPaintRect(const gfx::Rect& paint_rect,
   return result;
 }
 
-void PaintAggregator::InvalidateScrollRect() {
-  gfx::Rect scroll_rect = update_.scroll_rect;
-  update_.scroll_rect = gfx::Rect();
-  update_.scroll_delta = gfx::Vector2d();
-  InvalidateRect(scroll_rect);
-}
-
 void PaintAggregator::InvalidateRectInternal(const gfx::Rect& rect_old,
                                              bool check_scroll) {
   gfx::Rect rect = rect_old;

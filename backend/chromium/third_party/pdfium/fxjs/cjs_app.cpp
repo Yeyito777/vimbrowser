@@ -30,7 +30,6 @@ constexpr wchar_t kStrViewerVariation[] = L"Full";
 constexpr wchar_t kStrPlatform[] = L"WIN";
 constexpr wchar_t kStrLanguage[] = L"ENU";
 constexpr int kNumViewerVersion = 8;
-constexpr int kNumViewerVersionXfa = 11;
 constexpr int kNumFormsVersion = 7;
 
 }  // namespace
@@ -155,12 +154,7 @@ CJS_Result CJS_App::set_viewer_variation(CJS_Runtime* pRuntime,
 }
 
 CJS_Result CJS_App::get_viewer_version(CJS_Runtime* pRuntime) {
-  CPDF_Document::Extension* context =
-      pRuntime->GetFormFillEnv()->GetDocExtension();
-  int version = context && context->ContainsExtensionForm()
-                    ? kNumViewerVersionXfa
-                    : kNumViewerVersion;
-  return CJS_Result::Success(pRuntime->NewNumber(version));
+  return CJS_Result::Success(pRuntime->NewNumber(kNumViewerVersion));
 }
 
 CJS_Result CJS_App::set_viewer_version(CJS_Runtime* pRuntime,

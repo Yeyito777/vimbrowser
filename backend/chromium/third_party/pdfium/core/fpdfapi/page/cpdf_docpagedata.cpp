@@ -13,7 +13,6 @@
 #include <utility>
 #include <vector>
 
-#include "build/build_config.h"
 #include "constants/font_encodings.h"
 #include "core/fpdfapi/font/cpdf_fontglobals.h"
 #include "core/fpdfapi/font/cpdf_type1font.h"
@@ -67,25 +66,6 @@ void InsertWidthArrayImpl(std::vector<int> widths, CPDF_Array* pWidthArray) {
     pWidthArray1->AppendNew<CPDF_Number>(w);
   }
 }
-
-#if BUILDFLAG(IS_WIN)
-void InsertWidthArray(HDC hDC, int start, int end, CPDF_Array* pWidthArray) {
-  std::vector<int> widths(end - start + 1);
-  GetCharWidth(hDC, start, end, widths.data());
-  InsertWidthArrayImpl(std::move(widths), pWidthArray);
-}
-
-ByteString GetPSNameFromTT(HDC hDC) {
-  ByteString result;
-  DWORD size = ::GetFontData(hDC, 'eman', 0, nullptr, 0);
-  if (size != GDI_ERROR) {
-    auto buffer = FixedSizeDataVector<BYTE>::Uninit(size);
-    ::GetFontData(hDC, 'eman', 0, buffer.span().data(), buffer.size());
-    result = GetNameFromTT(buffer, 6);
-  }
-  return result;
-}
-#endif  // BUILDFLAG(IS_WIN)
 
 void InsertWidthArray1(CFX_Font* font,
                        CFX_CharmapResolver* charmap_resolver,
@@ -631,93 +611,6 @@ RetainPtr<CPDF_Font> CPDF_DocPageData::AddFont(std::unique_ptr<CFX_Font> font,
                                        new_objnum);
   return GetFont(pBaseDict);
 }
-
-#if BUILDFLAG(IS_WIN)
-RetainPtr<CPDF_Font> CPDF_DocPageData::AddWindowsFont(LOGFONTA* pLogFont) {
-  pLogFont->lfHeight = -1000;
-  pLogFont->lfWidth = 0;
-  HGDIOBJ hFont = CreateFontIndirectA(pLogFont);
-  HDC hDC = CreateCompatibleDC(nullptr);
-  hFont = SelectObject(hDC, hFont);
-  int tm_size = GetOutlineTextMetrics(hDC, 0, nullptr);
-  if (tm_size == 0) {
-    hFont = SelectObject(hDC, hFont);
-    DeleteObject(hFont);
-    DeleteDC(hDC);
-    return nullptr;
-  }
-
-  LPBYTE tm_buf = FX_Alloc(BYTE, tm_size);
-  OUTLINETEXTMETRIC* ptm = reinterpret_cast<OUTLINETEXTMETRIC*>(tm_buf);
-  GetOutlineTextMetrics(hDC, tm_size, ptm);
-  int flags = CalculateFlags(
-      false, pLogFont->lfItalic != 0,
-      (pLogFont->lfPitchAndFamily & 3) == FIXED_PITCH,
-      (pLogFont->lfPitchAndFamily & 0xf8) == FF_ROMAN,
-      (pLogFont->lfPitchAndFamily & 0xf8) == FF_SCRIPT,
-      pLogFont->lfCharSet == static_cast<int>(FX_Charset::kSymbol));
-
-  const FX_Charset eCharset = FX_GetCharsetFromInt(pLogFont->lfCharSet);
-  const bool bCJK = FX_CharSetIsCJK(eCharset);
-  ByteString basefont;
-  if (bCJK) {
-    basefont = GetPSNameFromTT(hDC);
-  }
-
-  if (basefont.IsEmpty()) {
-    basefont = pLogFont->lfFaceName;
-  }
-
-  int italicangle = ptm->otmItalicAngle / 10;
-  int ascend = ptm->otmrcFontBox.top;
-  int descend = ptm->otmrcFontBox.bottom;
-  int capheight = ptm->otmsCapEmHeight;
-  std::array<int, 4> bbox = {{ptm->otmrcFontBox.left, ptm->otmrcFontBox.bottom,
-                              ptm->otmrcFontBox.right, ptm->otmrcFontBox.top}};
-  FX_Free(tm_buf);
-  basefont.Replace(" ", "");
-  auto pBaseDict = GetDocument()->NewIndirect<CPDF_Dictionary>();
-  pBaseDict->SetNewFor<CPDF_Name>("Type", "Font");
-  RetainPtr<CPDF_Dictionary> font_dict = pBaseDict;
-  if (!bCJK) {
-    if (eCharset == FX_Charset::kANSI || eCharset == FX_Charset::kDefault ||
-        eCharset == FX_Charset::kSymbol) {
-      pBaseDict->SetNewFor<CPDF_Name>("Encoding",
-                                      pdfium::font_encodings::kWinAnsiEncoding);
-    } else {
-      CalculateEncodingDict(eCharset, pBaseDict.Get());
-    }
-    std::array<int, 224> char_widths;
-    GetCharWidth(hDC, 32, 255, char_widths.data());
-    auto pWidths = pdfium::MakeRetain<CPDF_Array>();
-    for (const auto char_width : char_widths) {
-      pWidths->AppendNew<CPDF_Number>(char_width);
-    }
-    ProcessNonbCJK(pBaseDict, pLogFont->lfWeight > FW_MEDIUM,
-                   pLogFont->lfItalic != 0, basefont, std::move(pWidths));
-  } else {
-    font_dict =
-        ProcessbCJK(pBaseDict, eCharset, basefont,
-                    [&hDC](wchar_t start, wchar_t end, CPDF_Array* widthArr) {
-                      InsertWidthArray(hDC, start, end, widthArr);
-                    });
-  }
-  auto pBBox = pdfium::MakeRetain<CPDF_Array>();
-  for (const auto bound : bbox) {
-    pBBox->AppendNew<CPDF_Number>(bound);
-  }
-  RetainPtr<CPDF_Dictionary> font_desc =
-      CalculateFontDesc(GetDocument(), basefont, flags, italicangle, ascend,
-                        descend, std::move(pBBox), pLogFont->lfWeight / 5);
-  font_desc->SetNewFor<CPDF_Number>("CapHeight", capheight);
-  GetDocument()->AddIndirectObject(font_desc);
-  font_dict->SetFor("FontDescriptor", font_desc->MakeReference(GetDocument()));
-  hFont = SelectObject(hDC, hFont);
-  DeleteObject(hFont);
-  DeleteDC(hDC);
-  return GetFont(std::move(pBaseDict));
-}
-#endif  //  BUILDFLAG(IS_WIN)
 
 size_t CPDF_DocPageData::CalculateEncodingDict(FX_Charset charset,
                                                CPDF_Dictionary* pBaseDict) {

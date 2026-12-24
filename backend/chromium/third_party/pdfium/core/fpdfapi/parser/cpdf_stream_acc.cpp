@@ -63,10 +63,6 @@ RetainPtr<const CPDF_Stream> CPDF_StreamAcc::GetStream() const {
   return stream_;
 }
 
-int CPDF_StreamAcc::GetLength1ForTest() const {
-  return stream_->GetDict()->GetIntegerFor("Length1");
-}
-
 RetainPtr<const CPDF_Dictionary> CPDF_StreamAcc::GetImageParam() const {
   return image_param_;
 }

@@ -40,14 +40,6 @@ CPDF_Page::CPDF_Page(CPDF_Document* document,
 
 CPDF_Page::~CPDF_Page() = default;
 
-CPDF_Page* CPDF_Page::AsPDFPage() {
-  return this;
-}
-
-CPDFXFA_Page* CPDF_Page::AsXFAPage() {
-  return nullptr;
-}
-
 CPDF_Document* CPDF_Page::GetDocument() const {
   return pdf_document_;
 }
@@ -199,10 +191,6 @@ int CPDF_Page::GetPageRotation() const {
       GetPageAttr(pdfium::page_object::kRotate);
   int rotation = pRotate ? (pRotate->GetInteger() / 90) % 4 : 0;
   return (rotation < 0) ? (rotation + 4) : rotation;
-}
-
-RetainPtr<CPDF_Array> CPDF_Page::GetOrCreateAnnotsArray() {
-  return GetMutableDict()->GetOrCreateArrayFor("Annots");
 }
 
 RetainPtr<CPDF_Array> CPDF_Page::GetMutableAnnotsArray() {

@@ -327,26 +327,6 @@ typedef struct _FPDF_SYSTEMTIME {
   unsigned short wMilliseconds; // milliseconds after the second - [0,999]
 } FPDF_SYSTEMTIME;
 
-#ifdef PDF_ENABLE_XFA
-
-// Pageview event flags
-#define FXFA_PAGEVIEWEVENT_POSTADDED 1    // After a new pageview is added.
-#define FXFA_PAGEVIEWEVENT_POSTREMOVED 3  // After a pageview is removed.
-
-// Definitions for Right Context Menu Features Of XFA Fields
-#define FXFA_MENU_COPY 1
-#define FXFA_MENU_CUT 2
-#define FXFA_MENU_SELECTALL 4
-#define FXFA_MENU_UNDO 8
-#define FXFA_MENU_REDO 16
-#define FXFA_MENU_PASTE 32
-
-// Definitions for File Type.
-#define FXFA_SAVEAS_XML 1
-#define FXFA_SAVEAS_XDP 2
-
-#endif  // PDF_ENABLE_XFA
-
 typedef struct _FPDF_FORMFILLINFO {
   // Version number of the interface.
   // Version 1 contains stable interfaces. Version 2 has additional
@@ -1213,18 +1193,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseMove(FPDF_FORMHANDLE hHandle,
 // Return Value:
 //       True indicates success; otherwise false.
 // Comments:
-//       For |delta_x| and |delta_y|, the caller must normalize
-//       platform-specific wheel deltas. e.g. On Windows, a delta value of 240
-//       for a WM_MOUSEWHEEL event normalizes to 2, since Windows defines
-//       WHEEL_DELTA as 120.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnMouseWheel(
-    FPDF_FORMHANDLE hHandle,
-    FPDF_PAGE page,
-    int modifier,
-    const FS_POINTF* page_coord,
-    int delta_x,
-    int delta_y);
-
 // Function: FORM_OnFocus
 //       This function focuses the form annotation at a given point. If the
 //       annotation at the point already has focus, nothing happens. If there
@@ -1269,13 +1237,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonDown(FPDF_FORMHANDLE hHandle,
 // Function: FORM_OnRButtonDown
 //       Same as above, execpt for the right mouse button.
 // Comments:
-//       At the present time, has no effect except in XFA builds, but is
-//       included for the sake of symmetry.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonDown(FPDF_FORMHANDLE hHandle,
-                                                       FPDF_PAGE page,
-                                                       int modifier,
-                                                       double page_x,
-                                                       double page_y);
 // Function: FORM_OnLButtonUp
 //       Call this member function when the user releases the left
 //       mouse button.
@@ -1297,14 +1258,6 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnLButtonUp(FPDF_FORMHANDLE hHandle,
 // Function: FORM_OnRButtonUp
 //       Same as above, execpt for the right mouse button.
 // Comments:
-//       At the present time, has no effect except in XFA builds, but is
-//       included for the sake of symmetry.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV FORM_OnRButtonUp(FPDF_FORMHANDLE hHandle,
-                                                     FPDF_PAGE page,
-                                                     int modifier,
-                                                     double page_x,
-                                                     double page_y);
-
 // Function: FORM_OnLButtonDoubleClick
 //       Call this member function when the user double clicks the
 //       left mouse button.
@@ -1431,17 +1384,6 @@ FORM_GetSelectedText(FPDF_FORMHANDLE hHandle,
 //       the current caret position. After the insertion, the inserted text
 //       will be selected.
 // Parameters:
-//       hHandle     -   Handle to the form fill module, as returned by
-//                       FPDFDOC_InitFormFillEnvironment().
-//       page        -   Handle to the page, as Returned by FPDF_LoadPage().
-//       wsText      -   The text to be inserted, in UTF-16LE format.
-// Return Value:
-//       None.
-FPDF_EXPORT void FPDF_CALLCONV
-FORM_ReplaceAndKeepSelection(FPDF_FORMHANDLE hHandle,
-                             FPDF_PAGE page,
-                             FPDF_WIDESTRING wsText);
-
 // Function: FORM_ReplaceSelection
 //       Call this function to replace the selected text in a form
 //       text field or user-editable form combobox text field with another
@@ -1582,34 +1524,8 @@ FORM_SetFocusedAnnot(FPDF_FORMHANDLE handle, FPDF_ANNOTATION annot);
 #define FPDF_FORMFIELD_LISTBOX 5      // list box type.
 #define FPDF_FORMFIELD_TEXTFIELD 6    // text field type.
 #define FPDF_FORMFIELD_SIGNATURE 7    // text field type.
-#ifdef PDF_ENABLE_XFA
-#define FPDF_FORMFIELD_XFA 8              // Generic XFA type.
-#define FPDF_FORMFIELD_XFA_CHECKBOX 9     // XFA check box type.
-#define FPDF_FORMFIELD_XFA_COMBOBOX 10    // XFA combo box type.
-#define FPDF_FORMFIELD_XFA_IMAGEFIELD 11  // XFA image field type.
-#define FPDF_FORMFIELD_XFA_LISTBOX 12     // XFA list box type.
-#define FPDF_FORMFIELD_XFA_PUSHBUTTON 13  // XFA push button type.
-#define FPDF_FORMFIELD_XFA_SIGNATURE 14   // XFA signture field type.
-#define FPDF_FORMFIELD_XFA_TEXTFIELD 15   // XFA text field type.
-#endif                                    // PDF_ENABLE_XFA
 
-#ifdef PDF_ENABLE_XFA
-#define FPDF_FORMFIELD_COUNT 16
-#else  // PDF_ENABLE_XFA
 #define FPDF_FORMFIELD_COUNT 8
-#endif  // PDF_ENABLE_XFA
-
-#ifdef PDF_ENABLE_XFA
-#define IS_XFA_FORMFIELD(type)                  \
-  (((type) == FPDF_FORMFIELD_XFA) ||            \
-   ((type) == FPDF_FORMFIELD_XFA_CHECKBOX) ||   \
-   ((type) == FPDF_FORMFIELD_XFA_COMBOBOX) ||   \
-   ((type) == FPDF_FORMFIELD_XFA_IMAGEFIELD) || \
-   ((type) == FPDF_FORMFIELD_XFA_LISTBOX) ||    \
-   ((type) == FPDF_FORMFIELD_XFA_PUSHBUTTON) || \
-   ((type) == FPDF_FORMFIELD_XFA_SIGNATURE) ||  \
-   ((type) == FPDF_FORMFIELD_XFA_TEXTFIELD))
-#endif  // PDF_ENABLE_XFA
 
 // Function: FPDFPage_HasFormFieldAtPoint
 //     Get the form field type by point.
@@ -1693,11 +1609,6 @@ FPDF_SetFormFieldHighlightAlpha(FPDF_FORMHANDLE hHandle, unsigned char alpha);
 // Return Value:
 //       None.
 // Comments:
-//       Please refresh the client window to remove the highlight immediately
-//       if necessary.
-FPDF_EXPORT void FPDF_CALLCONV
-FPDF_RemoveFormFieldHighlight(FPDF_FORMHANDLE hHandle);
-
 // Function: FPDF_FFLDraw
 //       Render FormFields and popup window on a page to a device independent
 //       bitmap.
@@ -1743,18 +1654,6 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDraw(FPDF_FORMHANDLE hHandle,
                                             int rotate,
                                             int flags);
 
-#if defined(PDF_USE_SKIA)
-FPDF_EXPORT void FPDF_CALLCONV FPDF_FFLDrawSkia(FPDF_FORMHANDLE hHandle,
-                                                FPDF_SKIA_CANVAS canvas,
-                                                FPDF_PAGE page,
-                                                int start_x,
-                                                int start_y,
-                                                int size_x,
-                                                int size_y,
-                                                int rotate,
-                                                int flags);
-#endif
-
 // Experimental API
 // Function: FPDF_GetFormType
 //           Returns the type of form contained in the PDF document.
@@ -1781,18 +1680,6 @@ FPDF_EXPORT int FPDF_CALLCONV FPDF_GetFormType(FPDF_DOCUMENT document);
 //           TRUE if the operation succeeded.
 //           FALSE if the operation failed or widget is not a supported type.
 // Comments:
-//           Intended for use with listbox/combobox widget types. Comboboxes
-//           have at most a single value selected at a time which cannot be
-//           deselected. Deselect on a combobox is a no-op that returns false.
-//           Default implementation is a no-op that will return false for
-//           other types.
-//           Not currently supported for XFA forms - will return false.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_SetIndexSelected(FPDF_FORMHANDLE hHandle,
-                      FPDF_PAGE page,
-                      int index,
-                      FPDF_BOOL selected);
-
 // Experimental API
 // Function: FORM_IsIndexSelected
 //           Returns whether or not the value at |index| of the focused
@@ -1807,12 +1694,6 @@ FORM_SetIndexSelected(FPDF_FORMHANDLE hHandle,
 //           FALSE if value at |index| is not selected or widget is not a
 //           supported type.
 // Comments:
-//           Intended for use with listbox/combobox widget types. Default
-//           implementation is a no-op that will return false for other types.
-//           Not currently supported for XFA forms - will return false.
-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
-FORM_IsIndexSelected(FPDF_FORMHANDLE hHandle, FPDF_PAGE page, int index);
-
 // Function: FPDF_LoadXFA
 //          If the document consists of XFA fields, call this method to
 //          attempt to load XFA fields.

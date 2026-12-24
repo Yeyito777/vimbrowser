@@ -3,17 +3,9 @@
 # found in the LICENSE file.
 
 import("//build/config/clang/clang.gni")
-import("//build/config/gclient_args.gni")
-import("//testing/test.gni")
-import("pdfium.gni")
 
 group("freetype_common") {
-  public_deps = []
-  if (pdf_bundle_freetype) {
-    public_deps += [ "third_party:fx_freetype" ]
-  } else {
-    public_deps += [ "//build/config/freetype" ]
-  }
+  public_deps = [ "//build/config/freetype" ]
 }
 
 config("pdfium_common_config") {
@@ -21,27 +13,7 @@ config("pdfium_common_config") {
   cflags_cc = []
   ldflags = []
   include_dirs = [ "." ]
-  defines = []
-
-  if (!use_system_libopenjpeg2) {
-    defines += [ "OPJ_STATIC" ]
-  }
-
-  if (pdf_enable_click_logging) {
-    defines += [ "PDF_ENABLE_CLICK_LOGGING" ]
-  }
-
-  if (pdf_use_skia && pdf_enable_fontations) {
-    defines += [ "PDF_ENABLE_FONTATIONS" ]
-  }
-
-  if (pdf_enable_rust_png) {
-    defines += [ "PDF_ENABLE_RUST_PNG" ]
-  }
-
-  if (pdf_use_partition_alloc) {
-    defines += [ "PDF_USE_PARTITION_ALLOC" ]
-  }
+  defines = [ "OPJ_STATIC" ]
 
   if (is_clang) {
     # Override -Wno-c++11-narrowing.
@@ -51,7 +23,7 @@ config("pdfium_common_config") {
     cflags += [ "-Wtautological-unsigned-zero-compare" ]
   }
 
-  if (!is_win && !is_clang) {
+  if (!is_clang) {
     cflags += [
       # Override -Wno-narrowing for GCC.
       "-Wnarrowing",
@@ -67,7 +39,7 @@ config("pdfium_common_config") {
     # TODO(crbug.com/1320670): enable for non-debug builds once this stops
     # interfering with code generation.
     # TODO(tsepez): enable for windows, too.
-    if (is_debug && pdf_use_partition_alloc && !is_win) {
+    if (is_debug) {
       cflags += [
         "-Xclang",
         "-plugin-arg-raw-ptr-plugin",
@@ -92,24 +64,6 @@ config("pdfium_common_config") {
       ]
       defines += [ "PDF_ENABLE_UNOWNED_PTR_EXCLUSION" ]
     }
-
-    # Catch misuse of cppgc in XFA.
-    if (pdf_enable_xfa) {
-      cflags += [
-        "-Xclang",
-        "-add-plugin",
-        "-Xclang",
-        "blink-gc-plugin",
-      ]
-
-      # Disable GC plugin forbidding off-heap collections of GCed:
-      cflags += [
-        "-Xclang",
-        "-plugin-arg-blink-gc-plugin",
-        "-Xclang",
-        "disable-off-heap-collections-of-gced-check",
-      ]
-    }
   }
 }
 
@@ -118,42 +72,10 @@ config("pdfium_implementation_config") {
   visibility = [ ":pdfium_public_headers" ]
 }
 
-config("pdfium_public_config") {
-  defines = []
-
-  if (pdf_enable_v8) {
-    defines += [ "PDF_ENABLE_V8" ]
-
-    if (pdf_enable_xfa) {
-      defines += [ "PDF_ENABLE_XFA" ]
-      if (pdf_enable_xfa_bmp) {
-        defines += [ "PDF_ENABLE_XFA_BMP" ]
-      }
-      if (pdf_enable_xfa_gif) {
-        defines += [ "PDF_ENABLE_XFA_GIF" ]
-      }
-      if (pdf_enable_xfa_png) {
-        defines += [ "PDF_ENABLE_XFA_PNG" ]
-      }
-      if (pdf_enable_xfa_tiff) {
-        defines += [ "PDF_ENABLE_XFA_TIFF" ]
-      }
-    }
-  }
-
-  if (pdf_use_agg) {
-    defines += [ "PDF_USE_AGG" ]
-  }
-  if (pdf_use_skia) {
-    defines += [ "PDF_USE_SKIA" ]
-  }
-}
-
 config("pdfium_core_config") {
   cflags = []
   configs = [
     ":pdfium_common_config",
-    ":pdfium_public_config",
     "//build/config/compiler:noshadowing",
   ]
   defines = []
@@ -188,36 +110,27 @@ source_set("pdfium_public_headers_impl") {
     "public/fpdf_doc.h",
     "public/fpdf_edit.h",
     "public/fpdf_ext.h",
-    "public/fpdf_flatten.h",
     "public/fpdf_formfill.h",
     "public/fpdf_fwlevent.h",
-    "public/fpdf_javascript.h",
-    "public/fpdf_ppo.h",
     "public/fpdf_progressive.h",
     "public/fpdf_save.h",
     "public/fpdf_searchex.h",
-    "public/fpdf_signature.h",
     "public/fpdf_structtree.h",
     "public/fpdf_sysfontinfo.h",
     "public/fpdf_text.h",
-    "public/fpdf_transformpage.h",
     "public/fpdfview.h",
   ]
 }
 
 group("pdfium_public_headers") {
   public_deps = [ ":pdfium_public_headers_impl" ]
-  public_configs = [
-    ":pdfium_public_config",
-    ":pdfium_implementation_config",
-  ]
+  public_configs = [ ":pdfium_implementation_config" ]
 }
 
 component("pdfium") {
   output_name = "pdfium"
   libs = []
   configs += [ ":pdfium_strict_config" ]
-  public_configs = [ ":pdfium_public_config" ]
 
   deps = [
     "constants",
@@ -237,41 +150,11 @@ component("pdfium") {
     "core/fxcrt",
   ]
 
-  if (pdf_enable_xfa) {
-    deps += [
-      "fpdfsdk/fpdfxfa",
-      "xfa/fxfa",
-      "xfa/fxfa/parser",
-    ]
-  }
-
   if (is_mac) {
     frameworks = [
       "AppKit.framework",
       "CoreFoundation.framework",
     ]
-  }
-
-  if (pdf_is_complete_lib) {
-    static_component_type = "static_library"
-    complete_static_lib = true
-    configs -= [ "//build/config/compiler:thin_archive" ]
-  }
-}
-
-# Targets below this are only visible within this file.
-visibility = [ ":*" ]
-
-# Makes additional targets reachable only for "gn check". These are not always
-# built by the "all" Ninja target, which uses the "default" group, which in turn
-# depends on the "pdfium_all" group.
-group("gn_check") {
-  deps = []
-
-  # TODO(crbug.com/pdfium/1832): Remove !is_android when //third_party/expat is
-  # available.
-  if (defined(checkout_skia) && checkout_skia) {
-    deps += [ "//skia" ]
   }
 }
 

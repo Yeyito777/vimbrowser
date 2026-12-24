@@ -35,15 +35,6 @@
 #include "fpdfsdk/formfiller/cffl_fieldaction.h"
 #include "fpdfsdk/pwl/cpwl_edit.h"
 
-#ifdef PDF_ENABLE_XFA
-#include "fpdfsdk/fpdfxfa/cpdfxfa_context.h"
-#include "xfa/fxfa/cxfa_eventparam.h"
-#include "xfa/fxfa/cxfa_ffdocview.h"
-#include "xfa/fxfa/cxfa_ffwidget.h"
-#include "xfa/fxfa/cxfa_ffwidgethandler.h"
-#include "xfa/fxfa/parser/cxfa_node.h"
-#endif  // PDF_ENABLE_XFA
-
 CPDFSDK_Widget::CPDFSDK_Widget(CPDF_Annot* pAnnot,
                                CPDFSDK_PageView* pPageView,
                                CPDFSDK_InteractiveForm* pInteractiveForm)
@@ -53,312 +44,6 @@ CPDFSDK_Widget::~CPDFSDK_Widget() {
   GetInteractiveFormFiller()->OnDelete(this);
   interactive_form_->RemoveMap(GetFormControl());
 }
-
-#ifdef PDF_ENABLE_XFA
-CXFA_FFWidget* CPDFSDK_Widget::GetMixXFAWidget() const {
-  CPDF_Document::Extension* context =
-      GetPageView()->GetFormFillEnv()->GetDocExtension();
-  if (!context || !context->ContainsExtensionForegroundForm()) {
-    return nullptr;
-  }
-
-  CXFA_FFDocView* pDocView =
-      static_cast<CPDFXFA_Context*>(context)->GetXFADocView();
-  if (!pDocView) {
-    return nullptr;
-  }
-
-  WideString sName;
-  if (GetFieldType() == FormFieldType::kRadioButton) {
-    sName = GetAnnotName();
-    if (sName.IsEmpty()) {
-      sName = GetName();
-    }
-  } else {
-    sName = GetName();
-  }
-
-  if (sName.IsEmpty()) {
-    return nullptr;
-  }
-
-  return pDocView->GetWidgetByName(sName, nullptr);
-}
-
-CXFA_FFWidget* CPDFSDK_Widget::GetGroupMixXFAWidget() const {
-  CPDF_Document::Extension* context =
-      GetPageView()->GetFormFillEnv()->GetDocExtension();
-  if (!context || !context->ContainsExtensionForegroundForm()) {
-    return nullptr;
-  }
-
-  CXFA_FFDocView* pDocView =
-      static_cast<CPDFXFA_Context*>(context)->GetXFADocView();
-  if (!pDocView) {
-    return nullptr;
-  }
-
-  WideString sName = GetName();
-  return !sName.IsEmpty() ? pDocView->GetWidgetByName(sName, nullptr) : nullptr;
-}
-
-CXFA_FFWidgetHandler* CPDFSDK_Widget::GetXFAWidgetHandler() const {
-  CPDF_Document::Extension* context =
-      GetPageView()->GetFormFillEnv()->GetDocExtension();
-  if (!context || !context->ContainsExtensionForegroundForm()) {
-    return nullptr;
-  }
-
-  CXFA_FFDocView* pDocView =
-      static_cast<CPDFXFA_Context*>(context)->GetXFADocView();
-  return pDocView ? pDocView->GetWidgetHandler() : nullptr;
-}
-
-static XFA_EVENTTYPE GetXFAEventType(PDFSDK_XFAAActionType eXFAAAT) {
-  XFA_EVENTTYPE eEventType = XFA_EVENT_Unknown;
-
-  switch (eXFAAAT) {
-    case PDFSDK_XFA_Click:
-      eEventType = XFA_EVENT_Click;
-      break;
-    case PDFSDK_XFA_Full:
-      eEventType = XFA_EVENT_Full;
-      break;
-    case PDFSDK_XFA_PreOpen:
-      eEventType = XFA_EVENT_PreOpen;
-      break;
-    case PDFSDK_XFA_PostOpen:
-      eEventType = XFA_EVENT_PostOpen;
-      break;
-  }
-
-  return eEventType;
-}
-
-static XFA_EVENTTYPE GetXFAEventType(CPDF_AAction::AActionType eAAT,
-                                     bool bWillCommit) {
-  XFA_EVENTTYPE eEventType = XFA_EVENT_Unknown;
-
-  switch (eAAT) {
-    case CPDF_AAction::kCursorEnter:
-      eEventType = XFA_EVENT_MouseEnter;
-      break;
-    case CPDF_AAction::kCursorExit:
-      eEventType = XFA_EVENT_MouseExit;
-      break;
-    case CPDF_AAction::kButtonDown:
-      eEventType = XFA_EVENT_MouseDown;
-      break;
-    case CPDF_AAction::kButtonUp:
-      eEventType = XFA_EVENT_MouseUp;
-      break;
-    case CPDF_AAction::kGetFocus:
-      eEventType = XFA_EVENT_Enter;
-      break;
-    case CPDF_AAction::kLoseFocus:
-      eEventType = XFA_EVENT_Exit;
-      break;
-    case CPDF_AAction::kPageOpen:
-    case CPDF_AAction::kPageClose:
-    case CPDF_AAction::kPageVisible:
-    case CPDF_AAction::kPageInvisible:
-      break;
-    case CPDF_AAction::kKeyStroke:
-      if (!bWillCommit) {
-        eEventType = XFA_EVENT_Change;
-      }
-      break;
-    case CPDF_AAction::kValidate:
-      eEventType = XFA_EVENT_Validate;
-      break;
-    case CPDF_AAction::kOpenPage:
-    case CPDF_AAction::kClosePage:
-    case CPDF_AAction::kFormat:
-    case CPDF_AAction::kCalculate:
-    case CPDF_AAction::kCloseDocument:
-    case CPDF_AAction::kSaveDocument:
-    case CPDF_AAction::kDocumentSaved:
-    case CPDF_AAction::kPrintDocument:
-    case CPDF_AAction::kDocumentPrinted:
-      break;
-    case CPDF_AAction::kDocumentOpen:
-    case CPDF_AAction::kNumberOfActions:
-      NOTREACHED();
-  }
-
-  return eEventType;
-}
-
-bool CPDFSDK_Widget::HasXFAAAction(PDFSDK_XFAAActionType eXFAAAT) const {
-  CXFA_FFWidget* pWidget = GetMixXFAWidget();
-  if (!pWidget) {
-    return false;
-  }
-
-  CXFA_FFWidgetHandler* pXFAWidgetHandler = GetXFAWidgetHandler();
-  if (!pXFAWidgetHandler) {
-    return false;
-  }
-
-  XFA_EVENTTYPE eEventType = GetXFAEventType(eXFAAAT);
-  if ((eEventType == XFA_EVENT_Click || eEventType == XFA_EVENT_Change) &&
-      GetFieldType() == FormFieldType::kRadioButton) {
-    CXFA_FFWidget* hGroupWidget = GetGroupMixXFAWidget();
-    if (hGroupWidget &&
-        hGroupWidget->HasEventUnderHandler(eEventType, pXFAWidgetHandler)) {
-      return true;
-    }
-  }
-
-  return pWidget->HasEventUnderHandler(eEventType, pXFAWidgetHandler);
-}
-
-bool CPDFSDK_Widget::OnXFAAAction(PDFSDK_XFAAActionType eXFAAAT,
-                                  CFFL_FieldAction* data,
-                                  const CPDFSDK_PageView* pPageView) {
-  auto* context = static_cast<CPDFXFA_Context*>(
-      GetPageView()->GetFormFillEnv()->GetDocExtension());
-  if (!context) {
-    return false;
-  }
-
-  CXFA_FFWidget* pWidget = GetMixXFAWidget();
-  if (!pWidget) {
-    return false;
-  }
-
-  XFA_EVENTTYPE eEventType = GetXFAEventType(eXFAAAT);
-  if (eEventType == XFA_EVENT_Unknown) {
-    return false;
-  }
-
-  CXFA_FFWidgetHandler* pXFAWidgetHandler = GetXFAWidgetHandler();
-  if (!pXFAWidgetHandler) {
-    return false;
-  }
-
-  CXFA_EventParam param(eEventType);
-  param.change_ = data->sChange;
-  param.commit_key_ = 0;
-  param.shift_ = data->bShift;
-  param.sel_start_ = data->nSelStart;
-  param.sel_end_ = data->nSelEnd;
-  param.full_text_ = data->sValue;
-  param.key_down_ = data->bKeyDown;
-  param.modifier_ = data->bModifier;
-  param.prev_text_ = data->sValue;
-  if ((eEventType == XFA_EVENT_Click || eEventType == XFA_EVENT_Change) &&
-      GetFieldType() == FormFieldType::kRadioButton) {
-    CXFA_FFWidget* hGroupWidget = GetGroupMixXFAWidget();
-    if (hGroupWidget &&
-        !hGroupWidget->ProcessEventUnderHandler(&param, pXFAWidgetHandler)) {
-      return false;
-    }
-  }
-
-  bool ret = pWidget->ProcessEventUnderHandler(&param, pXFAWidgetHandler);
-  CXFA_FFDocView* pDocView = context->GetXFADocView();
-  if (pDocView) {
-    pDocView->UpdateDocView();
-  }
-
-  return ret;
-}
-
-void CPDFSDK_Widget::Synchronize(bool bSynchronizeElse) {
-  CXFA_FFWidget* hWidget = GetMixXFAWidget();
-  if (!hWidget) {
-    return;
-  }
-
-  CXFA_Node* node = hWidget->GetNode();
-  if (!node->IsWidgetReady()) {
-    return;
-  }
-
-  CPDF_FormField* pFormField = GetFormField();
-  switch (GetFieldType()) {
-    case FormFieldType::kCheckBox:
-    case FormFieldType::kRadioButton: {
-      CPDF_FormControl* pFormCtrl = GetFormControl();
-      XFA_CheckState eCheckState =
-          pFormCtrl->IsChecked() ? XFA_CheckState::kOn : XFA_CheckState::kOff;
-      node->SetCheckState(eCheckState);
-      break;
-    }
-    case FormFieldType::kTextField:
-      node->SetValue(XFA_ValuePicture::kEdit, pFormField->GetValue());
-      break;
-    case FormFieldType::kComboBox:
-    case FormFieldType::kListBox: {
-      node->ClearAllSelections();
-      for (int i = 0; i < pFormField->CountSelectedItems(); ++i) {
-        int nIndex = pFormField->GetSelectedIndex(i);
-        if (nIndex > -1 &&
-            static_cast<size_t>(nIndex) < node->CountChoiceListItems(false)) {
-          node->SetItemState(nIndex, true, false, false);
-        }
-      }
-      if (GetFieldType() == FormFieldType::kComboBox) {
-        node->SetValue(XFA_ValuePicture::kEdit, pFormField->GetValue());
-      }
-      break;
-    }
-    default:
-      break;
-  }
-
-  if (bSynchronizeElse) {
-    auto* context = static_cast<CPDFXFA_Context*>(
-        GetPageView()->GetFormFillEnv()->GetDocExtension());
-    context->GetXFADocView()->ProcessValueChanged(node);
-  }
-}
-
-bool CPDFSDK_Widget::HandleXFAAAction(
-    CPDF_AAction::AActionType type,
-    CFFL_FieldAction* data,
-    CPDFSDK_FormFillEnvironment* pFormFillEnv) {
-  auto* context =
-      static_cast<CPDFXFA_Context*>(pFormFillEnv->GetDocExtension());
-  if (!context) {
-    return false;
-  }
-
-  CXFA_FFWidget* hWidget = GetMixXFAWidget();
-  if (!hWidget) {
-    return false;
-  }
-
-  XFA_EVENTTYPE eEventType = GetXFAEventType(type, data->bWillCommit);
-  if (eEventType == XFA_EVENT_Unknown) {
-    return false;
-  }
-
-  CXFA_FFWidgetHandler* pXFAWidgetHandler = GetXFAWidgetHandler();
-  if (!pXFAWidgetHandler) {
-    return false;
-  }
-
-  CXFA_EventParam param(eEventType);
-  param.change_ = data->sChange;
-  param.commit_key_ = 0;
-  param.shift_ = data->bShift;
-  param.sel_start_ = data->nSelStart;
-  param.sel_end_ = data->nSelEnd;
-  param.full_text_ = data->sValue;
-  param.key_down_ = data->bKeyDown;
-  param.modifier_ = data->bModifier;
-  param.prev_text_ = data->sValue;
-  bool ret = hWidget->ProcessEventUnderHandler(&param, pXFAWidgetHandler);
-  CXFA_FFDocView* pDocView = context->GetXFADocView();
-  if (pDocView) {
-    pDocView->UpdateDocView();
-  }
-
-  return ret;
-}
-#endif  // PDF_ENABLE_XFA
 
 bool CPDFSDK_Widget::IsWidgetAppearanceValid(
     CPDF_Annot::AppearanceMode mode) const {
@@ -420,13 +105,6 @@ void CPDFSDK_Widget::SetRect(const CFX_FloatRect& rect) {
 }
 
 bool CPDFSDK_Widget::IsAppearanceValid() {
-#ifdef PDF_ENABLE_XFA
-  CPDF_Document::Extension* context =
-      GetPageView()->GetFormFillEnv()->GetDocExtension();
-  if (context && context->ContainsExtensionFullForm()) {
-    return true;
-  }
-#endif  // PDF_ENABLE_XFA
   return CPDFSDK_BAAnnot::IsAppearanceValid();
 }
 
@@ -457,12 +135,6 @@ int CPDFSDK_Widget::GetRotate() const {
   CPDF_FormControl* pCtrl = GetFormControl();
   return pCtrl->GetRotation() % 360;
 }
-
-#ifdef PDF_ENABLE_XFA
-WideString CPDFSDK_Widget::GetName() const {
-  return GetFormField()->GetFullName();
-}
-#endif  // PDF_ENABLE_XFA
 
 std::optional<FX_COLORREF> CPDFSDK_Widget::GetFillColor() const {
   CFX_Color::TypeAndARGB type_argb_pair =
@@ -507,29 +179,11 @@ float CPDFSDK_Widget::GetFontSize() const {
 }
 
 int CPDFSDK_Widget::GetSelectedIndex(int nIndex) const {
-#ifdef PDF_ENABLE_XFA
-  if (CXFA_FFWidget* hWidget = GetMixXFAWidget()) {
-    CXFA_Node* node = hWidget->GetNode();
-    if (node->IsWidgetReady()) {
-      if (nIndex < node->CountSelectedItems()) {
-        return node->GetSelectedItem(nIndex);
-      }
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   CPDF_FormField* pFormField = GetFormField();
   return pFormField->GetSelectedIndex(nIndex);
 }
 
 WideString CPDFSDK_Widget::GetValue() const {
-#ifdef PDF_ENABLE_XFA
-  if (CXFA_FFWidget* hWidget = GetMixXFAWidget()) {
-    CXFA_Node* node = hWidget->GetNode();
-    if (node->IsWidgetReady()) {
-      return node->GetValue(XFA_ValuePicture::kDisplay);
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   CPDF_FormField* pFormField = GetFormField();
   return pFormField->GetValue();
 }
@@ -568,18 +222,6 @@ int CPDFSDK_Widget::CountOptions() const {
 }
 
 bool CPDFSDK_Widget::IsOptionSelected(int nIndex) const {
-#ifdef PDF_ENABLE_XFA
-  if (CXFA_FFWidget* hWidget = GetMixXFAWidget()) {
-    CXFA_Node* node = hWidget->GetNode();
-    if (node->IsWidgetReady()) {
-      if (nIndex > -1 &&
-          static_cast<size_t>(nIndex) < node->CountChoiceListItems(false)) {
-        return node->GetItemState(nIndex);
-      }
-      return false;
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   CPDF_FormField* pFormField = GetFormField();
   return pFormField->IsItemSelected(nIndex);
 }
@@ -590,14 +232,6 @@ int CPDFSDK_Widget::GetTopVisibleIndex() const {
 }
 
 bool CPDFSDK_Widget::IsChecked() const {
-#ifdef PDF_ENABLE_XFA
-  if (CXFA_FFWidget* hWidget = GetMixXFAWidget()) {
-    CXFA_Node* node = hWidget->GetNode();
-    if (node->IsWidgetReady()) {
-      return node->GetCheckState() == XFA_CheckState::kOn;
-    }
-  }
-#endif  // PDF_ENABLE_XFA
   CPDF_FormControl* pFormCtrl = GetFormControl();
   return pFormCtrl->IsChecked();
 }
@@ -617,54 +251,24 @@ void CPDFSDK_Widget::SetCheck(bool bChecked) {
   CPDF_FormField* pFormField = pFormCtrl->GetField();
   pFormField->CheckControl(pFormField->GetControlIndex(pFormCtrl), bChecked,
                            NotificationOption::kDoNotNotify);
-#ifdef PDF_ENABLE_XFA
-  if (!IsWidgetAppearanceValid(CPDF_Annot::AppearanceMode::kNormal)) {
-    ResetXFAAppearance(CPDFSDK_Widget::kValueChanged);
-  }
-  Synchronize(true);
-#endif  // PDF_ENABLE_XFA
 }
 
 void CPDFSDK_Widget::SetValue(const WideString& sValue) {
   CPDF_FormField* pFormField = GetFormField();
   pFormField->SetValue(sValue, NotificationOption::kDoNotNotify);
-#ifdef PDF_ENABLE_XFA
-  Synchronize(true);
-#endif  // PDF_ENABLE_XFA
 }
 
 void CPDFSDK_Widget::SetOptionSelection(int index) {
   CPDF_FormField* pFormField = GetFormField();
   pFormField->SetItemSelection(index, NotificationOption::kDoNotNotify);
-#ifdef PDF_ENABLE_XFA
-  Synchronize(true);
-#endif  // PDF_ENABLE_XFA
 }
 
 void CPDFSDK_Widget::ClearSelection() {
   CPDF_FormField* pFormField = GetFormField();
   pFormField->ClearSelection(NotificationOption::kDoNotNotify);
-#ifdef PDF_ENABLE_XFA
-  Synchronize(true);
-#endif  // PDF_ENABLE_XFA
 }
 
 void CPDFSDK_Widget::SetTopVisibleIndex(int index) {}
-
-#ifdef PDF_ENABLE_XFA
-void CPDFSDK_Widget::ResetXFAAppearance(ValueChanged bValueChanged) {
-  switch (GetFieldType()) {
-    case FormFieldType::kTextField:
-    case FormFieldType::kComboBox: {
-      ResetAppearance(OnFormat(), kValueChanged);
-      break;
-    }
-    default:
-      ResetAppearance(std::nullopt, kValueUnchanged);
-      break;
-  }
-}
-#endif  // PDF_ENABLE_XFA
 
 void CPDFSDK_Widget::ResetAppearance(std::optional<WideString> sValue,
                                      ValueChanged bValueChanged) {
@@ -1086,12 +690,6 @@ bool CPDFSDK_Widget::OnAAction(CPDF_AAction::AActionType type,
                                const CPDFSDK_PageView* pPageView) {
   CPDFSDK_FormFillEnvironment* pFormFillEnv = pPageView->GetFormFillEnv();
 
-#ifdef PDF_ENABLE_XFA
-  if (HandleXFAAAction(type, data, pFormFillEnv)) {
-    return true;
-  }
-#endif  // PDF_ENABLE_XFA
-
   CPDF_Action action = GetAAction(type);
   if (action.GetType() != CPDF_Action::Type::kUnknown) {
     pFormFillEnv->DoActionField(action, type, GetFormField(), data);
@@ -1118,14 +716,6 @@ void CPDFSDK_Widget::OnLoad() {
       pObserved->ResetAppearance(sValue, CPDFSDK_Widget::kValueUnchanged);
     }
   }
-#ifdef PDF_ENABLE_XFA
-  auto* context = pObserved->GetPageView()->GetFormFillEnv()->GetDocExtension();
-  if (context && context->ContainsExtensionForegroundForm()) {
-    if (!pObserved->IsAppearanceValid() && !pObserved->GetValue().IsEmpty()) {
-      pObserved->ResetXFAAppearance(CPDFSDK_Widget::kValueUnchanged);
-    }
-  }
-#endif  // PDF_ENABLE_XFA
 }
 
 CPDF_Action CPDFSDK_Widget::GetAAction(CPDF_AAction::AActionType eAAT) {

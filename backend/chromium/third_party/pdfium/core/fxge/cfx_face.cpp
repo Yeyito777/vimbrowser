@@ -359,24 +359,6 @@ RetainPtr<CFX_Face> CFX_Face::New(CFX_FontMgr* font_mgr,
   return face;
 }
 
-#if defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-RetainPtr<CFX_Face> CFX_Face::NewFromSpanStream(
-    CFX_FontMgr* font_mgr,
-    const RetainPtr<CFX_ReadOnlySpanStream>& font_stream,
-    uint32_t face_index) {
-  if (!font_stream) {
-    return nullptr;
-  }
-  RetainPtr<CFX_Face> face =
-      New(font_mgr, nullptr, font_stream->span(), face_index);
-  if (!face) {
-    return nullptr;
-  }
-  face->owned_font_stream_ = std::move(font_stream);
-  return face;
-}
-#endif  // defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-
 bool CFX_Face::HasGlyphNames() const {
   return !!(GetRec()->face_flags & FT_FACE_FLAG_GLYPH_NAMES);
 }
@@ -392,12 +374,6 @@ bool CFX_Face::IsTricky() const {
 bool CFX_Face::IsFixedWidth() const {
   return !!(GetRec()->face_flags & FT_FACE_FLAG_FIXED_WIDTH);
 }
-
-#if defined(PDF_ENABLE_XFA)
-bool CFX_Face::IsScalable() const {
-  return !!(GetRec()->face_flags & FT_FACE_FLAG_SCALABLE);
-}
-#endif
 
 bool CFX_Face::IsItalic() const {
   return !!(GetRec()->style_flags & FT_STYLE_FLAG_ITALIC);
@@ -455,42 +431,6 @@ size_t CFX_Face::GetSfntTable(uint32_t table, pdfium::span<uint8_t> buffer) {
     return 0;
   }
   return pdfium::checked_cast<size_t>(length);
-}
-
-#if defined(PDF_ENABLE_XFA)
-std::optional<std::array<uint32_t, 4>> CFX_Face::GetOs2UnicodeRange() {
-  auto* os2 = static_cast<TT_OS2*>(FT_Get_Sfnt_Table(GetRec(), FT_SFNT_OS2));
-  if (!os2) {
-    return std::nullopt;
-  }
-  return std::array<uint32_t, 4>{static_cast<uint32_t>(os2->ulUnicodeRange1),
-                                 static_cast<uint32_t>(os2->ulUnicodeRange2),
-                                 static_cast<uint32_t>(os2->ulUnicodeRange3),
-                                 static_cast<uint32_t>(os2->ulUnicodeRange4)};
-}
-#endif  // defined(PDF_ENABLE_XFA)
-
-#if defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-std::optional<std::array<uint32_t, 2>> CFX_Face::GetOs2CodePageRange() {
-  auto* os2 = static_cast<TT_OS2*>(FT_Get_Sfnt_Table(GetRec(), FT_SFNT_OS2));
-  if (!os2) {
-    return std::nullopt;
-  }
-  return std::array<uint32_t, 2>{static_cast<uint32_t>(os2->ulCodePageRange1),
-                                 static_cast<uint32_t>(os2->ulCodePageRange2)};
-}
-
-std::optional<std::array<uint8_t, 2>> CFX_Face::GetOs2Panose() {
-  auto* os2 = static_cast<TT_OS2*>(FT_Get_Sfnt_Table(GetRec(), FT_SFNT_OS2));
-  if (!os2) {
-    return std::nullopt;
-  }
-  return std::array<uint8_t, 2>{os2->panose[0], os2->panose[1]};
-}
-#endif  // defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-
-int CFX_Face::GetGlyphCount() const {
-  return pdfium::checked_cast<int>(GetRec()->num_glyphs);
 }
 
 std::unique_ptr<CFX_GlyphBitmap> CFX_Face::RenderGlyph(
@@ -846,30 +786,6 @@ FX_RECT CFX_Face::GetGlyphBBox() const {
                  NormalizeFontMetric(top - glyph->metrics.height, upem));
 }
 
-std::vector<CharCodeAndIndex> CFX_Face::GetCharCodesAndIndices(
-    char32_t max_char) {
-  CharCodeAndIndex char_code_and_index;
-  char_code_and_index.char_code = static_cast<uint32_t>(
-      FT_Get_First_Char(GetRec(), &char_code_and_index.glyph_index));
-  if (char_code_and_index.char_code > max_char) {
-    return {};
-  }
-  std::vector<CharCodeAndIndex> results = {char_code_and_index};
-  while (true) {
-    char_code_and_index.char_code = static_cast<uint32_t>(FT_Get_Next_Char(
-        GetRec(), results.back().char_code, &char_code_and_index.glyph_index));
-    if (char_code_and_index.char_code > max_char ||
-        char_code_and_index.glyph_index == 0) {
-      return results;
-    }
-    results.push_back(char_code_and_index);
-  }
-}
-
-CFX_Face::CharMap CFX_Face::GetCurrentCharMap() const {
-  return GetRec()->charmap;
-}
-
 std::optional<fxge::FontEncoding> CFX_Face::GetCurrentCharMapEncoding() const {
   if (!GetRec()->charmap) {
     return std::nullopt;
@@ -924,20 +840,6 @@ bool CFX_Face::SelectCharMap(fxge::FontEncoding encoding) {
   return !error;
 }
 
-#if defined(PDF_ENABLE_XFA)
-int CFX_Face::GetNumFaces() const {
-  return pdfium::checked_cast<int>(GetRec()->num_faces);
-}
-#endif
-
-#if BUILDFLAG(IS_WIN)
-bool CFX_Face::CanEmbed() {
-  FT_UShort fstype = FT_Get_FSType_Flags(GetRec());
-  return (fstype & (FT_FSTYPE_RESTRICTED_LICENSE_EMBEDDING |
-                    FT_FSTYPE_BITMAP_EMBEDDING_ONLY)) == 0;
-}
-#endif
-
 CFX_Face::CFX_Face(FT_FaceRec* rec, RetainPtr<Retainable> pDesc)
     : rec_(rec), desc_(std::move(pDesc)) {
   DCHECK(rec_);
@@ -988,33 +890,3 @@ void CFX_Face::AdjustVariationParams(int glyph_index,
   }
   FT_Set_MM_Design_Coordinates(rec, 2, coords);
 }
-
-#if defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)
-uint32_t CFX_Face::GetFontStyle() {
-  uint32_t style = 0;
-  if (IsBold()) {
-    style |= pdfium::kFontStyleForceBold;
-  }
-  if (IsItalic()) {
-    style |= pdfium::kFontStyleItalic;
-  }
-  if (IsFixedWidth()) {
-    style |= pdfium::kFontStyleFixedPitch;
-  }
-
-  std::optional<std::array<uint32_t, 2>> code_page_range =
-      GetOs2CodePageRange();
-  if (code_page_range.has_value() && (code_page_range.value()[0] & (1 << 31))) {
-    style |= pdfium::kFontStyleSymbolic;
-  }
-
-  std::optional<std::array<uint8_t, 2>> panose = GetOs2Panose();
-  if (panose.has_value() && panose.value()[0] == 2) {
-    uint8_t serif = panose.value()[1];
-    if ((serif > 1 && serif < 10) || serif > 13) {
-      style |= pdfium::kFontStyleSerif;
-    }
-  }
-  return style;
-}
-#endif  // defined(PDF_ENABLE_XFA) || BUILDFLAG(IS_ANDROID)

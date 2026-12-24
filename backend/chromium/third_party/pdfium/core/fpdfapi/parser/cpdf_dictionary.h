@@ -114,9 +114,6 @@ class CPDF_Dictionary final : public CPDF_Object {
   void SetRectFor(const ByteString& key, const CFX_FloatRect& rect);
   void SetMatrixFor(const ByteString& key, const CFX_Matrix& matrix);
 
-  void ConvertToIndirectObjectFor(const ByteString& key,
-                                  CPDF_IndirectObjectHolder* pHolder);
-
   // Invalidates iterators for the element with the key |key|.
   RetainPtr<CPDF_Object> RemoveFor(ByteStringView key);
 

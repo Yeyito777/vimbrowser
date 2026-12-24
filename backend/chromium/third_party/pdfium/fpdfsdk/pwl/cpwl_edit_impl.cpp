@@ -838,10 +838,6 @@ int32_t CPWL_EditImpl::GetCaret() const {
   return -1;
 }
 
-CPVT_WordPlace CPWL_EditImpl::GetCaretWordPlace() const {
-  return wp_caret_;
-}
-
 WideString CPWL_EditImpl::GetText() const {
   WideString swRet;
   if (!vt_->IsValid()) {
@@ -1316,65 +1312,6 @@ void CPWL_EditImpl::RefreshPushLineRects(const CPVT_WordRange& wr) {
     refresh_.Push(CPVT_WordRange(lineinfo.lineplace, lineinfo.lineEnd),
                   VTToEdit(rcLine));
   } while (pIterator->NextLine());
-}
-
-void CPWL_EditImpl::RefreshWordRange(const CPVT_WordRange& wr) {
-  CPVT_VariableText::Iterator* pIterator = vt_->GetIterator();
-  CPVT_WordRange wrTemp = wr;
-
-  vt_->UpdateWordPlace(wrTemp.BeginPos);
-  vt_->UpdateWordPlace(wrTemp.EndPos);
-  pIterator->SetAt(wrTemp.BeginPos);
-
-  CPVT_Word wordinfo;
-  CPVT_Line lineinfo;
-  CPVT_WordPlace place;
-
-  while (pIterator->NextWord()) {
-    place = pIterator->GetWordPlace();
-    if (place > wrTemp.EndPos) {
-      break;
-    }
-
-    pIterator->GetWord(wordinfo);
-    pIterator->GetLine(lineinfo);
-    if (place.LineCmp(wrTemp.BeginPos) == 0 ||
-        place.LineCmp(wrTemp.EndPos) == 0) {
-      CFX_FloatRect rcWord(wordinfo.ptWord.x,
-                           lineinfo.ptLine.y + lineinfo.fLineDescent,
-                           wordinfo.ptWord.x + wordinfo.fWidth,
-                           lineinfo.ptLine.y + lineinfo.fLineAscent);
-
-      if (notify_) {
-        if (!notify_flag_) {
-          AutoRestorer<bool> restorer(&notify_flag_);
-          notify_flag_ = true;
-          CFX_FloatRect rcRefresh = VTToEdit(rcWord);
-          if (!notify_->InvalidateRect(&rcRefresh)) {
-            notify_ = nullptr;  // Gone, dangling even.
-          }
-        }
-      }
-    } else {
-      CFX_FloatRect rcLine(lineinfo.ptLine.x,
-                           lineinfo.ptLine.y + lineinfo.fLineDescent,
-                           lineinfo.ptLine.x + lineinfo.fLineWidth,
-                           lineinfo.ptLine.y + lineinfo.fLineAscent);
-
-      if (notify_) {
-        if (!notify_flag_) {
-          AutoRestorer<bool> restorer(&notify_flag_);
-          notify_flag_ = true;
-          CFX_FloatRect rcRefresh = VTToEdit(rcLine);
-          if (!notify_->InvalidateRect(&rcRefresh)) {
-            notify_ = nullptr;  // Gone, dangling even.
-          }
-        }
-      }
-
-      pIterator->NextLine();
-    }
-  }
 }
 
 void CPWL_EditImpl::SetCaret(const CPVT_WordPlace& place) {

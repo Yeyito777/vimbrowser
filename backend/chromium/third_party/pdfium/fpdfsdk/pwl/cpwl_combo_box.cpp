@@ -126,12 +126,6 @@ void CPWL_ComboBox::SetSelect(int32_t nItemIndex) {
   select_item_ = nItemIndex;
 }
 
-void CPWL_ComboBox::SetEditSelection(int32_t nStartChar, int32_t nEndChar) {
-  if (edit_) {
-    edit_->SetSelection(nStartChar, nEndChar);
-  }
-}
-
 void CPWL_ComboBox::ClearSelection() {
   if (edit_) {
     edit_->ClearSelection();

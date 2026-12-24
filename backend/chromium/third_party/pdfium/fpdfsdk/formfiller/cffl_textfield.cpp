@@ -117,7 +117,7 @@ bool CFFL_TextField::OnChar(CPDFSDK_Widget* pWidget,
       CPDFSDK_PageView* pPageView = GetCurPageView();
       DCHECK(pPageView);
       valid_ = !valid_;
-      form_filler_->Invalidate(pWidget->GetPage(),
+      form_filler_->Invalidate(pWidget->GetPDFPage(),
                                pWidget->GetRect().GetOuterRect());
       if (valid_) {
         if (CPWL_Wnd* pWnd = CreateOrUpdatePWLWindow(pPageView)) {
@@ -240,13 +240,6 @@ void CFFL_TextField::RecreatePWLWindowFromSavedState(
   pWnd->SetText(state_.sValue);
   pWnd->SetSelection(state_.nStart, state_.nEnd);
 }
-
-#ifdef PDF_ENABLE_XFA
-bool CFFL_TextField::IsFieldFull(const CPDFSDK_PageView* pPageView) {
-  CPWL_Edit* pWnd = GetPWLEdit(pPageView);
-  return pWnd && pWnd->IsTextFull();
-}
-#endif  // PDF_ENABLE_XFA
 
 void CFFL_TextField::OnSetFocusForEdit(CPWL_Edit* pEdit) {
   pEdit->SetCharSet(FX_Charset::kChineseSimplified);

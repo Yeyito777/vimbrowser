@@ -9,7 +9,6 @@
 
 #include <vector>
 
-#include "build/build_config.h"
 #include "core/fpdfapi/page/cpdf_page.h"
 #include "core/fpdfapi/parser/cpdf_parser.h"
 #include "core/fxcrt/compiler_specific.h"
@@ -21,10 +20,6 @@
 #include "public/fpdf_doc.h"
 #include "public/fpdf_ext.h"
 #include "public/fpdfview.h"
-
-#ifdef PDF_ENABLE_XFA
-#include "core/fxcrt/fx_stream.h"
-#endif  // PDF_ENABLE_XFA
 
 class CFX_DIBitmap;
 class CPDF_Annot;
@@ -46,14 +41,9 @@ class CPDFSDK_InteractiveForm;
 struct CPDF_JavaScript;
 struct XObjectContext;
 
-#if defined(PDF_USE_SKIA)
-class SkCanvas;
-#endif
-
 // Conversions to/from underlying types.
-IPDF_Page* IPDFPageFromFPDFPage(FPDF_PAGE page);
-FPDF_PAGE FPDFPageFromIPDFPage(IPDF_Page* page);
 CPDF_Page* CPDFPageFromFPDFPage(FPDF_PAGE page);
+FPDF_PAGE FPDFPageFromCPDFPage(CPDF_Page* page);
 FPDF_DOCUMENT FPDFDocumentFromCPDFDocument(CPDF_Document* doc);
 CPDF_Document* CPDFDocumentFromFPDFDocument(FPDF_DOCUMENT doc);
 
@@ -87,15 +77,6 @@ inline FPDF_BITMAP FPDFBitmapFromCFXDIBitmap(CFX_DIBitmap* bitmap) {
 inline CFX_DIBitmap* CFXDIBitmapFromFPDFBitmap(FPDF_BITMAP bitmap) {
   return reinterpret_cast<CFX_DIBitmap*>(bitmap);
 }
-
-#if defined(PDF_USE_SKIA)
-inline FPDF_SKIA_CANVAS FPDFSkiaCanvasFromSkCanvas(SkCanvas* canvas) {
-  return reinterpret_cast<FPDF_SKIA_CANVAS>(canvas);
-}
-inline SkCanvas* SkCanvasFromFPDFSkiaCanvas(FPDF_SKIA_CANVAS canvas) {
-  return reinterpret_cast<SkCanvas*>(canvas);
-}
-#endif
 
 inline FPDF_BOOKMARK FPDFBookmarkFromCPDFDictionary(
     const CPDF_Dictionary* bookmark) {
@@ -275,10 +256,6 @@ void ValidateBitmapPremultiplyState(CFX_DIBitmap* bitmap);
 CPDFSDK_InteractiveForm* FormHandleToInteractiveForm(FPDF_FORMHANDLE hHandle);
 
 // PRECONDITIONS: `wide_string` must be terminated by a NUL FPDF_WCHAR.
-UNSAFE_BUFFER_USAGE ByteString
-ByteStringFromFPDFWideString(FPDF_WIDESTRING wide_string);
-
-// PRECONDITIONS: `wide_string` must be terminated by a NUL FPDF_WCHAR.
 UNSAFE_BUFFER_USAGE WideString
 WideStringFromFPDFWideString(FPDF_WIDESTRING wide_string);
 
@@ -290,46 +267,18 @@ UNSAFE_BUFFER_USAGE pdfium::span<char> SpanFromFPDFApiArgs(
     void* buffer,
     pdfium::StrictNumeric<size_t> buflen);
 
-#ifdef PDF_ENABLE_XFA
-// Layering prevents fxcrt from knowing about FPDF_FILEHANDLER, so this can't
-// be a static method of IFX_SeekableStream.
-RetainPtr<IFX_SeekableStream> MakeSeekableStream(
-    FPDF_FILEHANDLER* pFileHandler);
-#endif  // PDF_ENABLE_XFA
-
 RetainPtr<const CPDF_Array> GetQuadPointsArrayFromDictionary(
     const CPDF_Dictionary* dict);
-RetainPtr<CPDF_Array> GetMutableQuadPointsArrayFromDictionary(
-    CPDF_Dictionary* dict);
-RetainPtr<CPDF_Array> AddQuadPointsArrayToDictionary(CPDF_Dictionary* dict);
 bool IsValidQuadPointsIndex(const CPDF_Array* array, size_t index);
 bool GetQuadPointsAtIndex(RetainPtr<const CPDF_Array> array,
                           size_t quad_index,
                           FS_QUADPOINTSF* quad_points);
 
-CFX_PointF CFXPointFFromFSPointF(const FS_POINTF& point);
-
-CFX_FloatRect CFXFloatRectFromFSRectF(const FS_RECTF& rect);
 FS_RECTF FSRectFFromCFXFloatRect(const CFX_FloatRect& rect);
-
-CFX_Matrix CFXMatrixFromFSMatrix(const FS_MATRIX& matrix);
-FS_MATRIX FSMatrixFromCFXMatrix(const CFX_Matrix& matrix);
-
-unsigned long NulTerminateMaybeCopyAndReturnLength(
-    const ByteString& text,
-    pdfium::span<char> result_span);
 
 unsigned long Utf16EncodeMaybeCopyAndReturnLength(
     const WideString& text,
     pdfium::span<char> result_span);
-
-// Returns the length of the raw stream data from |stream|. The raw data is the
-// stream's data as stored in the PDF without applying any filters. If |buffer|
-// is non-empty and its length is large enough to contain the raw data, then
-// the raw data is copied into |buffer|.
-unsigned long GetRawStreamMaybeCopyAndReturnLength(
-    RetainPtr<const CPDF_Stream> stream,
-    pdfium::span<uint8_t> buffer);
 
 // Return the length of the decoded stream data of |stream|. The decoded data is
 // the uncompressed stream data, i.e. the raw stream data after having all
@@ -339,7 +288,6 @@ unsigned long DecodeStreamMaybeCopyAndReturnLength(
     RetainPtr<const CPDF_Stream> stream,
     pdfium::span<uint8_t> buffer);
 
-void SetPDFSandboxPolicy(FPDF_DWORD policy, FPDF_BOOL enable);
 FPDF_BOOL IsPDFSandboxPolicyEnabled(FPDF_DWORD policy);
 
 void SetPDFUnsupportInfo(UNSUPPORT_INFO* unsp_info);
@@ -349,9 +297,5 @@ void CheckForUnsupportedAnnot(const CPDF_Annot* pAnnot);
 void ProcessParseError(CPDF_Parser::Error err);
 void SetColorFromScheme(const FPDF_COLORSCHEME* pColorScheme,
                         CPDF_RenderOptions* pRenderOptions);
-
-// Returns a vector of page indices given a page range string.
-std::vector<uint32_t> ParsePageRangeString(const ByteString& bsPageRange,
-                                           uint32_t nCount);
 
 #endif  // FPDFSDK_CPDFSDK_HELPERS_H_

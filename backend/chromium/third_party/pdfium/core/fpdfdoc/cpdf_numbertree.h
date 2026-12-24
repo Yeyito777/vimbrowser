@@ -37,13 +37,6 @@ class CPDF_NumberTree {
   // there is no `num` key in the tree.
   RetainPtr<const CPDF_Object> LookupValue(int num) const;
 
-  // Finds the object in the number tree with the largest key, such that
-  // `num` >= key. Returns the key/value pair if such a key exists, or
-  // std::nullopt otherwise.
-  // Note that this is similar to, but not exactly the same as
-  // std::lower_bound().
-  std::optional<KeyValue> GetLowerBound(int num) const;
-
  protected:
   RetainPtr<const CPDF_Dictionary> const root_;
 };

@@ -287,7 +287,7 @@ bool CFFL_FormField::Redo() {
 void CFFL_FormField::SetFocusForAnnot(CPDFSDK_Widget* pWidget,
                                       Mask<FWL_EVENTFLAG> nFlag) {
   CPDFSDK_PageView* pPageView =
-      form_filler_->GetOrCreatePageView(pWidget->GetPage());
+      form_filler_->GetOrCreatePageView(pWidget->GetPDFPage());
   CPWL_Wnd* pWnd = CreateOrUpdatePWLWindow(pPageView);
   if (pWnd) {
     pWnd->SetFocus();
@@ -302,7 +302,7 @@ void CFFL_FormField::KillFocusForAnnot(Mask<FWL_EVENTFLAG> nFlag) {
     return;
   }
 
-  CPDFSDK_PageView* pPageView = form_filler_->GetPageView(widget_->GetPage());
+  CPDFSDK_PageView* pPageView = form_filler_->GetPageView(widget_->GetPDFPage());
   if (!pPageView || !CommitData(pPageView, nFlag)) {
     return;
   }
@@ -471,7 +471,7 @@ CFX_FloatRect CFFL_FormField::GetPDFAnnotRect() const {
 }
 
 CPDFSDK_PageView* CFFL_FormField::GetCurPageView() {
-  return form_filler_->GetOrCreatePageView(widget_->GetPage());
+  return form_filler_->GetOrCreatePageView(widget_->GetPDFPage());
 }
 
 CFX_FloatRect CFFL_FormField::GetFocusBox(const CPDFSDK_PageView* pPageView) {
@@ -554,12 +554,6 @@ bool CFFL_FormField::IsDataChanged(const CPDFSDK_PageView* pPageView) {
 
 void CFFL_FormField::SaveData(const CPDFSDK_PageView* pPageView) {}
 
-#ifdef PDF_ENABLE_XFA
-bool CFFL_FormField::IsFieldFull(const CPDFSDK_PageView* pPageView) {
-  return false;
-}
-#endif  // PDF_ENABLE_XFA
-
 void CFFL_FormField::SetChangeMark() {
   form_filler_->OnChange();
 }
@@ -626,5 +620,5 @@ void CFFL_FormField::EscapeFiller(CPDFSDK_PageView* pPageView,
 }
 
 void CFFL_FormField::InvalidateRect(const FX_RECT& rect) {
-  form_filler_->Invalidate(widget_->GetPage(), rect);
+  form_filler_->Invalidate(widget_->GetPDFPage(), rect);
 }

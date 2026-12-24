@@ -174,14 +174,6 @@ std::vector<RetainPtr<const CPDF_Object>> CPDF_Action::GetAllFields() const {
   return result;
 }
 
-std::optional<WideString> CPDF_Action::MaybeGetJavaScript() const {
-  RetainPtr<const CPDF_Object> pObject = GetJavaScriptObject();
-  if (!pObject) {
-    return std::nullopt;
-  }
-  return pObject->GetUnicodeText();
-}
-
 WideString CPDF_Action::GetJavaScript() const {
   RetainPtr<const CPDF_Object> pObject = GetJavaScriptObject();
   return pObject ? pObject->GetUnicodeText() : WideString();
