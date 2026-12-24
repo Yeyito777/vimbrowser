@@ -100,7 +100,7 @@ enum class SharedImageBackingType {
   kTest = 0,
   kExternalVkImage = 1,
   kD3D = 2,
-  kEGLImage = 3,
+  // kEGLImage = 3, // no longer used
   kAHardwareBuffer = 4,
   kAngleVulkan = 5,
   // kGLImage = 6, // no longer used after GLImage removal

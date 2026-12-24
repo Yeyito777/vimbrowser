@@ -31,8 +31,6 @@ const char* BackingTypeToString(SharedImageBackingType type) {
       return "ExternalVkImageBacking";
     case SharedImageBackingType::kD3D:
       return "D3DImageBacking";
-    case SharedImageBackingType::kEGLImage:
-      return "EGLImageBacking";
     case SharedImageBackingType::kAHardwareBuffer:
       return "AHardwareBufferImageBacking";
     case SharedImageBackingType::kAngleVulkan:
