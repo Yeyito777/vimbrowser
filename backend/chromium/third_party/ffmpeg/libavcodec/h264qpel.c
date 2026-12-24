@@ -19,6 +19,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include "config.h"
 #include "libavutil/attributes.h"
 #include "libavutil/common.h"
 #include "h264qpel.h"
@@ -42,6 +43,12 @@
 #include "h264qpel_template.c"
 #undef BIT_DEPTH
 
+
+// Every x86-64 CPU has SSE2, and every arm64 one has NEON. The functions their
+// init code always replaces are not set here, so the C versions are not linked.
+#define X86_BASELINE \
+    (ARCH_X86_64 && HAVE_X86ASM && HAVE_MMXEXT_EXTERNAL && HAVE_SSE2_EXTERNAL)
+#define NEON_BASELINE (ARCH_AARCH64 && HAVE_NEON)
 
 av_cold void ff_h264qpel_init(H264QpelContext *c, int bit_depth)
 {
@@ -74,15 +81,36 @@ av_cold void ff_h264qpel_init(H264QpelContext *c, int bit_depth)
     dspfunc2(avg_h264_qpel, 1,  8, depth);      \
     dspfunc2(avg_h264_qpel, 2,  4, depth)
 
+// Interpolating only sideways needs SSSE3 at the two larger sizes, and most
+// plain copies have no assembly.
+#define SET_ROW(PFX, IDX, NUM)                                          \
+    c->PFX ## _pixels_tab[IDX][ 1] = FUNCC(PFX ## NUM ## _mc10, 8);     \
+    c->PFX ## _pixels_tab[IDX][ 2] = FUNCC(PFX ## NUM ## _mc20, 8);     \
+    c->PFX ## _pixels_tab[IDX][ 3] = FUNCC(PFX ## NUM ## _mc30, 8)
+
     switch (bit_depth) {
     default:
-        SET_QPEL(8);
+        if (X86_BASELINE) {
+            SET_ROW(put_h264_qpel, 0, 16);
+            SET_ROW(put_h264_qpel, 1,  8);
+            SET_ROW(avg_h264_qpel, 0, 16);
+            SET_ROW(avg_h264_qpel, 1,  8);
+            c->put_h264_qpel_pixels_tab[1][0] = FUNCC(put_h264_qpel8_mc00, 8);
+            c->put_h264_qpel_pixels_tab[2][0] = FUNCC(put_h264_qpel4_mc00, 8);
+        } else if (NEON_BASELINE) {
+            dspfunc2(put_h264_qpel, 2, 4, 8);
+            dspfunc2(avg_h264_qpel, 2, 4, 8);
+        } else {
+            SET_QPEL(8);
+        }
         break;
     case 9:
         SET_QPEL(9);
         break;
     case 10:
-        SET_QPEL(10);
+        if (!X86_BASELINE) {
+            SET_QPEL(10);
+        }
         break;
     case 12:
     // Chromium maps no 14-bit pixel format, so decoders refuse to allocate those

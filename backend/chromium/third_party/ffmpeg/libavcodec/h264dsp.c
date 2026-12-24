@@ -80,48 +80,61 @@ av_cold void ff_h264dsp_init(H264DSPContext *c, const int bit_depth,
         SET_PIXSIZE_FUNCS(8);
     }
 
+// SSE2 is on every x86-64 CPU. What ff_h264dsp_init_x86() always replaces is not
+// set here, so the C versions are not linked.
+#define X86_BASELINE(depth) \
+    (ARCH_X86_64 && HAVE_X86ASM && HAVE_MMX_EXTERNAL && \
+     HAVE_MMXEXT_EXTERNAL && HAVE_SSE2_EXTERNAL && HAVE_ALIGNED_STACK && \
+     ((depth) == 8 || (depth) == 10))
+
 #define H264_DSP(depth) \
-    c->idct_add     = FUNC(ff_h264_idct_add, depth);\
-    c->idct8_add    = FUNC(ff_h264_idct8_add, depth);\
-    c->idct_dc_add  = FUNC(ff_h264_idct_dc_add, depth);\
-    c->idct8_dc_add = FUNC(ff_h264_idct8_dc_add, depth);\
-    c->idct_add16   = FUNC(ff_h264_idct_add16, depth);\
-    c->idct8_add4   = FUNC(ff_h264_idct8_add4, depth);\
-    if (chroma_format_idc <= 1)\
-        c->idct_add8  = FUNC(ff_h264_idct_add8, depth);\
-    else\
-        c->idct_add8  = FUNC(ff_h264_idct_add8_422, depth);\
-    c->idct_add16intra = FUNC(ff_h264_idct_add16intra, depth);\
+    if (!X86_BASELINE(depth)) {\
+        c->idct_add     = FUNC(ff_h264_idct_add, depth);\
+        c->idct8_add    = FUNC(ff_h264_idct8_add, depth);\
+        c->idct_dc_add  = FUNC(ff_h264_idct_dc_add, depth);\
+        c->idct8_dc_add = FUNC(ff_h264_idct8_dc_add, depth);\
+        c->idct_add16   = FUNC(ff_h264_idct_add16, depth);\
+        c->idct8_add4   = FUNC(ff_h264_idct8_add4, depth);\
+        if (chroma_format_idc <= 1)\
+            c->idct_add8  = FUNC(ff_h264_idct_add8, depth);\
+        else\
+            c->idct_add8  = FUNC(ff_h264_idct_add8_422, depth);\
+        c->idct_add16intra = FUNC(ff_h264_idct_add16intra, depth);\
 \
-    c->weight_pixels_tab[0]   = FUNC(weight_h264_pixels16, depth);\
-    c->weight_pixels_tab[1]   = FUNC(weight_h264_pixels8, depth);\
-    c->weight_pixels_tab[2]   = FUNC(weight_h264_pixels4, depth);\
+        c->weight_pixels_tab[0]   = FUNC(weight_h264_pixels16, depth);\
+        c->weight_pixels_tab[1]   = FUNC(weight_h264_pixels8, depth);\
+        c->weight_pixels_tab[2]   = FUNC(weight_h264_pixels4, depth);\
+        c->biweight_pixels_tab[0] = FUNC(biweight_h264_pixels16, depth);\
+        c->biweight_pixels_tab[1] = FUNC(biweight_h264_pixels8, depth);\
+        c->biweight_pixels_tab[2] = FUNC(biweight_h264_pixels4, depth);\
+\
+        c->v_loop_filter_luma       = FUNC(h264_v_loop_filter_luma, depth);\
+        c->h_loop_filter_luma       = FUNC(h264_h_loop_filter_luma, depth);\
+        c->v_loop_filter_luma_intra = FUNC(h264_v_loop_filter_luma_intra, depth);\
+        c->h_loop_filter_luma_intra = FUNC(h264_h_loop_filter_luma_intra, depth);\
+        c->v_loop_filter_chroma = FUNC(h264_v_loop_filter_chroma, depth);\
+        if (chroma_format_idc <= 1)\
+            c->h_loop_filter_chroma = FUNC(h264_h_loop_filter_chroma, depth);\
+        else\
+            c->h_loop_filter_chroma = FUNC(h264_h_loop_filter_chroma422, depth);\
+        c->v_loop_filter_chroma_intra= FUNC(h264_v_loop_filter_chroma_intra, depth);\
+    }\
+    /* These have no 10-bit SSE2 version. */ \
+    if (!X86_BASELINE(depth) || (depth) == 10) {\
+        c->h_loop_filter_luma_mbaff = FUNC(h264_h_loop_filter_luma_mbaff, depth);\
+        if (chroma_format_idc <= 1)\
+            c->h_loop_filter_chroma_intra = FUNC(h264_h_loop_filter_chroma_intra, depth);\
+        else\
+            c->h_loop_filter_chroma_intra = FUNC(h264_h_loop_filter_chroma422_intra, depth);\
+    }\
+\
     c->weight_pixels_tab[3]   = FUNC(weight_h264_pixels2, depth);\
-    c->biweight_pixels_tab[0] = FUNC(biweight_h264_pixels16, depth);\
-    c->biweight_pixels_tab[1] = FUNC(biweight_h264_pixels8, depth);\
-    c->biweight_pixels_tab[2] = FUNC(biweight_h264_pixels4, depth);\
     c->biweight_pixels_tab[3] = FUNC(biweight_h264_pixels2, depth);\
-\
-    c->v_loop_filter_luma       = FUNC(h264_v_loop_filter_luma, depth);\
-    c->h_loop_filter_luma       = FUNC(h264_h_loop_filter_luma, depth);\
-    c->h_loop_filter_luma_mbaff = FUNC(h264_h_loop_filter_luma_mbaff, depth);\
-    c->v_loop_filter_luma_intra = FUNC(h264_v_loop_filter_luma_intra, depth);\
-    c->h_loop_filter_luma_intra = FUNC(h264_h_loop_filter_luma_intra, depth);\
     c->h_loop_filter_luma_mbaff_intra = FUNC(h264_h_loop_filter_luma_mbaff_intra, depth);\
-    c->v_loop_filter_chroma = FUNC(h264_v_loop_filter_chroma, depth);\
-    if (chroma_format_idc <= 1)\
-        c->h_loop_filter_chroma = FUNC(h264_h_loop_filter_chroma, depth);\
-    else\
-        c->h_loop_filter_chroma = FUNC(h264_h_loop_filter_chroma422, depth);\
     if (chroma_format_idc <= 1)\
         c->h_loop_filter_chroma_mbaff = FUNC(h264_h_loop_filter_chroma_mbaff, depth);\
     else\
         c->h_loop_filter_chroma_mbaff = FUNC(h264_h_loop_filter_chroma422_mbaff, depth);\
-    c->v_loop_filter_chroma_intra= FUNC(h264_v_loop_filter_chroma_intra, depth);\
-    if (chroma_format_idc <= 1)\
-        c->h_loop_filter_chroma_intra = FUNC(h264_h_loop_filter_chroma_intra, depth);\
-    else\
-        c->h_loop_filter_chroma_intra = FUNC(h264_h_loop_filter_chroma422_intra, depth);\
     if (chroma_format_idc <= 1)\
         c->h_loop_filter_chroma_mbaff_intra = FUNC(h264_h_loop_filter_chroma_mbaff_intra, depth);\
     else\
