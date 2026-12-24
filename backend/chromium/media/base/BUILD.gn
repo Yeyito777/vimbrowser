@@ -270,7 +270,6 @@ source_set("base") {
     "pipeline_status.h",
     "platform_features.cc",
     "platform_features.h",
-    "provision_fetcher.h",
     "ranges.cc",
     "ranges.h",
     "reentrancy_checker.cc",

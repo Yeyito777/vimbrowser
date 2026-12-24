@@ -33,14 +33,6 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/remote_set.h"
 
-#if BUILDFLAG(ENABLE_MOJO_CDM)
-#include "content/public/browser/browser_context.h"
-#include "content/public/browser/provision_fetcher_impl.h"
-#include "content/public/browser/render_process_host.h"
-#include "content/public/browser/storage_partition.h"
-#include "services/network/public/cpp/shared_url_loader_factory.h"
-#endif
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 #include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
@@ -83,16 +75,6 @@ class FrameInterfaceFactoryImpl : public media::mojom::FrameInterfaceFactory,
         cdm_type_(cdm_type) {}
 
   // media::mojom::FrameInterfaceFactory implementation:
-
-  void CreateProvisionFetcher(
-      mojo::PendingReceiver<media::mojom::ProvisionFetcher> receiver) override {
-#if BUILDFLAG(ENABLE_MOJO_CDM)
-    ProvisionFetcherImpl::Create(render_frame_host_->GetBrowserContext()
-                                     ->GetDefaultStoragePartition()
-                                     ->GetURLLoaderFactoryForBrowserProcess(),
-                                 std::move(receiver));
-#endif
-  }
 
   void CreateCdmStorage(
       mojo::PendingReceiver<media::mojom::CdmStorage> receiver) override {
