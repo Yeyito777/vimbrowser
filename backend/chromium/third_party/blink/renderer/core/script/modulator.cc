@@ -61,13 +61,6 @@ void Modulator::SetModulator(ScriptState* script_state, Modulator* modulator) {
   per_context_data->AddData(kPerContextDataKey, modulator);
 }
 
-void Modulator::ClearModulator(ScriptState* script_state) {
-  DCHECK(script_state);
-  V8PerContextData* per_context_data = script_state->PerContextData();
-  DCHECK(per_context_data);
-  per_context_data->ClearData(kPerContextDataKey);
-}
-
 void Modulator::Trace(Visitor* visitor) const {
   visitor->Trace(import_map_);
 }

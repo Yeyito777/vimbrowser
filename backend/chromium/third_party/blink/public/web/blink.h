@@ -72,14 +72,6 @@ BLINK_EXPORT void Initialize(
 // Platform::CreateMainThreadAndInitialize().
 BLINK_EXPORT void CreateMainThreadAndInitialize(Platform*, mojo::BinderMap*);
 
-// Performs initialization required for Blink (wtf, core, modules and
-// web), but without initializing the main thread isolate. This allows
-// for CreateMainThreadIsolate() below to be called.
-BLINK_EXPORT void InitializeWithoutIsolateForTesting(
-    Platform*,
-    mojo::BinderMap*,
-    scheduler::WebThreadScheduler* main_thread_scheduler);
-
 // Initializes and returns the Main Thread Isolate. InitializeCommon()
 // must be called before this.
 BLINK_EXPORT v8::Isolate* CreateMainThreadIsolate();
@@ -98,19 +90,8 @@ BLINK_EXPORT void SetBatterySaverModeForAllIsolates(
 // Logs stats. Intended to be called during shutdown.
 BLINK_EXPORT void LogStatsDuringShutdown();
 
-// Allows disabling domain relaxation.
-BLINK_EXPORT void SetDomainRelaxationForbiddenForTest(bool forbidden,
-                                                      const WebString& scheme);
 // Undos all calls to SetDomainRelaxationForbiddenForTest().
 BLINK_EXPORT void ResetDomainRelaxationForTest();
-
-// Force the webgl context to fail so that webglcontextcreationerror
-// event gets generated/tested.
-BLINK_EXPORT void ForceNextWebGLContextCreationToFailForTest();
-
-// Force the drawing buffer used by webgl contexts to fail so that the webgl
-// context's ability to deal with that failure gracefully can be tested.
-BLINK_EXPORT void ForceNextDrawingBufferCreationToFailForTest();
 
 // Allows disabling web security. One example of this is that it enables APIs
 // that would otherwise require cross-origin-isolated contexts.

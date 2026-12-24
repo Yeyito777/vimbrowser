@@ -470,9 +470,6 @@ std::optional<StorageKey> StorageKey::DeserializeForLocalStorage(
 }
 
 // static
-StorageKey StorageKey::CreateFromStringForTesting(const std::string& origin) {
-  return CreateFirstParty(url::Origin::Create(GURL(origin)));
-}
 
 // static
 // Keep consistent with BlinkStorageKey::FromWire().
@@ -848,14 +845,6 @@ bool StorageKey::MatchesRegistrableDomainForTrustedStorageDeletion(
   // TODO(crbug.com/1410196): Test that StorageKeys corresponding to anonymous
   // iframes are handled appropriately here.
   return top_level_site_.registrable_domain_or_host() == domain;
-}
-
-bool StorageKey::ExactMatchForTesting(const StorageKey& other) const {
-  return *this == other &&
-         this->ancestor_chain_bit_if_third_party_enabled_ ==
-             other.ancestor_chain_bit_if_third_party_enabled_ &&
-         this->top_level_site_if_third_party_enabled_ ==
-             other.top_level_site_if_third_party_enabled_;
 }
 
 std::ostream& operator<<(std::ostream& ostream, const StorageKey& sk) {

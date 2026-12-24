@@ -45,14 +45,6 @@ class MODULES_EXPORT DeviceOrientationEventPump
   void SendStartMessage(LocalFrame& frame) override;
   void SendStopMessage() override;
 
-  DeviceSensorEntry::State GetRelativeSensorStateForTesting() {
-    return relative_orientation_sensor_->state();
-  }
-
-  DeviceSensorEntry::State GetAbsoluteSensorStateForTesting() {
-    return absolute_orientation_sensor_->state();
-  }
-
  protected:
   // DeviceSensorEventPump:
   void FireEvent(TimerBase*) override;

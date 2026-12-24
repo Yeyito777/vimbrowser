@@ -281,7 +281,6 @@ class CORE_EXPORT InspectorOverlayAgent final
   void EvaluateInOverlay(const String& method, const String& argument);
   void EvaluateInOverlay(const String& method,
                          std::unique_ptr<protocol::Value> argument);
-  String EvaluateInOverlayForTest(const String&);
 
   void UpdatePrePaint();
   void PaintOverlay(GraphicsContext&);
@@ -316,7 +315,6 @@ class CORE_EXPORT InspectorOverlayAgent final
   protocol::Response CompositingEnabled();
 
   bool IsVisible() const { return inspect_tool_ || hinge_; }
-  bool InSomeInspectMode();
   void SetNeedsUnbufferedInput(bool unbuffered);
   void PickTheRightTool();
   // Set or clear a mode tool, or add a highlight tool

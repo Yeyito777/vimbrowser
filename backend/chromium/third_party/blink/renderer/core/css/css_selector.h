@@ -414,9 +414,6 @@ class CORE_EXPORT CSSSelector {
   PseudoType GetPseudoType() const {
     return static_cast<PseudoType>(bits_.get<PseudoTypeField>());
   }
-  PseudoType GetPseudoTypeForOilpan() const {
-    return static_cast<PseudoType>(bits_.get_concurrently<PseudoTypeField>());
-  }
 
   void UpdatePseudoType(const AtomicString&,
                         const CSSParserContext&,

@@ -452,26 +452,6 @@ network::mojom::RequestDestination ResourceFetcher::DetermineRequestDestination(
   NOTREACHED();
 }
 
-void ResourceFetcher::AddPriorityObserverForTesting(
-    const KURL& resource_url,
-    base::OnceCallback<void(int)> callback,
-    bool new_load_only) {
-  KURL normalized_url =
-      MemoryCache::RemoveFragmentIdentifierIfNeeded(resource_url);
-
-  if (!new_load_only) {
-    auto it = cached_resources_map_.find(normalized_url.GetString());
-    if (it != cached_resources_map_.end()) {
-      Resource* resource = it->value;
-      std::move(callback).Run(
-          static_cast<int>(resource->GetResourceRequest().InitialPriority()));
-      return;
-    }
-  }
-
-  PriorityObservers()->Set(normalized_url.GetString(), std::move(callback));
-}
-
 // This method simply takes in information about a ResourceRequest, and returns
 // a priority. It will not be called for ResourceRequests that already have a
 // pre-set priority (e.g., requests coming from a Service Worker) except for
@@ -2106,18 +2086,6 @@ int ResourceFetcher::ActiveRequestCount() const {
   return loaders_.size() + non_blocking_loaders_.size();
 }
 
-void ResourceFetcher::EnableIsPreloadedForTest() {
-  if (preloaded_urls_for_test_) {
-    return;
-  }
-  preloaded_urls_for_test_ = std::make_unique<HashSet<String>>();
-
-  for (const auto& pair : preloads_) {
-    Resource* resource = pair.value;
-    preloaded_urls_for_test_->insert(resource->Url().GetString());
-  }
-}
-
 bool ResourceFetcher::IsPreloadedForTest(const KURL& url) const {
   DCHECK(preloaded_urls_for_test_);
   return preloaded_urls_for_test_->Contains(url.GetString());
@@ -2630,24 +2598,6 @@ String ResourceFetcher::GetCacheIdentifier(ResourceType type,
 
   // Fallback to the standard cache identifier logic.
   return GetCacheIdentifier(url, skip_service_worker);
-}
-
-std::optional<base::UnguessableToken>
-ResourceFetcher::GetSubresourceBundleToken(const KURL& url) const {
-  SubresourceWebBundle* bundle = GetMatchingBundle(url);
-  if (!bundle) {
-    return std::nullopt;
-  }
-  return bundle->WebBundleToken();
-}
-
-std::optional<KURL> ResourceFetcher::GetSubresourceBundleSourceUrl(
-    const KURL& url) const {
-  SubresourceWebBundle* bundle = GetMatchingBundle(url);
-  if (!bundle) {
-    return std::nullopt;
-  }
-  return bundle->GetBundleUrl();
 }
 
 void ResourceFetcher::EmulateLoadStartedForInspector(

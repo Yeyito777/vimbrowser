@@ -57,12 +57,6 @@ cc::PaintRecord MemoryManagedPaintRecorder::ReleaseMainRecording() {
   return record;
 }
 
-cc::PaintRecord MemoryManagedPaintRecorder::CopyMainRecording() {
-  // CopyAsRecord() does not clear the paint ops, so we do not need to call
-  // InitializeForRecording().
-  return main_canvas_.CopyAsRecord();
-}
-
 void MemoryManagedPaintRecorder::DropDrawOps() {
   // If no draw calls have been recorded, we have nothing to skip. The recoding
   // could still contain matrix clip stack levels. As an optimization, we can

@@ -240,7 +240,4 @@ const String& TimeZoneController::GetHostTimezoneId() {
 }
 
 // static
-void TimeZoneController::ChangeTimeZoneForTesting(const String& timezone) {
-  instance().OnTimeZoneChange(timezone);
-}
 }  // namespace blink

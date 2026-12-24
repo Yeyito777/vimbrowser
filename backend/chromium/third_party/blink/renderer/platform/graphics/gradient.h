@@ -157,7 +157,6 @@ class PLATFORM_EXPORT Gradient {
 
   void SortStopsIfNecessary() const;
   void FillSkiaStops(ColorBuffer&, OffsetBuffer&) const;
-  bool HasNonLegacyColor() const;
 
   const Type type_;
   const SpreadMethod spread_method_;

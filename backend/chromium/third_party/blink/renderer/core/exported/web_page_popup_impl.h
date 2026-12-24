@@ -122,9 +122,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   bool IsOwnedBy(const Node*) const;
   bool HandleOwnerKeyDown(const WebKeyboardEvent&);
 
-  // Return the LayerTreeHost backing this popup widget.
-  cc::LayerTreeHost* LayerTreeHostForTesting();
-
   // Called when the browser has shown the popup.
   void DidShowPopup();
 
@@ -247,7 +244,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
       PagePopupClient*);
 
   void DestroyPage();
-  void MainFrameDetached();
   void SetRootLayer(scoped_refptr<cc::Layer>);
   void SetWebView(WebViewImpl* web_view);
 

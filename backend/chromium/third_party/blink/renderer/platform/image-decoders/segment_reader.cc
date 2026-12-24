@@ -230,11 +230,6 @@ scoped_refptr<SegmentReader> SegmentReader::CreateFromSkData(
   return base::AdoptRef(new DataSegmentReader(std::move(data)));
 }
 
-scoped_refptr<SegmentReader> SegmentReader::CreateFromROBuffer(
-    scoped_refptr<ROBuffer> buffer) {
-  return base::AdoptRef(new ROBufferSegmentReader(std::move(buffer)));
-}
-
 // static
 sk_sp<SkData> SegmentReader::RWBufferCopyAsSkData(RWBuffer::ROIter iter,
                                                   size_t available) {

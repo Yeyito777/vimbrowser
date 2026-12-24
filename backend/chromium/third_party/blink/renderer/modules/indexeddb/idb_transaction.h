@@ -226,10 +226,6 @@ class MODULES_EXPORT IDBTransaction final
   // depending on whether the transaction is just inactive or has finished.
   const char* InactiveErrorMessage() const;
 
-  void set_max_put_value_size_for_testing(size_t size) {
-    max_put_value_size_override_ = size;
-  }
-
  protected:
   // EventTarget
   DispatchEventResult DispatchEventInternal(Event&) override;

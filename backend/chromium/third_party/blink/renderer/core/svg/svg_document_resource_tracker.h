@@ -42,8 +42,6 @@ class CORE_EXPORT SVGDocumentResourceTracker final
       scoped_refptr<base::SingleThreadTaskRunner>,
       const String& cache_identifier);
 
-  static String MakeCacheIdentifier(StringView browser_context_group_token);
-
   void Dispose();
 
   void Trace(Visitor*) const;
@@ -51,8 +49,6 @@ class CORE_EXPORT SVGDocumentResourceTracker final
   void AddResource(SVGDocumentResource* resource);
 
   const String& GetCacheIdentifier() const { return cache_identifier_; }
-
-  bool HasContentForTesting(SVGResourceDocumentContent* content) const;
 
  private:
   void DisposeUnobserved();

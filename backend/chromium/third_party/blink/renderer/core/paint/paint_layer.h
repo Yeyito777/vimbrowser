@@ -456,9 +456,6 @@ class CORE_EXPORT PaintLayer : public GarbageCollected<PaintLayer>,
   void DidUpdateScrollsOverflow();
 
   bool SelfNeedsRepaint() const { return self_needs_repaint_; }
-  // Whether any descendant in paint order (not including descendants across
-  // paint-blocking display locks) has SelfNeedsRepaint().
-  bool DescendantNeedsRepaint() const { return descendant_needs_repaint_; }
   bool SelfOrDescendantNeedsRepaint() const {
     return self_needs_repaint_ || descendant_needs_repaint_;
   }
@@ -472,9 +469,6 @@ class CORE_EXPORT PaintLayer : public GarbageCollected<PaintLayer>,
   }
   bool DescendantNeedsCullRectUpdate() const {
     return descendant_needs_cull_rect_update_;
-  }
-  bool SelfOrDescendantNeedsCullRectUpdate() const {
-    return needs_cull_rect_update_ || descendant_needs_cull_rect_update_;
   }
   void SetNeedsCullRectUpdate();
   void SetForcesChildrenCullRectUpdate();

@@ -174,8 +174,6 @@ EndOfSentence(const VisiblePositionInFlatTree&,
                   SentenceTrailingSpaceBehavior::kIncludeSpace);
 PositionInFlatTree PreviousSentencePosition(const PositionInFlatTree&);
 PositionInFlatTree NextSentencePosition(const PositionInFlatTree&);
-EphemeralRange ExpandEndToSentenceBoundary(const EphemeralRange&);
-EphemeralRange ExpandRangeToSentenceBoundary(const EphemeralRange&);
 
 // lines
 // TODO(yosin) Return values of |VisiblePosition| version of |startOfLine()|
@@ -212,8 +210,6 @@ LogicalStartOfLine(const VisiblePositionInFlatTree&);
 CORE_EXPORT VisiblePosition LogicalEndOfLine(const VisiblePosition&);
 CORE_EXPORT VisiblePositionInFlatTree
 LogicalEndOfLine(const VisiblePositionInFlatTree&);
-CORE_EXPORT bool IsLogicalEndOfLine(const VisiblePosition&);
-CORE_EXPORT bool IsLogicalEndOfLine(const VisiblePositionInFlatTree&);
 
 // paragraphs (perhaps a misnomer, can be divided by line break elements)
 // TODO(yosin) Since return value of |startOfParagraph()| with |VisiblePosition|
@@ -249,7 +245,6 @@ CORE_EXPORT bool IsEndOfParagraph(const VisiblePositionInFlatTree&);
 bool InSameParagraph(const VisiblePosition&,
                      const VisiblePosition&,
                      EditingBoundaryCrossingRule = kCannotCrossEditingBoundary);
-EphemeralRange ExpandToParagraphBoundary(const EphemeralRange&);
 
 // document
 CORE_EXPORT Position StartOfDocument(const Position&);

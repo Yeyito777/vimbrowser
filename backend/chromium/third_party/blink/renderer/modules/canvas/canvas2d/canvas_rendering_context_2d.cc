@@ -1247,13 +1247,4 @@ void CanvasRenderingContext2D::WakeUpFromHibernation() {
   canvas()->SetNeedsCompositingUpdate();
 }
 
-void CanvasRenderingContext2D::SetCanvas2DResourceProviderForTesting(
-    std::unique_ptr<CanvasResourceProvider> provider,
-    const gfx::Size& size) {
-  canvas()->DiscardResources();
-  canvas()->SetSize(size);
-  hibernation_handler_ = std::make_unique<CanvasHibernationHandler>(*this);
-  ReplaceResourceProvider(std::move(provider));
-}
-
 }  // namespace blink

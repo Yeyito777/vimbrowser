@@ -59,13 +59,6 @@ class MODULES_EXPORT MediaStreamVideoCapturerSource
 
   ~MediaStreamVideoCapturerSource() override;
 
-  void SetDeviceCapturerFactoryCallbackForTesting(
-      DeviceCapturerFactoryCallback testing_factory_callback);
-
-  void SetMediaStreamDispatcherHostForTesting(
-      mojo::PendingRemote<mojom::blink::MediaStreamDispatcherHost>
-          dispatcher_host);
-
  private:
   friend class MediaStreamVideoCapturerSourceTest;
   FRIEND_TEST_ALL_PREFIXES(MediaStreamVideoCapturerSourceTest, StartAndStop);

@@ -25,15 +25,6 @@ static std::unique_ptr<JSONArray> RectAsJSONArray(const T& rect) {
 }
 
 template <typename T>
-std::unique_ptr<JSONArray> PointAsJSONArray(const T& point) {
-  gfx::PointF point_f(point);
-  auto array = std::make_unique<JSONArray>();
-  array->PushDouble(point_f.x());
-  array->PushDouble(point_f.y());
-  return array;
-}
-
-template <typename T>
 std::unique_ptr<JSONArray> VectorAsJSONArray(const T& vector) {
   gfx::Vector2dF vector_f(vector);
   auto array = std::make_unique<JSONArray>();

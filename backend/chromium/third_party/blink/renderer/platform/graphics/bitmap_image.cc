@@ -117,10 +117,6 @@ size_t BitmapImage::TotalFrameBytes() {
   return 0u;
 }
 
-PaintImage BitmapImage::PaintImageForTesting() {
-  return CreatePaintImage();
-}
-
 PaintImage BitmapImage::CreatePaintImage() {
   sk_sp<PaintImageGenerator> generator =
       decoder_ ? decoder_->CreateGenerator() : nullptr;
@@ -256,10 +252,6 @@ Image::SizeAvailability BitmapImage::DataChanged(bool all_data_received) {
   have_frame_count_ = false;
 
   return IsSizeAvailable() ? kSizeAvailable : kSizeUnavailable;
-}
-
-bool BitmapImage::HasColorProfile() const {
-  return decoder_ && decoder_->HasEmbeddedColorProfile();
 }
 
 String BitmapImage::FilenameExtension() const {

@@ -284,8 +284,4 @@ bool DarkModeFilter::ShouldApplyToColor(const SkColor4f& color,
   }
 }
 
-size_t DarkModeFilter::GetInvertedColorCacheSizeForTesting() {
-  return inverted_color_cache_->size();
-}
-
 }  // namespace blink

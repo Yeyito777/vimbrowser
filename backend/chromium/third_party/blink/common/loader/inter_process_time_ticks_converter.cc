@@ -73,8 +73,4 @@ LocalTimeDelta InterProcessTimeTicksConverter::ToLocalTimeDelta(
                                                 range_conversion_rate_));
 }
 
-base::TimeDelta InterProcessTimeTicksConverter::GetSkewForMetrics() const {
-  return remote_lower_bound_.ToTimeTicks() - local_base_time_.ToTimeTicks();
-}
-
 }  // namespace blink

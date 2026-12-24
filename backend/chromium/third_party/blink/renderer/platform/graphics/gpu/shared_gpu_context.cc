@@ -223,47 +223,6 @@ void SharedGpuContext::CreateContextProviderIfNeeded(
 }
 
 // static
-void SharedGpuContext::ContextProviderWrapperAsync(
-    ContextProviderCallback callback) {
-  SharedGpuContext* this_ptr = GetInstanceForCurrentSequence();
-  bool only_if_gpu_compositing = false;
-
-  if (this_ptr->CreateContextProviderIfNeededNoPost(only_if_gpu_compositing)) {
-    std::move(callback).Run(
-        this_ptr->context_provider_wrapper_
-            ? this_ptr->context_provider_wrapper_->GetWeakPtr()
-            : nullptr);
-    return;
-  }
-
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      Thread::MainThread()->GetTaskRunner(MainThreadTaskRunnerRestricted());
-
-  auto finish_callback = BindPostTask(
-      base::SequencedTaskRunner::GetCurrentDefault(),
-      CrossThreadBindOnce(
-          [](ContextProviderCallback callback, bool gpu_compositing_disabled,
-             std::unique_ptr<WebGraphicsContext3DProviderWrapper> wrapper) {
-            SharedGpuContext* this_ptr = GetInstanceForCurrentSequence();
-            this_ptr->is_gpu_compositing_disabled_ = gpu_compositing_disabled;
-            this_ptr->context_provider_wrapper_ = std::move(wrapper);
-            if (this_ptr->context_provider_wrapper_ &&
-                !this_ptr->context_provider_wrapper_->ContextProvider()
-                     .BindToCurrentSequence()) {
-              this_ptr->context_provider_wrapper_ = nullptr;
-            }
-            std::move(callback).Run(
-                this_ptr->context_provider_wrapper_
-                    ? this_ptr->context_provider_wrapper_->GetWeakPtr()
-                    : nullptr);
-          },
-          std::move(callback)));
-
-  PostCrossThreadTask(
-      *task_runner, FROM_HERE,
-      CrossThreadBindOnce(&CreateContextProviderOnMainThread,
-                          only_if_gpu_compositing, std::move(finish_callback)));
-}
 
 static void CreateGpuChannelOnMainThread(
     scoped_refptr<gpu::GpuChannelHost>* gpu_channel,
@@ -305,14 +264,6 @@ void SharedGpuContext::CreateSharedImageInterfaceProviderIfNeeded() {
 }
 
 // static
-void SharedGpuContext::SetContextProviderFactoryForTesting(
-    ContextProviderFactory factory) {
-  SharedGpuContext* this_ptr = GetInstanceForCurrentSequence();
-  DCHECK(!this_ptr->context_provider_wrapper_)
-      << this_ptr->context_provider_wrapper_.get();
-
-  this_ptr->context_provider_factory_ = std::move(factory);
-}
 
 // static
 void SharedGpuContext::Reset() {
@@ -324,23 +275,6 @@ void SharedGpuContext::Reset() {
   g_use_mappable_shared_images_for_canvas_2d_for_testing.reset();
   g_low_latency_usage_supported_for_canvas_2d_for_testing.reset();
   g_webgl_image_chromium_enabled_for_testing.reset();
-}
-
-bool SharedGpuContext::IsValidWithoutRestoringForTesting() {
-  SharedGpuContext* this_ptr = GetInstanceForCurrentSequence();
-  if (!this_ptr->context_provider_wrapper_)
-    return false;
-  auto* gl_context =
-      this_ptr->context_provider_wrapper_->ContextProvider().ContextGL();
-
-  if (gl_context) {
-    return gl_context->GetGraphicsResetStatusKHR() == GL_NO_ERROR;
-  }
-
-  auto* raster_interface =
-      this_ptr->context_provider_wrapper_->ContextProvider().RasterInterface();
-  CHECK(raster_interface);
-  return raster_interface->GetGraphicsResetStatusKHR() == GL_NO_ERROR;
 }
 
 bool SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade() {
@@ -378,11 +312,6 @@ bool SharedGpuContext::UseMappableSharedImagesForCanvas2D() {
 #endif
 }
 
-void SharedGpuContext::SetUseMappableSharedImagesForCanvas2DForTesting(
-    bool enable) {
-  g_use_mappable_shared_images_for_canvas_2d_for_testing = enable;
-}
-
 bool SharedGpuContext::UseOverlaysForCanvas2D() {
 #if BUILDFLAG(IS_APPLE)
   // Delegated compositing on Apple platforms is all-or-nothing as there is no
@@ -394,11 +323,6 @@ bool SharedGpuContext::UseOverlaysForCanvas2D() {
 #else
   return false;
 #endif
-}
-
-void SharedGpuContext::SetLowLatencyUsageSupportedForCanvas2DForTesting(
-    bool enable) {
-  g_low_latency_usage_supported_for_canvas_2d_for_testing = enable;
 }
 
 bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
@@ -454,10 +378,6 @@ bool SharedGpuContext::WebGLImageChromiumEnabled() {
           blink::switches::kEnableWebGLImageChromium);
 #endif
   return enable_web_gl_image_chromium;
-}
-
-void SharedGpuContext::SetWebGLImageChromiumEnabledForTesting(bool enable) {
-  g_webgl_image_chromium_enabled_for_testing = enable;
 }
 
 }  // namespace blink

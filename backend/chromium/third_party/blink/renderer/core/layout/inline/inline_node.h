@@ -49,13 +49,6 @@ class CORE_EXPORT InlineNode : public LayoutInputNode {
                                        const ConstraintSpace&,
                                        const MinMaxSizesFloatInput&) const;
 
-  // Instruct to re-compute |PrepareLayout| on the next layout.
-  void InvalidatePrepareLayoutForTest() {
-    LayoutBlockFlow* block_flow = GetLayoutBlockFlow();
-    block_flow->ResetInlineNodeData();
-    DCHECK(!IsPrepareLayoutFinished());
-  }
-
   const InlineItemsData& ItemsData(bool is_first_line) const {
     return Data().ItemsData(is_first_line);
   }
@@ -154,8 +147,6 @@ class CORE_EXPORT InlineNode : public LayoutInputNode {
     LayoutUnit float_inline_max_size_with_margin;
   };
 
-  static bool NeedsShapingForTesting(const InlineItem& item);
-
   // Prepare inline and text content for layout. Must be called before
   // calling the Layout method.
   void PrepareLayoutIfNeeded() const;
@@ -195,11 +186,6 @@ class CORE_EXPORT InlineNode : public LayoutInputNode {
   const InlineNodeData& Data() const {
     DCHECK(IsPrepareLayoutFinished());
     DCHECK(!GetLayoutBlockFlow()->NeedsCollectInlines());
-    return *To<LayoutBlockFlow>(box_.Get())->GetInlineNodeData();
-  }
-  // Same as |Data()| but can access even when |NeedsCollectInlines()| is set.
-  const InlineNodeData& MaybeDirtyData() const {
-    DCHECK(IsPrepareLayoutFinished());
     return *To<LayoutBlockFlow>(box_.Get())->GetInlineNodeData();
   }
   const InlineNodeData& EnsureData() const;

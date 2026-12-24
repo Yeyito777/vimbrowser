@@ -57,10 +57,6 @@ bool AutoscrollController::SelectionAutoscrollInProgress() const {
   return autoscroll_type_ == kAutoscrollForSelection;
 }
 
-bool AutoscrollController::AutoscrollInProgress() const {
-  return autoscroll_layout_object_ != nullptr;
-}
-
 bool AutoscrollController::AutoscrollInProgressFor(
     const LayoutBox* layout_object) const {
   return autoscroll_layout_object_ == layout_object;
@@ -225,10 +221,6 @@ void AutoscrollController::UpdateCachedAutoscrollForSelectionState(
       ->LocalFrameRoot()
       .Client()
       ->NotifyAutoscrollForSelectionInMainFrame(autoscroll_selection);
-}
-
-bool AutoscrollController::IsAutoscrolling() const {
-  return (autoscroll_type_ != kNoAutoscroll);
 }
 
 }  // namespace blink

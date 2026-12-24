@@ -233,10 +233,6 @@ void HTMLScriptElement::setText(V8UnionStringOrTrustedScript* value,
   setTextContent(compliant_value);
 }
 
-void HTMLScriptElement::setTextWithoutTrustedTypes(const String& value) {
-  setTextContent(value);
-}
-
 String HTMLScriptElement::src() {
   return GetURLAttribute(html_names::kSrcAttr);
 }

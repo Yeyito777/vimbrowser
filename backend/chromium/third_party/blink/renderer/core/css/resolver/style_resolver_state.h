@@ -164,12 +164,7 @@ class CORE_EXPORT StyleResolverState {
     return layout_parent_style_;
   }
 
-  void SetOldStyle(const ComputedStyle* old_style) { old_style_ = old_style; }
   const ComputedStyle* OldStyle() const { return old_style_; }
-
-  ElementStyleResources& GetElementStyleResources() {
-    return element_style_resources_;
-  }
 
   void LoadPendingResources();
 

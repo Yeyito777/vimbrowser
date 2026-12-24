@@ -87,8 +87,6 @@ struct CORE_EXPORT CachedDocumentParameters {
  public:
   explicit CachedDocumentParameters(Document*);
   CachedDocumentParameters() = default;
-  static void SetLcppPreloadLazyLoadImageTypeForTesting(
-      std::optional<features::LcppPreloadLazyLoadImageType> type);
 
   ViewportLength default_viewport_min_width;
   bool viewport_meta_enabled;

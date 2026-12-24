@@ -60,9 +60,6 @@ class CORE_EXPORT InteractiveDetector
   };
 
   static InteractiveDetector* From(Document&);
-  // Exposed for tests. See crbug.com/810381. We must use a consistent address
-  // for the supplement name.
-  static const char* SupplementName();
 
   explicit InteractiveDetector(Document&,
                                std::unique_ptr<NetworkActivityChecker>);
@@ -193,9 +190,6 @@ class CORE_EXPORT InteractiveDetector
 
   Vector<VisibilityChangeEvent> visibility_change_events_;
   bool initially_hidden_;
-  // Returns true if page was ever backgrounded in the range
-  // [event_time, base::TimeTicks::Now()].
-  bool PageWasBackgroundedSinceEvent(base::TimeTicks event_time);
 
   // Finds a window of length kTimeToInteractiveWindowSeconds after lower_bound
   // such that both main thread and network are quiet. Returns the end of last

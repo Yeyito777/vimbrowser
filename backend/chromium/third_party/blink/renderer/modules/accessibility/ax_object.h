@@ -276,8 +276,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   virtual ~AXObject();
   virtual void Trace(Visitor*) const;
 
-  static unsigned NumberOfLiveAXObjects() { return number_of_live_ax_objects_; }
-
   // After constructing an AXObject, it must be given a
   // unique ID, then added to AXObjectCacheImpl, and finally Init() must
   // be called last.
@@ -381,7 +379,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   bool IsMenu() const;
   bool IsMenuRelated() const;
   bool IsMeter() const;
-  virtual bool IsNativeImage() const;
   virtual bool IsNativeSpinButton() const;
 
   // Returns true if this object is an input element of a text field type, such
@@ -534,9 +531,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   const AXObject* GetAtomicTextFieldAncestor(int max_levels_to_check = 3) const;
   const AXObject* DatetimeAncestor() const;
   bool ComputeIsDescendantOfDisabledNode();
-  // Some objects, such as table header containers, could be the children of
-  // more than one object but have only one primary parent.
-  bool HasIndirectChildren() const;
   bool IsExcludedByFormControlsFilter() const;
 
   void SetIsOnScreen(bool visibility) { cached_is_on_screen_ = visibility; }
@@ -1103,8 +1097,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   // Works for all nodes that are included in the accessibility tree,
   // and may return nodes that are accessibility ignored.
   AXObject* PreviousSiblingIncludingIgnored() const;
-  // This version is safe to call in methods used to build the parents children.
-  AXObject* CachedPreviousSiblingIncludingIgnored() const;
 
   // Returns the next object in tree using depth-first pre-order traversal,
   // optionally staying within a specified AXObject.
@@ -1152,15 +1144,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   // including those that are accessibility ignored.
   int UnignoredChildCountSlow() const;
 
-  // Returns the unignored child with the given index.
-  //
-  // Unignored children are the objects that are one level deeper than the
-  // current object after all accessibility ignored descendants are removed.
-  //
-  // Can be called on all nodes that are included in the accessibility tree,
-  // including those that are accessibility ignored.
-  AXObject* UnignoredChildAtSlow(int index) const;
-
   // Next sibling for this object that's not accessibility ignored.
   //
   // Flattens accessibility ignored nodes, so the sibling will have the
@@ -1176,16 +1159,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   //
   // Doesn't work with nodes that are accessibility ignored.
   AXObject* UnignoredPreviousSiblingSlow() const;
-
-  // Next object in tree using depth-first pre-order traversal that's
-  // not accessibility ignored.
-  // Doesn't work with nodes that are accessibility ignored.
-  AXObject* UnignoredNextInPreOrderSlow() const;
-
-  // Previous object in tree using depth-first pre-order traversal that's
-  // not accessibility ignored.
-  // Doesn't work with nodes that are accessibility ignored.
-  AXObject* UnignoredPreviousInPreOrderSlow() const;
 
   // Get the parent of this object.
   //
@@ -1250,10 +1223,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
 
   // Returns true if |parent_| is null and not at the root.
   bool IsMissingParent() const;
-
-  // Compute a missing parent, and ask it to update children.
-  // Must only be called if IsMissingParent() is true.
-  void RepairMissingParent() const;
 
   // Is this the root of this object hierarchy.
   bool IsRoot() const;
@@ -1374,12 +1343,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   bool AriaIntAttribute(const QualifiedName& attribute,
                         int32_t* out_value = nullptr) const;
   const AtomicString& AriaTokenAttribute(const QualifiedName& attribute) const;
-  // AriaStringAttribute() is a synonym for GetAttribute(), because it does
-  // not need to do any additional processing on the value.
-  const AtomicString& AriaStringAttribute(
-      const QualifiedName& attribute) const {
-    return AriaAttribute(attribute);
-  }
 
   // Additional boolean ARIA convenience methods.
   bool IsAriaAttributeTrue(const QualifiedName&) const;
@@ -1452,7 +1415,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
       const gfx::Rect&,
       blink::mojom::blink::ScrollAlignment horizontal_scroll_alignment,
       blink::mojom::blink::ScrollAlignment vertical_scroll_alignment) const;
-  virtual bool OnNativeSetSelectedAction(bool);
   virtual bool OnNativeSetSequentialFocusNavigationStartingPointAction();
   virtual bool OnNativeSetValueAction(const String&);
   bool OnNativeShowContextMenuAction();
@@ -1602,9 +1564,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   void SetCachedValuesNeedUpdate(
       bool cached_values_need_update,
       std::optional<TreeUpdateReason> reason = std::nullopt);
-  void SetAXObjectCacheForTest(AXObjectCacheImpl& ax_object_cache) {
-    ax_object_cache_ = &ax_object_cache;
-  }
 
   // Is it possible for inline textboxes to be attached to these type of node?
   bool CanHaveInlineTextBoxChildren(const blink::AXObject* obj) const;
@@ -1667,9 +1626,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   static bool IsNativeCheckboxInMixedState(const Node*);
   static bool IncludesARIAWidgetRole(const String&);
   static bool HasInteractiveARIAAttribute(const Element&);
-  ax::mojom::blink::Role RemapAriaRoleDueToParent(ax::mojom::blink::Role) const;
-  unsigned ComputeAriaColumnIndex() const;
-  unsigned ComputeAriaRowIndex() const;
   const ComputedStyle* GetComputedStyle() const;
   bool ComputeIsHiddenViaStyle(const ComputedStyle*);
   bool ComputeIsUsedForLabelOrDescription();
@@ -1683,7 +1639,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   bool RequestIncrementAction();
   bool RequestScrollToGlobalPointAction(const gfx::Point&);
   bool RequestScrollToMakeVisibleAction();
-  bool RequestSetSelectedAction(bool);
   bool RequestSetSequentialFocusNavigationStartingPointAction();
   bool RequestSetValueAction(const String&);
   bool RequestShowContextMenuAction();

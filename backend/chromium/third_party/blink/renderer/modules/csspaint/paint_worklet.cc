@@ -53,10 +53,6 @@ void PaintWorklet::AddPendingGenerator(const String& name,
   pending_generator_registry_->AddPendingGenerator(name, generator);
 }
 
-void PaintWorklet::ResetIsPaintOffThreadForTesting() {
-  is_paint_off_thread_ = true;
-}
-
 // We start with a random global scope when a new frame starts. Then within this
 // frame, we switch to the other global scope after certain amount of paint
 // calls (rand(kMaxPaintCountToSwitch)).

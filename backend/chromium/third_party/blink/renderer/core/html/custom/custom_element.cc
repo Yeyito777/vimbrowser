@@ -52,19 +52,6 @@ void CustomElement::AddEmbedderCustomElementName(const AtomicString& name) {
   EmbedderCustomElementNames().push_back(name);
 }
 
-void CustomElement::AddEmbedderCustomElementNameForTesting(
-    const AtomicString& name,
-    ExceptionState& exception_state) {
-  if (name != name.LowerASCII() || !Document::IsValidName(name) ||
-      IsKnownBuiltinTagName(name) || IsValidName(name, false)) {
-    exception_state.ThrowDOMException(DOMExceptionCode::kSyntaxError,
-                                      "Name cannot be used");
-    return;
-  }
-
-  AddEmbedderCustomElementName(name);
-}
-
 bool CustomElement::IsHyphenatedSpecElementName(const AtomicString& name) {
   // Even if Blink does not implement one of the related specs, we must prohibit
   // using the name because that is required by the HTML spec which we *do*

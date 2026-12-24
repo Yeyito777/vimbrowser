@@ -241,7 +241,6 @@ class AbstractInlineBoxAndSideAffinity {
 
   AbstractInlineBox GetBox() const { return box_; }
   bool AtLeftSide() const { return side_ == SideAffinity::kLeft; }
-  bool AtRightSide() const { return side_ == SideAffinity::kRight; }
 
  private:
   AbstractInlineBox box_;

@@ -93,10 +93,6 @@ void MainThreadMetricsHelper::ResetForTest(base::TimeTicks now) {
       kThreadLoadTrackerReportingInterval);
 }
 
-void MainThreadMetricsHelper::DisableMetricsSubsamplingForTesting() {
-  sampling_ratio_ = 1.;
-}
-
 void MainThreadMetricsHelper::RecordTaskMetrics(
     MainThreadTaskQueue* queue,
     const base::sequence_manager::Task& task,

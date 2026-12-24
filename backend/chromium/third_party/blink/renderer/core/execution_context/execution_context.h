@@ -176,7 +176,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   ContentSecurityPolicy* GetContentSecurityPolicy() const;
   void SetContentSecurityPolicy(ContentSecurityPolicy* content_security_policy);
   void SetRequireTrustedTypes();
-  void SetRequireTrustedTypesForTesting();
 
   network::mojom::blink::WebSandboxFlags GetSandboxFlags() const;
   bool IsSandboxed(network::mojom::blink::WebSandboxFlags mask) const;
@@ -369,7 +368,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
       const String& source_file = g_empty_string) const {}
 
   HeapObserverList<ContextLifecycleObserver>& ContextLifecycleObserverSet();
-  unsigned ContextLifecycleStateObserverCountForTesting() const;
 
   // Implementation of WindowOrWorkerGlobalScope.crossOriginIsolated.
   // https://html.spec.whatwg.org/C/webappapis.html#concept-settings-object-cross-origin-isolated-capability
@@ -443,10 +441,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   // Returns the context's Storage Access API status.
   virtual net::StorageAccessApiStatus GetStorageAccessApiStatus() const {
     return net::StorageAccessApiStatus::kNone;
-  }
-
-  const std::optional<NoiseToken>& CanvasNoiseToken() const {
-    return canvas_noise_token_;
   }
 
   void SetCanvasNoiseToken(std::optional<NoiseToken> token) {

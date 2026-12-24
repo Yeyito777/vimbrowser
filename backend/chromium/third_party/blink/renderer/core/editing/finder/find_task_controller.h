@@ -98,8 +98,6 @@ class CORE_EXPORT FindTaskController final
     FINISHED,
   };
 
-  void RecordRequestMetrics(RequestEndState request_end_state);
-
   Member<WebLocalFrameImpl> owner_frame_;
 
   Member<TextFinder> text_finder_;

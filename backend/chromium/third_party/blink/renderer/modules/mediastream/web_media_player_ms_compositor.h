@@ -254,7 +254,6 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
   void StartRenderingInternal();
   void StopRenderingInternal();
 
-  void SetAlgorithmEnabledForTesting(bool algorithm_enabled);
   void RecordFrameDisplayedStats(base::TimeTicks frame_displayed_time);
   void RecordFrameDecodedStats(
       std::optional<base::TimeTicks> frame_received_time,

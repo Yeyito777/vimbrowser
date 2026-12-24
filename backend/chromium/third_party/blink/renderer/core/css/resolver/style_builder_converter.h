@@ -146,8 +146,6 @@ class StyleBuilderConverter {
   static FilterOperations ConvertFilterOperations(StyleResolverState&,
                                                   const CSSValue&,
                                                   CSSPropertyID);
-  static FilterOperations ConvertOffscreenFilterOperations(const CSSValue&,
-                                                           const Font*);
   // The template parameter ZeroValue indicates which CSSValueID should be
   // converted to zero.
   template <typename T, CSSValueID ZeroValue = CSSValueID::kNone>
@@ -257,8 +255,6 @@ class StyleBuilderConverter {
                             const CSSValue&);  // clamps to [0,1]
   static ScopedCSSName* ConvertNoneOrCustomIdent(StyleResolverState&,
                                                  const CSSValue&);
-  static ScopedCSSName* ConvertNormalOrCustomIdent(StyleResolverState&,
-                                                   const CSSValue&);
   static ScopedCSSName* ConvertCustomIdent(StyleResolverState&,
                                            const CSSValue&);
   static AtomicString ConvertNoneOrCustomIdentUnscoped(StyleResolverState&,
@@ -405,9 +401,6 @@ class StyleBuilderConverter {
   static StyleViewTransitionGroup ConvertViewTransitionGroup(
       StyleResolverState&,
       const CSSValue&);
-
-  static ScopedCSSName* ConvertOverscrollPosition(StyleResolverState&,
-                                                  const CSSValue&);
 
   // Take a list value for a specified color-scheme, extract flags for known
   // color-schemes and the 'only' modifier, and push the list items into a

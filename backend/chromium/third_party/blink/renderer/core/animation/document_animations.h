@@ -92,11 +92,6 @@ class CORE_EXPORT DocumentAnimations final
   // reattached if needed.
   void DetachCompositorTimelines();
 
-  const HeapHashSet<WeakMember<AnimationTimeline>>& GetTimelinesForTesting()
-      const {
-    return timelines_;
-  }
-
   using TriggerAttachmentMap =
       HeapHashMap<Member<const TriggerScopedName>,
                   std::pair<Member<AnimationTrigger>,

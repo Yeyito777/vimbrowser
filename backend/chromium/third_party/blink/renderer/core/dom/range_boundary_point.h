@@ -58,7 +58,6 @@ class RangeBoundaryPoint {
   void SetToEndOfNode(Node&);
 
   void ChildBeforeWillBeRemoved();
-  void InvalidateOffset();
   void MarkValid() const;
 
   void Trace(Visitor* visitor) const {
@@ -198,10 +197,6 @@ inline void RangeBoundaryPoint::ChildBeforeWillBeRemoved() {
   else if (offset_in_container_ > 0)
     --offset_in_container_;
   MarkValid();
-}
-
-inline void RangeBoundaryPoint::InvalidateOffset() {
-  offset_in_container_ = kInvalidOffset;
 }
 
 inline void RangeBoundaryPoint::MarkValid() const {

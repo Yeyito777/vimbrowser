@@ -79,8 +79,6 @@ class CORE_EXPORT TransitionInterpolation : public Interpolation {
 
   const PropertyHandle& GetProperty() const final { return property_; }
 
-  TypedInterpolationValue* GetInterpolatedValue() const;
-
   void Interpolate(int iteration, double fraction) final;
 
   void Trace(Visitor* visitor) const override {

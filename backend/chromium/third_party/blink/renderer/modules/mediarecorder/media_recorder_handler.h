@@ -175,16 +175,10 @@ class MODULES_EXPORT MediaRecorderHandler final
       base::TimeTicks timestamp);
   void WriteData(base::span<const uint8_t> data);
 
-  // Updates recorded tracks live and enabled.
-  void UpdateTracksLiveAndEnabled();
-
   void OnVideoFrameForTesting(scoped_refptr<media::VideoFrame> frame,
                               const base::TimeTicks& timestamp);
   void OnEncodedVideoFrameForTesting(scoped_refptr<EncodedVideoFrame> frame,
                                      const base::TimeTicks& timestamp);
-  void OnAudioBusForTesting(const media::AudioBus& audio_bus,
-                            const base::TimeTicks& timestamp);
-  void SetAudioFormatForTesting(const media::AudioParameters& params);
   void UpdateTrackLiveAndEnabled(const MediaStreamComponent& track,
                                  bool is_video);
 

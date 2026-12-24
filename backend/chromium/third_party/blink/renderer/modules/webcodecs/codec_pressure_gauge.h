@@ -52,21 +52,6 @@ class MODULES_EXPORT CodecPressureGauge {
   void Increment();
   void Decrement();
 
-  void set_pressure_threshold_for_testing(size_t threshold) {
-    base::AutoLock locker(lock_);
-    pressure_threshold_ = threshold;
-  }
-
-  size_t global_pressure_for_testing() {
-    base::AutoLock locker(lock_);
-    return global_pressure_;
-  }
-
-  bool is_global_pressure_exceeded_for_testing() {
-    base::AutoLock locker(lock_);
-    return global_pressure_exceeded_;
-  }
-
  private:
   using PressureCallbacks =
       HashMap<PressureCallbackId, PressureThresholdChangedCallback>;

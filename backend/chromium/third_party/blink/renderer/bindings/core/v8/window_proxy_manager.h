@@ -59,8 +59,6 @@ class CORE_EXPORT WindowProxyManager
     return window_proxy;
   }
 
-  void ResetIsolatedWorldsForTesting();
-
  protected:
   using IsolatedWorldMap = HeapHashMap<int, Member<WindowProxy>>;
   enum class FrameType { kLocal, kRemote };

@@ -116,13 +116,6 @@ class PLATFORM_EXPORT VideoDecodeStatsReporter {
                       uint32_t frames_dropped_offset,
                       uint32_t frames_decoded_power_efficient_offset);
 
-  // Reset frame rate tracking state to force a fresh attempt at detection. When
-  // a stable frame rate is successfully detected, UpdateStats() will begin a
-  // new record will begin with the detected frame rate. Note: callers must
-  // separately ensure the |stats_cb_timer_| is running for frame rate detection
-  // to occur.
-  void ResetFrameRateState();
-
   // Called by UpdateStats() to verify decode is progressing and sanity check
   // decode/dropped frame counts. Will manage decoded/dropped frame state and
   // relax timer when no decode progress is made. Returns true iff decode is

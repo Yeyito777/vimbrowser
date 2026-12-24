@@ -85,15 +85,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
   bool IsRendered() const;
   bool granted() const { return PermissionsGranted(); }
 
-  const Member<HTMLSpanElement>& permission_text_span_for_testing() const {
-    return permission_text_span_;
-  }
-
-  // Verify whether the element has been registered in browser process.
-  bool is_registered_in_browser_process_for_testing() const {
-    return is_registered_in_browser_process_;
-  }
-
   // HTMLElement overrides.
   bool IsHTMLCapabilityElementBase() const final { return true; }
 
@@ -131,10 +122,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
 
   HTMLSpanElement* permission_text_span() const {
     return permission_text_span_.Get();
-  }
-
-  HTMLPermissionIconElement* permission_internal_icon() const {
-    return permission_internal_icon_.Get();
   }
 
   void SetPreciseLocation(bool);
@@ -492,10 +479,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
   // Report an issue to the devtools issues panel, specifically related to the
   // permission element's activation being disabled.
   void ReportActivationDisabledAuditsIssue(DisableReason reason);
-
-  IntersectionVisibility IntersectionVisibilityForTesting() const {
-    return intersection_visibility_;
-  }
 
   HeapMojoRemote<mojom::blink::PermissionService> permission_service_;
 

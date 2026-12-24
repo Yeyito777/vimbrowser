@@ -434,7 +434,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Ensure popup's size and position is correct based on its owner element's
   // dimensions.
   void UpdatePagePopup();
-  LocalDOMWindow* PagePopupWindow() const;
 
   PageScheduler* Scheduler() const override;
   void SetVisibilityState(mojom::blink::PageVisibilityState visibility_state,
@@ -444,12 +443,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void SetPageLifecycleStateFromNewPageCommit(
       mojom::blink::PageVisibilityState visibility,
       mojom::blink::PagehideDispatch pagehide_dispatch) override;
-
-  // Called by a full frame plugin inside this view to inform it that its
-  // zoom level has been updated.  The plugin should only call this function
-  // if the zoom change was triggered by the browser, it's only needed in case
-  // a plugin can update its own zoom, say because of its own UI.
-  void FullFramePluginZoomLevelChanged(double zoom_level);
 
   // Requests a page-scale animation based on the specified rect.
   void ZoomToFindInPageRect(const gfx::Rect&);
@@ -464,23 +457,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   Node* BestTapNode(const GestureEventWithHitTestResults& targeted_tap_event);
   void EnableTapHighlightAtPoint(
       const GestureEventWithHitTestResults& targeted_tap_event);
-
-  void EnableFakePageScaleAnimationForTesting(bool);
-  bool FakeDoubleTapAnimationPendingForTesting() const {
-    return double_tap_zoom_pending_;
-  }
-  gfx::Point FakePageScaleAnimationTargetPositionForTesting() const {
-    return fake_page_scale_animation_target_position_;
-  }
-  float FakePageScaleAnimationPageScaleForTesting() const {
-    return fake_page_scale_animation_page_scale_factor_;
-  }
-  bool FakePageScaleAnimationUseAnchorForTesting() const {
-    return fake_page_scale_animation_use_anchor_;
-  }
-  ui::mojom::blink::VirtualKeyboardMode VirtualKeyboardModeForTesting() {
-    return virtual_keyboard_mode_;
-  }
 
   void EnterFullscreen(LocalFrame&,
                        const FullscreenOptions*,
@@ -542,11 +518,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Controls whether pressing Tab key advances focus to links.
   bool TabsToLinks() const;
   void SetTabsToLinks(bool);
-
-  // Prevent the web page from setting min/max scale via the viewport meta
-  // tag. This is an accessibility feature that lets folks zoom in to web
-  // pages even if the web page tries to block scaling.
-  void SetIgnoreViewportTagScaleLimits(bool);
 
   // Sets the maximum page scale considered to be legible. Automatic zooms (e.g,
   // double-tap or find in page) will have the page scale limited to this value
@@ -650,7 +621,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void SetPageScaleFactorAndLocation(float scale,
                                      bool is_pinch_gesture_active,
                                      const gfx::PointF&);
-  void PropagateZoomFactorToLocalFrameRoots(Frame* frame, float zoom_factor);
   void SetPageLifecycleStateInternal(
       mojom::blink::PageLifecycleStatePtr new_state,
       mojom::blink::PageRestoreParamsPtr page_restore_params);
@@ -673,11 +643,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void UpdateBaseBackgroundColor();
   void UpdateFontRenderingFromRendererPrefs();
 
-  // Request the window to close from the renderer by sending the request to the
-  // browser.
-  void DoDeferredCloseWindowSoon();
-
-
   WebViewImpl(
       WebViewClient*,
       mojom::blink::PageVisibilityState visibility,
@@ -699,7 +664,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void ConfigureAutoResizeMode();
 
   void DoComposite();
-  void ReallocateRenderer();
 
   void SetDeviceEmulationTransform(const gfx::Transform&);
   void UpdateDeviceEmulationTransform();
@@ -750,10 +714,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
 
   // Sends any outstanding TrackedFeaturesUpdate messages to the browser.
   void ReportActiveSchedulerTrackedFeatures();
-
-  // Callback when this widget window has been displayed by the browser.
-  // Corresponds to a Show method call.
-  void DidShowCreatedWindow();
 
   // Called when mojo is disconnected.
   void MojoDisconnected();

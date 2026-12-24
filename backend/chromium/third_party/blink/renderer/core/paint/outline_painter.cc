@@ -1008,12 +1008,4 @@ int OutlinePainter::OutlineOutsetExtent(const ComputedStyle& style,
   return base::ClampAdd(info.width, info.offset).Max(0);
 }
 
-void OutlinePainter::IterateRightAnglePathForTesting(
-    const SkPath& path,
-    const base::RepeatingCallback<void(const Vector<Line>&)>& contour_action) {
-  IterateRightAnglePath(path, [contour_action](const Vector<Line>& lines) {
-    contour_action.Run(lines);
-  });
-}
-
 }  // namespace blink

@@ -77,11 +77,6 @@ namespace blink {
 
 CoreInitializer* CoreInitializer::instance_ = nullptr;
 
-// Function defined in third_party/blink/public/web/blink.h.
-void ForceNextWebGLContextCreationToFailForTest() {
-  CoreInitializer::GetInstance().ForceNextWebGLContextCreationToFail();
-}
-
 void CoreInitializer::RegisterEventFactory() {
   static bool is_registered = false;
   if (is_registered)

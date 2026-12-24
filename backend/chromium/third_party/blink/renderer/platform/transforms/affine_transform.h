@@ -123,9 +123,7 @@ class PLATFORM_EXPORT AffineTransform {
   AffineTransform& SkewY(double angle);
 
   double XScaleSquared() const;
-  double XScale() const;
   double YScaleSquared() const;
-  double YScale() const;
 
   double Det() const;
   bool IsInvertible() const;

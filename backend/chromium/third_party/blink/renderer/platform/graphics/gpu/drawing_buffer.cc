@@ -155,11 +155,6 @@ class ScopedDrawBuffer {
 // https://crbug.com/1087941.
 const size_t DrawingBuffer::kDefaultColorBufferCacheLimit = 1;
 
-// Function defined in third_party/blink/public/web/blink.h.
-void ForceNextDrawingBufferCreationToFailForTest() {
-  g_should_fail_drawing_buffer_creation_for_testing = true;
-}
-
 scoped_refptr<DrawingBuffer> DrawingBuffer::Create(
     std::unique_ptr<WebGraphicsContext3DProvider> context_provider,
     const Platform::WebGLContextInfo& context_info,
@@ -336,11 +331,6 @@ WebGraphicsContext3DProvider* DrawingBuffer::ContextProvider() {
   return &(context_provider_->ContextProvider());
 }
 
-base::WeakPtr<WebGraphicsContext3DProviderWrapper>
-DrawingBuffer::ContextProviderWeakPtr() {
-  return context_provider_->GetWeakPtr();
-}
-
 void DrawingBuffer::SetIsInHiddenPage(bool hidden) {
   if (is_hidden_ == hidden)
     return;
@@ -373,11 +363,6 @@ bool DrawingBuffer::DefaultBufferRequiresAlphaChannelToBePreserved() {
 
 void DrawingBuffer::SetDrawBuffer(GLenum draw_buffer) {
   draw_buffer_ = draw_buffer;
-}
-
-void DrawingBuffer::SetSharedImageInterfaceProviderForSoftwareRenderingTest(
-    std::unique_ptr<WebGraphicsSharedImageInterfaceProvider> sii_provider) {
-  shared_image_interface_provider_for_bitmap_test_ = std::move(sii_provider);
 }
 
 WebGraphicsSharedImageInterfaceProvider*

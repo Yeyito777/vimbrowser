@@ -30,14 +30,6 @@ class CORE_EXPORT DocumentMarkerGroup
 
   Position StartPosition() const;
   Position EndPosition() const;
-  PositionInFlatTree StartPositionInFlatTree() const {
-    return ToPositionInFlatTree(StartPosition());
-  }
-  PositionInFlatTree EndPositionInFlatTree() const {
-    return ToPositionInFlatTree(EndPosition());
-  }
-
-  const DocumentMarker* GetMarkerForText(const Text* text) const;
 
   void Trace(Visitor*) const;
 

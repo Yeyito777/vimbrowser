@@ -147,8 +147,6 @@ class CORE_EXPORT AbortSignal : public EventTarget,
 
   void Trace(Visitor*) const override;
 
-  SignalType GetSignalType() const { return signal_type_; }
-
   bool IsCompositeSignal() const {
     return signal_type_ == AbortSignal::SignalType::kComposite;
   }

@@ -16,21 +16,7 @@ class WebFontRenderingClient;
 
 class BLINK_EXPORT WebFontRendering {
  public:
-  // Set an instance of |WebFontPrewarmer|. The instance must be kept alive
-  // until the process exits.
-  static void SetFontPrewarmer(WebFontPrewarmer*);
-  // Set an instance of `WebFontRenderingClient`. The instance must be kept
-  // alive until the process exits.
-  static void SetFontRenderingClient(WebFontRenderingClient*);
   static WebFontPrewarmer* GetFontPrewarmer();
-  static void SetMenuFontMetrics(const WebString& family_name,
-                                 int32_t font_height);
-  static void SetSmallCaptionFontMetrics(const WebString& family_name,
-                                         int32_t font_height);
-  static void SetStatusFontMetrics(const WebString& family_name,
-                                   int32_t font_height);
-  static void SetAntialiasedTextEnabled(bool);
-  static void SetLCDTextEnabled(bool);
 };
 
 }  // namespace blink

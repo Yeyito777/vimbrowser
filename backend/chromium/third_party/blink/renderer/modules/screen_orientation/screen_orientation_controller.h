@@ -44,14 +44,10 @@ class MODULES_EXPORT ScreenOrientationController final
   void lock(device::mojom::blink::ScreenOrientationLockType,
             std::unique_ptr<WebLockOrientationCallback>);
   void unlock();
-  bool MaybeHasActiveLock() const;
 
   static const char kSupplementName[];
   static ScreenOrientationController* From(LocalDOMWindow&);
   static ScreenOrientationController* FromIfExists(LocalDOMWindow&);
-
-  void SetScreenOrientationAssociatedRemoteForTests(
-      HeapMojoAssociatedRemote<device::mojom::blink::ScreenOrientation>);
 
   void Trace(Visitor*) const override;
 
@@ -78,7 +74,6 @@ class MODULES_EXPORT ScreenOrientationController final
 
   void OnLockOrientationResult(int, ScreenOrientationLockResult);
   void CancelPendingLocks();
-  int GetRequestIdForTests();
 
   void LockOrientationInternal(
       device::mojom::blink::ScreenOrientationLockType orientation,

@@ -415,12 +415,8 @@ class CORE_EXPORT CSSPrimitiveValue : public CSSValue {
   CSSPrimitiveValue* MultiplyBy(const CSSPrimitiveValue& value) const;
   // this / value
   CSSPrimitiveValue* Divide(double value, UnitType unit_type) const;
-  // Note: value / this is not allowed until typed arithmetic is implemented.
-  CSSPrimitiveValue* DivideBy(double value, UnitType unit_type) const = delete;
   // Note: this / value is not allowed until typed arithmetic is implemented.
   CSSPrimitiveValue* Divide(const CSSPrimitiveValue& value) const = delete;
-  // Note: value / this is not allowed until typed arithmetic is implemented.
-  CSSPrimitiveValue* DivideBy(const CSSPrimitiveValue& value) const = delete;
   // Replaces every percentage numeric literal node with number typed numeric
   // literal node with value divided by 100 (e.g. 93% -> 0.93). This is needed
   // e.g. for interpolation between <number> and <percentage>, see

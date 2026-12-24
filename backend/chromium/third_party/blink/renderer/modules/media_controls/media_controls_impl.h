@@ -147,7 +147,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   // Accessors for UI elements.
   const MediaControlCurrentTimeDisplayElement& CurrentTimeDisplay() const;
   const MediaControlRemainingTimeDisplayElement& RemainingTimeDisplay() const;
-  MediaControlToggleClosedCaptionsButtonElement& ToggleClosedCaptions();
 
   void Trace(Visitor*) const override;
 
@@ -279,11 +278,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void UpdateScrubbingMessageFits() const;
   void UpdateSizingCSSClass();
   void MaybeRecordElementsDisplayed() const;
-
-  // Takes a popup menu (caption, overflow) and position on the screen. This is
-  // used because these menus use a fixed position in order to appear over all
-  // content.
-  void PositionPopupMenu(Element*);
 
   // When a video element has an audio track but no video track, we modify the
   // controls to display like audio controls.

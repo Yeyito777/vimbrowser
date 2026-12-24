@@ -70,7 +70,6 @@ class WebSettings {
   virtual void SetDefaultFixedFontSize(int) = 0;
   virtual void SetDefaultFontSize(int) = 0;
   virtual void SetDefaultTextEncodingName(const WebString&) = 0;
-  void SetDeferred2dCanvasEnabled(bool) {}  // temporary stub
   virtual void SetDeviceScaleAdjustment(float) = 0;
   virtual void SetDisableReadingFromCanvas(bool) = 0;
   virtual void SetDownloadableBinaryFontsEnabled(bool) = 0;

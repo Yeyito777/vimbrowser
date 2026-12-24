@@ -412,9 +412,5 @@ mojom::blink::BlobRegistry* BlobDataHandle::GetBlobRegistry() {
 }
 
 // static
-void BlobDataHandle::SetBlobRegistryForTesting(
-    mojom::blink::BlobRegistry* registry) {
-  g_blob_registry_for_testing = registry;
-}
 
 }  // namespace blink

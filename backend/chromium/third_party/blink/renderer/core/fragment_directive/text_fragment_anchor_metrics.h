@@ -34,9 +34,6 @@ class CORE_EXPORT TextFragmentAnchorMetrics final
 
   explicit TextFragmentAnchorMetrics(Document* document);
 
-  static TextFragmentAnchorParameters GetParametersForSelector(
-      const TextFragmentSelector& selector);
-
   void DidCreateAnchor(int selector_count);
 
   void DidFindMatch();

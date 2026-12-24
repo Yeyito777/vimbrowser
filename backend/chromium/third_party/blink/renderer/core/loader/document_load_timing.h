@@ -79,7 +79,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   explicit DocumentLoadTiming(DocumentLoader&);
 
   base::TimeDelta MonotonicTimeToZeroBasedDocumentTime(base::TimeTicks) const;
-  int64_t ZeroBasedDocumentTimeToMonotonicTime(double dom_event_time) const;
   base::TimeDelta MonotonicTimeToPseudoWallTime(base::TimeTicks) const;
 
   void MarkNavigationStart();
@@ -105,14 +104,10 @@ class CORE_EXPORT DocumentLoadTiming final {
   void SetRedirectCount(uint16_t value) {
     document_load_timing_values_->redirect_count = value;
   }
-  void SetHasCrossOriginRedirect(bool value) {
-    document_load_timing_values_->has_cross_origin_redirect = value;
-  }
 
   void SetUnloadEventStart(base::TimeTicks);
   void SetUnloadEventEnd(base::TimeTicks);
 
-  void MarkFetchStart();
   void SetFetchStart(base::TimeTicks);
 
   void SetResponseEnd(base::TimeTicks);
@@ -193,9 +188,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   base::TimeTicks CriticalCHRestart() const {
     return document_load_timing_values_->critical_ch_restart;
   }
-  std::optional<RandomizedConfidenceValue> RandomizedConfidence() const {
-    return document_load_timing_values_->randomized_confidence;
-  }
 
   void Trace(Visitor*) const;
 
@@ -203,7 +195,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   void SetClockForTesting(const base::Clock* clock);
 
  private:
-  void MarkRedirectEnd();
   void NotifyDocumentTimingChanged();
   void EnsureReferenceTimesSet();
   LocalFrame* GetFrame() const;

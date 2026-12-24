@@ -88,8 +88,4 @@ void V8GCForContextDispose::NotifyContextDisposed(
   isolate->ContextDisposedNotification(!is_main_frame);
 }
 
-void V8GCForContextDispose::SetForcePageNavigationGC() {
-  force_page_navigation_gc_ = true;
-}
-
 }  // namespace blink

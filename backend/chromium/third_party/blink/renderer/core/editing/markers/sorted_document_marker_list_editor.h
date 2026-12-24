@@ -41,12 +41,6 @@ class CORE_EXPORT SortedDocumentMarkerListEditor final {
                                            unsigned old_length,
                                            unsigned new_length);
 
-  // Returns true if a marker was shifted or removed, false otherwise.
-  static bool ShiftMarkersContentIndependent(MarkerList*,
-                                             unsigned offset,
-                                             unsigned old_length,
-                                             unsigned new_length);
-
   // Returns the first marker in the specified MarkerList whose interior
   // overlaps overlap with the range [start_offset, end_offset], or null if
   // there is no such marker.

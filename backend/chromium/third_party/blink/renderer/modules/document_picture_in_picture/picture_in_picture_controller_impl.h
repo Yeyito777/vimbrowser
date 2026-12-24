@@ -94,10 +94,6 @@ class MODULES_EXPORT PictureInPictureControllerImpl
 
   void Trace(Visitor*) const override;
 
-  bool IsSessionObserverReceiverBoundForTesting() {
-    return session_observer_receiver_.is_bound();
-  }
-
  private:
   void OnEnteredPictureInPicture(
       HTMLVideoElement*,

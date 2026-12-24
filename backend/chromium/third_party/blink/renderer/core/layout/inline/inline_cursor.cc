@@ -1047,16 +1047,6 @@ void InlineCursor::MoveToLastChild() {
     MakeNull();
 }
 
-void InlineCursor::MoveToLastLine() {
-  DCHECK(HasRoot());
-  auto iter = std::ranges::find(base::Reversed(items_), FragmentItem::kLine,
-                                &FragmentItem::Type);
-  if (iter != items_.rend())
-    MoveToItem(std::next(iter).base());
-  else
-    MakeNull();
-}
-
 void InlineCursor::MoveToLastLogicalLeaf() {
   DCHECK(Current().IsLineBox());
   // TODO(yosin): This isn't correct for mixed Bidi. Fix it. Besides, we
@@ -1174,15 +1164,6 @@ void InlineCursor::MoveToNextLine() {
   NOTREACHED();
 }
 
-void InlineCursor::MoveToNextLineIncludingFragmentainer() {
-  MoveToNextLine();
-  if (!Current() && max_fragment_index_ && CanMoveAcrossFragmentainer()) {
-    MoveToNextFragmentainer();
-    if (Current() && !Current().IsLineBox())
-      MoveToFirstLine();
-  }
-}
-
 void InlineCursor::MoveToPreviousInlineLeaf() {
   if (Current() && Current().IsInlineLeaf())
     MoveToPrevious();
@@ -1194,17 +1175,6 @@ void InlineCursor::MoveToPreviousInlineLeafIgnoringLineBreak() {
   do {
     MoveToPreviousInlineLeaf();
   } while (Current() && Current().IsLineBreak());
-}
-
-void InlineCursor::MoveToPreviousInlineLeafOnLine() {
-  if (IsNull())
-    return;
-  InlineCursor first_item = *this;
-  MoveToContainingLine();
-  InlineCursor cursor = CursorForDescendants();
-  cursor.MoveTo(first_item);
-  cursor.MoveToPreviousInlineLeaf();
-  MoveTo(cursor);
 }
 
 void InlineCursor::MoveToPreviousLine() {

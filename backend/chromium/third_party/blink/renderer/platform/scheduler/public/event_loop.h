@@ -102,8 +102,6 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
   // it to v8::Context::New().
   v8::MicrotaskQueue* microtask_queue() const { return microtask_queue_.get(); }
 
-  bool IsSchedulerAttachedForTest(FrameOrWorkerScheduler*);
-
   class PLATFORM_EXPORT PauseMicrotasksHandle {
    public:
     ~PauseMicrotasksHandle();

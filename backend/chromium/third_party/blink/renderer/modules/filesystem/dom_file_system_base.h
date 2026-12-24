@@ -89,8 +89,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
   bool Clonable() const { return clonable_; }
 
   static bool IsValidType(mojom::blink::FileSystemType);
-  static KURL CreateFileSystemRootURL(const String& origin,
-                                      mojom::blink::FileSystemType);
   bool SupportsToURL() const;
   KURL CreateFileSystemURL(const EntryBase*) const;
   KURL CreateFileSystemURL(const String& full_path) const;
@@ -98,8 +96,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
                                  const EntryBase*,
                                  String path,
                                  String& absolute_path);
-  static bool PathPrefixToFileSystemType(const String& path_prefix,
-                                         mojom::blink::FileSystemType&);
   static File* CreateFile(ExecutionContext* context,
                           const FileMetadata&,
                           const KURL& file_system_url,

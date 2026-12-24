@@ -161,10 +161,6 @@ class BLINK_EXPORT WebFrame {
   // Returns the global proxy object.
   virtual v8::Local<v8::Object> GlobalProxy(v8::Isolate* isolate) const = 0;
 
-  // Returns true if the WebFrame currently executing JavaScript has access
-  // to the given WebFrame, or false otherwise.
-  static bool ScriptCanAccess(v8::Isolate* isolate, WebFrame*);
-
   // Navigation ----------------------------------------------------------
 
   // Will return true if between didStartLoading and didStopLoading

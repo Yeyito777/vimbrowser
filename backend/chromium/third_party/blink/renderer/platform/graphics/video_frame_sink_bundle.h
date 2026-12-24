@@ -68,28 +68,9 @@ class PLATFORM_EXPORT VideoFrameSinkBundle
   // always call this with the same `client_id`.
   static VideoFrameSinkBundle& GetOrCreateSharedInstance(uint32_t client_id);
 
-  // Acquires an instance that would be returned by GetOrCreateSharedInstance,
-  // but does not create a new instance if one does not exist. Instead this
-  // returns null in that case.
-  static VideoFrameSinkBundle* GetSharedInstanceForTesting();
-
-  // Ensures that the calling thread's shared instances are torn down.
-  static void DestroySharedInstanceForTesting();
-
-  // Overrides the EmbeddedFrameSinkProvider used to register new bundles in
-  // tests. If null, any existing override is removed.
-  static void SetFrameSinkProviderForTesting(
-      mojom::blink::EmbeddedFrameSinkProvider* provider);
-
   // Registers a BeginFrameObserver with the video frame sink bundle. Any old
   // observer from a previous call is replaced with the new one.
   void SetBeginFrameObserver(std::unique_ptr<BeginFrameObserver> observer);
-
-  // Sets a callback to be invoked on disconnection. Used by tests to observe
-  // fake Viz connection lifetime.
-  void set_disconnect_handler_for_testing(base::OnceClosure handler) {
-    disconnect_handler_for_testing_ = std::move(handler);
-  }
 
   const viz::FrameSinkBundleId& bundle_id() const { return id_; }
 

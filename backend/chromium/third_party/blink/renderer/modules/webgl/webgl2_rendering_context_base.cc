@@ -697,12 +697,6 @@ bool WebGL2RenderingContextBase::CheckAndTranslateAttachments(
   return true;
 }
 
-gfx::Rect WebGL2RenderingContextBase::GetTextureSourceSubRectangle(
-    GLsizei width,
-    GLsizei height) {
-  return gfx::Rect(unpack_skip_pixels_, unpack_skip_rows_, width, height);
-}
-
 void WebGL2RenderingContextBase::invalidateFramebuffer(
     GLenum target,
     const Vector<GLenum>& attachments) {
@@ -5752,22 +5746,6 @@ const char* WebGL2RenderingContextBase::ValidateGetBufferSubData(
           out_destination_data_ptr, out_destination_byte_length)) {
     SynthesizeGLError(GL_INVALID_VALUE, function_name, "overflow of dstData");
     return "Invalid value: overflow of dstData";
-  }
-
-  return nullptr;
-}
-
-const char* WebGL2RenderingContextBase::ValidateGetBufferSubDataBounds(
-    const char* function_name,
-    WebGLBuffer* source_buffer,
-    GLintptr source_byte_offset,
-    int64_t destination_byte_length) {
-  base::CheckedNumeric<int64_t> src_end = source_byte_offset;
-  src_end += destination_byte_length;
-  if (!src_end.IsValid() || src_end.ValueOrDie() > source_buffer->GetSize()) {
-    SynthesizeGLError(GL_INVALID_VALUE, function_name,
-                      "overflow of bound buffer");
-    return "Invalid value: overflow of bound buffer";
   }
 
   return nullptr;

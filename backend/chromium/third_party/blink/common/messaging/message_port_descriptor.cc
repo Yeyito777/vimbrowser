@@ -22,15 +22,6 @@ const size_t MessagePortDescriptor::kInvalidSequenceNumber;
 const size_t MessagePortDescriptor::kFirstValidSequenceNumber;
 
 // static
-void MessagePortDescriptor::SetInstrumentationDelegate(
-    InstrumentationDelegate* delegate) {
-  // There should only ever be one delegate, and this only should toggle from
-  // being set to not being set and vice-versa. The toggling only ever occurs
-  // during tests; in production a single instrumentation delegate is installed
-  // early during Blink startup and left in place forever afterwards.
-  DCHECK(!delegate ^ !g_instrumentation_delegate);
-  g_instrumentation_delegate = delegate;
-}
 
 MessagePortDescriptor::MessagePortDescriptor() = default;
 
@@ -55,12 +46,6 @@ MessagePortDescriptor& MessagePortDescriptor::operator=(
 
 MessagePortDescriptor::~MessagePortDescriptor() {
   Reset();
-}
-
-MojoHandle MessagePortDescriptor::GetMojoHandleForTesting() const {
-  if (!handle_.get())
-    return MOJO_HANDLE_INVALID;
-  return handle_.get().value();
 }
 
 bool MessagePortDescriptor::IsValid() const {

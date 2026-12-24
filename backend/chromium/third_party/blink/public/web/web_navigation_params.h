@@ -247,13 +247,6 @@ struct BLINK_EXPORT WebNavigationParams {
   static std::unique_ptr<WebNavigationParams> CreateFromInfo(
       const WebNavigationInfo&);
 
-  // Shortcut for loading html with "text/html" mime type and "UTF8" encoding.
-  static std::unique_ptr<WebNavigationParams> CreateWithEmptyHTMLForTesting(
-      const WebURL& base_url);
-  static std::unique_ptr<WebNavigationParams> CreateWithHTMLStringForTesting(
-      base::span<const char> html,
-      const WebURL& base_url);
-
   // Fills |body_loader| based on the provided static data.
   static void FillBodyLoader(WebNavigationParams*, base::span<const char> data);
   static void FillBodyLoader(WebNavigationParams*, WebData data);

@@ -128,11 +128,6 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
     TypeStatistic other;
   };
 
-  // Do not use this method outside test purposes.
-  // A resourfe URL is not enough to do a correct MemoryCache lookup, and
-  // relying on the method would likely yield wrong results.
-  Resource* ResourceForURLForTesting(const KURL&) const;
-
   Resource* ResourceForURL(const KURL&, const String& cache_identifier) const;
   HeapVector<Member<Resource>> ResourcesForURL(const KURL&) const;
 
@@ -174,8 +169,6 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
   // base::MemoryConsumer:
   void OnReleaseMemory() override;
   void OnUpdateMemoryLimit() override;
-
-  bool HasStrongReferenceForTesting(Resource*) const;
 
  private:
   // A URL-based map of all resources that are in the cache (including the

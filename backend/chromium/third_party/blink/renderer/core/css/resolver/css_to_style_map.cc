@@ -251,11 +251,6 @@ Timing::Delay CSSToStyleMap::MapAnimationDelayStart(StyleResolverState& state,
   return MapAnimationTimingDelay(state.CssToLengthConversionData(), value);
 }
 
-Timing::Delay CSSToStyleMap::MapAnimationDelayEnd(StyleResolverState& state,
-                                                  const CSSValue& value) {
-  return MapAnimationTimingDelay(state.CssToLengthConversionData(), value);
-}
-
 Timing::PlaybackDirection CSSToStyleMap::MapAnimationDirection(
     StyleResolverState& state,
     const CSSValue& value) {
@@ -721,12 +716,6 @@ void CSSToStyleMap::MapNinePieceImageRepeat(StyleResolverState&,
   image.SetVerticalRule(vertical_rule);
 }
 
-EAnimationTriggerBehavior CSSToStyleMap::MapAnimationTriggerBehavior(
-    StyleResolverState&,
-    const CSSValue& value) {
-  return To<CSSIdentifierValue>(value).ConvertTo<EAnimationTriggerBehavior>();
-}
-
 const ScopedCSSName* CSSToStyleMap::MapAnimationTimelineTriggerName(
     StyleResolverState& state,
     const CSSValue& value) {
@@ -740,12 +729,6 @@ const ScopedCSSName* CSSToStyleMap::MapAnimationTimelineTriggerName(
                                                custom_ident->GetTreeScope());
   }
   return nullptr;
-}
-
-EAnimationTriggerBehavior CSSToStyleMap::MapAnimationTimelineTriggerBehavior(
-    StyleResolverState& state,
-    const CSSValue& value) {
-  return MapAnimationTriggerBehavior(state, value);
 }
 
 std::optional<TimelineOffset>
@@ -786,27 +769,6 @@ StyleTimeline CSSToStyleMap::MapAnimationTimelineTriggerSource(
     StyleResolverState& state,
     const CSSValue& value) {
   return MapAnimationTimeline(state, value);
-}
-
-std::optional<Vector<AtomicString>> CSSToStyleMap::MapAnimationTriggerNames(
-    StyleResolverState&,
-    const CSSValue& animation_trigger_value) {
-  if (auto* ident = DynamicTo<CSSIdentifierValue>(animation_trigger_value);
-      ident && ident->GetValueID() == CSSValueID::kNone) {
-    return std::nullopt;
-  }
-
-  if (const CSSValueList* value_list =
-          DynamicTo<CSSValueList>(animation_trigger_value)) {
-    Vector<AtomicString> names_list;
-    for (const CSSValue* value : *value_list) {
-      const CSSCustomIdentValue* custom_ident = To<CSSCustomIdentValue>(value);
-      names_list.push_back(custom_ident->CustomCSSText());
-    }
-    return names_list;
-  }
-
-  return std::nullopt;
 }
 
 const StyleTriggerAttachment* MapSingleAnimationTriggerAttachment(

@@ -29,19 +29,6 @@ ScriptObject PerformanceServerTiming::toJSONForBinding(
 }
 
 HeapVector<Member<PerformanceServerTiming>>
-PerformanceServerTiming::ParseServerTiming(const ResourceResponse& response) {
-  HeapVector<Member<PerformanceServerTiming>> result;
-  std::unique_ptr<ServerTimingHeaderVector> headers = ParseServerTimingHeader(
-      response.HttpHeaderField(http_names::kServerTiming));
-  result.reserve(headers->size());
-  for (const auto& header : *headers) {
-    result.push_back(MakeGarbageCollected<PerformanceServerTiming>(
-        header->Name(), header->Duration(), header->Description()));
-  }
-  return result;
-}
-
-HeapVector<Member<PerformanceServerTiming>>
 PerformanceServerTiming::FromParsedServerTiming(
     const Vector<mojom::blink::ServerTimingInfoPtr>& entries) {
   HeapVector<Member<PerformanceServerTiming>> result;

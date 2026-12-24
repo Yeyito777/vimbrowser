@@ -81,8 +81,6 @@ class PLATFORM_EXPORT DiskDataAllocator : public mojom::blink::DiskAllocator {
     return free_chunks_size_;
   }
 
-  void set_may_write_for_testing(bool may_write) LOCKS_EXCLUDED(lock_);
-
  protected:
   // Protected methods for testing.
   DiskDataAllocator();

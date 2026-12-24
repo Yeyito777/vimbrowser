@@ -105,10 +105,6 @@ void EventLoop::DetachScheduler(FrameOrWorkerScheduler* scheduler) {
   schedulers_.erase(scheduler);
 }
 
-bool EventLoop::IsSchedulerAttachedForTest(FrameOrWorkerScheduler* scheduler) {
-  return schedulers_.Contains(scheduler);
-}
-
 std::unique_ptr<EventLoop::PauseMicrotasksHandle> EventLoop::PauseMicrotasks() {
   return base::WrapUnique(new PauseMicrotasksHandle(this));
 }

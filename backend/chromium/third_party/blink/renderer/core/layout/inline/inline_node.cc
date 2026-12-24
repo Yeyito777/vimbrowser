@@ -2401,10 +2401,6 @@ void InlineNode::AdjustFontForTextCombineUprightAll() const {
   text_combine.SetScaleX(desired_width / content_width);
 }
 
-bool InlineNode::NeedsShapingForTesting(const InlineItem& item) {
-  return NeedsShaping(item);
-}
-
 String InlineNode::ToString() const {
   return "InlineNode";
 }

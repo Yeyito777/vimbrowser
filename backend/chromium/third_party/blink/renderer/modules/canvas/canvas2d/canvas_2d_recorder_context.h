@@ -427,8 +427,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   void InflateStrokeRect(gfx::RectF&) const;
 
-  void UnwindStateStack();
-
   // Return the default color space to be used for calls to GetImageData or
   // CreateImageData.
   virtual PredefinedColorSpace GetDefaultImageDataColorSpace() const = 0;

@@ -217,9 +217,4 @@ void MediaStreamAudioTrackUnderlyingSource::OnSourceTransferStarted(
   RecordBreakoutBoxUsage(BreakoutBoxUsage::kReadableAudioWorker);
 }
 
-MediaStreamAudioTrackUnderlyingSource::AudioBufferPool*
-MediaStreamAudioTrackUnderlyingSource::GetAudioBufferPoolForTesting() {
-  return buffer_pool_.get();
-}
-
 }  // namespace blink

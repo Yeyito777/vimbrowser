@@ -181,8 +181,6 @@ class CORE_EXPORT HTMLOptionElement final : public HTMLElement {
   std::optional<Direction> GetFocusDirectionFromKeyboardEvent(
       const AtomicString& key);
 
-  void RecalcOwnerSelectElement() const;
-
   bool IsVisibleInViewport();
   bool NeedsMutationObserver();
 

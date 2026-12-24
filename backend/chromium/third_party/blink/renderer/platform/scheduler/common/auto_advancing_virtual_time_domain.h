@@ -67,8 +67,6 @@ class PLATFORM_EXPORT AutoAdvancingVirtualTimeDomain
                        bool was_blocked_or_low_priority) override;
   void DidProcessTask(const base::PendingTask& pending_task) override;
 
-  int task_starvation_count() const { return task_starvation_count_; }
-
   base::TimeTicks InitialTicks() const { return initial_time_ticks_; }
 
  private:

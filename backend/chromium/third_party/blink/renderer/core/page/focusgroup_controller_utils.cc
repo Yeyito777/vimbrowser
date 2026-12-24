@@ -491,32 +491,6 @@ const Element* FocusgroupControllerUtils::GetArrowKeyHandlerRoot(
   return nullptr;
 }
 
-bool FocusgroupControllerUtils::IsEntryElementForFocusgroupSegment(
-    const Element& item,
-    const Element& owner) {
-  if (!IsFocusgroupItemWithOwner(&item, &owner)) {
-    return false;
-  }
-  return &item == GetEntryElementForFocusgroupSegment(item, owner);
-}
-
-const Element* FocusgroupControllerUtils::GetEntryElementForFocusgroupSegment(
-    const Element& item,
-    const Element& owner) {
-  DCHECK(IsFocusgroupItemWithOwner(&item, &owner));
-
-  // Always start from the beginning of the segment.
-  const Element* first_item_in_segment =
-      FocusgroupItemInSegment(item, FocusgroupItemPosition::kFirst);
-
-  if (!first_item_in_segment) {
-    return nullptr;
-  }
-
-  return GetEntryElementForFocusgroupSegmentFromFirst(*first_item_in_segment,
-                                                      owner);
-}
-
 const Element*
 FocusgroupControllerUtils::GetEntryElementForFocusgroupSegmentFromFirst(
     const Element& first_item_in_segment,

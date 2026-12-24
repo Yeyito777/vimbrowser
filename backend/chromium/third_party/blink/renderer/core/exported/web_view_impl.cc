@@ -644,13 +644,6 @@ bool WebViewImpl::StartPageScaleAnimation(const gfx::Point& target_position,
   return true;
 }
 
-void WebViewImpl::EnableFakePageScaleAnimationForTesting(bool enable) {
-  enable_fake_page_scale_animation_for_testing_ = enable;
-  fake_page_scale_animation_target_position_ = gfx::Point();
-  fake_page_scale_animation_use_anchor_ = false;
-  fake_page_scale_animation_page_scale_factor_ = 0;
-}
-
 gfx::Rect WebViewImpl::WidenRectWithinPageBounds(const gfx::Rect& source,
                                                  int target_margin,
                                                  int minimum_margin) {
@@ -1034,10 +1027,6 @@ void WebViewImpl::DisablePopupMouseWheelEventListener() {
                                   false);
   }
   local_root_with_empty_mouse_wheel_listener_ = nullptr;
-}
-
-LocalDOMWindow* WebViewImpl::PagePopupWindow() const {
-  return page_popup_ ? page_popup_->Window() : nullptr;
 }
 
 Frame* WebViewImpl::FocusedCoreFrame() const {
@@ -2449,21 +2438,6 @@ void WebViewImpl::SetMaximumLegibleScale(float maximum_legible_scale) {
   maximum_legible_scale_ = maximum_legible_scale;
 }
 
-void WebViewImpl::SetIgnoreViewportTagScaleLimits(bool ignore) {
-  PageScaleConstraints constraints =
-      GetPageScaleConstraintsSet().UserAgentConstraints();
-  if (ignore) {
-    constraints.minimum_scale =
-        GetPageScaleConstraintsSet().DefaultConstraints().minimum_scale;
-    constraints.maximum_scale =
-        GetPageScaleConstraintsSet().DefaultConstraints().maximum_scale;
-  } else {
-    constraints.minimum_scale = -1;
-    constraints.maximum_scale = -1;
-  }
-  GetPage()->SetUserAgentPageScaleConstraints(constraints);
-}
-
 gfx::Size WebViewImpl::MainFrameSize() {
   // The frame size should match the viewport size at minimum scale, since the
   // viewport must always be contained by the frame.
@@ -2665,10 +2639,6 @@ void WebViewImpl::TakeFocus(bool reverse) {
     DCHECK(remote_main_frame_host_remote_);
     remote_main_frame_host_remote_->TakeFocus(reverse);
   }
-}
-
-void WebViewImpl::DidShowCreatedWindow() {
-  web_widget_->AckPendingWindowRect();
 }
 
 void WebViewImpl::SendWindowRectToMainFrameHost(

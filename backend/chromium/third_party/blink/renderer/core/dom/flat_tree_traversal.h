@@ -185,8 +185,6 @@ class CORE_EXPORT FlatTreeTraversal {
 #endif
   }
 
-  static Node* ResolveDistributionStartingAt(const Node*, TraversalDirection);
-
   static Node* TraverseNext(const Node&);
   static Node* TraverseNext(const Node&, const Node* stay_within);
   static Node* TraverseNextSkippingChildren(const Node&,

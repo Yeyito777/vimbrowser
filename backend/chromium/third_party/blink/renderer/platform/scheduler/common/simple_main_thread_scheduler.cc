@@ -33,9 +33,6 @@ void SimpleMainThreadScheduler::RemoveCancelledIdleTasks() {}
 void SimpleMainThreadScheduler::AddRAILModeObserver(
     RAILModeObserver* observer) {}
 
-void SimpleMainThreadScheduler::RemoveRAILModeObserver(
-    RAILModeObserver const* observer) {}
-
 void SimpleMainThreadScheduler::ForEachMainThreadIsolate(
     base::FunctionRef<void(v8::Isolate* isolate)> function) {
   if (isolate_) {
@@ -59,11 +56,6 @@ SimpleMainThreadScheduler::NonWakingTaskRunner() {
 }
 
 AgentGroupScheduler* SimpleMainThreadScheduler::CreateAgentGroupScheduler() {
-  return nullptr;
-}
-
-AgentGroupScheduler*
-SimpleMainThreadScheduler::GetCurrentAgentGroupScheduler() {
   return nullptr;
 }
 
@@ -94,9 +86,5 @@ void SimpleMainThreadScheduler::SetV8Isolate(v8::Isolate* isolate) {
 v8::Isolate* SimpleMainThreadScheduler::Isolate() {
   return isolate_;
 }
-
-void SimpleMainThreadScheduler::StartIdlePeriodForTesting() {}
-
-void SimpleMainThreadScheduler::SetRendererBackgroundedForTesting(bool) {}
 
 }  // namespace blink::scheduler

@@ -113,11 +113,6 @@ bool AudioRendererMixer::CurrentThreadIsRenderingThread() {
   return audio_sink_->CurrentThreadIsRenderingThread();
 }
 
-void AudioRendererMixer::SetPauseDelayForTesting(base::TimeDelta delay) {
-  base::AutoLock auto_lock(lock_);
-  pause_delay_ = delay;
-}
-
 bool AudioRendererMixer::HasSinkError() {
   base::AutoLock auto_lock(lock_);
   return sink_error_;

@@ -210,16 +210,6 @@ void Platform::InitializeMainThreadCommon(
       base::MakeRefCounted<IdleDelayedTaskHelper>());
 }
 
-void Platform::SetCurrentPlatformForTesting(Platform* platform) {
-  DCHECK(platform);
-  g_platform = platform;
-}
-
-void Platform::CreateMainThreadForTesting() {
-  DCHECK(!Thread::MainThread());
-  MainThread::SetMainThread(scheduler::CreateSimpleMainThread());
-}
-
 void Platform::SetMainThreadTaskRunnerForTesting() {
   DCHECK(IsMainThread());
   DCHECK(Thread::MainThread()->IsSimpleMainThread());

@@ -67,9 +67,6 @@ class CORE_EXPORT MediaInspectorContextImpl final
   Vector<WebString> AllPlayerIdsAndMarkSent();
   const MediaPlayer& MediaPlayerFromId(const WebString&);
 
-  HeapHashMap<String, Member<MediaPlayer>>* GetPlayersForTesting();
-  int GetTotalEventCountForTesting() { return total_event_count_; }
-
  private:
   // When a player is added, its ID is stored in |unsent_players_| if no
   // connections are open. When an unsent player is destroyed, its ID is moved

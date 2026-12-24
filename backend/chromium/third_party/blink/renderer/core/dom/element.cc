@@ -348,11 +348,6 @@ class DisplayLockStyleScope {
     }
   }
 
-  bool IsLockedContentVisibilityAuto() const {
-    auto* context = element_->GetDisplayLockContext();
-    return context && context->IsLocked() && context->IsAuto();
-  }
-
  private:
   Element* element_;
   bool did_update_children_ = false;
@@ -2748,23 +2743,6 @@ bool Element::ScrollTo(
   } else {
     return ScrollLayoutBoxTo(scroll_to_options);
   }
-}
-
-void Element::scrollIntoViewForTesting() {
-  scrollIntoView(nullptr, /*align_to_top=*/true);
-}
-
-void Element::scrollIntoViewForTesting(
-    const V8UnionBooleanOrScrollIntoViewOptions* arg) {
-  scrollIntoView(nullptr, arg);
-}
-
-void Element::scrollByForTesting(double x, double y) {
-  scrollBy(nullptr, x, y);
-}
-
-void Element::scrollToForTesting(double x, double y) {
-  scrollTo(nullptr, x, y);
 }
 
 bool Element::ScrollLayoutBoxBy(
@@ -7097,26 +7075,9 @@ ShadowRoot& Element::AttachShadowRootInternal(
   return shadow_root;
 }
 
-ShadowRoot& Element::AttachShadowRootForTesting(ShadowRootMode type) {
-  return AttachShadowRootInternal(type, FocusDelegation::kNone,
-                                  SlotAssignmentMode::kNamed,
-                                  /*registry*/ nullptr,
-                                  /*serializable*/ false,
-                                  /*clonable*/ false,
-                                  /*reference_target*/ g_null_atom);
-}
-
 ShadowRoot* Element::OpenShadowRoot() const {
   ShadowRoot* root = GetShadowRoot();
   return root && root->GetMode() == ShadowRootMode::kOpen ? root : nullptr;
-}
-
-ShadowRoot* Element::ClosedShadowRoot() const {
-  ShadowRoot* root = GetShadowRoot();
-  if (!root) {
-    return nullptr;
-  }
-  return root->GetMode() == ShadowRootMode::kClosed ? root : nullptr;
 }
 
 ShadowRoot* Element::AuthorShadowRoot() const {
@@ -7987,19 +7948,6 @@ bool Element::IsMouseFocusable(UpdateBehavior update_behavior) const {
   return true;
 }
 
-bool Element::IsClickableFormControlNode() const {
-  auto* form_control_element = DynamicTo<HTMLFormControlElement>(this);
-  if (form_control_element && form_control_element->FormControlType() !=
-                                  mojom::blink::FormControlType::kFieldset) {
-    return true;
-  }
-  return false;
-}
-
-bool Element::HasTabIndexWasSetExplicitly() const {
-  return HasElementFlag(ElementFlags::kTabIndexWasSetExplicitly);
-}
-
 bool Element::IsFocusable(UpdateBehavior update_behavior) const {
   return IsFocusableState(update_behavior) != FocusableState::kNotFocusable;
 }
@@ -8684,11 +8632,6 @@ void Element::SetOuterHTMLInternal(const String& html,
   }
 }
 
-void Element::SetOuterHTMLWithoutTrustedTypes(const String& html,
-                                              ExceptionState& exception_state) {
-  SetOuterHTMLInternal(html, exception_state);
-}
-
 void Element::setOuterHTML(
     const V8UnionStringLegacyNullToEmptyStringOrTrustedHTML* html,
     ExceptionState& exception_state) {
@@ -8933,13 +8876,6 @@ void Element::InsertAdjacentHTMLInternal(const String& where,
   }
 }
 
-void Element::InsertAdjacentHTMLWithoutTrustedTypesForTesting(
-    const String& where,
-    const String& markup,
-    ExceptionState& exception_state) {
-  InsertAdjacentHTMLInternal(where, markup, exception_state);
-}
-
 void Element::insertAdjacentHTML(const String& where,
                                  const V8UnionStringOrTrustedHTML* html,
                                  ExceptionState& exception_state) {
@@ -9072,20 +9008,6 @@ void Element::SetShadowPseudoId(const AtomicString& id) {
   }
 #endif
   setAttribute(html_names::kPseudoAttr, id);
-}
-
-bool Element::IsInDescendantTreeOf(const Element* shadow_host) const {
-  DCHECK(shadow_host);
-  DCHECK(IsShadowHost(shadow_host));
-
-  for (const Element* ancestor_shadow_host = OwnerShadowHost();
-       ancestor_shadow_host;
-       ancestor_shadow_host = ancestor_shadow_host->OwnerShadowHost()) {
-    if (ancestor_shadow_host == shadow_host) {
-      return true;
-    }
-  }
-  return false;
 }
 
 namespace {
@@ -12545,17 +12467,6 @@ void Element::AdjustContainerTimingIfNeededAfterChildrenChanged(
 
   UpdateDescendantHasContainerTiming(
       SelfOrAncestorHasContainerTiming() /* has_container_timing */);
-}
-
-void Element::SetHTMLUnsafeWithoutTrustedTypes(
-    const String& html,
-    ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
-  SetInnerHTMLInternal(
-      html, FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
-      FragmentParserConfig::ForceHtml::kForce, Sanitizer::Mode::kUnsafe,
-      FragmentParserOptions(), trusted_types_names::kSetHTMLUnsafe,
-      exception_state);
 }
 
 void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,

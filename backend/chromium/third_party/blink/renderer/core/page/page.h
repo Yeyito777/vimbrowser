@@ -147,7 +147,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   // This set does not include Pages created for other, internal purposes
   // (SVGImages, inspector overlays, page popups etc.)
   static PageSet& OrdinaryPages();
-  static void InsertOrdinaryPageForTesting(Page*);
 
   // Returns pages related to the current browsing context (excluding the
   // current page).  See also
@@ -218,9 +217,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
     DCHECK(chrome_client_) << "No chrome client";
     return *chrome_client_;
   }
-  void SetChromeClientForTesting(ChromeClient* chrome_client) {
-    chrome_client_ = chrome_client;
-  }
   AutoscrollController& GetAutoscrollController() const {
     return *autoscroll_controller_;
   }
@@ -237,7 +233,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   ValidationMessageClient& GetValidationMessageClient() const {
     return *validation_message_client_;
   }
-  void SetValidationMessageClientForTesting(ValidationMessageClient*);
 
   ScrollingCoordinator* GetScrollingCoordinator();
 
@@ -318,7 +313,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 
   // Don't allow more than a certain number of frames in a page.
   static int MaxNumberOfFrames();
-  static void SetMaxNumberOfFramesToTenForTesting(bool enabled);
 
   void IncrementSubframeCount() { ++subframe_count_; }
   void DecrementSubframeCount() {
@@ -327,17 +321,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   }
   int SubframeCount() const;
 
-  // Update the CSS safe-area-inset* environment variables in the main frame's
-  // document based on the stored |max_safe_area_insets| in the Page and the
-  // given |browser_controls|'s visible height.
-  //
-  // The new safe-area-inset* will not be applied to the CSS
-  // environment if a fullscreen element exists, unless |force_update|
-  // is true.
-  void UpdateSafeAreaInsetWithBrowserControls(
-      const BrowserControls& browser_controls,
-      bool force_update = false);
-
   // Set the max safe-area-inset* from the browser and update the CSS
   // environment variables for the main frame. If the setter is not a main
   // frame, applies the same safe-area-inset* to the given |setter|'s document
@@ -345,8 +328,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   void SetMaxSafeAreaInsets(LocalFrame* setter, gfx::Insets insets);
 
   void SetDefaultPageScaleLimits(float min_scale, float max_scale);
-  void SetUserAgentPageScaleConstraints(
-      const PageScaleConstraints& new_constraints);
 
 #if DCHECK_IS_ON()
   void SetIsPainting(bool painting) { is_painting_ = painting; }
@@ -390,7 +371,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   const MediaFeatureOverrides* GetMediaFeatureOverrides() const {
     return media_feature_overrides_.get();
   }
-  void ClearMediaFeatureOverrides();
 
   void SetVisionDeficiency(VisionDeficiency new_vision_deficiency);
   VisionDeficiency GetVisionDeficiency() const { return vision_deficiency_; }

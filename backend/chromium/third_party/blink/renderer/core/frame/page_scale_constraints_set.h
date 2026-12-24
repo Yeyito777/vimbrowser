@@ -67,16 +67,6 @@ class CORE_EXPORT PageScaleConstraintsSet
       const ViewportLength& legacy_fallback_width);
   void ClearPageDefinedConstraints();
 
-  // Constraints may also be set from Chromium -- this overrides any
-  // page-defined values.
-  const PageScaleConstraints& UserAgentConstraints() const {
-    return user_agent_constraints_;
-  }
-  void SetUserAgentConstraints(const PageScaleConstraints&);
-
-  const PageScaleConstraints& FullscreenConstraints() const {
-    return fullscreen_constraints_;
-  }
   void SetFullscreenConstraints(const PageScaleConstraints&);
 
   // Actual computed values, taking into account the above plus the current
@@ -108,7 +98,6 @@ class CORE_EXPORT PageScaleConstraintsSet
 
   PageScaleConstraints default_constraints_;
   PageScaleConstraints page_defined_constraints_;
-  PageScaleConstraints user_agent_constraints_;
   PageScaleConstraints fullscreen_constraints_;
   PageScaleConstraints final_constraints_;
 

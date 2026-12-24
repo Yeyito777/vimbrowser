@@ -3435,9 +3435,6 @@ bool DocumentLoader::HasLoadedNonInitialEmptyDocument() const {
 }
 
 // static
-void DocumentLoader::DisableCodeCacheForTesting() {
-  GetDisableCodeCacheForTesting() = true;
-}
 
 const mojom::RendererContentSettingsPtr& DocumentLoader::GetContentSettings() {
   return content_settings_;

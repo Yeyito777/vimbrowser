@@ -242,11 +242,6 @@ DarkModeFilter* GraphicsContext::GetDarkModeFilterForImage(
   return dark_mode_filter;
 }
 
-void GraphicsContext::UpdateDarkModeSettingsForTest(
-    const DarkModeSettings& settings) {
-  dark_mode_filter_ = std::make_unique<DarkModeFilter>(settings);
-}
-
 void GraphicsContext::Save() {
   paint_state_->IncrementSaveCount();
 

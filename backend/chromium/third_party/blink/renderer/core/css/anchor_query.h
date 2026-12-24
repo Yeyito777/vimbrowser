@@ -44,11 +44,6 @@ class CORE_EXPORT AnchorQuery {
     DCHECK_EQ(query_type_, CSSAnchorQueryType::kAnchor);
     return std::get<CSSAnchorValue>(value_);
   }
-  float AnchorSidePercentage() const {
-    DCHECK_EQ(query_type_, CSSAnchorQueryType::kAnchor);
-    DCHECK_EQ(AnchorSide(), CSSAnchorValue::kPercentage);
-    return percentage_;
-  }
   float AnchorSidePercentageOrZero() const {
     DCHECK_EQ(query_type_, CSSAnchorQueryType::kAnchor);
     return AnchorSide() == CSSAnchorValue::kPercentage ? percentage_ : 0;

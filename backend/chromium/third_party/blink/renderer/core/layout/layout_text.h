@@ -71,8 +71,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
 
   void Trace(Visitor*) const override;
 
-  static LayoutText* CreateEmptyAnonymous(Document&, const ComputedStyle*);
-
   const char* GetName() const override {
     NOT_DESTROYED();
     return "LayoutText";
@@ -156,8 +154,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
   }
 
   enum ClippingOption { kNoClipping, kClipToEllipsis };
-  void LocalQuadsInFlippedBlocksDirection(Vector<gfx::QuadF>&,
-                                          ClippingOption = kNoClipping) const;
 
   PositionWithAffinity PositionForPoint(const PhysicalOffset&) const override;
 

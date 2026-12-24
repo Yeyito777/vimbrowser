@@ -164,17 +164,6 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
                                   const PaintArtifact& repainted);
 
   UpdateType NeedsUpdate() const { return needs_update_; }
-  void ClearNeedsUpdateForTesting() { needs_update_ = UpdateType::kNone; }
-
-  // There is no mechanism for doing a paint lifecycle phase without running
-  // PaintArtifactCompositor::Update so this is exposed so tests can check the
-  // last update type.
-  UpdateType PreviousUpdateForTesting() const {
-    return previous_update_for_testing_;
-  }
-  void ClearPreviousUpdateForTesting() {
-    previous_update_for_testing_ = UpdateType::kNone;
-  }
 
   // Try fast-path update (kRasterInducingScroll or kRepaint).
   // Returns true if no further update is needed.
@@ -221,16 +210,11 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
   // going to be removed from its frame.
   void WillBeRemovedFromFrame();
 
-  std::unique_ptr<JSONArray> GetPendingLayersAsJSON() const;
-
   std::unique_ptr<JSONObject> GetLayersAsJSON(LayerTreeFlags) const;
 
 #if DCHECK_IS_ON()
   void ShowDebugData();
 #endif
-
-  // Returns the ith ContentLayerClientImpl for testing.
-  ContentLayerClientImpl* ContentLayerClientForTesting(wtf_size_t i) const;
 
   void SetLCDTextPreference(LCDTextPreference);
   void SetDevicePixelRatio(float ratio);
@@ -240,8 +224,6 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
   bool HasComposited(CompositorElementId element_id) const;
 
   void SetLayerDebugInfoEnabled(bool);
-
-  Vector<cc::Layer*> SynthesizedClipLayersForTesting() const;
 
   size_t ApproximateUnsharedMemoryUsage() const;
 
@@ -302,11 +284,6 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
       PaintChunks::const_iterator chunk_cursor);
   PendingLayer::CompositingType ChunkCompositingType(const PaintArtifact&,
                                                      const PaintChunk&) const;
-
-  static void UpdateRenderSurfaceForEffects(
-      cc::EffectTree&,
-      const cc::LayerList&,
-      const Vector<const EffectPaintPropertyNode*>&);
 
   bool CanDirectlyUpdateProperties() const;
 

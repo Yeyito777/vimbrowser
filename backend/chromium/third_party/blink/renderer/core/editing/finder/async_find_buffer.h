@@ -21,9 +21,6 @@ namespace blink {
 // callback-based interface.
 class CORE_EXPORT AsyncFindBuffer final : public FindBufferRunner {
  public:
-  static std::unique_ptr<base::AutoReset<base::TimeDelta>>
-  OverrideTimeoutForTesting(base::TimeDelta timeout_override);
-
   explicit AsyncFindBuffer() = default;
   ~AsyncFindBuffer() = default;
 

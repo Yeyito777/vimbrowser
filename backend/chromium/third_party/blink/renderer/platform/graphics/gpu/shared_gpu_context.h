@@ -46,10 +46,8 @@ class PLATFORM_EXPORT SharedGpuContext {
   // May re-create context provider if context was lost.
   using ContextProviderCallback = base::OnceCallback<void(
       base::WeakPtr<WebGraphicsContext3DProviderWrapper>)>;
-  static void ContextProviderWrapperAsync(ContextProviderCallback);
 
   static bool AllowSoftwareToAcceleratedCanvasUpgrade();
-  static bool IsValidWithoutRestoringForTesting();
 
   static WebGraphicsSharedImageInterfaceProvider*
   SharedImageInterfaceProvider();
@@ -70,17 +68,9 @@ class PLATFORM_EXPORT SharedGpuContext {
 
   static bool WebGLImageChromiumEnabled();
 
-  // Forces WebGLImageChromiumEnabled() to return the passed-in value.
-  // Cleared on the next invocation of Reset() of the global context.
-  static void SetWebGLImageChromiumEnabledForTesting(bool enable);
-
   // Whether mappable SharedImages should be used for canvas2d content with CPU
   // raster.
   static bool UseMappableSharedImagesForCanvas2D();
-
-  // Forces UseMappableSharedImagesForCanvas2D() to return the passed-in value.
-  // Cleared on the next invocation of Reset() of the global context.
-  static void SetUseMappableSharedImagesForCanvas2DForTesting(bool enable);
 
   // Whether SharedImages used for canvas2D content should be placed into
   // overlays.
@@ -91,14 +81,8 @@ class PLATFORM_EXPORT SharedGpuContext {
   // CONCURRENT_READ_WRITE).
   static bool LowLatencyUsageSupportedForCanvas2D(RasterMode raster_mode);
 
-  // Forces LowLatencyUsageSupportedForCanvas2D() to return the
-  // passed-in value. Cleared on the next invocation of Reset() of the global
-  // context.
-  static void SetLowLatencyUsageSupportedForCanvas2DForTesting(bool enable);
-
   using ContextProviderFactory =
       base::RepeatingCallback<std::unique_ptr<WebGraphicsContext3DProvider>()>;
-  static void SetContextProviderFactoryForTesting(ContextProviderFactory);
   // Resets the global instance including the |context_provider_factory_| and
   // dropping the context. Should be called at the end of a test that uses this
   // to not interfere with the next test and when terminating web workers.

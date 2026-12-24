@@ -85,7 +85,6 @@ class BLINK_EXPORT WebAXObject {
   bool operator<=(const WebAXObject& other) const;
   bool operator>(const WebAXObject& other) const;
   bool operator>=(const WebAXObject& other) const;
-  static WebAXObject FromWebNode(const WebNode&);
   static WebAXObject FromWebDocument(const WebDocument&);
   static WebAXObject FromWebDocumentByID(const WebDocument&, int);
   static WebAXObject FromWebDocumentFirstWithRole(const WebDocument&,
@@ -114,7 +113,6 @@ class BLINK_EXPORT WebAXObject {
 
   void OnLoadInlineTextBoxes() const;
   void SetImageAsDataNodeId(const gfx::Size& max_size) const;
-  int ImageDataNodeId() const;
 
   ax::mojom::CheckedState CheckedState() const;
   bool IsClickable() const;
@@ -187,7 +185,6 @@ class BLINK_EXPORT WebAXObject {
   WebString LiveRegionRelevant() const;
   WebString LiveRegionStatus() const;
 
-  bool SupportsRangeValue() const;
   bool ValueForRange(float* out_value) const;
   bool MaxValueForRange(float* out_value) const;
   bool MinValueForRange(float* out_value) const;
@@ -239,11 +236,6 @@ class BLINK_EXPORT WebAXObject {
   void RowHeaders(std::vector<WebAXObject>&) const;
   void ColumnHeaders(std::vector<WebAXObject>&) const;
 
-  // For a table cell
-  unsigned CellColumnIndex() const;
-  unsigned CellColumnSpan() const;
-  unsigned CellRowIndex() const;
-  unsigned CellRowSpan() const;
   ax::mojom::SortDirection SortDirection() const;
 
   // Walk the WebAXObjects on the same line. This is supported on any

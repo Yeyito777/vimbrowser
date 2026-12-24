@@ -288,10 +288,6 @@ class PLATFORM_EXPORT EffectPaintPropertyNode final
            CompositingReason::kActiveBackdropFilterAnimation;
   }
 
-  bool RequiresCompositingForWillChangeOpacity() const {
-    return state_.direct_compositing_reasons &
-           CompositingReason::kWillChangeOpacity;
-  }
   bool RequiresCompositingForWillChangeFilter() const {
     return state_.direct_compositing_reasons &
            CompositingReason::kWillChangeFilter;
@@ -301,12 +297,6 @@ class PLATFORM_EXPORT EffectPaintPropertyNode final
            CompositingReason::kWillChangeBackdropFilter;
   }
 
-  // True if opacity is not 1.0, or could become non-1.0 without a compositing
-  // update via a compositor animation or direct update.
-  bool MayHaveOpacity() const {
-    return Opacity() != 1.0f || HasActiveOpacityAnimation() ||
-           RequiresCompositingForWillChangeOpacity();
-  }
   // True if the filter is not empty, or could become non-empty without a
   // compositing update via a compositor animation or direct update.
   bool MayHaveFilter() const {

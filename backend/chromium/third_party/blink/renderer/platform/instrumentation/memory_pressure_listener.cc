@@ -64,9 +64,5 @@ void MemoryPressureListenerRegistry::Initialize() {
 }
 
 // static
-void MemoryPressureListenerRegistry::SetIsLowEndDeviceForTesting(
-    bool is_low_end_device) {
-  is_low_end_device_ = is_low_end_device;
-}
 
 }  // namespace blink

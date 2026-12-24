@@ -105,18 +105,7 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
       CustomElementRegistry*,
       ParserContentPolicy = kAllowScriptingContent);
 
-  // Exposed for testing.
-  HTMLParserScriptRunnerHost* AsHTMLParserScriptRunnerHostForTesting() {
-    return this;
-  }
-  // Returns true if any tokenizer pumps / end if delayed work is scheduled.
-  // Exposed so that tests can check that the parser's exited in a good state.
-  bool HasPendingWorkScheduledForTesting() const;
-
   HTMLTokenizer& tokenizer() { return tokenizer_; }
-
-  bool DidPumpTokenizerForTesting() const { return did_pump_tokenizer_; }
-
 
   TextPosition GetTextPosition() const final;
   OrdinalNumber LineNumber() const final;
@@ -126,9 +115,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void AppendBytes(base::span<const uint8_t> bytes) override;
   void Flush() final;
   void SetDecoder(std::unique_ptr<TextResourceDecoder>) final;
-
-  static void ResetCachedFeaturesForTesting();
-  static void FlushPreloadScannerThreadForTesting();
 
   bool HasPendingPreloads();
 

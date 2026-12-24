@@ -92,8 +92,6 @@ class PLATFORM_EXPORT FontPlatformData
 
   String FontFamilyName() const;
   float size() const { return text_size_; }
-  bool SyntheticBold() const { return synthetic_bold_; }
-  bool SyntheticItalic() const { return synthetic_italic_; }
 
   SkTypeface* Typeface() const;
   sk_sp<SkTypeface> TypefaceSp() const { return typeface_; }

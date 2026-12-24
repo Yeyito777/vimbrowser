@@ -1249,12 +1249,6 @@ bool WebMediaPlayerMS::IsInPictureInPicture() const {
               WebMediaPlayer::DisplayType::kVideoPictureInPicture);
 }
 
-void WebMediaPlayerMS::RepaintInternal() {
-  DVLOG(1) << __func__;
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  get_client()->Repaint();
-}
-
 void WebMediaPlayerMS::SetNetworkState(WebMediaPlayer::NetworkState state) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   SendLogMessage(UNSAFE_TODO(String::Format(
@@ -1288,18 +1282,6 @@ void WebMediaPlayerMS::TriggerResize() {
     get_client()->SizeChanged();
 
   client_->DidPlayerSizeChange(NaturalSize());
-}
-
-void WebMediaPlayerMS::SetMappableSharedImagePoolForTesting(
-    media::MappableSharedImageVideoFramePool* mappable_shared_image_pool) {
-  CHECK(frame_deliverer_);
-  frame_deliverer_->mappable_shared_image_pool_.reset(
-      mappable_shared_image_pool);
-}
-
-void WebMediaPlayerMS::SetMediaStreamRendererFactoryForTesting(
-    std::unique_ptr<MediaStreamRendererFactory> renderer_factory) {
-  renderer_factory_ = std::move(renderer_factory);
 }
 
 void WebMediaPlayerMS::OnDisplayTypeChanged(

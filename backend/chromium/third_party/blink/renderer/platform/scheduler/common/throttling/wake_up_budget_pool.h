@@ -50,10 +50,6 @@ class PLATFORM_EXPORT WakeUpBudgetPool : public BudgetPool {
   void WriteIntoTrace(perfetto::TracedValue context,
                       base::TimeTicks now) const final;
 
-  std::optional<base::TimeTicks> last_wake_up_for_testing() const {
-    return last_wake_up_;
-  }
-
  protected:
   QueueBlockType GetBlockType() const final;
 

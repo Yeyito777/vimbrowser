@@ -55,27 +55,11 @@ class BLINK_COMMON_EXPORT SyntheticWebGestureEventBuilder {
   static blink::WebGestureEvent Build(blink::WebInputEvent::Type type,
                                       blink::WebGestureDevice source_device,
                                       int modifiers = 0);
-  static blink::WebGestureEvent BuildScrollBegin(
-      float dx_hint,
-      float dy_hint,
-      blink::WebGestureDevice source_device,
-      int pointer_count = 1);
-  static blink::WebGestureEvent BuildScrollUpdate(
-      float dx,
-      float dy,
-      int modifiers,
-      blink::WebGestureDevice source_device);
-  static blink::WebGestureEvent BuildScrollEnd(
-      blink::WebGestureDevice source_device);
   static blink::WebGestureEvent BuildPinchUpdate(
       float scale,
       float anchor_x,
       float anchor_y,
       int modifiers,
-      blink::WebGestureDevice source_device);
-  static blink::WebGestureEvent BuildFling(
-      float velocity_x,
-      float velocity_y,
       blink::WebGestureDevice source_device);
 };
 

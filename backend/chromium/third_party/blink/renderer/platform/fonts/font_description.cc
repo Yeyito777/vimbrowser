@@ -507,42 +507,6 @@ SkFontStyle FontDescription::SkiaFontStyle() const {
   return SkFontStyle(skia_weight, skia_width, slant);
 }
 
-void FontDescription::UpdateFromSkiaFontStyle(const SkFontStyle& font_style) {
-  SetWeight(FontSelectionValue(font_style.weight()));
-
-  switch (font_style.width()) {
-    case (SkFontStyle::kUltraCondensed_Width):
-      SetStretch(kUltraCondensedWidthValue);
-      break;
-    case (SkFontStyle::kExtraCondensed_Width):
-      SetStretch(kExtraCondensedWidthValue);
-      break;
-    case (SkFontStyle::kCondensed_Width):
-      SetStretch(kCondensedWidthValue);
-      break;
-    case (SkFontStyle::kSemiCondensed_Width):
-      SetStretch(kSemiCondensedWidthValue);
-      break;
-    case (SkFontStyle::kSemiExpanded_Width):
-      SetStretch(kSemiExpandedWidthValue);
-      break;
-    case (SkFontStyle::kExpanded_Width):
-      SetStretch(kExpandedWidthValue);
-      break;
-    case (SkFontStyle::kExtraExpanded_Width):
-      SetStretch(kExtraExpandedWidthValue);
-      break;
-    case (SkFontStyle::kUltraExpanded_Width):
-      SetStretch(kUltraExpandedWidthValue);
-      break;
-  }
-
-  if (font_style.slant() == SkFontStyle::kOblique_Slant)
-    SetStyle(kItalicSlopeValue);
-  else
-    SetStyle(kNormalSlopeValue);
-}
-
 ResolvedFontFeatures FontDescription::ResolveFontFeatures() const {
   if (const auto* alternates = GetFontVariantAlternates()) {
     // Per CSS Fonts 4 section 7.2, the font-variant-alternates CSS property

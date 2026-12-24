@@ -53,12 +53,6 @@ ThreadCreationParams::ThreadCreationParams(ThreadType thread_type)
       frame_or_worker_scheduler(nullptr),
       supports_gc(false) {}
 
-ThreadCreationParams& ThreadCreationParams::SetThreadNameForTest(
-    const char* thread_name) {
-  name = thread_name;
-  return *this;
-}
-
 ThreadCreationParams& ThreadCreationParams::SetFrameOrWorkerScheduler(
     FrameOrWorkerScheduler* scheduler) {
   frame_or_worker_scheduler = scheduler;

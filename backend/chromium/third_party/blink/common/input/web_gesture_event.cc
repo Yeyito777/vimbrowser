@@ -96,35 +96,6 @@ void WebGestureEvent::Coalesce(const WebInputEvent& event) {
   }
 }
 
-ui::ScrollInputType WebGestureEvent::GetScrollInputType() const {
-  switch (SourceDevice()) {
-    case WebGestureDevice::kTouchpad:
-      DCHECK(IsGestureScroll() || IsPinchGestureEventType(GetType()));
-      // TODO(crbug.com/1060268): Use of Wheel for Touchpad, especially for
-      // pinch events, is confusing and not ideal. There are currently a few
-      // different enum types in use across chromium code base for specifying
-      // gesture input device. Since we don't want to add yet another one, the
-      // most appropriate enum type to use here seems to be
-      // `ui::ScrollInputType` which does not have a separate value for
-      // touchpad. There is an intention to unify all these enum types. We
-      // should consider having a separate touchpad device type in the unified
-      // enum type.
-      return ui::ScrollInputType::kWheel;
-    case WebGestureDevice::kTouchscreen:
-      DCHECK(IsGestureScroll() || IsPinchGestureEventType(GetType()));
-      return ui::ScrollInputType::kTouchscreen;
-    case WebGestureDevice::kSyntheticAutoscroll:
-      DCHECK(IsGestureScroll());
-      return ui::ScrollInputType::kAutoscroll;
-    case WebGestureDevice::kScrollbar:
-      DCHECK(IsGestureScroll());
-      return ui::ScrollInputType::kScrollbar;
-    case WebGestureDevice::kUninitialized:
-      break;
-  }
-  NOTREACHED();
-}
-
 float WebGestureEvent::DeltaXInRootFrame() const {
   const float delta_x = (type_ == WebInputEvent::Type::kGestureScrollBegin)
                             ? data.scroll_begin.delta_x_hint

@@ -57,11 +57,8 @@ class CORE_EXPORT KeyboardEventManager final
 
  private:
   friend class Internals;
-  // Allows overriding the current caps lock state for testing purposes.
-  static void SetCurrentCapsLockState(OverrideCapsLockState);
 
   void DefaultSpaceEventHandler(KeyboardEvent*, Node*);
-  void DefaultBackspaceEventHandler(KeyboardEvent*);
   void DefaultTabEventHandler(KeyboardEvent*);
   void DefaultEscapeEventHandler(KeyboardEvent*);
   void DefaultArrowEventHandler(KeyboardEvent*, Node*);

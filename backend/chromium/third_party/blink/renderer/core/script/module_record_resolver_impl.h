@@ -38,7 +38,6 @@ class CORE_EXPORT ModuleRecordResolverImpl final
   // Implements ModuleRecordResolver:
 
   void RegisterModuleScript(const ModuleScript*) final;
-  void UnregisterModuleScript(const ModuleScript*) final;
   const ModuleScript* GetModuleScriptFromModuleRecord(
       v8::Local<v8::Module>) const final;
 

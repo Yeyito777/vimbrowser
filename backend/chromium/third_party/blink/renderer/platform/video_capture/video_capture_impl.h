@@ -109,11 +109,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
 
   const media::VideoCaptureSessionId& session_id() const { return session_id_; }
 
-  void SetVideoCaptureHostForTesting(
-      media::mojom::blink::VideoCaptureHost* service) {
-    video_capture_host_for_testing_ = service;
-  }
-
   // media::mojom::VideoCaptureObserver implementation.
   void OnStateChanged(
       media::mojom::blink::VideoCaptureResultPtr result) override;

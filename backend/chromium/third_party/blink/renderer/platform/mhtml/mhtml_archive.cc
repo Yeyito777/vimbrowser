@@ -403,13 +403,6 @@ void MHTMLArchive::GenerateMHTMLPart(const String& boundary,
   }
 }
 
-void MHTMLArchive::GenerateMHTMLFooterForTesting(const String& boundary,
-                                                 Vector<char>& output_buffer) {
-  DCHECK(!boundary.empty());
-  std::string utf8_string = StrCat({"\r\n--", boundary, "--\r\n"}).Utf8();
-  output_buffer.append_range(utf8_string);
-}
-
 void MHTMLArchive::SetMainResource(ArchiveResource* main_resource) {
   main_resource_ = main_resource;
 }

@@ -122,10 +122,6 @@ struct CORE_EXPORT FrameLoadRequest {
   Element* GetSourceElement() const { return source_element_; }
   void SetSourceElement(Element* element) { source_element_ = element; }
 
-  ShouldSendReferrer GetShouldSendReferrer() const {
-    return should_send_referrer_;
-  }
-
   const AtomicString& HrefTranslate() const { return href_translate_; }
   void SetHrefTranslate(const AtomicString& translate) {
     href_translate_ = translate;

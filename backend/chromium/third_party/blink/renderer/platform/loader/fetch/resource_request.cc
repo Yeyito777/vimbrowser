@@ -346,10 +346,6 @@ void ResourceRequestHead::SetHTTPOriginToMatchReferrerIfNeeded() {
   }
 }
 
-void ResourceRequestHead::ClearHTTPUserAgent() {
-  http_header_fields_.Remove(http_names::kUserAgent);
-}
-
 void ResourceRequestBody::SetFormBody(
     scoped_refptr<EncodedFormData> form_body) {
   form_body_ = std::move(form_body);

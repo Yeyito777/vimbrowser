@@ -41,9 +41,6 @@ BASE_FEATURE(kHighPriorityDatabaseTaskType,
 constexpr int kIntensiveWakeUpThrottling_GracePeriodSeconds_Default = 5 * 60;
 constexpr int kIntensiveWakeUpThrottling_GracePeriodSecondsLoaded_Default = 60;
 
-// Exposed so that multiple tests can tinker with the policy override.
-PLATFORM_EXPORT void
-ClearIntensiveWakeUpThrottlingPolicyOverrideCacheForTesting();
 // Determines if the feature is enabled, taking into account base::Feature
 // settings and policy overrides.
 PLATFORM_EXPORT bool IsIntensiveWakeUpThrottlingEnabled();

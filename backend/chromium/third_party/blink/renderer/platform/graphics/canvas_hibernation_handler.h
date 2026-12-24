@@ -115,11 +115,6 @@ class PLATFORM_EXPORT CanvasHibernationHandler {
   int width() const { return width_; }
   int height() const { return height_; }
 
-  void SetBackgroundTaskRunnerForTesting(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner) {
-    background_thread_task_runner_for_testing_ = task_runner;
-  }
-
   enum class CompressionAlgorithm { kZlib, kZstd };
 
  private:

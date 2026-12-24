@@ -321,9 +321,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   ScriptPromise<ScrollResult> scrollTo(ScriptState* script_state,
                                        const ScrollToOptions*) const;
 
-  void scrollByForTesting(double x, double y) const;
-  void scrollToForTesting(double x, double y) const;
-
   void moveBy(int x, int y) const;
   void moveTo(int x, int y) const;
 
@@ -440,8 +437,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // "site" as a registrable domain and scheme.
   bool IsCrossSiteSubframe() const;
 
-  bool IsCrossSiteSubframeIncludingScheme() const;
-
   void DispatchPersistedPageshowEvent(base::TimeTicks navigation_start);
 
   void DispatchPagehideEvent(PageTransitionEventPersistence persistence);
@@ -494,11 +489,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Is this a Document Picture in Picture window?
   bool IsPictureInPictureWindow() const;
-
-  void set_is_picture_in_picture_window_for_testing(
-      bool is_picture_in_picture) {
-    is_picture_in_picture_window_ = is_picture_in_picture;
-  }
 
   // This enum represents whether or not a call to `SetStorageAccessApiStatus`
   // needs to also pass the status back up to the browser.

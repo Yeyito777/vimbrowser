@@ -40,7 +40,6 @@ class PLATFORM_EXPORT MainThreadMetricsHelper {
   void RecordMainThreadTaskLoad(base::TimeTicks time, double load);
 
   void ResetForTest(base::TimeTicks now);
-  void DisableMetricsSubsamplingForTesting();
 
  private:
   void ReportLowThreadLoadForPageAlmostIdleSignal(int load_percentage);

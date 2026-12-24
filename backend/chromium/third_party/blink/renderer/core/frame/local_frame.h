@@ -381,9 +381,6 @@ class CORE_EXPORT LocalFrame final
   // All public functions below this point are candidates to move out of
   // LocalFrame into another class.
 
-  // See layers_as_json.h for accepted flags.
-  String GetLayerTreeAsTextForTesting(unsigned flags = 0) const;
-
   bool InViewSourceMode() const;
   void SetInViewSourceMode(bool = true);
 
@@ -489,7 +486,6 @@ class CORE_EXPORT LocalFrame final
   }
   IdlenessDetector* GetIdlenessDetector() { return idleness_detector_.Get(); }
   AdTracker* GetAdTracker() { return ad_tracker_.Get(); }
-  void SetAdTrackerForTesting(AdTracker* ad_tracker);
 
   enum class LazyLoadImageSetting { kDisabled, kEnabledExplicit };
   // Returns the enabled state of lazyloading of images.
@@ -565,13 +561,6 @@ class CORE_EXPORT LocalFrame final
   // TODO(https://crbug.com/578349): provisional frames are a hack that should
   // be removed.
   bool IsProvisional() const;
-
-  // Returns the Page's `previous_main_frame_for_local_swap_` if set, or the
-  // LocalFrame for which `provisional_frame_ == this`. The LocalFrame returned
-  // will be swapped out in place of `this` as part of a
-  // LocalFrame <-> LocalFrame swap during navigation commit. This function may
-  // only be called on a provisional frame.
-  LocalFrame* GetPreviousLocalFrameForLocalSwap();
 
   // Whether the frame is considered to be a root ad frame by Ad Tagging.
   bool IsAdRoot() const;
@@ -666,8 +655,6 @@ class CORE_EXPORT LocalFrame final
   void DidChangeVisibleToHitTesting() override;
 
   WebPrescientNetworking* PrescientNetworking();
-  void SetPrescientNetworkingForTesting(
-      std::unique_ptr<WebPrescientNetworking> prescient_networking);
 
   void CopyImageAtViewportPoint(const gfx::Point& viewport_point);
   void RequestVideoFrameAtWithBoundsHint(
@@ -754,9 +741,6 @@ class CORE_EXPORT LocalFrame final
     ancestor_or_self_has_cspee_ = has_policy;
   }
 
-  void SetBackgroundColorPaintImageGeneratorForTesting(
-      BackgroundColorPaintImageGenerator* generator);
-
   std::optional<SkColor> GetFrameOverlayColor() const;
 
   // Returns a PendingRemote resolved via this frame's BrowserInterfaceBroker
@@ -792,11 +776,6 @@ class CORE_EXPORT LocalFrame final
   void UpdatePostLayoutSnapshotClientsForServiceAnimations();
 
   void ClearPostLayoutSnapshotClients();
-
-  const HeapHashSet<WeakMember<PostLayoutSnapshotClient>>&
-  GetPostLayoutSnapshotClientsForTesting() {
-    return post_layout_snapshot_clients_;
-  }
 
   void ScheduleNextServiceForPostLayoutSnapshotClients();
 

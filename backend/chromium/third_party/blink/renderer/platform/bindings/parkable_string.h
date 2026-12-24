@@ -155,8 +155,6 @@ class PLATFORM_EXPORT ParkableStringImpl
   // Returns true if the string is being parked or has been parked.
   bool Park(ParkingMode mode);
 
-  // Returns true if the string is parked, takes the lock inside.
-  bool is_parked() const LOCKS_EXCLUDED(metadata_->lock_);
   bool is_on_disk() const LOCKS_EXCLUDED(metadata_->lock_);
 
   // Returns whether synchronous parking is possible, that is the string was
@@ -176,15 +174,6 @@ class PLATFORM_EXPORT ParkableStringImpl
   size_t on_disk_size() const {
     DCHECK(has_on_disk_data());
     return metadata_->on_disk_metadata_->size();
-  }
-
-  Age age_for_testing() {
-    base::AutoLock locker(metadata_->lock_);
-    return metadata_->age_;
-  }
-
-  bool background_task_in_progress_for_testing() const {
-    return metadata_->background_task_in_progress_;
   }
 
   const SecureDigest* digest() const {

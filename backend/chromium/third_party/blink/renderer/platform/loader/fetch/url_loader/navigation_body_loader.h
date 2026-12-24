@@ -80,8 +80,6 @@ class PLATFORM_EXPORT NavigationBodyLoader
   void StartLoadingBodyInBackground(std::unique_ptr<BodyTextDecoder> decoder,
                                     bool should_keep_encoded_data);
 
-  void FlushOffThreadBodyReaderForTesting();
-
  private:
   // The loading flow is outlined below. NavigationBodyLoader can be safely
   // deleted at any moment, and it will record cancelation stats, but will not

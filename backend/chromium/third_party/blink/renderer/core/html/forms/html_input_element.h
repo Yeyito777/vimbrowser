@@ -207,12 +207,6 @@ class CORE_EXPORT HTMLInputElement
                                    unsigned end,
                                    const String& direction,
                                    ExceptionState&);
-  // This function can be used to allow tests to set the selection
-  // range for Number inputs, which do not support the ordinary
-  // selection API.
-  void SetSelectionRangeForTesting(unsigned start,
-                                   unsigned end,
-                                   ExceptionState&);
 
   bool LayoutObjectIsNeeded(const DisplayStyle&) const final;
   LayoutObject* CreateLayoutObject(const ComputedStyle&) override;
@@ -284,10 +278,6 @@ class CORE_EXPORT HTMLInputElement
   bool NeedsToUpdateViewValue() const { return needs_to_update_view_value_; }
   void SetInnerEditorValue(const String&) override;
 
-  // For test purposes.
-  void SelectColorInColorChooser(const Color&);
-  void EndColorChooserForTesting();
-
   String DefaultToolTip() const override;
 
   // Type=file only: Text not in the button such as "No file chosen". The string
@@ -341,8 +331,6 @@ class CORE_EXPORT HTMLInputElement
 
   bool IsPlaceholderVisible() const override { return is_placeholder_visible_; }
   void SetPlaceholderVisibility(bool) override;
-
-  unsigned SizeOfRadioGroup() const;
 
   bool SupportsPlaceholder() const final;
   String GetPlaceholderValue() const final;
@@ -463,8 +451,6 @@ class CORE_EXPORT HTMLInputElement
   void AddToRadioButtonGroup();
   void RemoveFromRadioButtonGroup();
   void AdjustStyle(ComputedStyleBuilder&) override;
-
-  void MaybeReportPiiMetrics();
 
   AtomicString name_;
   // The value string in |value| value mode.

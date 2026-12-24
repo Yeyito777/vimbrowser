@@ -71,11 +71,6 @@ class CORE_EXPORT HTMLTemplateElement final : public HTMLElement {
     override_insertion_target_ = &target;
   }
 
-  bool IsShadowRootModeTemplate() const {
-    return override_insertion_target_ &&
-           override_insertion_target_->IsShadowRoot();
-  }
-
  private:
   void CloneNonAttributePropertiesFrom(const Element&,
                                        NodeCloningData&) override;

@@ -142,10 +142,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       int32_t world_id,
       const WebScriptSource&,
       BackForwardCacheAware back_forward_cache_aware) override;
-  [[nodiscard]] v8::Local<v8::Value> ExecuteScriptInIsolatedWorldAndReturnValue(
-      int32_t world_id,
-      const WebScriptSource&,
-      BackForwardCacheAware back_forward_cache_aware) override;
   void ClearIsolatedWorldCSPForTesting(int32_t world_id) override;
   v8::MaybeLocal<v8::Value> CallFunctionEvenIfScriptDisabled(
       v8::Local<v8::Function>,
@@ -387,7 +383,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   void DidChangeContentsSize(const gfx::Size&);
 
-  bool HasDevToolsOverlays() const;
   void UpdateDevToolsOverlaysPrePaint();
   void PaintDevToolsOverlays(GraphicsContext&);
 
@@ -514,7 +509,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebPlugin* FocusedPluginIfInputMethodSupported();
   ScrollableArea* LayoutViewport() const;
 
-  Node* ContextMenuImageNodeInner() const;
   Node* ContextMenuNodeInner() const;
 
   void InitializeCoreFrameInternal(

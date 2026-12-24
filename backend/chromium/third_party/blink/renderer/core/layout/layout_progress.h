@@ -63,7 +63,6 @@ class CORE_EXPORT LayoutProgress : public LayoutBlockFlow {
   }
 
   bool IsAnimating() const;
-  bool IsAnimationTimerActive() const;
 
  private:
   void AnimationTimerFired(TimerBase*);

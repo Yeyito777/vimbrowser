@@ -68,9 +68,6 @@ class MODULES_EXPORT MediaStreamVideoRendererSink
   // MediaStreamVideoSink implementation. Called on the main thread.
   void OnReadyStateChanged(WebMediaStreamSource::ReadyState state) override;
 
-  // Helper method used for testing.
-  State GetStateForTesting();
-
   const RepaintCB repaint_cb_;
   Persistent<MediaStreamComponent> video_component_;
 

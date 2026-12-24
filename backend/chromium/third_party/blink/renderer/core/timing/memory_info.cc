@@ -72,7 +72,6 @@ class HeapSizeCache {
   }
 
   void SetTickClockForTesting(const base::TickClock* clock) { clock_ = clock; }
-  void ResetLastUpdateTimeForTesting() { last_update_time_ = std::nullopt; }
 
  private:
   void MaybeUpdate(MemoryInfo::Precision precision) {
@@ -169,11 +168,5 @@ MemoryInfo::MemoryInfo(Precision precision) {
 }
 
 // static
-void MemoryInfo::SetTickClockForTestingForCurrentThread(
-    const base::TickClock* clock) {
-  HeapSizeCache& cache = HeapSizeCache::ForCurrentThread();
-  cache.SetTickClockForTesting(clock);
-  cache.ResetLastUpdateTimeForTesting();
-}
 
 }  // namespace blink

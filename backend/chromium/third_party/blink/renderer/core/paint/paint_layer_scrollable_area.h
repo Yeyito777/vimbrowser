@@ -362,14 +362,6 @@ class CORE_EXPORT PaintLayerScrollableArea final
   gfx::Point ScrollOrigin() const { return scroll_origin_; }
   bool ScrollOriginChanged() const { return scroll_origin_changed_; }
 
-  // This is used only in tests.
-  bool ScrollToAbsolutePositionForTest(const gfx::PointF& position) {
-    return SetScrollOffset(ScrollOffset(position - gfx::PointF(ScrollOrigin())),
-                           mojom::blink::ScrollType::kProgrammatic,
-                           cc::ScrollSourceType::kNone,
-                           mojom::blink::ScrollBehavior::kInstant);
-  }
-
   // Scrolls by one page in the given direction, using PageScrollSnapStrategy
   // to find the appropriate snap position. This ensures consistent behavior
   // across all paging operations (clicking scrollbar track, page down, space
@@ -446,8 +438,6 @@ class CORE_EXPORT PaintLayerScrollableArea final
   // Test if a pointer/touch position is in the resize control area.
   bool IsAbsolutePointInResizeControl(const gfx::Point& absolute_point,
                                       ResizerHitTestType) const;
-  bool IsLocalPointInResizeControl(const gfx::Point& local_point,
-                                   ResizerHitTestType) const;
 
   bool HitTestOverflowControls(HitTestResult&, const gfx::Point& local_point);
 
@@ -508,24 +498,11 @@ class CORE_EXPORT PaintLayerScrollableArea final
   // Did PreventRelayoutScope prevent us from running re-layout due to
   // adding/subtracting scrollbars in updateAfterLayout()?
   bool NeedsRelayout() const { return needs_relayout_; }
-  void SetNeedsRelayout(bool val) { needs_relayout_ = val; }
-
-  // Were we laid out with a horizontal scrollbar at the time we were marked as
-  // needing relayout by PreventRelayoutScope?
-  bool HadHorizontalScrollbarBeforeRelayout() const {
-    return had_horizontal_scrollbar_before_relayout_;
-  }
-  void SetHadHorizontalScrollbarBeforeRelayout(bool val) {
-    had_horizontal_scrollbar_before_relayout_ = val;
-  }
 
   // Were we laid out with a vertical scrollbar at the time we were marked as
   // needing relayout by PreventRelayoutScope?
   bool HadVerticalScrollbarBeforeRelayout() const {
     return had_vertical_scrollbar_before_relayout_;
-  }
-  void SetHadVerticalScrollbarBeforeRelayout(bool val) {
-    had_vertical_scrollbar_before_relayout_ = val;
   }
 
   void EnqueueForSnapUpdateIfNeeded();

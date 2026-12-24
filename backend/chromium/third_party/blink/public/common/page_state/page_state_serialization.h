@@ -85,16 +85,8 @@ struct BLINK_COMMON_EXPORT ExplodedPageState {
 
 BLINK_COMMON_EXPORT bool DecodePageState(const std::string& encoded,
                                          ExplodedPageState* exploded);
-// Similar to |DecodePageState()|, but returns an int indicating the original
-// version number of the encoded state. Returns -1 on failure.
-BLINK_COMMON_EXPORT int DecodePageStateForTesting(const std::string& encoded,
-                                                  ExplodedPageState* exploded);
 BLINK_COMMON_EXPORT void EncodePageState(const ExplodedPageState& exploded,
                                          std::string* encoded);
-BLINK_COMMON_EXPORT void LegacyEncodePageStateForTesting(
-    const ExplodedPageState& exploded,
-    int version,
-    std::string* encoded);
 
 // Similar to `PageState::GetReferencedFiles`, but returns all FilePaths within
 // the entire PageState by traversing its frame tree. Used to validate that the
@@ -109,15 +101,6 @@ BLINK_COMMON_EXPORT bool DecodePageStateWithDeviceScaleFactorForTesting(
     float device_scale_factor,
     ExplodedPageState* exploded);
 
-// Converts results of EncodeResourceRequestBody (passed in as a pair of |data|
-// + |size|) back into a ResourceRequestBody.  Returns nullptr if the
-// decoding fails (e.g. if |data| is malformed).
-BLINK_COMMON_EXPORT scoped_refptr<network::ResourceRequestBody>
-DecodeResourceRequestBody(base::span<const uint8_t> data);
-
-// Encodes |resource_request_body| into |encoded|.
-BLINK_COMMON_EXPORT std::string EncodeResourceRequestBody(
-    const network::ResourceRequestBody& resource_request_body);
 #endif
 
 }  // namespace blink

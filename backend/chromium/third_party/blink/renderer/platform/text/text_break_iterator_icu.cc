@@ -706,22 +706,6 @@ TextBreakIterator* WordBreakIterator(const StringView& string) {
   return WordBreakIterator(string.Span16());
 }
 
-std::unique_ptr<TextBreakIterator> CreateWordBreakIteratorForTest(
-    const StringView& string,
-    const String& locale) {
-  if (string.empty()) {
-    return nullptr;
-  }
-  std::unique_ptr<TextBreakIterator> break_iter =
-      WordBreakIteratorPool::Create(locale.Utf8().c_str());
-  if (string.Is8Bit()) {
-    SetText8(break_iter.get(), string.Span8());
-  } else {
-    SetText16(break_iter.get(), string.Span16());
-  }
-  return break_iter;
-}
-
 PooledBreakIterator AcquireLineBreakIterator(
     base::span<const LChar> string,
     const AtomicString& locale,

@@ -39,13 +39,6 @@
 namespace blink {
 
 // Function defined in third_party/blink/public/web/blink.h.
-void SetDomainRelaxationForbiddenForTest(bool forbidden,
-                                         const WebString& scheme) {
-  SchemeRegistry::SetDomainRelaxationForbiddenForURLSchemeForTest(
-      forbidden, String(scheme));
-}
-
-// Function defined in third_party/blink/public/web/blink.h.
 void ResetDomainRelaxationForTest() {
   SchemeRegistry::ResetDomainRelaxationForTest();
 }
@@ -163,22 +156,6 @@ bool SchemeRegistry::ShouldLoadURLSchemeAsEmptyDocument(const String& scheme) {
   return GetURLSchemesRegistry().empty_document_schemes.Contains(scheme);
 }
 
-void SchemeRegistry::SetDomainRelaxationForbiddenForURLSchemeForTest(
-    bool forbidden,
-    const String& scheme) {
-  DCHECK_EQ(scheme, scheme.LowerASCII());
-  if (scheme.empty())
-    return;
-
-  if (forbidden) {
-    GetMutableURLSchemesRegistryForTest()
-        .schemes_forbidden_from_domain_relaxation.insert(scheme);
-  } else {
-    GetMutableURLSchemesRegistryForTest()
-        .schemes_forbidden_from_domain_relaxation.erase(scheme);
-  }
-}
-
 void SchemeRegistry::ResetDomainRelaxationForTest() {
   GetMutableURLSchemesRegistryForTest()
       .schemes_forbidden_from_domain_relaxation.clear();
@@ -202,12 +179,6 @@ void SchemeRegistry::RegisterURLSchemeAsNotAllowingJavascriptURLs(
     const String& scheme) {
   DCHECK_EQ(scheme, scheme.LowerASCII());
   GetMutableURLSchemesRegistry().not_allowing_javascript_urls_schemes.insert(
-      scheme);
-}
-
-void SchemeRegistry::RemoveURLSchemeAsNotAllowingJavascriptURLsForTest(
-    const String& scheme) {
-  GetMutableURLSchemesRegistry().not_allowing_javascript_urls_schemes.erase(
       scheme);
 }
 
@@ -236,22 +207,6 @@ String SchemeRegistry::ListOfCorsEnabledURLSchemes() {
 
   StringBuilder builder;
   return builder.AppendRange(sorted_schemes, ", ").ReleaseString();
-}
-
-bool SchemeRegistry::ShouldTrackUsageMetricsForScheme(const String& scheme) {
-  // This SchemeRegistry is primarily used by Blink UseCounter, which aims to
-  // match the tracking policy of page_load_metrics (see
-  // pageTrackDecider::ShouldTrack() for more details).
-  // The scheme represents content which likely cannot be easily updated.
-  // Specifically this includes internal pages such as about, devtools,
-  // etc.
-  // "chrome-extension" is not included because they have a single deployment
-  // point (the webstore) and are designed specifically for Chrome.
-  // "data" is not included because real sites shouldn't be using it for
-  // top-level pages and Chrome does use it internally (eg. PluginPlaceholder).
-  // "file" is not included because file:// navigations have different loading
-  // behaviors.
-  return scheme == "http" || scheme == "https";
 }
 
 void SchemeRegistry::RegisterURLSchemeAsAllowingServiceWorkers(
@@ -296,13 +251,6 @@ void SchemeRegistry::RegisterURLSchemeAsFirstPartyWhenTopLevel(
       scheme);
 }
 
-void SchemeRegistry::RemoveURLSchemeAsFirstPartyWhenTopLevelForTest(
-    const String& scheme) {
-  DCHECK_EQ(scheme, scheme.LowerASCII());
-  GetMutableURLSchemesRegistry().first_party_when_top_level_schemes.erase(
-      scheme);
-}
-
 bool SchemeRegistry::ShouldTreatURLSchemeAsFirstPartyWhenTopLevel(
     const String& scheme) {
   DCHECK_EQ(scheme, scheme.LowerASCII());
@@ -342,11 +290,6 @@ void SchemeRegistry::RegisterURLSchemeAsAllowedForReferrer(
   GetMutableURLSchemesRegistry().allowed_in_referrer_schemes.insert(scheme);
 }
 
-void SchemeRegistry::RemoveURLSchemeAsAllowedForReferrerForTest(
-    const String& scheme) {
-  GetMutableURLSchemesRegistry().allowed_in_referrer_schemes.erase(scheme);
-}
-
 bool SchemeRegistry::ShouldTreatURLSchemeAsAllowedForReferrer(
     const String& scheme) {
   DCHECK_EQ(scheme, scheme.LowerASCII());
@@ -381,22 +324,6 @@ bool SchemeRegistry::ShouldTreatURLSchemeAsAllowingSharedArrayBuffers(
     return false;
   return GetURLSchemesRegistry().allowing_shared_array_buffer_schemes.Contains(
       scheme);
-}
-
-void SchemeRegistry::RegisterURLSchemeAsBypassingContentSecurityPolicy(
-    const String& scheme,
-    PolicyAreas policy_areas) {
-  DCHECK_EQ(scheme, scheme.LowerASCII());
-  GetMutableURLSchemesRegistry()
-      .content_security_policy_bypassing_schemes.insert(scheme, policy_areas);
-}
-
-void SchemeRegistry::
-    RemoveURLSchemeRegisteredAsBypassingContentSecurityPolicyForTest(
-        const String& scheme) {
-  DCHECK_EQ(scheme, scheme.LowerASCII());
-  GetMutableURLSchemesRegistry()
-      .content_security_policy_bypassing_schemes.erase(scheme);
 }
 
 bool SchemeRegistry::SchemeShouldBypassContentSecurityPolicy(
@@ -455,24 +382,10 @@ bool SchemeRegistry::IsWebUIScheme(const String& scheme) {
   return GetURLSchemesRegistry().web_ui_schemes.Contains(scheme);
 }
 
-void SchemeRegistry::RegisterURLSchemeAsWebUIForTest(const String& scheme) {
-  DCHECK_EQ(scheme, scheme.LowerASCII());
-  GetMutableURLSchemesRegistryForTest().web_ui_schemes.insert(scheme);
-}
-
-void SchemeRegistry::RemoveURLSchemeAsWebUIForTest(const String& scheme) {
-  GetMutableURLSchemesRegistryForTest().web_ui_schemes.erase(scheme);
-}
-
 void SchemeRegistry::RegisterURLSchemeAsCodeCacheWithHashing(
     const String& scheme) {
   DCHECK_EQ(scheme, scheme.LowerASCII());
   GetMutableURLSchemesRegistry().code_cache_with_hashing_schemes.insert(scheme);
-}
-
-void SchemeRegistry::RemoveURLSchemeAsCodeCacheWithHashingForTest(
-    const String& scheme) {
-  GetMutableURLSchemesRegistry().code_cache_with_hashing_schemes.erase(scheme);
 }
 
 bool SchemeRegistry::SchemeSupportsCodeCacheWithHashing(const String& scheme) {

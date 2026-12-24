@@ -301,7 +301,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void OnTaskCompletedForFrame(base::TimeTicks start_time,
                                base::TimeTicks end_time,
                                LocalFrame*) override;
-  void SetVirtualKeyboardResizeHeightForTesting(int);
   bool GetMayThrottleIfUndrawnFramesForTesting();
 
   // AnimationFrameTimingMonitor::Client overrides
@@ -319,8 +318,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void DisableDragAndDrop() override;
   WebLocalFrameImpl* FocusedWebLocalFrameInWidget() const override;
   bool ScrollFocusedEditableElementIntoView() override;
-  void ApplyViewportIntersectionForTesting(
-      mojom::blink::ViewportIntersectionStatePtr intersection_state);
   void NotifyPresentationTime(
       base::OnceCallback<void(const viz::FrameTimingDetails&)>
           presentation_callback) override;
@@ -344,7 +341,6 @@ class CORE_EXPORT WebFrameWidgetImpl
                              const gfx::Vector2d& cursor_offset,
                              const gfx::Rect& drag_obj_rect);
 
-  bool DoingDragAndDrop() { return doing_drag_and_drop_; }
   static void SetIgnoreInputEvents(
       const base::UnguessableToken& browsing_context_group_token,
       bool value);
@@ -521,12 +517,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // page autosize.
   void ZoomToFindInPageRect(const gfx::Rect& rect_in_root_frame);
 
-  // Return the compositor LayerTreeHost.
-  cc::LayerTreeHost* LayerTreeHostForTesting() const;
-  // Ask compositor to composite a frame for testing. This will generate a
-  // BeginMainFrame, and update the document lifecycle.
-  void SynchronouslyCompositeForTesting(base::TimeTicks frame_time);
-
   // Sets the device color space for testing.
   void SetDeviceColorSpaceForTesting(const gfx::ColorSpace& color_space);
 
@@ -575,8 +565,6 @@ class CORE_EXPORT WebFrameWidgetImpl
                                   float maximum);
   void UpdateViewportDescription(
       const ViewportDescription& viewport_description);
-
-  const viz::LocalSurfaceId& LocalSurfaceIdFromParent();
 
   ScreenMetricsEmulator* DeviceEmulator();
 
@@ -651,8 +639,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void OnDevToolsSessionConnectionChanged(bool attached);
 
   void OnFirstContentfulPaint(const base::TimeTicks& first_paint_time) override;
-
-  WidgetBase* widget_base_for_testing() const { return widget_base_.get(); }
 
  protected:
   // WidgetBaseClient overrides:
@@ -915,9 +901,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // change the fullscreen state (e.g. on/off or current display).
   bool DidChangeFullscreenState(
       const VisualProperties& visual_properties) const;
-
-  // Satisfy the render blocking condition for cross-document view transitions.
-  void NotifyViewTransitionRenderingHasBegun();
 
   // True when `this` should ignore input events.
   bool ShouldIgnoreInputEvents();

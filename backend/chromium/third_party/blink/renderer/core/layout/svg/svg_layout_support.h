@@ -67,10 +67,6 @@ class CORE_EXPORT SVGLayoutSupport {
   // Important functions used by nearly all SVG layoutObjects centralizing
   // coordinate transformations / visual rect calculations
   static gfx::RectF LocalVisualRect(const LayoutObject&);
-  static PhysicalRect VisualRectInAncestorSpace(
-      const LayoutObject&,
-      const LayoutBoxModelObject& ancestor,
-      VisualRectFlags = kDefaultVisualRectFlags);
   static bool MapToVisualRectInAncestorSpace(
       const LayoutObject&,
       const LayoutBoxModelObject* ancestor,

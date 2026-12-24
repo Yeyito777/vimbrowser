@@ -53,11 +53,6 @@ class V8GCForContextDispose {
                              bool is_main_frame,
                              WindowProxy::FrameReuseStatus);
 
-  // Called by OomInterventionImpl. If intervention runs on the previous page,
-  // it means that the memory usage is high and needs gc during navigation to
-  // the next page, so that the memory usage of the two pages would not overlap.
-  CORE_EXPORT void SetForcePageNavigationGC();
-
  private:
   V8GCForContextDispose() = default;  // Use Instance() instead.
 

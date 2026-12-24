@@ -328,13 +328,6 @@ int JSONObject::IntegerProperty(const String& name, int default_value) const {
   return result;
 }
 
-double JSONObject::DoubleProperty(const String& name,
-                                  double default_value) const {
-  double result = default_value;
-  GetDouble(name, &result);
-  return result;
-}
-
 void JSONObject::Remove(const String& name) {
   data_.erase(name);
   for (wtf_size_t i = 0; i < order_.size(); ++i) {
@@ -445,10 +438,6 @@ std::unique_ptr<JSONValue> JSONArray::Clone() const {
 }
 
 JSONArray::JSONArray() : JSONValue(kTypeArray) {}
-
-void JSONArray::PushBoolean(bool value) {
-  data_.push_back(std::make_unique<JSONBasicValue>(value));
-}
 
 void JSONArray::PushInteger(int value) {
   data_.push_back(std::make_unique<JSONBasicValue>(value));

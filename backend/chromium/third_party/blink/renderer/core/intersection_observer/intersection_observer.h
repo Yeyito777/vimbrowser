@@ -203,10 +203,6 @@ class CORE_EXPORT IntersectionObserver final
 
   void Trace(Visitor*) const override;
 
-  // Enable/disable throttling of visibility checking, so we don't have to add
-  // sleep() calls to tests to wait for notifications to show up.
-  static void SetThrottleDelayEnabledForTesting(bool);
-
   const HeapLinkedHashSet<WeakMember<IntersectionObservation>>& Observations() {
     return observations_;
   }

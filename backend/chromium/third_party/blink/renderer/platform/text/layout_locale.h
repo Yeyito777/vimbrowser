@@ -81,8 +81,6 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
                                       bool use_phrase = false) const;
 
   static scoped_refptr<LayoutLocale> CreateForTesting(const AtomicString&);
-  static void SetHyphenationForTesting(const AtomicString&,
-                                       scoped_refptr<Hyphenation>);
 
   static void AcceptLanguagesChanged(const String&);
 

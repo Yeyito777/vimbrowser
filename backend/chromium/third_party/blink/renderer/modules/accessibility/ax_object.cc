@@ -3038,10 +3038,6 @@ bool AXObject::IsMeter() const {
   return RoleValue() == ax::mojom::blink::Role::kMeter;
 }
 
-bool AXObject::IsNativeImage() const {
-  return false;
-}
-
 bool AXObject::IsNativeSpinButton() const {
   return false;
 }
@@ -5897,29 +5893,6 @@ AXObject* AXObject::PreviousSiblingIncludingIgnored() const {
   return nullptr;
 }
 
-AXObject* AXObject::CachedPreviousSiblingIncludingIgnored() const {
-  if (!IsIncludedInTree()) {
-    NOTREACHED() << "We don't support iterating children of objects excluded "
-                    "from the accessibility tree: "
-                 << this;
-  }
-
-  const AXObject* included_parent = ParentObjectIncludedInTree();
-  if (!included_parent) {
-    return nullptr;
-  }
-
-  const AXObjectVector& siblings =
-      included_parent->CachedChildrenIncludingIgnored();
-
-  for (wtf_size_t count = 0; count < siblings.size(); count++) {
-    if (siblings[count] == this) {
-      return count > 0 ? siblings[count - 1] : nullptr;
-    }
-  }
-  return nullptr;
-}
-
 AXObject* AXObject::NextInPreOrderIncludingIgnored(
     const AXObject* within) const {
   if (!IsIncludedInTree()) {
@@ -6001,13 +5974,6 @@ AXObject* AXObject::FirstObjectWithRole(ax::mojom::blink::Role role) const {
 
 int AXObject::UnignoredChildCountSlow() const {
   return static_cast<int>(UnignoredChildrenSlow().size());
-}
-
-AXObject* AXObject::UnignoredChildAtSlow(int index) const {
-  const AXObjectVector unignored_children = UnignoredChildrenSlow();
-  if (index < 0 || index >= static_cast<int>(unignored_children.size()))
-    return nullptr;
-  return unignored_children[index].Get();
 }
 
 AXObject* AXObject::UnignoredNextSiblingSlow() const {
@@ -6097,22 +6063,6 @@ AXObject* AXObject::UnignoredPreviousSiblingSlow() const {
       return nullptr;
   }
   return nullptr;
-}
-
-AXObject* AXObject::UnignoredNextInPreOrderSlow() const {
-  AXObject* next = NextInPreOrderIncludingIgnored();
-  while (next && next->IsIgnored()) {
-    next = next->NextInPreOrderIncludingIgnored();
-  }
-  return next;
-}
-
-AXObject* AXObject::UnignoredPreviousInPreOrderSlow() const {
-  AXObject* previous = PreviousInPreOrderIncludingIgnored();
-  while (previous && previous->IsIgnored()) {
-    previous = previous->PreviousInPreOrderIncludingIgnored();
-  }
-  return previous;
 }
 
 AXObject* AXObject::ParentObject() const {
@@ -7236,10 +7186,6 @@ bool AXObject::RequestScrollToMakeVisibleWithSubFocusAction(
       subfocus, horizontal_scroll_alignment, vertical_scroll_alignment);
 }
 
-bool AXObject::RequestSetSelectedAction(bool selected) {
-  return OnNativeSetSelectedAction(selected);
-}
-
 bool AXObject::RequestSetSequentialFocusNavigationStartingPointAction() {
   return OnNativeSetSequentialFocusNavigationStartingPointAction();
 }
@@ -7434,10 +7380,6 @@ bool AXObject::OnNativeIncrementAction() {
 }
 
 bool AXObject::OnNativeSetValueAction(const String&) {
-  return false;
-}
-
-bool AXObject::OnNativeSetSelectedAction(bool) {
   return false;
 }
 

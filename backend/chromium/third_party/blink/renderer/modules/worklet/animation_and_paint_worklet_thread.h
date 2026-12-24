@@ -28,9 +28,6 @@ class MODULES_EXPORT AnimationAndPaintWorkletThread final
   // This may block the main thread.
   static void CollectAllGarbageForTesting();
 
-  static WorkletThreadHolder<AnimationAndPaintWorkletThread>*
-  GetWorkletThreadHolderForTesting();
-
  private:
   explicit AnimationAndPaintWorkletThread(WorkerReportingProxy&);
 

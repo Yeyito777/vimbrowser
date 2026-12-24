@@ -46,10 +46,6 @@ PolicyOverride GetIntensiveWakeUpThrottlingPolicyOverride() {
 
 }  // namespace
 
-void ClearIntensiveWakeUpThrottlingPolicyOverrideCacheForTesting() {
-  g_intensive_wake_up_throttling_policy_override_cached_ = false;
-}
-
 bool IsIntensiveWakeUpThrottlingEnabled() {
   // If policy is present then respect it.
   auto policy = GetIntensiveWakeUpThrottlingPolicyOverride();

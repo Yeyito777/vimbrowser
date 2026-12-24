@@ -87,19 +87,6 @@ class WTF_EXPORT AtomicStringTable final {
   // requiring either an AtomicString collection or another lookup within
   // the AtomicStringTable.
 
-  WeakResult WeakFindForTesting(const StringView& string) {
-    // Mirror the empty logic in Add().
-    if (!string.length()) [[unlikely]] {
-      return WeakResult(StringImpl::empty_);
-    }
-
-    if (string.IsAtomic()) [[likely]] {
-      return WeakResult(string.SharedImpl());
-    }
-
-    return WeakFindSlowForTesting(string);
-  }
-
   WeakResult WeakFindLowercase(const AtomicString& string);
   // This is for ~StringImpl to unregister a string before destruction since
   // the table is holding weak pointers. It should not be used directly.
@@ -112,8 +99,6 @@ class WTF_EXPORT AtomicStringTable final {
   // AddNoLock does not take the lock itself but expects every caller to
   // do it before calling it.
   StringImpl* AddNoLock(StringImpl*) EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  WeakResult WeakFindSlowForTesting(const StringView&);
 
   base::Lock lock_;
   HashSet<StringImpl*> table_ GUARDED_BY(lock_);

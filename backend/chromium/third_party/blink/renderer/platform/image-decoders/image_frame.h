@@ -114,22 +114,6 @@ class PLATFORM_EXPORT ImageFrame final {
   // marked as done (immutable).  Returns whether the move succeeded.
   bool TakeBitmapDataIfWritable(ImageFrame*);
 
-  // Copies the pixel data at [(start_x, start_y), (end_x, start_y)) to the
-  // same X-coordinates on each subsequent row up to but not including
-  // end_y.
-  void CopyRowNTimes(int start_x, int end_x, int start_y, int end_y) {
-    DCHECK(pixel_format_ == kN32);
-    DCHECK_LT(start_x, Width());
-    DCHECK_LE(end_x, Width());
-    DCHECK_LT(start_y, Height());
-    DCHECK_LE(end_y, Height());
-    const int row_bytes = (end_x - start_x) * sizeof(PixelData);
-    const PixelData* const start_addr = GetAddr(start_x, start_y);
-    for (int dest_y = start_y + 1; dest_y < end_y; ++dest_y) {
-      UNSAFE_TODO(memcpy(GetAddr(start_x, dest_y), start_addr, row_bytes));
-    }
-  }
-
   // Allocates space for the pixel data. Must be called before any pixels are
   // written, and should only be called once. The specified color space may be
   // null if and only if color correct rendering is enabled. Returns true if the
@@ -157,9 +141,6 @@ class PLATFORM_EXPORT ImageFrame final {
   // SkImage to avoid copying bitmap in SkImages::RasterFromBitmap(bitmap_).
   sk_sp<SkImage> FinalizePixelsAndGetImage();
 
-  // Returns true if the pixels changed, but the bitmap has not yet been
-  // notified.
-  bool PixelsChanged() const { return pixels_changed_; }
   wtf_size_t RequiredPreviousFrameIndex() const {
     return required_previous_frame_index_;
   }
@@ -253,53 +234,10 @@ class PLATFORM_EXPORT ImageFrame final {
     *dest = SkPMColorSetARGB(a, r, g, b);
   }
 
-  // Blend the RGBA pixel provided by |red|, |green|, |blue| and |alpha| over
-  // the pixel in |dest|, without premultiplication, and overwrite |dest| with
-  // the result.
-  static void BlendRGBARaw(PixelData* dest,
-                           unsigned red,
-                           unsigned green,
-                           unsigned blue,
-                           unsigned alpha);
-
-  static void BlendRGBARawF16Buffer(PixelDataF16* dst,
-                                    PixelDataF16* src,
-                                    size_t num_pixels);
-
   // Blend the pixel in |src| over |dst| and overwrite |src| with the result.
   // This requires |src| and |dst| to not have alpha premultiplied on the rgb
   // channels.
   static void BlendSrcOverDstRaw(PixelData* src, PixelData dst);
-
-  // Blend the RGBA pixel provided by |r|, |g|, |b|, |a| over the pixel in
-  // |dest| and overwrite |dest| with the result. Premultiply the pixel values
-  // before blending.
-  static inline void BlendRGBAPremultiplied(PixelData* dest,
-                                            unsigned r,
-                                            unsigned g,
-                                            unsigned b,
-                                            unsigned a) {
-    // If the new pixel is completely transparent, no operation is necessary
-    // since |dest| contains the background pixel.
-    if (a == 0x0) {
-      return;
-    }
-
-    // If the new pixel is opaque, no need for blending - just write the
-    // pixel.
-    if (a == 0xFF) {
-      SetRGBAPremultiply(dest, r, g, b, a);
-      return;
-    }
-
-    PixelData src;
-    SetRGBAPremultiply(&src, r, g, b, a);
-    *dest = skia::BlendSrcOver(src, *dest);
-  }
-
-  static void BlendRGBAPremultipliedF16Buffer(PixelDataF16* dst,
-                                              PixelDataF16* src,
-                                              size_t num_pixels);
 
   // Blend the pixel in |src| over |dst| and overwrite |src| with the result.
   // This requires |src| and |dst| to be premultiplied already.

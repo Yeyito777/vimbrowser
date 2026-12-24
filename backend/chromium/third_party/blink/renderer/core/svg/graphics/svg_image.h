@@ -105,15 +105,9 @@ class CORE_EXPORT SVGImage final : public Image {
   void RestoreAnimation();
 
   void SetDidEncounterXSL() { did_encounter_xsl_ = true; }
-  bool GetDidEncounterXSL() { return did_encounter_xsl_; }
 
   // Does the SVG image/document contain any animations?
   bool MaybeAnimated() override;
-
-  SVGImageChromeClient& ChromeClientForTesting();
-
-  static gfx::PointF OffsetForCurrentFrame(const gfx::RectF& dst_rect,
-                                           const gfx::RectF& src_rect);
 
   // Service CSS and SMIL animations.
   void ServiceAnimations(base::TimeTicks monotonic_animation_start_time);
@@ -249,8 +243,6 @@ class CORE_EXPORT SVGImage final : public Image {
   LocalFrame* GetFrame() const;
   SVGSVGElement* RootElement() const;
   LayoutSVGRoot* LayoutRoot() const;
-
-  Page* GetPageForTesting();
 
   Persistent<SVGImageChromeClient> chrome_client_;
   Persistent<IsolatedSVGDocumentHost> document_host_;

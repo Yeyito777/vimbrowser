@@ -32,10 +32,6 @@ class CORE_EXPORT DeferredTimeline : public ScrollSnapshotTimeline {
   void AttachTimeline(ScrollTimeline*);
   void DetachTimeline(ScrollTimeline*);
 
-  const HeapVector<Member<ScrollTimeline>>& AttachedTimelinesForTest() const {
-    return attached_timelines_;
-  }
-
   void Trace(Visitor*) const override;
 
  protected:

@@ -96,34 +96,8 @@ Manifest::LaunchHandler::parsed_client_mode() const {
   return client_mode_.value_or(Manifest::LaunchHandler::ClientMode::kAuto);
 }
 
-bool Manifest::LaunchHandler::client_mode_valid_and_specified() const {
-  return client_mode_.has_value();
-}
-
 bool Manifest::LaunchHandler::operator==(const LaunchHandler& other) const {
   return parsed_client_mode() == other.parsed_client_mode();
-}
-
-bool Manifest::LaunchHandler::TargetsExistingClients() const {
-  switch (parsed_client_mode()) {
-    case ClientMode::kAuto:
-    case ClientMode::kNavigateNew:
-      return false;
-    case ClientMode::kNavigateExisting:
-    case ClientMode::kFocusExisting:
-      return true;
-  }
-}
-
-bool Manifest::LaunchHandler::NeverNavigateExistingClients() const {
-  switch (parsed_client_mode()) {
-    case ClientMode::kAuto:
-    case ClientMode::kNavigateNew:
-    case ClientMode::kNavigateExisting:
-      return false;
-    case ClientMode::kFocusExisting:
-      return true;
-  }
 }
 
 Manifest::TranslationItem::TranslationItem() = default;

@@ -92,14 +92,12 @@ class CORE_EXPORT CounterStyle final : public GarbageCollected<CounterStyle> {
   }
 
   AtomicString GetExtendsName() const { return extends_name_; }
-  const CounterStyle& GetExtendedStyle() const { return *extended_style_; }
   bool HasUnresolvedExtends() const {
     return system_ == CounterStyleSystem::kUnresolvedExtends;
   }
   void ResolveExtends(CounterStyle& extended);
 
   AtomicString GetFallbackName() const { return fallback_name_; }
-  const CounterStyle& GetFallbackStyle() const { return *fallback_style_; }
   bool HasUnresolvedFallback() const { return !fallback_style_; }
   void ResolveFallback(CounterStyle& fallback) { fallback_style_ = &fallback; }
 

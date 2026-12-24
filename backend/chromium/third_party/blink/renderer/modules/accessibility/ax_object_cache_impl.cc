@@ -2141,17 +2141,6 @@ void AXObjectCacheImpl::RemoveReferencesToAXID(AXID obj_id) {
   }
 }
 
-AXObject* AXObjectCacheImpl::NearestExistingAncestor(Node* node) {
-  // Find the nearest ancestor that already has an accessibility object, since
-  // we might be in the middle of a layout.
-  while (node) {
-    if (AXObject* obj = Get(node))
-      return obj;
-    node = node->parentNode();
-  }
-  return nullptr;
-}
-
 void AXObjectCacheImpl::UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram() {
   UMA_HISTOGRAM_COUNTS_100000(
       "Blink.Accessibility.NumTreeUpdatesQueuedBeforeLayout",
@@ -5116,14 +5105,6 @@ Settings* AXObjectCacheImpl::GetSettings() {
   return document_->GetSettings();
 }
 
-bool AXObjectCacheImpl::NodeIsTextControl(const Node* node) {
-  if (!node)
-    return false;
-
-  const AXObject* ax_object = Get(const_cast<Node*>(node));
-  return ax_object && ax_object->IsTextField();
-}
-
 WebLocalFrameClient* AXObjectCacheImpl::GetWebLocalFrameClient() const {
   DCHECK(document_);
   WebLocalFrameImpl* web_frame =
@@ -6550,11 +6531,6 @@ void AXObjectCacheImpl::AddPluginTreeToUpdate(ui::AXTreeUpdate* update) {
   }
 }
 
-ui::AXTreeSource<const ui::AXNode*, ui::AXTreeData*, ui::AXNodeData>*
-AXObjectCacheImpl::GetPluginTreeSource() {
-  return plugin_tree_source_.get();
-}
-
 void AXObjectCacheImpl::SetPluginTreeSource(
     ui::AXTreeSource<const ui::AXNode*, ui::AXTreeData*, ui::AXNodeData>*
         source) {
@@ -6565,15 +6541,6 @@ void AXObjectCacheImpl::SetPluginTreeSource(
   plugin_tree_source_ = source;
   plugin_serializer_ =
       source ? std::make_unique<PluginAXTreeSerializer>(source) : nullptr;
-}
-
-ui::AXTreeSerializer<const ui::AXNode*,
-                     std::vector<const ui::AXNode*>,
-                     ui::AXTreeUpdate*,
-                     ui::AXTreeData*,
-                     ui::AXNodeData>*
-AXObjectCacheImpl::GetPluginTreeSerializer() {
-  return plugin_serializer_.get();
 }
 
 void AXObjectCacheImpl::ResetPluginTreeSerializer() {

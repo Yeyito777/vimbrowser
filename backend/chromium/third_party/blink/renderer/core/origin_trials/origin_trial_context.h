@@ -79,8 +79,6 @@ class CORE_EXPORT OriginTrialContext final
  public:
   explicit OriginTrialContext(ExecutionContext*);
 
-  void SetTrialTokenValidatorForTesting(std::unique_ptr<TrialTokenValidator>);
-
   // Parses an Origin-Trial header into individual tokens.
   // Returns null if the header value was malformed and could not be parsed.
   // If the header does not contain any tokens, this returns an empty vector.
@@ -161,14 +159,6 @@ class CORE_EXPORT OriginTrialContext final
   std::unique_ptr<Vector<mojom::blink::OriginTrialFeature>>
   GetEnabledNavigationFeatures() const;
 
-  // Returns true if the navigation feature is activated in the current
-  // ExecutionContext. Navigation features are features that are enabled in one
-  // ExecutionContext, but whose behavior is activated in ExecutionContexts that
-  // are navigated to from that context. For example, if navigating from context
-  // A to B, a navigation feature is enabled in A, and activated in B.
-  bool IsNavigationFeatureActivated(
-      const mojom::blink::OriginTrialFeature feature) const;
-
   // Installs JavaScript bindings on the relevant objects for any features which
   // should be enabled by the current set of trial tokens. This method is called
   // every time a token is added to the document (including when tokens are
@@ -188,11 +178,6 @@ class CORE_EXPORT OriginTrialContext final
   const HashMap<String, OriginTrialResult> GetOriginTrialResultsForDevtools()
       const {
     return trial_results_;
-  }
-
-  const HashMap<mojom::blink::OriginTrialFeature, Vector<String>>
-  GetFeatureToTokensForTesting() const {
-    return feature_to_tokens_;
   }
 
  private:

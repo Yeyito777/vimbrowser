@@ -50,12 +50,6 @@ bool PhysicalRect::Intersects(const PhysicalRect& other) const {
          other.offset.top < Bottom();
 }
 
-bool PhysicalRect::IntersectsInclusively(const PhysicalRect& other) const {
-  // TODO(pdr): How should negative widths or heights be handled?
-  return offset.left <= other.Right() && other.offset.left <= Right() &&
-         offset.top <= other.Bottom() && other.offset.top <= Bottom();
-}
-
 void PhysicalRect::Unite(const PhysicalRect& other) {
   if (other.IsEmpty())
     return;
@@ -155,18 +149,6 @@ PhysicalRect UnionRect(const Vector<PhysicalRect>& rects) {
   PhysicalRect result;
   for (const auto& rect : rects)
     result.Unite(rect);
-  return result;
-}
-
-PhysicalRect UnionRectEvenIfEmpty(const Vector<PhysicalRect>& rects) {
-  wtf_size_t count = rects.size();
-  if (!count)
-    return PhysicalRect();
-
-  PhysicalRect result = rects[0];
-  for (wtf_size_t i = 1; i < count; ++i)
-    result.UniteEvenIfEmpty(rects[i]);
-
   return result;
 }
 

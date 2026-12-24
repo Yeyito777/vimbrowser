@@ -73,15 +73,6 @@
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 #include "ui/accessibility/ax_mode.h"
 
-namespace {
-
-static const blink::WebStyleSheetKey GenerateStyleSheetKey() {
-  static unsigned counter = 0;
-  return blink::String::Number(++counter);
-}
-
-}  // namespace
-
 namespace blink {
 
 const DocumentToken& WebDocument::Token() const {
@@ -185,13 +176,6 @@ WebString WebDocument::Title() const {
   return WebString(ConstUnwrap<Document>()->title());
 }
 
-WebString WebDocument::ContentAsTextForTesting() const {
-  Element* document_element = ConstUnwrap<Document>()->documentElement();
-  if (!document_element)
-    return WebString();
-  return document_element->innerText();
-}
-
 WebElementCollection WebDocument::All() const {
   return WebElementCollection(
       const_cast<Document*>(ConstUnwrap<Document>())->all());
@@ -211,33 +195,6 @@ WebElement WebDocument::GetElementById(const WebString& id) const {
 
 WebElement WebDocument::FocusedElement() const {
   return WebElement(ConstUnwrap<Document>()->FocusedElement());
-}
-
-WebStyleSheetKey WebDocument::InsertStyleSheet(
-    const WebString& source_code,
-    const WebStyleSheetKey* key,
-    WebCssOrigin origin,
-    BackForwardCacheAware back_forward_cache_aware) {
-  Document* document = Unwrap<Document>();
-  DCHECK(document);
-  if (back_forward_cache_aware == BackForwardCacheAware::kPossiblyDisallow) {
-    document->GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
-        SchedulingPolicy::Feature::kInjectedStyleSheet,
-        {SchedulingPolicy::DisableBackForwardCache()});
-  }
-  auto* parsed_sheet = MakeGarbageCollected<StyleSheetContents>(
-      MakeGarbageCollected<CSSParserContext>(*document));
-  parsed_sheet->ParseString(source_code);
-  const WebStyleSheetKey& injection_key =
-      key && !key->IsNull() ? *key : GenerateStyleSheetKey();
-  DCHECK(!injection_key.IsEmpty());
-  document->GetStyleEngine().InjectSheet(injection_key, parsed_sheet, origin);
-  return injection_key;
-}
-
-void WebDocument::RemoveInsertedStyleSheet(const WebStyleSheetKey& key,
-                                           WebCssOrigin origin) {
-  Unwrap<Document>()->GetStyleEngine().RemoveInjectedSheet(key, origin);
 }
 
 void WebDocument::WatchCSSSelectors(
@@ -261,23 +218,12 @@ std::vector<WebDraggableRegion> WebDocument::DraggableRegions() const {
   return {};
 }
 
-WebDistillabilityFeatures WebDocument::DistillabilityFeatures() {
-  return DocumentStatisticsCollector::CollectStatistics(*Unwrap<Document>());
-}
-
 void WebDocument::SetShowBeforeUnloadDialog(bool show_dialog) {
   if (!IsHTMLDocument())
     return;
 
   Document* doc = Unwrap<Document>();
   doc->SetShowBeforeUnloadDialog(show_dialog);
-}
-
-cc::ElementId WebDocument::GetVisualViewportScrollingElementIdForTesting() {
-  return blink::To<Document>(private_.Get())
-      ->GetPage()
-      ->GetVisualViewport()
-      .GetScrollElementId();
 }
 
 bool WebDocument::IsLoaded() {
@@ -333,10 +279,6 @@ void WebDocument::SnapshotAccessibilityTree(
   Member<blink::AXObjectCache> cache =
       blink::AXObjectCache::CreateSnapshotter(*Unwrap<Document>(), mode);
   cache->SerializeEntireTreeAndDispose(max_nodes, timeout, response, out_error);
-}
-
-size_t WebDocument::ActiveResourceRequestCount() const {
-  return ConstUnwrap<Document>()->Fetcher()->ActiveRequestCount();
 }
 
 }  // namespace blink

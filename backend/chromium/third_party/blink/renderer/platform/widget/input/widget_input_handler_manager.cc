@@ -504,20 +504,6 @@ void WidgetInputHandlerManager::
       std::move(event), base::DoNothing());
 }
 
-void WidgetInputHandlerManager::DispatchEventOnInputThreadForTesting(
-    std::unique_ptr<blink::WebCoalescedInputEvent> event,
-    mojom::blink::WidgetInputHandler::DispatchEventCallback callback) {
-  InputThreadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&WidgetInputHandlerManager::DispatchEvent, this,
-                                std::move(event), std::move(callback)));
-}
-
-void WidgetInputHandlerManager::SetInputHandlerProxyForTesting(
-    std::unique_ptr<InputHandlerProxy> input_handler_proxy) {
-  input_handler_proxy_ = std::move(input_handler_proxy);
-  uses_input_handler_ = input_handler_proxy_.get();
-}
-
 void WidgetInputHandlerManager::DispatchEvent(
     std::unique_ptr<WebCoalescedInputEvent> event,
     mojom::blink::WidgetInputHandler::DispatchEventCallback callback) {

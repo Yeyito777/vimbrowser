@@ -411,10 +411,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   AXObject* Get(const LayoutObject*,
                 AXObject* parent_for_repair = nullptr) const;
 
-  // Return true if the object is still part of the tree, meaning that ancestors
-  // exist or can be repaired all the way to the root.
-  bool IsStillInTree(AXObject*);
-
   void ChildrenChangedWithCleanLayout(Node* optional_node_for_relation_update,
                                       AXObject*);
 
@@ -493,17 +489,9 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // Plugin support. These could in (along with the tree source/serializer
   // fields) move to their own subclass of AXObject.
   void AddPluginTreeToUpdate(ui::AXTreeUpdate* update);
-  ui::AXTreeSource<const ui::AXNode*, ui::AXTreeData*, ui::AXNodeData>*
-  GetPluginTreeSource();
   void SetPluginTreeSource(
       ui::AXTreeSource<const ui::AXNode*, ui::AXTreeData*, ui::AXNodeData>*
           source);
-  ui::AXTreeSerializer<const ui::AXNode*,
-                       std::vector<const ui::AXNode*>,
-                       ui::AXTreeUpdate*,
-                       ui::AXTreeData*,
-                       ui::AXNodeData>*
-  GetPluginTreeSerializer();
   void ResetPluginTreeSerializer();
   void MarkPluginDescendantDirty(ui::AXNodeID node_id);
 
@@ -1055,20 +1043,12 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // Get the currently focused Node (an element or a document).
   Node* FocusedNode() const;
 
-  AXObject* FocusedImageMapUIElement(HTMLAreaElement*);
-
   // Associate an AXObject with an AXID. Generate one if none is supplied.
   AXID AssociateAXID(AXObject*, AXID use_axid = 0);
 
   void TextChanged(Node*);
-  bool NodeIsTextControl(const Node*);
-  AXObject* NearestExistingAncestor(Node*);
 
   Settings* GetSettings();
-
-  // When a <tr> or <td> is inserted or removed, the containing table may have
-  // gained or lost rows or columns.
-  void ContainingTableRowsOrColsMaybeChanged(Node*);
 
   // Object for HTML validation alerts. Created at most once per object cache.
   AXObject* GetOrCreateValidationMessageObject();
@@ -1127,10 +1107,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   void FireTreeUpdatedEventForAXID(TreeUpdateParams* update,
                                    Document& document);
   void FireTreeUpdatedEventForNode(TreeUpdateParams* update);
-
-  void SetMaxPendingUpdatesForTesting(wtf_size_t max_pending_updates) {
-    max_pending_updates_ = max_pending_updates;
-  }
 
   void UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram();
 

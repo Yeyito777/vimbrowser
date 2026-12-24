@@ -138,17 +138,8 @@ String RuntimeCallStats::ToString() const {
 }
 
 // static
-void RuntimeCallStats::SetRuntimeCallStatsForTesting() {
-  DEFINE_STATIC_LOCAL(RuntimeCallStats, s_rcs_for_testing,
-                      (base::DefaultTickClock::GetInstance()));
-  g_runtime_call_stats_for_testing =
-      static_cast<RuntimeCallStats*>(&s_rcs_for_testing);
-}
 
 // static
-void RuntimeCallStats::ClearRuntimeCallStatsForTesting() {
-  g_runtime_call_stats_for_testing = nullptr;
-}
 
 // This function exists to remove runtime_enabled_features.h dependnency from
 // runtime_call_stats.h.

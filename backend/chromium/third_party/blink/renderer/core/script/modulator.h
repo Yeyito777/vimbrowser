@@ -110,7 +110,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
   ~Modulator() override;
 
   static void SetModulator(ScriptState*, Modulator*);
-  static void ClearModulator(ScriptState*);
 
   void Trace(Visitor* visitor) const override;
   const char* GetHumanReadableName() const override { return "Modulator"; }
@@ -204,9 +203,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
     // The flag is false, because module script loading is already started.
     kAfterModuleScriptLoad
   };
-  AcquiringImportMapsState GetAcquiringImportMapsState() const {
-    return acquiring_import_maps_;
-  }
   void SetAcquiringImportMapsState(AcquiringImportMapsState value) {
     acquiring_import_maps_ = value;
   }

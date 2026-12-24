@@ -86,7 +86,6 @@ class PLATFORM_EXPORT ResourceError final {
   bool HasCopyInCache() const { return has_copy_in_cache_; }
   bool IsTimeout() const;
   bool IsCacheMiss() const;
-  bool WasBlockedByResponse() const;
   bool WasBlockedByORB() const;
   bool ShouldCollapseInitiator() const { return should_collapse_inititator_; }
   bool IsCancelledFromHttpError() const {

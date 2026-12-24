@@ -404,12 +404,6 @@ FilterOperations StyleBuilderConverter::ConvertFilterOperations(
                                                          property_id);
 }
 
-FilterOperations StyleBuilderConverter::ConvertOffscreenFilterOperations(
-    const CSSValue& value,
-    const Font* font) {
-  return FilterOperationResolver::CreateOffscreenFilterOperations(value, font);
-}
-
 StyleFlexWrapData StyleBuilderConverter::ConvertFlexWrapData(
     StyleResolverState& state,
     const CSSValue& value) {
@@ -2203,17 +2197,6 @@ ScopedCSSName* StyleBuilderConverter::ConvertNoneOrCustomIdent(
   return ConvertCustomIdent(state, value);
 }
 
-ScopedCSSName* StyleBuilderConverter::ConvertNormalOrCustomIdent(
-    StyleResolverState& state,
-    const CSSValue& value) {
-  DCHECK(value.IsScopedValue());
-  if (const auto* identifier_value = DynamicTo<CSSIdentifierValue>(value)) {
-    DCHECK_EQ(identifier_value->GetValueID(), CSSValueID::kNormal);
-    return nullptr;
-  }
-  return ConvertCustomIdent(state, value);
-}
-
 ScopedCSSName* StyleBuilderConverter::ConvertCustomIdent(
     StyleResolverState& state,
     const CSSValue& value) {
@@ -2677,17 +2660,6 @@ ScopedCSSNameList* StyleBuilderConverter::ConvertViewTransitionClass(
     names.push_back(ConvertNoneOrCustomIdent(state, *item));
   }
   return MakeGarbageCollected<ScopedCSSNameList>(std::move(names));
-}
-
-ScopedCSSName* StyleBuilderConverter::ConvertOverscrollPosition(
-    StyleResolverState& state,
-    const CSSValue& value) {
-  DCHECK(value.IsScopedValue());
-  if (const auto* identifier_value = DynamicTo<CSSIdentifierValue>(value)) {
-    DCHECK_EQ(identifier_value->GetValueID(), CSSValueID::kNone);
-    return nullptr;
-  }
-  return ConvertCustomIdent(state, value);
 }
 
 namespace {

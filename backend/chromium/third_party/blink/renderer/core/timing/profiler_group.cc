@@ -112,10 +112,6 @@ ProfilerGroup* ProfilerGroup::From(v8::Isolate* isolate) {
   return profiler_group;
 }
 
-base::TimeDelta ProfilerGroup::GetBaseSampleInterval() {
-  return base::Milliseconds(kBaseSampleIntervalMs);
-}
-
 ProfilerGroup::ProfilerGroup(v8::Isolate* isolate)
     : isolate_(isolate),
       cpu_profiler_(nullptr),

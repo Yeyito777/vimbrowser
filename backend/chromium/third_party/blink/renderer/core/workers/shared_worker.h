@@ -86,7 +86,6 @@ class CORE_EXPORT SharedWorker final
   const AtomicString& InterfaceName() const override;
 
   void SetIsBeingConnected(bool b) { is_being_connected_ = b; }
-  bool IsBeingConnected() { return is_being_connected_; }
 
   bool HasPendingActivity() const final;
 

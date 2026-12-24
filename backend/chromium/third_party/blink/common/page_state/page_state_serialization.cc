@@ -691,13 +691,6 @@ void WriteLegacyFrameState(const ExplodedFrameState& state,
     WriteLegacyFrameState(children[i], obj, false);
 }
 
-void WriteLegacyPageState(const ExplodedPageState& state,
-                          SerializeObject* obj) {
-  WriteInteger(obj->version, obj);
-  WriteStringVector(state.referenced_files, obj);
-  WriteLegacyFrameState(state.top, obj, true);
-}
-
 // Legacy read/write functions above this line. Don't change these.
 //-----------------------------------------------------------------------------
 // "Modern" read/write functions start here. These are probably what you want.
@@ -1042,26 +1035,12 @@ bool DecodePageState(const std::string& encoded, ExplodedPageState* exploded) {
   return DecodePageStateInternal(encoded, exploded) != -1;
 }
 
-int DecodePageStateForTesting(const std::string& encoded,
-                              ExplodedPageState* exploded) {
-  return DecodePageStateInternal(encoded, exploded);
-}
-
 void EncodePageState(const ExplodedPageState& exploded, std::string* encoded) {
   SerializeObject obj;
   obj.version = kCurrentVersion;
   WriteMojoPageState(exploded, &obj);
   *encoded = obj.GetAsString();
   DCHECK(!encoded->empty());
-}
-
-void LegacyEncodePageStateForTesting(const ExplodedPageState& exploded,
-                                     int version,
-                                     std::string* encoded) {
-  SerializeObject obj;
-  obj.version = version;
-  WriteLegacyPageState(exploded, &obj);
-  *encoded = obj.GetAsString();
 }
 
 bool GetAllFilesInPageState(const std::string& encoded,
@@ -1104,32 +1083,6 @@ bool DecodePageStateWithDeviceScaleFactorForTesting(
   bool rv = DecodePageState(encoded, exploded);
   g_device_scale_factor_for_testing = 0.0;
   return rv;
-}
-
-scoped_refptr<network::ResourceRequestBody> DecodeResourceRequestBody(
-    base::span<const uint8_t> data) {
-  scoped_refptr<network::ResourceRequestBody> result =
-      new network::ResourceRequestBody();
-  DeserializeObject obj(data);
-  ReadResourceRequestBody(&obj, result);
-  // Please see the EncodeResourceRequestBody() function below for information
-  // about why the contains_sensitive_info() field is being explicitly
-  // deserialized.
-  result->set_contains_sensitive_info(ReadBoolean(&obj));
-  return obj.parse_error ? nullptr : result;
-}
-
-std::string EncodeResourceRequestBody(
-    const network::ResourceRequestBody& resource_request_body) {
-  SerializeObject obj;
-  obj.version = 25;
-  WriteResourceRequestBody(resource_request_body, &obj);
-  // EncodeResourceRequestBody() is different from WriteResourceRequestBody()
-  // because it covers additional data (e.g.|contains_sensitive_info|) which
-  // is marshaled between native code and java. WriteResourceRequestBody()
-  // serializes data which needs to be saved out to disk.
-  WriteBoolean(resource_request_body.contains_sensitive_info(), &obj);
-  return obj.GetAsString();
 }
 
 #endif

@@ -36,11 +36,6 @@ bool DiskDataAllocator::may_write() {
   return may_write_;
 }
 
-void DiskDataAllocator::set_may_write_for_testing(bool may_write) {
-  base::AutoLock locker(lock_);
-  may_write_ = may_write;
-}
-
 DiskDataMetadata DiskDataAllocator::FindFreeChunk(size_t size) {
   // Try to reuse some space. Policy:
   // 1. Exact fit

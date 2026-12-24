@@ -324,9 +324,6 @@ class PLATFORM_EXPORT RuntimeCallStats {
 
   String ToString() const;
 
-  static void SetRuntimeCallStatsForTesting();
-  static void ClearRuntimeCallStatsForTesting();
-
 #if BUILDFLAG(RCS_COUNT_EVERYTHING)
   // Look up counter in counter map. If counter doesn't exist, a new counter is
   // created and inserted into the map.

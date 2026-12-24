@@ -800,12 +800,6 @@ bool CanvasResourceProviderSharedImage::IsSingleBuffered() const {
   return shared_image_usage_flags_.Has(
       gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
 }
-bool CanvasResourceProviderSharedImage::HasUnusedResourcesForTesting() const {
-  if (IsSingleBuffered()) {
-    return false;
-  }
-  return !unused_resources_.empty();
-}
 
 void CanvasNon2DResourceProviderSharedImage::EndExternalWrite(
     const gpu::SyncToken& external_write_sync_token) {

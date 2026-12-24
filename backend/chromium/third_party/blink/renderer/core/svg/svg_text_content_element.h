@@ -62,9 +62,6 @@ class CORE_EXPORT SVGTextContentElement : public SVGGraphicsElement {
   int getCharNumAtPosition(const DOMPointInit*);
   void selectSubString(unsigned charnum, unsigned nchars, ExceptionState&);
 
-  static SVGTextContentElement* ElementFromLineLayoutItem(
-      const LineLayoutItem&);
-
   SVGAnimatedLength* textLength() { return text_length_.Get(); }
   bool TextLengthIsSpecifiedByUser() {
     return text_length_is_specified_by_user_;

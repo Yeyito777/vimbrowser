@@ -41,49 +41,4 @@ ExtensionScriptStreamer::ExtensionScriptStreamer(
   background_inline_script_streamer_ = other.background_inline_script_streamer_;
 }
 
-bool ExtensionScriptStreamer::CancelStreamingIfNotStarted() const {
-  BackgroundInlineScriptStreamer* streamer =
-      background_inline_script_streamer_.Get();
-  CHECK(streamer);
-  if (streamer->IsStarted()) {
-    return false;
-  }
-  streamer->Cancel();
-  return true;
-}
-
-// static
-ExtensionScriptStreamer
-ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
-    WebLocalFrame* web_frame,
-    const WebString& content,
-    const std::string_view& url,
-    uint64_t script_id,
-    base::TimeDelta wait_timeout) {
-  String content_str = content;
-  auto script_streamer = base::MakeRefCounted<BackgroundInlineScriptStreamer>(
-      web_frame->GetAgentGroupScheduler()->Isolate(), content_str,
-      v8::ScriptCompiler::CompileOptions::kNoCompileOptions, wait_timeout);
-  worker_pool::PostTask(
-      FROM_HERE, {base::TaskPriority::USER_BLOCKING},
-      CrossThreadBindOnce(
-          [](scoped_refptr<BackgroundInlineScriptStreamer> script_streamer,
-             uint64_t script_id, const std::string url) {
-            TRACE_EVENT_BEGIN1(
-                "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                "v8.parseOnBackground", "data",
-                [&](perfetto::TracedValue context) {
-                  inspector_parse_script_event::Data(std::move(context),
-                                                     script_id, url.data());
-                });
-
-            script_streamer->Run();
-            TRACE_EVENT_END0(
-                "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                "v8.parseOnBackground");
-          },
-          script_streamer, script_id, std::string(url)));
-  return ExtensionScriptStreamer(std::move(script_streamer));
-}
-
 }  // namespace blink

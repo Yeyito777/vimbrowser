@@ -114,15 +114,6 @@ const CSSValue* CSSPropertyParser::ParseSingleValue(
   return value;
 }
 
-StringView StripInitialWhitespace(StringView value) {
-  wtf_size_t initial_whitespace_len = 0;
-  while (initial_whitespace_len < value.length() &&
-         IsHTMLSpace(value[initial_whitespace_len])) {
-    ++initial_whitespace_len;
-  }
-  return StringView(value, initial_whitespace_len);
-}
-
 bool CSSPropertyParser::ParseValueStart(CSSPropertyID unresolved_property,
                                         bool allow_important_annotation,
                                         StyleRule::RuleType rule_type) {

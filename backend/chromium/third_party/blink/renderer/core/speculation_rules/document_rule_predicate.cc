@@ -65,11 +65,6 @@ class Conjunction : public DocumentRulePredicate {
 
   Type GetTypeForTesting() const override { return Type::kAnd; }
 
-  HeapVector<Member<DocumentRulePredicate>> GetSubPredicatesForTesting()
-      const override {
-    return clauses_;
-  }
-
   void Trace(Visitor* visitor) const override {
     visitor->Trace(clauses_);
     DocumentRulePredicate::Trace(visitor);
@@ -115,11 +110,6 @@ class Disjunction : public DocumentRulePredicate {
 
   Type GetTypeForTesting() const override { return Type::kOr; }
 
-  HeapVector<Member<DocumentRulePredicate>> GetSubPredicatesForTesting()
-      const override {
-    return clauses_;
-  }
-
   void Trace(Visitor* visitor) const override {
     visitor->Trace(clauses_);
     DocumentRulePredicate::Trace(visitor);
@@ -153,13 +143,6 @@ class Negation : public DocumentRulePredicate {
   }
 
   Type GetTypeForTesting() const override { return Type::kNot; }
-
-  HeapVector<Member<DocumentRulePredicate>> GetSubPredicatesForTesting()
-      const override {
-    HeapVector<Member<DocumentRulePredicate>> result;
-    result.push_back(clause_);
-    return result;
-  }
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(clause_);
@@ -211,10 +194,6 @@ class URLPatternPredicate : public DocumentRulePredicate {
   }
 
   Type GetTypeForTesting() const override { return Type::kURLPatterns; }
-
-  HeapVector<Member<URLPattern>> GetURLPatternsForTesting() const override {
-    return patterns_;
-  }
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(patterns_);
@@ -271,10 +250,6 @@ class CSSSelectorPredicate : public DocumentRulePredicate {
   }
 
   Type GetTypeForTesting() const override { return Type::kCSSSelectors; }
-
-  HeapVector<Member<StyleRule>> GetStyleRulesForTesting() const override {
-    return style_rules_;
-  }
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(style_rules_);
@@ -563,21 +538,6 @@ DocumentRulePredicate* DocumentRulePredicate::Parse(
 DocumentRulePredicate* DocumentRulePredicate::MakeDefaultPredicate() {
   return MakeGarbageCollected<Conjunction>(
       HeapVector<Member<DocumentRulePredicate>>());
-}
-
-HeapVector<Member<DocumentRulePredicate>>
-DocumentRulePredicate::GetSubPredicatesForTesting() const {
-  NOTREACHED();
-}
-
-HeapVector<Member<URLPattern>> DocumentRulePredicate::GetURLPatternsForTesting()
-    const {
-  NOTREACHED();
-}
-
-HeapVector<Member<StyleRule>> DocumentRulePredicate::GetStyleRulesForTesting()
-    const {
-  NOTREACHED();
 }
 
 void DocumentRulePredicate::Trace(Visitor*) const {}

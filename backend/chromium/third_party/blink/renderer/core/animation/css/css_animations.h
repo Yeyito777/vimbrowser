@@ -518,7 +518,6 @@ class CORE_EXPORT CSSAnimations final {
     void Trace(Visitor*) const override;
 
    private:
-    const Element& AnimationTarget() const { return *animation_target_; }
     EventTarget* GetEventTarget() const;
     Document& GetDocument() const { return animation_target_->GetDocument(); }
 
@@ -552,7 +551,6 @@ class CORE_EXPORT CSSAnimations final {
     void EnqueueEvent(const AtomicString& type,
                       const AnimationTimeDelta& elapsed_time);
 
-    const Element& TransitionTarget() const { return *transition_target_; }
     EventTarget* GetEventTarget() const;
     Document& GetDocument() const { return transition_target_->GetDocument(); }
 

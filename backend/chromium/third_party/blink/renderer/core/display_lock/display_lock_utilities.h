@@ -215,14 +215,6 @@ class CORE_EXPORT DisplayLockUtilities {
   static bool NeedsActivationForFindInPage(
       const EphemeralRangeInFlatTree& range);
 
-  // Returns activatable-locked inclusive ancestors of |node|.
-  // Note that this function will return an empty list if |node| is inside a
-  // non-activatable locked subtree (e.g. at least one ancestor is not
-  // activatable-locked).
-  static const HeapVector<Member<Element>> ActivatableLockedInclusiveAncestors(
-      const Node& node,
-      DisplayLockActivationReason reason);
-
   // Returns a list of the elements in a range and all of their flat tree
   // ancestors.
   static VectorOf<Element> InclusiveAncestorsOfRange(const Range& range);
@@ -305,8 +297,6 @@ class CORE_EXPORT DisplayLockUtilities {
   static void SelectionChanged(const EphemeralRangeInFlatTree& old_selection,
                                const EphemeralRangeInFlatTree& new_selection);
   static void SelectionRemovedFromDocument(Document& document);
-
-  static bool PrePaintBlockedInParentFrame(LayoutView* layout_view);
 
   static bool IsAutoWithoutLayout(const LayoutObject& object);
 

@@ -465,13 +465,6 @@ bool StyleRule::PropertiesHaveFailedOrCanceledSubresources() const {
   return properties_ && properties_->HasFailedOrCanceledSubresources();
 }
 
-bool StyleRule::HasParsedProperties() const {
-  // StyleRule should only have one of {lazy_property_parser_, properties_} set.
-  DCHECK(lazy_property_parser_ || properties_);
-  DCHECK(!lazy_property_parser_ || !properties_);
-  return !lazy_property_parser_;
-}
-
 void StyleRule::TraceAfterDispatch(blink::Visitor* visitor) const {
   visitor->Trace(properties_);
   visitor->Trace(lazy_property_parser_);

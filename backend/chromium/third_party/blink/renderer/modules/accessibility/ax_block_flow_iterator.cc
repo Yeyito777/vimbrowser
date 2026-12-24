@@ -514,18 +514,6 @@ AXBlockFlowIterator::PreviousOnLine() {
   return MapKey(box_fragment->Items(), position.item_index);
 }
 
-const AXBlockFlowIterator::MapKey AXBlockFlowIterator::GetMapKey() const {
-  DCHECK(current_index_)
-      << "Must call Next to set initial iterator position before calling "
-      << "GetMapKey";
-
-  const AXBlockFlowData::Position position =
-      block_flow_data_->GetPosition(current_index_.value());
-  const PhysicalBoxFragment* box_fragment =
-      block_flow_data_->BoxFragment(position.fragmentainer_index);
-  return MapKey(box_fragment->Items(), position.item_index);
-}
-
 PhysicalRect AXBlockFlowIterator::LocalBounds() const {
   DCHECK(current_index_) << "Must call Next to set initial iterator position "
                             "before calling LocalBounds";

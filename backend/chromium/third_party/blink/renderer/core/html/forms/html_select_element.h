@@ -164,12 +164,10 @@ class CORE_EXPORT HTMLSelectElement final
 
   bool CanSelectAll() const;
   void SelectAll();
-  int ActiveSelectionEndListIndex() const;
   HTMLOptionElement* ActiveSelectionEnd() const;
 
   // For use in the implementation of HTMLOptionElement.
   void OptionSelectionStateChanged(HTMLOptionElement*, bool option_is_selected);
-  void ElementInserted(Node& node);
   void OptionInserted(HTMLOptionElement&, bool option_is_selected);
   void OptionRemoved(HTMLOptionElement&);
   IndexedPropertySetterResult AnonymousIndexedSetter(unsigned,
@@ -218,8 +216,6 @@ class CORE_EXPORT HTMLSelectElement final
   void ShowPopup();
   void HidePopup(SelectPopupHideBehavior);
   PopupMenu* PopupForTesting() const;
-
-  void ResetTypeAheadSessionForTesting();
 
   bool HasNonInBodyInsertionMode() const override { return true; }
 

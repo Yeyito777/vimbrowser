@@ -62,10 +62,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // Called when the renderer is foregrounded. Cancels any delayed purge.
   void OnRendererForegrounded();
 
-  void SetPurgeDisabledForTesting(bool disabled) {
-    purge_disabled_for_testing_ = disabled;
-  }
-
   // Purge on renderer backgrounding is disabled on Android. On mobile Android,
   // it's redundant with the purge that occurs on page freezing (unlike on
   // desktop, freezing is applied to most background pages on mobile Android). A
@@ -91,9 +87,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // other non-delayed tasks.
   static constexpr base::TimeDelta kFreezePurgeDelay =
       base::TimeDelta(base::Seconds(1));
-
-  // Records a metric indicating whether all pages are currently frozen.
-  void RecordAreAllPagesFrozenMetric(std::string_view name);
 
  private:
   // Starts `purge_timer_` to trigger a delayed memory purge if the timer is not

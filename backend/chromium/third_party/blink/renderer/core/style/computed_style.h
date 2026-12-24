@@ -506,11 +506,6 @@ class ComputedStyle final : public ComputedStyleBase {
    * class, and be kept to a minimum.
    */
 
-  // anchor-name
-  bool AnchorNameDataEquivalent(const ComputedStyle& o) const {
-    return base::ValuesEquivalent(AnchorName(), o.AnchorName());
-  }
-
   // Regular (non-interleaved) style resolutions happen without an
   // AnchorEvaluator, which means any anchor*() function will use
   // the fallback. Since anchor*() functions resolve computed-value time,
@@ -778,9 +773,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   // list-style-type
   const AtomicString& ListStyleStringValue() const;
-  bool ListStyleTypeDataEquivalent(const ComputedStyle& other) const {
-    return base::ValuesEquivalent(ListStyleType(), other.ListStyleType());
-  }
 
   // list-style-position
 
@@ -999,7 +991,6 @@ class ComputedStyle final : public ComputedStyleBase {
         .Resolve(GetCurrentColor(), UsedColorScheme())
         .IsFullyTransparent();
   }
-  bool ColumnRuleEquivalent(const ComputedStyle& other_style) const;
   bool HasColumnRule() const {
     if (!SpecifiesColumns()) [[likely]] {
       return false;
@@ -1074,20 +1065,10 @@ class ComputedStyle final : public ComputedStyleBase {
             static_cast<int>(kInternalAutoFlowDirectionRow)) ==
            kInternalAutoFlowDirectionRow;
   }
-  bool IsGridAutoFlowDirectionColumn() const {
-    return (GridAutoFlowInternal() &
-            static_cast<int>(kInternalAutoFlowDirectionColumn)) ==
-           kInternalAutoFlowDirectionColumn;
-  }
   bool IsGridAutoFlowAlgorithmSparse() const {
     return (GridAutoFlowInternal() &
             static_cast<int>(kInternalAutoFlowAlgorithmSparse)) ==
            kInternalAutoFlowAlgorithmSparse;
-  }
-  bool IsGridAutoFlowAlgorithmDense() const {
-    return (GridAutoFlowInternal() &
-            static_cast<int>(kInternalAutoFlowAlgorithmDense)) ==
-           kInternalAutoFlowAlgorithmDense;
   }
 
   // grid-template-*
@@ -1158,10 +1139,6 @@ class ComputedStyle final : public ComputedStyleBase {
   }
   bool HasWillChangeTranslateHint() const {
     return WillChangeProperties().Contains(CSSPropertyID::kTranslate);
-  }
-  bool HasWillChangeOffsetHint() const {
-    return WillChangeProperties().Contains(CSSPropertyID::kOffsetPath) ||
-           WillChangeProperties().Contains(CSSPropertyID::kOffsetPosition);
   }
   // The union of the above five functions (but faster).
   bool HasWillChangeHintForAnyTransformProperty() const;
@@ -1478,7 +1455,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   // Clear utility functions.
   bool HasClear() const { return Clear() != EClear::kNone; }
-  EClear UnresolvedClear() const { return Clear(); }
 
   EClear Clear(const ComputedStyle& cb_style) const {
     return Clear(cb_style.Direction());
@@ -1716,7 +1692,6 @@ class ComputedStyle final : public ComputedStyleBase {
   bool HasResize() const {
     return StyleType() == kPseudoIdNone && Resize() != EResize::kNone;
   }
-  EResize UnresolvedResize() const { return Resize(); }
 
   EResize UsedResize() const {
     EResize value = Resize();
@@ -1863,18 +1838,6 @@ class ComputedStyle final : public ComputedStyleBase {
            IsOverflowValueScrollable(OverflowY());
   }
 
-  // Returns true if the element has a scrollable overflow value in the logical
-  // inline direction.
-  bool IsOverflowValueScrollableInline() const {
-    return IsOverflowValueScrollable(OverflowInlineDirection());
-  }
-
-  // Returns true if the element has a scrollable overflow value in the logical
-  // block direction.
-  bool IsOverflowValueScrollableBlock() const {
-    return IsOverflowValueScrollable(OverflowBlockDirection());
-  }
-
   // Returns true if the element has a scrollable overflow value in the physical
   // horizontal direction.
   bool IsOverflowValueScrollableX() const {
@@ -1972,12 +1935,6 @@ class ComputedStyle final : public ComputedStyleBase {
            IsRunningScaleAnimationOnCompositor() ||
            IsRunningRotateAnimationOnCompositor() ||
            IsRunningTranslateAnimationOnCompositor();
-  }
-  bool RequiresPropertyNodeForAnimation() const {
-    return IsRunningOpacityAnimationOnCompositor() ||
-           IsRunningTransformRelatedAnimationOnCompositor() ||
-           IsRunningFilterAnimationOnCompositor() ||
-           IsRunningBackdropFilterAnimationOnCompositor();
   }
 
   // Opacity utility functions.
@@ -2187,11 +2144,6 @@ class ComputedStyle final : public ComputedStyleBase {
            HasMaskBoxImageOutsets() || HasColumnRule() || HasBorderShape();
   }
 
-  bool IsStackedWithoutContainment() const {
-    return IsStackingContextWithoutContainment() ||
-           GetPosition() != EPosition::kStatic;
-  }
-
   // Pseudo-element styles.
   bool HasAnyPseudoElementStyles() const;
   bool HasAnyHighlightPseudoElementStyles() const;
@@ -2244,12 +2196,6 @@ class ComputedStyle final : public ComputedStyleBase {
   }
   bool NeedsTrailingSpace() const {
     return ShouldBreakOnlyAfterWhiteSpace() && ShouldWrapLine();
-  }
-
-  bool ShouldBreakWords() const {
-    return (WordBreak() == EWordBreak::kBreakWord ||
-            OverflowWrap() != EOverflowWrap::kNormal) &&
-           ShouldWrapLine();
   }
 
   // Text direction utility functions.
@@ -2489,17 +2435,8 @@ class ComputedStyle final : public ComputedStyleBase {
   bool HasBaseEffectiveAppearance() const;
 
  private:
-  bool IsInlineSizeContainer() const {
-    return ContainerType() & kContainerTypeInlineSize;
-  }
-  bool IsBlockSizeContainer() const {
-    return ContainerType() & kContainerTypeBlockSize;
-  }
   bool IsInlineOrBlockSizeContainer() const {
     return ContainerType() & kContainerTypeSize;
-  }
-  bool IsSizeContainer() const {
-    return (ContainerType() & kContainerTypeSize) == kContainerTypeSize;
   }
   bool IsScrollStateContainer() const {
     return ContainerType() & kContainerTypeScrollState;
@@ -2677,17 +2614,6 @@ class ComputedStyle final : public ComputedStyleBase {
                                   BorderLeftWidth());
   }
 
-  PhysicalToLogical<EBorderStyle> PhysicalBorderStyleToLogical() const {
-    return PhysicalToLogical<EBorderStyle>(
-        GetWritingDirection(), BorderTopStyle(), BorderRightStyle(),
-        BorderBottomStyle(), BorderLeftStyle());
-  }
-
-  PhysicalToLogical<const Length&> PhysicalBoundsToLogical() const {
-    return PhysicalToLogical<const Length&>(GetWritingDirection(), Top(),
-                                            Right(), Bottom(), Left());
-  }
-
   static bool ShouldForceColor(bool in_forced_colors_mode,
                                EForcedColorAdjust forced_color_adjust,
                                const StyleColor& unforced_color) {
@@ -2836,14 +2762,6 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
     return BackgroundInternal().AnyLayerHasUrlImage();
   }
   void ClearBackgroundImage();
-
-  // border-*-color
-  void SetBorderColorFrom(const ComputedStyle& other) {
-    SetBorderBottomColor(other.BorderBottomColor());
-    SetBorderLeftColor(other.BorderLeftColor());
-    SetBorderRightColor(other.BorderRightColor());
-    SetBorderTopColor(other.BorderTopColor());
-  }
 
   // border-*-width
   int BorderTopWidth() const {
@@ -3396,8 +3314,6 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
                                    bool is_inherited_property) const;
   CORE_EXPORT StyleInheritedVariables& MutableInheritedVariables();
   CORE_EXPORT StyleNonInheritedVariables& MutableNonInheritedVariables();
-  void SetInheritedVariablesFrom(const ComputedStyle*);
-  void SetNonInheritedVariablesFrom(const ComputedStyle*);
   CORE_EXPORT void SetVariableData(const AtomicString& name,
                                    CSSVariableData* value,
                                    bool is_inherited_property) {

@@ -74,10 +74,6 @@ class AdjustForAbsoluteZoom {
     return AdjustFloat(value, layout_object.StyleRef());
   }
 
-  inline static double AdjustDouble(double value, const ComputedStyle& style) {
-    return value / style.EffectiveZoom();
-  }
-
   inline static LayoutUnit AdjustLayoutUnit(LayoutUnit value,
                                             const ComputedStyle& style) {
     return LayoutUnit(value / style.EffectiveZoom());

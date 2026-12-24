@@ -226,10 +226,6 @@ void RawResource::WillNotFollowRedirect() {
     c->RedirectBlocked();
 }
 
-scoped_refptr<BlobDataHandle> RawResource::DownloadedBlob() const {
-  return downloaded_blob_;
-}
-
 void RawResource::Trace(Visitor* visitor) const {
   visitor->Trace(bytes_consumer_for_preload_);
   Resource::Trace(visitor);

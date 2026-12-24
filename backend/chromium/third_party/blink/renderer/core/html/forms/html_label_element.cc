@@ -267,26 +267,6 @@ bool HTMLLabelElement::WillRespondToMouseClickEvents() {
   return HTMLElement::WillRespondToMouseClickEvents();
 }
 
-String HTMLLabelElement::TextContentExcludingLabelable() const {
-  StringBuilder builder;
-
-  const Node* node = NodeTraversal::Next(*this, /*stay_within=*/this);
-
-  while (node) {
-    if (auto* html_element = DynamicTo<HTMLElement>(node);
-        html_element && html_element->IsLabelable()) {
-      node = NodeTraversal::NextSkippingChildren(*node, /*stay_within=*/this);
-      continue;
-    }
-    if (auto* text_node = DynamicTo<Text>(node)) {
-      builder.Append(text_node->data());
-    }
-    node = NodeTraversal::Next(*node, /*stay_within=*/this);
-  }
-
-  return builder.ReleaseString();
-}
-
 void HTMLLabelElement::Focus(const FocusParams& params) {
   GetDocument().UpdateStyleAndLayoutTreeForElement(
       this, DocumentUpdateReason::kFocus);

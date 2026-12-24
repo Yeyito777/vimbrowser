@@ -212,25 +212,6 @@ void RenderBlockingResourceManager::OnRenderBlockingElementLinkEmpty(
   }
 }
 
-void RenderBlockingResourceManager::SetFontPreloadTimeoutForTest(
-    base::TimeDelta timeout) {
-  if (font_preload_max_blocking_timer_.IsActive()) {
-    font_preload_max_blocking_timer_.Stop();
-    font_preload_max_blocking_timer_.StartOneShot(timeout, FROM_HERE);
-  }
-  font_preload_timeout_ = timeout;
-}
-
-void RenderBlockingResourceManager::DisableFontPreloadTimeoutForTest() {
-  if (font_preload_max_blocking_timer_.IsActive()) {
-    font_preload_max_blocking_timer_.Stop();
-  }
-}
-
-bool RenderBlockingResourceManager::FontPreloadTimerIsActiveForTest() const {
-  return font_preload_max_blocking_timer_.IsActive();
-}
-
 bool RenderBlockingResourceManager::AddPendingStylesheet(
     const Node& owner_node) {
   if (document_->body())

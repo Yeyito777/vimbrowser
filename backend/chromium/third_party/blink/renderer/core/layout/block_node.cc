@@ -1528,9 +1528,6 @@ void BlockNode::UpdateShapeOutsideInfoIfNeeded(
 }
 
 static bool g_devtools_layout = false;
-bool DevtoolsReadonlyLayoutScope::InDevtoolsLayout() {
-  return g_devtools_layout;
-}
 
 DevtoolsReadonlyLayoutScope::DevtoolsReadonlyLayoutScope() {
   DCHECK(!g_devtools_layout);

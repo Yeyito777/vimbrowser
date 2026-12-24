@@ -618,16 +618,6 @@ EmbeddedContentView* HTMLFrameOwnerElement::ReleaseEmbeddedContentView() {
   return embedded_content_view_.Release();
 }
 
-bool HTMLFrameOwnerElement::LoadImmediatelyIfLazy() {
-  if (!lazy_load_frame_observer_)
-    return false;
-
-  bool lazy_load_pending = lazy_load_frame_observer_->IsLazyLoadPending();
-  if (lazy_load_pending)
-    lazy_load_frame_observer_->LoadImmediately();
-  return lazy_load_pending;
-}
-
 bool HTMLFrameOwnerElement::LazyLoadIfPossible(
     const KURL& url,
     const ResourceRequestHead& request,
@@ -661,16 +651,6 @@ bool HTMLFrameOwnerElement::LazyLoadIfPossible(
     return true;
   }
   return false;
-}
-
-bool HTMLFrameOwnerElement::IsCurrentlyWithinFrameLimit() const {
-  LocalFrame* frame = GetDocument().GetFrame();
-  if (!frame)
-    return false;
-  Page* page = frame->GetPage();
-  if (!page)
-    return false;
-  return page->SubframeCount() < Page::MaxNumberOfFrames();
 }
 
 bool HTMLFrameOwnerElement::LoadOrRedirectSubframe(

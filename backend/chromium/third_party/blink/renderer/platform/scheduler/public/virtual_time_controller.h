@@ -52,10 +52,6 @@ class VirtualTimeController {
   // Returns the base::TimeTicks that virtual time offsets will be relative to.
   virtual base::TimeTicks EnableVirtualTime(base::Time initial_time) = 0;
 
-  // Disables virtual time. Note that this is only used for testing, because
-  // there's no reason to do this in production.
-  virtual void DisableVirtualTimeForTesting() = 0;
-
   // Returns true if virtual time is currently allowed to advance.
   virtual bool VirtualTimeAllowedToAdvance() const = 0;
 

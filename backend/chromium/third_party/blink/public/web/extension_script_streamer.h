@@ -27,15 +27,6 @@ class BLINK_EXPORT ExtensionScriptStreamer {
   ExtensionScriptStreamer(const ExtensionScriptStreamer&);
   ~ExtensionScriptStreamer();
 
-  bool CancelStreamingIfNotStarted() const;
-
-  static ExtensionScriptStreamer PostStreamingTaskToBackgroundThread(
-      WebLocalFrame* web_frame,
-      const WebString& content,
-      const std::string_view& url,
-      uint64_t script_id,
-      base::TimeDelta wait_timeout);
-
  private:
   WebPrivatePtrForRefCounted<BackgroundInlineScriptStreamer>
       background_inline_script_streamer_;

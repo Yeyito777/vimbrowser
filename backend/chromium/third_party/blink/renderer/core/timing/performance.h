@@ -175,7 +175,6 @@ class CORE_EXPORT Performance : public EventTarget {
 
   void clearResourceTimings();
   void setResourceTimingBufferSize(unsigned);
-  void setEventTimingBufferSizeForTest(unsigned);
 
   DEFINE_ATTRIBUTE_EVENT_LISTENER(resourcetimingbufferfull,
                                   kResourcetimingbufferfull)
@@ -304,15 +303,6 @@ class CORE_EXPORT Performance : public EventTarget {
                                    Metrics record);
 
   void Trace(Visitor*) const override;
-
-  // The caller owns the |clock|.
-  void SetClocksForTesting(const base::Clock* clock,
-                           const base::TickClock* tick_clock);
-  void ResetTimeOriginForTesting(base::TimeTicks time_origin);
-
-  void SetCrossOriginIsolatedCapabilityForTesting(bool is_isolated) {
-    cross_origin_isolated_capability_ = is_isolated;
-  }
 
   bool CrossOriginIsolatedCapability() const {
     return cross_origin_isolated_capability_;

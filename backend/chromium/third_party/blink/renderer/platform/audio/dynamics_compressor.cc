@@ -412,10 +412,6 @@ float DynamicsCompressor::SampleRate() const {
   return sample_rate_;
 }
 
-float DynamicsCompressor::Nyquist() const {
-  return sample_rate_ / 2;
-}
-
 double DynamicsCompressor::TailTime() const {
   // The reduction value of the compressor is computed from the gain
   // using an exponential filter with a time constant of

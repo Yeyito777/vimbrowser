@@ -57,20 +57,8 @@ std::unique_ptr<WebNavigationParams> WebNavigationParams::CreateFromInfo(
 }
 
 // static
-std::unique_ptr<WebNavigationParams>
-WebNavigationParams::CreateWithEmptyHTMLForTesting(const WebURL& base_url) {
-  return CreateWithHTMLStringForTesting(base::span<const char>(), base_url);
-}
 
 // static
-std::unique_ptr<WebNavigationParams>
-WebNavigationParams::CreateWithHTMLStringForTesting(base::span<const char> html,
-                                                    const WebURL& base_url) {
-  auto result = std::make_unique<WebNavigationParams>();
-  result->url = base_url;
-  FillStaticResponse(result.get(), "text/html", "UTF-8", html);
-  return result;
-}
 
 // static
 void WebNavigationParams::FillBodyLoader(WebNavigationParams* params,

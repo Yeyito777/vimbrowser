@@ -53,16 +53,6 @@ class MODULES_EXPORT RTCEncodedAudioUnderlyingSource
 
   void Trace(Visitor*) const override;
 
-  std::optional<base::ThreadType> GetRealmThreadTypeLeasedForTesting() const {
-    if (realm_thread_type_lease_) {
-      return realm_thread_type_lease_->thread_type();
-    }
-    return std::nullopt;
-  }
-  void SetRealmIsBoostableContextForTesting(bool is_boostable) {
-    realm_is_boostable_context_ = is_boostable;
-  }
-
  private:
   // Implements the handling of this stream being transferred to another
   // context, called on the thread upon which the instance was created.

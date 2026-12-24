@@ -116,9 +116,6 @@ class PLATFORM_EXPORT SchedulerHelper
     return nested_runloop_depth_ > 0;
   }
 
-  // Test helpers.
-  void SetWorkBatchSizeForTesting(int work_batch_size);
-
  protected:
   virtual void ShutdownAllQueues() {}
 

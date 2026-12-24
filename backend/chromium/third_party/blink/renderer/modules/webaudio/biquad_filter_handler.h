@@ -52,10 +52,6 @@ class BiquadFilterHandler final : public AudioHandler {
   V8BiquadFilterType::Enum Type() const;
   void SetType(V8BiquadFilterType::Enum type);
 
-  // Expose HasConstantValues for unit testing
-  MODULES_EXPORT static bool HasConstantValuesForTesting(
-      base::span<float> values);
-
  private:
   BiquadFilterHandler(AudioNode&,
                       float sample_rate,

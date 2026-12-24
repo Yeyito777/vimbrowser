@@ -272,12 +272,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Returns the primary FrameTree for this WebContents.
   FrameTree& GetPrimaryFrameTree() { return primary_frame_tree_; }
 
-  // Whether the initial empty page of this view has been accessed by another
-  // page, making it unsafe to show the pending URL. Always false after the
-  // first commit.
-  // TODO(crbug.com/40165695): Rename to HasAccessedInitialMainDocument
-  bool HasAccessedInitialDocument();
-
   // Sets the accessibility mode if this WebContents will potentially be
   // user-visible, and broadcasts it to all of its frames if it differs from the
   // previous mode.

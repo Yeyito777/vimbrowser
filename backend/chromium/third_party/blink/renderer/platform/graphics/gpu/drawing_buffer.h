@@ -106,8 +106,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
     virtual void DrawingBufferClientRestorePixelPackParameters() = 0;
     // Restores the GL_TEXTURE_2D binding for the active texture unit only.
     virtual void DrawingBufferClientRestoreTexture2DBinding() = 0;
-    // Restores the GL_TEXTURE_2D_ARRAY binding for the active texture unit.
-    virtual void DrawingBufferClientRestoreTexture2DArrayBinding() = 0;
     // Restores the GL_TEXTURE_CUBE_MAP binding for the active texture unit.
     virtual void DrawingBufferClientRestoreTextureCubeMapBinding() = 0;
     virtual void DrawingBufferClientRestoreRenderbufferBinding() = 0;
@@ -205,10 +203,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
 
   bool Multisample() const;
 
-  bool DiscardFramebufferSupported() const {
-    return discard_framebuffer_supported_;
-  }
-
   // Returns false if the contents had previously been marked as changed and
   // have not yet been resolved.
   bool MarkContentsChanged();
@@ -237,7 +231,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
 
   gpu::gles2::GLES2Interface* ContextGL();
   WebGraphicsContext3DProvider* ContextProvider();
-  base::WeakPtr<WebGraphicsContext3DProviderWrapper> ContextProviderWeakPtr();
   Client* client() { return client_; }
   bool destroyed() const { return destruction_in_progress_; }
 
@@ -296,9 +289,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
 
   base::ByteSize EstimatedSizeInBytes() const;
   int SampleCount() const { return sample_count_; }
-  bool ExplicitResolveOfMultisampleData() const {
-    return anti_aliasing_mode_ == kAntialiasingModeMSAAExplicitResolve;
-  }
 
   // Rebind the read and draw framebuffers that WebGL is expecting.
   void RestoreFramebufferBindings();
@@ -341,9 +331,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
                 gl::GpuPreference);
 
   bool Initialize(const gfx::Size&, bool use_multisampling);
-
-  void SetSharedImageInterfaceProviderForSoftwareRenderingTest(
-      std::unique_ptr<WebGraphicsSharedImageInterfaceProvider> sii_provider);
 
   struct SoftwareResource {
     SoftwareResource(
@@ -545,9 +532,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
   // s_currentResourceUsePixels is updated.
   void SetSize(const gfx::Size&);
 
-  // Read the content of the FrameBuffer into the bitmap.
-  void ReadFramebufferIntoBitmapPixels(uint8_t* pixels);
-
   // Helper function which does a readback from the currently-bound
   // framebuffer into a buffer of a certain size with 4-byte pixels.
   void ReadBackFramebuffer(base::span<uint8_t> pixels,
@@ -555,11 +539,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
                            SkAlphaType destination_alpha_type,
                            GrSurfaceOrigin destination_origin,
                            SourceDrawingBuffer source_buffer);
-
-  // If RGB emulation is required, then the CHROMIUM image's alpha channel
-  // must be immediately cleared after it is bound to a texture. Nothing
-  // should be allowed to change the alpha channel after this.
-  void ClearChromiumImageAlpha(const ColorBuffer&);
 
   // Tries to create a CHROMIUM_image backed texture if
   // SharedGpuContext::WebGLImageChromiumEnabled() is true. On failure,
@@ -581,11 +560,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
 
   // Whether the WebGL client wants a depth or stencil buffer.
   bool WantDepthOrStencil();
-
-  // Helpers to ensure correct behavior of BlitFramebuffer when using
-  // an emulated RGB CHROMIUM_image back buffer.
-  bool SetupRGBEmulationForBlitFramebuffer(bool is_user_draw_framebuffer_bound);
-  void CleanupRGBEmulationForBlitFramebuffer();
 
   // Reallocate Multisampled renderbuffer, used by explicit resolve when resize
   // and GPU switch

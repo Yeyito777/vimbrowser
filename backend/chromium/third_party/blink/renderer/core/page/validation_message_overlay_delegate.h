@@ -54,8 +54,6 @@ class CORE_EXPORT ValidationMessageOverlayDelegate
 
   void UpdateFrameViewState(const FrameOverlay&);
 
-  Page* GetPageForTesting() const { return page_; }
-
  private:
   LocalFrameView& FrameView() const;
   void WriteDocument(SegmentedBuffer&);

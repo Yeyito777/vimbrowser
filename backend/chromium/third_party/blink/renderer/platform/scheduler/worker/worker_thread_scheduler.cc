@@ -197,10 +197,6 @@ void WorkerThreadScheduler::OnTaskCompleted(
   }
 }
 
-SchedulerHelper* WorkerThreadScheduler::GetSchedulerHelperForTesting() {
-  return &GetHelper();
-}
-
 bool WorkerThreadScheduler::CanEnterLongIdlePeriod(base::TimeTicks,
                                                    base::TimeDelta*) {
   return true;
@@ -253,16 +249,6 @@ void WorkerThreadScheduler::CreateBudgetPools() {
   cpu_time_budget_pool_->SetMaxThrottlingDelay(now, GetMaxThrottlingDelay());
 }
 
-void WorkerThreadScheduler::SetCPUTimeBudgetPoolForTesting(
-    std::unique_ptr<CPUTimeBudgetPool> cpu_time_budget_pool) {
-  cpu_time_budget_pool_ = std::move(cpu_time_budget_pool);
-}
-
-HashSet<WorkerSchedulerImpl*>&
-WorkerThreadScheduler::GetWorkerSchedulersForTesting() {
-  return worker_schedulers_;
-}
-
 void WorkerThreadScheduler::PerformMicrotaskCheckpoint() {
   if (isolate())
     EventLoop::PerformIsolateGlobalMicrotasksCheckpoint(isolate());
@@ -273,8 +259,6 @@ base::SequencedTaskRunner* WorkerThreadScheduler::GetVirtualTimeTaskRunner() {
   // disabled.
   return DefaultTaskQueue()->GetTaskRunnerWithDefaultTaskType().get();
 }
-
-void WorkerThreadScheduler::OnVirtualTimeDisabled() {}
 
 void WorkerThreadScheduler::OnVirtualTimePaused() {
   for (auto* worker_scheduler : worker_schedulers_) {

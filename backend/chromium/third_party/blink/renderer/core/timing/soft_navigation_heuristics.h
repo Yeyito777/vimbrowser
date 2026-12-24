@@ -87,7 +87,6 @@ class CORE_EXPORT SoftNavigationHeuristics
       PerformanceTimelineEntryIdInfo interaction_id);
 
   bool ModifiedDOM(Node* node);
-  uint64_t SoftNavigationCount() { return soft_navigation_count_; }
 
   SoftNavigationContext* MaybeGetSoftNavigationContextForTiming(Node* node);
   void OnPaintFinished();
@@ -96,10 +95,6 @@ class CORE_EXPORT SoftNavigationHeuristics
 
   SoftNavigationPaintAttributionTracker* GetPaintAttributionTracker() {
     return paint_attribution_tracker_.Get();
-  }
-
-  bool IsTrackingSoftNavigationsForTest() const {
-    return !interaction_id_to_context_.empty();
   }
 
   void OnContextDisposed(SoftNavigationContext*);
@@ -122,8 +117,6 @@ class CORE_EXPORT SoftNavigationHeuristics
   SoftNavigationContext* GetRelevantContextForNavigation(
       std::optional<PerformanceTimelineEntryIdInfo> interaction_id =
           std::nullopt) const;
-
-  void SetIsTrackingSoftNavigationHeuristicsOnDocument(bool value) const;
 
   // Commits the navigation, assigning the context a new navigation ID, if the
   // context has met all of the criteria for a soft navigation and it has not

@@ -71,20 +71,10 @@ VideoFrameSinkBundle& VideoFrameSinkBundle::GetOrCreateSharedInstance(
 }
 
 // static
-VideoFrameSinkBundle* VideoFrameSinkBundle::GetSharedInstanceForTesting() {
-  return GetThreadFrameSinkBundlePtr().get();
-}
 
 // static
-void VideoFrameSinkBundle::DestroySharedInstanceForTesting() {
-  GetThreadFrameSinkBundlePtr().reset();
-}
 
 // static
-void VideoFrameSinkBundle::SetFrameSinkProviderForTesting(
-    mojom::blink::EmbeddedFrameSinkProvider* provider) {
-  g_frame_sink_provider_override = provider;
-}
 
 void VideoFrameSinkBundle::SetBeginFrameObserver(
     std::unique_ptr<BeginFrameObserver> observer) {

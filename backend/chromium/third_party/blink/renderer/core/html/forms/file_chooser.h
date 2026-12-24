@@ -108,10 +108,6 @@ CreateFileChooserFileInfoNative(
     const String& path,
     const String& display_name = String(),
     const Vector<String>& base_subdirs = Vector<String>());
-CORE_EXPORT mojom::blink::FileChooserFileInfoPtr
-CreateFileChooserFileInfoFileSystem(const KURL& url,
-                                    base::Time modification_time,
-                                    int64_t length);
 
 }  // namespace blink
 

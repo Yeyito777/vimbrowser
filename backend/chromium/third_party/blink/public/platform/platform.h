@@ -168,20 +168,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   // TODO(yutak): Fix function name as it seems obsolete at this point.
   static void CreateMainThreadAndInitialize(Platform*);
 
-  // Used to switch the current platform only for testing.
-  // You should not pass in a Platform object that is not fully instantiated.
-  //
-  // NOTE: Instead of calling this directly, us a ScopedTestingPlatformSupport
-  // which will restore the previous platform on exit, preventing tests from
-  // clobbering each other.
-  static void SetCurrentPlatformForTesting(Platform*);
-
-  // This sets up a minimally viable implementation of blink::Thread without
-  // changing the current Platform. This is essentially a workaround for the
-  // initialization order in ScopedUnittestsEnvironmentSetup, and nobody else
-  // should use this.
-  static void CreateMainThreadForTesting();
-
   // These are dirty workaround for tests requiring the main thread task runner
   // from a non-main thread. If your test needs base::TaskEnvironment
   // and a non-main thread may call MainThread()->GetTaskRunner(), call

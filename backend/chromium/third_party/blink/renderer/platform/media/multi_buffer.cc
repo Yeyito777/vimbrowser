@@ -150,19 +150,6 @@ void MultiBuffer::GlobalLRU::TryFree(int64_t max_to_free) {
   }
 }
 
-void MultiBuffer::GlobalLRU::TryFreeAll() {
-  // Since TryFree also allocates memory, avoid freeing everything
-  // in one large chunk to avoid running out of memory before we
-  // start freeing memory. Freeing 100 at a time should be a reasonable
-  // compromise between efficiency and not building large data structures.
-  while (true) {
-    int64_t data_size_before = data_size_;
-    TryFree(100);
-    if (data_size_ >= data_size_before)
-      break;
-  }
-}
-
 void MultiBuffer::GlobalLRU::Prune(int64_t max_to_free) {
   TryFree(std::min(max_to_free, data_size_ - max_size_));
 }

@@ -51,7 +51,6 @@ class PLATFORM_EXPORT AgentGroupSchedulerImpl : public AgentGroupScheduler {
       PageScheduler::Delegate*) override;
   scoped_refptr<base::SingleThreadTaskRunner> DefaultTaskRunner() override;
   scoped_refptr<base::SingleThreadTaskRunner> CompositorTaskRunner() override;
-  scoped_refptr<MainThreadTaskQueue> CompositorTaskQueue();
   WebThreadScheduler& GetMainThreadScheduler() override;
   v8::Isolate* Isolate() override;
 
@@ -63,10 +62,6 @@ class PLATFORM_EXPORT AgentGroupSchedulerImpl : public AgentGroupScheduler {
   void PerformMicrotaskCheckpoint();
 
   void Dispose();
-
-  // Associate a page scheduler which was not created by `CreatePageScheduler()`
-  // with this agent group scheduler.
-  void AddPageSchedulerForTesting(PageSchedulerImpl* page_scheduler);
 
   // Disassociate a page scheduler from this agent group scheduler.
   void RemovePageScheduler(PageSchedulerImpl* page_scheduler);

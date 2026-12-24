@@ -169,14 +169,10 @@ class DummyPageScheduler : public PageScheduler {
   bool IsPageVisible() const override { return true; }
   void SetPageFrozen(bool) override {}
   void SetPageBackForwardCached(bool) override {}
-  bool IsMainFrameLocal() const override { return true; }
   void SetIsMainFrameLocal(bool) override {}
   void AudioStateChanged(bool is_audio_playing) override {}
   bool IsAudioPlaying() const override { return false; }
   bool IsExemptFromBudgetBasedThrottling() const override { return false; }
-  bool OptedOutFromAggressiveThrottlingForTest() const override {
-    return false;
-  }
   bool IsInBackForwardCache() const override { return false; }
   AgentGroupScheduler& GetAgentGroupScheduler() override {
     return *agent_group_scheduler_;
@@ -271,7 +267,6 @@ class DummyWebMainThreadScheduler : public WebThreadScheduler,
                            Thread::IdleTask) override {}
   void RemoveCancelledIdleTasks() override {}
   void AddRAILModeObserver(RAILModeObserver*) override {}
-  void RemoveRAILModeObserver(RAILModeObserver const*) override {}
   base::TimeTicks MonotonicallyIncreasingVirtualTime() override {
     return base::TimeTicks::Now();
   }
@@ -315,10 +310,6 @@ class DummyWebMainThreadScheduler : public WebThreadScheduler,
     return base::SingleThreadTaskRunner::GetCurrentDefault();
   }
 
-  AgentGroupScheduler* GetCurrentAgentGroupScheduler() override {
-    return nullptr;
-  }
-
   std::unique_ptr<RendererPauseHandle> PauseScheduler() override {
     return nullptr;
   }
@@ -327,16 +318,12 @@ class DummyWebMainThreadScheduler : public WebThreadScheduler,
     return isolate_;
   }
 
-  void StartIdlePeriodForTesting() override {}
-
   void ForEachMainThreadIsolate(
       base::FunctionRef<void(v8::Isolate* isolate)> function) override {
     if (isolate_) {
       function(isolate_);
     }
   }
-
-  void SetRendererBackgroundedForTesting(bool) override {}
 
  private:
   raw_ptr<v8::Isolate> isolate_ = nullptr;
@@ -393,10 +380,6 @@ std::unique_ptr<PageScheduler> CreateDummyPageScheduler(v8::Isolate* isolate) {
 AgentGroupScheduler* CreateDummyAgentGroupScheduler(v8::Isolate* isolate) {
   // TODO(crbug.com/1315595): Assert isolate is non-null.
   return MakeGarbageCollected<DummyAgentGroupScheduler>(isolate);
-}
-
-std::unique_ptr<WebThreadScheduler> CreateDummyWebMainThreadScheduler() {
-  return std::make_unique<DummyWebMainThreadScheduler>();
 }
 
 std::unique_ptr<MainThread> CreateSimpleMainThread() {

@@ -105,15 +105,6 @@ class PopoverData final : public GarbageCollected<PopoverData>,
     bool was_set_;
   };
 
-  PopoverHoverShowMap& hoverShowTasks() { return hover_show_tasks_; }
-
-  void setHoverHideTask(TaskHandle&& task) {
-    if (hover_hide_task_.IsActive()) {
-      hover_hide_task_.Cancel();
-    }
-    hover_hide_task_ = std::move(task);
-  }
-
   Element* implicitAnchor() const { return implicit_anchor_.Get(); }
   void setImplicitAnchor(Element* element) { implicit_anchor_ = element; }
 

@@ -90,8 +90,6 @@ class BLINK_PLATFORM_EXPORT WebAudioSourceProviderImpl
   void SetCopyAudioCallback(CopyAudioCB callback);
   void ClearCopyAudioCallback();
 
-  int RenderForTesting(media::AudioBus* audio_bus);
-
   bool IsAudioBeingCaptured() const;
 
  private:

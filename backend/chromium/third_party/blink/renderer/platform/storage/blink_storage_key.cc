@@ -68,11 +68,6 @@ BlinkStorageKey BlinkStorageKey::Create(
 }
 
 // static
-BlinkStorageKey BlinkStorageKey::CreateFromStringForTesting(
-    const String& origin) {
-  return BlinkStorageKey::CreateFirstParty(
-      SecurityOrigin::CreateFromString(origin));
-}
 
 BlinkStorageKey::BlinkStorageKey(const StorageKey& storage_key)
     : origin_(SecurityOrigin::CreateFromUrlOrigin(storage_key.origin())),
@@ -195,14 +190,6 @@ String BlinkStorageKey::ToDebugString() const {
             ? "Same-Site"
             : "Cross-Site"),
        " }"});
-}
-
-bool BlinkStorageKey::ExactMatchForTesting(const BlinkStorageKey& other) const {
-  return *this == other &&
-         this->ancestor_chain_bit_if_third_party_enabled_ ==
-             other.ancestor_chain_bit_if_third_party_enabled_ &&
-         this->top_level_site_if_third_party_enabled_ ==
-             other.top_level_site_if_third_party_enabled_;
 }
 
 std::ostream& operator<<(std::ostream& ostream, const BlinkStorageKey& key) {

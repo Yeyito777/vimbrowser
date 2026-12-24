@@ -49,10 +49,6 @@ class CORE_EXPORT InvalidatableInterpolation : public Interpolation {
 
   bool IsInvalidatableInterpolation() const override { return true; }
 
-  const TypedInterpolationValue* GetCachedValueForTesting() const {
-    return cached_value_.Get();
-  }
-
   void Trace(Visitor* visitor) const override {
     visitor->Trace(interpolation_types_);
     visitor->Trace(start_keyframe_);

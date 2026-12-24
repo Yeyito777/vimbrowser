@@ -56,8 +56,6 @@ class CORE_EXPORT TimingCalculations {
   static bool LessThanOrEqualToWithinTimeTolerance(AnimationTimeDelta a,
                                                    AnimationTimeDelta b);
 
-  static bool GreaterThanOrEqualToWithinEpsilon(double a, double b);
-
   static bool GreaterThanOrEqualToWithinTimeTolerance(AnimationTimeDelta a,
                                                       AnimationTimeDelta b);
 

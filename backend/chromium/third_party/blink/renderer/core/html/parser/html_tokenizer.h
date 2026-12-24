@@ -172,9 +172,6 @@ class CORE_EXPORT HTMLTokenizer {
   // The return value is empty if a state change is not necessary.
   std::optional<State> SpeculativeStateForTag(html_names::HTMLTag tag) const;
 
-  bool ForceNullCharacterReplacement() const {
-    return force_null_character_replacement_;
-  }
   void SetForceNullCharacterReplacement(bool value) {
     force_null_character_replacement_ = value;
   }

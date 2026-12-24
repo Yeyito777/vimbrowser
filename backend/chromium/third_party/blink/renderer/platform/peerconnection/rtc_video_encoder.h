@@ -78,10 +78,6 @@ class PLATFORM_EXPORT RTCVideoEncoder : public webrtc::VideoEncoder {
       const webrtc::VideoEncoder::RateControlParameters& parameters) override;
   EncoderInfo GetEncoderInfo() const override;
 
-  void SetErrorCallbackForTesting(
-      CrossThreadOnceClosure error_callback_for_testing) {
-    error_callback_for_testing_ = std::move(error_callback_for_testing);
-  }
 #if BUILDFLAG(RTC_USE_H265)
   void SetH265ParameterSetsTrackerForTesting(
       std::unique_ptr<H265ParameterSetsTracker> tracker);

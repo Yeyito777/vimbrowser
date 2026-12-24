@@ -221,16 +221,7 @@ class CORE_EXPORT MessageEvent final : public Event {
   uint64_t GetTraceId() const { return trace_id_; }
   void SetTraceId(uint64_t trace_id) { trace_id_ = trace_id; }
 
-  Vector<MessagePortChannel> ReleaseChannels() { return std::move(channels_); }
-
   const AtomicString& InterfaceName() const override;
-
-  // Use with caution. Since the data has already been unpacked, the underlying
-  // SerializedScriptValue will no longer contain transferred contents.
-  SerializedScriptValue* DataAsSerializedScriptValue() const {
-    DCHECK_EQ(data_type_, kDataTypeSerializedScriptValue);
-    return data_as_serialized_script_value_->Value();
-  }
 
   // Returns true when |data_as_serialized_script_value_| contains values that
   // remote origins cannot access. If true, remote origins must dispatch a

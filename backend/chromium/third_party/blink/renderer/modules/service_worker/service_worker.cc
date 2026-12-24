@@ -109,19 +109,6 @@ void ServiceWorker::PostMessageInternal(BlinkTransferableMessage message) {
   host_->PostMessageToServiceWorker(std::move(message));
 }
 
-ScriptPromise<IDLUndefined> ServiceWorker::InternalsTerminate(
-    ScriptState* script_state) {
-  auto* resolver =
-      MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(script_state);
-  auto promise = resolver->Promise();
-  host_->TerminateForTesting(BindOnce(
-      [](ScriptPromiseResolver<IDLUndefined>* resolver) {
-        resolver->Resolve();
-      },
-      WrapPersistent(resolver)));
-  return promise;
-}
-
 void ServiceWorker::StateChanged(mojom::blink::ServiceWorkerState new_state) {
   state_ = new_state;
   DispatchEvent(*Event::Create(event_type_names::kStatechange));

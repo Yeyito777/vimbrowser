@@ -62,9 +62,6 @@ class CORE_EXPORT PerformanceTimingForReporting final
   // The time the first paint operation was performed.
   uint64_t FirstPaintForMetrics() const;
 
-  // The first paint as full-resolution monotonic time.
-  base::TimeTicks FirstPaintAsMonotonicTimeForMetrics() const;
-
   // The time the first paint operation for image was performed.
   uint64_t FirstImagePaint() const;
 
@@ -79,10 +76,6 @@ class CORE_EXPORT PerformanceTimingForReporting final
   // The time of the first 'contentful' paint. A contentful paint is a paint
   // that includes content of some kind (for example, text or image content).
   uint64_t FirstContentfulPaint() const;
-
-  // The first 'contentful' paint as full-resolution monotonic time. Intended to
-  // be used for correlation with other events internal to blink.
-  base::TimeTicks FirstContentfulPaintAsMonotonicTimeForMetrics() const;
 
   // The time of the first 'meaningful' paint, A meaningful paint is a paint
   // where the page's primary content is visible.
@@ -118,17 +111,6 @@ class CORE_EXPORT PerformanceTimingForReporting final
   // The timestamp of the event whose delay is reported by FirstInputDelay().
   // Intended to be used for correlation with other events internal to blink.
   std::optional<base::TimeTicks> FirstInputTimestampAsMonotonicTime() const;
-
-  // The longest duration between the hardware timestamp and being queued on the
-  // main thread for the click, tap, key press, cancellable touchstart, or
-  // pointer down followed by a pointer up.
-  std::optional<base::TimeDelta> LongestInputDelay() const;
-
-  // The timestamp of the event whose delay is reported by LongestInputDelay().
-  std::optional<base::TimeDelta> LongestInputTimestamp() const;
-
-  // The duration of event handlers processing the first input event.
-  std::optional<base::TimeDelta> FirstInputProcessingTime() const;
 
   // The duration between the user's first scroll and display update.
   std::optional<base::TimeDelta> FirstScrollDelay() const;

@@ -597,10 +597,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   // DCHECK will fail if there are multiple fragments.
   const LayoutResult* GetSingleCachedLayoutResult() const;
 
-  // Retrieves the last (retrieved or set) measure LayoutResult, for
-  // unit-testing purposes only.
-  const LayoutResult* GetSingleCachedMeasureResultForTesting() const;
-
   // Returns the last layout result for this block flow with the given
   // constraint space and break token, or null if it is not up-to-date or
   // otherwise unavailable.
@@ -919,13 +915,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
 
   PhysicalRect BoundingBoxRelativeToFirstFragment() const override;
 
-  bool HasSelfVisualOverflow() const {
-    NOT_DESTROYED();
-    return VisualOverflowIsSet() &&
-           !PhysicalBorderBoxRect().Contains(
-               overflow_->visual_overflow->SelfVisualOverflowRect());
-  }
-
   bool HasVisualOverflow() const {
     NOT_DESTROYED();
     return VisualOverflowIsSet();
@@ -1031,7 +1020,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
     void SavePreviousSize() {
       GetLayoutBox().previous_size_ = GetLayoutBox().StitchedSize();
     }
-    void ClearPreviousSize() { GetLayoutBox().previous_size_ = PhysicalSize(); }
     void SavePreviousOverflowData();
     void ClearPreviousOverflowData() {
       DCHECK(!GetLayoutBox().HasVisualOverflow());

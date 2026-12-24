@@ -51,10 +51,6 @@ class PLATFORM_EXPORT OffscreenCanvasPlaceholder {
 
   virtual bool HasCanvasCapture() const { return false; }
 
-  CanvasResourceDispatcher::AnimationState GetAnimationStateForTesting() const {
-    return current_animation_state_;
-  }
-
  private:
   bool PostSetAnimationStateToOffscreenCanvasThread(
       CanvasResourceDispatcher::AnimationState animation_state);

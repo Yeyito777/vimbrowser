@@ -431,11 +431,6 @@ bool ChromeClientImpl::OpenBeforeUnloadConfirmPanelDelegate(LocalFrame* frame,
   return success;
 }
 
-void ChromeClientImpl::SetBeforeUnloadConfirmPanelResultForTesting(
-    bool result) {
-  before_unload_confirm_panel_result_for_testing_ = result;
-}
-
 void ChromeClientImpl::CloseWindow() {
   DCHECK(web_view_);
   web_view_->CloseWindow();

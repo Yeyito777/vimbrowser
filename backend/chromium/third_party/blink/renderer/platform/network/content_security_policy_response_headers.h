@@ -56,8 +56,6 @@ class PLATFORM_EXPORT ContentSecurityPolicyResponseHeaders final {
   }
   const KURL& ResponseUrl() const { return response_url_; }
 
-  bool ShouldParseWasmEval() const { return should_parse_wasm_eval_; }
-
  private:
   String content_security_policy_;
   String content_security_policy_report_only_;

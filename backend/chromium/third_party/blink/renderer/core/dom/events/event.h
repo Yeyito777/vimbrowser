@@ -308,10 +308,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
 
   void SetHandlingPassive(PassiveMode);
 
-  bool PreventDefaultCalledOnUncancelableEvent() const {
-    return prevent_default_called_on_uncancelable_event_;
-  }
-
   bool LegacyDidListenersThrow() const {
     return legacy_did_listeners_throw_flag_;
   }

@@ -485,11 +485,6 @@ void KeyboardEventManager::DefaultEscapeEventHandler(KeyboardEvent* event) {
 
 static OverrideCapsLockState g_override_caps_lock_state;
 
-void KeyboardEventManager::SetCurrentCapsLockState(
-    OverrideCapsLockState state) {
-  g_override_caps_lock_state = state;
-}
-
 bool KeyboardEventManager::CurrentCapsLockState() {
   switch (g_override_caps_lock_state) {
     case OverrideCapsLockState::kDefault:

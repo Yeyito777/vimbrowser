@@ -255,10 +255,6 @@ bool ResourceResponse::IsCorsSameOrigin() const {
   return network::cors::IsCorsSameOriginResponseType(response_type_);
 }
 
-bool ResourceResponse::IsCorsCrossOrigin() const {
-  return network::cors::IsCorsCrossOriginResponseType(response_type_);
-}
-
 void ResourceResponse::SetHttpHeaderField(const AtomicString& name,
                                           const AtomicString& value) {
   UpdateHeaderParsedState(name);
@@ -321,15 +317,6 @@ bool ResourceResponse::CacheControlContainsNoStore() const {
         http_header_fields_.Get(http_names::kLowerPragma));
   }
   return cache_control_header_.contains_no_store;
-}
-
-bool ResourceResponse::CacheControlContainsMustRevalidate() const {
-  if (!cache_control_header_.parsed) {
-    cache_control_header_ = ParseCacheControlDirectives(
-        http_header_fields_.Get(http_names::kLowerCacheControl),
-        http_header_fields_.Get(http_names::kLowerPragma));
-  }
-  return cache_control_header_.contains_must_revalidate;
 }
 
 bool ResourceResponse::HasCacheValidatorFields() const {

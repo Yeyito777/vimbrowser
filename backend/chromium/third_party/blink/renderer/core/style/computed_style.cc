@@ -2563,14 +2563,6 @@ blink::Color ComputedStyle::ResolvedColor(const StyleColor& color,
   return color.Resolve(current_color, UsedColorScheme(), is_current_color);
 }
 
-bool ComputedStyle::ColumnRuleEquivalent(
-    const ComputedStyle& other_style) const {
-  return ColumnRuleStyle() == other_style.ColumnRuleStyle() &&
-         ColumnRuleWidth() == other_style.ColumnRuleWidth() &&
-         VisitedDependentColor(GetCSSPropertyColumnRuleColor()) ==
-             other_style.VisitedDependentColor(GetCSSPropertyColumnRuleColor());
-}
-
 TextEmphasisMark ComputedStyle::GetTextEmphasisMark() const {
   TextEmphasisMark mark = TextEmphasisMarkInternal();
   if (mark != TextEmphasisMark::kAuto) {
@@ -3121,16 +3113,6 @@ CSSVariableData* ComputedStyleBuilder::GetVariableData(
     const AtomicString& name,
     bool is_inherited_property) const {
   return blink::GetVariableDataInternal(*this, name, is_inherited_property);
-}
-
-void ComputedStyleBuilder::SetInheritedVariablesFrom(
-    const ComputedStyle* style) {
-  SetInheritedVariablesInternal(style->InheritedVariablesInternal());
-}
-
-void ComputedStyleBuilder::SetNonInheritedVariablesFrom(
-    const ComputedStyle* style) {
-  SetNonInheritedVariablesInternal(style->NonInheritedVariablesInternal());
 }
 
 STATIC_ASSERT_ENUM(cc::OverscrollBehavior::Type::kAuto,

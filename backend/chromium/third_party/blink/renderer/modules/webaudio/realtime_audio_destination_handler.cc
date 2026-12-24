@@ -535,11 +535,6 @@ void RealtimeAudioDestinationHandler::
   platform_destination_->OnRenderError();
 }
 
-bool RealtimeAudioDestinationHandler::
-    get_platform_destination_is_playing_for_testing() {
-  return platform_destination_->IsPlaying();
-}
-
 void RealtimeAudioDestinationHandler::SendLogMessage(
     const String& function_name,
     const String& message) const {

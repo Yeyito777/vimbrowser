@@ -29,10 +29,6 @@ CSSPaintImageGenerator* CSSPaintImageGenerator::Create(const String& name,
 }
 
 // static
-CSSPaintImageGenerator::CSSPaintImageGeneratorCreateFunction*
-CSSPaintImageGenerator::GetCreateFunctionForTesting() {
-  return &g_create_function;
-}
 
 CSSPaintImageGenerator::~CSSPaintImageGenerator() = default;
 

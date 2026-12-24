@@ -90,7 +90,6 @@ class PLATFORM_EXPORT MultiBufferDataSource
   // behavior.
   void OnMediaPlaybackRateChanged(double playback_rate) override;
   void OnMediaIsPlaying() override;
-  bool media_has_played() const;
 
   // Returns true if the resource is local.
   bool AssumeFullyBuffered() const override;
@@ -117,8 +116,6 @@ class PLATFORM_EXPORT MultiBufferDataSource
   }
 
   CrossOriginDataSource* GetAsCrossOriginDataSource() override { return this; }
-
-  bool cancel_on_defer_for_testing() const { return cancel_on_defer_; }
 
  protected:
   void OnRedirected(const scoped_refptr<UrlData>& new_destination);
@@ -161,9 +158,6 @@ class PLATFORM_EXPORT MultiBufferDataSource
 
   // BufferedResourceLoader::Start() callback for initial load.
   void StartCallback();
-
-  // Check if we've moved to a new url and update has_signgle_origin_.
-  void UpdateSingleOrigin();
 
   // MultiBufferReader progress callback.
   void ProgressCallback(int64_t begin, int64_t end);

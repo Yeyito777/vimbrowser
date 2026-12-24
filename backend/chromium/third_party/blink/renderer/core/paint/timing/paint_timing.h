@@ -136,11 +136,6 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
     return paint_details_.first_image_paint_presentation_;
   }
 
-  base::TimeTicks FirstImagePaintRenderedButNotPresentedAsMonotonicTime()
-      const {
-    return paint_details_.first_image_paint_;
-  }
-
   // FirstEligibleToPaint returns the first time that the frame is not
   // throttled and is eligible to paint. A null value indicates throttling.
   base::TimeTicks FirstEligibleToPaint() const {
@@ -159,10 +154,6 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
   // an optimistic (i.e., too early) estimate.
   base::TimeTicks FirstMeaningfulPaintCandidate() const {
     return first_meaningful_paint_candidate_;
-  }
-
-  base::TimeTicks FirstContentfulPaintPresentation() const {
-    return paint_details_.first_contentful_paint_presentation_;
   }
 
   FirstMeaningfulPaintDetector& GetFirstMeaningfulPaintDetector() {
@@ -250,8 +241,6 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
   };
 
   PaintDetails& GetRelevantPaintDetails() { return paint_details_; }
-
-  DOMPaintTimingInfo ToDOMPaintTimingInfo(const PaintTimingInfo&) const;
 
   PaintDetails paint_details_;
   // Timestamps used for UKM reporting.

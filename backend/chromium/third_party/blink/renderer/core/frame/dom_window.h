@@ -150,12 +150,6 @@ class CORE_EXPORT DOMWindow : public WindowProperties, public DOMOriginUtils {
 
   InputDeviceCapabilitiesConstants* GetInputDeviceCapabilities();
 
-  void PostMessageForTesting(scoped_refptr<SerializedScriptValue> message,
-                             const MessagePortArray&,
-                             const String& target_origin,
-                             LocalDOMWindow* source,
-                             ExceptionState&);
-
   // Cross-Origin-Opener-Policy (COOP):
   // Check accesses from |accessing_frame| and every same-origin iframe toward
   // this window. A report is sent to |reporter| when this happens.

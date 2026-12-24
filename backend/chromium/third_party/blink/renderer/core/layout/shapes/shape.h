@@ -109,8 +109,6 @@ class CORE_EXPORT Shape {
   }
   virtual void BuildDisplayPaths(DisplayPaths&) const = 0;
 
-  void SetShapeMarginForTesting(float margin) { margin_ = margin; }
-
  protected:
   float ShapeMargin() const { return margin_; }
 

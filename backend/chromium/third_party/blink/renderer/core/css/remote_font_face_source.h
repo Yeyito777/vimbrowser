@@ -116,7 +116,6 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     void RecordFallbackTime();
     void RecordRemoteFont(const FontResource*);
     bool HadBlankText() { return !blank_paint_time_.is_null(); }
-    DataSource GetDataSource() { return data_source_; }
     void MaySetDataSource(DataSource);
 
     static DataSource DataSourceForLoadFinish(const FontResource* font) {

@@ -94,10 +94,6 @@ class CORE_EXPORT HTMLImageElement
                                        /*update_from_microtask*/ true);
   }
 
-  void LoadDeferredImageBlockingLoad() {
-    GetImageLoader().LoadDeferredImage(/*force_blocking*/ true);
-  }
-
   void SetImageForTest(ImageResourceContent* content) {
     GetImageLoader().SetImageForTest(content);
   }
@@ -131,8 +127,6 @@ class CORE_EXPORT HTMLImageElement
   virtual void EnsurePrimaryContent();
   bool IsCollapsed() const;
 
-  void SetAutoSizesUsecounter();
-
   // CanvasImageSource interface implementation.
   gfx::SizeF DefaultDestinationSize(
       const gfx::SizeF&,
@@ -146,21 +140,8 @@ class CORE_EXPORT HTMLImageElement
   std::optional<float> GetResourceWidth() const;
   float SourceSize(Element&);
 
-  void ForceReload() const;
-
   FormAssociated* ToFormAssociatedOrNull() override { return this; }
   void AssociateWith(HTMLFormElement*) override;
-
-  bool ElementCreatedByParser() const { return element_created_by_parser_; }
-
-  // Updates if any optimized image policy is violated. When any policy is
-  // violated, the image should be rendered as a placeholder image.
-  void SetImagePolicyViolated() {
-    is_legacy_format_or_unoptimized_image_ = true;
-  }
-  bool IsImagePolicyViolated() {
-    return is_legacy_format_or_unoptimized_image_;
-  }
 
   // Keeps track whether this image is an LCP element.
   // If the element is reused for loading another image, this flag might be
@@ -244,7 +225,6 @@ class CORE_EXPORT HTMLImageElement
   PhysicalSize DensityCorrectedIntrinsicDimensions() const;
   HTMLImageLoader& GetImageLoader() const override { return *image_loader_; }
   void NotifyViewportChanged();
-  void CreateMediaQueryListIfDoesNotExist();
 
   // LocalFrameView::LifecycleNotificationObserver
   void DidFinishLayout() override;

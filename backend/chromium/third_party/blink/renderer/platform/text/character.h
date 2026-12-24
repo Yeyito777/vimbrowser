@@ -58,15 +58,6 @@ class PLATFORM_EXPORT Character {
     return character >= lower_bound && character <= upper_bound;
   }
 
-  // Commonly used Unicode Blocks in CSS specs.
-  // https://www.unicode.org/Public/UNIDATA/Blocks.txt
-  static bool IsBlockCjkSymbolsAndPunctuation(UChar32 ch) {
-    return IsInRange(ch, 0x3000, 0x303F);
-  }
-  static bool IsBlockHalfwidthAndFullwidthForms(UChar32 ch) {
-    return IsInRange(ch, 0xFF00, 0xFFEF);
-  }
-
   // Commonly used Unicode General Categories.
   // https://unicode.org/reports/tr44/#General_Category_Values
   static bool IsGcMark(UChar32 ch) { return U_GET_GC_MASK(ch) & U_GC_M_MASK; }
@@ -76,7 +67,6 @@ class PLATFORM_EXPORT Character {
     return static_cast<UEastAsianWidth>(
         u_getIntPropertyValue(ch, UCHAR_EAST_ASIAN_WIDTH));
   }
-  static bool IsEastAsianWidthFullwidth(UChar32 ch);
 
   static inline bool IsUnicodeVariationSelector(UChar32 character) {
     // http://www.unicode.org/Public/UCD/latest/ucd/StandardizedVariants.html
@@ -320,15 +310,6 @@ inline bool Character::MaybeBidiRtl(const String& text) {
   return !text.Is8Bit() && !text.IsAllSpecialCharacters<[](UChar c) {
     return !MaybeBidiRtlUtf16(c);
   }>();
-}
-
-inline bool Character::IsEastAsianWidthFullwidth(UChar32 ch) {
-  // All EAW=F characters are in the "Halfwidth and Fullwidth forms" block,
-  // except U+3000 IDEOGRAPHIC SPACE.
-  // https://util.unicode.org/UnicodeJsps/list-unicodeset.jsp?a=[:ea=F:]
-  return ch == uchar::kIdeographicSpace ||
-         (IsBlockHalfwidthAndFullwidthForms(ch) &&
-          EastAsianWidth(ch) == UEastAsianWidth::U_EA_FULLWIDTH);
 }
 
 inline bool Character::MayNeedEastAsianSpacing(UChar32 ch) {

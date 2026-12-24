@@ -1528,11 +1528,6 @@ bool IsFencedFramesEnabled() {
   return base::FeatureList::IsEnabled(blink::features::kFencedFrames);
 }
 
-bool IsParkableStringsToDiskEnabled() {
-  // Always enabled as soon as compression is enabled.
-  return base::FeatureList::IsEnabled(kCompressParkableStrings);
-}
-
 bool IsPersistentCacheForCodeCacheEnabled() {
   // PersistentCache for CodeCache requires HTTP split cache.
   return net::HttpCache::IsSplitCacheEnabled() &&

@@ -312,15 +312,6 @@ void MouseEvent::InitMouseEventInternal(
   // FIXME: SyntheticEventType is not set to RealOrIndistinguishable here.
 }
 
-void MouseEvent::InitCoordinatesForTesting(double screen_x,
-                                           double screen_y,
-                                           double client_x,
-                                           double client_y) {
-  screen_x_ = screen_x;
-  screen_y_ = screen_y;
-  InitCoordinates(client_x, client_y);
-}
-
 const AtomicString& MouseEvent::InterfaceName() const {
   return event_interface_names::kMouseEvent;
 }

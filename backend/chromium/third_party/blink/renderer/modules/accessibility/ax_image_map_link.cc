@@ -53,17 +53,6 @@ HTMLMapElement* AXImageMapLink::MapElement() const {
 }
 
 // static
-AXObject* AXImageMapLink::GetAXObjectForImageMap(AXObjectCacheImpl& cache,
-                                                 Node* area) {
-  DCHECK(area);
-  DCHECK(IsA<HTMLAreaElement>(area));
-
-  HTMLMapElement* map = Traversal<HTMLMapElement>::FirstAncestor(*area);
-  if (!map)
-    return nullptr;
-
-  return cache.Get(static_cast<Node*>(map->ImageElement()));
-}
 
 ax::mojom::blink::Role AXImageMapLink::NativeRoleIgnoringAria() const {
   // https://www.w3.org/TR/html-aam-1.0/#html-element-role-mappings

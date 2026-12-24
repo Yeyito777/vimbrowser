@@ -216,18 +216,6 @@ void NetworkStateNotifier::SetNetworkConnectionInfoOverride(
   }
 }
 
-void NetworkStateNotifier::SetSaveDataEnabledOverride(bool enabled) {
-  DCHECK(IsMainThread());
-  ScopedNotifier notifier(*this);
-  {
-    base::AutoLock locker(lock_);
-    has_override_ = true;
-    override_.on_line_initialized = true;
-    override_.connection_initialized = true;
-    override_.save_data = enabled;
-  }
-}
-
 void NetworkStateNotifier::ClearOverride() {
   DCHECK(IsMainThread());
   ScopedNotifier notifier(*this);

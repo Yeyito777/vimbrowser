@@ -125,9 +125,7 @@ class Step final : public ParseNode {
   bool PredicatesAreContextListInsensitive() const;
   NodeTest& GetNodeTest() { return *node_test_; }
 
-  void ParseNodeTest(const String&);
   void NodesInAxis(EvaluationContext&, Node* context, NodeSet&) const;
-  String NamespaceFromNodetest(const String& node_test) const;
 
   Axis axis_;
   Member<NodeTest> node_test_;

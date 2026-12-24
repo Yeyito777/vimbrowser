@@ -271,7 +271,6 @@ class CORE_EXPORT ElementRareDataVector final
   std::pair<std::reference_wrapper<InlineStylePropertyMap>,
             ElementRareDataVector*>
   EnsureInlineStylePropertyMap(Element* owner_element);
-  InlineStylePropertyMap* GetInlineStylePropertyMap();
 
   const ElementInternals* GetElementInternals() const;
   std::pair<std::reference_wrapper<ElementInternals>, ElementRareDataVector*>

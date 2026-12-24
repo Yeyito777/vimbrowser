@@ -1316,15 +1316,6 @@ void WebGLRenderingContextBase::RemoveAllCompressedTextureFormats() {
   compressed_texture_formats_.clear();
 }
 
-// Helper function for V8 bindings to identify what version of WebGL a
-// CanvasRenderingContext supports.
-unsigned WebGLRenderingContextBase::GetWebGLVersion(
-    const CanvasRenderingContext* context) {
-  if (!context->IsWebGL())
-    return 0;
-  return static_cast<const WebGLRenderingContextBase*>(context)->ContextType();
-}
-
 WebGLRenderingContextBase::~WebGLRenderingContextBase() {
   // It's forbidden to refer to other GC'd objects in a GC'd object's
   // destructor. It's useful for DrawingBuffer to guarantee that it
@@ -1571,58 +1562,6 @@ WebGLRenderingContextBase::ClearIfComposited(
   GetDrawingBuffer()->SetBufferClearNeeded(false);
 
   return combined_clear ? kCombinedClear : kJustClear;
-}
-
-void WebGLRenderingContextBase::RestoreScissorEnabled() {
-  if (isContextLost())
-    return;
-
-  if (scissor_enabled_) {
-    ContextGL()->Enable(GL_SCISSOR_TEST);
-  } else {
-    ContextGL()->Disable(GL_SCISSOR_TEST);
-  }
-}
-
-void WebGLRenderingContextBase::RestoreScissorBox() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->Scissor(scissor_box_[0], scissor_box_[1], scissor_box_[2],
-                       scissor_box_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreClearColor() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->ClearColor(clear_color_[0], clear_color_[1], clear_color_[2],
-                          clear_color_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreColorMask() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->ColorMask(color_mask_[0], color_mask_[1], color_mask_[2],
-                         color_mask_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreVertexArrayObjectBinding() {
-  if (isContextLost()) {
-    return;
-  }
-
-  ContextGL()->BindVertexArrayOES(
-      ObjectOrZero(bound_vertex_array_object_.Get()));
-}
-
-void WebGLRenderingContextBase::RestoreProgram() {
-  if (isContextLost()) {
-    return;
-  }
-
-  ContextGL()->UseProgram(ObjectOrZero(current_program_.Get()));
 }
 
 void WebGLRenderingContextBase::RestoreActiveTexture() {
@@ -5547,13 +5486,6 @@ WebGLRenderingContextBase::GetTexImageFunctionType(
   }
 }
 
-gfx::Rect WebGLRenderingContextBase::SafeGetImageSize(Image* image) {
-  if (!image)
-    return gfx::Rect();
-
-  return GetTextureSourceSize(image);
-}
-
 SkAlphaType WebGLRenderingContextBase::GetAlphaType() const {
   // This selection of alpha type disregards whether or not the drawing buffer
   // is premultiplied. This is to match historical behavior that may or may not
@@ -5570,11 +5502,6 @@ viz::SharedImageFormat WebGLRenderingContextBase::GetSharedImageFormat() const {
 
 gfx::ColorSpace WebGLRenderingContextBase::GetColorSpace() const {
   return PredefinedColorSpaceToGfxColorSpace(drawing_buffer_color_space_);
-}
-
-gfx::Rect WebGLRenderingContextBase::GetImageDataSize(ImageData* pixels) {
-  DCHECK(pixels);
-  return GetTextureSourceSize(pixels);
 }
 
 void WebGLRenderingContextBase::TexImageHelperDOMArrayBufferView(
@@ -7210,17 +7137,6 @@ void WebGLRenderingContextBase::DrawingBufferClientRestoreTexture2DBinding() {
 }
 
 void WebGLRenderingContextBase::
-    DrawingBufferClientRestoreTexture2DArrayBinding() {
-  if (destruction_in_progress_) {
-    return;
-  }
-  if (!ContextGL()) {
-    return;
-  }
-  RestoreCurrentTexture2DArray();
-}
-
-void WebGLRenderingContextBase::
     DrawingBufferClientRestoreTextureCubeMapBinding() {
   if (destruction_in_progress_)
     return;
@@ -8645,13 +8561,6 @@ void WebGLRenderingContextBase::RestoreCurrentFramebuffer() {
 void WebGLRenderingContextBase::RestoreCurrentTexture2D() {
   bindTexture(GL_TEXTURE_2D,
               texture_units_[active_texture_unit_].texture2d_binding_.Get());
-}
-
-void WebGLRenderingContextBase::RestoreCurrentTexture2DArray() {
-  CHECK(IsWebGL2());
-  bindTexture(
-      GL_TEXTURE_2D_ARRAY,
-      texture_units_[active_texture_unit_].texture2d_array_binding_.Get());
 }
 
 void WebGLRenderingContextBase::RestoreCurrentTextureCubeMap() {

@@ -196,9 +196,4 @@ blink::MediaStreamDevices ToMediaStreamDevicesList(
   return devices;
 }
 
-size_t CountDevices(const blink::mojom::StreamDevices& devices) {
-  return (devices.audio_device.has_value() ? 1u : 0u) +
-         (devices.video_device.has_value() ? 1u : 0u);
-}
-
 }  // namespace blink

@@ -447,10 +447,6 @@ void HTMLDocumentParser::Trace(Visitor* visitor) const {
   HTMLParserScriptRunnerHost::Trace(visitor);
 }
 
-bool HTMLDocumentParser::HasPendingWorkScheduledForTesting() const {
-  return task_runner_state_->IsScheduled();
-}
-
 void HTMLDocumentParser::Detach() {
   // Deschedule any pending tokenizer pumps.
   task_runner_state_->SetState(
@@ -1146,18 +1142,8 @@ void HTMLDocumentParser::NotifyScriptLoaded() {
 }
 
 // static
-void HTMLDocumentParser::ResetCachedFeaturesForTesting() {
-  ThreadedPreloadScannerEnabled(FeatureResetMode::kResetForTesting);
-  PrecompileInlineScriptsEnabled(FeatureResetMode::kResetForTesting);
-}
 
 // static
-void HTMLDocumentParser::FlushPreloadScannerThreadForTesting() {
-  base::RunLoop run_loop;
-  GetPreloadScannerThread()->GetTaskRunner()->PostTask(FROM_HERE,
-                                                       run_loop.QuitClosure());
-  run_loop.Run();
-}
 
 void HTMLDocumentParser::ExecuteScriptsWaitingForResources() {
   TRACE_EVENT("blink", "HTMLDocumentParser::ExecuteScriptsWaitingForResources",

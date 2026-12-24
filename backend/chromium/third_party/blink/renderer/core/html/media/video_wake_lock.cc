@@ -114,10 +114,6 @@ void VideoWakeLock::ContextDestroyed() {
   Update();
 }
 
-float VideoWakeLock::GetSizeThresholdForTests() const {
-  return kSizeThreshold;
-}
-
 void VideoWakeLock::Update() {
   bool should_be_active = ShouldBeActive();
   if (should_be_active == active_)

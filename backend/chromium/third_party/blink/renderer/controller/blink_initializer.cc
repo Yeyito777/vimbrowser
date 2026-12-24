@@ -165,14 +165,6 @@ void CreateMainThreadAndInitialize(Platform* platform,
   InitializeCommon(platform, binders);
 }
 
-void InitializeWithoutIsolateForTesting(
-    Platform* platform,
-    mojo::BinderMap* binders,
-    scheduler::WebThreadScheduler* main_thread_scheduler) {
-  Platform::InitializeMainThread(platform, main_thread_scheduler);
-  InitializeCommon(platform, binders);
-}
-
 v8::Isolate* CreateMainThreadIsolate() {
   return V8Initializer::InitializeMainThread();
 }

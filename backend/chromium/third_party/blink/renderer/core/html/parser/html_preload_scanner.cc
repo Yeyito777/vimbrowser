@@ -1280,9 +1280,5 @@ std::optional<features::LcppPreloadLazyLoadImageType>
     CachedDocumentParameters::preload_lazy_load_image_type_for_testing =
         std::nullopt;
 // static
-void CachedDocumentParameters::SetLcppPreloadLazyLoadImageTypeForTesting(
-    std::optional<features::LcppPreloadLazyLoadImageType> type) {
-  preload_lazy_load_image_type_for_testing = type;
-}
 
 }  // namespace blink

@@ -122,20 +122,6 @@ void ReclaimableCodec::OnLifecycleStateChanged(
   OnReclamationPreconditionsUpdated();
 }
 
-void ReclaimableCodec::SimulateLifecycleStateForTesting(
-    scheduler::SchedulingLifecycleState state) {
-  OnLifecycleStateChanged(state);
-}
-
-void ReclaimableCodec::SimulateCodecReclaimedForTesting() {
-  auto* message = "Codec reclaimed for testing.";
-  OnCodecReclaimed(MakeGarbageCollected<QuotaExceededError>(message));
-}
-
-void ReclaimableCodec::SimulateActivityTimerFiredForTesting() {
-  OnActivityTimerFired(nullptr);
-}
-
 void ReclaimableCodec::MarkCodecActive() {
   last_activity_ = tick_clock_->NowTicks();
   last_tick_was_inactive_ = false;

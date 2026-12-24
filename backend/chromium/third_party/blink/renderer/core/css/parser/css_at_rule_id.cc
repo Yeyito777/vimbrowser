@@ -239,6 +239,4 @@ StringView CssAtRuleIDToString(CSSAtRuleID id) {
   };
 }
 
-namespace {}  // namespace
-
 }  // namespace blink

@@ -87,15 +87,4 @@ base::TimeTicks AnimationClock::CurrentTime() {
   return time_;
 }
 
-void AnimationClock::ResetTimeForTesting() {
-  time_ = base::TimeTicks();
-}
-
-void AnimationClock::OverrideDynamicClockForTesting(
-    const base::TickClock* clock) {
-  clock_ = clock;
-  ResetTimeForTesting();
-  UpdateTime(clock_->NowTicks());
-}
-
 }  // namespace blink

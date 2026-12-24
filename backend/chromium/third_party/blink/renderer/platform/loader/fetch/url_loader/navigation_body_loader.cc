@@ -468,12 +468,6 @@ void NavigationBodyLoader::StartLoadingBodyInBackground(
       should_keep_encoded_data));
 }
 
-void NavigationBodyLoader::FlushOffThreadBodyReaderForTesting() {
-  if (!off_thread_body_reader_)
-    return;
-  off_thread_body_reader_->FlushForTesting();
-}
-
 void NavigationBodyLoader::BindURLLoaderAndContinue() {
   url_loader_.Bind(std::move(endpoints_->url_loader), task_runner_);
   url_loader_client_receiver_.Bind(std::move(endpoints_->url_loader_client),

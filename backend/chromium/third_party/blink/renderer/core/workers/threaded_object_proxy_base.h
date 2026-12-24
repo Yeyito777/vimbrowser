@@ -27,8 +27,6 @@ class CORE_EXPORT ThreadedObjectProxyBase : public WorkerReportingProxy {
   ThreadedObjectProxyBase& operator=(const ThreadedObjectProxyBase&) = delete;
   ~ThreadedObjectProxyBase() override = default;
 
-  void ReportPendingActivity(bool has_pending_activity);
-
   // WorkerReportingProxy overrides.
   void ReportConsoleMessage(mojom::ConsoleMessageSource,
                             mojom::ConsoleMessageLevel,
