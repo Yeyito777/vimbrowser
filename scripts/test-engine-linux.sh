@@ -175,6 +175,8 @@ if (( backend )); then
   run python3 tests/engine_link_test.py
   run python3 tests/locale_packs_test.py
   run python3 scripts/check-blink-bindings.py
+  run python3 scripts/check-mojo-endpoints.py --self-test
+  run python3 scripts/check-mojo-endpoints.py --known scripts/mojo-endpoints-known.txt
   run python3 scripts/test-pdf-loader.py
   run python3 scripts/test-pdf-paint-aggregator.py
   run python3 scripts/test-update-pipeline.py
