@@ -248,11 +248,8 @@ if (!callback_relevant_script_state) {
                       "IncumbentScriptState())"),
                 attribute=None,
                 body=[
-                    T("v8::HandleScope handle_scope(${isolate});"),
-                    T("v8::Context::Scope context_scope("
-                      "callback_relevant_script_state->GetContext());"),
-                    T("V8ThrowException::ThrowError(${isolate},"
-                      "\"The provided callback is no longer runnable.\");"),
+                    T("bindings::ThrowCallbackNotRunnable("
+                      "callback_relevant_script_state);"),
                     T("return ${return_value_on_failure};"),
                 ]),
             EmptyNode(),
@@ -558,10 +555,8 @@ const bool is_runnable =
 if (is_runnable)
   return true;
 """),
-        T("ScriptState::Scope scope(callback_relevant_script_state);"),
         T("""\
-V8ThrowException::ThrowError(
-    ${isolate}, "The provided callback is no longer runnable.");
+bindings::ThrowCallbackNotRunnable(callback_relevant_script_state);
 return false;\
 """),
     ])

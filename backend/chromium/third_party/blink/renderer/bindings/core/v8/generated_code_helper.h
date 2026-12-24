@@ -11,6 +11,7 @@
 
 #include <optional>
 
+#include "base/compiler_specific.h"
 #include "third_party/blink/renderer/bindings/core/v8/idl_types.h"
 #include "third_party/blink/renderer/bindings/core/v8/native_value_traits.h"
 #include "third_party/blink/renderer/core/core_export.h"
@@ -100,6 +101,19 @@ CORE_EXPORT void SetupIDLIteratorTemplate(
     v8::Local<v8::FunctionTemplate> interface_template,
     v8::Intrinsic parent_intrinsic_prototype,
     const char* class_string);
+
+// Throw the errors that most generated callbacks check for. These are out of
+// line because building the message inline, thousands of times, takes more code
+// than the callbacks' own work.
+NOINLINE CORE_EXPORT void ThrowTypeError(v8::Isolate* isolate,
+                                         const char* message);
+NOINLINE CORE_EXPORT void ThrowNotEnoughArguments(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    int num_of_required_arguments);
+NOINLINE CORE_EXPORT void ThrowConstructorCalledAsFunction(
+    v8::Isolate* isolate);
+NOINLINE CORE_EXPORT void ThrowCallbackNotRunnable(
+    ScriptState* callback_relevant_script_state);
 
 // Returns the length of arguments ignoring the undefined values at the end.
 inline int NonUndefinedArgumentLength(

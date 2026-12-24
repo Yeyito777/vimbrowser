@@ -5,7 +5,8 @@ Reads the IDL lists straight from the .gni files and builds the IDL database
 for the Linux (no WebGPU) and macOS (WebGPU) surfaces. Checks that:
   * each listed .idl file exists and the whole surface resolves,
   * the V8 sources listed for the build are exactly those the generator writes,
-  * the interfaces in SAMPLES generate, without usage counters or logging,
+  * the interfaces in SAMPLES generate, without usage counters, logging or
+    errors thrown inline instead of by generated_code_helper.h,
   * everything the V8 context snapshot tool would install is in its table of
     external references. A callback missing there crashes the tool.
 
@@ -33,7 +34,8 @@ SAMPLES = SNAPSHOT + ("HTMLInputElement", "HTMLIFrameElement", "Storage",
                       "Geolocation", "AudioContext")
 # The counters left are for access checks that refuse a cross-origin caller.
 BANNED = re.compile(r"UseCounter::Count\((?!.*kCrossOrigin).*|"
-                    r"CountWebDXFeature\(|ActivityLogger")
+                    r"CountWebDXFeature\(|ActivityLogger|"
+                    r"V8ThrowException::Throw\w+")
 IDL_KEYS = ("interfaces", "dictionaries", "enumerations", "callback_functions",
             "callback_interfaces", "namespaces", "supplements")
 
