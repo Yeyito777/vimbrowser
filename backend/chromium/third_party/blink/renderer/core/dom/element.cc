@@ -6003,6 +6003,27 @@ void Element::RebuildFirstLetterLayoutTree() {
   }
 }
 
+void Element::RebuildLayoutTreeForSizeContainerAncestor(
+    const Element& container) {
+  // |container| is being laid out, and the boxes around it as well. Its
+  // subtree has changed, which may only change our ::first-letter if the text
+  // for that is or was in there. Leave one that is elsewhere alone: it may even
+  // be in the line that |container| is in.
+  const LayoutObject* container_box = container.GetLayoutObject();
+  auto in_container = [container_box](const LayoutObject* text) {
+    return text && text->IsDescendantOf(container_box);
+  };
+  const auto* first_letter =
+      To<FirstLetterPseudoElement>(GetPseudoElement(kPseudoIdFirstLetter));
+  const LayoutObject* old_text =
+      first_letter ? first_letter->RemainingTextLayoutObject() : nullptr;
+  if ((first_letter && !old_text) || in_container(old_text) ||
+      in_container(
+          FirstLetterPseudoElement::FirstLetterTextLayoutObject(*this))) {
+    RebuildFirstLetterLayoutTree();
+  }
+}
+
 void Element::RebuildTransitionLayoutTree(
     WhitespaceAttacher& whitespace_attacher) {
   auto rebuild_pseudo_tree =
