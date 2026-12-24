@@ -201,11 +201,11 @@ class CONTENT_EXPORT WebContentsViewAura
   gfx::NativeView GetRenderWidgetHostViewParent() const;
 
   // Called from CreateView() to create |window_|.
+  void CreateAuraWindow(aura::Window* context);
+
   // Keeps the page's layers in the compositor's tree while the page is shown or
   // captured, and out of it otherwise.
   void UpdateLayerRetention();
-
-  void CreateAuraWindow(aura::Window* context);
 
   // Computes the view's visibility updates the WebContents accordingly.
   void UpdateWebContentsVisibility();
