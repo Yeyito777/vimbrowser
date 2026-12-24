@@ -34,8 +34,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "base/metrics/histogram_macros.h"
-#include "chrome/browser/media/webrtc/system_media_capture_permissions_stats_mac.h"
 #include "chrome/browser/permissions/system/system_media_capture_permissions_mac.h"
 #endif
 
@@ -332,9 +330,6 @@ void PermissionBubbleMediaAccessHandler::OnAccessRequestResponse(
         blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE) {
       const SystemPermission system_audio_permission =
           system_permission_settings::CheckSystemAudioCapturePermission();
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.Audio.Capture.Mac.MicSystemPermission.UserMedia",
-          system_audio_permission);
       if (system_audio_permission == SystemPermission::kNotDetermined) {
         // Using WeakPtr since callback can come at any time and we might be
         // destroyed.
@@ -349,7 +344,6 @@ void PermissionBubbleMediaAccessHandler::OnAccessRequestResponse(
                  system_audio_permission == SystemPermission::kDenied) {
         final_result =
             blink::mojom::MediaStreamRequestResult::PERMISSION_DENIED_BY_SYSTEM;
-        system_media_permissions::SystemAudioCapturePermissionBlocked();
       } else {
         DCHECK_EQ(system_audio_permission, SystemPermission::kAllowed);
       }
@@ -358,9 +352,6 @@ void PermissionBubbleMediaAccessHandler::OnAccessRequestResponse(
         blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE) {
       const SystemPermission system_video_permission =
           system_permission_settings::CheckSystemVideoCapturePermission();
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.Video.Capture.Mac.CameraSystemPermission.UserMedia",
-          system_video_permission);
       if (system_video_permission == SystemPermission::kNotDetermined) {
         // Using WeakPtr since callback can come at any time and we might be
         // destroyed.
@@ -375,7 +366,6 @@ void PermissionBubbleMediaAccessHandler::OnAccessRequestResponse(
                  system_video_permission == SystemPermission::kDenied) {
         final_result =
             blink::mojom::MediaStreamRequestResult::PERMISSION_DENIED_BY_SYSTEM;
-        system_media_permissions::SystemVideoCapturePermissionBlocked();
       } else {
         DCHECK_EQ(system_video_permission, SystemPermission::kAllowed);
       }

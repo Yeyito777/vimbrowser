@@ -172,8 +172,6 @@ source_set("webrtc") {
     sources += [
       "system_media_capture_permissions_mac.h",
       "system_media_capture_permissions_mac.mm",
-      "system_media_capture_permissions_stats_mac.h",
-      "system_media_capture_permissions_stats_mac.mm",
       "thumbnail_capturer_mac.h",
       "thumbnail_capturer_mac.mm",
       "window_icon_util_mac.mm",
